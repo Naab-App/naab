@@ -7,10 +7,6 @@ import { GC_TIME, STALE_TIME } from '../common/constants';
 import { createCachedListPlaceholderData } from '../common/query-placeholders';
 import type { MutationCallbacks } from '../common/types';
 import {
-  type BranchOptimisticContext,
-  onErrorBranch,
-  onMutateCreateBranch,
-  onMutateUpdateBranch,
   onSettledBranch,
   setBranchFromResponse,
   setCreatedBranchFromResponse
@@ -141,35 +137,22 @@ export const hooks = {
   },
 
   useCreateBranch: (
-    options?: MutationCallbacks<
-      CreateBranchResponse,
-      CreateBranchRequest,
-      BranchOptimisticContext
-    >
+    options?: MutationCallbacks<CreateBranchResponse, CreateBranchRequest, void>
   ) => {
     const queryClient = useQueryClient();
 
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createBranch,
-      onMutate: async (newBranch) => {
-        const context = await onMutateCreateBranch(queryClient, newBranch);
-        await options?.onMutate?.(newBranch);
-
-        return context;
+      onSuccess: (data, variables) => {
+        setCreatedBranchFromResponse(queryClient, data);
+        options?.onSuccess?.(data, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorBranch(queryClient, undefined, context);
-        options?.onError?.(error, variables, context);
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
-        if (context?.tempId && data && setCreatedBranchFromResponse) {
-          setCreatedBranchFromResponse(queryClient, context.tempId, data);
-        }
-        options?.onSuccess?.(data, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
+      onSettled: (data, error, variables) => {
+        options?.onSettled?.(data, error, variables, undefined);
       }
     });
   },
@@ -178,7 +161,7 @@ export const hooks = {
     options?: MutationCallbacks<
       UpdateBranchResponse,
       { branchId: string; body: UpdateBranchRequest },
-      BranchOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -191,32 +174,21 @@ export const hooks = {
       mutationKey: keys.update,
       mutationFn: ({ branchId, body }: Variables) =>
         functions.updateBranch(branchId, body),
-      onMutate: async (variables: Variables) => {
-        const context = await onMutateUpdateBranch(
-          queryClient,
-          variables.branchId,
-          variables.body
-        );
-        await options?.onMutate?.(variables);
-
-        return context;
+      onSuccess: (data, variables) => {
+        setBranchFromResponse(queryClient, variables.branchId, data);
+        options?.onSuccess?.(data, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorBranch(queryClient, variables.branchId, context);
-        options?.onError?.(error, variables, context);
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
-        setBranchFromResponse?.(queryClient, variables.branchId, data);
-        options?.onSuccess?.(data, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
+      onSettled: (data, error, variables) => {
+        options?.onSettled?.(data, error, variables, undefined);
       }
     });
   },
 
   useDeleteBranch: (
-    options?: MutationCallbacks<void, string, BranchOptimisticContext>
+    options?: MutationCallbacks<void, string, void>
   ) => {
     const queryClient = useQueryClient();
 
@@ -225,24 +197,15 @@ export const hooks = {
       mutationFn: async (branchId: string) => {
         await functions.deleteBranch(branchId);
       },
-      onMutate: async (branchId) => {
-        const context = await onMutateUpdateBranch(queryClient, branchId, {
-          isActive: false
-        });
-        await options?.onMutate?.(branchId);
-
-        return context;
-      },
-      onError: (error, branchId, context) => {
-        onErrorBranch(queryClient, branchId, context);
-        options?.onError?.(error, branchId, context);
-      },
-      onSettled: (data, error, branchId, context) => {
+      onSettled: (data, error, branchId) => {
         onSettledBranch(queryClient, branchId);
-        options?.onSettled?.(data, error, branchId, context);
+        options?.onSettled?.(data, error, branchId, undefined);
       },
-      onSuccess: (data, branchId, context) => {
-        options?.onSuccess?.(data, branchId, context);
+      onSuccess: (data, branchId) => {
+        options?.onSuccess?.(data, branchId, undefined);
+      },
+      onError: (error, branchId) => {
+        options?.onError?.(error, branchId, undefined);
       }
     });
   }

@@ -57,13 +57,6 @@ interface SessionData {
 
 type QueryDataSnapshot = Array<[QueryKey, unknown]>;
 
-interface AvatarUploadOptimisticContext {
-  previousSession: SessionData | undefined;
-  previousDentistsQueries: QueryDataSnapshot;
-  previousClinicMembersQueries: QueryDataSnapshot;
-  previousClinicStaffQueries: QueryDataSnapshot;
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -145,15 +138,6 @@ function updateQueriesUserImage(
   }
 }
 
-function restoreQueries(
-  queries: QueryDataSnapshot,
-  setQueryData: (key: QueryKey, data: unknown) => void
-) {
-  for (const [queryKey, queryData] of queries) {
-    setQueryData(queryKey, queryData);
-  }
-}
-
 const AFFECTED_QUERY_KEYS = {
   session: () => api.auth.keys.getSession,
   dentistLists: () => api.dentists.keys.lists(),
@@ -178,7 +162,7 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
     { imageUrl: string },
     unknown,
     UploadAvatarVariables,
-    AvatarUploadOptimisticContext
+    void
   >({
     mutationKey: ['users', 'avatar', options.userId],
     mutationFn: async (variables: UploadAvatarVariables) => {
@@ -203,93 +187,6 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
       await preloadImage(imageUrl);
 
       return { imageUrl };
-    },
-    onMutate: async (variables) => {
-      await Promise.all([
-        queryClient.cancelQueries({ queryKey: AFFECTED_QUERY_KEYS.session() }),
-        queryClient.cancelQueries({
-          queryKey: AFFECTED_QUERY_KEYS.dentistLists()
-        }),
-        queryClient.cancelQueries({
-          queryKey: AFFECTED_QUERY_KEYS.clinicMembers()
-        }),
-        queryClient.cancelQueries({
-          queryKey: AFFECTED_QUERY_KEYS.clinicStaff(),
-          exact: false
-        })
-      ]);
-
-      const previousSession = queryClient.getQueryData<SessionData>(
-        AFFECTED_QUERY_KEYS.session()
-      );
-      const previousDentistsQueries = queryClient.getQueriesData({
-        queryKey: AFFECTED_QUERY_KEYS.dentistLists()
-      });
-      const previousClinicMembersQueries = queryClient.getQueriesData({
-        queryKey: AFFECTED_QUERY_KEYS.clinicMembers()
-      });
-      const previousClinicStaffQueries = queryClient.getQueriesData({
-        queryKey: AFFECTED_QUERY_KEYS.clinicStaff()
-      });
-
-      if (previousSession?.data?.user) {
-        queryClient.setQueryData<SessionData>(AFFECTED_QUERY_KEYS.session(), {
-          ...previousSession,
-          data: {
-            ...previousSession.data,
-            user: {
-              ...previousSession.data.user,
-              image: variables.previewUrl
-            }
-          }
-        });
-      }
-
-      const setter = queryClient.setQueryData.bind(queryClient);
-
-      updateQueriesUserImage(
-        previousDentistsQueries,
-        options.userId,
-        variables.previewUrl,
-        'data',
-        setter
-      );
-
-      updateQueriesUserImage(
-        previousClinicMembersQueries,
-        options.userId,
-        variables.previewUrl,
-        'members',
-        setter
-      );
-
-      updateQueriesUserImage(
-        previousClinicStaffQueries,
-        options.userId,
-        variables.previewUrl,
-        'members',
-        setter
-      );
-
-      return {
-        previousSession,
-        previousDentistsQueries,
-        previousClinicMembersQueries,
-        previousClinicStaffQueries
-      };
-    },
-    onError: (_error, _variables, context) => {
-      if (context?.previousSession) {
-        queryClient.setQueryData(
-          AFFECTED_QUERY_KEYS.session(),
-          context.previousSession
-        );
-      }
-
-      const setter = queryClient.setQueryData.bind(queryClient);
-      restoreQueries(context?.previousDentistsQueries ?? [], setter);
-      restoreQueries(context?.previousClinicMembersQueries ?? [], setter);
-      restoreQueries(context?.previousClinicStaffQueries ?? [], setter);
     },
     onSuccess: (data) => {
       queryClient.setQueryData<SessionData>(
@@ -360,102 +257,11 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
     }
   });
 
-  const deleteMutation = useMutation<
-    void,
-    unknown,
-    DeleteAvatarVariables,
-    AvatarUploadOptimisticContext
-  >({
+  const deleteMutation = useMutation<void, unknown, DeleteAvatarVariables, void>(
+    {
     mutationKey: ['users', 'avatar', 'delete', options.userId],
     mutationFn: async (_variables: DeleteAvatarVariables) => {
       await removeCurrentUserAvatar({});
-    },
-    onMutate: async () => {
-      await Promise.all([
-        queryClient.cancelQueries({ queryKey: AFFECTED_QUERY_KEYS.session() }),
-        queryClient.cancelQueries({
-          queryKey: AFFECTED_QUERY_KEYS.dentistLists()
-        }),
-        queryClient.cancelQueries({
-          queryKey: AFFECTED_QUERY_KEYS.clinicMembers()
-        }),
-        queryClient.cancelQueries({
-          queryKey: AFFECTED_QUERY_KEYS.clinicStaff(),
-          exact: false
-        })
-      ]);
-
-      const previousSession = queryClient.getQueryData<SessionData>(
-        AFFECTED_QUERY_KEYS.session()
-      );
-      const previousDentistsQueries = queryClient.getQueriesData({
-        queryKey: AFFECTED_QUERY_KEYS.dentistLists()
-      });
-      const previousClinicMembersQueries = queryClient.getQueriesData({
-        queryKey: AFFECTED_QUERY_KEYS.clinicMembers()
-      });
-      const previousClinicStaffQueries = queryClient.getQueriesData({
-        queryKey: AFFECTED_QUERY_KEYS.clinicStaff()
-      });
-
-      if (previousSession?.data?.user) {
-        queryClient.setQueryData<SessionData>(AFFECTED_QUERY_KEYS.session(), {
-          ...previousSession,
-          data: {
-            ...previousSession.data,
-            user: {
-              ...previousSession.data.user,
-              image: null
-            }
-          }
-        });
-      }
-
-      const setter = queryClient.setQueryData.bind(queryClient);
-
-      updateQueriesUserImage(
-        previousDentistsQueries,
-        options.userId,
-        null,
-        'data',
-        setter
-      );
-
-      updateQueriesUserImage(
-        previousClinicMembersQueries,
-        options.userId,
-        null,
-        'members',
-        setter
-      );
-
-      updateQueriesUserImage(
-        previousClinicStaffQueries,
-        options.userId,
-        null,
-        'members',
-        setter
-      );
-
-      return {
-        previousSession,
-        previousDentistsQueries,
-        previousClinicMembersQueries,
-        previousClinicStaffQueries
-      };
-    },
-    onError: (_error, _variables, context) => {
-      if (context?.previousSession) {
-        queryClient.setQueryData(
-          AFFECTED_QUERY_KEYS.session(),
-          context.previousSession
-        );
-      }
-
-      const setter = queryClient.setQueryData.bind(queryClient);
-      restoreQueries(context?.previousDentistsQueries ?? [], setter);
-      restoreQueries(context?.previousClinicMembersQueries ?? [], setter);
-      restoreQueries(context?.previousClinicStaffQueries ?? [], setter);
     },
     onSuccess: () => {
       queryClient.setQueryData<SessionData>(

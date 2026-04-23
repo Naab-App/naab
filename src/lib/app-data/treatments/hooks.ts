@@ -7,10 +7,6 @@ import { GC_TIME, STALE_TIME } from '../common/constants';
 import { createCachedListPlaceholderData } from '../common/query-placeholders';
 import type { MutationCallbacks } from '../common/types';
 import {
-  type TreatmentOptimisticContext,
-  onErrorTreatment,
-  onMutateCreateTreatment,
-  onMutateUpdateTreatment,
   onSettledCreateTreatment,
   onSettledTreatment,
   onSuccessCreateTreatment,
@@ -192,7 +188,7 @@ export const hooks = {
     options?: MutationCallbacks<
       CreateTreatmentResponse,
       CreateTreatmentRequest,
-      TreatmentOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -200,26 +196,16 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createTreatment,
-      onMutate: async (newTreatment) => {
-        const context = await onMutateCreateTreatment(
-          queryClient,
-          newTreatment
-        );
-        await options?.onMutate?.(newTreatment);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorTreatment(queryClient, undefined, context);
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables) => {
         onSettledCreateTreatment(queryClient, data?.id);
-        options?.onSettled?.(data, error, variables, context);
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
+      onSuccess: (data, variables) => {
         onSuccessCreateTreatment(queryClient, data);
-        options?.onSuccess?.(data, variables, context);
+        options?.onSuccess?.(data, variables, undefined);
       }
     });
   },
@@ -228,7 +214,7 @@ export const hooks = {
     options?: MutationCallbacks<
       UpdateTreatmentResponse,
       { treatmentId: string; body: UpdateTreatmentRequest },
-      TreatmentOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -241,27 +227,16 @@ export const hooks = {
       mutationKey: keys.update,
       mutationFn: ({ treatmentId, body }: Variables) =>
         functions.updateTreatment(treatmentId, body),
-      onMutate: async (variables: Variables) => {
-        const context = await onMutateUpdateTreatment(
-          queryClient,
-          variables.treatmentId,
-          variables.body
-        );
-        await options?.onMutate?.(variables);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorTreatment(queryClient, variables.treatmentId, context);
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables) => {
         onSettledTreatment(queryClient, variables.treatmentId);
-        options?.onSettled?.(data, error, variables, context);
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
+      onSuccess: (data, variables) => {
         onSuccessUpdateTreatment(queryClient, variables.treatmentId, data);
-        options?.onSuccess?.(data, variables, context);
+        options?.onSuccess?.(data, variables, undefined);
       }
     });
   }

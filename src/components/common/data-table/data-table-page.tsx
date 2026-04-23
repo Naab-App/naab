@@ -39,8 +39,8 @@ import { useMobileInfiniteScroll } from '@/hooks/common/mobile-infinite-scroll';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableAdvancedFilters } from '@/hooks/common/table-advanced-filters';
 import { useConnectionStore } from '@/stores/connection';
-import { useDataTablePageStore } from '@/stores/data-table-page';
 import { useDialogsStore } from '@/stores/dialogs/store';
+import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 import { cn } from '@/utils/common/cn';
 
 interface DataTablePageLabels {
@@ -130,11 +130,11 @@ function DataTablePageInner<
 >(props: DataTablePageProps<TData, TValue, TTab>) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
-  const registerDataTablePage = useDataTablePageStore(
-    (state) => state.register
+  const registerDataTablePage = usePageCapabilitiesStore(
+    (state) => state.registerDataTablePage
   );
-  const unregisterDataTablePage = useDataTablePageStore(
-    (state) => state.unregister
+  const unregisterDataTablePage = usePageCapabilitiesStore(
+    (state) => state.unregisterDataTablePage
   );
   const hasConnectionIssue = useConnectionStore((state) =>
     Boolean(state.issue)
@@ -157,7 +157,7 @@ function DataTablePageInner<
       if (dialogsStore.hasOpenDialogs()) {
         dialogsStore.closeAll();
       }
-      useDataTablePageStore.getState().focusSearch?.();
+      usePageCapabilitiesStore.getState().dataTableFocusSearch?.();
     },
     {
       enabled: areTableShortcutsEnabled,
@@ -173,7 +173,9 @@ function DataTablePageInner<
       if (dialogsStore.hasOpenDialogs()) {
         dialogsStore.closeAll();
       }
-      useDataTablePageStore.getState().togglePageSizeSelector?.();
+      usePageCapabilitiesStore
+        .getState()
+        .dataTableTogglePageSizeSelector?.();
     },
     {
       enabled: areTableShortcutsEnabled,

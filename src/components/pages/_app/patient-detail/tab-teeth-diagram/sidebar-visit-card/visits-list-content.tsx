@@ -687,7 +687,7 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                     invoiceStatus={item.invoiceStatus}
                     canDelete={
                       canDeleteTreatmentPlan &&
-                      !item.plan.id.startsWith('temp-treatment-plan-')
+                      !item.plan.id.startsWith('local-treatment-plan-')
                     }
                     onRequestDelete={() => {
                       handleRequestDeleteTreatmentPlan({

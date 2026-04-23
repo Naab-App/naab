@@ -13,7 +13,7 @@ import {
 import type { DataTableHook } from '@/hooks/common/data-table';
 import { useDirection } from '@/hooks/common/direction';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
-import { useDataTablePageStore } from '@/stores/data-table-page';
+import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 
 interface DataTablePaginationLabels {
   previousLabel?: string;
@@ -76,11 +76,11 @@ export function DataTablePagination<TData>(
   }, []);
 
   useEffect(() => {
-    const store = useDataTablePageStore.getState();
-    store.setTogglePageSizeSelector(togglePageSize);
+    const store = usePageCapabilitiesStore.getState();
+    store.setDataTableTogglePageSizeSelector(togglePageSize);
 
     return () => {
-      store.clearTogglePageSizeSelector();
+      store.clearDataTableTogglePageSizeSelector();
     };
   }, [togglePageSize]);
 

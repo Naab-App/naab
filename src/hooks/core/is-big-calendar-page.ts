@@ -1,5 +1,5 @@
-import { useBigCalendarPageStore } from '@/stores/big-calendar-page';
+import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 
 export function useIsBigCalendarPage(): boolean {
-  return useBigCalendarPageStore((state) => state.mountCount > 0);
+  return usePageCapabilitiesStore((state) => state.bigCalendarMountCount > 0);
 }

@@ -61,7 +61,7 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
       return false;
     }
 
-    return options.paymentDialog.handlePayOptimistic();
+    return options.paymentDialog.handlePayWithBackgroundSync();
   }, [validate, options.paymentDialog]);
 
   const errorMessage = form.formState.errors.amount?.message;

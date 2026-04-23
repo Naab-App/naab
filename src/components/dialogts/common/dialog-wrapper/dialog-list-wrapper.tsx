@@ -24,7 +24,7 @@ export interface DialogListWrapperProps<T extends { id: string }> {
   titleExtra?: ReactNode;
   icon: Icon;
   items: T[];
-  renderItem: (props: { item: T; isOptimistic: boolean }) => ReactNode;
+  renderItem: (props: { item: T; isPendingItem: boolean }) => ReactNode;
   renderRow?: (props: {
     item: T;
     style: React.CSSProperties;
@@ -58,13 +58,13 @@ interface DialogListContentProps<T extends { id: string }> {
   titleExtra?: ReactNode;
   icon: Icon;
   items: T[];
-  renderItem: (props: { item: T; isOptimistic: boolean }) => ReactNode;
+  renderItem: (props: { item: T; isPendingItem: boolean }) => ReactNode;
   renderRow?: (props: {
     item: T;
     style: React.CSSProperties;
     children: ReactNode;
   }) => ReactNode;
-  optimisticId: string | null;
+  pendingItemId: string | null;
   onSelect: (item: T) => void;
   isLoading: boolean;
   isFetching?: boolean;
@@ -122,7 +122,7 @@ function DialogListContent<T extends { id: string }>(
       const firstItem = props.items[0];
       if (
         !firstItem ||
-        props.optimisticId !== null ||
+        props.pendingItemId !== null ||
         props.isLoading ||
         isFetching
       ) {
@@ -139,7 +139,7 @@ function DialogListContent<T extends { id: string }>(
         props.selectFirstItemOnEnter &&
         !props.isLoading &&
         props.items.length > 0 &&
-        props.optimisticId === null &&
+        props.pendingItemId === null &&
         !isFetching,
       ignoreInputs: false,
       preventDefault: false,
@@ -173,7 +173,7 @@ function DialogListContent<T extends { id: string }>(
             <IconComponent size={24} weight="duotone" />
           </div>
           <DialogTitle className="flex-1 min-w-0 overflow-hidden">
-            <TruncateText className="w-fit min-w-0">{props.title}</TruncateText>
+            <TruncateText className="w-full min-w-0">{props.title}</TruncateText>
           </DialogTitle>
           {props.titleExtra}
         </DialogHeader>
@@ -226,8 +226,8 @@ function DialogListContent<T extends { id: string }>(
               {virtualizer.getVirtualItems().map((virtualItem) => {
                 const item = props.items[virtualItem.index];
                 if (!item) return null;
-                const isOptimistic = props.optimisticId === item.id;
-                const itemContent = props.renderItem({ item, isOptimistic });
+                const isPendingItem = props.pendingItemId === item.id;
+                const itemContent = props.renderItem({ item, isPendingItem });
                 const itemStyle = {
                   height: `${virtualItem.size}px`,
                   transform: `translateY(${virtualItem.start}px)`
@@ -250,7 +250,7 @@ function DialogListContent<T extends { id: string }>(
                     key={item.id}
                     type="button"
                     onClick={() => props.onSelect(item)}
-                    disabled={props.optimisticId !== null}
+                    disabled={props.pendingItemId !== null}
                     style={itemStyle}
                     className="absolute inset-x-1 top-0 flex min-w-0 cursor-pointer items-center gap-3 overflow-hidden rounded-lg px-3 py-2 transition-colors hover:bg-secondary/40 disabled:cursor-default"
                   >
@@ -290,11 +290,11 @@ function DialogListContent<T extends { id: string }>(
 export function DialogListWrapper<T extends { id: string }>(
   props: DialogListWrapperProps<T>
 ) {
-  const [optimisticId, setOptimisticId] = useState<string | null>(null);
+  const [pendingItemId, setPendingItemId] = useState<string | null>(null);
 
   useEffect(() => {
     if (props.open) {
-      setOptimisticId(null);
+      setPendingItemId(null);
     }
   }, [props.open]);
 
@@ -302,7 +302,7 @@ export function DialogListWrapper<T extends { id: string }>(
 
   const handleSelect = useCallback(
     (item: T) => {
-      setOptimisticId(item.id);
+      setPendingItemId(item.id);
       onItemSelect(item);
     },
     [onItemSelect]
@@ -331,7 +331,7 @@ export function DialogListWrapper<T extends { id: string }>(
         searchPlaceholder={props.searchPlaceholder}
         estimateSize={props.estimateSize}
         maxWidth={props.maxWidth}
-        optimisticId={optimisticId}
+        pendingItemId={pendingItemId}
         onSelect={handleSelect}
         action={props.action}
         cancelLabel={props.cancelLabel}

@@ -1,12 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@/lib/react-query-compat';
 import { STALE_TIME } from '../common/constants';
 import type { MutationCallbacks } from '../common/types';
-import {
-  type MemberPermissionsOptimisticContext,
-  onErrorMemberPermissions,
-  onMutateResetMemberPermissions,
-  onMutateSetMemberPermissions
-} from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -65,7 +59,7 @@ export const hooks = {
     options?: MutationCallbacks<
       MemberPermissionsResponse,
       { memberId: string; body: SetMemberPermissionsRequest },
-      MemberPermissionsOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -78,71 +72,43 @@ export const hooks = {
       MemberPermissionsResponse,
       Error,
       Variables,
-      MemberPermissionsOptimisticContext
+      void
     >({
       mutationKey: keys.setMember,
       mutationFn: ({ memberId, body }: Variables) =>
         functions.setMemberPermissions(memberId, body),
-      onMutate: async (variables) => {
-        const context = await onMutateSetMemberPermissions(
-          queryClient,
-          variables.memberId,
-          variables.body
-        );
-        await options?.onMutate?.(variables);
-
-        return context;
-      },
-      onSuccess: (data, variables, context) => {
+      onSuccess: (data, variables) => {
         queryClient.setQueryData(keys.member(variables.memberId), data);
-        options?.onSuccess?.(data, variables, context);
+        options?.onSuccess?.(data, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorMemberPermissions(queryClient, variables.memberId, context);
-        options?.onError?.(error, variables, context);
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
+      onSettled: (data, error, variables) => {
+        void queryClient.invalidateQueries({ queryKey: keys.all });
+        options?.onSettled?.(data, error, variables, undefined);
       }
     });
   },
 
   useResetMemberPermissions: (
-    options?: MutationCallbacks<
-      MemberPermissionsResponse,
-      string,
-      MemberPermissionsOptimisticContext
-    >
+    options?: MutationCallbacks<MemberPermissionsResponse, string, void>
   ) => {
     const queryClient = useQueryClient();
 
-    return useMutation<
-      MemberPermissionsResponse,
-      Error,
-      string,
-      MemberPermissionsOptimisticContext
-    >({
+    return useMutation<MemberPermissionsResponse, Error, string, void>({
       mutationKey: keys.resetMember,
       mutationFn: functions.resetMemberPermissions,
-      onMutate: async (memberId) => {
-        const context = await onMutateResetMemberPermissions(
-          queryClient,
-          memberId
-        );
-        await options?.onMutate?.(memberId);
-
-        return context;
-      },
-      onSuccess: (data, memberId, context) => {
+      onSuccess: (data, memberId) => {
         queryClient.setQueryData(keys.member(memberId), data);
-        options?.onSuccess?.(data, memberId, context);
+        options?.onSuccess?.(data, memberId, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorMemberPermissions(queryClient, variables, context);
-        options?.onError?.(error, variables, context);
+      onError: (error, memberId) => {
+        options?.onError?.(error, memberId, undefined);
       },
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
+      onSettled: (data, error, memberId) => {
+        void queryClient.invalidateQueries({ queryKey: keys.all });
+        options?.onSettled?.(data, error, memberId, undefined);
       }
     });
   }

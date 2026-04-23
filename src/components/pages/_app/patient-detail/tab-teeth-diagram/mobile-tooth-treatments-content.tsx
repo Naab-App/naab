@@ -32,7 +32,7 @@ export function MobileToothTreatmentsContent(
   const handleAddTreatment = useCallback(
     (treatmentId: string) => {
       if (toothPopoverContent.isLocked) return;
-      if (treatmentId.startsWith('optimistic-treatment-')) return;
+      if (treatmentId.startsWith('local-treatment-')) return;
 
       props.diagram.addTreatmentToTooth(treatmentId, props.toothNumber);
     },
@@ -92,7 +92,7 @@ export function MobileToothTreatmentsContent(
                 {notAddedTreatments.map((treatment) => {
                   const isDisabled =
                     toothPopoverContent.isLocked ||
-                    treatment.id.startsWith('optimistic-treatment-');
+                    treatment.id.startsWith('local-treatment-');
 
                   return (
                     <button

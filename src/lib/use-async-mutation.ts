@@ -11,9 +11,6 @@ export type UseMutationOptions<
 > = {
   mutationFn: (variables: TVariables) => Promise<TData>;
   mutationKey?: readonly unknown[];
-  onMutate?: (
-    variables: TVariables
-  ) => Promise<TContext | void> | TContext | void;
   onError?: (
     error: TError,
     variables: TVariables,
@@ -192,10 +189,6 @@ function useMutationImpl<
             }
           : c.onSettled;
       try {
-        if (c.onMutate) {
-          const ctx = await c.onMutate(variables);
-          context = ctx as TContext | undefined;
-        }
         const result = await c.mutationFn(variables);
         setData(result);
         setStatus('success');

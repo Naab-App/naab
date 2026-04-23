@@ -34,7 +34,7 @@ export function parseNumeric(
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export function applyOptimisticCurrencyConversion(
+export function applyActiveConversionToAmount(
   amount: number | string | null | undefined
 ): number {
   const numericAmount = parseNumeric(amount);
@@ -48,7 +48,7 @@ export function applyOptimisticCurrencyConversion(
 }
 
 export function formatCurrency(amount: number | string): string {
-  const convertedAmount = applyOptimisticCurrencyConversion(amount);
+  const convertedAmount = applyActiveConversionToAmount(amount);
   const symbol = getCurrencySymbol();
   const locale = getCurrencyLocale();
 
@@ -60,7 +60,7 @@ export function formatCurrency(amount: number | string): string {
 
 /** Same amount formatting as {@link formatCurrency} but without the currency symbol. */
 export function formatCurrencyAmountOnly(amount: number | string): string {
-  const convertedAmount = applyOptimisticCurrencyConversion(amount);
+  const convertedAmount = applyActiveConversionToAmount(amount);
   const locale = getCurrencyLocale();
 
   return convertedAmount.toLocaleString(locale, {
@@ -76,7 +76,7 @@ export function formatCurrencyFromMinorUnits(
 }
 
 export function formatCompactCurrency(amount: number): string {
-  const convertedAmount = applyOptimisticCurrencyConversion(amount);
+  const convertedAmount = applyActiveConversionToAmount(amount);
   const symbol = getCurrencySymbol();
 
   if (convertedAmount === 0) {
@@ -104,7 +104,7 @@ export function formatCurrencyText(
     rtlCurrencyFirst?: boolean;
   }
 ): string {
-  const convertedAmount = applyOptimisticCurrencyConversion(amount);
+  const convertedAmount = applyActiveConversionToAmount(amount);
   const locale = options?.locale ?? getCurrencyLocale();
   const code = (options?.code ??
     getCurrencyCode()) as keyof typeof CURRENCY_TEXT_LABELS;

@@ -590,10 +590,7 @@ export type MutationListenerOptions<
   TVariables = void,
   TContext = unknown
 > = Partial<
-  Pick<
-    UMO<TData, TError, TVariables, TContext>,
-    'onMutate' | 'onSuccess' | 'onError' | 'onSettled'
-  >
+  Pick<UMO<TData, TError, TVariables, TContext>, 'onSuccess' | 'onError' | 'onSettled'>
 >;
 
 export function useQuery<TData, TError = Error>(

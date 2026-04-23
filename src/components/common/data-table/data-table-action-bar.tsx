@@ -25,7 +25,7 @@ import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { UseColumnSettingsReturn } from '@/hooks/common/column-settings';
 import type { DataTableHook } from '@/hooks/common/data-table';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
-import { useDataTablePageStore } from '@/stores/data-table-page';
+import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 import { cn } from '@/utils/common/cn';
 
 type ToolbarPanel = 'none' | 'filters' | 'columns';
@@ -182,9 +182,11 @@ export function DataTableActionBar<TData>(
     }
   };
 
-  const setFocusSearch = useDataTablePageStore((state) => state.setFocusSearch);
-  const clearFocusSearch = useDataTablePageStore(
-    (state) => state.clearFocusSearch
+  const setFocusSearch = usePageCapabilitiesStore(
+    (state) => state.setDataTableFocusSearch
+  );
+  const clearFocusSearch = usePageCapabilitiesStore(
+    (state) => state.clearDataTableFocusSearch
   );
 
   useEffect(() => {

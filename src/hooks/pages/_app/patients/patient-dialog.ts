@@ -177,11 +177,6 @@ export function usePatientDialog(options?: PatientDialogOptions) {
 
       if (isEditMode && patientId) {
         const allergyIds = [...selectedAllergyIds];
-        const optimisticAllergiesContext = await api.allergies.cacheUtils
-          .onMutateAssignPatientAllergies(queryClient, patientId, {
-            allergyIds
-          })
-          .catch(() => undefined);
         setIsOpen(false);
         updatePatientMutation.mutate(
           {
@@ -204,11 +199,6 @@ export function usePatientDialog(options?: PatientDialogOptions) {
               });
             },
             onError: (error) => {
-              api.allergies.cacheUtils.onErrorPatientAllergy(
-                queryClient,
-                patientId,
-                optimisticAllergiesContext
-              );
               handleApiError(error);
             }
           }

@@ -13,7 +13,7 @@ import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useSidebarVisits } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 import { useTeethDiagram } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
-import { useTeethDiagramPageStore } from '@/stores/teeth-diagram-page';
+import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 
 const TREATMENT_DRAG_MOUSE_DISTANCE_PX = 2;
 const TREATMENT_DRAG_TOUCH_DELAY_MS = 100;
@@ -41,11 +41,11 @@ export function useTabTeethDiagram(options: UseTabTeethDiagramOptions) {
     onFiltersChange: diagram.setVisitFilters
   });
   const { isMobile } = useBreakpoint();
-  const registerTeethDiagramPage = useTeethDiagramPageStore(
-    (state) => state.register
+  const registerTeethDiagramPage = usePageCapabilitiesStore(
+    (state) => state.registerTeethDiagramPage
   );
-  const unregisterTeethDiagramPage = useTeethDiagramPageStore(
-    (state) => state.unregister
+  const unregisterTeethDiagramPage = usePageCapabilitiesStore(
+    (state) => state.unregisterTeethDiagramPage
   );
 
   const [activeTreatment, setActiveTreatment] =

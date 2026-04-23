@@ -143,7 +143,7 @@ function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
           </div>
         ) : (
           <div
-            className="max-h-64 overflow-y-auto overscroll-contain"
+            className="max-h-64 overflow-x-hidden overflow-y-auto overscroll-contain"
             onWheel={(e) => e.stopPropagation()}
           >
             {props.families.map((family, index) => {
@@ -176,11 +176,11 @@ function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <TruncateText className="text-sm font-medium text-text-primary">
+                    <TruncateText className="w-full text-sm font-medium text-text-primary">
                       {family.name}
                     </TruncateText>
                     {family.headPatientName && (
-                      <TruncateText className="text-xs text-text-tertiary">
+                      <TruncateText className="w-full text-xs text-text-tertiary">
                         {family.headPatientName}
                       </TruncateText>
                     )}

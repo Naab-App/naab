@@ -5,7 +5,6 @@ type RecordingStatus = 'idle' | 'recording' | 'submitting';
 
 interface SessionRecordingState {
   status: RecordingStatus;
-  events: eventWithTime[];
   startedAt: number | null;
   stopFn: (() => void) | null;
 
@@ -13,24 +12,26 @@ interface SessionRecordingState {
   attachStopFn: (stopFn: () => void) => void;
   stopRecording: () => void;
   addEvent: (event: eventWithTime) => void;
-  openSubmitDialog: () => void;
+  getEventsSnapshot: () => eventWithTime[];
   reset: () => void;
 }
+
+let recordingEvents: eventWithTime[] = [];
 
 export const useSessionRecordingStore = create<SessionRecordingState>()(
   (set, get) => ({
     status: 'idle',
-    events: [],
     startedAt: null,
     stopFn: null,
 
-    beginRecording: () =>
+    beginRecording: () => {
+      recordingEvents = [];
       set({
         status: 'recording',
-        events: [],
         startedAt: Date.now(),
         stopFn: null
-      }),
+      });
+    },
 
     attachStopFn: (stopFn) => set({ stopFn }),
 
@@ -40,16 +41,19 @@ export const useSessionRecordingStore = create<SessionRecordingState>()(
       set({ status: 'submitting', stopFn: null });
     },
 
-    addEvent: (event) => set((state) => ({ events: [...state.events, event] })),
+    addEvent: (event) => {
+      recordingEvents.push(event);
+    },
 
-    openSubmitDialog: () => set({ status: 'submitting' }),
+    getEventsSnapshot: () => [...recordingEvents],
 
-    reset: () =>
+    reset: () => {
+      recordingEvents = [];
       set({
         status: 'idle',
-        events: [],
         startedAt: null,
         stopFn: null
-      })
+      });
+    }
   })
 );

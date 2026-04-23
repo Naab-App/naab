@@ -42,7 +42,7 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
     if (!isValid) {
       return false;
     }
-    props.paymentDialog.handlePayOptimistic();
+    props.paymentDialog.handlePayWithBackgroundSync();
     goNext();
 
     return false;

@@ -69,7 +69,7 @@ export function ProductPicker(props: ProductPickerProps) {
         <div
           ref={productPicker.setScrollElement}
           onWheel={(e) => e.stopPropagation()}
-          className="max-h-64 min-h-0 flex-1 overflow-auto overscroll-contain"
+          className="max-h-64 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain"
         >
           {productPicker.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">

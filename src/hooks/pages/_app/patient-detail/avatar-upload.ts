@@ -1,10 +1,5 @@
 import { useCallback, useMemo } from 'react';
 import { api } from '@/lib/app-data';
-import type { PatientOptimisticContext } from '@/lib/app-data/patients/cache-utils';
-import {
-  onErrorPatient,
-  onMutateUpdatePatient
-} from '@/lib/app-data/patients/cache-utils';
 import type { PatientListResponse } from '@/lib/domain-types/patients';
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
 import { api as convexApi } from '@/lib/convex/api';
@@ -72,18 +67,6 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
 
       return { photoUrl };
     },
-    onMutate: async (variables) => {
-      return onMutateUpdatePatient(queryClient, options.patientId, {
-        photoUrl: variables.previewUrl
-      });
-    },
-    onError: (_error, _variables, context) => {
-      onErrorPatient(
-        queryClient,
-        options.patientId,
-        context as PatientOptimisticContext
-      );
-    },
     onSuccess: (data) => {
       queryClient.setQueryData(
         api.patients.keys.detail(options.patientId),
@@ -109,18 +92,6 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
     mutationKey: ['patients', 'avatar', 'delete', options.patientId],
     mutationFn: async (_variables: DeleteAvatarVariables) => {
       await removePatientPhoto({ patientId: options.patientId });
-    },
-    onMutate: async () => {
-      return onMutateUpdatePatient(queryClient, options.patientId, {
-        photoUrl: null
-      });
-    },
-    onError: (_error, _variables, context) => {
-      onErrorPatient(
-        queryClient,
-        options.patientId,
-        context as PatientOptimisticContext
-      );
     },
     onSuccess: () => {
       queryClient.setQueryData(

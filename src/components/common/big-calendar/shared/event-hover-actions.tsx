@@ -115,7 +115,7 @@ export const EventHoverActions = memo(function EventHoverActions(
       calendar.getEffectivePatientArrivedAtIso(props.event)
     );
     const next = !currentArrived;
-    calendar.setOptimisticPatientArrival(
+    calendar.setPendingPatientArrival(
       props.event.id,
       next ? new Date().toISOString() : null
     );

@@ -311,7 +311,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
                     >
                       <div
                         onWheel={(event) => event.stopPropagation()}
-                        className="max-h-60 min-h-0 flex-1 overflow-y-auto flex flex-col gap-0.5"
+                        className="max-h-60 min-h-0 flex-1 overflow-x-hidden overflow-y-auto flex flex-col gap-0.5"
                       >
                         {medicationOptionNames.length === 0 ? (
                           <p className="px-2 py-3 text-sm text-text-secondary text-center">
@@ -344,7 +344,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
                                 }
                               }}
                             >
-                              <TruncateText className="flex-1 text-text-primary">
+                              <TruncateText className="min-w-0 flex-1 text-text-primary">
                                 {optionName}
                               </TruncateText>
                               {field.value.includes(optionName) && (

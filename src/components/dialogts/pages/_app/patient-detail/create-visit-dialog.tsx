@@ -17,7 +17,7 @@ function PatientListItem(props: {
     photoUrl?: string | null;
     customId?: string | null;
   };
-  isOptimistic: boolean;
+  isPendingItem: boolean;
 }) {
   return (
     <>
@@ -34,7 +34,7 @@ function PatientListItem(props: {
           {props.item.fullName}
         </TruncateText>
       </div>
-      {props.isOptimistic && (
+      {props.isPendingItem && (
         <SpinnerIcon className="size-4 shrink-0 animate-spin text-primary" />
       )}
     </>

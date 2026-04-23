@@ -86,7 +86,7 @@ export interface CalendarContextValue extends UseBigCalendarReturn {
   setEscapeCancelAction: (cancelAction: (() => void) | null) => void;
   cancelEscapeCancelAction: () => boolean;
   getEffectivePatientArrivedAtIso: (event: CalendarEvent) => string | null;
-  setOptimisticPatientArrival: (
+  setPendingPatientArrival: (
     eventId: CalendarEvent['id'],
     arrivedAtIso: string | null
   ) => void;

@@ -31,7 +31,7 @@ export function ProductPickerItem(props: ProductPickerItemProps) {
       />
       <TruncateText
         as="p"
-        className="min-w-0 text-start text-sm font-medium text-text-primary"
+        className="min-w-0 flex-1 text-start text-sm font-medium text-text-primary"
       >
         {props.item.name}
       </TruncateText>

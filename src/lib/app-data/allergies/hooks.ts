@@ -7,19 +7,10 @@ import {
 } from '@/lib/react-query-compat';
 import { useQuery as useConvexQuery } from 'convex/react';
 import {
-  type AllergyOptimisticContext,
-  type PatientAllergyOptimisticContext,
-  onErrorAllergy,
-  onErrorPatientAllergy,
-  onMutateAssignPatientAllergies,
-  onMutateCreateAllergy,
-  onMutateDeleteAllergy,
-  onMutateRemovePatientAllergy,
-  onMutateUpdateAllergy,
   onSettledPatientAllergy,
+  setAllergyCreatedFromResponse,
   setAllergyFromResponse,
-  setAssignedPatientAllergiesFromResponse,
-  setCreatedAllergyIdFromResponse
+  setAssignedPatientAllergiesFromResponse
 } from './cache-utils';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { createCachedListPlaceholderData } from '../common/query-placeholders';
@@ -163,29 +154,20 @@ export const hooks = {
       AllergyResponse,
       Error,
       CreateAllergyRequest,
-      AllergyOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
 
-    return useMutation<
-      AllergyResponse,
-      Error,
-      CreateAllergyRequest,
-      AllergyOptimisticContext
-    >({
+    return useMutation<AllergyResponse, Error, CreateAllergyRequest, void>({
       mutationKey: allergiesKeys.create,
       mutationFn: functions.createAllergy,
       ...options,
-      onMutate: (variables) => onMutateCreateAllergy(queryClient, variables),
       onSuccess: (data, variables, context) => {
-        if (context?.tempId) {
-          setCreatedAllergyIdFromResponse(queryClient, context.tempId, data);
-        }
+        setAllergyCreatedFromResponse(queryClient, data);
         void options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
-        onErrorAllergy(queryClient, context);
         void options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -199,7 +181,7 @@ export const hooks = {
       AllergyResponse,
       Error,
       { allergyId: string; body: UpdateAllergyRequest },
-      AllergyOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -208,20 +190,17 @@ export const hooks = {
       AllergyResponse,
       Error,
       { allergyId: string; body: UpdateAllergyRequest },
-      AllergyOptimisticContext
+      void
     >({
       mutationKey: allergiesKeys.update,
       mutationFn: ({ allergyId, body }) =>
         functions.updateAllergy(allergyId, body),
       ...options,
-      onMutate: ({ allergyId, body }) =>
-        onMutateUpdateAllergy(queryClient, allergyId, body),
       onSuccess: (data, variables, context) => {
         setAllergyFromResponse(queryClient, variables.allergyId, data);
         void options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
-        onErrorAllergy(queryClient, context);
         void options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -231,29 +210,22 @@ export const hooks = {
   },
 
   useDeleteAllergy: (
-    options?: MutationListenerOptions<
-      unknown,
-      Error,
-      string,
-      AllergyOptimisticContext
-    >
+    options?: MutationListenerOptions<unknown, Error, string, void>
   ) => {
     const queryClient = useQueryClient();
 
-    return useMutation<unknown, Error, string, AllergyOptimisticContext>({
+    return useMutation<unknown, Error, string, void>({
       mutationKey: allergiesKeys.delete,
       mutationFn: async (allergyId: string) => {
         await functions.deleteAllergy(allergyId);
       },
       ...options,
-      onMutate: (allergyId) => onMutateDeleteAllergy(queryClient, allergyId),
       onError: (error, allergyId, context) => {
-        onErrorAllergy(queryClient, context);
         void options?.onError?.(error, allergyId, context);
       },
       onSettled: (data, error, allergyId, context) => {
-        queryClient.invalidateQueries({ queryKey: allergiesKeys.lists() });
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({ queryKey: allergiesKeys.lists() });
+        void queryClient.invalidateQueries({
           queryKey: allergiesKeys.patientAllergies(),
           exact: false
         });
@@ -267,7 +239,7 @@ export const hooks = {
       PatientAllergiesResponse,
       Error,
       { patientId: string; body: AssignPatientAllergiesRequest },
-      PatientAllergyOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -276,14 +248,12 @@ export const hooks = {
       PatientAllergiesResponse,
       Error,
       { patientId: string; body: AssignPatientAllergiesRequest },
-      PatientAllergyOptimisticContext
+      void
     >({
       mutationKey: allergiesKeys.assign,
       mutationFn: ({ patientId, body }) =>
         functions.assignPatientAllergies(patientId, body),
       ...options,
-      onMutate: ({ patientId, body }) =>
-        onMutateAssignPatientAllergies(queryClient, patientId, body),
       onSuccess: (data, variables, context) => {
         setAssignedPatientAllergiesFromResponse(
           queryClient,
@@ -293,7 +263,6 @@ export const hooks = {
         void options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
-        onErrorPatientAllergy(queryClient, variables.patientId, context);
         void options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -308,7 +277,7 @@ export const hooks = {
       void,
       Error,
       { patientId: string; allergyId: string },
-      PatientAllergyOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -317,17 +286,14 @@ export const hooks = {
       void,
       Error,
       { patientId: string; allergyId: string },
-      PatientAllergyOptimisticContext
+      void
     >({
       mutationKey: allergiesKeys.remove,
       mutationFn: async ({ patientId, allergyId }) => {
         await functions.removePatientAllergy(patientId, allergyId);
       },
       ...options,
-      onMutate: ({ patientId, allergyId }) =>
-        onMutateRemovePatientAllergy(queryClient, patientId, allergyId),
       onError: (error, variables, context) => {
-        onErrorPatientAllergy(queryClient, variables.patientId, context);
         void options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {

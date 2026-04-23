@@ -242,7 +242,7 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
         </div>
         <div className="mx-4 border-b border-border-subtle" />
         <div className="overflow-hidden">
-          <div className="overflow-y-auto overscroll-contain h-63">
+          <div className="h-63 overflow-x-hidden overflow-y-auto overscroll-contain">
             {filteredItems.length === 0 ? (
               <div className="flex items-center justify-center h-full">
                 <Empty>
@@ -339,9 +339,9 @@ function StockItemDraftRow(props: StockItemDraftRowProps) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-border-default bg-background-base p-3 transition-colors hover:bg-background-surface">
       <ProductImage name={item.name} imageUrl={item.imageUrl} size="md" />
-      <span className="min-w-0 flex-1 text-sm font-medium text-text-primary truncate">
+      <TruncateText className="min-w-0 w-full flex-1 text-sm font-medium text-text-primary">
         {item.name}
-      </span>
+      </TruncateText>
       <QuantityStepper
         size="md"
         value={Math.min(item.quantity, maxQuantity)}
@@ -403,7 +403,7 @@ function ProductPickerAction(props: {
         <div
           ref={props.productPicker.setScrollElement}
           onWheel={(e) => e.stopPropagation()}
-          className="max-h-64 min-h-0 flex-1 overflow-auto overscroll-contain"
+          className="max-h-64 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain"
         >
           {props.productPicker.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
@@ -471,7 +471,7 @@ function ProductPickerAction(props: {
                         />
                         <TruncateText
                           as="p"
-                          className="min-w-0 text-start text-sm font-medium text-text-primary"
+                          className="min-w-0 flex-1 text-start text-sm font-medium text-text-primary"
                         >
                           {item.name}
                         </TruncateText>

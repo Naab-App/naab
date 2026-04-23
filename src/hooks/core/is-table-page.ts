@@ -1,5 +1,5 @@
-import { useDataTablePageStore } from '@/stores/data-table-page';
+import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 
 export function useIsTablePage(): boolean {
-  return useDataTablePageStore((state) => state.mountCount > 0);
+  return usePageCapabilitiesStore((state) => state.dataTableMountCount > 0);
 }

@@ -33,6 +33,7 @@ import { useMutation, useQuery as useConvexQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { TruncateText } from '@/components/common/truncate-text';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { useDialog } from '@/components/dialogts/ui/dialog';
 import { UserAvatar } from '@/components/ui/avatar';
@@ -521,7 +522,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
                       <div
                         ref={setPickerScrollElement}
                         onWheel={(event) => event.stopPropagation()}
-                        className="max-h-64 min-h-0 flex-1 overflow-auto overscroll-contain"
+                        className="max-h-64 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain"
                       >
                         {isPatientPickerLoading ? (
                           <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
@@ -600,9 +601,9 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
                                         size="sm"
                                         className="shrink-0"
                                       />
-                                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">
+                                      <TruncateText className="min-w-0 flex-1 text-sm font-medium text-text-primary">
                                         {item.fullName}
-                                      </span>
+                                      </TruncateText>
                                       {isAdded && (
                                         <CheckIcon
                                           className="ms-auto size-4 shrink-0 text-primary"
@@ -655,7 +656,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
             </div>
           ) : (
             <div
-              className="max-h-64 overflow-y-auto overscroll-contain"
+              className="max-h-64 overflow-x-hidden overflow-y-auto overscroll-contain"
               onWheel={(e) => e.stopPropagation()}
             >
               {filteredMembers.map((member, index) => (
@@ -732,9 +733,9 @@ function MemberRow(props: MemberRowProps) {
         className="shrink-0"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="min-w-0 truncate text-sm font-medium text-text-primary">
+        <TruncateText className="min-w-0 w-full text-sm font-medium text-text-primary">
           {props.member.fullName}
-        </span>
+        </TruncateText>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {props.member.isHead && (

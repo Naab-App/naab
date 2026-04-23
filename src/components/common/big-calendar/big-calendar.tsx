@@ -44,7 +44,7 @@ import {
 } from '@/hooks/common/big-calendar';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDirection } from '@/hooks/common/direction';
-import { useBigCalendarPageStore } from '@/stores/big-calendar-page';
+import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   DEFAULT_VISIBLE_HOURS,
@@ -61,11 +61,11 @@ function BigCalendarComponent(props: BigCalendarProps) {
   const calendarZoom = useUserPreferencesStore(
     (s) => s.appearance.calendarZoom
   );
-  const registerBigCalendarPage = useBigCalendarPageStore(
-    (state) => state.register
+  const registerBigCalendarPage = usePageCapabilitiesStore(
+    (state) => state.registerBigCalendarPage
   );
-  const unregisterBigCalendarPage = useBigCalendarPageStore(
-    (state) => state.unregister
+  const unregisterBigCalendarPage = usePageCapabilitiesStore(
+    (state) => state.unregisterBigCalendarPage
   );
   const [hideEscapeHint, setHideEscapeHint] = useState(true);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -347,14 +347,12 @@ function BigCalendarComponent(props: BigCalendarProps) {
     [eventSelection.clearSelectedEvents]
   );
 
-  const [
-    optimisticPatientArrivalByEventId,
-    setOptimisticPatientArrivalByEventId
-  ] = useState<Map<string, string | null>>(() => new Map());
+  const [pendingPatientArrivalByEventId, setPendingPatientArrivalByEventId] =
+    useState<Map<string, string | null>>(() => new Map());
 
-  const setOptimisticPatientArrival = useCallback(
+  const setPendingPatientArrival = useCallback(
     (eventId: CalendarEvent['id'], arrivedAtIso: string | null) => {
-      setOptimisticPatientArrivalByEventId((prev) => {
+      setPendingPatientArrivalByEventId((prev) => {
         const next = new Map(prev);
         next.set(String(eventId), arrivedAtIso);
 
@@ -368,27 +366,27 @@ function BigCalendarComponent(props: BigCalendarProps) {
     (event: CalendarEvent) => {
       const key = String(event.id);
       const serverIso = event.patientArrivedAt ?? null;
-      if (!optimisticPatientArrivalByEventId.has(key)) {
+      if (!pendingPatientArrivalByEventId.has(key)) {
         return serverIso;
       }
-      const optimisticIso = optimisticPatientArrivalByEventId.get(key) ?? null;
-      if (optimisticIso !== null && serverIso !== null) {
+      const pendingIso = pendingPatientArrivalByEventId.get(key) ?? null;
+      if (pendingIso !== null && serverIso !== null) {
         return serverIso;
       }
-      if (optimisticIso === null && serverIso !== null) {
+      if (pendingIso === null && serverIso !== null) {
         return null;
       }
-      if (optimisticIso !== null && serverIso === null) {
-        return optimisticIso;
+      if (pendingIso !== null && serverIso === null) {
+        return pendingIso;
       }
 
       return null;
     },
-    [optimisticPatientArrivalByEventId]
+    [pendingPatientArrivalByEventId]
   );
 
   useEffect(() => {
-    setOptimisticPatientArrivalByEventId((prev) => {
+    setPendingPatientArrivalByEventId((prev) => {
       if (prev.size === 0) return prev;
       const next = new Map(prev);
       let changed = false;
@@ -488,7 +486,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       setEscapeCancelAction,
       cancelEscapeCancelAction,
       getEffectivePatientArrivedAtIso,
-      setOptimisticPatientArrival
+      setPendingPatientArrival
     }),
     [
       dragHandlers.activeEvent,
@@ -558,7 +556,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       setEscapeCancelAction,
       cancelEscapeCancelAction,
       getEffectivePatientArrivedAtIso,
-      setOptimisticPatientArrival
+      setPendingPatientArrival
     ]
   );
 

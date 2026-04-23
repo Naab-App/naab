@@ -209,9 +209,6 @@ export const hooks = {
 
         return created;
       },
-      onMutate: async (variables) => {
-        return await options?.onMutate?.(variables);
-      },
       onError: (error, variables, context) => {
         options?.onError?.(error, variables, context);
       },
@@ -239,9 +236,6 @@ export const hooks = {
     >({
       mutationFn: ({ invoiceId, body }) =>
         functions.updateInvoice(invoiceId, body),
-      onMutate: async (variables) => {
-        return await options?.onMutate?.(variables);
-      },
       onError: (error, variables, context) => {
         options?.onError?.(error, variables, context);
       },
@@ -259,9 +253,6 @@ export const hooks = {
   ) => {
     return useAsyncMutation<IssueInvoiceResponse, Error, string, undefined>({
       mutationFn: functions.issueInvoice,
-      onMutate: async (invoiceId) => {
-        return await options?.onMutate?.(invoiceId);
-      },
       onError: (error, invoiceId, context) => {
         options?.onError?.(error, invoiceId, context);
       },
@@ -283,9 +274,6 @@ export const hooks = {
   ) => {
     return useAsyncMutation<CancelInvoiceResponse, Error, string, unknown>({
       mutationFn: (invoiceId) => functions.cancelInvoice(invoiceId),
-      onMutate: async (invoiceId) => {
-        return await options?.onMutate?.(invoiceId);
-      },
       onError: (error, invoiceId, context) => {
         options?.onError?.(error, invoiceId, context);
       },
@@ -321,9 +309,6 @@ export const hooks = {
     >({
       mutationFn: ({ invoiceId, body }) =>
         functions.addInvoicePayment(invoiceId, body),
-      onMutate: async (variables) => {
-        return await options?.onMutate?.(variables);
-      },
       onError: (error, variables, context) => {
         options?.onError?.(error, variables, context);
       },
@@ -359,9 +344,6 @@ export const hooks = {
     >({
       mutationFn: ({ invoiceId, paymentId, body }) =>
         functions.updateInvoicePayment(invoiceId, paymentId, body),
-      onMutate: async (variables) => {
-        return await options?.onMutate?.(variables);
-      },
       onError: (error, variables, context) => {
         options?.onError?.(error, variables, context);
       },
@@ -390,9 +372,6 @@ export const hooks = {
       mutationFn: async ({ invoiceId, paymentId }) => {
         await functions.deleteInvoicePayment(invoiceId, paymentId);
       },
-      onMutate: async (variables) => {
-        return await options?.onMutate?.(variables);
-      },
       onError: (error, variables, context) => {
         options?.onError?.(error, variables, context);
       },
@@ -415,9 +394,6 @@ export const hooks = {
     return useAsyncMutation<void, Error, DeleteInvoiceVariables, unknown>({
       mutationFn: async (variables: DeleteInvoiceVariables) => {
         await functions.deleteInvoice(variables.invoiceId);
-      },
-      onMutate: async (variables) => {
-        return await options?.onMutate?.(variables);
       },
       onError: (error, variables, context) => {
         options?.onError?.(error, variables, context);

@@ -269,7 +269,7 @@ export function usePaymentDialog() {
     };
   };
 
-  const handlePayOptimistic = (): boolean => {
+  const handlePayWithBackgroundSync = (): boolean => {
     const payload = buildPaymentPayload();
     if (!payload) return false;
 
@@ -604,7 +604,7 @@ export function usePaymentDialog() {
     clearPaymentMethod,
     setQuickAmount,
     handlePay,
-    handlePayOptimistic,
+    handlePayWithBackgroundSync,
     handleBackToCalendar,
     handlePrintReceipt
   };

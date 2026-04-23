@@ -6,16 +6,8 @@ import { useQuery as useConvexQuery } from 'convex/react';
 import type { MutationCallbacks } from '../common/types';
 import {
   type BatchSyncDentistContext,
-  type BatchSyncOptimisticContext,
   type UpdateVisitMutationVariables,
-  type VisitOptimisticContext,
   invalidateVisitDomain,
-  onErrorBatchSyncWithKpi,
-  onErrorVisit,
-  onMutateBatchSyncVisitsWithKpi,
-  onMutateCreateVisit,
-  onMutateDeleteVisit,
-  onMutateUpdateVisit,
   onSettledSyncVisitInvoices,
   onSettledVisit,
   seedInvoiceCachesFromSyncedVisits,
@@ -350,7 +342,7 @@ export const hooks = {
     options?: MutationCallbacks<
       VisitResponse,
       CreateVisitRequest,
-      VisitOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -358,30 +350,16 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createVisit,
-      onMutate: async (variables) => {
-        const context = await onMutateCreateVisit(queryClient, variables);
-        await options?.onMutate?.(variables);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorVisit(queryClient, variables.patientId, undefined, context);
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables) => {
         onSettledVisit(queryClient, variables.patientId, undefined, error);
-        options?.onSettled?.(data, error, variables, context);
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
-        if (context?.tempVisitId) {
-          setVisitCreatedFromResponse(
-            queryClient,
-            context.tempVisitId,
-            data,
-            variables.patientId
-          );
-        }
-        options?.onSuccess?.(data, variables, context);
+      onSuccess: (data, variables) => {
+        setVisitCreatedFromResponse(queryClient, data, variables.patientId);
+        options?.onSuccess?.(data, variables, undefined);
       }
     });
   },
@@ -390,7 +368,7 @@ export const hooks = {
     options?: MutationCallbacks<
       VisitResponse,
       UpdateVisitMutationVariables,
-      VisitOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -399,22 +377,10 @@ export const hooks = {
       mutationKey: keys.update,
       mutationFn: ({ visitId, body }: UpdateVisitMutationVariables) =>
         functions.updateVisit(visitId, body),
-      onMutate: async (variables) => {
-        const context = await onMutateUpdateVisit(queryClient, variables);
-        await options?.onMutate?.(variables);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorVisit(
-          queryClient,
-          variables.patientId,
-          variables.visitId,
-          context
-        );
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables) => {
         onSettledVisit(
           queryClient,
           variables.patientId,
@@ -423,11 +389,11 @@ export const hooks = {
           undefined,
           false
         );
-        options?.onSettled?.(data, error, variables, context);
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
+      onSuccess: (data, variables) => {
         setVisitFromResponse(queryClient, variables.visitId, data);
-        options?.onSuccess?.(data, variables, context);
+        options?.onSuccess?.(data, variables, undefined);
       }
     });
   },
@@ -436,7 +402,7 @@ export const hooks = {
     options?: MutationCallbacks<
       unknown,
       { visitId: string; patientId: string },
-      VisitOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -445,22 +411,10 @@ export const hooks = {
       mutationKey: keys.delete,
       mutationFn: ({ visitId }: { visitId: string; patientId: string }) =>
         functions.deleteVisit(visitId),
-      onMutate: async (variables) => {
-        const context = await onMutateDeleteVisit(queryClient, variables);
-        await options?.onMutate?.(variables);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorVisit(
-          queryClient,
-          variables.patientId,
-          variables.visitId,
-          context
-        );
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables) => {
         onSettledVisit(
           queryClient,
           variables.patientId,
@@ -469,10 +423,10 @@ export const hooks = {
           undefined,
           true
         );
-        options?.onSettled?.(data, error, variables, context);
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
+      onSuccess: (data, variables) => {
+        options?.onSuccess?.(data, variables, undefined);
       }
     });
   },
@@ -627,7 +581,7 @@ export const hooks = {
     options?: MutationCallbacks<
       BatchSyncResponse,
       BatchSyncRequest & { dentistContext?: BatchSyncDentistContext | null },
-      BatchSyncOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -641,32 +595,21 @@ export const hooks = {
       }: BatchSyncRequest & {
         dentistContext?: BatchSyncDentistContext | null;
       }) => functions.batchSync(request),
-      onMutate: async (variables) => {
-        const context = await onMutateBatchSyncVisitsWithKpi(
-          queryClient,
-          variables,
-          variables.dentistContext ?? null
-        );
-        await options?.onMutate?.(variables);
-
-        return context;
-      },
-      onSuccess: (data, variables, context) => {
+      onSuccess: (data, variables) => {
         setVisitListDataFromBatchSync(
           queryClient,
           variables.patientId,
           data.data
         );
-        options?.onSuccess?.(data, variables, context);
+        options?.onSuccess?.(data, variables, undefined);
       },
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables) => {
         onSettledSyncVisitInvoices(queryClient, variables.patientId);
 
-        options?.onSettled?.(data, error, variables, context);
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorBatchSyncWithKpi(queryClient, variables.patientId, context);
-        options?.onError?.(error, variables, context);
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       }
     });
   }

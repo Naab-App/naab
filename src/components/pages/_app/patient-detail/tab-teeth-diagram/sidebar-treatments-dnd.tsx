@@ -148,8 +148,8 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
           )}
         >
           {diagram.filteredCatalog.map((treatment) => {
-            const isOptimisticTreatment = treatment.id.startsWith(
-              'optimistic-treatment-'
+            const isProvisionalTreatment = treatment.id.startsWith(
+              'local-treatment-'
             );
 
             const card = (
@@ -163,9 +163,9 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
                   price: parseNumeric(treatment.price)
                 }}
                 overriddenPrice={diagram.getOverriddenPrice(treatment.id)}
-                disabled={isOptimisticTreatment}
+                disabled={isProvisionalTreatment}
                 onClickCard={() => {
-                  if (!diagram.canOpenPriceOverride || isOptimisticTreatment)
+                  if (!diagram.canOpenPriceOverride || isProvisionalTreatment)
                     return;
 
                   diagram.openPriceOverrideDialog({
@@ -179,7 +179,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
               />
             );
 
-            if (!canUpdateTreatments || isOptimisticTreatment) {
+            if (!canUpdateTreatments || isProvisionalTreatment) {
               return (
                 <div
                   key={treatment.id}

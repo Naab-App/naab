@@ -3,13 +3,9 @@ import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useMemo } from 'react';
 import { useQuery as useConvexQuery } from 'convex/react';
+import type { MutationCallbacks } from '../common/types';
 import {
-  type PatientAttachmentOptimisticContext,
-  onErrorPatientAttachment,
-  onMutateCreatePatientAttachment,
-  onMutateDeletePatientAttachment,
-  onMutateUpdatePatientAttachment,
-  setCreatedPatientAttachmentFromResponse,
+  setPatientAttachmentCreatedFromResponse,
   setPatientAttachmentFromResponse
 } from './cache-utils';
 import { PATIENT_ATTACHMENTS_PAGE_SIZE } from './constants';
@@ -25,28 +21,6 @@ import type {
   UpdatePatientAttachmentRequest,
   UpdatePatientAttachmentResponse
 } from './types';
-
-interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (
-    variables: TVariables
-  ) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (
-    data: TData,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onError?: (
-    error: Error,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onSettled?: (
-    data: TData | undefined,
-    error: Error | null,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-}
 
 function resolveAttachmentsEnabled(
   convexAuthedQuerySkip: boolean,
@@ -164,7 +138,7 @@ export const hooks = {
     options?: MutationCallbacks<
       CreatePatientAttachmentResponse,
       CreatePatientAttachmentRequest,
-      PatientAttachmentOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -173,37 +147,20 @@ export const hooks = {
       CreatePatientAttachmentResponse,
       Error,
       CreatePatientAttachmentRequest,
-      PatientAttachmentOptimisticContext
+      void
     >({
       mutationKey: keys.create,
       mutationFn: functions.createPatientAttachment,
-      onMutate: async (variables) => {
-        const context = await onMutateCreatePatientAttachment(
-          queryClient,
-          variables
-        );
-        await options?.onMutate?.(variables);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        if (context) {
-          onErrorPatientAttachment(queryClient, undefined, context);
-        }
-        options?.onError?.(error, variables, context);
+      onSuccess: (data, variables) => {
+        setPatientAttachmentCreatedFromResponse(queryClient, data);
+        options?.onSuccess?.(data, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
-        if (context?.tempId) {
-          setCreatedPatientAttachmentFromResponse(
-            queryClient,
-            context.tempId,
-            data
-          );
-        }
-        options?.onSuccess?.(data, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
+      onSettled: (data, error, variables) => {
+        void queryClient.invalidateQueries({ queryKey: keys.all });
+        options?.onSettled?.(data, error, variables, undefined);
       }
     });
   },
@@ -216,7 +173,7 @@ export const hooks = {
         body: UpdatePatientAttachmentRequest;
         patientId?: string;
       },
-      PatientAttachmentOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -230,41 +187,25 @@ export const hooks = {
       UpdatePatientAttachmentResponse,
       Error,
       Variables,
-      PatientAttachmentOptimisticContext
+      void
     >({
       mutationKey: keys.update,
       mutationFn: ({ attachmentId, body }) =>
         functions.updatePatientAttachment(attachmentId, body),
-      onMutate: async (variables: Variables) => {
-        const context = await onMutateUpdatePatientAttachment(
-          queryClient,
-          variables.attachmentId,
-          variables.body
-        );
-        await options?.onMutate?.(variables);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        if (context) {
-          onErrorPatientAttachment(
-            queryClient,
-            variables.attachmentId,
-            context
-          );
-        }
-        options?.onError?.(error, variables, context);
-      },
-      onSuccess: (data, variables, context) => {
+      onSuccess: (data, variables) => {
         setPatientAttachmentFromResponse(
           queryClient,
           variables.attachmentId,
           data
         );
-        options?.onSuccess?.(data, variables, context);
+        options?.onSuccess?.(data, variables, undefined);
       },
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
+      onSettled: (data, error, variables) => {
+        void queryClient.invalidateQueries({ queryKey: keys.all });
+        options?.onSettled?.(data, error, variables, undefined);
       }
     });
   },
@@ -273,7 +214,7 @@ export const hooks = {
     options?: MutationCallbacks<
       void,
       { attachmentId: string; patientId: string },
-      PatientAttachmentOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -282,37 +223,26 @@ export const hooks = {
       void,
       Error,
       { attachmentId: string; patientId: string },
-      PatientAttachmentOptimisticContext
+      void
     >({
       mutationKey: keys.delete,
       mutationFn: async ({ attachmentId }) => {
         await functions.deletePatientAttachment(attachmentId);
       },
-      onMutate: async (variables) => {
-        const context = await onMutateDeletePatientAttachment(
-          queryClient,
-          variables.attachmentId,
-          variables.patientId
-        );
-        await options?.onMutate?.(variables);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        if (context) {
-          onErrorPatientAttachment(
-            queryClient,
-            variables.attachmentId,
-            context
-          );
+      onSettled: (data, error, variables) => {
+        void queryClient.invalidateQueries({ queryKey: keys.all });
+        if (variables?.patientId) {
+          void queryClient.invalidateQueries({
+            queryKey: keys.byPatient(variables.patientId)
+          });
         }
-        options?.onError?.(error, variables, context);
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
-      },
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
+      onSuccess: (data, variables) => {
+        options?.onSuccess?.(data, variables, undefined);
       }
     });
   },

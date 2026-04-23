@@ -64,7 +64,7 @@ function DialogWrapperContent(
             <IconComponent size={24} weight={props.iconWeight ?? 'duotone'} />
           </div>
           <DialogTitle className="flex-1 min-w-0 overflow-hidden">
-            <TruncateText className="w-fit min-w-0">{props.title}</TruncateText>
+            <TruncateText className="w-full min-w-0">{props.title}</TruncateText>
           </DialogTitle>
         </DialogHeader>
       )}

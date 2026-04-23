@@ -1,8 +1,8 @@
 import type { LegacyDataHookOptions } from './legacy-query-options';
 
 /**
- * Normalized KPI stats for the dentist dashboard (TanStack cache + optimistic
- * updates). Monetary fields stay as decimal strings for compatibility with
+ * Normalized KPI stats for the dentist dashboard. Monetary fields stay as
+ * decimal strings for compatibility with
  * existing dashboard cache-utils.
  */
 export interface DashboardStatsResponse {

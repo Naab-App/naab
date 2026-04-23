@@ -43,8 +43,6 @@ interface BranchPickerPopoverProps {
   triggerClassName?: string;
 }
 
-const BRANCH_PICKER_TRUNCATE_CLASS = 'min-w-0 w-fit max-w-fit' as const;
-
 export function BranchPickerPopover(props: BranchPickerPopoverProps) {
   return (
     <Popover open={props.isOpen} onOpenChange={props.onOpenChange}>
@@ -66,10 +64,7 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
           />
           <TruncateText
             as="p"
-            className={cn(
-              'min-w-0 flex-1 text-start text-sm leading-4 font-medium text-text-primary',
-              BRANCH_PICKER_TRUNCATE_CLASS
-            )}
+            className="min-w-0 flex-1 text-start text-sm leading-4 font-medium text-text-primary"
           >
             {props.currentBranch?.name ?? props.t('stock.filters.selectBranch')}
           </TruncateText>
@@ -77,16 +72,16 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-64 p-1.5"
+        className="w-64 max-w-64 min-w-0 overflow-x-hidden p-1.5"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex flex-col gap-0.5">
+        <div className="flex min-w-0 flex-col gap-0.5">
           {props.branches.map((branch) => (
             <button
               key={branch.id}
               type="button"
               className={cn(
-                'flex min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-start transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                'flex min-w-0 max-w-full items-center gap-2.5 overflow-hidden rounded-lg px-2.5 py-2 text-start transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
                 'hover:bg-background-surface',
                 branch.id === props.visit.branchId && 'bg-primary/5'
               )}
@@ -107,20 +102,13 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
               <div className="min-w-0 flex-1">
                 <TruncateText
                   as="p"
-                  className={cn(
-                    'text-sm font-medium text-text-primary',
-                    BRANCH_PICKER_TRUNCATE_CLASS
-                  )}
+                  className="text-sm font-medium text-text-primary truncate-rtl"
                 >
                   {branch.name}
                 </TruncateText>
                 <TruncateText
                   as="p"
-                  className={cn(
-                    'text-xs text-text-tertiary',
-                    BRANCH_PICKER_TRUNCATE_CLASS,
-                    'truncate-rtl'
-                  )}
+                  className="text-xs text-text-tertiary truncate-rtl"
                 >
                   {formatBranchLocation(
                     branch,

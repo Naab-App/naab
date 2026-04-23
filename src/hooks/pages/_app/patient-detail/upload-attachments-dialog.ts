@@ -60,7 +60,9 @@ export function useUploadAttachmentsDialog(
   );
   const deleteAttachmentMutation =
     api.patientAttachments.hooks.useDeletePatientAttachment({
-      onError: () => toast.error(t('patientDetail.attachments.deleteFailed'))
+      onError: () => {
+        toast.error(t('patientDetail.attachments.deleteFailed'));
+      }
     });
   const canUploadPermission = options.canUpload ?? true;
 

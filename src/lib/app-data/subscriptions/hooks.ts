@@ -4,12 +4,7 @@ import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useQueryClient, useMutation } from '@/lib/react-query-compat';
 import { useQuery as useConvexQuery } from 'convex/react';
 import type { MutationCallbacks } from '../common/types';
-import {
-  type SubscriptionOptimisticContext,
-  onErrorSubscription,
-  onMutateSubscriptionAction,
-  onSettledSubscription
-} from './cache-utils';
+import { onSettledSubscription } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -186,7 +181,7 @@ export const hooks = {
     options?: MutationCallbacks<
       ChangeSubscriptionPlanResponse,
       ChangeSubscriptionPlanRequest,
-      SubscriptionOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -194,23 +189,16 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.changePlan,
       mutationFn: functions.changeSubscriptionPlan,
-      onMutate: async (request) => {
-        const context = await onMutateSubscriptionAction(queryClient);
-        await options?.onMutate?.(request);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorSubscription(queryClient, context);
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables) => {
         onSettledSubscription(queryClient);
-        options?.onSettled?.(data, error, variables, context);
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
+      onSuccess: (data, variables) => {
         syncSubscriptionInfoCache(queryClient, variables.clinicId, data);
-        options?.onSuccess?.(data, variables, context);
+        options?.onSuccess?.(data, variables, undefined);
       }
     });
   },
@@ -219,7 +207,7 @@ export const hooks = {
     options?: MutationCallbacks<
       CancelSubscriptionResponse,
       CancelSubscriptionRequest,
-      SubscriptionOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -227,23 +215,16 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.cancel,
       mutationFn: functions.cancelSubscription,
-      onMutate: async (request) => {
-        const context = await onMutateSubscriptionAction(queryClient);
-        await options?.onMutate?.(request);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorSubscription(queryClient, context);
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables) => {
         onSettledSubscription(queryClient);
-        options?.onSettled?.(data, error, variables, context);
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
+      onSuccess: (data, variables) => {
         syncSubscriptionInfoCache(queryClient, variables.clinicId, data);
-        options?.onSuccess?.(data, variables, context);
+        options?.onSuccess?.(data, variables, undefined);
       }
     });
   },
@@ -252,7 +233,7 @@ export const hooks = {
     options?: MutationCallbacks<
       RestoreSubscriptionResponse,
       RestoreSubscriptionRequest,
-      SubscriptionOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -260,23 +241,16 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.restore,
       mutationFn: functions.restoreSubscription,
-      onMutate: async (request) => {
-        const context = await onMutateSubscriptionAction(queryClient);
-        await options?.onMutate?.(request);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorSubscription(queryClient, context);
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables) => {
         onSettledSubscription(queryClient);
-        options?.onSettled?.(data, error, variables, context);
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
+      onSuccess: (data, variables) => {
         syncSubscriptionInfoCache(queryClient, variables.clinicId, data);
-        options?.onSuccess?.(data, variables, context);
+        options?.onSuccess?.(data, variables, undefined);
       }
     });
   }

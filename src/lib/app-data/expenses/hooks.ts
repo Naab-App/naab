@@ -5,11 +5,8 @@ import { useMemo, useRef } from 'react';
 import { useQuery as useConvexQuery } from 'convex/react';
 import type { MutationCallbacks } from '../common/types';
 import {
-  onErrorExpense,
-  onMutateCreateExpense,
-  onMutateDeleteExpense,
   onSettledExpenses,
-  setCreatedExpenseIdFromResponse
+  setExpenseCreatedFromResponse
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -143,47 +140,42 @@ export const hooks = {
   },
 
   useCreateExpense: (
-    options?: MutationCallbacks<Expense, CreateExpenseRequest>
+    options?: MutationCallbacks<Expense, CreateExpenseRequest, void>
   ) => {
     const queryClient = useQueryClient();
 
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createExpense,
-      onMutate: (variables) => onMutateCreateExpense(queryClient, variables),
-      onSuccess: (data, variables, context) => {
-        if (context?.tempId) {
-          setCreatedExpenseIdFromResponse(queryClient, context.tempId, data);
-        }
-        options?.onSuccess?.(data, variables, context);
+      onSuccess: (data, variables) => {
+        setExpenseCreatedFromResponse(queryClient, data);
+        options?.onSuccess?.(data, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorExpense(queryClient, context);
-        options?.onError?.(error, variables, context);
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
+      onSettled: (data, error, variables) => {
+        onSettledExpenses(queryClient);
+        options?.onSettled?.(data, error, variables, undefined);
       }
     });
   },
 
-  useDeleteExpense: (options?: MutationCallbacks<void, string>) => {
+  useDeleteExpense: (options?: MutationCallbacks<void, string, void>) => {
     const queryClient = useQueryClient();
 
     return useMutation({
       mutationKey: keys.delete,
       mutationFn: functions.deleteExpense,
-      onMutate: (expenseId) => onMutateDeleteExpense(queryClient, expenseId),
-      onSuccess: (data, expenseId, context) => {
-        options?.onSuccess?.(data, expenseId, context);
+      onSuccess: (data, expenseId) => {
+        options?.onSuccess?.(data, expenseId, undefined);
       },
-      onError: (error, expenseId, context) => {
-        onErrorExpense(queryClient, context);
-        options?.onError?.(error, expenseId, context);
+      onError: (error, expenseId) => {
+        options?.onError?.(error, expenseId, undefined);
       },
-      onSettled: (data, error, expenseId, context) => {
+      onSettled: (data, error, expenseId) => {
         onSettledExpenses(queryClient, expenseId);
-        options?.onSettled?.(data, error, expenseId, context);
+        options?.onSettled?.(data, error, expenseId, undefined);
       }
     });
   }

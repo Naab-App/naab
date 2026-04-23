@@ -95,7 +95,7 @@ export function TruncateText<T extends TruncateTextElement = 'span'>(
       dir={dir}
       title={mergedTitle}
       className={cn(
-        'block min-w-0 w-fit max-w-fit truncate',
+        'block min-w-0 max-w-full truncate',
         dir === 'ltr' && 'truncate-ltr',
         props.className
       )}

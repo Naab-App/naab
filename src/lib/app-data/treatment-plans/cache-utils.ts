@@ -4,25 +4,13 @@ import { visitsKeys } from '../visits/keys';
 import type { VisitListResponse, VisitResponse } from '../visits/types';
 import { keys } from './keys';
 import type {
-  CreateTreatmentPlanRequest,
   GetTreatmentPlansQueryParams,
   TreatmentPlanResponse,
-  TreatmentPlansListResponse,
-  UpdateTreatmentPlanRequest
+  TreatmentPlansListResponse
 } from './types';
+import type { CreateTreatmentPlanMutationVariables } from './cache-types';
 
-export interface CreateTreatmentPlanMutationVariables extends CreateTreatmentPlanRequest {
-  clientTempId?: string;
-}
-
-export interface TreatmentPlanOptimisticContext {
-  previousDetail: TreatmentPlanResponse | undefined;
-  previousLists: [readonly unknown[], TreatmentPlansListResponse | undefined][];
-  previousVisitDetail?: VisitResponse;
-  previousVisitLists?: [readonly unknown[], VisitListResponse | undefined][];
-  tempId?: string;
-  baseVisitId?: string;
-}
+export type { CreateTreatmentPlanMutationVariables } from './cache-types';
 
 function matchesTreatmentPlanFilters(
   plan: TreatmentPlanResponse,
@@ -66,20 +54,6 @@ function sortTreatmentPlans(
   return sortOrder === 'asc' ? sorted : sorted.reverse();
 }
 
-function buildTreatmentPlanVisitSummary(visit: VisitResponse) {
-  return {
-    id: visit.id,
-    dentistId: visit.dentistId,
-    branchId: visit.branchId,
-    title: visit.title ?? null,
-    status: visit.status,
-    scheduledAt: visit.scheduledAt ?? undefined,
-    totalPrice: String(visit.totalPrice ?? 0),
-    createdAt: visit.createdAt,
-    updatedAt: visit.updatedAt
-  };
-}
-
 function getListFilters(
   queryKey: readonly unknown[]
 ): GetTreatmentPlansQueryParams | undefined {
@@ -96,52 +70,6 @@ function getVisitListQueries(queryClient: QueryClient) {
   return queryClient.getQueriesData<VisitListResponse>({
     queryKey: visitsKeys.lists()
   });
-}
-
-function findVisitInCache(
-  queryClient: QueryClient,
-  visitId: string
-): VisitResponse | undefined {
-  const visitDetail = queryClient.getQueryData<VisitResponse>(
-    visitsKeys.detail(visitId)
-  );
-
-  if (visitDetail) {
-    return visitDetail;
-  }
-
-  const visitListQueries = getVisitListQueries(queryClient);
-
-  for (const [, listData] of visitListQueries) {
-    const visit = listData?.data.find((item) => item.id === visitId);
-    if (visit) {
-      return visit;
-    }
-  }
-
-  return undefined;
-}
-
-function buildOptimisticTreatmentPlan(
-  queryClient: QueryClient,
-  variables: CreateTreatmentPlanMutationVariables,
-  tempId: string
-): TreatmentPlanResponse {
-  const now = new Date().toISOString();
-  const baseVisit = variables.baseVisitId
-    ? findVisitInCache(queryClient, variables.baseVisitId)
-    : undefined;
-
-  return {
-    id: tempId,
-    patientId: variables.patientId,
-    organizationId: baseVisit?.organizationId ?? '',
-    title: variables.title,
-    invoice: null,
-    visits: baseVisit ? [buildTreatmentPlanVisitSummary(baseVisit)] : [],
-    createdAt: now,
-    updatedAt: now
-  };
 }
 
 function updateVisitTreatmentPlanReference(
@@ -229,197 +157,19 @@ export function syncTreatmentPlanLists(
   }
 }
 
-export async function onMutateCreateTreatmentPlan(
-  queryClient: QueryClient,
-  variables: CreateTreatmentPlanMutationVariables
-): Promise<TreatmentPlanOptimisticContext> {
-  await queryClient.cancelQueries({ queryKey: keys.lists(), exact: false });
-
-  const previousLists = getTreatmentPlanListQueries(queryClient).map(
-    ([queryKey, data]) =>
-      [queryKey, data] as [
-        readonly unknown[],
-        TreatmentPlansListResponse | undefined
-      ]
-  );
-  const tempId =
-    variables.clientTempId ?? `temp-treatment-plan-${crypto.randomUUID()}`;
-  const optimisticPlan = buildOptimisticTreatmentPlan(
-    queryClient,
-    variables,
-    tempId
-  );
-
-  queryClient.setQueryData<TreatmentPlanResponse>(
-    keys.detail(tempId),
-    optimisticPlan
-  );
-  syncTreatmentPlanLists(queryClient, optimisticPlan);
-
-  let previousVisitDetail: VisitResponse | undefined;
-  let previousVisitLists:
-    | [readonly unknown[], VisitListResponse | undefined][]
-    | undefined;
-
-  if (variables.baseVisitId) {
-    await queryClient.cancelQueries({
-      queryKey: visitsKeys.detail(variables.baseVisitId)
-    });
-    await queryClient.cancelQueries({
-      queryKey: visitsKeys.lists(),
-      exact: false
-    });
-
-    previousVisitDetail = queryClient.getQueryData<VisitResponse>(
-      visitsKeys.detail(variables.baseVisitId)
-    );
-    previousVisitLists = getVisitListQueries(queryClient).map(
-      ([queryKey, data]) =>
-        [queryKey, data] as [readonly unknown[], VisitListResponse | undefined]
-    );
-
-    updateVisitTreatmentPlanReference(
-      queryClient,
-      variables.baseVisitId,
-      tempId
-    );
-  }
-
-  return {
-    previousDetail: undefined,
-    previousLists,
-    previousVisitDetail,
-    previousVisitLists,
-    tempId,
-    baseVisitId: variables.baseVisitId ?? undefined
-  };
-}
-
-export async function onMutateUpdateTreatmentPlan(
-  queryClient: QueryClient,
-  treatmentPlanId: string,
-  body: UpdateTreatmentPlanRequest
-): Promise<TreatmentPlanOptimisticContext> {
-  await queryClient.cancelQueries({
-    queryKey: keys.detail(treatmentPlanId)
-  });
-  await queryClient.cancelQueries({ queryKey: keys.lists(), exact: false });
-
-  const previousDetail = queryClient.getQueryData<TreatmentPlanResponse>(
-    keys.detail(treatmentPlanId)
-  );
-  const previousLists = getTreatmentPlanListQueries(queryClient).map(
-    ([queryKey, data]) =>
-      [queryKey, data] as [
-        readonly unknown[],
-        TreatmentPlansListResponse | undefined
-      ]
-  );
-  const fallbackPlan =
-    previousDetail ??
-    previousLists
-      .flatMap(([, data]) => data?.data ?? [])
-      .find((item) => item.id === treatmentPlanId);
-
-  if (previousDetail) {
-    const nextTitle =
-      body.title === undefined
-        ? previousDetail.title
-        : (body.title ?? previousDetail.title);
-    queryClient.setQueryData<TreatmentPlanResponse>(
-      keys.detail(treatmentPlanId),
-      {
-        ...previousDetail,
-        ...body,
-        title: nextTitle,
-        updatedAt: new Date().toISOString()
-      }
-    );
-  }
-
-  if (fallbackPlan) {
-    const nextTitle =
-      body.title === undefined
-        ? fallbackPlan.title
-        : (body.title ?? fallbackPlan.title);
-    syncTreatmentPlanLists(
-      queryClient,
-      {
-        ...fallbackPlan,
-        ...body,
-        title: nextTitle,
-        updatedAt: new Date().toISOString()
-      },
-      { replaceId: treatmentPlanId }
-    );
-  }
-
-  return {
-    previousDetail,
-    previousLists
-  };
-}
-
-export function onErrorTreatmentPlan(
-  queryClient: QueryClient,
-  treatmentPlanId: string | undefined,
-  context: TreatmentPlanOptimisticContext | undefined
-): void {
-  if (!context) {
-    if (treatmentPlanId) {
-      queryClient.invalidateQueries({ queryKey: keys.detail(treatmentPlanId) });
-    }
-    queryClient.invalidateQueries({ queryKey: keys.lists() });
-
-    return;
-  }
-
-  for (const [queryKey, data] of context.previousLists) {
-    queryClient.setQueryData(queryKey, data);
-  }
-
-  if (treatmentPlanId && context.previousDetail) {
-    queryClient.setQueryData(
-      keys.detail(treatmentPlanId),
-      context.previousDetail
-    );
-  } else if (context.tempId) {
-    queryClient.removeQueries({ queryKey: keys.detail(context.tempId) });
-  }
-
-  if (context.baseVisitId) {
-    if (context.previousVisitDetail) {
-      queryClient.setQueryData(
-        visitsKeys.detail(context.baseVisitId),
-        context.previousVisitDetail
-      );
-    }
-
-    for (const [queryKey, data] of context.previousVisitLists ?? []) {
-      queryClient.setQueryData(queryKey, data);
-    }
-  }
-}
-
 export function setCreatedTreatmentPlanFromResponse(
   queryClient: QueryClient,
   plan: TreatmentPlanResponse,
-  context: TreatmentPlanOptimisticContext | undefined
+  variables: CreateTreatmentPlanMutationVariables
 ): void {
   queryClient.setQueryData<TreatmentPlanResponse>(keys.detail(plan.id), plan);
 
-  if (context?.tempId) {
-    queryClient.removeQueries({ queryKey: keys.detail(context.tempId) });
-  }
+  syncTreatmentPlanLists(queryClient, plan, {});
 
-  syncTreatmentPlanLists(queryClient, plan, {
-    replaceId: context?.tempId
-  });
-
-  if (context?.baseVisitId) {
+  if (variables.baseVisitId) {
     updateVisitTreatmentPlanReference(
       queryClient,
-      context.baseVisitId,
+      variables.baseVisitId,
       plan.id
     );
   }

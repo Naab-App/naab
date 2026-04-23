@@ -1,8 +1,6 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/lib/app-data';
-import type { BranchOptimisticContext } from '@/lib/app-data/branches/cache-utils';
 import type { BranchListResponse } from '@/lib/domain-types/branches';
-import type { GetActiveClinicResponse } from '@/lib/domain-types/clinics';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
 import { handleConvexError } from '@/lib/convex/errors';
 import {
@@ -20,12 +18,6 @@ import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 export type BranchToEdit = BranchListResponse['data'][number];
 export type UseAddBranchDialogHook = ReturnType<typeof useAddBranchDialog>;
 
-const EMPTY_BRANCH_OPTIMISTIC_CONTEXT: BranchOptimisticContext = {
-  previousDetail: undefined,
-  previousLists: new Map<string, BranchListResponse>(),
-  previousSummaries: undefined
-};
-
 function toOptionalTrimmedValue(value: string | undefined): string | undefined {
   const trimmedValue = value?.trim();
   if (!trimmedValue) {
@@ -42,7 +34,6 @@ export function useAddBranchDialog() {
   const [isOpen, setIsOpen] = useState(false);
   const [editingBranch, setEditingBranch] = useState<BranchToEdit | null>(null);
 
-  const previousActiveClinicRef = useRef<GetActiveClinicResponse | null>(null);
   const isEditMode = Boolean(editingBranch);
 
   const branchLimit = useSubscriptionLimit('branches');
@@ -62,40 +53,10 @@ export function useAddBranchDialog() {
   });
 
   const createBranchMutation = api.branches.hooks.useCreateBranch({
-    onMutate: async () => {
-      await queryClient.cancelQueries({ queryKey: api.clinics.keys.active });
-      previousActiveClinicRef.current =
-        queryClient.getQueryData<GetActiveClinicResponse>(
-          api.clinics.keys.active
-        ) ?? null;
-
-      if (!previousActiveClinicRef.current) {
-        return EMPTY_BRANCH_OPTIMISTIC_CONTEXT;
-      }
-
-      const currentBranchCount = previousActiveClinicRef.current.branchesCount;
-      queryClient.setQueryData<GetActiveClinicResponse>(
-        api.clinics.keys.active,
-        {
-          ...previousActiveClinicRef.current,
-          branchesCount:
-            (typeof currentBranchCount === 'number' ? currentBranchCount : 0) +
-            1
-        }
-      );
-
-      return EMPTY_BRANCH_OPTIMISTIC_CONTEXT;
-    },
     onSuccess: () => {
       toast.success(t('toast.success.branchCreated'));
     },
     onError: (error) => {
-      if (previousActiveClinicRef.current) {
-        queryClient.setQueryData<GetActiveClinicResponse>(
-          api.clinics.keys.active,
-          previousActiveClinicRef.current
-        );
-      }
       handleConvexError(error, {
         forceToast: true,
         onUnknown: (unknownError: unknown) => {
@@ -104,7 +65,6 @@ export function useAddBranchDialog() {
       });
     },
     onSettled: () => {
-      previousActiveClinicRef.current = null;
       void queryClient.invalidateQueries({
         queryKey: api.clinics.keys.active
       });

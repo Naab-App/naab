@@ -1,5 +1,4 @@
 export interface MutationCallbacks<TData, TVariables, TContext = unknown> {
-  onMutate?: (variables: TVariables) => Promise<TContext> | TContext;
   onSuccess?: (
     data: TData,
     variables: TVariables,

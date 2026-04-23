@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/app-data';
 import {
-  mergeOptimisticPatientInvoicesFromVisits,
+  mergePendingPatientInvoicesFromVisits,
   refetchPatientInvoicesWithVisitDetails
 } from '@/lib/app-data/invoices/cache-utils';
-import {
-  type BatchSyncDentistContext,
-  optimisticallyAdjustPatientTotalUnpaid
-} from '@/lib/app-data/visits/cache-utils';
+import { type BatchSyncDentistContext } from '@/lib/app-data/visits/cache-utils';
+import { patientsKeys } from '@/lib/app-data/patients/keys';
 import type {
   AddToothTreatmentRequest,
   BatchSyncOperations,
@@ -252,7 +250,7 @@ function pickFallbackVisitWhenCurrentMissing(
   return sortedVisible[0]?.id ?? null;
 }
 
-function applyOptimisticBalanceCreditsToVisits(
+function applyProvisionalBalanceCreditsToVisits(
   visits: VisitResponse[],
   availableBalance: number
 ): VisitResponse[] {
@@ -939,7 +937,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
     const combined = [...mergedVisits, ...newVisits] as VisitResponse[];
 
-    return applyOptimisticBalanceCreditsToVisits(
+    return applyProvisionalBalanceCreditsToVisits(
       combined,
       patientDetail.patient.availableBalance
     );
@@ -1185,7 +1183,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           (v) => v.invoiceId && visitIdsFromAdds.has(v.id)
         );
         if (visitsWithInvoiceForAdds.length > 0) {
-          mergeOptimisticPatientInvoicesFromVisits(
+          mergePendingPatientInvoicesFromVisits(
             queryClient,
             variables.patientId,
             visitsWithInvoiceForAdds
@@ -1269,7 +1267,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const handleAddTreatmentToTooth = useCallback(
     (treatmentId: string, toothNumber: number) => {
-      if (treatmentId.startsWith('optimistic-treatment-')) {
+      if (treatmentId.startsWith('local-treatment-')) {
         return;
       }
 
@@ -1431,11 +1429,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       if (queuedRemoval) {
         const priceDelta = -parseNumeric(targetTreatment.effectivePrice);
         removalPreAppliedPatientPriceDeltaRef.current += priceDelta;
-        void optimisticallyAdjustPatientTotalUnpaid(
-          queryClient,
-          patientId,
-          priceDelta
-        );
+        void queryClient.invalidateQueries({
+          queryKey: patientsKeys.detail(patientId)
+        });
+        void queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
 
         if (targetVisit.invoiceStatus === 'paid') {
           const amount = parseNumeric(targetTreatment.effectivePrice);
@@ -1919,11 +1916,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     const cumulative = removalPreAppliedPatientPriceDeltaRef.current;
     removalPreAppliedPatientPriceDeltaRef.current = 0;
     if (cumulative !== 0) {
-      void optimisticallyAdjustPatientTotalUnpaid(
-        queryClient,
-        patientId,
-        -cumulative
-      );
+      void queryClient.invalidateQueries({
+        queryKey: patientsKeys.detail(patientId)
+      });
+      void queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
     }
 
     setPendingChanges(EMPTY_PENDING);

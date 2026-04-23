@@ -6,25 +6,7 @@ import {
 } from '@/lib/react-query-compat';
 import type { MutationCallbacks } from '../common/types';
 import {
-  type CommissionChangeOptimisticContext,
-  optimisticallyRecalculateOutstandingForCommissionChange,
-  restoreCommissionChangeOptimisticContext
-} from '../dashboard/cache-utils';
-import {
-  invalidateMyPermissions,
-  optimisticallyUpdateMyCommissionRate
-} from '../permissions/cache-utils';
-import { optimisticallyUpdateDentistCommission } from '../treasury/cache-utils';
-import {
-  type DentistOptimisticContext,
-  type PromoteMemberOptimisticContext,
   invalidateDentistTreasurySummary,
-  onErrorDentist,
-  onErrorPromoteMember,
-  onMutateCreateDentist,
-  onMutateDeleteDentist,
-  onMutatePromoteMember,
-  onMutateUpdateDentist,
   onSettledDentist,
   setDentistCreatedFromResponse,
   setDentistFromResponse
@@ -44,17 +26,6 @@ import type {
   UpdateDentistRequest,
   UpdateDentistResponse
 } from './types';
-
-export interface MyDentistContext {
-  myDentistId: string | null;
-  organizationId: string | null;
-  userId: string | null;
-  currentCommissionRate: number;
-}
-
-interface UpdateDentistOptimisticContext extends DentistOptimisticContext {
-  commissionChangeContext?: CommissionChangeOptimisticContext;
-}
 
 export const hooks = {
   useGetDentists: (
@@ -131,35 +102,23 @@ export const hooks = {
   },
 
   useCreateDentist: (
-    options?: MutationCallbacks<
-      CreateDentistResponse,
-      CreateDentistRequest,
-      DentistOptimisticContext
-    >
+    options?: MutationCallbacks<CreateDentistResponse, CreateDentistRequest, void>
   ) => {
     const queryClient = useQueryClient();
 
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createDentist,
-      onMutate: async (newDentist) => {
-        const context = await onMutateCreateDentist(queryClient, newDentist);
-        await options?.onMutate?.(newDentist);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorDentist(queryClient, undefined, context);
-        options?.onError?.(error, variables, context);
+      onSettled: (data, error, variables) => {
+        onSettledDentist(queryClient);
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
-        if (context?.tempId) {
-          setDentistCreatedFromResponse?.(queryClient, context.tempId, data);
-        }
-        options?.onSuccess?.(data, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
+      onSuccess: (data, variables) => {
+        setDentistCreatedFromResponse(queryClient, data);
+        options?.onSuccess?.(data, variables, undefined);
       }
     });
   },
@@ -168,9 +127,9 @@ export const hooks = {
     options?: MutationCallbacks<
       UpdateDentistResponse,
       { dentistId: string; body: UpdateDentistRequest },
-      UpdateDentistOptimisticContext
+      void
     >,
-    myDentistContext?: MyDentistContext
+    _myDentistContext?: unknown
   ) => {
     const queryClient = useQueryClient();
     interface Variables {
@@ -182,82 +141,24 @@ export const hooks = {
       mutationKey: keys.update,
       mutationFn: ({ dentistId, body }: Variables) =>
         functions.updateDentist(dentistId, body),
-      onMutate: async (variables: Variables) => {
-        const context: UpdateDentistOptimisticContext =
-          await onMutateUpdateDentist(
-            queryClient,
-            variables.dentistId,
-            variables.body
-          );
-
-        if (variables.body.commissionRate !== undefined) {
-          optimisticallyUpdateDentistCommission(
-            queryClient,
-            variables.dentistId,
-            variables.body.commissionRate
-          );
-
-          const isMyDentist =
-            myDentistContext?.myDentistId &&
-            myDentistContext.myDentistId === variables.dentistId;
-
-          if (isMyDentist) {
-            optimisticallyUpdateMyCommissionRate(
-              queryClient,
-              myDentistContext.organizationId,
-              myDentistContext.userId,
-              variables.body.commissionRate
-            );
-
-            const commissionChangeContext =
-              await optimisticallyRecalculateOutstandingForCommissionChange(
-                queryClient,
-                myDentistContext.currentCommissionRate,
-                variables.body.commissionRate
-              );
-            context.commissionChangeContext = commissionChangeContext;
-          }
-        }
-        await options?.onMutate?.(variables);
-
-        return context;
-      },
-      onError: (error, variables, context) => {
-        onErrorDentist(queryClient, variables.dentistId, context);
+      onError: (error, variables) => {
         if (variables.body.commissionRate !== undefined) {
           invalidateDentistTreasurySummary(queryClient);
-
-          const isMyDentist =
-            myDentistContext?.myDentistId &&
-            myDentistContext.myDentistId === variables.dentistId;
-
-          if (isMyDentist) {
-            invalidateMyPermissions(
-              queryClient,
-              myDentistContext.organizationId,
-              myDentistContext.userId
-            );
-            restoreCommissionChangeOptimisticContext(
-              queryClient,
-              context?.commissionChangeContext
-            );
-          }
         }
-        options?.onError?.(error, variables, context);
+        options?.onError?.(error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
-        setDentistFromResponse?.(queryClient, variables.dentistId, data);
-        options?.onSuccess?.(data, variables, context);
+      onSettled: (data, error, variables) => {
+        onSettledDentist(queryClient, variables.dentistId);
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
+      onSuccess: (data, variables) => {
+        setDentistFromResponse(queryClient, variables.dentistId, data);
+        options?.onSuccess?.(data, variables, undefined);
       }
     });
   },
 
-  useDeleteDentist: (
-    options?: MutationCallbacks<void, string, DentistOptimisticContext>
-  ) => {
+  useDeleteDentist: (options?: MutationCallbacks<void, string, void>) => {
     const queryClient = useQueryClient();
 
     return useMutation({
@@ -265,53 +166,37 @@ export const hooks = {
       mutationFn: async (dentistId: string) => {
         await functions.deleteDentist(dentistId);
       },
-      onMutate: async (dentistId) => {
-        const context = await onMutateDeleteDentist(queryClient, dentistId);
-        await options?.onMutate?.(dentistId);
-
-        return context;
+      onError: (error, dentistId) => {
+        options?.onError?.(error, dentistId, undefined);
       },
-      onError: (error, dentistId, context) => {
-        onErrorDentist(queryClient, dentistId, context);
-        options?.onError?.(error, dentistId, context);
-      },
-      onSettled: (data, error, dentistId, context) => {
+      onSettled: (data, error, dentistId) => {
         onSettledDentist(queryClient, dentistId);
         queryClient.removeQueries({ queryKey: keys.detail(dentistId) });
-        options?.onSettled?.(data, error, dentistId, context);
+        options?.onSettled?.(data, error, dentistId, undefined);
       },
-      onSuccess: (data, dentistId, context) => {
-        options?.onSuccess?.(data, dentistId, context);
+      onSuccess: (data, dentistId) => {
+        options?.onSuccess?.(data, dentistId, undefined);
       }
     });
   },
 
   useRestoreDentist: (
-    options?: MutationCallbacks<
-      RestoreDentistResponse,
-      string,
-      DentistOptimisticContext
-    >
+    options?: MutationCallbacks<RestoreDentistResponse, string, void>
   ) => {
     const queryClient = useQueryClient();
 
     return useMutation({
       mutationKey: keys.restore,
       mutationFn: (dentistId: string) => functions.restoreDentist(dentistId),
-      onMutate: async (dentistId) => {
-        await options?.onMutate?.(dentistId);
-
-        return undefined;
+      onError: (error, dentistId) => {
+        options?.onError?.(error, dentistId, undefined);
       },
-      onError: (error, dentistId, context) => {
-        options?.onError?.(error, dentistId, context);
-      },
-      onSettled: (data, error, dentistId, context) => {
+      onSettled: (data, error, dentistId) => {
         onSettledDentist(queryClient, dentistId);
-        options?.onSettled?.(data, error, dentistId, context);
+        options?.onSettled?.(data, error, dentistId, undefined);
       },
-      onSuccess: (data, dentistId, context) => {
-        options?.onSuccess?.(data, dentistId, context);
+      onSuccess: (data, dentistId) => {
+        options?.onSuccess?.(data, dentistId, undefined);
       }
     });
   },
@@ -332,7 +217,7 @@ export const hooks = {
     options?: MutationCallbacks<
       PromoteMemberResponse,
       PromoteMemberConvexVariables,
-      PromoteMemberOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -341,32 +226,20 @@ export const hooks = {
       PromoteMemberResponse,
       Error,
       PromoteMemberConvexVariables,
-      PromoteMemberOptimisticContext
+      void
     >({
       mutationKey: keys.promote,
       mutationFn: functions.promoteMember,
-      onMutate: async (variables) => {
-        const context = await onMutatePromoteMember(
-          queryClient,
-          variables.memberId
-        );
-        await options?.onMutate?.(variables);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables) => {
         onSettledDentist(queryClient);
-        queryClient.invalidateQueries({
-          queryKey: keys.eligibleMembers()
-        });
-        options?.onSettled?.(data, error, variables, context);
+        void queryClient.invalidateQueries({ queryKey: keys.eligibleMembers() });
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        onErrorPromoteMember(queryClient, context);
-        options?.onError?.(error, variables, context);
+      onSuccess: (data, variables) => {
+        options?.onSuccess?.(data, variables, undefined);
       }
     });
   }

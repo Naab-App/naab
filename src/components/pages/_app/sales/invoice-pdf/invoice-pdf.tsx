@@ -11,7 +11,7 @@ import {
 } from '@react-pdf/renderer';
 import type { Style } from '@react-pdf/types';
 import {
-  applyOptimisticCurrencyConversion,
+  applyActiveConversionToAmount,
   getCurrencyCode,
   getCurrencyLocale
 } from '@/utils/common/currency';
@@ -33,7 +33,7 @@ function getCurrencyLabel(language: string): string {
 }
 
 function formatCurrencyAmount(amount: number): string {
-  return applyOptimisticCurrencyConversion(amount).toLocaleString(
+  return applyActiveConversionToAmount(amount).toLocaleString(
     getCurrencyLocale(),
     {
       minimumFractionDigits: 2,

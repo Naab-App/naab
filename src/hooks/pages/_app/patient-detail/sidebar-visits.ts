@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { api } from '@/lib/app-data';
 import {
-  mergeOptimisticPatientInvoiceFromCreatedTreatmentPlan,
+  mergePendingPatientInvoiceFromCreatedTreatmentPlan,
   refetchPatientInvoicesWithVisitDetails
 } from '@/lib/app-data/invoices/cache-utils';
 import type { InvoiceListItem } from '@/lib/domain-types/invoices';
@@ -48,7 +48,7 @@ interface UseSidebarVisitsOptions {
   onFiltersChange: (filters: VisitListFilters) => void;
 }
 
-interface OptimisticTreatmentPlanEntry {
+interface PendingTreatmentPlanEntry {
   plan: TreatmentPlanListItem;
   baseVisitId: string;
   renderId: string;
@@ -290,8 +290,8 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   >(new Set());
   const [creatingTreatmentPlanVisitIds, setCreatingTreatmentPlanVisitIds] =
     useState<Set<string>>(new Set());
-  const [optimisticTreatmentPlans, setOptimisticTreatmentPlans] = useState<
-    OptimisticTreatmentPlanEntry[]
+  const [pendingTreatmentPlans, setPendingTreatmentPlans] = useState<
+    PendingTreatmentPlanEntry[]
   >([]);
   const [pendingDeleteVisit, setPendingDeleteVisit] =
     useState<VisitResponse | null>(null);
@@ -472,7 +472,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
       if (
         treatmentPlanId &&
-        !treatmentPlanId.startsWith('temp-treatment-plan-')
+        !treatmentPlanId.startsWith('local-treatment-plan-')
       ) {
         void queryClient.prefetchQuery(
           api.treatmentPlans.queryOptions.detail(treatmentPlanId)
@@ -528,7 +528,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
       if (
         !resolvedInvoiceId &&
         treatmentPlanId &&
-        !treatmentPlanId.startsWith('temp-treatment-plan-')
+        !treatmentPlanId.startsWith('local-treatment-plan-')
       ) {
         try {
           const plan = await queryClient.fetchQuery({
@@ -658,15 +658,15 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
       creatingTreatmentPlanVisitIdsRef.current.add(visitId);
 
-      const tempTreatmentPlanId = `temp-treatment-plan-${crypto.randomUUID()}`;
-      const treatmentPlanRenderId = tempTreatmentPlanId;
-      const optimisticTitle = t(
+      const localTreatmentPlanId = `local-treatment-plan-${crypto.randomUUID()}`;
+      const treatmentPlanRenderId = localTreatmentPlanId;
+      const defaultPlanTitle = t(
         'teethDiagram.newTreatmentPlan',
         'New treatment plan'
       );
 
       treatmentPlanRenderIdByPlanIdRef.current.set(
-        tempTreatmentPlanId,
+        localTreatmentPlanId,
         treatmentPlanRenderId
       );
       setCreatingTreatmentPlanVisitIds((prev) => {
@@ -675,15 +675,15 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
         return next;
       });
-      setOptimisticTreatmentPlans((prev) => [
+      setPendingTreatmentPlans((prev) => [
         ...prev,
         {
           baseVisitId: visitId,
           renderId: treatmentPlanRenderId,
           plan: createFallbackTreatmentPlan(
-            tempTreatmentPlanId,
+            localTreatmentPlanId,
             baseVisit,
-            optimisticTitle
+            defaultPlanTitle
           )
         }
       ]);
@@ -691,12 +691,12 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
       try {
         const createdPlan = await createTreatmentPlanMutation.mutateAsync({
           patientId: baseVisit.patientId,
-          title: optimisticTitle,
+          title: defaultPlanTitle,
           baseVisitId: visitId,
-          clientTempId: tempTreatmentPlanId
+          clientTempId: localTreatmentPlanId
         });
 
-        setOptimisticTreatmentPlans((prev) =>
+        setPendingTreatmentPlans((prev) =>
           prev.map((entry) =>
             entry.renderId === treatmentPlanRenderId
               ? {
@@ -707,7 +707,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
           )
         );
         if (patientDetail.patientId) {
-          mergeOptimisticPatientInvoiceFromCreatedTreatmentPlan(
+          mergePendingPatientInvoiceFromCreatedTreatmentPlan(
             queryClient,
             patientDetail.patientId,
             createdPlan
@@ -722,7 +722,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
           treatmentPlanRenderId
         );
         setCollapsedTreatmentPlanIds((prev) =>
-          replaceTreatmentPlanId(prev, tempTreatmentPlanId, createdPlan.id)
+          replaceTreatmentPlanId(prev, localTreatmentPlanId, createdPlan.id)
         );
 
         const createdVisit = handleCreateVisitInTreatmentPlan(createdPlan.id);
@@ -735,16 +735,16 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
           );
         }
       } catch (error) {
-        setOptimisticTreatmentPlans((prev) =>
+        setPendingTreatmentPlans((prev) =>
           prev.filter((entry) => entry.renderId !== treatmentPlanRenderId)
         );
         setCollapsedTreatmentPlanIds((prev) => {
-          if (!prev.has(tempTreatmentPlanId)) {
+          if (!prev.has(localTreatmentPlanId)) {
             return prev;
           }
 
           const next = new Set(prev);
-          next.delete(tempTreatmentPlanId);
+          next.delete(localTreatmentPlanId);
 
           return next;
         });
@@ -791,7 +791,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
   const handleRequestDeleteTreatmentPlan = useCallback(
     (payload: PendingDeleteTreatmentPlan) => {
-      if (payload.planId.startsWith('temp-treatment-plan-')) return;
+      if (payload.planId.startsWith('local-treatment-plan-')) return;
       setPendingDeleteTreatmentPlan(payload);
     },
     []
@@ -864,14 +864,14 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     const treatmentPlanById = new Map(
       (treatmentPlansQuery.data?.data ?? []).map((plan) => [plan.id, plan])
     );
-    const optimisticTreatmentPlanIdByVisitId = new Map(
-      optimisticTreatmentPlans.map((entry) => [
+    const pendingTreatmentPlanIdByVisitId = new Map(
+      pendingTreatmentPlans.map((entry) => [
         entry.baseVisitId,
         entry.plan.id
       ])
     );
 
-    for (const entry of optimisticTreatmentPlans) {
+    for (const entry of pendingTreatmentPlans) {
       treatmentPlanById.set(entry.plan.id, entry.plan);
     }
 
@@ -881,7 +881,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     for (const visit of sortedVisits) {
       const treatmentPlanId =
         visit.treatmentPlanId ??
-        optimisticTreatmentPlanIdByVisitId.get(visit.id);
+        pendingTreatmentPlanIdByVisitId.get(visit.id);
 
       if (!treatmentPlanId) {
         standaloneItems.push({ type: 'visit', visit });
@@ -935,7 +935,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
       (a, b) => getSidebarListItemTimestamp(a) - getSidebarListItemTimestamp(b)
     );
   }, [
-    optimisticTreatmentPlans,
+    pendingTreatmentPlans,
     sortedVisits,
     t,
     treatmentPlansQuery.data?.data
@@ -972,11 +972,11 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   );
 
   useEffect(() => {
-    if (optimisticTreatmentPlans.length === 0) {
+    if (pendingTreatmentPlans.length === 0) {
       return;
     }
 
-    setOptimisticTreatmentPlans((prev) => {
+    setPendingTreatmentPlans((prev) => {
       const next = prev.filter((entry) => {
         const baseVisit = diagram.visits.find(
           (visit) => visit.id === entry.baseVisitId
@@ -986,7 +986,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
           return false;
         }
 
-        if (entry.plan.id.startsWith('temp-treatment-plan-')) {
+        if (entry.plan.id.startsWith('local-treatment-plan-')) {
           return true;
         }
 
@@ -995,7 +995,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
       return next.length === prev.length ? prev : next;
     });
-  }, [diagram.visits, optimisticTreatmentPlans.length]);
+  }, [diagram.visits, pendingTreatmentPlans.length]);
 
   useEffect(() => {
     if (!diagram.selectedVisitId) {

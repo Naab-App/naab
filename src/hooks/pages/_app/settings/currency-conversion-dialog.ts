@@ -84,15 +84,15 @@ export function useCurrencyConversionDialog(
     const previousStableCurrency = previousState.stableCurrency;
 
     try {
-      const optimisticConversion: ActiveClinicCurrencyConversion = {
-        conversionId: `temp-currency-conversion-${crypto.randomUUID()}`,
+      const previewConversion: ActiveClinicCurrencyConversion = {
+        conversionId: `local-currency-conversion-${crypto.randomUUID()}`,
         sourceCurrency: props.sourceCurrency,
         targetCurrency: props.targetCurrency,
         rate: trimmedRate,
         status: 'pending'
       };
 
-      setActiveConversion(optimisticConversion);
+      setActiveConversion(previewConversion);
 
       const batch = await createConversionMutation.mutateAsync({
         targetCurrency: props.targetCurrency,

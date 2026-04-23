@@ -1,5 +1,5 @@
-import { useTeethDiagramPageStore } from '@/stores/teeth-diagram-page';
+import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 
 export function useIsTeethDiagramPage(): boolean {
-  return useTeethDiagramPageStore((state) => state.mountCount > 0);
+  return usePageCapabilitiesStore((state) => state.teethDiagramMountCount > 0);
 }

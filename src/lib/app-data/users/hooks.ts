@@ -5,13 +5,7 @@ import {
   useQueryClient
 } from '@/lib/react-query-compat';
 import type { MutationCallbacks } from '../common/types';
-import {
-  type UserOptimisticContext,
-  onErrorUser,
-  onMutateUpdateUser,
-  onMutateUserAction,
-  onSettledUser
-} from './cache-utils';
+import { onSettledUser } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -47,7 +41,7 @@ export const hooks = {
     options?: MutationCallbacks<
       UpdateUserResponse,
       UpdateUserRequest | undefined,
-      UserOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -55,22 +49,15 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.update,
       mutationFn: functions.updateUser,
-      onMutate: async (request) => {
-        const context = await onMutateUpdateUser(queryClient, request);
-        await options?.onMutate?.(request);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorUser(queryClient, context);
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables) => {
         onSettledUser(queryClient);
-        options?.onSettled?.(data, error, variables, context);
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
+      onSuccess: (data, variables) => {
+        options?.onSuccess?.(data, variables, undefined);
       }
     });
   },
@@ -79,7 +66,7 @@ export const hooks = {
     options?: MutationCallbacks<
       DeleteUserResponse,
       DeleteUserRequest | undefined,
-      UserOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -87,22 +74,15 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.delete,
       mutationFn: functions.deleteUser,
-      onMutate: async (request) => {
-        const context = await onMutateUserAction(queryClient);
-        await options?.onMutate?.(request);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorUser(queryClient, context);
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables) => {
         onSettledUser(queryClient);
-        options?.onSettled?.(data, error, variables, context);
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
+      onSuccess: (data, variables) => {
+        options?.onSuccess?.(data, variables, undefined);
       }
     });
   },
@@ -111,7 +91,7 @@ export const hooks = {
     options?: MutationCallbacks<
       ChangeEmailResponse,
       ChangeEmailRequest,
-      UserOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -119,22 +99,15 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.changeEmail,
       mutationFn: functions.changeEmail,
-      onMutate: async (request) => {
-        const context = await onMutateUserAction(queryClient);
-        await options?.onMutate?.(request);
-
-        return context;
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       },
-      onError: (error, variables, context) => {
-        onErrorUser(queryClient, context);
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables) => {
         onSettledUser(queryClient);
-        options?.onSettled?.(data, error, variables, context);
+        options?.onSettled?.(data, error, variables, undefined);
       },
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
+      onSuccess: (data, variables) => {
+        options?.onSuccess?.(data, variables, undefined);
       }
     });
   },
@@ -151,12 +124,11 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.changePassword,
       mutationFn: functions.changePassword,
-      onMutate: options?.onMutate,
       onSuccess: options?.onSuccess,
       onError: options?.onError,
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables) => {
         onSettledUser(queryClient);
-        options?.onSettled?.(data, error, variables, context);
+        options?.onSettled?.(data, error, variables, undefined);
       }
     });
   },
