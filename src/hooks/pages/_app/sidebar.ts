@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   buildAppearancePreferencesUpdate,
   scheduleUserPreferencesUpdate
-} from '@/lib/convex/data/user-preferences';
+} from '@/lib/convex/user-preferences-sync';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useMobileSidebarDialog } from '@/stores/dialogs/selectors';
 import {

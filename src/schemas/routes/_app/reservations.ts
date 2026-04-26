@@ -1,6 +1,8 @@
-import { optionalUuidSearchParam } from '@/schemas/common/search-params';
-import { z } from 'zod';
+import {
+  createSearchValidator,
+  optionalUuidSearchParam
+} from '@/schemas/common/search-params';
 
-export const reservationsSearchSchema = z.object({
+export const reservationsSearchSchema = createSearchValidator({
   dentistId: optionalUuidSearchParam
 });

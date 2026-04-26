@@ -1,8 +1,11 @@
 import { ConvexQueryClient } from '@convex-dev/react-query';
 import { QueryClient, keepPreviousData } from '@tanstack/react-query';
+import { ConvexHttpClient } from 'convex/browser';
 import { ConvexReactClient } from 'convex/react';
 
 const DEFAULT_QUERY_GC_TIME_MS = 5 * 60 * 1000;
+const CONVEX_AUTH_JWT_STORAGE_KEY = '__convexAuthJWT';
+const CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY = '__convexAuthRefreshToken';
 
 const deploymentUrl = import.meta.env.VITE_CONVEX_URL?.trim();
 
@@ -11,6 +14,110 @@ export const convexDeploymentUrl =
 export const convexClient = convexDeploymentUrl
   ? new ConvexReactClient(convexDeploymentUrl)
   : null;
+
+function getConvexAuthStorageKey(key: string): string | null {
+  if (!convexDeploymentUrl) {
+    return null;
+  }
+
+  const escapedNamespace = convexDeploymentUrl.replace(/[^a-zA-Z0-9]/g, '');
+
+  return `${key}_${escapedNamespace}`;
+}
+
+function readConvexAuthStorageValue(key: string): string | null {
+  const storageKey = getConvexAuthStorageKey(key);
+  if (!storageKey || typeof window === 'undefined') {
+    return null;
+  }
+
+  try {
+    return window.localStorage.getItem(storageKey);
+  } catch {
+    return null;
+  }
+}
+
+function writeConvexAuthStorageValue(key: string, value: string): void {
+  const storageKey = getConvexAuthStorageKey(key);
+  if (!storageKey || typeof window === 'undefined') {
+    return;
+  }
+
+  try {
+    window.localStorage.setItem(storageKey, value);
+  } catch {
+    void 0;
+  }
+}
+
+function removeConvexAuthStorageValue(key: string): void {
+  const storageKey = getConvexAuthStorageKey(key);
+  if (!storageKey || typeof window === 'undefined') {
+    return;
+  }
+
+  try {
+    window.localStorage.removeItem(storageKey);
+  } catch {
+    void 0;
+  }
+}
+
+async function refreshStoredConvexAuthToken(): Promise<string | null> {
+  if (!convexDeploymentUrl) {
+    return null;
+  }
+
+  const refreshToken = readConvexAuthStorageValue(
+    CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY
+  );
+  if (!refreshToken) {
+    return null;
+  }
+
+  try {
+    const response = (await new ConvexHttpClient(convexDeploymentUrl).action(
+      'auth:signIn' as never,
+      { refreshToken } as never
+    )) as { tokens?: { token: string; refreshToken: string } | null };
+    const tokens = response.tokens;
+
+    if (!tokens) {
+      removeConvexAuthStorageValue(CONVEX_AUTH_JWT_STORAGE_KEY);
+      removeConvexAuthStorageValue(CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY);
+
+      return null;
+    }
+
+    writeConvexAuthStorageValue(CONVEX_AUTH_JWT_STORAGE_KEY, tokens.token);
+    writeConvexAuthStorageValue(
+      CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY,
+      tokens.refreshToken
+    );
+
+    return tokens.token;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchStoredConvexAuthToken(args: {
+  forceRefreshToken: boolean;
+}): Promise<string | null> {
+  if (!args.forceRefreshToken) {
+    const token = readConvexAuthStorageValue(CONVEX_AUTH_JWT_STORAGE_KEY);
+    if (token) {
+      return token;
+    }
+  }
+
+  return await refreshStoredConvexAuthToken();
+}
+
+if (convexClient && typeof window !== 'undefined') {
+  convexClient.setAuth(fetchStoredConvexAuthToken);
+}
 
 export function requireConvexClient() {
   if (!convexClient) {

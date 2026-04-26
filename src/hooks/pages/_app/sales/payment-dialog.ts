@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getInvoice } from '@/lib/convex/client-functions';
 import type {
   AddInvoicePaymentRequest,
   InvoiceListItem,
   InvoicePersonSummary
 } from '@/lib/convex/data/invoices';
-import {
-  fetchInvoiceDetails,
-  hooks as invoiceHooks
-} from '@/lib/convex/data/invoices';
+import { hooks as invoiceHooks } from '@/lib/convex/data/invoices';
 import { getAppErrorMessage } from '@/lib/errors';
 import { toast } from 'sonner';
 import type { VisitDetails } from '@/stores/dialogs/store';
@@ -70,7 +68,7 @@ export function prefetchInvoiceThenOpenPaymentDialogForSales(
   void (async () => {
     const requestVersion = ++salesPaymentPrefetchRequestVersion;
     try {
-      const freshInvoice = await fetchInvoiceDetails(invoiceData.id);
+      const freshInvoice = await getInvoice(invoiceData.id);
       if (salesPaymentPrefetchRequestVersion !== requestVersion) {
         return;
       }

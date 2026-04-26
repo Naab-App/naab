@@ -1,10 +1,15 @@
 import { useMemo, useState } from 'react';
+import {
+  downloadExportFile,
+  waitForExportJobCompletion
+} from '@/lib/convex/client-functions';
 import type {
   CreateExportJobRequest,
   ExportDuration,
   ExportEntityType,
   ExportFileFormat
 } from '@/lib/convex/data/reports';
+import { hooks as reportsHooks } from '@/lib/convex/data/reports';
 import {
   FileTextIcon,
   FileXlsIcon,
@@ -14,11 +19,6 @@ import {
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { CardSelectOption } from '@/components/common/card-select/card-select';
-import {
-  downloadExportFileFn,
-  hooks as reportsHooks,
-  waitForExportJobCompletionFn
-} from '@/lib/convex/data/reports';
 
 function triggerBrowserDownload(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -137,7 +137,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
 
     try {
       const exportJob = await createExportJob.mutateAsync(payload);
-      const finalJob = await waitForExportJobCompletionFn(exportJob.id);
+      const finalJob = await waitForExportJobCompletion(exportJob.id);
 
       if (finalJob.status === 'completed') {
         toast.success(t('reports.exportDialog.states.finished.title'), {
@@ -146,7 +146,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
           action: {
             label: t('common.download'),
             onClick: () => {
-              void downloadExportFileFn(finalJob.id)
+              void downloadExportFile(finalJob.id)
                 .then((file) =>
                   triggerBrowserDownload(file.blob, file.fileName)
                 )

@@ -1,13 +1,12 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { subscriptions as subscriptionHooks } from '@/lib/convex/data/subscriptions';
-import { getAppErrorMessage } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { useSubscription } from '@/hooks/common/subscription';
 import { useBillingHistoryTable } from '@/hooks/pages/_app/settings/billing-history-table';
 import { getSubscriptionPlanDisplayAmounts } from '@/utils/common/subscription-display-pricing';
+import { openWhatsApp } from '@/utils/common/whatsapp';
 
 const BILLING_PLAN_TIER_ORDER = [
   'starter',
@@ -38,6 +37,17 @@ const PLAN_UI_META: Record<
 
 function billingPlanTierIndex(planId: BillingPlanId): number {
   return BILLING_PLAN_TIER_ORDER.indexOf(planId);
+}
+
+function isPreviousBillingPlan(
+  planId: BillingPlanId,
+  currentPlanId: BillingPlanId | null
+): boolean {
+  if (!currentPlanId) {
+    return false;
+  }
+
+  return billingPlanTierIndex(planId) < billingPlanTierIndex(currentPlanId);
 }
 
 function toBillingPlanId(
@@ -80,19 +90,11 @@ export type BillingHook = ReturnType<typeof useBilling>;
 
 export function useBilling() {
   const { t, i18n } = useTranslation();
-  const [upgradingPlanId, setUpgradingPlanId] = useState<BillingPlanId | null>(
-    null
-  );
-  const [isManagingSubscription, setIsManagingSubscription] = useState(false);
   const activeClinicData = clinicHooks.useGetActiveClinicSelection().data;
   const plansData = subscriptionHooks.useGetSubscriptionPlans().data;
   const organizationId = activeClinicData?.id;
   const subscriptionData = useSubscription(organizationId);
   const currentPlanId = subscriptionData.plan;
-
-  const changePlanMutation = subscriptionHooks.useChangeSubscriptionPlan();
-  const cancelMutation = subscriptionHooks.useCancelSubscription();
-  const restoreMutation = subscriptionHooks.useRestoreSubscription();
 
   const plans: BillingPlan[] = useMemo(() => {
     if (!plansData?.plans) {
@@ -106,7 +108,8 @@ export function useBilling() {
           price: amounts.annualPerMonth,
           priceAnnual: amounts.annualPerMonth,
           isCurrent: planId === currentPlanId,
-          actionLabelKey: getPlanActionLabelKey(planId, currentPlanId)
+          actionLabelKey: getPlanActionLabelKey(planId, currentPlanId),
+          actionDisabled: isPreviousBillingPlan(planId, currentPlanId)
         };
       });
     }
@@ -126,84 +129,32 @@ export function useBilling() {
         price: amounts.annualPerMonth,
         priceAnnual: amounts.annualPerMonth,
         isCurrent: planId === currentPlanId,
-        actionLabelKey: getPlanActionLabelKey(planId, currentPlanId)
+        actionLabelKey: getPlanActionLabelKey(planId, currentPlanId),
+        actionDisabled: isPreviousBillingPlan(planId, currentPlanId)
       };
     });
   }, [currentPlanId, plansData]);
 
   const currentPlan = plans.find((plan) => plan.isCurrent) ?? null;
 
-  const handleUpgrade = useCallback(
-    async (planId: BillingPlanId) => {
-      if (!organizationId) {
-        toast.error(t('settings.billing.errors.noOrganization'));
-
+  const handlePlanAction = useCallback(
+    (planId: BillingPlanId) => {
+      if (
+        planId === currentPlanId ||
+        isPreviousBillingPlan(planId, currentPlanId)
+      ) {
         return;
       }
 
-      if (upgradingPlanId || planId === currentPlanId) {
-        return;
-      }
-
-      setUpgradingPlanId(planId);
-      try {
-        await changePlanMutation.mutateAsync({
-          plan: planId.toUpperCase() as
-            | 'STARTER'
-            | 'PROFESSIONAL'
-            | 'ENTERPRISE'
-        });
-        toast.success(t('settings.billing.messages.planUpdated'));
-      } catch (error) {
-        toast.error(getAppErrorMessage(error));
-      } finally {
-        setUpgradingPlanId(null);
-      }
+      openWhatsApp();
     },
-    [changePlanMutation, currentPlanId, organizationId, t, upgradingPlanId]
+    [currentPlanId]
   );
-
-  const handleManageSubscription = useCallback(async () => {
-    if (!organizationId || !subscriptionData.subscription) {
-      toast.error(t('settings.billing.errors.noOrganization'));
-
-      return;
-    }
-
-    if (isManagingSubscription) {
-      return;
-    }
-
-    setIsManagingSubscription(true);
-    try {
-      if (subscriptionData.cancelAtPeriodEnd) {
-        await restoreMutation.mutateAsync({});
-        toast.success(t('settings.billing.messages.subscriptionRestored'));
-      } else {
-        await cancelMutation.mutateAsync({});
-        toast.success(t('settings.billing.messages.subscriptionCanceled'));
-      }
-    } catch (error) {
-      toast.error(getAppErrorMessage(error));
-    } finally {
-      setIsManagingSubscription(false);
-    }
-  }, [
-    cancelMutation,
-    isManagingSubscription,
-    organizationId,
-    restoreMutation,
-    subscriptionData.cancelAtPeriodEnd,
-    subscriptionData.subscription,
-    t
-  ]);
 
   const { columns, data, action, labels } = useBillingHistoryTable({
     t,
     i18n,
-    subscriptionData,
-    isManagingSubscription,
-    handleManageSubscription
+    subscriptionData
   });
 
   return {
@@ -214,13 +165,10 @@ export function useBilling() {
     action,
     labels,
     isLoading: subscriptionData.isLoading,
-    upgradingPlanId,
-    isManagingSubscription,
     subscriptionStatus: subscriptionData.status,
     isTrialing: subscriptionData.isTrialing,
     trialDaysRemaining: subscriptionData.trialDaysRemaining,
     cancelAtPeriodEnd: subscriptionData.cancelAtPeriodEnd,
-    handleUpgrade,
-    handleManageSubscription
+    handlePlanAction
   };
 }

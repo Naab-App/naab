@@ -1,8 +1,6 @@
 import { useCallback, useEffect } from 'react';
-import {
-  auth as authHooks,
-  performConvexAuthLogout
-} from '@/lib/convex/data/auth';
+import { performConvexAuthLogout } from '@/lib/convex/auth-session';
+import { auth as authHooks } from '@/lib/convex/data/auth';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useAuthStore } from '@/stores/auth';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';

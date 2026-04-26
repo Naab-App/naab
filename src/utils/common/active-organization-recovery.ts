@@ -1,5 +1,5 @@
 import { convexClient } from '@/lib/convex/client';
-import { functions as clinicFunctions } from '@/lib/convex/data/clinics';
+import { clinicFunctions } from '@/lib/convex/client-functions';
 import { AppError } from '@/lib/errors';
 import { getRouterInstance } from '@/lib/routing/router';
 import { invalidateClinicSwitchRoutes } from '@/utils/common/invalidate-clinic-switch-routes';

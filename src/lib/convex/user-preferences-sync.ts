@@ -46,7 +46,7 @@ async function runUserPreferencesUpdate(
     return;
   }
 
-  await updateUserPreferencesFn(update);
+  await updateUserPreferences(update);
 }
 
 function clearScheduledUserPreferencesUpdate(): void {
@@ -58,7 +58,7 @@ function clearScheduledUserPreferencesUpdate(): void {
   pendingUserPreferencesTimeoutId = null;
 }
 
-async function updateUserPreferencesFn(
+async function updateUserPreferences(
   body: UpdateUserPreferencesRequest
 ): Promise<UpdateUserPreferencesResponse> {
   return await requireConvexClient().mutation(
@@ -158,9 +158,3 @@ export async function commitUserPreferencesUpdate(
 
   await runUserPreferencesUpdate(nextUpdate);
 }
-
-export const functions = {
-  updateUserPreferences: updateUserPreferencesFn
-};
-
-export { updateUserPreferencesFn };

@@ -8,12 +8,14 @@ import {
   i18n,
   resolveLocale
 } from '@/integrations/i18n/config';
-import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/data/invoices';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
-import { functions as clinicFunctions } from '@/lib/convex/data/clinics';
+import { clinicFunctions, getInvoice } from '@/lib/convex/client-functions';
+import type {
+  InvoiceListItem,
+  InvoicePayment
+} from '@/lib/convex/data/invoices';
 import { toPatientRequestArgs } from '@/lib/convex/data/patients';
-import { fetchInvoiceDetails } from '@/lib/convex/data/invoices';
 import type { PaymentPDFData } from '@/components/pages/_app/sales/payment-pdf';
 import { parseNumeric } from '@/utils/common/currency';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
@@ -227,7 +229,7 @@ export async function previewPaymentReceipt(
 
   const [activeClinic, invoiceDetails] = await Promise.all([
     clinicFunctions.getActiveClinicSelection().catch(() => null),
-    fetchInvoiceDetails(options.invoice.id).catch(() => null)
+    getInvoice(options.invoice.id).catch(() => null)
   ]);
 
   registerPaymentFonts();

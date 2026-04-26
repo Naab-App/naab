@@ -5,9 +5,9 @@ import {
   getCachedConvexAuthSession,
   isClientLogoutInProgress,
   performSignInEntryCleanup
-} from '@/lib/convex/data/auth';
+} from '@/lib/convex/auth-session';
 import { convexClient } from '@/lib/convex/client';
-import { functions as clinicFunctions } from '@/lib/convex/data/clinics';
+import { clinicFunctions } from '@/lib/convex/client-functions';
 import { redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { type Route, getRouteType } from '@/constants/core/route-config';

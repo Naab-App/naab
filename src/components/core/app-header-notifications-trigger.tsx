@@ -39,6 +39,52 @@ export function AppHeaderNotificationsTrigger(
     0
   );
 
+  const handleOpenRequest = useCallback(
+    (source: 'keyboard' | 'pointer') => {
+      // #region agent log
+      fetch(
+        'http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Debug-Session-Id': '2ad89a'
+          },
+          body: JSON.stringify({
+            sessionId: '2ad89a',
+            runId: 'initial',
+            hypothesisId: 'H1,H2,H3,H5',
+            location:
+              'src/components/core/app-header-notifications-trigger.tsx:42',
+            message: 'notifications trigger open request',
+            data: {
+              source,
+              isOpenBefore: props.isOpen,
+              unreadCount,
+              unreadPending: unreadCountQuery.isPending,
+              unreadFetching: unreadCountQuery.isFetching,
+              performanceNow:
+                typeof performance !== 'undefined'
+                  ? Math.round(performance.now())
+                  : null
+            },
+            timestamp: Date.now()
+          })
+        }
+      ).catch(() => {});
+      // #endregion
+
+      toggle();
+    },
+    [
+      props.isOpen,
+      toggle,
+      unreadCount,
+      unreadCountQuery.isFetching,
+      unreadCountQuery.isPending
+    ]
+  );
+
   useEffect(() => {
     if (!hasNewNotification || disableBellMotion) return;
     setBellWiggleKey((key) => key + 1);
@@ -64,12 +110,7 @@ export function AppHeaderNotificationsTrigger(
     if (unreadCount !== previousUnreadCount) {
       previousUnreadCountRef.current = unreadCount;
     }
-  }, [
-    hasNewNotification,
-    props.isOpen,
-    setHasNewNotification,
-    unreadCount
-  ]);
+  }, [hasNewNotification, props.isOpen, setHasNewNotification, unreadCount]);
 
   useEffect(() => {
     if (!hasNewNotification || !disableBellMotion) return;
@@ -100,10 +141,10 @@ export function AppHeaderNotificationsTrigger(
                 className="size-14 md:size-16 hover:bg-primary/5 rounded-none active:bg-primary/8 p-0 relative"
                 variant="ghost"
                 size="equal"
-                onClick={(e) => e.button === 0 && toggle()}
+                onClick={(e) => e.button === 0 && handleOpenRequest('pointer')}
                 onKeyDown={(e) =>
                   (e.key === 'Enter' || e.key === ' ') &&
-                  (e.preventDefault(), toggle())
+                  (e.preventDefault(), handleOpenRequest('keyboard'))
                 }
                 {...triggerProps}
               />

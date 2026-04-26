@@ -3,10 +3,8 @@ import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import {
-  hooks as familiesHooks,
-  getFamilyFn
-} from '@/lib/convex/data/families';
+import { getFamily } from '@/lib/convex/client-functions';
+import { hooks as familiesHooks } from '@/lib/convex/data/families';
 import type { FamilyListItem } from '@/lib/convex/data/families/types';
 import {
   getAppErrorMessage,
@@ -283,7 +281,7 @@ export function useFamilies(props: FamiliesPropsHook) {
   );
 
   const handleRowHover = useCallback((family: FamilyRow) => {
-    void getFamilyFn(family.id).catch(() => undefined);
+    void getFamily(family.id).catch(() => undefined);
   }, []);
 
   const familyDialogState: FamilyDialogState = {

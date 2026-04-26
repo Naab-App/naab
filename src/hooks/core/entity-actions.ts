@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { convexClient } from '@/lib/convex/client';
-import { functions as branchFunctions } from '@/lib/convex/data/branches';
-import { getStockItemFn } from '@/lib/convex/data/stock';
+import { branchFunctions, getStockItem } from '@/lib/convex/client-functions';
 import { useRouter } from '@tanstack/react-router';
 
 export type EntityActionType =
@@ -31,7 +30,7 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
       }
 
       const [stockDetail, branchesResponse] = await Promise.all([
-        getStockItemFn(stockItemId).catch(() => undefined),
+        getStockItem(stockItemId).catch(() => undefined),
         branchFunctions.getBranches({ isActive: true }).catch(() => undefined)
       ]);
 

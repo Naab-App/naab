@@ -9,7 +9,7 @@ import {
 import {
   buildAppearancePreferencesUpdate,
   commitUserPreferencesUpdate
-} from '@/lib/convex/data/user-preferences';
+} from '@/lib/convex/user-preferences-sync';
 import type { AppearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
 import { createAppearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
 import { zodResolver } from '@hookform/resolvers/zod';

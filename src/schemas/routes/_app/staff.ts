@@ -1,10 +1,10 @@
 import {
+  createSearchValidator,
   optionalEnumSearchParam,
   optionalStringSearchParam
 } from '@/schemas/common/search-params';
-import { z } from 'zod';
 
-export const staffSearchSchema = z.object({
+export const staffSearchSchema = createSearchValidator({
   tab: optionalEnumSearchParam([
     'all',
     'owner',
@@ -17,4 +17,4 @@ export const staffSearchSchema = z.object({
   filters: optionalStringSearchParam
 });
 
-export type StaffSearch = z.infer<typeof staffSearchSchema>;
+export type StaffSearch = ReturnType<typeof staffSearchSchema>;

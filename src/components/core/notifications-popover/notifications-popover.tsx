@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   type NotificationResponse,
   notifications as notificationHooks
@@ -30,6 +30,7 @@ const STATIC_ACTION_ROUTES = [
   '/staff',
   '/select-clinic'
 ] as const;
+let hasLoggedNotificationsRenderStart = false;
 const VISIT_NOTIFICATION_TYPES = new Set([
   'visit_assigned',
   'visit_shifted',
@@ -84,6 +85,32 @@ async function navigateToInternalActionUrl(
 }
 
 export function NotificationsContent() {
+  const renderStartedAt =
+    typeof performance !== 'undefined' ? Math.round(performance.now()) : null;
+  if (!hasLoggedNotificationsRenderStart) {
+    hasLoggedNotificationsRenderStart = true;
+    // #region agent log
+    fetch('http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Debug-Session-Id': '2ad89a'
+      },
+      body: JSON.stringify({
+        sessionId: '2ad89a',
+        runId: 'initial-2',
+        hypothesisId: 'H3,H4',
+        location:
+          'src/components/core/notifications-popover/notifications-popover.tsx:90',
+        message: 'notifications content render started',
+        data: {
+          renderStartedAt
+        },
+        timestamp: Date.now()
+      })
+    }).catch(() => {});
+    // #endregion
+  }
   const { t } = useTranslation();
   const direction = useDirection();
   const { close } = useDynamicPopover();
@@ -100,6 +127,82 @@ export function NotificationsContent() {
   const [pendingNotificationIds, setPendingNotificationIds] = useState<
     string[]
   >([]);
+
+  useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Debug-Session-Id': '2ad89a'
+      },
+      body: JSON.stringify({
+        sessionId: '2ad89a',
+        runId: 'initial-2',
+        hypothesisId: 'H1,H4',
+        location:
+          'src/components/core/notifications-popover/notifications-popover.tsx:130',
+        message: 'notifications content first effect committed',
+        data: {
+          renderStartedAt,
+          effectPerformanceNow:
+            typeof performance !== 'undefined'
+              ? Math.round(performance.now())
+              : null,
+          notificationsPending: notificationsQuery.isPending,
+          notificationsFetching: notificationsQuery.isFetching,
+          notificationCount: notifications.length,
+          unreadPending: unreadCountQuery.isPending,
+          unreadFetching: unreadCountQuery.isFetching,
+          unreadCount
+        },
+        timestamp: Date.now()
+      })
+    }).catch(() => {});
+    // #endregion
+  }, []);
+
+  useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Debug-Session-Id': '2ad89a'
+      },
+      body: JSON.stringify({
+        sessionId: '2ad89a',
+        runId: 'initial',
+        hypothesisId: 'H1,H3,H4',
+        location:
+          'src/components/core/notifications-popover/notifications-popover.tsx:105',
+        message: 'notifications content committed',
+        data: {
+          renderStartedAt,
+          commitPerformanceNow:
+            typeof performance !== 'undefined'
+              ? Math.round(performance.now())
+              : null,
+          notificationsPending: notificationsQuery.isPending,
+          notificationsFetching: notificationsQuery.isFetching,
+          notificationCount: notifications.length,
+          unreadPending: unreadCountQuery.isPending,
+          unreadFetching: unreadCountQuery.isFetching,
+          unreadCount
+        },
+        timestamp: Date.now()
+      })
+    }).catch(() => {});
+    // #endregion
+  }, [
+    notifications.length,
+    notificationsQuery.isFetching,
+    notificationsQuery.isPending,
+    renderStartedAt,
+    unreadCount,
+    unreadCountQuery.isFetching,
+    unreadCountQuery.isPending
+  ]);
 
   const markNotificationAsRead = useCallback(
     async (notification: NotificationResponse) => {

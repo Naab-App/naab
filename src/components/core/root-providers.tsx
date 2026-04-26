@@ -1,18 +1,20 @@
 import type { ReactNode } from 'react';
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
 import { Provider as I18nProvider } from '@/integrations/i18n/root-provider';
+import { queryClient } from '@/lib/convex/client';
 import { ConvexAuthActionRegistrar } from '@/lib/convex/data/auth';
 import { ConvexRootProvider } from '@/lib/convex/provider';
-import { queryClient } from '@/lib/convex/client';
 import { HotkeysProvider } from '@tanstack/react-hotkeys';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig, MotionGlobalConfig } from 'motion/react';
 import { ThemeProvider } from 'next-themes';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { SentryRootBoundary } from '@/components/core/sentry-root-boundary';
 import { DialogLayerToaster, Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useReducedMotionPreference } from '@/hooks/common/reduced-motion';
 import { GlobalInitializer } from '@/stores/global';
+import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { THEME_STORAGE_KEY } from '@/utils/common/theme-storage';
 
 const LazySignOutConfirmationDialog = lazy(() =>
@@ -41,6 +43,9 @@ interface RootProvidersProps {
 
 export function RootProviders(props: RootProvidersProps) {
   const reducedMotionPreference = useReducedMotionPreference();
+  const isSignOutConfirmationOpen = useUnsavedChangesStore(
+    (state) => state.isConfirmDialogOpen
+  );
 
   MotionGlobalConfig.skipAnimations = reducedMotionPreference;
 
@@ -67,9 +72,12 @@ export function RootProviders(props: RootProvidersProps) {
                   <GlobalInitializer />
                   <Toaster />
                   <DialogLayerToaster />
-                  <Suspense fallback={null}>
+                  <DeferredLazyRender
+                    isOpen={isSignOutConfirmationOpen}
+                    keepMountedAfterOpen
+                  >
                     <LazySignOutConfirmationDialog />
-                  </Suspense>
+                  </DeferredLazyRender>
                   <SentryRootBoundary>{props.children}</SentryRootBoundary>
                 </QueryClientProvider>
               </ConvexRootProvider>

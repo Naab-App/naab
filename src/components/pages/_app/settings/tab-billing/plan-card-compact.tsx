@@ -6,8 +6,7 @@ import { formatSubscriptionPlanPrice } from '@/utils/common/subscription-display
 
 interface PlanCardCompactProps {
   plan: BillingPlan;
-  onUpgrade: (planId: BillingPlanId) => void;
-  isUpgrading?: boolean;
+  onPlanAction: (planId: BillingPlanId) => void;
   isCompactMobile?: boolean;
 }
 
@@ -20,7 +19,7 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
       return;
     }
 
-    props.onUpgrade(props.plan.id);
+    props.onPlanAction(props.plan.id);
   };
 
   const buttonLabel = t(props.plan.actionLabelKey);
@@ -58,7 +57,6 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
         size="lg"
         className="w-full mt-auto"
         onClick={handleClick}
-        loading={props.isUpgrading}
         disabled={isActionDisabled}
       >
         {buttonLabel}

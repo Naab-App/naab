@@ -1,4 +1,5 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { SettingsTabs } from '@/components/pages/_app/settings/settings-tabs';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useClinicSettings } from '@/hooks/pages/_app/settings/clinic-settings';
@@ -52,13 +53,36 @@ export function SettingsPage() {
       <div className="flex-1 min-h-0">
         <SettingsTabs settings={settings} profile={profile} clinic={clinic} />
       </div>
-      <Suspense fallback={null}>
+      <DeferredLazyRender
+        isOpen={profile.editNameDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyEditNameDialog profile={profile} />
+      </DeferredLazyRender>
+      <DeferredLazyRender
+        isOpen={profile.deleteAccountDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyDeleteAccountDialog profile={profile} />
+      </DeferredLazyRender>
+      <DeferredLazyRender
+        isOpen={profile.passwordDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyPasswordDialog profile={profile} />
+      </DeferredLazyRender>
+      <DeferredLazyRender
+        isOpen={clinic.editNameDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyEditClinicNameDialog clinic={clinic} />
+      </DeferredLazyRender>
+      <DeferredLazyRender
+        isOpen={clinic.transferOwnershipDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyTransferOwnershipDialog clinic={clinic} />
-      </Suspense>
+      </DeferredLazyRender>
     </div>
   );
 }

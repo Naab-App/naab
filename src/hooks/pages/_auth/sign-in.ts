@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  auth as authHooks,
   setClientLogoutState,
   waitForAuthenticatedConvexAuthSession
-} from '@/lib/convex/data/auth';
+} from '@/lib/convex/auth-session';
+import { auth as authHooks } from '@/lib/convex/data/auth';
 import { handleConvexError } from '@/lib/errors';
 import {
   type SignInFormSchema,

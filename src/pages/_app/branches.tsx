@@ -1,4 +1,5 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { BranchesTable } from '@/components/pages/_app/branches/branches-table';
 import { useBranchesPage } from '@/hooks/pages/_app/branches-page';
 
@@ -16,11 +17,14 @@ export function BranchesPage() {
   return (
     <>
       <BranchesTable {...branchesPage} />
-      <Suspense fallback={null}>
+      <DeferredLazyRender
+        isOpen={branchesPage.branches.addBranchDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyAddBranchDialog
           addBranchDialog={branchesPage.branches.addBranchDialog}
         />
-      </Suspense>
+      </DeferredLazyRender>
     </>
   );
 }

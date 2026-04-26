@@ -1,8 +1,6 @@
 import type { ConvexSetupEntryPath } from '@/@types/core/utils/convex-setup-entry';
-import {
-  functions as clinicFunctions,
-  type ClinicSelectionItem
-} from '@/lib/convex/data/clinics';
+import { clinicFunctions } from '@/lib/convex/client-functions';
+import type { ClinicSelectionItem } from '@/lib/convex/data/clinics';
 
 export type { ConvexSetupEntryPath } from '@/@types/core/utils/convex-setup-entry';
 

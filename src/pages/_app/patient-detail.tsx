@@ -1,5 +1,6 @@
-import { Suspense, lazy, useState } from 'react';
+import { lazy, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { PatientHeader } from '@/components/pages/_app/patient-detail/patient-header/patient-header';
 import { PatientTabs } from '@/components/pages/_app/patient-detail/patient-tabs';
 import { GlobalDropOverlay } from '@/components/pages/_app/patient-detail/tab-patient-information/global-drop-overlay';
@@ -13,6 +14,7 @@ import { useStandaloneTreatmentDialog } from '@/hooks/pages/_app/patient-detail/
 import { useTabPatientInformationPage } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
 import { useTabTeethDiagram } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import { useTabVisitHistory } from '@/hooks/pages/_app/patient-detail/tab-visit-history';
+import { useDialogsStore } from '@/stores/dialogs/store';
 
 const LazyPatientDetailDialogs = lazy(() =>
   import('@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/patient-detail-dialogs').then(
@@ -45,8 +47,30 @@ export function PatientDetailPage() {
   });
   const standaloneTreatmentDialog = useStandaloneTreatmentDialog();
   const [stockItemsDialogOpen, setStockItemsDialogOpen] = useState(false);
+  const isSendSmsDialogOpen = useDialogsStore((state) =>
+    state.isOpen('sendSms')
+  );
   const isPatientInformationTab =
     patientDetail.activeTab === 'patient-information';
+  const isPatientDetailDialogOpen =
+    patientDetail.isUploadDialogOpen ||
+    patientDetail.editPatientDialog.isOpen ||
+    patientDetail.isEditNotesOpen ||
+    patientHeader.isDeletePatientOpen ||
+    patientHeader.isQrDialogOpen ||
+    patientHeader.isAddToFamilyOpen ||
+    isSendSmsDialogOpen ||
+    patientInformationPage.attachmentsSection.imageDialogOpen ||
+    patientInformationPage.attachmentsSection.bulkDeleteDialogOpen ||
+    patientInformationPage.patientAttachments.isDeleteDialogOpen ||
+    !!tabTeethDiagram.diagram.priceOverrideDialog ||
+    stockItemsDialogOpen ||
+    tabVisitHistory.deleteVisitDialog.isOpen ||
+    patientInvoicesPage.deleteInvoiceDialog.isOpen ||
+    prescriptionsTable.dialogOpen ||
+    !!prescriptionsTable.deleteTarget ||
+    standaloneTreatmentDialog.isOpen;
+
   if (!patientDetail.isPatientReady) {
     return (
       <div className="flex h-full items-center justify-center">
@@ -88,7 +112,10 @@ export function PatientDetailPage() {
           onOpenStockDialog={() => setStockItemsDialogOpen(true)}
         />
       </div>
-      <Suspense fallback={null}>
+      <DeferredLazyRender
+        isOpen={isPatientDetailDialogOpen}
+        keepMountedAfterOpen
+      >
         <LazyPatientDetailDialogs
           patientDetail={patientDetail}
           patientHeader={patientHeader}
@@ -102,7 +129,7 @@ export function PatientDetailPage() {
           stockItemsDialogOpen={stockItemsDialogOpen}
           setStockItemsDialogOpen={setStockItemsDialogOpen}
         />
-      </Suspense>
+      </DeferredLazyRender>
     </div>
   );
 }

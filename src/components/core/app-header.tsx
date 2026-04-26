@@ -1,8 +1,6 @@
 import { Suspense, lazy, useCallback, useState } from 'react';
-import {
-  performConvexAuthLogout,
-  useSession
-} from '@/lib/convex/data/auth';
+import { performConvexAuthLogout } from '@/lib/convex/auth-session';
+import { useSession } from '@/lib/convex/data/auth';
 import {
   CaretLeftIcon,
   CaretRightIcon,
@@ -28,13 +26,66 @@ import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { cn } from '@/utils/common/cn';
 
-const LazyNotificationsContent = lazy(() =>
-  import('@/components/core/notifications-popover/notifications-popover').then(
-    (module) => ({
-      default: module.NotificationsContent
+const LazyNotificationsContent = lazy(() => {
+  // #region agent log
+  fetch('http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Debug-Session-Id': '2ad89a'
+    },
+    body: JSON.stringify({
+      sessionId: '2ad89a',
+      runId: 'initial-2',
+      hypothesisId: 'H3',
+      location: 'src/components/core/app-header.tsx:30',
+      message: 'notifications lazy import invoked by render',
+      data: {
+        performanceNow:
+          typeof performance !== 'undefined'
+            ? Math.round(performance.now())
+            : null
+      },
+      timestamp: Date.now()
     })
-  )
-);
+  }).catch(() => {});
+  // #endregion
+
+  return import('@/components/core/notifications-popover/notifications-popover').then(
+    (module) => {
+      // #region agent log
+      fetch(
+        'http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Debug-Session-Id': '2ad89a'
+          },
+          body: JSON.stringify({
+            sessionId: '2ad89a',
+            runId: 'initial-2',
+            hypothesisId: 'H3',
+            location: 'src/components/core/app-header.tsx:60',
+            message: 'notifications lazy import resolved by render',
+            data: {
+              performanceNow:
+                typeof performance !== 'undefined'
+                  ? Math.round(performance.now())
+                  : null
+            },
+            timestamp: Date.now()
+          })
+        }
+      ).catch(() => {});
+      // #endregion
+
+      return {
+        default: module.NotificationsContent
+      };
+    }
+  );
+});
 const LazyAppHeaderProfileMenuContent = lazy(() =>
   import('@/components/core/app-header-profile-menu-content').then(
     (module) => ({
@@ -81,9 +132,41 @@ export function AppHeader() {
     [openFn]
   );
 
-  const handlePanelChange = useCallback((panelId: string | null) => {
-    setActivePanelId(panelId);
-  }, []);
+  const handlePanelChange = useCallback(
+    (panelId: string | null) => {
+      // #region agent log
+      fetch(
+        'http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Debug-Session-Id': '2ad89a'
+          },
+          body: JSON.stringify({
+            sessionId: '2ad89a',
+            runId: 'initial',
+            hypothesisId: 'H2,H3',
+            location: 'src/components/core/app-header.tsx:84',
+            message: 'app header panel change',
+            data: {
+              previousPanelId: activePanelId,
+              nextPanelId: panelId,
+              performanceNow:
+                typeof performance !== 'undefined'
+                  ? Math.round(performance.now())
+                  : null
+            },
+            timestamp: Date.now()
+          })
+        }
+      ).catch(() => {});
+      // #endregion
+
+      setActivePanelId(panelId);
+    },
+    [activePanelId]
+  );
 
   const userName = user?.name || user?.email || '?';
   const userEmail = user?.email ?? '';

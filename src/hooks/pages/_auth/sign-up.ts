@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  auth as authHooks,
   clearConvexAuthSession,
   waitForAuthenticatedConvexAuthSession
-} from '@/lib/convex/data/auth';
+} from '@/lib/convex/auth-session';
+import { auth as authHooks } from '@/lib/convex/data/auth';
 import { handleConvexError } from '@/lib/errors';
 import {
   type SignUpFormSchema,
@@ -62,7 +62,6 @@ export function useSignUp() {
     try {
       await signOut();
     } catch {
-      
     } finally {
       clearConvexAuthSession();
     }

@@ -1,4 +1,5 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { TreatmentsTable } from '@/components/pages/_app/treatments/treatments-table';
 import { useTreatmentsPage } from '@/hooks/pages/_app/treatments-page';
 
@@ -16,11 +17,14 @@ export function TreatmentsPage() {
   return (
     <>
       <TreatmentsTable {...treatmentsPage} />
-      <Suspense fallback={null}>
+      <DeferredLazyRender
+        isOpen={treatmentsPage.treatments.treatmentDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyTreatmentDialog
           treatmentDialog={treatmentsPage.treatments.treatmentDialog}
         />
-      </Suspense>
+      </DeferredLazyRender>
     </>
   );
 }

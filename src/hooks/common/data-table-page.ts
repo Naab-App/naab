@@ -420,7 +420,7 @@ export function useDataTablePage<
     };
   }, [activeHighlightedRowId, highlightVersion]);
 
-  const shouldRenderPagination = !isMobile && dataTable.pageCount > 1;
+  const shouldRenderPagination = !isMobile;
   const tabsDataTable: DataTableHook<TData> = {
     ...dataTable,
     tabFilter: hasControlledTabs

@@ -1,7 +1,9 @@
 import type { DownloadPrescriptionOptions } from '@/@types/pages/_app/patient-detail/download-prescription';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
-import { functions as clinicsFunctions } from '@/lib/convex/data/clinics';
-import { functions as prescriptionsFunctions } from '@/lib/convex/data/prescriptions';
+import {
+  clinicFunctions,
+  prescriptionFunctions
+} from '@/lib/convex/client-functions';
 import type { PrescriptionPDFData } from '@/components/pages/_app/patient-detail/prescription-pdf';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
@@ -16,8 +18,8 @@ export async function downloadPrescription(
     ]);
 
   const [activeClinic, prescriptionDetail] = await Promise.all([
-    clinicsFunctions.getActiveClinic().catch(() => null),
-    prescriptionsFunctions
+    clinicFunctions.getActiveClinic().catch(() => null),
+    prescriptionFunctions
       .getPrescription(options.prescription.id)
       .catch(() => null)
   ]);

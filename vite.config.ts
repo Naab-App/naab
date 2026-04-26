@@ -59,16 +59,6 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
-          'favicon.ico',
-          'favicon.svg',
-          'favicon-32x32.png',
-          'favicon-48x48.png',
-          'apple-touch-icon.png',
-          'pwa-64x64.png',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'maskable-icon-512x512.png',
-          'og-image.png',
           'manifest.json',
           'robots.txt',
           'sitemap.xml',
@@ -78,7 +68,7 @@ export default defineConfig(({ mode }) => {
         workbox: {
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
+          globPatterns: ['**/*.{css,html,ico,png,svg,webp,woff2}'],
           globIgnores: ['**/stats.html'],
           runtimeCaching: [
             {
@@ -165,10 +155,7 @@ export default defineConfig(({ mode }) => {
       server.middlewares.use((req, res, next) => {
         const pathname = req.url?.split('?')[0] ?? '';
         if (pathname.startsWith('/assets/')) {
-          res.setHeader(
-            'Cache-Control',
-            'public, max-age=31536000, immutable'
-          );
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         }
         next();
       });
@@ -218,7 +205,6 @@ export default defineConfig(({ mode }) => {
               '@tanstack/react-table'
             ],
             'vendor-ui': ['radix-ui', 'motion'],
-            'vendor-charts': ['recharts'],
             'vendor-sentry': ['@sentry/react']
           }
         }

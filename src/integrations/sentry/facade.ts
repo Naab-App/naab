@@ -23,12 +23,12 @@ export function addSentryBreadcrumb(breadcrumb: Breadcrumb): void {
 export function captureException(
   error: unknown,
   context?: Record<string, unknown>
-): void {
+): string | undefined {
   if (!isSentryEnabled() || !sdk) {
     return;
   }
 
-  sdk.captureException(error, {
+  return sdk.captureException(error, {
     extra: context
   });
 }

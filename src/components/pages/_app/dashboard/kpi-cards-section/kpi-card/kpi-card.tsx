@@ -23,8 +23,8 @@ export function KpiCard(props: KpiCardProps) {
       className={cn(
         'group shrink-0 snap-start text-text-primary gap-y-1 md:gap-y-3 border transition-transform duration-300 p-3 md:py-4 md:px-5',
         'flex-[0_0_100%]',
-        '@[334px]:flex-[0_0_calc(50%-0.5*var(--kpi-gap))]',
-        '@[752px]:flex-[0_0_calc(33.333%-0.667*var(--kpi-gap))]',
+        '@[336px]:flex-[0_0_calc((100%-var(--kpi-gap))/2-1px)]',
+        '@[755px]:flex-[0_0_calc((100%-var(--kpi-gap)-var(--kpi-gap))/3-1px)]',
         sensitiveNumbers.hideByDefault ? 'cursor-pointer' : 'cursor-default',
         props.className
       )}

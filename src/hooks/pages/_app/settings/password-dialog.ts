@@ -1,15 +1,13 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getAppError, handleAppError, handleFormAppError } from '@/lib/errors';
 import {
   OTP_RESEND_COOLDOWN_MS,
   clearOtpResendCooldown,
   persistOtpResendNotBefore,
   readPersistedOtpResendNotBefore
 } from '@/lib/auth/otp-resend-cooldown';
-import {
-  auth as authHooks,
-  syncFreshAuthSession
-} from '@/lib/convex/data/auth';
+import { syncFreshAuthSession } from '@/lib/convex/auth-session';
+import { auth as authHooks } from '@/lib/convex/data/auth';
+import { getAppError, handleAppError, handleFormAppError } from '@/lib/errors';
 import type { PasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
 import { createPasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
 import {

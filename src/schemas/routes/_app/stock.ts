@@ -1,11 +1,11 @@
 import {
+  createSearchValidator,
   optionalEnumSearchParam,
   optionalStringSearchParam,
   optionalUuidSearchParam
 } from '@/schemas/common/search-params';
-import { z } from 'zod';
 
-export const stockSearchSchema = z.object({
+export const stockSearchSchema = createSearchValidator({
   tab: optionalEnumSearchParam([
     'all',
     'in_stock',

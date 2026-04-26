@@ -1,4 +1,5 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { AllPatientsTableSection } from '@/components/pages/_app/dashboard/all-patients-table-section/all-patients-table-section';
 import { KpiCardsSection } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-cards-section';
 import { PopularTreatmentsSection } from '@/components/pages/_app/dashboard/popular-treatments-section/popular-treatments-section';
@@ -55,12 +56,20 @@ export function DashboardPage() {
       <div className="order-4 xl:col-start-1">
         <AllPatientsTableSection />
       </div>
-      <Suspense fallback={null}>
+      <DeferredLazyRender
+        isOpen={todayVisits.deleteVisitDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyDeleteVisitDialog dialog={todayVisits.deleteVisitDialog} />
+      </DeferredLazyRender>
+      <DeferredLazyRender
+        isOpen={stockAvailabilitySection.restockDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyRestockDialog
           restockDialog={stockAvailabilitySection.restockDialog}
         />
-      </Suspense>
+      </DeferredLazyRender>
     </div>
   );
 }

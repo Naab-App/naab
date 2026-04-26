@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  auth as authHooks,
-  waitForAuthenticatedConvexAuthSession
-} from '@/lib/convex/data/auth';
-import { handleConvexError } from '@/lib/errors';
-import {
   OTP_RESEND_COOLDOWN_MS,
   clearOtpResendCooldown,
   getOtpResendFlowFromVerifyOtpType,
   persistOtpResendNotBefore,
   resolveInitialResendAvailableAt
 } from '@/lib/auth/otp-resend-cooldown';
+import { waitForAuthenticatedConvexAuthSession } from '@/lib/convex/auth-session';
+import { auth as authHooks } from '@/lib/convex/data/auth';
+import { handleConvexError } from '@/lib/errors';
 import {
   EMAIL_OTP_LENGTH,
   type VerifyOtpFormSchema,

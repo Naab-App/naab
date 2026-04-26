@@ -1,10 +1,10 @@
 import {
+  createSearchValidator,
   optionalEnumSearchParam,
   optionalStringSearchParam
 } from '@/schemas/common/search-params';
-import { z } from 'zod';
 
-export const reportsSearchSchema = z.object({
+export const reportsSearchSchema = createSearchValidator({
   tab: optionalEnumSearchParam(['all', 'payments', 'invoices', 'expenses']),
   filters: optionalStringSearchParam,
   highlightId: optionalStringSearchParam

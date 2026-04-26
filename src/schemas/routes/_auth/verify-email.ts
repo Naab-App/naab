@@ -1,6 +1,8 @@
-import { optionalEmailSearchParam } from '@/schemas/common/search-params';
-import { z } from 'zod';
+import {
+  createSearchValidator,
+  optionalEmailSearchParam
+} from '@/schemas/common/search-params';
 
-export const verifyEmailSearchSchema = z.object({
+export const verifyEmailSearchSchema = createSearchValidator({
   email: optionalEmailSearchParam
 });

@@ -1,8 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import {
-  hooks as familiesHooks,
-  getFamilyFn
-} from '@/lib/convex/data/families';
+import { getFamily } from '@/lib/convex/client-functions';
+import { hooks as familiesHooks } from '@/lib/convex/data/families';
 import type { FamilyListItem } from '@/lib/convex/data/families/types';
 import { handleAppError } from '@/lib/errors';
 import {
@@ -281,7 +279,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       setIsSaving(true);
 
       if (currentFamilyId && currentFamilyId !== selectedFamilyId) {
-        const currentFamilyDetail = await getFamilyFn(currentFamilyId);
+        const currentFamilyDetail = await getFamily(currentFamilyId);
         const remainingMemberIds = (currentFamilyDetail.members ?? [])
           .map((member) => member.id)
           .filter((memberId) => memberId !== props.patientId);
@@ -300,7 +298,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
         });
       }
 
-      const familyDetail = await getFamilyFn(selectedFamilyId);
+      const familyDetail = await getFamily(selectedFamilyId);
       const updatedMemberIds = Array.from(
         new Set([
           props.patientId,

@@ -1,13 +1,14 @@
 import {
+  createSearchValidator,
   optionalEmailSearchParam,
-  optionalEnumSearchParam
+  optionalEnumSearchParam,
+  withDefaultSearchParam
 } from '@/schemas/common/search-params';
-import { z } from 'zod';
 
-export const verifyOtpSearchSchema = z.object({
+export const verifyOtpSearchSchema = createSearchValidator({
   email: optionalEmailSearchParam,
-  type: optionalEnumSearchParam([
-    'email-verification',
-    'reset-password'
-  ]).default('email-verification')
+  type: withDefaultSearchParam(
+    optionalEnumSearchParam(['email-verification', 'reset-password']),
+    'email-verification'
+  )
 });

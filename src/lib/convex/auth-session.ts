@@ -27,13 +27,14 @@ const BETTER_AUTH_SESSION_COOKIE_NAMES = [
 ] as const;
 
 let isClientLogoutState = false;
+let signInEntryCleanupPromise: Promise<void> | null = null;
+let cachedConvexAuthSessionSnapshot: ConvexAuthSession | null = null;
+let isPerformingConvexAuthLogout = false;
 
 export function setClientLogoutState(value: boolean): void {
   isClientLogoutState = value;
   useAuthStore.getState().setLoggingOut(value);
 }
-
-let signInEntryCleanupPromise: Promise<void> | null = null;
 
 export function isClientLogoutInProgress(): boolean {
   return isClientLogoutState;
@@ -50,11 +51,6 @@ export function clearPersistedQueryCache(): void {
   } catch {
     void 0;
   }
-}
-
-async function clearClientAuthState(): Promise<void> {
-  clearPersistedQueryCache();
-  clearBetterAuthCookieCache();
 }
 
 export function clearBetterAuthCookieCache(): void {
@@ -74,6 +70,11 @@ export function clearBetterAuthCookieCache(): void {
   }
 }
 
+async function clearClientAuthState(): Promise<void> {
+  clearPersistedQueryCache();
+  clearBetterAuthCookieCache();
+}
+
 export async function performSignInEntryCleanup(): Promise<void> {
   if (signInEntryCleanupPromise) {
     return signInEntryCleanupPromise;
@@ -90,9 +91,6 @@ export async function performSignInEntryCleanup(): Promise<void> {
     signInEntryCleanupPromise = null;
   }
 }
-
-let cachedConvexAuthSessionSnapshot: ConvexAuthSession | null = null;
-let isPerformingConvexAuthLogout = false;
 
 async function getCurrentUser(): Promise<CurrentUserResponse> {
   return await requireConvexClient().query(
@@ -206,7 +204,15 @@ async function navigateConvexLogoutToSignIn(): Promise<void> {
 
   if (router) {
     try {
-      await router.navigate({ to: '/sign-in', replace: true });
+      await router.navigate({
+        to: '/sign-in',
+        search: {
+          oauth: undefined,
+          error: undefined,
+          error_description: undefined
+        },
+        replace: true
+      });
     } catch {
       void 0;
     }

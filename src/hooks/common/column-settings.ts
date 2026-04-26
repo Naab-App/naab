@@ -3,7 +3,7 @@ import { i18n } from '@/integrations/i18n/config';
 import {
   buildTablePreferencesUpdate,
   scheduleUserPreferencesUpdate
-} from '@/lib/convex/data/user-preferences';
+} from '@/lib/convex/user-preferences-sync';
 import { useDebouncer } from '@tanstack/react-pacer';
 import type { ColumnDef, VisibilityState } from '@tanstack/react-table';
 import { toast } from 'sonner';

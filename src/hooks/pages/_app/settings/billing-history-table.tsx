@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { DataTableAction } from '@/@types/common/data-table';
 import type { BillingPlanId } from '@/@types/pages/_app/settings';
 import {
   CheckCircleIcon,
@@ -30,18 +29,10 @@ interface BillingHistoryTablePropsHook {
   t: TFunction;
   i18n: I18nLike;
   subscriptionData: SubscriptionResultHook;
-  isManagingSubscription: boolean;
-  handleManageSubscription: () => void | Promise<void>;
 }
 
 export function useBillingHistoryTable(props: BillingHistoryTablePropsHook) {
-  const {
-    t,
-    i18n,
-    subscriptionData,
-    isManagingSubscription,
-    handleManageSubscription
-  } = props;
+  const { t, i18n, subscriptionData } = props;
 
   const normalizedPlanId = subscriptionData.plan ?? 'starter';
   const normalizedStatusKey: SubscriptionInfo['status'] =
@@ -141,19 +132,6 @@ export function useBillingHistoryTable(props: BillingHistoryTablePropsHook) {
     }
   ];
 
-  const action: DataTableAction | undefined = subscriptionData.subscription
-    ? {
-        label: subscriptionData.cancelAtPeriodEnd
-          ? t('settings.billing.restorePlan')
-          : t('settings.billing.cancelAtPeriodEnd'),
-        onClick: handleManageSubscription,
-        icon: subscriptionData.cancelAtPeriodEnd
-          ? CheckCircleIcon
-          : ProhibitIcon,
-        loading: isManagingSubscription
-      }
-    : undefined;
-
   const labels = {
     entriesKey: 'settings.billing.history.subscriptions',
     entriesIcon: ReceiptIcon,
@@ -167,7 +145,7 @@ export function useBillingHistoryTable(props: BillingHistoryTablePropsHook) {
   return {
     columns,
     data,
-    action,
+    action: undefined,
     labels
   };
 }

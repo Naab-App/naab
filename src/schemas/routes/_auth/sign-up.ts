@@ -1,10 +1,10 @@
 import {
+  createSearchValidator,
   optionalLiteralSearchParam,
   optionalStringSearchParam
 } from '@/schemas/common/search-params';
-import { z } from 'zod';
 
-export const signUpSearchSchema = z.object({
+export const signUpSearchSchema = createSearchValidator({
   oauth: optionalLiteralSearchParam('google'),
   error: optionalStringSearchParam,
   error_description: optionalStringSearchParam

@@ -1843,6 +1843,9 @@
     "billing": {
       "perMonth": "per month",
       "currentPlan": "Current plan",
+      "choosePlan": "Choose plan",
+      "upgradePlan": "Upgrade plan",
+      "switchPlan": "Switch plan",
       "limits": {
         "branches_one": "{{count}} branch",
         "branches_other": "{{count}} branches"

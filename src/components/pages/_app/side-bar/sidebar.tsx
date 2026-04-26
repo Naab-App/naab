@@ -1,4 +1,5 @@
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { lazy, useMemo, useState } from 'react';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import {
   DynamicTooltipProvider,
   createDynamicTooltipHandle
@@ -88,7 +89,7 @@ export function Sidebar() {
   return (
     <>
       {isMobile && (
-        <Suspense fallback={null}>
+        <DeferredLazyRender isOpen={sidebar.isMobileOpen} keepMountedAfterOpen>
           <LazyMobileSidebarDrawer
             direction={direction}
             drawerDirection={drawerDirection}
@@ -100,7 +101,7 @@ export function Sidebar() {
             upgradeReminder={mobileUpgradeReminder}
             clinicSwitcher={clinicSwitcher}
           />
-        </Suspense>
+        </DeferredLazyRender>
       )}
       <div
         className={cn(

@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
-import { functions as branchFunctions } from '@/lib/convex/data/branches';
+import { branchFunctions } from '@/lib/convex/client-functions';
 import { toPatientListRequestArgs } from '@/lib/convex/data/patients';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';

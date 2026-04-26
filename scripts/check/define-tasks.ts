@@ -191,3 +191,18 @@ export function buildBarrelExportTasks(isCheck: boolean): Task[] {
     }
   ];
 }
+
+export function buildFileSizeComplexityTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
+  return [
+    {
+      label: 'file-size-complexity',
+      cmd: ['bun', 'run', 'scripts/check/tools/file-size-complexity.ts'],
+      color: COLORS.cyan,
+      group: 'file-size-complexity'
+    }
+  ];
+}

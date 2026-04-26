@@ -165,6 +165,7 @@ function DynamicPopoverDesktopContent(
   const hasCompletedInitialPlacement = React.useRef(false);
   const resizeRafRef = React.useRef<number | null>(null);
   const previousActivePanelRef = React.useRef<PanelId | null>(null);
+  const debugLayoutLoggedRef = React.useRef(false);
 
   const align = internalProps.props.align ?? 'end';
   const sideOffset = internalProps.props.sideOffset ?? 0;
@@ -210,6 +211,42 @@ function DynamicPopoverDesktopContent(
       sideOffset,
       isRTL
     );
+
+    if (!isLayoutReady && !debugLayoutLoggedRef.current) {
+      debugLayoutLoggedRef.current = true;
+      // #region agent log
+      fetch(
+        'http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Debug-Session-Id': '2ad89a'
+          },
+          body: JSON.stringify({
+            sessionId: '2ad89a',
+            runId: 'initial',
+            hypothesisId: 'H2,H3',
+            location:
+              'src/components/ui/dynamic-popover/dynamic-popover-content.tsx:216',
+            message: 'dynamic popover first layout measured',
+            data: {
+              activePanel: state.activePanel,
+              width: nextWidth,
+              height: nextHeight,
+              left: nextPosition.left,
+              top: nextPosition.top,
+              performanceNow:
+                typeof performance !== 'undefined'
+                  ? Math.round(performance.now())
+                  : null
+            },
+            timestamp: Date.now()
+          })
+        }
+      ).catch(() => {});
+      // #endregion
+    }
 
     setMeasuredSize((previous) => {
       if (
@@ -284,6 +321,7 @@ function DynamicPopoverDesktopContent(
       setPosition({ left: 0, top: 0 });
       hasBeenMeasured.current = false;
       hasCompletedInitialPlacement.current = false;
+      debugLayoutLoggedRef.current = false;
       activePanelRef.current = null;
       if (resizeRafRef.current !== null) {
         window.cancelAnimationFrame(resizeRafRef.current);
@@ -291,6 +329,7 @@ function DynamicPopoverDesktopContent(
       }
     } else if (!previousPanel) {
       setIsLayoutReady(false);
+      debugLayoutLoggedRef.current = false;
     }
 
     previousActivePanelRef.current = currentPanel;

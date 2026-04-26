@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { lazy, useEffect, useRef, useState } from 'react';
 import type { ToolbarPanel } from '@/@types/common/components/data-table/data-table-action-bar';
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { EntriesCounter } from './entries-counter';
 import { AdvancedFilterTrigger } from '@/components/common/data-table/advanced-filters/advanced-filter-trigger';
 import { ColumnSettingsPopover } from '@/components/common/data-table/column-settings-popover/column-settings-popover';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
@@ -302,7 +303,7 @@ export function DataTableActionBar<TData>(
         </div>
       </div>
       {isMobileDrawerSearch && (
-        <Suspense fallback={null}>
+        <DeferredLazyRender isOpen={isSearchDrawerOpen} keepMountedAfterOpen>
           <LazyMobileSearchDrawer
             isOpen={isSearchDrawerOpen}
             onOpenChange={handleSearchDrawerOpenChange}
@@ -313,7 +314,7 @@ export function DataTableActionBar<TData>(
             inputRef={inputRef}
             placeholder={placeholder}
           />
-        </Suspense>
+        </DeferredLazyRender>
       )}
     </>
   );

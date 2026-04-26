@@ -5,6 +5,7 @@ import {
   buildComponentPlacementTasks,
   buildEmptyFoldersTasks,
   buildEslintTasks,
+  buildFileSizeComplexityTasks,
   buildI18nTasks,
   buildPrettierTasks,
   buildStructureTasks,
@@ -39,6 +40,7 @@ const unusedAssetsTasks = buildUnusedAssetsTasks(isCheck);
 const unusedComponentsTasks = buildUnusedComponentsTasks(isCheck);
 const componentPlacementTasks = buildComponentPlacementTasks(isCheck);
 const barrelExportTasks = buildBarrelExportTasks(isCheck);
+const fileSizeComplexityTasks = buildFileSizeComplexityTasks(isCheck);
 
 const allTasks: Task[] = [
   ...eslintTasks,
@@ -51,7 +53,8 @@ const allTasks: Task[] = [
   ...unusedAssetsTasks,
   ...unusedComponentsTasks,
   ...componentPlacementTasks,
-  ...barrelExportTasks
+  ...barrelExportTasks,
+  ...fileSizeComplexityTasks
 ];
 
 printBanner({
@@ -71,7 +74,8 @@ printBanner({
     { name: 'unused-assets', count: unusedAssetsTasks.length },
     { name: 'unused-components', count: unusedComponentsTasks.length },
     { name: 'component-placement', count: componentPlacementTasks.length },
-    { name: 'barrel-exports', count: barrelExportTasks.length }
+    { name: 'barrel-exports', count: barrelExportTasks.length },
+    { name: 'file-size-complexity', count: fileSizeComplexityTasks.length }
   ]
 });
 

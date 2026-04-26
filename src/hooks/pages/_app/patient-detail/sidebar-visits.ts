@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import {
+  invoiceFunctions,
+  treatmentPlanFunctions
+} from '@/lib/convex/client-functions';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import type { TreatmentPlanListItem } from '@/lib/convex/data/treatment-plans';
+import { hooks as treatmentPlansHooks } from '@/lib/convex/data/treatment-plans';
 import type { VisitListFilters, VisitResponse } from '@/lib/convex/data/visits';
-import { functions as invoicesFunctions } from '@/lib/convex/data/invoices';
-import {
-  functions as treatmentPlansFunctions,
-  hooks as treatmentPlansHooks
-} from '@/lib/convex/data/treatment-plans';
 import { getAppErrorMessage } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -408,7 +408,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
         return;
       }
 
-      void invoicesFunctions.getInvoice(invoiceId).catch(() => undefined);
+      void invoiceFunctions.getInvoice(invoiceId).catch(() => undefined);
     },
     []
   );
@@ -453,7 +453,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
         treatmentPlanId &&
         !treatmentPlanId.startsWith('local-treatment-plan-')
       ) {
-        void treatmentPlansFunctions
+        void treatmentPlanFunctions
           .getTreatmentPlan(treatmentPlanId)
           .catch(() => undefined);
       }
@@ -469,7 +469,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       }
 
       try {
-        const invoice = await invoicesFunctions.getInvoice(invoiceId);
+        const invoice = await invoiceFunctions.getInvoice(invoiceId);
         flushSync(() => {
           openDialog('payment', {
             invoice: invoice as InvoiceListItem,
@@ -507,7 +507,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       ) {
         try {
           const plan =
-            await treatmentPlansFunctions.getTreatmentPlan(treatmentPlanId);
+            await treatmentPlanFunctions.getTreatmentPlan(treatmentPlanId);
           resolvedInvoiceId = plan.invoice?.id ?? null;
           resolvedStatus = plan.invoice?.status ?? null;
         } catch (error) {

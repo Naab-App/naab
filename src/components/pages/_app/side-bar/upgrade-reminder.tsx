@@ -1,7 +1,9 @@
-import { Suspense, lazy } from 'react';
+import { lazy, useEffect, useState } from 'react';
+import { scheduleAfterFirstPaint } from '@/lib/common/schedule-after-first-paint';
 import { CaretRightIcon, LightningIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -48,10 +50,20 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
     trialDays,
     trialProgress
   } = props.upgradeReminder;
+  const [isSparklesReady, setIsSparklesReady] = useState(false);
+
+  useEffect(() => {
+    return scheduleAfterFirstPaint(() => {
+      setIsSparklesReady(true);
+    });
+  }, []);
 
   if (!shouldShow) {
     return null;
   }
+
+  const shouldRenderSparkles =
+    isSparklesReady && (sidebar.isMobile || sidebar.isOpen);
 
   const cardContent = (
     <Card
@@ -62,7 +74,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
       onClick={handleOpenPricing}
     >
       <div className="absolute top-0 start-0 w-28 h-28 pointer-events-none opacity-60">
-        <Suspense fallback={null}>
+        <DeferredLazyRender isOpen={shouldRenderSparkles}>
           <LazySparklesCore
             id="upgrade-reminder-sparkles"
             background="transparent"
@@ -73,7 +85,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
             particleColor={sparkleColor}
             speed={2}
           />
-        </Suspense>
+        </DeferredLazyRender>
         <div className="absolute inset-0 bg-linear-to-bl from-transparent via-background-base/40 to-background-base pointer-events-none" />
       </div>
       <CardHeader className="flex gap-x-2 w-full">
@@ -163,9 +175,9 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
           )}
         </AnimatePresence>
       )}
-      <Suspense fallback={null}>
+      <DeferredLazyRender isOpen={pricingDialog.open} keepMountedAfterOpen>
         <LazyPricingDialog pricingDialog={pricingDialog} />
-      </Suspense>
+      </DeferredLazyRender>
     </>
   );
 }

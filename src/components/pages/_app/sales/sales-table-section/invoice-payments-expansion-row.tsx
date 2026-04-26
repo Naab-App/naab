@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
 import type {
   InvoiceListItem,
   InvoicePayment
@@ -7,6 +7,7 @@ import {
   ArrowCounterClockwiseIcon,
   PencilSimpleIcon
 } from '@phosphor-icons/react';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { PaymentHistoryRow } from '@/components/pages/_app/sales/sales-table-section/payment-history-row';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -54,7 +55,10 @@ export function InvoicePaymentsExpansionRow(
             : undefined
         }
       />
-      <Suspense fallback={null}>
+      <DeferredLazyRender
+        isOpen={expansionRow.refundDialogOpen}
+        keepMountedAfterOpen
+      >
         <LazyDialogWrapper
           open={expansionRow.refundDialogOpen}
           onOpenChange={expansionRow.setRefundDialogOpen}
@@ -77,6 +81,11 @@ export function InvoicePaymentsExpansionRow(
           confirmVariant="destructive"
           onConfirm={expansionRow.handleConfirmRefund}
         />
+      </DeferredLazyRender>
+      <DeferredLazyRender
+        isOpen={expansionRow.updateDialogOpen}
+        keepMountedAfterOpen
+      >
         <LazyDialogWrapper
           open={expansionRow.updateDialogOpen}
           onOpenChange={expansionRow.handleUpdateDialogOpenChange}
@@ -109,7 +118,7 @@ export function InvoicePaymentsExpansionRow(
             />
           </div>
         </LazyDialogWrapper>
-      </Suspense>
+      </DeferredLazyRender>
     </>
   );
 }

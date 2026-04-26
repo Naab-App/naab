@@ -1,6 +1,7 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import 'rrweb/dist/rrweb.min.css';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { NotFound } from '@/components/core/not-found';
 import { SessionReplayPlayerBar } from '@/components/pages/session-replay/session-replay-player-bar';
 import { useSessionReplay } from '@/hooks/pages/session-replay/session-replay';
@@ -69,14 +70,17 @@ export function SessionReplayPage() {
 
   return (
     <div className="flex h-dvh min-h-0 w-full flex-col bg-black">
-      <Suspense fallback={null}>
+      <DeferredLazyRender
+        isOpen={sessionReplay.bookmarkDialogOpen}
+        keepMountedAfterOpen
+      >
         <LazySessionReplayAddBookmarkDialog
           open={sessionReplay.bookmarkDialogOpen}
           onOpenChange={sessionReplay.handleBookmarkDialogOpenChange}
           onSubmit={sessionReplay.submitReplayBookmark}
           isSubmitting={sessionReplay.isReplayBookmarkSubmitting}
         />
-      </Suspense>
+      </DeferredLazyRender>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">{content}</div>
     </div>
   );

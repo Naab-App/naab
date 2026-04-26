@@ -13,50 +13,130 @@ interface CachedImageSrcPropsHook {
 
 const loadedImageSrcs = new Set<string>();
 const inFlightImagePrefetches = new Map<string, Promise<void>>();
-const sharedRemoteObjectUrls = new Map<
-  Blob,
-  { objectUrl: string; refCount: number }
->();
+const maxIdleSharedRemoteObjectUrls = 300;
 
-function getSharedRemoteObjectUrl(blob: Blob): string | null {
-  return sharedRemoteObjectUrls.get(blob)?.objectUrl ?? null;
+interface SharedRemoteObjectUrlEntry {
+  blob: Blob;
+  objectUrl: string;
+  refCount: number;
+  lastUsedAt: number;
 }
 
-function retainSharedRemoteObjectUrl(blob: Blob): string {
-  const existing = sharedRemoteObjectUrls.get(blob);
-  if (existing) {
-    existing.refCount += 1;
-
-    return existing.objectUrl;
-  }
-
-  const objectUrl = URL.createObjectURL(blob);
-  sharedRemoteObjectUrls.set(blob, {
-    objectUrl,
-    refCount: 1
-  });
-
-  return objectUrl;
+interface SharedRemoteObjectUrlHandle {
+  cacheKey: string;
+  objectUrl: string;
 }
 
-function releaseSharedRemoteObjectUrl(blob: Blob | null): void {
-  if (!blob) {
+const sharedRemoteObjectUrls = new Map<string, SharedRemoteObjectUrlEntry[]>();
+
+function removeSharedRemoteObjectUrlEntry(
+  cacheKey: string,
+  entry: SharedRemoteObjectUrlEntry
+): void {
+  const entries = sharedRemoteObjectUrls.get(cacheKey);
+  if (!entries) {
     return;
   }
 
-  const existing = sharedRemoteObjectUrls.get(blob);
+  const nextEntries = entries.filter((item) => item !== entry);
+  if (nextEntries.length > 0) {
+    sharedRemoteObjectUrls.set(cacheKey, nextEntries);
+  } else {
+    sharedRemoteObjectUrls.delete(cacheKey);
+  }
+
+  URL.revokeObjectURL(entry.objectUrl);
+}
+
+function pruneIdleSharedRemoteObjectUrls(): void {
+  const idleEntries: Array<{
+    cacheKey: string;
+    entry: SharedRemoteObjectUrlEntry;
+  }> = [];
+
+  for (const [cacheKey, entries] of sharedRemoteObjectUrls) {
+    for (const entry of entries) {
+      if (entry.refCount === 0) {
+        idleEntries.push({ cacheKey, entry });
+      }
+    }
+  }
+
+  const overflowCount = idleEntries.length - maxIdleSharedRemoteObjectUrls;
+  if (overflowCount <= 0) {
+    return;
+  }
+
+  idleEntries.sort((a, b) => a.entry.lastUsedAt - b.entry.lastUsedAt);
+
+  for (const { cacheKey, entry } of idleEntries.slice(0, overflowCount)) {
+    removeSharedRemoteObjectUrlEntry(cacheKey, entry);
+  }
+}
+
+function getSharedRemoteObjectUrl(cacheKey: string, blob: Blob): string | null {
+  return (
+    sharedRemoteObjectUrls.get(cacheKey)?.find((entry) => entry.blob === blob)
+      ?.objectUrl ?? null
+  );
+}
+
+function retainSharedRemoteObjectUrl(
+  cacheKey: string,
+  blob: Blob
+): SharedRemoteObjectUrlHandle {
+  const now = Date.now();
+  const existing = sharedRemoteObjectUrls
+    .get(cacheKey)
+    ?.find((entry) => entry.blob === blob);
+
+  if (existing) {
+    existing.refCount += 1;
+    existing.lastUsedAt = now;
+
+    return { cacheKey, objectUrl: existing.objectUrl };
+  }
+
+  const objectUrl = URL.createObjectURL(blob);
+  const entries = sharedRemoteObjectUrls.get(cacheKey) ?? [];
+
+  entries.push({
+    blob,
+    objectUrl,
+    refCount: 1,
+    lastUsedAt: now
+  });
+  sharedRemoteObjectUrls.set(cacheKey, entries);
+  pruneIdleSharedRemoteObjectUrls();
+
+  return { cacheKey, objectUrl };
+}
+
+function releaseSharedRemoteObjectUrl(
+  handle: SharedRemoteObjectUrlHandle | null
+): void {
+  if (!handle) {
+    return;
+  }
+
+  const existing = sharedRemoteObjectUrls
+    .get(handle.cacheKey)
+    ?.find((entry) => entry.objectUrl === handle.objectUrl);
+
   if (!existing) {
     return;
   }
 
   if (existing.refCount > 1) {
     existing.refCount -= 1;
+    existing.lastUsedAt = Date.now();
 
     return;
   }
 
-  URL.revokeObjectURL(existing.objectUrl);
-  sharedRemoteObjectUrls.delete(blob);
+  existing.refCount = 0;
+  existing.lastUsedAt = Date.now();
+  pruneIdleSharedRemoteObjectUrls();
 }
 
 function normalizeImageSrc(src: string | null | undefined): string | null {
@@ -172,6 +252,9 @@ export function useCachedImageSrc(
     !!normalizedSrc && shouldUseRemoteAssetQuery(normalizedSrc);
 
   const remoteBlobRef = useRef<Blob | null>(null);
+  const remoteObjectUrlHandleRef = useRef<SharedRemoteObjectUrlHandle | null>(
+    null
+  );
   const [remoteObjectUrl, setRemoteObjectUrl] = useState<string | null>(null);
   const [remoteLoadFailed, setRemoteLoadFailed] = useState(false);
 
@@ -181,10 +264,9 @@ export function useCachedImageSrc(
 
   useLayoutEffect(() => {
     if (!shouldLoadRemoteAsset || !normalizedSrc) {
-      if (remoteBlobRef.current) {
-        releaseSharedRemoteObjectUrl(remoteBlobRef.current);
-        remoteBlobRef.current = null;
-      }
+      releaseSharedRemoteObjectUrl(remoteObjectUrlHandleRef.current);
+      remoteObjectUrlHandleRef.current = null;
+      remoteBlobRef.current = null;
 
       setRemoteObjectUrl(null);
       setRemoteLoadFailed(false);
@@ -200,14 +282,18 @@ export function useCachedImageSrc(
         if (isCancelled) return;
 
         if (remoteBlobRef.current === blob) {
-          setRemoteObjectUrl(getSharedRemoteObjectUrl(blob));
+          setRemoteObjectUrl(getSharedRemoteObjectUrl(normalizedSrc, blob));
 
           return;
         }
 
-        releaseSharedRemoteObjectUrl(remoteBlobRef.current);
+        releaseSharedRemoteObjectUrl(remoteObjectUrlHandleRef.current);
         remoteBlobRef.current = blob;
-        setRemoteObjectUrl(retainSharedRemoteObjectUrl(blob));
+        remoteObjectUrlHandleRef.current = retainSharedRemoteObjectUrl(
+          normalizedSrc,
+          blob
+        );
+        setRemoteObjectUrl(remoteObjectUrlHandleRef.current.objectUrl);
       })
       .catch(() => {
         if (!isCancelled) {
@@ -222,10 +308,9 @@ export function useCachedImageSrc(
 
   useEffect(() => {
     return () => {
-      if (remoteBlobRef.current) {
-        releaseSharedRemoteObjectUrl(remoteBlobRef.current);
-        remoteBlobRef.current = null;
-      }
+      releaseSharedRemoteObjectUrl(remoteObjectUrlHandleRef.current);
+      remoteObjectUrlHandleRef.current = null;
+      remoteBlobRef.current = null;
     };
   }, []);
 

@@ -51,7 +51,9 @@ function formatRelative(path: string): string {
 function isSourceFile(filePath: string): boolean {
   const extension = extname(filePath);
 
-  if (!SOURCE_EXTENSIONS.includes(extension as (typeof SOURCE_EXTENSIONS)[number])) {
+  if (
+    !SOURCE_EXTENSIONS.includes(extension as (typeof SOURCE_EXTENSIONS)[number])
+  ) {
     return false;
   }
 
@@ -136,11 +138,17 @@ function resolveSpecifier(
   sourceFileSet: Set<string>
 ): string | null {
   if (specifier.startsWith('@/')) {
-    return resolveSourceTarget(join(SRC_ROOT, specifier.slice(2)), sourceFileSet);
+    return resolveSourceTarget(
+      join(SRC_ROOT, specifier.slice(2)),
+      sourceFileSet
+    );
   }
 
   if (specifier.startsWith('./') || specifier.startsWith('../')) {
-    return resolveSourceTarget(resolve(dirname(importer), specifier), sourceFileSet);
+    return resolveSourceTarget(
+      resolve(dirname(importer), specifier),
+      sourceFileSet
+    );
   }
 
   return null;
@@ -215,7 +223,8 @@ function getClosestBarrel(
   return (
     barrels.find(
       (barrel) =>
-        targetFile === barrel.indexFile || isDescendantOrSelf(targetFile, barrel.dir)
+        targetFile === barrel.indexFile ||
+        isDescendantOrSelf(targetFile, barrel.dir)
     ) ?? null
   );
 }
@@ -266,6 +275,7 @@ function checkPublicImports(
   sourceFileSet: Set<string>
 ) {
   const exportedByBarrel = buildExportedByBarrel(barrels, sourceFileSet);
+  const reportedMissingExports = new Set<string>();
 
   for (const file of sourceFiles) {
     if (basename(file) === INDEX_FILE) {
@@ -297,7 +307,15 @@ function checkPublicImports(
         continue;
       }
 
-      if (!exportedByBarrel.get(barrel.indexFile)?.has(reference.targetFile)) {
+      const missingExportKey = `${barrel.indexFile}::${reference.targetFile}`;
+      const shouldCheckExport = reference.targetFile !== barrel.indexFile;
+
+      if (
+        shouldCheckExport &&
+        !exportedByBarrel.get(barrel.indexFile)?.has(reference.targetFile) &&
+        !reportedMissingExports.has(missingExportKey)
+      ) {
+        reportedMissingExports.add(missingExportKey);
         report(
           'missing-barrel-export',
           barrel.indexFile,
@@ -339,7 +357,9 @@ function buildExportedByBarrel(
   return exportedByBarrel;
 }
 
-console.warn(`\n${COLORS.bold}Running barrel export checks...${COLORS.reset}\n`);
+console.warn(
+  `\n${COLORS.bold}Running barrel export checks...${COLORS.reset}\n`
+);
 
 const start = performance.now();
 const sourceFiles = walkSourceFiles(SRC_ROOT);

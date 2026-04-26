@@ -1,4 +1,5 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { FamiliesTable } from '@/components/pages/_app/families/families-table';
 import { useFamiliesPage } from '@/hooks/pages/_app/families-page';
 
@@ -31,15 +32,28 @@ export function FamiliesPage() {
   return (
     <>
       <FamiliesTable {...familiesPage} />
-      <Suspense fallback={null}>
+      <DeferredLazyRender
+        isOpen={families.familyDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyFamilyDialog familyDialog={families.familyDialog} />
+      </DeferredLazyRender>
+      <DeferredLazyRender
+        isOpen={families.deleteDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyDeleteFamilyDialog deleteDialog={families.deleteDialog} />
+      </DeferredLazyRender>
+      <DeferredLazyRender
+        isOpen={families.detailsDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyFamilyDetailsDialog
           isOpen={families.detailsDialog.isOpen}
           familyId={families.detailsDialog.selectedFamilyId}
           onClose={families.detailsDialog.close}
         />
-      </Suspense>
+      </DeferredLazyRender>
     </>
   );
 }

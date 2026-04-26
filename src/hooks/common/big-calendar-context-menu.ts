@@ -12,7 +12,7 @@ export function useEventContextMenu(
   const hasVisitId = !!event.visitId;
   const status = event.status;
   const isReadOnly = event.isReadOnly ?? false;
-  const patientArrived = !!event.patientArrivedAt;
+  const patientArrived = !!calendar.getEffectivePatientArrivedAtIso(event);
   const isDragging =
     isDraggingOverride !== undefined
       ? isDraggingOverride
@@ -52,7 +52,13 @@ export function useEventContextMenu(
   };
 
   const handlePatientArrivalToggle = () => {
-    calendar.onPatientArrivalChange?.(event, !patientArrived);
+    const currentArrived = !!calendar.getEffectivePatientArrivedAtIso(event);
+    const next = !currentArrived;
+    calendar.setPendingPatientArrival(
+      event.id,
+      next ? new Date().toISOString() : null
+    );
+    calendar.onPatientArrivalChange?.(event, next);
   };
 
   const handlePayInvoice = () => {

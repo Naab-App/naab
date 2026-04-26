@@ -1,4 +1,5 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { StockTable } from '@/components/pages/_app/stock/stock-table';
 import { useStockPage } from '@/hooks/pages/_app/stock-page';
 
@@ -16,9 +17,9 @@ export function StockPage() {
   return (
     <>
       <StockTable {...stockTablePage} />
-      <Suspense fallback={null}>
+      <DeferredLazyRender isOpen={restockDialog.isOpen} keepMountedAfterOpen>
         <LazyRestockDialog restockDialog={restockDialog} />
-      </Suspense>
+      </DeferredLazyRender>
     </>
   );
 }

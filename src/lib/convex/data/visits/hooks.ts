@@ -1,10 +1,10 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { syncVisitInvoices } from '@/lib/convex/client-functions';
 import {
   type MutationCallbacks,
   withMutationCallbacks
 } from '@/lib/convex/data/mutation-callbacks';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
-import { functions as visitFunctions } from '@/lib/convex/data/visits/requests';
 import type {
   AddToothTreatmentRequest,
   AddToothTreatmentResponse,
@@ -271,10 +271,7 @@ export const hooks = {
       SyncVisitInvoicesResponse,
       SyncVisitInvoicesRequest
     >
-  ) =>
-    useAsyncRequest(
-      withMutationCallbacks(visitFunctions.syncVisitInvoices, options)
-    ),
+  ) => useAsyncRequest(withMutationCallbacks(syncVisitInvoices, options)),
 
   useBatchSyncVisits: (
     options?: MutationCallbacks<

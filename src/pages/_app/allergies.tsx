@@ -1,4 +1,5 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { AllergiesTable } from '@/components/pages/_app/allergies/allergies-table';
 import { useAllergiesPage } from '@/hooks/pages/_app/allergies-page';
 
@@ -24,10 +25,18 @@ export function AllergiesPage() {
   return (
     <>
       <AllergiesTable {...allergiesPage} />
-      <Suspense fallback={null}>
+      <DeferredLazyRender
+        isOpen={allergies.allergyDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyAllergyDialog allergyDialog={allergies.allergyDialog} />
+      </DeferredLazyRender>
+      <DeferredLazyRender
+        isOpen={allergies.deleteDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyDeleteAllergyDialog deleteDialog={allergies.deleteDialog} />
-      </Suspense>
+      </DeferredLazyRender>
     </>
   );
 }

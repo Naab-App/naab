@@ -1,5 +1,6 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { lazy, useEffect, useState } from 'react';
 import { scheduleAfterFirstPaint } from '@/lib/common/schedule-after-first-paint';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 
 const LazyPaymentDialog = lazy(() =>
@@ -29,10 +30,12 @@ export function Layout() {
 
   return (
     <>
-      <Suspense fallback={null}>
+      <DeferredLazyRender isOpen={paymentDialog.isOpen} keepMountedAfterOpen>
         <LazyPaymentDialog paymentDialog={paymentDialog} />
+      </DeferredLazyRender>
+      <DeferredLazyRender isOpen={isLayoutManagersReady}>
         {isLayoutManagersReady ? <LazyDeferredLayoutManagers /> : null}
-      </Suspense>
+      </DeferredLazyRender>
     </>
   );
 }

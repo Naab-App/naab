@@ -1,4 +1,5 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { StaffTable } from '@/components/pages/_app/staff/staff-table';
 import { useStaffPage } from '@/hooks/pages/_app/staff-page';
 
@@ -38,12 +39,30 @@ export function StaffPage() {
   return (
     <>
       <StaffTable {...staffPage} />
-      <Suspense fallback={null}>
+      <DeferredLazyRender
+        isOpen={staff.editStaffDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyEditStaffDialog editStaffDialog={staff.editStaffDialog} />
+      </DeferredLazyRender>
+      <DeferredLazyRender
+        isOpen={staff.editDentistDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyEditDentistDialog editDentistDialog={staff.editDentistDialog} />
+      </DeferredLazyRender>
+      <DeferredLazyRender
+        isOpen={staff.deleteStaffDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyDeleteStaffDialog deleteStaffDialog={staff.deleteStaffDialog} />
+      </DeferredLazyRender>
+      <DeferredLazyRender
+        isOpen={staff.inviteMemberDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyInviteMemberDialog inviteMemberDialog={staff.inviteMemberDialog} />
-      </Suspense>
+      </DeferredLazyRender>
     </>
   );
 }

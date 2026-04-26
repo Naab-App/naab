@@ -1,7 +1,9 @@
-import { optionalEnumSearchParam } from '@/schemas/common/search-params';
-import { z } from 'zod';
+import {
+  createSearchValidator,
+  optionalEnumSearchParam
+} from '@/schemas/common/search-params';
 
-export const settingsSearchSchema = z.object({
+export const settingsSearchSchema = createSearchValidator({
   tab: optionalEnumSearchParam([
     'profile',
     'clinic',

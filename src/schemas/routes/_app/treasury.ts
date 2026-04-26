@@ -1,10 +1,10 @@
 import {
+  createSearchValidator,
   optionalEnumSearchParam,
   optionalStringSearchParam
 } from '@/schemas/common/search-params';
-import { z } from 'zod';
 
-export const treasurySearchSchema = z.object({
+export const treasurySearchSchema = createSearchValidator({
   tab: optionalEnumSearchParam(['top-doctors', 'transactions']),
   filters: optionalStringSearchParam
 });

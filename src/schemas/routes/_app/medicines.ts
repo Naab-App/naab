@@ -1,15 +1,15 @@
 import {
+  createSearchValidator,
   optionalEnumSearchParam,
   optionalStringSearchParam
 } from '@/schemas/common/search-params';
-import { z } from 'zod';
 
-export const medicinesSearchSchema = z.object({
+export const medicinesSearchSchema = createSearchValidator({
   tab: optionalEnumSearchParam(['all', 'single', 'multiple']),
   filters: optionalStringSearchParam,
   editId: optionalStringSearchParam,
   highlightId: optionalStringSearchParam
 });
 
-export type MedicinesSearch = z.infer<typeof medicinesSearchSchema>;
+export type MedicinesSearch = ReturnType<typeof medicinesSearchSchema>;
 export type MedicineTabFilter = NonNullable<MedicinesSearch['tab']>;

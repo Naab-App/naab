@@ -5,13 +5,18 @@ import {
   resolveLocale
 } from '@/integrations/i18n/config';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
-import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/data/invoices';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
-import { functions as clinicFunctions } from '@/lib/convex/data/clinics';
-import { getFamilyFn } from '@/lib/convex/data/families';
+import {
+  clinicFunctions,
+  getFamily,
+  getInvoice
+} from '@/lib/convex/client-functions';
+import type {
+  InvoiceListItem,
+  InvoicePayment
+} from '@/lib/convex/data/invoices';
 import { toPatientRequestArgs } from '@/lib/convex/data/patients';
-import { fetchInvoiceDetails } from '@/lib/convex/data/invoices';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 import { parseNumeric } from '@/utils/common/currency';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
@@ -64,7 +69,7 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
 
   const [activeClinic, invoiceDetails] = await Promise.all([
     clinicFunctions.getActiveClinicSelection().catch(() => null),
-    fetchInvoiceDetails(invoice.id).catch(() => null)
+    getInvoice(invoice.id).catch(() => null)
   ]);
   registerInvoiceFonts();
 
@@ -100,7 +105,7 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
   let familyHeadName: string | null = null;
   if (familyId) {
     try {
-      const familyDetail = await getFamilyFn(familyId);
+      const familyDetail = await getFamily(familyId);
       if (familyDetail.headPatientName) {
         familyHeadName = familyDetail.headPatientName;
       }

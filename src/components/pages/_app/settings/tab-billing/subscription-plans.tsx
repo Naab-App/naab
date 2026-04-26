@@ -25,8 +25,7 @@ export function SubscriptionPlans(props: SubscriptionPlansProps) {
         >
           <PlanCardCompact
             plan={plan}
-            onUpgrade={props.billing.handleUpgrade}
-            isUpgrading={props.billing.upgradingPlanId === plan.id}
+            onPlanAction={props.billing.handlePlanAction}
             isCompactMobile={index < 2}
           />
         </div>

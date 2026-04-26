@@ -1,13 +1,18 @@
 import type { FileRouteTypes } from '@/routeTree.gen';
 import {
   Outlet,
-  createRootRoute,
+  createRootRouteWithContext,
   useRouterState
 } from '@tanstack/react-router';
+import type { QueryClient } from '@tanstack/react-query';
 import { ConnectionCheckOverlay } from '@/components/core/connection-check-overlay/connection-check-overlay';
 import { Layout } from '@/components/core/layout';
 import { NotFound } from '@/components/core/not-found';
 import { guardRoute } from '@/utils/core/route-guards';
+
+interface RouterContext {
+  queryClient: QueryClient;
+}
 
 function isAppRouteMatch(routeId: string): boolean {
   return routeId === '/_app' || routeId.startsWith('/_app/');
@@ -27,7 +32,7 @@ function RootShell() {
   );
 }
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ matches }) => {
     const targetRoute = matches[matches.length - 1];
     const routePath = (targetRoute?.fullPath ??

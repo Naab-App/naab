@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FamilyCandidatePatient } from '@/@types/pages/_app/families/family-details-dialog';
 import { api as convexApi } from '@/lib/convex/api';
-import {
-  hooks as familiesHooks,
-  getFamilyFn
-} from '@/lib/convex/data/families';
+import { getFamily } from '@/lib/convex/client-functions';
+import { hooks as familiesHooks } from '@/lib/convex/data/families';
 import type { FamilyMember, FamilyResponse } from '@/lib/convex/data/families';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import {
@@ -211,7 +209,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
 
     let freshFamily: FamilyResponse;
     try {
-      freshFamily = await getFamilyFn(props.familyId);
+      freshFamily = await getFamily(props.familyId);
     } catch (error) {
       handleAppError(error);
 
@@ -237,7 +235,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
 
     let freshFamily: FamilyResponse;
     try {
-      freshFamily = await getFamilyFn(props.familyId);
+      freshFamily = await getFamily(props.familyId);
     } catch (error) {
       handleAppError(error);
 
@@ -260,7 +258,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
 
       let freshFamily: FamilyResponse;
       try {
-        freshFamily = await getFamilyFn(currentFamilyId);
+        freshFamily = await getFamily(currentFamilyId);
       } catch (error) {
         handleAppError(error);
 
@@ -291,7 +289,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
 
       if (isMemberInOtherFamily && patientFamilyId) {
         try {
-          const otherFamilyDetail = await getFamilyFn(patientFamilyId);
+          const otherFamilyDetail = await getFamily(patientFamilyId);
           const remainingMemberIds = (otherFamilyDetail.members ?? [])
             .map((member) => member.id)
             .filter((memberId) => memberId !== patient.id);

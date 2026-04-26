@@ -3,7 +3,7 @@ import type { CalendarView } from '@/@types/common/big-calendar';
 import {
   buildAppearancePreferencesUpdate,
   scheduleUserPreferencesUpdate
-} from '@/lib/convex/data/user-preferences';
+} from '@/lib/convex/user-preferences-sync';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { getPixelsPerHour } from '@/utils/common/big-calendar';
 import { getAdjacentCalendarZoom } from '@/utils/common/calendar-zoom';

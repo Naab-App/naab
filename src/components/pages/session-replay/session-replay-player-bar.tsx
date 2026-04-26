@@ -1,7 +1,8 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
 import { GaugeIcon, InfoIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { Replayer } from 'rrweb';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { SessionReplaySeekControls } from '@/components/pages/session-replay/session-replay-seek-controls';
 import { SessionReplayTransportControls } from '@/components/pages/session-replay/session-replay-transport-controls';
 import { IconButton } from '@/components/ui/icon-button';
@@ -164,7 +165,10 @@ function SessionReplayPlayerBarInner(props: {
           </div>
         </div>
       </div>
-      <Suspense fallback={null}>
+      <DeferredLazyRender
+        isOpen={!!playerBar.bugReport && playerBar.bugInfoOpen}
+        keepMountedAfterOpen
+      >
         {playerBar.bugReport ? (
           <LazyDialogWrapper
             open={playerBar.bugInfoOpen}
@@ -232,7 +236,7 @@ function SessionReplayPlayerBarInner(props: {
             </div>
           </LazyDialogWrapper>
         ) : null}
-      </Suspense>
+      </DeferredLazyRender>
     </>
   );
 }

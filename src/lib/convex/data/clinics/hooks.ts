@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
+import { clinicFunctions } from '@/lib/convex/client-functions';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
-import { functions } from '@/lib/convex/data/clinics/requests';
 import type {
   CheckClinicSlugRequest,
   CheckClinicSlugResponse,
@@ -168,7 +168,7 @@ export const hooks = {
     options?: MutationCallbacks<DeleteClinicResponse, string, void>
   ) => {
     return useAsyncRequest({
-      request: functions.deleteClinic,
+      request: clinicFunctions.deleteClinic,
       ...options
     });
   },
@@ -192,7 +192,7 @@ export const hooks = {
     options?: MutationCallbacks<SwitchClinicResponse, SwitchClinicRequest, void>
   ) => {
     return useAsyncRequest({
-      request: functions.switchClinic,
+      request: clinicFunctions.switchClinic,
       ...options
     });
   },
@@ -229,7 +229,7 @@ export const hooks = {
     >
   ) => {
     return useAsyncRequest({
-      request: functions.checkClinicSlug,
+      request: clinicFunctions.checkClinicSlug,
       ...options
     });
   },
@@ -238,7 +238,7 @@ export const hooks = {
     options?: MutationCallbacks<InviteByCodeResponse, InviteByCodeRequest, void>
   ) => {
     return useAsyncRequest({
-      request: functions.inviteByCode,
+      request: clinicFunctions.inviteByCode,
       ...options
     });
   },

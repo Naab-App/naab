@@ -1,4 +1,5 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { ReportsTable } from '@/components/pages/_app/reports/reports-table';
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
 import { useReportsPage } from '@/hooks/pages/_app/reports/reports-page';
@@ -24,9 +25,9 @@ export function ReportsPage() {
         highlightedRowId={reportsPage.highlightedRowId}
         onHighlightHandled={reportsPage.onHighlightHandled}
       />
-      <Suspense fallback={null}>
+      <DeferredLazyRender isOpen={exportDialog.isOpen} keepMountedAfterOpen>
         <LazyExportDialog exportDialog={exportDialog} />
-      </Suspense>
+      </DeferredLazyRender>
     </div>
   );
 }

@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
+import { invoiceFunctions } from '@/lib/convex/client-functions';
+import {
+  type DashboardTodayVisit,
+  hooks as dashboardHooks
+} from '@/lib/convex/data/dashboard';
 import type {
   InvoiceListItem,
   InvoiceStatus
@@ -9,11 +14,6 @@ import type {
   VisitResponse,
   VisitStatus
 } from '@/lib/convex/data/visits';
-import {
-  type DashboardTodayVisit,
-  hooks as dashboardHooks
-} from '@/lib/convex/data/dashboard';
-import { functions as invoicesFunctions } from '@/lib/convex/data/invoices';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { getAppErrorMessage } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
@@ -84,7 +84,8 @@ function convexTodayRowToVisitResponse(
     toothTreatments: [],
     stockItems: [],
     invoiceId: row.invoiceId,
-    invoiceStatus: (row.invoiceStatus as InvoiceStatus | null | undefined) ?? null,
+    invoiceStatus:
+      (row.invoiceStatus as InvoiceStatus | null | undefined) ?? null,
     invoicePaidAmount: row.invoicePaidAmount,
     createdAt: stamp,
     updatedAt: stamp
@@ -329,7 +330,7 @@ export function useTodayVisitsSection() {
       }
 
       try {
-        const invoice = await invoicesFunctions.getInvoice(visit.invoiceId);
+        const invoice = await invoiceFunctions.getInvoice(visit.invoiceId);
         paymentDialog.openDialog(invoice as InvoiceListItem);
       } catch (error) {
         toast.error(getAppErrorMessage(error));

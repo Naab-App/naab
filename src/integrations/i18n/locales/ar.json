@@ -1906,6 +1906,9 @@
     "billing": {
       "perMonth": "/شهرياً",
       "currentPlan": "الخطة الحالية",
+      "choosePlan": "اختر خطة",
+      "upgradePlan": "ترقية الخطة",
+      "switchPlan": "تغيير الخطة",
       "limits": {
         "branches_zero": "{{count}} فرع",
         "branches_one": "{{count}} فرع",

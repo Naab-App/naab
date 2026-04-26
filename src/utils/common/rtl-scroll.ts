@@ -6,7 +6,7 @@ const SCROLL_EDGE_EPSILON = 2;
 
 function detectRtlScrollBehavior(): RtlScrollBehavior {
   if (rtlScrollBehaviorCache) return rtlScrollBehaviorCache;
-  if (typeof document === 'undefined') return 'reverse';
+  if (typeof document === 'undefined') return 'default';
 
   const scrollContainer = document.createElement('div');
   scrollContainer.style.width = '4px';
@@ -25,9 +25,13 @@ function detectRtlScrollBehavior(): RtlScrollBehavior {
   if (scrollContainer.scrollLeft > 0) {
     rtlScrollBehaviorCache = 'default';
   } else {
+    // Firefox uses a negative scrollLeft range; nudging past 0 snaps back to 0.
+    // All current Chromium, WebKit, and Edge UAs with direction:rtl that accept a
+    // positive nudge use the same 0..max left coordinate as LTR; only the legacy
+    // "reverse" mapping is wrong (it breaks normalized scroll, hints, and arrow clicks).
     scrollContainer.scrollLeft = 1;
     rtlScrollBehaviorCache =
-      scrollContainer.scrollLeft === 0 ? 'negative' : 'reverse';
+      scrollContainer.scrollLeft === 0 ? 'negative' : 'default';
   }
 
   document.body.removeChild(scrollContainer);
@@ -47,14 +51,10 @@ export function getNormalizedScrollLeft(container: HTMLElement): number {
   if (direction !== 'rtl') return container.scrollLeft;
 
   const rtlBehavior = detectRtlScrollBehavior();
-  switch (rtlBehavior) {
-    case 'negative':
-      return container.scrollLeft + maxScrollLeft;
-    case 'reverse':
-      return maxScrollLeft - container.scrollLeft;
-    default:
-      return container.scrollLeft;
+  if (rtlBehavior === 'negative') {
+    return container.scrollLeft + maxScrollLeft;
   }
+  return container.scrollLeft;
 }
 
 export function getRawScrollLeft(
@@ -70,14 +70,10 @@ export function getRawScrollLeft(
   if (direction !== 'rtl') return clampedScrollLeft;
 
   const rtlBehavior = detectRtlScrollBehavior();
-  switch (rtlBehavior) {
-    case 'negative':
-      return clampedScrollLeft - maxScrollLeft;
-    case 'reverse':
-      return maxScrollLeft - clampedScrollLeft;
-    default:
-      return clampedScrollLeft;
+  if (rtlBehavior === 'negative') {
+    return clampedScrollLeft - maxScrollLeft;
   }
+  return clampedScrollLeft;
 }
 
 export { SCROLL_EDGE_EPSILON };

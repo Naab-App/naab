@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
 import type { StockItemListItem } from '@/lib/convex/data/stock';
 import {
   CalendarBlankIcon,
@@ -6,6 +6,7 @@ import {
   ReceiptIcon,
   XIcon
 } from '@phosphor-icons/react';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { SidebarLoadingOverlay } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-loading-overlay';
 import { VisitsListContent } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/visits-list-content';
 import { Button } from '@/components/ui/button';
@@ -173,10 +174,15 @@ export function SidebarVisits(props: SidebarVisitsProps) {
             </div>
           )}
         </div>
-        <Suspense fallback={null}>
+        <DeferredLazyRender isOpen={!!pendingDeleteVisit} keepMountedAfterOpen>
           {deleteDialog}
+        </DeferredLazyRender>
+        <DeferredLazyRender
+          isOpen={!!pendingDeleteTreatmentPlan}
+          keepMountedAfterOpen
+        >
           {treatmentPlanDeleteDialog}
-        </Suspense>
+        </DeferredLazyRender>
       </>
     );
   }
@@ -259,10 +265,15 @@ export function SidebarVisits(props: SidebarVisitsProps) {
           </div>
         </DrawerContent>
       </Drawer>
-      <Suspense fallback={null}>
+      <DeferredLazyRender isOpen={!!pendingDeleteVisit} keepMountedAfterOpen>
         {deleteDialog}
+      </DeferredLazyRender>
+      <DeferredLazyRender
+        isOpen={!!pendingDeleteTreatmentPlan}
+        keepMountedAfterOpen
+      >
         {treatmentPlanDeleteDialog}
-      </Suspense>
+      </DeferredLazyRender>
     </>
   );
 }

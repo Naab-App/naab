@@ -6,11 +6,12 @@ import type {
   CalendarView,
   RangeDays
 } from '@/@types/common/big-calendar';
-import type { InvoiceListItem } from '@/lib/convex/data/invoices';
+import { invoiceFunctions } from '@/lib/convex/client-functions';
+import { useSession } from '@/lib/convex/data/auth';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
+import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
-import { functions as invoicesFunctions } from '@/lib/convex/data/invoices';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { getAppErrorMessage, handleAppError } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
@@ -18,7 +19,6 @@ import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDeleteDialogState } from '@/hooks/common/delete-dialog-state';
-import { useSession } from '@/lib/convex/data/auth';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
@@ -500,7 +500,7 @@ export function useTabVisitHistory(
       }
 
       try {
-        const invoice = await invoicesFunctions.getInvoice(event.invoiceId);
+        const invoice = await invoiceFunctions.getInvoice(event.invoiceId);
         paymentDialog.openDialog(invoice as InvoiceListItem);
       } catch (error) {
         toast.error(getAppErrorMessage(error));

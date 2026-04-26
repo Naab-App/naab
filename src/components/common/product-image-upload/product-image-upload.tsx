@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { CachedImage } from '@/components/common/cached-image';
 import { UploadOverlay } from '@/components/common/upload-overlay/upload-overlay';
 import { IconButton } from '@/components/ui/icon-button';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 
 interface ProductImageUploadProps {
@@ -18,6 +19,7 @@ interface ProductImageUploadProps {
 
 export function ProductImageUpload(props: ProductImageUploadProps) {
   const { t } = useTranslation();
+  const touchScreen = useTouchScreen();
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -235,7 +237,12 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
             variant="ghost"
             size="equal"
             roundness="full"
-            className="absolute -top-2 -end-2 size-6 bg-red-50 border border-red-200 shadow-sm opacity-100 2xl:opacity-0 2xl:pointer-events-none 2xl:group-hover:opacity-100 2xl:group-hover:pointer-events-auto hover:bg-red-100 transition-all duration-200 z-10 p-[5px]"
+            className={cn(
+              'absolute -top-2 -end-2 size-6 bg-red-50 border border-red-200 shadow-sm hover:bg-red-100 transition-all duration-200 z-10 p-[5px]',
+              touchScreen.hasTouchCapability
+                ? 'opacity-100 pointer-events-auto'
+                : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto'
+            )}
             onClick={handleDelete}
             icon={<XIcon className="size-4 text-error" weight="bold" />}
             tooltip={t('common.tooltips.deletePhoto')}

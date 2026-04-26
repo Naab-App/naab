@@ -6,15 +6,15 @@ import type {
   VisibleHours,
   WorkingHours
 } from '@/@types/common/big-calendar';
-import {
-  hooks as visitsHooks,
-  type UpdateVisitRequest,
-  type VisitListResponse
-} from '@/lib/convex/data/visits';
+import { getInvoice } from '@/lib/convex/client-functions';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import type { DentistListResponse } from '@/lib/convex/data/dentists/types';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
-import { fetchInvoiceDetails } from '@/lib/convex/data/invoices';
+import {
+  type UpdateVisitRequest,
+  type VisitListResponse,
+  hooks as visitsHooks
+} from '@/lib/convex/data/visits';
 import { getAppErrorMessage } from '@/lib/errors';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { addMinutes, startOfDay } from 'date-fns';
@@ -584,9 +584,7 @@ export function useReservationsCalendar() {
           visitId,
           patientId: event.patientId,
           body: {
-            patientArrivedAt: patientArrived
-              ? new Date().toISOString()
-              : null
+            patientArrivedAt: patientArrived ? new Date().toISOString() : null
           }
         },
         {
@@ -630,7 +628,7 @@ export function useReservationsCalendar() {
     }
 
     try {
-      const invoice = await fetchInvoiceDetails(event.invoiceId);
+      const invoice = await getInvoice(event.invoiceId);
       const shouldOpenOnSuccessStep = invoice.status === 'paid';
       useDialogsStore.getState().open('payment', {
         invoice: invoice as never,

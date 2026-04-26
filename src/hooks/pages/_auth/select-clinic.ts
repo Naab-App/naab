@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useMutation } from '@/lib/convex/hooks';
-import { executeConvexClinicSwitch } from '@/lib/convex/data/clinics/clinic-switch';
+import { executeConvexClinicSwitch } from '@/lib/convex/clinic-switch';
 import {
-  clinics as clinicHooks,
-  type ClinicSelectionItem as ConvexClinicSelectionItem
+  type ClinicSelectionItem as ConvexClinicSelectionItem,
+  clinics as clinicHooks
 } from '@/lib/convex/data/clinics';
+import { useMutation } from '@/lib/convex/hooks';
 import { handleConvexError } from '@/lib/errors';
 import { ERROR_CODES } from '@/lib/errors';
 import { useRouter } from '@tanstack/react-router';

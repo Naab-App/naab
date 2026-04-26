@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
+import { getInvoice } from '@/lib/convex/client-functions';
 import {
-  fetchInvoiceDetails,
-  hooks as invoiceHooks,
-  type InvoiceListItem
+  type InvoiceListItem,
+  hooks as invoiceHooks
 } from '@/lib/convex/data/invoices';
 import { parseNumeric } from '@/utils/common/currency';
 import { previewPaymentReceipt } from '@/utils/pages/sales';
@@ -28,7 +28,8 @@ export function usePaymentDetailsDialog() {
     enabled: shouldFetchDetail
   });
   const invoiceDetail = invoiceDetailQuery.data;
-  const invoiceDetailPending = shouldFetchDetail && invoiceDetailQuery.isPending;
+  const invoiceDetailPending =
+    shouldFetchDetail && invoiceDetailQuery.isPending;
 
   const invoiceSnapshot = (invoiceDetail as InvoiceListItem | null) ?? invoice;
 
@@ -63,7 +64,7 @@ export function usePaymentDetailsDialog() {
   const openDialog = useCallback((invoiceData: InvoiceListItem) => {
     void (async () => {
       try {
-        const freshInvoice = await fetchInvoiceDetails(invoiceData.id);
+        const freshInvoice = await getInvoice(invoiceData.id);
         setInvoice(freshInvoice as InvoiceListItem);
       } catch {
         setInvoice(invoiceData);

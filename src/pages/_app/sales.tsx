@@ -1,4 +1,5 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { SalesStatsSection } from '@/components/pages/_app/sales/sales-stats-section/sales-stats-section';
 import { SalesTableSection } from '@/components/pages/_app/sales/sales-table-section/sales-table-section';
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
@@ -43,15 +44,25 @@ export function SalesPage() {
       <div className="flex-1 min-h-0">
         <SalesTableSection salesTableSection={salesTableSection} />
       </div>
-      <Suspense fallback={null}>
+      <DeferredLazyRender isOpen={exportDialog.isOpen} keepMountedAfterOpen>
         <LazyExportDialog exportDialog={exportDialog} />
+      </DeferredLazyRender>
+      <DeferredLazyRender
+        isOpen={salesTableSection.deleteInvoiceDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyDeleteInvoiceDialog
           deleteInvoiceDialog={salesTableSection.deleteInvoiceDialog}
         />
+      </DeferredLazyRender>
+      <DeferredLazyRender
+        isOpen={salesTableSection.paymentDetailsDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyPaymentDetailsDialog
           paymentDetailsDialog={salesTableSection.paymentDetailsDialog}
         />
-      </Suspense>
+      </DeferredLazyRender>
     </div>
   );
 }

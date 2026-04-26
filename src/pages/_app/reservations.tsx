@@ -1,5 +1,6 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
 import { BigCalendar } from '@/components/common/big-calendar/big-calendar';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { useReservationsCalendar } from '@/hooks/pages/_app/reservations/reservations-calendar';
 
 const LazyDeleteVisitDialog = lazy(() =>
@@ -46,9 +47,12 @@ export function ReservationsPage() {
         countLabel={reservations.countLabel}
         patientsCount={reservations.patientsCount}
       />
-      <Suspense fallback={null}>
+      <DeferredLazyRender
+        isOpen={reservations.deleteVisitDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyDeleteVisitDialog dialog={reservations.deleteVisitDialog} />
-      </Suspense>
+      </DeferredLazyRender>
     </div>
   );
 }

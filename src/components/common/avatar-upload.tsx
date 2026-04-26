@@ -9,6 +9,7 @@ import {
   markImageSrcLoaded,
   useCachedImageSrc
 } from '@/hooks/common/cached-image-src';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 
 interface AvatarUploadProps {
@@ -37,6 +38,7 @@ export const AvatarUpload = memo(function AvatarUpload(
   props: AvatarUploadProps
 ) {
   const { t } = useTranslation();
+  const touchScreen = useTouchScreen();
 
   const avatarUpload = useAvatarUpload({
     name: props.name,
@@ -128,7 +130,12 @@ export const AvatarUpload = memo(function AvatarUpload(
           variant="ghost"
           size="equal"
           roundness="full"
-          className="absolute -top-1 -end-1 size-6 bg-red-50 border border-red-200 shadow-sm opacity-100 2xl:opacity-0 2xl:pointer-events-none 2xl:group-hover:opacity-100 2xl:group-hover:pointer-events-auto hover:bg-red-100 transition-all duration-200 z-10 p-[5px]"
+          className={cn(
+            'absolute -top-1 -end-1 size-6 bg-red-50 border border-red-200 shadow-sm hover:bg-red-100 transition-all duration-200 z-10 p-[5px]',
+            touchScreen.hasTouchCapability
+              ? 'opacity-100 pointer-events-auto'
+              : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto'
+          )}
           onClick={(e) => {
             e.stopPropagation();
             avatarUpload.openDeleteDialog();

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { executeConvexClinicSwitch } from '@/lib/convex/clinic-switch';
 import { auth as authHooks } from '@/lib/convex/data/auth';
-import { executeConvexClinicSwitch } from '@/lib/convex/data/clinics/clinic-switch';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { handleConvexError } from '@/lib/errors';
 import {

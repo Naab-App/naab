@@ -1,4 +1,5 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
+import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { ClinicStatsSection } from '@/components/pages/_app/clinic/clinic-stats-section';
 import { ClinicTableSection } from '@/components/pages/_app/clinic/clinic-table-section';
 import { useClinicPage } from '@/hooks/pages/_app/clinic/clinic-page';
@@ -25,9 +26,12 @@ export function ClinicPage() {
         clinicPage={clinicPage}
         expenseDetailDialog={expenseDetailDialog}
       />
-      <Suspense fallback={null}>
+      <DeferredLazyRender
+        isOpen={expenseDetailDialog.isOpen}
+        keepMountedAfterOpen
+      >
         <LazyExpenseDetailDialog expenseDetailDialog={expenseDetailDialog} />
-      </Suspense>
+      </DeferredLazyRender>
     </div>
   );
 }

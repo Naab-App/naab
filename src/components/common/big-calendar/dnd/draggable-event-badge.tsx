@@ -73,28 +73,6 @@ function areDraggableEventBadgePropsEqual(
   );
 }
 
-const StableMonthEventBadge = memo(function StableMonthEventBadge(props: {
-  event: CalendarEvent;
-  showPersonBadge: boolean;
-  enableHoverState: boolean;
-  showDragHoverIndicator: boolean;
-  showFocusRing: boolean;
-  previewResizeDeltaMinutes: number | undefined;
-  previewResizeTopDeltaMinutes: number | undefined;
-}) {
-  return (
-    <MonthEventBadge
-      event={props.event}
-      showPersonBadge={props.showPersonBadge}
-      enableHoverState={props.enableHoverState}
-      showDragHoverIndicator={props.showDragHoverIndicator}
-      showFocusRing={props.showFocusRing}
-      previewResizeDeltaMinutes={props.previewResizeDeltaMinutes}
-      previewResizeTopDeltaMinutes={props.previewResizeTopDeltaMinutes}
-    />
-  );
-});
-
 export const DraggableEventBadge = memo(function DraggableEventBadge(
   props: DraggableEventBadgeProps
 ) {
@@ -401,7 +379,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
         {...moveAttributes}
         onDoubleClick={handleMobileDoubleClick}
       >
-        <StableMonthEventBadge
+        <MonthEventBadge
           event={props.event}
           showPersonBadge={view !== 'doctor'}
           enableHoverState={!touchScreen.hasTouchCapability}

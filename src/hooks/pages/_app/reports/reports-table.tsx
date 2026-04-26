@@ -5,6 +5,12 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
+import { downloadExportFile } from '@/lib/convex/client-functions';
+import {
+  type ExportEntityType,
+  type ExportJobResponse,
+  hooks as reportsHooks
+} from '@/lib/convex/data/reports';
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -23,12 +29,6 @@ import {
   COPY_FEEDBACK_MS
 } from '@/constants/common/copy-control';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
-import {
-  downloadExportFileFn,
-  hooks as reportsHooks,
-  type ExportEntityType,
-  type ExportJobResponse
-} from '@/lib/convex/data/reports';
 import { formatDate } from '@/utils/common/date-format';
 import { formatLocalizedFileSize } from '@/utils/common/file-size';
 
@@ -91,7 +91,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
     async (exportJob: ExportJobResponse) => {
       setDownloadingExportId(exportJob.id);
       try {
-        const file = await downloadExportFileFn(exportJob.id);
+        const file = await downloadExportFile(exportJob.id);
         triggerBrowserDownload(file.blob, file.fileName);
         setDownloadSuccessExportId(exportJob.id);
         if (downloadSuccessTimeoutRef.current) {

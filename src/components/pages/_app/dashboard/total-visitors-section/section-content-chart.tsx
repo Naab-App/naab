@@ -303,10 +303,8 @@ export function SectionContentChart(props: SectionContentChartProps) {
                       exit={{ opacity: 0, scale: 0.96 }}
                       transition={REFETCH_SPINNER_TRANSITION}
                     >
-                      <div className="rounded-xl border border-border/50 bg-background/95 px-4 py-3 shadow-sm">
-                        <LoadingChartLine />
-                        <span className="sr-only">{t('common.loading')}</span>
-                      </div>
+                      <LoadingChartLine className="size-24 max-h-none" />
+                      <span className="sr-only">{t('common.loading')}</span>
                     </motion.div>
                   </motion.div>
                 ) : null}

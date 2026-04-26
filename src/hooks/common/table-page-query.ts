@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
-import { useQuery } from '@/lib/convex/hooks';
+import { convexQueryOptions } from '@/lib/convex/query-options';
 import type { FileRouteTypes } from '@/routeTree.gen';
+import { useQuery } from '@tanstack/react-query';
 import type { FunctionReference } from 'convex/server';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import {
@@ -159,8 +160,15 @@ export function useTablePageQuery<
     ListOrPaginated<TItem>
   >;
   const isEnabled = config.enabled ?? true;
-  const rawData = useQuery(queryFn, isEnabled ? queryParams : 'skip');
-  const isLoading = isEnabled && rawData === undefined;
+  const queryOptions = convexQueryOptions(
+    queryFn,
+    isEnabled ? queryParams : 'skip'
+  );
+  const query = useQuery({
+    ...queryOptions
+  });
+  const rawData = query.data;
+  const isLoading = isEnabled && query.isPending;
   const normalizedRaw = coerceToPaginatedListResponse<TItem>(rawData);
   const data = useResolvedPaginatedQueryData<TItem>(
     normalizedRaw,
@@ -172,7 +180,7 @@ export function useTablePageQuery<
     queryParams,
     data,
     isLoading,
-    isFetching: isLoading,
+    isFetching: isEnabled && query.isFetching,
     tabFilter: urlTab.tabFilter,
     onTabFilterChange: urlTab.onTabFilterChange,
     advancedFilters: tableFilters.advancedFilters,
