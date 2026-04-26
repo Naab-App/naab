@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AddInvoicePaymentRequest,
   InvoiceListItem,
@@ -7,11 +7,11 @@ import type {
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
+import { getAppErrorMessage } from '@/lib/errors';
 import { toast } from 'sonner';
 import type { VisitDetails } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { parseNumeric } from '@/utils/common/currency';
-import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import { previewPaymentReceipt } from '@/utils/pages/sales';
 
 export interface Visit {
@@ -301,7 +301,7 @@ export function usePaymentDialog() {
       .then(() => true)
       .catch((error) => {
         console.error('Failed to add payment:', error);
-        toast.error(getApiErrorMessage(error));
+        toast.error(getAppErrorMessage(error));
 
         return false;
       })

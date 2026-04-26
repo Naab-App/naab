@@ -1,11 +1,11 @@
 import { memo, useCallback, useId } from 'react';
+import { handleAppError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { AvatarUpload } from '@/components/common/avatar-upload';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/common/permissions';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface ProfileAvatarProps {
   profile: ProfileHook;
@@ -29,7 +29,7 @@ export const ProfileAvatar = memo(function ProfileAvatar(
   }, [isUploadDisabled, inputId]);
 
   const handleError = useCallback((error: unknown) => {
-    handleApiError(error);
+    handleAppError(error);
   }, []);
 
   return (

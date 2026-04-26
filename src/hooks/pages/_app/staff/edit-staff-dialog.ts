@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { type ConvexDentistDto, api as convexApi } from '@/lib/convex/api';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
-import { handleConvexError } from '@/lib/convex/errors';
+import { handleConvexError } from '@/lib/errors';
 import {
   type EditStaffDialogFormSchema,
   type StaffRole,

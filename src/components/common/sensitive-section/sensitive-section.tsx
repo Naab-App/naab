@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
+import type { HideNumbersState } from '@/@types/common/components/sensitive-section/sensitive-section.types';
 import { EyeIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import type { HideNumbersState } from '@/@types/common/components/sensitive-section/sensitive-section.types';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 

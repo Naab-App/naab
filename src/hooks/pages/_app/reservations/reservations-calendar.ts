@@ -11,6 +11,7 @@ import { api as convexApi } from '@/lib/convex/api';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
+import { getAppErrorMessage } from '@/lib/errors';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { addMinutes, startOfDay } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -25,7 +26,6 @@ import {
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { filterEventsByView } from '@/utils/common/big-calendar';
-import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import { getSystemTimeZone } from '@/utils/common/time-zone';
 import {
   isVisitLate,
@@ -421,7 +421,7 @@ export function useReservationsCalendar() {
       }
 
       void updateVisitMutation({ visitId, ...update }).catch((error) => {
-        toast.error(getApiErrorMessage(error));
+        toast.error(getAppErrorMessage(error));
       });
     },
     [getMutableVisitId, updateVisitMutation]
@@ -557,7 +557,7 @@ export function useReservationsCalendar() {
         if (!visitId) return;
 
         void deleteVisitMutation({ visitId }).catch((error) => {
-          toast.error(getApiErrorMessage(error));
+          toast.error(getAppErrorMessage(error));
         });
       });
     },
@@ -594,7 +594,7 @@ export function useReservationsCalendar() {
           );
         })
         .catch((error) => {
-          toast.error(getApiErrorMessage(error));
+          toast.error(getAppErrorMessage(error));
         });
     },
     [getMutableVisitId, updateVisitMutation, t]
@@ -636,7 +636,7 @@ export function useReservationsCalendar() {
         visitDetails: null
       });
     } catch (error) {
-      toast.error(getApiErrorMessage(error));
+      toast.error(getAppErrorMessage(error));
     }
   }, []);
 

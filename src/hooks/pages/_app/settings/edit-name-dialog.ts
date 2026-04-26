@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation } from '@/lib/convex/convex-react-bindings';
+import { handleAppError } from '@/lib/errors';
 import {
   type EditNameDialogFormSchema,
   createEditNameFormSchema
@@ -9,7 +10,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface EditNameDialogOptions {
   currentName: string;
@@ -74,7 +74,7 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
         await updateUser({ name: values.name });
         closeDialog();
       } catch (error) {
-        handleApiError(error);
+        handleAppError(error);
       }
     })();
   });

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
 import { type BranchListResponse, api as convexApi } from '@/lib/convex/api';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
-import { handleConvexError } from '@/lib/convex/errors';
+import { getAppErrorMessage, handleConvexError } from '@/lib/errors';
 import {
   type AddBranchDialogFormSchema,
   createAddBranchFormSchema
@@ -11,7 +11,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export type BranchToEdit = BranchListResponse['data'][number];
 export type UseAddBranchDialogHook = ReturnType<typeof useAddBranchDialog>;
@@ -114,7 +113,7 @@ export function useAddBranchDialog() {
       handleConvexError(error, {
         forceToast: true,
         onUnknown: (unknownError: unknown) => {
-          toast.error(getApiErrorMessage(unknownError));
+          toast.error(getAppErrorMessage(unknownError));
         }
       });
     } finally {

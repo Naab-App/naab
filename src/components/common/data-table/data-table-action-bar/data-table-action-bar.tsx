@@ -91,8 +91,8 @@ function resolveDataTableActionBarProps<TData>(
       customFilter: props.dataTablePage.customFilter,
       columnSettings: props.dataTablePage.columnSettings,
       advancedFilters: props.dataTablePage.advancedFilters,
-      isLoading: props.dataTablePage.isInitialLoading,
-      isFetching: props.dataTablePage.isDataFetching
+      isLoading: props.dataTablePage.showLoading,
+      isFetching: props.dataTablePage.isLoading
     };
   }
 

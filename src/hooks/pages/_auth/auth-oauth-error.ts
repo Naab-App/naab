@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
+import { getOAuthErrorMessage } from '@/lib/errors';
 import { useRouter } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { getOAuthErrorMessage } from '@/utils/common/handle-api-error';
 
 interface UseAuthOAuthErrorProps {
   error?: string;

@@ -7,7 +7,7 @@ import {
 } from '@/integrations/i18n/config';
 import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
 import { convexDeploymentUrl } from '@/lib/convex/client';
-import { isPermissionError } from '@/lib/convex/errors';
+import { isPermissionError } from '@/lib/errors';
 import { warmConnection } from '@/lib/network-warmup';
 import { setRouterInstance } from '@/lib/router';
 import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';

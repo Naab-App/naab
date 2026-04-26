@@ -1,32 +1,19 @@
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
+import type { LocalizedMessageValues } from '@/utils/common/localized-message';
 
-export interface FieldErrorInfo {
-  field: string;
-  message?: string;
-  value?: unknown;
+export interface AppErrorMessageMetadata {
+  i18nKey?: string;
+  i18nValues?: LocalizedMessageValues;
+  message: string;
 }
 
 export interface ErrorDetails {
   field?: string;
-  fields?: FieldErrorInfo[];
   issues?: Array<{
     field: string;
     message?: string;
   }>;
   [key: string]: unknown;
-}
-
-export interface ApiErrorDetails {
-  success: false;
-  error: {
-    message: string;
-    code: string;
-    status: number;
-    details?: ErrorDetails;
-    stack?: string;
-  };
-  timestamp: string;
-  path: string;
 }
 
 export type ErrorDisplayMode = 'toast' | 'form' | 'silent';
@@ -39,29 +26,4 @@ export interface HandleErrorOptions<
   form?: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
   fieldMap?: Record<string, Path<TFieldValues>>;
   showToastOnFormError?: boolean;
-}
-
-export interface FieldError {
-  field: string;
-  message: string;
-}
-
-export interface HttpError extends Error {
-  response?: {
-    status: number;
-    statusText: string;
-    data: unknown;
-  };
-  status?: number;
-  code?: string;
-  endpoint?: string;
-}
-
-export interface ExtractedErrorInfo {
-  code: string | undefined;
-  message: string | undefined;
-  status: number | undefined;
-  endpoint: string | undefined;
-  details: ErrorDetails | undefined;
-  fieldErrors: FieldError[];
 }

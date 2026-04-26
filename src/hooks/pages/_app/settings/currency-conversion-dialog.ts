@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation } from '@/lib/convex/convex-react-bindings';
 import { recoverActiveCurrencyConversion } from '@/lib/currency-conversion';
-import { ApiError } from '@/lib/errors/api-error';
-import { ERROR_CODES } from '@/lib/errors/constants';
+import { AppError, ERROR_CODES, handleAppError } from '@/lib/errors';
 import {
   type ActiveClinicCurrencyConversion,
   type SupportedClinicCurrency,
@@ -11,7 +10,6 @@ import {
   mapBatchToActiveClinicCurrencyConversion
 } from '@/constants/pages/_app/settings/currency-conversion';
 import { useCurrencyStore } from '@/stores/currency';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface UseCurrencyConversionDialogProps {
   isOpen: boolean;
@@ -110,9 +108,9 @@ export function useCurrencyConversionDialog(
       setActiveConversion(activeConversion);
       props.onClose();
     } catch (error) {
-      const apiError = ApiError.from(error);
+      const appError = AppError.from(error);
 
-      if (apiError.isCode(ERROR_CODES.CURRENCY_CONVERSION_IN_PROGRESS)) {
+      if (appError.isCode(ERROR_CODES.CURRENCY_CONVERSION_IN_PROGRESS)) {
         const recoveredConversion = await recoverActiveCurrencyConversion(
           undefined,
           props.sourceCurrency
@@ -133,7 +131,7 @@ export function useCurrencyConversionDialog(
           .clearActiveConversion(previousStableCurrency);
       }
 
-      handleApiError(error);
+      handleAppError(error);
     } finally {
       setIsSubmitting(false);
     }

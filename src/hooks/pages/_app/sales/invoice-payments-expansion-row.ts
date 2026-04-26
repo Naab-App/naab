@@ -2,12 +2,12 @@ import { useCallback, useState } from 'react';
 import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { handleAppError } from '@/lib/errors';
 import { previewPaymentReceipt } from '@/lib/pages/_app/sales/preview-payment';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
 import { parseNumeric } from '@/utils/common/currency';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface InvoicePaymentsExpansionRowPropsHook {
   payments?: InvoicePayment[];
@@ -96,7 +96,7 @@ export function useInvoicePaymentsExpansionRow(
         setRefundDialogOpen(false);
       })
       .catch((error: unknown) => {
-        handleApiError(error);
+        handleAppError(error);
       });
   };
 
@@ -130,7 +130,7 @@ export function useInvoicePaymentsExpansionRow(
         setUpdateDialogOpen(false);
       })
       .catch((error: unknown) => {
-        handleApiError(error);
+        handleAppError(error);
       });
   };
 

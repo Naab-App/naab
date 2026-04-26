@@ -3,7 +3,7 @@ import {
   clearConvexAuthSession,
   waitForAuthenticatedConvexAuthSession
 } from '@/lib/convex/auth-session';
-import { handleConvexError } from '@/lib/convex/errors';
+import { handleConvexError } from '@/lib/errors';
 import {
   type SignUpFormSchema,
   createSignUpFormSchema

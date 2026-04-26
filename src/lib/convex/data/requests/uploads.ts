@@ -27,8 +27,7 @@ async function getPresignedUploadUrlFn(
 
 async function uploadToPresignedUrlFn(
   uploadUrl: string,
-  file: File,
-  _endpoint?: string
+  file: File
 ): Promise<void> {
   await uploadFileToConvexStorage(
     uploadUrl,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
+import { handleAppError } from '@/lib/errors';
 import {
   type CreateVisitDialogFormSchema,
   createVisitFormSchema
@@ -21,7 +22,6 @@ import type {
 } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 const DEFAULT_DURATION_MINUTES = 15;
 
@@ -241,12 +241,12 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
   const createVisitMutation = visitsHooks.useCreateVisit({
     onError: (error) => {
       clearPendingVisitCreateSelection();
-      handleApiError(error);
+      handleAppError(error);
     }
   });
   const updateVisitMutation = visitsHooks.useUpdateVisit({
     onError: (error) => {
-      handleApiError(error);
+      handleAppError(error);
     }
   });
 

@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import type { ConvexNotification } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation as useConvexMutation } from '@/lib/convex/convex-react-bindings';
-import { handleConvexError } from '@/lib/convex/errors';
+import { handleConvexError } from '@/lib/errors';
 import { BellIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';

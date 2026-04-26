@@ -1,34 +1,24 @@
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
-import { ApiError } from '@/lib/errors/api-error';
+import { AppError } from '@/lib/errors';
 import { getRouterInstance } from '@/lib/router';
 import { invalidateClinicSwitchRoutes } from '@/utils/common/invalidate-clinic-switch-routes';
 
 const INVALID_ACTIVE_ORGANIZATION_CODES = new Set([
   'NO_ACTIVE_ORGANIZATION',
   'ORGANIZATION_NOT_FOUND',
-  'MEMBER_NOT_FOUND'
-]);
-
-const INVALID_ACTIVE_ORGANIZATION_ENDPOINTS = new Set([
-  '/api/v1/roles/me/permissions',
-  '/api/auth/organization/get-full-organization',
-  '/api/auth/organization/get-active-member',
-  '/api/auth/organization/get-active-member-role'
+  'MEMBER_NOT_FOUND',
+  'CLINIC_NOT_FOUND',
+  'CLINIC_MEMBER_NOT_FOUND',
+  'NOT_A_CLINIC_MEMBER'
 ]);
 
 let invalidActiveOrganizationRecoveryPromise: Promise<void> | null = null;
 
 export function isInvalidActiveOrganizationError(error: unknown): boolean {
-  const apiError = ApiError.from(error);
-  const endpoint = apiError.getEndpoint();
+  const appError = AppError.from(error);
 
-  return (
-    INVALID_ACTIVE_ORGANIZATION_CODES.has(apiError.getCode()) ||
-    ((apiError.isStatus(403) || apiError.isStatus(404)) &&
-      !!endpoint &&
-      INVALID_ACTIVE_ORGANIZATION_ENDPOINTS.has(endpoint))
-  );
+  return INVALID_ACTIVE_ORGANIZATION_CODES.has(appError.getCode());
 }
 
 export async function recoverInvalidActiveOrganization(): Promise<void> {

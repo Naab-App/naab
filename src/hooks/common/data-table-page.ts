@@ -25,8 +25,6 @@ import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 
 const DEFAULT_TABLE_ROW_HEIGHT = 45;
 const TABLE_HEADER_HEIGHT = 50;
-const tableDataSnapshotCache = new Map<string, unknown[]>();
-const lastNonEmptyRowsByTableId = new Map<string, unknown[]>();
 
 export interface DataTablePageResult<TData> {
   action: DataTablePageProps<TData, unknown>['action'];
@@ -37,18 +35,15 @@ export interface DataTablePageResult<TData> {
   customFilter: DataTablePageProps<TData, unknown>['customFilter'];
   dataTable: DataTableHook<TData>;
   hasMoreRows: boolean;
-  isDataFetching: boolean;
-  isInitialLoading: boolean;
+  isLoading: boolean;
   isLoadingMore: boolean;
   isMobile: boolean;
-  isTableBusy: boolean;
   labels: DataTablePageProps<TData, unknown>['labels'];
   onSearchChange: DataTablePageProps<TData, unknown>['onSearchChange'];
   scrollContainerRef: RefObject<HTMLDivElement | null>;
   sentinelRef: RefObject<HTMLDivElement | null>;
-  shouldHideInitialEmptyState: boolean;
   shouldRenderPagination: boolean;
-  shouldShowLoadingState: boolean;
+  showLoading: boolean;
   tableContentMinHeight: number | undefined;
   tabsConfig: DataTableTabsConfig<TData> | undefined;
   tabsDataTable: DataTableHook<TData>;
@@ -65,31 +60,27 @@ function getColumnId<TData, TValue>(column: ColumnDef<TData, TValue>): string {
   return '';
 }
 
-function getStableData<TData, TValue, TTab extends string>(
-  props: DataTablePageProps<TData, TValue, TTab>,
-  isDataFetching: boolean,
-  displayData: TData[]
+function useRetainedTableData<TData>(
+  data: TData[],
+  isLoading: boolean
 ): TData[] {
-  const lastNonEmptyForTable =
-    props.tableId && isDataFetching
-      ? (lastNonEmptyRowsByTableId.get(props.tableId) as TData[] | undefined)
-      : undefined;
-  const snapshotCacheForTable =
-    props.tableId && isDataFetching && tableDataSnapshotCache.has(props.tableId)
-      ? (tableDataSnapshotCache.get(props.tableId) as TData[])
-      : undefined;
+  const retainedDataRef = useRef<TData[]>(data);
+  const wasLoadingRef = useRef(isLoading);
 
-  if (displayData.length > 0) {
-    return displayData;
+  if (data.length > 0 || (!isLoading && wasLoadingRef.current)) {
+    retainedDataRef.current = data;
   }
-  if (lastNonEmptyForTable && lastNonEmptyForTable.length > 0) {
-    return lastNonEmptyForTable;
-  }
-  if (snapshotCacheForTable && snapshotCacheForTable.length > 0) {
-    return snapshotCacheForTable;
+  wasLoadingRef.current = isLoading;
+
+  if (data.length > 0) {
+    return data;
   }
 
-  return displayData;
+  if (isLoading && retainedDataRef.current.length > 0) {
+    return retainedDataRef.current;
+  }
+
+  return data;
 }
 
 export function useDataTablePage<
@@ -111,12 +102,8 @@ export function useDataTablePage<
   const areTableShortcutsEnabled = !hasConnectionIssue && !isCommandPaletteOpen;
   const defaultPageSize = props.pageSize ?? 10;
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const isDataFetching =
-    (props.isFetching ?? false) || (props.isLoading ?? false);
-  const sharedStableData =
-    props.tableId && tableDataSnapshotCache.has(props.tableId)
-      ? (tableDataSnapshotCache.get(props.tableId) as TData[])
-      : undefined;
+  const isLoading = (props.isFetching ?? false) || (props.isLoading ?? false);
+  const hasSettledOnceRef = useRef(!isLoading);
   const handledHighlightIdRef = useRef<string | null>(null);
   const highlightTimeoutRef = useRef<number | null>(null);
   const [activeHighlightedRowId, setActiveHighlightedRowId] = useState<
@@ -165,58 +152,32 @@ export function useDataTablePage<
   const mobileScroll = useMobileInfiniteScroll({
     data: props.data,
     isMobile,
-    isFetching: isDataFetching,
+    isFetching: isLoading,
     pageSize: defaultPageSize,
     serverPagination: props.serverPagination,
     scrollContainerRef
   });
 
-  if (props.tableId && props.data.length > 0) {
-    lastNonEmptyRowsByTableId.set(props.tableId, [...props.data]);
-  }
-
-  const effectiveData = getStableData(
-    props,
-    isDataFetching,
-    mobileScroll.displayData
+  const displayedData = useRetainedTableData(
+    mobileScroll.displayData,
+    isLoading
   );
-  const stableDataRef = useRef<TData[]>(sharedStableData ?? effectiveData);
-
-  if (!isDataFetching || effectiveData.length > 0) {
-    stableDataRef.current = effectiveData;
-    if (props.tableId && (effectiveData.length > 0 || !isDataFetching)) {
-      tableDataSnapshotCache.set(props.tableId, effectiveData);
-    }
+  if (!isLoading) {
+    hasSettledOnceRef.current = true;
   }
-
-  const stableData = stableDataRef.current;
-  const hasStableData = stableData.length > 0;
-  const hasIncomingData = effectiveData.length > 0;
-  const isInitialLoading = isDataFetching && !hasStableData && !hasIncomingData;
+  const showLoading =
+    isLoading && hasSettledOnceRef.current && !mobileScroll.isLoadingMore;
   const hasTabs = !!props.tabs;
   const hasControlledTabs = hasTabs && typeof props.tabFilter !== 'undefined';
-  const shouldHoldData =
-    isDataFetching &&
-    !isInitialLoading &&
-    props.data.length === 0 &&
-    stableData.length > 0 &&
-    !mobileScroll.isLoadingMore;
-  const hasVisibleTableData = stableData.length > 0 || effectiveData.length > 0;
-  const isTableBusy =
-    isDataFetching &&
-    !isInitialLoading &&
-    hasVisibleTableData &&
-    !mobileScroll.isLoadingMore;
-  const rawTableData = shouldHoldData ? stableData : effectiveData;
   const hasExternalAdvancedFilters = !!props.advancedFilters;
   const internalFilters = useTableAdvancedFilters(
     props.columns,
-    rawTableData,
+    displayedData,
     hasExternalAdvancedFilters ? [] : props.filterFields,
     props.savedFiltersFeature
   );
   const tableData = hasExternalAdvancedFilters
-    ? rawTableData
+    ? displayedData
     : internalFilters.data;
   const advancedFilters =
     props.advancedFilters ?? internalFilters.advancedFilters;
@@ -367,7 +328,7 @@ export function useDataTablePage<
     if (!hasControlledTabs) {
       return;
     }
-    if (shouldHoldData) {
+    if (showLoading && props.data.length === 0) {
       return;
     }
 
@@ -377,7 +338,13 @@ export function useDataTablePage<
     }
 
     dataTable.handleTabChange(nextTab);
-  }, [dataTable, hasControlledTabs, props.tabFilter, shouldHoldData]);
+  }, [
+    dataTable,
+    hasControlledTabs,
+    props.data.length,
+    props.tabFilter,
+    showLoading
+  ]);
 
   useEffect(() => {
     if (!props.highlightedRowId) {
@@ -451,10 +418,6 @@ export function useDataTablePage<
     };
   }, [activeHighlightedRowId, highlightVersion]);
 
-  const shouldShowLoadingState =
-    isInitialLoading && stableData.length === 0 && effectiveData.length === 0;
-  const shouldHideInitialEmptyState =
-    shouldShowLoadingState && tableData.length === 0;
   const shouldRenderPagination = !isMobile && dataTable.pageCount > 1;
   const tabsDataTable: DataTableHook<TData> = {
     ...dataTable,
@@ -479,8 +442,8 @@ export function useDataTablePage<
     highlightedRowId: activeHighlightedRowId,
     highlightVersion,
     getRowId: props.getRowId,
-    hideEmptyState: shouldHideInitialEmptyState,
-    suppressRowInteractions: isTableBusy,
+    hideEmptyState: showLoading && tableData.length === 0,
+    suppressRowInteractions: showLoading,
     containerClassName: isMobile ? 'h-auto overflow-visible' : undefined
   };
 
@@ -493,18 +456,15 @@ export function useDataTablePage<
     customFilter: props.customFilter,
     dataTable,
     hasMoreRows: mobileScroll.hasMore,
-    isDataFetching,
-    isInitialLoading,
+    isLoading,
     isLoadingMore: mobileScroll.isLoadingMore,
     isMobile,
-    isTableBusy,
     labels: props.labels,
     onSearchChange: props.onSearchChange,
     scrollContainerRef,
     sentinelRef: mobileScroll.sentinelRef,
-    shouldHideInitialEmptyState,
     shouldRenderPagination,
-    shouldShowLoadingState,
+    showLoading,
     tableContentMinHeight,
     tabsConfig: props.tabs,
     tabsDataTable

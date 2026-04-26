@@ -12,12 +12,12 @@ import { api as convexApi } from '@/lib/convex/api';
 import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
 import { functions as invoicesFunctions } from '@/lib/convex/data/requests/invoices';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
+import { getAppErrorMessage } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
 import { addMinutes, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
-import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import {
   computeVisitLateByMinutes,
   isVisitLate,
@@ -243,13 +243,13 @@ export function useTodayVisitsSection() {
 
   const updateVisit = visitsHooks.useUpdateVisit({
     onError: (error) => {
-      toast.error(getApiErrorMessage(error));
+      toast.error(getAppErrorMessage(error));
     }
   });
 
   const deleteVisit = visitsHooks.useDeleteVisit({
     onError: (error) => {
-      toast.error(getApiErrorMessage(error));
+      toast.error(getAppErrorMessage(error));
     }
   });
 
@@ -330,7 +330,7 @@ export function useTodayVisitsSection() {
         const invoice = await invoicesFunctions.getInvoice(visit.invoiceId);
         paymentDialog.openDialog(invoice as InvoiceListItem);
       } catch (error) {
-        toast.error(getApiErrorMessage(error));
+        toast.error(getAppErrorMessage(error));
       }
     },
     [paymentDialog]

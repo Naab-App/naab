@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation } from '@/lib/convex/convex-react-bindings';
-import { handleConvexError } from '@/lib/convex/errors';
+import { handleConvexError } from '@/lib/errors';
 import {
   type TreatmentFormInputSchema,
   type TreatmentFormSchema,

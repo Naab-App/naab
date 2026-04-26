@@ -68,9 +68,7 @@ function looksLikeCode(message: string): boolean {
   return hasVeryLongWords;
 }
 
-export function isReadableErrorMessage(
-  message: string | undefined | null
-): boolean {
+function isReadableErrorMessage(message: string | undefined | null): boolean {
   if (!message) return false;
 
   const trimmed = message.trim();

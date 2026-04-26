@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useId } from 'react';
+import { handleAppError } from '@/lib/errors';
 import {
   ArrowsClockwiseIcon,
   NoteIcon,
@@ -13,7 +14,6 @@ import { IconButton } from '@/components/ui/icon-button';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
 import { cn } from '@/utils/common/cn';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface PatientHeaderProfileProps {
   patientHeader: PatientHeaderHook;
@@ -78,7 +78,7 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
               onValidate={props.patientHeader.avatarUpload.validateFile}
               onUpload={props.patientHeader.avatarUpload.uploadAvatar}
               onDelete={props.patientHeader.avatarUpload.deleteAvatar}
-              onError={(error) => handleApiError(error)}
+              onError={(error) => handleAppError(error)}
             />
           </div>
           {badgeStack.total > 0 && badgeStack.activeBadge && (

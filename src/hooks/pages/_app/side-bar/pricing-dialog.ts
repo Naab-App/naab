@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { getAppErrorMessage } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSubscription } from '@/hooks/common/subscription';
 import type { ClinicCurrency } from '@/stores/currency';
 import { useCurrencyStore } from '@/stores/currency';
-import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import {
   getSubscriptionPlanDisplayAmounts,
   resolveClinicCurrencyForSubscriptionDisplay
@@ -152,7 +152,7 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
         });
         setOpen(false);
       } catch (error) {
-        toast.error(getApiErrorMessage(error));
+        toast.error(getAppErrorMessage(error));
       } finally {
         setSelectedPlanId(null);
         setIsUpgrading(false);

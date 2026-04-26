@@ -4,6 +4,7 @@ import type {
   PrescriptionResponse
 } from '@/lib/convex/api';
 import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
+import { handleAppError } from '@/lib/errors';
 import {
   type PrescriptionFormValues,
   createPrescriptionFormSchema
@@ -41,7 +42,6 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useMedicationSuggestions } from '@/hooks/common/medication-suggestions';
 import { cn } from '@/utils/common/cn';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface PrescriptionDialogProps {
   open: boolean;
@@ -163,7 +163,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
         },
         {
           onError: (error) => {
-            handleApiError(error);
+            handleAppError(error);
           }
         }
       );
@@ -176,7 +176,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
         },
         {
           onError: (error) => {
-            handleApiError(error);
+            handleAppError(error);
           }
         }
       );

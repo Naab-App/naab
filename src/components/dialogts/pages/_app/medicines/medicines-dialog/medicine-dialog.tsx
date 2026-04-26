@@ -2,14 +2,14 @@ import { useEffect } from 'react';
 import type { MedicineDialogTarget } from '@/@types/pages/_app/medicines/medicine-dialog';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation } from '@/lib/convex/convex-react-bindings';
-import { handleConvexError } from '@/lib/convex/errors';
+import { handleConvexError } from '@/lib/errors';
+import { ERROR_CODES } from '@/lib/errors';
 import {
   type MedicineFormValues,
   createMedicineFormSchema
 } from '@/schemas/pages/_app/medicines/medicine-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PillIcon } from '@phosphor-icons/react';
-import { ERROR_CODES } from '@shared/errors';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';

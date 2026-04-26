@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { handleConvexError } from '@/lib/convex/errors';
+import { handleConvexError } from '@/lib/errors';
 import {
   OTP_RESEND_COOLDOWN_MS,
   persistOtpResendNotBefore

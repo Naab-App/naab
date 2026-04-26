@@ -2,9 +2,9 @@ import { useCallback, useState } from 'react';
 import type { InvoiceListItem } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { handleAppError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseDeleteInvoiceDialogHook = ReturnType<
   typeof useDeleteInvoiceDialog
@@ -33,7 +33,7 @@ export function useDeleteInvoiceDialog() {
     const clinicId = activeClinic?.id;
 
     if (!clinicId) {
-      handleApiError(new Error('No active clinic'));
+      handleAppError(new Error('No active clinic'));
 
       return;
     }
@@ -43,7 +43,7 @@ export function useDeleteInvoiceDialog() {
         toast.success(t('sales.deleteInvoiceDialog.success'));
       })
       .catch((error: unknown) => {
-        handleApiError(error);
+        handleAppError(error);
       });
   };
 

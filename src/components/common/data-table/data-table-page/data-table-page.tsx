@@ -20,7 +20,6 @@ function DataTablePageInner<
         'flex flex-col h-full min-h-0 w-full overflow-hidden px-4 pb-0 md:pb-4',
         dataTablePage.containerClassName
       )}
-      aria-busy={dataTablePage.isDataFetching}
     >
       <DataTableTabs dataTablePage={dataTablePage} />
       <div className="mt-2 md:mt-4 max-md:mb-1 shrink-0">
@@ -31,9 +30,7 @@ function DataTablePageInner<
         <div
           className={cn(
             'shrink-0 mt-auto transition-opacity duration-300 ease-out',
-            dataTablePage.shouldShowLoadingState &&
-              'pointer-events-none opacity-60',
-            dataTablePage.isTableBusy && 'pointer-events-none'
+            dataTablePage.showLoading && 'pointer-events-none'
           )}
         >
           <DataTablePagination dataTablePage={dataTablePage} />

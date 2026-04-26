@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { clearConvexAuthSession } from '@/lib/convex/auth-session';
-import { handleConvexError } from '@/lib/convex/errors';
+import { handleConvexError } from '@/lib/errors';
+import { ERROR_CODES } from '@/lib/errors';
 import {
   clearResetPasswordContext,
   readResetPasswordContext
@@ -11,7 +12,6 @@ import {
 } from '@/schemas/pages/_auth/set-new-password';
 import { useAuthActions } from '@convex-dev/auth/react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ERROR_CODES } from '@shared/errors';
 import { useRouter } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';

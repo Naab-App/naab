@@ -6,6 +6,7 @@ import {
   useMutation
 } from '@/lib/convex/convex-react-bindings';
 import { queryFamily } from '@/lib/convex/family-helpers';
+import { handleAppError } from '@/lib/errors';
 import {
   CheckIcon,
   MagnifyingGlassIcon,
@@ -35,7 +36,6 @@ import { Input } from '@/components/ui/input';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useDebounce } from '@/hooks/common/debounce';
 import { cn } from '@/utils/common/cn';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 const FAMILY_PICKER_AVATAR_COLORS = [
   'bg-blue-500 text-white',
@@ -329,7 +329,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       setSearch('');
       setSelectedId(null);
     } catch (error) {
-      handleApiError(error);
+      handleAppError(error);
     } finally {
       setIsSaving(false);
     }

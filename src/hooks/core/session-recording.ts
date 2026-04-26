@@ -3,7 +3,7 @@ import { api as convexApi } from '@/lib/convex/api';
 import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
-import { handleConvexError } from '@/lib/convex/errors';
+import { handleConvexError } from '@/lib/errors';
 import type { FunctionArgs } from 'convex/server';
 import { useTranslation } from 'react-i18next';
 import { record } from 'rrweb';

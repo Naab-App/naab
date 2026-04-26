@@ -1,6 +1,0 @@
-export {
-  DEFAULT_ERROR_MESSAGE,
-  ERROR_CODES,
-  ERROR_CODE_TO_DEFAULT_FIELD,
-  ERROR_CODE_TO_I18N_KEY
-} from '@/constants/core/errors';

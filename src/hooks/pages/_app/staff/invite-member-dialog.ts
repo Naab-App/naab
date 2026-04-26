@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { type ConvexClinicRole, api as convexApi } from '@/lib/convex/api';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
-import { handleConvexError } from '@/lib/convex/errors';
+import { handleConvexError } from '@/lib/errors';
 import {
   INVITABLE_STAFF_ROLES,
   type InvitableStaffRole,

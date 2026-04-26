@@ -9,8 +9,8 @@ import {
 } from '@/lib/convex/convex-react-bindings';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import type { PatientResponse } from '@/lib/convex/data/patients/types';
-import { handleConvexError } from '@/lib/convex/errors';
 import { queryFamily } from '@/lib/convex/family-helpers';
+import { handleAppError, handleConvexError } from '@/lib/errors';
 import {
   CheckIcon,
   CrownIcon,
@@ -50,7 +50,6 @@ import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useDebounce } from '@/hooks/common/debounce';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface FamilyDetailsDialogProps {
   isOpen: boolean;
@@ -193,7 +192,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
         toast.success(t('families.toast.memberUpdated'));
       } catch (error) {
         handleConvexError(error, {
-          onUnknown: (unknown) => handleApiError(unknown)
+          onUnknown: (unknown) => handleAppError(unknown)
         });
       } finally {
         setIsMemberMutating(false);
@@ -209,7 +208,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
     try {
       freshFamily = await queryFamily(props.familyId);
     } catch (error) {
-      handleApiError(error);
+      handleAppError(error);
 
       return;
     }
@@ -235,7 +234,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
     try {
       freshFamily = await queryFamily(props.familyId);
     } catch (error) {
-      handleApiError(error);
+      handleAppError(error);
 
       return;
     }
@@ -258,7 +257,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       try {
         freshFamily = await queryFamily(currentFamilyId);
       } catch (error) {
-        handleApiError(error);
+        handleAppError(error);
 
         return;
       }
@@ -276,7 +275,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
           })) as PatientResponse;
           patientFamilyId = getPatientFamilyId(patientDetail);
         } catch (error) {
-          handleApiError(error);
+          handleAppError(error);
 
           return;
         }
@@ -303,7 +302,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
           );
         } catch (error) {
           handleConvexError(error, {
-            onUnknown: (unknown) => handleApiError(unknown)
+            onUnknown: (unknown) => handleAppError(unknown)
           });
         }
 

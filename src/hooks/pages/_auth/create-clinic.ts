@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { executeConvexClinicSwitch } from '@/lib/convex/clinic-switch';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
-import { handleConvexError } from '@/lib/convex/errors';
+import { handleConvexError } from '@/lib/errors';
 import {
   type CreateClinicFormSchema,
   createClinicFormSchema

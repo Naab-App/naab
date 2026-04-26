@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation } from '@/lib/convex/convex-react-bindings';
-import { handleConvexError } from '@/lib/convex/errors';
+import { handleAppError, handleConvexError } from '@/lib/errors';
 import {
   type WaitlistFormSchema,
   createWaitlistFormSchema
@@ -11,7 +11,6 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { WAITLIST_FORM_DEFAULT_VALUES } from '@/constants/pages/waitlist';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type WaitlistHook = ReturnType<typeof useWaitlist>;
 
@@ -42,7 +41,7 @@ export function useWaitlist() {
         handleConvexError(error, {
           form,
           onUnknown: (unknownError) =>
-            handleApiError(unknownError, { mode: 'toast' })
+            handleAppError(unknownError, { mode: 'toast' })
         });
       }
     },

@@ -15,6 +15,7 @@ import {
   toPatientRequestArgs
 } from '@/lib/convex/data/patients';
 import type { PatientPunctualityResponse } from '@/lib/convex/data/patients/types';
+import { handleAppError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
@@ -25,7 +26,6 @@ import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
 import { useSendSmsDialog } from '@/stores/dialogs/selectors';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 type ContactAction = 'call' | 'email' | null;
 
@@ -260,7 +260,7 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
         await regenerateLinkMutation.mutateAsync(props.patientDetail.patientId);
         toast.success(t('patientDetail.linkCode.regenerateSuccess'));
       } catch (error) {
-        handleApiError(error);
+        handleAppError(error);
       }
     })();
   };

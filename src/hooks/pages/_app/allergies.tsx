@@ -7,7 +7,8 @@ import type {
 import type { AllergyResponse, DangerLevel } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
-import { handleConvexError } from '@/lib/convex/errors';
+import { handleConvexError } from '@/lib/errors';
+import { ERROR_CODES } from '@/lib/errors';
 import {
   type AllergyFormSchema,
   createAllergyFormSchema
@@ -20,7 +21,6 @@ import {
   TrashIcon,
   WarningDiamondIcon
 } from '@phosphor-icons/react';
-import { ERROR_CODES } from '@shared/errors';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';

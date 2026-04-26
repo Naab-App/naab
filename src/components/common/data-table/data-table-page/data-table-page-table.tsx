@@ -1,4 +1,3 @@
-import { DataTablePageInitialLoading } from './data-table-page-initial-loading';
 import { InfiniteScrollSentinel } from './infinite-scroll-sentinel';
 import { DataTableCore } from '@/components/common/data-table/data-table-core/data-table-core';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
@@ -20,15 +19,11 @@ export function DataTablePageTable<TData>({
         dataTablePage.isMobile && 'overflow-auto scrollbar-hidden'
       )}
     >
-      <DataTablePageInitialLoading dataTablePage={dataTablePage} />
       <div
         className={cn(
           'h-full transition-opacity duration-300 ease-out',
           dataTablePage.isMobile && 'h-auto',
-          dataTablePage.shouldShowLoadingState &&
-            'pointer-events-none opacity-0',
-          !dataTablePage.shouldShowLoadingState && 'opacity-100',
-          dataTablePage.isTableBusy && 'opacity-90'
+          dataTablePage.showLoading && 'opacity-90'
         )}
         style={
           dataTablePage.tableContentMinHeight
@@ -40,7 +35,7 @@ export function DataTablePageTable<TData>({
       >
         <DataTableCore {...dataTablePage.coreProps} />
       </div>
-      <TableLoadingOverlay isActive={dataTablePage.isTableBusy} />
+      <TableLoadingOverlay isActive={dataTablePage.showLoading} />
       {dataTablePage.isMobile && (
         <InfiniteScrollSentinel dataTablePage={dataTablePage} />
       )}

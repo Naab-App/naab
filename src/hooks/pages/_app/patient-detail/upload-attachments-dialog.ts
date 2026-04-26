@@ -7,10 +7,10 @@ import { useMutation as useConvexMutation } from '@/lib/convex/convex-react-bind
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
 import { hooks as patientAttachmentsHooks } from '@/lib/convex/data/patient-attachments';
 import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
+import { getAppErrorMessageMetadata } from '@/lib/errors';
 import type { FunctionArgs } from 'convex/server';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { getApiErrorMessageMetadata } from '@/utils/common/handle-api-error';
 import {
   type LocalizedMessage,
   resolveLocalizedMessage
@@ -204,7 +204,7 @@ export function useUploadAttachmentsDialog(
 
         return true;
       } catch (error) {
-        const errorMessage = getApiErrorMessageMetadata(error);
+        const errorMessage = getAppErrorMessageMetadata(error);
 
         setPendingUploads((prev) =>
           prev.map((f) =>

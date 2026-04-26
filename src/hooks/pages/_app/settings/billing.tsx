@@ -2,12 +2,12 @@ import { useCallback, useMemo, useState } from 'react';
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { getAppErrorMessage } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSubscription } from '@/hooks/common/subscription';
 import { useBillingHistoryTable } from '@/hooks/pages/_app/settings/billing-history-table';
 import { useCurrencyStore } from '@/stores/currency';
-import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import { getSubscriptionPlanDisplayAmounts } from '@/utils/common/subscription-display-pricing';
 
 const BILLING_PLAN_TIER_ORDER = [
@@ -164,7 +164,7 @@ export function useBilling() {
         });
         toast.success(t('settings.billing.messages.planUpdated'));
       } catch (error) {
-        toast.error(getApiErrorMessage(error));
+        toast.error(getAppErrorMessage(error));
       } finally {
         setUpgradingPlanId(null);
       }
@@ -197,7 +197,7 @@ export function useBilling() {
         toast.success(t('settings.billing.messages.subscriptionCanceled'));
       }
     } catch (error) {
-      toast.error(getApiErrorMessage(error));
+      toast.error(getAppErrorMessage(error));
     } finally {
       setIsManagingSubscription(false);
     }

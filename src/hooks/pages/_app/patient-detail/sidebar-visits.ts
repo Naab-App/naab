@@ -9,6 +9,7 @@ import type {
 import { functions as invoicesFunctions } from '@/lib/convex/data/requests/invoices';
 import { functions as treatmentPlansFunctions } from '@/lib/convex/data/requests/treatment-plans';
 import { hooks as treatmentPlansHooks } from '@/lib/convex/data/treatment-plans';
+import { getAppErrorMessage } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
@@ -18,7 +19,6 @@ import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-d
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { parseNumeric } from '@/utils/common/currency';
-import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export type VisitFilter = 'mine' | 'unpaid' | 'paid' | 'partial';
 
@@ -315,7 +315,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
         toast.success(t('teethDiagram.deleteTreatmentPlanDialog.success'));
       },
       onError: (error) => {
-        toast.error(getApiErrorMessage(error));
+        toast.error(getAppErrorMessage(error));
       }
     });
 
@@ -479,7 +479,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
           });
         });
       } catch (error) {
-        toast.error(getApiErrorMessage(error));
+        toast.error(getAppErrorMessage(error));
       }
     },
     [openDialog]
@@ -512,7 +512,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
           resolvedInvoiceId = plan.invoice?.id ?? null;
           resolvedStatus = plan.invoice?.status ?? null;
         } catch (error) {
-          toast.error(getApiErrorMessage(error));
+          toast.error(getAppErrorMessage(error));
 
           return;
         }
@@ -711,7 +711,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
           return next;
         });
-        toast.error(getApiErrorMessage(error));
+        toast.error(getAppErrorMessage(error));
       } finally {
         creatingTreatmentPlanVisitIdsRef.current.delete(visitId);
         setCreatingTreatmentPlanVisitIds((prev) => {

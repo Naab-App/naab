@@ -6,7 +6,7 @@ import type {
 } from '@/@types/common/data-table';
 import { type ConvexMedicine, api as convexApi } from '@/lib/convex/api';
 import { useMutation } from '@/lib/convex/convex-react-bindings';
-import { handleConvexError } from '@/lib/convex/errors';
+import { handleConvexError } from '@/lib/errors';
 import type { MedicineTabFilter } from '@/schemas/routes/_app/medicines';
 import {
   PencilSimpleIcon,

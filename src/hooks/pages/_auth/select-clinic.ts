@@ -5,8 +5,8 @@ import {
 } from '@/lib/convex/api';
 import { executeConvexClinicSwitch } from '@/lib/convex/clinic-switch';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
-import { handleConvexError } from '@/lib/convex/errors';
-import { ERROR_CODES } from '@shared/errors';
+import { handleConvexError } from '@/lib/errors';
+import { ERROR_CODES } from '@/lib/errors';
 import { useRouter } from '@tanstack/react-router';
 
 const STALE_LIST_CODES = new Set<string>([

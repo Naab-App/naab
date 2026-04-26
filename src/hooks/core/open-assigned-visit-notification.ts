@@ -1,8 +1,8 @@
 import { useCallback } from 'react';
 import type { ConvexNotification } from '@/lib/convex/api';
+import { getAppErrorMessage } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import { resolveAssignedVisitTarget } from '@/utils/core/visit-assigned-notification';
 
 export function useOpenAssignedVisitNotification() {
@@ -30,7 +30,7 @@ export function useOpenAssignedVisitNotification() {
 
         return true;
       } catch (error) {
-        toast.error(getApiErrorMessage(error));
+        toast.error(getAppErrorMessage(error));
 
         return false;
       }

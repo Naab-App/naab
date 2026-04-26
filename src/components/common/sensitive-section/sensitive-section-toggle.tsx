@@ -1,6 +1,6 @@
+import type { HideNumbersState } from '@/@types/common/components/sensitive-section/sensitive-section.types';
 import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import type { HideNumbersState } from '@/@types/common/components/sensitive-section/sensitive-section.types';
 import { IconButton } from '@/components/ui/icon-button';
 
 interface SensitiveSectionToggleProps {

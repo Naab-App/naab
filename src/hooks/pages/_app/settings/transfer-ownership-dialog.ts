@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { EligibleOwner } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { handleAppError } from '@/lib/errors';
 import {
   type TransferOwnershipPasswordFormSchema,
   createTransferOwnershipPasswordSchema
@@ -11,7 +12,6 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type TransferOwnershipStep = 'select' | 'password';
 
@@ -89,7 +89,7 @@ export function useTransferOwnershipDialog() {
         toast.success(t('settings.clinic.transferOwnership.success'));
         closeDialog();
       } catch (error) {
-        handleApiError(error);
+        handleAppError(error);
       } finally {
         setIsSubmitting(false);
       }

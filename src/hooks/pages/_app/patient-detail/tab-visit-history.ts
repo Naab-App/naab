@@ -12,6 +12,7 @@ import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import { functions as invoicesFunctions } from '@/lib/convex/data/requests/invoices';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
+import { getAppErrorMessage, handleAppError } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -21,10 +22,6 @@ import { useSession } from '@/hooks/common/session';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import {
-  getApiErrorMessage,
-  handleApiError
-} from '@/utils/common/handle-api-error';
 import {
   isVisitLate,
   mapVisitCalendarColor
@@ -117,19 +114,19 @@ export function useTabVisitHistory(
     },
     onError: (error) => {
       clearPendingVisitCreateSelection();
-      handleApiError(error);
+      handleAppError(error);
     }
   });
 
   const updateVisitMutation = visitsHooks.useUpdateVisit({
     onError: (error) => {
-      handleApiError(error);
+      handleAppError(error);
     }
   });
 
   const deleteVisitMutation = visitsHooks.useDeleteVisit({
     onError: (error) => {
-      handleApiError(error);
+      handleAppError(error);
     }
   });
 
@@ -506,7 +503,7 @@ export function useTabVisitHistory(
         const invoice = await invoicesFunctions.getInvoice(event.invoiceId);
         paymentDialog.openDialog(invoice as InvoiceListItem);
       } catch (error) {
-        toast.error(getApiErrorMessage(error));
+        toast.error(getAppErrorMessage(error));
       }
     },
     [paymentDialog]

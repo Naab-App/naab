@@ -4,7 +4,11 @@ import type { AllergyResponse } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
-import { handleConvexError } from '@/lib/convex/errors';
+import {
+  getAppErrorMessage,
+  handleAppError,
+  handleConvexError
+} from '@/lib/errors';
 import {
   type PatientFormSchema,
   createPatientFormSchema
@@ -17,10 +21,6 @@ import {
   formatDateOnlyToISO,
   parseDateOnlyStringToLocalDate
 } from '@/utils/common/date-format';
-import {
-  getApiErrorMessage,
-  handleApiError
-} from '@/utils/common/handle-api-error';
 
 export type UsePatientDialogHook = ReturnType<typeof usePatientDialog>;
 
@@ -176,7 +176,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       const fullName = values.name;
 
       if (!clinicId) {
-        toast.error(getApiErrorMessage(new Error('No active clinic')));
+        toast.error(getAppErrorMessage(new Error('No active clinic')));
 
         return;
       }
@@ -208,7 +208,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
           }
           options?.onSuccess?.();
         } catch (error) {
-          handleApiError(error);
+          handleAppError(error);
         } finally {
           setIsWorking(false);
         }
@@ -238,7 +238,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
             }
           }
         } catch (error) {
-          toast.error(getApiErrorMessage(error));
+          toast.error(getAppErrorMessage(error));
         } finally {
           setIsWorking(false);
         }

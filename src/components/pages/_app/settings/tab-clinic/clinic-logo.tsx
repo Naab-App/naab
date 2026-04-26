@@ -1,10 +1,10 @@
 import { useId } from 'react';
+import { handleAppError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { AvatarUpload } from '@/components/common/avatar-upload';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/common/permissions';
 import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface ClinicLogoProps {
   clinic: ClinicSettingsHook;
@@ -38,7 +38,7 @@ export function ClinicLogo(props: ClinicLogoProps) {
         isUploading={clinic.logoUpload.isUploading}
         onValidate={clinic.logoUpload.validateFile}
         onUpload={clinic.logoUpload.uploadLogo}
-        onError={(error) => handleApiError(error)}
+        onError={(error) => handleAppError(error)}
       />
       <div className="flex flex-col">
         <span className="text-sm md:text-base font-medium text-text-primary">

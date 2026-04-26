@@ -48,7 +48,7 @@ function getPageNumbers(
 }
 
 export function DataTablePagination<TData>({
-  dataTablePage: { dataTable, labels, isDataFetching: isLoading },
+  dataTablePage: { dataTable, labels, isLoading },
   documentsKey: documentsKeyProp,
   pageSizeOptions = [10, 20, 30, 50, 100]
 }: DataTablePaginationProps<TData>) {

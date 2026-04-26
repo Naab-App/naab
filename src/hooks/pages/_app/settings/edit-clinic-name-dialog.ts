@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { handleAppError } from '@/lib/errors';
 import {
   type EditClinicNameFormSchema,
   createEditClinicNameSchema
@@ -9,7 +10,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface EditClinicNameDialogPropsHook {
   currentName: string;
@@ -58,7 +58,7 @@ export function useEditClinicNameDialog(props: EditClinicNameDialogPropsHook) {
         });
         void toast.success(t('settings.clinic.editNameDialog.success'));
       } catch (error) {
-        handleApiError(error);
+        handleAppError(error);
       }
     })();
   });

@@ -6,8 +6,12 @@ import type {
 import { api as convexApi } from '@/lib/convex/api';
 import type { ConvexFamilyDto } from '@/lib/convex/api';
 import { useMutation } from '@/lib/convex/convex-react-bindings';
-import { handleConvexError } from '@/lib/convex/errors';
 import { queryFamily } from '@/lib/convex/family-helpers';
+import {
+  getAppErrorMessage,
+  handleAppError,
+  handleConvexError
+} from '@/lib/errors';
 import {
   type FamilyFormSchema,
   createFamilyFormSchema
@@ -24,10 +28,6 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
-import {
-  getApiErrorMessage,
-  handleApiError
-} from '@/utils/common/handle-api-error';
 
 export interface FamilyRow {
   id: string;
@@ -153,7 +153,7 @@ export function useFamilies(props: FamiliesPropsHook) {
       }
     } catch (error) {
       handleConvexError(error, {
-        onUnknown: (unknown) => handleApiError(unknown)
+        onUnknown: (unknown) => handleAppError(unknown)
       });
     }
   });
@@ -174,7 +174,7 @@ export function useFamilies(props: FamiliesPropsHook) {
       toast.success(t('families.toast.deleted'));
     } catch (error) {
       handleConvexError(error, {
-        onUnknown: (unknown) => toast.error(getApiErrorMessage(unknown))
+        onUnknown: (unknown) => toast.error(getAppErrorMessage(unknown))
       });
     }
   }, [closeDeleteDialog, deleteFamilyMutation, deleteTarget, t]);

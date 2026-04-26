@@ -9,6 +9,7 @@ import type {
   PrescriptionStatus
 } from '@/lib/convex/api';
 import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
+import { handleAppError } from '@/lib/errors';
 import { downloadPrescription as previewPrescription } from '@/lib/pages/_app/patient-detail/download-prescription';
 import {
   EyeIcon,
@@ -23,7 +24,6 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { PatientPrescriptionsPageResult } from '@/hooks/pages/_app/patient-detail/patient-prescriptions-page';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface PrescriptionsTablePropsHook extends Pick<
   PatientPrescriptionsPageResult,
@@ -82,7 +82,7 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
       setDeleteTarget(null);
     },
     onError: (error) => {
-      handleApiError(error);
+      handleAppError(error);
     }
   });
 

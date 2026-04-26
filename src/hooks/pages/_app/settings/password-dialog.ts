@@ -1,4 +1,5 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getAppError, handleAppError, handleFormAppError } from '@/lib/errors';
 import {
   OTP_RESEND_COOLDOWN_MS,
   clearOtpResendCooldown,
@@ -19,11 +20,6 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
-import {
-  getApiError,
-  handleApiError,
-  handleFormApiError
-} from '@/utils/common/handle-api-error';
 
 const SETTINGS_PASSWORD_OTP_FLOW = 'settings-password-change' as const;
 
@@ -35,9 +31,9 @@ interface PasswordDialogPropsHook {
 export type PasswordDialogStep = 'password' | 'verify';
 
 function isOtpStepError(error: unknown) {
-  const apiError = getApiError(error);
-  const code = apiError.getCode();
-  const message = apiError.message.toUpperCase();
+  const appError = getAppError(error);
+  const code = appError.getCode();
+  const message = appError.message.toUpperCase();
 
   return (
     code === 'OTP_INVALID' ||
@@ -111,7 +107,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
 
       return true;
     } catch (error) {
-      handleApiError(error);
+      handleAppError(error);
 
       return false;
     } finally {
@@ -234,7 +230,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
           newPassword: pendingPassword
         });
         if (!result.signingIn) {
-          handleFormApiError(
+          handleFormAppError(
             new Error('Password update did not complete'),
             passwordForm
           );
@@ -257,14 +253,14 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
       } catch (error) {
         if (isOtpStepError(error)) {
           otpForm.setValue('code', '');
-          handleFormApiError(error, otpForm, {
+          handleFormAppError(error, otpForm, {
             code: 'code',
             otp: 'code'
           });
 
           return;
         }
-        handleFormApiError(error, passwordForm);
+        handleFormAppError(error, passwordForm);
         setStep('password');
         pendingPasswordRef.current = null;
       } finally {
