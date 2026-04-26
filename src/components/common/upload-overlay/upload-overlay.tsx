@@ -30,8 +30,6 @@ export function UploadOverlay(props: UploadOverlayProps) {
         <motion.div
           key="upload-overlay"
           role="status"
-          aria-busy="true"
-          aria-live="polite"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

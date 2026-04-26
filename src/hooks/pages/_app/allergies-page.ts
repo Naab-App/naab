@@ -1,16 +1,16 @@
 import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { AllergySortBy, GetAllergiesQueryParams } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
 import { useSearch } from '@tanstack/react-router';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { useTranslation } from 'react-i18next';
+import { getAllergyFilterFields } from '@/constants/pages/_app/allergies/filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';
 import { useUrlHighlight } from '@/hooks/common/url-highlight';
 import { useAllergies } from '@/hooks/pages/_app/allergies';
-import { getAllergyFilterFields } from '@/constants/pages/_app/allergies/filter-fields';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<AllergySortBy> = {
   name: 'name',
@@ -59,8 +59,7 @@ export function useAllergiesPage() {
     enabled: activeClinic !== undefined && activeClinic !== null
   });
 
-  const isAllergiesLoading =
-    activeClinic === undefined || tablePage.isLoading;
+  const isAllergiesLoading = activeClinic === undefined || tablePage.isLoading;
 
   const allergies = useAllergies({
     allergiesData: tablePage.data.data,

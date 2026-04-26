@@ -2,7 +2,6 @@ import { useCallback, useRef, useState } from 'react';
 import { appEnv } from '@/config/env';
 import { type CredentialResponse, GoogleLogin } from '@react-oauth/google';
 import { useTranslation } from 'react-i18next';
-import { GoogleIcon } from '@/assets/pages/_auth/sign-in';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/utils/common/cn';
@@ -78,7 +77,6 @@ export function AuthGoogleButton(props: AuthGoogleButtonProps) {
           variant="outline"
           size="lgTall"
           layout="full"
-          prefixIcon={<GoogleIcon size={20} aria-label={props.logoAlt} />}
           className={cn(
             'pointer-events-none text-[14px] border-border-default font-medium',
             isShellActive && 'bg-background-surface'
@@ -86,7 +84,6 @@ export function AuthGoogleButton(props: AuthGoogleButtonProps) {
           disabled={props.disabled}
           loading={props.loading}
           tabIndex={-1}
-          aria-hidden={props.disabled ? undefined : true}
         >
           {props.label}
         </Button>

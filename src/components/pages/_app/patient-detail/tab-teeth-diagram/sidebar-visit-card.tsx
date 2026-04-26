@@ -119,9 +119,7 @@ export function SidebarCardFooter(props: SidebarCardFooterProps) {
         <span translate="no" className="text-text-primary">
           {formatCurrency(total)}
         </span>
-        <span className="font-normal text-text-secondary" aria-hidden="true">
-          /
-        </span>
+        <span className="font-normal text-text-secondary">/</span>
         <span translate="no" className="text-success">
           {formatCurrencyAmountOnly(paid)}
         </span>
@@ -134,11 +132,7 @@ export function SidebarCardFooter(props: SidebarCardFooterProps) {
         onClick={props.onPayInvoice}
         disabled={!props.canPay}
       >
-        <ReceiptIcon
-          className="size-3.5 shrink-0"
-          weight="duotone"
-          aria-hidden="true"
-        />
+        <ReceiptIcon className="size-3.5 shrink-0" weight="duotone" />
         {props.payLabel}
       </Button>
     </div>
@@ -241,7 +235,6 @@ function SidebarSummaryChip(props: SidebarSummaryChipProps) {
       <Icon
         size={16}
         weight="duotone"
-        aria-hidden="true"
         className="size-4 shrink-0 text-text-primary"
       />
       <span className="min-w-0 flex-1 text-start">
@@ -355,8 +348,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
   const layoutEnabled = !isNested;
   const showSchedule = isNested || showVisits;
   const showVisitSummary = isNested || showVisits;
-  const showAddVisitButton =
-    layoutEnabled && showVisits && Boolean(props.onAddVisit);
+  const showAddVisitButton = layoutEnabled && showVisits && !!props.onAddVisit;
   const showFooter = layoutEnabled;
   const cardDir = i18n.dir() as 'rtl' | 'ltr';
   const visitBodyLayoutId = `visit-card-body-${visit.id}`;
@@ -378,12 +370,12 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
   const { bindPress } = useMouseImmediatePress();
   const canHandleVisitCardImmediatePress = useCallback(
     (event: React.PointerEvent<Element>) => {
-      const t = event.target;
-      if (!(t instanceof Element)) return true;
-      const interactive = t.closest('button, a[href], input, select, textarea');
-      if (!interactive) return true;
+      const interactive =
+        event.target instanceof Element
+          ? event.target.closest('button, a[href], input, select, textarea')
+          : null;
 
-      return !event.currentTarget.contains(interactive);
+      return !interactive || !event.currentTarget.contains(interactive);
     },
     []
   );

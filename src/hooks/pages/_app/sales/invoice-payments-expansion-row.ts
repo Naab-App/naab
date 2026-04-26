@@ -1,11 +1,10 @@
 import { useCallback, useState } from 'react';
 import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { previewPaymentReceipt } from '@/lib/pages/_app/sales/preview-payment';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { previewPaymentReceipt } from '@/lib/pages/_app/sales/preview-payment';
 import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
 import { parseNumeric } from '@/utils/common/currency';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -48,19 +47,15 @@ export function useInvoicePaymentsExpansionRow(
   props: InvoicePaymentsExpansionRowPropsHook
 ) {
   const { t } = useTranslation();
-  const authedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    authedQuerySkip ? 'skip' : {}
-  );
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const invoiceDetail = useQuery(
     convexApi.invoices.getDetailed,
-    authedQuerySkip || !activeClinic?.id || !props.invoiceId
+    !activeClinic?.id || !props.invoiceId
       ? 'skip'
       : { clinicId: activeClinic.id, invoiceId: props.invoiceId }
   );
   const payments = invoiceDetail?.payments ?? props.payments ?? [];
-  const hasFreshPayments = Boolean(invoiceDetail);
+  const hasFreshPayments = !!invoiceDetail;
 
   const removePayment = useMutation(convexApi.payments.remove);
   const updatePaymentAmount = useMutation(convexApi.payments.update);

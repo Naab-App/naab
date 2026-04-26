@@ -8,77 +8,68 @@ interface LimitedActionButtonProps {
 }
 
 export function LimitedActionButton(props: LimitedActionButtonProps) {
-  const Icon = props.action.icon;
+  const {
+    disabled,
+    disabledReason,
+    icon: Icon,
+    label,
+    loading,
+    onClick
+  } = props.action;
   const { isMobile } = useBreakpoint();
   const mouseImmediatePress = useMouseImmediatePress();
-
-  if (props.action.disabled && props.action.disabledReason) {
-    if (isMobile) {
-      return (
-        <LimitedButton
-          kind="icon"
-          disabled
-          disabledReason={props.action.disabledReason}
-          variant="primary"
-          size="iconMd"
-          icon={Icon ?? null}
-          iconProps={{ weight: 'regular', className: 'size-4.5 md:size-5' }}
-        />
-      );
-    }
-
-    return (
-      <LimitedButton
-        disabled
-        disabledReason={props.action.disabledReason}
-        variant="primary"
-        size="lgTall"
-      >
-        {Icon && <Icon weight="regular" className="size-4.5 md:size-5" />}
-        {props.action.label}
-      </LimitedButton>
-    );
-  }
+  const isDisabledWithReason = Boolean(disabled && disabledReason);
 
   if (isMobile) {
-    const mobileActionPress = mouseImmediatePress.bindPress((_event) =>
-      props.action.onClick()
-    );
+    const mobileActionPress = isDisabledWithReason
+      ? {}
+      : mouseImmediatePress.bindPress(onClick);
 
     return (
       <LimitedButton
+        {...mobileActionPress}
         kind="icon"
+        disabled={isDisabledWithReason}
+        disabledReason={isDisabledWithReason ? disabledReason : undefined}
         variant="primary"
         size="iconMd"
         icon={Icon ?? null}
-        iconProps={{ weight: 'regular', className: 'size-4.5' }}
-        tooltip={props.action.label}
-        onPointerDown={mobileActionPress.onPointerDown}
-        onPointerUp={mobileActionPress.onPointerUp}
-        onPointerCancel={mobileActionPress.onPointerCancel}
-        onClick={mobileActionPress.onClick}
-        loading={props.action.loading}
+        iconProps={{
+          weight: 'regular',
+          className: isDisabledWithReason ? 'size-4.5 md:size-5' : 'size-4.5'
+        }}
+        tooltip={isDisabledWithReason ? undefined : label}
+        loading={isDisabledWithReason ? undefined : loading}
       />
     );
   }
 
-  const desktopActionPress = mouseImmediatePress.bindPress((_event) =>
-    props.action.onClick()
-  );
+  if (isDisabledWithReason) {
+    return (
+      <LimitedButton
+        disabled
+        disabledReason={disabledReason}
+        variant="primary"
+        size="lgTall"
+      >
+        {Icon && <Icon weight="regular" className="size-4.5 md:size-5" />}
+        {label}
+      </LimitedButton>
+    );
+  }
+
+  const desktopActionPress = mouseImmediatePress.bindPress(onClick);
 
   return (
     <LimitedButton
+      {...desktopActionPress}
       variant="primary"
       size="lgTall"
-      onPointerDown={desktopActionPress.onPointerDown}
-      onPointerUp={desktopActionPress.onPointerUp}
-      onPointerCancel={desktopActionPress.onPointerCancel}
-      onClick={desktopActionPress.onClick}
-      prefixIcon={props.action.icon}
+      prefixIcon={Icon}
       prefixIconProps={{ weight: 'regular', className: 'size-5' }}
-      loading={props.action.loading}
+      loading={loading}
     >
-      {props.action.label}
+      {label}
     </LimitedButton>
   );
 }

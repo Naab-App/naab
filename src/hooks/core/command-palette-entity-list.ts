@@ -33,7 +33,7 @@ function useEntityListData(
 ): EntityListDataResult {
   const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const clinicId = activeClinic?.id;
-  const canQuery = Boolean(clinicId);
+  const canQuery = !!clinicId;
 
   const branches = useQuery(
     convexApi.branches.list,
@@ -58,11 +58,11 @@ function useEntityListData(
   );
 
   const exportsQuery = useConvexExportJobs(undefined, {
-    enabled: Boolean(canQuery && entityType === 'reports')
+    enabled: !!(canQuery && entityType === 'reports')
   });
 
   const medicinesQuery = useConvexMedicinesList({
-    enabled: Boolean(canQuery && entityType === 'medicines'),
+    enabled: !!(canQuery && entityType === 'medicines'),
     sortBy: 'name',
     sortOrder: 'asc'
   });
@@ -233,8 +233,7 @@ export function useGlobalEntitySearch(
   const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const clinicId = activeClinic?.id;
 
-  const shouldRun =
-    enabled && Boolean(clinicId) && query.trim().length > 0;
+  const shouldRun = enabled && !!clinicId && query.trim().length > 0;
 
   const unified = useQuery(
     convexApi.commandPalette.unifiedEntitySearch,

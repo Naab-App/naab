@@ -11,7 +11,7 @@ interface VisitPropsHook {
   todayVisits: TodayVisitsSectionHook;
 }
 
-export function useVisit(props:VisitPropsHook) {
+export function useVisit(props: VisitPropsHook) {
   const { visit, todayVisits } = props;
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
   const [hasHoursSegment, setHasHoursSegment] = useState(

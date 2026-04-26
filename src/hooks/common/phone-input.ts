@@ -15,7 +15,7 @@ interface PhoneInputPropsHook {
   onChange?: (value: string) => void;
 }
 
-export function usePhoneInput(props:PhoneInputPropsHook = {}) {
+export function usePhoneInput(props: PhoneInputPropsHook = {}) {
   const { defaultCountryCode, value, onChange } = props;
 
   const { t } = useTranslation();

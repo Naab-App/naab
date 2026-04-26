@@ -24,16 +24,11 @@ export function normalizeRemoteAssetUrl(url: string): string {
   }
 
   try {
-    return new URL(trimmedUrl).toString();
+    return new URL(
+      trimmedUrl,
+      typeof window === 'undefined' ? undefined : window.location.origin
+    ).toString();
   } catch {
-    if (typeof window !== 'undefined') {
-      try {
-        return new URL(trimmedUrl, window.location.origin).toString();
-      } catch {
-        return trimmedUrl;
-      }
-    }
-
     return trimmedUrl;
   }
 }
@@ -41,11 +36,7 @@ export function normalizeRemoteAssetUrl(url: string): string {
 export function shouldUseRemoteAssetQuery(
   url: string | null | undefined
 ): boolean {
-  if (!url) {
-    return false;
-  }
-
-  return isHttpUrl(normalizeRemoteAssetUrl(url));
+  return !!url && isHttpUrl(normalizeRemoteAssetUrl(url));
 }
 
 async function fetchRemoteAssetBlobFn(url: string): Promise<Blob> {
@@ -101,9 +92,6 @@ export async function fetchCachedRemoteAssetBlob(
   }
 
   const cached = remoteAssetBlobCache.get(normalizedUrl);
-  if (cached instanceof Blob) {
-    return cached;
-  }
   if (cached) {
     return cached;
   }
@@ -128,37 +116,29 @@ export async function prefetchCachedRemoteAsset(
   url: string,
   options?: RemoteAssetClientOptions
 ): Promise<void> {
-  if (!shouldUseRemoteAssetQuery(url)) {
-    return;
+  if (shouldUseRemoteAssetQuery(url)) {
+    await fetchCachedRemoteAssetBlob(url, options);
   }
-
-  await fetchCachedRemoteAssetBlob(url, options);
 }
 
 export function isRemoteAssetCached(
   url: string | null | undefined,
   _options?: RemoteAssetClientOptions
 ): boolean {
-  if (!url) {
-    return false;
-  }
-
-  if (!shouldUseRemoteAssetQuery(url)) {
-    return true;
-  }
-
-  return remoteAssetBlobCache.has(normalizeRemoteAssetUrl(url));
+  return (
+    !!url &&
+    (!shouldUseRemoteAssetQuery(url) ||
+      remoteAssetBlobCache.has(normalizeRemoteAssetUrl(url)))
+  );
 }
 
 export function invalidateCachedRemoteAsset(
   url: string,
   _options?: RemoteAssetClientOptions
 ): void {
-  if (!shouldUseRemoteAssetQuery(url)) {
-    return;
+  if (shouldUseRemoteAssetQuery(url)) {
+    remoteAssetBlobCache.delete(normalizeRemoteAssetUrl(url));
   }
-
-  remoteAssetBlobCache.delete(normalizeRemoteAssetUrl(url));
 }
 
 async function convertBlobToDataUri(blob: Blob): Promise<string | null> {

@@ -14,7 +14,10 @@ import {
   getSortedRowModel,
   useReactTable
 } from '@tanstack/react-table';
-import type { ColumnSortMapping, TableSortParams } from '@/hooks/common/sorting';
+import type {
+  ColumnSortMapping,
+  TableSortParams
+} from '@/hooks/common/sorting';
 import {
   applyColumnSortMapping,
   getTableSortParams
@@ -63,7 +66,7 @@ interface DataTablePropsHook<TData, TValue> {
 export type DataTableHook<TData> = ReturnType<typeof useDataTable<TData>>;
 
 export function useDataTable<TData, TValue = unknown>(
-  props:DataTablePropsHook<TData, TValue>
+  props: DataTablePropsHook<TData, TValue>
 ) {
   const {
     columns,
@@ -87,8 +90,8 @@ export function useDataTable<TData, TValue = unknown>(
     columnOrder
   } = props;
 
-  const isServerPaginated = Boolean(serverPagination);
-  const isTableSortMapped = Boolean(columnSortMapping);
+  const isServerPaginated = !!serverPagination;
+  const isTableSortMapped = !!columnSortMapping;
   const skipClientTabFilter = isServerPaginated || manualTabFilter;
   const skipClientSearch = isServerPaginated || serverSideSearch;
 

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { memo, useCallback, useMemo, useRef } from 'react';
 import type { StockItemListItem, VisitResponse } from '@/lib/convex/api';
-
 import { BriefcaseIcon, CalendarIcon, TrashIcon } from '@phosphor-icons/react';
 import { DateTimePicker } from '@/components/common/date-time-picker/date-time-picker';
 import {
@@ -119,7 +118,6 @@ function TeethDiagramWorkspaceDateToolbar(
               <CalendarIcon
                 className="size-4 shrink-0 text-text-primary"
                 weight="duotone"
-                aria-hidden="true"
               />
             </span>
             <span
@@ -201,13 +199,11 @@ function UnselectedVisitDateToolbar(props: UnselectedVisitDateToolbarProps) {
             WORKSPACE_OUTLINE_CONTROL_CLASS,
             'w-fit max-w-fit shrink-0 cursor-default opacity-60'
           )}
-          aria-disabled
         >
           <span className="relative flex size-5 shrink-0 items-center justify-center">
             <CalendarIcon
               className="size-4 shrink-0 text-text-primary"
               weight="duotone"
-              aria-hidden="true"
             />
           </span>
           <span
@@ -402,7 +398,7 @@ export function TeethDiagramWorkspace(props: TeethDiagramWorkspaceProps) {
       priceOverridesSize: props.diagram.priceOverrides.size,
       getOverriddenPrice,
       openPriceOverrideDialog,
-      canOpenPriceOverride: Boolean(props.diagram.selectedVisit)
+      canOpenPriceOverride: !!props.diagram.selectedVisit
     };
   }, [
     props.diagram.selectedVisitId,

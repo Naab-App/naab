@@ -216,10 +216,7 @@ const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
         />
       )}
       {shouldShowImageSkeleton ? (
-        <Skeleton
-          aria-hidden="true"
-          className="absolute inset-0 rounded-full"
-        />
+        <Skeleton className="absolute inset-0 rounded-full" />
       ) : (
         <AvatarFallback
           size={props.size}

@@ -120,7 +120,7 @@ function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
           onChange={(event) => setPrice(event.target.value)}
           className="tabular-nums"
           autoFocus={shouldAutoFocus}
-          aria-invalid={exceedsMax}
+          data-invalid={exceedsMax}
         />
         {exceedsMax && (
           <p className="text-sm text-error">

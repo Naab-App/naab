@@ -85,6 +85,15 @@ function getKeyboardEventTarget(event: KeyboardEvent): HTMLElement | null {
     : null;
 }
 
+const NON_TEXT_INPUT_TYPES = new Set([
+  'checkbox',
+  'radio',
+  'button',
+  'submit',
+  'reset',
+  'file'
+]);
+
 function isTextLikeElement(element: HTMLElement | null) {
   if (!element) {
     return false;
@@ -95,24 +104,10 @@ function isTextLikeElement(element: HTMLElement | null) {
   }
 
   if (element.tagName === 'INPUT') {
-    const input = element as HTMLInputElement;
-    const type = input.type;
-
-    if (
-      type === 'checkbox' ||
-      type === 'radio' ||
-      type === 'button' ||
-      type === 'submit' ||
-      type === 'reset' ||
-      type === 'file'
-    ) {
-      return false;
-    }
-
-    return true;
+    return !NON_TEXT_INPUT_TYPES.has((element as HTMLInputElement).type);
   }
 
-  return Boolean(
+  return !!(
     element.isContentEditable ||
     element.closest?.('[contenteditable="true"], [role="textbox"]')
   );
@@ -127,28 +122,23 @@ function isOverlaySelectionElement(element: HTMLElement | null) {
     return false;
   }
 
-  return Boolean(
-    element.closest?.(
-      [
-        '[role="option"]',
-        '[role="listbox"]',
-        '[data-slot="select-content"]',
-        '[data-slot="select-item"]',
-        '[data-slot="popover-content"]'
-      ].join(', ')
-    )
+  return !!element.closest?.(
+    [
+      '[role="option"]',
+      '[role="listbox"]',
+      '[data-slot="select-content"]',
+      '[data-slot="select-item"]',
+      '[data-slot="popover-content"]'
+    ].join(', ')
   );
 }
 
 const APPEARANCE_ENTER_SAVE_DOM_BLOCKERS = [
   '[data-dms-dialog-open="true"]',
   '[data-slot="steps-dialog-content"]',
-  '[data-slot="dialog-stack-content"]',
   '[data-vaul-drawer][data-state="open"]',
   'dialog[open]',
-  '[data-dms-command-palette-root="true"]',
-  '[role="alertdialog"][aria-modal="true"]',
-  '[role="dialog"][aria-modal="true"]'
+  '[data-dms-command-palette-root="true"]'
 ].join(', ');
 
 function isElementVisiblyLaidOut(element: HTMLElement) {
@@ -188,7 +178,7 @@ function shouldDeferAppearanceEnterSave(target: HTMLElement | null) {
       ? document.activeElement
       : null);
 
-  return Boolean(root?.closest(APPEARANCE_ENTER_SAVE_DOM_BLOCKERS));
+  return !!root?.closest(APPEARANCE_ENTER_SAVE_DOM_BLOCKERS);
 }
 
 export function useSettings() {

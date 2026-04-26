@@ -1,5 +1,5 @@
-import type { AttachmentType } from '@/hooks/pages/_app/patient-detail/patient-attachments';
 import type { ReactElement } from 'react';
+import type { AttachmentType } from '@/hooks/pages/_app/patient-detail/patient-attachments';
 
 export type FileVisualKind =
   | 'xray'

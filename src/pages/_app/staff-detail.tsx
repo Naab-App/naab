@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import type { Id } from '@convex-be/_generated/dataModel';
 import { api as convexApi } from '@/lib/convex/api';
-import { useParams } from '@tanstack/react-router';
+import type { ConvexDentistDto } from '@/lib/convex/api';
 import { useQuery } from '@/lib/convex/convex-react-bindings';
+import type { Id } from '@convex-be/_generated/dataModel';
+import { useParams } from '@tanstack/react-router';
 import { StaffDetail } from '@/components/pages/_app/staff-detail/staff-detail';
 import { useStaffDetail } from '@/hooks/pages/_app/staff-detail/staff-detail';
-import type { ConvexDentistDto } from '@/lib/convex/api';
 
 export function StaffDetailPage() {
-  const { memberId: memberIdParam } = useParams({ from: '/_app/staff_/$memberId' });
+  const { memberId: memberIdParam } = useParams({
+    from: '/_app/staff_/$memberId'
+  });
   const memberId = memberIdParam as Id<'clinicMembers'>;
   const [searchQuery, setSearchQuery] = useState('');
   const activeClinic = useQuery(convexApi.clinics.getActive, {});
@@ -70,9 +72,9 @@ export function StaffDetailPage() {
     groupedPermissions: groupedPermissions ?? null,
     memberPermissions: memberPermissions ?? null,
     isLoading:
-      (Boolean(clinicId) && memberRows === undefined) ||
-      (Boolean(clinicId) && groupedPermissions === undefined) ||
-      (Boolean(clinicId) && memberPermissions === undefined),
+      (!!clinicId && memberRows === undefined) ||
+      (!!clinicId && groupedPermissions === undefined) ||
+      (!!clinicId && memberPermissions === undefined),
     searchQuery,
     setSearchQuery
   });

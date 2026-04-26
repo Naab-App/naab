@@ -24,19 +24,14 @@ import type {
   UpdateVisitMutationVariables
 } from '@/lib/convex/data/visit-types';
 import { useRetainedQueryResult } from '@/lib/convex/retained-query-result';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 
 function useActiveClinicId() {
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinicId = useConvexQuery(
-    convexApi.clinics.getActive,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
+  const activeClinicId = useConvexQuery(convexApi.clinics.getActive, {});
 
   return {
     activeClinicId: activeClinicId?.id ?? null,
-    isLoading: !convexAuthedQuerySkip && activeClinicId === undefined,
-    shouldSkip: convexAuthedQuerySkip
+    isLoading: activeClinicId === undefined,
+    shouldSkip: false
   };
 }
 

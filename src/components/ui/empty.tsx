@@ -59,14 +59,12 @@ function EmptyMedia(
       {variant === 'icon' && (
         <>
           <div
-            aria-hidden="true"
             className={cn(
               emptyMediaVariants({ variant }),
               '-translate-x-0.5 pointer-events-none absolute bottom-px origin-bottom-left scale-84 shadow-none'
             )}
           />
           <div
-            aria-hidden="true"
             className={cn(
               emptyMediaVariants({ variant }),
               'pointer-events-none absolute bottom-px origin-bottom-right translate-x-0.5 scale-84 shadow-none'
@@ -74,7 +72,7 @@ function EmptyMedia(
           />
         </>
       )}
-      <div className={cn(emptyMediaVariants({ variant }))}>{children}</div>
+      <div className={emptyMediaVariants({ variant })}>{children}</div>
     </div>
   );
 }
@@ -84,7 +82,7 @@ function EmptyTitle(props: { children: React.ReactNode }) {
 
   return (
     <div
-      className={cn('text-lg md:text-xl xl:text-lg 2xl:text-xl')}
+      className="text-lg md:text-xl xl:text-lg 2xl:text-xl"
       data-slot="empty-title"
     >
       {children}

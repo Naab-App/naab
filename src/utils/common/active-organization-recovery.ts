@@ -21,25 +21,18 @@ let invalidActiveOrganizationRecoveryPromise: Promise<void> | null = null;
 
 export function isInvalidActiveOrganizationError(error: unknown): boolean {
   const apiError = ApiError.from(error);
-  if (INVALID_ACTIVE_ORGANIZATION_CODES.has(apiError.getCode())) {
-    return true;
-  }
-
   const endpoint = apiError.getEndpoint();
 
   return (
-    (apiError.isStatus(403) || apiError.isStatus(404)) &&
-    !!endpoint &&
-    INVALID_ACTIVE_ORGANIZATION_ENDPOINTS.has(endpoint)
+    INVALID_ACTIVE_ORGANIZATION_CODES.has(apiError.getCode()) ||
+    ((apiError.isStatus(403) || apiError.isStatus(404)) &&
+      !!endpoint &&
+      INVALID_ACTIVE_ORGANIZATION_ENDPOINTS.has(endpoint))
   );
 }
 
 export async function recoverInvalidActiveOrganization(): Promise<void> {
-  if (invalidActiveOrganizationRecoveryPromise) {
-    return invalidActiveOrganizationRecoveryPromise;
-  }
-
-  invalidActiveOrganizationRecoveryPromise = (async () => {
+  return (invalidActiveOrganizationRecoveryPromise ??= (async () => {
     try {
       if (convexClient) {
         await convexClient.mutation(convexApi.clinics.clearActive, {});
@@ -54,7 +47,5 @@ export async function recoverInvalidActiveOrganization(): Promise<void> {
     }
   })().finally(() => {
     invalidActiveOrganizationRecoveryPromise = null;
-  });
-
-  return invalidActiveOrganizationRecoveryPromise;
+  }));
 }

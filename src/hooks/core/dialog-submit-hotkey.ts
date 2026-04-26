@@ -22,7 +22,7 @@ function isTextLikeElement(element: HTMLElement | null) {
     return true;
   }
 
-  return Boolean(
+  return !!(
     element.isContentEditable ||
     element.closest?.('[contenteditable="true"], [role="textbox"]')
   );

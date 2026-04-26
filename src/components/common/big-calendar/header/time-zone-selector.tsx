@@ -31,7 +31,6 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
         <Button
           variant="ghost"
           className="h-full min-h-0 w-full min-w-0 rounded-none p-0 text-sm font-medium text-text-secondary truncate"
-          aria-label={t('bigCalendar.timeZone.selectorLabel')}
         >
           {timeZoneSelector.triggerLabel}
         </Button>

@@ -1,5 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
-import type { CalendarEvent } from '@/@types/common/big-calendar';
+import type {
+  CalendarDoctor,
+  CalendarEvent
+} from '@/@types/common/big-calendar';
 import { addMinutes, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
@@ -41,6 +44,7 @@ import {
 const TIME_COLUMN_WIDTH = 72;
 const DOCTOR_HEADER_HEIGHT = 56;
 const DOCTOR_EVENT_WINDOW_OVERSCAN_MINUTES = 0;
+const EMPTY_DOCTORS: CalendarDoctor[] = [];
 const EMPTY_EVENTS: CalendarEvent[] = [];
 const EMPTY_SEGMENTS: CalendarEventRenderSegment[] = [];
 const STATIC_IS_DRAGGING_REF = { current: false };
@@ -57,8 +61,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
   const locale = i18n.language === 'ar' ? ar : enUS;
   const isRtlLayout = i18n.dir() === 'rtl';
   const selectedTimeZone = calendar.timeZone;
-  const allDoctors = useMemo(() => calendar.doctors ?? [], [calendar.doctors]);
-  const doctors = allDoctors;
+  const doctors = calendar.doctors ?? EMPTY_DOCTORS;
   const selectedDate = calendar.selectedDate;
   const selectedDateParts = useMemo(
     () => ({
@@ -98,7 +101,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
   const layout = useDoctorViewLayout({
     scrollAreaRef,
     containerRef,
-    doctorCount: allDoctors.length,
+    doctorCount: doctors.length,
     isDraggingRef: STATIC_IS_DRAGGING_REF
   });
 
@@ -481,7 +484,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     layout.viewportElement
   ]);
 
-  if (allDoctors.length === 0) {
+  if (doctors.length === 0) {
     return <DoctorViewEmptyState />;
   }
 

@@ -67,7 +67,7 @@ export function AttachmentsList(props: AttachmentsListProps) {
         />
       ))}
       {props.hasMore ? (
-        <div ref={sentinelRef} className="h-3 w-full shrink-0" aria-hidden />
+        <div ref={sentinelRef} className="h-3 w-full shrink-0" />
       ) : null}
       {props.isLoadingMore ? (
         <div className="flex justify-center py-3">

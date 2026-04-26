@@ -1,8 +1,8 @@
+import type { Locale } from 'date-fns/locale';
 import type {
   TodayVisit,
   TodayVisitsSectionHook
 } from '@/hooks/pages/_app/dashboard/today-visits-section';
-import type { Locale } from 'date-fns/locale';
 
 export interface VisitTimingState {
   isPast: boolean;

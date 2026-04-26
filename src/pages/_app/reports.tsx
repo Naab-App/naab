@@ -1,4 +1,4 @@
-import { ReportsDialogs } from '@/components/dialogts/pages/_app/reports/reports-dialog/reports-dialogs';
+import { ExportDialog } from '@/components/dialogts/common/export-dialog/export-dialog';
 import { ReportsTable } from '@/components/pages/_app/reports/reports-table';
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
 import { useReportsPage } from '@/hooks/pages/_app/reports/reports-page';
@@ -16,7 +16,7 @@ export function ReportsPage() {
         highlightedRowId={reportsPage.highlightedRowId}
         onHighlightHandled={reportsPage.onHighlightHandled}
       />
-      <ReportsDialogs exportDialog={exportDialog} />
+      <ExportDialog exportDialog={exportDialog} />
     </div>
   );
 }

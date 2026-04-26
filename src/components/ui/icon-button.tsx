@@ -121,7 +121,6 @@ function IconButton(props: IconButtonProps) {
     onPointerDown,
     onPointerUp,
     onPointerCancel,
-    'aria-label': ariaLabel,
     ...buttonProps
   } = props;
 
@@ -156,9 +155,6 @@ function IconButton(props: IconButtonProps) {
     ...restLoadingProps
   } = loadingProps ?? {};
 
-  const resolvedAriaLabel =
-    ariaLabel ?? (typeof tooltip === 'string' ? tooltip : undefined);
-
   const spinnerColorByVariant =
     variant === 'primary'
       ? 'primaryForeground'
@@ -181,7 +177,6 @@ function IconButton(props: IconButtonProps) {
       {...buttonProps}
       data-slot="icon-button"
       data-loading={loading ? '' : undefined}
-      aria-label={resolvedAriaLabel}
       className={cn(
         iconButtonVariants({
           variant,

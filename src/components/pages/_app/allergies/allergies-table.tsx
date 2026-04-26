@@ -1,4 +1,4 @@
-import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import type { TableSortHook } from '@/hooks/common/sorting';
 import type { AllergiesHook } from '@/hooks/pages/_app/allergies';
@@ -21,7 +21,7 @@ export function AllergiesTable(props: AllergiesTableProps) {
       isLoading={props.allergies.isLoading}
       isFetching={props.allergies.isFetching}
       tabs={props.allergies.tabs}
-      action={props.allergies.action ?? undefined}
+      action={props.allergies.action}
       rowActions={props.allergies.rowActions}
       labels={props.allergies.labels}
       advancedFilters={props.advancedFilters}
@@ -29,7 +29,6 @@ export function AllergiesTable(props: AllergiesTableProps) {
       tabFilter={props.allergies.tabFilter}
       onTabFilterChange={props.allergies.handleTabFilterChange}
       onRowClick={props.allergies.handleRowClick}
-      onRowHover={props.allergies.handleRowHover}
       highlightedRowId={props.highlightedRowId}
       onHighlightHandled={props.onHighlightHandled}
       searchResetToken={props.highlightedRowId}

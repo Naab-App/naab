@@ -179,13 +179,6 @@ export function useAllergies(props: AllergiesPropsHook) {
     }
   });
 
-  const handleEdit = useCallback(
-    (allergy: AllergyRow) => {
-      openEditDialog(allergy);
-    },
-    [openEditDialog]
-  );
-
   const handleDelete = useCallback((allergy: AllergyRow) => {
     setDeleteTarget(allergy);
     setIsDeleteOpen(true);
@@ -303,7 +296,7 @@ export function useAllergies(props: AllergiesPropsHook) {
           key: 'edit',
           label: t('common.edit'),
           icon: PencilSimpleIcon,
-          onClick: () => handleEdit(allergy)
+          onClick: () => openEditDialog(allergy)
         },
         {
           key: 'delete',
@@ -314,7 +307,7 @@ export function useAllergies(props: AllergiesPropsHook) {
         }
       ]
     }),
-    [handleDelete, handleEdit, t]
+    [handleDelete, openEditDialog, t]
   );
 
   const labels = {
@@ -322,20 +315,11 @@ export function useAllergies(props: AllergiesPropsHook) {
     entriesKey: 'allergies.labels.entries',
     documentsKey: 'allergies.labels.documents',
     entriesIcon: WarningDiamondIcon,
-    previousLabel: t('allergies.labels.previous'),
-    nextLabel: t('allergies.labels.next'),
     emptyTitle: t('allergies.labels.emptyMessage'),
     emptyDescription: t('allergies.labels.emptyDescription'),
     emptyIcon: WarningDiamondIcon,
     searchPlaceholder: t('common.dataTable.searchPlaceholders.allergies')
   };
-
-  const handleRowClick = useCallback(
-    (allergy: AllergyRow) => {
-      handleEdit(allergy);
-    },
-    [handleEdit]
-  );
 
   const allergyDialogState: AllergyDialogState = {
     isOpen: isDialogOpen,
@@ -353,15 +337,10 @@ export function useAllergies(props: AllergiesPropsHook) {
     isOpen: isDeleteOpen,
     isDeleting: isDeletingAllergy,
     allergy: deleteTarget,
-    open: (allergy) => {
-      setDeleteTarget(allergy);
-      setIsDeleteOpen(true);
-    },
+    open: handleDelete,
     close: closeDeleteDialog,
     confirm: confirmDelete
   };
-
-  const handleRowHover = useCallback((_allergy: AllergyRow) => undefined, []);
 
   return {
     columns,
@@ -374,8 +353,7 @@ export function useAllergies(props: AllergiesPropsHook) {
     isFetching: props.isFetching ?? false,
     tabFilter: props.tabFilter,
     handleTabFilterChange: props.onTabFilterChange,
-    handleRowClick,
-    handleRowHover,
+    handleRowClick: openEditDialog,
     allergyDialog: allergyDialogState,
     deleteDialog: deleteDialogState
   };

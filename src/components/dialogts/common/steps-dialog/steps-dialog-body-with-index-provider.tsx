@@ -6,11 +6,14 @@ import {
   StepIndexContext,
   StepsDialogContext
 } from '@/components/dialogts/common/steps-dialog/context';
-import type { StepsDialogBodyProps } from '@/components/dialogts/common/steps-dialog/steps-dialog-body-base';
 import { createStepsDialogSlideVariants } from '@/components/dialogts/common/steps-dialog/steps-dialog-slide-variants';
 import { useDirection } from '@/hooks/common/direction';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
+
+interface StepsDialogBodyProps extends React.HTMLAttributes<HTMLDivElement> {
+  children: React.ReactNode;
+}
 
 export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
   const context = React.useContext(StepsDialogContext);

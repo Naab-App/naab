@@ -44,7 +44,7 @@ export function useClinicLogoUpload(props: ClinicLogoUploadPropsHook) {
     [generateUploadUrl, props.clinicId, saveClinicLogo, t, validateFile]
   );
 
-  const canUpload = Boolean(props.clinicId);
+  const canUpload = !!props.clinicId;
 
   return {
     accept,

@@ -10,6 +10,11 @@ import { PickerMobileContent } from '@/components/common/date-time-picker/picker
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDateTimePicker } from '@/hooks/common/date-time-picker';
 import { useDialogSubmit } from '@/hooks/common/dialog-submit';
+import {
+  type FloatingPickerPosition,
+  getFloatingPickerPosition,
+  resolveFloatingPickerDirection
+} from '@/utils/common/floating-picker';
 import type { LocalizedMessage } from '@/utils/common/localized-message';
 
 export type { ConflictCheckParams } from '@/@types/common/components/date-time-picker/date-time-picker';
@@ -38,30 +43,6 @@ const PICKER_HEIGHT_TIME = 340;
 const PICKER_WIDTH_DATETIME = 504;
 const PICKER_WIDTH_DATE = 296;
 const PICKER_WIDTH_TIME = 296;
-const PICKER_GAP = 8;
-const EDGE_PADDING = 24;
-
-function resolvePickerDirection(
-  triggerElement: HTMLElement | null | undefined,
-  fallbackDirection: 'ltr' | 'rtl'
-): 'ltr' | 'rtl' {
-  if (typeof window === 'undefined') return fallbackDirection;
-
-  const element = triggerElement ?? null;
-  if (element) {
-    const nearestDir = element.closest('[dir]')?.getAttribute('dir');
-    if (nearestDir === 'ltr' || nearestDir === 'rtl') return nearestDir;
-
-    const computedDirection = window.getComputedStyle(element).direction;
-    if (computedDirection === 'ltr' || computedDirection === 'rtl')
-      return computedDirection;
-  }
-
-  const documentDir = document.documentElement.getAttribute('dir');
-  if (documentDir === 'ltr' || documentDir === 'rtl') return documentDir;
-
-  return fallbackDirection;
-}
 
 export function DateTimePicker(props: DateTimePickerProps) {
   const {
@@ -81,7 +62,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
   } = props;
   const { i18n } = useTranslation();
   const { isMobile } = useBreakpoint();
-  const direction = resolvePickerDirection(
+  const direction = resolveFloatingPickerDirection(
     triggerRef?.current,
     i18n.dir() as 'ltr' | 'rtl'
   );
@@ -126,12 +107,9 @@ export function DateTimePicker(props: DateTimePickerProps) {
     focusTime: () => void;
     focusDate: () => void;
   }>(null);
-  const [position, setPosition] = React.useState<{
-    top?: number;
-    bottom?: number;
-    left: number;
-    transformX: 'center' | 'left' | 'right';
-  } | null>(null);
+  const [position, setPosition] = React.useState<FloatingPickerPosition | null>(
+    null
+  );
 
   const dateTimePicker = useDateTimePicker({
     value,
@@ -160,77 +138,11 @@ export function DateTimePicker(props: DateTimePickerProps) {
               ? PICKER_WIDTH_DATETIME
               : PICKER_WIDTH_DATE;
 
-      let viewportPosition:
-        | {
-            top?: number;
-            bottom?: number;
-            left: number;
-            transformX: 'center' | 'left' | 'right';
-          }
-        | undefined;
-
-      if (triggerRef?.current) {
-        const triggerRect = triggerRef.current.getBoundingClientRect();
-        const spaceAbove = triggerRect.top;
-        const spaceBelow = window.innerHeight - triggerRect.bottom;
-        const triggerCenter = triggerRect.left + triggerRect.width / 2;
-
-        const halfPickerWidth = pickerWidth / 2;
-        const spaceLeft = triggerCenter;
-        const spaceRight = window.innerWidth - triggerCenter;
-
-        let left: number;
-        let transformX: 'center' | 'left' | 'right' = 'center';
-
-        if (spaceLeft < halfPickerWidth + EDGE_PADDING) {
-          left = EDGE_PADDING;
-          transformX = 'left';
-        } else if (spaceRight < halfPickerWidth + EDGE_PADDING) {
-          left = window.innerWidth - EDGE_PADDING;
-          transformX = 'right';
-        } else {
-          left = triggerCenter;
-          transformX = 'center';
-        }
-
-        if (
-          spaceAbove >= pickerHeight + PICKER_GAP ||
-          spaceAbove > spaceBelow
-        ) {
-          const calculatedBottom =
-            window.innerHeight - triggerRect.top + PICKER_GAP;
-          const maxBottom = window.innerHeight - pickerHeight - EDGE_PADDING;
-          viewportPosition = {
-            bottom: Math.max(
-              EDGE_PADDING,
-              Math.min(calculatedBottom, maxBottom)
-            ),
-            left,
-            transformX
-          };
-        } else {
-          const calculatedTop = triggerRect.bottom + PICKER_GAP;
-          const maxTop = window.innerHeight - pickerHeight - EDGE_PADDING;
-          viewportPosition = {
-            top: Math.max(EDGE_PADDING, Math.min(calculatedTop, maxTop)),
-            left,
-            transformX
-          };
-        }
-      } else {
-        viewportPosition = {
-          top: Math.max(
-            EDGE_PADDING,
-            Math.min(
-              window.innerHeight / 2 - 200,
-              window.innerHeight - pickerHeight - EDGE_PADDING
-            )
-          ),
-          left: window.innerWidth / 2,
-          transformX: 'center'
-        };
-      }
-
+      const viewportPosition = getFloatingPickerPosition({
+        triggerElement: triggerRef?.current,
+        pickerHeight,
+        pickerWidth
+      });
       if (viewportPosition) {
         setPosition(viewportPosition);
       }

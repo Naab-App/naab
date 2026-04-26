@@ -1,5 +1,5 @@
-import type { Icon, IconWeight } from '@phosphor-icons/react';
 import type * as React from 'react';
+import type { Icon, IconWeight } from '@phosphor-icons/react';
 
 export interface StepConfig {
   title: string;

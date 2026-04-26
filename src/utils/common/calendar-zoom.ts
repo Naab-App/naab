@@ -18,18 +18,9 @@ function clampCalendarZoom(value: number): number {
 export function snapCalendarZoom(value: number): number {
   const clamped = clampCalendarZoom(value);
 
-  let closest = CALENDAR_ZOOM_STEPS[0];
-  let minDist = Math.abs(clamped - closest);
-
-  for (let i = 1; i < CALENDAR_ZOOM_STEPS.length; i++) {
-    const dist = Math.abs(clamped - CALENDAR_ZOOM_STEPS[i]);
-    if (dist < minDist) {
-      minDist = dist;
-      closest = CALENDAR_ZOOM_STEPS[i];
-    }
-  }
-
-  return closest;
+  return CALENDAR_ZOOM_STEPS.reduce((closest, step) =>
+    Math.abs(clamped - step) < Math.abs(clamped - closest) ? step : closest
+  );
 }
 
 export function getAdjacentCalendarZoom(

@@ -36,8 +36,8 @@ interface MonthCellBadgeProps {
 export function MonthCellBadge(props: MonthCellBadgeProps) {
   const calendar = useCalendarContext();
   const isDragging = calendar.activeEventId !== null;
-  const patientArrived = Boolean(
-    calendar.getEffectivePatientArrivedAtIso(props.event)
+  const patientArrived = !!calendar.getEffectivePatientArrivedAtIso(
+    props.event
   );
 
   const monthCellIcon = props.isReadOnly ? (
@@ -65,7 +65,6 @@ export function MonthCellBadge(props: MonthCellBadgeProps) {
       <div
         role="button"
         tabIndex={0}
-        aria-pressed={props.isSelected}
         className={cn(
           'group/badge relative mx-1 flex h-full select-none rounded-md px-2 py-1 text-xs cursor-pointer transition-colors',
           props.isLate

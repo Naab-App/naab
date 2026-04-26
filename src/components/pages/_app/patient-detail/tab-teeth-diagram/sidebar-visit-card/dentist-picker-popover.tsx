@@ -29,9 +29,6 @@ export function DentistPickerPopover(props: DentistPickerPopoverProps) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={
-            props.currentDentist?.user.name ?? props.t('common.unknownDoctor')
-          }
           className={cn(
             'flex w-full min-w-0 cursor-pointer items-center gap-1 overflow-hidden border-0 shadow-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 hover:bg-foreground/4',
             props.triggerClassName ?? 'rounded-md bg-transparent py-0'
@@ -53,7 +50,6 @@ export function DentistPickerPopover(props: DentistPickerPopoverProps) {
                 size={12}
                 weight="duotone"
                 className="text-text-primary"
-                aria-hidden="true"
               />
             </span>
           )}
@@ -101,7 +97,6 @@ export function DentistPickerPopover(props: DentistPickerPopoverProps) {
                   size={16}
                   weight="bold"
                   className="text-primary shrink-0 ms-auto"
-                  aria-hidden="true"
                 />
               )}
             </button>

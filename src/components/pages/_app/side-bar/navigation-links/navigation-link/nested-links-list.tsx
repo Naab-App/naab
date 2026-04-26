@@ -75,7 +75,6 @@ export function NestedLinksList(props: NestedLinksListProps) {
       <div className="min-h-0 overflow-hidden">
         <div className="flex min-h-0 flex-row" style={gutterStyle}>
           <div
-            aria-hidden
             className="pointer-events-none w-px min-h-0 shrink-0 self-stretch rounded-full"
             style={lineStyle}
           />
@@ -93,7 +92,6 @@ export function NestedLinksList(props: NestedLinksListProps) {
               const nestedLink = (
                 <Link
                   to={child.href}
-                  aria-label={props.isSidebarOpen ? undefined : child.label}
                   className={cn(
                     buttonVariants({
                       variant: isChildLinkActive ? 'secondary' : 'ghost',
@@ -108,7 +106,6 @@ export function NestedLinksList(props: NestedLinksListProps) {
                 >
                   <ChildIcon weight="duotone" className="size-4 shrink-0" />
                   <p
-                    aria-hidden={!props.isSidebarOpen}
                     className={cn(
                       'text-sm font-medium text-start whitespace-nowrap overflow-hidden transition-[opacity,width,margin] duration-300',
                       props.isSidebarOpen

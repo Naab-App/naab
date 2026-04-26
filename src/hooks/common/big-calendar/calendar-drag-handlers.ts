@@ -41,7 +41,7 @@ const PENDING_OVERRIDE_EXPIRATION_MS = 30000;
 function isEventEditLocked(event: CalendarEvent | null | undefined): boolean {
   if (!event) return false;
 
-  return Boolean(event.isReadOnly);
+  return !!event.isReadOnly;
 }
 
 function getMoveDurationMinutes(calendarEvent: CalendarEvent): number {
@@ -312,7 +312,7 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
           currentTargetDoctorId &&
           originalDoctorId &&
           currentTargetDoctorId !== originalDoctorId;
-        const hasSnapshotTimeChange = Boolean(
+        const hasSnapshotTimeChange = !!(
           moveLaneSnapshot?.targetStartDate &&
           moveLaneSnapshot?.targetEndDate &&
           (moveLaneSnapshot.targetStartDate.getTime() !==

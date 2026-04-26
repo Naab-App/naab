@@ -8,33 +8,33 @@ export function useEventContextMenu(
 ) {
   const calendar = useCalendarContext();
 
-  const hasPatient = Boolean(event.patientId);
-  const hasVisitId = Boolean(event.visitId);
+  const hasPatient = !!event.patientId;
+  const hasVisitId = !!event.visitId;
   const status = event.status;
   const isReadOnly = event.isReadOnly ?? false;
-  const patientArrived = Boolean(event.patientArrivedAt);
+  const patientArrived = !!event.patientArrivedAt;
   const isDragging =
     isDraggingOverride !== undefined
       ? isDraggingOverride
       : calendar.activeEventId !== null;
 
-  const canShowDetails = Boolean(calendar.onShowDetails && hasVisitId);
-  const canViewPatient = Boolean(calendar.onViewPatientPress && hasPatient);
+  const canShowDetails = !!(calendar.onShowDetails && hasVisitId);
+  const canViewPatient = !!(calendar.onViewPatientPress && hasPatient);
 
   const canTogglePatientArrival =
-    Boolean(calendar.onPatientArrivalChange) &&
+    !!calendar.onPatientArrivalChange &&
     hasVisitId &&
     isVisitPatientAttendanceToggleable(status) &&
     !isReadOnly;
 
-  const hasPayableInvoice = Boolean(event.invoiceId);
+  const hasPayableInvoice = !!event.invoiceId;
   const canPayInvoice =
-    Boolean(calendar.onPayInvoicePress) &&
+    !!calendar.onPayInvoicePress &&
     hasPayableInvoice &&
     event.invoiceStatus !== 'paid' &&
     event.invoiceStatus !== 'cancelled';
 
-  const canDelete = Boolean(calendar.onEventsDelete) && !isReadOnly;
+  const canDelete = !!calendar.onEventsDelete && !isReadOnly;
 
   const hasAnyAction =
     canShowDetails ||

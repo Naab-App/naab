@@ -5,15 +5,25 @@ import type {
 } from '@/@types/core/utils/convex-notifications';
 import type { ConvexNotification } from '@/lib/convex/api';
 
+const OPTIONAL_METADATA_NOTIFICATION_TYPES = {
+  visit_assigned: 'visitAssigned',
+  visit_shifted: 'visitShifted',
+  visit_cancelled_by_other: 'visitCancelledByOther',
+  visit_no_show_by_other: 'visitNoShowByOther',
+  staff_added: 'staffAdded',
+  staff_removed: 'staffRemoved'
+} as const;
+const CURRENCY_FRACTION_DIGITS = {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+} as const;
+
 function getMetadataRecord(
   notification: Pick<ConvexNotification, 'metadata'>
 ): NotificationMetadataRecord | null {
   const metadata = notification.metadata;
-  if (!metadata || Array.isArray(metadata)) {
-    return null;
-  }
 
-  return metadata;
+  return metadata && !Array.isArray(metadata) ? metadata : null;
 }
 
 function getMetadataString(
@@ -40,21 +50,47 @@ function formatNotificationCurrency(
   language: string
 ): string {
   const normalizedLanguage = language.startsWith('ar') ? 'ar' : 'en';
-  const normalizedCurrency = currency && currency.length > 0 ? currency : 'ILS';
 
   try {
     return new Intl.NumberFormat(normalizedLanguage, {
+      ...CURRENCY_FRACTION_DIGITS,
       style: 'currency',
-      currency: normalizedCurrency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
+      currency: currency || 'ILS'
     }).format(amount);
   } catch {
-    return amount.toLocaleString(normalizedLanguage, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
+    return amount.toLocaleString(normalizedLanguage, CURRENCY_FRACTION_DIGITS);
   }
+}
+
+function notificationKey(type: string, part: 'description' | 'title'): string {
+  return `notifications.types.${type}.${part}`;
+}
+
+function translatedCopy(
+  options: NotificationCopyOptions,
+  type: string,
+  body: NotificationCopy['body']
+): NotificationCopy {
+  return {
+    title: options.t(notificationKey(type, 'title')),
+    body
+  };
+}
+
+function copyWithOptionalMetadata(
+  notification: ConvexNotification,
+  options: NotificationCopyOptions,
+  type: string,
+  value: string | null,
+  valueKey: string
+): NotificationCopy {
+  return translatedCopy(
+    options,
+    type,
+    value
+      ? options.t(notificationKey(type, 'description'), { [valueKey]: value })
+      : notification.body
+  );
 }
 
 export function getConvexNotificationTimestamp(
@@ -78,10 +114,12 @@ export function getConvexNotificationCopy(
 
   switch (notification.type) {
     case 'payment_received': {
+      const type = 'paymentReceived';
+      const title = options.t(notificationKey(type, 'title'));
       if (patientName && amount !== null && yourCut !== null) {
         return {
-          title: options.t('notifications.types.paymentReceived.title'),
-          body: options.t('notifications.types.paymentReceived.description', {
+          title,
+          body: options.t(notificationKey(type, 'description'), {
             patientName,
             amount: formatNotificationCurrency(
               amount,
@@ -98,105 +136,64 @@ export function getConvexNotificationCopy(
       }
 
       return {
-        title: options.t('notifications.types.paymentReceived.title'),
+        title,
         body: notification.body
       };
     }
 
     case 'visit_assigned':
-      return {
-        title: options.t('notifications.types.visitAssigned.title'),
-        body: patientName
-          ? options.t('notifications.types.visitAssigned.description', {
-              patientName
-            })
-          : notification.body
-      };
-
     case 'visit_shifted':
-      return {
-        title: options.t('notifications.types.visitShifted.title'),
-        body: patientName
-          ? options.t('notifications.types.visitShifted.description', {
-              patientName
+    case 'visit_cancelled_by_other':
+    case 'visit_no_show_by_other':
+    case 'staff_added':
+    case 'staff_removed': {
+      const isStaffNotification = notification.type.startsWith('staff_');
+
+      return copyWithOptionalMetadata(
+        notification,
+        options,
+        OPTIONAL_METADATA_NOTIFICATION_TYPES[notification.type],
+        isStaffNotification ? affectedUserName : patientName,
+        isStaffNotification ? 'name' : 'patientName'
+      );
+    }
+
+    case 'clinic_invited':
+      return translatedCopy(
+        options,
+        'clinicInvited',
+        inviterName && clinicName
+          ? options.t(notificationKey('clinicInvited', 'description'), {
+              inviterName,
+              clinicName
             })
           : notification.body
-      };
+      );
 
     case 'visits_bulk_shifted':
       return {
         title:
           count !== null
-            ? options.t('notifications.types.visitsBulkShifted.title', {
+            ? options.t(notificationKey('visitsBulkShifted', 'title'), {
                 count
               })
             : notification.title,
-        body: options.t('notifications.types.visitsBulkShifted.description')
-      };
-
-    case 'visit_cancelled_by_other':
-      return {
-        title: options.t('notifications.types.visitCancelledByOther.title'),
-        body: patientName
-          ? options.t('notifications.types.visitCancelledByOther.description', {
-              patientName
-            })
-          : notification.body
-      };
-
-    case 'visit_no_show_by_other':
-      return {
-        title: options.t('notifications.types.visitNoShowByOther.title'),
-        body: patientName
-          ? options.t('notifications.types.visitNoShowByOther.description', {
-              patientName
-            })
-          : notification.body
-      };
-
-    case 'staff_added':
-      return {
-        title: options.t('notifications.types.staffAdded.title'),
-        body: affectedUserName
-          ? options.t('notifications.types.staffAdded.description', {
-              name: affectedUserName
-            })
-          : notification.body
-      };
-
-    case 'staff_removed':
-      return {
-        title: options.t('notifications.types.staffRemoved.title'),
-        body: affectedUserName
-          ? options.t('notifications.types.staffRemoved.description', {
-              name: affectedUserName
-            })
-          : notification.body
-      };
-
-    case 'clinic_invited':
-      return {
-        title: options.t('notifications.types.clinicInvited.title'),
-        body:
-          inviterName && clinicName
-            ? options.t('notifications.types.clinicInvited.description', {
-                inviterName,
-                clinicName
-              })
-            : notification.body
+        body: options.t(notificationKey('visitsBulkShifted', 'description'))
       };
 
     case 'permission_changed':
-      return {
-        title: options.t('notifications.types.permissionChanged.title'),
-        body: options.t('notifications.types.permissionChanged.description')
-      };
+    case 'export_ready': {
+      const type =
+        notification.type === 'permission_changed'
+          ? 'permissionChanged'
+          : 'exportReady';
 
-    case 'export_ready':
-      return {
-        title: options.t('notifications.types.exportReady.title'),
-        body: options.t('notifications.types.exportReady.description')
-      };
+      return translatedCopy(
+        options,
+        type,
+        options.t(notificationKey(type, 'description'))
+      );
+    }
 
     default:
       return {

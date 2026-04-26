@@ -31,13 +31,8 @@ export function resolveTextFieldDirection(
 
   const normalizedValue = normalizeTextFieldValue(value);
 
-  if (normalizedValue) {
-    return computeTextDirection(normalizedValue) ?? fallbackDirection;
-  }
-
-  if (placeholder) {
-    return computeTextDirection(placeholder) ?? fallbackDirection;
-  }
-
-  return fallbackDirection;
+  return (
+    computeTextDirection(normalizedValue || placeholder || '') ??
+    fallbackDirection
+  );
 }

@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { InvoiceListItem } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -15,11 +14,7 @@ export function useDeleteInvoiceDialog() {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [invoice, setInvoice] = useState<InvoiceListItem | null>(null);
-  const authedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    authedQuerySkip ? 'skip' : {}
-  );
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const removeInvoice = useMutation(convexApi.invoices.remove);
   const openDialog = useCallback((invoiceToDelete: InvoiceListItem) => {
     setInvoice(invoiceToDelete);
@@ -32,13 +27,17 @@ export function useDeleteInvoiceDialog() {
     if (!invoice) {
       return;
     }
+
     const invoiceId = invoice.id;
     setIsOpen(false);
     const clinicId = activeClinic?.id;
+
     if (!clinicId) {
       handleApiError(new Error('No active clinic'));
+
       return;
     }
+
     void removeInvoice({ clinicId, invoiceId })
       .then(() => {
         toast.success(t('sales.deleteInvoiceDialog.success'));
@@ -51,7 +50,7 @@ export function useDeleteInvoiceDialog() {
   return {
     isOpen,
     invoice,
-    canDelete: Boolean(invoice),
+    canDelete: !!invoice,
     openDialog,
     closeDialog,
     confirmDelete

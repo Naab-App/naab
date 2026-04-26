@@ -69,7 +69,7 @@ export function getPersistedDragToCreatePreviewStyle(
   };
 }
 
-export function useDragToCreate(props:DragToCreatePropsHook) {
+export function useDragToCreate(props: DragToCreatePropsHook) {
   const {
     canCreate,
     firstHour,

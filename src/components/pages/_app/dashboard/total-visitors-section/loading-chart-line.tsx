@@ -27,7 +27,6 @@ export function LoadingChartLine(props: LoadingChartLineProps) {
       viewBox="0 0 100 100"
       preserveAspectRatio="xMidYMid meet"
       role="img"
-      aria-hidden={true}
       className={cn(
         'size-24 shrink-0 text-primary md:size-28',
         props.className

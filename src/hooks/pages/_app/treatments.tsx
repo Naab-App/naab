@@ -158,13 +158,6 @@ export function useTreatments(props: TreatmentsPropsHook) {
     }
   });
 
-  const handleEdit = useCallback(
-    (treatment: TreatmentRow) => {
-      openEditDialog(treatment);
-    },
-    [openEditDialog]
-  );
-
   const baseColumns: ColumnDef<TreatmentRow>[] = [
     {
       accessorKey: 'name',
@@ -194,7 +187,6 @@ export function useTreatments(props: TreatmentsPropsHook) {
           <span
             className="block size-5 rounded-[0.6rem] border border-black/10"
             style={{ backgroundColor: color }}
-            aria-hidden
           />
         );
       }
@@ -260,11 +252,11 @@ export function useTreatments(props: TreatmentsPropsHook) {
           key: 'edit',
           label: t('common.edit'),
           icon: PencilSimpleIcon,
-          onClick: () => handleEdit(treatment)
+          onClick: () => openEditDialog(treatment)
         }
       ]
     }),
-    [handleEdit, t]
+    [openEditDialog, t]
   );
 
   const labels = {
@@ -272,20 +264,11 @@ export function useTreatments(props: TreatmentsPropsHook) {
     entriesKey: 'treatments.labels.entries',
     documentsKey: 'treatments.labels.documents',
     entriesIcon: PillIcon,
-    previousLabel: t('treatments.labels.previous'),
-    nextLabel: t('treatments.labels.next'),
     emptyTitle: t('treatments.labels.emptyTitle'),
     emptyDescription: t('treatments.labels.emptyDescription'),
     emptyIcon: PillIcon,
     searchPlaceholder: t('common.dataTable.searchPlaceholders.treatments')
   };
-
-  const handleRowClick = useCallback(
-    (treatment: TreatmentRow) => {
-      handleEdit(treatment);
-    },
-    [handleEdit]
-  );
 
   const dialogState: TreatmentDialogState = {
     isOpen: isDialogOpen,
@@ -299,11 +282,6 @@ export function useTreatments(props: TreatmentsPropsHook) {
     onSubmit
   };
 
-  const handleRowHover = useCallback(
-    (_treatment: TreatmentRow) => undefined,
-    []
-  );
-
   return {
     columns,
     data,
@@ -315,8 +293,7 @@ export function useTreatments(props: TreatmentsPropsHook) {
     isFetching: props.isFetching ?? false,
     tabFilter: props.tabFilter,
     handleTabFilterChange: props.onTabFilterChange,
-    handleRowClick,
-    handleRowHover,
+    handleRowClick: openEditDialog,
     treatmentDialog: dialogState
   };
 }

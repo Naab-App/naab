@@ -10,8 +10,6 @@ interface TreasuryTableLabels {
   entriesKey: string;
   entriesIcon: typeof UsersIcon;
   searchPlaceholder: string;
-  previousLabel: string;
-  nextLabel: string;
   emptyTitle: string;
   emptyDescription: string;
   emptyIcon: typeof UsersIcon;
@@ -50,17 +48,12 @@ export function useTreasuryTableUi() {
     [t]
   );
 
-  const labels = useMemo<TreasuryTableLabelsMap>(() => {
-    const previousLabel = t('common.dataTable.previous');
-    const nextLabel = t('common.dataTable.next');
-
-    return {
+  const labels = useMemo<TreasuryTableLabelsMap>(
+    () => ({
       topDoctors: {
         entriesKey: 'treasury.tables.topDoctors.entriesLabel',
         entriesIcon: UsersIcon,
         searchPlaceholder: t('common.dataTable.searchPlaceholders.dentists'),
-        previousLabel,
-        nextLabel,
         emptyTitle: t('treasury.tables.topDoctors.empty'),
         emptyDescription: t('treasury.tables.topDoctors.emptyDescription'),
         emptyIcon: UsersIcon
@@ -71,14 +64,13 @@ export function useTreasuryTableUi() {
         searchPlaceholder: t(
           'common.dataTable.searchPlaceholders.transactions'
         ),
-        previousLabel,
-        nextLabel,
         emptyTitle: t('treasury.tables.transactions.empty'),
         emptyDescription: t('treasury.tables.transactions.emptyDescription'),
         emptyIcon: ReceiptIcon
       }
-    };
-  }, [t]);
+    }),
+    [t]
+  );
 
   return {
     dentistColumns,

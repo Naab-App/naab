@@ -34,7 +34,7 @@ const getSegments = (totalSeconds: number): CountDownSegment[] => {
   ];
 };
 
-export function useCountDown(props:CountDownPropsHook) {
+export function useCountDown(props: CountDownPropsHook) {
   const resolvedTargetDate = useMemo(
     () => props.targetDate ?? new Date(),
     [props.targetDate]

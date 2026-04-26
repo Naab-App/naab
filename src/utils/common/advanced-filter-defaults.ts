@@ -43,22 +43,18 @@ export function getDefaultValueForField(
     return '';
   }
 
+  const emptyValue = isMultiValueOperator(operator) ? [] : '';
   const field = fields.find((item) => item.id === fieldId);
-  if (!field) {
-    return isMultiValueOperator(operator) ? [] : '';
+  if (field?.type !== 'enum') {
+    return emptyValue;
   }
 
-  if (field.type === 'enum') {
-    const firstOptionValue = field.options?.[0]?.value;
-
-    if (isMultiValueOperator(operator)) {
-      return firstOptionValue === undefined ? [] : [firstOptionValue];
-    }
-
-    return firstOptionValue ?? '';
+  const firstOptionValue = field.options?.[0]?.value;
+  if (firstOptionValue === undefined) {
+    return emptyValue;
   }
 
-  return isMultiValueOperator(operator) ? [] : '';
+  return isMultiValueOperator(operator) ? [firstOptionValue] : firstOptionValue;
 }
 
 function isEmptyRuleValue(value: FilterRule['value']): boolean {
@@ -69,19 +65,13 @@ function toMultiValue(
   value: FilterRule['value'],
   fallbackValue: FilterRule['value']
 ): string[] {
+  const fallback = Array.isArray(fallbackValue) ? fallbackValue : [];
+
   if (Array.isArray(value)) {
-    return value.length > 0
-      ? value
-      : Array.isArray(fallbackValue)
-        ? fallbackValue
-        : [];
+    return value.length > 0 ? value : fallback;
   }
 
-  if (value === '') {
-    return Array.isArray(fallbackValue) ? fallbackValue : [];
-  }
-
-  return [String(value)];
+  return value === '' ? fallback : [String(value)];
 }
 
 function toSingleValue(

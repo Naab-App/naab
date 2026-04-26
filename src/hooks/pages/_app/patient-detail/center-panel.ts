@@ -7,21 +7,10 @@ import type {
 } from '@/components/common/teeth-schema/types';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import { areArraysEqual } from '@/utils/common/arrays';
 
 interface CenterPanelPropsHook {
   diagram: TeethDiagramHook;
-}
-
-function areStringArraysEqual(left?: string[], right?: string[]): boolean {
-  if (left === right) {
-    return true;
-  }
-
-  if (!left || !right || left.length !== right.length) {
-    return false;
-  }
-
-  return left.every((value, index) => right[index] === value);
 }
 
 function areTeethDataEqual(left: TeethData, right: TeethData): boolean {
@@ -44,7 +33,7 @@ function areTeethDataEqual(left: TeethData, right: TeethData): boolean {
       leftTooth.toothNumber === rightTooth.toothNumber &&
       leftTooth.status === rightTooth.status &&
       (leftTooth.comment ?? null) === (rightTooth.comment ?? null) &&
-      areStringArraysEqual(leftTooth.treatmentIds, rightTooth.treatmentIds)
+      areArraysEqual(leftTooth.treatmentIds, rightTooth.treatmentIds)
     );
   });
 }
@@ -78,7 +67,7 @@ function areTreatmentCatalogMapsEqual(
   });
 }
 
-export function useCenterPanel(props:CenterPanelPropsHook) {
+export function useCenterPanel(props: CenterPanelPropsHook) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const translate = useCallback((key: string) => t(key), [t]);
@@ -126,7 +115,7 @@ export function useCenterPanel(props:CenterPanelPropsHook) {
         name: item.name,
         code: item.code ?? null,
         color: item.color,
-        isActive: item.isActive !== false
+        isActive: item.isActive ?? true
       })
     );
 

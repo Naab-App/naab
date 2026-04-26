@@ -15,7 +15,7 @@ interface CurrencyConversionSettingsPropsHook {
 }
 
 export function useCurrencyConversionSettings(
-  props:CurrencyConversionSettingsPropsHook
+  props: CurrencyConversionSettingsPropsHook
 ) {
   const currentCurrency = useCurrencyStore((state) => state.currency);
   const stableCurrency = useCurrencyStore((state) => state.stableCurrency);

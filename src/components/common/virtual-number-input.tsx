@@ -1,7 +1,4 @@
-import {
-  type VirtualNumberInputPropsHook,
-  useVirtualNumberInput
-} from '@/hooks/common/virtual-number-input';
+import { useVirtualNumberInput } from '@/hooks/common/virtual-number-input';
 import { cn } from '@/utils/common/cn';
 import { getCurrencySymbol } from '@/utils/common/currency';
 
@@ -95,5 +92,3 @@ export function VirtualNumberInput(props: VirtualNumberInputProps) {
     </div>
   );
 }
-
-export { useVirtualNumberInput, type VirtualNumberInputPropsHook };

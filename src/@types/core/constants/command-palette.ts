@@ -1,6 +1,6 @@
-import type { EntityActionType } from '@/hooks/core/entity-actions';
 import type { FileRouteTypes } from '@/routeTree.gen';
 import type { Icon } from '@phosphor-icons/react';
+import type { EntityActionType } from '@/hooks/core/entity-actions';
 
 export type Route = FileRouteTypes['fullPaths'];
 

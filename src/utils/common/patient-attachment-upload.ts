@@ -41,11 +41,7 @@ function getFileExtension(fileName: string): string {
   const normalizedFileName = fileName.trim().toLowerCase();
   const lastDotIndex = normalizedFileName.lastIndexOf('.');
 
-  if (lastDotIndex < 0) {
-    return '';
-  }
-
-  return normalizedFileName.slice(lastDotIndex + 1);
+  return lastDotIndex < 0 ? '' : normalizedFileName.slice(lastDotIndex + 1);
 }
 
 function isDirectoryItem(item: DataTransferItem): boolean {
@@ -56,30 +52,24 @@ function isDirectoryItem(item: DataTransferItem): boolean {
 
 export function isPatientAttachmentFile(file: File): boolean {
   const mimeType = file.type.trim().toLowerCase();
-
-  if (mimeType.startsWith('image/')) {
-    return true;
-  }
-
-  if (mimeType === PDF_MIME_TYPE) {
-    return true;
-  }
-
   const extension = getFileExtension(file.name);
 
-  return extension === 'pdf' || IMAGE_EXTENSIONS.has(extension);
+  return (
+    mimeType.startsWith('image/') ||
+    mimeType === PDF_MIME_TYPE ||
+    extension === 'pdf' ||
+    IMAGE_EXTENSIONS.has(extension)
+  );
 }
 
 export function getPatientAttachmentDropPayload(
   dataTransfer: DataTransfer | null | undefined
 ): PatientAttachmentDropPayload {
   const files = Array.from(dataTransfer?.files ?? []);
-  const items = Array.from(dataTransfer?.items ?? []);
-  const hasDirectories = items.some((item) => isDirectoryItem(item));
 
   return {
     files,
-    hasDirectories
+    hasDirectories: Array.from(dataTransfer?.items ?? []).some(isDirectoryItem)
   };
 }
 
@@ -87,11 +77,18 @@ function extensionToHint(ext: string): FileItemHint {
   if (!ext) {
     return 'unknown';
   }
-  if (ext === 'pdf' || IMAGE_EXTENSIONS.has(ext)) {
-    return 'allowed';
-  }
 
-  return 'disallowed';
+  return ext === 'pdf' || IMAGE_EXTENSIONS.has(ext) ? 'allowed' : 'disallowed';
+}
+
+function fileNameToHint(name: string): FileItemHint {
+  const extension = getFileExtension(name);
+
+  return extension ? extensionToHint(extension) : 'disallowed';
+}
+
+function fileToHint(file: File): FileItemHint {
+  return isPatientAttachmentFile(file) ? 'allowed' : 'disallowed';
 }
 
 function collectExtensionsFromDataTransferSniff(
@@ -119,9 +116,10 @@ function collectExtensionsFromDataTransferSniff(
         if (!t || t.startsWith('#')) {
           continue;
         }
-        const withoutScheme = t.replace(/^file:\/\//i, '');
-        const path = decodeURIComponent(withoutScheme);
-        const name = path.split(/[/\\]/).pop() ?? '';
+        const name =
+          decodeURIComponent(t.replace(/^file:\/\//i, ''))
+            .split(/[/\\]/)
+            .pop() ?? '';
         const ext = getFileExtension(name);
         if (ext) {
           exts.push(ext);
@@ -151,13 +149,13 @@ function classifyDataTransferFileItem(item: DataTransferItem): FileItemHint {
 
   const asFile = item.getAsFile();
   if (asFile) {
-    return isPatientAttachmentFile(asFile) ? 'allowed' : 'disallowed';
+    return fileToHint(asFile);
   }
 
   const mozItem = item as { mozGetAsFile?: (name: string) => File | null };
   const mozFile = mozItem.mozGetAsFile?.('file');
   if (mozFile) {
-    return isPatientAttachmentFile(mozFile) ? 'allowed' : 'disallowed';
+    return fileToHint(mozFile);
   }
 
   const entry = item.webkitGetAsEntry();
@@ -166,14 +164,10 @@ function classifyDataTransferFileItem(item: DataTransferItem): FileItemHint {
   }
   if (entry?.isFile) {
     const fromName = entry.name?.trim();
-    const fromPath = entry.fullPath
-      ? entry.fullPath.split(/[/\\]/).filter(Boolean).pop()
-      : '';
+    const fromPath = entry.fullPath?.split(/[/\\]/).filter(Boolean).pop();
     const fileName = fromName || fromPath || '';
     if (fileName) {
-      return isPatientAttachmentFile(new File([], fileName, { type: '' }))
-        ? 'allowed'
-        : 'disallowed';
+      return fileNameToHint(fileName);
     }
   }
 
@@ -181,17 +175,11 @@ function classifyDataTransferFileItem(item: DataTransferItem): FileItemHint {
 }
 
 function aggregateHints(hints: FileItemHint[]): PatientAttachmentDragClass {
-  if (hints.length === 0) {
-    return 'indeterminate';
-  }
-  if (hints.some((h) => h === 'allowed')) {
-    return 'has_allowed';
-  }
-  if (hints.some((h) => h === 'disallowed')) {
-    return 'only_disallowed';
-  }
-
-  return 'indeterminate';
+  return hints.includes('allowed')
+    ? 'has_allowed'
+    : hints.includes('disallowed')
+      ? 'only_disallowed'
+      : 'indeterminate';
 }
 
 export function classifyPatientAttachmentDrag(
@@ -201,38 +189,25 @@ export function classifyPatientAttachmentDrag(
     return 'indeterminate';
   }
 
-  const hints: FileItemHint[] = [];
-
-  for (const ext of collectExtensionsFromDataTransferSniff(dataTransfer)) {
-    hints.push(extensionToHint(ext));
-  }
+  const hints =
+    collectExtensionsFromDataTransferSniff(dataTransfer).map(extensionToHint);
 
   const files = Array.from(dataTransfer.files ?? []);
   if (files.length > 0) {
-    for (const file of files) {
-      hints.push(isPatientAttachmentFile(file) ? 'allowed' : 'disallowed');
-    }
+    hints.push(...files.map(fileToHint));
   } else {
-    const items = dataTransfer.items;
-    if (items?.length) {
-      for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        if (item?.kind === 'file') {
-          hints.push(classifyDataTransferFileItem(item));
-        }
-      }
-    }
+    hints.push(
+      ...Array.from(dataTransfer.items ?? [])
+        .filter((item) => item.kind === 'file')
+        .map(classifyDataTransferFileItem)
+    );
   }
 
   return aggregateHints(hints);
 }
 
 async function nextAnimationFrame(): Promise<void> {
-  await new Promise<void>((resolve) => {
-    requestAnimationFrame(() => {
-      resolve();
-    });
-  });
+  return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 }
 
 async function hintsFromFileSystemHandles(
@@ -263,11 +238,7 @@ async function hintsFromFileSystemHandles(
       if (!name) {
         continue;
       }
-      hints.push(
-        isPatientAttachmentFile(new File([], name, { type: '' }))
-          ? 'allowed'
-          : 'disallowed'
-      );
+      hints.push(fileNameToHint(name));
     } catch {
       void 0;
     }
@@ -283,21 +254,13 @@ export async function classifyPatientAttachmentDragAsync(
     return 'indeterminate';
   }
 
-  const immediate = classifyPatientAttachmentDrag(dataTransfer);
-  if (immediate !== 'indeterminate') {
-    return immediate;
-  }
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt > 0) await nextAnimationFrame();
 
-  await nextAnimationFrame();
-  const afterFrame = classifyPatientAttachmentDrag(dataTransfer);
-  if (afterFrame !== 'indeterminate') {
-    return afterFrame;
-  }
-
-  await nextAnimationFrame();
-  const afterSecondFrame = classifyPatientAttachmentDrag(dataTransfer);
-  if (afterSecondFrame !== 'indeterminate') {
-    return afterSecondFrame;
+    const dragClass = classifyPatientAttachmentDrag(dataTransfer);
+    if (dragClass !== 'indeterminate') {
+      return dragClass;
+    }
   }
 
   const handleHints = await hintsFromFileSystemHandles(dataTransfer);

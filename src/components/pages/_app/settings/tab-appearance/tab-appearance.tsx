@@ -1,29 +1,98 @@
 import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
+import {
+  CalendarCheckIcon,
+  DevicesIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  KeyboardIcon,
+  ProhibitIcon,
+  ReceiptIcon,
+  SparkleIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Form } from '@/components/common/form-wrapper';
-import { AlwaysShowNumpadSection } from '@/components/pages/_app/settings/tab-appearance/always-show-numpad-section';
+import { BooleanAppearanceOptionSection } from '@/components/pages/_app/settings/tab-appearance/boolean-appearance-option-section';
 import { CalendarZoomSection } from '@/components/pages/_app/settings/tab-appearance/calendar-zoom-section';
 import { ColorPickerSection } from '@/components/pages/_app/settings/tab-appearance/color-picker-section/color-picker-section';
-import { CommandPaletteOnTypeSection } from '@/components/pages/_app/settings/tab-appearance/command-palette-on-type-section';
 import { FontSizeSection } from '@/components/pages/_app/settings/tab-appearance/font-size-section';
-import { HideNumbersSection } from '@/components/pages/_app/settings/tab-appearance/hide-numbers-section';
 import { LanguageSection } from '@/components/pages/_app/settings/tab-appearance/language-section';
-import { ReduceMotionSection } from '@/components/pages/_app/settings/tab-appearance/reduce-motion-section';
 import { SidebarSection } from '@/components/pages/_app/settings/tab-appearance/sidebar-section';
-// import { ThemeModeSection } from '@/components/pages/_app/settings/tab-appearance/theme-mode-section';
 import { UnsavedChangesSection } from '@/components/pages/_app/settings/tab-appearance/unsaved-changes-section';
-import { UseVisitsSection } from '@/components/pages/_app/settings/tab-appearance/use-visits-section';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { SettingsHook } from '@/hooks/pages/_app/settings/settings';
 import { cn } from '@/utils/common/cn';
 
+const BOOLEAN_APPEARANCE_SECTIONS = {
+  hideNumbers: {
+    keyPrefix: 'settings.appearance.hideNumbers',
+    trueValue: 'hidden',
+    options: [
+      { value: 'visible', Icon: EyeIcon },
+      { value: 'hidden', Icon: EyeSlashIcon }
+    ]
+  },
+  commandPaletteOnType: {
+    keyPrefix: 'settings.appearance.commandPaletteOnType',
+    trueValue: 'enabled',
+    options: [
+      { value: 'enabled', Icon: KeyboardIcon },
+      { value: 'disabled', Icon: ProhibitIcon }
+    ]
+  },
+  reduceMotion: {
+    keyPrefix: 'settings.appearance.reduceMotion',
+    trueValue: 'reduced',
+    options: [
+      { value: 'enabled', Icon: SparkleIcon },
+      { value: 'reduced', Icon: ProhibitIcon }
+    ]
+  },
+  useVisits: {
+    keyPrefix: 'settings.appearance.useVisits',
+    trueValue: 'enabled',
+    options: [
+      { value: 'enabled', Icon: CalendarCheckIcon },
+      { value: 'disabled', Icon: ReceiptIcon }
+    ]
+  },
+  alwaysShowNumpad: {
+    keyPrefix: 'settings.appearance.alwaysShowNumpad',
+    trueValue: 'always',
+    options: [
+      { value: 'always', Icon: KeyboardIcon },
+      { value: 'responsive', Icon: DevicesIcon }
+    ]
+  }
+} as const;
+
+type BooleanAppearanceSectionConfig =
+  (typeof BOOLEAN_APPEARANCE_SECTIONS)[keyof typeof BOOLEAN_APPEARANCE_SECTIONS];
+
+function renderBooleanSection(
+  section: BooleanAppearanceSectionConfig,
+  value: boolean,
+  onChange: (value: boolean) => void
+) {
+  return (
+    <>
+      <BooleanAppearanceOptionSection
+        {...section}
+        value={value}
+        onChange={onChange}
+      />
+      <Separator />
+    </>
+  );
+}
+
 interface TabAppearanceProps {
   settings: SettingsHook;
 }
 
 export function TabAppearance(props: TabAppearanceProps) {
+  const { settings } = props;
   const { t } = useTranslation();
   const { isAbove } = useBreakpoint();
   const showSidebarPreference = isAbove('lg');
@@ -32,8 +101,8 @@ export function TabAppearance(props: TabAppearanceProps) {
     <>
       <div className="flex h-full min-h-0 flex-col">
         <Form
-          form={props.settings.form}
-          onSubmit={props.settings.submitAppearanceForm}
+          form={settings.form}
+          onSubmit={settings.submitAppearanceForm}
           className="flex h-full min-h-0 flex-col"
         >
           <div
@@ -42,67 +111,62 @@ export function TabAppearance(props: TabAppearanceProps) {
               'ps-[1.375rem] pe-4 md:ps-4 md:pe-[1.375rem]'
             )}
           >
-            <ColorPickerSection settings={props.settings} />
+            <ColorPickerSection settings={settings} />
             <Separator />
             <FontSizeSection
-              value={props.settings.formState.fontSize}
-              onChange={props.settings.handleFontSizeChange}
+              value={settings.formState.fontSize}
+              onChange={settings.handleFontSizeChange}
             />
             <Separator />
             {!ENFORCE_ENGLISH_ONLY && (
               <>
                 <LanguageSection
-                  value={props.settings.formState.language}
-                  onChange={props.settings.handleLanguageChange}
+                  value={settings.formState.language}
+                  onChange={settings.handleLanguageChange}
                 />
                 <Separator />
               </>
             )}
-            {/* <ThemeModeSection
-          value={props.settings.formState.theme}
-          onChange={props.settings.handleThemeChange}
-        />
-        <Separator /> */}
-            <HideNumbersSection
-              value={props.settings.formState.hideNumbers}
-              onChange={props.settings.handleHideNumbersChange}
-            />
-            <Separator />
-            <CommandPaletteOnTypeSection
-              value={props.settings.formState.openCommandPaletteOnType}
-              onChange={props.settings.handleOpenCommandPaletteOnTypeChange}
-            />
-            <Separator />
-            <ReduceMotionSection
-              value={props.settings.formState.reduceMotion}
-              onChange={props.settings.handleReduceMotionChange}
-            />
-            <Separator />
+            {renderBooleanSection(
+              BOOLEAN_APPEARANCE_SECTIONS.hideNumbers,
+              settings.formState.hideNumbers,
+              settings.handleHideNumbersChange
+            )}
+            {renderBooleanSection(
+              BOOLEAN_APPEARANCE_SECTIONS.commandPaletteOnType,
+              settings.formState.openCommandPaletteOnType,
+              settings.handleOpenCommandPaletteOnTypeChange
+            )}
+            {renderBooleanSection(
+              BOOLEAN_APPEARANCE_SECTIONS.reduceMotion,
+              settings.formState.reduceMotion,
+              settings.handleReduceMotionChange
+            )}
             <CalendarZoomSection
-              value={props.settings.formState.calendarZoom}
-              onChange={props.settings.handleCalendarZoomChange}
+              value={settings.formState.calendarZoom}
+              onChange={settings.handleCalendarZoomChange}
             />
             <Separator />
-            <UseVisitsSection
-              value={props.settings.formState.useVisits}
-              onChange={props.settings.handleUseVisitsChange}
-            />
-            <Separator />
+            {renderBooleanSection(
+              BOOLEAN_APPEARANCE_SECTIONS.useVisits,
+              settings.formState.useVisits,
+              settings.handleUseVisitsChange
+            )}
             <UnsavedChangesSection
-              value={props.settings.formState.unsavedChangesBehaviour}
-              onChange={props.settings.handleUnsavedChangesBehaviourChange}
+              value={settings.formState.unsavedChangesBehaviour}
+              onChange={settings.handleUnsavedChangesBehaviourChange}
             />
             <Separator />
-            <AlwaysShowNumpadSection
-              value={props.settings.formState.alwaysShowNumpad}
-              onChange={props.settings.handleAlwaysShowNumpadChange}
-            />
-            <Separator />
+            {renderBooleanSection(
+              BOOLEAN_APPEARANCE_SECTIONS.alwaysShowNumpad,
+              settings.formState.alwaysShowNumpad,
+              settings.handleAlwaysShowNumpadChange
+            )}
             {showSidebarPreference && (
               <>
                 <SidebarSection
-                  value={props.settings.formState.sidebar}
-                  onChange={props.settings.handleSidebarChange}
+                  value={settings.formState.sidebar}
+                  onChange={settings.handleSidebarChange}
                 />
                 <Separator />
               </>
@@ -115,14 +179,14 @@ export function TabAppearance(props: TabAppearanceProps) {
                 'ps-[1.375rem] pe-4 md:ps-4 md:pe-[1.375rem]'
               )}
             >
-              {props.settings.isDirty && (
+              {settings.isDirty && (
                 <Button
                   type="button"
                   variant="ghost"
                   size="lgTall"
                   className="w-auto max-w-full"
-                  onClick={props.settings.handleCancel}
-                  disabled={props.settings.isSaving}
+                  onClick={settings.handleCancel}
+                  disabled={settings.isSaving}
                 >
                   {t('settings.cancel')}
                 </Button>
@@ -132,8 +196,8 @@ export function TabAppearance(props: TabAppearanceProps) {
                 variant="primary"
                 size="lgTall"
                 className="w-auto max-w-full"
-                disabled={!props.settings.isDirty}
-                loading={props.settings.isSaving}
+                disabled={!settings.isDirty}
+                loading={settings.isSaving}
               >
                 {t('settings.saveChanges')}
               </Button>
@@ -141,7 +205,7 @@ export function TabAppearance(props: TabAppearanceProps) {
           </div>
         </Form>
       </div>
-      {props.settings.unsavedChangesDialog}
+      {settings.unsavedChangesDialog}
     </>
   );
 }

@@ -22,7 +22,7 @@ const mockFrameStyle = {
   aspectRatio: WAITLIST_SCREEN_MOCK_ASPECT_RATIO
 } satisfies CSSProperties;
 
-export type WaitlistScreenMockProps = PropsWithChildren<{
+type WaitlistScreenMockProps = PropsWithChildren<{
   className?: string;
 }>;
 

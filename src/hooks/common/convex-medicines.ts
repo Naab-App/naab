@@ -34,7 +34,7 @@ export function useConvexActiveClinic() {
 }
 
 export function useConvexMedicinesList(
-  props:ConvexMedicinesListPropsHook = {}
+  props: ConvexMedicinesListPropsHook = {}
 ) {
   const convexActiveClinic = useConvexActiveClinic();
   const activeClinicId = convexActiveClinic.activeClinicId;

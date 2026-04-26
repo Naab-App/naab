@@ -68,7 +68,7 @@ function collectRevalidatableErrorFields(
 }
 
 function isFieldError(value: unknown): value is FieldError {
-  return Boolean(
+  return !!(
     value &&
     typeof value === 'object' &&
     ('type' in value || 'message' in value)
@@ -125,8 +125,9 @@ function FormErrorLocaleSync() {
       return;
     }
 
-    const fieldsToRefresh =
-      collectRevalidatableErrorFields(errors).filter(Boolean);
+    const fieldsToRefresh = collectRevalidatableErrorFields(errors).filter(
+      (v) => !!v
+    );
     if (fieldsToRefresh.length === 0) {
       return;
     }

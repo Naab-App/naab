@@ -19,6 +19,7 @@ import {
 import { useDirection } from '@/hooks/common/direction';
 import { usePhoneInput } from '@/hooks/common/phone-input';
 import { cn } from '@/utils/common/cn';
+import { isDataInvalid } from '@/utils/common/data-invalid';
 
 const phoneInputVariants = cva(
   'flex shrink-0 cursor-text items-center bg-background-base border placeholder:text-text-tertiary overflow-hidden transition-colors duration-150',
@@ -60,7 +61,7 @@ interface PhoneInputProps extends PhoneInputVariantProps {
   disabled?: boolean;
   className?: string;
   name?: string;
-  'aria-invalid'?: boolean;
+  'data-invalid'?: boolean;
 }
 
 export function PhoneInput(props: PhoneInputProps) {
@@ -95,7 +96,7 @@ export function PhoneInput(props: PhoneInputProps) {
   };
 
   const selectedLabel = phoneInput.getCountryLabel(phoneInput.selectedCountry);
-  const inputVariant = props['aria-invalid'] ? 'error' : props.variant;
+  const inputVariant = isDataInvalid(props) ? 'error' : props.variant;
 
   return (
     <div

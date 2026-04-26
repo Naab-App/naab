@@ -34,6 +34,7 @@ interface SectionContentChartProps {
 const PROFIT_GRADIENT_ID = 'profitGradient';
 const CHART_AXIS_RAIL_HEIGHT_CLASSNAME = 'h-[200px] md:h-[280px]';
 const OVERLAY_FADE = { duration: 0.2 } as const;
+const X_AXIS_STROKE = getCashFlowXAxisStroke();
 
 const REFETCH_SPINNER_TRANSITION = {
   duration: 0.2,
@@ -155,14 +156,11 @@ export function SectionContentChart(props: SectionContentChartProps) {
     () => getCashFlowXAxisPadding(isMobile),
     [isMobile]
   );
-  const xAxisStroke = useMemo(() => getCashFlowXAxisStroke(), []);
 
   return (
     <CardContent className="relative flex w-full min-w-0 flex-col gap-4 overflow-x-visible p-0 -ms-8 !w-[calc(100%+22px)] max-md:-ms-6 max-md:!w-[calc(100%+16px)]">
       <figure
         className="m-0 min-w-0 shrink-0 touch-pan-y overflow-x-visible"
-        aria-busy={isLoading}
-        aria-label={t('dashboard.cashFlow.title')}
         onPointerDown={handleFigurePointerDown}
         onPointerMove={handleFigurePointerMove}
         onPointerUp={handleFigurePointerEnd}
@@ -179,7 +177,6 @@ export function SectionContentChart(props: SectionContentChartProps) {
             className={`pointer-events-none relative shrink-0 text-text-tertiary ${
               isMobile ? 'w-11' : 'w-14'
             } ${CHART_AXIS_RAIL_HEIGHT_CLASSNAME}`}
-            aria-hidden={true}
           >
             {yAxisLabels.map((item) => (
               <span
@@ -257,8 +254,8 @@ export function SectionContentChart(props: SectionContentChartProps) {
                     interval={0}
                     minTickGap={0}
                     padding={xAxisPadding}
-                    tickLine={xAxisStroke}
-                    axisLine={xAxisStroke}
+                    tickLine={X_AXIS_STROKE}
+                    axisLine={X_AXIS_STROKE}
                     tickMargin={4}
                     tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }}
                     tickFormatter={formatXAxisTick}
@@ -295,7 +292,6 @@ export function SectionContentChart(props: SectionContentChartProps) {
                     key="loading-overlay"
                     className="absolute inset-0 z-10 flex items-center justify-center bg-background/45 backdrop-blur-[2px]"
                     role="status"
-                    aria-live="polite"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
@@ -321,7 +317,6 @@ export function SectionContentChart(props: SectionContentChartProps) {
                     key="refetch-overlay"
                     className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/60 backdrop-blur-sm"
                     role="status"
-                    aria-live="polite"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}

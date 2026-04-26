@@ -59,7 +59,6 @@ export function SidebarLoadingOverlay(props: SidebarLoadingOverlayProps) {
 
   return (
     <div
-      aria-hidden={!displayedVisible}
       className={cn(
         'absolute inset-0 z-10 flex items-center justify-center bg-background-base/60 backdrop-blur-[1px] transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
         'will-change-[opacity]',

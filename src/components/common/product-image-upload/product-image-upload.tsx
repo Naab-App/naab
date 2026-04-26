@@ -18,8 +18,6 @@ interface ProductImageUploadProps {
 
 export function ProductImageUpload(props: ProductImageUploadProps) {
   const { t } = useTranslation();
-  const canUpload = true;
-  const canDelete = true;
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -28,9 +26,8 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
   const previousImageUrlRef = useRef(props.imageUrl);
 
   const isUploading = props.isUploading ?? false;
-  const isUploadDisabled =
-    props.disabled || isUploading || isLocallyProcessing || !canUpload;
-  const isDeleteDisabled = props.disabled || isUploading || !canDelete;
+  const isUploadDisabled = props.disabled || isUploading || isLocallyProcessing;
+  const isDeleteDisabled = props.disabled || isUploading;
   const currentImage = previewUrl ?? props.imageUrl ?? null;
   const isUploadInProgress = isLocallyProcessing || isUploading;
 
@@ -175,8 +172,6 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
         style={{ aspectRatio: '16/9' }}
         role="button"
         tabIndex={isUploadDisabled ? -1 : 0}
-        aria-label={t('stock.form.uploadImage')}
-        aria-disabled={isUploadDisabled}
         onClick={handlePickFile}
         onKeyDown={handleKeyDown}
         onDragOver={handleDragOver}

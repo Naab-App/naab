@@ -1,5 +1,5 @@
-import type { TooltipCreateHandle } from '@/components/ui/tooltip';
 import type { ReactNode } from 'react';
+import type { TooltipCreateHandle } from '@/components/ui/tooltip';
 
 export interface DynamicTooltipPayload {
   label: ReactNode;

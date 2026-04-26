@@ -1,6 +1,5 @@
-import { type ReactNode, type RefObject, useMemo, useRef } from 'react';
+import { type ReactNode, type RefObject, useRef } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
 import { useHorizontalCardStepScroll } from '@/hooks/common/horizontal-card-step-scroll';
 import { useHorizontalScrollHints } from '@/hooks/common/horizontal-scroll-hints';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
@@ -14,27 +13,18 @@ interface ScrollableCardStripProps {
 }
 
 export function ScrollableCardStrip(props: ScrollableCardStripProps) {
-  const { t } = useTranslation();
   const internalRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = props.containerRef ?? internalRef;
   const scrollHints = useHorizontalScrollHints(scrollContainerRef);
   const cardStepScroll = useHorizontalCardStepScroll(scrollContainerRef);
   const touchScreen = useTouchScreen();
   const { bindPress } = useMouseImmediatePress();
-  const previousCardPress = useMemo(() => {
-    if (touchScreen.isPrimaryTouch) return null;
-
-    return bindPress(() => cardStepScroll.scrollToPreviousCard());
-  }, [
-    touchScreen.isPrimaryTouch,
-    bindPress,
-    cardStepScroll.scrollToPreviousCard
-  ]);
-  const nextCardPress = useMemo(() => {
-    if (touchScreen.isPrimaryTouch) return null;
-
-    return bindPress(() => cardStepScroll.scrollToNextCard());
-  }, [touchScreen.isPrimaryTouch, bindPress, cardStepScroll.scrollToNextCard]);
+  const previousCardPress = touchScreen.isPrimaryTouch
+    ? undefined
+    : bindPress(cardStepScroll.scrollToPreviousCard);
+  const nextCardPress = touchScreen.isPrimaryTouch
+    ? undefined
+    : bindPress(cardStepScroll.scrollToNextCard);
   const showLeftHint = scrollHints.showLeft && !cardStepScroll.hideLeftHint;
   const showRightHint = scrollHints.showRight && !cardStepScroll.hideRightHint;
 
@@ -51,7 +41,6 @@ export function ScrollableCardStrip(props: ScrollableCardStripProps) {
       </div>
       <button
         type="button"
-        aria-label={t('common.scrollToPreviousCard')}
         {...(previousCardPress ?? {})}
         className={cn(
           'absolute inset-y-0 start-0 z-10 flex w-12 items-center justify-start ps-2 transition-opacity duration-300',
@@ -68,7 +57,6 @@ export function ScrollableCardStrip(props: ScrollableCardStripProps) {
       </button>
       <button
         type="button"
-        aria-label={t('common.scrollToNextCard')}
         {...(nextCardPress ?? {})}
         className={cn(
           'absolute inset-y-0 end-0 z-10 flex w-12 items-center justify-end pe-2 transition-opacity duration-300',

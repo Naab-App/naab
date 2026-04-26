@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import type { HideNumbersState } from '@/components/common/sensitive-section/sensitive-section.types';
+import type { HideNumbersState } from '@/@types/common/components/sensitive-section/sensitive-section.types';
 import { useSensitiveNumbers } from '@/hooks/common/sensitive-numbers';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
@@ -102,7 +102,6 @@ export function SensitiveValue(props: SensitiveValueProps) {
           className={`relative z-0 col-start-1 row-start-1 [grid-area:stack] inline-block whitespace-pre${
             hideNumbers.isHidden ? ' select-none' : ''
           }`}
-          aria-hidden={hideNumbers.isHidden}
           variants={valueVariants}
           initial={false}
           animate={phase}
@@ -112,7 +111,6 @@ export function SensitiveValue(props: SensitiveValueProps) {
         </motion.span>
         <motion.span
           className="pointer-events-none relative z-10 col-start-1 row-start-1 [grid-area:stack] inline-block select-none whitespace-pre tracking-[0.12em]"
-          aria-hidden={!hideNumbers.isHidden}
           variants={maskVariants}
           initial={false}
           animate={phase}
@@ -122,7 +120,6 @@ export function SensitiveValue(props: SensitiveValueProps) {
         </motion.span>
         <motion.span
           className="pointer-events-none relative z-20 col-start-1 row-start-1 [grid-area:stack] block min-h-[1em] rounded-[0.3em]"
-          aria-hidden
           variants={veilVariants}
           initial={false}
           animate={phase}

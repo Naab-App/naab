@@ -23,7 +23,7 @@ function formatBranchLocation(
   const country = branch.country?.trim();
   const code = branch.code?.trim();
   if (address) return address;
-  const parts = [city, state, postalCode, country].filter(Boolean);
+  const parts = [city, state, postalCode, country].filter((v) => !!v);
   if (parts.length > 0) return parts.join(', ');
   if (code && code.toUpperCase() !== 'MAIN') return code;
 
@@ -59,7 +59,6 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
             size={16}
             weight="duotone"
             className="size-4 shrink-0 text-text-primary"
-            aria-hidden="true"
           />
           <TruncateText
             as="p"
@@ -95,7 +94,6 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
                   size={18}
                   weight="duotone"
                   className="text-text-tertiary"
-                  aria-hidden="true"
                 />
               </span>
               <div className="min-w-0 flex-1">
@@ -120,7 +118,6 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
                   size={16}
                   weight="bold"
                   className="ms-auto shrink-0 text-primary"
-                  aria-hidden="true"
                 />
               )}
             </button>

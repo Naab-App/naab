@@ -19,7 +19,7 @@ interface EditableSegmentFieldProps {
   inputMode: React.HTMLAttributes<HTMLInputElement>['inputMode'];
   direction?: 'ltr' | 'rtl';
   forceTextStart?: boolean;
-  ariaInvalid?: boolean;
+  segmentInvalid?: boolean;
 }
 
 function EditableSegmentField(props: EditableSegmentFieldProps) {
@@ -112,7 +112,7 @@ function EditableSegmentField(props: EditableSegmentFieldProps) {
       onKeyDown={handleKeyDown}
       onBlur={handleBlur}
       placeholder={props.placeholder}
-      aria-invalid={props.ariaInvalid}
+      data-invalid={props.segmentInvalid}
       className={cn(
         'min-w-0 w-full bg-transparent border-none outline-none text-sm text-foreground',
         'placeholder:text-muted-foreground',
@@ -145,10 +145,7 @@ export function AgePickerHeader(props: AgePickerHeaderProps) {
             forceTextStart={props.forceTextStart}
           />
         </div>
-        <div
-          className="w-px shrink-0 self-stretch min-h-[2.25rem] bg-border"
-          aria-hidden
-        />
+        <div className="          w-px shrink-0 self-stretch min-h-[2.25rem] bg-border" />
         <div className="min-w-0 flex-1 basis-0 px-1.5">
           <EditableSegmentField
             value={props.agePicker.yearDisplay}
@@ -156,7 +153,7 @@ export function AgePickerHeader(props: AgePickerHeaderProps) {
             onInput={props.agePicker.handleFlexibleYearInput}
             onFocus={() => props.onActiveSegmentChange('year')}
             inputMode="numeric"
-            ariaInvalid={false}
+            segmentInvalid={false}
             direction={direction}
             forceTextStart={props.forceTextStart}
           />

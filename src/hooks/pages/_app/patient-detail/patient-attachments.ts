@@ -4,6 +4,7 @@ import { hooks as patientAttachmentsHooks } from '@/lib/convex/data/patient-atta
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { formatLocalizedFileSize } from '@/utils/common/file-size';
 import { isPdfFile, printPdfFromUrl } from '@/utils/common/pdf-preview';
 
 export type AttachmentType =
@@ -49,7 +50,7 @@ function isPdfAttachment(attachment: PatientAttachment): boolean {
   return isPdfFile(attachment.name, attachment.contentType);
 }
 
-export function usePatientAttachments(props:PatientAttachmentsPropsHook) {
+export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
   const { t } = useTranslation();
   const patientId = props.patientDetail.patient?.id;
   const isEnabled = props.enabled ?? true;
@@ -80,14 +81,6 @@ export function usePatientAttachments(props:PatientAttachmentsPropsHook) {
     xray: t('patientDetail.attachments.types.xray'),
     lab_result: t('patientDetail.attachments.types.labResult'),
     other: t('patientDetail.attachments.types.other')
-  };
-
-  const formatFileSize = (bytes: number): string => {
-    if (bytes < 1024) return `${bytes} ${t('common.fileSize.B')}`;
-    if (bytes < 1024 * 1024)
-      return `${(bytes / 1024).toFixed(1)} ${t('common.fileSize.KB')}`;
-
-    return `${(bytes / (1024 * 1024)).toFixed(1)} ${t('common.fileSize.MB')}`;
   };
 
   const getFileExtension = (filename: string): string => {
@@ -178,7 +171,8 @@ export function usePatientAttachments(props:PatientAttachmentsPropsHook) {
     bulkDeleteAttachments,
     isBulkDeleting: bulkDeleteAttachmentsMutation.isPending,
     typeLabels,
-    formatFileSize,
+    formatFileSize: (bytes: number) =>
+      formatLocalizedFileSize(bytes, t, { trimTrailingZeros: false }),
     getFileExtension,
     handleUpload,
     handlePreviewPdf,

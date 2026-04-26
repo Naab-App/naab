@@ -22,9 +22,9 @@ import {
   DrawerHeader,
   DrawerTitle
 } from '@/components/ui/drawer';
+import { MIN_BADGE_HEIGHT_PX } from '@/constants/common/big-calendar-dnd';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
-import { MIN_BADGE_HEIGHT_PX } from '@/constants/common/big-calendar-dnd';
 import { cn } from '@/utils/common/cn';
 
 const DOUBLE_TAP_INTERVAL_MS = 320;
@@ -58,20 +58,18 @@ function areDraggableEventBadgePropsEqual(
   return (
     previous.event === next.event &&
     previous.style === next.style &&
-    Boolean(previous.isResizing) === Boolean(next.isResizing) &&
+    !!previous.isResizing === !!next.isResizing &&
     (previous.resizeDeltaMinutes ?? 0) === (next.resizeDeltaMinutes ?? 0) &&
-    Boolean(previous.isResizingTop) === Boolean(next.isResizingTop) &&
+    !!previous.isResizingTop === !!next.isResizingTop &&
     (previous.resizeTopDeltaMinutes ?? 0) ===
       (next.resizeTopDeltaMinutes ?? 0) &&
-    Boolean(previous.disableDragDrop) === Boolean(next.disableDragDrop) &&
+    !!previous.disableDragDrop === !!next.disableDragDrop &&
     (previous.activeEventId ?? null) === (next.activeEventId ?? null) &&
     (previous.dragInstanceId ?? '') === (next.dragInstanceId ?? '') &&
-    Boolean(previous.showResizeTopHandle) ===
-      Boolean(next.showResizeTopHandle) &&
-    Boolean(previous.showResizeBottomHandle) ===
-      Boolean(next.showResizeBottomHandle) &&
-    Boolean(previous.disableInternalResizeLayoutPreview) ===
-      Boolean(next.disableInternalResizeLayoutPreview)
+    !!previous.showResizeTopHandle === !!next.showResizeTopHandle &&
+    !!previous.showResizeBottomHandle === !!next.showResizeBottomHandle &&
+    !!previous.disableInternalResizeLayoutPreview ===
+      !!next.disableInternalResizeLayoutPreview
   );
 }
 

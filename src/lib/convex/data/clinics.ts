@@ -1,16 +1,13 @@
-import { useAsyncRequest } from '@/lib/convex/async-request';
-import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
 import { useMemo, useRef } from 'react';
 import {
-  api as convexApi,
-  type ClinicListWithOwnerResponse,
-  type ClinicsQueryOptions,
-  type ConvexBranch,
-  type ConvexClinicMemberRow,
   type CancelClinicInvitationRequest,
   type CancelClinicInvitationResponse,
   type CheckClinicSlugRequest,
   type CheckClinicSlugResponse,
+  type ClinicListWithOwnerResponse,
+  type ClinicsQueryOptions,
+  type ConvexBranch,
+  type ConvexClinicMemberRow,
   type CreateClinicRequest,
   type CreateClinicResponse,
   type CreateCurrencyConversionRequest,
@@ -37,44 +34,39 @@ import {
   type TransferClinicOwnershipRequest,
   type TransferClinicOwnershipResponse,
   type UpdateClinicRequest,
-  type UpdateClinicResponse
+  type UpdateClinicResponse,
+  api as convexApi
 } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
-import { mapMemberRow, functions } from '@/lib/convex/data/requests/clinics';
+import { useAsyncRequest } from '@/lib/convex/async-request';
+import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
+import {
+  type MutationCallbacks,
+  withMutationCallbacks
+} from '@/lib/convex/data/mutation-callbacks';
+import { functions, mapMemberRow } from '@/lib/convex/data/requests/clinics';
 
-function resolveClinicsQueryEnabled(
-  convexAuthedQuerySkip: boolean,
-  enabled: unknown
-) {
-  return enabled === false ? false : !convexAuthedQuerySkip;
+function resolveClinicsQueryEnabled(enabled: unknown) {
+  return !(enabled === false);
 }
 
 export const hooks = {
-  useGetClinics: (
-    options?: ClinicsQueryOptions
-  ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  useGetClinics: (options?: ClinicsQueryOptions) => {
     const { enabled } = options ?? {};
-    const isEnabled = resolveClinicsQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveClinicsQueryEnabled(enabled);
     const data = useConvexQuery(
       convexApi.clinics.listForSelection,
       isEnabled ? {} : 'skip'
     ) as Awaited<ReturnType<typeof functions.getClinics>> | undefined;
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || data === undefined);
+    const isLoading = isEnabled && data === undefined;
 
     return {
       data,
-      isLoading,
+      isLoading
     };
   },
-  useGetClinicsWithOwner: (
-    options?: ClinicsQueryOptions
-  ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  useGetClinicsWithOwner: (options?: ClinicsQueryOptions) => {
     const { enabled } = options ?? {};
-    const isEnabled = resolveClinicsQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveClinicsQueryEnabled(enabled);
     const list = useConvexQuery(
       convexApi.clinics.listForSelection,
       isEnabled ? {} : 'skip'
@@ -95,84 +87,44 @@ export const hooks = {
         isTrialExpired: c.isTrialExpired
       }));
     }, [list]);
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || list === undefined);
+    const isLoading = isEnabled && list === undefined;
 
     return {
       data,
-      isLoading,
+      isLoading
     };
   },
   useCreateClinic: (
     options?: MutationCallbacks<CreateClinicResponse, CreateClinicRequest, void>
   ) => {
-    return useAsyncRequest({
-      request: functions.createClinic,
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(functions.createClinic, options)
+    );
   },
   useUpdateClinic: (
     options?: MutationCallbacks<UpdateClinicResponse, UpdateClinicRequest, void>
   ) => {
-    return useAsyncRequest({
-      request: functions.updateClinic,
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(functions.updateClinic, options)
+    );
   },
   useDeleteClinic: (
     options?: MutationCallbacks<DeleteClinicResponse, string, void>
   ) => {
-    return useAsyncRequest({
-      request: functions.deleteClinic,
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(functions.deleteClinic, options)
+    );
   },
   useSwitchClinic: (
     options?: MutationCallbacks<SwitchClinicResponse, SwitchClinicRequest, void>
   ) => {
-    return useAsyncRequest({
-      request: functions.switchClinic,
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(functions.switchClinic, options)
+    );
   },
-  useGetActiveClinic: (
-    options?: ClinicsQueryOptions
-  ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  useGetActiveClinic: (options?: ClinicsQueryOptions) => {
     const { enabled } = options ?? {};
-    const isEnabled = resolveClinicsQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveClinicsQueryEnabled(enabled);
     const active = useConvexQuery(
       convexApi.clinics.getActive,
       isEnabled ? {} : 'skip'
@@ -187,13 +139,19 @@ export const hooks = {
     ) as ConvexBranch[] | undefined;
 
     const data = useMemo((): GetActiveClinicResponse | undefined => {
-      if (active === undefined || doc === undefined || branchRows === undefined) {
+      if (
+        active === undefined ||
+        doc === undefined ||
+        branchRows === undefined
+      ) {
         return undefined;
       }
       if (active === null) {
         return undefined;
       }
-      const branches: ConvexBranch[] = Array.isArray(branchRows) ? branchRows : [];
+      const branches: ConvexBranch[] = Array.isArray(branchRows)
+        ? branchRows
+        : [];
       const mappedBranches = branches.map((b) => ({
         id: b.id,
         name: b.name,
@@ -215,52 +173,43 @@ export const hooks = {
     }, [active, branchRows, doc]);
     const isLoading =
       isEnabled &&
-      (convexAuthedQuerySkip ||
-        active === undefined ||
+      (active === undefined ||
         (active && (doc === undefined || branchRows === undefined)));
 
     return {
       data,
-      isLoading,
+      isLoading
     };
   },
-  useGetActiveCurrencyConversion: (
-    options?: ClinicsQueryOptions
-  ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  useGetActiveCurrencyConversion: (options?: ClinicsQueryOptions) => {
     const { enabled } = options ?? {};
-    const isEnabled = resolveClinicsQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveClinicsQueryEnabled(enabled);
     const data = useConvexQuery(
       convexApi.currencyConversions.getActive,
       isEnabled ? {} : 'skip'
     ) as GetActiveCurrencyConversionResponse | null | undefined;
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || data === undefined);
+    const isLoading = isEnabled && data === undefined;
 
     return {
-      data: data === undefined ? undefined : (data as GetActiveCurrencyConversionResponse | null),
-      isLoading,
+      data,
+      isLoading
     };
   },
   useGetCurrencyConversion: (
     conversionId: string,
     options?: ClinicsQueryOptions
   ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { enabled } = options ?? {};
-    const isEnabled =
-      Boolean(conversionId) &&
-      resolveClinicsQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = !!conversionId && resolveClinicsQueryEnabled(enabled);
     const data = useConvexQuery(
       convexApi.currencyConversions.get,
-      isEnabled && conversionId ? { conversionId } : 'skip'
+      isEnabled ? { conversionId } : 'skip'
     ) as CurrencyConversionBatchResponse | undefined;
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || data === undefined);
+    const isLoading = isEnabled && data === undefined;
 
     return {
       data,
-      isLoading,
+      isLoading
     };
   },
   useCancelClinicInvitation: (
@@ -270,25 +219,13 @@ export const hooks = {
       void
     >
   ) => {
-    return useAsyncRequest({
-      request: functions.cancelClinicInvitation,
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      },
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(functions.cancelClinicInvitation, options)
+    );
   },
-  useListClinicInvitations: (
-    options?: ClinicsQueryOptions
-  ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  useListClinicInvitations: (options?: ClinicsQueryOptions) => {
     const { enabled } = options ?? {};
-    const isEnabled = resolveClinicsQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveClinicsQueryEnabled(enabled);
     const active = useConvexQuery(
       convexApi.clinics.getActive,
       isEnabled ? {} : 'skip'
@@ -308,42 +245,34 @@ export const hooks = {
       const pending = rows
         .filter((r) => r.status === 'pending')
         .map((r) => mapMemberRow(r, active.id).invite)
-        .filter((x): x is NonNullable<typeof x> => Boolean(x));
+        .filter((x): x is NonNullable<typeof x> => !!x);
 
       return { invitations: pending } as ListClinicInvitationsResponse;
     }, [active, rows]);
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || data === undefined);
+    const isLoading = isEnabled && data === undefined;
 
     return {
       data,
-      isLoading,
+      isLoading
     };
   },
-  useListUserInvitations: (
-    options?: ClinicsQueryOptions
-  ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  useListUserInvitations: (options?: ClinicsQueryOptions) => {
     const { enabled } = options ?? {};
-    const isEnabled = resolveClinicsQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveClinicsQueryEnabled(enabled);
     const data = useConvexQuery(
       convexApi.invitations.listMine,
       isEnabled ? {} : 'skip'
     ) as ListUserInvitationsResponse | undefined;
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || data === undefined);
+    const isLoading = isEnabled && data === undefined;
 
     return {
       data,
-      isLoading,
+      isLoading
     };
   },
-  useGetActiveClinicMember: (
-    options?: ClinicsQueryOptions
-  ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  useGetActiveClinicMember: (options?: ClinicsQueryOptions) => {
     const { enabled } = options ?? {};
-    const isEnabled = resolveClinicsQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveClinicsQueryEnabled(enabled);
     const active = useConvexQuery(
       convexApi.clinics.getActive,
       isEnabled ? {} : 'skip'
@@ -377,7 +306,10 @@ export const hooks = {
         user: {
           id: String(u?._id ?? row.userId),
           name: u
-            ? [u.firstName, u.lastName].filter(Boolean).join(' ').trim() ||
+            ? [u.firstName, u.lastName]
+                .filter((v) => !!v)
+                .join(' ')
+                .trim() ||
               u.name ||
               ''
             : '',
@@ -386,20 +318,16 @@ export const hooks = {
         }
       } as GetActiveClinicMemberResponse;
     }, [active, members, user]);
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || data === undefined);
+    const isLoading = isEnabled && data === undefined;
 
     return {
       data,
-      isLoading,
+      isLoading
     };
   },
-  useGetActiveClinicMemberRole: (
-    options?: ClinicsQueryOptions
-  ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  useGetActiveClinicMemberRole: (options?: ClinicsQueryOptions) => {
     const { enabled } = options ?? {};
-    const isEnabled = resolveClinicsQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveClinicsQueryEnabled(enabled);
     const active = useConvexQuery(
       convexApi.clinics.getActive,
       isEnabled ? {} : 'skip'
@@ -409,9 +337,7 @@ export const hooks = {
       isEnabled && active ? { clinicId: active.id } : 'skip'
     );
 
-    const data = useMemo(():
-      | GetActiveClinicMemberRoleResponse
-      | undefined => {
+    const data = useMemo((): GetActiveClinicMemberRoleResponse | undefined => {
       if (active === undefined || ctx === undefined) {
         return undefined;
       }
@@ -423,13 +349,11 @@ export const hooks = {
         role: ctx.role as 'owner' | 'admin' | 'member'
       };
     }, [active, ctx]);
-    const isLoading =
-      isEnabled &&
-      (convexAuthedQuerySkip || active === undefined || ctx === undefined);
+    const isLoading = isEnabled && (active === undefined || ctx === undefined);
 
     return {
       data,
-      isLoading,
+      isLoading
     };
   },
   useListClinicStaff: (
@@ -437,15 +361,11 @@ export const hooks = {
     options?: ClinicsQueryOptions
   ) => {
     void params;
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const previousDataRef = useRef<ListClinicStaffResponse | undefined>(
       undefined
     );
     const { enabled, staleWhileRevalidate } = options ?? {};
-    const isEnabled = resolveClinicsQueryEnabled(
-      convexAuthedQuerySkip,
-      enabled
-    );
+    const isEnabled = resolveClinicsQueryEnabled(enabled);
     const active = useConvexQuery(
       convexApi.clinics.getActive,
       isEnabled ? {} : 'skip'
@@ -473,45 +393,37 @@ export const hooks = {
         }
       }
 
-      return { members, invitations, meta: undefined } as ListClinicStaffResponse;
+      return {
+        members,
+        invitations,
+        meta: undefined
+      } as ListClinicStaffResponse;
     }, [active, rows]);
 
     if (data !== undefined) {
       previousDataRef.current = data;
     }
 
-    const showLastWhileRevalidating =
-      staleWhileRevalidate === true;
+    const showLastWhileRevalidating = staleWhileRevalidate === true;
     const display =
       data !== undefined
         ? data
-        : showLastWhileRevalidating && !convexAuthedQuerySkip
+        : showLastWhileRevalidating
           ? previousDataRef.current
           : undefined;
-    const isLoading =
-      isEnabled &&
-      (convexAuthedQuerySkip || (isEnabled && display === undefined));
+    const isLoading = isEnabled && display === undefined;
 
     return {
       data: display,
-      isLoading,
+      isLoading
     };
   },
   useLeaveClinic: (
     options?: MutationCallbacks<LeaveClinicResponse, LeaveClinicRequest, void>
   ) => {
-    return useAsyncRequest({
-      request: functions.leaveClinic,
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(functions.leaveClinic, options)
+    );
   },
   useCheckClinicSlug: (
     options?: MutationCallbacks<
@@ -544,25 +456,13 @@ export const hooks = {
   useInviteByCode: (
     options?: MutationCallbacks<InviteByCodeResponse, InviteByCodeRequest, void>
   ) => {
-    return useAsyncRequest({
-      request: functions.inviteByCode,
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      },
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(functions.inviteByCode, options)
+    );
   },
-  useGetEligibleOwners: (
-    options?: ClinicsQueryOptions
-  ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  useGetEligibleOwners: (options?: ClinicsQueryOptions) => {
     const { enabled } = options ?? {};
-    const isEnabled = resolveClinicsQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveClinicsQueryEnabled(enabled);
     const active = useConvexQuery(
       convexApi.clinics.getActive,
       isEnabled ? {} : 'skip'
@@ -597,12 +497,11 @@ export const hooks = {
           )
       };
     }, [active, raw]);
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || data === undefined);
+    const isLoading = isEnabled && data === undefined;
 
     return {
       data,
-      isLoading,
+      isLoading
     };
   },
   useTransferClinicOwnership: (
@@ -612,16 +511,9 @@ export const hooks = {
       void
     >
   ) => {
-    return useAsyncRequest({
-      request: functions.transferClinicOwnership,
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: options?.onError,
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(functions.transferClinicOwnership, options)
+    );
   },
   useCreateCurrencyConversion: (
     options?: MutationCallbacks<
@@ -630,18 +522,9 @@ export const hooks = {
       void
     >
   ) => {
-    return useAsyncRequest({
-      request: functions.createCurrencyConversion,
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      },
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(functions.createCurrencyConversion, options)
+    );
   }
 };
 

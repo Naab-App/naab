@@ -1,5 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { convexClient } from '@/lib/convex/client';
 import type {
   CreatePrescriptionRequest,
   DeletePrescriptionResponse,
@@ -7,14 +6,7 @@ import type {
   PrescriptionResponse,
   UpdatePrescriptionRequest
 } from '@/lib/convex/api';
-
-function requireConvexClient() {
-  if (!convexClient) {
-    throw new Error('Convex client is not configured');
-  }
-
-  return convexClient;
-}
+import { requireConvexClient } from '@/lib/convex/client';
 
 function nullToUndef(s: string | null | undefined): string | undefined {
   if (s === null || s === undefined) {

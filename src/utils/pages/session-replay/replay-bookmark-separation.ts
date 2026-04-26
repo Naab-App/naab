@@ -28,17 +28,17 @@ export function getNearestReplayBookmarkSeparationPx(params: {
   }
 
   const xNew = bookmarkCenterX(newOffsetMs, sliderMax, trackWidthPx);
-  let min = Number.POSITIVE_INFINITY;
 
-  for (const b of bookmarks) {
-    const x = bookmarkCenterX(b.offsetMs, sliderMax, trackWidthPx);
-    const d = Math.abs(xNew - x);
-    if (d < min) {
-      min = d;
-    }
-  }
-
-  return min;
+  return bookmarks.reduce(
+    (min, bookmark) =>
+      Math.min(
+        min,
+        Math.abs(
+          xNew - bookmarkCenterX(bookmark.offsetMs, sliderMax, trackWidthPx)
+        )
+      ),
+    Number.POSITIVE_INFINITY
+  );
 }
 
 export function isReplayBookmarkTooCloseToExisting(params: {

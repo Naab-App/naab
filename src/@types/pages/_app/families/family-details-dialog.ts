@@ -1,3 +1,3 @@
-import type { PatientSummaryListResponse } from '@/lib/convex/api';
+import type { PatientSummaryItem } from '@/lib/convex/data/patients/types';
 
-export type FamilyCandidatePatient = PatientSummaryListResponse['data'][number];
+export type FamilyCandidatePatient = PatientSummaryItem;

@@ -1,12 +1,12 @@
 import { useCallback, useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
+import { useMutation } from '@/lib/convex/convex-react-bindings';
 import { handleConvexError } from '@/lib/convex/errors';
 import {
   type WaitlistFormSchema,
   createWaitlistFormSchema
 } from '@/schemas/pages/waitlist/waitlist';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@/lib/convex/convex-react-bindings';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';

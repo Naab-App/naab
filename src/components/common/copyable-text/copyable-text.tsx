@@ -66,7 +66,6 @@ export function CopyableText(props: CopyableTextProps) {
                 !isCopied &&
                   'text-text-tertiary hover:bg-background-elevated hover:text-text-primary'
               )}
-              aria-label={t('common.copy')}
               onClick={handleCopy}
               tooltip={false}
             />

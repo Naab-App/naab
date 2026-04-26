@@ -5,6 +5,7 @@ import type {
 } from '@/@types/common/data-table';
 import { api as convexApi } from '@/lib/convex/api';
 import type { ConvexFamilyDto } from '@/lib/convex/api';
+import { useMutation } from '@/lib/convex/convex-react-bindings';
 import { handleConvexError } from '@/lib/convex/errors';
 import { queryFamily } from '@/lib/convex/family-helpers';
 import {
@@ -19,7 +20,6 @@ import {
   UsersFourIcon
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { useMutation } from '@/lib/convex/convex-react-bindings';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -81,7 +81,7 @@ function getFormValuesFromFamily(family: FamilyRow): FamilyFormSchema {
   return { name: family.name };
 }
 
-export function useFamilies(props:FamiliesPropsHook) {
+export function useFamilies(props: FamiliesPropsHook) {
   const { t } = useTranslation();
   const createFamilyMutation = useMutation(convexApi.families.create);
   const updateFamilyMutation = useMutation(convexApi.families.update);
@@ -157,13 +157,6 @@ export function useFamilies(props:FamiliesPropsHook) {
       });
     }
   });
-
-  const handleEdit = useCallback(
-    (row: FamilyRow) => {
-      openEditDialog(row);
-    },
-    [openEditDialog]
-  );
 
   const closeDeleteDialog = useCallback(() => {
     setIsDeleteOpen(false);
@@ -263,11 +256,11 @@ export function useFamilies(props:FamiliesPropsHook) {
           key: 'edit',
           label: t('common.edit'),
           icon: PencilSimpleIcon,
-          onClick: () => handleEdit(family)
+          onClick: () => openEditDialog(family)
         }
       ]
     }),
-    [handleEdit, t]
+    [openEditDialog, t]
   );
 
   const labels = {
@@ -275,8 +268,6 @@ export function useFamilies(props:FamiliesPropsHook) {
     entriesKey: 'families.labels.entries',
     documentsKey: 'families.labels.documents',
     entriesIcon: UsersFourIcon,
-    previousLabel: t('families.labels.previous'),
-    nextLabel: t('families.labels.next'),
     emptyTitle: t('families.labels.emptyMessage'),
     emptyDescription: t('families.labels.emptyDescription'),
     emptyIcon: UsersFourIcon,

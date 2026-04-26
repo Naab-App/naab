@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import type { ConvexFamilyDto } from '@/lib/convex/api';
+import {
+  useQuery as useConvexQuery,
+  useMutation
+} from '@/lib/convex/convex-react-bindings';
 import { queryFamily } from '@/lib/convex/family-helpers';
 import {
   CheckIcon,
@@ -8,7 +12,6 @@ import {
   UsersFourIcon,
   XIcon
 } from '@phosphor-icons/react';
-import { useQuery as useConvexQuery, useMutation } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
@@ -152,7 +155,6 @@ function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
                 <button
                   key={family.id}
                   type="button"
-                  aria-pressed={isSelected}
                   disabled={props.isProcessing}
                   onClick={() => props.onSelect(family)}
                   className={cn(
@@ -235,8 +237,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
   const manageMembers = useMutation(convexApi.families.manageMembers);
 
   const families = familiesLive?.data ?? [];
-  const isFamiliesListLoading =
-    props.isOpen && familiesLive === undefined;
+  const isFamiliesListLoading = props.isOpen && familiesLive === undefined;
   const isProcessing = isSaving;
 
   const selectedFamily = families.find((f) => f.id === selectedId);

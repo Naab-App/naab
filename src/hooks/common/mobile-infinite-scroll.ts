@@ -21,7 +21,7 @@ interface MobileInfiniteScrollResultHook<TData> {
 }
 
 export function useMobileInfiniteScroll<TData>(
-  props:MobileInfiniteScrollPropsHook<TData>
+  props: MobileInfiniteScrollPropsHook<TData>
 ): MobileInfiniteScrollResultHook<TData> {
   const {
     data,

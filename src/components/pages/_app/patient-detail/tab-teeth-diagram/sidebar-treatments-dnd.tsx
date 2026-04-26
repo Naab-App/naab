@@ -39,7 +39,6 @@ interface SidebarTreatmentsDndProps {
 function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
   const { diagram, layout = 'default' } = props;
   const { t } = useTranslation();
-  const canUpdateTreatments = true;
   const standaloneTreatmentDialog = props.standaloneTreatmentDialog;
 
   const isCatalogEmpty = diagram.treatmentsCatalog.length === 0;
@@ -65,13 +64,11 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
             value={diagram.catalogSearch}
             onChange={(event) => diagram.setCatalogSearch(event.target.value)}
             placeholder={t('teethDiagram.searchTreatments')}
-            aria-label={t('teethDiagram.searchTreatments')}
             size="md"
             prefixIcon={
               <MagnifyingGlassIcon
                 className="size-4 text-text-secondary"
                 weight="regular"
-                aria-hidden="true"
               />
             }
             className={cn('min-w-0 flex-1', isFigmaPanel && 'rounded-lg')}
@@ -89,7 +86,6 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
                 '[&:not(:focus-visible)]:hover:border-border-default'
               )}
               onClick={standaloneTreatmentDialog.openCreateDialog}
-              aria-label={t('teethDiagram.addTreatment')}
             >
               <PlusIcon className="size-4 text-text-tertiary" weight="bold" />
             </button>
@@ -97,10 +93,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
         </div>
         {isFigmaPanel ? (
           <div className="flex w-full items-center gap-1 pb-0">
-            <InfoIcon
-              className="size-4 shrink-0 text-[#6a7282]"
-              aria-hidden="true"
-            />
+            <InfoIcon className="size-4 shrink-0 text-[#6a7282]" />
             <p
               className="min-w-0 flex-1 text-xs leading-5 text-[#6a7282] dark:text-text-tertiary"
               dir="auto"
@@ -161,7 +154,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
               />
             );
 
-            if (!canUpdateTreatments || isProvisionalTreatment) {
+            if (isProvisionalTreatment) {
               return (
                 <div
                   key={treatment.id}
@@ -183,7 +176,6 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
                       <PencilSimpleIcon
                         className="text-text-primary"
                         weight="bold"
-                        aria-hidden
                       />
                     }
                     onSelect={() => {
@@ -214,11 +206,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
               <Empty>
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
-                    <PillIcon
-                      className="size-5"
-                      weight="duotone"
-                      aria-hidden="true"
-                    />
+                    <PillIcon className="size-5" weight="duotone" />
                   </EmptyMedia>
                   <EmptyTitle>{t('teethDiagram.noTreatmentsFound')}</EmptyTitle>
                   <EmptyDescription>

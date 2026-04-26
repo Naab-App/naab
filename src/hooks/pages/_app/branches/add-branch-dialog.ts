@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
 import { type BranchListResponse, api as convexApi } from '@/lib/convex/api';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { handleConvexError } from '@/lib/convex/errors';
 import {
   type AddBranchDialogFormSchema,
   createAddBranchFormSchema
 } from '@/schemas/pages/_app/branches/add-branch-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -32,7 +32,7 @@ export function useAddBranchDialog() {
   const [editingBranch, setEditingBranch] = useState<BranchToEdit | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const isEditMode = Boolean(editingBranch);
+  const isEditMode = !!editingBranch;
 
   const formSchema = useMemo(() => createAddBranchFormSchema(t), [t]);
   const form = useForm<AddBranchDialogFormSchema>({

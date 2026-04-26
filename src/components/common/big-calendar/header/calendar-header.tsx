@@ -51,7 +51,7 @@ export const CalendarHeader = memo(function CalendarHeader(
 ) {
   const { t } = useTranslation();
   const hasSelection = props.selectedEventIds.size > 0;
-  const canDelete = Boolean(props.onEventsDelete);
+  const canDelete = !!props.onEventsDelete;
   const showCountSection = props.showCountSection ?? true;
   const [now, setNow] = useState(() => Date.now());
   const upcomingAndOngoingCount = useMemo(
@@ -116,7 +116,6 @@ export const CalendarHeader = memo(function CalendarHeader(
       <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
         {hasSelection && (
           <IconButton
-            aria-label={t('bigCalendar.deleteSelected')}
             size="equal"
             variant="outline"
             icon={TrashIcon}

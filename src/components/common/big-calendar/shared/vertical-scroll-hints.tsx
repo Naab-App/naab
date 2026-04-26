@@ -1,5 +1,6 @@
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
+import { SCROLL_HINT_FADE_PROPS } from '@/components/common/big-calendar/shared/scroll-hint-motion';
 import { cn } from '@/utils/common/cn';
 
 interface VerticalScrollHintsProps {
@@ -16,11 +17,7 @@ export function VerticalScrollHints(props: VerticalScrollHintsProps) {
       <AnimatePresence>
         {props.showAbove && (
           <motion.div
-            aria-hidden
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            {...SCROLL_HINT_FADE_PROPS}
             className={cn(
               'pointer-events-none absolute inset-x-0 z-30 flex justify-center',
               props.className
@@ -37,11 +34,7 @@ export function VerticalScrollHints(props: VerticalScrollHintsProps) {
       <AnimatePresence>
         {props.showBelow && (
           <motion.div
-            aria-hidden
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            {...SCROLL_HINT_FADE_PROPS}
             className={cn(
               'pointer-events-none absolute inset-x-0 z-30 flex justify-center',
               props.className

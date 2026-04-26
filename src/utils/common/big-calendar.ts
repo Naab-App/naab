@@ -43,6 +43,7 @@ import {
 } from '@/constants/common/big-calendar';
 import {
   createDateInTimeZone,
+  getDateKeyFromDate,
   getDateKeyInTimeZone,
   getDatePartsInTimeZone,
   getTimePartsInTimeZone,
@@ -76,14 +77,6 @@ export function getPixelsPerHour(zoom: number): number {
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 const TOTAL_MONTH_CELLS = 42;
-
-function getDateKeyFromLocalDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-
-  return `${year}-${month}-${day}`;
-}
 
 function getDaysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
@@ -122,10 +115,10 @@ function isMatchingResource(
   dentistId: string | undefined,
   patientId: string | undefined
 ): boolean {
-  const sameDentist = Boolean(dentistId && event.dentistId === dentistId);
-  const samePatient = Boolean(patientId && event.patientId === patientId);
-
-  return sameDentist || samePatient;
+  return !!(
+    (dentistId && event.dentistId === dentistId) ||
+    (patientId && event.patientId === patientId)
+  );
 }
 
 function getRelevantEvents(
@@ -134,25 +127,15 @@ function getRelevantEvents(
   dentistId: string | undefined,
   patientId: string | undefined
 ): CalendarEvent[] {
-  return events.filter((event) => {
-    if (event.id === excludedEventId) {
-      return false;
-    }
-
-    return isMatchingResource(event, dentistId, patientId);
-  });
+  return events.filter(
+    (event) =>
+      event.id !== excludedEventId &&
+      isMatchingResource(event, dentistId, patientId)
+  );
 }
 
 function snapMinutes(value: number, mode: 'round' | 'ceil' | 'floor'): number {
-  if (mode === 'ceil') {
-    return Math.ceil(value / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-  }
-
-  if (mode === 'floor') {
-    return Math.floor(value / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-  }
-
-  return Math.round(value / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+  return Math[mode](value / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
 }
 
 function snapDateMinutes(date: Date, mode: 'ceil' | 'floor'): Date {
@@ -162,20 +145,29 @@ function snapDateMinutes(date: Date, mode: 'ceil' | 'floor'): Date {
   return next;
 }
 
+function getSnappedVerticalDeltaMinutes(
+  deltaY: number,
+  date: Date,
+  pixelsPerHour: number
+): number {
+  const originalMinutes = getMinutesFromDate(date);
+  const rawDeltaMinutes = (deltaY / pixelsPerHour) * MINUTES_PER_HOUR;
+
+  return (
+    snapMinutes(originalMinutes + rawDeltaMinutes, 'round') - originalMinutes
+  );
+}
+
 export function calculateSnappedMoveMinutes(
   deltaY: number,
   originalStartDate: Date,
   pixelsPerHour = PIXELS_PER_HOUR
 ): number {
-  const rawDeltaMinutes = (deltaY / pixelsPerHour) * MINUTES_PER_HOUR;
-  const originalMinutesFromMidnight = getMinutesFromDate(originalStartDate);
-  const newMinutesFromMidnight = originalMinutesFromMidnight + rawDeltaMinutes;
-  const snappedMinutesFromMidnight = snapMinutes(
-    newMinutesFromMidnight,
-    'round'
+  return getSnappedVerticalDeltaMinutes(
+    deltaY,
+    originalStartDate,
+    pixelsPerHour
   );
-
-  return snappedMinutesFromMidnight - originalMinutesFromMidnight;
 }
 
 export function calculateSnappedResizeMinutes(
@@ -184,25 +176,15 @@ export function calculateSnappedResizeMinutes(
   originalStartDate: Date,
   pixelsPerHour = PIXELS_PER_HOUR
 ): number {
-  const rawDeltaMinutes = (deltaY / pixelsPerHour) * MINUTES_PER_HOUR;
-  const originalEndMinutesFromMidnight = getMinutesFromDate(originalEndDate);
-  const newEndMinutesFromMidnight =
-    originalEndMinutesFromMidnight + rawDeltaMinutes;
-  const snappedEndMinutesFromMidnight = snapMinutes(
-    newEndMinutesFromMidnight,
-    'round'
-  );
-
-  let delta = snappedEndMinutesFromMidnight - originalEndMinutesFromMidnight;
-
   const currentDuration = differenceInMinutes(
     originalEndDate,
     originalStartDate
   );
-  const minDelta = MINUTES_PER_SNAP - currentDuration;
-  delta = Math.max(minDelta, delta);
 
-  return delta;
+  return Math.max(
+    MINUTES_PER_SNAP - currentDuration,
+    getSnappedVerticalDeltaMinutes(deltaY, originalEndDate, pixelsPerHour)
+  );
 }
 
 export function calculateSnappedResizeTopMinutes(
@@ -211,27 +193,15 @@ export function calculateSnappedResizeTopMinutes(
   originalEndDate: Date,
   pixelsPerHour = PIXELS_PER_HOUR
 ): number {
-  const rawDeltaMinutes = (deltaY / pixelsPerHour) * MINUTES_PER_HOUR;
-  const originalStartMinutesFromMidnight =
-    getMinutesFromDate(originalStartDate);
-  const newStartMinutesFromMidnight =
-    originalStartMinutesFromMidnight + rawDeltaMinutes;
-  const snappedStartMinutesFromMidnight = snapMinutes(
-    newStartMinutesFromMidnight,
-    'round'
-  );
-
-  let delta =
-    snappedStartMinutesFromMidnight - originalStartMinutesFromMidnight;
-
   const currentDuration = differenceInMinutes(
     originalEndDate,
     originalStartDate
   );
-  const maxDelta = currentDuration - MINUTES_PER_SNAP;
-  delta = Math.min(maxDelta, delta);
 
-  return delta;
+  return Math.min(
+    currentDuration - MINUTES_PER_SNAP,
+    getSnappedVerticalDeltaMinutes(deltaY, originalStartDate, pixelsPerHour)
+  );
 }
 
 export function rangeText(
@@ -301,6 +271,28 @@ export function getRangeEndDate(rangeStart: Date, rangeDays: RangeDays) {
   return endOfDay(addDays(rangeStart, rangeDays - 1));
 }
 
+function getDateWindowStart(date: Date, timeZone?: string): Date {
+  return timeZone
+    ? createDateInTimeZone(
+        {
+          year: date.getFullYear(),
+          month: date.getMonth() + 1,
+          day: date.getDate(),
+          hour: 0,
+          minute: 0
+        },
+        timeZone
+      )
+    : startOfDay(date);
+}
+
+function getDateWindow(date: Date, days: number, timeZone?: string) {
+  return {
+    start: getDateWindowStart(date, timeZone),
+    end: getDateWindowStart(addDays(date, days), timeZone)
+  };
+}
+
 export function groupEvents(dayEvents: CalendarEvent[]) {
   const sortedEvents = dayEvents.sort(compareEventStartAscending);
   const groups: CalendarEvent[][] = [];
@@ -330,23 +322,26 @@ function doEntriesOverlap(a: OverlapLayoutEntry, b: OverlapLayoutEntry) {
   return doTimesOverlap(a.start, a.end, b.start, b.end);
 }
 
+function compareOptionalOrder(
+  a: number | undefined,
+  b: number | undefined
+): number {
+  if (a !== undefined && b !== undefined) return a - b;
+
+  return a !== undefined ? -1 : b !== undefined ? 1 : 0;
+}
+
 function compareEntriesByLayoutPriority(
   a: OverlapLayoutEntry,
   b: OverlapLayoutEntry,
   orderOverrides?: ReadonlyMap<CalendarEvent['id'], number>
 ) {
-  const aOverride = orderOverrides?.get(a.event.id);
-  const bOverride = orderOverrides?.get(b.event.id);
-
-  if (aOverride !== undefined && bOverride !== undefined) {
-    if (aOverride !== bOverride) {
-      return aOverride - bOverride;
-    }
-  } else if (aOverride !== undefined || bOverride !== undefined) {
-    return aOverride !== undefined ? -1 : 1;
-  }
-
-  return a.index - b.index;
+  return (
+    compareOptionalOrder(
+      orderOverrides?.get(a.event.id),
+      orderOverrides?.get(b.event.id)
+    ) || a.index - b.index
+  );
 }
 
 export function calculateOverlapLayout(
@@ -468,9 +463,11 @@ export function calculateOverlapLayout(
     }
 
     const totalColumns =
-      clusterEntries.reduce((max, clusterEntry) => {
-        return Math.max(max, positions.get(clusterEntry.event.id)?.column ?? 0);
-      }, 0) + 1;
+      clusterEntries.reduce(
+        (max, clusterEntry) =>
+          Math.max(max, positions.get(clusterEntry.event.id)?.column ?? 0),
+        0
+      ) + 1;
     const cluster: OverlapCluster = {
       eventIds: clusterEntries.map((clusterEntry) => clusterEntry.event.id),
       totalColumns
@@ -512,17 +509,10 @@ export function sortOverlapClusterEventIds(
       return positionA - positionB;
     }
 
-    const overrideA = orderOverrides?.get(a);
-    const overrideB = orderOverrides?.get(b);
-    if (overrideA !== undefined && overrideB !== undefined) {
-      if (overrideA !== overrideB) {
-        return overrideA - overrideB;
-      }
-    } else if (overrideA !== undefined || overrideB !== undefined) {
-      return overrideA !== undefined ? -1 : 1;
-    }
-
-    return (sourceIndices.get(a) ?? 0) - (sourceIndices.get(b) ?? 0);
+    return (
+      compareOptionalOrder(orderOverrides?.get(a), orderOverrides?.get(b)) ||
+      (sourceIndices.get(a) ?? 0) - (sourceIndices.get(b) ?? 0)
+    );
   });
 }
 
@@ -581,19 +571,15 @@ export function getEventBlockStyle(
   const startMinutes = differenceInMinutes(eventStart, dayStart);
   const durationMinutes = differenceInMinutes(eventEnd, eventStart);
 
-  let top: number;
-  let height: number;
-
-  if (visibleHoursRange) {
-    const visibleStartMinutes = visibleHoursRange.from * MINUTES_PER_HOUR;
-    const visibleEndMinutes = visibleHoursRange.to * MINUTES_PER_HOUR;
-    const visibleRangeMinutes = visibleEndMinutes - visibleStartMinutes;
-    top = ((startMinutes - visibleStartMinutes) / visibleRangeMinutes) * 100;
-    height = (durationMinutes / visibleRangeMinutes) * 100;
-  } else {
-    top = (startMinutes / MINUTES_PER_DAY) * 100;
-    height = (durationMinutes / MINUTES_PER_DAY) * 100;
-  }
+  const visibleStartMinutes = visibleHoursRange
+    ? visibleHoursRange.from * MINUTES_PER_HOUR
+    : 0;
+  const visibleRangeMinutes = visibleHoursRange
+    ? (visibleHoursRange.to - visibleHoursRange.from) * MINUTES_PER_HOUR
+    : MINUTES_PER_DAY;
+  const top =
+    ((startMinutes - visibleStartMinutes) / visibleRangeMinutes) * 100;
+  const height = (durationMinutes / visibleRangeMinutes) * 100;
 
   const width = 100 / groupSize;
   const left = groupIndex * width;
@@ -648,12 +634,8 @@ export function getVisibleHours(
       : { hour: endTime.getHours(), minute: endTime.getMinutes() };
 
     const endHour = endHourBase + (endMinute > 0 ? 1 : 0);
-    if (startHour < earliestEventHour) {
-      earliestEventHour = startHour;
-    }
-    if (endHour > latestEventHour) {
-      latestEventHour = endHour;
-    }
+    earliestEventHour = Math.min(earliestEventHour, startHour);
+    latestEventHour = Math.max(latestEventHour, endHour);
   }
 
   latestEventHour = Math.min(latestEventHour, 24);
@@ -713,7 +695,7 @@ export function getMonthCellEvents(
   events: CalendarEvent[],
   timeZone?: string
 ): CalendarEventWithPosition[] {
-  const dayKey = getDateKeyFromLocalDate(date);
+  const dayKey = getDateKeyFromDate(date);
 
   return events
     .filter((event) => {
@@ -737,78 +719,18 @@ export function filterEventsByView(
   rangeDays: RangeDays = 1,
   timeZone?: string
 ) {
-  const selectedDateDayKey = getDateKeyFromLocalDate(selectedDate);
   const selectedDateMonth = selectedDate.getMonth() + 1;
   const selectedDateYear = selectedDate.getFullYear();
-
-  let rangeDateKeys: Set<string> | null = null;
-  let rangeWindowStart: Date | null = null;
-  let rangeWindowEnd: Date | null = null;
-  if (view === 'range') {
-    const rangeStart = getRangeStartDate(selectedDate, rangeDays, weekStartsOn);
-    if (timeZone) {
-      rangeWindowStart = createDateInTimeZone(
-        {
-          year: rangeStart.getFullYear(),
-          month: rangeStart.getMonth() + 1,
-          day: rangeStart.getDate(),
-          hour: 0,
-          minute: 0
-        },
-        timeZone
-      );
-      const rangeEndDate = addDays(rangeStart, rangeDays);
-      rangeWindowEnd = createDateInTimeZone(
-        {
-          year: rangeEndDate.getFullYear(),
-          month: rangeEndDate.getMonth() + 1,
-          day: rangeEndDate.getDate(),
-          hour: 0,
-          minute: 0
-        },
-        timeZone
-      );
-    } else {
-      rangeWindowStart = startOfDay(rangeStart);
-      rangeWindowEnd = startOfDay(addDays(rangeStart, rangeDays));
-    }
-    rangeDateKeys = new Set(
-      Array.from({ length: rangeDays }, (_, i) =>
-        getDateKeyFromLocalDate(addDays(rangeStart, i))
-      )
-    );
-  }
-
-  let doctorWindowStart: Date | null = null;
-  let doctorWindowEnd: Date | null = null;
-  if (view === 'doctor') {
-    if (timeZone) {
-      doctorWindowStart = createDateInTimeZone(
-        {
-          year: selectedDate.getFullYear(),
-          month: selectedDate.getMonth() + 1,
-          day: selectedDate.getDate(),
-          hour: 0,
-          minute: 0
-        },
-        timeZone
-      );
-      const nextDay = addDays(selectedDate, 1);
-      doctorWindowEnd = createDateInTimeZone(
-        {
-          year: nextDay.getFullYear(),
-          month: nextDay.getMonth() + 1,
-          day: nextDay.getDate(),
-          hour: 0,
-          minute: 0
-        },
-        timeZone
-      );
-    } else {
-      doctorWindowStart = startOfDay(selectedDate);
-      doctorWindowEnd = startOfDay(addDays(selectedDate, 1));
-    }
-  }
+  const rangeWindow =
+    view === 'range'
+      ? getDateWindow(
+          getRangeStartDate(selectedDate, rangeDays, weekStartsOn),
+          rangeDays,
+          timeZone
+        )
+      : null;
+  const doctorWindow =
+    view === 'doctor' ? getDateWindow(selectedDate, 1, timeZone) : null;
 
   return events.filter((event) => {
     const { start: eventStartDate, end: eventEndDate } =
@@ -829,26 +751,18 @@ export function filterEventsByView(
         );
       }
       case 'range': {
-        if (rangeWindowStart && rangeWindowEnd) {
-          return (
-            eventStartDate < rangeWindowEnd && eventEndDate > rangeWindowStart
-          );
-        }
-
-        const eventDayKey = getDateKeyInTimeZone(eventStartDate, timeZone);
-
-        return Boolean(rangeDateKeys?.has(eventDayKey));
+        return !!(
+          rangeWindow &&
+          eventStartDate < rangeWindow.end &&
+          eventEndDate > rangeWindow.start
+        );
       }
       case 'doctor': {
-        if (doctorWindowStart && doctorWindowEnd) {
-          return (
-            eventStartDate < doctorWindowEnd && eventEndDate > doctorWindowStart
-          );
-        }
-
-        const eventDayKey = getDateKeyInTimeZone(eventStartDate, timeZone);
-
-        return eventDayKey === selectedDateDayKey;
+        return !!(
+          doctorWindow &&
+          eventStartDate < doctorWindow.end &&
+          eventEndDate > doctorWindow.start
+        );
       }
       default:
         return false;
@@ -866,43 +780,31 @@ function findAvailableSlotFromCandidates(params: {
   patientId: string | undefined;
   excludeEventId: CalendarEvent['id'];
 }): Date | null {
-  for (const candidateTime of params.candidateTimes) {
-    if (params.direction === 'forward') {
-      const candidateStart = snapDateMinutes(candidateTime, 'ceil');
-      const candidateEnd = addMinutes(candidateStart, params.duration);
-      if (candidateEnd > params.boundary) {
-        continue;
-      }
+  const isForward = params.direction === 'forward';
 
-      const candidateConflicts = getConflictingEvents(
+  for (const candidateTime of params.candidateTimes) {
+    const candidateEnd = isForward
+      ? addMinutes(snapDateMinutes(candidateTime, 'ceil'), params.duration)
+      : snapDateMinutes(candidateTime, 'floor');
+    const candidateStart = subMinutes(candidateEnd, params.duration);
+
+    if (
+      (isForward && candidateEnd > params.boundary) ||
+      (!isForward && candidateStart < params.boundary)
+    ) {
+      continue;
+    }
+
+    if (
+      !getConflictingEvents(
         params.events,
         candidateStart,
         candidateEnd,
         params.dentistId,
         params.patientId,
         params.excludeEventId
-      );
-      if (candidateConflicts.length === 0) {
-        return candidateStart;
-      }
-      continue;
-    }
-
-    const candidateEnd = snapDateMinutes(candidateTime, 'floor');
-    const candidateStart = subMinutes(candidateEnd, params.duration);
-    if (candidateStart < params.boundary) {
-      continue;
-    }
-
-    const candidateConflicts = getConflictingEvents(
-      params.events,
-      candidateStart,
-      candidateEnd,
-      params.dentistId,
-      params.patientId,
-      params.excludeEventId
-    );
-    if (candidateConflicts.length === 0) {
+      ).length
+    ) {
       return candidateStart;
     }
   }
@@ -928,24 +830,13 @@ export function getConflictingEvents(
   excludeEventId: CalendarEvent['id']
 ): CalendarEvent[] {
   return events.filter((event) => {
-    if (event.id === excludeEventId) {
-      return false;
-    }
-
     const { start: eventStart, end: eventEnd } = parseEventDateRange(event);
 
-    const hasTimeOverlap = doTimesOverlap(
-      proposedStart,
-      proposedEnd,
-      eventStart,
-      eventEnd
+    return (
+      event.id !== excludeEventId &&
+      doTimesOverlap(proposedStart, proposedEnd, eventStart, eventEnd) &&
+      isMatchingResource(event, dentistId, patientId)
     );
-
-    if (!hasTimeOverlap) {
-      return false;
-    }
-
-    return isMatchingResource(event, dentistId, patientId);
   });
 }
 
@@ -982,46 +873,35 @@ export function findNearestAvailableSlot(
   const dayStart = startOfDay(proposedStart);
   const dayEnd = endOfDay(proposedStart);
 
-  let forwardSlot: Date | null = null;
-  let backwardSlot: Date | null = null;
+  const findSlot = (slotDirection: Exclude<SlotSearchDirection, 'both'>) => {
+    if (direction !== 'both' && direction !== slotDirection) return null;
 
-  if (direction === 'both' || direction === 'forward') {
-    const sortedAfter = relevantEvents
-      .map((event) => parseEventDateRange(event).end)
-      .filter((endTime) => endTime >= proposedStart && endTime <= dayEnd)
-      .sort((a, b) => a.getTime() - b.getTime());
-
-    forwardSlot = findAvailableSlotFromCandidates({
-      candidateTimes: sortedAfter,
-      direction: 'forward',
-      boundary: dayEnd,
-      duration,
-      events,
-      dentistId,
-      patientId,
-      excludeEventId
-    });
-  }
-
-  if (direction === 'both' || direction === 'backward') {
-    const sortedBefore = relevantEvents
-      .map((event) => parseEventDateRange(event).start)
-      .filter(
-        (startTime) => startTime <= proposedStart && startTime >= dayStart
+    const isForward = slotDirection === 'forward';
+    const candidateTimes = relevantEvents
+      .map((event) => parseEventDateRange(event)[isForward ? 'end' : 'start'])
+      .filter((time) =>
+        isForward
+          ? time >= proposedStart && time <= dayEnd
+          : time <= proposedStart && time >= dayStart
       )
-      .sort((a, b) => b.getTime() - a.getTime());
+      .sort((a, b) =>
+        isForward ? a.getTime() - b.getTime() : b.getTime() - a.getTime()
+      );
 
-    backwardSlot = findAvailableSlotFromCandidates({
-      candidateTimes: sortedBefore,
-      direction: 'backward',
-      boundary: dayStart,
+    return findAvailableSlotFromCandidates({
+      candidateTimes,
+      direction: slotDirection,
+      boundary: isForward ? dayEnd : dayStart,
       duration,
       events,
       dentistId,
       patientId,
       excludeEventId
     });
-  }
+  };
+
+  const forwardSlot = findSlot('forward');
+  const backwardSlot = findSlot('backward');
 
   if (forwardSlot && backwardSlot) {
     const forwardDistance = Math.abs(
@@ -1060,23 +940,20 @@ export function resolveCreationSlot(
     return { startDate: proposedStart, endDate: proposedEnd };
   }
 
-  const adjustedStart = findNearestAvailableSlot(
-    events,
-    proposedStart,
-    durationMinutes,
-    dentistId,
-    patientId,
-    NEW_EVENT_PLACEHOLDER_ID,
-    'both'
-  );
-
-  if (!adjustedStart) {
-    return { startDate: proposedStart, endDate: proposedEnd };
-  }
+  const startDate =
+    findNearestAvailableSlot(
+      events,
+      proposedStart,
+      durationMinutes,
+      dentistId,
+      patientId,
+      NEW_EVENT_PLACEHOLDER_ID,
+      'both'
+    ) ?? proposedStart;
 
   return {
-    startDate: adjustedStart,
-    endDate: addMinutes(adjustedStart, durationMinutes)
+    startDate,
+    endDate: addMinutes(startDate, durationMinutes)
   };
 }
 
@@ -1088,25 +965,18 @@ export function getMaxResizeEndTime(
   currentEndTime: Date,
   boundaryMode: ResizeBoundaryMode = 'day'
 ): Date {
-  const dayEnd = endOfDay(currentEndTime);
-  let maxEndTime =
-    boundaryMode === 'none' ? new Date(8640000000000000) : dayEnd;
+  return getRelevantEvents(events, eventId, dentistId, patientId).reduce(
+    (maxEndTime, event) => {
+      const { start: eventStart } = parseEventDateRange(event);
 
-  const relevantEvents = getRelevantEvents(
-    events,
-    eventId,
-    dentistId,
-    patientId
+      return eventStart >= currentEndTime && eventStart < maxEndTime
+        ? eventStart
+        : maxEndTime;
+    },
+    boundaryMode === 'none'
+      ? new Date(8640000000000000)
+      : endOfDay(currentEndTime)
   );
-
-  for (const event of relevantEvents) {
-    const { start: eventStart } = parseEventDateRange(event);
-    if (eventStart >= currentEndTime && eventStart < maxEndTime) {
-      maxEndTime = eventStart;
-    }
-  }
-
-  return maxEndTime;
 }
 
 export function getMinResizeStartTime(
@@ -1117,23 +987,16 @@ export function getMinResizeStartTime(
   currentStartTime: Date,
   boundaryMode: ResizeBoundaryMode = 'day'
 ): Date {
-  const dayStart = startOfDay(currentStartTime);
-  let minStartTime =
-    boundaryMode === 'none' ? new Date(-8640000000000000) : dayStart;
+  return getRelevantEvents(events, eventId, dentistId, patientId).reduce(
+    (minStartTime, event) => {
+      const { end: eventEnd } = parseEventDateRange(event);
 
-  const relevantEvents = getRelevantEvents(
-    events,
-    eventId,
-    dentistId,
-    patientId
+      return eventEnd <= currentStartTime && eventEnd > minStartTime
+        ? eventEnd
+        : minStartTime;
+    },
+    boundaryMode === 'none'
+      ? new Date(-8640000000000000)
+      : startOfDay(currentStartTime)
   );
-
-  for (const event of relevantEvents) {
-    const { end: eventEnd } = parseEventDateRange(event);
-    if (eventEnd <= currentStartTime && eventEnd > minStartTime) {
-      minStartTime = eventEnd;
-    }
-  }
-
-  return minStartTime;
 }

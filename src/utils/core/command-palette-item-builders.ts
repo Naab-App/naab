@@ -26,24 +26,14 @@ export type {
 } from '@/@types/core/utils/command-palette-item-builders';
 
 function applyItemLimit<T>(items: T[], limit?: number): T[] {
-  if (typeof limit !== 'number') {
-    return items;
-  }
-
-  return items.slice(0, limit);
+  return typeof limit === 'number' ? items.slice(0, limit) : items;
 }
 
 function createOptionalSubLevelHandler<T>(
   item: T,
   onOpenSubLevel?: (value: T) => void
 ): (() => void) | undefined {
-  if (!onOpenSubLevel) {
-    return undefined;
-  }
-
-  return () => {
-    onOpenSubLevel(item);
-  };
+  return onOpenSubLevel ? () => onOpenSubLevel(item) : undefined;
 }
 
 function buildEntityItems<T>(
@@ -105,9 +95,7 @@ export function buildPatientItems(
     onOpenSubLevel: params.onOpenSubLevel,
     getItemId: (patient) => patient.id,
     getLabel: (patient) => patient.fullName,
-    getKeywords: (patient) => {
-      return [patient.fullName, patient.customId ?? ''];
-    }
+    getKeywords: (patient) => [patient.fullName, patient.customId ?? '']
   });
 }
 

@@ -1,8 +1,8 @@
+import { useEffect, useMemo, useState } from 'react';
 import type { SalesStatsResponse } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { mapConvexSalesStatsToResponse } from '@/lib/convex/dashboard-mappers';
-import { useMemo, useState, useEffect } from 'react';
 import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { mapConvexSalesStatsToResponse } from '@/lib/convex/dashboard-mappers';
 import {
   CoinsIcon,
   ReceiptIcon,

@@ -13,11 +13,11 @@ import type {
   ConvexReplayBookmark
 } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { handleConvexError } from '@/lib/convex/errors';
 import type { eventWithTime } from '@rrweb/types';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { getRouteApi } from '@tanstack/react-router';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { EventType, Replayer } from 'rrweb';
 import { toast } from 'sonner';
@@ -173,7 +173,7 @@ export function useSessionReplay(): SessionReplayHook {
 
   const bugReport = useQuery(
     convexApi.bugReports.get,
-    isValidSessionReplayId && Boolean(clinicId)
+    isValidSessionReplayId && !!clinicId
       ? { clinicId: clinicId as string, bugReportId: sessionReplayId }
       : 'skip'
   );
@@ -192,8 +192,10 @@ export function useSessionReplay(): SessionReplayHook {
   const [isReplayJsonLoading, setIsReplayJsonLoading] = useState(false);
   const [replayJsonError, setReplayJsonError] = useState(false);
 
-  const shouldFetchReplayJson = Boolean(
-    isValidSessionReplayId && replayUrlData !== undefined && replayUrl
+  const shouldFetchReplayJson = !!(
+    isValidSessionReplayId &&
+    replayUrlData !== undefined &&
+    replayUrl
   );
 
   useEffect(() => {
@@ -237,10 +239,7 @@ export function useSessionReplay(): SessionReplayHook {
   }, [shouldFetchReplayJson, replayUrl, sessionReplayId]);
 
   const events = useMemo(
-    () =>
-      replayJsonPayload
-        ? extractReplayEvents(replayJsonPayload)
-        : null,
+    () => (replayJsonPayload ? extractReplayEvents(replayJsonPayload) : null),
     [replayJsonPayload]
   );
 
@@ -278,29 +277,31 @@ export function useSessionReplay(): SessionReplayHook {
   );
   const [bookmarkDialogOpen, setBookmarkDialogOpen] = useState(false);
 
-  const isLoadingReplay = Boolean(
+  const isLoadingReplay = !!(
     isValidSessionReplayId &&
     (replayUrlData === undefined || isReplayJsonLoading)
   );
 
-  const hasReplayError = Boolean(
+  const hasReplayError = !!(
     isValidSessionReplayId &&
     !isLoadingReplay &&
     (replayJsonError || !preparedReplayEvents?.length)
   );
 
-  const hasPlayerBar = Boolean(
-    replayerInstance && totalDurationMs > 0 && !hasReplayError
+  const hasPlayerBar = !!(
+    replayerInstance &&
+    totalDurationMs > 0 &&
+    !hasReplayError
   );
 
-  const isPlayerBarHotkeysEnabled = Boolean(
+  const isPlayerBarHotkeysEnabled = !!(
     isValidSessionReplayId &&
     preparedReplayEvents?.length &&
     replayerInstance &&
     totalDurationMs > 0
   );
 
-  const canAddReplayBookmarks = Boolean(session.data);
+  const canAddReplayBookmarks = !!session.data;
 
   const handleBookmarkDialogOpenChange = useCallback(
     (open: boolean) => {

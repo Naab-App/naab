@@ -75,7 +75,7 @@ const useFormField = () => {
     formMessageId: `${id}-form-item-message`,
     ...fieldState,
     error: visibleError,
-    invalid: fieldState.invalid || Boolean(visibleError)
+    invalid: fieldState.invalid || !!visibleError
   };
 };
 
@@ -164,30 +164,20 @@ function FormLabel(
       {...labelProps}
     >
       {children}
-      {required && (
-        <span className="-ms-1 text-destructive" aria-hidden="true">
-          *
-        </span>
-      )}
+      {required && <span className="-ms-1 text-destructive">*</span>}
     </Label>
   );
 }
 
 function FormControl(props: React.ComponentProps<typeof Slot>) {
   const { ...controlProps } = props;
-  const { error, formItemId, formDescriptionId, formMessageId } =
-    useFormField();
+  const { error, formItemId } = useFormField();
 
   return (
     <Slot
       data-slot="form-control"
       id={formItemId}
-      aria-describedby={
-        !error
-          ? `${formDescriptionId}`
-          : `${formDescriptionId} ${formMessageId}`
-      }
-      aria-invalid={!!error}
+      data-invalid={!!error}
       {...controlProps}
     />
   );

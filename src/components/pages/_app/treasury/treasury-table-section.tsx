@@ -1,5 +1,5 @@
 import { Tabs } from '@/components/common/custom-tabs';
-import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useTreasuryPage } from '@/hooks/pages/_app/treasury/treasury-page';
@@ -31,31 +31,13 @@ export function TreasuryTableSection() {
       </div>
       {treasuryPage.tabFilter === 'top-doctors' && (
         <DataTablePage
-          tableId="treasury-top-doctors"
-          columns={treasuryPage.dentistColumns}
-          data={treasuryPage.dentistsData}
-          isLoading={treasuryPage.isLoading}
-          isFetching={treasuryPage.isFetching}
-          labels={treasuryPage.labels.topDoctors}
-          advancedFilters={treasuryPage.dentistAdvancedFilters}
-          onSearchChange={treasuryPage.onDentistSearchChange}
-          columnSortMapping={treasuryPage.dentistSort.columnSortMapping}
-          onSortingChange={treasuryPage.dentistSort.onSortingChange}
+          {...treasuryPage.dentistDataTableProps}
           containerClassName={tableContainerClassName}
         />
       )}
       {treasuryPage.tabFilter === 'transactions' && (
         <DataTablePage
-          tableId="treasury-transactions"
-          columns={treasuryPage.transactionColumns}
-          data={treasuryPage.transactionsData}
-          isLoading={treasuryPage.isLoading}
-          isFetching={treasuryPage.isFetching}
-          labels={treasuryPage.labels.transactions}
-          advancedFilters={treasuryPage.transactionAdvancedFilters}
-          onSearchChange={treasuryPage.onTransactionSearchChange}
-          columnSortMapping={treasuryPage.transactionSort.columnSortMapping}
-          onSortingChange={treasuryPage.transactionSort.onSortingChange}
+          {...treasuryPage.transactionDataTableProps}
           containerClassName={tableContainerClassName}
         />
       )}

@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  animate,
-  motion,
   type MotionValue,
   type PanInfo,
+  animate,
+  motion,
   useMotionValue,
   useTransform
 } from 'motion/react';
@@ -64,7 +64,11 @@ function useStackLayerMotion(
       [0, 1],
       [1 - OPACITY_STEP * fromOffset, 1 - OPACITY_STEP * toOffset]
     ),
-    ghostOpacity: useTransform(progress, [0, 1], [0, 1 - OPACITY_STEP * toOffset])
+    ghostOpacity: useTransform(
+      progress,
+      [0, 1],
+      [0, 1 - OPACITY_STEP * toOffset]
+    )
   };
 }
 

@@ -1,9 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
-import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
 import { useTranslation } from 'react-i18next';
 
 const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -23,18 +22,10 @@ export function usePatientAvatarUpload(props: PatientAvatarUploadPropsHook) {
   const { t } = useTranslation();
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const authedQuerySkip = useConvexAuthedQuerySkip();
-  const uploadConfig = useQuery(
-    convexApi.uploads.getConfig,
-    authedQuerySkip ? 'skip' : {}
-  );
-  const generateUploadUrl = useMutation(
-    convexApi.uploads.generateUploadUrl
-  );
+  const uploadConfig = useQuery(convexApi.uploads.getConfig, {});
+  const generateUploadUrl = useMutation(convexApi.uploads.generateUploadUrl);
   const savePatientPhoto = useMutation(convexApi.uploads.savePatientPhoto);
-  const removePatientPhoto = useMutation(
-    convexApi.uploads.removePatientPhoto
-  );
+  const removePatientPhoto = useMutation(convexApi.uploads.removePatientPhoto);
 
   const allowedTypes =
     uploadConfig?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;

@@ -15,7 +15,9 @@ const CONVEX_DOCUMENT_ID_RE = /^[0-9a-hjkmnp-tv-z]{31,37}$/i;
 
 export function isLikelyConvexDocumentId(value: string): boolean {
   return (
-    value.length >= 31 && value.length <= 37 && CONVEX_DOCUMENT_ID_RE.test(value)
+    value.length >= 31 &&
+    value.length <= 37 &&
+    CONVEX_DOCUMENT_ID_RE.test(value)
   );
 }
 
@@ -33,9 +35,14 @@ export function parseConvexId<TableName extends AnyConvexTableName>(
   _tableName: TableName,
   value: string | undefined | null
 ): Id<TableName> | null {
-  if (value === undefined || value === null || !isLikelyConvexDocumentId(value)) {
+  if (
+    value === undefined ||
+    value === null ||
+    !isLikelyConvexDocumentId(value)
+  ) {
     return null;
   }
+
   return value as Id<TableName>;
 }
 
@@ -49,6 +56,7 @@ export function asConvexId<TableName extends AnyConvexTableName>(
   if (!isLikelyConvexDocumentId(value)) {
     throw new InvalidConvexIdError(tableName, value);
   }
+
   return value as Id<TableName>;
 }
 
@@ -62,5 +70,6 @@ export function asConvexIdIfPresent<TableName extends AnyConvexTableName>(
   if (value === undefined || value === null || value === '') {
     return undefined;
   }
+
   return asConvexId(tableName, value);
 }

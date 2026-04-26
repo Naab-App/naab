@@ -28,12 +28,7 @@ function generateTeeth(count: number): FloatingTooth[] {
 
 function ToothSvg({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 256 256"
-      fill="currentColor"
-      className={className}
-      aria-hidden
-    >
+    <svg viewBox="0 0 256 256" fill="currentColor" className={className}>
       <path d={MOLAR_PATH} />
     </svg>
   );
@@ -96,7 +91,6 @@ function HeroTooth() {
         <svg
           viewBox="0 0 256 256"
           className="relative size-full drop-shadow-sm"
-          aria-hidden
         >
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -187,10 +181,7 @@ export function NotFound() {
           <span className="inline-flex font-black tracking-tighter text-text-primary/90">
             <GlitchDigit delay={0}>4</GlitchDigit>
           </span>
-          <div
-            className="relative inline-flex aspect-square h-[0.62em] w-[0.62em] shrink-0 items-center justify-center md:h-[0.66em] md:w-[0.66em]"
-            aria-hidden
-          >
+          <div className="relative inline-flex aspect-square h-[0.62em] w-[0.62em] shrink-0 items-center justify-center md:h-[0.66em] md:w-[0.66em]">
             <HeroTooth />
           </div>
           <span className="inline-flex font-black tracking-tighter text-text-primary/90">

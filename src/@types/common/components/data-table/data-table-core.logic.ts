@@ -6,7 +6,7 @@ export type ColumnAlign = 'start';
 
 export type SortState = 'asc' | 'desc' | false;
 
-export type HeaderAriaSort = 'ascending' | 'descending' | 'none' | undefined;
+export type ColumnSortValue = 'ascending' | 'descending' | 'none' | undefined;
 
 export interface ColumnSizingResult {
   widths: Record<string, string>;

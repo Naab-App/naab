@@ -8,8 +8,7 @@ interface SentryRootBoundaryProps {
 export function SentryRootBoundary(props: SentryRootBoundaryProps) {
   return (
     <Sentry.ErrorBoundary fallback={SentryErrorFallback} showDialog>
-      {' '}
-      {props.children}{' '}
+      {props.children}
     </Sentry.ErrorBoundary>
   );
 }

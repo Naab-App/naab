@@ -6,11 +6,13 @@ export type { HapticTapIntensity } from '@/@types/common/utils/haptics';
  * Honors `prefers-reduced-motion` and app `data-reduce-motion` (see applyReduceMotion).
  */
 
-const PULSE_LIGHT_MS = 6;
-const PULSE_MEDIUM_MS = 11;
-const PULSE_SELECTION_MS = 5;
+const TAP_PULSE_MS: Record<HapticTapIntensity, number> = {
+  light: 6,
+  medium: 11,
+  selection: 5
+};
 const DRAG_PICK_MS = 10;
-const COMMIT_PATTERN: readonly number[] = [7, 20, 8];
+const COMMIT_PATTERN = [7, 20, 8];
 
 function vibrateSupported(): boolean {
   return (
@@ -23,15 +25,11 @@ function reducedMotionActive(): boolean {
     return true;
   }
 
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return true;
-  }
-
-  if (typeof document !== 'undefined') {
-    return document.documentElement.dataset.reduceMotion === 'true';
-  }
-
-  return false;
+  return (
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    (typeof document !== 'undefined' &&
+      document.documentElement.dataset.reduceMotion === 'true')
+  );
 }
 
 function allowVibrate(): boolean {
@@ -51,19 +49,17 @@ function primeVibrator(): void {
   }
 }
 
-export function hapticTap(intensity: HapticTapIntensity = 'light'): void {
+function vibrate(pattern: number | number[]): void {
   if (!allowVibrate()) {
     return;
   }
 
   primeVibrator();
-  const ms =
-    intensity === 'light'
-      ? PULSE_LIGHT_MS
-      : intensity === 'medium'
-        ? PULSE_MEDIUM_MS
-        : PULSE_SELECTION_MS;
-  navigator.vibrate(ms);
+  navigator.vibrate(pattern);
+}
+
+export function hapticTap(intensity: HapticTapIntensity = 'light'): void {
+  vibrate(TAP_PULSE_MS[intensity]);
 }
 
 /**
@@ -75,11 +71,11 @@ export function hapticFromPointerEvent(
     Pick<PointerEvent, 'pointerType' | 'button' | 'defaultPrevented'>
   >
 ): void {
-  if (event.defaultPrevented || event.button !== 0) {
-    return;
-  }
-
-  if (event.pointerType !== 'touch' && event.pointerType !== 'pen') {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    (event.pointerType !== 'touch' && event.pointerType !== 'pen')
+  ) {
     return;
   }
 
@@ -88,20 +84,10 @@ export function hapticFromPointerEvent(
 
 /** Calendar / list item drag started */
 export function hapticDragPick(): void {
-  if (!allowVibrate()) {
-    return;
-  }
-
-  primeVibrator();
-  navigator.vibrate(DRAG_PICK_MS);
+  vibrate(DRAG_PICK_MS);
 }
 
 /** Successful drop / resize commit */
 export function hapticCommit(): void {
-  if (!allowVibrate()) {
-    return;
-  }
-
-  primeVibrator();
-  navigator.vibrate([...COMMIT_PATTERN]);
+  vibrate(COMMIT_PATTERN);
 }

@@ -348,7 +348,7 @@ function DynamicPopoverDesktopContent(
       close();
     },
     {
-      enabled: Boolean(state.activePanel),
+      enabled: !!state.activePanel,
       preventDefault: true,
       ignoreInputs: false,
       conflictBehavior: 'allow'

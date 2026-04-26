@@ -31,28 +31,28 @@ export function hasCalendarEventQuickActions(
     return false;
   }
 
-  const hasPatient = Boolean(event.patientId);
-  const hasVisitId = Boolean(event.visitId);
+  const hasPatient = !!event.patientId;
+  const hasVisitId = !!event.visitId;
   const status = event.status;
   const isReadOnly = event.isReadOnly;
 
   const canTogglePatientArrival =
-    Boolean(calendar.onPatientArrivalChange) &&
+    !!calendar.onPatientArrivalChange &&
     hasVisitId &&
     isVisitPatientAttendanceToggleable(status) &&
     !isReadOnly;
 
-  const hasPayableInvoice = Boolean(event.invoiceId);
+  const hasPayableInvoice = !!event.invoiceId;
   const canPayInvoice =
     hasPayableInvoice &&
     event.invoiceStatus !== 'paid' &&
     event.invoiceStatus !== 'cancelled';
 
   return (
-    Boolean(calendar.onShowDetails && hasVisitId) ||
+    !!(calendar.onShowDetails && hasVisitId) ||
     canTogglePatientArrival ||
-    Boolean(calendar.onPayInvoicePress && canPayInvoice) ||
-    Boolean(calendar.onViewPatientPress && hasPatient)
+    !!(calendar.onPayInvoicePress && canPayInvoice) ||
+    !!(calendar.onViewPatientPress && hasPatient)
   );
 }
 
@@ -80,21 +80,21 @@ export const EventHoverActions = memo(function EventHoverActions(
     return null;
   }
 
-  const hasPatient = Boolean(props.event.patientId);
-  const hasVisitId = Boolean(props.event.visitId);
+  const hasPatient = !!props.event.patientId;
+  const hasVisitId = !!props.event.visitId;
   const status = props.event.status;
   const isReadOnly = props.event.isReadOnly;
-  const patientArrived = Boolean(
-    calendar.getEffectivePatientArrivedAtIso(props.event)
+  const patientArrived = !!calendar.getEffectivePatientArrivedAtIso(
+    props.event
   );
 
   const canTogglePatientArrival =
-    Boolean(calendar.onPatientArrivalChange) &&
+    !!calendar.onPatientArrivalChange &&
     hasVisitId &&
     isVisitPatientAttendanceToggleable(status) &&
     !isReadOnly;
 
-  const hasPayableInvoice = Boolean(props.event.invoiceId);
+  const hasPayableInvoice = !!props.event.invoiceId;
   const canPayInvoice =
     hasPayableInvoice &&
     props.event.invoiceStatus !== 'paid' &&
@@ -111,8 +111,8 @@ export const EventHoverActions = memo(function EventHoverActions(
   };
 
   const handlePatientArrivalToggle = () => {
-    const currentArrived = Boolean(
-      calendar.getEffectivePatientArrivedAtIso(props.event)
+    const currentArrived = !!calendar.getEffectivePatientArrivedAtIso(
+      props.event
     );
     const next = !currentArrived;
     calendar.setPendingPatientArrival(

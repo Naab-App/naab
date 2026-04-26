@@ -177,6 +177,6 @@ export function useSignIn() {
     onGoogleLoginError,
     isEmailLoading,
     isGoogleLoading,
-    shouldAutoFocusPassword: Boolean(prefilledEmailFromState)
+    shouldAutoFocusPassword: !!prefilledEmailFromState
   };
 }

@@ -183,8 +183,6 @@ export function useBranches(props: BranchesPropsHook) {
       entriesKey: 'branches.labels.entries',
       documentsKey: 'branches.labels.documents',
       entriesIcon: BuildingsIcon,
-      previousLabel: t('branches.labels.previous'),
-      nextLabel: t('branches.labels.next'),
       emptyTitle: t('branches.labels.emptyMessage'),
       emptyDescription: t('branches.labels.emptyDescription'),
       emptyIcon: BuildingsIcon,
@@ -203,8 +201,6 @@ export function useBranches(props: BranchesPropsHook) {
     [addBranchDialog, originalBranchesMap]
   );
 
-  const handleRowHover = useCallback((_branch: Branch) => undefined, []);
-
   return {
     columns,
     data,
@@ -216,7 +212,6 @@ export function useBranches(props: BranchesPropsHook) {
     isFetching: props.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick,
-    handleRowHover
+    handleRowClick
   };
 }

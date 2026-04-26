@@ -15,9 +15,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import type { WaitlistHook } from '@/hooks/pages/waitlist/waitlist';
-import { cn } from '@/utils/common/cn';
 
-export interface WaitlistSplitLayoutProps {
+interface WaitlistSplitLayoutProps {
   waitlist: WaitlistHook;
 }
 
@@ -147,7 +146,7 @@ export function WaitlistSplitLayout(props: WaitlistSplitLayoutProps) {
               variant="primary"
               size="2xl"
               layout="full"
-              className={cn('mt-0.5 font-medium')}
+              className="mt-0.5 font-medium"
               disabled={isSubmitting}
               loading={isSubmitting}
             >

@@ -1,4 +1,4 @@
-import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import type { TableSortHook } from '@/hooks/common/sorting';
 import type { MedicinesHook } from '@/hooks/pages/_app/medicines';
 
@@ -25,7 +25,6 @@ export function MedicinesTable(props: MedicinesTableProps) {
       tabFilter={props.medicines.tabFilter}
       onTabFilterChange={props.medicines.handleTabFilterChange}
       onSearchChange={props.medicines.onSearchChange}
-      onRowHover={props.medicines.handleRowHover}
       highlightedRowId={props.highlightedRowId}
       onHighlightHandled={props.onHighlightHandled}
       searchResetToken={props.highlightedRowId}

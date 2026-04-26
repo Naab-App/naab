@@ -63,9 +63,7 @@ export function ClinicCard(props: ClinicCardProps) {
         </div>
       </div>
       <div className="flex items-center gap-x-2 shrink-0">
-        {props.isSelected && (
-          <CheckIcon weight="regular" className="size-5" />
-        )}
+        {props.isSelected && <CheckIcon weight="regular" className="size-5" />}
       </div>
     </button>
   );

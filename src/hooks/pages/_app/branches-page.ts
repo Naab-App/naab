@@ -1,17 +1,14 @@
 import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { BranchSortBy, GetBranchesQueryParams } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { useSearch } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { getBranchFilterFields } from '@/constants/pages/_app/branches/filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';
 import { useUrlHighlight } from '@/hooks/common/url-highlight';
-import {
-  useBranches,
-  type BranchTabFilter
-} from '@/hooks/pages/_app/branches';
-import { getBranchFilterFields } from '@/constants/pages/_app/branches/filter-fields';
+import { type BranchTabFilter, useBranches } from '@/hooks/pages/_app/branches';
 
 const BRANCHES_SORT_MAPPING: ColumnSortMapping<BranchSortBy> = {
   name: 'name',

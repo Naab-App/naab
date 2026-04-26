@@ -327,7 +327,7 @@ function getToastPosition(
 }
 
 function isInteractiveToastElement(target: HTMLElement) {
-  return Boolean(target.closest(INTERACTIVE_TOAST_ELEMENT_SELECTOR));
+  return !!target.closest(INTERACTIVE_TOAST_ELEMENT_SELECTOR);
 }
 
 export function Toaster(props: ToasterProps) {

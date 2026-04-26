@@ -11,7 +11,7 @@ interface DentistEarningsColumnsPropsHook {
 }
 
 export function useDentistEarningsColumns(
-  props:DentistEarningsColumnsPropsHook
+  props: DentistEarningsColumnsPropsHook
 ) {
   const { t } = useTranslation();
   const { translationPrefix: prefix, earningsAlign = 'end' } = props;

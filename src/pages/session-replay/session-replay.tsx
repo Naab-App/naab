@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import 'rrweb/dist/rrweb.min.css';
-import '@/pages/session-replay/session-replay-rrweb-overrides.css';
 import { NotFound } from '@/components/core/not-found';
-import { SessionReplayDialogs } from '@/components/dialogts/pages/session-replay/session-replay-dialog/session-replay-dialogs';
+import { SessionReplayAddBookmarkDialog } from '@/components/dialogts/pages/session-replay/session-replay-dialog/session-replay-add-bookmark-dialog';
 import { SessionReplayPlayerBar } from '@/components/pages/session-replay/session-replay-player-bar';
 import { useSessionReplay } from '@/hooks/pages/session-replay/session-replay';
+import '@/pages/session-replay/session-replay-rrweb-overrides.css';
 
 export function SessionReplayPage() {
   const { t } = useTranslation();
@@ -43,7 +43,6 @@ export function SessionReplayPage() {
           className="h-full w-full min-w-0 cursor-pointer overflow-hidden"
           role="button"
           tabIndex={-1}
-          aria-label={t('admin.replays.player.clickToTogglePlayback')}
           onClick={sessionReplay.handleReplaySurfaceClick}
         >
           <div className="flex h-full w-full min-w-0 items-center justify-center">
@@ -62,7 +61,12 @@ export function SessionReplayPage() {
 
   return (
     <div className="flex h-dvh min-h-0 w-full flex-col bg-black">
-      <SessionReplayDialogs sessionReplay={sessionReplay} />
+      <SessionReplayAddBookmarkDialog
+        open={sessionReplay.bookmarkDialogOpen}
+        onOpenChange={sessionReplay.handleBookmarkDialogOpenChange}
+        onSubmit={sessionReplay.submitReplayBookmark}
+        isSubmitting={sessionReplay.isReplayBookmarkSubmitting}
+      />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">{content}</div>
     </div>
   );

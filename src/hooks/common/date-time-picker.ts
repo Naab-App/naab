@@ -9,11 +9,9 @@ import {
   parseTimeInput
 } from '@/schemas/common/date-time-picker';
 import { withLatinNumeralsIfArabic } from '@/utils/common/date-format';
+import { getMonthGridDays } from '@/utils/common/month-grid';
 
 type DateTimePickerMode = 'date' | 'time' | 'datetime';
-const CALENDAR_CELL_COUNT = 42;
-const DAYS_PER_WEEK = 7;
-const HOURS_PER_HALF_DAY = 12;
 const MINUTES_PER_HOUR = 60;
 
 interface DateTimePickerPropsHook {
@@ -30,20 +28,12 @@ function getMonthStart(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth());
 }
 
-function getMonthDate(
-  date: Date,
-  monthOffset = 0,
-  day = 1
-): Date {
+function getMonthDate(date: Date, monthOffset = 0, day = 1): Date {
   return new Date(date.getFullYear(), date.getMonth() + monthOffset, day);
 }
 
 function getDaysInMonth(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-}
-
-function getFirstDayOfMonth(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), 1).getDay();
 }
 
 function isSameCalendarDay(a: Date | null, b: Date): boolean {
@@ -58,37 +48,7 @@ function isSameCalendarDay(a: Date | null, b: Date): boolean {
   );
 }
 
-function getMonthGrid(date: Date) {
-  const daysInMonth = getDaysInMonth(date);
-  const firstDay = getFirstDayOfMonth(date);
-  const previousMonth = getMonthDate(date, -1);
-  const previousMonthDays = getDaysInMonth(previousMonth);
-  const prevMonthTrailingDays = Array.from({ length: firstDay }, (_, index) => {
-    return previousMonthDays - firstDay + 1 + index;
-  });
-  const totalCells = firstDay + daysInMonth;
-  const cellsToFillRow =
-    totalCells % DAYS_PER_WEEK === 0
-      ? 0
-      : DAYS_PER_WEEK - (totalCells % DAYS_PER_WEEK);
-  const remainingCells = Math.max(
-    cellsToFillRow,
-    CALENDAR_CELL_COUNT - totalCells
-  );
-  const nextMonthLeadingDays = Array.from(
-    { length: remainingCells },
-    (_, index) => index + 1
-  );
-
-  return {
-    daysInMonth,
-    firstDay,
-    prevMonthTrailingDays,
-    nextMonthLeadingDays
-  };
-}
-
-export function useDateTimePicker(props:DateTimePickerPropsHook) {
+export function useDateTimePicker(props: DateTimePickerPropsHook) {
   const mode = props.mode ?? 'datetime';
   const includesDate = mode === 'date' || mode === 'datetime';
   const includesTime = mode === 'time' || mode === 'datetime';
@@ -108,26 +68,24 @@ export function useDateTimePicker(props:DateTimePickerPropsHook) {
   const [minutes, setMinutes] = React.useState(
     (props.value ?? new Date()).getMinutes()
   );
-  const [selectionMode, setSelectionMode] = React.useState<'hour' | 'minute'>(
-    'hour'
-  );
   const [dateInput, setDateInput] = React.useState('');
   const [timeInput, setTimeInput] = React.useState('');
   const [dateInputError, setDateInputError] = React.useState(false);
   const [timeInputError, setTimeInputError] = React.useState(false);
-
-  const clockRef = React.useRef<HTMLDivElement>(null);
 
   const syncCalendarDate = React.useCallback((date: Date) => {
     setSelectedDate(date);
     setCurrentMonth(getMonthStart(date));
   }, []);
 
-  const syncDateTimeState = React.useCallback((date: Date) => {
-    syncCalendarDate(date);
-    setHours(date.getHours());
-    setMinutes(date.getMinutes());
-  }, [syncCalendarDate]);
+  const syncDateTimeState = React.useCallback(
+    (date: Date) => {
+      syncCalendarDate(date);
+      setHours(date.getHours());
+      setMinutes(date.getMinutes());
+    },
+    [syncCalendarDate]
+  );
 
   React.useEffect(() => {
     if (selectedDate) {
@@ -216,31 +174,12 @@ export function useDateTimePicker(props:DateTimePickerPropsHook) {
     [currentMonth]
   );
 
-  const handleCalendarSelect = React.useCallback((date: Date | undefined) => {
-    if (!date) return;
-    syncCalendarDate(date);
-  }, [syncCalendarDate]);
-
-  const setTimeFromAngle = React.useCallback(
-    (angle: number, clockMode: 'hour' | 'minute') => {
-      if (clockMode === 'hour') {
-        let hour = Math.round(angle / 30) % HOURS_PER_HALF_DAY;
-        if (hour === 0) hour = 12;
-        const isPM = hours >= 12;
-        const finalHour = isPM
-          ? hour === 12
-            ? 12
-            : hour + 12
-          : hour === 12
-            ? 0
-            : hour;
-        setHours(finalHour);
-      } else {
-        const minute = Math.round(angle / 6) % 60;
-        setMinutes(minute);
-      }
+  const handleCalendarSelect = React.useCallback(
+    (date: Date | undefined) => {
+      if (!date) return;
+      syncCalendarDate(date);
     },
-    [hours]
+    [syncCalendarDate]
   );
 
   const prevMonth = React.useCallback(() => {
@@ -282,26 +221,19 @@ export function useDateTimePicker(props:DateTimePickerPropsHook) {
     [currentMonth]
   );
 
-  const toggleAmPm = React.useCallback(
-    (toAm: boolean) => {
-      const currentIsAm = hours < 12;
-      if (toAm === currentIsAm) return;
-      const newHours = toAm ? hours - 12 : hours + 12;
-      setHours(newHours);
+  const handleDateInputChange = React.useCallback(
+    (value: string) => {
+      setDateInput(value);
+      const parsed = parseDateInput(value);
+      if (parsed) {
+        setDateInputError(false);
+        syncCalendarDate(parsed);
+      } else {
+        setDateInputError(true);
+      }
     },
-    [hours]
+    [syncCalendarDate]
   );
-
-  const handleDateInputChange = React.useCallback((value: string) => {
-    setDateInput(value);
-    const parsed = parseDateInput(value);
-    if (parsed) {
-      setDateInputError(false);
-      syncCalendarDate(parsed);
-    } else {
-      setDateInputError(true);
-    }
-  }, [syncCalendarDate]);
 
   const handleTimeInputChange = React.useCallback((value: string) => {
     setTimeInput(value);
@@ -430,10 +362,6 @@ export function useDateTimePicker(props:DateTimePickerPropsHook) {
     [selectedDuration]
   );
 
-  const hourAngle =
-    ((hours % HOURS_PER_HALF_DAY) / HOURS_PER_HALF_DAY) * 360;
-  const minuteAngle = (minutes / MINUTES_PER_HOUR) * 360;
-
   const pickerLocale = props.locale ?? 'en-US';
   const monthName = currentMonth.toLocaleString(pickerLocale, {
     month: 'long',
@@ -441,9 +369,7 @@ export function useDateTimePicker(props:DateTimePickerPropsHook) {
     ...withLatinNumeralsIfArabic(pickerLocale)
   });
   const { daysInMonth, firstDay, prevMonthTrailingDays, nextMonthLeadingDays } =
-    React.useMemo(() => getMonthGrid(currentMonth), [currentMonth]);
-
-  const isAm = hours < 12;
+    React.useMemo(() => getMonthGridDays(currentMonth), [currentMonth]);
 
   const getFinalDateTime = React.useCallback((): Date | null => {
     return buildDateTime();
@@ -459,33 +385,25 @@ export function useDateTimePicker(props:DateTimePickerPropsHook) {
     currentMonth,
     hours,
     minutes,
-    selectionMode,
-    setSelectionMode,
     dateInput,
     timeInput,
     dateInputError,
     timeInputError,
-    clockRef,
-    hourAngle,
-    minuteAngle,
     monthName,
     daysInMonth,
     firstDay,
     prevMonthTrailingDays,
     nextMonthLeadingDays,
-    isAm,
     mode,
     includesDate,
     includesTime,
     handleDateSelect,
     handleDateSelectWithOffset,
     handleCalendarSelect,
-    setTimeFromAngle,
     prevMonth,
     nextMonth,
     isSelectedDay,
     isToday,
-    toggleAmPm,
     handleDateInputChange,
     handleTimeInputChange,
     handleDateInputBlur,

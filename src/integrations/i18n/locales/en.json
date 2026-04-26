@@ -316,40 +316,12 @@
       "close": "Close"
     },
     "keywords": {
-      "dashboard": [
-        "dashboard",
-        "home",
-        "clinic"
-      ],
-      "patients": [
-        "patients",
-        "customers",
-        "people"
-      ],
-      "staff": [
-        "staff",
-        "team",
-        "members",
-        "employees"
-      ],
-      "branches": [
-        "branches",
-        "locations",
-        "offices",
-        "clinic"
-      ],
-      "reservations": [
-        "reservations",
-        "appointments",
-        "calendar",
-        "schedule"
-      ],
-      "sales": [
-        "sales",
-        "revenue",
-        "profit",
-        "invoices"
-      ],
+      "dashboard": ["dashboard", "home", "clinic"],
+      "patients": ["patients", "customers", "people"],
+      "staff": ["staff", "team", "members", "employees"],
+      "branches": ["branches", "locations", "offices", "clinic"],
+      "reservations": ["reservations", "appointments", "calendar", "schedule"],
+      "sales": ["sales", "revenue", "profit", "invoices"],
       "clinic": [
         "clinic",
         "finance",
@@ -358,37 +330,11 @@
         "practice",
         "center"
       ],
-      "settings": [
-        "settings",
-        "preferences",
-        "config",
-        "clinic"
-      ],
-      "stock": [
-        "stock",
-        "inventory",
-        "items",
-        "supplies",
-        "products"
-      ],
-      "reports": [
-        "reports",
-        "exports",
-        "download",
-        "files"
-      ],
-      "treatments": [
-        "treatments",
-        "procedures",
-        "tooth",
-        "catalog"
-      ],
-      "allergies": [
-        "allergies",
-        "allergy",
-        "sensitivity",
-        "reaction"
-      ],
+      "settings": ["settings", "preferences", "config", "clinic"],
+      "stock": ["stock", "inventory", "items", "supplies", "products"],
+      "reports": ["reports", "exports", "download", "files"],
+      "treatments": ["treatments", "procedures", "tooth", "catalog"],
+      "allergies": ["allergies", "allergy", "sensitivity", "reaction"],
       "medicines": [
         "medicines",
         "prescriptions",
@@ -488,8 +434,7 @@
         "headers": {
           "name": "Patient Name",
           "phone": "Phone Number",
-          "gender": "Gender",
-          "status": "Status"
+          "gender": "Gender"
         },
         "emptyMessage": "No results match the current filters.",
         "emptyDescription": "Try adjusting your search or filters to find what you're looking for."
@@ -879,7 +824,6 @@
       "totalAmount": "Total Amount",
       "totalPaid": "Total Paid",
       "totalUnpaid": "Unpaid",
-      "status": "Status",
       "gender": "Gender",
       "isActive": "Active Status"
     },
@@ -892,12 +836,6 @@
       "male": "Male",
       "female": "Female",
       "other": "Other"
-    },
-    "status": {
-      "active": "Active",
-      "inactive": "Inactive",
-      "followUp": "Follow Up",
-      "completed": "Completed"
     },
     "action": {
       "addPatient": "Add Patient"

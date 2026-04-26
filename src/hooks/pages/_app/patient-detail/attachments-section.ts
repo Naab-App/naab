@@ -13,7 +13,7 @@ interface AttachmentsSectionPropsHook {
   patientId: string | undefined;
 }
 
-export function useAttachmentsSection(props:AttachmentsSectionPropsHook) {
+export function useAttachmentsSection(props: AttachmentsSectionPropsHook) {
   const { isPermissionsReady } = usePermissions();
   const canView = isPermissionsReady;
   const canUpload = isPermissionsReady;

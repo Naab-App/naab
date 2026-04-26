@@ -7,7 +7,6 @@ export function ReservationsPage() {
 
   return (
     <div className="flex flex-col h-full w-full ">
-      {' '}
       <BigCalendar
         events={reservations.events}
         users={reservations.users}
@@ -38,8 +37,8 @@ export function ReservationsPage() {
         countValue={reservations.visitsInSelectedTimelineCount}
         countLabel={reservations.countLabel}
         patientsCount={reservations.patientsCount}
-      />{' '}
-      <DeleteVisitDialog dialog={reservations.deleteVisitDialog} />{' '}
+      />
+      <DeleteVisitDialog dialog={reservations.deleteVisitDialog} />
     </div>
   );
 }

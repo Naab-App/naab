@@ -28,9 +28,6 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
         <button
           type="button"
           disabled={props.disabled}
-          aria-label={t('patientAllergies.removeTagAria', {
-            name: allergy.name
-          })}
           className={cn(
             badgeVariants({
               variant:
@@ -56,7 +53,7 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
           >
             {allergy.name}
           </TruncateText>
-          <XIcon className="size-3 shrink-0 opacity-90" aria-hidden />
+          <XIcon className="size-3 shrink-0 opacity-90" />
         </button>
       )}
       renderOption={(allergy, ctx) => (

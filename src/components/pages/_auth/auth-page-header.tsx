@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils/common/cn';
 
 interface AuthPageHeaderProps {
@@ -27,5 +28,25 @@ export function AuthPageHeader(props: AuthPageHeaderProps) {
         {props.subtitle}
       </span>
     </p>
+  );
+}
+
+interface AuthTranslatedPageHeaderProps extends Omit<
+  AuthPageHeaderProps,
+  'title' | 'subtitle'
+> {
+  translationPrefix: string;
+}
+
+export function AuthTranslatedPageHeader(props: AuthTranslatedPageHeaderProps) {
+  const { t } = useTranslation();
+  const { translationPrefix, ...headerProps } = props;
+
+  return (
+    <AuthPageHeader
+      {...headerProps}
+      title={t(`${translationPrefix}.title`)}
+      subtitle={t(`${translationPrefix}.subtitle`)}
+    />
   );
 }

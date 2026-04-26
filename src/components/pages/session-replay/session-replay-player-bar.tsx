@@ -62,7 +62,6 @@ function SessionReplayPlayerBarInner(props: {
             : 'translate-y-[calc(100%+2.5rem)] opacity-0 pointer-events-none'
         )}
         dir="ltr"
-        aria-hidden={playerBar.visible ? undefined : true}
       >
         <div
           className={cn(
@@ -89,7 +88,6 @@ function SessionReplayPlayerBarInner(props: {
                       variant="ghost"
                       size="iconSm"
                       className="group rounded-lg text-text-secondary hover:bg-background-elevated"
-                      aria-label={t('admin.replays.player.bugInfo')}
                       tooltip={null}
                       icon={InfoIcon}
                       iconProps={{
@@ -118,8 +116,6 @@ function SessionReplayPlayerBarInner(props: {
                 <SelectTrigger
                   size="sm"
                   showChevron={false}
-                  aria-expanded={playerBar.speedMenuOpen}
-                  aria-label={`${t('admin.replays.player.speedLabel')}: ${t('admin.replays.player.speedOption', { value: formatSpeedOptionValue(playerBar.speed) })}`}
                   className={cn(
                     'group relative h-8 w-8 min-h-8 min-w-8 shrink-0 justify-center gap-0 overflow-hidden rounded-lg border-0 bg-transparent p-0 shadow-none',
                     'text-text-secondary hover:bg-background-elevated data-[state=open]:bg-background-elevated',
@@ -132,7 +128,6 @@ function SessionReplayPlayerBarInner(props: {
                   <div className="flex size-full items-center justify-center">
                     <SelectValue />
                     <GaugeIcon
-                      aria-hidden
                       className={cn(
                         'pointer-events-none relative z-[1] size-5 shrink-0 text-text-secondary transition-colors duration-200',
                         'group-hover:text-primary group-data-[state=open]:text-primary',

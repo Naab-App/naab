@@ -11,7 +11,7 @@ interface BadgeStackPropsHook {
   items: BadgeStackItem[];
 }
 
-export function useBadgeStack(props:BadgeStackPropsHook) {
+export function useBadgeStack(props: BadgeStackPropsHook) {
   const [activeIndex, setActiveIndex] = useState(0);
   const itemCount = props.items.length;
 

@@ -245,7 +245,6 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
     <>
       <span
         ref={widthMeasureRef}
-        aria-hidden
         className="pointer-events-none fixed -z-10 m-0 block w-max whitespace-nowrap [font-family:inherit] text-xs font-normal leading-normal [inset-block-start:0] [inset-inline-start:-10000px]"
         hidden={disabled}
         style={{ visibility: 'hidden' }}

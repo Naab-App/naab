@@ -1,4 +1,4 @@
-import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import { StockBranchFilter } from '@/components/pages/_app/stock/stock-branch-filter/stock-branch-filter';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import type { TableSortHook } from '@/hooks/common/sorting';
@@ -24,7 +24,7 @@ export function StockTable(props: StockTableProps) {
       isLoading={props.stock.isLoading}
       isFetching={props.stock.isFetching}
       tabs={props.stock.tabs}
-      action={props.stock.action ?? undefined}
+      action={props.stock.action}
       rowActions={props.stock.rowActions}
       labels={props.stock.labels}
       advancedFilters={props.advancedFilters}

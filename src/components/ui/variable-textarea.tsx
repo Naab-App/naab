@@ -12,6 +12,7 @@ import {
 } from '@/hooks/common/variable-textarea';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
+import { isDataInvalid } from '@/utils/common/data-invalid';
 
 const editorVariants = cva(
   'min-h-24 w-full rounded-lg border bg-background-base px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 overflow-y-auto whitespace-pre-wrap wrap-break-word',
@@ -39,7 +40,7 @@ interface VariableTextareaProps extends EditorVariantProps {
   disabled?: boolean;
   autoFocus?: boolean;
   className?: string;
-  'aria-invalid'?: boolean | 'true' | 'false';
+  'data-invalid'?: boolean | 'true' | 'false';
 }
 
 interface FloatingListProps {
@@ -120,10 +121,7 @@ function FloatingList(props: FloatingListProps) {
 
 function VariableTextarea(props: VariableTextareaProps) {
   const { t } = useTranslation();
-  const resolvedVariant =
-    props['aria-invalid'] === true || props['aria-invalid'] === 'true'
-      ? 'error'
-      : props.variant;
+  const resolvedVariant = isDataInvalid(props) ? 'error' : props.variant;
 
   const resolvedAutoFocus = props.autoFocus && canAutoFocus();
 
@@ -175,7 +173,6 @@ function VariableTextarea(props: VariableTextareaProps) {
           contentEditable={!props.disabled}
           suppressContentEditableWarning
           role="textbox"
-          aria-multiline
           data-slot="variable-textarea"
           className={cn(
             editorVariants({ variant: resolvedVariant }),

@@ -191,11 +191,6 @@ export function SidebarVisits(props: SidebarVisitsProps) {
               size="equal"
               roundness="full"
               className="size-14 shrink-0 rounded-3xl shadow-sm transition-transform duration-200 active:scale-95"
-              aria-label={
-                useVisits
-                  ? t('patientDetail.tabs.visitHistory')
-                  : t('patientDetail.tabs.invoices')
-              }
             >
               {useVisits ? (
                 <CalendarBlankIcon className="size-6.5" weight="duotone" />
@@ -225,7 +220,6 @@ export function SidebarVisits(props: SidebarVisitsProps) {
               <DrawerClose
                 type="button"
                 className="rounded-sm p-2 hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                aria-label={t('common.close')}
               >
                 <XIcon className="size-5" />
               </DrawerClose>

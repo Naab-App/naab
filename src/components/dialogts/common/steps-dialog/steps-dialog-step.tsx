@@ -6,7 +6,6 @@ import {
   StepIndexContext,
   StepsDialogContext
 } from '@/components/dialogts/common/steps-dialog/context';
-import { cn } from '@/utils/common/cn';
 
 interface StepsDialogStepProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
@@ -78,7 +77,7 @@ export function StepsDialogStep(props: StepsDialogStepProps) {
   }, [unregisterStepConfig, stepIndex]);
 
   return (
-    <div data-slot="steps-dialog-step" className={cn('', props.className)}>
+    <div data-slot="steps-dialog-step" className={props.className}>
       {props.children}
     </div>
   );

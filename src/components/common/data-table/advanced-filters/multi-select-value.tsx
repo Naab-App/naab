@@ -53,7 +53,7 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
           (selectedValue) =>
             options.find((option) => option.value === selectedValue)?.label
         )
-        .filter(Boolean),
+        .filter((v) => !!v),
     [options, baseSelection]
   );
 
@@ -93,7 +93,7 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
             'bg-background-base hover:border-border-dark transition-colors cursor-pointer truncate',
             VALUE_CONTROL_WIDTH_CLASS
           )}
-          autoFocus={Boolean(props.isFirstValueFocusTarget) && canAutoFocus()}
+          autoFocus={!!props.isFirstValueFocusTarget && canAutoFocus()}
           {...(props.isFirstValueFocusTarget
             ? ({ 'data-advanced-filter-first-value': '' } as const)
             : {})}

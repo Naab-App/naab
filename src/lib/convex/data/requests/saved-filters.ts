@@ -1,21 +1,13 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/cast-convex-args';
-import { convexClient } from '@/lib/convex/client';
-import type { FunctionArgs } from 'convex/server';
 import type {
   CreateSavedFilterRequest,
   GetSavedFiltersParams,
   SavedFilterResponse,
   UpdateSavedFilterRequest
 } from '@/lib/convex/api';
-
-function requireConvexClient() {
-  if (!convexClient) {
-    throw new Error('Convex client is not configured (VITE_CONVEX_URL).');
-  }
-
-  return convexClient;
-}
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
+import { requireConvexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 
 async function getSavedFiltersFn(
   params: GetSavedFiltersParams

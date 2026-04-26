@@ -75,11 +75,6 @@ export function PatientHeaderQrDialog(props: PatientHeaderQrDialogProps) {
                       ? 'bg-success/10 border-success/30 text-success'
                       : 'bg-background-surface border-border-default hover:bg-background-elevated hover:border-border-strong'
                   )}
-                  aria-label={
-                    isCopied
-                      ? t('common.copied')
-                      : t('patientDetail.linkCode.copyTooltip')
-                  }
                 />
               }
             >

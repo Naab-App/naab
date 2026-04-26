@@ -13,7 +13,7 @@ export function getTagComboboxDefaultSearchableText<T>(item: T): string {
   return '';
 }
 
-export function useTagCombobox<T>(props:TagComboboxPropsHook<T>) {
+export function useTagCombobox<T>(props: TagComboboxPropsHook<T>) {
   const {
     items,
     selectedIds,

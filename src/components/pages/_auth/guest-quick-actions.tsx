@@ -240,14 +240,12 @@ export function GuestQuickActions() {
           onPointerCancel={handlePointerEnd}
           onPointerLeave={handlePointerEnd}
           onContextMenu={handleContextMenu}
-          aria-label={t('common.tooltips.changeLanguage')}
           className="peer relative inline-flex shrink-0 size-9 p-0 items-center justify-center rounded-lg border border-transparent text-sm outline-none cursor-pointer overflow-hidden transition-all duration-100 hover:text-secondary-foreground hover:bg-secondary active:bg-secondary-active focus-visible:bg-secondary focus-visible:ring-0.4 touch-manipulation select-none"
         >
           <TranslateIcon weight="regular" className="size-5 shrink-0" />
         </button>
         <span
           role="tooltip"
-          aria-hidden="true"
           data-pinned={isTooltipPinned ? 'true' : undefined}
           className={cn(
             'pointer-events-none absolute top-full start-0 z-50 mt-1 whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md shadow-black/5 opacity-0',

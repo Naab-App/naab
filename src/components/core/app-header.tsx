@@ -116,10 +116,7 @@ export function AppHeader() {
           iconProps={{ className: 'size-5', weight: 'regular' }}
           tooltip={t('common.menu')}
         />
-        <nav
-          aria-label="Breadcrumb"
-          className="hidden min-w-0 flex-1 items-center gap-x-2 overflow-hidden md:flex"
-        >
+        <nav className="hidden min-w-0 flex-1 items-center gap-x-2 overflow-hidden md:flex">
           {breadcrumbs.items.map((item, index) => {
             const isLastSegment = index === breadcrumbs.items.length - 1;
 
@@ -151,7 +148,6 @@ export function AppHeader() {
                     !item.isCurrent &&
                     (e.preventDefault(), breadcrumbs.navigate(item.href))
                   }
-                  aria-current={item.isCurrent ? 'page' : undefined}
                 >
                   <TruncateText
                     className={item.isCurrent ? 'min-w-0 flex-1' : undefined}

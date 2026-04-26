@@ -1,4 +1,5 @@
 import type { ConvexNotification } from '@/lib/convex/api';
+import type { Icon } from '@phosphor-icons/react';
 import {
   ArrowSquareOutIcon,
   BellIcon,
@@ -36,69 +37,34 @@ interface NotificationItemProps {
   isActionable?: boolean;
 }
 
+type NotificationVisualTuple = readonly [Icon, string];
+
+const defaultNotificationVisuals: NotificationVisualTuple = [
+  BellIcon,
+  'text-primary bg-primary/10'
+];
+
+const notificationVisualsByType: Partial<
+  Record<string, NotificationVisualTuple>
+> = {
+  invoice_created: [ReceiptIcon, 'text-blue-500 bg-blue-500/10'],
+  payment_received: [CoinsIcon, 'text-green-500 bg-green-500/10'],
+  visit_assigned: [CalendarPlusIcon, 'text-violet-500 bg-violet-500/10'],
+  visit_shifted: [ClockCountdownIcon, 'text-amber-500 bg-amber-500/10'],
+  visits_bulk_shifted: [ClockCountdownIcon, 'text-amber-500 bg-amber-500/10'],
+  visit_cancelled_by_other: [CheckIcon, 'text-rose-500 bg-rose-500/10'],
+  visit_no_show_by_other: [CalendarSlashIcon, 'text-rose-500 bg-rose-500/10'],
+  staff_added: [UsersIcon, 'text-emerald-500 bg-emerald-500/10'],
+  staff_removed: [UserMinusIcon, 'text-slate-500 bg-slate-500/10'],
+  permission_changed: [ShieldCheckIcon, 'text-orange-500 bg-orange-500/10'],
+  clinic_invited: [EnvelopeSimpleIcon, 'text-teal-500 bg-teal-500/10']
+};
+
 function getNotificationVisuals(type: string) {
-  switch (type) {
-    case 'invoice_created':
-      return {
-        icon: ReceiptIcon,
-        colorClass: 'text-blue-500 bg-blue-500/10'
-      };
-    case 'payment_received':
-      return {
-        icon: CoinsIcon,
-        colorClass: 'text-green-500 bg-green-500/10'
-      };
-    case 'visit_assigned':
-      return {
-        icon: CalendarPlusIcon,
-        colorClass: 'text-violet-500 bg-violet-500/10'
-      };
-    case 'visit_shifted':
-      return {
-        icon: ClockCountdownIcon,
-        colorClass: 'text-amber-500 bg-amber-500/10'
-      };
-    case 'visits_bulk_shifted':
-      return {
-        icon: ClockCountdownIcon,
-        colorClass: 'text-amber-500 bg-amber-500/10'
-      };
-    case 'visit_cancelled_by_other':
-      return {
-        icon: CheckIcon,
-        colorClass: 'text-rose-500 bg-rose-500/10'
-      };
-    case 'visit_no_show_by_other':
-      return {
-        icon: CalendarSlashIcon,
-        colorClass: 'text-rose-500 bg-rose-500/10'
-      };
-    case 'staff_added':
-      return {
-        icon: UsersIcon,
-        colorClass: 'text-emerald-500 bg-emerald-500/10'
-      };
-    case 'staff_removed':
-      return {
-        icon: UserMinusIcon,
-        colorClass: 'text-slate-500 bg-slate-500/10'
-      };
-    case 'permission_changed':
-      return {
-        icon: ShieldCheckIcon,
-        colorClass: 'text-orange-500 bg-orange-500/10'
-      };
-    case 'clinic_invited':
-      return {
-        icon: EnvelopeSimpleIcon,
-        colorClass: 'text-teal-500 bg-teal-500/10'
-      };
-    default:
-      return {
-        icon: BellIcon,
-        colorClass: 'text-primary bg-primary/10'
-      };
-  }
+  const [icon, colorClass] =
+    notificationVisualsByType[type] ?? defaultNotificationVisuals;
+
+  return { icon, colorClass };
 }
 
 function hasBody(body: string | null): boolean {
@@ -122,8 +88,7 @@ export function NotificationItem(props: NotificationItemProps) {
       locale
     }
   );
-  const canPrimaryClick =
-    !props.notification.isRead || Boolean(props.isActionable);
+  const canPrimaryClick = !props.notification.isRead || !!props.isActionable;
   const showMarkAsReadAction =
     !props.notification.isRead && !props.isMarkingAsRead;
   const showContextMenu = showMarkAsReadAction;
@@ -196,13 +161,7 @@ export function NotificationItem(props: NotificationItemProps) {
       <ContextMenuTrigger asChild>{tileButton}</ContextMenuTrigger>
       <ContextMenuContent className="min-w-44">
         <ContextMenuItem
-          icon={
-            <CheckIcon
-              aria-hidden
-              className="text-text-primary"
-              weight="regular"
-            />
-          }
+          icon={<CheckIcon className="text-text-primary" weight="regular" />}
           onSelect={() => {
             props.onMarkAsRead(props.notification);
           }}

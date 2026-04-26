@@ -207,7 +207,7 @@ function Button(props: ButtonProps) {
   const resolvedSpinnerColor = loadingColor ?? spinnerColorByVariant;
 
   const isLinkVariant = variant === 'link';
-  const hasPrefixIcon = Boolean(prefixIcon);
+  const hasPrefixIcon = !!prefixIcon;
   const showInlineSpinner = loading && !hasPrefixIcon && !isLinkVariant;
   const showPrefixSpinner = loading && hasPrefixIcon && !isLinkVariant;
   const shouldWrapLabel = shouldWrapButtonLabel(children);

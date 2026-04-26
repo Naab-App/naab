@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useTranslation } from 'react-i18next';
 import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
 import { usePermissions } from '@/hooks/common/permissions';
@@ -22,22 +21,18 @@ export function useProfile() {
   const copyEmailTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-  const currentUser = useConvexQuery(
-    convexApi.users.getCurrentUser,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
+  const currentUser = useConvexQuery(convexApi.users.getCurrentUser, {});
   const permissions = usePermissions();
   const listAccounts = useConvexQuery(
     convexApi.users.listCurrentUserAuthAccounts,
-    convexAuthedQuerySkip || !currentUser ? 'skip' : {}
+    !currentUser ? 'skip' : {}
   );
   const profileData = {
     id: currentUser?._id ?? '',
     name: currentUser?.name ?? '',
     email: currentUser?.email ?? '',
     image: currentUser?.image ?? null,
-    emailVerified: Boolean(currentUser?.emailVerificationTime),
+    emailVerified: !!currentUser?.emailVerificationTime,
     twoFactorEnabled:
       (currentUser as { twoFactorEnabled?: boolean } | null)
         ?.twoFactorEnabled ?? false,
@@ -53,8 +48,7 @@ export function useProfile() {
           account.providerId === 'credential'
       )
     : true;
-  const isPasswordStatusLoading =
-    Boolean(currentUser) && listAccounts === undefined;
+  const isPasswordStatusLoading = !!currentUser && listAccounts === undefined;
   const avatarUpload = useUserAvatarUpload({
     userId: profileData.id
   });

@@ -1,5 +1,5 @@
-import { ENFORCE_ENGLISH_ONLY } from '@/constants/core/feature-flags';
 import type { Locale } from '@/@types/core/integrations/i18n/config';
+import { ENFORCE_ENGLISH_ONLY } from '@/constants/core/feature-flags';
 
 const ALL_LANGUAGES: Locale[] = ['en', 'ar'];
 

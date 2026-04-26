@@ -1,15 +1,15 @@
 import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { GetStockItemsQueryParams, StockSortBy } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { useSearch } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { getStockFilterFields } from '@/constants/pages/_app/stock/filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { useUrlHighlight } from '@/hooks/common/url-highlight';
+import { type StockStatusTab, useStock } from '@/hooks/pages/_app/stock';
 import { useRestockDialog } from '@/hooks/pages/_app/stock/restock-dialog';
 import { useStockFilters } from '@/hooks/pages/_app/stock/stock-filters';
-import { useStock, type StockStatusTab } from '@/hooks/pages/_app/stock';
-import { getStockFilterFields } from '@/constants/pages/_app/stock/filter-fields';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<StockSortBy> = {
   name: 'name',

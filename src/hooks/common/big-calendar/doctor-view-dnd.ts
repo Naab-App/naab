@@ -250,9 +250,7 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
             const hoveredDoctorLocation =
               getDoctorLocationFromPosition(currentX);
             const hoveredDoctorId = hoveredDoctorLocation.doctorId;
-            const canTransferBetweenDoctors = Boolean(
-              props.onEventDoctorChange
-            );
+            const canTransferBetweenDoctors = !!props.onEventDoctorChange;
             const effectiveHoverDoctorId = canTransferBetweenDoctors
               ? hoveredDoctorId
               : (calendarEvent.dentistId ?? null);
@@ -315,9 +313,7 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
           if (clientX !== undefined) {
             const currentX = clientX + event.delta.x;
             const finalDoctorId = getDoctorIdFromPosition(currentX);
-            const canTransferBetweenDoctors = Boolean(
-              props.onEventDoctorChange
-            );
+            const canTransferBetweenDoctors = !!props.onEventDoctorChange;
             props.setTargetDoctorId(
               canTransferBetweenDoctors ? finalDoctorId : null
             );
@@ -375,7 +371,7 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
         if (pointerX === null) return;
         const hoveredDoctorId = getDoctorIdFromPosition(pointerX);
         const hoveredDoctorLocation = getDoctorLocationFromPosition(pointerX);
-        const canTransfer = Boolean(props.onEventDoctorChange);
+        const canTransfer = !!props.onEventDoctorChange;
         const effective = canTransfer ? hoveredDoctorId : null;
         dragOverDoctorIdRef.current = effective;
         props.setTargetDoctorId(effective);

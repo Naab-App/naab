@@ -74,17 +74,13 @@ export const sidebarNavPathnameSyncRef = {
   prevPathname: ''
 };
 
-export function useSidebarNavPathnameSync(props:NavigationLinksPropsHook) {
+export function useSidebarNavPathnameSync(props: NavigationLinksPropsHook) {
   const currentPathname = useRouterState({
     select: (state) => state.location.pathname
   });
 
   const allConfigLinks = useMemo(
-    () => [
-      ...props.patientLinks,
-      ...props.clinicLinks,
-      ...props.settingsLinks
-    ],
+    () => [...props.patientLinks, ...props.clinicLinks, ...props.settingsLinks],
     [props.patientLinks, props.clinicLinks, props.settingsLinks]
   );
 
@@ -136,18 +132,14 @@ export function useSidebarNavPathnameSync(props:NavigationLinksPropsHook) {
   ]);
 }
 
-export function useNavigationLinks(props:NavigationLinksPropsHook) {
+export function useNavigationLinks(props: NavigationLinksPropsHook) {
   const { t } = useTranslation();
   const currentPathname = useRouterState({
     select: (state) => state.location.pathname
   });
 
   const allConfigLinks = useMemo(
-    () => [
-      ...props.patientLinks,
-      ...props.clinicLinks,
-      ...props.settingsLinks
-    ],
+    () => [...props.patientLinks, ...props.clinicLinks, ...props.settingsLinks],
     [props.patientLinks, props.clinicLinks, props.settingsLinks]
   );
   const initialActiveGroupKey = useMemo(() => {

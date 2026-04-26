@@ -1,7 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/cast-convex-args';
-import { convexClient } from '@/lib/convex/client';
-import type { FunctionArgs } from 'convex/server';
 import type {
   ActiveClinicSetupItem,
   ClinicSetupSelectionItem,
@@ -10,14 +7,9 @@ import type {
   SetActiveClinicSetupRequest,
   SetActiveClinicSetupResponse
 } from '@/lib/convex/api';
-
-function requireConvexClient() {
-  if (!convexClient) {
-    throw new Error('Convex client is not configured');
-  }
-
-  return convexClient;
-}
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
+import { requireConvexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 
 export const functions = {
   getClinics: async (): Promise<ClinicSetupSelectionItem[]> => {

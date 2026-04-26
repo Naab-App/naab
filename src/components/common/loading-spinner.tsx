@@ -34,16 +34,17 @@ export type LoadingSpinnerProps = Omit<IconProps, 'ref'> &
   VariantProps<typeof loadingSpinnerVariants>;
 
 export function LoadingSpinner(props: LoadingSpinnerProps) {
-  const removePadding = props.removePadding ?? false;
-  const className = cn(
-    'animate-spin',
-    loadingSpinnerVariants({
-      color: props.color,
-      size: props.size,
-      removePadding
-    }),
-    props.className
+  return (
+    <SpinnerIcon
+      className={cn(
+        loadingSpinnerVariants({
+          color: props.color,
+          size: props.size,
+          removePadding: props.removePadding ?? false
+        }),
+        props.className
+      )}
+      weight="regular"
+    />
   );
-
-  return <SpinnerIcon className={className} weight="regular" />;
 }

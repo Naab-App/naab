@@ -6,10 +6,9 @@ import type {
   VisitListFilters,
   VisitResponse
 } from '@/lib/convex/api';
-
 import { functions as invoicesFunctions } from '@/lib/convex/data/requests/invoices';
-import { hooks as treatmentPlansHooks } from '@/lib/convex/data/treatment-plans';
 import { functions as treatmentPlansFunctions } from '@/lib/convex/data/requests/treatment-plans';
+import { hooks as treatmentPlansHooks } from '@/lib/convex/data/treatment-plans';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
@@ -257,7 +256,7 @@ function getSidebarListItemTimestamp(item: SidebarListItem): number {
   return firstVisit ? getVisitSortTimestamp(firstVisit) : 0;
 }
 
-export function useSidebarVisits(props:SidebarVisitsPropsHook) {
+export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const { t, i18n } = useTranslation();
   const { diagram, patientDetail, onFiltersChange } = props;
   const openDialog = useDialogsStore((state) => state.open);
@@ -305,7 +304,7 @@ export function useSidebarVisits(props:SidebarVisitsPropsHook) {
         }
       : undefined,
     {
-      enabled: Boolean(patientDetail.patientId)
+      enabled: !!patientDetail.patientId
     }
   );
   const createTreatmentPlanMutation =
@@ -508,9 +507,8 @@ export function useSidebarVisits(props:SidebarVisitsPropsHook) {
         !treatmentPlanId.startsWith('local-treatment-plan-')
       ) {
         try {
-          const plan = await treatmentPlansFunctions.getTreatmentPlan(
-            treatmentPlanId
-          );
+          const plan =
+            await treatmentPlansFunctions.getTreatmentPlan(treatmentPlanId);
           resolvedInvoiceId = plan.invoice?.id ?? null;
           resolvedStatus = plan.invoice?.status ?? null;
         } catch (error) {

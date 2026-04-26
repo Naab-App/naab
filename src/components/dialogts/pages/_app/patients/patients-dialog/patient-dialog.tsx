@@ -1,6 +1,7 @@
 import { PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { AgePicker } from '@/components/common';
+import { PatientAllergySelector } from './patient-allergy-selector';
+import { AgePicker } from '@/components/common/age-picker/age-picker';
 import { Form } from '@/components/common/form-wrapper';
 import { GenderSelect } from '@/components/common/gender-select/gender-select';
 import { LimitedButton } from '@/components/common/limited-button';
@@ -10,7 +11,6 @@ import {
   DialogCancelButton,
   DialogFooter
 } from '@/components/dialogts/ui/dialog';
-import { PatientAllergySelector } from './patient-allergy-selector';
 import {
   FormControl,
   FormField,

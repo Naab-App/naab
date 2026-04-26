@@ -1,14 +1,76 @@
+import type { ElementType, MouseEvent, PointerEvent, ReactNode } from 'react';
+import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
+import type {
+  DataTableAction,
+  DataTableRowActionsConfig,
+  DataTableTabsConfig
+} from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
 
 export interface DataTablePageLabels {
   allTabLabel?: string;
   entriesKey?: string;
   entriesIcon?: Icon;
-  previousLabel?: string;
-  nextLabel?: string;
   documentsKey?: string;
   emptyTitle?: string;
   emptyDescription?: string;
-  emptyIcon?: React.ElementType;
+  emptyIcon?: ElementType;
   searchPlaceholder?: string;
+}
+
+export interface DataTablePageProps<
+  TData,
+  TValue,
+  TTab extends string = string
+> {
+  tableId?: string;
+  columns: ColumnDef<TData, TValue>[];
+  data: TData[];
+  isFetching?: boolean;
+  isLoading?: boolean;
+  tabs?: DataTableTabsConfig<TData>;
+  action?: DataTableAction;
+  rowActions?: DataTableRowActionsConfig<TData>;
+  pageSize?: number;
+  labels?: DataTablePageLabels;
+  onRowClick?: (row: TData) => void;
+  isRowClickable?: (row: TData) => boolean;
+  shouldIgnoreRowClick?: (
+    row: TData,
+    event: MouseEvent<HTMLTableRowElement> | PointerEvent<HTMLTableRowElement>
+  ) => boolean;
+  getRowClassName?: (row: TData) => string;
+  isRowExpanded?: (row: TData) => boolean;
+  canExpand?: (row: TData) => boolean;
+  renderExpandedRow?: (row: TData, colSpan: number) => ReactNode;
+  onRowHover?: (row: TData) => void;
+  onVisibleRowsChange?: (rows: TData[]) => void;
+  onSearchChange?: (value: string) => void;
+  containerClassName?: string;
+  tabFilter?: TTab;
+  onTabFilterChange?: (value: TTab) => void;
+  customFilterFn?: (item: TData, filterValue: string) => boolean;
+  customFilter?: ReactNode;
+  searchFields?: (keyof TData)[];
+  initialSorting?: SortingState;
+  onSortingChange?: (sorting: SortingState) => void;
+  serverPagination?: ServerPaginationConfig;
+  columnSortMapping?: ColumnSortMapping;
+  clientSortedColumnIds?: string[];
+  manualTabFilter?: boolean;
+  serverSideSearch?: boolean;
+  filterFields?: FilterFieldDefinition[];
+  savedFiltersFeature?: string;
+  advancedFilters?: AdvancedFiltersResultHook;
+  minVisibleColumns?: number;
+  minVisibleRows?: number;
+  rowHeight?: number;
+  highlightedRowId?: string;
+  getRowId?: (row: TData) => string;
+  onHighlightHandled?: () => void;
+  searchResetToken?: string;
 }

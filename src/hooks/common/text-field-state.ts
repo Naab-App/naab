@@ -17,7 +17,7 @@ interface TextFieldStatePropsHook {
   inputMode?: string;
 }
 
-export function useTextFieldState(props:TextFieldStatePropsHook) {
+export function useTextFieldState(props: TextFieldStatePropsHook) {
   const {
     value,
     preferredDir,

@@ -1,4 +1,4 @@
-import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import type { ReportsTableHook } from '@/hooks/pages/_app/reports/reports-table';
 
 interface ReportsTableProps {
@@ -13,7 +13,7 @@ export function ReportsTable(props: ReportsTableProps) {
       tableId="reports"
       columns={props.reportsTable.columns}
       data={props.reportsTable.data}
-      action={props.reportsTable.action ?? undefined}
+      action={props.reportsTable.action}
       rowActions={props.reportsTable.rowActions}
       labels={props.reportsTable.labels}
       advancedFilters={props.reportsTable.advancedFilters}

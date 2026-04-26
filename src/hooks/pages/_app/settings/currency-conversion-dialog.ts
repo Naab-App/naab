@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
+import { useMutation } from '@/lib/convex/convex-react-bindings';
 import { recoverActiveCurrencyConversion } from '@/lib/currency-conversion';
 import { ApiError } from '@/lib/errors/api-error';
 import { ERROR_CODES } from '@/lib/errors/constants';
@@ -11,7 +12,6 @@ import {
 } from '@/constants/pages/_app/settings/currency-conversion';
 import { useCurrencyStore } from '@/stores/currency';
 import { handleApiError } from '@/utils/common/handle-api-error';
-import { useMutation } from '@/lib/convex/convex-react-bindings';
 
 interface UseCurrencyConversionDialogProps {
   isOpen: boolean;

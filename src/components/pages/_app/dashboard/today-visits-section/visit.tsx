@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { CaretRightIcon, UserIcon } from '@phosphor-icons/react';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
@@ -54,20 +53,14 @@ export function Visit(props: VisitProps) {
   const actions = getVisitActionState({ visit, todayVisits });
   const isLate = (visit.raw.lateByMinutes ?? 0) > 0;
   const { bindPress } = useMouseImmediatePress();
-  const visitPress = useMemo(
-    () => bindPress(() => todayVisits.handleVisitClick(visit)),
-    [bindPress, todayVisits, visit]
-  );
+  const visitPress = bindPress(() => todayVisits.handleVisitClick(visit));
 
   if (!actions.hasAnyAction) {
     return (
       <Card
+        {...visitPress}
         padding="compact"
         className="group cursor-pointer bg-background-base hover:bg-background-surface transition-colors"
-        onPointerDown={visitPress.onPointerDown}
-        onPointerUp={visitPress.onPointerUp}
-        onPointerCancel={visitPress.onPointerCancel}
-        onClick={visitPress.onClick}
       >
         <CardContent className="flex gap-x-3 items-center p-0">
           <VisitTimeIndicator
@@ -106,6 +99,7 @@ export function Visit(props: VisitProps) {
     <ContextMenu onOpenChange={setIsContextMenuOpen}>
       <ContextMenuTrigger asChild>
         <Card
+          {...visitPress}
           padding="compact"
           className={cn(
             'group cursor-pointer transition-colors',
@@ -113,10 +107,6 @@ export function Visit(props: VisitProps) {
               ? 'bg-background-surface'
               : 'bg-background-base hover:bg-background-surface'
           )}
-          onPointerDown={visitPress.onPointerDown}
-          onPointerUp={visitPress.onPointerUp}
-          onPointerCancel={visitPress.onPointerCancel}
-          onClick={visitPress.onClick}
         >
           <CardContent className="flex gap-x-3 items-center p-0">
             <VisitTimeIndicator

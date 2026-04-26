@@ -7,7 +7,7 @@ interface SimpleDatePickerPropsHook {
 
 export type UseSimpleDatePickerHook = ReturnType<typeof useSimpleDatePicker>;
 
-export function useSimpleDatePicker(props:SimpleDatePickerPropsHook) {
+export function useSimpleDatePicker(props: SimpleDatePickerPropsHook) {
   const { value, onChange } = props;
 
   const [isOpen, setIsOpen] = React.useState(false);

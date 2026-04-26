@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
-import type { FunctionArgs } from 'convex/server';
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
 import { handleConvexError } from '@/lib/convex/errors';
+import type { FunctionArgs } from 'convex/server';
 import { useTranslation } from 'react-i18next';
 import { record } from 'rrweb';
 import { toast } from 'sonner';
@@ -13,27 +13,21 @@ import { useSession } from '@/hooks/common/session';
 import { useSessionRecordingStore } from '@/stores/session-recording';
 
 const BUG_REPORT_REPLAY_CONTENT_TYPE = 'application/json' as const;
+const NON_EDITABLE_INPUT_TYPES = new Set(['button', 'submit', 'reset']);
 
 function isEventTargetInEditableField(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;
   }
   if (target instanceof HTMLInputElement) {
-    const type = target.type.toLowerCase();
-    if (type === 'button' || type === 'submit' || type === 'reset') {
-      return false;
-    }
-
-    return true;
+    return !NON_EDITABLE_INPUT_TYPES.has(target.type.toLowerCase());
   }
-  if (
+
+  return (
     target instanceof HTMLTextAreaElement ||
-    target instanceof HTMLSelectElement
-  ) {
-    return true;
-  }
-
-  return target.isContentEditable;
+    target instanceof HTMLSelectElement ||
+    target.isContentEditable
+  );
 }
 
 function requireConvexClient() {

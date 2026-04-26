@@ -3,6 +3,7 @@ import { type VariantProps, cva } from 'class-variance-authority';
 import { useTextFieldState } from '@/hooks/common/text-field-state';
 import { assignRef } from '@/utils/common/assign-ref';
 import { cn } from '@/utils/common/cn';
+import { isDataInvalid } from '@/utils/common/data-invalid';
 import {
   type InputAdornmentSize,
   getInputIconClassName,
@@ -127,7 +128,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         placeholder: inputProps.placeholder,
         type: inputProps.type
       });
-    const inputVariant = inputProps['aria-invalid'] ? 'error' : variant;
+    const inputVariant = isDataInvalid(inputProps) ? 'error' : variant;
     const inputRef = React.useRef<HTMLInputElement>(null);
     const setInputRef = React.useCallback(
       (node: HTMLInputElement | null) => {
@@ -136,10 +137,6 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       },
       [ref]
     );
-
-    const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-      onChange?.(event);
-    };
 
     const handleInputWheel = (event: React.WheelEvent<HTMLInputElement>) => {
       if (inputProps.type === 'number') {
@@ -189,7 +186,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           {...inputProps}
           value={currentValue}
           autoFocus={resolvedAutoFocus}
-          onChange={handleInputChange}
+          onChange={onChange}
           onWheel={handleInputWheel}
         />
         <InputIcon

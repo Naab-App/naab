@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { type ConvexClinicRole, api as convexApi } from '@/lib/convex/api';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { handleConvexError } from '@/lib/convex/errors';
 import {
   INVITABLE_STAFF_ROLES,
@@ -8,10 +9,10 @@ import {
   createInviteMemberFormSchema
 } from '@/schemas/pages/_app/staff/invite-member-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+
 export interface InvitableRoleOption {
   id: string;
   /** Canonical name from the BE (`admin`, `dentist`, ...); used for i18n. */
@@ -143,7 +144,7 @@ export function useInviteMemberDialog() {
   });
 
   const isSubmitting = isMutating || isSuccessClosing;
-  const isLoadingRoles = Boolean(activeClinicId) && roles === undefined;
+  const isLoadingRoles = !!activeClinicId && roles === undefined;
 
   return {
     isOpen,

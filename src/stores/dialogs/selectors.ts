@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
-import { functions as patientsFunctions } from '@/lib/convex/data/patients';
+import { toPatientListRequestArgs } from '@/lib/convex/data/patients';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import {
@@ -55,10 +55,13 @@ export async function openCreateVisitWithValidation(
 
   let hasPatients = false;
   try {
-    const patients = await patientsFunctions.getPatientsSummary({
-      page: 1,
-      limit: 20
-    });
+    const patients = await convexClient.query(
+      convexApi.patients.list,
+      toPatientListRequestArgs({
+        page: 1,
+        limit: 20
+      })
+    );
     hasPatients = patients.data.length > 0;
   } catch {
     hasPatients = false;

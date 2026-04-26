@@ -108,7 +108,7 @@ function parseCliArgs(argv: string[]): CliOptions {
 
   for (const arg of argv) {
     if (arg.startsWith('--kinds=')) {
-      const kinds = arg.slice('--kinds='.length).split(',').filter(Boolean);
+      const kinds = arg.slice('--kinds='.length).split(',').filter((v) => !!v);
       options.filterKinds = new Set(kinds as ExportKind[]);
     }
     if (arg.startsWith('--path=')) {
@@ -451,9 +451,9 @@ function splitNamedClause(
   return clause
     .split(',')
     .map((part) => part.trim())
-    .filter(Boolean)
+    .filter((v) => !!v)
     .map((part) => part.replace(/^type\s+/, '').trim())
-    .filter(Boolean)
+    .filter((v) => !!v)
     .map((part) => {
       const asMatch = part.match(/^([\w$]+)\s+as\s+([\w$]+)$/);
       if (asMatch) return { imported: asMatch[1], local: asMatch[2] };

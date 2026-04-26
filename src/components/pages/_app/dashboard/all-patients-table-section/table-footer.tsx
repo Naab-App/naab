@@ -25,7 +25,6 @@ export function AllPatientsTableFooter(props: AllPatientsTableFooterProps) {
         <Button
           variant="outline"
           size="xs"
-          aria-label={t('dashboard.allCustomers.pagination.previousAria')}
           className="inline-flex items-center justify-center gap-x-1.5 @max-[520px]:gap-x-0 @max-[520px]:px-2"
           disabled={dataTable.totalRows === 0 || !dataTable.canGoPrevious}
           onClick={dataTable.goToPreviousPage}
@@ -41,7 +40,6 @@ export function AllPatientsTableFooter(props: AllPatientsTableFooterProps) {
         <Button
           variant="outline"
           size="xs"
-          aria-label={t('dashboard.allCustomers.pagination.nextAria')}
           className="inline-flex items-center justify-center gap-x-1.5 @max-[520px]:gap-x-0 @max-[520px]:px-2"
           disabled={dataTable.totalRows === 0 || !dataTable.canGoNext}
           onClick={dataTable.goToNextPage}

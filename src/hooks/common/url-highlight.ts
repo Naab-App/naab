@@ -14,7 +14,9 @@ export interface UrlHighlightResultHook {
   onHighlightHandled: () => void;
 }
 
-export function useUrlHighlight(args: UseUrlHighlightArgs): UrlHighlightResultHook {
+export function useUrlHighlight(
+  args: UseUrlHighlightArgs
+): UrlHighlightResultHook {
   const navigate = useNavigate();
 
   const onHighlightHandled = useCallback(() => {

@@ -99,7 +99,6 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
             'relative max-md:px-3 size-10 shrink-0 overflow-visible',
             (isOpen || isActive) && 'border-primary/40 bg-background-elevated'
           )}
-          aria-label={t('common.advancedFilter.filter')}
           tooltip={t('common.advancedFilter.filter')}
           icon={
             <FunnelIcon

@@ -194,8 +194,6 @@ export interface DynamicPopoverTriggerResultHook {
   toggle: () => void;
   triggerProps: {
     'data-state': 'open' | 'closed';
-    'aria-expanded': boolean;
-    'aria-haspopup': 'dialog';
   };
 }
 
@@ -225,9 +223,7 @@ export function useDynamicPopoverTrigger(
 
   const triggerProps = React.useMemo(
     () => ({
-      'data-state': (isActive ? 'open' : 'closed') as 'open' | 'closed',
-      'aria-expanded': isActive,
-      'aria-haspopup': 'dialog' as const
+      'data-state': (isActive ? 'open' : 'closed') as 'open' | 'closed'
     }),
     [isActive]
   );

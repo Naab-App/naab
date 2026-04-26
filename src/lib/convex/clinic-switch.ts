@@ -3,20 +3,12 @@ import {
   syncFreshConvexAuthSession,
   toLegacySessionResponse
 } from '@/lib/convex/auth-session';
-import { convexClient } from '@/lib/convex/client';
+import { requireConvexClient } from '@/lib/convex/client';
 import type { AnyRouter } from '@tanstack/react-router';
 import { invalidateClinicSwitchRoutes } from '@/utils/common/invalidate-clinic-switch-routes';
 
 interface SwitchClinicRuntimeDeps {
   router: AnyRouter;
-}
-
-function requireConvexClient() {
-  if (!convexClient) {
-    throw new Error('Convex client is not configured');
-  }
-
-  return convexClient;
 }
 
 /**

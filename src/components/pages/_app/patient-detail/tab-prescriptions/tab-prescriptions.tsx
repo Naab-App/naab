@@ -1,4 +1,4 @@
-import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import type { PrescriptionsTableHook } from '@/hooks/pages/_app/patient-detail/prescriptions-table';
 
 interface TabPrescriptionsProps {

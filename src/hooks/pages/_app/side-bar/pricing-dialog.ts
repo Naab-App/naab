@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -118,12 +117,7 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
   const [open, setOpen] = useState(initialOpen);
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [isUpgrading, setIsUpgrading] = useState(false);
-
-  const authedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinicData = useQuery(
-    convexApi.clinics.getActive,
-    authedQuerySkip ? 'skip' : {}
-  );
+  const activeClinicData = useQuery(convexApi.clinics.getActive, {});
   const displayCurrency = useCurrencyStore((state) => state.stableCurrency);
   const organizationId = activeClinicData?.id;
   const subscriptionData = useSubscription(organizationId);
@@ -151,7 +145,10 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
       try {
         await changePlanMutation({
           clinicId: organizationId,
-          plan: planId.toUpperCase() as 'STARTER' | 'PROFESSIONAL' | 'ENTERPRISE'
+          plan: planId.toUpperCase() as
+            | 'STARTER'
+            | 'PROFESSIONAL'
+            | 'ENTERPRISE'
         });
         setOpen(false);
       } catch (error) {

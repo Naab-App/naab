@@ -42,7 +42,7 @@ export function CurrencyConversionDialog(props: CurrencyConversionDialogProps) {
           placeholder={t(
             'settings.clinic.currencyConversion.dialog.multiplierPlaceholder'
           )}
-          aria-invalid={dialog.rateSubmitInvalid}
+          data-invalid={dialog.rateSubmitInvalid}
         />
         {dialog.rateSubmitInvalid ? (
           <p className="text-xs text-error">

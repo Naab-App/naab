@@ -48,8 +48,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
     className,
     style,
     children,
-    onOpenAutoFocus,
-    ['aria-describedby']: ariaDescribedBy = undefined
+    onOpenAutoFocus
   } = props;
   const showCloseButton = showCloseButtonProp ?? true;
   const maxWidth = maxWidthProp ?? 'md:max-w-[500px]';
@@ -93,10 +92,8 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
 
   const handleNext = React.useCallback(async () => {
     const result = effectiveConfig?.onNext?.();
-    if (result instanceof Promise) {
-      const shouldAdvance = await result;
-      if (shouldAdvance === false) return;
-    } else if (result === false) {
+    const shouldAdvance = result instanceof Promise ? await result : result;
+    if (shouldAdvance === false) {
       return;
     }
     goNext?.();
@@ -203,8 +200,6 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
             'absolute inset-0 z-20 flex items-center justify-center bg-background/60',
             !reduceMotion && 'backdrop-blur-sm'
           )}
-          role="status"
-          aria-live="polite"
           layout={false}
           initial={
             (reduceMotion ? REDUCED_LOADING_ANIMATION : LOADING_ANIMATION)
@@ -244,8 +239,6 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
         dir={direction}
         onOpenAutoFocus={handleOpenAutoFocus}
         onCloseAutoFocus={(e) => e.preventDefault()}
-        aria-describedby={ariaDescribedBy}
-        aria-busy={isLoading}
         style={style}
       >
         {effectiveConfig && (
@@ -291,7 +284,6 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
         maxWidth,
         className
       )}
-      aria-busy={isLoading}
       style={style}
       initial={contentAnimation.closed}
       animate={open ? contentAnimation.open : contentAnimation.closed}
@@ -412,7 +404,6 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
             asChild
             onOpenAutoFocus={handleOpenAutoFocus}
             onCloseAutoFocus={(e) => e.preventDefault()}
-            aria-describedby={ariaDescribedBy}
           >
             {dialogSheet}
           </DialogPrimitive.Content>

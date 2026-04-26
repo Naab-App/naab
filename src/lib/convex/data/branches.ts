@@ -17,14 +17,10 @@ import {
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { toConvexBranchListArgs } from '@/lib/convex/data/requests/branches';
 import { useRetainedQueryResult } from '@/lib/convex/retained-query-result';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useConvexMutationRequest } from '@/lib/convex/use-convex-mutation-request';
 
-function resolveBranchesEnabled(
-  convexAuthedQuerySkip: boolean,
-  enabled: unknown
-) {
-  return enabled === false ? false : !convexAuthedQuerySkip;
+function resolveBranchesEnabled(enabled: unknown) {
+  return !(enabled === false);
 }
 
 export const hooks = {
@@ -32,9 +28,8 @@ export const hooks = {
     params?: GetBranchesQueryParams,
     options?: BranchesQueryOptions
   ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { enabled, staleWhileRevalidate } = options ?? {};
-    const isEnabled = resolveBranchesEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveBranchesEnabled(enabled);
     const queryArgs = useMemo(() => {
       if (!isEnabled) {
         return 'skip' as const;
@@ -49,11 +44,8 @@ export const hooks = {
     const { data, isLoading } = useRetainedQueryResult({
       query,
       enabled: isEnabled,
-      keepPrevious:
-        staleWhileRevalidate === true &&
-        !convexAuthedQuerySkip &&
-        queryArgs !== 'skip',
-      isBaseLoading: convexAuthedQuerySkip
+      keepPrevious: staleWhileRevalidate === true && queryArgs !== 'skip',
+      isBaseLoading: false
     });
 
     return {
@@ -63,10 +55,8 @@ export const hooks = {
   },
 
   useGetBranch: (branchId: string, options?: BranchesQueryOptions) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { enabled, staleWhileRevalidate } = options ?? {};
-    const isEnabled =
-      !!branchId && resolveBranchesEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = !!branchId && resolveBranchesEnabled(enabled);
     const queryArgs = useMemo(() => {
       if (!isEnabled || !branchId) {
         return 'skip' as const;
@@ -81,11 +71,8 @@ export const hooks = {
     const { data, isLoading } = useRetainedQueryResult({
       query,
       enabled: isEnabled,
-      keepPrevious:
-        staleWhileRevalidate === true &&
-        !convexAuthedQuerySkip &&
-        queryArgs !== 'skip',
-      isBaseLoading: convexAuthedQuerySkip
+      keepPrevious: staleWhileRevalidate === true && queryArgs !== 'skip',
+      isBaseLoading: false
     });
 
     return {

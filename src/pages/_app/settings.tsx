@@ -1,4 +1,10 @@
-import { SettingsDialogs } from '@/components/dialogts/pages/_app/settings/settings-dialog/settings-dialogs';
+import { CurrencyConversionDialog } from '@/components/dialogts/pages/_app/settings/settings-dialog/currency-conversion-dialog';
+import { DeleteAccountDialog } from '@/components/dialogts/pages/_app/settings/settings-dialog/delete-account-dialog';
+import { EditClinicNameDialog } from '@/components/dialogts/pages/_app/settings/settings-dialog/edit-clinic-name-dialog';
+import { EditNameDialog } from '@/components/dialogts/pages/_app/settings/settings-dialog/edit-name-dialog';
+import { PasswordDialog } from '@/components/dialogts/pages/_app/settings/settings-dialog/password-dialog';
+import { TransferOwnershipDialog } from '@/components/dialogts/pages/_app/settings/settings-dialog/transfer-ownership-dialog';
+import { TwoFactorDialog } from '@/components/dialogts/pages/_app/settings/settings-dialog/two-factor-dialog';
 import { SettingsTabs } from '@/components/pages/_app/settings/settings-tabs';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useClinicSettings } from '@/hooks/pages/_app/settings/clinic-settings';
@@ -15,21 +21,21 @@ export function SettingsPage() {
 
   return (
     <div className="flex flex-col h-full w-full">
-      {' '}
       <div className="flex-1 min-h-0">
-        {' '}
         <SettingsTabs
           settings={settings}
           profile={profile}
           clinic={clinic}
           currencyConversion={currencyConversion}
-        />{' '}
-      </div>{' '}
-      <SettingsDialogs
-        profile={profile}
-        clinic={clinic}
-        currencyConversion={currencyConversion}
-      />
+        />
+      </div>
+      <EditNameDialog profile={profile} />
+      <DeleteAccountDialog profile={profile} />
+      <PasswordDialog profile={profile} />
+      <TwoFactorDialog profile={profile} />
+      <EditClinicNameDialog clinic={clinic} />
+      <TransferOwnershipDialog clinic={clinic} />
+      <CurrencyConversionDialog currencyConversion={currencyConversion} />
     </div>
   );
 }

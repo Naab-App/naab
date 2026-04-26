@@ -1,13 +1,12 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import type {
   AddInvoicePaymentRequest,
   InvoiceListItem,
   InvoicePersonSummary
 } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { toast } from 'sonner';
 import type { VisitDetails } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
@@ -113,11 +112,7 @@ export function prefetchInvoiceThenOpenPaymentDialogForSales(
 }
 
 export function usePaymentDialog() {
-  const authedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    authedQuerySkip ? 'skip' : {}
-  );
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const openFn = useDialogsStore((state) => state.open);
   const closeFn = useDialogsStore((state) => state.close);
   const setExtrasFn = useDialogsStore((state) => state.setExtras);
@@ -150,30 +145,19 @@ export function usePaymentDialog() {
   const invoiceIdForQuery = invoice?.id ?? '';
   const shouldFetchInvoiceDetail = isOpen && !!invoiceIdForQuery;
   const invoiceDetailArgs = useMemo(() => {
-    if (
-      authedQuerySkip ||
-      !activeClinic?.id ||
-      !shouldFetchInvoiceDetail
-    ) {
+    if (!activeClinic?.id || !shouldFetchInvoiceDetail) {
       return 'skip' as const;
     }
 
     return { clinicId: activeClinic.id, invoiceId: invoiceIdForQuery };
-  }, [
-    authedQuerySkip,
-    activeClinic?.id,
-    shouldFetchInvoiceDetail,
-    invoiceIdForQuery
-  ]);
+  }, [activeClinic?.id, shouldFetchInvoiceDetail, invoiceIdForQuery]);
   const invoiceDetailData = useQuery(
     convexApi.invoices.getDetailed,
     invoiceDetailArgs
   );
   const invoiceSnapshot = invoiceDetailData ?? invoice;
   const isInvoiceLoading =
-    !authedQuerySkip &&
-    shouldFetchInvoiceDetail &&
-    invoiceDetailData === undefined;
+    shouldFetchInvoiceDetail && invoiceDetailData === undefined;
 
   const openDialog = useCallback((invoiceData: InvoiceListItem) => {
     prefetchInvoiceThenOpenPaymentDialogForSales(invoiceData);
@@ -477,12 +461,7 @@ export function usePaymentDialog() {
       paymentMethod: null,
       paidAt
     };
-  }, [
-    invoiceSnapshot,
-    invoiceDetailData?.payments,
-    paidAmount,
-    paymentResult
-  ]);
+  }, [invoiceSnapshot, invoiceDetailData?.payments, paidAmount, paymentResult]);
 
   const setCashAmountWithRef = (value: string) => {
     cashAmountRef.current = value;
@@ -567,7 +546,7 @@ export function usePaymentDialog() {
     invoiceDetailData?.billingPatient ??
     invoice?.billingPatient ??
     invoicePatient;
-  const isBillingToFamilyHead = Boolean(
+  const isBillingToFamilyHead = !!(
     billingPatient?.id &&
     invoicePatient?.id &&
     billingPatient.id !== invoicePatient.id

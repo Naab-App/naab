@@ -21,7 +21,6 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
   const patientDetail = props.patientDetail;
   const tabVisitHistory = props.tabVisitHistory;
 
-  const canEditVisit = true;
   const visitHistoryRenderers = useMemo(
     () => ({
       doctorViewEmptyState: {
@@ -62,12 +61,8 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
           tabVisitHistory.handleTimeSlotRangeWithDoctorSelect
         }
         renderers={visitHistoryRenderers}
-        onEventPress={
-          canEditVisit ? tabVisitHistory.handleShowDetails : undefined
-        }
-        onPatientArrivalChange={
-          canEditVisit ? tabVisitHistory.handlePatientArrivalChange : undefined
-        }
+        onEventPress={tabVisitHistory.handleShowDetails}
+        onPatientArrivalChange={tabVisitHistory.handlePatientArrivalChange}
         onEventsDelete={tabVisitHistory.handleEventsDelete}
         onShowDetails={tabVisitHistory.handleShowDetails}
         onViewPatientPress={tabVisitHistory.handleViewPatientPress}

@@ -14,7 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import type { SignUpHook } from '@/hooks/pages/_auth/sign-up';
 
-export interface FormContentProps {
+interface FormContentProps {
   signUp: SignUpHook;
 }
 

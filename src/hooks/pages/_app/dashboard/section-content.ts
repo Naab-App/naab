@@ -1,12 +1,12 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
+import type { CashFlowResponse } from '@/lib/convex/api';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import {
   getCashFlowReferenceTimestampMs,
   mapConvexCashFlowToResponse
 } from '@/lib/convex/dashboard-mappers';
-import type { CashFlowResponse } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { getCashFlowYAxisScale } from '@/components/pages/_app/dashboard/total-visitors-section/chart-axis';
 import type { ChartConfig } from '@/components/ui/chart';
@@ -54,7 +54,7 @@ function pickEvenlySpacedXAxisTickValues(
 
   return indices
     .map((i) => items[i]?.originalDate)
-    .filter((value): value is string => Boolean(value));
+    .filter((value): value is string => !!value);
 }
 
 function sortChronologicalTickValues(values: string[]): string[] {
@@ -84,7 +84,7 @@ function formatPeriodLabel(
   return formatter.format(date);
 }
 
-export function useSectionContent(props:SectionContentPropsHook) {
+export function useSectionContent(props: SectionContentPropsHook) {
   const { t, i18n } = useTranslation();
   const direction = useDirection();
   const { isMobile } = useBreakpoint();
@@ -126,7 +126,9 @@ export function useSectionContent(props:SectionContentPropsHook) {
   useEffect(() => {
     const tick = () => {
       const next = getCashFlowReferenceTimestampMs();
-      setReferenceTimestamp((previous) => (previous === next ? previous : next));
+      setReferenceTimestamp((previous) =>
+        previous === next ? previous : next
+      );
     };
     const id = window.setInterval(tick, 60_000);
 
@@ -229,9 +231,7 @@ export function useSectionContent(props:SectionContentPropsHook) {
     const cap = isMobile ? X_AXIS_MAX_TICKS_MOBILE : X_AXIS_MAX_TICKS_DESKTOP;
     const picked =
       chartData.length <= cap
-        ? chartData
-            .map((d) => d.originalDate)
-            .filter((v): v is string => Boolean(v))
+        ? chartData.map((d) => d.originalDate).filter((v): v is string => !!v)
         : pickEvenlySpacedXAxisTickValues(chartData, cap);
 
     return sortChronologicalTickValues(picked);

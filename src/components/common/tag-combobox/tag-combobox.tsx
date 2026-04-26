@@ -42,7 +42,7 @@ export type {
 const TagComboboxHighlightContext =
   createContext<TagComboboxHighlightContextValue | null>(null);
 
-export interface TagComboboxProps<T> extends TagComboboxPropsHook<T> {
+interface TagComboboxProps<T> extends TagComboboxPropsHook<T> {
   placeholder: string;
   emptyLabel: string;
   noMatchLabel: string;
@@ -289,7 +289,6 @@ export function TagCombobox<T>(props: TagComboboxProps<T>) {
         <div
           ref={c.containerRef}
           role="combobox"
-          aria-expanded={c.isOpen}
           className={cn(
             'flex min-h-10 min-w-0 w-full cursor-text flex-wrap items-center gap-1.5 overflow-hidden rounded-lg border border-border-default bg-background-base px-2.5 py-1.5 text-start text-sm',
             'transition-colors duration-150',

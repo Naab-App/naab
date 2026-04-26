@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/tooltip';
 import { cn } from '@/utils/common/cn';
 
-export interface SessionReplayTransportControlsProps {
+interface SessionReplayTransportControlsProps {
   isPlaying: boolean;
   onRestart: () => void;
   onTogglePlay: () => void;
@@ -35,7 +35,6 @@ export const SessionReplayTransportControls = memo(
                 variant="ghost"
                 size="iconSm"
                 className="group rounded-lg text-text-secondary hover:bg-background-elevated"
-                aria-label={t('admin.replays.player.restart')}
                 tooltip={null}
                 icon={ArrowCounterClockwiseIcon}
                 iconProps={{
@@ -64,11 +63,6 @@ export const SessionReplayTransportControls = memo(
                   'group rounded-lg hover:bg-background-elevated',
                   props.isPlaying ? 'text-text-secondary' : 'text-primary'
                 )}
-                aria-label={
-                  props.isPlaying
-                    ? t('admin.replays.player.pause')
-                    : t('admin.replays.player.play')
-                }
                 tooltip={null}
                 icon={props.isPlaying ? PauseIcon : PlayIcon}
                 iconProps={{

@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   BuildingsIcon,
   CalendarCheckIcon,
@@ -158,13 +157,12 @@ export function useBreadcrumbs(): BreadcrumbsHook {
   const router = useRouter();
   const translation = useTranslation();
   const direction = useDirection();
-  const authedQuerySkip = useConvexAuthedQuerySkip();
   const currentPathname = useRouterState({
     select: (state) => state.location.pathname
   });
 
   const normalizedPathname = normalizePathname(currentPathname);
-  const segments = normalizedPathname.split('/').filter(Boolean);
+  const segments = normalizedPathname.split('/').filter((v) => !!v);
   const primarySegment = segments[0] || 'dashboard';
   const primaryPath = `/${primarySegment}`;
   const hasDetailSegment = segments.length > 1;
@@ -183,15 +181,14 @@ export function useBreadcrumbs(): BreadcrumbsHook {
   const patientBreadcrumbQuery = patientsHooks.useGetPatient(
     breadcrumbPatientId,
     {
-      enabled: isPatientDetail && !authedQuerySkip,
-      staleWhileRevalidate: true
+      enabled: isPatientDetail
     }
   );
   const patientBreadcrumbData = patientBreadcrumbQuery.data;
 
   const clinicMembers = useQuery(
     convexApi.clinicMembers.list,
-    isStaffDetail && !authedQuerySkip ? {} : 'skip'
+    isStaffDetail ? {} : 'skip'
   );
   const staffMemberName = useMemo(() => {
     if (!staffMemberId || !clinicMembers) {
@@ -201,16 +198,14 @@ export function useBreadcrumbs(): BreadcrumbsHook {
 
     return row?.user?.name ?? null;
   }, [clinicMembers, staffMemberId]);
-  const isStaffMemberLoading =
-    isStaffDetail && !authedQuerySkip && clinicMembers === undefined;
+  const isStaffMemberLoading = isStaffDetail && clinicMembers === undefined;
 
   const stockItemRow = useQuery(
     convexApi.stockItems.getForActiveClinic,
-    stockEditId && !authedQuerySkip ? { stockItemId: stockEditId } : 'skip'
+    stockEditId ? { stockItemId: stockEditId } : 'skip'
   );
   const stockEditName = stockItemRow?.name ?? null;
-  const isStockItemLoading =
-    Boolean(stockEditId) && !authedQuerySkip && stockItemRow === undefined;
+  const isStockItemLoading = !!stockEditId && stockItemRow === undefined;
 
   const metadata = ROUTE_METADATA[primaryPath];
 
@@ -240,9 +235,7 @@ export function useBreadcrumbs(): BreadcrumbsHook {
       if (!patientId) return [{ ...primaryItem, isCurrent: true }];
       const name = patientBreadcrumbData?.fullName ?? null;
       const isLoading =
-        Boolean(breadcrumbPatientId) &&
-        !authedQuerySkip &&
-        patientBreadcrumbData === undefined;
+        !!breadcrumbPatientId && patientBreadcrumbData === undefined;
 
       return [
         primaryItem,

@@ -9,6 +9,7 @@ import type {
   PrescriptionStatus
 } from '@/lib/convex/api';
 import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
+import { downloadPrescription as previewPrescription } from '@/lib/pages/_app/patient-detail/download-prescription';
 import {
   EyeIcon,
   NotepadIcon,
@@ -19,8 +20,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
-import { downloadPrescription as previewPrescription } from '@/lib/pages/_app/patient-detail/download-prescription';
-import { Badge } from '@/components/ui/badge';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { PatientPrescriptionsPageResult } from '@/hooks/pages/_app/patient-detail/patient-prescriptions-page';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -44,6 +44,12 @@ function normalizeTabFilter(value: string): 'all' | PrescriptionStatus {
 
   return 'all';
 }
+
+const prescriptionStatusBadgeVariants = {
+  active: 'default',
+  completed: 'secondary',
+  cancelled: 'destructive'
+} satisfies Partial<Record<PrescriptionStatus, BadgeProps['variant']>>;
 
 export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
   const { t } = useTranslation();
@@ -123,19 +129,6 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
     [props.patientDetail.patient, t]
   );
 
-  const statusBadgeVariant = useCallback((status: string) => {
-    switch (status) {
-      case 'active':
-        return 'default' as const;
-      case 'completed':
-        return 'secondary' as const;
-      case 'cancelled':
-        return 'destructive' as const;
-      default:
-        return 'outline' as const;
-    }
-  }, []);
-
   const columns = useMemo<ColumnDef<PrescriptionResponse, unknown>[]>(
     () => [
       {
@@ -177,7 +170,9 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
           const status = row.original.status;
 
           return (
-            <Badge variant={statusBadgeVariant(status)}>
+            <Badge
+              variant={prescriptionStatusBadgeVariants[status] ?? 'outline'}
+            >
               {t(`patientDetail.prescriptions.status.${status}`)}
             </Badge>
           );
@@ -199,7 +194,7 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
         meta: { actionsWidth: 120 }
       }
     ],
-    [t, statusBadgeVariant]
+    [t]
   );
 
   const rowActions = useMemo(() => {
@@ -212,27 +207,23 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
       inlineStyle: 'icon' as const,
       enableRowContextMenu: true,
       actionsColumnWidth: 120,
-      getActions: (row: PrescriptionResponse) => {
-        const actions: RowAction[] = [
-          {
-            key: 'preview',
-            label: t('patientDetail.prescriptions.previewPdf'),
-            icon: EyeIcon,
-            onClick: () => {
-              void handlePreview(row);
-            }
+      getActions: (row: PrescriptionResponse): RowAction[] => [
+        {
+          key: 'preview',
+          label: t('patientDetail.prescriptions.previewPdf'),
+          icon: EyeIcon,
+          onClick: () => {
+            void handlePreview(row);
           }
-        ];
-        actions.push({
+        },
+        {
           key: 'delete',
           label: t('common.delete'),
           icon: TrashIcon,
           onClick: () => openDeleteDialog(row),
           destructive: true
-        });
-
-        return actions;
-      }
+        }
+      ]
     } satisfies DataTableRowActionsConfig<PrescriptionResponse>;
   }, [t, openDeleteDialog, handlePreview]);
 

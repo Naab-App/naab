@@ -17,8 +17,7 @@ export function CreateVisitDialogManager() {
   }, [pathname]);
 
   const patientQuery = patientsHooks.useGetPatient(routePatientId ?? '', {
-    enabled: Boolean(routePatientId),
-    staleWhileRevalidate: true
+    enabled: !!routePatientId
   });
   const patientData = patientQuery.data ?? null;
 

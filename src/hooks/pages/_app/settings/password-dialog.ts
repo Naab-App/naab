@@ -50,7 +50,7 @@ function isOtpStepError(error: unknown) {
   );
 }
 
-export function usePasswordDialog(props:PasswordDialogPropsHook) {
+export function usePasswordDialog(props: PasswordDialogPropsHook) {
   const { t } = useTranslation();
   const email = props.email;
   const hasPassword = props.hasPassword;
@@ -89,7 +89,7 @@ export function usePasswordDialog(props:PasswordDialogPropsHook) {
   const code = useWatch({ control: otpForm.control, name: 'code' }) ?? '';
   const isOtpComplete = code.length === EMAIL_OTP_LENGTH;
   const isBusy = isSendingCode || isSubmittingPassword;
-  const isResendCooldownActive = Boolean(resendAvailableAt);
+  const isResendCooldownActive = !!resendAvailableAt;
 
   const sendOtp = useCallback(async () => {
     if (!email) {
@@ -271,15 +271,7 @@ export function usePasswordDialog(props:PasswordDialogPropsHook) {
         setIsSubmittingPassword(false);
       }
     },
-    [
-      closeDialog,
-      email,
-      hasPassword,
-      otpForm,
-      passwordForm,
-      signIn,
-      t
-    ]
+    [closeDialog, email, hasPassword, otpForm, passwordForm, signIn, t]
   );
 
   const onOtpSubmit = otpForm.handleSubmit(async (values) => {

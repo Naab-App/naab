@@ -11,6 +11,7 @@ import {
   useDragToCreate
 } from '@/hooks/common/drag-to-create';
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
+import { areArraysEqual } from '@/utils/common/arrays';
 import {
   CLICK_SLOTS_PER_HOUR,
   CLICK_SLOT_MINUTES,
@@ -56,29 +57,13 @@ interface DoctorColumnProps {
   } | null;
 }
 
-function areHoursEqual(previous: number[], next: number[]) {
-  if (previous === next) {
-    return true;
-  }
-  if (previous.length !== next.length) {
-    return false;
-  }
-  for (let i = 0; i < previous.length; i += 1) {
-    if (previous[i] !== next[i]) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
 function areDoctorColumnPropsEqual(
   previous: DoctorColumnProps,
   next: DoctorColumnProps
 ) {
   return (
     previous.doctor.id === next.doctor.id &&
-    areHoursEqual(previous.hours, next.hours) &&
+    areArraysEqual(previous.hours, next.hours) &&
     previous.totalHeight === next.totalHeight &&
     previous.allSegments === next.allSegments &&
     previous.visibleSegments === next.visibleSegments &&
@@ -100,7 +85,7 @@ function areDoctorColumnPropsEqual(
     previous.resizeDeltaMinutes === next.resizeDeltaMinutes &&
     previous.resizingTopEventId === next.resizingTopEventId &&
     previous.resizeTopDeltaMinutes === next.resizeTopDeltaMinutes &&
-    Boolean(previous.disableDragDrop) === Boolean(next.disableDragDrop) &&
+    !!previous.disableDragDrop === !!next.disableDragDrop &&
     previous.sessionOverlapOrderByEventId ===
       next.sessionOverlapOrderByEventId &&
     previous.forcedLaneSelection?.eventId ===
@@ -156,7 +141,7 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
 
   const { containerRef, previewStyle, handleMouseDown, handleSlotClick } =
     useDragToCreate({
-      canCreate: canCreateInThisColumn && Boolean(onTimeSlotRangeSelect),
+      canCreate: canCreateInThisColumn && !!onTimeSlotRangeSelect,
       firstHour,
       pixelsPerHour: props.pixelsPerHour,
       onRangeSelect: handleRangeSelect,
@@ -274,7 +259,7 @@ export const DoctorColumn = memo(function DoctorColumn(
     ]
   );
 
-  const canCreateInThisColumn = Boolean(
+  const canCreateInThisColumn = !!(
     props.onTimeSlotClick && props.canCreateInThisColumn
   );
 

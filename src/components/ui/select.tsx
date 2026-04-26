@@ -164,11 +164,10 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
     [selectedLabel]
   );
 
-  const desktopOpenValue =
-    controlledOpen !== undefined ? controlledOpen : desktopOpen;
+  const desktopOpenValue = controlledOpen ?? desktopOpen;
   const handleDesktopOpenChange = useCallback(
     (next: boolean) => {
-      if (next === false) {
+      if (!next) {
         if (controlledOpen === undefined) {
           setDesktopOpen(false);
         }
@@ -209,7 +208,7 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
           {children}
         </Drawer>
         {itemsForRegistration && (
-          <div style={{ display: 'none' }} aria-hidden="true">
+          <div style={{ display: 'none' }} data-no-focus>
             {itemsForRegistration}
           </div>
         )}

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   type CreateVisitDialogFormSchema,
   createVisitFormSchema
@@ -128,15 +127,14 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
   const currentUserId = sessionQuery.data?.user?.id;
   const [isDateTimePickerOpen, setIsDateTimePickerOpen] = useState(false);
   const dateTimePickerTriggerRef = useRef<HTMLButtonElement>(null);
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
 
   const dentistsSummaryData = useQuery(
     convexApi.dentists.summary,
-    isOpen && !convexAuthedQuerySkip ? { page: 1, limit: 100 } : 'skip'
+    isOpen ? { page: 1, limit: 100 } : 'skip'
   );
   const branchesData = useQuery(
     convexApi.branches.listPage,
-    isOpen && !convexAuthedQuerySkip ? { limit: 100, isActive: true } : 'skip'
+    isOpen ? { limit: 100, isActive: true } : 'skip'
   );
 
   const branchOptions = useMemo(
@@ -217,7 +215,7 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
 
   const patientsQuery = usePatientSummaryList(
     debouncedPatientSearch || undefined,
-    Boolean(isOpen && !props.isPatientContext)
+    !!(isOpen && !props.isPatientContext)
   );
 
   const patientItems = patientsQuery.patients;
@@ -314,10 +312,8 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
     seedPatient,
     dentists: dentistOptions,
     branches: branchOptions,
-    isDentistsLoading:
-      isOpen && !convexAuthedQuerySkip && dentistsSummaryData === undefined,
-    isBranchesLoading:
-      isOpen && !convexAuthedQuerySkip && branchesData === undefined,
+    isDentistsLoading: isOpen && dentistsSummaryData === undefined,
+    isBranchesLoading: isOpen && branchesData === undefined,
     isSubmitting:
       createVisitMutation.isPending || updateVisitMutation.isPending,
     isDateTimePickerOpen,

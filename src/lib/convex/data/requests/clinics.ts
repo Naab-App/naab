@@ -1,18 +1,17 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/cast-convex-args';
-import { convexClient } from '@/lib/convex/client';
-import type { FunctionArgs } from 'convex/server';
-import type { ConvexBranch, ConvexClinicMemberRow } from '@/lib/convex/api';
 import type {
   CancelClinicInvitationRequest,
   CancelClinicInvitationResponse,
   CheckClinicSlugRequest,
   CheckClinicSlugResponse,
   ClinicListWithOwnerResponse,
+  ConvexBranch,
+  ConvexClinicMemberRow,
   CreateClinicRequest,
   CreateClinicResponse,
   CreateCurrencyConversionRequest,
   CurrencyConversionBatchResponse,
+  DeleteClinicResponse,
   EligibleOwnersResponse,
   GetActiveClinicMemberResponse,
   GetActiveClinicMemberRoleResponse,
@@ -33,17 +32,11 @@ import type {
   TransferClinicOwnershipRequest,
   TransferClinicOwnershipResponse,
   UpdateClinicRequest,
-  UpdateClinicResponse,
-  DeleteClinicResponse
+  UpdateClinicResponse
 } from '@/lib/convex/api';
-
-function requireConvexClient() {
-  if (!convexClient) {
-    throw new Error('Convex client is not configured');
-  }
-
-  return convexClient;
-}
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
+import { requireConvexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 
 function toIso(ts: number | null | undefined): string {
   return typeof ts === 'number' ? new Date(ts).toISOString() : '';
@@ -58,7 +51,10 @@ export function mapMemberRow(
 } {
   const user = row.user;
   const displayName = user
-    ? [user.firstName, user.lastName].filter(Boolean).join(' ').trim() ||
+    ? [user.firstName, user.lastName]
+        .filter((v) => !!v)
+        .join(' ')
+        .trim() ||
       user.name ||
       ''
     : '';
@@ -134,13 +130,13 @@ export async function updateClinicFn(body: UpdateClinicRequest) {
 
   return (await requireConvexClient().mutation(
     convexApi.settings.updateClinicProfile,
-    castConvexArgs<
-      FunctionArgs<typeof convexApi.settings.updateClinicProfile>
-    >({
-      clinicId: active.id,
-      ...(body.data.name !== undefined ? { name: body.data.name } : {}),
-      ...(body.data.logo !== undefined ? { logo: body.data.logo } : {})
-    })
+    castConvexArgs<FunctionArgs<typeof convexApi.settings.updateClinicProfile>>(
+      {
+        clinicId: active.id,
+        ...(body.data.name !== undefined ? { name: body.data.name } : {}),
+        ...(body.data.logo !== undefined ? { logo: body.data.logo } : {})
+      }
+    )
   )) as UpdateClinicResponse;
 }
 
@@ -219,9 +215,9 @@ export async function cancelClinicInvitationFn(
 ) {
   return (await requireConvexClient().mutation(
     convexApi.clinicMembers.cancelInvite,
-    castConvexArgs<
-      FunctionArgs<typeof convexApi.clinicMembers.cancelInvite>
-    >({ memberId: body.invitationId })
+    castConvexArgs<FunctionArgs<typeof convexApi.clinicMembers.cancelInvite>>({
+      memberId: body.invitationId
+    })
   )) as CancelClinicInvitationResponse;
 }
 
@@ -240,7 +236,7 @@ export async function listClinicInvitationsFn() {
   const pending = rows
     .filter((r) => r.status === 'pending')
     .map((r) => mapMemberRow(r, active.id).invite)
-    .filter((x): x is NonNullable<typeof x> => Boolean(x));
+    .filter((x): x is NonNullable<typeof x> => !!x);
 
   return { invitations: pending } as ListClinicInvitationsResponse;
 }
@@ -266,7 +262,10 @@ export async function getActiveClinicMemberFn() {
     user: {
       id: String(u?._id ?? row.userId),
       name: u
-        ? [u.firstName, u.lastName].filter(Boolean).join(' ').trim() ||
+        ? [u.firstName, u.lastName]
+            .filter((v) => !!v)
+            .join(' ')
+            .trim() ||
           u.name ||
           ''
         : '',
@@ -402,9 +401,10 @@ export async function transferClinicOwnershipFn(
 ): Promise<TransferClinicOwnershipResponse> {
   return (await requireConvexClient().mutation(
     convexApi.clinics.transferOwnership,
-    castConvexArgs<
-      FunctionArgs<typeof convexApi.clinics.transferOwnership>
-    >({ newOwnerId: body.newOwnerId, password: body.password })
+    castConvexArgs<FunctionArgs<typeof convexApi.clinics.transferOwnership>>({
+      newOwnerId: body.newOwnerId,
+      password: body.password
+    })
   )) as TransferClinicOwnershipResponse;
 }
 
@@ -413,9 +413,7 @@ export async function createCurrencyConversionFn(
 ): Promise<CurrencyConversionBatchResponse> {
   return (await requireConvexClient().mutation(
     convexApi.currencyConversions.create,
-    castConvexArgs<
-      FunctionArgs<typeof convexApi.currencyConversions.create>
-    >({
+    castConvexArgs<FunctionArgs<typeof convexApi.currencyConversions.create>>({
       targetCurrency: body.targetCurrency,
       rate: body.rate,
       idempotencyKey: body.idempotencyKey,
@@ -429,9 +427,9 @@ export async function getCurrencyConversionFn(
 ): Promise<CurrencyConversionBatchResponse> {
   return (await requireConvexClient().query(
     convexApi.currencyConversions.get,
-    castConvexArgs<
-      FunctionArgs<typeof convexApi.currencyConversions.get>
-    >({ conversionId })
+    castConvexArgs<FunctionArgs<typeof convexApi.currencyConversions.get>>({
+      conversionId
+    })
   )) as CurrencyConversionBatchResponse;
 }
 

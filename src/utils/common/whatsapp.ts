@@ -18,14 +18,14 @@ function truncateForWhatsAppUrl(text: string): string {
 
 export function openWhatsApp() {
   const digits = whatsappDigits(WHATSAPP_NUMBER);
-  if (digits.length > 0) {
+  if (digits) {
     window.open(`https://wa.me/${digits}`, '_blank', 'noopener,noreferrer');
   }
 }
 
 export function openWhatsAppWithText(fullMessage: string): void {
   const digits = whatsappDigits(WHATSAPP_NUMBER);
-  if (digits.length === 0) {
+  if (!digits) {
     return;
   }
   const text = truncateForWhatsAppUrl(fullMessage);

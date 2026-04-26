@@ -61,7 +61,6 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
           variant="outline"
           size="equal"
           className="sm:w-auto sm:px-3"
-          aria-label={t('patientDetail.addVisitAction')}
           prefixIcon={CalendarPlusIcon}
           onClick={props.patientHeader.handleOpenCreateVisit}
         >
@@ -83,7 +82,6 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
                   'sm:w-auto sm:px-3',
                   COPY_CONTROL_TRANSITION_CLASSNAME
                 )}
-                aria-label={t('patientDetail.callAction')}
                 prefixIcon={PhoneIcon}
                 onPointerDown={props.patientHeader.handlePhoneCallPointerDown}
                 onPointerCancel={
@@ -107,7 +105,6 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
           variant="outline"
           size="equal"
           className="sm:w-auto sm:px-3"
-          aria-label={t('patientDetail.uploadFilesAction')}
           prefixIcon={FileArrowUpIcon}
           onClick={props.patientHeader.openUploadDialog}
         >
@@ -123,7 +120,6 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
               <IconButton
                 variant="outline"
                 size="equal"
-                aria-label={t('common.menu')}
                 icon={DotsThreeVerticalIcon}
                 iconProps={{ className: 'size-5' }}
                 tooltip={false}

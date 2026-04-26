@@ -10,8 +10,8 @@ import type { ConvexBranch } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
-import type { FunctionArgs } from 'convex/server';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import type { FunctionArgs } from 'convex/server';
 
 const DEFAULT_EXPORT_LIST_LIMIT = 50;
 
@@ -106,7 +106,7 @@ export function useConvexExportJob(
 
   return {
     data: response ?? null,
-    isLoading: Boolean(exportJobId) && response === undefined
+    isLoading: !!exportJobId && response === undefined
   };
 }
 

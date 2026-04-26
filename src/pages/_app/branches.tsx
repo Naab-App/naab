@@ -1,4 +1,4 @@
-import { BranchesDialogs } from '@/components/dialogts/pages/_app/branches/branches-dialog/branches-dialogs';
+import { AddBranchDialog } from '@/components/dialogts/pages/_app/branches/branches-dialog/add-branch-dialog';
 import { BranchesTable } from '@/components/pages/_app/branches/branches-table';
 import { useBranchesPage } from '@/hooks/pages/_app/branches-page';
 
@@ -8,7 +8,9 @@ export function BranchesPage() {
   return (
     <>
       <BranchesTable {...branchesPage} />
-      <BranchesDialogs branchesPage={branchesPage} />
+      <AddBranchDialog
+        addBranchDialog={branchesPage.branches.addBranchDialog}
+      />
     </>
   );
 }

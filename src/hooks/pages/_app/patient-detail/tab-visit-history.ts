@@ -7,8 +7,8 @@ import type {
   RangeDays
 } from '@/@types/common/big-calendar';
 import type { InvoiceListItem } from '@/lib/convex/api';
-import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
+import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import { functions as invoicesFunctions } from '@/lib/convex/data/requests/invoices';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
@@ -77,9 +77,7 @@ export function useTabVisitHistory(
     limit: 100,
     isActive: true
   });
-  const patientDentistsQuery = patientsHooks.useGetPatientDentists(patientId, {
-    staleWhileRevalidate: true
-  });
+  const patientDentistsQuery = patientsHooks.useGetPatientDentists(patientId);
   const visitsQuery = visitsHooks.useGetVisits({ patientId });
 
   const dentistOptions = useMemo(
@@ -218,7 +216,7 @@ export function useTabVisitHistory(
             DEFAULT_VISIT_DURATION_MINUTES
           ).toISOString();
 
-        const hasPatientArrived = Boolean(visit.patientArrivedAt);
+        const hasPatientArrived = !!visit.patientArrivedAt;
         const late = !hasPatientArrived && isVisitLate(visit.lateByMinutes);
 
         return {
@@ -486,7 +484,7 @@ export function useTabVisitHistory(
       const deletableEvents = eventsToDelete.filter((event) => {
         if (event.isReadOnly) return false;
 
-        return Boolean(event.visitId && event.patientId);
+        return !!(event.visitId && event.patientId);
       });
 
       deleteDialog.open(deletableEvents);

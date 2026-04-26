@@ -4,8 +4,14 @@ import type {
   ForegroundOverride,
   Rgb
 } from '@/@types/common/utils/apply-preferences';
-import type { FontSize, ThemeMode } from '@/stores/user-preferences';
 import { PWA_THEME_COLOR } from '@/constants/common/pwa';
+import type { FontSize, ThemeMode } from '@/stores/user-preferences';
+import {
+  contrastRatio,
+  mixSrgb,
+  parseHexColor,
+  rgbToHex
+} from '@/utils/common/accessible-accent-text';
 import { persistThemeMode } from '@/utils/common/theme-storage';
 
 export type {
@@ -16,7 +22,6 @@ export type {
 const DEFAULT_PRIMARY_COLOR = '#2e6acd';
 const ACCENT_OVERRIDES_STYLE_ID = 'dms-accent-overrides';
 const DISABLE_TRANSITIONS_STYLE_ID = 'dms-disable-transitions';
-const HEX_COLOR_REGEX = /^[0-9a-fA-F]{6}$/;
 
 function withoutTransitions(callback: () => void): void {
   if (typeof document === 'undefined') {
@@ -44,42 +49,25 @@ function withoutTransitions(callback: () => void): void {
 }
 
 function getDocumentRoot(): HTMLElement | null {
+  return typeof document === 'undefined' ? null : document.documentElement;
+}
+
+export function applyThemeMode(_theme: ThemeMode) {
   if (typeof document === 'undefined') {
-    return null;
-  }
-
-  return document.documentElement;
-}
-
-function resolveIsDark(theme: ThemeMode): boolean {
-  return (
-    theme === 'dark' ||
-    (theme === 'system' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches)
-  );
-}
-
-function applyDarkModeClass(isDark: boolean): void {
-  document.documentElement.classList.toggle('dark', isDark);
-}
-
-export function applyThemeMode(theme: ThemeMode) {
-  if (typeof document === 'undefined' || typeof window === 'undefined') {
     return;
   }
 
-  void theme;
-  const isDark = resolveIsDark('light');
-  const isCurrentlyDark = document.documentElement.classList.contains('dark');
+  const root = document.documentElement;
+  const isCurrentlyDark = root.classList.contains('dark');
   persistThemeMode('light');
-  document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+  root.style.colorScheme = 'light';
 
-  if (isDark === isCurrentlyDark) {
+  if (!isCurrentlyDark) {
     return;
   }
 
   withoutTransitions(() => {
-    applyDarkModeClass(isDark);
+    root.classList.remove('dark');
   });
 }
 
@@ -90,11 +78,9 @@ export function stripLegacyDarkSchemeClasses(): void {
   }
 
   const root = document.documentElement;
-  for (const cls of [...root.classList]) {
-    if (cls.startsWith('dark-scheme-')) {
-      root.classList.remove(cls);
-    }
-  }
+  [...root.classList]
+    .filter((cls) => cls.startsWith('dark-scheme-'))
+    .forEach((cls) => root.classList.remove(cls));
 }
 
 export function applyPrimaryColor(
@@ -116,10 +102,8 @@ export function applyPrimaryColor(
         : computeContrastForeground(color);
   root.style.setProperty('--primary-foreground', foreground);
 
-  const hoverColor = adjustBrightness(color, -5);
-  const activeColor = adjustBrightness(color, 10);
-  root.style.setProperty('--primary-hover', hoverColor);
-  root.style.setProperty('--primary-active', activeColor);
+  root.style.setProperty('--primary-hover', adjustBrightness(color, -5));
+  root.style.setProperty('--primary-active', adjustBrightness(color, 10));
 
   applyAccentPalette(color);
   syncPwaThemeColor();
@@ -159,40 +143,18 @@ export function applyReduceMotion(reduce: boolean) {
 
 const FOREGROUND_LIGHT = '#ffffff';
 const FOREGROUND_DARK = '#000000';
-const WHITE_LUMINANCE = 1.0;
 const MIN_WHITE_CONTRAST_RATIO = 2.0;
-
-function srgbChannelToLinear(channel: number): number {
-  const normalized = channel / 255;
-
-  return normalized <= 0.03928
-    ? normalized / 12.92
-    : ((normalized + 0.055) / 1.055) ** 2.4;
-}
-
-function getRelativeLuminance(rgb: Rgb): number {
-  return (
-    0.2126 * srgbChannelToLinear(rgb.r) +
-    0.7152 * srgbChannelToLinear(rgb.g) +
-    0.0722 * srgbChannelToLinear(rgb.b)
-  );
-}
-
-function getContrastRatio(luminance1: number, luminance2: number): number {
-  const lighter = Math.max(luminance1, luminance2);
-  const darker = Math.min(luminance1, luminance2);
-
-  return (lighter + 0.05) / (darker + 0.05);
-}
+const WHITE_RGB: Rgb = { r: 255, g: 255, b: 255 };
+const BLACK_RGB: Rgb = { r: 0, g: 0, b: 0 };
+const DARK_BASE_RGB: Rgb = { r: 11, g: 13, b: 17 };
+const DARK_SECONDARY_BASE_RGB: Rgb = { r: 22, g: 26, b: 34 };
+const DARK_SECONDARY_HOVER_RGB: Rgb = { r: 28, g: 32, b: 42 };
+const DARK_SECONDARY_ACTIVE_RGB: Rgb = { r: 34, g: 40, b: 54 };
 
 function computeContrastForeground(hex: string): string {
-  const rgb = parseHexColor(hex);
-  if (!rgb) return FOREGROUND_LIGHT;
+  const rgb = parseStrictHexColor(hex);
 
-  const bgLuminance = getRelativeLuminance(rgb);
-  const whiteContrast = getContrastRatio(WHITE_LUMINANCE, bgLuminance);
-
-  return whiteContrast >= MIN_WHITE_CONTRAST_RATIO
+  return !rgb || contrastRatio(WHITE_RGB, rgb) >= MIN_WHITE_CONTRAST_RATIO
     ? FOREGROUND_LIGHT
     : FOREGROUND_DARK;
 }
@@ -202,113 +164,90 @@ export function getContrastForeground(hex: string): string {
 }
 
 function adjustBrightness(hex: string, percent: number): string {
-  const num = parseInt(hex.replace('#', ''), 16);
-  const amt = Math.round(2.55 * percent);
-  const R = Math.max(0, Math.min(255, (num >> 16) + amt));
-  const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00ff) + amt));
-  const B = Math.max(0, Math.min(255, (num & 0x0000ff) + amt));
+  const rgb = parseStrictHexColor(hex);
+  if (!rgb) return hex;
 
-  return `#${((1 << 24) | (R << 16) | (G << 8) | B).toString(16).slice(1)}`;
+  const amt = Math.round(2.55 * percent);
+
+  return rgbToHex({ r: rgb.r + amt, g: rgb.g + amt, b: rgb.b + amt });
 }
 
 function applyAccentPalette(primary: string) {
   const normalizedPrimary = normalizeHexColor(primary);
-  const shouldClearOverrides =
-    !normalizedPrimary || normalizedPrimary === DEFAULT_PRIMARY_COLOR;
-  if (shouldClearOverrides) {
+  if (!normalizedPrimary || normalizedPrimary === DEFAULT_PRIMARY_COLOR) {
     clearAccentOverrides();
 
     return;
   }
 
   const palette = buildAccentPalette(normalizedPrimary);
-  if (!palette) {
+  if (palette) {
+    setAccentOverrides(buildAccentOverridesCss(palette));
+  } else {
     clearAccentOverrides();
-
-    return;
   }
-
-  const cssText = buildAccentOverridesCss(palette);
-  setAccentOverrides(cssText);
 }
 
 function buildAccentPalette(primary: string): AccentPalette | null {
-  const primaryRgb = parseHexColor(primary);
+  const primaryRgb = parseStrictHexColor(primary);
   if (!primaryRgb) {
     return null;
   }
 
-  const white: Rgb = { r: 255, g: 255, b: 255 };
-  const black: Rgb = { r: 0, g: 0, b: 0 };
-  const darkBase: Rgb = { r: 11, g: 13, b: 17 };
-  const darkSecondaryBase: Rgb = { r: 22, g: 26, b: 34 };
-  const darkSecondaryHoverBase: Rgb = { r: 28, g: 32, b: 42 };
-  const darkSecondaryActiveBase: Rgb = { r: 34, g: 40, b: 54 };
-
-  const lightPrimaryLight = rgbToHex(mixRgb(primaryRgb, white, 0.9));
-  const lightPrimaryLightActive = rgbToHex(mixRgb(primaryRgb, white, 0.8));
-
-  const darkPrimaryLight = rgbToHex(mixRgb(primaryRgb, darkBase, 0.85));
-  const darkPrimaryLightActive = rgbToHex(mixRgb(primaryRgb, darkBase, 0.75));
-
-  const lightSecondary = rgbToHex(mixRgb(primaryRgb, white, 0.93));
-  const lightSecondaryHover = rgbToHex(mixRgb(primaryRgb, white, 0.91));
-  const lightSecondaryActive = rgbToHex(mixRgb(primaryRgb, white, 0.89));
-  const lightSecondaryForeground = rgbToHex(mixRgb(primaryRgb, black, 0.25));
-
-  const darkSecondary = rgbToHex(mixRgb(darkSecondaryBase, primaryRgb, 0.08));
-  const darkSecondaryHover = rgbToHex(
-    mixRgb(darkSecondaryHoverBase, primaryRgb, 0.1)
-  );
-  const darkSecondaryActive = rgbToHex(
-    mixRgb(darkSecondaryActiveBase, primaryRgb, 0.12)
-  );
-  const darkSecondaryForeground = rgbToHex(mixRgb(primaryRgb, white, 0.75));
+  const mixHex = (a: Rgb, b: Rgb, amount: number) =>
+    rgbToHex(mixSrgb(a, b, amount));
+  const lightSecondaryForeground = mixHex(primaryRgb, BLACK_RGB, 0.25);
+  const darkSecondaryForeground = mixHex(primaryRgb, WHITE_RGB, 0.75);
 
   return {
     light: {
-      primaryLight: lightPrimaryLight,
-      primaryLightActive: lightPrimaryLightActive,
-      secondary: lightSecondary,
-      secondaryHover: lightSecondaryHover,
-      secondaryActive: lightSecondaryActive,
+      primaryLight: mixHex(primaryRgb, WHITE_RGB, 0.9),
+      primaryLightActive: mixHex(primaryRgb, WHITE_RGB, 0.8),
+      secondary: mixHex(primaryRgb, WHITE_RGB, 0.93),
+      secondaryHover: mixHex(primaryRgb, WHITE_RGB, 0.91),
+      secondaryActive: mixHex(primaryRgb, WHITE_RGB, 0.89),
       secondaryForeground: lightSecondaryForeground,
       textStatePrimary: lightSecondaryForeground
     },
     dark: {
-      primaryLight: darkPrimaryLight,
-      primaryLightActive: darkPrimaryLightActive,
-      secondary: darkSecondary,
-      secondaryHover: darkSecondaryHover,
-      secondaryActive: darkSecondaryActive,
+      primaryLight: mixHex(primaryRgb, DARK_BASE_RGB, 0.85),
+      primaryLightActive: mixHex(primaryRgb, DARK_BASE_RGB, 0.75),
+      secondary: mixHex(DARK_SECONDARY_BASE_RGB, primaryRgb, 0.08),
+      secondaryHover: mixHex(DARK_SECONDARY_HOVER_RGB, primaryRgb, 0.1),
+      secondaryActive: mixHex(DARK_SECONDARY_ACTIVE_RGB, primaryRgb, 0.12),
       secondaryForeground: darkSecondaryForeground,
       textStatePrimary: darkSecondaryForeground
     }
   };
 }
 
-function buildAccentOverridesCss(palette: AccentPalette) {
-  return `
-:root {
-  --primary-light: ${palette.light.primaryLight};
-  --primary-light-active: ${palette.light.primaryLightActive};
-  --secondary: ${palette.light.secondary};
-  --secondary-hover: ${palette.light.secondaryHover};
-  --secondary-active: ${palette.light.secondaryActive};
-  --secondary-foreground: ${palette.light.secondaryForeground};
-  --text-state-primary: ${palette.light.textStatePrimary};
-}
+const ACCENT_CSS_VARS = [
+  ['primaryLight', '--primary-light'],
+  ['primaryLightActive', '--primary-light-active'],
+  ['secondary', '--secondary'],
+  ['secondaryHover', '--secondary-hover'],
+  ['secondaryActive', '--secondary-active'],
+  ['secondaryForeground', '--secondary-foreground'],
+  ['textStatePrimary', '--text-state-primary']
+] as const satisfies readonly (readonly [
+  keyof AccentPalette['light'],
+  string
+])[];
 
-.dark {
-  --primary-light: ${palette.dark.primaryLight};
-  --primary-light-active: ${palette.dark.primaryLightActive};
-  --secondary: ${palette.dark.secondary};
-  --secondary-hover: ${palette.dark.secondaryHover};
-  --secondary-active: ${palette.dark.secondaryActive};
-  --secondary-foreground: ${palette.dark.secondaryForeground};
-  --text-state-primary: ${palette.dark.textStatePrimary};
-}
-`.trim();
+function buildAccentOverridesCss(palette: AccentPalette) {
+  return (
+    [
+      [':root', palette.light],
+      ['.dark', palette.dark]
+    ] as const
+  )
+    .map(
+      ([selector, colors]) =>
+        `${selector} {\n${ACCENT_CSS_VARS.map(
+          ([key, property]) => `  ${property}: ${colors[key]};`
+        ).join('\n')}\n}`
+    )
+    .join('\n\n');
 }
 
 function setAccentOverrides(cssText: string) {
@@ -336,77 +275,22 @@ function setAccentOverrides(cssText: string) {
 }
 
 function clearAccentOverrides() {
-  if (typeof document === 'undefined') {
-    return;
+  if (typeof document !== 'undefined') {
+    document.getElementById(ACCENT_OVERRIDES_STYLE_ID)?.remove();
   }
-
-  document.getElementById(ACCENT_OVERRIDES_STYLE_ID)?.remove();
 }
 
 function normalizeHexColor(input: string): string | null {
   const trimmed = input.trim();
-  if (!trimmed.startsWith('#')) {
-    return null;
-  }
+  if (!trimmed.startsWith('#')) return null;
 
-  const raw = trimmed.slice(1);
-  if (raw.length === 3) {
-    const r = raw[0];
-    const g = raw[1];
-    const b = raw[2];
+  const rgb = parseHexColor(trimmed);
 
-    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
-  }
-
-  if (raw.length === 6) {
-    const isValid = HEX_COLOR_REGEX.test(raw);
-    if (!isValid) {
-      return null;
-    }
-
-    return `#${raw}`.toLowerCase();
-  }
-
-  return null;
+  return rgb ? rgbToHex(rgb) : null;
 }
 
-function parseHexColor(hex: string): Rgb | null {
-  const normalized = normalizeHexColor(hex);
-  if (!normalized) {
-    return null;
-  }
-
-  const value = normalized.slice(1);
-  const num = Number.parseInt(value, 16);
-  if (Number.isNaN(num)) {
-    return null;
-  }
-
-  return {
-    r: (num >> 16) & 0xff,
-    g: (num >> 8) & 0xff,
-    b: num & 0xff
-  };
-}
-
-function mixRgb(a: Rgb, b: Rgb, amount: number): Rgb {
-  const t = Math.max(0, Math.min(1, amount));
-
-  return {
-    r: Math.round(a.r * (1 - t) + b.r * t),
-    g: Math.round(a.g * (1 - t) + b.g * t),
-    b: Math.round(a.b * (1 - t) + b.b * t)
-  };
-}
-
-function rgbToHex(rgb: Rgb): string {
-  const clamp = (value: number) =>
-    Math.max(0, Math.min(255, Math.round(value)));
-  const r = clamp(rgb.r).toString(16).padStart(2, '0');
-  const g = clamp(rgb.g).toString(16).padStart(2, '0');
-  const b = clamp(rgb.b).toString(16).padStart(2, '0');
-
-  return `#${r}${g}${b}`;
+function parseStrictHexColor(hex: string): Rgb | null {
+  return hex.trim().startsWith('#') ? parseHexColor(hex) : null;
 }
 
 export { PWA_THEME_COLOR } from '@/constants/common/pwa';
@@ -416,12 +300,11 @@ export function syncPwaThemeColor(): void {
     return;
   }
 
-  let meta = document.querySelector('meta[name="theme-color"]');
-  if (!meta) {
-    meta = document.createElement('meta');
-    meta.setAttribute('name', 'theme-color');
-    document.head.appendChild(meta);
-  }
+  const meta =
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]') ??
+    document.head.appendChild(
+      Object.assign(document.createElement('meta'), { name: 'theme-color' })
+    );
 
-  meta.setAttribute('content', PWA_THEME_COLOR);
+  meta.content = PWA_THEME_COLOR;
 }

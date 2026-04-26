@@ -1,11 +1,5 @@
-import { useAsyncRequest } from '@/lib/convex/async-request';
-import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useMemo } from 'react';
-import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
-import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
-import { PATIENT_ATTACHMENTS_PAGE_SIZE } from '@/constants/pages/_app/patient-detail';
-import { functions } from '@/lib/convex/data/requests/patient-attachments';
+import { api as convexApi } from '@/lib/convex/api';
 import type {
   BulkDeletePatientAttachmentsRequest,
   BulkDeletePatientAttachmentsResponse,
@@ -16,12 +10,17 @@ import type {
   UpdatePatientAttachmentRequest,
   UpdatePatientAttachmentResponse
 } from '@/lib/convex/api';
+import { useAsyncRequest } from '@/lib/convex/async-request';
+import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
+import {
+  type MutationCallbacks,
+  withMutationCallbacks
+} from '@/lib/convex/data/mutation-callbacks';
+import { functions } from '@/lib/convex/data/requests/patient-attachments';
+import { PATIENT_ATTACHMENTS_PAGE_SIZE } from '@/constants/pages/_app/patient-detail';
 
-function resolveAttachmentsEnabled(
-  convexAuthedQuerySkip: boolean,
-  enabled: unknown
-) {
-  return enabled === false ? false : !convexAuthedQuerySkip;
+function resolveAttachmentsEnabled(enabled: unknown) {
+  return !(enabled === false);
 }
 
 export const hooks = {
@@ -29,10 +28,8 @@ export const hooks = {
     params: GetPatientAttachmentsQueryParams,
     options?: { enabled?: boolean }
   ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const isEnabled =
-      !!params.patientId &&
-      resolveAttachmentsEnabled(convexAuthedQuerySkip, options?.enabled);
+      !!params.patientId && resolveAttachmentsEnabled(options?.enabled);
     const data = useConvexQuery(
       convexApi.patientAttachments.listPageForPatient,
       isEnabled
@@ -43,8 +40,7 @@ export const hooks = {
           }
         : 'skip'
     );
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || data === undefined);
+    const isLoading = isEnabled && data === undefined;
 
     return { data, isLoading };
   },
@@ -53,10 +49,8 @@ export const hooks = {
     params: { patientId: string },
     options?: { enabled?: boolean }
   ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const isEnabled =
-      !!params.patientId &&
-      resolveAttachmentsEnabled(convexAuthedQuerySkip, options?.enabled);
+      !!params.patientId && resolveAttachmentsEnabled(options?.enabled);
     const liveList = useConvexQuery(
       convexApi.patientAttachments.listForPatient,
       isEnabled ? { patientId: params.patientId } : 'skip'
@@ -85,8 +79,7 @@ export const hooks = {
       };
     }, [liveList]);
 
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || liveList === undefined);
+    const isLoading = isEnabled && liveList === undefined;
 
     return {
       data,
@@ -101,16 +94,13 @@ export const hooks = {
     attachmentId: string,
     options?: { enabled?: boolean }
   ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const isEnabled =
-      !!attachmentId &&
-      resolveAttachmentsEnabled(convexAuthedQuerySkip, options?.enabled);
+      !!attachmentId && resolveAttachmentsEnabled(options?.enabled);
     const data = useConvexQuery(
       convexApi.patientAttachments.get,
       isEnabled ? { attachmentId } : 'skip'
     );
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || data === undefined);
+    const isLoading = isEnabled && data === undefined;
 
     return { data, isLoading };
   },
@@ -127,18 +117,7 @@ export const hooks = {
       Error,
       CreatePatientAttachmentRequest,
       void
-    >({
-      request: functions.createPatientAttachment,
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      }
-    });
+    >(withMutationCallbacks(functions.createPatientAttachment, options));
   },
 
   useUpdatePatientAttachment: (
@@ -158,20 +137,17 @@ export const hooks = {
       patientId?: string;
     }
 
-    return useAsyncRequest<UpdatePatientAttachmentResponse, Error, Variables, void>(
-      {
-        request: ({ attachmentId, body }) =>
+    return useAsyncRequest<
+      UpdatePatientAttachmentResponse,
+      Error,
+      Variables,
+      void
+    >(
+      withMutationCallbacks(
+        ({ attachmentId, body }) =>
           functions.updatePatientAttachment(attachmentId, body),
-        onError: (error, variables) => {
-          options?.onError?.(error, variables, undefined);
-        },
-        onSuccess: (data, variables) => {
-          options?.onSuccess?.(data, variables, undefined);
-        },
-        onSettled: (data, error, variables) => {
-          options?.onSettled?.(data, error, variables, undefined);
-        }
-      }
+        options
+      )
     );
   },
 
@@ -187,20 +163,11 @@ export const hooks = {
       Error,
       { attachmentId: string; patientId: string },
       void
-    >({
-      request: async ({ attachmentId }) => {
+    >(
+      withMutationCallbacks(async ({ attachmentId }) => {
         await functions.deletePatientAttachment(attachmentId);
-      },
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      }
-    });
+      }, options)
+    );
   },
 
   useBulkDeletePatientAttachments: (
@@ -215,18 +182,7 @@ export const hooks = {
       Error,
       BulkDeletePatientAttachmentsRequest,
       undefined
-    >({
-      request: functions.bulkDeletePatientAttachments,
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      },
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      }
-    });
+    >(withMutationCallbacks(functions.bulkDeletePatientAttachments, options));
   }
 };
 

@@ -12,10 +12,7 @@ interface ConvexNotificationsPropsHook {
 export function useConvexNotifications(
   props: ConvexNotificationsPropsHook = {}
 ) {
-  const notifications = useQuery(
-    convexApi.notifications.listMine,
-    props
-  );
+  const notifications = useQuery(convexApi.notifications.listMine, props);
 
   return {
     notifications: notifications ?? EMPTY_NOTIFICATIONS,
@@ -24,10 +21,7 @@ export function useConvexNotifications(
 }
 
 export function useConvexUnreadNotificationsCount() {
-  const unreadCount = useQuery(
-    convexApi.notifications.getUnreadCount,
-    {}
-  );
+  const unreadCount = useQuery(convexApi.notifications.getUnreadCount, {});
 
   return {
     unreadCount: unreadCount ?? 0,

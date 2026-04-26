@@ -1,7 +1,7 @@
 import { FunnelSimpleIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { DataTableActionBar } from '@/components/common/data-table/data-table-action-bar';
-import { DataTableCore } from '@/components/common/data-table/data-table-core';
+import { DataTableActionBar } from '@/components/common/data-table/data-table-action-bar/data-table-action-bar';
+import { DataTableCore } from '@/components/common/data-table/data-table-core/data-table-core';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
 import { AllPatientsTableFooter } from '@/components/pages/_app/dashboard/all-patients-table-section/table-footer';
 import {
@@ -36,11 +36,7 @@ export function AllPatientsTableSection() {
   };
 
   return (
-    <Card
-      gap="dashboardDense"
-      className="h-full !gap-0 @container"
-      aria-busy={isTransitioning}
-    >
+    <Card gap="dashboardDense" className="h-full !gap-0 @container">
       <CardHeader className="flex flex-col gap-y-0 mb-4">
         <CardTitle>{t('dashboard.allCustomers.title')}</CardTitle>
         <CardDescription className="hidden md:block">

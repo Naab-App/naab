@@ -19,15 +19,11 @@ export function stripQuery(value: string): string {
 }
 
 function toStringArray(value: unknown): string[] {
-  if (Array.isArray(value)) {
-    return value.map(String);
-  }
-
-  if (typeof value === 'string') {
-    return [value];
-  }
-
-  return [];
+  return Array.isArray(value)
+    ? value.map(String)
+    : typeof value === 'string'
+      ? [value]
+      : [];
 }
 
 export function resolveKeywords(
@@ -43,11 +39,10 @@ export function resolveKeywords(
     returnObjects: true
   }) as unknown;
   const translatedKeywords = toStringArray(translated);
-  if (translatedKeywords.length === 0) {
-    return baseKeywords;
-  }
 
-  return [...baseKeywords, ...translatedKeywords];
+  return translatedKeywords.length
+    ? [...baseKeywords, ...translatedKeywords]
+    : baseKeywords;
 }
 
 export function computeItemSearchText(
@@ -96,23 +91,20 @@ export function getDeepSearchItems(
   const normalized = normalizeQuery(params.query);
   if (!normalized.length) return [];
 
-  const results: CommandPaletteItem[] = [];
-
-  for (const config of params.configs) {
+  return params.configs.flatMap((config) => {
     const parentLabel = String(params.t(config.parentLabelKey));
 
-    for (const item of config.items) {
-      if (itemMatchesQuery(item, normalized, params.t)) {
+    return config.items
+      .filter((item) => itemMatchesQuery(item, normalized, params.t))
+      .map((item) => {
         const itemLabel = String(params.t(item.labelKey));
-        results.push({
+
+        return {
           ...item,
           id: `deepSearch.${item.id}`,
           labelKey: `${parentLabel} › ${itemLabel}`,
           keywords: [...(item.keywords ?? []), parentLabel, itemLabel]
-        });
-      }
-    }
-  }
-
-  return results;
+        };
+      });
+  });
 }

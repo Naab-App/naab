@@ -8,10 +8,10 @@ import type {
   VisitResponse,
   VisitStockItemResponse
 } from '@/lib/convex/api';
-import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
-import { hooks as visitsHooks } from '@/lib/convex/data/visits';
+import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as treatmentsHooks } from '@/lib/convex/data/treatments';
+import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import type { BatchSyncDentistContext } from '@/lib/convex/visit-batch-sync-types';
 import { useSearch } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
@@ -25,6 +25,7 @@ import { useSession } from '@/hooks/common/session';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
+import { areArraysEqual } from '@/utils/common/arrays';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
 export function isVisitEditLocked(_visit: VisitResponse | null): boolean {
@@ -364,10 +365,7 @@ function areToothTreatmentMapsEqual(
 
     return (
       leftEntry.color === rightEntry.color &&
-      leftEntry.treatmentIds.length === rightEntry.treatmentIds.length &&
-      leftEntry.treatmentIds.every(
-        (treatmentId, index) => rightEntry.treatmentIds[index] === treatmentId
-      )
+      areArraysEqual(leftEntry.treatmentIds, rightEntry.treatmentIds)
     );
   });
 }
@@ -376,18 +374,10 @@ function areToothTreatmentsEqual(
   left: VisitToothTreatment[],
   right: VisitToothTreatment[]
 ): boolean {
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  return left.every((leftTreatment, index) => {
-    const rightTreatment = right[index];
-
-    if (!rightTreatment) {
-      return false;
-    }
-
-    return (
+  return areArraysEqual(
+    left,
+    right,
+    (leftTreatment, rightTreatment) =>
       leftTreatment.id === rightTreatment.id &&
       leftTreatment.visitId === rightTreatment.visitId &&
       leftTreatment.toothNumber === rightTreatment.toothNumber &&
@@ -402,26 +392,17 @@ function areToothTreatmentsEqual(
       leftTreatment.effectivePrice === rightTreatment.effectivePrice &&
       leftTreatment.createdAt === rightTreatment.createdAt &&
       leftTreatment.updatedAt === rightTreatment.updatedAt
-    );
-  });
+  );
 }
 
 function areVisitStockItemsEqual(
   left: VisitStockItemResponse[],
   right: VisitStockItemResponse[]
 ): boolean {
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  return left.every((leftStockItem, index) => {
-    const rightStockItem = right[index];
-
-    if (!rightStockItem) {
-      return false;
-    }
-
-    return (
+  return areArraysEqual(
+    left,
+    right,
+    (leftStockItem, rightStockItem) =>
       leftStockItem.id === rightStockItem.id &&
       leftStockItem.visitId === rightStockItem.visitId &&
       leftStockItem.stockItemId === rightStockItem.stockItemId &&
@@ -431,8 +412,7 @@ function areVisitStockItemsEqual(
       leftStockItem.quantity === rightStockItem.quantity &&
       leftStockItem.createdAt === rightStockItem.createdAt &&
       leftStockItem.updatedAt === rightStockItem.updatedAt
-    );
-  });
+  );
 }
 
 function areVisitsEqual(left: VisitResponse, right: VisitResponse): boolean {
@@ -469,55 +449,68 @@ function areVisitsEqual(left: VisitResponse, right: VisitResponse): boolean {
   );
 }
 
+function subtractSyncedItems<T, Key>(
+  current: T[],
+  synced: T[],
+  getKey: (item: T) => Key
+): T[] {
+  const syncedKeys = new Set(synced.map(getKey));
+
+  return current.filter((item) => !syncedKeys.has(getKey(item)));
+}
+
+function subtractSyncedValues<T>(current: T[], synced: T[]): T[] {
+  const syncedValues = new Set(synced);
+
+  return current.filter((value) => !syncedValues.has(value));
+}
+
 function subtractSyncedChanges(
   current: PendingChanges,
   synced: PendingChanges
 ): PendingChanges {
-  const syncedCreateIds = new Set(synced.createVisits.map((v) => v.tempId));
-  const syncedDeleteIds = new Set(synced.deleteVisitIds);
-  const syncedUpdateVisitIds = new Set(
-    synced.updateVisits.map((u) => u.visitId)
-  );
-  const syncedAddTreatmentIds = new Set(
-    synced.addTreatments.map((t) => t.tempId)
-  );
-  const syncedRemoveTreatmentIds = new Set(synced.removeTreatmentIds);
-  const syncedUpdateTreatmentIds = new Set(
-    synced.updateTreatments.map((u) => u.toothTreatmentId)
-  );
-  const syncedAddStockIds = new Set(synced.addStockItems.map((s) => s.tempId));
-  const syncedRemoveStockIds = new Set(synced.removeStockItemIds);
-  const syncedUpdateStockIds = new Set(
-    synced.updateStockItems.map((u) => u.id)
-  );
-
   return {
-    createVisits: current.createVisits.filter(
-      (v) => !syncedCreateIds.has(v.tempId)
+    createVisits: subtractSyncedItems(
+      current.createVisits,
+      synced.createVisits,
+      (v) => v.tempId
     ),
-    updateVisits: current.updateVisits.filter(
-      (u) => !syncedUpdateVisitIds.has(u.visitId)
+    updateVisits: subtractSyncedItems(
+      current.updateVisits,
+      synced.updateVisits,
+      (u) => u.visitId
     ),
-    deleteVisitIds: current.deleteVisitIds.filter(
-      (id) => !syncedDeleteIds.has(id)
+    deleteVisitIds: subtractSyncedValues(
+      current.deleteVisitIds,
+      synced.deleteVisitIds
     ),
-    addTreatments: current.addTreatments.filter(
-      (t) => !syncedAddTreatmentIds.has(t.tempId)
+    addTreatments: subtractSyncedItems(
+      current.addTreatments,
+      synced.addTreatments,
+      (t) => t.tempId
     ),
-    removeTreatmentIds: current.removeTreatmentIds.filter(
-      (id) => !syncedRemoveTreatmentIds.has(id)
+    removeTreatmentIds: subtractSyncedValues(
+      current.removeTreatmentIds,
+      synced.removeTreatmentIds
     ),
-    updateTreatments: current.updateTreatments.filter(
-      (u) => !syncedUpdateTreatmentIds.has(u.toothTreatmentId)
+    updateTreatments: subtractSyncedItems(
+      current.updateTreatments,
+      synced.updateTreatments,
+      (u) => u.toothTreatmentId
     ),
-    addStockItems: current.addStockItems.filter(
-      (s) => !syncedAddStockIds.has(s.tempId)
+    addStockItems: subtractSyncedItems(
+      current.addStockItems,
+      synced.addStockItems,
+      (s) => s.tempId
     ),
-    removeStockItemIds: current.removeStockItemIds.filter(
-      (id) => !syncedRemoveStockIds.has(id)
+    removeStockItemIds: subtractSyncedValues(
+      current.removeStockItemIds,
+      synced.removeStockItemIds
     ),
-    updateStockItems: current.updateStockItems.filter(
-      (u) => !syncedUpdateStockIds.has(u.id)
+    updateStockItems: subtractSyncedItems(
+      current.updateStockItems,
+      synced.updateStockItems,
+      (u) => u.id
     )
   };
 }

@@ -60,7 +60,7 @@ function buildConvexAuthSession(user: ConvexCurrentUser): ConvexAuthSession {
       id: user._id,
       name: user.name ?? '',
       email: user.email ?? '',
-      emailVerified: Boolean(user.emailVerificationTime)
+      emailVerified: !!user.emailVerificationTime
     }
   };
 }

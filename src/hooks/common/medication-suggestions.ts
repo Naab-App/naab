@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexActiveClinic } from '@/hooks/common/convex-medicines';
 import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { useConvexActiveClinic } from '@/hooks/common/convex-medicines';
 
 export interface MedicationSuggestion {
   drugName: string;

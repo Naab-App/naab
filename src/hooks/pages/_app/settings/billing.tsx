@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -86,16 +85,8 @@ export function useBilling() {
     null
   );
   const [isManagingSubscription, setIsManagingSubscription] = useState(false);
-
-  const authedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinicData = useQuery(
-    convexApi.clinics.getActive,
-    authedQuerySkip ? 'skip' : {}
-  );
-  const plansData = useQuery(
-    convexApi.subscriptions.getPlans,
-    authedQuerySkip ? 'skip' : {}
-  );
+  const activeClinicData = useQuery(convexApi.clinics.getActive, {});
+  const plansData = useQuery(convexApi.subscriptions.getPlans, {});
   const displayCurrency = useCurrencyStore((state) => state.stableCurrency);
   const organizationId = activeClinicData?.id;
   const subscriptionData = useSubscription(organizationId);
@@ -166,7 +157,10 @@ export function useBilling() {
       try {
         await changePlanMutation({
           clinicId: organizationId,
-          plan: planId.toUpperCase() as 'STARTER' | 'PROFESSIONAL' | 'ENTERPRISE'
+          plan: planId.toUpperCase() as
+            | 'STARTER'
+            | 'PROFESSIONAL'
+            | 'ENTERPRISE'
         });
         toast.success(t('settings.billing.messages.planUpdated'));
       } catch (error) {

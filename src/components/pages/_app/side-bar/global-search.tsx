@@ -22,8 +22,6 @@ export function GlobalSearch(props: GlobalSearchProps) {
       layout="full"
       className="overflow-hidden"
       inputSidebarExpanded={sidebar.isOpen}
-      aria-keyshortcuts="Ctrl+K"
-      aria-label={t('sidebar.globalSearch.ariaLabel')}
       prefixIcon={MagnifyingGlassIcon}
       prefixIconProps={{ weight: 'regular', className: 'size-4' }}
       suffixIcon={

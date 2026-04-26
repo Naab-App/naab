@@ -8,7 +8,6 @@ export function UploadIllustration(props: UploadIllustrationProps) {
   return (
     <div className={cn('relative w-28 shrink-0', props.className)}>
       <svg
-        aria-label="Upload illustration"
         className="block h-auto w-fit max-w-fit"
         fill="none"
         viewBox="8 12 84 62"

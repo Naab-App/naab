@@ -51,7 +51,7 @@ const LETTER_OR_NUMBER_KEY_PATTERN = /^[\p{L}\p{N}]$/u;
 const EDITABLE_SELECTOR =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="searchbox"], [role="combobox"]';
 const BLOCKING_DIALOG_SELECTOR =
-  '[data-dms-dialog-open="true"], [data-slot="steps-dialog-content"], [data-slot="dialog-stack-content"], [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]';
+  '[data-dms-dialog-open="true"], [data-slot="steps-dialog-content"], [data-dms-command-palette-root="true"]';
 const RESERVED_KEYS_SELECTOR = '[data-dms-reserved-keys]';
 
 function getKeyboardEventTarget(event: KeyboardEvent) {
@@ -368,7 +368,6 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
           showCloseButton={false}
           className="gap-0 rounded-t-2xl border-border-default bg-background-base p-0 shadow-2xl"
           data-dms-command-palette-root="true"
-          aria-label="Command Palette"
           ref={contentRef}
         >
           <div className="flex w-full flex-col">{props.children}</div>
@@ -417,8 +416,6 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
                   : { maxHeight: '600px' }
               }
               role="dialog"
-              aria-modal="true"
-              aria-label="Command Palette"
               ref={contentRef}
             >
               <div className="flex min-h-0 w-full flex-1 flex-col">

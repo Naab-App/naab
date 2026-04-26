@@ -10,13 +10,7 @@ export function resolveLocalizedMessage(
   t: TFunction,
   message: LocalizedMessage | string | null | undefined
 ): string {
-  if (!message) {
-    return '';
-  }
-
-  if (typeof message === 'string') {
-    return message;
-  }
+  if (!message || typeof message === 'string') return message || '';
 
   if (message.key) {
     const translated = t(message.key, message.values);

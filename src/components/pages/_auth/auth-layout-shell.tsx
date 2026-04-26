@@ -1,4 +1,4 @@
-import { Suspense, lazy, useRef, type MouseEvent, type RefObject } from 'react';
+import { type MouseEvent, type RefObject, Suspense, lazy, useRef } from 'react';
 import { Outlet } from '@tanstack/react-router';
 import { GuestQuickActions } from '@/components/pages/_auth/guest-quick-actions';
 import { cn } from '@/utils/common/cn';
@@ -9,7 +9,7 @@ const LazyQuickActions = lazy(() =>
   }))
 );
 
-export interface AuthLayoutShellProps {
+interface AuthLayoutShellProps {
   showSignOut?: boolean;
   onSignOut?: () => void;
   isSigningOut?: boolean;

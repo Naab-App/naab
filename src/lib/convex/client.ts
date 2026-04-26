@@ -7,3 +7,11 @@ export const convexDeploymentUrl =
 export const convexClient = convexDeploymentUrl
   ? new ConvexReactClient(convexDeploymentUrl)
   : null;
+
+export function requireConvexClient() {
+  if (!convexClient) {
+    throw new Error('Convex client is not configured');
+  }
+
+  return convexClient;
+}

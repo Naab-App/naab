@@ -59,7 +59,7 @@ function blend(hexA: string, hexB: string, ratio: number): string {
   return rgbToHex(r, g, b);
 }
 
-export function createTreatmentToothPalette(color: string): ToothColorPalette {
+function createTreatmentToothPalette(color: string): ToothColorPalette {
   const accent = normalizeHex(color);
 
   return {
@@ -78,7 +78,7 @@ export function buildTreatmentCatalogMap(
   }, {});
 }
 
-export function getLatestAssignedTreatment(
+function getLatestAssignedTreatment(
   tooth: Pick<ToothData, 'treatmentIds'> | undefined,
   catalogMap?: ToothTreatmentCatalogMap
 ): ToothTreatmentCatalogItem | null {

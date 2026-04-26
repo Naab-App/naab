@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { type ConvexDentistDto, api as convexApi } from '@/lib/convex/api';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { handleConvexError } from '@/lib/convex/errors';
 import {
   type EditStaffDialogFormSchema,
@@ -7,10 +8,10 @@ import {
   createEditStaffFormSchema
 } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+
 export type UseEditStaffDialogHook = ReturnType<typeof useEditStaffDialog>;
 
 export interface EditStaffData {
@@ -28,7 +29,7 @@ interface EditStaffDialogPropsHook {
   dentistsData: { data: ConvexDentistDto[] } | null;
 }
 
-export function useEditStaffDialog(props:EditStaffDialogPropsHook) {
+export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<EditStaffData | null>(

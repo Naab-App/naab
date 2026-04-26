@@ -28,59 +28,29 @@ export function getOAuthErrorMessage(
   description?: string | null
 ): string {
   const translationKey = OAUTH_ERROR_CODE_TO_TRANSLATION_KEY[error];
-  if (translationKey) {
-    return i18n.t(translationKey);
+
+  return translationKey
+    ? i18n.t(translationKey)
+    : description || i18n.t('errors.oauth.default');
+}
+
+function resolveTranslatedKey(
+  key: string | undefined,
+  t: typeof i18n.t
+): ApiErrorMessageMetadata | null {
+  if (!key) {
+    return null;
   }
 
-  return description || i18n.t('errors.oauth.default');
+  const translated = t(key);
+
+  return translated && translated !== key
+    ? { message: translated, i18nKey: key }
+    : null;
 }
 
 function getTranslatedMessage(apiError: ApiError): string {
-  const t = i18n.t.bind(i18n);
-  const code = apiError.getCode();
-
-  if (code && ERROR_CODE_TO_I18N_KEY[code]) {
-    const translated = getErrorTranslation(t, code);
-    if (translated && translated !== t(DEFAULT_ERROR_MESSAGE)) {
-      return translated;
-    }
-  }
-
-  const endpoint = apiError.getEndpoint();
-  const status = apiError.getStatus();
-  if (endpoint && status) {
-    const endpointKey = getEndpointErrorKey(endpoint, status);
-    if (endpointKey) {
-      const translated = t(endpointKey);
-      if (translated && translated !== endpointKey) {
-        return translated;
-      }
-    }
-  }
-
-  if (status) {
-    const defaultKey = getDefaultErrorKey(status);
-    if (defaultKey) {
-      const translated = t(defaultKey);
-      if (translated && translated !== defaultKey) {
-        return translated;
-      }
-    }
-  }
-
-  const translated = getErrorTranslation(t, code);
-  if (translated && translated !== t(DEFAULT_ERROR_MESSAGE)) {
-    return translated;
-  }
-
-  if (apiError.message && apiError.message !== 'An error occurred') {
-    const sanitized = sanitizeErrorMessage(apiError.message);
-    if (sanitized) {
-      return sanitized;
-    }
-  }
-
-  return t(DEFAULT_ERROR_MESSAGE);
+  return getTranslatedMessageMetadata(apiError).message;
 }
 
 function getTranslatedMessageMetadata(
@@ -89,43 +59,25 @@ function getTranslatedMessageMetadata(
   const t = i18n.t.bind(i18n);
   const code = apiError.getCode();
 
-  if (code && ERROR_CODE_TO_I18N_KEY[code]) {
-    const i18nKey = ERROR_CODE_TO_I18N_KEY[code];
-    const translated = t(i18nKey);
-    if (translated && translated !== i18nKey) {
-      return {
-        message: translated,
-        i18nKey
-      };
-    }
-  }
+  const codeMetadata = resolveTranslatedKey(
+    code ? ERROR_CODE_TO_I18N_KEY[code] : undefined,
+    t
+  );
+  if (codeMetadata) return codeMetadata;
 
   const endpoint = apiError.getEndpoint();
   const status = apiError.getStatus();
   if (endpoint && status) {
-    const endpointKey = getEndpointErrorKey(endpoint, status);
-    if (endpointKey) {
-      const translated = t(endpointKey);
-      if (translated && translated !== endpointKey) {
-        return {
-          message: translated,
-          i18nKey: endpointKey
-        };
-      }
-    }
+    const endpointMetadata = resolveTranslatedKey(
+      getEndpointErrorKey(endpoint, status),
+      t
+    );
+    if (endpointMetadata) return endpointMetadata;
   }
 
   if (status) {
-    const defaultKey = getDefaultErrorKey(status);
-    if (defaultKey) {
-      const translated = t(defaultKey);
-      if (translated && translated !== defaultKey) {
-        return {
-          message: translated,
-          i18nKey: defaultKey
-        };
-      }
-    }
+    const defaultMetadata = resolveTranslatedKey(getDefaultErrorKey(status), t);
+    if (defaultMetadata) return defaultMetadata;
   }
 
   const translated = getErrorTranslation(t, code);
@@ -149,10 +101,6 @@ function getTranslatedMessageMetadata(
     message: t(DEFAULT_ERROR_MESSAGE),
     i18nKey: DEFAULT_ERROR_MESSAGE
   };
-}
-
-function getFieldForErrorCode(code: string): string | undefined {
-  return ERROR_CODE_TO_DEFAULT_FIELD[code];
 }
 
 function setFormFieldError<
@@ -181,10 +129,8 @@ function handleFormError<
   if (!options.form) return false;
   const form = options.form;
   const fieldMap = options.fieldMap;
-  let errorField = apiError.getField();
-  if (!errorField) {
-    errorField = getFieldForErrorCode(apiError.getCode());
-  }
+  const errorField =
+    apiError.getField() ?? ERROR_CODE_TO_DEFAULT_FIELD[apiError.getCode()];
   if (!errorField) return false;
   const mappedField =
     fieldMap?.[errorField] ?? (errorField as Path<TFieldValues>);
@@ -216,9 +162,7 @@ export function handleApiError<
       return;
     }
   }
-  const translatedMessage = getTranslatedMessage(apiError);
-
-  toast.error(translatedMessage);
+  toast.error(getTranslatedMessage(apiError));
 }
 
 export function handleFormApiError<
@@ -238,17 +182,13 @@ export function handleFormApiError<
 }
 
 export function getApiErrorMessage(error: unknown): string {
-  const apiError = ApiError.from(error);
-
-  return getTranslatedMessage(apiError);
+  return getTranslatedMessage(ApiError.from(error));
 }
 
 export function getApiErrorMessageMetadata(
   error: unknown
 ): ApiErrorMessageMetadata {
-  const apiError = ApiError.from(error);
-
-  return getTranslatedMessageMetadata(apiError);
+  return getTranslatedMessageMetadata(ApiError.from(error));
 }
 
 export function getApiError(error: unknown): ApiError {

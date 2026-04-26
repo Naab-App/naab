@@ -1,16 +1,14 @@
-import type { AsyncRequestListenerOptions } from '@/lib/convex/async-request';
-import { useAsyncRequest } from '@/lib/convex/async-request';
-
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
-import { functions } from '@/lib/convex/data/requests/uploads';
 import type {
   DeleteFileInput,
   PresignedUploadInput,
   PresignedUploadResult,
   UploadConfigResponse
 } from '@/lib/convex/api';
+import type { AsyncRequestListenerOptions } from '@/lib/convex/async-request';
+import { useAsyncRequest } from '@/lib/convex/async-request';
+import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
+import { functions } from '@/lib/convex/data/requests/uploads';
 
 export const hooks = {
   useUploadConfig: (options?: {
@@ -19,16 +17,12 @@ export const hooks = {
     data: UploadConfigResponse | undefined;
     isLoading: boolean;
   } => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const enabled = options?.enabled ?? true;
     const query = useConvexQuery(
       convexApi.uploads.getConfig,
-      enabled && !convexAuthedQuerySkip ? {} : 'skip'
+      enabled ? {} : 'skip'
     );
-    const isLoading =
-      enabled &&
-      (convexAuthedQuerySkip ||
-        (query === undefined && !convexAuthedQuerySkip));
+    const isLoading = enabled && query === undefined;
 
     return {
       data: query,

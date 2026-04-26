@@ -26,7 +26,6 @@ export const SwatchFrame = React.forwardRef<HTMLDivElement, SwatchFrameProps>(
         {...divProps}
       >
         <span
-          aria-hidden
           className={cn(
             'pointer-events-none absolute inset-0 rounded-full border-2',
             swatchSelectionRingTransitionClassName,

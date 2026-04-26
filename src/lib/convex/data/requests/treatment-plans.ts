@@ -1,9 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/cast-convex-args';
-import { convexClient } from '@/lib/convex/client';
-import type { FunctionArgs } from 'convex/server';
-import type { UnbrandConvexIds } from '@/lib/convex/unbrand-convex-ids';
-import { functions as clinicSetupFunctions } from '@/lib/convex/data/requests/clinic-setup';
 import type {
   CreateTreatmentPlanRequest,
   CreateTreatmentPlanResponse,
@@ -13,14 +8,11 @@ import type {
   UpdateTreatmentPlanRequest,
   UpdateTreatmentPlanResponse
 } from '@/lib/convex/api';
-
-function requireConvexClient() {
-  if (!convexClient) {
-    throw new Error('Convex client is not configured');
-  }
-
-  return convexClient;
-}
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
+import { requireConvexClient } from '@/lib/convex/client';
+import { functions as clinicSetupFunctions } from '@/lib/convex/data/requests/clinic-setup';
+import type { UnbrandConvexIds } from '@/lib/convex/unbrand-convex-ids';
+import type { FunctionArgs } from 'convex/server';
 
 async function getActiveClinicId() {
   const activeClinic = await clinicSetupFunctions.getActiveClinic();
@@ -39,9 +31,7 @@ async function getTreatmentPlansFn(
 
   return (await requireConvexClient().query(
     convexApi.treatmentPlans.listDetailed,
-    castConvexArgs<
-      FunctionArgs<typeof convexApi.treatmentPlans.listDetailed>
-    >({
+    castConvexArgs<FunctionArgs<typeof convexApi.treatmentPlans.listDetailed>>({
       patientId: filters?.patientId,
       search: filters?.search,
       page: filters?.page,
@@ -59,9 +49,9 @@ async function getTreatmentPlanFn(
 
   return (await requireConvexClient().query(
     convexApi.treatmentPlans.getDetailed,
-    castConvexArgs<
-      FunctionArgs<typeof convexApi.treatmentPlans.getDetailed>
-    >({ treatmentPlanId })
+    castConvexArgs<FunctionArgs<typeof convexApi.treatmentPlans.getDetailed>>({
+      treatmentPlanId
+    })
   )) as TreatmentPlanResponse;
 }
 

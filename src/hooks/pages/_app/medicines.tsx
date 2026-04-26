@@ -112,13 +112,6 @@ export function useMedicines(props: MedicinesPropsHook) {
     setIsDeleteOpen(true);
   }, []);
 
-  const handleEdit = useCallback(
-    (medicine: MedicineRow) => {
-      openMedicineDialogEdit(medicine);
-    },
-    [openMedicineDialogEdit]
-  );
-
   const columns: ColumnDef<MedicineRow>[] = useMemo(
     () => [
       {
@@ -205,7 +198,7 @@ export function useMedicines(props: MedicinesPropsHook) {
           key: 'edit',
           label: t('common.edit'),
           icon: PencilSimpleIcon,
-          onClick: () => handleEdit(medicine)
+          onClick: () => openMedicineDialogEdit(medicine)
         },
         {
           key: 'delete',
@@ -216,7 +209,7 @@ export function useMedicines(props: MedicinesPropsHook) {
         }
       ]
     }),
-    [handleEdit, handleDelete, t]
+    [handleDelete, openMedicineDialogEdit, t]
   );
 
   const tabs: DataTableTabsConfig<MedicineRow> = useMemo(
@@ -235,8 +228,6 @@ export function useMedicines(props: MedicinesPropsHook) {
     entriesKey: 'medicinesPage.labels.entries',
     documentsKey: 'medicinesPage.labels.documents',
     entriesIcon: PillIcon,
-    previousLabel: t('medicinesPage.labels.previous'),
-    nextLabel: t('medicinesPage.labels.next'),
     emptyTitle: t('medicinesPage.labels.emptyMessage'),
     emptyDescription: t('medicinesPage.labels.emptyDescription'),
     emptyIcon: PillIcon,
@@ -259,8 +250,6 @@ export function useMedicines(props: MedicinesPropsHook) {
     confirm: confirmDelete
   };
 
-  const handleRowHover = useCallback((_medicine: MedicineRow) => undefined, []);
-
   return {
     columns: columnsWithActions,
     data,
@@ -273,7 +262,6 @@ export function useMedicines(props: MedicinesPropsHook) {
     tabFilter: props.tabFilter,
     handleTabFilterChange: props.onTabFilterChange,
     onSearchChange: props.onSearchChange,
-    handleRowHover,
     medicineDialog,
     deleteDialog
   };

@@ -1,4 +1,4 @@
-import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import type { TableSortHook } from '@/hooks/common/sorting';
 import type { TreatmentsHook } from '@/hooks/pages/_app/treatments';
@@ -21,7 +21,7 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
       isLoading={props.treatments.isLoading}
       isFetching={props.treatments.isFetching}
       tabs={props.treatments.tabs}
-      action={props.treatments.action ?? undefined}
+      action={props.treatments.action}
       rowActions={props.treatments.rowActions}
       labels={props.treatments.labels}
       advancedFilters={props.advancedFilters}

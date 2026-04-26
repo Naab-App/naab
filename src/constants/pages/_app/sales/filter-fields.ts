@@ -1,9 +1,7 @@
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type { TFunction } from 'i18next';
 
-export function getInvoiceFilterFields(
-  t: TFunction
-): FilterFieldDefinition[] {
+export function getInvoiceFilterFields(t: TFunction): FilterFieldDefinition[] {
   return [
     {
       id: 'invoiceNumber',

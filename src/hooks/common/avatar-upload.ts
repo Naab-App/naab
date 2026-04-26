@@ -38,7 +38,7 @@ export function useAvatarUpload(props: AvatarUploadPropsHook) {
 
     return props.name
       .split(' ')
-      .filter(Boolean)
+      .filter((v) => !!v)
       .map((part) => part[0])
       .join('')
       .toUpperCase()

@@ -1,13 +1,11 @@
-import { useTranslation } from 'react-i18next';
-import type { SessionReplayHook } from '@/hooks/pages/session-replay/session-replay';
-import type { SessionReplayPlayerBarHook } from '@/hooks/pages/session-replay/session-replay-player-bar';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
 } from '@/components/ui/tooltip';
+import type { SessionReplayHook } from '@/hooks/pages/session-replay/session-replay';
+import type { SessionReplayPlayerBarHook } from '@/hooks/pages/session-replay/session-replay-player-bar';
 import { cn } from '@/utils/common/cn';
-import { tSessionReplay } from '@/utils/pages/session-replay/session-replay-i18n';
 
 interface SessionReplaySeekControlsProps {
   sessionReplay: SessionReplayHook;
@@ -17,8 +15,6 @@ interface SessionReplaySeekControlsProps {
 export function SessionReplaySeekControls(
   props: SessionReplaySeekControlsProps
 ) {
-  const { t } = useTranslation();
-
   return (
     <>
       <p className="min-w-0 shrink-0 font-mono text-[10px] font-medium leading-tight tabular-nums text-text-secondary sm:text-[11px]">
@@ -54,12 +50,8 @@ export function SessionReplaySeekControls(
                       'outline-none ring-0 focus-visible:ring-0'
                     )}
                     style={{ left: `${bookmarkMarker.left}%` }}
-                    aria-label={bookmarkMarker.title}
                   >
-                    <span
-                      className="pointer-events-none h-1.5 w-1 min-w-1 max-w-1 shrink-0 rounded-none bg-amber-500"
-                      aria-hidden
-                    />
+                    <span className="pointer-events-none h-1.5 w-1 min-w-1 max-w-1 shrink-0 rounded-none bg-amber-500" />
                   </button>
                 }
               />
@@ -83,8 +75,6 @@ export function SessionReplaySeekControls(
         <input
           ref={props.playerBar.rangeRef}
           type="range"
-          aria-label={tSessionReplay(t, 'admin.replays.player.seekLabel')}
-          aria-valuetext={props.playerBar.rangeValueText}
           className={cn(
             'relative z-[1] h-10 w-full cursor-pointer appearance-none bg-transparent',
             'opacity-90 transition-opacity duration-200 group-hover/slider:opacity-100',

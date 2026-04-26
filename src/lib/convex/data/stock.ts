@@ -26,7 +26,6 @@ import {
 } from '@/lib/convex/convex-react-bindings';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { stripPreviewFields } from '@/lib/convex/data/requests/stock';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useConvexMutationRequest } from '@/lib/convex/use-convex-mutation-request';
 import type { FunctionArgs } from 'convex/server';
 
@@ -35,11 +34,8 @@ interface InfiniteData<T> {
   pageParams: unknown[];
 }
 
-function resolveStockQueryEnabled(
-  convexAuthedQuerySkip: boolean,
-  enabled: unknown
-) {
-  return enabled === false ? false : !convexAuthedQuerySkip;
+function resolveStockQueryEnabled(enabled: unknown) {
+  return !(enabled === false);
 }
 
 export const hooks = {
@@ -47,12 +43,11 @@ export const hooks = {
     params?: GetStockItemsQueryParams,
     options?: StockQueryOptions
   ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const previousDataRef = useRef<StockItemListResponse | undefined>(
       undefined
     );
     const { enabled, ...rest } = options ?? {};
-    const isEnabled = resolveStockQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveStockQueryEnabled(enabled);
     const normalizedParams = params ?? {};
     const liveList = useConvexQuery(
       convexApi.stockItems.listPageForActiveClinic,
@@ -64,13 +59,8 @@ export const hooks = {
     }
 
     const data =
-      liveList !== undefined
-        ? (liveList as StockItemListResponse)
-        : convexAuthedQuerySkip
-          ? previousDataRef.current
-          : undefined;
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || (isEnabled && data === undefined));
+      liveList !== undefined ? (liveList as StockItemListResponse) : undefined;
+    const isLoading = isEnabled && data === undefined;
 
     return {
       data,
@@ -83,16 +73,12 @@ export const hooks = {
     params?: Omit<GetStockItemsQueryParams, 'page'>,
     options?: { enabled?: boolean; limit?: number }
   ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const limit = options?.limit ?? 250;
     const queryParams = useMemo(
       () => ({ ...(params ?? {}), page: 1, limit }),
       [limit, params]
     );
-    const isEnabled = resolveStockQueryEnabled(
-      convexAuthedQuerySkip,
-      options?.enabled
-    );
+    const isEnabled = resolveStockQueryEnabled(options?.enabled);
     const liveList = useConvexQuery(
       convexApi.stockItems.listPageForActiveClinic,
       isEnabled ? queryParams : 'skip'
@@ -109,8 +95,7 @@ export const hooks = {
       } satisfies InfiniteData<StockItemListResponse>;
     }, [liveList]);
 
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || liveList === undefined);
+    const isLoading = isEnabled && liveList === undefined;
 
     return {
       data,
@@ -122,12 +107,9 @@ export const hooks = {
   },
 
   useGetStockItem: (stockItemId: string, options?: StockQueryOptions) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const previousDataRef = useRef<StockItemResponse | undefined>(undefined);
     const { enabled, ...rest } = options ?? {};
-    const isEnabled =
-      Boolean(stockItemId) &&
-      resolveStockQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = !!stockItemId && resolveStockQueryEnabled(enabled);
     const liveStockItem = useConvexQuery(
       convexApi.stockItems.getForActiveClinic,
       isEnabled ? { stockItemId } : 'skip'
@@ -140,11 +122,8 @@ export const hooks = {
     const data =
       liveStockItem !== undefined
         ? (liveStockItem as StockItemResponse)
-        : convexAuthedQuerySkip
-          ? previousDataRef.current
-          : undefined;
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || (isEnabled && data === undefined));
+        : undefined;
+    const isLoading = isEnabled && data === undefined;
 
     return {
       data,
@@ -220,14 +199,11 @@ export const hooks = {
   },
 
   useGetBranchStocks: (stockItemId: string, options?: StockQueryOptions) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const previousDataRef = useRef<BranchStockListResponse | undefined>(
       undefined
     );
     const { enabled, ...rest } = options ?? {};
-    const isEnabled =
-      Boolean(stockItemId) &&
-      resolveStockQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = !!stockItemId && resolveStockQueryEnabled(enabled);
     const liveBranchStocks = useConvexQuery(
       convexApi.stockItems.getBranchStocksForActiveClinic,
       isEnabled ? { stockItemId } : 'skip'
@@ -240,11 +216,8 @@ export const hooks = {
     const data =
       liveBranchStocks !== undefined
         ? (liveBranchStocks as BranchStockListResponse)
-        : convexAuthedQuerySkip
-          ? previousDataRef.current
-          : undefined;
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || (isEnabled && data === undefined));
+        : undefined;
+    const isLoading = isEnabled && data === undefined;
 
     return {
       data,
@@ -340,10 +313,9 @@ export const hooks = {
   },
 
   useGetStockCategories: (options?: StockQueryOptions) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const previousDataRef = useRef<CategoriesResponse | undefined>(undefined);
     const { enabled, ...rest } = options ?? {};
-    const isEnabled = resolveStockQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveStockQueryEnabled(enabled);
     const liveCategories = useConvexQuery(
       convexApi.stockItems.listCategoriesForActiveClinic,
       isEnabled ? {} : 'skip'
@@ -356,11 +328,8 @@ export const hooks = {
     const data =
       liveCategories !== undefined
         ? (liveCategories as CategoriesResponse)
-        : convexAuthedQuerySkip
-          ? previousDataRef.current
-          : undefined;
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || (isEnabled && data === undefined));
+        : undefined;
+    const isLoading = isEnabled && data === undefined;
 
     return {
       data,
@@ -370,10 +339,9 @@ export const hooks = {
   },
 
   useGetStockVendors: (options?: StockQueryOptions) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const previousDataRef = useRef<VendorsResponse | undefined>(undefined);
     const { enabled, ...rest } = options ?? {};
-    const isEnabled = resolveStockQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveStockQueryEnabled(enabled);
     const liveVendors = useConvexQuery(
       convexApi.stockItems.listVendorsForActiveClinic,
       isEnabled ? {} : 'skip'
@@ -384,13 +352,8 @@ export const hooks = {
     }
 
     const data =
-      liveVendors !== undefined
-        ? (liveVendors as VendorsResponse)
-        : convexAuthedQuerySkip
-          ? previousDataRef.current
-          : undefined;
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || (isEnabled && data === undefined));
+      liveVendors !== undefined ? (liveVendors as VendorsResponse) : undefined;
+    const isLoading = isEnabled && data === undefined;
 
     return {
       data,

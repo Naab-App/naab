@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import type {
   StaffPageDentistRow,
   StaffPageMemberRow,
@@ -7,17 +6,15 @@ import type {
 } from '@/@types/pages/pages/_app/staff';
 import { api as convexApi } from '@/lib/convex/api';
 import type { ConvexClinicMemberRow, StaffSortBy } from '@/lib/convex/api';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import type { StaffSearch } from '@/schemas/routes/_app/staff';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { useTranslation } from 'react-i18next';
+import { getStaffFilterFields } from '@/constants/pages/_app/staff/filter-fields';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
-import {
-  useStaff,
-  type StaffTabFilter
-} from '@/hooks/pages/_app/staff';
-import { getStaffFilterFields } from '@/constants/pages/_app/staff/filter-fields';
+import { type StaffTabFilter, useStaff } from '@/hooks/pages/_app/staff';
 
 const STAFF_SORT_MAPPING: ColumnSortMapping<StaffSortBy> = {
   name: 'name',
@@ -37,7 +34,7 @@ function memberDisplayName(
   }
 
   const fromParts = [user.firstName, user.lastName]
-    .filter(Boolean)
+    .filter((v) => !!v)
     .join(' ')
     .trim();
 
@@ -106,10 +103,7 @@ export function useStaffPage() {
   const { tab, filters } = useSearch({ from: '/_app/staff' });
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
-  const staffFilterFields = useMemo(
-    () => getStaffFilterFields(t),
-    [t]
-  );
+  const staffFilterFields = useMemo(() => getStaffFilterFields(t), [t]);
   const tableSort = useTableSort(STAFF_SORT_MAPPING);
 
   const handleFiltersChange = useCallback(
@@ -201,7 +195,7 @@ export function useStaffPage() {
     membersData: filteredMembers,
     invitationsData: filteredPending,
     dentistsData,
-    isLoading: Boolean(activeClinicId) && memberRows === undefined,
+    isLoading: !!activeClinicId && memberRows === undefined,
     isFetching: false,
     tableSorting: tableSort.sorting,
     tabFilter: (tab ?? DEFAULT_TAB_FILTER) as StaffTabFilter,

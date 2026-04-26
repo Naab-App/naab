@@ -76,7 +76,6 @@ export function ErrorMessageActions(props: ErrorMessageActionsProps) {
           size="iconXs"
           className="text-text-tertiary hover:bg-background-elevated hover:text-text-primary"
           onClick={handleWhatsApp}
-          aria-label={t('errors.route.shareWhatsApp')}
           icon={WhatsappLogoIcon}
           iconProps={{ className: 'size-4', weight: 'regular' }}
         />
@@ -86,7 +85,6 @@ export function ErrorMessageActions(props: ErrorMessageActionsProps) {
           size="iconXs"
           className="text-text-tertiary hover:bg-background-elevated hover:text-text-primary"
           onClick={handleCopy}
-          aria-label={isCopied ? t('common.copied') : t('common.copy')}
           icon={isCopied ? CheckIcon : CopyIcon}
           iconProps={{
             className: 'size-4',

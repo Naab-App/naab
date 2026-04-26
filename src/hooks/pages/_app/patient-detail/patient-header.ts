@@ -7,16 +7,14 @@ import {
   useState
 } from 'react';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
-import {
-  type PatientPunctualityResponse,
-  api as convexApi
-} from '@/lib/convex/api';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
 import { useQuery } from '@/lib/convex/convex-react-bindings';
 import {
-  functions as patientFunctions,
-  hooks as patientsHooks
+  hooks as patientsHooks,
+  toPatientRequestArgs
 } from '@/lib/convex/data/patients';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import type { PatientPunctualityResponse } from '@/lib/convex/data/patients/types';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
@@ -52,16 +50,12 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
 
   const patient = props.patientDetail.patient;
   const patientId = props.patientDetail.patientId;
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
 
-  const activeClinicData = useQuery(
-    convexApi.clinics.getActive,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
+  const activeClinicData = useQuery(convexApi.clinics.getActive, {});
 
   const punctualityData = useQuery(
     convexApi.visits.getPatientPunctuality,
-    patientId && activeClinicData?.id && !convexAuthedQuerySkip
+    patientId && activeClinicData?.id
       ? { clinicId: activeClinicData.id, patientId }
       : 'skip'
   );
@@ -109,8 +103,8 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     ? formatIsraelPalestinePhoneForLocalListDisplay(patientPhoneRaw)
     : '';
   const patientEmail = patient?.email?.trim() ?? '';
-  const hasPhone = Boolean(patientPhoneRaw);
-  const hasEmail = Boolean(patientEmail);
+  const hasPhone = !!patientPhoneRaw;
+  const hasEmail = !!patientEmail;
   const contactAction: ContactAction = hasPhone
     ? 'call'
     : hasEmail
@@ -226,7 +220,14 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
 
     if (!linkToken) {
       try {
-        const patientData = await patientFunctions.getPatient(patientId);
+        if (!convexClient) {
+          return;
+        }
+
+        const patientData = await convexClient.query(
+          convexApi.patients.get,
+          toPatientRequestArgs(patientId)
+        );
         linkToken = patientData?.linkToken?.trim() ?? '';
       } catch {
         return;

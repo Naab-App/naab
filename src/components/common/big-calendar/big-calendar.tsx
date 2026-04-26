@@ -137,7 +137,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
   const setEscapeCancelAction = useCallback(
     (cancelAction: (() => void) | null) => {
       escapeCancelActionRef.current = cancelAction;
-      setHasEscapeCancelAction(Boolean(cancelAction));
+      setHasEscapeCancelAction(!!cancelAction);
     },
     []
   );

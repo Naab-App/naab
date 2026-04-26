@@ -6,8 +6,8 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import {
   DEFAULT_SALES_TAB_FILTER,
-  useInvoicesTable,
-  type InvoiceTabFilter
+  type InvoiceTabFilter,
+  useInvoicesTable
 } from '@/hooks/pages/_app/sales/sales-table';
 
 interface SalesPagePropsHook {
@@ -17,7 +17,7 @@ interface SalesPagePropsHook {
 
 export type SalesPageResultHook = ReturnType<typeof useSalesPage>;
 
-export function useSalesPage(props?:SalesPagePropsHook) {
+export function useSalesPage(props?: SalesPagePropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { tab, filters } = useSearch({ from: '/_app/sales' });

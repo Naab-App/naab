@@ -48,17 +48,17 @@ export function getVisitActionState(
   params: GetVisitActionStateParams
 ): VisitActionState {
   const { visit, todayVisits } = params;
-  const patientArrived = Boolean(visit.raw.patientArrivedAt);
-  const canShowDetails = Boolean(visit.id);
-  const canViewPatient = todayVisits.canViewPatient && Boolean(visit.patientId);
+  const patientArrived = !!visit.raw.patientArrivedAt;
+  const canShowDetails = !!visit.id;
+  const canViewPatient = todayVisits.canViewPatient && !!visit.patientId;
   const canTogglePatientArrival =
     todayVisits.canUpdateVisit &&
-    Boolean(visit.id) &&
+    !!visit.id &&
     isVisitPatientAttendanceToggleable(visit.status) &&
     !visit.isReadOnly;
   const canPayInvoice =
     todayVisits.canPayInvoice &&
-    Boolean(visit.invoiceId) &&
+    !!visit.invoiceId &&
     visit.invoiceStatus !== 'paid' &&
     visit.invoiceStatus !== 'cancelled';
   const canDelete = todayVisits.canDeleteVisit && !visit.isReadOnly;

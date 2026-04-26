@@ -1,23 +1,28 @@
-export function lightenHex(hex: string, amount: number): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const lr = Math.round(r + (255 - r) * amount);
-  const lg = Math.round(g + (255 - g) * amount);
-  const lb = Math.round(b + (255 - b) * amount);
+const HEX_CHANNELS = [1, 3, 5] as const;
+const LIGHT_HEX_TARGET = [255, 255, 255] as const;
+const DARK_HEX_TARGET = [11, 13, 17] as const;
 
-  return `#${lr.toString(16).padStart(2, '0')}${lg.toString(16).padStart(2, '0')}${lb.toString(16).padStart(2, '0')}`;
+function mixHex(
+  hex: string,
+  target: readonly [number, number, number],
+  amount: number
+): string {
+  const channels = HEX_CHANNELS.map((start, index) => {
+    const value = parseInt(hex.slice(start, start + 2), 16);
+    const mixed = Math.round(value + (target[index] - value) * amount);
+
+    return mixed.toString(16).padStart(2, '0');
+  });
+
+  return `#${channels.join('')}`;
 }
 
-export function darkenHex(hex: string, amount: number): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const dr = Math.round(r + (11 - r) * amount);
-  const dg = Math.round(g + (13 - g) * amount);
-  const db = Math.round(b + (17 - b) * amount);
+function lightenHex(hex: string, amount: number): string {
+  return mixHex(hex, LIGHT_HEX_TARGET, amount);
+}
 
-  return `#${dr.toString(16).padStart(2, '0')}${dg.toString(16).padStart(2, '0')}${db.toString(16).padStart(2, '0')}`;
+function darkenHex(hex: string, amount: number): string {
+  return mixHex(hex, DARK_HEX_TARGET, amount);
 }
 
 export function getDoctorColorStyles(

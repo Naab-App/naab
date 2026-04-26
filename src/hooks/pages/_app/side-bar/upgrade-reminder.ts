@@ -48,7 +48,7 @@ interface UpgradeReminderPropsHook {
   sidebar: SidebarHook;
 }
 
-export function useUpgradeReminder(props:UpgradeReminderPropsHook) {
+export function useUpgradeReminder(props: UpgradeReminderPropsHook) {
   const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const isClinicLoading = activeClinic === undefined;
   const organizationId = activeClinic?.id;

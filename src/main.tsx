@@ -20,7 +20,6 @@ import './styles.css';
 import { NavigationProgress } from '@/components/core/navigation-progress';
 import { RootProviders } from '@/components/core/root-providers';
 import { RouteErrorFallback } from '@/components/core/route-error-fallback';
-import { RoutePending } from '@/components/core/route-pending';
 import { useAppUpdateStore } from '@/stores/app-update';
 import {
   isInvalidActiveOrganizationError,
@@ -46,6 +45,15 @@ const backgroundModuleWarmupLoaders = [
   () => import('@/integrations/i18n/locales/en.json'),
   () => import('@/integrations/i18n/locales/ar.json')
 ] as const;
+
+const initialAuthPagePreloaders: Partial<
+  Record<string, () => Promise<unknown>>
+> = {
+  '/sign-in': () => import('@/pages/_auth/sign-in'),
+  '/sign-up': () => import('@/pages/_auth/sign-up'),
+  '/forgot-password': () => import('@/pages/_auth/forgot-password'),
+  '/set-new-password': () => import('@/pages/_auth/set-new-password')
+};
 
 if (convexDeploymentUrl) {
   warmConnection(convexDeploymentUrl);
@@ -201,25 +209,7 @@ function preloadInitialAuthPage() {
   }
 
   const pathname = normalizePathname(window.location.pathname);
-  switch (pathname) {
-    case '/sign-in':
-      void import('@/pages/_auth/sign-in');
-
-      return;
-    case '/sign-up':
-      void import('@/pages/_auth/sign-up');
-
-      return;
-    case '/forgot-password':
-      void import('@/pages/_auth/forgot-password');
-
-      return;
-    case '/set-new-password':
-      void import('@/pages/_auth/set-new-password');
-      break;
-    default:
-      break;
-  }
+  void initialAuthPagePreloaders[pathname]?.();
 }
 
 const router = createRouter({
@@ -229,7 +219,7 @@ const router = createRouter({
   defaultStaleTime: 1000 * 60 * 5,
   defaultPendingMs: Number.POSITIVE_INFINITY,
   defaultPendingMinMs: 0,
-  defaultPendingComponent: RoutePending,
+  defaultPendingComponent: () => null,
   defaultViewTransition: false,
   defaultErrorComponent: RouteErrorFallback,
   defaultOnCatch: (error) => {

@@ -35,8 +35,6 @@ interface ClinicTableLabels {
   documentsKey: string;
   entriesIcon: typeof UsersIcon;
   searchPlaceholder: string;
-  previousLabel: string;
-  nextLabel: string;
   emptyTitle: string;
   emptyDescription: string;
   emptyIcon: typeof UsersIcon;
@@ -144,18 +142,13 @@ export function useClinicTableUi() {
     [t]
   );
 
-  const labels = useMemo<ClinicTableLabelsMap>(() => {
-    const previousLabel = t('common.dataTable.previous');
-    const nextLabel = t('common.dataTable.next');
-
-    return {
+  const labels = useMemo<ClinicTableLabelsMap>(
+    () => ({
       topDoctors: {
         entriesKey: 'clinic.tables.topDoctors.entriesLabel',
         documentsKey: 'clinic.tables.topDoctors.documentsLabel',
         entriesIcon: UsersIcon,
         searchPlaceholder: t('common.dataTable.searchPlaceholders.dentists'),
-        previousLabel,
-        nextLabel,
         emptyTitle: t('clinic.tables.topDoctors.empty'),
         emptyDescription: t('clinic.tables.topDoctors.emptyDescription'),
         emptyIcon: UsersIcon
@@ -167,8 +160,6 @@ export function useClinicTableUi() {
         searchPlaceholder: t(
           'common.dataTable.searchPlaceholders.transactions'
         ),
-        previousLabel,
-        nextLabel,
         emptyTitle: t('clinic.tables.transactions.empty'),
         emptyDescription: t('clinic.tables.transactions.emptyDescription'),
         emptyIcon: ReceiptIcon
@@ -178,14 +169,13 @@ export function useClinicTableUi() {
         documentsKey: 'clinic.tables.expenses.documentsLabel',
         entriesIcon: ShoppingCartIcon,
         searchPlaceholder: t('common.dataTable.searchPlaceholders.expenses'),
-        previousLabel,
-        nextLabel,
         emptyTitle: t('clinic.tables.expenses.empty'),
         emptyDescription: t('clinic.tables.expenses.emptyDescription'),
         emptyIcon: ShoppingCartIcon
       }
-    };
-  }, [t]);
+    }),
+    [t]
+  );
 
   return {
     dentistColumns,

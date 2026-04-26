@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { useConvexAuth } from 'convex/react';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-
 import { type ConvexUserPreferences, api as convexApi } from '@/lib/convex/api';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { useConvexAuth } from 'convex/react';
 import type { ServerUserPreferences } from '@/stores/user-preferences';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
@@ -18,7 +17,8 @@ export function useLiveUserPreferences() {
     convexApi.userPreferences.getMy,
     isAuthenticated ? {} : 'skip'
   );
-  const isLoading = isAuthLoading || (isAuthenticated && preferences === undefined);
+  const isLoading =
+    isAuthLoading || (isAuthenticated && preferences === undefined);
 
   return {
     preferences: preferences ? toServerUserPreferences(preferences) : null,

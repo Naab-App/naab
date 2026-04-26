@@ -7,10 +7,10 @@ import {
 } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import type {
-  ColumnOverflowState,
-  HorizontalOverflowState,
   ColumnOverflowPropsHook,
-  HorizontalColumnOverflowPropsHook
+  ColumnOverflowState,
+  HorizontalColumnOverflowPropsHook,
+  HorizontalOverflowState
 } from '@/@types/common/components/big-calendar/shared/overflow-indicators';
 import { DEFAULT_PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
 import type { TimeGridMinuteBounds } from '@/utils/common/big-calendar-segments';
@@ -24,10 +24,75 @@ const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
 function getScrollViewport(
   scrollAreaRef: RefObject<HTMLDivElement | null>
 ): HTMLElement | null {
-  const scrollArea = scrollAreaRef.current;
-  if (!scrollArea) return null;
+  return (
+    scrollAreaRef.current?.querySelector<HTMLElement>(VIEWPORT_SELECTOR) ?? null
+  );
+}
 
-  return scrollArea.querySelector(VIEWPORT_SELECTOR) as HTMLElement | null;
+function createThrottledCallback(callback: () => void, wait: number) {
+  let lastRun = 0;
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+  const run = () => {
+    const now = Date.now();
+    const elapsed = now - lastRun;
+    if (elapsed >= wait || lastRun === 0) {
+      lastRun = now;
+      callback();
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+
+      return;
+    }
+
+    timeoutId ??= setTimeout(() => {
+      timeoutId = null;
+      lastRun = Date.now();
+      callback();
+    }, wait - elapsed);
+  };
+
+  return {
+    run,
+    cancel: () => {
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+    }
+  };
+}
+
+function useViewportScrollObserver(
+  enabled: boolean,
+  getViewport: () => HTMLElement | null,
+  update: () => void
+) {
+  useEffect(() => {
+    if (!enabled) return;
+
+    const viewport = getViewport();
+    if (!viewport) return;
+
+    update();
+
+    const scroll = createThrottledCallback(update, 100);
+    const resize = createThrottledCallback(update, 150);
+
+    viewport.addEventListener('scroll', scroll.run, { passive: true });
+
+    const resizeObserver = new ResizeObserver(resize.run);
+    resizeObserver.observe(viewport);
+
+    return () => {
+      viewport.removeEventListener('scroll', scroll.run);
+      resizeObserver.disconnect();
+      scroll.cancel();
+      resize.cancel();
+    };
+  }, [enabled, getViewport, update]);
 }
 
 function getEventPixelBounds(
@@ -53,7 +118,7 @@ const EMPTY_STATE: ColumnOverflowState = {
 };
 
 export function useColumnOverflow(
-  props:ColumnOverflowPropsHook
+  props: ColumnOverflowPropsHook
 ): ColumnOverflowState {
   const {
     scrollAreaRef,
@@ -92,74 +157,11 @@ export function useColumnOverflow(
     });
   }, [getViewport]);
 
-  useEffect(() => {
-    if (externalScrollState) {
-      return;
-    }
-
-    const viewport = getViewport();
-    if (!viewport) return;
-
-    updateScrollState();
-
-    const SCROLL_THROTTLE_MS = 100;
-    let scrollLastRun = 0;
-    let scrollTimeoutId: ReturnType<typeof setTimeout> | null = null;
-
-    const handleScroll = () => {
-      const now = Date.now();
-      const elapsed = now - scrollLastRun;
-      if (elapsed >= SCROLL_THROTTLE_MS || scrollLastRun === 0) {
-        scrollLastRun = now;
-        updateScrollState();
-        if (scrollTimeoutId !== null) {
-          clearTimeout(scrollTimeoutId);
-          scrollTimeoutId = null;
-        }
-      } else if (scrollTimeoutId === null) {
-        scrollTimeoutId = setTimeout(() => {
-          scrollTimeoutId = null;
-          scrollLastRun = Date.now();
-          updateScrollState();
-        }, SCROLL_THROTTLE_MS - elapsed);
-      }
-    };
-
-    const THROTTLE_MS = 150;
-    let resizeLastRun = 0;
-    let resizeTimeoutId: ReturnType<typeof setTimeout> | null = null;
-
-    const handleResize = () => {
-      const now = Date.now();
-      const elapsed = now - resizeLastRun;
-      if (elapsed >= THROTTLE_MS || resizeLastRun === 0) {
-        resizeLastRun = now;
-        updateScrollState();
-        if (resizeTimeoutId !== null) {
-          clearTimeout(resizeTimeoutId);
-          resizeTimeoutId = null;
-        }
-      } else if (resizeTimeoutId === null) {
-        resizeTimeoutId = setTimeout(() => {
-          resizeTimeoutId = null;
-          resizeLastRun = Date.now();
-          updateScrollState();
-        }, THROTTLE_MS - elapsed);
-      }
-    };
-
-    viewport.addEventListener('scroll', handleScroll, { passive: true });
-
-    const resizeObserver = new ResizeObserver(handleResize);
-    resizeObserver.observe(viewport);
-
-    return () => {
-      viewport.removeEventListener('scroll', handleScroll);
-      resizeObserver.disconnect();
-      if (scrollTimeoutId !== null) clearTimeout(scrollTimeoutId);
-      if (resizeTimeoutId !== null) clearTimeout(resizeTimeoutId);
-    };
-  }, [externalScrollState, getViewport, updateScrollState]);
+  useViewportScrollObserver(
+    externalScrollState === undefined,
+    getViewport,
+    updateScrollState
+  );
 
   const pixelBoundsByColumn = useMemo(() => {
     const result = new Map<
@@ -247,7 +249,7 @@ const EMPTY_HORIZONTAL_STATE: HorizontalOverflowState = {
 };
 
 export function useHorizontalColumnOverflow(
-  props:HorizontalColumnOverflowPropsHook
+  props: HorizontalColumnOverflowPropsHook
 ): HorizontalOverflowState {
   const {
     scrollAreaRef,
@@ -295,73 +297,11 @@ export function useHorizontalColumnOverflow(
     });
   }, [getViewport]);
 
-  useEffect(() => {
-    if (externalScrollState) {
-      return;
-    }
-
-    const viewport = getViewport();
-    if (!viewport) return;
-
-    updateHorizontalScroll();
-
-    const SCROLL_THROTTLE_MS = 100;
-    let scrollLastRun = 0;
-    let scrollTimeoutId: ReturnType<typeof setTimeout> | null = null;
-
-    const handleScroll = () => {
-      const now = Date.now();
-      const elapsed = now - scrollLastRun;
-      if (elapsed >= SCROLL_THROTTLE_MS || scrollLastRun === 0) {
-        scrollLastRun = now;
-        updateHorizontalScroll();
-        if (scrollTimeoutId !== null) {
-          clearTimeout(scrollTimeoutId);
-          scrollTimeoutId = null;
-        }
-      } else if (scrollTimeoutId === null) {
-        scrollTimeoutId = setTimeout(() => {
-          scrollTimeoutId = null;
-          scrollLastRun = Date.now();
-          updateHorizontalScroll();
-        }, SCROLL_THROTTLE_MS - elapsed);
-      }
-    };
-
-    const THROTTLE_MS = 150;
-    let resizeLastRun = 0;
-    let resizeTimeoutId: ReturnType<typeof setTimeout> | null = null;
-
-    const handleResize = () => {
-      const now = Date.now();
-      const elapsed = now - resizeLastRun;
-      if (elapsed >= THROTTLE_MS || resizeLastRun === 0) {
-        resizeLastRun = now;
-        updateHorizontalScroll();
-        if (resizeTimeoutId !== null) {
-          clearTimeout(resizeTimeoutId);
-          resizeTimeoutId = null;
-        }
-      } else if (resizeTimeoutId === null) {
-        resizeTimeoutId = setTimeout(() => {
-          resizeTimeoutId = null;
-          resizeLastRun = Date.now();
-          updateHorizontalScroll();
-        }, THROTTLE_MS - elapsed);
-      }
-    };
-
-    viewport.addEventListener('scroll', handleScroll, { passive: true });
-    const resizeObserver = new ResizeObserver(handleResize);
-    resizeObserver.observe(viewport);
-
-    return () => {
-      viewport.removeEventListener('scroll', handleScroll);
-      resizeObserver.disconnect();
-      if (scrollTimeoutId !== null) clearTimeout(scrollTimeoutId);
-      if (resizeTimeoutId !== null) clearTimeout(resizeTimeoutId);
-    };
-  }, [externalScrollState, getViewport, updateHorizontalScroll]);
+  useViewportScrollObserver(
+    externalScrollState === undefined,
+    getViewport,
+    updateHorizontalScroll
+  );
 
   return useMemo(() => {
     const viewport = getViewport();

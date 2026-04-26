@@ -48,10 +48,8 @@ function isRuleComplete(rule: FilterRule): boolean {
   if (NO_VALUE_OPERATORS.has(mapping.op) || mapping.transform) return true;
   if (Array.isArray(rule.value)) return rule.value.length > 0;
   if (typeof rule.value === 'string') return rule.value.trim().length > 0;
-  if (typeof rule.value === 'number') return true;
-  if (typeof rule.value === 'boolean') return true;
 
-  return false;
+  return typeof rule.value === 'number' || typeof rule.value === 'boolean';
 }
 
 function serializeRule(rule: FilterRule): BackendFilterRule | null {
@@ -74,17 +72,13 @@ function serializeRule(rule: FilterRule): BackendFilterRule | null {
 }
 
 function serializeGroup(group: FilterGroup): BackendFilterGroup | null {
-  const children: BackendFilterNode[] = [];
-
-  for (const item of group.items) {
-    const serialized =
+  const children = group.items
+    .map((item) =>
       item.type === 'rule'
         ? serializeRule(item)
-        : serializeGroup(item as FilterGroup);
-    if (serialized) {
-      children.push(serialized);
-    }
-  }
+        : serializeGroup(item as FilterGroup)
+    )
+    .filter((node): node is BackendFilterNode => node !== null);
 
   if (children.length === 0) return null;
 
@@ -98,19 +92,15 @@ function serializeGroup(group: FilterGroup): BackendFilterGroup | null {
 export function serializeFilterForBackend(
   group: FilterGroup
 ): string | undefined {
-  if (group.items.length === 0) return undefined;
-  const serialized = serializeGroup(group);
-  if (!serialized) return undefined;
+  const serialized = group.items.length ? serializeGroup(group) : null;
 
-  return JSON.stringify(serialized);
+  return serialized ? JSON.stringify(serialized) : undefined;
 }
 
 function parseSerializedBackendFilter(
   filter: string | undefined
 ): BackendFilterNode | null {
-  if (!filter) {
-    return null;
-  }
+  if (!filter) return null;
 
   try {
     return JSON.parse(filter) as BackendFilterNode;
@@ -146,13 +136,7 @@ export function combineSerializedBackendFilters(
     .map((filter) => parseSerializedBackendFilter(filter))
     .filter((node): node is BackendFilterNode => node !== null);
 
-  if (nodes.length === 0) {
-    return undefined;
-  }
-
-  if (nodes.length === 1) {
-    return JSON.stringify(nodes[0]);
-  }
+  if (nodes.length <= 1) return nodes[0] ? JSON.stringify(nodes[0]) : undefined;
 
   return JSON.stringify({
     kind: 'group',

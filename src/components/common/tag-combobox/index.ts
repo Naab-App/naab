@@ -1,6 +1,5 @@
 export {
   TagCombobox,
-  type TagComboboxProps,
   type TagComboboxRenderOptionContext,
   type TagComboboxRenderTagContext
 } from './tag-combobox';

@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DataTableRowActionsConfig,
@@ -16,8 +15,8 @@ import type {
 import { api as convexApi } from '@/lib/convex/api';
 import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
-import type { FunctionArgs } from 'convex/server';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { downloadInvoice as previewInvoice } from '@/lib/pages/_app/sales/download-invoice';
 import {
   CalendarCheckIcon,
   CaretDownIcon,
@@ -36,16 +35,16 @@ import {
 } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
+import type { FunctionArgs } from 'convex/server';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
-import { downloadInvoice as previewInvoice } from '@/lib/pages/_app/sales/download-invoice';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { getInvoiceFilterFields } from '@/constants/pages/_app/sales/filter-fields';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
-import { getInvoiceFilterFields } from '@/constants/pages/_app/sales/filter-fields';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 
@@ -78,6 +77,33 @@ type BadgeVariant =
   | 'outline'
   | 'success'
   | 'warning';
+
+const INVOICE_STATUS_META = {
+  draft: {
+    variant: 'outline',
+    icon: <PencilSimpleIcon weight="bold" />
+  },
+  pending: {
+    variant: 'warning',
+    icon: <ClockIcon weight="bold" />
+  },
+  partial: {
+    variant: 'default',
+    icon: <PercentIcon weight="bold" />
+  },
+  paid: {
+    variant: 'success',
+    icon: <CheckCircleIcon weight="bold" />
+  },
+  overdue: {
+    variant: 'destructive',
+    icon: <WarningCircleIcon weight="bold" />
+  },
+  cancelled: {
+    variant: 'secondary',
+    icon: <ProhibitIcon weight="bold" />
+  }
+} satisfies Record<string, { variant: BadgeVariant; icon: ReactNode }>;
 
 export type PaymentMethodType = string;
 export interface PaymentRecord {
@@ -112,38 +138,16 @@ function pickDentistName(value: unknown): string | null {
 
 function getInvoiceDentistName(invoice: InvoiceListItem): string {
   const invoiceRecord = invoice as unknown as Record<string, unknown>;
-
-  const directVisitName = pickDentistName(invoiceRecord.visit);
-  if (directVisitName) {
-    return directVisitName;
-  }
-
-  const visits = Array.isArray(invoiceRecord.visits)
-    ? invoiceRecord.visits
-    : [];
-  for (const visit of visits) {
-    const dentistName = pickDentistName(visit);
-    if (dentistName) {
-      return dentistName;
-    }
-  }
-
   const visitDetails = invoiceRecord.visitDetails;
-  if (Array.isArray(visitDetails)) {
-    for (const detail of visitDetails) {
-      const dentistName = pickDentistName(detail);
-      if (dentistName) {
-        return dentistName;
-      }
-    }
-  } else {
-    const dentistName = pickDentistName(visitDetails);
-    if (dentistName) {
-      return dentistName;
-    }
-  }
+  const dentistName = [
+    invoiceRecord.visit,
+    ...(Array.isArray(invoiceRecord.visits) ? invoiceRecord.visits : []),
+    ...(Array.isArray(visitDetails) ? visitDetails : [visitDetails])
+  ]
+    .map(pickDentistName)
+    .find((name): name is string => !!name);
 
-  return '-';
+  return dentistName ?? '-';
 }
 
 function isNewInvoice(createdAt: string): boolean {
@@ -169,24 +173,17 @@ interface InvoicesTablePropsHook {
   onFiltersChange?: (encoded: string | undefined) => void;
 }
 
-export function useInvoicesTable(props?:InvoicesTablePropsHook) {
+export function useInvoicesTable(props?: InvoicesTablePropsHook) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const authedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    authedQuerySkip ? 'skip' : {}
-  );
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const previousInvoicesRef = useRef<InvoiceListResponse | undefined>(
     undefined
   );
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
   const { isMobile } = useBreakpoint();
-  const invoiceFilterFields = useMemo(
-    () => getInvoiceFilterFields(t),
-    [t]
-  );
+  const invoiceFilterFields = useMemo(() => getInvoiceFilterFields(t), [t]);
   const tableFilters = useServerAdvancedFilters({
     fields: invoiceFilterFields,
     feature: 'sales',
@@ -197,37 +194,33 @@ export function useInvoicesTable(props?:InvoicesTablePropsHook) {
 
   const onDeleteInvoice = props?.onDeleteInvoice;
 
-  const queryParams = useMemo(() => {
-    const params: GetInvoicesQueryParams = {};
-    if (props?.patientId) {
-      params.patientId = props.patientId;
-    }
-    if (props?.status) {
-      params.status = props.status;
-    }
-    if (search) {
-      params.search = search;
-    }
-    if (tableFilters.serializedFilter) {
-      params.filter = tableFilters.serializedFilter;
-    }
-    if (tableSort.sortParams.sortBy) {
-      params.sortBy = tableSort.sortParams.sortBy;
-      params.sortOrder = tableSort.sortParams.sortOrder;
-    }
+  const queryParams = useMemo<GetInvoicesQueryParams>(
+    () => ({
+      ...(props?.patientId ? { patientId: props.patientId } : {}),
+      ...(props?.status ? { status: props.status } : {}),
+      ...(search ? { search } : {}),
+      ...(tableFilters.serializedFilter
+        ? { filter: tableFilters.serializedFilter }
+        : {}),
+      ...(tableSort.sortParams.sortBy
+        ? {
+            sortBy: tableSort.sortParams.sortBy,
+            sortOrder: tableSort.sortParams.sortOrder
+          }
+        : {})
+    }),
+    [
+      props?.patientId,
+      props?.status,
+      search,
+      tableFilters.serializedFilter,
+      tableSort.sortParams
+    ]
+  );
 
-    return params;
-  }, [
-    props?.patientId,
-    props?.status,
-    search,
-    tableFilters.serializedFilter,
-    tableSort.sortParams
-  ]);
-
-  const shouldFetch = props?.patientId ? Boolean(props.patientId) : true;
+  const shouldFetch = props?.patientId ? !!props.patientId : true;
   const invoicesListArgs = useMemo(() => {
-    if (!shouldFetch || authedQuerySkip || !activeClinic?.id) {
+    if (!shouldFetch || !activeClinic?.id) {
       return 'skip' as const;
     }
 
@@ -246,7 +239,6 @@ export function useInvoicesTable(props?:InvoicesTablePropsHook) {
     });
   }, [
     shouldFetch,
-    authedQuerySkip,
     activeClinic?.id,
     queryParams.filter,
     queryParams.limit,
@@ -266,7 +258,7 @@ export function useInvoicesTable(props?:InvoicesTablePropsHook) {
       previousInvoicesRef.current = invoicesLive;
     }
   }, [invoicesLive]);
-  const activeClinicLoading = !authedQuerySkip && activeClinic === undefined;
+  const activeClinicLoading = activeClinic === undefined;
   const listData: InvoiceListResponse | undefined =
     invoicesLive !== undefined
       ? invoicesLive
@@ -284,7 +276,9 @@ export function useInvoicesTable(props?:InvoicesTablePropsHook) {
     }
     const data = (await convexClient.query(
       convexApi.invoices.listDetailedPage,
-      invoicesListArgs as FunctionArgs<typeof convexApi.invoices.listDetailedPage>
+      invoicesListArgs as FunctionArgs<
+        typeof convexApi.invoices.listDetailedPage
+      >
     )) as InvoiceListResponse;
 
     return { data };
@@ -293,11 +287,7 @@ export function useInvoicesTable(props?:InvoicesTablePropsHook) {
   const toggleRowExpansion = useCallback((rowId: string) => {
     setExpandedRows((prev) => {
       const next = new Set(prev);
-      if (next.has(rowId)) {
-        next.delete(rowId);
-      } else {
-        next.add(rowId);
-      }
+      next[next.has(rowId) ? 'delete' : 'add'](rowId);
 
       return next;
     });
@@ -309,8 +299,7 @@ export function useInvoicesTable(props?:InvoicesTablePropsHook) {
   );
 
   const canExpand = useCallback(
-    (invoice: InvoiceListItem) =>
-      invoice.status === 'paid' || invoice.status === 'partial',
+    ({ status }: InvoiceListItem) => status === 'paid' || status === 'partial',
     []
   );
 
@@ -453,28 +442,9 @@ export function useInvoicesTable(props?:InvoicesTablePropsHook) {
       header: t('sales.table.columns.status'),
       cell: (info) => {
         const status = info.getValue<InvoiceStatus>();
-        const statusMeta = {
-          draft: {
-            variant: 'outline' as const,
-            icon: <PencilSimpleIcon weight="bold" />
-          },
-          pending: { variant: 'warning' as const, icon: <ClockIcon weight="bold" /> },
-          partial: { variant: 'default' as const, icon: <PercentIcon weight="bold" /> },
-          paid: { variant: 'success' as const, icon: <CheckCircleIcon weight="bold" /> },
-          overdue: {
-            variant: 'destructive' as const,
-            icon: <WarningCircleIcon weight="bold" />
-          },
-          cancelled: {
-            variant: 'secondary' as const,
-            icon: <ProhibitIcon weight="bold" />
-          }
-        } satisfies Record<
-          string,
-          { variant: BadgeVariant; icon: ReactNode }
-        >;
         const meta =
-          statusMeta[status as keyof typeof statusMeta] ?? statusMeta.draft;
+          INVOICE_STATUS_META[status as keyof typeof INVOICE_STATUS_META] ??
+          INVOICE_STATUS_META.draft;
 
         return (
           <Badge variant={meta.variant} icon={meta.icon}>
@@ -508,8 +478,6 @@ export function useInvoicesTable(props?:InvoicesTablePropsHook) {
     entriesKey: 'sales.table.labels.entries',
     documentsKey: 'sales.table.labels.documents',
     entriesIcon: ReceiptIcon,
-    previousLabel: t('sales.table.labels.previous'),
-    nextLabel: t('sales.table.labels.next'),
     emptyTitle: t('sales.table.labels.emptyMessage'),
     emptyDescription: t('sales.table.labels.emptyDescription'),
     emptyIcon: ReceiptIcon,
@@ -523,10 +491,9 @@ export function useInvoicesTable(props?:InvoicesTablePropsHook) {
       enableRowContextMenu: !isMobile,
       actionsColumnWidth: 132,
       getActions: (invoice) => {
-        const canDelete =
-          Boolean(onDeleteInvoice) && invoice.status !== 'cancelled';
-        const canOpenPatientDetails = Boolean(invoice.patientId);
-        const canOpenVisit = Boolean(invoice.patientId && invoice.visitId);
+        const canDelete = !!onDeleteInvoice && invoice.status !== 'cancelled';
+        const canOpenPatientDetails = !!invoice.patientId;
+        const canOpenVisit = !!(invoice.patientId && invoice.visitId);
         const canExpandRow = canExpand(invoice);
         const expanded = expandedRows.has(invoice.id);
         const hasSubTableItems = (invoice.payments?.length ?? 0) > 0;
@@ -644,4 +611,3 @@ export function useInvoicesTable(props?:InvoicesTablePropsHook) {
     tableSort
   };
 }
-

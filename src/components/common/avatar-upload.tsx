@@ -37,13 +37,11 @@ export const AvatarUpload = memo(function AvatarUpload(
   props: AvatarUploadProps
 ) {
   const { t } = useTranslation();
-  const isUploadDisabled = false;
-  const canDelete = true;
 
   const avatarUpload = useAvatarUpload({
     name: props.name,
     imageUrl: props.imageUrl,
-    disabled: props.disabled || isUploadDisabled,
+    disabled: props.disabled,
     isUploading: props.isUploading,
     isDeleting: props.isDeleting,
     onValidate: props.onValidate,
@@ -51,14 +49,13 @@ export const AvatarUpload = memo(function AvatarUpload(
     onError: props.onError,
     onDelete: props.onDelete
   });
-  const actionLabel = props.actionLabel ?? 'Change photo';
   const accept = props.accept ?? 'image/*';
   const isUploading = props.isUploading ?? false;
   const isUploadInProgress = avatarUpload.isLocallyProcessing || isUploading;
   const currentImageSrc = useCachedImageSrc(avatarUpload.currentImage, {
     keepPreviousWhileLoading: true
   });
-  const triggerViaLabel = props.triggerViaLabel === true;
+  const triggerViaLabel = !!props.triggerViaLabel;
 
   return (
     <div className={cn('group relative inline-flex', props.className)}>
@@ -75,8 +72,6 @@ export const AvatarUpload = memo(function AvatarUpload(
           : {
               role: 'button' as const,
               tabIndex: avatarUpload.isDisabled ? -1 : 0,
-              'aria-label': actionLabel,
-              'aria-disabled': avatarUpload.isDisabled,
               onClick: avatarUpload.handlePickFile,
               onKeyDown: avatarUpload.handleKeyDown
             })}
@@ -128,23 +123,20 @@ export const AvatarUpload = memo(function AvatarUpload(
           className="rounded-full"
         />
       </div>
-      {avatarUpload.currentImage &&
-        props.onDelete &&
-        !isUploadInProgress &&
-        canDelete && (
-          <IconButton
-            variant="ghost"
-            size="equal"
-            roundness="full"
-            className="absolute -top-1 -end-1 size-6 bg-red-50 border border-red-200 shadow-sm opacity-100 2xl:opacity-0 2xl:pointer-events-none 2xl:group-hover:opacity-100 2xl:group-hover:pointer-events-auto hover:bg-red-100 transition-all duration-200 z-10 p-[5px]"
-            onClick={(e) => {
-              e.stopPropagation();
-              avatarUpload.openDeleteDialog();
-            }}
-            icon={<XIcon className="size-4 text-error" weight="bold" />}
-            tooltip={t('common.tooltips.deletePhoto')}
-          />
-        )}
+      {avatarUpload.currentImage && props.onDelete && !isUploadInProgress && (
+        <IconButton
+          variant="ghost"
+          size="equal"
+          roundness="full"
+          className="absolute -top-1 -end-1 size-6 bg-red-50 border border-red-200 shadow-sm opacity-100 2xl:opacity-0 2xl:pointer-events-none 2xl:group-hover:opacity-100 2xl:group-hover:pointer-events-auto hover:bg-red-100 transition-all duration-200 z-10 p-[5px]"
+          onClick={(e) => {
+            e.stopPropagation();
+            avatarUpload.openDeleteDialog();
+          }}
+          icon={<XIcon className="size-4 text-error" weight="bold" />}
+          tooltip={t('common.tooltips.deletePhoto')}
+        />
+      )}
       <DeleteConfirmationDialog
         open={avatarUpload.isDeleteDialogOpen}
         onOpenChange={(open) => !open && avatarUpload.closeDeleteDialog()}

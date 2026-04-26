@@ -70,7 +70,7 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
     (s) => s.appearance.reduceMotion
   );
   const shouldReduceMotion = appReduceMotion || systemReducedMotion;
-  const canResolveInvoiceForPay = Boolean(props.invoiceId);
+  const canResolveInvoiceForPay = !!props.invoiceId;
   const canPayTreatmentPlanFooter =
     props.canPayInvoice &&
     canResolveInvoiceForPay &&
@@ -90,10 +90,10 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
     : {
         transition: `grid-template-rows ${PANEL_TRANSITION_MS}ms ${PANEL_TRANSITION_EASING}`
       };
-  const shouldAnimateHeader = Boolean(
+  const shouldAnimateHeader = !!(
     props.shouldAnimateEntrance && !shouldReduceMotion
   );
-  const shouldAllowOverflow = Boolean(
+  const shouldAllowOverflow = !!(
     (props.allowOverflow && !props.isCollapsed) ||
     (props.shouldAnimateEntrance && !props.isCollapsed)
   );
@@ -146,7 +146,6 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
             initial={false}
             animate={{ rotate: chevronRotation }}
             transition={chevronTransition}
-            aria-hidden="true"
           >
             <CaretRightIcon className="size-5" weight="bold" />
           </motion.span>
@@ -155,8 +154,6 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
           type="button"
           className="absolute inset-0 z-[1] cursor-pointer rounded-t-2xl"
           onClick={props.onToggleCollapse}
-          aria-expanded={!props.isCollapsed}
-          aria-label={props.t('teethDiagram.treatmentPlanCollapseToggle')}
         />
       </motion.div>
       <div
@@ -170,7 +167,6 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
       >
         <div
           className="min-h-0"
-          aria-hidden={props.isCollapsed}
           {...(props.isCollapsed ? { inert: true as const } : {})}
         >
           <div className="space-y-3 px-4 pt-1 pb-4">

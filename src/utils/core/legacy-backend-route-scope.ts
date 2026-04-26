@@ -11,33 +11,21 @@ const CONVEX_ONLY_AUTH_ROUTE_PATTERNS = [
 ] as const;
 
 function normalizePathname(pathname: string): string {
-  if (pathname !== '/' && pathname.endsWith('/')) {
-    return pathname.slice(0, -1);
-  }
-
-  return pathname;
+  return pathname !== '/' && pathname.endsWith('/')
+    ? pathname.slice(0, -1)
+    : pathname;
 }
 
 function matchPattern(pattern: string, pathname: string): boolean {
   const patternParts = pattern.split('/');
   const pathnameParts = pathname.split('/');
 
-  if (patternParts.length !== pathnameParts.length) {
-    return false;
-  }
-
-  for (let index = 0; index < patternParts.length; index += 1) {
-    const patternPart = patternParts[index];
-    if (patternPart?.startsWith('$')) {
-      continue;
-    }
-
-    if (patternPart !== pathnameParts[index]) {
-      return false;
-    }
-  }
-
-  return true;
+  return (
+    patternParts.length === pathnameParts.length &&
+    patternParts.every(
+      (part, index) => part.startsWith('$') || part === pathnameParts[index]
+    )
+  );
 }
 
 export function shouldUseLegacyBackendForPathname(pathname: string): boolean {

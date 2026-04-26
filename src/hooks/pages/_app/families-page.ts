@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
 import { api as convexApi } from '@/lib/convex/api';
 import type { FamilyTabFilter } from '@/schemas/routes/_app/families';
 import { useSearch } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { getFamilyFilterFields } from '@/constants/pages/_app/families/filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { useFamilies } from '@/hooks/pages/_app/families';
-import { getFamilyFilterFields } from '@/constants/pages/_app/families/filter-fields';
 import { serializeBackendRuleFilter } from '@/utils/common/filter-serializer';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping = {
@@ -19,9 +19,7 @@ const FAMILIES_CONVEX_MAX_LIMIT = 100;
 
 const DEFAULT_TAB_FILTER: FamilyTabFilter = 'all';
 
-function familiesTabToParams(
-  tab: FamilyTabFilter
-): Record<string, unknown> {
+function familiesTabToParams(tab: FamilyTabFilter): Record<string, unknown> {
   if (tab === 'single') {
     return {
       filter: serializeBackendRuleFilter({

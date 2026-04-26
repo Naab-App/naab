@@ -35,9 +35,7 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
   const hasActions = props.payments.some(
     (payment) =>
       !payment.isReadOnly &&
-      (Boolean(props.onRefund) ||
-        Boolean(props.onUpdateAmount) ||
-        Boolean(props.onPreviewReceipt))
+      (!!props.onRefund || !!props.onUpdateAmount || !!props.onPreviewReceipt)
   );
   const baseColumnsCount = 4 + (hasActions ? 1 : 0);
   const fillerColSpan = Math.max(1, props.colSpan - baseColumnsCount);
@@ -76,10 +74,9 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
       )}
       {props.payments.map((payment) => {
         const canPreviewReceipt =
-          Boolean(props.onPreviewReceipt) && !payment.isReadOnly;
-        const canUpdateAmount =
-          Boolean(props.onUpdateAmount) && !payment.isReadOnly;
-        const canRefund = Boolean(props.onRefund) && !payment.isReadOnly;
+          !!props.onPreviewReceipt && !payment.isReadOnly;
+        const canUpdateAmount = !!props.onUpdateAmount && !payment.isReadOnly;
+        const canRefund = !!props.onRefund && !payment.isReadOnly;
 
         return (
           <TableRow

@@ -7,6 +7,7 @@ import {
   useDragToCreate
 } from '@/hooks/common/drag-to-create';
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
+import { areArraysEqual } from '@/utils/common/arrays';
 import {
   CLICK_SLOTS_PER_HOUR,
   CLICK_SLOT_MINUTES,
@@ -48,8 +49,6 @@ function getRangeEventStyle(
   };
 }
 
-export { getRangeEventStyle };
-
 interface RangeDayColumnProps {
   day: Date;
   dayKey: string;
@@ -83,16 +82,6 @@ interface RangeDayColumnProps {
   ) => void;
 }
 
-function areHoursEqual(previous: number[], next: number[]) {
-  if (previous === next) return true;
-  if (previous.length !== next.length) return false;
-  for (let i = 0; i < previous.length; i += 1) {
-    if (previous[i] !== next[i]) return false;
-  }
-
-  return true;
-}
-
 function areRangeDayColumnPropsEqual(
   previous: RangeDayColumnProps,
   next: RangeDayColumnProps
@@ -101,7 +90,7 @@ function areRangeDayColumnPropsEqual(
     previous.day === next.day &&
     previous.dayKey === next.dayKey &&
     previous.timelineDay === next.timelineDay &&
-    areHoursEqual(previous.hours, next.hours) &&
+    areArraysEqual(previous.hours, next.hours) &&
     previous.allSegments === next.allSegments &&
     previous.visibleSegments === next.visibleSegments &&
     previous.workingHours === next.workingHours &&
@@ -115,7 +104,7 @@ function areRangeDayColumnPropsEqual(
     previous.resizeDeltaMinutes === next.resizeDeltaMinutes &&
     previous.resizingTopEventId === next.resizingTopEventId &&
     previous.resizeTopDeltaMinutes === next.resizeTopDeltaMinutes &&
-    Boolean(previous.disableDragDrop) === Boolean(next.disableDragDrop) &&
+    !!previous.disableDragDrop === !!next.disableDragDrop &&
     previous.pixelsPerHour === next.pixelsPerHour &&
     previous.sessionOverlapOrderByEventId ===
       next.sessionOverlapOrderByEventId &&
@@ -171,7 +160,7 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
 
   const { containerRef, previewStyle, handleMouseDown, handleSlotClick } =
     useDragToCreate({
-      canCreate: canCreate && Boolean(onTimeSlotRangeSelect),
+      canCreate: canCreate && !!onTimeSlotRangeSelect,
       firstHour,
       pixelsPerHour,
       onRangeSelect: handleRangeSelect,

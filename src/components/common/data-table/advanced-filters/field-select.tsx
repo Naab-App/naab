@@ -1,6 +1,11 @@
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
-import { TextAaIcon } from '@phosphor-icons/react';
-import { getFieldTypeIcon } from './field-type-icon';
+import type { Icon } from '@phosphor-icons/react';
+import {
+  HashIcon,
+  ListBulletsIcon,
+  TextAaIcon,
+  ToggleLeftIcon
+} from '@phosphor-icons/react';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
   Select,
@@ -11,6 +16,16 @@ import {
 import { cn } from '@/utils/common/cn';
 
 const FIELD_TRIGGER_WIDTH_CLASS = 'w-44 min-w-44 max-w-44';
+const FIELD_TYPE_ICONS: Record<string, Icon> = {
+  string: TextAaIcon,
+  number: HashIcon,
+  boolean: ToggleLeftIcon,
+  enum: ListBulletsIcon
+};
+
+function getFieldTypeIcon(type: string): Icon {
+  return FIELD_TYPE_ICONS[type] ?? TextAaIcon;
+}
 
 interface FieldSelectProps {
   fields: FilterFieldDefinition[];

@@ -69,7 +69,7 @@ interface ToothPopoverContentPropsHook {
   onEmpty?: () => void;
 }
 
-export function useToothPopoverContent(props:ToothPopoverContentPropsHook) {
+export function useToothPopoverContent(props: ToothPopoverContentPropsHook) {
   const { diagram, toothNumber, onEmpty } = props;
 
   const addedTreatments = useMemo(() => {

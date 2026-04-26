@@ -105,8 +105,8 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
   });
   const isCondensedLayout = layout !== 'full';
   const classes = getBadgeSizeClasses(heightTier);
-  const patientArrived = Boolean(
-    calendar.getEffectivePatientArrivedAtIso(props.event)
+  const patientArrived = !!calendar.getEffectivePatientArrivedAtIso(
+    props.event
   );
 
   const topEndIcon = props.isReadOnly ? (
@@ -135,7 +135,6 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
         ref={badgeRef}
         role="button"
         tabIndex={0}
-        aria-pressed={props.isSelected}
         className={cn(
           'group/badge relative mx-1 flex h-full select-none rounded-md cursor-pointer transition-colors',
           classes.rootSpacing,
@@ -260,7 +259,7 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
                 {props.timeLabel}
               </TruncateText>
               {props.showPersonBadge && (
-                <div className={cn(heightTier === 'large' ? 'mt-2' : 'mt-1')}>
+                <div className={heightTier === 'large' ? 'mt-2' : 'mt-1'}>
                   <Badge
                     variant="outline"
                     icon={<UserCircleIcon weight="bold" />}

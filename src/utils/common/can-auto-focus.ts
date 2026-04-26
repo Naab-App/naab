@@ -13,14 +13,10 @@ export function canAutoFocus(): boolean {
   }
 
   const anyPointerFine = window.matchMedia('(any-pointer: fine)').matches;
-  const hasAnyCoarsePointer = window.matchMedia(
-    '(any-pointer: coarse)'
-  ).matches;
-  const hasTouchPoints =
-    typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
-  const result = anyPointerFine
-    ? true
-    : !(hasAnyCoarsePointer || hasTouchPoints);
 
-  return result;
+  return (
+    anyPointerFine ||
+    (!window.matchMedia('(any-pointer: coarse)').matches &&
+      (typeof navigator === 'undefined' || navigator.maxTouchPoints <= 0))
+  );
 }

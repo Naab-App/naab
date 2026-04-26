@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { PatientSortBy } from '@/lib/convex/api';
-import { useDashboardListPatients } from '@/hooks/pages/_app/dashboard/use-dashboard-list-patients';
+import type { PatientSortBy } from '@/lib/convex/data/patients/types';
 import { useRouter } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +8,7 @@ import { DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY } from '@/constants/pages/_app/
 import { type DataTableHook, useDataTable } from '@/hooks/common/data-table';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
+import { useDashboardListPatients } from '@/hooks/pages/_app/dashboard/use-dashboard-list-patients';
 
 const DASHBOARD_PATIENTS_SORT_MAPPING: ColumnSortMapping<PatientSortBy> = {
   name: 'fullName',

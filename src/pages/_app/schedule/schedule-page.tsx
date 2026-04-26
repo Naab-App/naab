@@ -21,54 +21,42 @@ export function SchedulePage() {
 
   return (
     <div className="mx-auto w-full max-w-lg">
-      {' '}
       <header className="flex items-center justify-between px-3 pt-4 pb-3">
-        {' '}
         <h1 className="text-xl font-semibold text-text-primary">
-          {' '}
-          {t('schedulePage.title')}{' '}
-        </h1>{' '}
-        <Button
-          variant="outline"
-          size="equal"
-          aria-label={t('common.menu')}
-          onClick={() => {}}
-        >
-          {' '}
-          <DotsThreeVerticalIcon className="size-5" />{' '}
-        </Button>{' '}
-      </header>{' '}
+          {t('schedulePage.title')}
+        </h1>
+        <Button variant="outline" size="equal" onClick={() => {}}>
+          <DotsThreeVerticalIcon className="size-5" />
+        </Button>
+      </header>
       <div className="flex flex-col gap-4 px-3 pb-10">
-        {' '}
         {schedule.isLoading ? (
           <div className="py-10 flex justify-center">
-            {' '}
-            <LoadingSpinner size="md" />{' '}
+            <LoadingSpinner size="md" />
           </div>
         ) : (
           <>
-            {' '}
             <ScheduleSection
               title={t('schedulePage.current')}
               count={schedule.current.count}
               visits={schedule.current.groups}
               defaultExpanded={currentExpanded}
-            />{' '}
+            />
             <ScheduleSection
               title={t('schedulePage.upcoming')}
               count={schedule.upcoming.count}
               visits={schedule.upcoming.groups}
               defaultExpanded={upcomingExpanded}
-            />{' '}
+            />
             <ScheduleSection
               title={t('schedulePage.finished')}
               count={schedule.finished.count}
               visits={schedule.finished.groups}
               defaultExpanded={finishedExpanded}
-            />{' '}
+            />
           </>
-        )}{' '}
-      </div>{' '}
+        )}
+      </div>
     </div>
   );
 }

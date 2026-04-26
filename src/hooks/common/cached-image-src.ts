@@ -164,12 +164,12 @@ export function isImageSrcCached(src: string | null | undefined): boolean {
 
 export function useCachedImageSrc(
   src: string | null | undefined,
-  props?:CachedImageSrcPropsHook
+  props?: CachedImageSrcPropsHook
 ): string | null {
   const keepPreviousWhileLoading = props?.keepPreviousWhileLoading ?? true;
   const normalizedSrc = normalizeImageSrc(src);
   const shouldLoadRemoteAsset =
-    Boolean(normalizedSrc) && shouldUseRemoteAssetQuery(normalizedSrc);
+    !!normalizedSrc && shouldUseRemoteAssetQuery(normalizedSrc);
 
   const remoteBlobRef = useRef<Blob | null>(null);
   const [remoteObjectUrl, setRemoteObjectUrl] = useState<string | null>(null);

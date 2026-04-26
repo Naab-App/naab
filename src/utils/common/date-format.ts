@@ -18,18 +18,6 @@ const MAX_FORMATTER_CACHE_SIZE = 64;
 
 const formatterCache = new Map<string, Intl.DateTimeFormat>();
 
-function toDate(input: DateInput): Date {
-  if (input instanceof Date) {
-    return input;
-  }
-
-  return new Date(input);
-}
-
-function isValidDate(date: Date): boolean {
-  return !Number.isNaN(date.getTime());
-}
-
 function getDateTimeFormatter(
   locale: string,
   options: Intl.DateTimeFormatOptions
@@ -90,12 +78,9 @@ function fallback(input: DateInput): string {
 }
 
 function getValidDate(input: DateInput): Date | null {
-  const date = toDate(input);
-  if (!isValidDate(date)) {
-    return null;
-  }
+  const date = input instanceof Date ? input : new Date(input);
 
-  return date;
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 function formatWithDateTimeFormat(
@@ -108,11 +93,10 @@ function formatWithDateTimeFormat(
     return fallback(input);
   }
 
-  const merged: Intl.DateTimeFormatOptions = isArabicLocale(locale)
-    ? { ...options, numberingSystem: 'latn' }
-    : options;
-
-  return getDateTimeFormatter(toLocaleTag(locale), merged).format(date);
+  return getDateTimeFormatter(toLocaleTag(locale), {
+    ...options,
+    ...withLatinNumeralsIfArabic(locale)
+  }).format(date);
 }
 
 function formatDatePartsDayFirst(
@@ -136,7 +120,7 @@ function formatDatePartsDayFirst(
     parts.find((part) => part.type === 'day')?.value,
     parts.find((part) => part.type === 'month')?.value,
     parts.find((part) => part.type === 'year')?.value
-  ].filter((part): part is string => Boolean(part));
+  ].filter((part): part is string => !!part);
 
   if (ordered.length === 3) {
     return ordered.join(' ');
@@ -153,11 +137,9 @@ function formatDatePartsDayFirst(
  * @example toLocaleTag('ar-SA') => 'ar-SA'
  */
 export function toLocaleTag(language: string): string {
-  if (language.includes('-')) {
-    return language;
-  }
-
-  return LOCALE_TAG_BY_LANGUAGE[language] ?? language;
+  return language.includes('-')
+    ? language
+    : (LOCALE_TAG_BY_LANGUAGE[language] ?? language);
 }
 
 export function isArabicLocale(locale: string): boolean {
@@ -282,22 +264,14 @@ function formatEnglishDurationPart(
   singularLabel: string,
   pluralLabel: string
 ): string {
-  if (value === 1) {
-    return `${value} ${singularLabel}`;
-  }
-
-  return `${value} ${pluralLabel}`;
+  return `${value} ${value === 1 ? singularLabel : pluralLabel}`;
 }
 
 export function formatDurationHumanReadable(
   totalMinutes: number,
   locale: SupportedDurationLocale
 ): string {
-  if (
-    totalMinutes === 0 ||
-    totalMinutes === undefined ||
-    Number.isNaN(totalMinutes)
-  ) {
+  if (!totalMinutes || Number.isNaN(totalMinutes)) {
     return '';
   }
 
@@ -305,30 +279,24 @@ export function formatDurationHumanReadable(
   const minutes = totalMinutes % 60;
 
   if (locale === 'ar') {
-    const parts: string[] = [];
-    if (hours > 0) {
-      parts.push(formatArabicDurationPart(hours, 'ساعة', 'ساعتان', 'ساعات'));
-    }
-
-    if (minutes === 30 && hours > 0) {
-      parts.push('نصف');
-    } else if (minutes > 0) {
-      parts.push(
-        formatArabicDurationPart(minutes, 'دقيقة', 'دقيقتان', 'دقائق')
-      );
-    }
+    const parts = [
+      hours > 0
+        ? formatArabicDurationPart(hours, 'ساعة', 'ساعتان', 'ساعات')
+        : '',
+      minutes === 30 && hours > 0
+        ? 'نصف'
+        : minutes > 0
+          ? formatArabicDurationPart(minutes, 'دقيقة', 'دقيقتان', 'دقائق')
+          : ''
+    ].filter(Boolean);
 
     return parts.join(' و');
   }
 
-  const parts: string[] = [];
-  if (hours > 0) {
-    parts.push(formatEnglishDurationPart(hours, 'hour', 'hours'));
-  }
-
-  if (minutes > 0) {
-    parts.push(formatEnglishDurationPart(minutes, 'minute', 'minutes'));
-  }
+  const parts = [
+    hours > 0 ? formatEnglishDurationPart(hours, 'hour', 'hours') : '',
+    minutes > 0 ? formatEnglishDurationPart(minutes, 'minute', 'minutes') : ''
+  ].filter(Boolean);
 
   return parts.join(' and ');
 }

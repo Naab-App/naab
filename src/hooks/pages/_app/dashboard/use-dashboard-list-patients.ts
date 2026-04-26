@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type {
-  ConvexDashboardPatientRow,
-  PatientSortBy
-} from '@/lib/convex/api';
+import type { ConvexDashboardPatientRow } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { getCashFlowReferenceTimestampMs } from '@/lib/convex/dashboard-mappers';
 import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
+import { getCashFlowReferenceTimestampMs } from '@/lib/convex/dashboard-mappers';
+import type { PatientSortBy } from '@/lib/convex/data/patients/types';
 
 const DASHBOARD_PATIENTS_PAGE_SIZE = 10;
 
@@ -31,7 +29,8 @@ function normalizeDashboardPatientsSort(
     'createdAt'
   ];
   const nextBy: ConvexDashboardPatientSortBy =
-    sortBy !== undefined && allowed.includes(sortBy as ConvexDashboardPatientSortBy)
+    sortBy !== undefined &&
+    allowed.includes(sortBy as ConvexDashboardPatientSortBy)
       ? (sortBy as ConvexDashboardPatientSortBy)
       : 'createdAt';
   const nextOrder: 'asc' | 'desc' =
@@ -41,7 +40,7 @@ function normalizeDashboardPatientsSort(
 }
 
 function resolveDashboardQueryEnabled(enabled: unknown) {
-  return enabled !== false;
+  return !(enabled === false);
 }
 
 export function useDashboardListPatients(
@@ -86,7 +85,9 @@ export function useDashboardListPatients(
   useEffect(() => {
     const tick = () => {
       const next = getCashFlowReferenceTimestampMs();
-      setReferenceTimestamp((previous) => (previous === next ? previous : next));
+      setReferenceTimestamp((previous) =>
+        previous === next ? previous : next
+      );
     };
     const id = window.setInterval(tick, 60_000);
 
@@ -158,7 +159,7 @@ export function useDashboardListPatients(
     setPageIndex((i) => Math.max(0, i - 1));
   }, []);
 
-  const canGoNext = Boolean(live && !isDone);
+  const canGoNext = !!(live && !isDone);
   const canGoPrevious = pageIndex > 0;
 
   return {

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   BadgeVariant,
+  BigCalendarPropsHook,
   CalendarDoctor,
   CalendarEvent,
   CalendarUser,
   CalendarView,
   RangeDays,
-  BigCalendarPropsHook,
   VisibleHours,
   WorkingHours
 } from '@/@types/common/big-calendar';
@@ -48,7 +48,7 @@ export interface BigCalendarResultHook {
 }
 
 export function useBigCalendar(
-  props:BigCalendarPropsHook
+  props: BigCalendarPropsHook
 ): BigCalendarResultHook {
   const storedPreferences = useUserPreferencesStore((state) => state.calendar);
   const setStoredView = useUserPreferencesStore(

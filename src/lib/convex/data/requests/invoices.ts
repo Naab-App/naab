@@ -1,8 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/cast-convex-args';
-import { convexClient } from '@/lib/convex/client';
-import type { FunctionArgs } from 'convex/server';
-import { functions as clinicSetupFunctions } from '@/lib/convex/data/requests/clinic-setup';
 import type {
   AddInvoicePaymentRequest,
   AddInvoicePaymentResponse,
@@ -16,14 +12,10 @@ import type {
   UpdateInvoiceRequest,
   UpdateInvoiceResponse
 } from '@/lib/convex/api';
-
-function requireConvexClient() {
-  if (!convexClient) {
-    throw new Error('Convex client is not configured');
-  }
-
-  return convexClient;
-}
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
+import { requireConvexClient } from '@/lib/convex/client';
+import { functions as clinicSetupFunctions } from '@/lib/convex/data/requests/clinic-setup';
+import type { FunctionArgs } from 'convex/server';
 
 async function getActiveClinicId() {
   const activeClinic = await clinicSetupFunctions.getActiveClinic();

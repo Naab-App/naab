@@ -3,7 +3,6 @@ import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useTranslation } from 'react-i18next';
 
 const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -44,11 +43,7 @@ export function useImageUploadValidation(
   options: UseImageUploadValidationOptions
 ) {
   const { t } = useTranslation();
-  const authedQuerySkip = useConvexAuthedQuerySkip();
-  const uploadConfig = useQuery(
-    convexApi.uploads.getConfig,
-    authedQuerySkip ? 'skip' : {}
-  );
+  const uploadConfig = useQuery(convexApi.uploads.getConfig, {});
 
   const allowedTypes =
     uploadConfig?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;

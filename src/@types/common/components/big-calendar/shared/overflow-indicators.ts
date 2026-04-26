@@ -1,6 +1,6 @@
+import type { RefObject } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import type { TimeGridMinuteBounds } from '@/utils/common/big-calendar-segments';
-import type { RefObject } from 'react';
 
 export interface ScrollAreaViewportState {
   scrollTop: number;

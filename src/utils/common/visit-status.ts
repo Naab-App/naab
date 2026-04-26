@@ -24,9 +24,7 @@ const ATTENDANCE_TOGGLE_STATUSES = new Set<VisitStatus>([
 export function isVisitPatientAttendanceToggleable(
   status: string | null | undefined
 ): boolean {
-  return Boolean(
-    status && ATTENDANCE_TOGGLE_STATUSES.has(status as VisitStatus)
-  );
+  return !!(status && ATTENDANCE_TOGGLE_STATUSES.has(status as VisitStatus));
 }
 
 export function isVisitLate(lateByMinutes?: number | null): boolean {
@@ -88,7 +86,7 @@ export function deriveCalendarEventLateAndColor(params: {
     params.effectiveEndAt
   );
   const status = (params.status ?? 'scheduled') as VisitStatus;
-  const hasPatientArrived = Boolean(params.patientArrivedAtIso);
+  const hasPatientArrived = !!params.patientArrivedAtIso;
 
   return {
     lateByMinutes,

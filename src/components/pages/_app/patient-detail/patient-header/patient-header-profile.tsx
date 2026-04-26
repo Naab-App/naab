@@ -22,12 +22,10 @@ interface PatientHeaderProfileProps {
 export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
-  const canUploadAvatar = true;
   const avatarFileInputId = useId();
   const patient = props.patientHeader.patient;
   const badgeStack = props.patientHeader.badgeStack;
   const isAvatarPickDisabled =
-    !canUploadAvatar ||
     props.patientHeader.avatarUpload.isDeleting ||
     props.patientHeader.avatarUpload.isUploading;
 
@@ -56,7 +54,6 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
             'relative block outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 rounded-md',
             !isAvatarPickDisabled && 'cursor-pointer'
           )}
-          aria-label={t('patientDetail.avatar.changePhoto')}
           onKeyDown={handleAvatarLabelKeyDown}
         >
           <div

@@ -4,7 +4,7 @@ import type { CalendarEvent } from '@/@types/common/big-calendar';
 function isEventEditLocked(event: CalendarEvent | null | undefined): boolean {
   if (!event) return false;
 
-  return Boolean(event.isReadOnly);
+  return !!event.isReadOnly;
 }
 
 interface EventSelectionPropsHook {

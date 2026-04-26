@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CheckCircleIcon, TrashSimpleIcon, XIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -6,33 +6,8 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { getAttachmentAppearance } from '@/components/pages/_app/patient-detail/tab-patient-information/attachment-file-appearance';
 import type { PendingUpload } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 import { cn } from '@/utils/common/cn';
+import { formatLocalizedFileSize } from '@/utils/common/file-size';
 import { resolveLocalizedMessage } from '@/utils/common/localized-message';
-
-const FILE_SIZES = [
-  'B',
-  'KB',
-  'MB',
-  'GB',
-  'TB',
-  'PB',
-  'EB',
-  'ZB',
-  'YB'
-] as const;
-
-function formatBytes(
-  bytes: number,
-  t: (key: string) => string,
-  decimals = 2
-): string {
-  if (!+bytes) return `0 ${t('common.fileSize.B')}`;
-  const k = 1024;
-  const dm = decimals < 0 ? 0 : decimals;
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  const unit = FILE_SIZES[i] || FILE_SIZES[FILE_SIZES.length - 1];
-
-  return `${Number.parseFloat((bytes / k ** i).toFixed(dm))} ${t(`common.fileSize.${unit}`)}`;
-}
 
 interface PendingUploadRowProps {
   upload: PendingUpload;
@@ -52,13 +27,16 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
     fileName: props.upload.file.name
   });
 
-  useEffect(() => {
-    setIsImagePreviewError(false);
-  }, []);
-
   const statusTransition = reduceMotion
     ? { duration: 0 }
     : { duration: 0.12, ease: 'easeInOut' as const };
+  const statusText = isUploading
+    ? t('fileUpload.uploading')
+    : isAttached
+      ? t('fileUpload.completed')
+      : isError
+        ? resolveLocalizedMessage(t, props.upload.error)
+        : null;
 
   return (
     <div
@@ -95,7 +73,9 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
         </TruncateText>
         <div className="mt-0.5 flex h-5 items-center gap-1.5 text-xs text-text-secondary">
           <span className="shrink-0 tabular-nums">
-            {formatBytes(props.upload.file.size, t)}
+            {formatLocalizedFileSize(props.upload.file.size, t, {
+              decimals: 2
+            })}
           </span>
           <span className="shrink-0 text-text-tertiary">·</span>
           <span className="min-h-5 min-w-0 flex-1">
@@ -113,19 +93,13 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
                 exit={{ opacity: reduceMotion ? 1 : 0 }}
                 transition={statusTransition}
               >
-                {isAttached ? (
+                {isAttached && (
                   <CheckCircleIcon
                     className="size-3.5 shrink-0"
                     weight="fill"
                   />
-                ) : null}
-                <span className="min-w-0 truncate">
-                  {isUploading ? t('fileUpload.uploading') : null}
-                  {isAttached ? t('fileUpload.completed') : null}
-                  {isError
-                    ? resolveLocalizedMessage(t, props.upload.error)
-                    : null}
-                </span>
+                )}
+                <span className="min-w-0 truncate">{statusText}</span>
               </motion.span>
             </AnimatePresence>
           </span>
@@ -141,7 +115,6 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
         )}
         onClick={props.onRemove}
         disabled={isUploading}
-        aria-label={isAttached ? t('common.delete') : t('common.cancel')}
       >
         {isAttached || isError ? (
           <TrashSimpleIcon className="size-4" weight="bold" />

@@ -90,10 +90,10 @@ export function useVerifyOtp() {
       window.clearTimeout(timeoutId);
     };
   }, [resendAvailableAt, type, email]);
-  const hasEmail = Boolean(email);
+  const hasEmail = !!email;
   const canResend =
     hasEmail && (isEmailVerificationFlow || isResetPasswordFlow);
-  const isResendCooldownActive = Boolean(resendAvailableAt);
+  const isResendCooldownActive = !!resendAvailableAt;
   const isUnsupportedFlowRedirecting = isTwoFactorFlow;
 
   useEffect(() => {

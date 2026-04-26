@@ -21,7 +21,7 @@ export function BlockingOverlayShell(props: BlockingOverlayShellProps) {
         props.className
       )}
     >
-      {props.showQuickActions !== false && <QuickActions />}
+      {(props.showQuickActions ?? true) && <QuickActions />}
       {props.children}
     </motion.div>
   );

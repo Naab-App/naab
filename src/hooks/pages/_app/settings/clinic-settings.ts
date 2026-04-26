@@ -1,5 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { useClinicLogoUpload } from '@/hooks/pages/_app/settings/clinic-logo-upload';
@@ -14,24 +13,18 @@ export type ClinicSettingsHook = ReturnType<typeof useClinicSettings>;
 
 export function useClinicSettings(props: ClinicSettingsPropsHook) {
   const { t } = useTranslation();
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
 
-  const activeClinicData = useQuery(
-    convexApi.clinics.getActive,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
+  const activeClinicData = useQuery(convexApi.clinics.getActive, {});
 
   const eligibleOwnersData = useQuery(
     convexApi.accountDeletion.getEligibleOwners,
-    props.isOwner && !convexAuthedQuerySkip ? {} : 'skip'
+    props.isOwner ? {} : 'skip'
   );
 
   const clinic = activeClinicData;
 
   const hasEligibleOwners =
-    (props.isOwner &&
-      !convexAuthedQuerySkip &&
-      eligibleOwnersData === undefined) ||
+    (props.isOwner && eligibleOwnersData === undefined) ||
     (eligibleOwnersData?.owners ?? []).length > 0;
   const transferDisabledReason = hasEligibleOwners
     ? null

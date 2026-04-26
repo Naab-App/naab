@@ -296,15 +296,14 @@ export const SparklesCore = memo(function SparklesCore(
 
   return (
     <motion.div animate={controls} className={cn('opacity-0', props.className)}>
-      {' '}
       {init && (
         <Particles
           id={props.id ?? generatedId}
-          className={cn('h-full w-full')}
+          className="h-full w-full"
           particlesLoaded={particlesLoaded}
           options={particlesOptions}
         />
-      )}{' '}
+      )}
     </motion.div>
   );
 });

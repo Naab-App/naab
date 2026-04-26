@@ -10,6 +10,15 @@ function getNavigatorUserAgentData(): NavigatorUserAgentData | undefined {
     .userAgentData;
 }
 
+const OS_LABELS = [
+  [/Windows NT/i, 'Windows'],
+  [/Mac OS X|Macintosh/i, 'macOS'],
+  [/CrOS/i, 'Chrome OS'],
+  [/Android/i, 'Android'],
+  [/iPhone|iPad|iPod/i, 'iOS'],
+  [/Linux/i, 'Linux']
+] as const;
+
 function getOsSummary(): string {
   const ud = getNavigatorUserAgentData();
   if (ud?.platform && ud.platform.trim().length > 0) {
@@ -17,24 +26,8 @@ function getOsSummary(): string {
   }
 
   const ua = navigator.userAgent;
-  if (/Windows NT/i.test(ua)) {
-    return 'Windows';
-  }
-  if (/Mac OS X|Macintosh/i.test(ua)) {
-    return 'macOS';
-  }
-  if (/CrOS/i.test(ua)) {
-    return 'Chrome OS';
-  }
-  if (/Android/i.test(ua)) {
-    return 'Android';
-  }
-  if (/iPhone|iPad|iPod/i.test(ua)) {
-    return 'iOS';
-  }
-  if (/Linux/i.test(ua)) {
-    return 'Linux';
-  }
+  const osMatch = OS_LABELS.find(([pattern]) => pattern.test(ua));
+  if (osMatch) return osMatch[1];
 
   return typeof navigator.platform === 'string' && navigator.platform.length > 0
     ? navigator.platform

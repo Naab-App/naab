@@ -13,7 +13,7 @@ interface CashPaymentStepPropsHook {
   paymentDialog: UsePaymentDialogHook;
 }
 
-export function useCashPaymentStep(props:CashPaymentStepPropsHook) {
+export function useCashPaymentStep(props: CashPaymentStepPropsHook) {
   const { t } = useTranslation();
   const [hasError, setHasError] = useState(false);
 

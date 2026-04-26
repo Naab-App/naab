@@ -1,6 +1,5 @@
+import type { api } from '@/lib/convex/convex-server-api';
 import type { FunctionReturnType } from 'convex/server';
-
-import { api } from '@/lib/convex/convex-server-api';
 
 /** Default list pagination meta shape from Convex `buildMeta` (via a canonical list query). */
 type CanonicalList = FunctionReturnType<typeof api.patients.list>;

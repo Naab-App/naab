@@ -2,7 +2,7 @@ import type {
   TimeZoneDateParts,
   TimeZoneOption
 } from '@/@types/common/utils/time-zone';
-import { isArabicLocale } from '@/utils/common/date-format';
+import { withLatinNumeralsIfArabic } from '@/utils/common/date-format';
 
 export type {
   TimeZoneDateParts,
@@ -40,12 +40,44 @@ const cachedOptionsByKey = new Map<string, TimeZoneOption[]>();
 const canonicalTimeZoneCache = new Map<string, string | null>();
 let cachedSupportedTimeZones: string[] | null = null;
 
+type DateTimePartMap = Partial<Record<Intl.DateTimeFormatPartTypes, string>>;
+
+function cacheSupportedTimeZones(timeZones: string[]): string[] {
+  cachedSupportedTimeZones = timeZones;
+
+  return [...timeZones];
+}
+
 function resolveTimeZone(timeZone?: string): string {
   return getCanonicalTimeZone(timeZone) ?? getSystemTimeZone();
 }
 
 function resolveLocale(locale?: string): string {
-  return locale || DEFAULT_LOCALE;
+  return locale ?? DEFAULT_LOCALE;
+}
+
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+function getDateTimeParts(
+  date: Date,
+  timeZone: string | undefined,
+  formatterOptions: Intl.DateTimeFormatOptions,
+  locale: string = DEFAULT_PARTS_LOCALE
+): DateTimePartMap | null {
+  try {
+    return Object.fromEntries(
+      new Intl.DateTimeFormat(locale, {
+        timeZone: resolveTimeZone(timeZone),
+        ...formatterOptions
+      })
+        .formatToParts(date)
+        .map(({ type, value }) => [type, value])
+    ) as DateTimePartMap;
+  } catch {
+    return null;
+  }
 }
 
 function getPartValue(
@@ -55,42 +87,23 @@ function getPartValue(
   partType: Intl.DateTimeFormatPartTypes,
   locale: string = DEFAULT_PARTS_LOCALE
 ): string | null {
-  try {
-    const parts = new Intl.DateTimeFormat(locale, {
-      timeZone: resolveTimeZone(timeZone),
-      ...formatterOptions
-    }).formatToParts(date);
-
-    return parts.find((part) => part.type === partType)?.value ?? null;
-  } catch {
-    return null;
-  }
+  return (
+    getDateTimeParts(date, timeZone, formatterOptions, locale)?.[partType] ??
+    null
+  );
 }
 
 function getNumericPart(
-  date: Date,
-  timeZone: string | undefined,
-  formatterOptions: Intl.DateTimeFormatOptions,
+  parts: DateTimePartMap | null,
   partType: Intl.DateTimeFormatPartTypes
 ): number {
-  const value = getPartValue(
-    date,
-    timeZone,
-    formatterOptions,
-    partType,
-    DEFAULT_PARTS_LOCALE
-  );
-  if (!value) {
-    return Number.NaN;
-  }
+  const value = parts?.[partType];
 
-  return Number(value);
+  return value ? Number(value) : Number.NaN;
 }
 
 function compareByLocale(left: string, right: string, locale: string): number {
-  return left.localeCompare(right, locale, {
-    sensitivity: 'base'
-  });
+  return left.localeCompare(right, locale, { sensitivity: 'base' });
 }
 
 function normalizeOffsetLabel(rawLabel: string | null): string {
@@ -131,19 +144,15 @@ function compactOffsetLabel(offsetLabel: string): string {
   const hour = String(Number(match[2]));
   const minutes = match[3];
 
-  if (minutes === '00') {
-    return `GMT${sign}${hour}`;
-  }
-
-  return `GMT${sign}${hour}:${minutes}`;
+  return minutes === '00'
+    ? `GMT${sign}${hour}`
+    : `GMT${sign}${hour}:${minutes}`;
 }
 
 export function getDateKeyFromDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-
-  return `${year}-${month}-${day}`;
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(
+    date.getDate()
+  )}`;
 }
 
 export function getSystemTimeZone(): string {
@@ -196,9 +205,7 @@ export function getSupportedTimeZones(): string[] {
     try {
       const supported = supportedValuesOf('timeZone');
       if (supported.length > 0) {
-        cachedSupportedTimeZones = supported;
-
-        return [...cachedSupportedTimeZones];
+        return cacheSupportedTimeZones(supported);
       }
     } catch {
       void 0;
@@ -206,15 +213,12 @@ export function getSupportedTimeZones(): string[] {
   }
 
   const systemTimeZone = getSystemTimeZone();
-  if (systemTimeZone === DEFAULT_TIME_ZONE) {
-    cachedSupportedTimeZones = [DEFAULT_TIME_ZONE];
 
-    return [...cachedSupportedTimeZones];
-  }
-
-  cachedSupportedTimeZones = [DEFAULT_TIME_ZONE, systemTimeZone];
-
-  return [...cachedSupportedTimeZones];
+  return cacheSupportedTimeZones(
+    systemTimeZone === DEFAULT_TIME_ZONE
+      ? [DEFAULT_TIME_ZONE]
+      : [DEFAULT_TIME_ZONE, systemTimeZone]
+  );
 }
 
 export function getTimeZoneOffsetLabel(
@@ -276,36 +280,26 @@ export function getTimeZoneLongName(
 
 export function getDateKeyInTimeZone(date: Date, timeZone?: string): string {
   const parts = getDatePartsInTimeZone(date, timeZone);
-  const month = String(parts.month).padStart(2, '0');
-  const day = String(parts.day).padStart(2, '0');
 
-  return `${parts.year}-${month}-${day}`;
+  return `${parts.year}-${pad2(parts.month)}-${pad2(parts.day)}`;
 }
 
 export function getDatePartsInTimeZone(
   date: Date,
   timeZone?: string
 ): TimeZoneDateParts {
-  const year = getNumericPart(
+  const dateParts = getDateTimeParts(
     date,
     timeZone,
-    DATE_PARTS_FORMATTER_OPTIONS,
-    'year'
+    DATE_PARTS_FORMATTER_OPTIONS
   );
-  const month = getNumericPart(
-    date,
-    timeZone,
-    DATE_PARTS_FORMATTER_OPTIONS,
-    'month'
-  );
-  const day = getNumericPart(
-    date,
-    timeZone,
-    DATE_PARTS_FORMATTER_OPTIONS,
-    'day'
-  );
+  const parts = {
+    year: getNumericPart(dateParts, 'year'),
+    month: getNumericPart(dateParts, 'month'),
+    day: getNumericPart(dateParts, 'day')
+  };
 
-  if (Number.isNaN(year) || Number.isNaN(month) || Number.isNaN(day)) {
+  if (Object.values(parts).some(Number.isNaN)) {
     return {
       year: date.getFullYear(),
       month: date.getMonth() + 1,
@@ -313,7 +307,7 @@ export function getDatePartsInTimeZone(
     };
   }
 
-  return { year, month, day };
+  return parts;
 }
 
 export function createDateInTimeZone(
@@ -338,7 +332,7 @@ export function createDateInTimeZone(
       timeZone,
       new Date(resolvedUtc)
     );
-    const nextUtc = toUtcTime() - offsetMinutes * 60_000;
+    const nextUtc = baseUtc - offsetMinutes * 60_000;
 
     if (nextUtc === resolvedUtc) {
       break;
@@ -353,18 +347,9 @@ export function getTimePartsInTimeZone(
   date: Date,
   timeZone?: string
 ): { hour: number; minute: number } {
-  const hour = getNumericPart(
-    date,
-    timeZone,
-    TIME_PARTS_FORMATTER_OPTIONS,
-    'hour'
-  );
-  const minute = getNumericPart(
-    date,
-    timeZone,
-    TIME_PARTS_FORMATTER_OPTIONS,
-    'minute'
-  );
+  const parts = getDateTimeParts(date, timeZone, TIME_PARTS_FORMATTER_OPTIONS);
+  const hour = getNumericPart(parts, 'hour');
+  const minute = getNumericPart(parts, 'minute');
 
   return {
     hour: Number.isNaN(hour) ? 0 : hour,
@@ -386,14 +371,10 @@ export function getWeekdayIndexInTimeZone(
     DEFAULT_PARTS_LOCALE
   );
 
-  if (!weekdayShort) {
-    return date.getDay();
-  }
-
-  return (
-    WEEKDAY_INDEX_BY_SHORT[weekdayShort.toLowerCase().slice(0, 3)] ??
-    date.getDay()
-  );
+  return weekdayShort
+    ? (WEEKDAY_INDEX_BY_SHORT[weekdayShort.toLowerCase().slice(0, 3)] ??
+        date.getDay())
+    : date.getDay();
 }
 
 export function formatTimeInTimeZone(
@@ -402,9 +383,7 @@ export function formatTimeInTimeZone(
   locale: string
 ): string {
   const resolved = resolveLocale(locale);
-  const digitOpts = isArabicLocale(resolved)
-    ? ({ numberingSystem: 'latn' } as const)
-    : {};
+  const digitOpts = withLatinNumeralsIfArabic(resolved);
   try {
     return new Intl.DateTimeFormat(resolved, {
       timeZone: resolveTimeZone(timeZone),
@@ -452,24 +431,13 @@ export function getTimeZoneOptions(
           `${offsetLabel} ${compactLabel} ${longName} ${city} ${timeZone}`.toLowerCase()
       } satisfies TimeZoneOption;
     })
-    .sort((a, b) => {
-      const offsetDiff = a.offsetMinutes - b.offsetMinutes;
-      if (offsetDiff !== 0) {
-        return offsetDiff;
-      }
-
-      const nameDiff = compareByLocale(a.longName, b.longName, locale);
-      if (nameDiff !== 0) {
-        return nameDiff;
-      }
-
-      const cityDiff = compareByLocale(a.city, b.city, locale);
-      if (cityDiff !== 0) {
-        return cityDiff;
-      }
-
-      return compareByLocale(a.value, b.value, locale);
-    });
+    .sort(
+      (a, b) =>
+        a.offsetMinutes - b.offsetMinutes ||
+        compareByLocale(a.longName, b.longName, locale) ||
+        compareByLocale(a.city, b.city, locale) ||
+        compareByLocale(a.value, b.value, locale)
+    );
 
   if (cachedOptionsByKey.size >= MAX_TIME_ZONE_OPTIONS_CACHE_SIZE) {
     cachedOptionsByKey.clear();

@@ -19,7 +19,7 @@ interface TwoFactorDialogPropsHook {
 
 export type TwoFactorDialogStep = 'password' | 'verify';
 
-export function useTwoFactorDialog(props:TwoFactorDialogPropsHook) {
+export function useTwoFactorDialog(props: TwoFactorDialogPropsHook) {
   const { isEnabled } = props;
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -52,7 +52,7 @@ export function useTwoFactorDialog(props:TwoFactorDialogPropsHook) {
   });
   const code = useWatch({ control: otpForm.control, name: 'code' }) ?? '';
   const isOtpComplete = code.length === TWO_FACTOR_OTP_LENGTH;
-  const isResendCooldownActive = Boolean(resendAvailableAt);
+  const isResendCooldownActive = !!resendAvailableAt;
   useEffect(() => {
     if (!isOpen) return;
 

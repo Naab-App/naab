@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { mapConvexKpiToDashboardStats } from '@/lib/convex/dashboard-mappers';
 import { CoinsIcon, ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
 import type { KpiCardData } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
 import { formatCurrency } from '@/utils/common/currency';
 

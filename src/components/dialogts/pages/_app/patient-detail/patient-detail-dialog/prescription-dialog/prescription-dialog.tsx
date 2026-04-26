@@ -334,7 +334,6 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
                                   size={16}
                                   weight="bold"
                                   className="ms-auto shrink-0 text-primary"
-                                  aria-hidden="true"
                                 />
                               )}
                             </button>

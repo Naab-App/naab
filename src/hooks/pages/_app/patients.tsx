@@ -5,8 +5,12 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
-import type { PatientListResponse } from '@/lib/convex/api';
-import { PencilSimpleIcon, PlusIcon, StethoscopeIcon } from '@phosphor-icons/react';
+import type { PatientListResponse } from '@/lib/convex/data/patients/types';
+import {
+  PencilSimpleIcon,
+  PlusIcon,
+  StethoscopeIcon
+} from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -47,7 +51,7 @@ interface PatientsPropsHook {
 
 export type PatientsHook = ReturnType<typeof usePatients>;
 
-export function usePatients(props:PatientsPropsHook) {
+export function usePatients(props: PatientsPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { tabFilter, onTabFilterChange } = props;
@@ -163,7 +167,9 @@ export function usePatients(props:PatientsPropsHook) {
         header: t('patients.columns.totalAmount'),
         meta: { align: 'center' },
         cell: (info) => {
-          const value = parseNumeric(info.getValue<number | null | undefined>());
+          const value = parseNumeric(
+            info.getValue<number | null | undefined>()
+          );
 
           return (
             <span dir="ltr" className="font-medium text-text-primary">
@@ -177,7 +183,9 @@ export function usePatients(props:PatientsPropsHook) {
         header: t('patients.columns.totalPaid'),
         meta: { align: 'center' },
         cell: (info) => {
-          const value = parseNumeric(info.getValue<number | null | undefined>());
+          const value = parseNumeric(
+            info.getValue<number | null | undefined>()
+          );
 
           return (
             <span dir="ltr" className="text-success font-medium">
@@ -191,7 +199,9 @@ export function usePatients(props:PatientsPropsHook) {
         header: t('patients.columns.totalUnpaid'),
         meta: { align: 'center' },
         cell: (info) => {
-          const value = parseNumeric(info.getValue<number | null | undefined>());
+          const value = parseNumeric(
+            info.getValue<number | null | undefined>()
+          );
 
           return (
             <span
@@ -232,7 +242,7 @@ export function usePatients(props:PatientsPropsHook) {
     setDialogPatient(null);
     openPatientDialog();
   }, [openPatientDialog]);
-  const action = useMemo<DataTableAction | null>(
+  const action = useMemo<DataTableAction>(
     () => ({
       label: t('patients.action.addPatient'),
       icon: PlusIcon,
@@ -247,8 +257,6 @@ export function usePatients(props:PatientsPropsHook) {
       entriesKey: 'patients.labels.entries',
       documentsKey: 'patients.labels.documents',
       entriesIcon: StethoscopeIcon,
-      previousLabel: t('patients.labels.previous'),
-      nextLabel: t('patients.labels.next'),
       emptyTitle: t('patients.labels.emptyMessage'),
       emptyDescription: t('patients.labels.emptyDescription'),
       emptyIcon: StethoscopeIcon,
@@ -286,8 +294,6 @@ export function usePatients(props:PatientsPropsHook) {
     [navigate]
   );
 
-  const handleRowHover = useCallback((_patient: Patient) => undefined, []);
-
   return {
     columns,
     data,
@@ -300,7 +306,6 @@ export function usePatients(props:PatientsPropsHook) {
     isFetching: props.isFetching ?? false,
     tabFilter,
     handleTabFilterChange: onTabFilterChange,
-    handleRowClick,
-    handleRowHover
+    handleRowClick
   };
 }

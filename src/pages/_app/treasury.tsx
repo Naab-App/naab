@@ -4,12 +4,10 @@ import { TreasuryTableSection } from '@/components/pages/_app/treasury/treasury-
 export function TreasuryPage() {
   return (
     <>
-      {' '}
       <div className="flex flex-col gap-y-3 md:gap-y-6 px-4 md:px-6 pt-4 md:pt-6 w-full">
-        {' '}
-        <TreasuryStatsSection />{' '}
-      </div>{' '}
-      <TreasuryTableSection />{' '}
+        <TreasuryStatsSection />
+      </div>
+      <TreasuryTableSection />
     </>
   );
 }

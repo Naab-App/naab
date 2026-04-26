@@ -56,7 +56,6 @@ export const ToothSchema = forwardRef<HTMLDivElement, ToothSchemaProps>(
         tabIndex={0}
         data-tooth={props.config.tooth}
         data-has-hover={hasHoverEffect}
-        aria-pressed={props.isSelected}
         className={cn(
           'relative h-fit w-fit rounded-xl transition-transform duration-150 focus-visible:outline-none',
           hasHoverEffect && 'cursor-pointer hover:scale-110',

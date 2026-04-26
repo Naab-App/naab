@@ -141,7 +141,7 @@ function isAtMinVisibleColumns(columns: ColumnInfo[], min: number): boolean {
 }
 
 export function useColumnSettings<TData>(
-  props:ColumnSettingsPropsHook<TData>
+  props: ColumnSettingsPropsHook<TData>
 ): ColumnSettingsResultHook {
   const { tableId, columns: rawColumns } = props;
   const minVisible = props.minVisibleColumns ?? 1;

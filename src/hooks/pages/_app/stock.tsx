@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -196,8 +196,6 @@ export function useStock(props: StockPropsHook) {
     entriesKey: 'stock.labels.entries',
     documentsKey: 'stock.labels.documents',
     entriesIcon: PackageIcon,
-    previousLabel: t('stock.labels.previous'),
-    nextLabel: t('stock.labels.next'),
     emptyTitle: t('stock.labels.emptyMessage'),
     emptyDescription: t('stock.labels.emptyDescription'),
     emptyIcon: PackageIcon,
@@ -226,8 +224,6 @@ export function useStock(props: StockPropsHook) {
     navigate({ to: '/stock/$stockId/edit', params: { stockId: item.id } });
   };
 
-  const handleRowHover = useCallback((_item: StockItem) => undefined, []);
-
   return {
     columns,
     data,
@@ -239,7 +235,6 @@ export function useStock(props: StockPropsHook) {
     isFetching: props.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick,
-    handleRowHover
+    handleRowClick
   };
 }

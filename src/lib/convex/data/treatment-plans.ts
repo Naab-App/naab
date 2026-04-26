@@ -1,7 +1,5 @@
-import { useAsyncRequest } from '@/lib/convex/async-request';
 import { useMemo, useRef } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import type {
   CreateTreatmentPlanRequest,
   CreateTreatmentPlanResponse,
@@ -10,29 +8,28 @@ import type {
   UpdateTreatmentPlanRequest,
   UpdateTreatmentPlanResponse
 } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useAsyncRequest } from '@/lib/convex/async-request';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
-import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import {
+  type MutationCallbacks,
+  withMutationCallbacks
+} from '@/lib/convex/data/mutation-callbacks';
 import { functions } from '@/lib/convex/data/requests/treatment-plans';
-import type { FunctionArgs } from 'convex/server';
 import type { UnbrandConvexIds } from '@/lib/convex/unbrand-convex-ids';
+import type { FunctionArgs } from 'convex/server';
 
-export interface CreateTreatmentPlanMutationVariables
-  extends CreateTreatmentPlanRequest {
+export interface CreateTreatmentPlanMutationVariables extends CreateTreatmentPlanRequest {
   clientTempId?: string;
 }
 
 function useActiveClinicId() {
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinicId = useConvexQuery(
-    convexApi.clinics.getActive,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
+  const activeClinicId = useConvexQuery(convexApi.clinics.getActive, {});
 
   return {
     activeClinicId: activeClinicId?.id ?? null,
-    isLoading: !convexAuthedQuerySkip && activeClinicId === undefined,
-    shouldSkip: convexAuthedQuerySkip
+    isLoading: activeClinicId === undefined,
+    shouldSkip: false
   };
 }
 
@@ -101,7 +98,7 @@ export const hooks = {
 
     return {
       data,
-      isLoading,
+      isLoading
     };
   },
 
@@ -148,7 +145,7 @@ export const hooks = {
 
     return {
       data,
-      isLoading,
+      isLoading
     };
   },
 
@@ -164,19 +161,13 @@ export const hooks = {
       Error,
       CreateTreatmentPlanMutationVariables,
       void
-    >({
-      request: ({ clientTempId: _clientTempId, ...body }) =>
-        functions.createTreatmentPlan(body),
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      }
-    });
+    >(
+      withMutationCallbacks(
+        ({ clientTempId: _clientTempId, ...body }) =>
+          functions.createTreatmentPlan(body),
+        options
+      )
+    );
   },
 
   useUpdateTreatmentPlan: (
@@ -191,36 +182,21 @@ export const hooks = {
       Error,
       { treatmentPlanId: string; body: UpdateTreatmentPlanRequest },
       void
-    >({
-      request: ({ treatmentPlanId, body }) =>
-        functions.updateTreatmentPlan(treatmentPlanId, body),
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      }
-    });
+    >(
+      withMutationCallbacks(
+        ({ treatmentPlanId, body }) =>
+          functions.updateTreatmentPlan(treatmentPlanId, body),
+        options
+      )
+    );
   },
 
   useDeleteTreatmentPlan: (options?: MutationCallbacks<void, string, void>) => {
-    return useAsyncRequest<void, Error, string, void>({
-      request: async (treatmentPlanId) => {
+    return useAsyncRequest<void, Error, string, void>(
+      withMutationCallbacks(async (treatmentPlanId) => {
         await functions.deleteTreatmentPlan(treatmentPlanId);
-      },
-      onError: (error, treatmentPlanId) => {
-        options?.onError?.(error, treatmentPlanId, undefined);
-      },
-      onSettled: (data, error, treatmentPlanId) => {
-        options?.onSettled?.(data, error, treatmentPlanId, undefined);
-      },
-      onSuccess: (data, treatmentPlanId) => {
-        options?.onSuccess?.(data, treatmentPlanId, undefined);
-      }
-    });
+      }, options)
+    );
   }
 };
 

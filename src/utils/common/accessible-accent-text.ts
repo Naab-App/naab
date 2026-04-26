@@ -1,4 +1,5 @@
 import type { Rgb } from '@/@types/common/utils/accessible-accent-text';
+
 export type { Rgb } from '@/@types/common/utils/accessible-accent-text';
 
 export {
@@ -16,15 +17,15 @@ function clampByte(n: number): number {
 function srgbChannelToLinear(channel255: number): number {
   const c = channel255 / 255;
 
-  return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
 export function relativeLuminance(rgb: Rgb): number {
-  const r = srgbChannelToLinear(rgb.r);
-  const g = srgbChannelToLinear(rgb.g);
-  const b = srgbChannelToLinear(rgb.b);
-
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (
+    0.2126 * srgbChannelToLinear(rgb.r) +
+    0.7152 * srgbChannelToLinear(rgb.g) +
+    0.0722 * srgbChannelToLinear(rgb.b)
+  );
 }
 
 export function contrastRatio(fg: Rgb, bg: Rgb): number {
@@ -47,19 +48,12 @@ export function mixSrgb(a: Rgb, b: Rgb, t: number): Rgb {
 }
 
 export function parseHexColor(input: string): Rgb | null {
-  const s = input.trim();
-  const hex = s.startsWith('#') ? s.slice(1) : s;
+  const hex = input.trim().replace(/^#/, '');
   if (!/^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$/.test(hex)) {
     return null;
   }
 
-  const full =
-    hex.length === 3
-      ? hex
-          .split('')
-          .map((ch) => ch + ch)
-          .join('')
-      : hex;
+  const full = hex.length === 3 ? hex.replace(/./g, '$&$&') : hex;
   const n = Number.parseInt(full, 16);
 
   return {
@@ -69,18 +63,10 @@ export function parseHexColor(input: string): Rgb | null {
   };
 }
 
-function rgbToHex(rgb: Rgb): string {
-  const h = (x: number) => clampByte(x).toString(16).padStart(2, '0');
-
-  return `#${h(rgb.r)}${h(rgb.g)}${h(rgb.b)}`;
-}
-
-function tintedSurfaceRgb(
-  surface: Rgb,
-  accent: Rgb,
-  tintFraction: number
-): Rgb {
-  return mixSrgb(surface, accent, tintFraction);
+export function rgbToHex(rgb: Rgb): string {
+  return `#${[rgb.r, rgb.g, rgb.b]
+    .map((value) => clampByte(value).toString(16).padStart(2, '0'))
+    .join('')}`;
 }
 
 export function accessibleAccentTextColor(
@@ -94,9 +80,8 @@ export function accessibleAccentTextColor(
     return relativeLuminance(surfaceRgb) > 0.179 ? '#0a0a0a' : '#fafafa';
   }
 
-  const bg = tintedSurfaceRgb(surfaceRgb, accent, tintFraction);
-  const bgLum = relativeLuminance(bg);
-  const toward: Rgb = bgLum > 0.179 ? BLACK : WHITE;
+  const bg = mixSrgb(surfaceRgb, accent, tintFraction);
+  const toward: Rgb = relativeLuminance(bg) > 0.179 ? BLACK : WHITE;
 
   for (let step = 0; step <= 100; step += 1) {
     const t = step / 100;
@@ -106,5 +91,5 @@ export function accessibleAccentTextColor(
     }
   }
 
-  return toward === BLACK ? '#000000' : '#ffffff';
+  return rgbToHex(toward);
 }

@@ -1,19 +1,22 @@
 import type { KpiCardData } from '@/@types/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
-import { KpiCardContent } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card-content';
-import { KpiCardHeader } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card-header';
-import { Card } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
+import { SensitiveValue } from '@/components/common/sensitive-value/sensitive-value';
+import { TruncateText } from '@/components/common/truncate-text';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { useSensitiveNumbers } from '@/hooks/common/sensitive-numbers';
 import { cn } from '@/utils/common/cn';
 
 export type { KpiCardData } from '@/@types/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
 
-export interface KpiCardProps {
+interface KpiCardProps {
   kpiCard: KpiCardData;
   className?: string;
 }
 
 export function KpiCard(props: KpiCardProps) {
+  const { t } = useTranslation();
   const sensitiveNumbers = useSensitiveNumbers();
+  const { icon: IconComponent, change } = props.kpiCard;
 
   return (
     <Card
@@ -29,8 +32,41 @@ export function KpiCard(props: KpiCardProps) {
         sensitiveNumbers.hideByDefault ? sensitiveNumbers.toggle : undefined
       }
     >
-      <KpiCardHeader kpiCard={props.kpiCard} />
-      <KpiCardContent kpiCard={props.kpiCard} hideNumbers={sensitiveNumbers} />
+      <CardHeader className="flex justify-between items-center gap-1 p-0 md:p-0">
+        <div className="flex items-center gap-x-2 md:gap-x-2 min-w-0">
+          <IconComponent
+            className="size-5 md:size-5 text-text-secondary group-hover:text-secondary-foreground transition-colors duration-300 shrink-0"
+            weight="duotone"
+          />
+          <TruncateText
+            as="p"
+            className="text-text-secondary text-sm md:text-sm font-medium"
+          >
+            {t(props.kpiCard.titleKey)}
+          </TruncateText>
+        </div>
+        <p
+          className={cn(
+            'hidden md:block text-sm font-medium px-2.5 py-1 rounded-3xl min-w-8 text-center leading-normal shrink-0',
+            change.type === 'increase'
+              ? 'bg-secondary text-secondary-foreground'
+              : 'bg-error-bg text-error'
+          )}
+        >
+          {change.value}
+        </p>
+      </CardHeader>
+      <CardContent className="flex flex-col justify-between items-start gap-0 md:gap-1 p-0">
+        <SensitiveValue
+          value={props.kpiCard.value}
+          as="p"
+          className="text-text-primary text-2xl md:text-2xl font-bold"
+          hideNumbers={sensitiveNumbers}
+        />
+        <p className="text-text-tertiary text-xs hidden md:block font-medium leading-tight line-clamp-1">
+          {t(props.kpiCard.descriptionKey)}
+        </p>
+      </CardContent>
     </Card>
   );
 }

@@ -27,6 +27,12 @@ const SLAB_SPRING = {
   opacity: { duration: 0.15 }
 };
 
+const SLAB_BACKGROUND_CLASSES = {
+  default: 'bg-secondary',
+  destructive: 'bg-destructive/10',
+  error: 'bg-error/10'
+} satisfies Record<FloatingSlabVariant, string>;
+
 export function getFloatingSlabLayout(
   itemEl: HTMLElement,
   containerEl: HTMLElement
@@ -51,14 +57,7 @@ export function getFloatingSlabLayout(
 }
 
 function slabBackgroundClass(variant: FloatingSlabVariant | undefined): string {
-  switch (variant ?? 'default') {
-    case 'destructive':
-      return 'bg-destructive/10';
-    case 'error':
-      return 'bg-error/10';
-    default:
-      return 'bg-secondary';
-  }
+  return SLAB_BACKGROUND_CLASSES[variant ?? 'default'];
 }
 
 export function isSlabOverItem(

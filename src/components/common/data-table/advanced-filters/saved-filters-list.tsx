@@ -61,8 +61,9 @@ export function SavedFiltersList(props: SavedFiltersListProps) {
   const feature = props.advancedFilters.feature;
   const savedFilter = props.advancedFilters.savedFilter;
 
-  const { data: filters, isLoading } =
-    savedFiltersHooks.useGetSavedFilters(feature ?? '');
+  const { data: filters, isLoading } = savedFiltersHooks.useGetSavedFilters(
+    feature ?? ''
+  );
 
   const handleSelectFilter = (filter: SavedFilterResponse) => {
     const filterData = filter.filterData as { root?: FilterGroup };

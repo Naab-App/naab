@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { StockItemResponse } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import {
   type StockFormInputSchema,
@@ -109,12 +108,7 @@ export function useStockFormPage(
 ): StockFormPageHook {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-
-  const authedQuerySkip = useConvexAuthedQuerySkip();
-  const branchesData = useQuery(
-    convexApi.branches.listPage,
-    authedQuerySkip ? 'skip' : {}
-  );
+  const branchesData = useQuery(convexApi.branches.listPage, {});
   const branches = branchesData?.data ?? [];
 
   const createStockItem = useMutation(

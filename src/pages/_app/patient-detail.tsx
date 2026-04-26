@@ -43,25 +43,19 @@ export function PatientDetailPage() {
   if (!patientDetail.isPatientReady) {
     return (
       <div className="flex h-full items-center justify-center">
-        {' '}
-        <div className="h-1 w-32 rounded-full bg-muted animate-pulse" />{' '}
+        <div className="h-1 w-32 rounded-full bg-muted animate-pulse" />
       </div>
     );
   }
 
   return (
     <div className="flex flex-col h-full w-full">
-      {' '}
       {attachmentDropLayer.canViewAttachments && (
-        <>
-          {' '}
-          <GlobalDropOverlay
-            globalDropOverlay={attachmentDropLayer.globalDropOverlay}
-          />{' '}
-        </>
-      )}{' '}
+        <GlobalDropOverlay
+          globalDropOverlay={attachmentDropLayer.globalDropOverlay}
+        />
+      )}
       <AnimatePresence initial={false}>
-        {' '}
         {isPatientInformationTab && (
           <motion.div
             key="patient-header"
@@ -71,13 +65,11 @@ export function PatientDetailPage() {
             transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
             style={{ overflow: 'hidden' }}
           >
-            {' '}
-            <PatientHeader patientHeader={patientHeader} />{' '}
+            <PatientHeader patientHeader={patientHeader} />
           </motion.div>
-        )}{' '}
-      </AnimatePresence>{' '}
+        )}
+      </AnimatePresence>
       <div className="flex-1 min-h-0">
-        {' '}
         <PatientTabs
           patientDetail={patientDetail}
           patientInformationPage={patientInformationPage}
@@ -87,8 +79,8 @@ export function PatientDetailPage() {
           prescriptionsTable={prescriptionsTable}
           standaloneTreatmentDialog={standaloneTreatmentDialog}
           onOpenStockDialog={() => setStockItemsDialogOpen(true)}
-        />{' '}
-      </div>{' '}
+        />
+      </div>
       <PatientDetailDialogs
         patientDetail={patientDetail}
         patientHeader={patientHeader}

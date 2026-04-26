@@ -3,7 +3,6 @@ import { useId } from 'react';
 interface GoogleIconProps {
   size?: number;
   className?: string;
-  'aria-label'?: string;
 }
 
 const WIDTH = 17;
@@ -22,8 +21,6 @@ export function GoogleIcon(props: GoogleIconProps) {
       viewBox="0 0 17 16"
       fill="none"
       className={props.className}
-      role={props['aria-label'] ? 'img' : undefined}
-      aria-label={props['aria-label']}
     >
       <g clipPath={`url(#${clipId})`}>
         <path

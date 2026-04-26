@@ -53,7 +53,7 @@ export type SessionReplayPlayerBarHook = ReturnType<
 >;
 
 export function useSessionReplayPlayerBar(
-  props:SessionReplayPlayerBarPropsHook
+  props: SessionReplayPlayerBarPropsHook
 ) {
   const { isAbove } = useBreakpoint();
   const [currentMs, setCurrentMs] = useState(0);
@@ -322,10 +322,6 @@ export function useSessionReplayPlayerBar(
 
       scrubFramePendingRef.current = initialValue;
       props.replayer.pause(initialValue);
-      event.currentTarget.setAttribute(
-        'aria-valuetext',
-        `${formatSessionReplayTime(initialValue, includeSubSeconds)} / ${formatSessionReplayTime(props.totalDurationMs, includeSubSeconds)}`
-      );
 
       if (timePrimaryRef.current) {
         timePrimaryRef.current.textContent = formatSessionReplayTime(
@@ -383,10 +379,6 @@ export function useSessionReplayPlayerBar(
 
       scrubFramePendingRef.current = nextValue;
       scheduleScrubFrame();
-      event.currentTarget.setAttribute(
-        'aria-valuetext',
-        `${formatSessionReplayTime(nextValue, includeSubSeconds)} / ${formatSessionReplayTime(props.totalDurationMs, includeSubSeconds)}`
-      );
 
       if (timePrimaryRef.current) {
         timePrimaryRef.current.textContent = formatSessionReplayTime(
@@ -449,11 +441,6 @@ export function useSessionReplayPlayerBar(
     if (rangeRef.current.value !== nextValue) {
       rangeRef.current.value = nextValue;
     }
-
-    rangeRef.current.setAttribute(
-      'aria-valuetext',
-      `${formatSessionReplayTime(rangeValue, includeSubSeconds)} / ${formatSessionReplayTime(props.totalDurationMs, includeSubSeconds)}`
-    );
   }, [
     currentMs,
     includeSubSeconds,
@@ -566,9 +553,7 @@ export function useSessionReplayPlayerBar(
     {
       conflictBehavior: 'allow',
       enabled:
-        props.isEnabled &&
-        !speedMenuOpen &&
-        (bugInfoOpen || Boolean(props.bugReport)),
+        props.isEnabled && !speedMenuOpen && (bugInfoOpen || !!props.bugReport),
       ignoreInputs: true,
       preventDefault: false
     }

@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import type { CalendarView } from '@/@types/common/big-calendar';
 import type { Icon } from '@phosphor-icons/react';
 import {
@@ -19,6 +18,7 @@ const VIEW_ICONS: Record<CalendarView, Icon> = {
 };
 
 const VIEW_ORDER: CalendarView[] = ['range', 'month', 'doctor'];
+const MOBILE_VIEW_ORDER = VIEW_ORDER.filter((view) => view !== 'month');
 
 export interface ViewSwitcherProps {
   view: BigCalendarResultHook['view'];
@@ -28,14 +28,7 @@ export interface ViewSwitcherProps {
 export function ViewSwitcher(props: ViewSwitcherProps) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
-
-  const visibleViews = useMemo(() => {
-    if (isMobile) {
-      return VIEW_ORDER.filter((view) => view !== 'month');
-    }
-
-    return VIEW_ORDER;
-  }, [isMobile]);
+  const visibleViews = isMobile ? MOBILE_VIEW_ORDER : VIEW_ORDER;
 
   return (
     <div className="inline-flex first:rounded-e-none last:rounded-s-none [&:not(:first-child):not(:last-child)]:rounded-none xl:gap-1">
@@ -61,7 +54,6 @@ export function ViewSwitcher(props: ViewSwitcherProps) {
         return (
           <IconButton
             key={viewOption}
-            aria-label={viewLabel}
             size="equal"
             variant="outline"
             icon={Icon}

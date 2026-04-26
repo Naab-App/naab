@@ -316,9 +316,7 @@ function TabsList(
         !listElement ||
         !pressedTab ||
         !listElement.contains(pressedTab) ||
-        pressedTab.matches(
-          '[data-active], [data-disabled], [aria-disabled="true"]'
-        )
+        pressedTab.matches('[data-active], [data-disabled]')
       ) {
         return;
       }

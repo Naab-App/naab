@@ -18,7 +18,7 @@ interface GlobalDropOverlayPropsHook {
 
 export type GlobalDropOverlayHook = ReturnType<typeof useGlobalDropOverlay>;
 
-export function useGlobalDropOverlay(props:GlobalDropOverlayPropsHook) {
+export function useGlobalDropOverlay(props: GlobalDropOverlayPropsHook) {
   const [isDragging, setIsDragging] = useState(false);
   const [dragClass, setDragClass] =
     useState<PatientAttachmentDragClass>('indeterminate');

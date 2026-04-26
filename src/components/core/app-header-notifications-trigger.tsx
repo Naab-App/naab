@@ -100,7 +100,6 @@ export function AppHeaderNotificationsTrigger() {
                 className="size-14 md:size-16 hover:bg-primary/5 rounded-none active:bg-primary/8 p-0 relative"
                 variant="ghost"
                 size="equal"
-                aria-label={t('common.tooltips.notifications')}
                 onClick={(e) => e.button === 0 && toggle()}
                 onKeyDown={(e) =>
                   (e.key === 'Enter' || e.key === ' ') &&

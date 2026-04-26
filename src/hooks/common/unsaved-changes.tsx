@@ -11,7 +11,7 @@ interface UnsavedChangesPropsHook {
   onLeave?: () => void;
 }
 
-export function useUnsavedChanges(props:UnsavedChangesPropsHook) {
+export function useUnsavedChanges(props: UnsavedChangesPropsHook) {
   const { isDirty, formName, onLeave } = props;
   const { isAbove } = useBreakpoint();
   const isDesktop = isAbove('xl');

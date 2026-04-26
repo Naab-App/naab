@@ -50,7 +50,7 @@ export function useUserAvatarUpload(props: UserAvatarUploadPropsHook) {
     [generateUploadUrl, props.userId, saveCurrentUserAvatar, t, validateFile]
   );
 
-  const canUpload = Boolean(props.userId);
+  const canUpload = !!props.userId;
 
   const deleteAvatar = useCallback(async () => {
     setIsDeleting(true);

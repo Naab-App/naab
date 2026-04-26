@@ -30,20 +30,26 @@ export const DateTimeInput = React.forwardRef<
   { focusTime: () => void; focusDate: () => void },
   DateTimeInputProps
 >((props, ref) => {
-  const showDate = props.showDate ?? true;
-  const showTime = props.showTime ?? true;
-  const onDateInput = props.onDateInput;
-  const onTimeInput = props.onTimeInput;
-  const onApply = props.onApply;
-  const onTimeNext = props.onTimeNext;
-  const autoFocus = props.autoFocus;
-  const dateError = props.dateError;
-  const timeError = props.timeError;
+  const {
+    date,
+    hours,
+    minutes,
+    onDateInput,
+    onTimeInput,
+    onApply,
+    onTimeNext,
+    dateError,
+    timeError,
+    autoFocus,
+    className,
+    direction,
+    forceTextStart,
+    showDate = true,
+    showTime = true
+  } = props;
 
-  const dateDisplay = props.date ? formatReadableDate(props.date) : '';
-  const timeDisplay = formatReadableTime(props.hours, props.minutes);
-  const direction = props.direction;
-  const forceTextStart = props.forceTextStart;
+  const dateDisplay = date ? formatReadableDate(date) : '';
+  const timeDisplay = formatReadableTime(hours, minutes);
   const timeSegmentRef = React.useRef<{ focus: () => void }>(null);
   const dateSegmentRef = React.useRef<{ focus: () => void }>(null);
 
@@ -71,7 +77,7 @@ export const DateTimeInput = React.forwardRef<
   const hasError = (showDate && dateError) || (showTime && timeError);
 
   return (
-    <div className={cn('flex flex-col gap-1 w-full', props.className)}>
+    <div className={cn('flex flex-col gap-1 w-full', className)}>
       <div
         className={cn(
           'flex items-center gap-3 bg-background-base rounded-lg px-3 py-2 border transition-colors duration-150',

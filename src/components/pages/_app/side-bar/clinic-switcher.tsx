@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { BuildingsIcon, CaretUpDownIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -19,18 +18,12 @@ interface ClinicSwitcherProps {
 export function ClinicSwitcher(props: ClinicSwitcherProps) {
   const { t } = useTranslation();
   const { bindPress } = useMouseImmediatePress();
-  const switchClinicPress = useMemo(
-    () => bindPress(() => props.clinicSwitcher.handleSwitchClinic()),
-    [bindPress, props.clinicSwitcher.handleSwitchClinic]
-  );
+  const switchClinicPress = bindPress(props.clinicSwitcher.handleSwitchClinic);
 
   const switcherButton = (
     <button
+      {...switchClinicPress}
       type="button"
-      onPointerDown={switchClinicPress.onPointerDown}
-      onPointerUp={switchClinicPress.onPointerUp}
-      onPointerCancel={switchClinicPress.onPointerCancel}
-      onClick={switchClinicPress.onClick}
       className="flex justify-start items-center gap-x-3 border-t bg-background-base py-3 px-[13px] overflow-hidden transition-[background-color] duration-300 mt-auto hover:bg-background-surface cursor-pointer"
     >
       {props.clinicSwitcher.isActiveClinicLoading ? (
@@ -49,10 +42,7 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
             />
           )}
           {props.clinicSwitcher.shouldShowClinicImageSkeleton ? (
-            <Skeleton
-              aria-hidden="true"
-              className="absolute inset-0 rounded-full"
-            />
+            <Skeleton className="absolute inset-0 rounded-full" />
           ) : (
             <AvatarFallback className="bg-background-elevated relative">
               <AnimatePresence initial={false}>

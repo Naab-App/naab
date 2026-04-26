@@ -12,8 +12,8 @@ import type {
   DeepSearchConfig
 } from '@/@types/core/command-palette';
 import { type ConvexClinicMemberRow, api as convexApi } from '@/lib/convex/api';
-import { useRouter } from '@tanstack/react-router';
 import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import type {
@@ -25,8 +25,8 @@ import {
   ENTITY_LIST_NAV_ITEMS
 } from '@/constants/core/command-palette';
 import { useDebounce } from '@/hooks/common/debounce';
-import { usePatientSummaryList } from '@/hooks/common/use-patient-summary-list';
 import { useDirection } from '@/hooks/common/direction';
+import { usePatientSummaryList } from '@/hooks/common/use-patient-summary-list';
 import {
   useCommandPaletteEntityList,
   useGlobalEntitySearch
@@ -303,7 +303,7 @@ export function useCommandPalette() {
   const rootSearchValue = getLevelSearchValue(currentLevel, 'root');
   const shouldBypassAutoOpenRootDebounce =
     currentLevel.type === 'root' &&
-    Boolean(initialAutoOpenQuery) &&
+    !!initialAutoOpenQuery &&
     !autoOpenBypassConsumedRef.current;
   const debouncedRootSearch = useDebounce(
     rootSearchValue,
@@ -351,7 +351,7 @@ export function useCommandPalette() {
     !activeClinic?.id || !shouldLoadStaff ? 'skip' : {}
   );
   const isStaffLoading =
-    shouldLoadStaff && Boolean(activeClinic?.id) && staffRows === undefined;
+    shouldLoadStaff && !!activeClinic?.id && staffRows === undefined;
 
   const entityListLevel =
     currentLevel.type === 'entityList' ? currentLevel : null;
@@ -590,8 +590,8 @@ export function useCommandPalette() {
         if (aIsDashboard && !bIsDashboard) return -1;
         if (!aIsDashboard && bIsDashboard) return 1;
 
-        const aHasSecondStep = Boolean(a.onOpenSubLevel);
-        const bHasSecondStep = Boolean(b.onOpenSubLevel);
+        const aHasSecondStep = !!a.onOpenSubLevel;
+        const bHasSecondStep = !!b.onOpenSubLevel;
         if (aHasSecondStep && !bHasSecondStep) return -1;
         if (!aHasSecondStep && bHasSecondStep) return 1;
 
@@ -871,7 +871,7 @@ export function useCommandPalette() {
   const onSelectItem = useCallback(
     (item: CommandPaletteItem) => {
       if (item.onSelect) {
-        if (item.closeOnSelect !== false) {
+        if (item.closeOnSelect ?? true) {
           close();
         }
         item.onSelect();
@@ -901,7 +901,7 @@ export function useCommandPalette() {
   const canOpenSubLevel = useMemo(() => {
     const selected = flatItems.find((item) => item.id === selectedId);
 
-    return Boolean(selected?.onOpenSubLevel);
+    return !!selected?.onOpenSubLevel;
   }, [selectedId, flatItems]);
 
   const direction = useDirection();

@@ -47,14 +47,8 @@ export function SentryErrorFallback(props: SentryErrorFallbackProps) {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background-base p-4 sm:p-6">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-destructive/5 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-primary/5 blur-3xl"
-      />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-destructive/5 blur-3xl" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-primary/5 blur-3xl" />
       <div className="relative w-full max-w-xl rounded-3xl border border-border-default bg-background-base px-5 py-8 shadow-lg shadow-black/5 sm:px-8">
         <Empty className="gap-6 p-0 md:py-0">
           <EmptyMedia variant="icon">

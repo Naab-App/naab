@@ -6,7 +6,6 @@ import {
   CheckIcon,
   CubeIcon,
   MagnifyingGlassIcon,
-  PlusIcon,
   SpinnerIcon
 } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
@@ -290,10 +289,9 @@ interface StockItemDraftRowProps {
 
 function StockItemDraftRow(props: StockItemDraftRowProps) {
   const { item, branchId, isOpen, reservedQuantity, onChange } = props;
-  const branchStocksQuery = stockHooks.useGetBranchStocks(
-    item.stockItemId,
-    { enabled: isOpen }
-  );
+  const branchStocksQuery = stockHooks.useGetBranchStocks(item.stockItemId, {
+    enabled: isOpen
+  });
   const availableQuantity = useMemo(() => {
     const branchStock = branchStocksQuery.data?.data.find(
       (stock) => stock.branchId === branchId
@@ -351,7 +349,6 @@ function ProductPickerAction(props: {
           size="lgTall"
           className="gap-1.5 shrink-0"
         >
-          <PlusIcon className="size-4" weight="bold" aria-hidden="true" />
           {props.t('common.add')}
         </Button>
       </PopoverTrigger>
@@ -364,12 +361,10 @@ function ProductPickerAction(props: {
           <MagnifyingGlassIcon
             className="size-4 text-text-tertiary"
             weight="regular"
-            aria-hidden="true"
           />
           <input
             ref={props.productPicker.searchInputRef}
             type="text"
-            aria-label={props.t('stock.restockDialog.searchPlaceholder')}
             autoComplete="off"
             spellCheck={false}
             value={props.productPicker.searchQuery}
@@ -388,7 +383,6 @@ function ProductPickerAction(props: {
         >
           {props.productPicker.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
-              <SpinnerIcon className="size-4 animate-spin" aria-hidden="true" />
               <span>{props.t('common.loading')}</span>
             </div>
           ) : props.productPicker.filteredItems.length === 0 ? (
@@ -465,7 +459,6 @@ function ProductPickerAction(props: {
                             <CheckIcon
                               className="size-4 shrink-0 text-primary ms-auto"
                               weight="bold"
-                              aria-hidden="true"
                             />
                           )
                         )}
@@ -475,10 +468,7 @@ function ProductPickerAction(props: {
               </div>
               {props.productPicker.isFetchingNextPage && (
                 <div className="flex items-center justify-center gap-2 py-3 text-sm text-text-secondary">
-                  <SpinnerIcon
-                    className="size-4 animate-spin"
-                    aria-hidden="true"
-                  />
+                  <SpinnerIcon className="size-4 animate-spin" />
                   <span>{props.t('common.loading')}</span>
                 </div>
               )}

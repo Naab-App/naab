@@ -42,6 +42,7 @@ export function useCurrencyConversionMonitor() {
       try {
         if (!convexClient) {
           clearActiveConversion(fallbackCurrency);
+
           return;
         }
         const activeClinicDoc = await convexClient.query(

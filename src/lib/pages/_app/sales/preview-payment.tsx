@@ -11,7 +11,7 @@ import {
 import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
-import { functions as patientsFunctions } from '@/lib/convex/data/patients';
+import { toPatientRequestArgs } from '@/lib/convex/data/patients';
 import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
 import type { PaymentPDFData } from '@/components/pages/_app/sales/payment-pdf';
 import { parseNumeric } from '@/utils/common/currency';
@@ -244,8 +244,11 @@ export async function previewPaymentReceipt(
     : null;
 
   const patientDetail = options.invoice.patientId
-    ? await patientsFunctions
-        .getPatient(options.invoice.patientId)
+    ? await convexClient
+        .query(
+          convexApi.patients.get,
+          toPatientRequestArgs(options.invoice.patientId)
+        )
         .catch(() => null)
     : null;
   const patientName = resolveReceiptPatientName({

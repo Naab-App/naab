@@ -109,7 +109,7 @@ function Dialog(
               nextOpenParam !== null &&
               typeof nextOpenParam.open === 'boolean'
             ? nextOpenParam.open
-            : Boolean(nextOpenParam);
+            : !!nextOpenParam;
       if (nextOpen && typeof document !== 'undefined') {
         const activeElement = document.activeElement;
         if (activeElement instanceof HTMLElement) {
@@ -233,7 +233,6 @@ function DialogContent(
     onCloseAutoFocus,
     onInteractOutside,
     onPointerDownOutside,
-    ['aria-describedby']: ariaDescribedBy = undefined,
     ...contentProps
   } = props;
   const dialog = React.useContext(DialogContext);
@@ -442,7 +441,6 @@ function DialogContent(
           onCloseAutoFocus={handleCloseAutoFocus}
           onInteractOutside={handleInteractOutside}
           onPointerDownOutside={handlePointerDownOutside}
-          aria-describedby={ariaDescribedBy}
           {...drawerContentProps}
         >
           {frozenChildren}
@@ -453,8 +451,6 @@ function DialogContent(
                   'absolute inset-0 z-10 flex items-center justify-center rounded-t-2xl bg-background/60',
                   !dialogReducedMotion && 'backdrop-blur-sm'
                 )}
-                role="status"
-                aria-live="polite"
                 layout={false}
                 initial={loadingAnimation.initial}
                 animate={loadingAnimation.animate}
@@ -484,7 +480,6 @@ function DialogContent(
         onCloseAutoFocus={handleCloseAutoFocus}
         onInteractOutside={handleInteractOutside}
         onPointerDownOutside={handlePointerDownOutside}
-        aria-describedby={ariaDescribedBy}
         className={cn(
           'bg-background fixed z-50 flex min-h-0 w-full flex-col gap-6 overflow-x-hidden overflow-hidden border shadow-lg outline-none',
           'top-[50%] left-[50%] max-h-[85dvh] translate-x-[-50%] translate-y-[-50%] rounded-3xl',
@@ -496,7 +491,6 @@ function DialogContent(
             'data-[state=closed]:animate-[dialog-content-exit_150ms_cubic-bezier(0.4,0,1,1)_both]',
           className
         )}
-        aria-busy={isLoading}
         style={style}
         {...contentProps}
       >
@@ -525,8 +519,6 @@ function DialogContent(
                 'absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-background/60',
                 !dialogReducedMotion && 'backdrop-blur-sm'
               )}
-              role="status"
-              aria-live="polite"
               layout={false}
               initial={loadingAnimation.initial}
               animate={loadingAnimation.animate}

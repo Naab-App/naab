@@ -191,7 +191,7 @@ async function checkDeepImports() {
       if (!match) continue;
 
       const importPath = match[3];
-      const segments = importPath.split('/').filter(Boolean);
+      const segments = importPath.split('/').filter((v) => !!v);
 
       if (segments.length > 2) {
         const lastSegment = segments[segments.length - 1];
@@ -297,7 +297,7 @@ async function checkArbitraryTailwindValues() {
 
         if (value.startsWith("'") || value.startsWith('"')) continue;
         if (/^[.#&>~+]/.test(value)) continue;
-        if (value.includes('data-') || value.includes('aria-')) continue;
+        if (value.includes('data-')) continue;
         if (value.includes("class*='")) continue;
         if (value.includes('var(--')) continue;
 

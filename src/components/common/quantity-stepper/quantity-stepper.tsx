@@ -1,7 +1,6 @@
 import * as React from 'react';
 import { MinusIcon, PlusIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
-import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils/common/cn';
 
 const quantityStepperVariants = cva(
@@ -65,6 +64,133 @@ const stepperValueVariants = cva(
   }
 );
 
+interface StepperRepeatButtonOptions {
+  disabled: boolean;
+  direction: -1 | 1;
+  boundary: number;
+  step: number;
+  longPressDelayMs: number;
+  longPressIntervalMs: number;
+  valueRef: { current: number };
+  handleChangeRef: { current: (value: number) => void };
+}
+
+function useStepperRepeatButton(options: StepperRepeatButtonOptions) {
+  const {
+    disabled,
+    direction,
+    boundary,
+    step,
+    longPressDelayMs,
+    longPressIntervalMs,
+    valueRef,
+    handleChangeRef
+  } = options;
+  const holdTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
+  const repeatIntervalRef = React.useRef<ReturnType<typeof setInterval> | null>(
+    null
+  );
+  const suppressClickRef = React.useRef(false);
+  const pointerSessionRef = React.useRef<AbortController | null>(null);
+
+  const clearRepeatTimers = React.useCallback(() => {
+    if (holdTimeoutRef.current !== null) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    if (repeatIntervalRef.current !== null) {
+      clearInterval(repeatIntervalRef.current);
+      repeatIntervalRef.current = null;
+    }
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      pointerSessionRef.current?.abort();
+      clearRepeatTimers();
+    };
+  }, [clearRepeatTimers]);
+
+  const stepOnce = React.useCallback(() => {
+    handleChangeRef.current(valueRef.current + direction * step);
+  }, [direction, handleChangeRef, step, valueRef]);
+
+  const onPointerDown = React.useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (disabled) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pointerSessionRef.current?.abort();
+      clearRepeatTimers();
+      suppressClickRef.current = false;
+
+      const pointerId = e.pointerId;
+      const ac = new AbortController();
+      pointerSessionRef.current = ac;
+      const onGlobalPointerEnd = (ev: PointerEvent) => {
+        if (ev.pointerId !== pointerId) return;
+        clearRepeatTimers();
+        pointerSessionRef.current = null;
+        ac.abort();
+      };
+
+      window.addEventListener('pointerup', onGlobalPointerEnd, {
+        signal: ac.signal
+      });
+      window.addEventListener('pointercancel', onGlobalPointerEnd, {
+        signal: ac.signal
+      });
+
+      holdTimeoutRef.current = setTimeout(() => {
+        holdTimeoutRef.current = null;
+        suppressClickRef.current = true;
+        const tick = () => {
+          const value = valueRef.current;
+          const isAtBoundary =
+            direction < 0 ? value <= boundary : value >= boundary;
+          if (isAtBoundary) {
+            if (repeatIntervalRef.current !== null) {
+              clearInterval(repeatIntervalRef.current);
+              repeatIntervalRef.current = null;
+            }
+
+            return;
+          }
+          stepOnce();
+        };
+        tick();
+        repeatIntervalRef.current = setInterval(tick, longPressIntervalMs);
+      }, longPressDelayMs);
+    },
+    [
+      boundary,
+      clearRepeatTimers,
+      direction,
+      disabled,
+      longPressDelayMs,
+      longPressIntervalMs,
+      stepOnce,
+      valueRef
+    ]
+  );
+
+  const onClick = React.useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>) => {
+      if (suppressClickRef.current) {
+        suppressClickRef.current = false;
+        e.preventDefault();
+
+        return;
+      }
+      stepOnce();
+    },
+    [stepOnce]
+  );
+
+  return { onClick, onPointerDown };
+}
+
 export interface QuantityStepperProps
   extends
     Omit<React.ComponentProps<'div'>, 'onChange'>,
@@ -81,7 +207,6 @@ export interface QuantityStepperProps
 }
 
 function QuantityStepper(props: QuantityStepperProps) {
-  const { t } = useTranslation();
   const {
     className,
     size,
@@ -121,14 +246,6 @@ function QuantityStepper(props: QuantityStepperProps) {
     [isControlled, min, max, onChange]
   );
 
-  const handleDecrement = React.useCallback(() => {
-    handleChange(currentValue - step);
-  }, [currentValue, step, handleChange]);
-
-  const handleIncrement = React.useCallback(() => {
-    handleChange(currentValue + step);
-  }, [currentValue, step, handleChange]);
-
   const isDecrementDisabled = disabled || currentValue <= min;
   const isIncrementDisabled = disabled || currentValue >= max;
 
@@ -138,181 +255,37 @@ function QuantityStepper(props: QuantityStepperProps) {
   const handleChangeRef = React.useRef(handleChange);
   handleChangeRef.current = handleChange;
 
-  const decHoldTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(
-    null
-  );
-  const decRepeatIntervalRef = React.useRef<ReturnType<
-    typeof setInterval
-  > | null>(null);
-  const decSuppressClickRef = React.useRef(false);
-  const decPointerSessionRef = React.useRef<AbortController | null>(null);
+  const decrementButton = useStepperRepeatButton({
+    disabled: isDecrementDisabled,
+    direction: -1,
+    boundary: min,
+    step,
+    longPressDelayMs,
+    longPressIntervalMs,
+    valueRef,
+    handleChangeRef
+  });
+  const incrementButton = useStepperRepeatButton({
+    disabled: isIncrementDisabled,
+    direction: 1,
+    boundary: max,
+    step,
+    longPressDelayMs,
+    longPressIntervalMs,
+    valueRef,
+    handleChangeRef
+  });
 
-  const incHoldTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(
-    null
-  );
-  const incRepeatIntervalRef = React.useRef<ReturnType<
-    typeof setInterval
-  > | null>(null);
-  const incSuppressClickRef = React.useRef(false);
-  const incPointerSessionRef = React.useRef<AbortController | null>(null);
+  const applyParsedInputValue = React.useCallback(
+    (value: string) => {
+      const parsed = parseFloat(value);
+      if (Number.isNaN(parsed)) return false;
 
-  const clearDecRepeatTimers = React.useCallback(() => {
-    if (decHoldTimeoutRef.current !== null) {
-      clearTimeout(decHoldTimeoutRef.current);
-      decHoldTimeoutRef.current = null;
-    }
-    if (decRepeatIntervalRef.current !== null) {
-      clearInterval(decRepeatIntervalRef.current);
-      decRepeatIntervalRef.current = null;
-    }
-  }, []);
+      handleChange(Math.min(parsed, 9999));
 
-  const clearIncRepeatTimers = React.useCallback(() => {
-    if (incHoldTimeoutRef.current !== null) {
-      clearTimeout(incHoldTimeoutRef.current);
-      incHoldTimeoutRef.current = null;
-    }
-    if (incRepeatIntervalRef.current !== null) {
-      clearInterval(incRepeatIntervalRef.current);
-      incRepeatIntervalRef.current = null;
-    }
-  }, []);
-
-  React.useEffect(() => {
-    return () => {
-      decPointerSessionRef.current?.abort();
-      incPointerSessionRef.current?.abort();
-      clearDecRepeatTimers();
-      clearIncRepeatTimers();
-    };
-  }, [clearDecRepeatTimers, clearIncRepeatTimers]);
-
-  const onDecPointerDown = React.useCallback(
-    (e: React.PointerEvent<HTMLButtonElement>) => {
-      if (isDecrementDisabled) return;
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      decPointerSessionRef.current?.abort();
-      clearDecRepeatTimers();
-      decSuppressClickRef.current = false;
-      const pointerId = e.pointerId;
-      const ac = new AbortController();
-      decPointerSessionRef.current = ac;
-      const onGlobalPointerEnd = (ev: PointerEvent) => {
-        if (ev.pointerId !== pointerId) return;
-        clearDecRepeatTimers();
-        decPointerSessionRef.current = null;
-        ac.abort();
-      };
-      window.addEventListener('pointerup', onGlobalPointerEnd, {
-        signal: ac.signal
-      });
-      window.addEventListener('pointercancel', onGlobalPointerEnd, {
-        signal: ac.signal
-      });
-      decHoldTimeoutRef.current = setTimeout(() => {
-        decHoldTimeoutRef.current = null;
-        decSuppressClickRef.current = true;
-        const tick = () => {
-          const v = valueRef.current;
-          if (v <= min) {
-            if (decRepeatIntervalRef.current !== null) {
-              clearInterval(decRepeatIntervalRef.current);
-              decRepeatIntervalRef.current = null;
-            }
-
-            return;
-          }
-          handleChangeRef.current(v - step);
-        };
-        tick();
-        decRepeatIntervalRef.current = setInterval(tick, longPressIntervalMs);
-      }, longPressDelayMs);
+      return true;
     },
-    [
-      isDecrementDisabled,
-      min,
-      step,
-      longPressDelayMs,
-      longPressIntervalMs,
-      clearDecRepeatTimers
-    ]
-  );
-
-  const onIncPointerDown = React.useCallback(
-    (e: React.PointerEvent<HTMLButtonElement>) => {
-      if (isIncrementDisabled) return;
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      incPointerSessionRef.current?.abort();
-      clearIncRepeatTimers();
-      incSuppressClickRef.current = false;
-      const pointerId = e.pointerId;
-      const ac = new AbortController();
-      incPointerSessionRef.current = ac;
-      const onGlobalPointerEnd = (ev: PointerEvent) => {
-        if (ev.pointerId !== pointerId) return;
-        clearIncRepeatTimers();
-        incPointerSessionRef.current = null;
-        ac.abort();
-      };
-      window.addEventListener('pointerup', onGlobalPointerEnd, {
-        signal: ac.signal
-      });
-      window.addEventListener('pointercancel', onGlobalPointerEnd, {
-        signal: ac.signal
-      });
-      incHoldTimeoutRef.current = setTimeout(() => {
-        incHoldTimeoutRef.current = null;
-        incSuppressClickRef.current = true;
-        const tick = () => {
-          const v = valueRef.current;
-          if (v >= max) {
-            if (incRepeatIntervalRef.current !== null) {
-              clearInterval(incRepeatIntervalRef.current);
-              incRepeatIntervalRef.current = null;
-            }
-
-            return;
-          }
-          handleChangeRef.current(v + step);
-        };
-        tick();
-        incRepeatIntervalRef.current = setInterval(tick, longPressIntervalMs);
-      }, longPressDelayMs);
-    },
-    [
-      isIncrementDisabled,
-      max,
-      step,
-      longPressDelayMs,
-      longPressIntervalMs,
-      clearIncRepeatTimers
-    ]
-  );
-
-  const onDecClick = React.useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
-      if (decSuppressClickRef.current) {
-        decSuppressClickRef.current = false;
-        e.preventDefault();
-
-        return;
-      }
-      handleDecrement();
-    },
-    [handleDecrement]
-  );
-
-  const onIncClick = React.useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
-      if (incSuppressClickRef.current) {
-        incSuppressClickRef.current = false;
-        e.preventDefault();
-
-        return;
-      }
-      handleIncrement();
-    },
-    [handleIncrement]
+    [handleChange]
   );
 
   const handleInputChange = React.useCallback(
@@ -320,26 +293,18 @@ function QuantityStepper(props: QuantityStepperProps) {
       const value = e.target.value;
       if (value.length <= 4) {
         setInputValue(value);
-        const parsed = parseFloat(value);
-        if (!Number.isNaN(parsed)) {
-          const clampedToMax = Math.min(parsed, 9999);
-          handleChange(clampedToMax);
-        }
+        applyParsedInputValue(value);
       }
     },
-    [handleChange]
+    [applyParsedInputValue]
   );
 
   const commitValue = React.useCallback(() => {
     setIsEditing(false);
-    const parsed = parseFloat(inputValue);
-    if (!Number.isNaN(parsed)) {
-      const clampedToMax = Math.min(parsed, 9999);
-      handleChange(clampedToMax);
-    } else {
+    if (!applyParsedInputValue(inputValue)) {
       setInputValue(String(currentValue));
     }
-  }, [inputValue, handleChange, currentValue]);
+  }, [inputValue, applyParsedInputValue, currentValue]);
 
   const handleInputBlur = React.useCallback(() => {
     commitValue();
@@ -378,10 +343,9 @@ function QuantityStepper(props: QuantityStepperProps) {
       <button
         type="button"
         className={stepperButtonVariants({ size })}
-        onClick={onDecClick}
-        onPointerDown={onDecPointerDown}
+        onClick={decrementButton.onClick}
+        onPointerDown={decrementButton.onPointerDown}
         disabled={isDecrementDisabled}
-        aria-label={t('common.tooltips.decreaseQuantity')}
       >
         <MinusIcon className={stepperIconVariants({ size })} weight="bold" />
       </button>
@@ -391,7 +355,6 @@ function QuantityStepper(props: QuantityStepperProps) {
             stepperValueVariants({ size }),
             'invisible whitespace-pre'
           )}
-          aria-hidden="true"
         >
           {inputValue || '0'}
         </span>
@@ -410,16 +373,14 @@ function QuantityStepper(props: QuantityStepperProps) {
             stepperValueVariants({ size }),
             'absolute inset-0 w-full bg-transparent border-none outline-none p-0 m-0'
           )}
-          aria-label={t('common.tooltips.quantity')}
         />
       </div>
       <button
         type="button"
         className={stepperButtonVariants({ size })}
-        onClick={onIncClick}
-        onPointerDown={onIncPointerDown}
+        onClick={incrementButton.onClick}
+        onPointerDown={incrementButton.onPointerDown}
         disabled={isIncrementDisabled}
-        aria-label={t('common.tooltips.increaseQuantity')}
       >
         <PlusIcon className={stepperIconVariants({ size })} weight="bold" />
       </button>

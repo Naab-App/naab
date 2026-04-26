@@ -58,7 +58,7 @@ function EnumSingleSelectValue(props: EnumSingleSelectValueProps) {
           'h-9 gap-2 text-sm px-3 whitespace-nowrap',
           VALUE_CONTROL_WIDTH_CLASS
         )}
-        autoFocus={Boolean(props.isFirstValueFocusTarget) && canAutoFocus()}
+        autoFocus={!!props.isFirstValueFocusTarget && canAutoFocus()}
         {...firstValueMark}
       >
         <SelectValue placeholder={t('common.advancedFilter.value')}>
@@ -83,6 +83,12 @@ export function ValueInput(props: ValueInputProps) {
   const firstValueMark = props.isFirstValueFocusTarget
     ? ({ 'data-advanced-filter-first-value': '' } as const)
     : {};
+  const inputProps = {
+    size: 'md' as const,
+    className: VALUE_CONTROL_WIDTH_CLASS,
+    autoFocus: props.isFirstValueFocusTarget,
+    ...firstValueMark
+  };
 
   if (props.field?.type === 'enum') {
     const options = props.field.options ?? [];
@@ -115,16 +121,13 @@ export function ValueInput(props: ValueInputProps) {
     return (
       <Input
         type="number"
-        size="md"
-        className={VALUE_CONTROL_WIDTH_CLASS}
+        {...inputProps}
         placeholder={t('common.advancedFilter.value')}
         value={props.value === '' ? '' : String(props.value)}
         onChange={(event) => {
           const value = event.target.value;
           props.onChange(value === '' ? '' : Number(value));
         }}
-        autoFocus={props.isFirstValueFocusTarget}
-        {...firstValueMark}
       />
     );
   }
@@ -133,12 +136,9 @@ export function ValueInput(props: ValueInputProps) {
     return (
       <Input
         type="date"
-        size="md"
-        className={VALUE_CONTROL_WIDTH_CLASS}
+        {...inputProps}
         value={String(props.value ?? '')}
         onChange={(event) => props.onChange(event.target.value)}
-        autoFocus={props.isFirstValueFocusTarget}
-        {...firstValueMark}
       />
     );
   }
@@ -146,13 +146,10 @@ export function ValueInput(props: ValueInputProps) {
   return (
     <Input
       type="text"
-      size="md"
-      className={VALUE_CONTROL_WIDTH_CLASS}
+      {...inputProps}
       placeholder={t('common.advancedFilter.value')}
       value={String(props.value ?? '')}
       onChange={(event) => props.onChange(event.target.value)}
-      autoFocus={props.isFirstValueFocusTarget}
-      {...firstValueMark}
     />
   );
 }

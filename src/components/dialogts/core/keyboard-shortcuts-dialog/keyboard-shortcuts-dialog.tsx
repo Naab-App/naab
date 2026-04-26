@@ -77,9 +77,7 @@ export function KeyboardShortcutsDialog() {
   const closeFn = useDialogsStore((state) => state.close);
   const open = () => openFn('keyboardShortcuts');
   const close = () => closeFn('keyboardShortcuts');
-  const hasConnectionIssue = useConnectionStore((state) =>
-    Boolean(state.issue)
-  );
+  const hasConnectionIssue = useConnectionStore((state) => !!state.issue);
   const isTablePage = useIsTablePage();
   const isBigCalendarPage = useIsBigCalendarPage();
   const isTeethDiagramPage = useIsTeethDiagramPage();
@@ -203,8 +201,6 @@ export function KeyboardShortcutsDialog() {
             size="equal"
             icon={KeyboardIcon}
             iconProps={{ className: 'size-5', weight: 'duotone' }}
-            aria-label={t('keyboardShortcuts.button.tooltip')}
-            aria-keyshortcuts="Ctrl+/"
             tooltip={
               <span className="flex items-center gap-1.5 py-1 ps-2 pe-1">
                 {t('keyboardShortcuts.button.tooltip')}

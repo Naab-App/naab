@@ -1,5 +1,4 @@
 ﻿import type { Permission } from '@/@types/generated/permissions';
-import type { FunctionArgs } from 'convex/server';
 import type {
   ConvexClinicSelectionItem,
   ConvexCurrentUser,
@@ -9,12 +8,13 @@ import type {
   ConvexInvoiceStatus,
   ConvexSavedFilter
 } from '@/lib/convex/convex-inference';
-import { api } from '@/lib/convex/convex-server-api';
+import type { api } from '@/lib/convex/convex-server-api';
 import type {
   ConvexListMeta,
   ConvexQueryHookOptions,
   PaginatedResponse
 } from '@/lib/convex/ui-query-options';
+import type { FunctionArgs } from 'convex/server';
 
 // Source: migrated Convex API type: account-deletion.ts
 
@@ -668,8 +668,12 @@ export type UpdateDentistResponse = DentistDto;
 export type RestoreDentistResponse = DentistResponse;
 
 export type GetDentistsQueryParams = FunctionArgs<typeof api.dentists.list>;
-export type GetDentistsSummaryQueryParams = FunctionArgs<typeof api.dentists.summary>;
-export type GetDentistScheduleQueryParams = FunctionArgs<typeof api.dentists.getSchedule>;
+export type GetDentistsSummaryQueryParams = FunctionArgs<
+  typeof api.dentists.summary
+>;
+export type GetDentistScheduleQueryParams = FunctionArgs<
+  typeof api.dentists.getSchedule
+>;
 
 export type DentistsQueryOptions = ConvexQueryHookOptions;
 
@@ -961,156 +965,6 @@ export interface BulkDeletePatientAttachmentsResponse {
 }
 
 export type PatientAttachmentsQueryOptions = ConvexQueryHookOptions;
-
-// Source: migrated Convex API type: patients.ts
-
-export interface PaginationMeta {
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-  hasNextPage: boolean;
-  hasPrevPage: boolean;
-}
-
-export interface PatientFamilySummary {
-  id: string;
-  name: string | null;
-}
-
-export interface PatientAllergyResponse {
-  id: string;
-  allergyId: string;
-  name: string;
-  description: string | null;
-  dangerLevel: 'danger' | 'normal';
-}
-
-export interface PatientResponse {
-  id: string;
-  customId: string | null;
-  fullName: string;
-  phone: string | null;
-  email: string | null;
-  dateOfBirth: string | null;
-  age: number | null;
-  gender: 'male' | 'female' | 'other' | null;
-  address: string | null;
-  city: string | null;
-  state: string | null;
-  postalCode: string | null;
-  country: string | null;
-  photoUrl: string | null;
-  notes: string | null;
-  familyId: string | null;
-  family: PatientFamilySummary | null;
-  primaryDentistId: string | null;
-  userId: string | null;
-  organizationId: string;
-  linkCode: string;
-  linkToken: string;
-  isActive: boolean;
-  balance: number;
-  totalInvoiced: number;
-  totalPaid: number;
-  totalUnpaid: number;
-  availableBalance: number;
-  visitCount: number;
-  lastVisitAt: string | null;
-  allergies: PatientAllergyResponse[];
-  hasDangerAllergy: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface PatientListResponse {
-  data: PatientResponse[];
-  meta: PaginationMeta;
-}
-
-export interface PatientSummaryItem {
-  id: string;
-  customId: string | null;
-  fullName: string;
-  photoUrl: string | null;
-}
-
-export interface PatientSummaryListResponse {
-  data: PatientSummaryItem[];
-  meta: PaginationMeta;
-}
-
-export interface PatientDentistResponse {
-  id: string;
-  userId: string;
-  specialization: string | null;
-  color: string;
-  user: {
-    id: string;
-    name: string;
-    image: string | null;
-  } | null;
-}
-
-export type PatientDentistsResponse = PatientDentistResponse[];
-
-export interface CreatePatientRequest {
-  fullName: string;
-  customId?: string;
-  phone?: string;
-  email?: string;
-  dateOfBirth?: string;
-  gender?: 'male' | 'female' | 'other';
-  address?: string;
-  city?: string;
-  state?: string;
-  postalCode?: string;
-  country?: string;
-  photoUrl?: string;
-  notes?: string;
-  familyId?: string;
-  primaryDentistId?: string;
-}
-
-export type CreatePatientResponse = PatientResponse;
-
-export interface UpdatePatientRequest {
-  fullName?: string;
-  customId?: string | null;
-  phone?: string | null;
-  email?: string | null;
-  dateOfBirth?: string | null;
-  gender?: 'male' | 'female' | 'other' | null;
-  address?: string | null;
-  city?: string | null;
-  state?: string | null;
-  postalCode?: string | null;
-  country?: string | null;
-  photoUrl?: string | null;
-  notes?: string | null;
-  familyId?: string | null;
-  primaryDentistId?: string | null;
-  isActive?: boolean;
-}
-
-export type UpdatePatientResponse = PatientResponse;
-export type RestorePatientResponse = PatientResponse;
-
-export type GetPatientsQueryParams = FunctionArgs<typeof api.patients.list>;
-export type PatientSortBy = NonNullable<GetPatientsQueryParams['sortBy']>;
-export type GetPatientsSummaryQueryParams = FunctionArgs<typeof api.patients.getSummary>;
-export type PatientsQueryOptions = ConvexQueryHookOptions;
-export type GetToothHistoryQueryParams = FunctionArgs<
-  typeof api.visits.getToothHistoryByPatient
-> & {
-  /** Client-side filter; not sent to Convex. */
-  toothNumber?: number;
-};
-
-export interface RegenerateLinkResponse {
-  linkCode: string;
-  linkToken: string;
-}
 
 // Source: migrated Convex API type: permissions.ts
 
@@ -1658,7 +1512,9 @@ export type TreatmentResponse = TreatmentDto;
 export type CreateTreatmentResponse = TreatmentDto & { treatmentId?: string };
 export type UpdateTreatmentResponse = TreatmentDto & { treatmentId?: string };
 
-export type GetTreatmentsQueryParams = FunctionArgs<typeof api.treatments.listPage>;
+export type GetTreatmentsQueryParams = FunctionArgs<
+  typeof api.treatments.listPage
+>;
 export type TreatmentSortBy = NonNullable<GetTreatmentsQueryParams['sortBy']>;
 export type TreatmentListSortOrder = NonNullable<
   GetTreatmentsQueryParams['sortOrder']
@@ -1885,38 +1741,6 @@ export interface PaginationMeta {
 export interface VisitListResponse {
   data: VisitResponse[];
   meta: PaginationMeta;
-}
-
-export interface ToothHistoryItem {
-  id: string;
-  toothNumber: number;
-  treatmentId: string;
-  treatmentName: string;
-  treatmentColor: string;
-  treatmentCode?: string | null;
-  effectivePrice: number;
-  visitId: string;
-  visitTitle?: string | null;
-  visitStatus: string;
-  visitDate?: string | null;
-  dentistName?: string | null;
-}
-
-export interface ToothHistoryResponse {
-  data: ToothHistoryItem[];
-}
-
-export interface PatientPunctualitySummary {
-  totalVisits?: number;
-  checkedInVisits?: number;
-  onTimeVisits?: number;
-  lateVisits?: number;
-  noShowVisits?: number;
-  averageLateMinutes?: number | null;
-}
-
-export interface PatientPunctualityResponse extends PatientPunctualitySummary {
-  data?: PatientPunctualitySummary;
 }
 
 export interface CreateVisitRequest {

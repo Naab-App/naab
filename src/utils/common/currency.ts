@@ -40,33 +40,28 @@ export function applyActiveConversionToAmount(
   const numericAmount = parseNumeric(amount);
   const activeConversion = getActiveCurrencyConversion();
 
-  if (!activeConversion) {
-    return numericAmount;
-  }
-
-  return calculateConvertedAmount(numericAmount, activeConversion.rate);
+  return activeConversion
+    ? calculateConvertedAmount(numericAmount, activeConversion.rate)
+    : numericAmount;
 }
 
 export function formatCurrency(amount: number | string): string {
-  const convertedAmount = applyActiveConversionToAmount(amount);
-  const symbol = getCurrencySymbol();
-  const locale = getCurrencyLocale();
+  return `${getCurrencySymbol()}${formatCurrencyAmountOnly(amount)}`;
+}
 
-  return `${symbol}${convertedAmount.toLocaleString(locale, {
+function formatConvertedCurrencyAmount(
+  amount: number | string,
+  locale = getCurrencyLocale()
+): string {
+  return applyActiveConversionToAmount(amount).toLocaleString(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
-  })}`;
+  });
 }
 
 /** Same amount formatting as {@link formatCurrency} but without the currency symbol. */
 export function formatCurrencyAmountOnly(amount: number | string): string {
-  const convertedAmount = applyActiveConversionToAmount(amount);
-  const locale = getCurrencyLocale();
-
-  return convertedAmount.toLocaleString(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
+  return formatConvertedCurrencyAmount(amount);
 }
 
 export function formatCurrencyFromMinorUnits(
@@ -104,7 +99,6 @@ export function formatCurrencyText(
     rtlCurrencyFirst?: boolean;
   }
 ): string {
-  const convertedAmount = applyActiveConversionToAmount(amount);
   const locale = options?.locale ?? getCurrencyLocale();
   const code = (options?.code ??
     getCurrencyCode()) as keyof typeof CURRENCY_TEXT_LABELS;
@@ -112,10 +106,7 @@ export function formatCurrencyText(
   const isRtl = options?.isRtl ?? false;
   const rtlCurrencyFirst = options?.rtlCurrencyFirst ?? isRtl;
   const label = CURRENCY_TEXT_LABELS[code][language];
-  const localizedAmount = convertedAmount.toLocaleString(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
+  const localizedAmount = formatConvertedCurrencyAmount(amount, locale);
 
   return rtlCurrencyFirst
     ? `${label} ${localizedAmount}`

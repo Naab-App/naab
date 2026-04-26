@@ -17,6 +17,8 @@ import {
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { cn } from '@/utils/common/cn';
 
+type ProfileMenuAction = 'settings' | 'switchClinic' | 'signOut';
+
 interface AppHeaderProfileMenuContentProps {
   userName: string;
   userEmail: string;
@@ -29,32 +31,38 @@ interface AppHeaderProfileMenuContentProps {
 export function AppHeaderProfileMenuContent(
   props: AppHeaderProfileMenuContentProps
 ) {
+  const {
+    userName,
+    userEmail,
+    userImage,
+    onSettings,
+    onSwitchClinic,
+    onSignOut
+  } = props;
   const { t } = useTranslation();
   const { isMobile, close } = useDynamicPopover();
   const { isAbove } = useBreakpoint();
+  const isWideDesktop = isAbove('2xl');
   const [slab, setSlab] = useState<FloatingSlabState | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const handleSettings = useCallback(() => {
     close();
-    props.onSettings();
-  }, [close, props]);
+    onSettings();
+  }, [close, onSettings]);
 
   const handleSwitchClinic = useCallback(() => {
     close();
-    props.onSwitchClinic();
-  }, [close, props]);
+    onSwitchClinic();
+  }, [close, onSwitchClinic]);
 
   const handleSignOut = useCallback(() => {
     close();
-    props.onSignOut();
-  }, [close, props]);
+    onSignOut();
+  }, [close, onSignOut]);
 
   const handleMouseEnter = useCallback(
-    (
-      action: 'settings' | 'switchClinic' | 'signOut',
-      e: React.MouseEvent<HTMLButtonElement>
-    ) => {
+    (action: ProfileMenuAction, e: React.MouseEvent<HTMLButtonElement>) => {
       if (!containerRef.current) return;
       setSlab({
         layout: getFloatingSlabLayout(e.currentTarget, containerRef.current),
@@ -70,6 +78,40 @@ export function AppHeaderProfileMenuContent(
   }, []);
 
   const inDrawer = useInDrawer();
+  const iconClassName = inDrawer ? 'size-5.5' : 'size-5';
+  const profileMenuItems = [
+    {
+      key: 'settings',
+      label: t('header.settings'),
+      Icon: GearIcon,
+      iconWeight: 'duotone' as const,
+      onClick: handleSettings,
+      isDanger: false
+    },
+    {
+      key: 'switchClinic',
+      label: t('switchClinic.modal.title'),
+      Icon: BuildingOfficeIcon,
+      iconWeight: 'duotone' as const,
+      onClick: handleSwitchClinic,
+      isDanger: false
+    },
+    {
+      key: 'signOut',
+      label: t('header.signOut'),
+      Icon: SignOutIcon,
+      iconWeight: undefined,
+      onClick: handleSignOut,
+      isDanger: true
+    }
+  ] satisfies Array<{
+    key: ProfileMenuAction;
+    label: string;
+    Icon: typeof GearIcon;
+    iconWeight?: 'duotone';
+    onClick: () => void;
+    isDanger: boolean;
+  }>;
 
   return (
     <div className="bg-linear-to-b from-background-overlay via-background-overlay to-background-surface/50">
@@ -87,8 +129,8 @@ export function AppHeaderProfileMenuContent(
         )}
       >
         <UserAvatar
-          name={props.userName}
-          imageUrl={props.userImage}
+          name={userName}
+          imageUrl={userImage}
           size="lg"
           className="shrink-0"
         />
@@ -97,13 +139,13 @@ export function AppHeaderProfileMenuContent(
             as="p"
             className="w-fit min-w-0 text-start text-base font-medium text-text-primary"
           >
-            {props.userName}
+            {userName}
           </TruncateText>
           <TruncateText
             as="p"
             className="w-fit min-w-0 text-start text-sm text-text-tertiary"
           >
-            {props.userEmail}
+            {userEmail}
           </TruncateText>
         </div>
       </div>
@@ -115,74 +157,41 @@ export function AppHeaderProfileMenuContent(
         <FloatingListSlabLayer
           motionKey="profile-menu-highlight"
           roundedClassName="rounded-lg"
-          show={!inDrawer && isAbove('2xl')}
+          show={!inDrawer && isWideDesktop}
           slab={slab}
         />
-        <button
-          type="button"
-          className={cn(
-            'relative z-10 flex w-full items-center rounded-lg text-text-primary cursor-pointer transition-colors duration-200',
-            slab?.itemKey === 'settings' &&
-              !inDrawer &&
-              'text-secondary-foreground',
-            inDrawer
-              ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary hover:text-secondary-foreground'
-              : cn(
-                  'gap-2.5 px-3 py-2 text-sm',
-                  !isAbove('2xl') &&
-                    'hover:bg-secondary hover:text-secondary-foreground'
-                )
-          )}
-          onClick={handleSettings}
-          onMouseEnter={(event) => handleMouseEnter('settings', event)}
-        >
-          <GearIcon
-            className={cn(inDrawer ? 'size-5.5' : 'size-5')}
-            weight="duotone"
-          />
-          {t('header.settings')}
-        </button>
-        <button
-          type="button"
-          className={cn(
-            'relative z-10 flex w-full items-center rounded-lg text-text-primary cursor-pointer transition-colors duration-200',
-            slab?.itemKey === 'switchClinic' &&
-              !inDrawer &&
-              'text-secondary-foreground',
-            inDrawer
-              ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary hover:text-secondary-foreground'
-              : cn(
-                  'gap-2.5 px-3 py-2 text-sm',
-                  !isAbove('2xl') &&
-                    'hover:bg-secondary hover:text-secondary-foreground'
-                )
-          )}
-          onClick={handleSwitchClinic}
-          onMouseEnter={(event) => handleMouseEnter('switchClinic', event)}
-        >
-          <BuildingOfficeIcon
-            className={cn(inDrawer ? 'size-5.5' : 'size-5')}
-            weight="duotone"
-          />
-          {t('switchClinic.modal.title')}
-        </button>
-        <button
-          type="button"
-          className={cn(
-            'relative z-10 flex w-full items-center rounded-lg text-error cursor-pointer transition-colors duration-200',
-            inDrawer
-              ? 'gap-3 px-4 py-2.5 text-sm hover:bg-error/10'
-              : cn(
-                  'gap-2.5 px-3 py-2 text-sm',
-                  !isAbove('2xl') && 'hover:bg-error/10'
-                )
-          )}
-          onClick={handleSignOut}
-          onMouseEnter={(event) => handleMouseEnter('signOut', event)}
-        >
-          <SignOutIcon className={cn(inDrawer ? 'size-5.5' : 'size-5')} />
-          {t('header.signOut')}
-        </button>
+        {profileMenuItems.map((item) => {
+          const hoverClassName = item.isDanger
+            ? 'hover:bg-error/10'
+            : 'hover:bg-secondary hover:text-secondary-foreground';
+          const Icon = item.Icon;
+
+          return (
+            <button
+              key={item.key}
+              type="button"
+              className={cn(
+                'relative z-10 flex w-full items-center rounded-lg cursor-pointer transition-colors duration-200',
+                item.isDanger ? 'text-error' : 'text-text-primary',
+                !item.isDanger &&
+                  slab?.itemKey === item.key &&
+                  !inDrawer &&
+                  'text-secondary-foreground',
+                inDrawer
+                  ? cn('gap-3 px-4 py-2.5 text-sm', hoverClassName)
+                  : cn(
+                      'gap-2.5 px-3 py-2 text-sm',
+                      !isWideDesktop && hoverClassName
+                    )
+              )}
+              onClick={item.onClick}
+              onMouseEnter={(event) => handleMouseEnter(item.key, event)}
+            >
+              <Icon className={iconClassName} weight={item.iconWeight} />
+              {item.label}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

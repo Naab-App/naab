@@ -12,7 +12,7 @@ interface SalesTableSectionPropsHook {
 
 export type SalesTableSectionHook = ReturnType<typeof useSalesTableSection>;
 
-export function useSalesTableSection(props:SalesTableSectionPropsHook) {
+export function useSalesTableSection(props: SalesTableSectionPropsHook) {
   const deleteInvoiceDialog = useDeleteInvoiceDialog();
   const salesTable = useSalesPage({
     onDeleteInvoice: deleteInvoiceDialog.openDialog,

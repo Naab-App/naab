@@ -53,7 +53,7 @@ interface TimeZoneSelectorPropsHook {
   onChange: (timeZone: string) => void;
 }
 
-export function useTimeZoneSelector(props:TimeZoneSelectorPropsHook) {
+export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
   const { i18n } = useTranslation();
   const [isOpen, setIsOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
@@ -185,8 +185,7 @@ export function useTimeZoneSelector(props:TimeZoneSelectorPropsHook) {
       setIsOpen(open);
       if (open) {
         const selectedFlatIndex = flatItems.findIndex(
-          (item) =>
-            item.type === 'option' && item.option.value === props.value
+          (item) => item.type === 'option' && item.option.value === props.value
         );
         const initialIndex = selectedFlatIndex >= 0 ? selectedFlatIndex : -1;
         setHighlightedIndex(initialIndex);

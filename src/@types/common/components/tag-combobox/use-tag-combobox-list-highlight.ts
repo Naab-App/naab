@@ -1,5 +1,5 @@
-import type { FloatingSlabState } from '@/components/ui/floating-list-slab';
 import type { MutableRefObject } from 'react';
+import type { FloatingSlabState } from '@/components/ui/floating-list-slab';
 
 export type GetItemId<T> = (item: T) => string;
 

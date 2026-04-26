@@ -1,6 +1,6 @@
 import { SensitiveSection } from '@/components/common/sensitive-section/sensitive-section';
 import { SensitiveSectionToggle } from '@/components/common/sensitive-section/sensitive-section-toggle';
-import { SectionContent } from '@/components/pages/_app/dashboard/total-visitors-section/section-content';
+import { SectionContentChart } from '@/components/pages/_app/dashboard/total-visitors-section/section-content-chart';
 import { SectionHeader } from '@/components/pages/_app/dashboard/total-visitors-section/section-header';
 import { Card } from '@/components/ui/card';
 import { useSectionContent } from '@/hooks/pages/_app/dashboard/section-content';
@@ -21,7 +21,7 @@ export function TotalVisitorsSection() {
         }
       />
       <SensitiveSection hideNumbers={totalVisitorsSection.sensitiveNumbers}>
-        <SectionContent sectionContent={sectionContent} />
+        <SectionContentChart sectionContent={sectionContent} />
       </SensitiveSection>
     </Card>
   );

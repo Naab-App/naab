@@ -5,6 +5,7 @@ import {
 } from '@/schemas/common/date-time-picker';
 import { AGE_PICKER_YEARS_PER_PAGE } from '@/constants/common/age-picker';
 import { withLatinNumeralsIfArabic } from '@/utils/common/date-format';
+import { getMonthGridDays } from '@/utils/common/month-grid';
 
 const MIN_YEAR = 1800;
 export { AGE_PICKER_YEARS_PER_PAGE } from '@/constants/common/age-picker';
@@ -49,7 +50,7 @@ interface AgePickerPropsHook {
   open?: boolean;
 }
 
-export function useAgePicker(props:AgePickerPropsHook) {
+export function useAgePicker(props: AgePickerPropsHook) {
   const locale = props.locale ?? 'en-US';
   const [selectedDate, setSelectedDate] = React.useState<Date | null>(
     props.value ?? null
@@ -105,14 +106,6 @@ export function useAgePicker(props:AgePickerPropsHook) {
       return new Date(lockedYear, prev.getMonth(), 1);
     });
   }, [lockedYear]);
-
-  const getDaysInMonth = React.useCallback((date: Date) => {
-    return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-  }, []);
-
-  const getFirstDayOfMonth = React.useCallback((date: Date) => {
-    return new Date(date.getFullYear(), date.getMonth(), 1).getDay();
-  }, []);
 
   const prevMonth = React.useCallback(() => {
     const y = lockedYear;
@@ -278,25 +271,8 @@ export function useAgePicker(props:AgePickerPropsHook) {
     ...withLatinNumeralsIfArabic(locale)
   });
 
-  const daysInMonth = getDaysInMonth(currentMonth);
-  const firstDay = getFirstDayOfMonth(currentMonth);
-
-  const prevMonthDate = new Date(
-    currentMonth.getFullYear(),
-    currentMonth.getMonth() - 1
-  );
-  const prevMonthDays = getDaysInMonth(prevMonthDate);
-  const prevMonthTrailingDays = Array.from({ length: firstDay }).map(
-    (_, i) => prevMonthDays - firstDay + 1 + i
-  );
-
-  const totalCells = firstDay + daysInMonth;
-  const minCells = 42;
-  const cellsToFillRow = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
-  const remainingCells = Math.max(cellsToFillRow, minCells - totalCells);
-  const nextMonthLeadingDays = Array.from({ length: remainingCells }).map(
-    (_, i) => i + 1
-  );
+  const { daysInMonth, firstDay, prevMonthTrailingDays, nextMonthLeadingDays } =
+    React.useMemo(() => getMonthGridDays(currentMonth), [currentMonth]);
 
   const yearDisplay = selectedDate ? String(selectedDate.getFullYear()) : '';
 

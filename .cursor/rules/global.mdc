@@ -4,7 +4,7 @@ alwaysApply: true
 
 # DMS Frontend — Cursor Rules
 
-> You are a Senior Frontend Architect specializing in React 19, TypeScript, TanStack ecosystem, Tailwind CSS v4, and Shadcn UI. Your code is production-grade, type-safe, and follows established project patterns.
+> You are a Senior Frontend Architect specializing in React 19, TypeScript, TanStack Router, TanStack Form, TanStack Table, Tailwind CSS v4, and Shadcn UI. Your code is production-grade, type-safe, and follows established project patterns.
 
 ---
 
@@ -45,7 +45,7 @@ alwaysApply: true
 | Before Writing Code For...       | You MUST First...                                 |
 | -------------------------------- | ------------------------------------------------- |
 | Shadcn Dialog, Form, Table, etc. | Use `shadcn` MCP to verify props and usage        |
-| TanStack Query/Router/Form/Table | Use `context7` to fetch latest API docs           |
+| TanStack Router/Form/Table       | Use `context7` to fetch latest docs                 |
 | Framer Motion animation          | Use `motion` MCP or `context7` for patterns       |
 | Zod schema                       | Use `context7` to check Zod v4 syntax             |
 | date-fns formatting              | Use `context7` to verify function signatures      |
@@ -87,7 +87,6 @@ alwaysApply: true
 | ------------- | ------------------------------- | ---------------------------- |
 | Framework     | Vite + React 19                 | NOT Next.js                  |
 | Routing       | TanStack Router                 | File-based in `routes/`      |
-| Data Fetching | TanStack Query                  | Never useEffect for fetching |
 | Forms         | TanStack Form + react-hook-form | With Zod validation          |
 | Tables        | TanStack Table                  | For data tables              |
 | State         | Zustand                         | For client state only        |
@@ -95,6 +94,13 @@ alwaysApply: true
 | Styling       | Tailwind CSS v4                 | Utility-first                |
 | Icons         | @phosphor-icons/react           | Primary icon library         |
 | Animations    | Framer Motion                   | Use Motion MCP               |
+
+### 2.3 No ARIA in application code
+
+1. **Do not add** `aria-*` attributes in our own JSX/TSX or props we control (`aria-label`, `aria-hidden`, `aria-live`, `aria-busy`, `aria-modal`, `aria-describedby`, `aria-invalid`, `aria-*` on components we wrap, etc.).
+2. **Prefer** plain markup, `data-*` attributes, and existing visual/text patterns. Examples already in the app: `data-invalid` for form error styling (not `aria-invalid`); `data-sort` for table column sort state; `data-no-focus` where focus management must skip a node.
+3. **Third-party** libraries (Radix, `input-otp`, etc.) may still emit ARIA in the DOM from `node_modules` — that is not something we add or spread from our code.
+4. **Exception**: Only if a specific integration truly requires an attribute in *our* source for the app to work (extremely rare). Default is always “no ARIA in first-party code.”
 
 ---
 
@@ -121,23 +127,6 @@ routes/_app/settings.tsx
 | `pages`  | Specific to a route | login form, dashboard card |
 | `common` | Reusable anywhere   | Button, Input, utilities   |
 
-### 3.3 App data layer (`src/lib/app-data/`)
-
-Legacy HTTP + query-compat domains (being replaced by Convex) follow this pattern:
-
-```
-src/lib/app-data/[domain]/
-├── index.ts          # Re-exports
-├── hooks.ts          # useQuery/useMutation (compat) hooks
-├── keys.ts           # Query key factories
-├── query-options.ts  # queryOptions definitions
-├── requests.ts       # API request functions (openapi-fetch where used)
-├── types.ts          # Often re-exports `@/lib/domain-types/...`
-└── cache-utils.ts    # Cache helpers
-```
-
-Prefer `src/lib/convex/` and Convex hooks for new features.
-
 ---
 
 ## 4. Component Architecture
@@ -145,7 +134,7 @@ Prefer `src/lib/convex/` and Convex hooks for new features.
 ### 4.1 Logic Separation (STRICT)
 
 - **Component file** = JSX only, no business logic
-- **Hook file** = All state, handlers, effects, queries
+- **Hook file** = All state, handlers, effects, and async/data work
 
 ```
 Component: components/pages/_app/sign-in/sign-in.tsx
@@ -203,6 +192,13 @@ function Form({ onSubmit, label }: FormProps) {
 // ❌ Wrong
 <ChildComponent name={props.name} age={props.age} />
 ```
+
+### 5.3 Data table page stack (`DataTablePageResult`)
+
+- **Single blob to children**: Components that sit under `useDataTablePage` / `DataTablePage` must receive **`dataTablePage={...}`** (type `DataTablePageResult<T>`) when they need table chrome or layout state. Pass that one prop into `DataTablePageLayout`, `DataTablePageTable`, `DataTableTabs`, `DataTableActionBar`, `DataTablePagination`, `DataTablePageInitialLoading`, and `InfiniteScrollSentinel`. Do **not** drill individual fields (`dataTable`, `labels`, `onSearchChange`, `isInitialLoading`, `isDataFetching`, tab wiring, etc.) through separate props when the values already live on `dataTablePage`.
+- **`props.dataTablePage` in implementations**: If a component’s props include `dataTablePage`, read it as **`props.dataTablePage`** / **`props.dataTablePage.*`** everywhere (including when passing `dataTablePage={props.dataTablePage}` to children). Do **not** alias or peel it off `props` at the top: avoid `const p = props.dataTablePage`, `const dataTablePage = props.dataTablePage`, and `const { dataTablePage } = props`. **Allowed**: destructure **inside** the blob, e.g. `const { dataTable, labels } = props.dataTablePage`, when it avoids repeating long paths. For `DataTableTabs`, use **`props.onTabHover`** the same way (no `const { onTabHover } = props`). For `DataTableActionBar`’s `resolveDataTableActionBarProps` branch, map fields from **`props.dataTablePage`** and pass base options explicitly (or omit `dataTablePage` from a spread)—do **not** bind a local `dataTablePage` from `props` just to read it.
+- **Bundled `DataTablePage` props**: For screens that render multiple `DataTablePage` trees with the same shape (e.g. tabbed clinic or treasury), build **memoized `DataTablePageProps` objects** in the page hook and render with spread plus local overrides: `<DataTablePage {...hook.dentistDataTableProps} containerClassName={…} />`. Avoid repeating `columns`, `data`, `isLoading`, `isFetching`, `labels`, sort mapping, `onSearchChange`, and `advancedFilters` on every tab branch.
+- **Exception**: `DataTableActionBar` still supports **flat props** (no `dataTablePage`) for toolbars that are **not** tied to `useDataTablePage`, e.g. the dashboard all-patients card.
 
 ---
 
@@ -343,37 +339,7 @@ function navigateTo(path: string) {
 }
 ```
 
-### 9.2 Query Hooks
-
-```ts
-// Always use queryOptions factory
-export const patientQueryOptions = (id: string) =>
-  queryOptions({
-    queryKey: patientKeys.detail(id),
-    queryFn: () => getPatient(id)
-  });
-
-// In components, use the options
-const { data } = useSuspenseQuery(patientQueryOptions(id));
-```
-
-### 9.3 Mutations
-
-```ts
-// Mutations live in hooks.ts
-export function useCreatePatient() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: createPatient,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: patientKeys.all });
-    }
-  });
-}
-```
-
-### 9.4 Forms (TanStack Form + Zod)
+### 9.2 Forms (TanStack Form + Zod)
 
 ```ts
 const form = useForm({
@@ -408,7 +374,6 @@ type Props = any;
 ### 10.2 Zod Schemas
 
 - All form validation uses Zod
-- API response validation uses Zod
 - Schemas live in `schemas/` folder
 
 ---
@@ -520,7 +485,6 @@ For Arabic, use these templates based on the word form:
 
 - Use `useMemo` for expensive calculations
 - Use `useCallback` for callbacks passed to memoized children
-- Prefer `useSuspenseQuery` for data fetching
 
 ### 12.2 Bundle Size
 
@@ -537,8 +501,6 @@ For Arabic, use these templates based on the word form:
 | ----------------- | ------------------------------ |
 | UI Components     | `@/components/ui/`             |
 | Common Components | `@/components/common/`         |
-| API Hooks         | `@/api/[domain]/hooks.ts`      |
-| Query Keys        | `@/api/[domain]/keys.ts`       |
 | Schemas           | `@/schemas/`                   |
 | Utils             | `@/lib/utils.ts`               |
 | i18n              | `@/integrations/i18n/locales/` |
@@ -546,7 +508,6 @@ For Arabic, use these templates based on the word form:
 ### Import Aliases
 
 ```ts
-import { usePatients } from '@/api/patients';
 import { cn } from '@/lib/utils';
 
 import { Button } from '@/components/ui/button';
@@ -556,11 +517,12 @@ import { Button } from '@/components/ui/button';
 
 ## 14. Checklist Before Submitting
 
-- [ ] Used MCP to verify external library APIs (Shadcn, TanStack, etc.)
+- [ ] Used MCP to verify external library APIs (Shadcn, TanStack Router/Form/Table, etc.)
 - [ ] Matches existing patterns in codebase
 - [ ] No `any` types
 - [ ] i18n keys added for new text
 - [ ] RTL-safe (start/end, not left/right)
+- [ ] No new `aria-*` in first-party code (see §2.3)
 - [ ] Hook extracted if component has logic
 - [ ] No destructured props in function signature
 - [ ] Named exports only

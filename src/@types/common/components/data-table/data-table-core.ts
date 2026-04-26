@@ -1,11 +1,46 @@
-import type { ResolvedDataTableRowAction } from '@/@types/common/data-table';
-import type { getAlignClasses } from '@/components/common/data-table/data-table-core.logic';
+import type { ElementType, MouseEvent, PointerEvent, ReactNode } from 'react';
+import type {
+  DataTableRowActionsConfig,
+  ResolvedDataTableRowAction
+} from '@/@types/common/data-table';
 import type { Cell, Header } from '@tanstack/react-table';
+import type { getAlignClasses } from '@/components/common/data-table/data-table-core/data-table-core.logic';
+import type { DataTableHook } from '@/hooks/common/data-table';
 
 export interface DataTableCoreLabels {
   emptyTitle?: string;
   emptyDescription?: string;
-  emptyIcon?: React.ElementType;
+  emptyIcon?: ElementType;
+}
+
+export interface DataTableCoreProps<TData> {
+  dataTable: DataTableHook<TData>;
+  containerClassName?: string;
+  headerClassName?: string;
+  headerRowClassName?: string;
+  headerCellClassName?: string;
+  labels?: DataTableCoreLabels;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  emptyIcon?: ElementType;
+  onRowClick?: (row: TData) => void;
+  isRowClickable?: (row: TData) => boolean;
+  shouldIgnoreRowClick?: (
+    row: TData,
+    event: MouseEvent<HTMLTableRowElement> | PointerEvent<HTMLTableRowElement>
+  ) => boolean;
+  getRowClassName?: (row: TData) => string;
+  isRowExpanded?: (row: TData) => boolean;
+  canExpand?: (row: TData) => boolean;
+  renderExpandedRow?: (row: TData, colSpan: number) => ReactNode;
+  onRowHover?: (row: TData) => void;
+  onColumnReorder?: (activeId: string, overId: string) => void;
+  rowActions?: DataTableRowActionsConfig<TData>;
+  hideEmptyState?: boolean;
+  suppressRowInteractions?: boolean;
+  highlightedRowId?: string;
+  highlightVersion?: number;
+  getRowId?: (row: TData) => string;
 }
 
 export interface HeaderRenderModel<TData> {
@@ -16,7 +51,7 @@ export interface HeaderRenderModel<TData> {
   canSort: boolean;
   canDrag: boolean;
   isPlaceholder: boolean;
-  ariaSort: 'ascending' | 'descending' | 'none' | undefined;
+  columnSort: 'ascending' | 'descending' | 'none' | undefined;
 }
 
 export interface RowRenderModel<TData> {

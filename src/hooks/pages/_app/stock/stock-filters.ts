@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
@@ -11,12 +10,9 @@ export function useStockFilters() {
   const { branchId, category, tab, vendor } = useSearch({
     from: '/_app/stock'
   });
-
-  const authedQuerySkip = useConvexAuthedQuerySkip();
-  const branchesData = useQuery(
-    convexApi.branches.listPage,
-    authedQuerySkip ? 'skip' : { isActive: true }
-  );
+  const branchesData = useQuery(convexApi.branches.listPage, {
+    isActive: true
+  });
 
   const branches = useMemo(() => {
     return branchesData?.data ?? [];

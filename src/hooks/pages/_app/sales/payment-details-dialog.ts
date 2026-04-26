@@ -1,9 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
 import type { InvoiceListItem } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { parseNumeric } from '@/utils/common/currency';
 import { previewPaymentReceipt } from '@/utils/pages/sales';
 
@@ -19,39 +18,26 @@ export type UsePaymentDetailsDialogHook = ReturnType<
 >;
 
 export function usePaymentDetailsDialog() {
-  const authedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    authedQuerySkip ? 'skip' : {}
-  );
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const [isOpen, setIsOpen] = useState(false);
   const [invoice, setInvoice] = useState<InvoiceListItem | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
 
   const shouldFetchDetail = isOpen && !!invoice?.id;
   const invoiceDetailArgs = useMemo(() => {
-    if (
-      authedQuerySkip ||
-      !activeClinic?.id ||
-      !shouldFetchDetail ||
-      !invoice?.id
-    ) {
+    if (!activeClinic?.id || !shouldFetchDetail || !invoice?.id) {
       return 'skip' as const;
     }
 
     return { clinicId: activeClinic.id, invoiceId: invoice.id };
-  }, [authedQuerySkip, activeClinic?.id, shouldFetchDetail, invoice?.id]);
+  }, [activeClinic?.id, shouldFetchDetail, invoice?.id]);
   const invoiceDetail = useQuery(
     convexApi.invoices.getDetailed,
     invoiceDetailArgs
   );
-  const invoiceDetailPending =
-    !authedQuerySkip &&
-    shouldFetchDetail &&
-    invoiceDetail === undefined;
+  const invoiceDetailPending = shouldFetchDetail && invoiceDetail === undefined;
 
-  const invoiceSnapshot =
-    (invoiceDetail as InvoiceListItem | null) ?? invoice;
+  const invoiceSnapshot = (invoiceDetail as InvoiceListItem | null) ?? invoice;
 
   const subtotal = invoiceSnapshot
     ? parseNumeric(invoiceSnapshot.totalAmount)
@@ -62,8 +48,7 @@ export function usePaymentDetailsDialog() {
     ? parseNumeric(invoiceSnapshot.paidAmount)
     : 0;
 
-  const payments =
-    invoiceDetail?.payments?.filter(isPrintablePayment) ?? [];
+  const payments = invoiceDetail?.payments?.filter(isPrintablePayment) ?? [];
   const latestPayment = payments.reduce<null | { receivedAt: string }>(
     (latest, current) => {
       if (!latest) return current;
@@ -82,20 +67,17 @@ export function usePaymentDetailsDialog() {
       ? new Date(invoiceSnapshot.updatedAt)
       : new Date();
 
-  const openDialog = useCallback(
-    (invoiceData: InvoiceListItem) => {
-      void (async () => {
-        try {
-          const freshInvoice = await fetchInvoiceDetails(invoiceData.id);
-          setInvoice(freshInvoice as InvoiceListItem);
-        } catch {
-          setInvoice(invoiceData);
-        }
-        setIsOpen(true);
-      })();
-    },
-    []
-  );
+  const openDialog = useCallback((invoiceData: InvoiceListItem) => {
+    void (async () => {
+      try {
+        const freshInvoice = await fetchInvoiceDetails(invoiceData.id);
+        setInvoice(freshInvoice as InvoiceListItem);
+      } catch {
+        setInvoice(invoiceData);
+      }
+      setIsOpen(true);
+    })();
+  }, []);
 
   const closeDialog = useCallback(() => {
     setIsOpen(false);

@@ -5,7 +5,10 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { ExportEntityType, ExportJobResponse } from '@/@types/pages/_app/reports';
+import type {
+  ExportEntityType,
+  ExportJobResponse
+} from '@/@types/pages/_app/reports';
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -23,12 +26,13 @@ import {
   COPY_CONTROL_TRANSITION_CLASSNAME,
   COPY_FEEDBACK_MS
 } from '@/constants/common/copy-control';
+import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import {
   downloadConvexExportFile,
   useCancelConvexExportJob
 } from '@/hooks/common/convex-reports';
-import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import { formatDate } from '@/utils/common/date-format';
+import { formatLocalizedFileSize } from '@/utils/common/file-size';
 
 export const DEFAULT_TAB_FILTER = 'all' as const;
 
@@ -45,25 +49,6 @@ export interface ReportsTablePropsHook {
   currentUserId: string | null;
 }
 
-function formatFileSize(
-  sizeInBytes: number | null,
-  t: (key: string) => string
-): string {
-  if (sizeInBytes === null || sizeInBytes <= 0) {
-    return '-';
-  }
-
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let size = sizeInBytes;
-  let unitIndex = 0;
-  while (size >= 1024 && unitIndex < units.length - 1) {
-    size /= 1024;
-    unitIndex += 1;
-  }
-
-  return `${size.toFixed(unitIndex === 0 ? 0 : 1)} ${t(`common.fileSize.${units[unitIndex]}`)}`;
-}
-
 function triggerBrowserDownload(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -77,7 +62,7 @@ function triggerBrowserDownload(blob: Blob, fileName: string) {
 
 export type ReportsTableHook = ReturnType<typeof useReportsTable>;
 
-export function useReportsTable(props:ReportsTablePropsHook) {
+export function useReportsTable(props: ReportsTablePropsHook) {
   const { t, i18n } = useTranslation();
   const tabFilter = props.tabFilter;
   const currentUserId = props.currentUserId;
@@ -225,7 +210,11 @@ export function useReportsTable(props:ReportsTablePropsHook) {
       accessorKey: 'fileSizeBytes',
       header: t('reports.columns.fileSize'),
       meta: { align: 'center' },
-      cell: (info) => formatFileSize(info.getValue<number | null>(), t)
+      cell: (info) =>
+        formatLocalizedFileSize(info.getValue<number | null>(), t, {
+          emptyValue: '-',
+          trimTrailingZeros: false
+        })
     }
   ];
 
@@ -248,7 +237,7 @@ export function useReportsTable(props:ReportsTablePropsHook) {
     ]
   };
 
-  const action: DataTableAction | null = {
+  const action: DataTableAction = {
     label: t('reports.actions.export'),
     icon: FileArrowDownIcon,
     onClick: props.onOpenExportDialog
@@ -259,8 +248,6 @@ export function useReportsTable(props:ReportsTablePropsHook) {
     entriesKey: 'reports.labels.entries',
     documentsKey: 'reports.labels.documents',
     entriesIcon: FileArrowDownIcon,
-    previousLabel: t('reports.labels.previous'),
-    nextLabel: t('reports.labels.next'),
     emptyTitle: t('reports.labels.emptyTitle'),
     emptyDescription: t('reports.labels.emptyDescription'),
     emptyIcon: FileArrowDownIcon,
@@ -333,16 +320,12 @@ export function useReportsTable(props:ReportsTablePropsHook) {
       ]
     );
 
-  const rawData = useMemo(
-    () => props.exportJobs,
-    [props.exportJobs]
-  );
   const isReportsTableFetching =
     props.isQueryLoading || cancellingExportId !== null;
 
   return {
     columns,
-    data: rawData,
+    data: props.exportJobs,
     tabs,
     action,
     rowActions,

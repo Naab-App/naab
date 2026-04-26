@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { ChartPolarIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { PopularTreatmentsSkeleton } from '@/components/pages/_app/dashboard/popular-treatments-section/popular-treatments-skeleton';
 import { TreatmentList } from '@/components/pages/_app/dashboard/popular-treatments-section/treatment-list';
 import { VISIBLE_ITEM_COUNT_COLLAPSED } from '@/components/pages/_app/dashboard/popular-treatments-section/treatment-list/constants';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,6 +12,7 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { usePopularTreatmentsSection } from '@/hooks/pages/_app/dashboard/popular-treatments-section';
 import { cn } from '@/utils/common/cn';
@@ -61,7 +61,9 @@ export function PopularTreatmentsSection() {
               exit={{ opacity: 0 }}
               transition={FADE_TRANSITION}
             >
-              <PopularTreatmentsSkeleton />
+              <div className="rounded-lg bg-background-surface px-3 py-2.5">
+                <Skeleton className="h-7 w-full rounded-lg" />
+              </div>
             </motion.div>
           ) : popularTreatmentsSection.isEmpty ? (
             <motion.div

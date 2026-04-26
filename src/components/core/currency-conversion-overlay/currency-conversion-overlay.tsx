@@ -185,9 +185,6 @@ export function CurrencyConversionOverlay() {
           <div
             ref={dialogRef}
             role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            aria-describedby={descriptionId}
             tabIndex={-1}
             className="outline-none"
           >

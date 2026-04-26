@@ -26,16 +26,13 @@ export function isPathActive(currentPath: string, targetPath: string) {
   const current = normalizePath(currentPath);
   const target = normalizePath(targetPath);
   if (target === '/') return current === '/';
-  if (current === target) return true;
-  if (current.startsWith(`${target}/`)) return true;
-  const relatedPaths = RELATED_ROUTES[target];
-  if (relatedPaths) {
-    return relatedPaths.some(
-      (related) => current === related || current.startsWith(`${related}/`)
-    );
-  }
+  if (current === target || current.startsWith(`${target}/`)) return true;
 
-  return false;
+  return (
+    RELATED_ROUTES[target]?.some(
+      (related) => current === related || current.startsWith(`${related}/`)
+    ) ?? false
+  );
 }
 
 const DEFAULT_ICON_PROPS: IconProps = {

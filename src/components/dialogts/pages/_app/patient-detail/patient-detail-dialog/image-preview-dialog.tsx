@@ -1,7 +1,6 @@
 import { ImageIcon, XIcon } from '@phosphor-icons/react';
 import { CachedImage } from '@/components/common/cached-image';
 import { TruncateText } from '@/components/common/truncate-text';
-import { getAttachmentPreviewSrc } from '@/components/pages/_app/patient-detail/tab-patient-information/attachment-preview-src';
 import {
   Dialog,
   DialogClose,
@@ -9,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/dialogts/ui/dialog';
+import { getAttachmentPreviewSrc } from '@/components/pages/_app/patient-detail/tab-patient-information/attachment-preview-src';
 import { IconButton } from '@/components/ui/icon-button';
 import type {
   PatientAttachment,

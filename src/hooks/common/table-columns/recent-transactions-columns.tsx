@@ -12,7 +12,7 @@ interface RecentTransactionsColumnsPropsHook {
 }
 
 export function useRecentTransactionsColumns(
-  props:RecentTransactionsColumnsPropsHook
+  props: RecentTransactionsColumnsPropsHook
 ) {
   const { t, i18n } = useTranslation();
   const { translationPrefix: prefix, dateAlign = 'end' } = props;

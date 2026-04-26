@@ -27,18 +27,25 @@ import { useOpenAssignedVisitNotification } from '@/hooks/core/open-assigned-vis
 
 const PATIENT_ACTION_URL_PATTERN = /^\/patients\/([^/?#]+)/;
 const STAFF_ACTION_URL_PATTERN = /^\/staff\/([^/?#]+)/;
+const STATIC_ACTION_ROUTES = [
+  '/patients',
+  '/reservations',
+  '/staff',
+  '/select-clinic'
+] as const;
+const VISIT_NOTIFICATION_TYPES = new Set([
+  'visit_assigned',
+  'visit_shifted',
+  'visit_cancelled_by_other',
+  'visit_no_show_by_other'
+]);
 
 function isExternalActionUrl(actionUrl: string): boolean {
   return /^https?:\/\//.test(actionUrl);
 }
 
 function isVisitNotificationType(type: string): boolean {
-  return (
-    type === 'visit_assigned' ||
-    type === 'visit_shifted' ||
-    type === 'visit_cancelled_by_other' ||
-    type === 'visit_no_show_by_other'
-  );
+  return VISIT_NOTIFICATION_TYPES.has(type);
 }
 
 async function navigateToInternalActionUrl(
@@ -69,26 +76,9 @@ async function navigateToInternalActionUrl(
     return true;
   }
 
-  if (actionUrl === '/patients') {
-    await navigate({ to: '/patients' });
-
-    return true;
-  }
-
-  if (actionUrl === '/reservations') {
-    await navigate({ to: '/reservations' });
-
-    return true;
-  }
-
-  if (actionUrl === '/staff') {
-    await navigate({ to: '/staff' });
-
-    return true;
-  }
-
-  if (actionUrl === '/select-clinic') {
-    await navigate({ to: '/select-clinic' });
+  const staticRoute = STATIC_ACTION_ROUTES.find((route) => route === actionUrl);
+  if (staticRoute) {
+    await navigate({ to: staticRoute });
 
     return true;
   }
@@ -223,7 +213,7 @@ export function NotificationsContent() {
                 )}
                 onClick={handleNotificationClick}
                 onMarkAsRead={markNotificationAsRead}
-                isActionable={Boolean(notification.actionUrl)}
+                isActionable={!!notification.actionUrl}
               />
             ))}
           </div>

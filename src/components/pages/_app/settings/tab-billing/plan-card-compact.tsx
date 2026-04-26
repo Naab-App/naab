@@ -15,8 +15,7 @@ interface PlanCardCompactProps {
 
 export function PlanCardCompact(props: PlanCardCompactProps) {
   const { t } = useTranslation();
-  const isActionDisabled =
-    props.plan.isCurrent || Boolean(props.plan.actionDisabled);
+  const isActionDisabled = props.plan.isCurrent || !!props.plan.actionDisabled;
 
   const handleClick = () => {
     if (isActionDisabled) {

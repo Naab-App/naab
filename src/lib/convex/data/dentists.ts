@@ -23,15 +23,11 @@ import {
   functions
 } from '@/lib/convex/data/requests/dentists';
 import { useRetainedQueryResult } from '@/lib/convex/retained-query-result';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 
 const DENTISTS_SUMMARY_PAGE_LIMIT = 10;
 
-function resolveDentistsEnabled(
-  convexAuthedQuerySkip: boolean,
-  enabled: unknown
-) {
-  return enabled === false ? false : !convexAuthedQuerySkip;
+function resolveDentistsEnabled(enabled: unknown) {
+  return !(enabled === false);
 }
 
 export const hooks = {
@@ -39,9 +35,8 @@ export const hooks = {
     params?: GetDentistsQueryParams,
     options?: DentistsQueryOptions
   ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { staleWhileRevalidate, enabled } = options ?? {};
-    const isEnabled = resolveDentistsEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveDentistsEnabled(enabled);
     const queryArgs = useMemo(() => {
       if (!isEnabled) {
         return 'skip' as const;
@@ -64,11 +59,8 @@ export const hooks = {
     const { data, isLoading } = useRetainedQueryResult({
       query,
       enabled: isEnabled,
-      keepPrevious:
-        staleWhileRevalidate === true &&
-        !convexAuthedQuerySkip &&
-        queryArgs !== 'skip',
-      isBaseLoading: convexAuthedQuerySkip
+      keepPrevious: staleWhileRevalidate === true && queryArgs !== 'skip',
+      isBaseLoading: false
     });
 
     return {
@@ -81,9 +73,8 @@ export const hooks = {
     params?: GetDentistsSummaryQueryParams,
     options?: DentistsQueryOptions
   ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { staleWhileRevalidate, enabled } = options ?? {};
-    const isEnabled = resolveDentistsEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveDentistsEnabled(enabled);
     const queryArgs = useMemo(() => {
       if (!isEnabled) {
         return 'skip' as const;
@@ -102,11 +93,8 @@ export const hooks = {
     const { data, isLoading } = useRetainedQueryResult({
       query,
       enabled: isEnabled,
-      keepPrevious:
-        staleWhileRevalidate === true &&
-        !convexAuthedQuerySkip &&
-        queryArgs !== 'skip',
-      isBaseLoading: convexAuthedQuerySkip
+      keepPrevious: staleWhileRevalidate === true && queryArgs !== 'skip',
+      isBaseLoading: false
     });
 
     return {
@@ -119,10 +107,8 @@ export const hooks = {
     search: string,
     options?: { enabled?: boolean }
   ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const limit = DENTISTS_SUMMARY_PAGE_LIMIT;
-    const baseEnabled =
-      (options?.enabled ?? search.length >= 3) && !convexAuthedQuerySkip;
+    const baseEnabled = options?.enabled ?? search.length >= 3;
     const [page, setPage] = useState(1);
     const [pages, setPages] = useState<
       Awaited<ReturnType<typeof functions.getDentistsSummary>>[]
@@ -213,10 +199,8 @@ export const hooks = {
   },
 
   useGetDentist: (dentistId: string, options?: DentistsQueryOptions) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { staleWhileRevalidate, enabled } = options ?? {};
-    const isEnabled =
-      !!dentistId && resolveDentistsEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = !!dentistId && resolveDentistsEnabled(enabled);
     const queryArgs = useMemo(() => {
       if (!isEnabled || !dentistId) {
         return 'skip' as const;
@@ -230,11 +214,8 @@ export const hooks = {
     const { data, isLoading } = useRetainedQueryResult({
       query,
       enabled: isEnabled,
-      keepPrevious:
-        staleWhileRevalidate === true &&
-        !convexAuthedQuerySkip &&
-        queryArgs !== 'skip',
-      isBaseLoading: convexAuthedQuerySkip
+      keepPrevious: staleWhileRevalidate === true && queryArgs !== 'skip',
+      isBaseLoading: false
     });
 
     return {
@@ -248,10 +229,8 @@ export const hooks = {
     params?: GetDentistScheduleQueryParams,
     options?: DentistsQueryOptions
   ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { staleWhileRevalidate, enabled } = options ?? {};
-    const isEnabled =
-      !!dentistId && resolveDentistsEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = !!dentistId && resolveDentistsEnabled(enabled);
     const queryArgs = useMemo(() => {
       if (!isEnabled || !dentistId) {
         return 'skip' as const;
@@ -269,11 +248,8 @@ export const hooks = {
     const { data, isLoading } = useRetainedQueryResult({
       query,
       enabled: isEnabled,
-      keepPrevious:
-        staleWhileRevalidate === true &&
-        !convexAuthedQuerySkip &&
-        queryArgs !== 'skip',
-      isBaseLoading: convexAuthedQuerySkip
+      keepPrevious: staleWhileRevalidate === true && queryArgs !== 'skip',
+      isBaseLoading: false
     });
 
     return {
@@ -337,13 +313,11 @@ export const hooks = {
   },
 
   useGetEligibleMembers: (options?: DentistsQueryOptions) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { enabled } = options ?? {};
-    const isEnabled = resolveDentistsEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveDentistsEnabled(enabled);
     const queryArgs = isEnabled ? {} : 'skip';
     const query = useConvexQuery(convexApi.dentists.eligibleMembers, queryArgs);
-    const isLoading =
-      isEnabled && (convexAuthedQuerySkip || query === undefined);
+    const isLoading = isEnabled && query === undefined;
 
     return {
       data: query as

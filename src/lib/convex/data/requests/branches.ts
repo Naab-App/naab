@@ -1,5 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { convexClient } from '@/lib/convex/client';
 import type {
   BranchListResponse,
   BranchResponse,
@@ -9,14 +8,7 @@ import type {
   UpdateBranchRequest,
   UpdateBranchResponse
 } from '@/lib/convex/api';
-
-function requireConvexClient() {
-  if (!convexClient) {
-    throw new Error('Convex client is not configured');
-  }
-
-  return convexClient;
-}
+import { requireConvexClient } from '@/lib/convex/client';
 
 export function toConvexBranchListArgs(params?: GetBranchesQueryParams) {
   if (!params) {

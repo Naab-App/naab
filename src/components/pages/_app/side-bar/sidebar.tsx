@@ -45,8 +45,8 @@ export function Sidebar() {
   useSidebarToggleHotkey({ sidebar });
   const direction = useDirection();
   const [isDesktopSidebarHovered, setIsDesktopSidebarHovered] = useState(false);
-  const mainTooltipHandle = useMemo(() => createDynamicTooltipHandle(), []);
-  const clinicTooltipHandle = useMemo(() => createDynamicTooltipHandle(), []);
+  const [mainTooltipHandle] = useState(createDynamicTooltipHandle);
+  const [clinicTooltipHandle] = useState(createDynamicTooltipHandle);
   const drawerDirection = direction === 'rtl' ? 'right' : 'left';
   const tooltipSide = direction === 'rtl' ? 'left' : 'right';
   const isDesktopTooltipDisabled = sidebar.isOpen || !isDesktopSidebarHovered;

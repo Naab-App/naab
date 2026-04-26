@@ -24,15 +24,11 @@ import {
   toConvexTreatmentSummaryArgs,
   toConvexUpdateTreatmentBody
 } from '@/lib/convex/data/requests/treatments';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useConvexMutationRequest } from '@/lib/convex/use-convex-mutation-request';
 import type { FunctionArgs } from 'convex/server';
 
-function resolveTreatmentsEnabled(
-  convexAuthedQuerySkip: boolean,
-  enabled: unknown
-) {
-  return enabled === false ? false : !convexAuthedQuerySkip;
+function resolveTreatmentsEnabled(enabled: unknown) {
+  return !(enabled === false);
 }
 
 export const hooks = {
@@ -40,12 +36,11 @@ export const hooks = {
     params?: GetTreatmentsQueryParams,
     options?: TreatmentsQueryOptions
   ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const previousDataRef = useRef<TreatmentListResponse | undefined>(
       undefined
     );
     const { enabled, staleWhileRevalidate } = options ?? {};
-    const isEnabled = resolveTreatmentsEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveTreatmentsEnabled(enabled);
     const queryArgs = useMemo(() => {
       if (!isEnabled) {
         return 'skip' as const;
@@ -63,13 +58,14 @@ export const hooks = {
     const data =
       query !== undefined
         ? (query as TreatmentListResponse)
-        : showLastWhileRevalidating && !convexAuthedQuerySkip
+        : showLastWhileRevalidating
           ? previousDataRef.current
           : undefined;
     const isLoading =
       isEnabled &&
-      (convexAuthedQuerySkip ||
-        (queryArgs !== 'skip' && query === undefined && data === undefined));
+      queryArgs !== 'skip' &&
+      query === undefined &&
+      data === undefined;
 
     return {
       data,
@@ -81,12 +77,11 @@ export const hooks = {
     params?: GetTreatmentsSummaryQueryParams,
     options?: TreatmentsQueryOptions
   ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const previousDataRef = useRef<TreatmentSummaryListResponse | undefined>(
       undefined
     );
     const { enabled, staleWhileRevalidate } = options ?? {};
-    const isEnabled = resolveTreatmentsEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveTreatmentsEnabled(enabled);
     const queryArgs = useMemo(() => {
       if (!isEnabled) {
         return 'skip' as const;
@@ -104,13 +99,14 @@ export const hooks = {
     const data =
       query !== undefined
         ? (query as TreatmentSummaryListResponse)
-        : showLastWhileRevalidating && !convexAuthedQuerySkip
+        : showLastWhileRevalidating
           ? previousDataRef.current
           : undefined;
     const isLoading =
       isEnabled &&
-      (convexAuthedQuerySkip ||
-        (queryArgs !== 'skip' && query === undefined && data === undefined));
+      queryArgs !== 'skip' &&
+      query === undefined &&
+      data === undefined;
 
     return {
       data,
@@ -119,11 +115,9 @@ export const hooks = {
   },
 
   useGetTreatment: (treatmentId: string, options?: TreatmentsQueryOptions) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const previousDataRef = useRef<TreatmentResponse | undefined>(undefined);
     const { enabled, staleWhileRevalidate } = options ?? {};
-    const isEnabled =
-      !!treatmentId && resolveTreatmentsEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = !!treatmentId && resolveTreatmentsEnabled(enabled);
     const queryArgs = useMemo(() => {
       if (!isEnabled || !treatmentId) {
         return 'skip' as const;
@@ -141,13 +135,14 @@ export const hooks = {
     const data =
       query !== undefined
         ? (query as TreatmentResponse)
-        : showLastWhileRevalidating && !convexAuthedQuerySkip
+        : showLastWhileRevalidating
           ? previousDataRef.current
           : undefined;
     const isLoading =
       isEnabled &&
-      (convexAuthedQuerySkip ||
-        (queryArgs !== 'skip' && query === undefined && data === undefined));
+      queryArgs !== 'skip' &&
+      query === undefined &&
+      data === undefined;
 
     return {
       data,

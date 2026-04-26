@@ -39,8 +39,6 @@ export function ExpandChevron(props: ExpandChevronProps) {
             e.preventDefault();
             e.stopPropagation();
           }}
-          aria-label={props.isExpanded ? 'Collapse' : 'Expand'}
-          aria-expanded={props.isExpanded}
         >
           <CaretRightIcon className="size-4" weight="bold" />
         </motion.button>

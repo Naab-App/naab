@@ -1,10 +1,10 @@
-import type { ReactElement } from 'react';
 import type {
   AppearanceStyles,
   AttachmentAppearance,
   AttachmentAppearanceOptions,
   FileVisualKind
 } from '@/@types/pages/_app/patient-detail/tab-patient-information/attachment-file-appearance';
+import type { Icon } from '@phosphor-icons/react';
 import {
   FileArchiveIcon,
   FileAudioIcon,
@@ -101,6 +101,22 @@ const APPEARANCE_BY_KIND: Record<FileVisualKind, AppearanceStyles> = {
     ring: 'ring-gray-500/20',
     badge: 'bg-gray-50 text-gray-700 border-gray-200'
   }
+};
+
+const ICON_BY_KIND: Record<FileVisualKind, Icon> = {
+  xray: FirstAidKitIcon,
+  image: ImageIcon,
+  lab_result: FileTextIcon,
+  pdf: FilePdfIcon,
+  word: FileDocIcon,
+  spreadsheet: FileXlsIcon,
+  presentation: FilePptIcon,
+  archive: FileArchiveIcon,
+  audio: FileAudioIcon,
+  video: FileVideoIcon,
+  code: FileCodeIcon,
+  text: FileTextIcon,
+  generic: FileDashedIcon
 };
 
 const IMAGE_EXTENSIONS = new Set([
@@ -265,35 +281,10 @@ function resolveFileKind(options: AttachmentAppearanceOptions): FileVisualKind {
   return 'generic';
 }
 
-function getFileIconByKind(kind: FileVisualKind): ReactElement {
-  switch (kind) {
-    case 'xray':
-      return <FirstAidKitIcon className="size-5" weight="duotone" />;
-    case 'image':
-      return <ImageIcon className="size-5" weight="duotone" />;
-    case 'lab_result':
-      return <FileTextIcon className="size-5" weight="duotone" />;
-    case 'pdf':
-      return <FilePdfIcon className="size-5" weight="duotone" />;
-    case 'word':
-      return <FileDocIcon className="size-5" weight="duotone" />;
-    case 'spreadsheet':
-      return <FileXlsIcon className="size-5" weight="duotone" />;
-    case 'presentation':
-      return <FilePptIcon className="size-5" weight="duotone" />;
-    case 'archive':
-      return <FileArchiveIcon className="size-5" weight="duotone" />;
-    case 'audio':
-      return <FileAudioIcon className="size-5" weight="duotone" />;
-    case 'video':
-      return <FileVideoIcon className="size-5" weight="duotone" />;
-    case 'code':
-      return <FileCodeIcon className="size-5" weight="duotone" />;
-    case 'text':
-      return <FileTextIcon className="size-5" weight="duotone" />;
-    default:
-      return <FileDashedIcon className="size-5" weight="duotone" />;
-  }
+function getFileIconByKind(kind: FileVisualKind) {
+  const Icon = ICON_BY_KIND[kind];
+
+  return <Icon className="size-5" weight="duotone" />;
 }
 
 export function getAttachmentAppearance(

@@ -53,8 +53,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const clinicId = activeClinic?.id;
 
   const fullPatientQuery = patientsHooks.useGetPatient(patientId ?? '', {
-    enabled: isOpen && !!patientId,
-    staleWhileRevalidate: true
+    enabled: isOpen && !!patientId
   });
   const fullPatient = fullPatientQuery.data;
 
@@ -106,6 +105,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       const name = fullPatient?.fullName ?? patientName;
       const phoneRaw = fullPatient?.phone ?? patientPhone;
       const gender = fullPatient?.gender ?? patientGender;
+
       return {
         name,
         phone: phoneRaw
@@ -177,6 +177,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
 
       if (!clinicId) {
         toast.error(getApiErrorMessage(new Error('No active clinic')));
+
         return;
       }
 

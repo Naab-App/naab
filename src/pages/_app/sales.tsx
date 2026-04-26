@@ -1,4 +1,6 @@
-import { SalesDialogs } from '@/components/dialogts/pages/_app/sales/sales-dialog/sales-dialogs';
+import { DeleteInvoiceDialog } from '@/components/dialogts/common/delete-invoice-dialog/delete-invoice-dialog';
+import { ExportDialog } from '@/components/dialogts/common/export-dialog/export-dialog';
+import { PaymentDetailsDialog } from '@/components/dialogts/pages/_app/sales/sales-dialog/payment-details-dialog';
 import { SalesStatsSection } from '@/components/pages/_app/sales/sales-stats-section/sales-stats-section';
 import { SalesTableSection } from '@/components/pages/_app/sales/sales-table-section/sales-table-section';
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
@@ -15,19 +17,19 @@ export function SalesPage() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {' '}
       <div className="flex gap-y-6 pt-6 w-full shrink-0 mb-3">
-        {' '}
-        <SalesStatsSection />{' '}
-      </div>{' '}
+        <SalesStatsSection />
+      </div>
       <div className="flex-1 min-h-0">
-        {' '}
-        <SalesTableSection salesTableSection={salesTableSection} />{' '}
-      </div>{' '}
-      <SalesDialogs
-        exportDialog={exportDialog}
-        salesTableSection={salesTableSection}
-      />{' '}
+        <SalesTableSection salesTableSection={salesTableSection} />
+      </div>
+      <ExportDialog exportDialog={exportDialog} />
+      <DeleteInvoiceDialog
+        deleteInvoiceDialog={salesTableSection.deleteInvoiceDialog}
+      />
+      <PaymentDetailsDialog
+        paymentDetailsDialog={salesTableSection.paymentDetailsDialog}
+      />
     </div>
   );
 }

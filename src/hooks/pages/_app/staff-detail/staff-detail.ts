@@ -7,8 +7,8 @@ import type {
   ConvexPermissionItem
 } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { useNavigate } from '@tanstack/react-router';
 import { useMutation } from '@/lib/convex/convex-react-bindings';
+import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -150,7 +150,7 @@ export interface StaffMemberForList {
 
 export type UseStaffDetailHook = ReturnType<typeof useStaffDetail>;
 
-export function useStaffDetail(props:StaffDetailPropsHook) {
+export function useStaffDetail(props: StaffDetailPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { searchQuery, setSearchQuery } = props;

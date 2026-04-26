@@ -250,7 +250,7 @@ function evaluateRule<TData>(
     case 'number':
       return evaluateNumberRule(Number(rawValue ?? 0), operator, rule.value);
     case 'boolean':
-      return evaluateBooleanRule(Boolean(rawValue), operator);
+      return evaluateBooleanRule(!!rawValue, operator);
     case 'enum':
       return evaluateEnumRule(String(rawValue ?? ''), operator, rule.value);
     case 'date':
@@ -645,7 +645,7 @@ function createAdvancedFiltersController(
 }
 
 export function useAdvancedFilters(
-  props:AdvancedFiltersPropsHook
+  props: AdvancedFiltersPropsHook
 ): AdvancedFiltersResultHook {
   const onApplyRef = useRef(props.onApply);
   onApplyRef.current = props.onApply;

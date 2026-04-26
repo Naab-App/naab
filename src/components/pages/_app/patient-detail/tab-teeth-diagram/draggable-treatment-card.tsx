@@ -192,13 +192,11 @@ const DraggableTreatmentCardInner = forwardRef<
                 ? 'pointer-events-none opacity-0 [transform:translateY(3px)]'
                 : 'opacity-100'
             )}
-            aria-hidden={isDragging}
           >
             <div className="flex min-w-0 flex-1 items-center gap-1">
               <span
                 className="size-3 shrink-0 rounded-full shadow-[0px_0px_0px_1px_rgba(0,0,0,0.05)]"
                 style={{ backgroundColor: treatment.color }}
-                aria-hidden="true"
               />
               <TruncateText className="min-w-0 text-sm font-medium leading-6 text-text-primary">
                 {treatment.name}
@@ -221,7 +219,6 @@ const DraggableTreatmentCardInner = forwardRef<
                 ? 'opacity-100'
                 : 'pointer-events-none opacity-0 [transform:translateY(-4px)]'
             )}
-            aria-live="polite"
           >
             <span
               className="text-center text-sm font-normal leading-5 tracking-tight"
@@ -239,13 +236,11 @@ const DraggableTreatmentCardInner = forwardRef<
               dragSwapTransition,
               isDragging ? 'pointer-events-none opacity-0' : 'opacity-100'
             )}
-            aria-hidden={isDragging}
           >
             <div className="flex min-w-0 items-center gap-2">
               <span
                 className="size-3 shrink-0 rounded-full ring-1 ring-black/5"
                 style={{ backgroundColor: treatment.color }}
-                aria-hidden="true"
               />
               <TruncateText className="text-xs font-medium text-text-primary">
                 {treatment.name}
@@ -269,7 +264,6 @@ const DraggableTreatmentCardInner = forwardRef<
                       : 'text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
                   )}
                   weight="bold"
-                  aria-hidden="true"
                 />
               )}
             </div>
@@ -282,7 +276,6 @@ const DraggableTreatmentCardInner = forwardRef<
                 ? 'opacity-100'
                 : 'pointer-events-none opacity-0 [transform:translateY(-3px)]'
             )}
-            aria-live="polite"
           >
             <span
               className="text-center text-sm font-normal leading-5"

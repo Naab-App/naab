@@ -1,5 +1,5 @@
-import type { ConvexTreasurySummary } from '@/lib/convex/api';
 import type {
+  ConvexTreasurySummary,
   TreasuryQueryParams,
   TreasurySummaryResponse
 } from '@/lib/convex/api';

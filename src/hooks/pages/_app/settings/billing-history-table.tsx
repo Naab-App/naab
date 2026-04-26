@@ -34,7 +34,7 @@ interface BillingHistoryTablePropsHook {
   handleManageSubscription: () => void | Promise<void>;
 }
 
-export function useBillingHistoryTable(props:BillingHistoryTablePropsHook) {
+export function useBillingHistoryTable(props: BillingHistoryTablePropsHook) {
   const {
     t,
     i18n,
@@ -158,8 +158,6 @@ export function useBillingHistoryTable(props:BillingHistoryTablePropsHook) {
     entriesKey: 'settings.billing.history.subscriptions',
     entriesIcon: ReceiptIcon,
     searchPlaceholder: t('common.dataTable.searchPlaceholders.subscriptions'),
-    previousLabel: t('settings.billing.history.previous'),
-    nextLabel: t('settings.billing.history.next'),
     documentsKey: 'settings.billing.history.subscriptionsDocuments',
     emptyTitle: t('settings.billing.history.emptyTitle'),
     emptyDescription: t('settings.billing.history.emptyDescription'),

@@ -9,34 +9,26 @@ import type {
 } from '@/@types/common/utils/filter-url';
 
 function compactItem(item: FilterItem): CompactItem {
-  if (item.type === 'rule') {
-    return { t: 'r', f: item.field, o: item.operator, v: item.value };
-  }
-
-  return {
-    t: 'g',
-    c: item.connector,
-    i: item.items.map(compactItem)
-  };
+  return item.type === 'rule'
+    ? { t: 'r', f: item.field, o: item.operator, v: item.value }
+    : { t: 'g', c: item.connector, i: item.items.map(compactItem) };
 }
 
 function expandItem(compact: CompactItem): FilterItem {
-  if (compact.t === 'r') {
-    return {
-      id: crypto.randomUUID(),
-      type: 'rule',
-      field: compact.f,
-      operator: compact.o,
-      value: compact.v
-    } satisfies FilterRule;
-  }
-
-  return {
-    id: crypto.randomUUID(),
-    type: 'group',
-    connector: compact.c,
-    items: compact.i.map(expandItem)
-  } satisfies FilterGroup;
+  return compact.t === 'r'
+    ? ({
+        id: crypto.randomUUID(),
+        type: 'rule',
+        field: compact.f,
+        operator: compact.o,
+        value: compact.v
+      } satisfies FilterRule)
+    : ({
+        id: crypto.randomUUID(),
+        type: 'group',
+        connector: compact.c,
+        items: compact.i.map(expandItem)
+      } satisfies FilterGroup);
 }
 
 const encoder = new TextEncoder();
@@ -44,10 +36,9 @@ const decoder = new TextDecoder();
 
 function utf8ToBase64Url(str: string): string {
   const bytes = encoder.encode(str);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
+  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join(
+    ''
+  );
 
   return btoa(binary)
     .replace(/\+/g, '-')
@@ -57,15 +48,10 @@ function utf8ToBase64Url(str: string): string {
 
 function base64UrlToUtf8(base64url: string): string {
   let base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
-  const pad = base64.length % 4;
-  if (pad === 2) base64 += '==';
-  else if (pad === 3) base64 += '=';
+  base64 += ['', '', '==', '='][base64.length % 4];
 
   const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
 
   return decoder.decode(bytes);
 }

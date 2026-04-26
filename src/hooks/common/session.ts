@@ -11,8 +11,7 @@ export function useSession() {
     !user ? 'skip' : {}
   );
   const isUserLoading = user === undefined;
-  const isActiveClinicLoading =
-    Boolean(user) && activeClinic === undefined;
+  const isActiveClinicLoading = !!user && activeClinic === undefined;
   const data: SessionData | null = user
     ? {
         session: {
@@ -22,7 +21,7 @@ export function useSession() {
           id: user._id,
           name: user.name ?? '',
           email: user.email ?? '',
-          emailVerified: Boolean(user.emailVerificationTime)
+          emailVerified: !!user.emailVerificationTime
         }
       }
     : null;

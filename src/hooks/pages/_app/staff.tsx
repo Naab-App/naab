@@ -91,20 +91,17 @@ function matchesStaffTabFilter(
   staff: StaffMember,
   tabFilter: StaffTabFilter
 ): boolean {
-  if (tabFilter === DEFAULT_TAB_FILTER) {
-    return true;
-  }
-
-  if (tabFilter === 'dentist') {
-    return staff.role === 'dentist' || Boolean(staff.dentistId);
-  }
-
-  return staff.role === tabFilter;
+  return (
+    tabFilter === DEFAULT_TAB_FILTER ||
+    (tabFilter === 'dentist'
+      ? staff.role === 'dentist' || !!staff.dentistId
+      : staff.role === tabFilter)
+  );
 }
 
 export type StaffHook = ReturnType<typeof useStaff>;
 
-export function useStaff(props:StaffPropsHook) {
+export function useStaff(props: StaffPropsHook) {
   const { t, i18n } = useTranslation();
   const { tabFilter, onTabFilterChange } = props;
   const locale = i18n.language as 'ar' | 'en';
@@ -178,16 +175,15 @@ export function useStaff(props:StaffPropsHook) {
     const memberEmailSet = new Set(
       members
         .map((m) => m.email?.trim().toLowerCase())
-        .filter((e): e is string => Boolean(e))
+        .filter((e): e is string => !!e)
     );
 
     const invitations: StaffMember[] = invitationsArray
-      .filter((invitation: UseInvitationsData) => {
-        if (invitation.status !== 'pending') return false;
-        if (memberEmailSet.has(invitation.email.toLowerCase())) return false;
-
-        return true;
-      })
+      .filter(
+        (invitation: UseInvitationsData) =>
+          invitation.status === 'pending' &&
+          !memberEmailSet.has(invitation.email.toLowerCase())
+      )
       .map((invitation: UseInvitationsData) => ({
         id: invitation.id,
         memberId: invitation.id,
@@ -303,9 +299,7 @@ export function useStaff(props:StaffPropsHook) {
               : staff.name?.trim()
                 ? staff.name
                 : t('staff.defaults.name');
-          const emailDisplay = staff.email?.trim()
-            ? staff.email
-            : '-';
+          const emailDisplay = staff.email?.trim() ? staff.email : '-';
 
           return (
             <div className="flex items-center gap-3">
@@ -374,15 +368,14 @@ export function useStaff(props:StaffPropsHook) {
         meta: { align: 'center' },
         cell: (info: { row: { original: StaffMember } }) => {
           const staff = info.row.original;
-          const isDentist = Boolean(staff.dentistId);
+          const commissionRate =
+            staff.dentistId && staff.commissionRate != null
+              ? `${staff.commissionRate}%`
+              : '-';
 
           return (
             <span className="text-text-secondary text-sm">
-              {isDentist &&
-              staff.commissionRate !== null &&
-              staff.commissionRate !== undefined
-                ? `${staff.commissionRate}%`
-                : '-'}
+              {commissionRate}
             </span>
           );
         }
@@ -394,16 +387,14 @@ export function useStaff(props:StaffPropsHook) {
         cell: (info) => {
           const staff = info.row.original;
 
-          if (staff.status === 'pending') {
-            return <span className="text-text-secondary text-sm">-</span>;
-          }
-
           return (
             <span className="text-text-secondary text-sm">
-              {formatDistanceToNow(staff.createdAt, {
-                addSuffix: true,
-                locale: dateLocale
-              })}
+              {staff.status === 'pending'
+                ? '-'
+                : formatDistanceToNow(staff.createdAt, {
+                    addSuffix: true,
+                    locale: dateLocale
+                  })}
             </span>
           );
         }
@@ -449,8 +440,6 @@ export function useStaff(props:StaffPropsHook) {
       entriesKey: 'staff.labels.entries',
       documentsKey: 'staff.labels.documents',
       entriesIcon: IdentificationBadgeIcon,
-      previousLabel: t('staff.labels.previous'),
-      nextLabel: t('staff.labels.next'),
       emptyTitle: t('staff.labels.emptyMessage'),
       emptyDescription: t('staff.labels.emptyDescription'),
       emptyIcon: IdentificationBadgeIcon,
@@ -474,7 +463,7 @@ export function useStaff(props:StaffPropsHook) {
           role: staff.role,
           status: staff.status as StaffDeleteStatus
         });
-        const isDentist = Boolean(staff.dentistId);
+        const isDentist = !!staff.dentistId;
 
         return [
           ...(isDentist

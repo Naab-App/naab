@@ -4,6 +4,7 @@ import { type VariantProps, cva } from 'class-variance-authority';
 import { OTPInput, OTPInputContext } from 'input-otp';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
+import { isDataInvalid } from '@/utils/common/data-invalid';
 
 const inputOTPContainerVariants = cva(
   'flex w-full items-center justify-center has-disabled:opacity-50',
@@ -39,7 +40,7 @@ const inputOTPGroupVariants = cva('flex w-full items-center justify-center', {
 });
 
 const inputOTPSlotVariants = cva(
-  'relative flex items-center justify-center border border-border-default text-text-primary outline-none shadow-xs transition-all duration-150 data-[active=true]:border-border-dark data-[active=true]:shadow-[0_0_0_4px_rgba(10,10,10,0.05)] aria-invalid:border-error data-[active=true]:aria-invalid:shadow-[0_0_0_4px_rgba(239,68,68,0.15)]',
+  'relative flex items-center justify-center border border-border-default text-text-primary outline-none shadow-xs transition-all duration-150 data-[active=true]:border-border-dark data-[active=true]:shadow-[0_0_0_4px_rgba(10,10,10,0.05)] group-[[data-invalid]]:border-error group-[[data-invalid]]:data-[active=true]:shadow-[0_0_0_4px_rgba(239,68,68,0.15)]',
   {
     variants: {
       size: {
@@ -65,14 +66,25 @@ const InputOTP = React.forwardRef<
   React.ComponentRef<typeof OTPInput>,
   React.ComponentPropsWithoutRef<typeof OTPInput> & {
     containerClassName?: string;
+    'data-invalid'?: boolean | 'true' | 'false';
   } & InputOTPContainerVariantProps
 >((props, ref) => {
-  const { className, containerClassName, spacing, autoFocus, ...otpProps } =
-    props;
+  const {
+    className,
+    containerClassName,
+    spacing,
+    autoFocus,
+    'data-invalid': dataInvalid,
+    ...otpProps
+  } = props;
   const resolvedAutoFocus = autoFocus && canAutoFocus();
 
   return (
-    <div dir="ltr" className="w-full">
+    <div
+      dir="ltr"
+      className="group w-full"
+      data-invalid={isDataInvalid({ 'data-invalid': dataInvalid }) || undefined}
+    >
       <OTPInput
         ref={ref}
         data-slot="input-otp"
@@ -136,7 +148,7 @@ InputOTPSlot.displayName = 'InputOTPSlot';
 const InputOTPSeparator = React.forwardRef<
   HTMLDivElement,
   React.ComponentPropsWithoutRef<'div'>
->(({ ...props }, ref) => (
+>((props, ref) => (
   <div ref={ref} data-slot="input-otp-separator" role="separator" {...props}>
     <MinusIcon className="text-text-secondary" weight="regular" />
   </div>

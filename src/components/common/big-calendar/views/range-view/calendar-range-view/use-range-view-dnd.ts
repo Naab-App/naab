@@ -15,7 +15,7 @@ import {
   getWeekdayIndexInTimeZone
 } from '@/utils/common/time-zone';
 
-export function useRangeViewDnd(props:RangeViewDndPropsHook) {
+export function useRangeViewDnd(props: RangeViewDndPropsHook) {
   const {
     pixelsPerHour,
     rangeDays,

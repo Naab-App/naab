@@ -5,7 +5,7 @@ interface PaymentSuccessStepPropsHook {
   paymentDialog: UsePaymentDialogHook;
 }
 
-export function usePaymentSuccessStep(props:PaymentSuccessStepPropsHook) {
+export function usePaymentSuccessStep(props: PaymentSuccessStepPropsHook) {
   const [isPrinting, setIsPrinting] = useState(false);
 
   const handlePrintReceipt = useCallback(async () => {

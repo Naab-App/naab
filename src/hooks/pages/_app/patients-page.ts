@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
-import type { GetPatientsQueryParams, PatientSortBy } from '@/lib/convex/api';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
+import type {
+  GetPatientsQueryParams,
+  PatientSortBy
+} from '@/lib/convex/data/patients/types';
 import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { getPatientFilterFields } from '@/constants/pages/_app/patients/filter-fields';
@@ -91,9 +94,7 @@ export function usePatientsPage() {
     urlTab.tabFilter
   ]);
 
-  const patientsListQuery = patientsHooks.useGetPatients(queryParams, {
-    staleWhileRevalidate: true
-  });
+  const patientsListQuery = patientsHooks.useGetPatients(queryParams);
   const patientsData = useResolvedPaginatedQueryData(
     patientsListQuery.data,
     patientsListQuery.isLoading,

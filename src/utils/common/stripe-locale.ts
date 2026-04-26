@@ -49,9 +49,5 @@ const STRIPE_SUPPORTED_LOCALES = new Set([
 ]);
 
 export function getStripeLocale(appLocale: string): string {
-  if (STRIPE_SUPPORTED_LOCALES.has(appLocale)) {
-    return appLocale;
-  }
-
-  return 'auto';
+  return STRIPE_SUPPORTED_LOCALES.has(appLocale) ? appLocale : 'auto';
 }

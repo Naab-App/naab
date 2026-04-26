@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
 import type {
   GetTreatmentsQueryParams,
   TreatmentSortBy
@@ -7,12 +6,13 @@ import type {
 import { api as convexApi } from '@/lib/convex/api';
 import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
 import { useSearch } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { getTreatmentFilterFields } from '@/constants/pages/_app/treatments/filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';
 import { useUrlHighlight } from '@/hooks/common/url-highlight';
 import { useTreatments } from '@/hooks/pages/_app/treatments';
-import { getTreatmentFilterFields } from '@/constants/pages/_app/treatments/filter-fields';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<TreatmentSortBy> = {
   name: 'name',

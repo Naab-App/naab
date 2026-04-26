@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { EligibleOwner } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import {
   type TransferOwnershipPasswordFormSchema,
   createTransferOwnershipPasswordSchema
 } from '@/schemas/pages/_app/settings/transfer-ownership-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -18,7 +17,6 @@ export type TransferOwnershipStep = 'select' | 'password';
 
 export function useTransferOwnershipDialog() {
   const { t } = useTranslation();
-  const authedQuerySkip = useConvexAuthedQuerySkip();
   const [isOpen, setIsOpen] = useState(false);
 
   const passwordFormSchema = useMemo(
@@ -33,9 +31,9 @@ export function useTransferOwnershipDialog() {
 
   const eligibleOwnersData = useQuery(
     convexApi.accountDeletion.getEligibleOwners,
-    isOpen && !authedQuerySkip ? {} : 'skip'
+    isOpen ? {} : 'skip'
   );
-  const isEligibleOwnersLoading = isOpen && !authedQuerySkip && eligibleOwnersData === undefined;
+  const isEligibleOwnersLoading = isOpen && eligibleOwnersData === undefined;
   const transferMutation = useMutation(convexApi.clinics.transferOwnership);
 
   const eligibleOwners = eligibleOwnersData?.owners ?? [];

@@ -17,7 +17,6 @@ import {
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { functions } from '@/lib/convex/data/requests/prescriptions';
 import type { UnbrandConvexIds } from '@/lib/convex/unbrand-convex-ids';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useConvexMutationRequest } from '@/lib/convex/use-convex-mutation-request';
 import type { FunctionArgs } from 'convex/server';
 
@@ -41,20 +40,19 @@ export const hooks = {
     filters: UnbrandConvexIds<GetPrescriptionsFilters>,
     options?: PrescriptionsQueryOptions
   ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const previousDataRef = useRef<PrescriptionListResponse | undefined>(
       undefined
     );
-    const enabled = (options?.enabled ?? true) && Boolean(filters.patientId);
+    const enabled = (options?.enabled ?? true) && !!filters.patientId;
     const queryArgs = useMemo(() => {
-      if (!enabled || convexAuthedQuerySkip || !filters.patientId) {
+      if (!enabled || !filters.patientId) {
         return 'skip' as const;
       }
 
       return castConvexArgs<
         FunctionArgs<typeof convexApi.prescriptions.listDetailedForPatient>
       >({ patientId: filters.patientId });
-    }, [convexAuthedQuerySkip, enabled, filters.patientId]);
+    }, [enabled, filters.patientId]);
     const query = useConvexQuery(
       convexApi.prescriptions.listDetailedForPatient,
       queryArgs
@@ -74,8 +72,9 @@ export const hooks = {
           : undefined;
     const isLoading =
       enabled &&
-      (convexAuthedQuerySkip ||
-        (queryArgs !== 'skip' && query === undefined && data === undefined));
+      queryArgs !== 'skip' &&
+      query === undefined &&
+      data === undefined;
 
     return {
       data,
@@ -87,16 +86,15 @@ export const hooks = {
     prescriptionId: string,
     options?: PrescriptionsQueryOptions
   ) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const previousDataRef = useRef<PrescriptionResponse | undefined>(undefined);
-    const enabled = (options?.enabled ?? true) && Boolean(prescriptionId);
+    const enabled = (options?.enabled ?? true) && !!prescriptionId;
     const queryArgs = useMemo(() => {
-      if (!enabled || convexAuthedQuerySkip || !prescriptionId) {
+      if (!enabled || !prescriptionId) {
         return 'skip' as const;
       }
 
       return { prescriptionId: prescriptionId as never };
-    }, [convexAuthedQuerySkip, enabled, prescriptionId]);
+    }, [enabled, prescriptionId]);
     const query = useConvexQuery(convexApi.prescriptions.get, queryArgs);
     if (query !== undefined) {
       previousDataRef.current = query as PrescriptionResponse;
@@ -110,8 +108,9 @@ export const hooks = {
           : undefined;
     const isLoading =
       enabled &&
-      (convexAuthedQuerySkip ||
-        (queryArgs !== 'skip' && query === undefined && data === undefined));
+      queryArgs !== 'skip' &&
+      query === undefined &&
+      data === undefined;
 
     return {
       data,

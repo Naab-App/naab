@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils/common/cn';
 
 interface AuthLinkFooterProps {
@@ -9,7 +10,7 @@ interface AuthLinkFooterProps {
   className?: string;
 }
 
-export function AuthLinkFooter(props: AuthLinkFooterProps) {
+function AuthLinkFooter(props: AuthLinkFooterProps) {
   return (
     <div className={cn('flex flex-col gap-y-8', props.className)}>
       <p className="text-center text-sm text-text-tertiary">
@@ -23,5 +24,37 @@ export function AuthLinkFooter(props: AuthLinkFooterProps) {
         {props.suffix ? <>&nbsp;{props.suffix}</> : null}
       </p>
     </div>
+  );
+}
+
+interface AuthTranslatedLinkFooterProps extends Pick<
+  AuthLinkFooterProps,
+  'to' | 'className'
+> {
+  translationPrefix: string;
+  promptKey?: string;
+  linkLabelKey: string;
+  suffixKey?: string;
+}
+
+export function AuthTranslatedLinkFooter(props: AuthTranslatedLinkFooterProps) {
+  const { t } = useTranslation();
+  const {
+    translationPrefix,
+    promptKey,
+    linkLabelKey,
+    suffixKey,
+    ...footerProps
+  } = props;
+  const prefixed = (key?: string) =>
+    key ? t(`${translationPrefix}.${key}`) : undefined;
+
+  return (
+    <AuthLinkFooter
+      {...footerProps}
+      prompt={prefixed(promptKey)}
+      linkLabel={t(`${translationPrefix}.${linkLabelKey}`)}
+      suffix={prefixed(suffixKey)}
+    />
   );
 }

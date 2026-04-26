@@ -1,4 +1,4 @@
-import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import type { BillingHook } from '@/hooks/pages/_app/settings/billing';
 

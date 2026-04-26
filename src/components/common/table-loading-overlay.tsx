@@ -18,7 +18,6 @@ export function TableLoadingOverlay(props: TableLoadingOverlayProps) {
         props.className
       )}
       role="status"
-      aria-live="polite"
     >
       <LoadingSpinner color="primary" size="xs" removePadding />
       <span className="sr-only">{t('common.tooltips.loading')}</span>

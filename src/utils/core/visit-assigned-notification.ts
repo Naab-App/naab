@@ -29,13 +29,9 @@ export function getVisitAssignedNotificationMetadata(
 }
 
 function getPatientIdFromActionUrl(actionUrl: string | null): string | null {
-  if (!actionUrl) {
-    return null;
-  }
-
-  const match = PATIENT_ACTION_URL_PATTERN.exec(actionUrl);
-
-  return match?.[1] ?? null;
+  return actionUrl
+    ? (PATIENT_ACTION_URL_PATTERN.exec(actionUrl)?.[1] ?? null)
+    : null;
 }
 
 export function resolveAssignedVisitTarget(
@@ -51,12 +47,5 @@ export function resolveAssignedVisitTarget(
   const patientId =
     metadata.patientId ?? getPatientIdFromActionUrl(notification.actionUrl);
 
-  if (patientId) {
-    return {
-      patientId,
-      visitId
-    };
-  }
-
-  return null;
+  return patientId ? { patientId, visitId } : null;
 }

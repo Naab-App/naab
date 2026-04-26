@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
-import type { FileRouteTypes } from '@/routeTree.gen';
 import { useQuery } from '@/lib/convex/convex-react-bindings';
+import type { PaginatedListResponse } from '@/lib/convex/paginated-list-helpers';
+import type { FileRouteTypes } from '@/routeTree.gen';
 import type { FunctionReference } from 'convex/server';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import { useResolvedPaginatedQueryData } from '@/hooks/common/resolved-paginated-query-data';
@@ -10,24 +11,16 @@ import type { ColumnSortMapping, TableSortHook } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import { useUrlTabFilter } from '@/hooks/common/url-tab-filter';
-import type { PaginatedListResponse } from '@/lib/convex/paginated-list-helpers';
 import { combineSerializedBackendFilters } from '@/utils/common/filter-serializer';
 
 type Route = FileRouteTypes['fullPaths'];
 
-type ListOrPaginated<TItem> =
-  | PaginatedListResponse<TItem>
-  | { data: TItem[] };
+type ListOrPaginated<TItem> = PaginatedListResponse<TItem> | { data: TItem[] };
 
 type TablePageQueryFn<
   TQueryParams extends Record<string, unknown>,
   TItem
-> = FunctionReference<
-  'query',
-  'public',
-  TQueryParams,
-  ListOrPaginated<TItem>
->;
+> = FunctionReference<'query', 'public', TQueryParams, ListOrPaginated<TItem>>;
 
 function coerceToPaginatedListResponse<TItem>(
   value: ListOrPaginated<TItem> | undefined
@@ -163,7 +156,7 @@ export function useTablePageQuery<
     Record<string, unknown>,
     ListOrPaginated<TItem>
   >;
-  const isEnabled = config.enabled !== false;
+  const isEnabled = config.enabled ?? true;
   const rawData = useQuery(queryFn, isEnabled ? queryParams : 'skip');
   const isLoading = isEnabled && rawData === undefined;
   const normalizedRaw = coerceToPaginatedListResponse<TItem>(rawData);

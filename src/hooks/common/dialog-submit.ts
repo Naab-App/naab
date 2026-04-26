@@ -11,7 +11,7 @@ interface DialogSubmitPropsHook {
 
 let globalPriorityCounter = 0;
 
-export function useDialogSubmit(props:DialogSubmitPropsHook) {
+export function useDialogSubmit(props: DialogSubmitPropsHook) {
   const id = useId();
   const priorityRef = useRef<number | null>(null);
   const registerSubmit = useDialogsStore((state) => state.registerSubmit);

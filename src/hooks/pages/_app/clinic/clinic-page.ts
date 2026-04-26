@@ -1,30 +1,33 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
 import type {
+  DentistEarning,
   DentistSortBy,
+  Expense,
   ExpenseListResponse,
   ExpenseQueryParams,
   ExpenseSortBy,
+  RecentTransaction,
   TransactionSortBy,
   TreasuryQueryParams
 } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import {
   buildTreasurySummaryConvexArgs,
   mapConvexTreasurySummaryToResponse
 } from '@/lib/convex/treasury-mappers';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
-import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useTableSort } from '@/hooks/common/sorting';
-import { useClinicTableUi } from '@/hooks/pages/_app/clinic/clinic-table-ui';
+import { useTranslation } from 'react-i18next';
 import {
   getClinicDentistFilterFields,
   getClinicExpenseFilterFields,
   getClinicTransactionFilterFields
 } from '@/constants/pages/_app/clinic/filter-fields';
+import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
+import { useTableSort } from '@/hooks/common/sorting';
+import { useClinicTableUi } from '@/hooks/pages/_app/clinic/clinic-table-ui';
 
 const CLINIC_DENTIST_SORT_MAPPING: ColumnSortMapping<DentistSortBy> = {
   dentistName: 'dentistName',
@@ -185,16 +188,11 @@ export function useClinicPage() {
     expenseTableFilters.serializedFilter,
     expenseSort.sortParams
   ]);
-
-  const authedQuerySkip = useConvexAuthedQuerySkip();
   const summaryArgs = useMemo(
     () => buildTreasurySummaryConvexArgs(summaryQueryParams),
     [summaryQueryParams]
   );
-  const liveSummary = useQuery(
-    convexApi.treasury.getSummary,
-    authedQuerySkip ? 'skip' : summaryArgs
-  );
+  const liveSummary = useQuery(convexApi.treasury.getSummary, summaryArgs);
   const summaryMapped = useMemo(
     () =>
       liveSummary === undefined
@@ -211,21 +209,11 @@ export function useClinicPage() {
   const summaryData = summaryMapped ?? previousSummaryRef.current ?? undefined;
   const summaryQuery = {
     data: summaryData,
-    isLoading:
-      !authedQuerySkip &&
-      liveSummary === undefined &&
-      previousSummaryRef.current === null,
-    isFetching:
-      !authedQuerySkip &&
-      liveSummary === undefined &&
-      previousSummaryRef.current !== null
+    isLoading: liveSummary === undefined && previousSummaryRef.current === null,
+    isFetching: liveSummary === undefined && previousSummaryRef.current !== null
   };
 
   const expenseArgs = useMemo(() => {
-    if (authedQuerySkip) {
-      return 'skip' as const;
-    }
-
     return {
       page: expenseQueryParams.page,
       limit: expenseQueryParams.limit,
@@ -235,7 +223,7 @@ export function useClinicPage() {
       sortBy: expenseQueryParams.sortBy,
       sortOrder: expenseQueryParams.sortOrder
     };
-  }, [authedQuerySkip, expenseQueryParams]);
+  }, [expenseQueryParams]);
 
   const liveExpenses = useQuery(
     convexApi.expenses.listDetailedPage,
@@ -257,13 +245,9 @@ export function useClinicPage() {
   const expensesQuery = {
     data: expensesDataCombined,
     isLoading:
-      !authedQuerySkip &&
-      liveExpenses === undefined &&
-      previousExpensesRef.current === null,
+      liveExpenses === undefined && previousExpensesRef.current === null,
     isFetching:
-      !authedQuerySkip &&
-      liveExpenses === undefined &&
-      previousExpensesRef.current !== null
+      liveExpenses === undefined && previousExpensesRef.current !== null
   };
 
   const handleTabFilterChange = useCallback(
@@ -289,6 +273,81 @@ export function useClinicPage() {
   const transactionsData = summaryQuery.data?.recentTransactions ?? [];
   const expensesData = expensesQuery.data?.data ?? [];
 
+  const dentistDataTableProps = useMemo(
+    (): DataTablePageProps<DentistEarning, unknown> => ({
+      tableId: 'clinic-top-doctors',
+      columns: dentistColumns,
+      data: dentistsData,
+      isLoading: summaryQuery.isLoading,
+      isFetching: summaryQuery.isFetching,
+      labels: labels.topDoctors,
+      advancedFilters: dentistTableFilters.advancedFilters,
+      onSearchChange: setDentistSearch,
+      columnSortMapping: dentistSort.columnSortMapping,
+      onSortingChange: dentistSort.onSortingChange
+    }),
+    [
+      dentistColumns,
+      dentistsData,
+      summaryQuery.isLoading,
+      summaryQuery.isFetching,
+      labels.topDoctors,
+      dentistTableFilters.advancedFilters,
+      setDentistSearch,
+      dentistSort
+    ]
+  );
+
+  const transactionDataTableProps = useMemo(
+    (): DataTablePageProps<RecentTransaction, unknown> => ({
+      tableId: 'clinic-transactions',
+      columns: transactionColumns,
+      data: transactionsData,
+      isLoading: summaryQuery.isLoading,
+      isFetching: summaryQuery.isFetching,
+      labels: labels.transactions,
+      advancedFilters: transactionTableFilters.advancedFilters,
+      onSearchChange: setTransactionSearch,
+      columnSortMapping: transactionSort.columnSortMapping,
+      onSortingChange: transactionSort.onSortingChange
+    }),
+    [
+      transactionColumns,
+      transactionsData,
+      summaryQuery.isLoading,
+      summaryQuery.isFetching,
+      labels.transactions,
+      transactionTableFilters.advancedFilters,
+      setTransactionSearch,
+      transactionSort
+    ]
+  );
+
+  const expenseDataTableProps = useMemo(
+    (): DataTablePageProps<Expense, unknown> => ({
+      tableId: 'clinic-expenses',
+      columns: expenseColumns,
+      data: expensesData,
+      isLoading: expensesQuery.isLoading,
+      isFetching: expensesQuery.isFetching,
+      labels: labels.expenses,
+      advancedFilters: expenseTableFilters.advancedFilters,
+      onSearchChange: setExpenseSearch,
+      columnSortMapping: expenseSort.columnSortMapping,
+      onSortingChange: expenseSort.onSortingChange
+    }),
+    [
+      expenseColumns,
+      expensesData,
+      expensesQuery.isLoading,
+      expensesQuery.isFetching,
+      labels.expenses,
+      expenseTableFilters.advancedFilters,
+      setExpenseSearch,
+      expenseSort
+    ]
+  );
+
   return {
     tabFilter,
     tabs,
@@ -312,6 +371,9 @@ export function useClinicPage() {
     summaryIsLoading: summaryQuery.isLoading,
     summaryIsFetching: summaryQuery.isFetching,
     expensesIsLoading: expensesQuery.isLoading,
-    expensesIsFetching: expensesQuery.isFetching
+    expensesIsFetching: expensesQuery.isFetching,
+    dentistDataTableProps,
+    transactionDataTableProps,
+    expenseDataTableProps
   };
 }

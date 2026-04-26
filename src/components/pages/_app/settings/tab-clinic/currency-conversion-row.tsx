@@ -14,14 +14,8 @@ interface CurrencyConversionRowProps {
 }
 
 const CLINIC_CURRENCY_OPTION_ICONS = {
-  ILS: <CoinsIcon aria-hidden className="size-4 shrink-0" weight="regular" />,
-  USD: (
-    <CurrencyDollarIcon
-      aria-hidden
-      className="size-4 shrink-0"
-      weight="regular"
-    />
-  )
+  ILS: <CoinsIcon className="size-4 shrink-0" weight="regular" />,
+  USD: <CurrencyDollarIcon className="size-4 shrink-0" weight="regular" />
 } satisfies Record<SupportedClinicCurrency, ReactElement>;
 
 export function CurrencyConversionRow(props: CurrencyConversionRowProps) {

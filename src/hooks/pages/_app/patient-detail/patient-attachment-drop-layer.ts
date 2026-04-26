@@ -98,10 +98,8 @@ export function usePatientAttachmentDropLayer(
     if (isUploadDialogOpen || typeof document === 'undefined') return;
 
     const cleanupId = setTimeout(() => {
-      const hasOpenOverlay = Boolean(
-        document.querySelector(
-          '[data-slot="dialog-overlay"][data-state="open"], [data-slot="drawer-overlay"][data-state="open"], [data-slot="steps-dialog-overlay"][data-state="open"]'
-        )
+      const hasOpenOverlay = !!document.querySelector(
+        '[data-slot="dialog-overlay"][data-state="open"], [data-slot="drawer-overlay"][data-state="open"], [data-slot="steps-dialog-overlay"][data-state="open"]'
       );
 
       if (!hasOpenOverlay && document.body.style.pointerEvents === 'none') {

@@ -40,11 +40,6 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
             <SidebarVisits
               sidebarVisits={tabTeethDiagram.sidebarVisits}
               stockItemsMap={tabTeethDiagram.stockItemsMap}
-              onSelectStockItem={tabTeethDiagram.handleSelectStockItem}
-              onRemoveStockItem={tabTeethDiagram.handleRemoveStockItem}
-              onUpdateStockItemQuantity={
-                tabTeethDiagram.handleUpdateStockItemQuantity
-              }
             />
             {tabTeethDiagram.isMobile ? (
               <div className="flex h-[calc(100vh-111px)] min-w-0 flex-1 flex-col items-center justify-center overflow-scroll bg-background-default hide-scrollbar [@media(min-height:700px)]:justify-center">

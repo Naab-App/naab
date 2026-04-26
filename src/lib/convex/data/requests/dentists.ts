@@ -1,8 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/cast-convex-args';
-import { convexClient } from '@/lib/convex/client';
-import type { FunctionArgs } from 'convex/server';
-import { functions as clinicSetupFunctions } from '@/lib/convex/data/requests/clinic-setup';
 import type {
   CreateDentistRequest,
   CreateDentistResponse,
@@ -16,14 +12,10 @@ import type {
   UpdateDentistRequest,
   UpdateDentistResponse
 } from '@/lib/convex/api';
-
-function requireConvexClient() {
-  if (!convexClient) {
-    throw new Error('Convex client is not configured');
-  }
-
-  return convexClient;
-}
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
+import { requireConvexClient } from '@/lib/convex/client';
+import { functions as clinicSetupFunctions } from '@/lib/convex/data/requests/clinic-setup';
+import type { FunctionArgs } from 'convex/server';
 
 async function getActiveClinicId() {
   const activeClinic = await clinicSetupFunctions.getActiveClinic();
@@ -130,7 +122,9 @@ async function deleteDentistFn(dentistId: string) {
 
   return await requireConvexClient().mutation(
     convexApi.dentists.remove,
-    castConvexArgs<FunctionArgs<typeof convexApi.dentists.remove>>({ dentistId })
+    castConvexArgs<FunctionArgs<typeof convexApi.dentists.remove>>({
+      dentistId
+    })
   );
 }
 
@@ -141,7 +135,9 @@ async function restoreDentistFn(
 
   return (await requireConvexClient().mutation(
     convexApi.dentists.restore,
-    castConvexArgs<FunctionArgs<typeof convexApi.dentists.restore>>({ dentistId })
+    castConvexArgs<FunctionArgs<typeof convexApi.dentists.restore>>({
+      dentistId
+    })
   )) as RestoreDentistResponse;
 }
 

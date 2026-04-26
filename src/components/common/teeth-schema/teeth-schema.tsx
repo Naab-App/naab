@@ -385,5 +385,3 @@ function TeethSchemaComponent(props: TeethSchemaProps) {
 export const TeethSchema = memo(TeethSchemaComponent);
 
 TeethSchema.displayName = 'TeethSchema';
-
-export { TEETH_CONFIG };

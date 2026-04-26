@@ -11,7 +11,6 @@ import { api as convexApi } from '@/lib/convex/api';
 import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { addMinutes, startOfDay } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -49,7 +48,7 @@ const DEFAULT_VISIT_DURATION_MINUTES = 30;
 
 function buildMustIncludeParam(ids: Array<string | null | undefined>): string {
   const uniqueSortedIds = Array.from(
-    new Set(ids.filter((id): id is string => Boolean(id)))
+    new Set(ids.filter((id): id is string => !!id))
   ).sort();
 
   return uniqueSortedIds.join(',');
@@ -80,7 +79,7 @@ function transformVisitToCalendarEvent(
   isReadOnly = false
 ): CalendarEvent {
   const patientName = visit.title ?? 'Unknown Patient';
-  const hasPatientArrived = Boolean(visit.patientArrivedAt);
+  const hasPatientArrived = !!visit.patientArrivedAt;
   const late = !hasPatientArrived && isVisitLate(visit.lateByMinutes);
   const startDate = visit.scheduledAt ?? new Date().toISOString();
   const endDate =
@@ -137,11 +136,7 @@ export function useReservationsCalendar() {
   const { t } = useTranslation();
   const storedCalendar = useUserPreferencesStore((state) => state.calendar);
   const [systemTimeZone, setSystemTimeZone] = useState(getSystemTimeZone);
-  const authedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    authedQuerySkip ? 'skip' : {}
-  );
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const clearPendingVisitCreateSelection = usePendingVisitCreateStore(
     (state) => state.clearSelection
   );
@@ -212,7 +207,7 @@ export function useReservationsCalendar() {
   }, []);
 
   const visitsArgs = useMemo(() => {
-    if (authedQuerySkip || !activeClinic?.id) {
+    if (!activeClinic?.id) {
       return 'skip' as const;
     }
 
@@ -221,7 +216,7 @@ export function useReservationsCalendar() {
       start: start.toISOString(),
       end: end.toISOString()
     };
-  }, [activeClinic?.id, authedQuerySkip, end, start]);
+  }, [activeClinic?.id, end, start]);
 
   const visitsData = useQuery(convexApi.visits.listDetailed, visitsArgs);
 
@@ -234,7 +229,7 @@ export function useReservationsCalendar() {
   }, [currentUserDentistId, selectedDentistId, visitsData]);
 
   const dentistsArgs = useMemo(() => {
-    if (authedQuerySkip || !activeClinic?.id) {
+    if (!activeClinic?.id) {
       return 'skip' as const;
     }
 
@@ -243,15 +238,15 @@ export function useReservationsCalendar() {
       limit: 200,
       mustInclude: mustIncludeDentistIds || undefined
     };
-  }, [activeClinic?.id, authedQuerySkip, mustIncludeDentistIds]);
+  }, [activeClinic?.id, mustIncludeDentistIds]);
 
   const dentistsData = useQuery(convexApi.dentists.list, dentistsArgs);
 
-  const patientsSummary = patientsHooks.useGetPatientsSummary(
+  const patientsList = patientsHooks.useGetPatients(
     { page: 1, limit: 500 },
-    { enabled: !authedQuerySkip && !!activeClinic?.id }
+    { enabled: !!activeClinic?.id }
   );
-  const patientsCount = patientsSummary.data?.data.length ?? 0;
+  const patientsCount = patientsList.data?.meta.total ?? 0;
 
   const doctors = useMemo(() => {
     const doctorsMap = new Map<string, CalendarDoctor>();
@@ -661,7 +656,7 @@ export function useReservationsCalendar() {
     visibleHours: DEFAULT_VISIBLE_HOURS,
     workingHours: DEFAULT_WORKING_HOURS,
     isLoading:
-      (!authedQuerySkip && activeClinic === undefined) ||
+      activeClinic === undefined ||
       (visitsArgs !== 'skip' && visitsData === undefined),
     handleSelectedDateChange,
     handleFullScreenToggle,

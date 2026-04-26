@@ -35,7 +35,7 @@ function areEventContextMenuPropsEqual(
   return (
     prev.event === next.event &&
     prev.children === next.children &&
-    Boolean(prev.isDragging) === Boolean(next.isDragging)
+    !!prev.isDragging === !!next.isDragging
   );
 }
 

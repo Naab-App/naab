@@ -135,7 +135,6 @@ export function TreatmentDialog(props: TreatmentDialogProps) {
                             <span
                               className="size-6 rounded-full border border-black/10 shadow-sm"
                               style={{ backgroundColor: field.value }}
-                              aria-hidden
                             />
                             <span className="font-mono text-sm uppercase text-text-primary">
                               {field.value}
@@ -194,9 +193,7 @@ export function TreatmentDialog(props: TreatmentDialogProps) {
                     <label className="inline-flex cursor-pointer items-center gap-3 rounded-lg border border-border-default bg-background-surface px-3 py-2.5">
                       <Checkbox
                         checked={field.value}
-                        onCheckedChange={(checked) =>
-                          field.onChange(Boolean(checked))
-                        }
+                        onCheckedChange={(checked) => field.onChange(!!checked)}
                       />
                       <span className="text-sm text-text-primary">
                         {field.value

@@ -1,17 +1,11 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/cast-convex-args';
-import { convexClient } from '@/lib/convex/client';
-import type { FunctionArgs } from 'convex/server';
-import { functions as clinicSetupFunctions } from '@/lib/convex/data/requests/clinic-setup';
 import type {
   AddToothTreatmentRequest,
   BatchSyncRequest,
   BatchSyncResponse,
   CreateVisitRequest,
-  PatientPunctualityResponse,
   SyncVisitInvoicesRequest,
   SyncVisitInvoicesResponse,
-  ToothHistoryResponse,
   ToothTreatmentResponse,
   UpdateToothTreatmentRequest,
   UpdateVisitRequest,
@@ -20,14 +14,14 @@ import type {
   VisitResponse,
   VisitStatus
 } from '@/lib/convex/api';
-
-function requireConvexClient() {
-  if (!convexClient) {
-    throw new Error('Convex client is not configured');
-  }
-
-  return convexClient;
-}
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
+import { requireConvexClient } from '@/lib/convex/client';
+import type {
+  PatientPunctualityResponse,
+  ToothHistoryResponse
+} from '@/lib/convex/data/patients/types';
+import { functions as clinicSetupFunctions } from '@/lib/convex/data/requests/clinic-setup';
+import type { FunctionArgs } from 'convex/server';
 
 async function getActiveClinicId() {
   const activeClinic = await clinicSetupFunctions.getActiveClinic();
@@ -238,9 +232,7 @@ async function updateToothTreatmentFn(
   const clinicId = await getActiveClinicId();
   await requireConvexClient().mutation(
     convexApi.visits.updateToothTreatment,
-    castConvexArgs<
-      FunctionArgs<typeof convexApi.visits.updateToothTreatment>
-    >({
+    castConvexArgs<FunctionArgs<typeof convexApi.visits.updateToothTreatment>>({
       clinicId,
       visitToothTreatmentId: toothTreatmentId,
       ...(Object.prototype.hasOwnProperty.call(body, 'priceOverride')
@@ -261,9 +253,7 @@ async function removeToothTreatmentFn(
 
   return await requireConvexClient().mutation(
     convexApi.visits.removeToothTreatment,
-    castConvexArgs<
-      FunctionArgs<typeof convexApi.visits.removeToothTreatment>
-    >({
+    castConvexArgs<FunctionArgs<typeof convexApi.visits.removeToothTreatment>>({
       clinicId,
       visitToothTreatmentId: toothTreatmentId
     })
@@ -293,12 +283,12 @@ async function getPatientPunctualityFn(
 
   return await requireConvexClient().query(
     convexApi.visits.getPatientPunctuality,
-    castConvexArgs<
-      FunctionArgs<typeof convexApi.visits.getPatientPunctuality>
-    >({
-      clinicId,
-      patientId
-    })
+    castConvexArgs<FunctionArgs<typeof convexApi.visits.getPatientPunctuality>>(
+      {
+        clinicId,
+        patientId
+      }
+    )
   );
 }
 
@@ -319,13 +309,10 @@ async function batchSyncFn(body: BatchSyncRequest): Promise<BatchSyncResponse> {
   const clinicId = await getActiveClinicId();
   const { preAppliedPatientPriceDelta: _preApplied, ...payload } = body;
 
-  return await requireConvexClient().mutation(
-    convexApi.visits.batchSync,
-    {
-      clinicId,
-      ...payload
-    } as FunctionArgs<typeof convexApi.visits.batchSync>
-  );
+  return await requireConvexClient().mutation(convexApi.visits.batchSync, {
+    clinicId,
+    ...payload
+  } as FunctionArgs<typeof convexApi.visits.batchSync>);
 }
 
 export const functions = {

@@ -1,4 +1,4 @@
-import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import type { TableSortHook } from '@/hooks/common/sorting';
 import type { FamiliesHook } from '@/hooks/pages/_app/families';
@@ -19,7 +19,7 @@ export function FamiliesTable(props: FamiliesTableProps) {
       isLoading={props.families.isLoading}
       isFetching={props.families.isFetching}
       tabs={props.families.tabs}
-      action={props.families.action ?? undefined}
+      action={props.families.action}
       rowActions={props.families.rowActions}
       labels={props.families.labels}
       advancedFilters={props.advancedFilters}

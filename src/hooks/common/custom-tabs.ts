@@ -19,7 +19,7 @@ interface TabIndicatorPropsHook {
 const POINTER_MOVE_CANCEL_THRESHOLD_PX = 10;
 const POINTER_UP_COMMIT_GRACE_MS = 180;
 
-export function useTabIndicator(props:TabIndicatorPropsHook) {
+export function useTabIndicator(props: TabIndicatorPropsHook) {
   const [activeIndicatorStyle, setActiveIndicatorStyle] =
     React.useState<TabIndicatorPosition | null>(null);
   const [previewIndicatorStyle, setPreviewIndicatorStyle] =

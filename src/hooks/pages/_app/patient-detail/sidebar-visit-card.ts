@@ -223,12 +223,12 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
   const isInvoiceCancelled = visit.invoiceStatus === 'cancelled';
   const hasZeroPrice = visit.totalPrice === 0;
   const canPayInvoice =
-    Boolean(visit.invoiceId) &&
+    !!visit.invoiceId &&
     !isInvoicePaid &&
     !isInvoiceCancelled &&
     !isTemp &&
     !hasZeroPrice &&
-    Boolean(onPayInvoice);
+    !!onPayInvoice;
 
   const handleDateChange = useCallback(
     (date: Date | null) => {

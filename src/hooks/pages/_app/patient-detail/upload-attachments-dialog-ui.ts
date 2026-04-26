@@ -20,7 +20,7 @@ export type UploadAttachmentsDialogUiHook = ReturnType<
 >;
 
 export function useUploadAttachmentsDialogUi(
-  props:UploadAttachmentsDialogUiPropsHook
+  props: UploadAttachmentsDialogUiPropsHook
 ) {
   const { isPermissionsReady } = usePermissions();
   const canUploadByPermission = isPermissionsReady;

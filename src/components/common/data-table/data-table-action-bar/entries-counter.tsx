@@ -26,7 +26,7 @@ export function EntriesCounter(props: EntriesCounterProps) {
   const [stableTotalRows, setStableTotalRows] = useState(props.totalRows);
 
   useEffect(() => {
-    const isSettledForSnapshot = !props.isLoading && props.isFetching !== true;
+    const isSettledForSnapshot = !props.isLoading && !props.isFetching;
     if (isSettledForSnapshot) {
       setStableTotalRows(props.totalRows);
     }

@@ -59,7 +59,6 @@ function DisabledReasonTooltip(props: DisabledReasonTooltipProps) {
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger
-          aria-disabled="true"
           className={cn(
             'cursor-not-allowed pointer-events-auto',
             props.className

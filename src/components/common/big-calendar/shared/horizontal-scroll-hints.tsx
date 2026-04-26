@@ -1,5 +1,6 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
+import { SCROLL_HINT_FADE_PROPS } from '@/components/common/big-calendar/shared/scroll-hint-motion';
 import { cn } from '@/utils/common/cn';
 
 interface HorizontalScrollHintsProps {
@@ -17,11 +18,7 @@ export function HorizontalScrollHints(props: HorizontalScrollHintsProps) {
       <AnimatePresence>
         {props.showLeft && (
           <motion.div
-            aria-hidden
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            {...SCROLL_HINT_FADE_PROPS}
             className={cn(
               'pointer-events-none absolute z-30 flex items-center',
               props.className
@@ -42,11 +39,7 @@ export function HorizontalScrollHints(props: HorizontalScrollHintsProps) {
       <AnimatePresence>
         {props.showRight && (
           <motion.div
-            aria-hidden
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            {...SCROLL_HINT_FADE_PROPS}
             className={cn(
               'pointer-events-none absolute z-30 flex items-center',
               props.className

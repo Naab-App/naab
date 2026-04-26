@@ -329,7 +329,7 @@ function insertChipAtCaret(
   placeCaretAfter(anchor);
 }
 
-export function useVariableTextarea(props:VariableTextareaPropsHook) {
+export function useVariableTextarea(props: VariableTextareaPropsHook) {
   const editorRef = React.useRef<HTMLDivElement>(null);
   const lastValueRef = React.useRef(props.value);
   const skipNextInputRef = React.useRef(false);

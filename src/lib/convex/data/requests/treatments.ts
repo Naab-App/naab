@@ -11,16 +11,8 @@ import type {
   UpdateTreatmentResponse
 } from '@/lib/convex/api';
 import { castConvexArgs } from '@/lib/convex/cast-convex-args';
-import { convexClient } from '@/lib/convex/client';
+import { requireConvexClient } from '@/lib/convex/client';
 import type { FunctionArgs } from 'convex/server';
-
-function requireConvexClient() {
-  if (!convexClient) {
-    throw new Error('Convex client is not configured');
-  }
-
-  return convexClient;
-}
 
 function normalizeTreatmentPrice(value: number | string): number {
   const normalized = typeof value === 'number' ? value : Number(value);

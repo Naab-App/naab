@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import { TabInvoices } from '@/components/pages/_app/patient-detail/tab-invoices';
@@ -62,38 +62,30 @@ export function PatientTabs(props: PatientTabsProps) {
   const handleTabChange = (value: string) => {
     props.patientDetail.setActiveTab(value as PatientDetailTab);
   };
-  const renderTabContent = () => {
-    switch (props.patientDetail.activeTab) {
-      case 'patient-information':
-        return <TabPatientInformation page={props.patientInformationPage} />;
-      case 'teeth-diagram':
-        return (
-          <TabTeethDiagram
-            tabTeethDiagram={props.tabTeethDiagram}
-            standaloneTreatmentDialog={props.standaloneTreatmentDialog}
-            onOpenStockDialog={props.onOpenStockDialog}
-          />
-        );
-      case 'visit-history':
-        if (!useVisits) {
-          return <TabPatientInformation page={props.patientInformationPage} />;
-        }
-
-        return (
-          <TabVisitHistory
-            patientDetail={props.patientDetail}
-            tabVisitHistory={props.tabVisitHistory}
-          />
-        );
-      case 'invoices':
-        return <TabInvoices patientInvoicesPage={props.patientInvoicesPage} />;
-      case 'prescriptions':
-        return (
-          <TabPrescriptions prescriptionsTable={props.prescriptionsTable} />
-        );
-      default:
-        return <TabPatientInformation page={props.patientInformationPage} />;
-    }
+  const patientInformationTab = (
+    <TabPatientInformation page={props.patientInformationPage} />
+  );
+  const tabContentByValue: Record<PatientDetailTab, ReactNode> = {
+    'patient-information': patientInformationTab,
+    'teeth-diagram': (
+      <TabTeethDiagram
+        tabTeethDiagram={props.tabTeethDiagram}
+        standaloneTreatmentDialog={props.standaloneTreatmentDialog}
+        onOpenStockDialog={props.onOpenStockDialog}
+      />
+    ),
+    'visit-history': useVisits ? (
+      <TabVisitHistory
+        patientDetail={props.patientDetail}
+        tabVisitHistory={props.tabVisitHistory}
+      />
+    ) : (
+      patientInformationTab
+    ),
+    invoices: <TabInvoices patientInvoicesPage={props.patientInvoicesPage} />,
+    prescriptions: (
+      <TabPrescriptions prescriptionsTable={props.prescriptionsTable} />
+    )
   };
 
   return (
@@ -111,7 +103,10 @@ export function PatientTabs(props: PatientTabsProps) {
         showAllTab={false}
         noNegativeMargin={isTeethDiagram}
       />
-      <div className="flex flex-col flex-1 min-h-0">{renderTabContent()}</div>
+      <div className="flex flex-col flex-1 min-h-0">
+        {tabContentByValue[props.patientDetail.activeTab] ??
+          patientInformationTab}
+      </div>
     </div>
   );
 }

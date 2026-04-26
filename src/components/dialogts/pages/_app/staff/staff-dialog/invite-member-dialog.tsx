@@ -1,6 +1,7 @@
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { EnvelopeSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { RoleDescriptionNote } from './role-description-note';
 import { Form } from '@/components/common/form-wrapper';
 import { LimitedButton } from '@/components/common/limited-button';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
@@ -8,7 +9,6 @@ import {
   DialogCancelButton,
   DialogFooter
 } from '@/components/dialogts/ui/dialog';
-import { RoleDescriptionNote } from './role-description-note';
 import {
   FormControl,
   FormField,

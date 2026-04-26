@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { PatientResponse } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
+import type { PatientResponse } from '@/lib/convex/data/patients/types';
 import type { Id } from '@convex-be/_generated/dataModel';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
@@ -114,8 +114,7 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
   const activeClinic = useQuery(convexApi.clinics.getActive, {});
 
   const patientRecordQuery = patientsHooks.useGetPatient(patientId, {
-    enabled: Boolean(patientId),
-    staleWhileRevalidate: true
+    enabled: !!patientId
   });
 
   const patientAllergiesResponse = useQuery(
@@ -141,7 +140,7 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
   }, [deletePatientMutation, navigate, patientId, t]);
 
   const patientData = patientRecordQuery.data ?? props.patientData ?? null;
-  const isPatientReady = Boolean(patientData);
+  const isPatientReady = !!patientData;
   const livePatientAllergies = patientAllergiesResponse?.data;
 
   const patient: PatientData = useMemo(
@@ -222,9 +221,7 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
     }
   });
 
-  const hasConnectionIssue = useConnectionStore((state) =>
-    Boolean(state.issue)
-  );
+  const hasConnectionIssue = useConnectionStore((state) => !!state.issue);
   const isCommandPaletteOpen = useDialogsStore((state) =>
     state.isOpen('commandPalette')
   );

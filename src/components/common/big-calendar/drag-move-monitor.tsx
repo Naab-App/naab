@@ -10,7 +10,7 @@ interface DragMoveMonitorProps {
 function isEventEditLocked(event: CalendarEvent | null | undefined): boolean {
   if (!event) return false;
 
-  return Boolean(event.isReadOnly);
+  return !!event.isReadOnly;
 }
 
 export function DragMoveMonitor(props: DragMoveMonitorProps) {

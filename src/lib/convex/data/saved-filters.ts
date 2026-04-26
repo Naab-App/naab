@@ -11,7 +11,6 @@ import {
   useMutation as useConvexMutation,
   useQuery as useConvexQuery
 } from '@/lib/convex/convex-react-bindings';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useConvexMutationRequest } from '@/lib/convex/use-convex-mutation-request';
 import type { FunctionArgs } from 'convex/server';
 
@@ -28,17 +27,14 @@ function toUpdateSavedFilterArgs(
 
 export const hooks = {
   useGetSavedFilters: (feature: string, options?: SavedFiltersQueryOptions) => {
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const featureEnabled = !!feature;
-    const userEnabled = options?.enabled !== false;
+    const userEnabled = options?.enabled ?? true;
     const shouldRun = featureEnabled && userEnabled;
     const list = useConvexQuery(
       convexApi.savedFilters.list,
-      shouldRun && !convexAuthedQuerySkip ? { feature } : 'skip'
+      shouldRun ? { feature } : 'skip'
     );
-    const isLoading =
-      shouldRun &&
-      (convexAuthedQuerySkip || (list === undefined && !convexAuthedQuerySkip));
+    const isLoading = shouldRun && list === undefined;
 
     return {
       data: list,

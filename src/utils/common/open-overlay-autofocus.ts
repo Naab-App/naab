@@ -7,22 +7,20 @@ export { OPEN_OVERLAY_FIRST_INPUT_SELECTOR } from '@/constants/common/open-overl
 export function getFirstOpenOverlayTextField(
   container: HTMLElement
 ): HTMLElement | null {
-  const candidates = Array.from(
-    container.querySelectorAll<HTMLElement>(OPEN_OVERLAY_FIRST_INPUT_SELECTOR)
+  return (
+    Array.from(
+      container.querySelectorAll<HTMLElement>(OPEN_OVERLAY_FIRST_INPUT_SELECTOR)
+    ).find(
+      (candidate) =>
+        !candidate.matches('[disabled], [hidden], [data-no-focus]') &&
+        candidate.tabIndex >= 0
+    ) ?? null
   );
+}
 
-  for (const candidate of candidates) {
-    if (
-      candidate.matches('[disabled], [hidden], [aria-hidden="true"]') ||
-      candidate.tabIndex < 0
-    ) {
-      continue;
-    }
-
-    return candidate;
-  }
-
-  return null;
+function focusTextField(element: HTMLElement): void {
+  element.focus({ preventScroll: true });
+  scheduleSelectEndAfterControlledUpdate(element);
 }
 
 /**
@@ -60,9 +58,7 @@ export function handleOpenOverlayAutoFocus(
 
   if (firstInput) {
     event.preventDefault();
-
-    firstInput.focus({ preventScroll: true });
-    scheduleSelectEndAfterControlledUpdate(firstInput);
+    focusTextField(firstInput);
 
     return;
   }
@@ -77,8 +73,7 @@ export function handleOpenOverlayAutoFocus(
         return;
       }
 
-      retry.focus({ preventScroll: true });
-      scheduleSelectEndAfterControlledUpdate(retry);
+      focusTextField(retry);
     });
   });
 }

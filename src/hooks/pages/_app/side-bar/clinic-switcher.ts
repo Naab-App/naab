@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
@@ -32,8 +32,7 @@ export function useClinicSwitcher() {
 
   const isActiveClinicLoading = activeClinic === undefined;
   const branchCount = branches?.length ?? 0;
-  const isBranchCountLoading =
-    Boolean(activeClinic?.id) && branches === undefined;
+  const isBranchCountLoading = !!activeClinic?.id && branches === undefined;
   const shouldShowClinicImageSkeleton =
     !!activeClinic?.logo &&
     clinicImageLoadingStatus !== 'loaded' &&

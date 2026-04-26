@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DashboardStockOverviewCriticalItem } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { mapConvexStockOverviewToResponse } from '@/lib/convex/dashboard-mappers';
 import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { mapConvexStockOverviewToResponse } from '@/lib/convex/dashboard-mappers';
 import { useTranslation } from 'react-i18next';
 import type { LowStockBranchItem } from '@/components/pages/_app/dashboard/stock-availability-section/stock-item';
 import { STOCK_COLORS } from '@/constants/pages/_app/dashboard';
@@ -67,10 +67,7 @@ export function useStockAvailabilitySection() {
   const branches = stockOverviewData?.branches;
   const criticalItems = useMemo(
     () =>
-      mapCriticalToLowStock(
-        stockOverviewData?.criticalItems ?? [],
-        branches
-      ),
+      mapCriticalToLowStock(stockOverviewData?.criticalItems ?? [], branches),
     [stockOverviewData?.criticalItems, branches]
   );
 

@@ -1,7 +1,7 @@
+import { AuthTranslatedLinkFooter } from '@/components/pages/_auth/auth-link-footer';
+import { AuthTranslatedPageHeader } from '@/components/pages/_auth/auth-page-header';
 import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
 import { FormContent } from '@/components/pages/_auth/sign-in/form-content';
-import { FormFooter } from '@/components/pages/_auth/sign-in/form-footer';
-import { PageHeader } from '@/components/pages/_auth/sign-in/page-header';
 import { useSignIn } from '@/hooks/pages/_auth/sign-in';
 
 export function SignInPage() {
@@ -9,8 +9,18 @@ export function SignInPage() {
 
   return (
     <AuthPageWrapper>
-      {' '}
-      <PageHeader /> <FormContent signIn={signIn} /> <FormFooter />{' '}
+      <AuthTranslatedPageHeader
+        translationPrefix="signIn.pageHeader"
+        variant="stacked"
+      />
+      <FormContent signIn={signIn} />
+      <AuthTranslatedLinkFooter
+        to="/sign-up"
+        translationPrefix="signIn.formFooter"
+        promptKey="accountPrompt"
+        linkLabelKey="actionLink"
+        suffixKey="actionSuffix"
+      />
     </AuthPageWrapper>
   );
 }
