@@ -1,7 +1,8 @@
 import * as React from 'react';
-import type { StockItemListItem } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+import {
+  type StockItemListItem,
+  hooks as stockHooks
+} from '@/lib/convex/data/stock';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
@@ -45,23 +46,22 @@ export function useProductPicker(props: ProductPickerPropsHook) {
     }),
     [debouncedSearch, props.branchId, props.excludeOutOfStock]
   );
-  const stockList = useQuery(
-    convexApi.stockItems.listPageForActiveClinic,
-    isOpen && props.branchId ? listParams : 'skip'
-  );
+  const stockListQuery = stockHooks.useGetStockItems(listParams, {
+    enabled: isOpen && !!props.branchId
+  });
 
   const fetchNextPage = React.useCallback(async () => undefined, []);
   const hasNextPage = false;
   const isFetchingNextPage = false;
 
   const filteredItems = React.useMemo(() => {
-    const rows = stockList?.data ?? [];
+    const rows = stockListQuery.data?.data ?? [];
     if (!props.excludeOutOfStock) {
       return rows;
     }
 
     return rows.filter((item) => Math.floor(Number(item.quantity ?? 0)) > 0);
-  }, [props.excludeOutOfStock, stockList?.data]);
+  }, [props.excludeOutOfStock, stockListQuery.data?.data]);
 
   const virtualizer = useVirtualizer({
     count: filteredItems.length,
@@ -169,7 +169,7 @@ export function useProductPicker(props: ProductPickerPropsHook) {
   }, [isOpen]);
 
   const isSearching = inputValue !== debouncedSearch;
-  const listLoading = !!(isOpen && props.branchId) && stockList === undefined;
+  const listLoading = !!(isOpen && props.branchId) && stockListQuery.isPending;
 
   return {
     isOpen,

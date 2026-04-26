@@ -112,6 +112,18 @@ export default tseslint.config(
       'no-duplicate-imports': 'off',
       'import/no-duplicates': 'warn',
       'import/no-default-export': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@number-flow/react',
+              message:
+                'Use @/components/ui/number-flow so app and system reduced-motion preferences are applied.'
+            }
+          ]
+        }
+      ],
 
       'no-console': ['warn', { allow: ['warn', 'error'] }],
 
@@ -185,6 +197,12 @@ export default tseslint.config(
     ],
     rules: {
       'import/no-default-export': 'off'
+    }
+  },
+  {
+    files: ['src/components/ui/number-flow.tsx'],
+    rules: {
+      'no-restricted-imports': 'off'
     }
   },
   {

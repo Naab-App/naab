@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { MedicineSortBy } from '@/@types/pages/pages/_app/medicines';
+import type { MedicineSortBy } from '@/lib/convex/data/medicines';
+import { medicines as medicinesApi } from '@/lib/convex/data/medicines';
 import type { MedicineTabFilter } from '@/schemas/routes/_app/medicines';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useConvexMedicinesList } from '@/hooks/common/convex-medicines';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
 import { useMedicines } from '@/hooks/pages/_app/medicines';
@@ -28,7 +28,7 @@ export function useMedicinesPage() {
   const [search, setSearch] = useState('');
   const tableSort = useTableSort(COLUMN_SORT_MAPPING);
   const tabFilter = (tab ?? 'all') as MedicineTabFilter;
-  const medicinesQuery = useConvexMedicinesList({
+  const medicinesQuery = medicinesApi.useGetMedicines({
     search: search || undefined,
     sortBy: tableSort.sortParams.sortBy,
     sortOrder: tableSort.sortParams.sortOrder,
@@ -55,7 +55,7 @@ export function useMedicinesPage() {
   const medicines = useMedicines({
     medicinesData: medicinesQuery.medicines,
     isLoading: medicinesQuery.isLoading,
-    isFetching: medicinesQuery.isLoading,
+    isFetching: medicinesQuery.isFetching,
     tabFilter,
     onTabFilterChange: handleTabFilterChange,
     onSearchChange: handleSearchChange

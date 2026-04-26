@@ -38,7 +38,7 @@ const buttonVariants = cva(
           'text-text-secondary hover:bg-background-elevated bg-background-surface border-border-default text-sm font-medium min-w-10 h-10',
         paginationActive:
           'text-primary bg-secondary hover:bg-secondary-hover border-primary/30 text-sm font-medium min-w-10 h-10',
-        /** Field-shaped control: matches `Input` (lg) + combobox-style hover border */
+        
         input:
           'w-full justify-start border-border-default bg-background-base text-text-tertiary shadow-none font-normal transition-all duration-200 ease-out hover:border-border-dark active:bg-background-elevated focus-visible:border-border-dark focus-visible:ring-2 focus-visible:ring-border-default/25 cursor-pointer'
       },
@@ -50,7 +50,7 @@ const buttonVariants = cva(
         md: 'h-10 px-2',
         lg: 'py-2 px-4 text-sm h-9',
         lgTall: 'py-2 px-4 text-sm h-10',
-        /** Full-width auth / filter CTAs */
+        
         lgp: 'py-2 px-4 text-sm h-11 font-medium',
         xl: 'py-2 px-4 text-sm h-11',
         '2xl': 'py-3 px-4 text-base h-12 font-medium',
@@ -104,7 +104,7 @@ const SPRING_TRANSITION = {
   mass: 0.8
 } as const;
 
-/** Opacity-only swap so prefix icons (e.g. Google) don’t scale when showing the spinner */
+
 const PREFIX_ICON_SWAP_VARIANTS = {
   initial: { opacity: 0 },
   animate: { opacity: 1 },
@@ -167,7 +167,7 @@ export type ButtonProps = React.ComponentProps<'button'> &
     suffixIconProps?: Partial<IconProps>;
     loading?: boolean;
     loadingProps?: Partial<LoadingSpinnerProps>;
-    /** When set with `variant="input"`, animates label/suffix like sidebar nav (opacity + prefix padding). */
+    
     inputSidebarExpanded?: boolean;
   };
 

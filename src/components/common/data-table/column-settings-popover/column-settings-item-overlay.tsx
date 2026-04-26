@@ -36,32 +36,7 @@ export function ColumnSettingsItemOverlay(
       >
         {props.header}
       </TruncateText>
-      {/* Temporarily disabled: visibility eye in drag overlay
-      <div
-        className={cn(
-          'ms-auto shrink-0 flex items-center justify-center rounded-sm',
-          props.inDrawer ? 'size-9' : 'size-7'
-        )}
-      >
-        {props.visible ? (
-          <EyeIcon
-            className={cn(
-              'text-text-secondary',
-              props.inDrawer ? 'size-4.5' : 'size-3.5'
-            )}
-            weight="bold"
-          />
-        ) : (
-          <EyeSlashIcon
-            className={cn(
-              'text-text-tertiary',
-              props.inDrawer ? 'size-4.5' : 'size-3.5'
-            )}
-            weight="bold"
-          />
-        )}
-      </div>
-      */}
+      {}
     </div>
   );
 }

@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type {
-  InvoiceListItem,
-  TreatmentPlanListItem,
-  VisitListFilters,
-  VisitResponse
-} from '@/lib/convex/api';
-import { functions as invoicesFunctions } from '@/lib/convex/data/requests/invoices';
-import { functions as treatmentPlansFunctions } from '@/lib/convex/data/requests/treatment-plans';
-import { hooks as treatmentPlansHooks } from '@/lib/convex/data/treatment-plans';
+import type { InvoiceListItem } from '@/lib/convex/data/invoices';
+import type { TreatmentPlanListItem } from '@/lib/convex/data/treatment-plans';
+import type { VisitListFilters, VisitResponse } from '@/lib/convex/data/visits';
+import { functions as invoicesFunctions } from '@/lib/convex/data/invoices';
+import {
+  functions as treatmentPlansFunctions,
+  hooks as treatmentPlansHooks
+} from '@/lib/convex/data/treatment-plans';
 import { getAppErrorMessage } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';

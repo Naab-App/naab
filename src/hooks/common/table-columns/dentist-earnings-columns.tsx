@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { DentistEarning } from '@/lib/convex/api';
+import type { DentistEarning } from '@/lib/convex/data/treasury';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';

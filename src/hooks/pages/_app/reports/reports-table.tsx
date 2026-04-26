@@ -5,10 +5,6 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type {
-  ExportEntityType,
-  ExportJobResponse
-} from '@/@types/pages/_app/reports';
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -28,9 +24,11 @@ import {
 } from '@/constants/common/copy-control';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import {
-  downloadConvexExportFile,
-  useCancelConvexExportJob
-} from '@/hooks/common/convex-reports';
+  downloadExportFileFn,
+  hooks as reportsHooks,
+  type ExportEntityType,
+  type ExportJobResponse
+} from '@/lib/convex/data/reports';
 import { formatDate } from '@/utils/common/date-format';
 import { formatLocalizedFileSize } from '@/utils/common/file-size';
 
@@ -79,7 +77,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
   const [cancellingExportId, setCancellingExportId] = useState<string | null>(
     null
   );
-  const cancelConvexExportJob = useCancelConvexExportJob();
+  const cancelExportJob = reportsHooks.useCancelExportJob();
 
   useEffect(() => {
     return () => {
@@ -93,7 +91,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
     async (exportJob: ExportJobResponse) => {
       setDownloadingExportId(exportJob.id);
       try {
-        const file = await downloadConvexExportFile(exportJob.id);
+        const file = await downloadExportFileFn(exportJob.id);
         triggerBrowserDownload(file.blob, file.fileName);
         setDownloadSuccessExportId(exportJob.id);
         if (downloadSuccessTimeoutRef.current) {
@@ -116,7 +114,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
       setCancellingExportId(exportJob.id);
 
       try {
-        await cancelConvexExportJob({ exportJobId: exportJob.id });
+        await cancelExportJob.mutateAsync({ exportJobId: exportJob.id });
         toast.success(t('reports.toast.cancelSuccess'));
       } catch {
         toast.error(t('reports.toast.cancelFailed'));
@@ -126,7 +124,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
         );
       }
     },
-    [cancelConvexExportJob, t]
+    [cancelExportJob, t]
   );
 
   const baseColumns: ColumnDef<ExportJobResponse>[] = [

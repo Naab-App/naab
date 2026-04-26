@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { handleAppError } from '@/lib/errors';
 import {
   type EditClinicNameFormSchema,
@@ -18,8 +17,8 @@ interface EditClinicNameDialogPropsHook {
 export function useEditClinicNameDialog(props: EditClinicNameDialogPropsHook) {
   const { currentName } = props;
   const { t } = useTranslation();
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
-  const updateClinic = useMutation(convexApi.settings.updateClinicProfile);
+  const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
+  const updateClinic = clinicHooks.useUpdateClinic();
   const [isOpen, setIsOpen] = useState(false);
 
   const schema = useMemo(() => createEditClinicNameSchema(t), [t]);
@@ -52,9 +51,9 @@ export function useEditClinicNameDialog(props: EditClinicNameDialogPropsHook) {
     closeDialog();
     void (async () => {
       try {
-        await updateClinic({
+        await updateClinic.mutateAsync({
           clinicId: activeClinic.id,
-          name: values.name
+          body: { name: values.name }
         });
         void toast.success(t('settings.clinic.editNameDialog.success'));
       } catch (error) {

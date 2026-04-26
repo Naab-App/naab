@@ -175,8 +175,7 @@ function FilterBuilderContent(
     if (savedFilter) {
       updateMutation.mutate({
         filterId: savedFilter.id,
-        body: { name, filterData },
-        feature
+        body: { name, filterData }
       });
     } else {
       createMutation.mutate({ name, feature, filterData });

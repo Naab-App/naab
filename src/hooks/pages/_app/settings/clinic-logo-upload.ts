@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation } from '@/lib/convex/convex-react-bindings';
+import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
 import { useTranslation } from 'react-i18next';
 import {
   uploadImageAsset,
@@ -18,8 +17,8 @@ export function useClinicLogoUpload(props: ClinicLogoUploadPropsHook) {
     invalidTypeKey: 'settings.clinic.logo.invalidType',
     fileTooLargeKey: 'settings.clinic.logo.fileTooLarge'
   });
-  const generateUploadUrl = useMutation(convexApi.uploads.generateUploadUrl);
-  const saveClinicLogo = useMutation(convexApi.uploads.saveClinicLogo);
+  const generateUploadUrl = uploadsHooks.useGenerateUploadUrl();
+  const saveClinicLogo = uploadsHooks.useSaveClinicLogo();
 
   const uploadLogo = useCallback(
     async (file: File, _previewUrl: string) => {
@@ -33,15 +32,21 @@ export function useClinicLogoUpload(props: ClinicLogoUploadPropsHook) {
           file,
           category: 'organization-logo',
           validateFile,
-          generateUploadUrl,
-          saveImage: saveClinicLogo,
+          generateUploadUrl: generateUploadUrl.mutateAsync,
+          saveImage: saveClinicLogo.mutateAsync,
           getImageUrl: (result) => result.logoUrl
         });
       } finally {
         setIsUploading(false);
       }
     },
-    [generateUploadUrl, props.clinicId, saveClinicLogo, t, validateFile]
+    [
+      generateUploadUrl.mutateAsync,
+      props.clinicId,
+      saveClinicLogo.mutateAsync,
+      t,
+      validateFile
+    ]
   );
 
   const canUpload = !!props.clinicId;

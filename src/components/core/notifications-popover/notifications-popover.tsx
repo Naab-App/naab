@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
-import type { ConvexNotification } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation as useConvexMutation } from '@/lib/convex/convex-react-bindings';
+import {
+  type NotificationResponse,
+  notifications as notificationHooks
+} from '@/lib/convex/data/notifications';
 import { handleConvexError } from '@/lib/errors';
 import { BellIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
@@ -19,10 +20,6 @@ import {
 } from '@/components/ui/empty';
 import { NOTIFICATIONS_POPOVER_LIMIT } from '@/constants/core/notifications-popover';
 import { useDirection } from '@/hooks/common/direction';
-import {
-  useConvexNotifications,
-  useConvexUnreadNotificationsCount
-} from '@/hooks/core/convex-notifications';
 import { useOpenAssignedVisitNotification } from '@/hooks/core/open-assigned-visit-notification';
 
 const PATIENT_ACTION_URL_PATTERN = /^\/patients\/([^/?#]+)/;
@@ -91,22 +88,21 @@ export function NotificationsContent() {
   const direction = useDirection();
   const { close } = useDynamicPopover();
   const navigate = useNavigate();
-  const { notifications, isLoading } = useConvexNotifications({
+  const notificationsQuery = notificationHooks.useGetNotifications({
     limit: NOTIFICATIONS_POPOVER_LIMIT
   });
-  const { unreadCount } = useConvexUnreadNotificationsCount();
+  const unreadCountQuery = notificationHooks.useGetUnreadNotificationsCount();
   const openAssignedVisitNotification = useOpenAssignedVisitNotification();
-  const markAsRead = useConvexMutation(convexApi.notifications.markAsRead);
-  const markAllAsRead = useConvexMutation(
-    convexApi.notifications.markAllAsRead
-  );
+  const markAsRead = notificationHooks.useMarkNotificationAsRead();
+  const markAllAsRead = notificationHooks.useMarkAllNotificationsAsRead();
+  const notifications = notificationsQuery.data ?? [];
+  const unreadCount = unreadCountQuery.data ?? 0;
   const [pendingNotificationIds, setPendingNotificationIds] = useState<
     string[]
   >([]);
-  const [isMarkAllPending, setIsMarkAllPending] = useState(false);
 
   const markNotificationAsRead = useCallback(
-    async (notification: ConvexNotification) => {
+    async (notification: NotificationResponse) => {
       if (
         notification.isRead ||
         pendingNotificationIds.includes(notification._id)
@@ -117,7 +113,7 @@ export function NotificationsContent() {
       setPendingNotificationIds((current) => [...current, notification._id]);
 
       try {
-        await markAsRead({ notificationId: notification._id });
+        await markAsRead.mutateAsync(notification._id);
       } catch (error) {
         handleConvexError(error, { forceToast: true });
       } finally {
@@ -132,7 +128,7 @@ export function NotificationsContent() {
   );
 
   const handleNotificationClick = useCallback(
-    async (notification: ConvexNotification) => {
+    async (notification: NotificationResponse) => {
       if (!notification.isRead) {
         await markNotificationAsRead(notification);
       }
@@ -172,39 +168,35 @@ export function NotificationsContent() {
   );
 
   const handleMarkAllAsRead = useCallback(async () => {
-    if (isMarkAllPending || unreadCount === 0) {
+    if (markAllAsRead.isPending || unreadCount === 0) {
       return;
     }
 
-    setIsMarkAllPending(true);
-
     try {
-      await markAllAsRead({});
+      await markAllAsRead.mutateAsync(undefined);
     } catch (error) {
       handleConvexError(error, { forceToast: true });
-    } finally {
-      setIsMarkAllPending(false);
     }
-  }, [isMarkAllPending, markAllAsRead, unreadCount]);
+  }, [markAllAsRead, unreadCount]);
 
   return (
     <div>
       <NotificationsHeader
         unreadCount={unreadCount}
-        isMarkAllPending={isMarkAllPending}
+        isMarkAllPending={markAllAsRead.isPending}
         onMarkAllAsRead={handleMarkAllAsRead}
       />
       <div
         className="overflow-y-auto overscroll-contain md:max-h-96"
         style={{ direction }}
       >
-        {isLoading ? (
+        {notificationsQuery.isPending ? (
           <div className="flex justify-center p-6">
             <LoadingSpinner size="xs" />
           </div>
         ) : notifications.length > 0 ? (
           <div className="flex flex-col gap-2 bg-background-base p-2">
-            {notifications.map((notification: ConvexNotification) => (
+            {notifications.map((notification) => (
               <NotificationItem
                 key={notification._id}
                 notification={notification}

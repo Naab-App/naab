@@ -1,4 +1,4 @@
-import type { PrescriptionResponse } from '@/lib/convex/api';
+import type { PrescriptionResponse } from '@/lib/convex/data/prescriptions';
 
 export interface DownloadPrescriptionOptions {
   prescription: PrescriptionResponse;

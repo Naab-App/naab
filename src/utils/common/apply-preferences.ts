@@ -71,7 +71,7 @@ export function applyThemeMode(_theme: ThemeMode) {
   });
 }
 
-/** Removes legacy `dark-scheme-*` classes from persisted HTML class lists. */
+
 export function stripLegacyDarkSchemeClasses(): void {
   if (typeof document === 'undefined') {
     return;

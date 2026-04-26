@@ -1,10 +1,30 @@
-import { DeleteInvoiceDialog } from '@/components/dialogts/common/delete-invoice-dialog/delete-invoice-dialog';
-import { ExportDialog } from '@/components/dialogts/common/export-dialog/export-dialog';
-import { PaymentDetailsDialog } from '@/components/dialogts/pages/_app/sales/sales-dialog/payment-details-dialog';
+import { Suspense, lazy } from 'react';
 import { SalesStatsSection } from '@/components/pages/_app/sales/sales-stats-section/sales-stats-section';
 import { SalesTableSection } from '@/components/pages/_app/sales/sales-table-section/sales-table-section';
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
 import { useSalesTableSection } from '@/hooks/pages/_app/sales/sales-table-section';
+
+const LazyExportDialog = lazy(() =>
+  import('@/components/dialogts/common/export-dialog/export-dialog').then(
+    (module) => ({
+      default: module.ExportDialog
+    })
+  )
+);
+const LazyDeleteInvoiceDialog = lazy(() =>
+  import('@/components/dialogts/common/delete-invoice-dialog/delete-invoice-dialog').then(
+    (module) => ({
+      default: module.DeleteInvoiceDialog
+    })
+  )
+);
+const LazyPaymentDetailsDialog = lazy(() =>
+  import('@/components/dialogts/pages/_app/sales/sales-dialog/payment-details-dialog').then(
+    (module) => ({
+      default: module.PaymentDetailsDialog
+    })
+  )
+);
 
 export function SalesPage() {
   const exportDialog = useExportDialog({
@@ -23,13 +43,15 @@ export function SalesPage() {
       <div className="flex-1 min-h-0">
         <SalesTableSection salesTableSection={salesTableSection} />
       </div>
-      <ExportDialog exportDialog={exportDialog} />
-      <DeleteInvoiceDialog
-        deleteInvoiceDialog={salesTableSection.deleteInvoiceDialog}
-      />
-      <PaymentDetailsDialog
-        paymentDetailsDialog={salesTableSection.paymentDetailsDialog}
-      />
+      <Suspense fallback={null}>
+        <LazyExportDialog exportDialog={exportDialog} />
+        <LazyDeleteInvoiceDialog
+          deleteInvoiceDialog={salesTableSection.deleteInvoiceDialog}
+        />
+        <LazyPaymentDetailsDialog
+          paymentDetailsDialog={salesTableSection.paymentDetailsDialog}
+        />
+      </Suspense>
     </div>
   );
 }

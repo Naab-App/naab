@@ -20,7 +20,7 @@ interface TabsProps {
   tabMinWidth?: number;
   tabMaxWidth?: number;
   noNegativeMargin?: boolean;
-  /** Matches parent horizontal padding so the tab strip bleeds to both edges (default assumes px-4). */
+  
   inlineBleedClassName?: string;
 }
 

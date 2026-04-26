@@ -1,26 +1,44 @@
-import { useEffect } from 'react';
-import { useConnectionStore } from '@/stores/connection';
+import { useEffect, useSyncExternalStore } from 'react';
+import { onlineManager } from '@tanstack/react-query';
+
+export type ConnectionIssue = 'offline' | null;
+
+export function getConnectionIssue(): ConnectionIssue {
+  const navigatorOffline =
+    typeof navigator !== 'undefined' && !navigator.onLine;
+
+  return navigatorOffline || !onlineManager.isOnline() ? 'offline' : null;
+}
+
+export function useConnectionIssue() {
+  return useSyncExternalStore(
+    (onStoreChange) => onlineManager.subscribe(onStoreChange),
+    getConnectionIssue,
+    () => null
+  );
+}
+
+export function useHasConnectionIssue() {
+  return useConnectionIssue() !== null;
+}
 
 export function useOnlineStatus() {
-  const setIssue = useConnectionStore((state) => state.setIssue);
-
   useEffect(() => {
-    const handleOnline = () => {
-      if (useConnectionStore.getState().issue === 'offline') {
-        setIssue(null);
-      }
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const updateOnlineStatus = () => {
+      onlineManager.setOnline(navigator.onLine);
     };
 
-    const handleOffline = () => {
-      setIssue('offline');
-    };
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
+    updateOnlineStatus();
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
 
     return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', updateOnlineStatus);
+      window.removeEventListener('offline', updateOnlineStatus);
     };
-  }, [setIssue]);
+  }, []);
 }

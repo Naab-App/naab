@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { PatientAttachment as ApiPatientAttachment } from '@/lib/convex/api';
+import type { PatientAttachment as ApiPatientAttachment } from '@/lib/convex/data/patient-attachments';
 import { hooks as patientAttachmentsHooks } from '@/lib/convex/data/patient-attachments';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -115,17 +115,14 @@ export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
     if (!pendingDeleteId || !patientId) return;
     const attachmentId = pendingDeleteId;
     cancelDelete();
-    deleteAttachmentMutation.mutate(
-      { attachmentId, patientId },
-      {
-        onSuccess: () => {
-          void toast.success(t('patientDetail.attachments.deleteSuccess'));
-        },
-        onError: () => {
-          void toast.error(t('patientDetail.attachments.deleteFailed'));
-        }
+    deleteAttachmentMutation.mutate(attachmentId, {
+      onSuccess: () => {
+        void toast.success(t('patientDetail.attachments.deleteSuccess'));
+      },
+      onError: () => {
+        void toast.error(t('patientDetail.attachments.deleteFailed'));
       }
-    );
+    });
   };
 
   const bulkDeleteAttachments = (
@@ -134,7 +131,7 @@ export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
   ) => {
     if (!patientId || attachmentIds.length === 0) return;
     bulkDeleteAttachmentsMutation.mutate(
-      { patientId, attachmentIds },
+      { attachmentIds },
       {
         onSuccess: (data) => {
           toast.success(

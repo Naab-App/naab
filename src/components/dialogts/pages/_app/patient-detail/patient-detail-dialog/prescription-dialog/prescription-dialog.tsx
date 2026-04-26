@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { medicines as medicinesApi } from '@/lib/convex/data/medicines';
 import type {
   CreatePrescriptionRequest,
   PrescriptionResponse
-} from '@/lib/convex/api';
+} from '@/lib/convex/data/prescriptions';
 import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
 import { handleAppError } from '@/lib/errors';
 import {
@@ -20,11 +21,11 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Form } from '@/components/common/form-wrapper';
 import { TruncateText } from '@/components/common/truncate-text';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   DialogCancelButton,
-  DialogFooter
-} from '@/components/dialogts/ui/dialog';
+  DialogFooter,
+  DialogWrapper
+} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -40,7 +41,6 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
-import { useMedicationSuggestions } from '@/hooks/common/medication-suggestions';
 import { cn } from '@/utils/common/cn';
 
 interface PrescriptionDialogProps {
@@ -54,7 +54,7 @@ interface PrescriptionDialogProps {
 export function PrescriptionDialog(props: PrescriptionDialogProps) {
   const { t } = useTranslation();
   const isEditMode = !!props.prescription;
-  const medicationSuggestions = useMedicationSuggestions();
+  const medicationSuggestions = medicinesApi.useGetMedicationSuggestions();
   const [isMedicationsPopoverOpen, setIsMedicationsPopoverOpen] =
     useState(false);
   const medicationOptionNames = useMemo(() => {
@@ -128,27 +128,28 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
         if (suggestion) {
           return {
             drugName: suggestion.drugName.trim(),
-            dosage: suggestion.dosage ?? null,
-            route: suggestion.route ?? null,
-            frequency: suggestion.frequency ?? null,
-            duration: suggestion.duration ?? null,
-            specialInstructions: suggestion.specialInstructions ?? null,
+            dosage: suggestion.dosage ?? undefined,
+            route: suggestion.route ?? undefined,
+            frequency: suggestion.frequency ?? undefined,
+            duration: suggestion.duration ?? undefined,
+            specialInstructions: suggestion.specialInstructions ?? undefined,
             sortOrder: index
           };
         }
 
         return {
           drugName: drugName.trim(),
-          dosage: existingMedication?.dosage ?? null,
-          route: existingMedication?.route ?? null,
-          frequency: existingMedication?.frequency ?? null,
-          duration: existingMedication?.duration ?? null,
-          specialInstructions: existingMedication?.specialInstructions ?? null,
+          dosage: existingMedication?.dosage ?? undefined,
+          route: existingMedication?.route ?? undefined,
+          frequency: existingMedication?.frequency ?? undefined,
+          duration: existingMedication?.duration ?? undefined,
+          specialInstructions:
+            existingMedication?.specialInstructions ?? undefined,
           sortOrder: index
         };
       });
 
-    const clinicalDiagnosis = values.clinicalDiagnosis?.trim() || null;
+    const clinicalDiagnosis = values.clinicalDiagnosis?.trim() || undefined;
 
     props.onSuccess();
 

@@ -9,12 +9,11 @@ import {
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
 import {
   hooks as patientsHooks,
   toPatientRequestArgs
 } from '@/lib/convex/data/patients';
-import type { PatientPunctualityResponse } from '@/lib/convex/data/patients/types';
+import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { handleAppError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -51,15 +50,8 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
   const patient = props.patientDetail.patient;
   const patientId = props.patientDetail.patientId;
 
-  const activeClinicData = useQuery(convexApi.clinics.getActive, {});
-
-  const punctualityData = useQuery(
-    convexApi.visits.getPatientPunctuality,
-    patientId && activeClinicData?.id
-      ? { clinicId: activeClinicData.id, patientId }
-      : 'skip'
-  );
-  const punctuality = punctualityData as PatientPunctualityResponse | undefined;
+  const punctualityQuery = visitsHooks.useGetPatientPunctuality(patientId);
+  const punctuality = punctualityQuery.data;
   const lateVisits =
     punctuality?.lateVisits ?? punctuality?.data?.lateVisits ?? 0;
   const isOftenLate = lateVisits >= 3;

@@ -1,22 +1,16 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
+import { clinic } from '@/lib/convex/data/clinic';
 import type {
   DentistEarning,
   DentistSortBy,
   Expense,
-  ExpenseListResponse,
-  ExpenseQueryParams,
   ExpenseSortBy,
+  GetClinicExpensesQueryParams,
+  GetTreasurySummaryQueryParams,
   RecentTransaction,
-  TransactionSortBy,
-  TreasuryQueryParams
-} from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-import {
-  buildTreasurySummaryConvexArgs,
-  mapConvexTreasurySummaryToResponse
-} from '@/lib/convex/treasury-mappers';
+  TransactionSortBy
+} from '@/lib/convex/data/clinic';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -136,7 +130,7 @@ export function useClinicPage() {
   });
 
   const summaryQueryParams = useMemo(() => {
-    const params: TreasuryQueryParams = {};
+    const params: GetTreasurySummaryQueryParams = {};
     const activeSearch =
       tabFilter === 'top-doctors' ? dentistSearch : transactionSearch;
     const activeFilter =
@@ -170,7 +164,7 @@ export function useClinicPage() {
   ]);
 
   const expenseQueryParams = useMemo(() => {
-    const params: ExpenseQueryParams = { limit: 50 };
+    const params: GetClinicExpensesQueryParams = { limit: 50 };
     if (expenseSearch) {
       params.search = expenseSearch;
     }
@@ -188,67 +182,8 @@ export function useClinicPage() {
     expenseTableFilters.serializedFilter,
     expenseSort.sortParams
   ]);
-  const summaryArgs = useMemo(
-    () => buildTreasurySummaryConvexArgs(summaryQueryParams),
-    [summaryQueryParams]
-  );
-  const liveSummary = useQuery(convexApi.treasury.getSummary, summaryArgs);
-  const summaryMapped = useMemo(
-    () =>
-      liveSummary === undefined
-        ? undefined
-        : mapConvexTreasurySummaryToResponse(liveSummary),
-    [liveSummary]
-  );
-  const previousSummaryRef = useRef<ReturnType<
-    typeof mapConvexTreasurySummaryToResponse
-  > | null>(null);
-  if (summaryMapped !== undefined) {
-    previousSummaryRef.current = summaryMapped;
-  }
-  const summaryData = summaryMapped ?? previousSummaryRef.current ?? undefined;
-  const summaryQuery = {
-    data: summaryData,
-    isLoading: liveSummary === undefined && previousSummaryRef.current === null,
-    isFetching: liveSummary === undefined && previousSummaryRef.current !== null
-  };
-
-  const expenseArgs = useMemo(() => {
-    return {
-      page: expenseQueryParams.page,
-      limit: expenseQueryParams.limit,
-      category: expenseQueryParams.category,
-      search: expenseQueryParams.search,
-      filter: expenseQueryParams.filter,
-      sortBy: expenseQueryParams.sortBy,
-      sortOrder: expenseQueryParams.sortOrder
-    };
-  }, [expenseQueryParams]);
-
-  const liveExpenses = useQuery(
-    convexApi.expenses.listDetailedPage,
-    expenseArgs
-  );
-  const previousExpensesRef = useRef<ExpenseListResponse | null>(null);
-  const expensesMapped = useMemo(
-    () =>
-      liveExpenses === undefined
-        ? undefined
-        : (liveExpenses as ExpenseListResponse),
-    [liveExpenses]
-  );
-  if (expensesMapped !== undefined) {
-    previousExpensesRef.current = expensesMapped;
-  }
-  const expensesDataCombined =
-    expensesMapped ?? previousExpensesRef.current ?? undefined;
-  const expensesQuery = {
-    data: expensesDataCombined,
-    isLoading:
-      liveExpenses === undefined && previousExpensesRef.current === null,
-    isFetching:
-      liveExpenses === undefined && previousExpensesRef.current !== null
-  };
+  const summaryQuery = clinic.useGetTreasurySummary(summaryQueryParams);
+  const expensesQuery = clinic.useGetClinicExpenses(expenseQueryParams);
 
   const handleTabFilterChange = useCallback(
     (value: string) => {

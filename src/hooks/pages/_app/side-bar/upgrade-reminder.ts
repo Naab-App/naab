@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { useSubscription } from '@/hooks/common/subscription';
 import { usePricingDialog } from '@/hooks/pages/_app/side-bar/pricing-dialog';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
@@ -49,8 +48,9 @@ interface UpgradeReminderPropsHook {
 }
 
 export function useUpgradeReminder(props: UpgradeReminderPropsHook) {
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
-  const isClinicLoading = activeClinic === undefined;
+  const activeClinicQuery = clinicHooks.useGetActiveClinicSelection();
+  const activeClinic = activeClinicQuery.data;
+  const isClinicLoading = activeClinicQuery.isPending;
   const organizationId = activeClinic?.id;
   const pricingDialog = usePricingDialog();
   const subscription = useSubscription(organizationId);

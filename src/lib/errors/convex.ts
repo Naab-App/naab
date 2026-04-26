@@ -150,9 +150,7 @@ export function handleConvexError<
         }
 
         return { code, message, outcome: 'form' };
-      } catch {
-        // Fall back to toast when react-hook-form rejects a path.
-      }
+      } catch {}
     } else if (import.meta.env.DEV) {
       console.warn(
         `[handleConvexError] ${code} -> "${field}" is not registered; falling back to toast.`

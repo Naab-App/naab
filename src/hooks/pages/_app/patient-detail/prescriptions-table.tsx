@@ -7,7 +7,7 @@ import type {
 import type {
   PrescriptionResponse,
   PrescriptionStatus
-} from '@/lib/convex/api';
+} from '@/lib/convex/data/prescriptions';
 import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
 import { handleAppError } from '@/lib/errors';
 import { downloadPrescription as previewPrescription } from '@/lib/pages/_app/patient-detail/download-prescription';
@@ -45,11 +45,13 @@ function normalizeTabFilter(value: string): 'all' | PrescriptionStatus {
   return 'all';
 }
 
-const prescriptionStatusBadgeVariants = {
+const prescriptionStatusBadgeVariants: Partial<
+  Record<string, BadgeProps['variant']>
+> = {
   active: 'default',
   completed: 'secondary',
   cancelled: 'destructive'
-} satisfies Partial<Record<PrescriptionStatus, BadgeProps['variant']>>;
+};
 
 export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
   const { t } = useTranslation();

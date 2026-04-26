@@ -1,14 +1,37 @@
 import { useMemo, useRef } from 'react';
-import {
-  type PaginatedListResponse,
-  createEmptyPaginatedResponse
-} from '@/lib/convex/paginated-list-helpers';
 
-/**
- * While a list query re-runs, `data` can be undefined briefly. Avoid substituting
- * an empty paginated shell (which makes DataTable think there are zero rows) by
- * holding the last resolved response.
- */
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
+export interface PaginatedListResponse<TItem> {
+  data: TItem[];
+  meta: PaginationMeta;
+}
+
+export function createEmptyPaginatedResponse<TItem>(options?: {
+  page?: number;
+  limit?: number;
+}): PaginatedListResponse<TItem> {
+  return {
+    data: [],
+    meta: {
+      total: 0,
+      page: options?.page ?? 1,
+      limit: options?.limit ?? 100,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPrevPage: false
+    }
+  };
+}
+
+
 export function useResolvedPaginatedQueryData<TItem>(
   data: PaginatedListResponse<TItem> | undefined,
   isLoading: boolean,

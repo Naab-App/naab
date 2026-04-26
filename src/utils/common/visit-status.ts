@@ -1,5 +1,5 @@
 import type { EventColor } from '@/@types/common/big-calendar';
-import type { VisitStatus } from '@/lib/convex/api';
+import type { VisitStatus } from '@/lib/convex/data/visits';
 
 const STATUS_COLOR_MAP: Partial<Record<VisitStatus, EventColor>> = {
   draft: 'gray',

@@ -1,5 +1,4 @@
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { useTranslation } from 'react-i18next';
 import { useClinicLogoUpload } from '@/hooks/pages/_app/settings/clinic-logo-upload';
 import { useEditClinicNameDialog } from '@/hooks/pages/_app/settings/edit-clinic-name-dialog';
@@ -14,12 +13,10 @@ export type ClinicSettingsHook = ReturnType<typeof useClinicSettings>;
 export function useClinicSettings(props: ClinicSettingsPropsHook) {
   const { t } = useTranslation();
 
-  const activeClinicData = useQuery(convexApi.clinics.getActive, {});
-
-  const eligibleOwnersData = useQuery(
-    convexApi.accountDeletion.getEligibleOwners,
-    props.isOwner ? {} : 'skip'
-  );
+  const activeClinicData = clinicHooks.useGetActiveClinicSelection().data;
+  const eligibleOwnersData = clinicHooks.useGetEligibleOwners({
+    enabled: props.isOwner
+  }).data;
 
   const clinic = activeClinicData;
 
@@ -46,6 +43,7 @@ export function useClinicSettings(props: ClinicSettingsPropsHook) {
   const transferOwnershipDialog = useTransferOwnershipDialog();
 
   return {
+    isOwner: props.isOwner,
     clinicData,
     logoUpload,
     editNameDialog,

@@ -8,14 +8,7 @@ import {
 import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
 
-/**
- * Mock frame: width ÷ height = 152910053 / 100000000 (matches waitlist mock layout).
- * Width is `min(100% | vw, rem, calc(dvh * aspect))` so height shrinks with viewport.
- * On `xl`, width uses viewport (`~55vw`) capped by column + height; column uses `overflow-hidden`
- * (no nested scroll).
- * Centered in the column; small translate toward the outer (viewport) edge for peek — LTR uses
- * positive `translate-x`, RTL mirrors.
- */
+
 export { WAITLIST_SCREEN_MOCK_ASPECT_RATIO } from '@/constants/pages/waitlist-mock-assets';
 
 const mockFrameStyle = {

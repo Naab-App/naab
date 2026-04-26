@@ -10,7 +10,7 @@ function isDataOrBlobUrl(url: string): boolean {
 }
 
 function isHttpUrl(url: string): boolean {
-  return /^https?:\/\//i.test(url);
+  return /^https?:\/\//.test(url);
 }
 
 export function normalizeRemoteAssetUrl(url: string): string {

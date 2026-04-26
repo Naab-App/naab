@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
-import type { BranchSortBy, GetBranchesQueryParams } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
+import {
+  branchListPageQuery,
+  type BranchSortBy,
+  type GetBranchesQueryParams
+} from '@/lib/convex/data/branches';
 import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { getBranchFilterFields } from '@/constants/pages/_app/branches/filter-fields';
@@ -56,7 +59,7 @@ export function useBranchesPage() {
     filterFields,
     feature: 'branches',
     columnSortMapping: BRANCHES_SORT_MAPPING,
-    query: convexApi.branches.listPage,
+    query: branchListPageQuery,
     tabToParams: branchesTabToParams
   });
 

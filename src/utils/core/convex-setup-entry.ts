@@ -1,49 +1,34 @@
 import type { ConvexSetupEntryPath } from '@/@types/core/utils/convex-setup-entry';
 import {
-  type ConvexClinicSelectionItem,
-  api as convexApi
-} from '@/lib/convex/api';
-import { convexClient } from '@/lib/convex/client';
+  functions as clinicFunctions,
+  type ClinicSelectionItem
+} from '@/lib/convex/data/clinics';
 
 export type { ConvexSetupEntryPath } from '@/@types/core/utils/convex-setup-entry';
 
 function clinicsWithActiveMembership(
-  clinics: ConvexClinicSelectionItem[]
-): ConvexClinicSelectionItem[] {
+  clinics: ClinicSelectionItem[]
+): ClinicSelectionItem[] {
   return clinics.filter((item) => item.status === 'active');
 }
 
 function toSetupEntryPath(
-  clinics: ConvexClinicSelectionItem[]
+  clinics: ClinicSelectionItem[]
 ): ConvexSetupEntryPath {
   return clinics.length === 0 ? '/create-clinic' : '/select-clinic';
 }
 
-function requireConvexClient() {
-  if (!convexClient) {
-    throw new Error('Convex client is not configured');
-  }
-
-  return convexClient;
-}
-
 export async function fetchConvexClinicsForSelection(): Promise<
-  ConvexClinicSelectionItem[]
+  ClinicSelectionItem[]
 > {
-  return await requireConvexClient().query(
-    convexApi.clinics.listForSelection,
-    {}
-  );
+  return await clinicFunctions.getClinics();
 }
 
 export async function resolveConvexSetupEntryPath(): Promise<
   ConvexSetupEntryPath | '/dashboard'
 > {
   try {
-    const activeClinic = await requireConvexClient().query(
-      convexApi.clinics.getActive,
-      {}
-    );
+    const activeClinic = await clinicFunctions.getActiveClinicSelection();
     if (activeClinic) {
       return '/dashboard';
     }
@@ -54,7 +39,7 @@ export async function resolveConvexSetupEntryPath(): Promise<
     if (activeMemberships.length === 1) {
       const onlyClinicId = activeMemberships[0]?.id;
       if (onlyClinicId) {
-        await requireConvexClient().mutation(convexApi.clinics.setActive, {
+        await clinicFunctions.setActiveClinic({
           clinicId: onlyClinicId
         });
 

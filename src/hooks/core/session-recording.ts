@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/cast-convex-args';
+import { castConvexArgs } from '@/lib/convex/ids';
 import { convexClient } from '@/lib/convex/client';
-import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
+import { uploadFileToConvexStorage } from '@/lib/convex/storage';
 import { handleConvexError } from '@/lib/errors';
 import type { FunctionArgs } from 'convex/server';
 import { useTranslation } from 'react-i18next';
 import { record } from 'rrweb';
 import { toast } from 'sonner';
 import { SESSION_RECORDING_RRWEB_BLOCK_CLASS } from '@/constants/core/session-recording-rrweb-block';
-import { useSession } from '@/hooks/common/session';
+import { useSession } from '@/lib/convex/data/auth';
 import { useSessionRecordingStore } from '@/stores/session-recording';
 
 const BUG_REPORT_REPLAY_CONTENT_TYPE = 'application/json' as const;

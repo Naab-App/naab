@@ -1,8 +1,11 @@
 import { useCallback, useMemo } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { convexClient } from '@/lib/convex/client';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
+import { uploadFileToConvexStorage } from '@/lib/convex/storage';
+import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
+import type {
+  GenerateUploadUrlRequest,
+  GenerateUploadUrlResponse,
+  UploadCategory
+} from '@/lib/convex/data/uploads';
 import { useTranslation } from 'react-i18next';
 
 const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -33,21 +36,16 @@ interface UseImageUploadValidationOptions {
   fileTooLargeKey: string;
 }
 
-type UploadCategory =
-  | 'organization-logo'
-  | 'patient-photo'
-  | 'stock-image'
-  | 'user-avatar';
-
 export function useImageUploadValidation(
   options: UseImageUploadValidationOptions
 ) {
   const { t } = useTranslation();
-  const uploadConfig = useQuery(convexApi.uploads.getConfig, {});
+  const uploadConfig = uploadsHooks.useUploadConfig();
 
   const allowedTypes =
-    uploadConfig?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
-  const maxImageSize = uploadConfig?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
+    uploadConfig.data?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
+  const maxImageSize =
+    uploadConfig.data?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
 
   const validateFile = useCallback(
     (file: File) => {
@@ -86,9 +84,9 @@ interface UploadImageAssetOptions<Result> {
   file: File;
   category: UploadCategory;
   validateFile: (file: File) => string | null;
-  generateUploadUrl: (args: { category: UploadCategory }) => Promise<{
-    uploadUrl: string;
-  }>;
+  generateUploadUrl: (
+    args: GenerateUploadUrlRequest
+  ) => Promise<GenerateUploadUrlResponse>;
   saveImage: (args: { storageId: string }) => Promise<Result>;
   getImageUrl: (result: Result) => string | null | undefined;
 }
@@ -99,10 +97,6 @@ export async function uploadImageAsset<Result>(
   const validationMessage = options.validateFile(options.file);
   if (validationMessage) {
     throw new Error(validationMessage);
-  }
-
-  if (!convexClient) {
-    throw new Error('Convex client is not configured');
   }
 
   const { uploadUrl } = await options.generateUploadUrl({

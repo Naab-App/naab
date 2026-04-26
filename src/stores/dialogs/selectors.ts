@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
+import { functions as branchFunctions } from '@/lib/convex/data/branches';
 import { toPatientListRequestArgs } from '@/lib/convex/data/patients';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
@@ -81,10 +82,7 @@ export async function openCreateVisitWithValidation(
   const branchParams = { page: 1, limit: 100, isActive: true as const };
   let hasBranches = false;
   try {
-    const branches = await convexClient.query(
-      convexApi.branches.listPage,
-      branchParams
-    );
+    const branches = await branchFunctions.getBranches(branchParams);
     hasBranches = branches.data.length > 0;
   } catch {
     hasBranches = false;

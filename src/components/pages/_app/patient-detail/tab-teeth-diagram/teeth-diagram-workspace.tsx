@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { memo, useCallback, useMemo, useRef } from 'react';
-import type { StockItemListItem, VisitResponse } from '@/lib/convex/api';
+import type { StockItemListItem } from '@/lib/convex/data/stock';
+import type { VisitResponse } from '@/lib/convex/data/visits';
 import { BriefcaseIcon, CalendarIcon, TrashIcon } from '@phosphor-icons/react';
 import { DateTimePicker } from '@/components/common/date-time-picker/date-time-picker';
 import {

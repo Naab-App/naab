@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
-import NumberFlow, { type Format } from '@number-flow/react';
 import type { Digits } from 'number-flow/lite';
+import { type Format, NumberFlow } from '@/components/ui/number-flow';
 import type { CountDownSegment } from '@/hooks/common/count-down';
 import { useCountDown } from '@/hooks/common/count-down';
 import { cn } from '@/utils/common/cn';

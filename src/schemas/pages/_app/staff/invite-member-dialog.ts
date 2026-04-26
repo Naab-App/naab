@@ -1,13 +1,7 @@
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-/**
- * System roles (other than `owner`/`patient`) that should appear as
- * invitation targets in the UI. The actual set of selectable roles at
- * runtime is filtered against the clinic's real role list returned from
- * Convex (so custom roles + admin overrides still work), but this ordering
- * drives how the default system roles are displayed.
- */
+
 export { INVITABLE_STAFF_ROLES } from '@/constants/pages/_app/staff';
 export type { InvitableStaffRole } from '@/constants/pages/_app/staff';
 

@@ -19,7 +19,7 @@ import { useColumnSettings } from '@/hooks/common/column-settings';
 import { type DataTableHook, useDataTable } from '@/hooks/common/data-table';
 import { useMobileInfiniteScroll } from '@/hooks/common/mobile-infinite-scroll';
 import { useTableAdvancedFilters } from '@/hooks/common/table-advanced-filters';
-import { useConnectionStore } from '@/stores/connection';
+import { useHasConnectionIssue } from '@/hooks/core/online-status';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 
@@ -65,18 +65,20 @@ function useRetainedTableData<TData>(
   isLoading: boolean
 ): TData[] {
   const retainedDataRef = useRef<TData[]>(data);
-  const wasLoadingRef = useRef(isLoading);
 
-  if (data.length > 0 || (!isLoading && wasLoadingRef.current)) {
+  if (!isLoading) {
     retainedDataRef.current = data;
-  }
-  wasLoadingRef.current = isLoading;
 
-  if (data.length > 0) {
     return data;
   }
 
-  if (isLoading && retainedDataRef.current.length > 0) {
+  if (retainedDataRef.current.length === 0 && data.length > 0) {
+    retainedDataRef.current = data;
+
+    return data;
+  }
+
+  if (retainedDataRef.current.length > 0) {
     return retainedDataRef.current;
   }
 
@@ -95,7 +97,7 @@ export function useDataTablePage<
   const unregisterDataTablePage = usePageCapabilitiesStore(
     (state) => state.unregisterDataTablePage
   );
-  const hasConnectionIssue = useConnectionStore((state) => !!state.issue);
+  const hasConnectionIssue = useHasConnectionIssue();
   const isCommandPaletteOpen = useDialogsStore((state) =>
     state.isOpen('commandPalette')
   );

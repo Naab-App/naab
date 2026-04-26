@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
-import type { MedicineDialogTarget } from '@/@types/pages/_app/medicines/medicine-dialog';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation } from '@/lib/convex/convex-react-bindings';
+import type { Medicine } from '@/lib/convex/data/medicines';
+import { medicines as medicinesApi } from '@/lib/convex/data/medicines';
 import { handleConvexError } from '@/lib/errors';
 import { ERROR_CODES } from '@/lib/errors';
 import {
@@ -14,11 +13,11 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Form } from '@/components/common/form-wrapper';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   DialogCancelButton,
-  DialogFooter
-} from '@/components/dialogts/ui/dialog';
+  DialogFooter,
+  DialogWrapper
+} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -28,9 +27,8 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useConvexActiveClinic } from '@/hooks/common/convex-medicines';
 
-export type { MedicineDialogTarget } from '@/@types/pages/_app/medicines/medicine-dialog';
+export type MedicineDialogTarget = Medicine;
 
 interface MedicineDialogProps {
   isOpen: boolean;
@@ -41,9 +39,8 @@ interface MedicineDialogProps {
 export function MedicineDialog(props: MedicineDialogProps) {
   const { t } = useTranslation();
   const isEditMode = !!props.medicine;
-  const convexActiveClinic = useConvexActiveClinic();
-  const createMedicine = useMutation(convexApi.medicines.create);
-  const updateMedicine = useMutation(convexApi.medicines.update);
+  const createMedicine = medicinesApi.useCreateMedicine();
+  const updateMedicine = medicinesApi.useUpdateMedicine();
 
   const form = useForm<MedicineFormValues>({
     resolver: zodResolver(createMedicineFormSchema(t)) as never,
@@ -82,12 +79,7 @@ export function MedicineDialog(props: MedicineDialogProps) {
   }, [props.isOpen, props.medicine, form]);
 
   const handleSubmit = form.handleSubmit(async (values) => {
-    if (!convexActiveClinic.activeClinicId) {
-      return;
-    }
-
     const payload = {
-      clinicId: convexActiveClinic.activeClinicId,
       drugName: values.drugName.trim(),
       dosage: values.dosage?.trim() || null,
       route: values.route?.trim() || null,
@@ -98,13 +90,13 @@ export function MedicineDialog(props: MedicineDialogProps) {
 
     try {
       if (isEditMode && props.medicine) {
-        await updateMedicine({
-          ...payload,
-          medicineId: props.medicine.id
+        await updateMedicine.mutateAsync({
+          medicineId: props.medicine.id,
+          body: payload
         });
         toast.success(t('medicinesPage.toast.updated'));
       } else {
-        await createMedicine(payload);
+        await createMedicine.mutateAsync(payload);
         toast.success(t('medicinesPage.toast.created'));
       }
 
@@ -269,9 +261,7 @@ export function MedicineDialog(props: MedicineDialogProps) {
             type="submit"
             variant="primary"
             layout="grow"
-            disabled={
-              form.formState.isSubmitting || !convexActiveClinic.activeClinicId
-            }
+            disabled={form.formState.isSubmitting}
           >
             {isEditMode ? t('common.save') : t('common.create')}
           </Button>

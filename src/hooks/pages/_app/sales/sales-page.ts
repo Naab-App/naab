@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import type { DataTableAction } from '@/@types/common/data-table';
-import type { InvoiceListItem, InvoiceStatus } from '@/lib/convex/api';
+import type { InvoiceListItem, InvoiceStatus } from '@/lib/convex/data/invoices';
 import { FileArrowDownIcon } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';

@@ -1,7 +1,7 @@
-import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
+import { functions as clinicFunctions } from '@/lib/convex/data/clinics';
 import { AppError } from '@/lib/errors';
-import { getRouterInstance } from '@/lib/router';
+import { getRouterInstance } from '@/lib/routing/router';
 import { invalidateClinicSwitchRoutes } from '@/utils/common/invalidate-clinic-switch-routes';
 
 const INVALID_ACTIVE_ORGANIZATION_CODES = new Set([
@@ -25,7 +25,7 @@ export async function recoverInvalidActiveOrganization(): Promise<void> {
   return (invalidActiveOrganizationRecoveryPromise ??= (async () => {
     try {
       if (convexClient) {
-        await convexClient.mutation(convexApi.clinics.clearActive, {});
+        await clinicFunctions.clearActiveClinic();
       }
     } catch {
       void 0;

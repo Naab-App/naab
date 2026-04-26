@@ -1,13 +1,11 @@
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import type { ClinicCurrency } from '@/stores/currency';
 import { cn } from '@/utils/common/cn';
 import { formatSubscriptionPlanPrice } from '@/utils/common/subscription-display-pricing';
 
 interface PlanCardCompactProps {
   plan: BillingPlan;
-  displayCurrency: ClinicCurrency;
   onUpgrade: (planId: BillingPlanId) => void;
   isUpgrading?: boolean;
   isCompactMobile?: boolean;
@@ -26,10 +24,7 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
   };
 
   const buttonLabel = t(props.plan.actionLabelKey);
-  const priceLabel = formatSubscriptionPlanPrice(
-    props.plan.price,
-    props.displayCurrency
-  );
+  const priceLabel = formatSubscriptionPlanPrice(props.plan.price);
 
   return (
     <div

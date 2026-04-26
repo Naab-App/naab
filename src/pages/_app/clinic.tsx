@@ -1,8 +1,16 @@
-import { ExpenseDetailDialog } from '@/components/dialogts/pages/_app/clinic/clinic-dialog/expense-detail-dialog';
+import { Suspense, lazy } from 'react';
 import { ClinicStatsSection } from '@/components/pages/_app/clinic/clinic-stats-section';
 import { ClinicTableSection } from '@/components/pages/_app/clinic/clinic-table-section';
 import { useClinicPage } from '@/hooks/pages/_app/clinic/clinic-page';
 import { useExpenseDetailDialog } from '@/hooks/pages/_app/clinic/expense-detail-dialog';
+
+const LazyExpenseDetailDialog = lazy(() =>
+  import('@/components/dialogts/pages/_app/clinic/clinic-dialog/expense-detail-dialog').then(
+    (module) => ({
+      default: module.ExpenseDetailDialog
+    })
+  )
+);
 
 export function ClinicPage() {
   const clinicPage = useClinicPage();
@@ -17,7 +25,9 @@ export function ClinicPage() {
         clinicPage={clinicPage}
         expenseDetailDialog={expenseDetailDialog}
       />
-      <ExpenseDetailDialog expenseDetailDialog={expenseDetailDialog} />
+      <Suspense fallback={null}>
+        <LazyExpenseDetailDialog expenseDetailDialog={expenseDetailDialog} />
+      </Suspense>
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation } from '@/lib/convex/convex-react-bindings';
+import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { handleConvexError } from '@/lib/errors';
 import {
   type EditDentistDialogFormSchema,
@@ -42,8 +41,8 @@ export function useEditDentistDialog() {
     reValidateMode: 'onChange'
   });
   const { reset } = form;
-  const updateDentist = useMutation(convexApi.dentists.update);
-  const deleteDentist = useMutation(convexApi.dentists.remove);
+  const updateDentist = dentistsHooks.useUpdateDentist();
+  const deleteDentist = dentistsHooks.useDeleteDentist();
 
   useEffect(() => {
     if (selectedDentist) {
@@ -75,10 +74,12 @@ export function useEditDentistDialog() {
 
       if (hasCommissionChange || hasColorChange) {
         try {
-          await updateDentist({
+          await updateDentist.mutateAsync({
             dentistId: selectedDentist.dentistId,
-            ...(hasCommissionChange ? { commissionRate } : {}),
-            ...(hasColorChange ? { color } : {})
+            body: {
+              ...(hasCommissionChange ? { commissionRate } : {}),
+              ...(hasColorChange ? { color } : {})
+            }
           });
           toast.success(t('dentists.editDentistDialog.updateSuccess'));
         } catch (error) {
@@ -98,7 +99,7 @@ export function useEditDentistDialog() {
 
     void (async () => {
       try {
-        await deleteDentist({ dentistId: selectedDentist.dentistId });
+        await deleteDentist.mutateAsync(selectedDentist.dentistId);
         toast.success(t('dentists.editDentistDialog.deleteSuccess'));
       } catch (error) {
         handleConvexError(error);

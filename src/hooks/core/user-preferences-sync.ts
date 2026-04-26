@@ -1,27 +1,29 @@
 import { useEffect, useRef } from 'react';
-import { type ConvexUserPreferences, api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-import { useConvexAuth } from 'convex/react';
+import { auth as authHooks } from '@/lib/convex/data/auth';
+import { hooks as userPreferencesHooks } from '@/lib/convex/data/user-preferences';
+import type { UserPreferencesResponse } from '@/lib/convex/data/user-preferences/types';
 import type { ServerUserPreferences } from '@/stores/user-preferences';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 function toServerUserPreferences(
-  preferences: ConvexUserPreferences
+  preferences: UserPreferencesResponse
 ): ServerUserPreferences {
   return { ...preferences } as ServerUserPreferences;
 }
 
 export function useLiveUserPreferences() {
-  const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
-  const preferences = useQuery(
-    convexApi.userPreferences.getMy,
-    isAuthenticated ? {} : 'skip'
-  );
+  const { isAuthenticated, isLoading: isAuthLoading } =
+    authHooks.useAuthState();
+  const preferencesQuery = userPreferencesHooks.useGetUserPreferences({
+    enabled: isAuthenticated
+  });
   const isLoading =
-    isAuthLoading || (isAuthenticated && preferences === undefined);
+    isAuthLoading || (isAuthenticated && preferencesQuery.isPending);
 
   return {
-    preferences: preferences ? toServerUserPreferences(preferences) : null,
+    preferences: preferencesQuery.data
+      ? toServerUserPreferences(preferencesQuery.data)
+      : null,
     isLoading
   };
 }

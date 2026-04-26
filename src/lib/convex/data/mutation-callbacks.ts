@@ -1,7 +1,7 @@
 import type {
   AsyncRequestListenerOptions,
   UseAsyncRequestOptions
-} from '@/lib/convex/async-request';
+} from '@/lib/convex/hooks';
 
 export type MutationCallbacks<
   TData,

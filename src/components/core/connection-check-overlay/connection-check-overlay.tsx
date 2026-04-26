@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react';
-import { getRouterInstance } from '@/lib/router';
+import { getRouterInstance } from '@/lib/routing/router';
 import { GearIcon, WifiSlashIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { BlockingOverlayCard } from '@/components/core/connection-check-overlay/blocking-overlay-card';
 import { BlockingOverlayShell } from '@/components/core/connection-check-overlay/blocking-overlay-shell';
-import { useOnlineStatus } from '@/hooks/core/online-status';
-import { useConnectionStore } from '@/stores/connection';
+import {
+  useConnectionIssue,
+  useOnlineStatus
+} from '@/hooks/core/online-status';
 
 const GEAR_ANIMATION = {
   animate: {
@@ -56,7 +58,7 @@ function ConnectionCheckContent() {
 
 export function ConnectionCheckOverlay() {
   useOnlineStatus();
-  const connectionIssue = useConnectionStore((state) => state.issue);
+  const connectionIssue = useConnectionIssue();
   const prevIssueRef = useRef(connectionIssue);
 
   useEffect(() => {

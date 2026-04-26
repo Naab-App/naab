@@ -1,6 +1,5 @@
 import * as React from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import {
   CalendarIcon,
   ClockIcon,
@@ -50,16 +49,13 @@ export function useSendSmsDialog() {
   }, [dialog.isOpen, defaultMessage]);
 
   const patientId = dialog.payload?.patientId ?? '';
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
-  const visitsData = useQuery(
-    convexApi.visits.listDetailed,
-    dialog.isOpen && patientId && activeClinic?.id
-      ? { clinicId: activeClinic.id, patientId, limit: 500 }
-      : 'skip'
+  const visitsQuery = visitsHooks.useGetVisits(
+    { patientId, limit: 500 },
+    { enabled: dialog.isOpen && !!patientId }
   );
 
   const visitFollowUpItems: FollowUpItem[] = React.useMemo(() => {
-    const visits = visitsData?.data ?? [];
+    const visits = visitsQuery.data?.data ?? [];
 
     return visits
       .filter((v) => v.scheduledAt)
@@ -69,7 +65,7 @@ export function useSendSmsDialog() {
           ? `${v.title} \u2014 ${formatVisitDate(v.scheduledAt)}`
           : formatVisitDate(v.scheduledAt)
       }));
-  }, [visitsData]);
+  }, [visitsQuery.data?.data]);
 
   const variables: VariableDefinition[] = React.useMemo(
     () => [

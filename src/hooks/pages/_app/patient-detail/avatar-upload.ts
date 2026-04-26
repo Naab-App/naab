@@ -1,8 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { convexClient } from '@/lib/convex/client';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
-import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
+import { uploadFileToConvexStorage } from '@/lib/convex/storage';
+import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
 import { useTranslation } from 'react-i18next';
 
 const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -22,14 +20,15 @@ export function usePatientAvatarUpload(props: PatientAvatarUploadPropsHook) {
   const { t } = useTranslation();
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const uploadConfig = useQuery(convexApi.uploads.getConfig, {});
-  const generateUploadUrl = useMutation(convexApi.uploads.generateUploadUrl);
-  const savePatientPhoto = useMutation(convexApi.uploads.savePatientPhoto);
-  const removePatientPhoto = useMutation(convexApi.uploads.removePatientPhoto);
+  const uploadConfig = uploadsHooks.useUploadConfig();
+  const generateUploadUrl = uploadsHooks.useGenerateUploadUrl();
+  const savePatientPhoto = uploadsHooks.useSavePatientPhoto();
+  const removePatientPhoto = uploadsHooks.useRemovePatientPhoto();
 
   const allowedTypes =
-    uploadConfig?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
-  const maxImageSize = uploadConfig?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
+    uploadConfig.data?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
+  const maxImageSize =
+    uploadConfig.data?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
 
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;
@@ -66,13 +65,9 @@ export function usePatientAvatarUpload(props: PatientAvatarUploadPropsHook) {
         throw new Error(validationMessage);
       }
 
-      if (!convexClient) {
-        throw new Error('Convex client is not configured');
-      }
-
       setIsUploading(true);
       try {
-        const { uploadUrl } = await generateUploadUrl({
+        const { uploadUrl } = await generateUploadUrl.mutateAsync({
           category: 'patient-photo'
         });
         const storageId = await uploadFileToConvexStorage(
@@ -80,7 +75,7 @@ export function usePatientAvatarUpload(props: PatientAvatarUploadPropsHook) {
           file,
           file.type || 'application/octet-stream'
         );
-        await savePatientPhoto({
+        await savePatientPhoto.mutateAsync({
           patientId: props.patientId,
           storageId
         });
@@ -88,17 +83,22 @@ export function usePatientAvatarUpload(props: PatientAvatarUploadPropsHook) {
         setIsUploading(false);
       }
     },
-    [generateUploadUrl, props.patientId, savePatientPhoto, validateFile]
+    [
+      generateUploadUrl.mutateAsync,
+      props.patientId,
+      savePatientPhoto.mutateAsync,
+      validateFile
+    ]
   );
 
   const deleteAvatar = useCallback(async () => {
     setIsDeleting(true);
     try {
-      await removePatientPhoto({ patientId: props.patientId });
+      await removePatientPhoto.mutateAsync({ patientId: props.patientId });
     } finally {
       setIsDeleting(false);
     }
-  }, [props.patientId, removePatientPhoto]);
+  }, [props.patientId, removePatientPhoto.mutateAsync]);
 
   const accept = useMemo(() => [...allowedTypes].join(','), [allowedTypes]);
 

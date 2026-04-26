@@ -6,11 +6,11 @@ import { Form } from '@/components/common/form-wrapper';
 import { GenderSelect } from '@/components/common/gender-select/gender-select';
 import { LimitedButton } from '@/components/common/limited-button';
 import { PhoneInput } from '@/components/common/phone-input';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   DialogCancelButton,
-  DialogFooter
-} from '@/components/dialogts/ui/dialog';
+  DialogFooter,
+  DialogWrapper
+} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   FormControl,
   FormField,

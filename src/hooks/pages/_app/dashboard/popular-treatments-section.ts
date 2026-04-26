@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
-import type { PopularTreatmentItem } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-import { mapConvexPopularTreatmentsToResponse } from '@/lib/convex/dashboard-mappers';
+import {
+  type PopularTreatmentItem,
+  hooks as dashboardHooks,
+  mapConvexPopularTreatmentsToResponse
+} from '@/lib/convex/data/dashboard';
 
 export interface TreatmentItem {
   title: string;
@@ -33,7 +34,8 @@ const TREATMENT_COLORS = [
 const DEFAULT_TREATMENT_COLOR = 'var(--primary)';
 
 export function usePopularTreatmentsSection() {
-  const popularRaw = useQuery(convexApi.dashboard.getPopularTreatments, {});
+  const popularQuery = dashboardHooks.useGetDashboardPopularTreatments();
+  const popularRaw = popularQuery.data;
   const queryData =
     popularRaw !== undefined
       ? mapConvexPopularTreatmentsToResponse(popularRaw)
@@ -101,7 +103,7 @@ export function usePopularTreatmentsSection() {
     treatments,
     gaugeSegments,
     totalCount,
-    isLoading: popularRaw === undefined,
+    isLoading: popularQuery.isPending,
     isEmpty: treatments.length === 0
   };
 }

@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
-import type { DentistEarning, RecentTransaction } from '@/lib/convex/api';
+import type {
+  DentistEarning,
+  RecentTransaction
+} from '@/lib/convex/data/treasury';
 import { ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { useDentistEarningsColumns } from '@/hooks/common/table-columns/dentist-earnings-columns';

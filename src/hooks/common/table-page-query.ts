@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-import type { PaginatedListResponse } from '@/lib/convex/paginated-list-helpers';
+import { useQuery } from '@/lib/convex/hooks';
 import type { FileRouteTypes } from '@/routeTree.gen';
 import type { FunctionReference } from 'convex/server';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
-import { useResolvedPaginatedQueryData } from '@/hooks/common/resolved-paginated-query-data';
+import {
+  type PaginatedListResponse,
+  useResolvedPaginatedQueryData
+} from '@/hooks/common/resolved-paginated-query-data';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping, TableSortHook } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';

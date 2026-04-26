@@ -1,6 +1,10 @@
-import NumberFlow, { type Format, useCanAnimate } from '@number-flow/react';
 import { useTranslation } from 'react-i18next';
 import { AppearanceSection } from '@/components/pages/_app/settings/tab-appearance/appearance-section';
+import {
+  type Format,
+  NumberFlow,
+  useCanAnimate
+} from '@/components/ui/number-flow';
 import { Slider } from '@/components/ui/slider';
 import {
   CALENDAR_ZOOM_MAX,

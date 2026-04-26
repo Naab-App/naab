@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-import { mapConvexKpiToDashboardStats } from '@/lib/convex/dashboard-mappers';
+import { hooks as dashboardHooks } from '@/lib/convex/data/dashboard';
+import { mapConvexKpiToDashboardStats } from '@/lib/convex/data/dashboard';
 import { CoinsIcon, ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
 import type { KpiCardData } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
 import { formatCurrency } from '@/utils/common/currency';
 
 export function useKpiCardsSection() {
-  const kpiRaw = useQuery(convexApi.dashboard.getKpiStats, {});
+  const kpiQuery = dashboardHooks.useGetDashboardKpiStats();
+  const kpiRaw = kpiQuery.data;
   const stats =
     kpiRaw !== undefined ? mapConvexKpiToDashboardStats(kpiRaw) : undefined;
   const patientCount = stats?.myPatients.count ?? 0;
@@ -75,6 +75,6 @@ export function useKpiCardsSection() {
 
   return {
     kpiCards,
-    isLoading: kpiRaw === undefined
+    isLoading: kpiQuery.isPending
   };
 }

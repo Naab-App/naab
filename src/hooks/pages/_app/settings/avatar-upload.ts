@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation } from '@/lib/convex/convex-react-bindings';
+import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
 import { useTranslation } from 'react-i18next';
 import {
   uploadImageAsset,
@@ -19,13 +18,9 @@ export function useUserAvatarUpload(props: UserAvatarUploadPropsHook) {
     invalidTypeKey: 'settings.profile.avatar.invalidType',
     fileTooLargeKey: 'settings.profile.avatar.fileTooLarge'
   });
-  const generateUploadUrl = useMutation(convexApi.uploads.generateUploadUrl);
-  const saveCurrentUserAvatar = useMutation(
-    convexApi.uploads.saveCurrentUserAvatar
-  );
-  const removeCurrentUserAvatar = useMutation(
-    convexApi.uploads.removeCurrentUserAvatar
-  );
+  const generateUploadUrl = uploadsHooks.useGenerateUploadUrl();
+  const saveCurrentUserAvatar = uploadsHooks.useSaveCurrentUserAvatar();
+  const removeCurrentUserAvatar = uploadsHooks.useRemoveCurrentUserAvatar();
 
   const uploadAvatar = useCallback(
     async (file: File, _previewUrl: string) => {
@@ -39,15 +34,21 @@ export function useUserAvatarUpload(props: UserAvatarUploadPropsHook) {
           file,
           category: 'user-avatar',
           validateFile,
-          generateUploadUrl,
-          saveImage: saveCurrentUserAvatar,
+          generateUploadUrl: generateUploadUrl.mutateAsync,
+          saveImage: saveCurrentUserAvatar.mutateAsync,
           getImageUrl: (result) => result.imageUrl
         });
       } finally {
         setIsUploading(false);
       }
     },
-    [generateUploadUrl, props.userId, saveCurrentUserAvatar, t, validateFile]
+    [
+      generateUploadUrl.mutateAsync,
+      props.userId,
+      saveCurrentUserAvatar.mutateAsync,
+      t,
+      validateFile
+    ]
   );
 
   const canUpload = !!props.userId;
@@ -55,11 +56,11 @@ export function useUserAvatarUpload(props: UserAvatarUploadPropsHook) {
   const deleteAvatar = useCallback(async () => {
     setIsDeleting(true);
     try {
-      await removeCurrentUserAvatar({});
+      await removeCurrentUserAvatar.mutateAsync({});
     } finally {
       setIsDeleting(false);
     }
-  }, [removeCurrentUserAvatar]);
+  }, [removeCurrentUserAvatar.mutateAsync]);
 
   return {
     accept,

@@ -1,6 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { type ConvexClinicRole, api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { useQuery } from '@/lib/convex/hooks';
+import { auth as authHooks } from '@/lib/convex/data/auth';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
+import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import { handleConvexError } from '@/lib/errors';
 import {
   INVITABLE_STAFF_ROLES,
@@ -15,9 +18,9 @@ import { toast } from 'sonner';
 
 export interface InvitableRoleOption {
   id: string;
-  /** Canonical name from the BE (`admin`, `dentist`, ...); used for i18n. */
+  
   name: string;
-  /** True for roles in `INVITABLE_STAFF_ROLES`; custom roles get `false`. */
+  
   isSystem: boolean;
 }
 
@@ -29,12 +32,7 @@ const INVITABLE_ROLE_ORDER = new Map<string, number>(
   INVITABLE_STAFF_ROLES.map((role, index) => [role, index])
 );
 
-/**
- * Turn the clinic's raw role list into dialog-ready options:
- * - Drop `owner` (ownership transfer is a separate flow, BE also rejects it).
- * - Drop `patient` (patients aren't staff).
- * - Sort system roles in their canonical order; append custom roles after.
- */
+
 function buildInvitableRoleOptions(
   roles: ConvexClinicRole[] | undefined
 ): InvitableRoleOption[] {
@@ -70,9 +68,9 @@ export function useInviteMemberDialog() {
   const [isOpen, setIsOpen] = useState(false);
   const [isSuccessClosing, setIsSuccessClosing] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
-  const currentUser = useQuery(convexApi.users.getCurrentUser, {});
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
-  const inviteMember = useMutation(convexApi.clinicMembers.invite);
+  const currentUser = authHooks.useGetCurrentUser().data;
+  const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
+  const inviteMember = staffHooks.useInviteStaffMember();
   const roles = useQuery(
     convexApi.roles.listForClinic,
     !activeClinic?.id ? 'skip' : {}
@@ -128,7 +126,7 @@ export function useInviteMemberDialog() {
 
     try {
       setIsMutating(true);
-      await inviteMember({
+      await inviteMember.mutateAsync({
         email: values.email.trim(),
         roleId: values.roleId
       });

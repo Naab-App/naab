@@ -1,5 +1,5 @@
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import type { InvoiceListItem } from '@/lib/convex/api';
+import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { create } from 'zustand';
 
 export interface CreateVisitDialogPatient {

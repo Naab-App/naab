@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { PatientDetailDialogs } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/patient-detail-dialogs';
 import { PatientHeader } from '@/components/pages/_app/patient-detail/patient-header/patient-header';
 import { PatientTabs } from '@/components/pages/_app/patient-detail/patient-tabs';
 import { GlobalDropOverlay } from '@/components/pages/_app/patient-detail/tab-patient-information/global-drop-overlay';
@@ -14,6 +13,14 @@ import { useStandaloneTreatmentDialog } from '@/hooks/pages/_app/patient-detail/
 import { useTabPatientInformationPage } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
 import { useTabTeethDiagram } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import { useTabVisitHistory } from '@/hooks/pages/_app/patient-detail/tab-visit-history';
+
+const LazyPatientDetailDialogs = lazy(() =>
+  import('@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/patient-detail-dialogs').then(
+    (module) => ({
+      default: module.PatientDetailDialogs
+    })
+  )
+);
 
 export function PatientDetailPage() {
   const patientDetail = usePatientDetail({});
@@ -81,19 +88,21 @@ export function PatientDetailPage() {
           onOpenStockDialog={() => setStockItemsDialogOpen(true)}
         />
       </div>
-      <PatientDetailDialogs
-        patientDetail={patientDetail}
-        patientHeader={patientHeader}
-        attachmentDropLayer={attachmentDropLayer}
-        patientInformationPage={patientInformationPage}
-        tabTeethDiagram={tabTeethDiagram}
-        tabVisitHistory={tabVisitHistory}
-        patientInvoicesPage={patientInvoicesPage}
-        prescriptionsTable={prescriptionsTable}
-        standaloneTreatmentDialog={standaloneTreatmentDialog}
-        stockItemsDialogOpen={stockItemsDialogOpen}
-        setStockItemsDialogOpen={setStockItemsDialogOpen}
-      />
+      <Suspense fallback={null}>
+        <LazyPatientDetailDialogs
+          patientDetail={patientDetail}
+          patientHeader={patientHeader}
+          attachmentDropLayer={attachmentDropLayer}
+          patientInformationPage={patientInformationPage}
+          tabTeethDiagram={tabTeethDiagram}
+          tabVisitHistory={tabVisitHistory}
+          patientInvoicesPage={patientInvoicesPage}
+          prescriptionsTable={prescriptionsTable}
+          standaloneTreatmentDialog={standaloneTreatmentDialog}
+          stockItemsDialogOpen={stockItemsDialogOpen}
+          setStockItemsDialogOpen={setStockItemsDialogOpen}
+        />
+      </Suspense>
     </div>
   );
 }

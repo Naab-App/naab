@@ -1,14 +1,25 @@
-import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/api';
+import { Suspense, lazy } from 'react';
+import type {
+  InvoiceListItem,
+  InvoicePayment
+} from '@/lib/convex/data/invoices';
 import {
   ArrowCounterClockwiseIcon,
   PencilSimpleIcon
 } from '@phosphor-icons/react';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { PaymentHistoryRow } from '@/components/pages/_app/sales/sales-table-section/payment-history-row';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useInvoicePaymentsExpansionRow } from '@/hooks/pages/_app/sales/invoice-payments-expansion-row';
 import { formatCurrency } from '@/utils/common/currency';
+
+const LazyDialogWrapper = lazy(() =>
+  import('@/components/dialogts/common/dialog-wrapper/dialog-wrapper').then(
+    (module) => ({
+      default: module.DialogWrapper
+    })
+  )
+);
 
 interface InvoicePaymentsExpansionRowProps {
   payments?: InvoicePayment[];
@@ -43,60 +54,62 @@ export function InvoicePaymentsExpansionRow(
             : undefined
         }
       />
-      <DialogWrapper
-        open={expansionRow.refundDialogOpen}
-        onOpenChange={expansionRow.setRefundDialogOpen}
-        title={expansionRow.t('sales.table.paymentHistory.refundDialogTitle')}
-        description={expansionRow.t(
-          'sales.table.paymentHistory.refundDialogDescription',
-          {
-            amount: expansionRow.pendingRefund
-              ? formatCurrency(expansionRow.pendingRefund.amount)
-              : ''
-          }
-        )}
-        icon={ArrowCounterClockwiseIcon}
-        cancelLabel={expansionRow.t(
-          'sales.table.paymentHistory.refundDialogCancel'
-        )}
-        confirmLabel={expansionRow.t(
-          'sales.table.paymentHistory.refundDialogConfirm'
-        )}
-        confirmVariant="destructive"
-        onConfirm={expansionRow.handleConfirmRefund}
-      />
-      <DialogWrapper
-        open={expansionRow.updateDialogOpen}
-        onOpenChange={expansionRow.handleUpdateDialogOpenChange}
-        title={expansionRow.t(
-          'sales.table.paymentHistory.updateAmountDialogTitle'
-        )}
-        icon={PencilSimpleIcon}
-        cancelLabel={expansionRow.t(
-          'sales.table.paymentHistory.updateAmountDialogCancel'
-        )}
-        confirmLabel={expansionRow.t(
-          'sales.table.paymentHistory.updateAmountDialogConfirm'
-        )}
-        confirmVariant="primary"
-        confirmDisabled={!expansionRow.isUpdateAmountValid()}
-        onConfirm={expansionRow.handleConfirmUpdateAmount}
-      >
-        <div className="flex flex-col gap-4 px-6">
-          <Label htmlFor="update-payment-amount">
-            {expansionRow.t('sales.table.paymentHistory.updateAmountLabel')}
-          </Label>
-          <Input
-            id="update-payment-amount"
-            type="number"
-            min={0}
-            step="0.01"
-            value={expansionRow.newAmount}
-            onChange={(e) => expansionRow.setNewAmount(e.target.value)}
-            autoFocus
-          />
-        </div>
-      </DialogWrapper>
+      <Suspense fallback={null}>
+        <LazyDialogWrapper
+          open={expansionRow.refundDialogOpen}
+          onOpenChange={expansionRow.setRefundDialogOpen}
+          title={expansionRow.t('sales.table.paymentHistory.refundDialogTitle')}
+          description={expansionRow.t(
+            'sales.table.paymentHistory.refundDialogDescription',
+            {
+              amount: expansionRow.pendingRefund
+                ? formatCurrency(expansionRow.pendingRefund.amount)
+                : ''
+            }
+          )}
+          icon={ArrowCounterClockwiseIcon}
+          cancelLabel={expansionRow.t(
+            'sales.table.paymentHistory.refundDialogCancel'
+          )}
+          confirmLabel={expansionRow.t(
+            'sales.table.paymentHistory.refundDialogConfirm'
+          )}
+          confirmVariant="destructive"
+          onConfirm={expansionRow.handleConfirmRefund}
+        />
+        <LazyDialogWrapper
+          open={expansionRow.updateDialogOpen}
+          onOpenChange={expansionRow.handleUpdateDialogOpenChange}
+          title={expansionRow.t(
+            'sales.table.paymentHistory.updateAmountDialogTitle'
+          )}
+          icon={PencilSimpleIcon}
+          cancelLabel={expansionRow.t(
+            'sales.table.paymentHistory.updateAmountDialogCancel'
+          )}
+          confirmLabel={expansionRow.t(
+            'sales.table.paymentHistory.updateAmountDialogConfirm'
+          )}
+          confirmVariant="primary"
+          confirmDisabled={!expansionRow.isUpdateAmountValid()}
+          onConfirm={expansionRow.handleConfirmUpdateAmount}
+        >
+          <div className="flex flex-col gap-4 px-6">
+            <Label htmlFor="update-payment-amount">
+              {expansionRow.t('sales.table.paymentHistory.updateAmountLabel')}
+            </Label>
+            <Input
+              id="update-payment-amount"
+              type="number"
+              min={0}
+              step="0.01"
+              value={expansionRow.newAmount}
+              onChange={(e) => expansionRow.setNewAmount(e.target.value)}
+              autoFocus
+            />
+          </div>
+        </LazyDialogWrapper>
+      </Suspense>
     </>
   );
 }

@@ -1,7 +1,15 @@
-import { ExportDialog } from '@/components/dialogts/common/export-dialog/export-dialog';
+import { Suspense, lazy } from 'react';
 import { ReportsTable } from '@/components/pages/_app/reports/reports-table';
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
 import { useReportsPage } from '@/hooks/pages/_app/reports/reports-page';
+
+const LazyExportDialog = lazy(() =>
+  import('@/components/dialogts/common/export-dialog/export-dialog').then(
+    (module) => ({
+      default: module.ExportDialog
+    })
+  )
+);
 
 export function ReportsPage() {
   const exportDialog = useExportDialog();
@@ -16,7 +24,9 @@ export function ReportsPage() {
         highlightedRowId={reportsPage.highlightedRowId}
         onHighlightHandled={reportsPage.onHighlightHandled}
       />
-      <ExportDialog exportDialog={exportDialog} />
+      <Suspense fallback={null}>
+        <LazyExportDialog exportDialog={exportDialog} />
+      </Suspense>
     </div>
   );
 }

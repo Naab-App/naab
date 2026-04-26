@@ -1,4 +1,4 @@
-import type { InvoiceListItem } from '@/lib/convex/api';
+import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 
 export interface PaymentPreviewHint {
   paymentId?: string;

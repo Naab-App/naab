@@ -1,6 +1,6 @@
 import type { FilterGroup } from '@/@types/common/advanced-filters';
-import type { SavedFilterResponse } from '@/lib/convex/api';
 import { hooks as savedFiltersHooks } from '@/lib/convex/data/saved-filters';
+import type { SavedFilterResponse } from '@/lib/convex/data/saved-filters';
 import {
   BookmarkSimpleIcon,
   FunnelIcon,
@@ -62,7 +62,7 @@ export function SavedFiltersList(props: SavedFiltersListProps) {
   const savedFilter = props.advancedFilters.savedFilter;
 
   const { data: filters, isLoading } = savedFiltersHooks.useGetSavedFilters(
-    feature ?? ''
+    feature ? { feature } : undefined
   );
 
   const handleSelectFilter = (filter: SavedFilterResponse) => {

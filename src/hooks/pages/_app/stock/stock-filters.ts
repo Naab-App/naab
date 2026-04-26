@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 export type StockFiltersHook = ReturnType<typeof useStockFilters>;
@@ -10,13 +9,13 @@ export function useStockFilters() {
   const { branchId, category, tab, vendor } = useSearch({
     from: '/_app/stock'
   });
-  const branchesData = useQuery(convexApi.branches.listPage, {
+  const branchesQuery = branchesHooks.useGetBranches({
     isActive: true
   });
 
   const branches = useMemo(() => {
-    return branchesData?.data ?? [];
-  }, [branchesData?.data]);
+    return branchesQuery.data?.data ?? [];
+  }, [branchesQuery.data?.data]);
 
   const defaultBranchId = useMemo(() => {
     if (branches.length === 0) return undefined;

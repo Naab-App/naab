@@ -1,6 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
-import { type ConvexDentistDto, api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { api as convexApi } from '@/lib/convex/api';
+import { useQuery } from '@/lib/convex/hooks';
+import { auth as authHooks } from '@/lib/convex/data/auth';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
+import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
+import type { DentistListItem } from '@/lib/convex/data/dentists/types';
+import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import { handleConvexError } from '@/lib/errors';
 import {
   type EditStaffDialogFormSchema,
@@ -26,7 +31,7 @@ export interface EditStaffData {
 }
 
 interface EditStaffDialogPropsHook {
-  dentistsData: { data: ConvexDentistDto[] } | null;
+  dentistsData: { data: DentistListItem[] } | null;
 }
 
 export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
@@ -40,8 +45,8 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
     useState(false);
   const [pendingDentistRemoval, setPendingDentistRemoval] = useState(false);
 
-  const currentUser = useQuery(convexApi.users.getCurrentUser, {});
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
+  const currentUser = authHooks.useGetCurrentUser().data;
+  const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
   const activeClinicId = activeClinic?.id ?? null;
   const roles = useQuery(
     convexApi.roles.listForClinic,
@@ -58,10 +63,10 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
     reValidateMode: 'onChange'
   });
 
-  const updateMemberRole = useMutation(convexApi.clinicMembers.updateRole);
-  const removeClinicMember = useMutation(convexApi.clinicMembers.remove);
-  const promoteMember = useMutation(convexApi.dentists.promoteMember);
-  const removeDentist = useMutation(convexApi.dentists.remove);
+  const updateMemberRole = staffHooks.useUpdateStaffRole();
+  const removeClinicMember = staffHooks.useRemoveStaffMember();
+  const promoteMember = dentistsHooks.usePromoteMember();
+  const removeDentist = dentistsHooks.useDeleteDentist();
 
   const isDentist = useMemo(() => {
     if (!selectedStaff || !props.dentistsData?.data) return false;
@@ -128,9 +133,9 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
       }
 
       try {
-        await updateMemberRole({
+        await updateMemberRole.mutateAsync({
           memberId: selectedStaff.memberId,
-          roleId: roleDoc._id
+          body: { roleId: roleDoc._id }
         });
         toast.success(t('staff.editStaffDialog.updateSuccess'));
       } catch (error) {
@@ -144,9 +149,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
 
     closeDialog();
     try {
-      await removeClinicMember({
-        memberId: selectedStaff.memberId
-      });
+      await removeClinicMember.mutateAsync(selectedStaff.memberId);
       toast.success(t('staff.editStaffDialog.removeSuccess'));
     } catch (error) {
       handleConvexError(error);
@@ -158,7 +161,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
 
     void (async () => {
       try {
-        await promoteMember({
+        await promoteMember.mutateAsync({
           memberId: selectedStaff.memberId
         });
         toast.success(t('staff.editStaffDialog.addDentistSuccess'));
@@ -174,17 +177,15 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
     const values = form.getValues();
     closeDialog();
     try {
-      await removeDentist({
-        dentistId
-      });
+      await removeDentist.mutateAsync(dentistId);
       toast.success(t('staff.editStaffDialog.removeDentistSuccess'));
 
       if (values.role !== selectedStaff.currentRole) {
         const roleDoc = roles?.find((role) => role.name === values.role);
         if (roleDoc) {
-          await updateMemberRole({
+          await updateMemberRole.mutateAsync({
             memberId: selectedStaff.memberId,
-            roleId: roleDoc._id
+            body: { roleId: roleDoc._id }
           });
         }
       }

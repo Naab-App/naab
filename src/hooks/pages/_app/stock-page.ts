@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
-import type { GetStockItemsQueryParams, StockSortBy } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
+import {
+  type GetStockItemsQueryParams,
+  type StockSortBy,
+  stockListPageQuery
+} from '@/lib/convex/data/stock';
 import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { getStockFilterFields } from '@/constants/pages/_app/stock/filter-fields';
@@ -53,7 +56,7 @@ export function useStockPage() {
     filterFields,
     feature: 'stock',
     columnSortMapping: COLUMN_SORT_MAPPING,
-    query: convexApi.stockItems.listPageForActiveClinic,
+    query: stockListPageQuery,
     tabToParams: stockTabToParams,
     extraParams: stockFilters.selectedBranchId
       ? { branchId: stockFilters.selectedBranchId }

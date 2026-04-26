@@ -3,7 +3,7 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { ConvexDentistDto } from '@/lib/convex/api';
+import type { DentistListItem } from '@/lib/convex/data/dentists/types';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import type { StaffSearch } from '@/schemas/routes/_app/staff';
 import {
@@ -79,7 +79,7 @@ interface UseInvitationsData {
 interface StaffPropsHook {
   membersData: UseMembersData[] | unknown;
   invitationsData: UseInvitationsData[] | unknown;
-  dentistsData?: { data: ConvexDentistDto[] } | null;
+  dentistsData?: { data: DentistListItem[] } | null;
   isLoading?: boolean;
   isFetching?: boolean;
   tableSorting?: SortingState;

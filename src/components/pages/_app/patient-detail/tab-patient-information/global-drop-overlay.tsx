@@ -29,7 +29,7 @@ function createAuroraOrbs(palette: {
   const { P, PL, PD } = palette;
 
   return [
-    // --- LARGE ATMOSPHERIC WASH (background layer) ---
+    
     {
       anchor: { cx: 0.3, cy: 0.25 },
       gradientCenter: { gx: 45, gy: 40 },
@@ -59,7 +59,6 @@ function createAuroraOrbs(palette: {
       scaleDuration: 26
     },
 
-    // --- MEDIUM ORBS (mid-ground layer) ---
     {
       anchor: { cx: 0.12, cy: 0.12 },
       gradientCenter: { gx: 40, gy: 40 },
@@ -131,7 +130,6 @@ function createAuroraOrbs(palette: {
       scaleDuration: 22
     },
 
-    // --- ACCENT ORBS (secondary mid-ground) ---
     {
       anchor: { cx: 0.62, cy: 0.14 },
       gradientCenter: { gx: 55, gy: 35 },

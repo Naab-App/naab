@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { ConvexNotification } from '@/lib/convex/api';
+import type { NotificationResponse } from '@/lib/convex/data/notifications';
 import { getAppErrorMessage } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
@@ -9,7 +9,7 @@ export function useOpenAssignedVisitNotification() {
   const navigate = useNavigate();
 
   return useCallback(
-    async (notification: ConvexNotification) => {
+    async (notification: NotificationResponse) => {
       try {
         const target = resolveAssignedVisitTarget(notification);
 

@@ -1,18 +1,23 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type {
   GetTreatmentsQueryParams,
   TreatmentSortBy
-} from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
+} from '@/lib/convex/data/treatments';
+import { hooks as treatmentsHooks } from '@/lib/convex/data/treatments';
 import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
 import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { getTreatmentFilterFields } from '@/constants/pages/_app/treatments/filter-fields';
+import { useResolvedPaginatedQueryData } from '@/hooks/common/resolved-paginated-query-data';
+import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useTablePageQuery } from '@/hooks/common/table-page-query';
+import { useTableSort } from '@/hooks/common/sorting';
 import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';
+import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import { useUrlHighlight } from '@/hooks/common/url-highlight';
+import { useUrlTabFilter } from '@/hooks/common/url-tab-filter';
 import { useTreatments } from '@/hooks/pages/_app/treatments';
+import { combineSerializedBackendFilters } from '@/utils/common/filter-serializer';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<TreatmentSortBy> = {
   name: 'name',
@@ -41,31 +46,65 @@ export function useTreatmentsPage() {
   });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const filterFields = useMemo(() => getTreatmentFilterFields(t), [t]);
+  const [search, setSearch] = useState('');
+  const tableSort = useTableSort(COLUMN_SORT_MAPPING);
 
-  const tablePage = useTablePageQuery({
-    route: { to: '/treatments' },
+  const urlTab = useUrlTabFilter<TreatmentTabFilter>({
+    to: '/treatments',
     defaultTab: DEFAULT_TAB_FILTER,
-    currentTab: tabFilter,
-    currentFilters: filters,
-    filterFields,
-    feature: 'treatments',
-    columnSortMapping: COLUMN_SORT_MAPPING,
-    query: convexApi.treatments.listPage,
-    tabToParams: treatmentsTabToParams
+    currentTab: tabFilter
   });
+  const { onFiltersChange } = useUrlFilterSync({ to: '/treatments' });
+  const tableFilters = useServerAdvancedFilters({
+    fields: filterFields,
+    feature: 'treatments',
+    initialFilterParam: filters,
+    onFiltersChange
+  });
+  const queryParams = useMemo<GetTreatmentsQueryParams>(() => {
+    const tabParams = treatmentsTabToParams(urlTab.tabFilter);
+    const tabFilterSerialized =
+      typeof tabParams.filter === 'string' ? tabParams.filter : undefined;
+    const { filter: _omitTabFilter, ...tabRest } = tabParams;
+    const combinedFilter = combineSerializedBackendFilters([
+      tableFilters.serializedFilter,
+      tabFilterSerialized
+    ]);
+
+    return {
+      ...tabRest,
+      ...(search ? { search } : {}),
+      ...(combinedFilter ? { filter: combinedFilter } : {}),
+      ...tableSort.sortParams
+    };
+  }, [
+    urlTab.tabFilter,
+    search,
+    tableFilters.serializedFilter,
+    tableSort.sortParams
+  ]);
+
+  const treatmentsQuery = treatmentsHooks.useGetTreatments(queryParams, {
+    staleWhileRevalidate: true
+  });
+  const tableData = useResolvedPaginatedQueryData(
+    treatmentsQuery.data,
+    treatmentsQuery.isPending,
+    true
+  );
 
   const treatments = useTreatments({
-    treatmentsData: tablePage.data,
-    isLoading: tablePage.isLoading,
-    isFetching: tablePage.isFetching,
+    treatmentsData: tableData,
+    isLoading: treatmentsQuery.isPending,
+    isFetching: treatmentsQuery.isFetching,
     tabFilter,
-    onTabFilterChange: tablePage.onTabFilterChange
+    onTabFilterChange: urlTab.onTabFilterChange
   });
 
   useUrlEditIdConsumer({
     to: '/treatments',
     editId,
-    items: tablePage.data.data,
+    items: tableData.data,
     getId: (row) => row.id,
     onConsume: (row) => {
       treatments.treatmentDialog.openEditDialog({
@@ -83,10 +122,10 @@ export function useTreatmentsPage() {
 
   return {
     treatments,
-    advancedFilters: tablePage.advancedFilters,
-    onSearchChange: tablePage.onSearchChange,
+    advancedFilters: tableFilters.advancedFilters,
+    onSearchChange: setSearch,
     highlightedRowId: highlight.highlightedRowId,
     onHighlightHandled: highlight.onHighlightHandled,
-    tableSort: tablePage.tableSort
+    tableSort
   };
 }

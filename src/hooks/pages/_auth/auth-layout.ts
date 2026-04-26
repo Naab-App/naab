@@ -1,9 +1,9 @@
 import { useCallback, useEffect } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { performConvexAuthLogout } from '@/lib/convex/auth-session';
-import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
+import {
+  auth as authHooks,
+  performConvexAuthLogout
+} from '@/lib/convex/data/auth';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
-import { useConvexAuth } from 'convex/react';
 import { useAuthStore } from '@/stores/auth';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
 
@@ -30,8 +30,9 @@ export function useAuthLayout() {
     select: (state) => state.location.pathname
   });
   const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
-  const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
-  const currentUser = useConvexQuery(convexApi.users.getCurrentUser, {});
+  const { isLoading: isAuthLoading, isAuthenticated } =
+    authHooks.useAuthState();
+  const currentUser = authHooks.useGetCurrentUser().data;
   const isEmailVerified = !!currentUser?.emailVerificationTime;
 
   useEffect(() => {

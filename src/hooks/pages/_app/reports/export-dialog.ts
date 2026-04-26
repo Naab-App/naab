@@ -4,7 +4,7 @@ import type {
   ExportDuration,
   ExportEntityType,
   ExportFileFormat
-} from '@/@types/pages/_app/reports';
+} from '@/lib/convex/data/reports';
 import {
   FileTextIcon,
   FileXlsIcon,
@@ -15,11 +15,10 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { CardSelectOption } from '@/components/common/card-select/card-select';
 import {
-  downloadConvexExportFile,
-  useConvexReportBranches,
-  useCreateConvexExportJob,
-  waitForConvexExportJobCompletion
-} from '@/hooks/common/convex-reports';
+  downloadExportFileFn,
+  hooks as reportsHooks,
+  waitForExportJobCompletionFn
+} from '@/lib/convex/data/reports';
 
 function triggerBrowserDownload(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -60,7 +59,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
   const [duration, setDuration] = useState<ExportDuration>('all_time');
   const [branchId, setBranchId] = useState(ALL_BRANCHES_VALUE);
 
-  const branchesQuery = useConvexReportBranches({ enabled: isOpen });
+  const branchesQuery = reportsHooks.useGetReportBranches({ enabled: isOpen });
 
   const entityTypeOptions = useMemo<CardSelectOption<ExportEntityType>[]>(
     () => [
@@ -114,7 +113,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
     }
   };
 
-  const createConvexExportJob = useCreateConvexExportJob();
+  const createExportJob = reportsHooks.useCreateExportJob();
 
   const handleSubmit = async () => {
     if (isSubmitting) {
@@ -137,8 +136,8 @@ export function useExportDialog(params?: UseExportDialogParams) {
     );
 
     try {
-      const exportJob = await createConvexExportJob(payload);
-      const finalJob = await waitForConvexExportJobCompletion(exportJob.id);
+      const exportJob = await createExportJob.mutateAsync(payload);
+      const finalJob = await waitForExportJobCompletionFn(exportJob.id);
 
       if (finalJob.status === 'completed') {
         toast.success(t('reports.exportDialog.states.finished.title'), {
@@ -147,7 +146,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
           action: {
             label: t('common.download'),
             onClick: () => {
-              void downloadConvexExportFile(finalJob.id)
+              void downloadExportFileFn(finalJob.id)
                 .then((file) =>
                   triggerBrowserDownload(file.blob, file.fileName)
                 )

@@ -57,7 +57,7 @@ interface DataTablePropsHook<TData, TValue> {
   serverSideSearch?: boolean;
 
   columnSortMapping?: ColumnSortMapping;
-  /** Column ids that show sort UI but are not sent in table sort params (parent sorts data). */
+  
   clientSortedColumnIds?: string[];
   columnVisibility?: VisibilityState;
   columnOrder?: string[];

@@ -4,8 +4,8 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { type ConvexMedicine, api as convexApi } from '@/lib/convex/api';
-import { useMutation } from '@/lib/convex/convex-react-bindings';
+import type { MedicineListItem } from '@/lib/convex/data/medicines';
+import { medicines as medicinesApi } from '@/lib/convex/data/medicines';
 import { handleConvexError } from '@/lib/errors';
 import type { MedicineTabFilter } from '@/schemas/routes/_app/medicines';
 import {
@@ -18,9 +18,8 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
-import { useConvexActiveClinic } from '@/hooks/common/convex-medicines';
 
-export interface MedicineRow extends ConvexMedicine {}
+export type MedicineRow = MedicineListItem;
 
 interface MedicinesPropsHook {
   medicinesData: MedicineRow[];
@@ -51,8 +50,7 @@ export type MedicinesHook = ReturnType<typeof useMedicines>;
 
 export function useMedicines(props: MedicinesPropsHook) {
   const { t } = useTranslation();
-  const convexActiveClinic = useConvexActiveClinic();
-  const removeMedicine = useMutation(convexApi.medicines.remove);
+  const removeMedicine = medicinesApi.useDeleteMedicine();
   const data = props.medicinesData;
 
   const [isMedicineDialogOpen, setIsMedicineDialogOpen] = useState(false);
@@ -86,26 +84,18 @@ export function useMedicines(props: MedicinesPropsHook) {
   }, []);
 
   const confirmDelete = useCallback(() => {
-    if (!deleteTarget || !convexActiveClinic.activeClinicId) return;
+    if (!deleteTarget) return;
     const target = deleteTarget;
     closeDeleteDialog();
-    void removeMedicine({
-      clinicId: convexActiveClinic.activeClinicId,
-      medicineId: target.id
-    })
+    void removeMedicine
+      .mutateAsync(target.id)
       .then(() => {
         toast.success(t('medicinesPage.toast.deleted'));
       })
       .catch((error) => {
         handleConvexError(error, { forceToast: true });
       });
-  }, [
-    closeDeleteDialog,
-    convexActiveClinic.activeClinicId,
-    deleteTarget,
-    removeMedicine,
-    t
-  ]);
+  }, [closeDeleteDialog, deleteTarget, removeMedicine, t]);
 
   const handleDelete = useCallback((medicine: MedicineRow) => {
     setDeleteTarget(medicine);

@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FamilyCandidatePatient } from '@/@types/pages/_app/families/family-details-dialog';
 import { api as convexApi } from '@/lib/convex/api';
-import type { ConvexFamilyDto, ConvexFamilyMember } from '@/lib/convex/api';
-import { asConvexId } from '@/lib/convex/convex-ids';
 import {
-  useQuery as useConvexQuery,
-  useMutation
-} from '@/lib/convex/convex-react-bindings';
+  hooks as familiesHooks,
+  getFamilyFn
+} from '@/lib/convex/data/families';
+import type { FamilyMember, FamilyResponse } from '@/lib/convex/data/families';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
-import type { PatientResponse } from '@/lib/convex/data/patients/types';
-import { queryFamily } from '@/lib/convex/family-helpers';
+import {
+  type PatientResponse,
+  toPatientRequestArgs
+} from '@/lib/convex/data/patients';
 import { handleAppError, handleConvexError } from '@/lib/errors';
 import {
   CheckIcon,
@@ -28,8 +29,10 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TruncateText } from '@/components/common/truncate-text';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { useDialog } from '@/components/dialogts/ui/dialog';
+import {
+  DialogWrapper,
+  useDialog
+} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -85,18 +88,18 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
     SEARCH_INPUT_DEBOUNCE_MS
   );
 
-  const family = useConvexQuery(
-    convexApi.families.get,
-    props.familyId && props.isOpen ? { familyId: props.familyId } : 'skip'
-  );
-  const manageMembers = useMutation(convexApi.families.manageMembers);
+  const familyQuery = familiesHooks.useGetFamily(props.familyId, {
+    enabled: props.isOpen
+  });
+  const manageMembers = familiesHooks.useManageFamilyMembers();
   const [isMemberMutating, setIsMemberMutating] = useState(false);
   const [patientFamilyMap, setPatientFamilyMap] = useState<
     Record<string, string | null>
   >({});
 
   const isFamilyQueryLoading =
-    !!props.familyId && props.isOpen && family === undefined;
+    !!props.familyId && props.isOpen && familyQuery.isLoading;
+  const family = familyQuery.data;
   const members = family?.members ?? [];
   const memberIds = useMemo(
     () => new Set(members.map((member) => String(member.id))),
@@ -156,7 +159,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
         patientItems.map(async (item) => {
           try {
             const detail = (await convex.query(convexApi.patients.get, {
-              patientId: asConvexId('patients', item.id)
+              ...toPatientRequestArgs(item.id)
             })) as PatientResponse;
 
             return [item.id, getPatientFamilyId(detail)] as const;
@@ -184,10 +187,12 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       setIsMemberMutating(true);
 
       try {
-        await manageMembers({
+        await manageMembers.mutateAsync({
           familyId,
-          memberPatientIds,
-          headPatientId
+          body: {
+            memberPatientIds,
+            headPatientId
+          }
         });
         toast.success(t('families.toast.memberUpdated'));
       } catch (error) {
@@ -204,9 +209,9 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
   const handleRemoveMember = async (memberId: string) => {
     if (!props.familyId || isMemberMutating) return;
 
-    let freshFamily: ConvexFamilyDto;
+    let freshFamily: FamilyResponse;
     try {
-      freshFamily = await queryFamily(props.familyId);
+      freshFamily = await getFamilyFn(props.familyId);
     } catch (error) {
       handleAppError(error);
 
@@ -230,9 +235,9 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
   const handleSetAsHead = async (memberId: string) => {
     if (!props.familyId || isMemberMutating) return;
 
-    let freshFamily: ConvexFamilyDto;
+    let freshFamily: FamilyResponse;
     try {
-      freshFamily = await queryFamily(props.familyId);
+      freshFamily = await getFamilyFn(props.familyId);
     } catch (error) {
       handleAppError(error);
 
@@ -253,9 +258,9 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
 
       const currentFamilyId = props.familyId;
 
-      let freshFamily: ConvexFamilyDto;
+      let freshFamily: FamilyResponse;
       try {
-        freshFamily = await queryFamily(currentFamilyId);
+        freshFamily = await getFamilyFn(currentFamilyId);
       } catch (error) {
         handleAppError(error);
 
@@ -271,7 +276,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       if (patientFamilyId === undefined) {
         try {
           const patientDetail = (await convex.query(convexApi.patients.get, {
-            patientId: asConvexId('patients', patient.id)
+            ...toPatientRequestArgs(patient.id)
           })) as PatientResponse;
           patientFamilyId = getPatientFamilyId(patientDetail);
         } catch (error) {
@@ -286,7 +291,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
 
       if (isMemberInOtherFamily && patientFamilyId) {
         try {
-          const otherFamilyDetail = await queryFamily(patientFamilyId);
+          const otherFamilyDetail = await getFamilyFn(patientFamilyId);
           const remainingMemberIds = (otherFamilyDetail.members ?? [])
             .map((member) => member.id)
             .filter((memberId) => memberId !== patient.id);
@@ -595,10 +600,9 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
 
 export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
   const { t } = useTranslation();
-  const titleFamily = useConvexQuery(
-    convexApi.families.get,
-    props.familyId && props.isOpen ? { familyId: props.familyId } : 'skip'
-  );
+  const titleFamily = familiesHooks.useGetFamily(props.familyId, {
+    enabled: props.isOpen
+  }).data;
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
@@ -625,7 +629,7 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
 }
 
 interface MemberRowProps {
-  member: ConvexFamilyMember;
+  member: FamilyMember;
   isFirst: boolean;
   onRemove: () => void;
   onSetAsHead: () => void;

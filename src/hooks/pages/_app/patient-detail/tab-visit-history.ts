@@ -6,11 +6,11 @@ import type {
   CalendarView,
   RangeDays
 } from '@/@types/common/big-calendar';
-import type { InvoiceListItem } from '@/lib/convex/api';
+import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
-import { functions as invoicesFunctions } from '@/lib/convex/data/requests/invoices';
+import { functions as invoicesFunctions } from '@/lib/convex/data/invoices';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { getAppErrorMessage, handleAppError } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
@@ -18,7 +18,7 @@ import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDeleteDialogState } from '@/hooks/common/delete-dialog-state';
-import { useSession } from '@/hooks/common/session';
+import { useSession } from '@/lib/convex/data/auth';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import { useUserPreferencesStore } from '@/stores/user-preferences';

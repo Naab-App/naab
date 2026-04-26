@@ -1,4 +1,4 @@
-import type { Expense } from '@/lib/convex/api';
+import type { Expense } from '@/lib/convex/data/clinic';
 import { Tabs } from '@/components/common/custom-tabs';
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import { useBreakpoint } from '@/hooks/common/breakpoint';

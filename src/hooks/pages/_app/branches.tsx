@@ -3,7 +3,7 @@ import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { BranchListResponse } from '@/lib/convex/api';
+import type { BranchListResponse } from '@/lib/convex/data/branches';
 import {
   BuildingsIcon,
   CheckCircleIcon,

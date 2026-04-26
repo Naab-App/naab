@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { XIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { Drawer as DrawerPrimitive } from 'vaul';
 import { FloatingLayerProvider } from '@/components/ui/floating-layer';
@@ -300,6 +301,16 @@ const DrawerContent = React.forwardRef<
       >
         {isBottomDrawer && (
           <style>{`[data-vaul-drawer][data-vaul-drawer-direction='bottom']::after{background-color:inherit;height:200vh}`}</style>
+        )}
+        {showCloseButton && (
+          <DrawerPrimitive.Close
+            type="button"
+            data-slot="drawer-close"
+            className="ring-offset-background focus:ring-ring absolute top-4 end-4 z-30 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+          >
+            <XIcon className="size-5" />
+            <span className="sr-only">Close</span>
+          </DrawerPrimitive.Close>
         )}
         <InDrawerContext.Provider value={true}>
           <FloatingLayerProvider container={floatingLayerContainer}>

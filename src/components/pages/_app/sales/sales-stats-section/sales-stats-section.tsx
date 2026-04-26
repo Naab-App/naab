@@ -1,7 +1,7 @@
 import { useRef } from 'react';
-import NumberFlow, { type Format } from '@number-flow/react';
 import { ScrollableCardStrip } from '@/components/common/scrollable-card-strip';
 import { StatCard } from '@/components/common/stat-card/stat-card';
+import { type Format, NumberFlow } from '@/components/ui/number-flow';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSalesStatsSection } from '@/hooks/pages/_app/sales/sales-stats-section';
 

@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation } from '@/lib/convex/convex-react-bindings';
+import { hooks as treatmentsHooks } from '@/lib/convex/data/treatments';
 import { handleConvexError } from '@/lib/errors';
 import {
   type TreatmentFormInputSchema,
@@ -45,8 +44,8 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
     reValidateMode: 'onChange'
   });
 
-  const createMutation = useMutation(convexApi.treatments.create);
-  const updateMutation = useMutation(convexApi.treatments.update);
+  const createMutation = treatmentsHooks.useCreateTreatment();
+  const updateMutation = treatmentsHooks.useUpdateTreatment();
 
   const openCreateDialog = useCallback(() => {
     setSelectedTreatment(null);
@@ -80,13 +79,13 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
     setIsSubmitting(true);
     try {
       if (selectedTreatment) {
-        await updateMutation({
+        await updateMutation.mutateAsync({
           treatmentId: selectedTreatment.id,
-          ...payload
+          body: payload
         });
         toast.success(t('treatments.toasts.updateSuccess'));
       } else {
-        await createMutation(payload);
+        await createMutation.mutateAsync(payload);
         toast.success(t('treatments.toasts.createSuccess'));
       }
       closeDialog();

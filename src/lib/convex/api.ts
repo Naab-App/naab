@@ -1,10 +1,41 @@
-/**
- * Convex client surface for the frontend:
- * - `api` / `internal` are generated in `naab-be-convex` (see `convex-server-api.ts`).
- * - Shared DTO-style names used by hooks and pages: `convex-inference` (inferred) + `convex-dto-types` (args/options where not 1:1 with a single function).
- * - Convex hook options: `ui-query-options` (`enabled`, `staleWhileRevalidate`).
- */
-export { api, internal } from './convex-server-api';
-export * from './ui-query-options';
-export * from './convex-inference';
-export * from './convex-dto-types';
+import {
+  api as convexApi,
+  internal as convexInternal
+} from '@convex-be/_generated/api';
+import type { FunctionReturnType } from 'convex/server';
+
+export const api = convexApi;
+export const internal = convexInternal;
+
+export * from './query-options';
+
+export type ConvexPendingInvitation = FunctionReturnType<
+  typeof convexApi.invitations.listMine
+>[number];
+
+export type ConvexClinicRole = FunctionReturnType<
+  typeof convexApi.roles.listForClinic
+>[number];
+
+export type ConvexToothHistoryResponse = FunctionReturnType<
+  typeof convexApi.visits.getToothHistoryByPatient
+>;
+export type ConvexBugReportDetail = FunctionReturnType<
+  typeof convexApi.bugReports.get
+>;
+export type ConvexReplayBookmark = FunctionReturnType<
+  typeof convexApi.bugReports.listReplayBookmarks
+>['bookmarks'][number];
+
+type TreasurySummaryResponse = FunctionReturnType<
+  typeof convexApi.treasury.getSummary
+>;
+export type ConvexTreasurySummaryDentistRow =
+  TreasurySummaryResponse['byDentist'][number];
+export type ConvexTreasurySummaryTransactionRow =
+  TreasurySummaryResponse['recentTransactions'][number];
+export type ConvexTreasurySummary = TreasurySummaryResponse;
+export type ConvexTreasuryDentistEarning =
+  TreasurySummaryResponse['byDentist'][number];
+export type ConvexTreasuryRecentTransaction =
+  TreasurySummaryResponse['recentTransactions'][number];

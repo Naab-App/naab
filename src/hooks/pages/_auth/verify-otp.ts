@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { waitForAuthenticatedConvexAuthSession } from '@/lib/convex/auth-session';
+import {
+  auth as authHooks,
+  waitForAuthenticatedConvexAuthSession
+} from '@/lib/convex/data/auth';
 import { handleConvexError } from '@/lib/errors';
 import {
   OTP_RESEND_COOLDOWN_MS,
@@ -7,14 +10,12 @@ import {
   getOtpResendFlowFromVerifyOtpType,
   persistOtpResendNotBefore,
   resolveInitialResendAvailableAt
-} from '@/lib/otp-resend-cooldown';
+} from '@/lib/auth/otp-resend-cooldown';
 import {
   EMAIL_OTP_LENGTH,
-  TWO_FACTOR_OTP_LENGTH,
   type VerifyOtpFormSchema,
   createVerifyOtpFormSchema
 } from '@/schemas/pages/_auth/verify-otp';
-import { useAuthActions } from '@convex-dev/auth/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm, useWatch } from 'react-hook-form';
@@ -28,12 +29,11 @@ export type VerifyOtpHook = ReturnType<typeof useVerifyOtp>;
 export function useVerifyOtp() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { signIn } = useAuthActions();
+  const { signIn } = authHooks.useAuthActions();
   const { email, type } = useSearch({ from: '/_auth/verify-otp' });
-  const isTwoFactorFlow = type === 'two-factor';
   const isResetPasswordFlow = type === 'reset-password';
   const isEmailVerificationFlow = type === 'email-verification';
-  const otpLength = isTwoFactorFlow ? TWO_FACTOR_OTP_LENGTH : EMAIL_OTP_LENGTH;
+  const otpLength = EMAIL_OTP_LENGTH;
   const formSchema = useMemo(
     () => createVerifyOtpFormSchema(t, otpLength),
     [t, otpLength]
@@ -71,8 +71,8 @@ export function useVerifyOtp() {
     if (!flow) {
       return;
     }
-    const emailForStorage = flow === 'two-factor' ? null : (email ?? null);
-    if (flow !== 'two-factor' && !emailForStorage) {
+    const emailForStorage = email ?? null;
+    if (!emailForStorage) {
       return;
     }
     if (msRemaining <= 0) {
@@ -94,18 +94,6 @@ export function useVerifyOtp() {
   const canResend =
     hasEmail && (isEmailVerificationFlow || isResetPasswordFlow);
   const isResendCooldownActive = !!resendAvailableAt;
-  const isUnsupportedFlowRedirecting = isTwoFactorFlow;
-
-  useEffect(() => {
-    if (!isUnsupportedFlowRedirecting) {
-      return;
-    }
-
-    void router.navigate({
-      to: isResetPasswordFlow ? '/forgot-password' : '/select-clinic',
-      replace: true
-    });
-  }, [isResetPasswordFlow, isUnsupportedFlowRedirecting, router]);
   const verifyOtp = useCallback(
     async (otp: string) => {
       if (!email) {
@@ -188,8 +176,8 @@ export function useVerifyOtp() {
       if (!flow) {
         return;
       }
-      const emailForStorage = flow === 'two-factor' ? null : (email ?? null);
-      if (flow !== 'two-factor' && !emailForStorage) {
+      const emailForStorage = email ?? null;
+      if (!emailForStorage) {
         return;
       }
       const nextAvailableAt = Date.now() + OTP_RESEND_COOLDOWN_MS;
@@ -217,8 +205,6 @@ export function useVerifyOtp() {
     isResendCooldownActive,
     email,
     type,
-    isResetPasswordFlow,
-    isTwoFactorFlow,
-    isUnsupportedFlowRedirecting
+    isResetPasswordFlow
   };
 }

@@ -1,11 +1,11 @@
 import { TrashIcon, UsersFourIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   DialogCancelButton,
-  DialogFooter
-} from '@/components/dialogts/ui/dialog';
+  DialogFooter,
+  DialogWrapper
+} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
 import type { FamiliesHook } from '@/hooks/pages/_app/families';
 

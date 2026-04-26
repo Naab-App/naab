@@ -1,7 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
-import { type BranchListResponse, api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import {
+  hooks as branchesHooks,
+  type BranchListResponse
+} from '@/lib/convex/data/branches';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { getAppErrorMessage, handleConvexError } from '@/lib/errors';
 import {
   type AddBranchDialogFormSchema,
@@ -46,9 +49,9 @@ export function useAddBranchDialog() {
     reValidateMode: 'onChange'
   });
 
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
-  const createBranchMutation = useMutation(convexApi.branches.create);
-  const updateBranchMutation = useMutation(convexApi.branches.update);
+  const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
+  const createBranchMutation = branchesHooks.useCreateBranch();
+  const updateBranchMutation = branchesHooks.useUpdateBranch();
 
   const openDialog = useCallback(
     (branch?: BranchToEdit) => {
@@ -87,17 +90,19 @@ export function useAddBranchDialog() {
     setIsSubmitting(true);
     try {
       if (isEditMode && editingBranch) {
-        await updateBranchMutation({
-          ...(activeClinic ? { clinicId: activeClinic.id } : {}),
+        await updateBranchMutation.mutateAsync({
           branchId: editingBranch.id,
-          name: values.name,
-          ...(phone ? { phone } : {}),
-          ...(address ? { address } : {}),
-          isActive: values.isActive
+          body: {
+            ...(activeClinic ? { clinicId: activeClinic.id } : {}),
+            name: values.name,
+            ...(phone ? { phone } : {}),
+            ...(address ? { address } : {}),
+            isActive: values.isActive
+          }
         });
         toast.success(t('toast.success.branchUpdated'));
       } else {
-        await createBranchMutation({
+        await createBranchMutation.mutateAsync({
           ...(activeClinic ? { clinicId: activeClinic.id } : {}),
           name: values.name,
           code: values.name.toLowerCase().replace(/\s+/g, '-').slice(0, 20),

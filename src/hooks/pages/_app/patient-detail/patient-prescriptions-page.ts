@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type {
   PrescriptionResponse,
   PrescriptionStatus
-} from '@/lib/convex/api';
+} from '@/lib/convex/data/prescriptions';
 import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
 import { useTranslation } from 'react-i18next';
 import { getPrescriptionFilterFields } from '@/constants/pages/_app/patient-detail/prescriptions-filter-fields';
@@ -33,7 +33,7 @@ export function usePatientPrescriptionsPage(
   });
 
   const baseRows = useMemo(
-    () => prescriptionsQuery.data?.data ?? [],
+    () => prescriptionsQuery.data ?? [],
     [prescriptionsQuery.data]
   );
   const data = useMemo((): PrescriptionResponse[] => {

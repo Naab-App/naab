@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import type {
-  ConvexDashboardTodayVisit,
   InvoiceListItem,
-  InvoiceStatus,
+  InvoiceStatus
+} from '@/lib/convex/data/invoices';
+import type {
   VisitListResponse,
   VisitResponse,
   VisitStatus
-} from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
-import { functions as invoicesFunctions } from '@/lib/convex/data/requests/invoices';
+} from '@/lib/convex/data/visits';
+import {
+  type DashboardTodayVisit,
+  hooks as dashboardHooks
+} from '@/lib/convex/data/dashboard';
+import { functions as invoicesFunctions } from '@/lib/convex/data/invoices';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { getAppErrorMessage } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
@@ -36,7 +39,7 @@ function toIso(ms: number | null | undefined): string | null {
 }
 
 function convexTodayRowToVisitResponse(
-  row: ConvexDashboardTodayVisit,
+  row: DashboardTodayVisit,
   nowMs: number
 ): VisitResponse {
   const scheduledAt = toIso(row.scheduledAt);
@@ -68,7 +71,7 @@ function convexTodayRowToVisitResponse(
     title: row.title,
     notes: row.notes,
     treatmentPriceOverrides: {},
-    status: row.status as VisitStatus,
+    status: row.status as VisitResponse['status'],
     scheduledAt,
     endTime: endTimeIso,
     checkedInAt: null,
@@ -81,7 +84,7 @@ function convexTodayRowToVisitResponse(
     toothTreatments: [],
     stockItems: [],
     invoiceId: row.invoiceId,
-    invoiceStatus: row.invoiceStatus as InvoiceStatus | null | undefined,
+    invoiceStatus: (row.invoiceStatus as InvoiceStatus | null | undefined) ?? null,
     invoicePaidAmount: row.invoicePaidAmount,
     createdAt: stamp,
     updatedAt: stamp
@@ -110,7 +113,7 @@ function getTodayVisitsReferenceTimestampMs(
 }
 
 function convexTodayRowToTodayVisit(
-  row: ConvexDashboardTodayVisit,
+  row: DashboardTodayVisit,
   nowMs: number
 ): TodayVisit {
   const raw = convexTodayRowToVisitResponse(row, nowMs);
@@ -231,15 +234,14 @@ export function useTodayVisitsSection() {
     return () => window.clearInterval(id);
   }, [timezoneOffsetMinutes]);
 
-  const liveTodayVisits = useConvexQuery(
-    convexApi.dashboard.getTodayVisits,
-    isEnabled
-      ? {
-          referenceTimestamp,
-          timezoneOffsetMinutes
-        }
-      : 'skip'
+  const todayVisitsQuery = dashboardHooks.useGetDashboardTodayVisits(
+    {
+      referenceTimestamp,
+      timezoneOffsetMinutes
+    },
+    { enabled: isEnabled }
   );
+  const liveTodayVisits = todayVisitsQuery.data;
 
   const updateVisit = visitsHooks.useUpdateVisit({
     onError: (error) => {
@@ -371,12 +373,12 @@ export function useTodayVisitsSection() {
     [pendingDeleteVisits]
   );
 
-  const isLoading = isEnabled && liveTodayVisits === undefined;
+  const isLoading = todayVisitsQuery.isPending;
 
   return {
     visits,
     isLoading,
-    isFetching: false,
+    isFetching: todayVisitsQuery.isFetching,
     isEmpty: visits.length === 0,
     canViewPatient: true,
     canUpdateVisit: true,

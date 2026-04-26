@@ -16,16 +16,13 @@ function setCaretToLogicalEnd(element: HTMLTextAreaElement | HTMLInputElement) {
     try {
       element.setSelectionRange(length, length);
     } catch {
-      //
+      
     }
   }
 }
 
-/**
- * Places the caret after the last character. Call after programmatic `focus()`.
- * Without this, many browsers default to index 0 — under RTL that looks like the
- * wrong end of existing notes/text.
- */
+
+
 export function selectEndOfInputValue(element: HTMLElement) {
   if (element instanceof HTMLInputElement) {
     if (!TEXT_INPUT_TYPES.has(element.type)) {
@@ -36,7 +33,7 @@ export function selectEndOfInputValue(element: HTMLElement) {
       try {
         element.select();
       } catch {
-        //
+        
       }
 
       return;
@@ -52,12 +49,8 @@ export function selectEndOfInputValue(element: HTMLElement) {
   }
 }
 
-/**
- * RHF `reset()` and other controlled updates commit after the dialog open-focus
- * path; a single rAF often runs before the DOM/value update, so the browser
- * snaps the caret back to index 0. Defer once more so selection runs after
- * controlled fields have applied.
- */
+
+
 export function scheduleSelectEndAfterControlledUpdate(
   element: HTMLElement
 ): void {

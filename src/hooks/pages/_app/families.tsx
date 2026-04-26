@@ -3,10 +3,11 @@ import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { api as convexApi } from '@/lib/convex/api';
-import type { ConvexFamilyDto } from '@/lib/convex/api';
-import { useMutation } from '@/lib/convex/convex-react-bindings';
-import { queryFamily } from '@/lib/convex/family-helpers';
+import {
+  hooks as familiesHooks,
+  getFamilyFn
+} from '@/lib/convex/data/families';
+import type { FamilyListItem } from '@/lib/convex/data/families/types';
 import {
   getAppErrorMessage,
   handleAppError,
@@ -38,7 +39,7 @@ export interface FamilyRow {
 }
 
 interface FamiliesPropsHook {
-  familiesData: ConvexFamilyDto[];
+  familiesData: FamilyListItem[];
   isLoading?: boolean;
   isFetching?: boolean;
   tabFilter: FamilyTabFilter;
@@ -83,9 +84,9 @@ function getFormValuesFromFamily(family: FamilyRow): FamilyFormSchema {
 
 export function useFamilies(props: FamiliesPropsHook) {
   const { t } = useTranslation();
-  const createFamilyMutation = useMutation(convexApi.families.create);
-  const updateFamilyMutation = useMutation(convexApi.families.update);
-  const deleteFamilyMutation = useMutation(convexApi.families.remove);
+  const createFamilyMutation = familiesHooks.useCreateFamily();
+  const updateFamilyMutation = familiesHooks.useUpdateFamily();
+  const deleteFamilyMutation = familiesHooks.useDeleteFamily();
 
   const data: FamilyRow[] = useMemo(
     () =>
@@ -142,13 +143,13 @@ export function useFamilies(props: FamiliesPropsHook) {
 
     try {
       if (family) {
-        await updateFamilyMutation({
+        await updateFamilyMutation.mutateAsync({
           familyId: family.id,
-          name: payload.name
+          body: { name: payload.name }
         });
         toast.success(t('families.toast.updated'));
       } else {
-        await createFamilyMutation({ name: payload.name });
+        await createFamilyMutation.mutateAsync({ name: payload.name });
         toast.success(t('families.toast.created'));
       }
     } catch (error) {
@@ -170,7 +171,7 @@ export function useFamilies(props: FamiliesPropsHook) {
     const target = deleteTarget;
     closeDeleteDialog();
     try {
-      await deleteFamilyMutation({ familyId: target.id });
+      await deleteFamilyMutation.mutateAsync(target.id);
       toast.success(t('families.toast.deleted'));
     } catch (error) {
       handleConvexError(error, {
@@ -282,7 +283,7 @@ export function useFamilies(props: FamiliesPropsHook) {
   );
 
   const handleRowHover = useCallback((family: FamilyRow) => {
-    void queryFamily(family.id).catch(() => undefined);
+    void getFamilyFn(family.id).catch(() => undefined);
   }, []);
 
   const familyDialogState: FamilyDialogState = {

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DashboardStockOverviewCriticalItem } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-import { mapConvexStockOverviewToResponse } from '@/lib/convex/dashboard-mappers';
+import {
+  type DashboardStockOverviewCriticalItem,
+  hooks as dashboardHooks,
+  mapConvexStockOverviewToResponse
+} from '@/lib/convex/data/dashboard';
 import { useTranslation } from 'react-i18next';
 import type { LowStockBranchItem } from '@/components/pages/_app/dashboard/stock-availability-section/stock-item';
 import { STOCK_COLORS } from '@/constants/pages/_app/dashboard';
@@ -56,10 +57,8 @@ export function useStockAvailabilitySection() {
 
   const showQuantity = containerWidth === 0 || containerWidth >= 270;
 
-  const stockOverviewRaw = useQuery(
-    convexApi.dashboard.getStockOverviewForActiveClinic,
-    {}
-  );
+  const stockOverviewQuery = dashboardHooks.useGetDashboardStockOverview();
+  const stockOverviewRaw = stockOverviewQuery.data;
   const stockOverviewData =
     stockOverviewRaw !== undefined
       ? mapConvexStockOverviewToResponse(stockOverviewRaw)
@@ -110,8 +109,8 @@ export function useStockAvailabilitySection() {
     showQuantity,
     stockOverviewQuery: {
       data: stockOverviewData,
-      isLoading: stockOverviewRaw === undefined,
-      isFetching: false
+      isLoading: stockOverviewQuery.isPending,
+      isFetching: stockOverviewQuery.isFetching
     },
     criticalItems,
     branches,

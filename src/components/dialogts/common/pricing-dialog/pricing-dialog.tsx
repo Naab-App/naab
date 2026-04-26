@@ -1,11 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { PricingCard } from '@/components/dialogts/common/pricing-dialog/pricing-card';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle
-} from '@/components/dialogts/ui/dialog';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { PricingDialogHook } from '@/hooks/pages/_app/side-bar/pricing-dialog';
 
@@ -40,22 +35,18 @@ export function PricingDialog(props: PricingDialogProps) {
   );
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent
-        className="w-full max-w-7xl p-0 gap-0 overflow-hidden"
-        showCloseButton
-      >
-        <DialogHeader className="border-b border-border-default py-4 px-4 md:py-5 md:px-6">
-          <DialogTitle className="flex items-center justify-center gap-2 text-text-primary">
-            <span className="text-lg font-medium tracking-tight">
-              {t('pricingDialog.title')}
-            </span>
-          </DialogTitle>
-        </DialogHeader>
-        <div className="p-4 pb-8 md:p-8 md:pb-12 overflow-y-auto">
-          {renderPlanCards()}
-        </div>
-      </DialogContent>
-    </Dialog>
+    <DialogWrapper
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={t('pricingDialog.title')}
+      maxWidth="max-w-7xl"
+      contentClassName="w-full gap-0 overflow-hidden"
+      headerClassName="border-border-default px-4 py-4 md:px-6 md:py-5"
+      titleClassName="text-center text-text-primary"
+      bodyClassName="gap-0 p-4 pb-8 md:p-8 md:pb-12"
+      hideFooter
+    >
+      {renderPlanCards()}
+    </DialogWrapper>
   );
 }

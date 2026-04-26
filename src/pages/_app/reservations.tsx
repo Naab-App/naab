@@ -1,6 +1,14 @@
+import { Suspense, lazy } from 'react';
 import { BigCalendar } from '@/components/common/big-calendar/big-calendar';
-import { DeleteVisitDialog } from '@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog';
 import { useReservationsCalendar } from '@/hooks/pages/_app/reservations/reservations-calendar';
+
+const LazyDeleteVisitDialog = lazy(() =>
+  import('@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog').then(
+    (module) => ({
+      default: module.DeleteVisitDialog
+    })
+  )
+);
 
 export function ReservationsPage() {
   const reservations = useReservationsCalendar();
@@ -38,7 +46,9 @@ export function ReservationsPage() {
         countLabel={reservations.countLabel}
         patientsCount={reservations.patientsCount}
       />
-      <DeleteVisitDialog dialog={reservations.deleteVisitDialog} />
+      <Suspense fallback={null}>
+        <LazyDeleteVisitDialog dialog={reservations.deleteVisitDialog} />
+      </Suspense>
     </div>
   );
 }

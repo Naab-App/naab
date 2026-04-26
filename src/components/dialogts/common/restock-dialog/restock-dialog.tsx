@@ -1,4 +1,4 @@
-import { hooks as branchesHooks } from '@/lib/convex/data/branches';
+import { hooks as branchesHooks } from '@/lib/convex/data/branches/index';
 import { PackageIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';

@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { executeConvexClinicSwitch } from '@/lib/convex/clinic-switch';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { auth as authHooks } from '@/lib/convex/data/auth';
+import { executeConvexClinicSwitch } from '@/lib/convex/data/clinics/clinic-switch';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { handleConvexError } from '@/lib/errors';
 import {
   type CreateClinicFormSchema,
@@ -15,7 +15,7 @@ import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 function useStableSessionProfile() {
-  const currentUser = useQuery(convexApi.users.getCurrentUser, {});
+  const currentUser = authHooks.useGetCurrentUser().data;
   const nameRef = useRef(currentUser?.name ?? '');
 
   if (currentUser?.name) {
@@ -41,7 +41,7 @@ export function useCreateClinic() {
   const { t } = useTranslation();
   const router = useRouter();
   const stableSessionProfile = useStableSessionProfile();
-  const createClinic = useMutation(convexApi.clinics.create);
+  const createClinic = clinicHooks.useCreateClinic();
   const [isNavigating, setIsNavigating] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fallbackSlugId = useId();
@@ -56,7 +56,7 @@ export function useCreateClinic() {
   });
 
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const clinics = useQuery(convexApi.clinics.listForSelection, {}) ?? [];
+  const clinics = clinicHooks.useGetClinics().data ?? [];
   const clinicsCount = clinics.length;
   const hasExistingClinics = clinicsCount > 0;
   const canGoToSelectClinic =
@@ -76,7 +76,7 @@ export function useCreateClinic() {
 
     setIsSubmitting(true);
     try {
-      await createClinic({ name: values.clinicName, slug });
+      await createClinic.mutateAsync({ name: values.clinicName, slug });
       setIsNavigating(true);
       await executeConvexClinicSwitch({ router });
       await router.navigate({ to: '/dashboard', replace: true });

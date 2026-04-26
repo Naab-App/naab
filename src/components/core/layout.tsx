@@ -1,8 +1,19 @@
-import { useEffect, useState } from 'react';
-import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
-import { DeferredLayoutManagers } from '@/components/core/deferred-layout-managers';
-import { PaymentDialog } from '@/components/dialogts/core/payment-dialog/payment-dialog';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { scheduleAfterFirstPaint } from '@/lib/common/schedule-after-first-paint';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
+
+const LazyPaymentDialog = lazy(() =>
+  import('@/components/dialogts/core/payment-dialog/payment-dialog').then(
+    (module) => ({
+      default: module.PaymentDialog
+    })
+  )
+);
+const LazyDeferredLayoutManagers = lazy(() =>
+  import('@/components/core/deferred-layout-managers').then((module) => ({
+    default: module.DeferredLayoutManagers
+  }))
+);
 
 export function Layout() {
   const [isLayoutManagersReady, setIsLayoutManagersReady] = useState(false);
@@ -18,8 +29,10 @@ export function Layout() {
 
   return (
     <>
-      <PaymentDialog paymentDialog={paymentDialog} />
-      {isLayoutManagersReady ? <DeferredLayoutManagers /> : null}
+      <Suspense fallback={null}>
+        <LazyPaymentDialog paymentDialog={paymentDialog} />
+        {isLayoutManagersReady ? <LazyDeferredLayoutManagers /> : null}
+      </Suspense>
     </>
   );
 }

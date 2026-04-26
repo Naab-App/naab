@@ -13,7 +13,7 @@ import type {
   ConvexReplayBookmark
 } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { useMutation, useQuery } from '@/lib/convex/hooks';
 import { handleConvexError } from '@/lib/errors';
 import type { eventWithTime } from '@rrweb/types';
 import { useHotkey } from '@tanstack/react-hotkeys';
@@ -26,7 +26,7 @@ import {
   BUG_REPORT_ID_PATTERN,
   DEFAULT_SESSION_REPLAY_VIEWPORT
 } from '@/constants/pages/session-replay';
-import { useSession } from '@/hooks/common/session';
+import { useSession } from '@/lib/convex/data/auth';
 import { isReplayBookmarkTooCloseToExisting } from '@/utils/pages/session-replay/replay-bookmark-separation';
 
 const routeApi = getRouteApi('/session-replay/$sessionReplayId');

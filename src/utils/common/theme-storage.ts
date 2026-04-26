@@ -55,6 +55,6 @@ export function persistThemeMode(theme: ThemeMode): void {
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {
-    // Ignore storage write failures and keep the applied DOM state.
+    
   }
 }

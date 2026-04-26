@@ -12,7 +12,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useIsBigCalendarPage } from '@/hooks/core/is-big-calendar-page';
 import { useIsTablePage } from '@/hooks/core/is-table-page';
 import { useIsTeethDiagramPage } from '@/hooks/core/is-teeth-diagram-page';
-import { useConnectionStore } from '@/stores/connection';
+import { useHasConnectionIssue } from '@/hooks/core/online-status';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
 const SHORTCUT_GROUPS: ShortcutGroup[] = [
@@ -31,10 +31,10 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
         labelKey: 'keyboardShortcuts.shortcuts.toggleSidebar',
         keys: ['ctrl', 'D']
       }
-      // {
-      //   labelKey: 'keyboardShortcuts.shortcuts.toggleTheme',
-      //   keys: ['ctrl', 'M']
-      // }
+      
+      
+      
+      
     ]
   },
   {
@@ -77,7 +77,7 @@ export function KeyboardShortcutsDialog() {
   const closeFn = useDialogsStore((state) => state.close);
   const open = () => openFn('keyboardShortcuts');
   const close = () => closeFn('keyboardShortcuts');
-  const hasConnectionIssue = useConnectionStore((state) => !!state.issue);
+  const hasConnectionIssue = useHasConnectionIssue();
   const isTablePage = useIsTablePage();
   const isBigCalendarPage = useIsBigCalendarPage();
   const isTeethDiagramPage = useIsTeethDiagramPage();
@@ -151,27 +151,27 @@ export function KeyboardShortcutsDialog() {
     }
   );
 
-  // useHotkey(
-  //   { key: 'M', ctrl: true },
-  //   () => {
-  //     const currentTheme = useUserPreferencesStore.getState().appearance.theme;
-  //     if (currentTheme === 'light') {
-  //       setTheme('dark');
-  //     } else if (currentTheme === 'dark') {
-  //       setTheme('light');
-  //     } else {
-  //       const systemPrefersDark = window.matchMedia(
-  //         '(prefers-color-scheme: dark)'
-  //       ).matches;
-  //       setTheme(systemPrefersDark ? 'light' : 'dark');
-  //     }
-  //   },
-  //   {
-  //     enabled: areGlobalShortcutsEnabled,
-  //     preventDefault: true,
-  //     ignoreInputs: true
-  //   }
-  // );
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
   useHotkey(
     { key: 'P', ctrl: true },

@@ -4,8 +4,10 @@ import { CountDown } from '@/components/common/count-down';
 import { Form } from '@/components/common/form-wrapper';
 import { OtpInputField } from '@/components/common/otp-input-field';
 import { PasswordInput } from '@/components/common/password-input/password-input';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { DialogFooter } from '@/components/dialogts/ui/dialog';
+import {
+  DialogFooter,
+  DialogWrapper
+} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,

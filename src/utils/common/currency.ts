@@ -1,13 +1,8 @@
 import { resolveLocale } from '@/integrations/i18n/config';
-import { calculateConvertedAmount } from '@/constants/pages/_app/settings/currency-conversion';
-import {
-  getActiveCurrencyConversion,
-  getCurrencyCode,
-  getCurrencyLocale,
-  getCurrencySymbol
-} from '@/stores/currency';
 
-export { getCurrencyCode, getCurrencyLocale, getCurrencySymbol };
+const DEFAULT_CURRENCY = 'ILS';
+const DEFAULT_CURRENCY_SYMBOL = '\u20AA';
+const DEFAULT_CURRENCY_LOCALE = 'en-IL';
 
 const COMPACT_NUMBER_FORMATTER = new Intl.NumberFormat('en', {
   notation: 'compact',
@@ -17,12 +12,20 @@ const CURRENCY_TEXT_LABELS = {
   ILS: {
     ar: '\u0634\u064a\u0643\u0644',
     en: 'ILS'
-  },
-  USD: {
-    ar: '\u062f\u0648\u0644\u0627\u0631',
-    en: 'USD'
   }
 } as const;
+
+export function getCurrencySymbol(): string {
+  return DEFAULT_CURRENCY_SYMBOL;
+}
+
+export function getCurrencyCode(): typeof DEFAULT_CURRENCY {
+  return DEFAULT_CURRENCY;
+}
+
+export function getCurrencyLocale(): string {
+  return DEFAULT_CURRENCY_LOCALE;
+}
 
 export function parseNumeric(
   value: string | number | null | undefined
@@ -34,17 +37,6 @@ export function parseNumeric(
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export function applyActiveConversionToAmount(
-  amount: number | string | null | undefined
-): number {
-  const numericAmount = parseNumeric(amount);
-  const activeConversion = getActiveCurrencyConversion();
-
-  return activeConversion
-    ? calculateConvertedAmount(numericAmount, activeConversion.rate)
-    : numericAmount;
-}
-
 export function formatCurrency(amount: number | string): string {
   return `${getCurrencySymbol()}${formatCurrencyAmountOnly(amount)}`;
 }
@@ -53,13 +45,12 @@ function formatConvertedCurrencyAmount(
   amount: number | string,
   locale = getCurrencyLocale()
 ): string {
-  return applyActiveConversionToAmount(amount).toLocaleString(locale, {
+  return parseNumeric(amount).toLocaleString(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
 }
 
-/** Same amount formatting as {@link formatCurrency} but without the currency symbol. */
 export function formatCurrencyAmountOnly(amount: number | string): string {
   return formatConvertedCurrencyAmount(amount);
 }
@@ -71,14 +62,13 @@ export function formatCurrencyFromMinorUnits(
 }
 
 export function formatCompactCurrency(amount: number): string {
-  const convertedAmount = applyActiveConversionToAmount(amount);
   const symbol = getCurrencySymbol();
 
-  if (convertedAmount === 0) {
+  if (amount === 0) {
     return `${symbol}0`;
   }
 
-  const parts = COMPACT_NUMBER_FORMATTER.formatToParts(convertedAmount);
+  const parts = COMPACT_NUMBER_FORMATTER.formatToParts(amount);
   const numberPart = parts
     .filter((part) => part.type !== 'compact')
     .map((part) => part.value)

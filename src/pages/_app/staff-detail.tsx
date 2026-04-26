@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import type { ConvexDentistDto } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-import type { Id } from '@convex-be/_generated/dataModel';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
+import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
+import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import { useParams } from '@tanstack/react-router';
 import { StaffDetail } from '@/components/pages/_app/staff-detail/staff-detail';
 import { useStaffDetail } from '@/hooks/pages/_app/staff-detail/staff-detail';
@@ -11,26 +10,27 @@ export function StaffDetailPage() {
   const { memberId: memberIdParam } = useParams({
     from: '/_app/staff_/$memberId'
   });
-  const memberId = memberIdParam as Id<'clinicMembers'>;
+  const memberId = memberIdParam;
   const [searchQuery, setSearchQuery] = useState('');
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
+  const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
   const clinicId = activeClinic?.id ?? null;
-  const memberRows = useQuery(
-    convexApi.clinicMembers.list,
-    !clinicId ? 'skip' : {}
+  const memberRowsQuery = staffHooks.useGetStaffMembers({
+    enabled: !!clinicId
+  });
+  const dentistsQuery = dentistsHooks.useGetDentists(
+    { page: 1, limit: 100 },
+    { enabled: !!clinicId }
   );
-  const dentistsData = useQuery(
-    convexApi.dentists.list,
-    !clinicId ? 'skip' : { page: 1, limit: 100 }
+  const groupedPermissionsQuery = staffHooks.useGetStaffPermissionGroups({
+    enabled: !!clinicId
+  });
+  const memberPermissionsQuery = staffHooks.useGetStaffMemberPermissions(
+    memberId,
+    { enabled: !!clinicId }
   );
-  const groupedPermissions = useQuery(
-    convexApi.memberPermissions.getGrouped,
-    !clinicId ? 'skip' : {}
-  );
-  const memberPermissions = useQuery(
-    convexApi.memberPermissions.getMember,
-    !clinicId ? 'skip' : { memberId }
-  );
+  const memberRows = memberRowsQuery.data;
+  const groupedPermissions = groupedPermissionsQuery.data;
+  const memberPermissions = memberPermissionsQuery.data;
 
   const staffDetail = useStaffDetail({
     clinicId,
@@ -52,29 +52,17 @@ export function StaffDetailPage() {
             image: member.user?.image ?? null
           }
         })) ?? [],
-    dentistsData: dentistsData
+    dentistsData: dentistsQuery.data
       ? {
-          data: dentistsData.data.map(
-            (row): ConvexDentistDto => ({
-              ...row,
-              licenseNumber: row.licenseNumber ?? null,
-              specialization: row.specialization ?? null,
-              phone: row.phone ?? null,
-              bio: row.bio ?? null,
-              user: {
-                ...row.user,
-                image: row.user.image ?? null
-              }
-            })
-          )
+          data: dentistsQuery.data.data
         }
       : null,
     groupedPermissions: groupedPermissions ?? null,
     memberPermissions: memberPermissions ?? null,
     isLoading:
-      (!!clinicId && memberRows === undefined) ||
-      (!!clinicId && groupedPermissions === undefined) ||
-      (!!clinicId && memberPermissions === undefined),
+      (!!clinicId && memberRowsQuery.isPending) ||
+      (!!clinicId && groupedPermissionsQuery.isPending) ||
+      (!!clinicId && memberPermissionsQuery.isPending),
     searchQuery,
     setSearchQuery
   });

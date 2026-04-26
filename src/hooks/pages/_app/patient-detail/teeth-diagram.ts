@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AddToothTreatmentRequest,
-  BatchSyncOperations,
   CreateVisitRequest,
   UpdateVisitRequest,
   VisitListFilters,
   VisitResponse,
   VisitStockItemResponse
-} from '@/lib/convex/api';
+} from '@/lib/convex/data/visits';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as treatmentsHooks } from '@/lib/convex/data/treatments';
-import { hooks as visitsHooks } from '@/lib/convex/data/visits';
-import type { BatchSyncDentistContext } from '@/lib/convex/visit-batch-sync-types';
+import {
+  hooks as visitsHooks,
+  type BatchSyncDentistContext,
+  type BatchSyncRequest
+} from '@/lib/convex/data/visits';
 import { useSearch } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +23,7 @@ import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { BALANCE_SYSTEM_ENABLED } from '@/constants/core/feature-flags';
 import { useDebounce } from '@/hooks/common/debounce';
 import { usePermissions } from '@/hooks/common/permissions';
-import { useSession } from '@/hooks/common/session';
+import { useSession } from '@/lib/convex/data/auth';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
@@ -91,6 +93,8 @@ export interface PendingChanges {
   removeStockItemIds: string[];
   updateStockItems: PendingStockItemUpdate[];
 }
+
+type BatchSyncOperations = BatchSyncRequest['operations'];
 
 const EMPTY_PENDING: PendingChanges = {
   createVisits: [],
@@ -905,12 +909,18 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           : ('draft' as const),
         scheduledAt: pv.data.scheduledAt ?? null,
         endTime: pv.data.endTime ?? null,
+        checkedInAt: null,
         completedAt: null,
+        patientArrivedAt: null,
+        lateByMinutes: null,
+        cancellationReason: null,
         totalPrice: treatmentsTotal,
         dentistName: dentist?.user.name ?? null,
         toothTreatments: pendingTreatments,
         stockItems: pendingStockItems,
         invoiceId: null,
+        invoiceStatus: null,
+        invoicePaidAmount: null,
         createdAt: nowIso,
         updatedAt: nowIso
       };
@@ -1444,7 +1454,17 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           ...prev,
           createVisits: prev.createVisits.map((cv) =>
             cv.tempId === visitId
-              ? { ...cv, data: { ...cv.data, ...body } }
+              ? {
+                  ...cv,
+                  data: {
+                    ...cv.data,
+                    ...body,
+                    status:
+                      body.status === 'draft' || body.status === 'scheduled'
+                        ? body.status
+                        : cv.data.status
+                  } as CreateVisitRequest
+                }
               : cv
           )
         }));

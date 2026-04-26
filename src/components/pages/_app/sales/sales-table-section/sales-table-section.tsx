@@ -1,4 +1,4 @@
-import type { InvoiceListItem } from '@/lib/convex/api';
+import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import { InvoicePaymentsExpansionRow } from '@/components/pages/_app/sales/sales-table-section/invoice-payments-expansion-row';
 import type { SalesTableSectionHook } from '@/hooks/pages/_app/sales/sales-table-section';

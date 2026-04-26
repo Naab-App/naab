@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { StockItemResponse } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { hooks as branchesHooks } from '@/lib/convex/data/branches';
+import {
+  type StockItemResponse,
+  hooks as stockHooks
+} from '@/lib/convex/data/stock';
 import {
   type StockFormInputSchema,
   type StockFormSchema,
@@ -29,14 +31,12 @@ interface StockFormImagePropsHook {
 export function useStockFormImage(props: StockFormImagePropsHook) {
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const generateUploadUrl = useMutation(
-    convexApi.stockItems.generateUploadUrlForActiveClinic
-  );
+  const generateUploadUrl = stockHooks.useGenerateStockUploadUrl();
 
   const handleUpload = async (file: File, _previewUrl: string) => {
     setIsUploading(true);
     try {
-      const { uploadUrl } = await generateUploadUrl({});
+      const { uploadUrl } = await generateUploadUrl.mutateAsync(undefined);
       const uploadResponse = await fetch(uploadUrl, {
         method: 'POST',
         headers: file.type ? { 'Content-Type': file.type } : undefined,
@@ -108,21 +108,13 @@ export function useStockFormPage(
 ): StockFormPageHook {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const branchesData = useQuery(convexApi.branches.listPage, {});
-  const branches = branchesData?.data ?? [];
+  const branchesQuery = branchesHooks.useGetBranches();
+  const branches = branchesQuery.data?.data ?? [];
 
-  const createStockItem = useMutation(
-    convexApi.stockItems.createForActiveClinic
-  );
-  const updateStockItem = useMutation(
-    convexApi.stockItems.updateForActiveClinic
-  );
-  const addBranchStock = useMutation(
-    convexApi.stockItems.addBranchStockForActiveClinic
-  );
-  const updateBranchStock = useMutation(
-    convexApi.stockItems.updateBranchStockForActiveClinic
-  );
+  const createStockItem = stockHooks.useCreateStockItem();
+  const updateStockItem = stockHooks.useUpdateStockItem();
+  const addBranchStock = stockHooks.useAddBranchStock();
+  const updateBranchStock = stockHooks.useUpdateBranchStock();
 
   const [isSaving, setIsSaving] = useState(false);
 
@@ -230,7 +222,7 @@ export function useStockFormPage(
         }));
 
       try {
-        await createStockItem({
+        await createStockItem.mutateAsync({
           ...basePayload,
           branchStocks:
             branchStocksPayload.length > 0 ? branchStocksPayload : undefined
@@ -244,9 +236,9 @@ export function useStockFormPage(
       }
     } else if (props.stockItem) {
       try {
-        await updateStockItem({
+        await updateStockItem.mutateAsync({
           stockItemId: props.stockItem.id,
-          ...basePayload
+          body: basePayload
         });
 
         const branchStockMutations: Promise<unknown>[] = [];
@@ -259,19 +251,21 @@ export function useStockFormPage(
           if (existing) {
             if (existing.quantity !== newQuantity) {
               branchStockMutations.push(
-                updateBranchStock({
+                updateBranchStock.mutateAsync({
                   stockItemId: props.stockItem.id,
                   branchId: branchStock.branchId,
-                  quantity: newQuantity
+                  body: { quantity: newQuantity }
                 })
               );
             }
           } else if (newQuantity > 0) {
             branchStockMutations.push(
-              addBranchStock({
+              addBranchStock.mutateAsync({
                 stockItemId: props.stockItem.id,
-                branchId: branchStock.branchId,
-                quantity: newQuantity
+                body: {
+                  branchId: branchStock.branchId,
+                  quantity: newQuantity
+                }
               })
             );
           }

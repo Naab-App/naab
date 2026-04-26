@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useMutation } from '@/lib/convex/convex-react-bindings';
+import { useMutation } from '@/lib/convex/hooks';
 import { handleAppError } from '@/lib/errors';
 import {
   type EditNameDialogFormSchema,

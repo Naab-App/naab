@@ -1,16 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
+import { subscriptions as subscriptionHooks } from '@/lib/convex/data/subscriptions';
 import { getAppErrorMessage } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSubscription } from '@/hooks/common/subscription';
-import type { ClinicCurrency } from '@/stores/currency';
-import { useCurrencyStore } from '@/stores/currency';
-import {
-  getSubscriptionPlanDisplayAmounts,
-  resolveClinicCurrencyForSubscriptionDisplay
-} from '@/utils/common/subscription-display-pricing';
+import { getSubscriptionPlanDisplayAmounts } from '@/utils/common/subscription-display-pricing';
 
 export interface PricingPlanFeature {
   textKey: string;
@@ -23,7 +18,6 @@ export interface PricingPlan {
   descriptionKey: string;
   price: number;
   priceMonthly?: number;
-  currency: ClinicCurrency;
   billingKey: string;
   buttonKey: string;
   buttonVariant: 'default' | 'primary' | 'secondary' | 'outline';
@@ -117,11 +111,10 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
   const [open, setOpen] = useState(initialOpen);
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [isUpgrading, setIsUpgrading] = useState(false);
-  const activeClinicData = useQuery(convexApi.clinics.getActive, {});
-  const displayCurrency = useCurrencyStore((state) => state.stableCurrency);
+  const activeClinicData = clinicHooks.useGetActiveClinicSelection().data;
   const organizationId = activeClinicData?.id;
   const subscriptionData = useSubscription(organizationId);
-  const changePlanMutation = useMutation(convexApi.subscriptions.changePlan);
+  const changePlanMutation = subscriptionHooks.useChangeSubscriptionPlan();
   const currentPlanId = subscriptionData.plan;
   const isTrialing = subscriptionData.isTrialing;
   const trialDaysRemaining = subscriptionData.trialDaysRemaining;
@@ -143,8 +136,7 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
       setIsUpgrading(true);
 
       try {
-        await changePlanMutation({
-          clinicId: organizationId,
+        await changePlanMutation.mutateAsync({
           plan: planId.toUpperCase() as
             | 'STARTER'
             | 'PROFESSIONAL'
@@ -162,11 +154,8 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
   );
 
   const plans: PricingPlan[] = useMemo(() => {
-    const resolvedCurrency =
-      resolveClinicCurrencyForSubscriptionDisplay(displayCurrency);
-
     return Object.entries(PLAN_UI_META).map(([id, meta]) => {
-      const amounts = getSubscriptionPlanDisplayAmounts(id, displayCurrency);
+      const amounts = getSubscriptionPlanDisplayAmounts(id);
 
       return {
         id,
@@ -174,7 +163,6 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
         descriptionKey: meta.descriptionKey,
         price: amounts.annualPerMonth,
         priceMonthly: amounts.monthlyPerMonth,
-        currency: resolvedCurrency,
         billingKey: meta.billingKey,
         buttonKey:
           id === currentPlanId
@@ -188,7 +176,7 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
         features: meta.features
       };
     });
-  }, [currentPlanId, displayCurrency]);
+  }, [currentPlanId]);
 
   return {
     open,

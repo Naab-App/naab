@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { SalesStatsResponse } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-import { mapConvexSalesStatsToResponse } from '@/lib/convex/dashboard-mappers';
+import {
+  type SalesStatsResponse,
+  hooks as salesStatsHooks
+} from '@/lib/convex/data/sales-stats';
 import {
   CoinsIcon,
   ReceiptIcon,
@@ -21,9 +21,9 @@ function mapStatsToCards(
   t: (key: string) => string
 ): Array<SalesStatsCard> {
   const s = stats ?? {
-    totalSales: '0',
+    totalSales: 0,
     totalPayments: 0,
-    totalUnpaid: '0',
+    totalUnpaid: 0,
     period: { start: '', end: '' }
   };
 
@@ -67,22 +67,16 @@ export function useSalesStatsSection() {
     return () => window.clearInterval(id);
   }, []);
 
-  const salesRaw = useQuery(convexApi.dashboard.getSalesStats, {
+  const salesQuery = salesStatsHooks.useGetSalesStats({
     referenceTimestamp,
     timezoneOffsetMinutes
   });
-  const salesStatsData =
-    salesRaw !== undefined
-      ? mapConvexSalesStatsToResponse(salesRaw)
-      : undefined;
+  const salesStatsData = salesQuery.data;
 
-  const cards = mapStatsToCards(
-    salesStatsData as SalesStatsResponse | undefined,
-    t
-  );
+  const cards = mapStatsToCards(salesStatsData, t);
 
   return {
     cards,
-    isLoading: salesRaw === undefined
+    isLoading: salesQuery.isPending
   };
 }

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
-import type { AllergyResponse } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { hooks as allergiesHooks } from '@/lib/convex/data/allergies';
+import type { AllergyResponse } from '@/lib/convex/data/allergies/types';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import {
   getAppErrorMessage,
@@ -49,7 +49,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const [isOpen, setIsOpen] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
 
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
+  const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
   const clinicId = activeClinic?.id;
 
   const fullPatientQuery = patientsHooks.useGetPatient(patientId ?? '', {
@@ -60,33 +60,30 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const [selectedAllergyIds, setSelectedAllergyIds] = useState<string[]>([]);
   const isEditMode = !!patientId;
 
-  const allergiesList = useQuery(
-    convexApi.allergies.list,
-    isOpen && clinicId ? { clinicId } : 'skip'
-  );
+  const allergiesList = allergiesHooks.useGetAllergies(undefined, {
+    enabled: isOpen && !!clinicId
+  });
 
-  const patientAllergiesList = useQuery(
-    convexApi.patientAllergies.listForPatient,
-    isOpen && isEditMode && patientId && clinicId
-      ? { clinicId, patientId }
-      : 'skip'
+  const patientAllergiesList = allergiesHooks.useGetPatientAllergies(
+    patientId ?? '',
+    {
+      enabled: isOpen && isEditMode && !!patientId && !!clinicId
+    }
   );
 
   const currentAllergyIds = useMemo(
     () =>
-      patientAllergiesList?.data.map((allergy) => allergy.allergyId) ??
+      patientAllergiesList.data?.data.map((allergy) => allergy.allergyId) ??
       patient?.currentAllergyIds ??
       [],
-    [patient?.currentAllergyIds, patientAllergiesList?.data]
+    [patient?.currentAllergyIds, patientAllergiesList.data?.data]
   );
 
-  const assignAllergiesMutation = useMutation(
-    convexApi.patientAllergies.setForPatient
-  );
+  const assignAllergiesMutation = allergiesHooks.useSetPatientAllergies();
 
   const allAllergies = useMemo<AllergyResponse[]>(
-    () => allergiesList?.data ?? [],
-    [allergiesList?.data]
+    () => allergiesList.data?.data ?? [],
+    [allergiesList.data?.data]
   );
 
   const dangerAllergies = useMemo(
@@ -198,10 +195,9 @@ export function usePatientDialog(options?: PatientDialogOptions) {
             }
           });
           try {
-            await assignAllergiesMutation({
-              clinicId,
+            await assignAllergiesMutation.mutateAsync({
               patientId,
-              allergyIds
+              body: { allergyIds }
             });
           } catch (assignError) {
             handleConvexError(assignError, { forceToast: true });
@@ -228,10 +224,9 @@ export function usePatientDialog(options?: PatientDialogOptions) {
           });
           if (allergyIdsToAssign.length > 0 && created.id) {
             try {
-              await assignAllergiesMutation({
-                clinicId,
+              await assignAllergiesMutation.mutateAsync({
                 patientId: created.id,
-                allergyIds: allergyIdsToAssign
+                body: { allergyIds: allergyIdsToAssign }
               });
             } catch (assignError) {
               handleConvexError(assignError, { forceToast: true });
@@ -261,7 +256,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const isSubmitting = isWorking;
 
   const allergiesIsLoading =
-    isOpen && !!clinicId && allergiesList === undefined;
+    isOpen && !!clinicId && allergiesList.isPending;
 
   return {
     isOpen,

@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import type { VisitsListContentProps } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/visits-list-content';
-import type { VisitResponse } from '@/lib/convex/api';
+import type { VisitResponse } from '@/lib/convex/data/visits';
 import {
   CalendarBlankIcon,
   CalendarIcon,

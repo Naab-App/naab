@@ -8,11 +8,11 @@ import { useTranslation } from 'react-i18next';
 import { Form } from '@/components/common/form-wrapper';
 import { TruncateText } from '@/components/common/truncate-text';
 import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   DialogCancelButton,
-  DialogFooter
-} from '@/components/dialogts/ui/dialog';
+  DialogFooter,
+  DialogWrapper
+} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {

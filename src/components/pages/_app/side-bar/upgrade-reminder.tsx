@@ -2,7 +2,6 @@ import { Suspense, lazy } from 'react';
 import { CaretRightIcon, LightningIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { PricingDialog } from '@/components/dialogts/common/pricing-dialog/pricing-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -19,6 +18,13 @@ const LazySparklesCore = lazy(() =>
   import('@/components/ui/sparkles').then((module) => ({
     default: module.SparklesCore
   }))
+);
+const LazyPricingDialog = lazy(() =>
+  import('@/components/dialogts/common/pricing-dialog/pricing-dialog').then(
+    (module) => ({
+      default: module.PricingDialog
+    })
+  )
 );
 
 interface UpgradeReminderProps {
@@ -157,7 +163,9 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
           )}
         </AnimatePresence>
       )}
-      <PricingDialog pricingDialog={pricingDialog} />
+      <Suspense fallback={null}>
+        <LazyPricingDialog pricingDialog={pricingDialog} />
+      </Suspense>
     </>
   );
 }

@@ -1,5 +1,8 @@
 import { Suspense, lazy, useCallback, useState } from 'react';
-import { performConvexAuthLogout } from '@/lib/convex/auth-session';
+import {
+  performConvexAuthLogout,
+  useSession
+} from '@/lib/convex/data/auth';
 import {
   CaretLeftIcon,
   CaretRightIcon,
@@ -20,10 +23,8 @@ import {
 import { IconButton } from '@/components/ui/icon-button';
 import { Separator } from '@/components/ui/separator';
 import { usePermissions } from '@/hooks/common/permissions';
-import { useSession } from '@/hooks/common/session';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
 import { useDialogsStore } from '@/stores/dialogs/store';
-import { useNotificationsStore } from '@/stores/notifications';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { cn } from '@/utils/common/cn';
 
@@ -55,9 +56,6 @@ export function AppHeader() {
     !permissions.isPermissionsReady && memberRole.length === 0;
   const requestAction = useUnsavedChangesStore((state) => state.requestAction);
 
-  const notificationsOpen = useNotificationsStore((state) => state.open);
-  const notificationsClose = useNotificationsStore((state) => state.close);
-
   const handleSettings = useCallback(() => {
     navigate({ to: '/settings' });
   }, [navigate]);
@@ -83,17 +81,9 @@ export function AppHeader() {
     [openFn]
   );
 
-  const handlePanelChange = useCallback(
-    (panelId: string | null) => {
-      setActivePanelId(panelId);
-      if (panelId === 'notifications') {
-        notificationsOpen();
-      } else {
-        notificationsClose();
-      }
-    },
-    [notificationsOpen, notificationsClose]
-  );
+  const handlePanelChange = useCallback((panelId: string | null) => {
+    setActivePanelId(panelId);
+  }, []);
 
   const userName = user?.name || user?.email || '?';
   const userEmail = user?.email ?? '';
@@ -190,7 +180,9 @@ export function AppHeader() {
             orientation="vertical"
             containerClassName="self-stretch md:hidden"
           />
-          <AppHeaderNotificationsTrigger />
+          <AppHeaderNotificationsTrigger
+            isOpen={activePanelId === 'notifications'}
+          />
           <Separator orientation="vertical" containerClassName="self-stretch" />
           <AppHeaderProfileTrigger
             userName={userName}

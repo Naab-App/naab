@@ -1,10 +1,7 @@
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-export {
-  EMAIL_OTP_LENGTH,
-  TWO_FACTOR_OTP_LENGTH
-} from '@/constants/pages/_auth/verify-otp';
+export { EMAIL_OTP_LENGTH } from '@/constants/pages/_auth/verify-otp';
 
 export function createVerifyOtpFormSchema(t: TFunction, otpLength: number) {
   return z.object({

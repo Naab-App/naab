@@ -8,7 +8,6 @@ export const verifyOtpSearchSchema = z.object({
   email: optionalEmailSearchParam,
   type: optionalEnumSearchParam([
     'email-verification',
-    'reset-password',
-    'two-factor'
+    'reset-password'
   ]).default('email-verification')
 });

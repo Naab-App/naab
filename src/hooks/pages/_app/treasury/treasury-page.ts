@@ -6,13 +6,11 @@ import type {
   RecentTransaction,
   TransactionSortBy,
   TreasuryQueryParams
-} from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+} from '@/lib/convex/data/treasury';
 import {
-  buildTreasurySummaryConvexArgs,
-  mapConvexTreasurySummaryToResponse
-} from '@/lib/convex/treasury-mappers';
+  mapConvexTreasurySummaryToResponse,
+  treasury as treasuryHooks
+} from '@/lib/convex/data/treasury';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
@@ -124,11 +122,9 @@ export function useTreasuryPage() {
     dentistSort.sortParams,
     transactionSort.sortParams
   ]);
-  const summaryArgs = useMemo(
-    () => buildTreasurySummaryConvexArgs(summaryQueryParams),
-    [summaryQueryParams]
-  );
-  const liveSummary = useQuery(convexApi.treasury.getSummary, summaryArgs);
+  const liveSummaryQuery =
+    treasuryHooks.useGetTreasurySummary(summaryQueryParams);
+  const liveSummary = liveSummaryQuery.data;
   const summaryMapped = useMemo(
     () =>
       liveSummary === undefined

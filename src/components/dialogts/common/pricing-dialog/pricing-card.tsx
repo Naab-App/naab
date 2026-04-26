@@ -24,12 +24,9 @@ export function PricingCard(props: PricingCardProps) {
     props.pricingDialog.isUpgrading &&
     props.pricingDialog.selectedPlanId === props.plan.id;
   const compact = props.compact ?? false;
-  const priceLabel = formatSubscriptionPlanPrice(
-    props.plan.price,
-    props.plan.currency
-  );
+  const priceLabel = formatSubscriptionPlanPrice(props.plan.price);
   const monthlyPriceLabel = props.plan.priceMonthly
-    ? formatSubscriptionPlanPrice(props.plan.priceMonthly, props.plan.currency)
+    ? formatSubscriptionPlanPrice(props.plan.priceMonthly)
     : null;
 
   if (compact) {

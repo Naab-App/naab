@@ -3,17 +3,15 @@ import type { Icon } from '@phosphor-icons/react';
 import { MagnifyingGlassIcon, SpinnerIcon } from '@phosphor-icons/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { TruncateText } from '@/components/common/truncate-text';
+import {
+  DialogWrapperActions,
+  DialogWrapperHeader
+} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   Dialog,
-  DialogCancelButton,
   DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   useDialog
 } from '@/components/dialogts/ui/dialog';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/utils/common/cn';
 
@@ -95,7 +93,6 @@ function DialogListContent<T extends { id: string }>(
   );
   const { isMobile } = useDialog();
 
-  const IconComponent = props.icon;
   const maxWidth = props.maxWidth ?? 'md:max-w-[480px]';
   const estimateSize = props.estimateSize ?? 56;
   const hasFooter = !!(props.cancelLabel && props.confirmLabel);
@@ -167,19 +164,11 @@ function DialogListContent<T extends { id: string }>(
       className={cn(maxWidth, 'gap-0 p-0 overflow-hidden')}
       showCloseButton
     >
-      {!isMobile && (
-        <DialogHeader className="flex flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface min-w-0 shrink-0">
-          <div className="rounded-xl bg-background-base p-2 border shrink-0">
-            <IconComponent size={24} weight="duotone" />
-          </div>
-          <DialogTitle className="flex-1 min-w-0 overflow-hidden">
-            <TruncateText className="w-full min-w-0">
-              {props.title}
-            </TruncateText>
-          </DialogTitle>
-          {props.titleExtra}
-        </DialogHeader>
-      )}
+      <DialogWrapperHeader
+        title={props.title}
+        icon={props.icon}
+        titleExtra={props.titleExtra}
+      />
       <div className="shrink-0 px-4 flex items-center gap-2">
         <Input
           {...(isMobile
@@ -270,20 +259,12 @@ function DialogListContent<T extends { id: string }>(
         )}
       </div>
       {hasFooter && (
-        <DialogFooter>
-          <DialogCancelButton layout="grow">
-            {props.cancelLabel}
-          </DialogCancelButton>
-          <Button
-            type="button"
-            variant="primary"
-            layout="grow"
-            onClick={props.onConfirm}
-            disabled={props.confirmDisabled}
-          >
-            {props.confirmLabel}
-          </Button>
-        </DialogFooter>
+        <DialogWrapperActions
+          cancelLabel={props.cancelLabel}
+          confirmLabel={props.confirmLabel}
+          onConfirm={props.onConfirm}
+          confirmDisabled={props.confirmDisabled}
+        />
       )}
     </DialogContent>
   );

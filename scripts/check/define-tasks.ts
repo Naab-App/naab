@@ -176,3 +176,18 @@ export function buildComponentPlacementTasks(isCheck: boolean): Task[] {
     }
   ];
 }
+
+export function buildBarrelExportTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
+  return [
+    {
+      label: 'barrel-exports',
+      cmd: ['bun', 'run', 'scripts/check/tools/barrel-exports.ts'],
+      color: COLORS.cyan,
+      group: 'barrel-exports'
+    }
+  ];
+}

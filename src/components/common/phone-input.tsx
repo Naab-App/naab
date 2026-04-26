@@ -54,7 +54,7 @@ interface PhoneInputProps extends PhoneInputVariantProps {
   value?: string;
   onChange?: (value: string) => void;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
-  /** When true, strip erroneous national trunk zeros for +972/+970 after the user leaves the field. */
+  
   normalizeIlPsOnBlur?: boolean;
   defaultCountryCode?: string;
   placeholder?: string;

@@ -2,7 +2,7 @@ import { WarningDiamondIcon } from '@phosphor-icons/react';
 import { TruncateText } from '@/components/common/truncate-text';
 import { InformationSection } from '@/components/pages/_app/patient-detail/tab-patient-information/information-section';
 import { Badge } from '@/components/ui/badge';
-import type { PatientAllergyItem } from '@/hooks/pages/_app/patient-detail';
+import type { PatientAllergyItem } from '@/lib/convex/data/allergies/types';
 
 interface AllergiesSectionProps {
   title: string;

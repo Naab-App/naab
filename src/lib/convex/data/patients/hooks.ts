@@ -1,5 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { useMutation as useConvexMutation } from '@/lib/convex/convex-react-bindings';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import type {
@@ -13,7 +12,10 @@ import type {
   UpdatePatientRequest,
   UpdatePatientResponse
 } from '@/lib/convex/data/patients/types';
-import { useConvexMutationRequest } from '@/lib/convex/use-convex-mutation-request';
+import {
+  useMutation as useConvexMutation,
+  useConvexMutationRequest
+} from '@/lib/convex/hooks';
 import { useQuery } from '@tanstack/react-query';
 
 export const hooks = {

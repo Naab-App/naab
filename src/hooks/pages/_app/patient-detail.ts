@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { hooks as allergiesHooks } from '@/lib/convex/data/allergies';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
+import type { PatientAllergyItem } from '@/lib/convex/data/allergies/types';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import type { PatientResponse } from '@/lib/convex/data/patients/types';
 import type { Id } from '@convex-be/_generated/dataModel';
@@ -9,7 +10,7 @@ import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
-import { useConnectionStore } from '@/stores/connection';
+import { useHasConnectionIssue } from '@/hooks/core/online-status';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
 export type PatientDetailTab =
@@ -20,14 +21,6 @@ export type PatientDetailTab =
   | 'prescriptions';
 
 const DEFAULT_PATIENT_TAB: PatientDetailTab = 'patient-information';
-
-export interface PatientAllergyItem {
-  id: string;
-  allergyId: string;
-  name: string;
-  description: string | null;
-  dangerLevel: 'danger' | 'normal';
-}
 
 export interface PatientData {
   id: string;
@@ -111,17 +104,17 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
 
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
+  const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
 
   const patientRecordQuery = patientsHooks.useGetPatient(patientId, {
     enabled: !!patientId
   });
 
-  const patientAllergiesResponse = useQuery(
-    convexApi.patientAllergies.listForPatient,
-    patientId && activeClinic?.id
-      ? { clinicId: activeClinic.id, patientId }
-      : 'skip'
+  const patientAllergiesResponse = allergiesHooks.useGetPatientAllergies(
+    patientId,
+    {
+      enabled: !!patientId && !!activeClinic?.id
+    }
   );
 
   const deletePatientMutation = patientsHooks.useDeletePatient();
@@ -141,7 +134,7 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
 
   const patientData = patientRecordQuery.data ?? props.patientData ?? null;
   const isPatientReady = !!patientData;
-  const livePatientAllergies = patientAllergiesResponse?.data;
+  const livePatientAllergies = patientAllergiesResponse.data?.data;
 
   const patient: PatientData = useMemo(
     () =>
@@ -221,7 +214,7 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
     }
   });
 
-  const hasConnectionIssue = useConnectionStore((state) => !!state.issue);
+  const hasConnectionIssue = useHasConnectionIssue();
   const isCommandPaletteOpen = useDialogsStore((state) =>
     state.isOpen('commandPalette')
   );

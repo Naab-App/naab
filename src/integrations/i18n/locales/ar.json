@@ -556,9 +556,6 @@
       "resetPassword": {
         "title": "أدخل رمز إعادة التعيين"
       },
-      "twoFactor": {
-        "title": "المصادقة الثنائية"
-      },
       "subtitleFallback": "أدخل رمز التحقق من بريدك الإلكتروني."
     },
     "pageFooter": {
@@ -1161,11 +1158,6 @@
       "INVOICE_ALREADY_CANCELLED": "تم إلغاء هذه الفاتورة بالفعل.",
       "INVOICE_NOT_ISSUED": "لم يتم إصدار هذه الفاتورة بعد.",
       "PAYMENT_EXCEEDS_REMAINING": "مبلغ الدفع يتجاوز الرصيد المتبقي.",
-      "TWO_FACTOR_REQUIRED": "المصادقة الثنائية مطلوبة.",
-      "TWO_FACTOR_ALREADY_ENABLED": "المصادقة الثنائية مفعلة بالفعل.",
-      "TWO_FACTOR_NOT_ENABLED": "المصادقة الثنائية غير مفعلة.",
-      "INVALID_TOTP_CODE": "رمز التحقق غير صحيح. يرجى المحاولة مرة أخرى.",
-      "INVALID_BACKUP_CODE": "رمز الاسترداد غير صحيح. يرجى المحاولة مرة أخرى.",
       "WEAK_PASSWORD": "كلمة المرور ضعيفة جداً. يرجى استخدام كلمة مرور أقوى.",
       "INVALID_EMAIL": "عنوان البريد الإلكتروني غير صالح.",
       "ACCOUNT_SUSPENDED": "الحساب معلق. يرجى التواصل مع الدعم.",
@@ -1189,12 +1181,7 @@
       "ACCOUNT_NOT_FOUND": "الحساب غير موجود. يرجى التحقق من بياناتك.",
       "USER_ALREADY_HAS_PASSWORD": "لديك كلمة مرور محددة بالفعل. يرجى استخدامها لتسجيل الدخول.",
       "INVITATION_CODE_NOT_FOUND": "لم يتم العثور على مستخدم بهذا الرمز. يرجى التحقق والمحاولة مرة أخرى.",
-      "EMAIL_DELIVERY_FAILED": "فشل إرسال البريد الإلكتروني. يرجى المحاولة لاحقاً.",
-      "CURRENCY_CONVERSION_IN_PROGRESS": "توجد عملية تحويل عملة قيد التنفيذ بالفعل.",
-      "UNSUPPORTED_CURRENCY_PAIR": "زوج العملات هذا غير مدعوم.",
-      "INVALID_CONVERSION_RATE": "سعر التحويل غير صالح.",
-      "CURRENCY_ALREADY_SET": "تستخدم العيادة العملة المحددة بالفعل.",
-      "CONVERSION_NOT_FOUND": "لم يتم العثور على طلب تحويل العملة."
+      "EMAIL_DELIVERY_FAILED": "فشل إرسال البريد الإلكتروني. يرجى المحاولة لاحقاً."
     }
   },
   "branches": {
@@ -1704,24 +1691,6 @@
     "cancel": "تراجع",
     "saveSuccess": "تم حفظ الإعدادات بنجاح",
     "comingSoon": "قريباً",
-    "twoFactor": {
-      "unavailable": "إدارة المصادقة الثنائية غير متوفرة في هذا الإصدار من التطبيق.",
-      "label": "المصادقة الثنائية",
-      "enabled": "مفعّلة",
-      "disabled": "معطّلة",
-      "enable": "تفعيل",
-      "disable": "إلغاء",
-      "passwordRequired": "يجب تعيين كلمة مرور قبل تفعيل المصادقة الثنائية",
-      "enableDialog": {
-        "title": "تفعيل المصادقة الثنائية"
-      },
-      "disableDialog": {
-        "title": "إلغاء المصادقة الثنائية"
-      },
-      "validation": {
-        "passwordRequired": "يرجى إدخال كلمة المرور"
-      }
-    },
     "password": {
       "label": "كلمة المرور",
       "checking": "جارٍ التحقق...",
@@ -1782,43 +1751,6 @@
         "validation": {
           "minLength": "يجب أن يكون الاسم على الأقل حرفين",
           "maxLength": "يجب أن لا يتجاوز الاسم 100 حرف"
-        }
-      },
-      "currencyConversion": {
-        "label": "عملة العيادة",
-        "description": "اختر العملة التي تستخدمها العيادة في جميع القيم المالية.",
-        "ownerOnlyDescription": "فقط مالك العيادة يمكنه تغيير عملة العيادة.",
-        "lockedDescription": "يوجد تحويل عملة جارٍ بالفعل. التغييرات مقفلة حتى يكتمل.",
-        "currencies": {
-          "ILS": "شيكل",
-          "USD": "دولار"
-        },
-        "dialog": {
-          "title": "تغيير عملة العيادة",
-          "confirmAction": "تحويل العملة",
-          "multiplierLabel": "معدل التحويل",
-          "multiplierPlaceholder": "أدخل معدل التحويل",
-          "invalidRate": "المعدل غير صالح. يُرجى إدخال عدد عشري موجب."
-        },
-        "states": {
-          "completed": {
-            "title": "تم تحويل العملة بنجاح",
-            "description": "تم تحديث جميع مبالغ العيادة إلى العملة الجديدة."
-          },
-          "failed": {
-            "title": "فشل تحويل العملة",
-            "description": "حدث خطأ أثناء التحويل. تمت إعادة العيادة إلى عملتها الحالية."
-          }
-        },
-        "overlay": {
-          "pendingTitle": "جارٍ تحويل عملة العيادة",
-          "pendingDescription": "يتم الآن تحديث جميع القيم المالية في العيادة. يرجى الانتظار حتى يكتمل التحويل.",
-          "completedTitle": "جارٍ إنهاء تحديث العملة",
-          "completedDescription": "اكتمل التحويل، ويجري الآن تحديث بيانات العيادة.",
-          "fromLabel": "من",
-          "toLabel": "إلى",
-          "rateLabel": "المعدل",
-          "previewExample": "{{sourceAmount}} {{sourceCurrency}} -> {{targetAmount}} {{targetCurrency}}"
         }
       },
       "transferOwnership": {

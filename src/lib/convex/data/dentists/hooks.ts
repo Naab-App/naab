@@ -1,0 +1,164 @@
+import { api as convexApi } from '@/lib/convex/api';
+import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
+import type {
+  CreateDentistRequest,
+  CreateDentistResponse,
+  DeleteDentistResponse,
+  DentistsQueryOptions,
+  GetDentistScheduleQueryParams,
+  GetDentistsQueryParams,
+  GetDentistsSummaryQueryParams,
+  PromoteMemberRequest,
+  PromoteMemberResponse,
+  RestoreDentistResponse,
+  UpdateDentistRequest,
+  UpdateDentistResponse
+} from '@/lib/convex/data/dentists/types';
+import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import {
+  useMutation as useConvexMutation,
+  useConvexMutationRequest
+} from '@/lib/convex/hooks';
+import { useQuery } from '@tanstack/react-query';
+
+export const hooks = {
+  useGetDentists: (
+    params?: GetDentistsQueryParams,
+    options?: DentistsQueryOptions
+  ) => {
+    const query = useQuery({
+      ...dentistQueries.list(params, options?.enabled)
+    });
+
+    return {
+      ...query,
+      isPending: (options?.enabled ?? true) && query.isPending
+    };
+  },
+
+  useGetDentistsSummary: (
+    params?: GetDentistsSummaryQueryParams,
+    options?: DentistsQueryOptions
+  ) => {
+    const query = useQuery({
+      ...dentistQueries.summary(params, options?.enabled)
+    });
+
+    return {
+      ...query,
+      isPending: (options?.enabled ?? true) && query.isPending
+    };
+  },
+
+  useGetDentist: (dentistId: string, options?: DentistsQueryOptions) => {
+    const isEnabled = !!dentistId && (options?.enabled ?? true);
+    const query = useQuery({
+      ...dentistQueries.detail(dentistId, isEnabled)
+    });
+
+    return {
+      ...query,
+      isPending: isEnabled && query.isPending
+    };
+  },
+
+  useGetDentistSchedule: (
+    dentistId: string,
+    params?: GetDentistScheduleQueryParams,
+    options?: DentistsQueryOptions
+  ) => {
+    const isEnabled = !!dentistId && (options?.enabled ?? true);
+    const query = useQuery({
+      ...dentistQueries.schedule({ dentistId, ...params }, isEnabled)
+    });
+
+    return {
+      ...query,
+      isPending: isEnabled && query.isPending
+    };
+  },
+
+  useGetEligibleMembers: (options?: DentistsQueryOptions) => {
+    const query = useQuery({
+      ...dentistQueries.eligibleMembers(undefined, options?.enabled)
+    });
+
+    return {
+      ...query,
+      isPending: (options?.enabled ?? true) && query.isPending
+    };
+  },
+
+  useCreateDentist: (
+    options?: MutationCallbacks<
+      CreateDentistResponse,
+      CreateDentistRequest,
+      void
+    >
+  ) => {
+    const createDentist = useConvexMutation(convexApi.dentists.create);
+
+    return useConvexMutationRequest({
+      mutation: (body: CreateDentistRequest) => createDentist(body),
+      ...options
+    });
+  },
+
+  useUpdateDentist: (
+    options?: MutationCallbacks<
+      UpdateDentistResponse,
+      { dentistId: string; body: UpdateDentistRequest },
+      void
+    >
+  ) => {
+    const updateDentist = useConvexMutation(convexApi.dentists.update);
+
+    return useConvexMutationRequest({
+      mutation: ({ dentistId, body }) =>
+        updateDentist({
+          dentistId,
+          ...body
+        }),
+      ...options
+    });
+  },
+
+  useDeleteDentist: (
+    options?: MutationCallbacks<DeleteDentistResponse, string, void>
+  ) => {
+    const deleteDentist = useConvexMutation(convexApi.dentists.remove);
+
+    return useConvexMutationRequest({
+      mutation: (dentistId: string) => deleteDentist({ dentistId }),
+      ...options
+    });
+  },
+
+  useRestoreDentist: (
+    options?: MutationCallbacks<RestoreDentistResponse, string, void>
+  ) => {
+    const restoreDentist = useConvexMutation(convexApi.dentists.restore);
+
+    return useConvexMutationRequest({
+      mutation: (dentistId: string) => restoreDentist({ dentistId }),
+      ...options
+    });
+  },
+
+  usePromoteMember: (
+    options?: MutationCallbacks<
+      PromoteMemberResponse,
+      PromoteMemberRequest,
+      void
+    >
+  ) => {
+    const promoteMember = useConvexMutation(convexApi.dentists.promoteMember);
+
+    return useConvexMutationRequest({
+      mutation: (body: PromoteMemberRequest) => promoteMember(body),
+      ...options
+    });
+  }
+};
+
+export const dentists = hooks;

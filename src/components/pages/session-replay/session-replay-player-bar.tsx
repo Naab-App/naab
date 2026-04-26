@@ -1,7 +1,7 @@
+import { Suspense, lazy } from 'react';
 import { GaugeIcon, InfoIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { Replayer } from 'rrweb';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { SessionReplaySeekControls } from '@/components/pages/session-replay/session-replay-seek-controls';
 import { SessionReplayTransportControls } from '@/components/pages/session-replay/session-replay-transport-controls';
 import { IconButton } from '@/components/ui/icon-button';
@@ -22,6 +22,14 @@ import { useSessionReplayPlayerBar } from '@/hooks/pages/session-replay/session-
 import { cn } from '@/utils/common/cn';
 import { formatDateTime } from '@/utils/common/date-format';
 import { formatSessionReplayTime } from '@/utils/pages/session-replay/replay-time';
+
+const LazyDialogWrapper = lazy(() =>
+  import('@/components/dialogts/common/dialog-wrapper/dialog-wrapper').then(
+    (module) => ({
+      default: module.DialogWrapper
+    })
+  )
+);
 
 function formatSpeedOptionValue(value: number): string {
   if (!Number.isFinite(value)) {
@@ -122,14 +130,14 @@ function SessionReplayPlayerBarInner(props: {
                     playerBar.speedMenuOpen && 'bg-background-elevated',
                     'focus-visible:ring-0.4',
                     '[&>span]:flex [&>span]:size-full [&>span]:min-w-0 [&>span]:items-center [&>span]:justify-center [&>span]:border-0 [&>span]:p-0',
-                    '[&_[data-slot=select-value]]:pointer-events-none [&_[data-slot=select-value]]:absolute [&_[data-slot=select-value]]:inset-0 [&_[data-slot=select-value]]:size-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:overflow-hidden [&_[data-slot=select-value]]:border-0 [&_[data-slot=select-value]]:p-0 [&_[data-slot=select-value]]:opacity-0'
+                    '**:data-[slot=select-value]:pointer-events-none **:data-[slot=select-value]:absolute **:data-[slot=select-value]:inset-0 **:data-[slot=select-value]:size-0 **:data-[slot=select-value]:min-w-0 **:data-[slot=select-value]:overflow-hidden **:data-[slot=select-value]:border-0 **:data-[slot=select-value]:p-0 **:data-[slot=select-value]:opacity-0'
                   )}
                 >
                   <div className="flex size-full items-center justify-center">
                     <SelectValue />
                     <GaugeIcon
                       className={cn(
-                        'pointer-events-none relative z-[1] size-5 shrink-0 text-text-secondary transition-colors duration-200',
+                        'pointer-events-none relative z-1 size-5 shrink-0 text-text-secondary transition-colors duration-200',
                         'group-hover:text-primary group-data-[state=open]:text-primary',
                         playerBar.speedMenuOpen && 'text-primary'
                       )}
@@ -141,7 +149,7 @@ function SessionReplayPlayerBarInner(props: {
                   side="top"
                   align="center"
                   position="popper"
-                  className="z-[60]"
+                  className="z-60"
                 >
                   {playerBar.speedOptions.map((option) => (
                     <SelectItem key={option} value={String(option)}>
@@ -156,70 +164,75 @@ function SessionReplayPlayerBarInner(props: {
           </div>
         </div>
       </div>
-      {playerBar.bugReport ? (
-        <DialogWrapper
-          open={playerBar.bugInfoOpen}
-          onOpenChange={playerBar.handleBugInfoOpenChange}
-          title={playerBar.bugReport.title}
-          icon={InfoIcon}
-          hideFooter
-          maxWidth="max-w-lg"
-          contentClassName="max-h-[85dvh]"
-          bodyClassName="gap-0 pb-0"
-        >
-          <div className="flex max-h-[min(70dvh,40rem)] flex-col gap-6 overflow-y-auto px-6 pb-6">
-            <div className="md:hidden shrink-0">
-              <p className="text-lg font-semibold leading-snug text-text-primary">
-                {playerBar.bugReport.title}
-              </p>
+      <Suspense fallback={null}>
+        {playerBar.bugReport ? (
+          <LazyDialogWrapper
+            open={playerBar.bugInfoOpen}
+            onOpenChange={playerBar.handleBugInfoOpenChange}
+            title={playerBar.bugReport.title}
+            icon={InfoIcon}
+            hideFooter
+            maxWidth="max-w-lg"
+            contentClassName="max-h-[85dvh]"
+            bodyClassName="gap-0 pb-0"
+          >
+            <div className="flex max-h-[min(70dvh,40rem)] flex-col gap-6 overflow-y-auto px-6 pb-6">
+              <div className="md:hidden shrink-0">
+                <p className="text-lg font-semibold leading-snug text-text-primary">
+                  {playerBar.bugReport.title}
+                </p>
+              </div>
+              <div className="grid min-h-0 gap-2">
+                <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
+                  {t('admin.replays.player.bugDescriptionLabel')}
+                </p>
+                <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-text-secondary">
+                  {playerBar.bugDescriptionText.length > 0
+                    ? playerBar.bugDescriptionText
+                    : t('admin.replays.player.noBugDescription')}
+                </p>
+              </div>
+              <div className="grid min-h-0 gap-2">
+                <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
+                  {t('admin.replays.player.recordedAtLabel')}
+                </p>
+                <p className="text-sm leading-relaxed text-text-secondary">
+                  {formatDateTime(
+                    i18n.language,
+                    playerBar.bugReport.recordedAt
+                  )}
+                </p>
+              </div>
+              <div className="grid min-h-0 gap-2">
+                <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
+                  {t('admin.replays.player.durationLabel')}
+                </p>
+                <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-text-secondary">
+                  {formatSessionReplayTime(playerBar.bugReport.durationMs)}
+                </p>
+              </div>
+              <div className="grid min-h-0 gap-2">
+                <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
+                  {t('admin.replays.player.reporterLabel')}
+                </p>
+                <p className="text-sm font-medium leading-relaxed text-text-primary">
+                  {playerBar.bugReport.reportedByName}
+                </p>
+              </div>
+              <div className="grid min-h-0 gap-2">
+                <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
+                  {t('admin.replays.player.userAgentLabel')}
+                </p>
+                <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-text-secondary">
+                  {playerBar.bugReport.userAgent.length > 0
+                    ? playerBar.bugReport.userAgent
+                    : t('admin.replays.player.userAgentEmpty')}
+                </p>
+              </div>
             </div>
-            <div className="grid min-h-0 gap-2">
-              <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
-                {t('admin.replays.player.bugDescriptionLabel')}
-              </p>
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-text-secondary">
-                {playerBar.bugDescriptionText.length > 0
-                  ? playerBar.bugDescriptionText
-                  : t('admin.replays.player.noBugDescription')}
-              </p>
-            </div>
-            <div className="grid min-h-0 gap-2">
-              <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
-                {t('admin.replays.player.recordedAtLabel')}
-              </p>
-              <p className="text-sm leading-relaxed text-text-secondary">
-                {formatDateTime(i18n.language, playerBar.bugReport.recordedAt)}
-              </p>
-            </div>
-            <div className="grid min-h-0 gap-2">
-              <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
-                {t('admin.replays.player.durationLabel')}
-              </p>
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-text-secondary">
-                {formatSessionReplayTime(playerBar.bugReport.durationMs)}
-              </p>
-            </div>
-            <div className="grid min-h-0 gap-2">
-              <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
-                {t('admin.replays.player.reporterLabel')}
-              </p>
-              <p className="text-sm font-medium leading-relaxed text-text-primary">
-                {playerBar.bugReport.reportedByName}
-              </p>
-            </div>
-            <div className="grid min-h-0 gap-2">
-              <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
-                {t('admin.replays.player.userAgentLabel')}
-              </p>
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-text-secondary">
-                {playerBar.bugReport.userAgent.length > 0
-                  ? playerBar.bugReport.userAgent
-                  : t('admin.replays.player.userAgentEmpty')}
-              </p>
-            </div>
-          </div>
-        </DialogWrapper>
-      ) : null}
+          </LazyDialogWrapper>
+        ) : null}
+      </Suspense>
     </>
   );
 }

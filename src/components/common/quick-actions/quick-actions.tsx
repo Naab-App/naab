@@ -12,7 +12,7 @@ interface QuickActionsProps {
 
 export function QuickActions(props: QuickActionsProps) {
   const { t } = useTranslation();
-  const { toggleLanguage /* , toggleTheme */ } = useAuth();
+  const { toggleLanguage  } = useAuth();
 
   return (
     <div className="flex gap-x-2 absolute top-3 start-3 z-20">
@@ -39,14 +39,7 @@ export function QuickActions(props: QuickActionsProps) {
           tooltip={t('common.tooltips.changeLanguage')}
         />
       )}
-      {/* <IconButton
-        variant="ghost"
-        size="equal"
-        onClick={toggleTheme}
-        icon={MoonIcon}
-        iconProps={{ weight: 'regular' }}
-        tooltip={t('common.tooltips.changeTheme')}
-      /> */}
+      {}
     </div>
   );
 }

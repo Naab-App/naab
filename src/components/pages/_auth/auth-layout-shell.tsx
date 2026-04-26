@@ -1,13 +1,8 @@
-import { type MouseEvent, type RefObject, Suspense, lazy, useRef } from 'react';
+import { type MouseEvent, type RefObject, useRef } from 'react';
 import { Outlet } from '@tanstack/react-router';
+import { QuickActions } from '@/components/common/quick-actions/quick-actions';
 import { GuestQuickActions } from '@/components/pages/_auth/guest-quick-actions';
 import { cn } from '@/utils/common/cn';
-
-const LazyQuickActions = lazy(() =>
-  import('@/components/common/quick-actions/quick-actions').then((module) => ({
-    default: module.QuickActions
-  }))
-);
 
 interface AuthLayoutShellProps {
   showSignOut?: boolean;
@@ -24,7 +19,7 @@ function GuestBackdrop() {
       </div>
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(46,106,205,0.08),transparent_34%)]" />
       <div
-        className="absolute inset-y-0 inset-x-0 mx-auto w-[1200px] opacity-80 [mask-image:radial-gradient(ellipse_65%_26%_at_50%_-2%,black_10%,transparent_90%)]"
+        className="absolute inset-y-0 inset-x-0 mx-auto w-[1200px] opacity-80 mask-[radial-gradient(ellipse_65%_26%_at_50%_-2%,black_10%,transparent_90%)]"
         style={{
           backgroundImage:
             'linear-gradient(to right, rgb(203 213 225 / 0.9) 1px, transparent 1px), linear-gradient(to bottom, rgb(203 213 225 / 0.9) 1px, transparent 1px)',
@@ -148,13 +143,11 @@ export function AuthLayoutShell(props: AuthLayoutShellProps) {
       {props.quickActionsMode === 'guest' ? (
         <GuestQuickActions />
       ) : props.quickActionsMode !== 'none' ? (
-        <Suspense fallback={null}>
-          <LazyQuickActions
-            showSignOut={props.showSignOut}
-            onSignOut={props.onSignOut}
-            isSigningOut={props.isSigningOut}
-          />
-        </Suspense>
+        <QuickActions
+          showSignOut={props.showSignOut}
+          onSignOut={props.onSignOut}
+          isSigningOut={props.isSigningOut}
+        />
       ) : null}
       {isGuestMode ? (
         <GuestBackdrop />

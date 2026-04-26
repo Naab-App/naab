@@ -1,5 +1,5 @@
-import type { api } from '@/lib/convex/convex-server-api';
-import type { UnbrandConvexIds } from '@/lib/convex/unbrand-convex-ids';
+import type { UnbrandConvexIds } from '@/lib/convex/ids';
+import type { api } from '@convex-be/_generated/api';
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 
 export type PatientResponse = FunctionReturnType<typeof api.patients.get>;
@@ -46,24 +46,6 @@ export type GetPatientsSummaryQueryParams = UnbrandConvexIds<
   FunctionArgs<typeof api.patients.getSummary>
 >;
 export type PatientSortBy = NonNullable<GetPatientsQueryParams['sortBy']>;
-
-export type GetToothHistoryQueryParams = UnbrandConvexIds<
-  FunctionArgs<typeof api.visits.getToothHistoryByPatient>
-> & {
-  /** Client-side filter; not sent to Convex. */
-  toothNumber?: number;
-};
-export type ToothHistoryResponse = FunctionReturnType<
-  typeof api.visits.getToothHistoryByPatient
->;
-export type ToothHistoryItem = ToothHistoryResponse['data'][number];
-
-export type PatientPunctualityResponse = FunctionReturnType<
-  typeof api.visits.getPatientPunctuality
->;
-export type PatientPunctualitySummary = NonNullable<
-  PatientPunctualityResponse['data']
->;
 
 export interface PatientsQueryOptions {
   enabled?: boolean;

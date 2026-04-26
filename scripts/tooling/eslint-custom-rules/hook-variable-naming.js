@@ -64,8 +64,7 @@ const SKIP_HOOKS = new Set([
   'useMobileSidebarDialog',
   'useReservationsCalendar',
   'useSchedulePage',
-  'useTodayVisitsSection',
-  'useCurrencyConversionSettings'
+  'useTodayVisitsSection'
 ]);
 
 export default {

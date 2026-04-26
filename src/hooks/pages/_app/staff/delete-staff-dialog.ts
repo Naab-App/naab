@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { auth as authHooks } from '@/lib/convex/data/auth';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
+import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import { handleConvexError } from '@/lib/errors';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { useTranslation } from 'react-i18next';
@@ -38,16 +39,16 @@ export function useDeleteStaffDialog() {
     null
   );
   const deleteInFlightRef = useRef(false);
-  const currentUser = useQuery(convexApi.users.getCurrentUser, {});
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
-  const membershipContext = useQuery(
-    convexApi.clinicMembers.getContext,
-    !activeClinic?.id ? 'skip' : {}
-  );
+  const currentUser = authHooks.useGetCurrentUser().data;
+  const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
+  const membershipContextQuery = staffHooks.useGetStaffContext({
+    enabled: !!activeClinic?.id
+  });
+  const membershipContext = membershipContextQuery.data;
   const currentUserRole = membershipContext?.role ?? null;
   const currentUserId = currentUser?._id;
-  const removeMember = useMutation(convexApi.clinicMembers.remove);
-  const cancelInvite = useMutation(convexApi.clinicMembers.cancelInvite);
+  const removeMember = staffHooks.useRemoveStaffMember();
+  const cancelInvite = staffHooks.useCancelStaffInvite();
   const canDeleteStaff = useCallback(
     (staff: DeleteStaffData) =>
       getDeleteStaffRestriction(staff, currentUserId, currentUserRole) === null,
@@ -84,14 +85,13 @@ export function useDeleteStaffDialog() {
     deleteInFlightRef.current = true;
     setIsOpen(false);
 
-    const deleteStaffAction =
-      selectedStaff.status === 'pending' ? cancelInvite : removeMember;
-
     void (async () => {
       try {
-        await deleteStaffAction({
-          memberId: selectedStaff.memberId
-        });
+        if (selectedStaff.status === 'pending') {
+          await cancelInvite.mutateAsync(selectedStaff.memberId);
+        } else {
+          await removeMember.mutateAsync(selectedStaff.memberId);
+        }
         toast.success(t('staff.editStaffDialog.removeSuccess'));
       } catch (error) {
         handleConvexError(error);

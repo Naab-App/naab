@@ -1,4 +1,4 @@
-import type { VisitResponse } from '@/lib/convex/api';
+import type { VisitResponse } from '@/lib/convex/data/visits';
 import { CheckIcon, UserIcon } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -19,7 +19,7 @@ interface DentistPickerPopoverProps {
   onOpenChange: (open: boolean) => void;
   onSelect: (dentistId: string) => void;
   t: TFunction;
-  /** Merged onto the trigger (e.g. visit card chip shell). */
+  
   triggerClassName?: string;
 }
 

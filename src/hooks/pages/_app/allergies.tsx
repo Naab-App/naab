@@ -4,9 +4,11 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { AllergyResponse, DangerLevel } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { hooks as allergiesHooks } from '@/lib/convex/data/allergies';
+import type {
+  AllergyResponse,
+  DangerLevel
+} from '@/lib/convex/data/allergies/types';
 import { handleConvexError } from '@/lib/errors';
 import { ERROR_CODES } from '@/lib/errors';
 import {
@@ -113,12 +115,12 @@ export function useAllergies(props: AllergiesPropsHook) {
     reValidateMode: 'onChange'
   });
 
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
-  const createAllergyMutation = useMutation(convexApi.allergies.create);
-  const updateAllergyMutation = useMutation(convexApi.allergies.update);
-  const deleteAllergyMutation = useMutation(convexApi.allergies.remove);
-  const [isSavingAllergy, setIsSavingAllergy] = useState(false);
-  const [isDeletingAllergy, setIsDeletingAllergy] = useState(false);
+  const createAllergyMutation = allergiesHooks.useCreateAllergy();
+  const updateAllergyMutation = allergiesHooks.useUpdateAllergy();
+  const deleteAllergyMutation = allergiesHooks.useDeleteAllergy();
+  const isSavingAllergy =
+    createAllergyMutation.isPending || updateAllergyMutation.isPending;
+  const isDeletingAllergy = deleteAllergyMutation.isPending;
 
   const openCreateDialog = useCallback(() => {
     setSelectedAllergy(null);
@@ -147,23 +149,14 @@ export function useAllergies(props: AllergiesPropsHook) {
     };
 
     try {
-      if (!activeClinic) {
-        throw new Error('No active clinic selected');
-      }
-
-      setIsSavingAllergy(true);
       if (selectedAllergy) {
-        await updateAllergyMutation({
-          clinicId: activeClinic.id,
+        await updateAllergyMutation.mutateAsync({
           allergyId: selectedAllergy.id,
-          ...payload
+          body: payload
         });
         toast.success(t('allergies.toast.updated'));
       } else {
-        await createAllergyMutation({
-          clinicId: activeClinic.id,
-          ...payload
-        });
+        await createAllergyMutation.mutateAsync(payload);
         toast.success(t('allergies.toast.created'));
       }
       closeDialog();
@@ -174,8 +167,6 @@ export function useAllergies(props: AllergiesPropsHook) {
           [ERROR_CODES.ALLERGY_ALREADY_ASSIGNED]: 'name'
         }
       });
-    } finally {
-      setIsSavingAllergy(false);
     }
   });
 
@@ -197,27 +188,17 @@ export function useAllergies(props: AllergiesPropsHook) {
 
     deleteInFlightRef.current = true;
     closeDeleteDialog();
-    setIsDeletingAllergy(true);
     void (async () => {
       try {
-        if (!activeClinic) {
-          throw new Error('No active clinic selected');
-        }
-
-        await deleteAllergyMutation({
-          clinicId: activeClinic.id,
-          allergyId: deleteTarget.id
-        });
+        await deleteAllergyMutation.mutateAsync(deleteTarget.id);
         void toast.success(t('allergies.toast.deleted'));
       } catch (error) {
         handleConvexError(error, { forceToast: true });
       } finally {
-        setIsDeletingAllergy(false);
         deleteInFlightRef.current = false;
       }
     })();
   }, [
-    activeClinic,
     closeDeleteDialog,
     deleteAllergyMutation,
     deleteTarget,

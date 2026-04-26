@@ -6,11 +6,15 @@ import type {
   VisibleHours,
   WorkingHours
 } from '@/@types/common/big-calendar';
-import type { DentistListResponse, VisitListResponse } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import {
+  hooks as visitsHooks,
+  type UpdateVisitRequest,
+  type VisitListResponse
+} from '@/lib/convex/data/visits';
+import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
+import type { DentistListResponse } from '@/lib/convex/data/dentists/types';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
-import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
+import { fetchInvoiceDetails } from '@/lib/convex/data/invoices';
 import { getAppErrorMessage } from '@/lib/errors';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { addMinutes, startOfDay } from 'date-fns';
@@ -46,12 +50,10 @@ const DOCTOR_COLORS = [
 ];
 const DEFAULT_VISIT_DURATION_MINUTES = 30;
 
-function buildMustIncludeParam(ids: Array<string | null | undefined>): string {
-  const uniqueSortedIds = Array.from(
-    new Set(ids.filter((id): id is string => !!id))
-  ).sort();
-
-  return uniqueSortedIds.join(',');
+function getMustIncludeDentistId(
+  ids: Array<string | null | undefined>
+): string | undefined {
+  return ids.find((id): id is string => !!id);
 }
 
 function generateDoctorColor(index: number): string {
@@ -136,7 +138,6 @@ export function useReservationsCalendar() {
   const { t } = useTranslation();
   const storedCalendar = useUserPreferencesStore((state) => state.calendar);
   const [systemTimeZone, setSystemTimeZone] = useState(getSystemTimeZone);
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const clearPendingVisitCreateSelection = usePendingVisitCreateStore(
     (state) => state.clearSelection
   );
@@ -152,8 +153,16 @@ export function useReservationsCalendar() {
     from: '/_app/reservations'
   });
   const navigate = useNavigate();
-  const updateVisitMutation = useMutation(convexApi.visits.update);
-  const deleteVisitMutation = useMutation(convexApi.visits.remove);
+  const updateVisitMutation = visitsHooks.useUpdateVisit({
+    onError: (error) => {
+      toast.error(getAppErrorMessage(error));
+    }
+  });
+  const deleteVisitMutation = visitsHooks.useDeleteVisit({
+    onError: (error) => {
+      toast.error(getAppErrorMessage(error));
+    }
+  });
   const { role, dentistId: currentUserDentistId } = usePermissions();
   const isDentistRole = role.toLowerCase() === 'dentist';
 
@@ -206,45 +215,30 @@ export function useReservationsCalendar() {
     };
   }, []);
 
-  const visitsArgs = useMemo(() => {
-    if (!activeClinic?.id) {
-      return 'skip' as const;
-    }
+  const visitsQuery = visitsHooks.useGetVisits({
+    start: start.toISOString(),
+    end: end.toISOString()
+  });
+  const visitsData = visitsQuery.data;
 
-    return {
-      clinicId: activeClinic.id,
-      start: start.toISOString(),
-      end: end.toISOString()
-    };
-  }, [activeClinic?.id, end, start]);
+  const mustIncludeDentistId = useMemo(
+    () => getMustIncludeDentistId([selectedDentistId, currentUserDentistId]),
+    [currentUserDentistId, selectedDentistId]
+  );
 
-  const visitsData = useQuery(convexApi.visits.listDetailed, visitsArgs);
-
-  const mustIncludeDentistIds = useMemo(() => {
-    return buildMustIncludeParam([
-      ...(visitsData?.data.map((visit) => visit.dentistId) ?? []),
-      selectedDentistId,
-      currentUserDentistId
-    ]);
-  }, [currentUserDentistId, selectedDentistId, visitsData]);
-
-  const dentistsArgs = useMemo(() => {
-    if (!activeClinic?.id) {
-      return 'skip' as const;
-    }
-
-    return {
+  const dentistsQuery = dentistsHooks.useGetDentists(
+    {
       page: 1,
       limit: 200,
-      mustInclude: mustIncludeDentistIds || undefined
-    };
-  }, [activeClinic?.id, mustIncludeDentistIds]);
-
-  const dentistsData = useQuery(convexApi.dentists.list, dentistsArgs);
+      mustInclude: mustIncludeDentistId
+    },
+    { enabled: true }
+  );
+  const dentistsData = dentistsQuery.data;
 
   const patientsList = patientsHooks.useGetPatients(
     { page: 1, limit: 500 },
-    { enabled: !!activeClinic?.id }
+    { enabled: true }
   );
   const patientsCount = patientsList.data?.meta.total ?? 0;
 
@@ -412,16 +406,18 @@ export function useReservationsCalendar() {
   const updateVisit = useCallback(
     (
       event: CalendarEvent,
-      update: Record<string, number | string | null>,
+      update: UpdateVisitRequest,
       options?: { targetDentistIds?: Array<string | null | undefined> }
     ) => {
       const visitId = getMutableVisitId(event, options?.targetDentistIds);
-      if (!visitId) {
+      if (!visitId || !event.patientId) {
         return;
       }
 
-      void updateVisitMutation({ visitId, ...update }).catch((error) => {
-        toast.error(getAppErrorMessage(error));
+      updateVisitMutation.mutate({
+        visitId,
+        patientId: event.patientId,
+        body: update
       });
     },
     [getMutableVisitId, updateVisitMutation]
@@ -510,8 +506,8 @@ export function useReservationsCalendar() {
   const handleEventDrop = useCallback(
     (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
       updateVisit(event, {
-        scheduledAt: newStartDate.getTime(),
-        endTime: newEndDate.getTime()
+        scheduledAt: newStartDate.toISOString(),
+        endTime: newEndDate.toISOString()
       });
     },
     [updateVisit]
@@ -520,8 +516,8 @@ export function useReservationsCalendar() {
   const handleEventResize = useCallback(
     (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
       updateVisit(event, {
-        scheduledAt: newStartDate.getTime(),
-        endTime: newEndDate.getTime()
+        scheduledAt: newStartDate.toISOString(),
+        endTime: newEndDate.toISOString()
       });
     },
     [updateVisit]
@@ -541,8 +537,8 @@ export function useReservationsCalendar() {
         event,
         {
           dentistId: newDoctorId,
-          scheduledAt: newStartDate.getTime(),
-          endTime: newEndDate.getTime()
+          scheduledAt: newStartDate.toISOString(),
+          endTime: newEndDate.toISOString()
         },
         { targetDentistIds: [newDoctorId] }
       );
@@ -554,10 +550,11 @@ export function useReservationsCalendar() {
     (events: CalendarEvent[]) => {
       events.forEach((event) => {
         const visitId = getMutableVisitId(event);
-        if (!visitId) return;
+        if (!visitId || !event.patientId) return;
 
-        void deleteVisitMutation({ visitId }).catch((error) => {
-          toast.error(getAppErrorMessage(error));
+        deleteVisitMutation.mutate({
+          visitId,
+          patientId: event.patientId
         });
       });
     },
@@ -580,22 +577,28 @@ export function useReservationsCalendar() {
   const handlePatientArrivalChange = useCallback(
     (event: CalendarEvent, patientArrived: boolean) => {
       const visitId = getMutableVisitId(event);
-      if (!visitId) return;
+      if (!visitId || !event.patientId) return;
 
-      void updateVisitMutation({
-        visitId,
-        patientArrivedAt: patientArrived ? Date.now() : null
-      })
-        .then(() => {
-          toast.success(
-            patientArrived
-              ? t('reservations.patientArrivalToast.arrived')
-              : t('reservations.patientArrivalToast.notArrived')
-          );
-        })
-        .catch((error) => {
-          toast.error(getAppErrorMessage(error));
-        });
+      updateVisitMutation.mutate(
+        {
+          visitId,
+          patientId: event.patientId,
+          body: {
+            patientArrivedAt: patientArrived
+              ? new Date().toISOString()
+              : null
+          }
+        },
+        {
+          onSuccess: () => {
+            toast.success(
+              patientArrived
+                ? t('reservations.patientArrivalToast.arrived')
+                : t('reservations.patientArrivalToast.notArrived')
+            );
+          }
+        }
+      );
     },
     [getMutableVisitId, updateVisitMutation, t]
   );
@@ -655,9 +658,7 @@ export function useReservationsCalendar() {
     isFullScreen,
     visibleHours: DEFAULT_VISIBLE_HOURS,
     workingHours: DEFAULT_WORKING_HOURS,
-    isLoading:
-      activeClinic === undefined ||
-      (visitsArgs !== 'skip' && visitsData === undefined),
+    isLoading: visitsQuery.isLoading,
     handleSelectedDateChange,
     handleFullScreenToggle,
     handleTimeSlotWithDoctorPress: handleTimeSlotWithDoctorPress,

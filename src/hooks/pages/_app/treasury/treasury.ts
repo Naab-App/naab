@@ -1,13 +1,9 @@
 import { useMemo } from 'react';
 import {
   type TreasurySummaryResponse,
-  api as convexApi
-} from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-import {
-  buildTreasurySummaryConvexArgs,
-  mapConvexTreasurySummaryToResponse
-} from '@/lib/convex/treasury-mappers';
+  mapConvexTreasurySummaryToResponse,
+  treasury as treasuryHooks
+} from '@/lib/convex/data/treasury';
 import { BankIcon, ChartLineUpIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency } from '@/utils/common/currency';
@@ -57,8 +53,8 @@ function buildTreasuryCards(
 
 export function useTreasury() {
   const { t } = useTranslation();
-  const args = useMemo(() => buildTreasurySummaryConvexArgs(undefined), []);
-  const liveSummary = useQuery(convexApi.treasury.getSummary, args);
+  const summaryQuery = treasuryHooks.useGetTreasurySummary();
+  const liveSummary = summaryQuery.data;
   const summary: TreasurySummaryResponse | undefined = useMemo(
     () =>
       liveSummary === undefined
@@ -66,7 +62,7 @@ export function useTreasury() {
         : mapConvexTreasurySummaryToResponse(liveSummary),
     [liveSummary]
   );
-  const isLoading = liveSummary === undefined;
+  const isLoading = summaryQuery.isLoading;
 
   const cards = useMemo(() => {
     if (!summary) {

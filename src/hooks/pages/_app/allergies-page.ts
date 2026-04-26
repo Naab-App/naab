@@ -1,7 +1,10 @@
 import { useMemo } from 'react';
-import type { AllergySortBy, GetAllergiesQueryParams } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { allergyListQuery } from '@/lib/convex/data/allergies';
+import type {
+  AllergySortBy,
+  GetAllergiesQueryParams
+} from '@/lib/convex/data/allergies/types';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
 import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -40,7 +43,7 @@ export function useAllergiesPage() {
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const filterFields = useMemo(() => getAllergyFilterFields(t), [t]);
 
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
+  const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
 
   const tablePage = useTablePageQuery({
     route: { to: '/allergies' },
@@ -50,7 +53,7 @@ export function useAllergiesPage() {
     filterFields,
     feature: 'allergies',
     columnSortMapping: COLUMN_SORT_MAPPING,
-    query: convexApi.allergies.list,
+    query: allergyListQuery,
     tabToParams: allergiesTabToParams,
     extraParams:
       activeClinic !== undefined && activeClinic !== null

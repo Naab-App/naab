@@ -553,9 +553,6 @@
       "resetPassword": {
         "title": "Enter reset code"
       },
-      "twoFactor": {
-        "title": "Two-Factor Authentication"
-      },
       "subtitleFallback": "Enter the verification code from your email."
     },
     "pageFooter": {
@@ -1130,11 +1127,6 @@
       "INVOICE_ALREADY_CANCELLED": "This invoice has already been cancelled.",
       "INVOICE_NOT_ISSUED": "This invoice has not been issued yet.",
       "PAYMENT_EXCEEDS_REMAINING": "Payment amount exceeds the remaining balance.",
-      "TWO_FACTOR_REQUIRED": "Two-factor authentication is required.",
-      "TWO_FACTOR_ALREADY_ENABLED": "Two-factor authentication is already enabled.",
-      "TWO_FACTOR_NOT_ENABLED": "Two-factor authentication is not enabled.",
-      "INVALID_TOTP_CODE": "Invalid verification code. Please try again.",
-      "INVALID_BACKUP_CODE": "Invalid backup code. Please try again.",
       "WEAK_PASSWORD": "Password is too weak. Please use a stronger password.",
       "INVALID_EMAIL": "Invalid email address.",
       "ACCOUNT_SUSPENDED": "Account suspended. Please contact support.",
@@ -1158,12 +1150,7 @@
       "ACCOUNT_NOT_FOUND": "Account not found. Please check your credentials.",
       "USER_ALREADY_HAS_PASSWORD": "You already have a password set. Please use it to sign in.",
       "INVITATION_CODE_NOT_FOUND": "No user found with this invitation code. Please check and try again.",
-      "EMAIL_DELIVERY_FAILED": "Failed to send email. Please try again later.",
-      "CURRENCY_CONVERSION_IN_PROGRESS": "A currency conversion is already in progress.",
-      "UNSUPPORTED_CURRENCY_PAIR": "This currency pair is not supported.",
-      "INVALID_CONVERSION_RATE": "Invalid conversion rate.",
-      "CURRENCY_ALREADY_SET": "This clinic already uses the selected currency.",
-      "CONVERSION_NOT_FOUND": "Currency conversion request not found."
+      "EMAIL_DELIVERY_FAILED": "Failed to send email. Please try again later."
     }
   },
   "branches": {
@@ -1641,24 +1628,6 @@
     "cancel": "Cancel",
     "saveSuccess": "Settings saved successfully",
     "comingSoon": "Coming soon",
-    "twoFactor": {
-      "unavailable": "Two-factor management is not available in this app version.",
-      "label": "Two-Factor Authentication",
-      "enabled": "Enabled",
-      "disabled": "Disabled",
-      "enable": "Enable",
-      "disable": "Disable",
-      "passwordRequired": "You need to set a password before enabling two-factor authentication",
-      "enableDialog": {
-        "title": "Enable Two-Factor Authentication"
-      },
-      "disableDialog": {
-        "title": "Disable Two-Factor Authentication"
-      },
-      "validation": {
-        "passwordRequired": "Please enter your password"
-      }
-    },
     "password": {
       "label": "Password",
       "checking": "Checking...",
@@ -1719,43 +1688,6 @@
         "validation": {
           "minLength": "Name must be at least 2 characters",
           "maxLength": "Name must be at most 100 characters"
-        }
-      },
-      "currencyConversion": {
-        "label": "Clinic currency",
-        "description": "Choose which currency the clinic uses for all money values.",
-        "ownerOnlyDescription": "Only the clinic owner can change the clinic currency.",
-        "lockedDescription": "A currency conversion is already running. Changes are locked until it finishes.",
-        "currencies": {
-          "ILS": "ILS",
-          "USD": "USD"
-        },
-        "dialog": {
-          "title": "Change clinic currency",
-          "confirmAction": "Start conversion",
-          "multiplierLabel": "Currency multiplier",
-          "multiplierPlaceholder": "Enter multiplier",
-          "invalidRate": "Enter a valid positive decimal."
-        },
-        "states": {
-          "completed": {
-            "title": "Currency converted successfully",
-            "description": "All clinic amounts were refreshed in the new currency."
-          },
-          "failed": {
-            "title": "Currency conversion failed",
-            "description": "Something went wrong during the conversion. The clinic was restored to its current currency."
-          }
-        },
-        "overlay": {
-          "pendingTitle": "Converting clinic currency",
-          "pendingDescription": "All clinic money values are being updated. Please wait until the conversion finishes.",
-          "completedTitle": "Finishing currency update",
-          "completedDescription": "The conversion finished. We are refreshing the clinic data now.",
-          "fromLabel": "From",
-          "toLabel": "To",
-          "rateLabel": "Rate",
-          "previewExample": "{{sourceAmount}} {{sourceCurrency}} -> {{targetAmount}} {{targetCurrency}}"
         }
       },
       "transferOwnership": {

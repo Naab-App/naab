@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
-import type { SubscriptionPlan, SubscriptionStatus } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+import {
+  type SubscriptionPlan,
+  type SubscriptionStatus,
+  subscriptions as subscriptionHooks
+} from '@/lib/convex/data/subscriptions';
 
 export type SubscriptionState = SubscriptionStatus | 'none';
 
@@ -49,12 +51,8 @@ function calculateDaysRemaining(
 export function useSubscription(
   organizationId?: string
 ): SubscriptionResultHook {
-  const data = useQuery(
-    organizationId
-      ? convexApi.subscriptions.getForClinic
-      : convexApi.subscriptions.getForActiveClinic,
-    organizationId ? { clinicId: organizationId } : {}
-  );
+  const subscriptionQuery = subscriptionHooks.useGetActiveSubscription();
+  const data = subscriptionQuery.data;
   const isLoading = data === undefined;
   const isError = false;
 

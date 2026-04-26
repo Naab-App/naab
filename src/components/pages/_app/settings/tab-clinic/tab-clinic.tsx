@@ -1,18 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import { ClinicLogo } from '@/components/pages/_app/settings/tab-clinic/clinic-logo';
-import { CurrencyConversionRow } from '@/components/pages/_app/settings/tab-clinic/currency-conversion-row';
 import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile-row';
 import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
-import type { CurrencyConversionSettingsHook } from '@/hooks/pages/_app/settings/currency-conversion-settings';
 
 interface TabClinicProps {
   clinic: ClinicSettingsHook;
-  currencyConversion: CurrencyConversionSettingsHook;
 }
 
 export function TabClinic(props: TabClinicProps) {
   const { t } = useTranslation();
-  const isOwner = props.currencyConversion.isOwner;
+  const isOwner = props.clinic.isOwner;
 
   return (
     <div className="flex flex-col">
@@ -29,7 +26,6 @@ export function TabClinic(props: TabClinicProps) {
             : undefined
         }
       />
-      <CurrencyConversionRow currencyConversion={props.currencyConversion} />
       {isOwner && (
         <ProfileRow
           label={t('settings.clinic.transferOwnership.label')}

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
+import { auth as authHooks } from '@/lib/convex/data/auth';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
@@ -9,7 +8,6 @@ import { useUserAvatarUpload } from '@/hooks/pages/_app/settings/avatar-upload';
 import { useDeleteAccountDialog } from '@/hooks/pages/_app/settings/delete-account-dialog';
 import { useEditNameDialog } from '@/hooks/pages/_app/settings/edit-name-dialog';
 import { usePasswordDialog } from '@/hooks/pages/_app/settings/password-dialog';
-import { useTwoFactorDialog } from '@/hooks/pages/_app/settings/two-factor-dialog';
 
 export type ProfileHook = ReturnType<typeof useProfile>;
 
@@ -21,21 +19,19 @@ export function useProfile() {
   const copyEmailTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
-  const currentUser = useConvexQuery(convexApi.users.getCurrentUser, {});
+  const currentUserQuery = authHooks.useGetCurrentUser();
+  const currentUser = currentUserQuery.data;
   const permissions = usePermissions();
-  const listAccounts = useConvexQuery(
-    convexApi.users.listCurrentUserAuthAccounts,
-    !currentUser ? 'skip' : {}
-  );
+  const listAccountsQuery = authHooks.useGetCurrentUserAuthAccounts({
+    enabled: !!currentUser
+  });
+  const listAccounts = listAccountsQuery.data;
   const profileData = {
     id: currentUser?._id ?? '',
     name: currentUser?.name ?? '',
     email: currentUser?.email ?? '',
     image: currentUser?.image ?? null,
     emailVerified: !!currentUser?.emailVerificationTime,
-    twoFactorEnabled:
-      (currentUser as { twoFactorEnabled?: boolean } | null)
-        ?.twoFactorEnabled ?? false,
     role: permissions.role || 'member',
     createdAt: currentUser?._creationTime
       ? new Date(currentUser._creationTime).toISOString()
@@ -48,7 +44,8 @@ export function useProfile() {
           account.providerId === 'credential'
       )
     : true;
-  const isPasswordStatusLoading = !!currentUser && listAccounts === undefined;
+  const isPasswordStatusLoading =
+    !!currentUser && listAccountsQuery.isPending;
   const avatarUpload = useUserAvatarUpload({
     userId: profileData.id
   });
@@ -59,10 +56,6 @@ export function useProfile() {
   const passwordDialog = usePasswordDialog({
     email: profileData.email,
     hasPassword
-  });
-  const twoFactorDialog = useTwoFactorDialog({
-    email: profileData.email,
-    isEnabled: profileData.twoFactorEnabled
   });
 
   useEffect(() => {
@@ -110,14 +103,6 @@ export function useProfile() {
     }
     passwordDialog.openDialog();
   }, [profileData.email, passwordDialog]);
-  const handleOpenTwoFactorDialog = useCallback(() => {
-    if (!hasPassword && !isPasswordStatusLoading) {
-      toast.error(t('settings.twoFactor.passwordRequired'));
-
-      return;
-    }
-    twoFactorDialog.openDialog();
-  }, [hasPassword, isPasswordStatusLoading, t, twoFactorDialog]);
 
   return {
     profileData,
@@ -125,7 +110,6 @@ export function useProfile() {
     editNameDialog,
     deleteAccountDialog,
     passwordDialog,
-    twoFactorDialog,
     hasPassword,
     isPasswordStatusLoading,
     isIdCopied,
@@ -134,7 +118,6 @@ export function useProfile() {
     handleCopyEmail,
     handleEditName: editNameDialog.openDialog,
     handleDeleteAccount: deleteAccountDialog.openDialog,
-    handleOpenPasswordDialog,
-    handleOpenTwoFactorDialog
+    handleOpenPasswordDialog
   };
 }

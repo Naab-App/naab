@@ -1,5 +1,6 @@
 import { cpus } from 'node:os';
 import {
+  buildBarrelExportTasks,
   buildDialogStructureTasks,
   buildComponentPlacementTasks,
   buildEmptyFoldersTasks,
@@ -37,6 +38,7 @@ const emptyFoldersTasks = buildEmptyFoldersTasks(isCheck);
 const unusedAssetsTasks = buildUnusedAssetsTasks(isCheck);
 const unusedComponentsTasks = buildUnusedComponentsTasks(isCheck);
 const componentPlacementTasks = buildComponentPlacementTasks(isCheck);
+const barrelExportTasks = buildBarrelExportTasks(isCheck);
 
 const allTasks: Task[] = [
   ...eslintTasks,
@@ -48,7 +50,8 @@ const allTasks: Task[] = [
   ...emptyFoldersTasks,
   ...unusedAssetsTasks,
   ...unusedComponentsTasks,
-  ...componentPlacementTasks
+  ...componentPlacementTasks,
+  ...barrelExportTasks
 ];
 
 printBanner({
@@ -67,7 +70,8 @@ printBanner({
     { name: 'empty-folders', count: emptyFoldersTasks.length },
     { name: 'unused-assets', count: unusedAssetsTasks.length },
     { name: 'unused-components', count: unusedComponentsTasks.length },
-    { name: 'component-placement', count: componentPlacementTasks.length }
+    { name: 'component-placement', count: componentPlacementTasks.length },
+    { name: 'barrel-exports', count: barrelExportTasks.length }
   ]
 });
 

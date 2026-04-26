@@ -549,7 +549,7 @@ function SelectLabel(
 }
 
 type SelectItemProps = React.ComponentProps<typeof SelectPrimitive.Item> & {
-  /** Plain string used for mobile drawer label registration when `children` is not a string. */
+  
   itemLabel?: string;
 };
 

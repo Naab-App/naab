@@ -6,11 +6,11 @@ import {
   i18n
 } from '@/integrations/i18n/config';
 import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
+import { warmConnection } from '@/lib/common/network-warmup';
+import { scheduleAfterFirstPaint } from '@/lib/common/schedule-after-first-paint';
 import { convexDeploymentUrl } from '@/lib/convex/client';
 import { isPermissionError } from '@/lib/errors';
-import { warmConnection } from '@/lib/network-warmup';
-import { setRouterInstance } from '@/lib/router';
-import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
+import { setRouterInstance } from '@/lib/routing/router';
 import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
@@ -35,8 +35,9 @@ const SentryNavigationTracker = lazy(() =>
 const assetReloadParamKey = '__asset_reload';
 const assetReloadStorageKeyPrefix = 'naab:asset-reload-retry:';
 const assetReloadBuildToken = import.meta.env.VITE_BUILD_HASH || 'dev';
+const dynamicImportFailurePattern =
+  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
 const backgroundModuleWarmupLoaders = [
-  () => import('@/components/core/sentry-root-boundary'),
   () => import('@/components/ui/sparkles'),
   () => import('@react-pdf/renderer'),
   () => import('@/components/pages/_app/patient-detail/prescription-pdf'),
@@ -70,11 +71,8 @@ async function clearServiceWorkerCaches() {
     return;
   }
 
-  const cacheKeys = await caches.keys();
   await Promise.allSettled(
-    cacheKeys.map((cacheKey) => {
-      return caches.delete(cacheKey);
-    })
+    (await caches.keys()).map((cacheKey) => caches.delete(cacheKey))
   );
 }
 
@@ -83,11 +81,10 @@ async function unregisterServiceWorkers() {
     return;
   }
 
-  const registrations = await navigator.serviceWorker.getRegistrations();
   await Promise.allSettled(
-    registrations.map((registration) => {
-      return registration.unregister();
-    })
+    (await navigator.serviceWorker.getRegistrations()).map((registration) =>
+      registration.unregister()
+    )
   );
 }
 
@@ -118,21 +115,17 @@ function cleanupAssetReloadSearchParam() {
   }
 
   const nextUrl = new URL(window.location.href);
-  let changed = false;
-
-  if (nextUrl.searchParams.has(assetReloadParamKey)) {
-    nextUrl.searchParams.delete(assetReloadParamKey);
-    changed = true;
-  }
-
+  const hasAssetReloadParam = nextUrl.searchParams.has(assetReloadParamKey);
   const legacyV = nextUrl.searchParams.get('v');
-  if (legacyV && /^\d{10,}$/.test(legacyV)) {
-    nextUrl.searchParams.delete('v');
-    changed = true;
+  const hasLegacyReloadParam = !!legacyV && /^\d{10,}$/.test(legacyV);
+
+  if (!hasAssetReloadParam && !hasLegacyReloadParam) {
+    return;
   }
 
-  if (!changed) {
-    return;
+  nextUrl.searchParams.delete(assetReloadParamKey);
+  if (hasLegacyReloadParam) {
+    nextUrl.searchParams.delete('v');
   }
 
   const cleanedUrl = `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`;
@@ -170,11 +163,7 @@ function registerAssetPreloadRecovery() {
     const message =
       reason instanceof Error ? reason.message : String(reason ?? '');
 
-    if (
-      !/Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(
-        message
-      )
-    ) {
+    if (!dynamicImportFailurePattern.test(message)) {
       return;
     }
 
@@ -184,32 +173,27 @@ function registerAssetPreloadRecovery() {
 }
 
 function initializeReactScanInDev() {
-  if (!import.meta.env.DEV) {
-    return;
+  if (import.meta.env.DEV) {
+    void import('react-scan')
+      .then(({ scan }) => {
+        scan({ enabled: true });
+      })
+      .catch(() => undefined);
   }
-
-  void import('react-scan')
-    .then(({ scan }) => {
-      scan({ enabled: true });
-    })
-    .catch(() => undefined);
 }
 
 function normalizePathname(pathname: string): string {
-  if (pathname !== '/' && pathname.endsWith('/')) {
-    return pathname.slice(0, -1);
-  }
-
-  return pathname;
+  return pathname !== '/' && pathname.endsWith('/')
+    ? pathname.slice(0, -1)
+    : pathname;
 }
 
 function preloadInitialAuthPage() {
-  if (typeof window === 'undefined') {
-    return;
+  if (typeof window !== 'undefined') {
+    void initialAuthPagePreloaders[
+      normalizePathname(window.location.pathname)
+    ]?.();
   }
-
-  const pathname = normalizePathname(window.location.pathname);
-  void initialAuthPagePreloaders[pathname]?.();
 }
 
 const router = createRouter({
@@ -261,10 +245,7 @@ function applyInitialDocumentLocale() {
 
   document.documentElement.lang = locale;
   document.documentElement.dir = direction;
-
-  if (document.body) {
-    document.body.dir = direction;
-  }
+  document.body?.setAttribute('dir', direction);
 
   syncDocumentMeta(locale);
 }
@@ -290,13 +271,11 @@ function handleServiceWorkerNeedRefresh() {
 }
 
 function registerServiceWorker() {
-  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
-    return;
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    registerSW({
+      onNeedRefresh: handleServiceWorkerNeedRefresh
+    });
   }
-
-  registerSW({
-    onNeedRefresh: handleServiceWorkerNeedRefresh
-  });
 }
 
 function waitForWarmupSlot() {
@@ -308,12 +287,7 @@ function waitForWarmupSlot() {
     }
 
     if ('requestIdleCallback' in window) {
-      window.requestIdleCallback(
-        () => {
-          resolve();
-        },
-        { timeout: 1500 }
-      );
+      window.requestIdleCallback(() => resolve(), { timeout: 1500 });
 
       return;
     }
@@ -345,20 +319,14 @@ async function warmRouteChunks() {
   }
 }
 
-function scheduleBackgroundAppWarmup() {
+function scheduleNonCriticalStartupTasks() {
+  scheduleAfterFirstPaint(registerServiceWorker);
   scheduleAfterFirstPaint(() => {
     void (async () => {
       await warmRouteChunks();
       await warmBackgroundModules();
     })();
   });
-}
-
-function scheduleNonCriticalStartupTasks() {
-  scheduleAfterFirstPaint(() => {
-    registerServiceWorker();
-  });
-  scheduleBackgroundAppWarmup();
 }
 
 function scheduleSentryInit() {

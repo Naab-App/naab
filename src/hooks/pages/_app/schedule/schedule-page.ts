@@ -1,5 +1,8 @@
 import { useMemo } from 'react';
-import type { VisitListResponse } from '@/lib/convex/api';
+import type {
+  VisitListResponse,
+  VisitStatus as ApiVisitStatus
+} from '@/lib/convex/data/visits';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { addMinutes, format, isAfter, parseISO, startOfDay } from 'date-fns';
@@ -7,7 +10,7 @@ import { isVisitLate } from '@/utils/common/visit-status';
 
 type ApiVisit = VisitListResponse['data'][number];
 
-export type VisitStatus = ApiVisit['status'];
+export type VisitStatus = ApiVisitStatus;
 
 export type VisitDisplayStatus = VisitStatus;
 

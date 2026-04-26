@@ -1,12 +1,11 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import type { CashFlowResponse } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
 import {
+  type CashFlowResponse,
+  hooks as dashboardHooks,
   getCashFlowReferenceTimestampMs,
   mapConvexCashFlowToResponse
-} from '@/lib/convex/dashboard-mappers';
+} from '@/lib/convex/data/dashboard';
 import { useTranslation } from 'react-i18next';
 import { getCashFlowYAxisScale } from '@/components/pages/_app/dashboard/total-visitors-section/chart-axis';
 import type { ChartConfig } from '@/components/ui/chart';
@@ -135,10 +134,11 @@ export function useSectionContent(props: SectionContentPropsHook) {
     return () => window.clearInterval(id);
   }, []);
 
-  const cashFlowRaw = useQuery(convexApi.dashboard.getCashFlow, {
+  const cashFlowQuery = dashboardHooks.useGetDashboardCashFlow({
     period,
     referenceTimestamp
   });
+  const cashFlowRaw = cashFlowQuery.data;
   const mappedCashFlow = useMemo(
     () =>
       cashFlowRaw !== undefined
@@ -154,9 +154,9 @@ export function useSectionContent(props: SectionContentPropsHook) {
   }, [mappedCashFlow]);
   const cashFlowData = mappedCashFlow ?? previousCashFlowRef.current;
   const isLoading =
-    cashFlowRaw === undefined && previousCashFlowRef.current === undefined;
+    cashFlowQuery.isPending && previousCashFlowRef.current === undefined;
   const isRefetching =
-    cashFlowRaw === undefined && previousCashFlowRef.current !== undefined;
+    cashFlowQuery.isFetching && previousCashFlowRef.current !== undefined;
 
   const chartConfig: ChartConfig = useMemo(
     () => ({

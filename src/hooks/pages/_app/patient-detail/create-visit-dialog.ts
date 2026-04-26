@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { hooks as branchesHooks } from '@/lib/convex/data/branches';
+import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { handleAppError } from '@/lib/errors';
 import {
@@ -14,7 +14,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
-import { useSession } from '@/hooks/common/session';
+import { useSession } from '@/lib/convex/data/auth';
 import { usePatientSummaryList } from '@/hooks/common/use-patient-summary-list';
 import type {
   CreateVisitDialogOpenOptions,
@@ -128,22 +128,22 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
   const [isDateTimePickerOpen, setIsDateTimePickerOpen] = useState(false);
   const dateTimePickerTriggerRef = useRef<HTMLButtonElement>(null);
 
-  const dentistsSummaryData = useQuery(
-    convexApi.dentists.summary,
-    isOpen ? { page: 1, limit: 100 } : 'skip'
+  const dentistsSummaryQuery = dentistsHooks.useGetDentistsSummary(
+    { page: 1, limit: 100 },
+    { enabled: isOpen }
   );
-  const branchesData = useQuery(
-    convexApi.branches.listPage,
-    isOpen ? { limit: 100, isActive: true } : 'skip'
+  const branchesQuery = branchesHooks.useGetBranches(
+    { limit: 100, isActive: true },
+    { enabled: isOpen }
   );
 
   const branchOptions = useMemo(
-    () => branchesData?.data ?? [],
-    [branchesData?.data]
+    () => branchesQuery.data?.data ?? [],
+    [branchesQuery.data?.data]
   );
   const dentistOptions = useMemo(
-    () => dentistsSummaryData?.data ?? [],
-    [dentistsSummaryData?.data]
+    () => dentistsSummaryQuery.data?.data ?? [],
+    [dentistsSummaryQuery.data?.data]
   );
 
   const currentUserDentist = useMemo(() => {
@@ -312,8 +312,8 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
     seedPatient,
     dentists: dentistOptions,
     branches: branchOptions,
-    isDentistsLoading: isOpen && dentistsSummaryData === undefined,
-    isBranchesLoading: isOpen && branchesData === undefined,
+    isDentistsLoading: isOpen && dentistsSummaryQuery.isPending,
+    isBranchesLoading: isOpen && branchesQuery.isPending,
     isSubmitting:
       createVisitMutation.isPending || updateVisitMutation.isPending,
     isDateTimePickerOpen,

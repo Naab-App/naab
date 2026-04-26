@@ -1,4 +1,4 @@
-import type { ConvexNotification } from '@/lib/convex/api';
+import type { NotificationResponse } from '@/lib/convex/data/notifications';
 import type { Icon } from '@phosphor-icons/react';
 import {
   ArrowSquareOutIcon,
@@ -25,15 +25,15 @@ import {
 } from '@/components/ui/context-menu';
 import { cn } from '@/utils/common/cn';
 import {
-  getConvexNotificationCopy,
-  getConvexNotificationTimestamp
-} from '@/utils/core/convex-notifications';
+  getNotificationCopy,
+  getNotificationTimestamp
+} from '@/utils/core/notifications';
 
 interface NotificationItemProps {
-  notification: ConvexNotification;
+  notification: NotificationResponse;
   isMarkingAsRead?: boolean;
-  onClick: (notification: ConvexNotification) => void;
-  onMarkAsRead: (notification: ConvexNotification) => void;
+  onClick: (notification: NotificationResponse) => void;
+  onMarkAsRead: (notification: NotificationResponse) => void;
   isActionable?: boolean;
 }
 
@@ -76,13 +76,13 @@ export function NotificationItem(props: NotificationItemProps) {
   const { icon: Icon, colorClass } = getNotificationVisuals(
     props.notification.type
   );
-  const copy = getConvexNotificationCopy(props.notification, {
+  const copy = getNotificationCopy(props.notification, {
     language: i18n.language,
     t
   });
   const locale = i18n.language === 'ar' ? ar : enUS;
   const timeAgo = formatDistanceToNow(
-    new Date(getConvexNotificationTimestamp(props.notification)),
+    new Date(getNotificationTimestamp(props.notification)),
     {
       addSuffix: true,
       locale

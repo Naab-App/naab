@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DraftStockItem } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/stock-items-dialog';
-import type { StockItemListItem } from '@/lib/convex/api';
+import type { StockItemListItem } from '@/lib/convex/data/stock';
 import { hooks as stockHooks } from '@/lib/convex/data/stock';
 import {
   CheckIcon,
@@ -13,13 +13,10 @@ import { ProductImage } from '@/components/common/product-image/product-image';
 import { QuantityStepper } from '@/components/common/quantity-stepper/quantity-stepper';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
-  Dialog,
   DialogCancelButton,
-  DialogContent,
   DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/dialogts/ui/dialog';
+  DialogWrapper
+} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -193,74 +190,16 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
   ]);
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent
-        className="md:max-w-[480px] gap-0 p-0 overflow-hidden"
-        showCloseButton
-      >
-        <DialogHeader className="flex flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface min-w-0 shrink-0">
-          <div className="rounded-xl bg-background-base p-2 border shrink-0">
-            <CubeIcon size={24} weight="duotone" />
-          </div>
-          <DialogTitle className="min-w-0 flex-1 overflow-hidden truncate">
-            {t('stock.restockDialog.products')}
-          </DialogTitle>
-        </DialogHeader>
-        <div className="shrink-0 px-4 pt-3 pb-2 flex items-center gap-2">
-          <Input
-            size="lg"
-            className="flex-1 min-w-0"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`${t('stock.restockDialog.searchPlaceholder')}\u2026`}
-            prefixIcon={
-              <MagnifyingGlassIcon className="size-4.5" weight="regular" />
-            }
-            autoFocus
-          />
-          <ProductPickerAction productPicker={productPicker} t={t} />
-        </div>
-        <div className="mx-4 border-b border-border-subtle" />
-        <div className="overflow-hidden">
-          <div className="h-63 overflow-x-hidden overflow-y-auto overscroll-contain">
-            {filteredItems.length === 0 ? (
-              <div className="flex items-center justify-center h-full">
-                <Empty>
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <CubeIcon className="size-5" weight="duotone" />
-                    </EmptyMedia>
-                    <EmptyTitle>
-                      {searchQuery
-                        ? t('stock.restockDialog.noProducts')
-                        : t('stock.restockDialog.emptyStateTitle')}
-                    </EmptyTitle>
-                  </EmptyHeader>
-                </Empty>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3 p-3">
-                {filteredItems.map((item) => (
-                  <StockItemDraftRow
-                    key={item.id}
-                    item={item}
-                    branchId={branchId}
-                    isOpen={open}
-                    reservedQuantity={
-                      branchId === initialBranchIdRef.current
-                        ? (snapshotRef.current.find(
-                            (snapshotItem) =>
-                              snapshotItem.stockItemId === item.stockItemId
-                          )?.quantity ?? 0)
-                        : 0
-                    }
-                    onChange={handleDraftUpdateQuantity}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+    <DialogWrapper
+      open={open}
+      onOpenChange={handleClose}
+      title={t('stock.restockDialog.products')}
+      icon={CubeIcon}
+      maxWidth="md:max-w-[480px]"
+      contentClassName="gap-0 overflow-hidden"
+      bodyClassName="gap-0 overflow-hidden"
+      hideFooter
+      footer={
         <DialogFooter>
           <DialogCancelButton layout="grow">
             {t('common.close')}
@@ -274,8 +213,64 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
             {t('common.saveChanges')}
           </Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      }
+    >
+      <div className="shrink-0 px-4 pt-3 pb-2 flex items-center gap-2">
+        <Input
+          size="lg"
+          className="flex-1 min-w-0"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder={`${t('stock.restockDialog.searchPlaceholder')}\u2026`}
+          prefixIcon={
+            <MagnifyingGlassIcon className="size-4.5" weight="regular" />
+          }
+          autoFocus
+        />
+        <ProductPickerAction productPicker={productPicker} t={t} />
+      </div>
+      <div className="mx-4 border-b border-border-subtle" />
+      <div className="overflow-hidden">
+        <div className="h-63 overflow-x-hidden overflow-y-auto overscroll-contain">
+          {filteredItems.length === 0 ? (
+            <div className="flex items-center justify-center h-full">
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <CubeIcon className="size-5" weight="duotone" />
+                  </EmptyMedia>
+                  <EmptyTitle>
+                    {searchQuery
+                      ? t('stock.restockDialog.noProducts')
+                      : t('stock.restockDialog.emptyStateTitle')}
+                  </EmptyTitle>
+                </EmptyHeader>
+              </Empty>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3 p-3">
+              {filteredItems.map((item) => (
+                <StockItemDraftRow
+                  key={item.id}
+                  item={item}
+                  branchId={branchId}
+                  isOpen={open}
+                  reservedQuantity={
+                    branchId === initialBranchIdRef.current
+                      ? (snapshotRef.current.find(
+                          (snapshotItem) =>
+                            snapshotItem.stockItemId === item.stockItemId
+                        )?.quantity ?? 0)
+                      : 0
+                  }
+                  onChange={handleDraftUpdateQuantity}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </DialogWrapper>
   );
 }
 

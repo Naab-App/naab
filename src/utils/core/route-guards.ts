@@ -1,15 +1,13 @@
 import type { SessionProperties } from '@/@types/core/utils/route-guards';
 import { i18n } from '@/integrations/i18n/config';
-import { api as convexApi } from '@/lib/convex/api';
 import {
   fetchFreshConvexAuthSession,
-  getCachedConvexAuthSession
-} from '@/lib/convex/auth-session';
-import { convexClient } from '@/lib/convex/client';
-import {
+  getCachedConvexAuthSession,
   isClientLogoutInProgress,
   performSignInEntryCleanup
-} from '@/lib/logout';
+} from '@/lib/convex/data/auth';
+import { convexClient } from '@/lib/convex/client';
+import { functions as clinicFunctions } from '@/lib/convex/data/clinics';
 import { redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { type Route, getRouteType } from '@/constants/core/route-config';
@@ -67,10 +65,7 @@ async function fetchConvexActiveOrganizationId(): Promise<string | undefined> {
   }
 
   try {
-    const activeClinic = await convexClient.query(
-      convexApi.clinics.getActive,
-      {}
-    );
+    const activeClinic = await clinicFunctions.getActiveClinicSelection();
 
     return activeClinic ? String(activeClinic.id) : undefined;
   } catch {

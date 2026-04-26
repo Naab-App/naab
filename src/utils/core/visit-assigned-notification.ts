@@ -2,7 +2,7 @@ import type {
   AssignedVisitTarget,
   VisitAssignedNotificationMetadata
 } from '@/@types/core/utils/visit-assigned-notification';
-import type { ConvexNotification } from '@/lib/convex/api';
+import type { NotificationResponse } from '@/lib/convex/data/notifications';
 
 export type { AssignedVisitTarget } from '@/@types/core/utils/visit-assigned-notification';
 
@@ -18,7 +18,7 @@ function getMetadataString(
 }
 
 export function getVisitAssignedNotificationMetadata(
-  notification: Pick<ConvexNotification, 'metadata'>
+  notification: Pick<NotificationResponse, 'metadata'>
 ): VisitAssignedNotificationMetadata {
   const metadata = notification.metadata as Record<string, unknown> | null;
 
@@ -35,7 +35,10 @@ function getPatientIdFromActionUrl(actionUrl: string | null): string | null {
 }
 
 export function resolveAssignedVisitTarget(
-  notification: Pick<ConvexNotification, 'actionUrl' | 'entityId' | 'metadata'>
+  notification: Pick<
+    NotificationResponse,
+    'actionUrl' | 'entityId' | 'metadata'
+  >
 ): AssignedVisitTarget | null {
   const metadata = getVisitAssignedNotificationMetadata(notification);
   const visitId = metadata.visitId ?? notification.entityId;

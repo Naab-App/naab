@@ -3,13 +3,13 @@ import { handleConvexError } from '@/lib/errors';
 import {
   OTP_RESEND_COOLDOWN_MS,
   persistOtpResendNotBefore
-} from '@/lib/otp-resend-cooldown';
-import { clearResetPasswordContext } from '@/lib/reset-password-context';
+} from '@/lib/auth/otp-resend-cooldown';
+import { clearResetPasswordContext } from '@/lib/auth/reset-password-context';
 import {
   type ForgotPasswordFormSchema,
   createForgotPasswordFormSchema
 } from '@/schemas/pages/_auth/forgot-password';
-import { useAuthActions } from '@convex-dev/auth/react';
+import { auth as authHooks } from '@/lib/convex/data/auth';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
@@ -25,7 +25,7 @@ export type ForgotPasswordHook = ReturnType<typeof useForgotPassword>;
 export function useForgotPassword() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { signIn } = useAuthActions();
+  const { signIn } = authHooks.useAuthActions();
   const [isLoading, setIsLoading] = useState(false);
   const formSchema = useMemo(() => createForgotPasswordFormSchema(t), [t]);
   useEffect(() => {

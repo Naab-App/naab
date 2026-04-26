@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { notifications as notificationHooks } from '@/lib/convex/data/notifications';
 import { BellIcon } from '@phosphor-icons/react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -10,13 +11,17 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { useConvexUnreadNotificationsCount } from '@/hooks/core/convex-notifications';
-import { useNotificationsStore } from '@/stores/notifications';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 const BELL_REMINDER_INTERVAL_MS = 7000;
 
-export function AppHeaderNotificationsTrigger() {
+interface AppHeaderNotificationsTriggerProps {
+  isOpen: boolean;
+}
+
+export function AppHeaderNotificationsTrigger(
+  props: AppHeaderNotificationsTriggerProps
+) {
   const { t } = useTranslation();
   const systemReducedMotion = useReducedMotion();
   const appReduceMotion = useUserPreferencesStore(
@@ -24,15 +29,10 @@ export function AppHeaderNotificationsTrigger() {
   );
   const disableBellMotion = !!(systemReducedMotion || appReduceMotion);
   const [bellWiggleKey, setBellWiggleKey] = useState(0);
+  const [hasNewNotification, setHasNewNotification] = useState(false);
   const previousUnreadCountRef = useRef<number | null>(null);
-  const hasNewNotification = useNotificationsStore(
-    (state) => state.hasNewNotification
-  );
-  const isNotificationsOpen = useNotificationsStore((state) => state.isOpen);
-  const setHasNewNotification = useNotificationsStore(
-    (state) => state.setHasNewNotification
-  );
-  const { unreadCount } = useConvexUnreadNotificationsCount();
+  const unreadCountQuery = notificationHooks.useGetUnreadNotificationsCount();
+  const unreadCount = unreadCountQuery.data ?? 0;
 
   const { ref, toggle, triggerProps } = useDynamicPopoverTrigger(
     'notifications',
@@ -53,7 +53,7 @@ export function AppHeaderNotificationsTrigger() {
       return;
     }
 
-    if (unreadCount > previousUnreadCount && !isNotificationsOpen) {
+    if (unreadCount > previousUnreadCount && !props.isOpen) {
       setHasNewNotification(true);
     }
 
@@ -66,7 +66,7 @@ export function AppHeaderNotificationsTrigger() {
     }
   }, [
     hasNewNotification,
-    isNotificationsOpen,
+    props.isOpen,
     setHasNewNotification,
     unreadCount
   ]);

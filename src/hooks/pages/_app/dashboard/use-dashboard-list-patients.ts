@@ -1,37 +1,30 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ConvexDashboardPatientRow } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
-import { getCashFlowReferenceTimestampMs } from '@/lib/convex/dashboard-mappers';
-import type { PatientSortBy } from '@/lib/convex/data/patients/types';
+import {
+  type DashboardPatientRow,
+  type DashboardPatientSortBy,
+  hooks as dashboardHooks,
+  getCashFlowReferenceTimestampMs
+} from '@/lib/convex/data/dashboard';
 
 const DASHBOARD_PATIENTS_PAGE_SIZE = 10;
 
-type ConvexDashboardPatientSortBy =
-  | 'fullName'
-  | 'phone'
-  | 'gender'
-  | 'isActive'
-  | 'createdAt';
-
 function normalizeDashboardPatientsSort(
-  sortBy: PatientSortBy | undefined,
+  sortBy: DashboardPatientSortBy | undefined,
   sortOrder: 'asc' | 'desc' | undefined
 ): {
-  sortBy: ConvexDashboardPatientSortBy;
+  sortBy: DashboardPatientSortBy;
   sortOrder: 'asc' | 'desc';
 } {
-  const allowed: ConvexDashboardPatientSortBy[] = [
+  const allowed: DashboardPatientSortBy[] = [
     'fullName',
     'phone',
     'gender',
     'isActive',
     'createdAt'
   ];
-  const nextBy: ConvexDashboardPatientSortBy =
-    sortBy !== undefined &&
-    allowed.includes(sortBy as ConvexDashboardPatientSortBy)
-      ? (sortBy as ConvexDashboardPatientSortBy)
+  const nextBy: DashboardPatientSortBy =
+    sortBy !== undefined && allowed.includes(sortBy as DashboardPatientSortBy)
+      ? (sortBy as DashboardPatientSortBy)
       : 'createdAt';
   const nextOrder: 'asc' | 'desc' =
     sortOrder ?? (nextBy === 'createdAt' ? 'desc' : 'asc');
@@ -47,7 +40,7 @@ export function useDashboardListPatients(
   filters: {
     search: string;
     isActive?: boolean;
-    sortBy: PatientSortBy | undefined;
+    sortBy: DashboardPatientSortBy | undefined;
     sortOrder: 'asc' | 'desc' | undefined;
   },
   options?: { enabled?: boolean }
@@ -99,21 +92,22 @@ export function useDashboardListPatients(
 
   const paginationCursor = cursorStack[pageIndex] ?? null;
 
-  const listArgs = isEnabled
-    ? {
-        search: filters.search.trim() || undefined,
-        isActive: filters.isActive,
-        sortBy: convexSortBy,
-        sortOrder: convexSortOrder,
-        referenceTimestamp,
-        paginationOpts: {
-          numItems: DASHBOARD_PATIENTS_PAGE_SIZE,
-          cursor: paginationCursor
-        }
-      }
-    : 'skip';
+  const listArgs = {
+    search: filters.search.trim() || undefined,
+    isActive: filters.isActive,
+    sortBy: convexSortBy,
+    sortOrder: convexSortOrder,
+    referenceTimestamp,
+    paginationOpts: {
+      numItems: DASHBOARD_PATIENTS_PAGE_SIZE,
+      cursor: paginationCursor
+    }
+  };
 
-  const live = useConvexQuery(convexApi.dashboard.listPatients, listArgs);
+  const patientsQuery = dashboardHooks.useGetDashboardPatients(listArgs, {
+    enabled: isEnabled
+  });
+  const live = patientsQuery.data;
 
   useEffect(() => {
     if (!live || live.isDone || !live.continueCursor) {
@@ -133,10 +127,10 @@ export function useDashboardListPatients(
     });
   }, [live, pageIndex]);
 
-  const rows: ConvexDashboardPatientRow[] = live?.page ?? [];
+  const rows: DashboardPatientRow[] = live?.page ?? [];
   const totalCount = live?.totalCount ?? 0;
   const isDone = live?.isDone ?? true;
-  const isLoading = live === undefined && isEnabled;
+  const isLoading = patientsQuery.isPending;
 
   const goToNextPage = useCallback(() => {
     if (!live || live.isDone || !live.continueCursor) {

@@ -10,15 +10,10 @@ import { useVerifyOtp } from '@/hooks/pages/_auth/verify-otp';
 export function VerifyOtpPage() {
   const { t } = useTranslation();
   const verifyOtp = useVerifyOtp();
-  if (verifyOtp.isUnsupportedFlowRedirecting) {
-    return null;
-  }
 
-  const flowType = verifyOtp.isTwoFactorFlow
-    ? 'twoFactor'
-    : verifyOtp.isResetPasswordFlow
-      ? 'resetPassword'
-      : 'emailVerification';
+  const flowType = verifyOtp.isResetPasswordFlow
+    ? 'resetPassword'
+    : 'emailVerification';
   const titleKey = `verifyOtp.pageHeader.${flowType}.title`;
   const subtitleKey = `verifyOtp.pageHeader.${flowType}.subtitle`;
   const subtitle = verifyOtp.email

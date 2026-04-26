@@ -2,8 +2,10 @@ import { CrownIcon, UserSwitchIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Form } from '@/components/common/form-wrapper';
 import { TruncateText } from '@/components/common/truncate-text';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { DialogFooter } from '@/components/dialogts/ui/dialog';
+import {
+  DialogFooter,
+  DialogWrapper
+} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {

@@ -1,14 +1,14 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
+  auth as authHooks,
   clearConvexAuthSession,
   waitForAuthenticatedConvexAuthSession
-} from '@/lib/convex/auth-session';
+} from '@/lib/convex/data/auth';
 import { handleConvexError } from '@/lib/errors';
 import {
   type SignUpFormSchema,
   createSignUpFormSchema
 } from '@/schemas/pages/_auth/sign-up';
-import { useAuthActions } from '@convex-dev/auth/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { CredentialResponse } from '@react-oauth/google';
 import { useRouter, useSearch } from '@tanstack/react-router';
@@ -24,7 +24,7 @@ export type SignUpHook = ReturnType<typeof useSignUp>;
 export function useSignUp() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { signIn, signOut } = useAuthActions();
+  const { signIn, signOut } = authHooks.useAuthActions();
   const { error: oauthError, error_description: oauthErrorDescription } =
     useSearch({ from: '/_auth/sign-up' });
   const [isEmailLoading, setIsEmailLoading] = useState(false);
@@ -62,7 +62,7 @@ export function useSignUp() {
     try {
       await signOut();
     } catch {
-      // Ignore cleanup failures and still clear local session state.
+      
     } finally {
       clearConvexAuthSession();
     }

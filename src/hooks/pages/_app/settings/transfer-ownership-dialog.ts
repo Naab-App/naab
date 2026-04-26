@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { EligibleOwner } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import type { EligibleOwner } from '@/lib/convex/data/clinics';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { handleAppError } from '@/lib/errors';
 import {
   type TransferOwnershipPasswordFormSchema,
@@ -29,12 +28,12 @@ export function useTransferOwnershipDialog() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
 
-  const eligibleOwnersData = useQuery(
-    convexApi.accountDeletion.getEligibleOwners,
-    isOpen ? {} : 'skip'
-  );
+  const eligibleOwnersQuery = clinicHooks.useGetEligibleOwners({
+    enabled: isOpen
+  });
+  const eligibleOwnersData = eligibleOwnersQuery.data;
   const isEligibleOwnersLoading = isOpen && eligibleOwnersData === undefined;
-  const transferMutation = useMutation(convexApi.clinics.transferOwnership);
+  const transferMutation = clinicHooks.useTransferClinicOwnership();
 
   const eligibleOwners = eligibleOwnersData?.owners ?? [];
   const selectedOwner = eligibleOwners.find(
@@ -82,7 +81,7 @@ export function useTransferOwnershipDialog() {
     setIsSubmitting(true);
     void (async () => {
       try {
-        await transferMutation({
+        await transferMutation.mutateAsync({
           newOwnerId: selectedOwnerId,
           password: values.password
         });

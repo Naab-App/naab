@@ -1,8 +1,11 @@
 import { UsersFourIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Form } from '@/components/common/form-wrapper';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { DialogFooter, useDialog } from '@/components/dialogts/ui/dialog';
+import {
+  DialogFooter,
+  DialogWrapper,
+  useDialog
+} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,

@@ -69,39 +69,23 @@
   }
 }
 
+html[data-reduce-motion='true'],
 html[data-reduce-motion='true'] *,
 html[data-reduce-motion='true'] *::before,
 html[data-reduce-motion='true'] *::after {
-  animation-duration: 0.001ms !important;
-  animation-delay: 0ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.001ms !important;
-  transition-delay: 0ms !important;
+  animation: none !important;
+  transition: none !important;
   scroll-behavior: auto !important;
 }
 
-html[data-reduce-motion='true'] .animate-spin {
-  animation: spin 1s linear infinite !important;
-  animation-duration: 1s !important;
-  animation-iteration-count: infinite !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
+  html,
   *,
   *::before,
   *::after {
-    animation-duration: 0.001ms !important;
-    animation-delay: 0ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    transition-delay: 0ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
-  }
-
-  .animate-spin {
-    animation: spin 1s linear infinite !important;
-    animation-duration: 1s !important;
-    animation-iteration-count: infinite !important;
   }
 }
 

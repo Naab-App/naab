@@ -1,5 +1,4 @@
-import { DeleteVisitDialog } from '@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog';
-import { RestockDialog } from '@/components/dialogts/common/restock-dialog/restock-dialog';
+import { Suspense, lazy } from 'react';
 import { AllPatientsTableSection } from '@/components/pages/_app/dashboard/all-patients-table-section/all-patients-table-section';
 import { KpiCardsSection } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-cards-section';
 import { PopularTreatmentsSection } from '@/components/pages/_app/dashboard/popular-treatments-section/popular-treatments-section';
@@ -9,6 +8,21 @@ import { TotalVisitorsSection } from '@/components/pages/_app/dashboard/total-vi
 import { useStockAvailabilitySection } from '@/hooks/pages/_app/dashboard/stock-availability-section';
 import { useTodayVisitsSection } from '@/hooks/pages/_app/dashboard/today-visits-section';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
+
+const LazyDeleteVisitDialog = lazy(() =>
+  import('@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog').then(
+    (module) => ({
+      default: module.DeleteVisitDialog
+    })
+  )
+);
+const LazyRestockDialog = lazy(() =>
+  import('@/components/dialogts/common/restock-dialog/restock-dialog').then(
+    (module) => ({
+      default: module.RestockDialog
+    })
+  )
+);
 
 export function DashboardPage() {
   const stockAvailabilitySection = useStockAvailabilitySection();
@@ -41,8 +55,12 @@ export function DashboardPage() {
       <div className="order-4 xl:col-start-1">
         <AllPatientsTableSection />
       </div>
-      <DeleteVisitDialog dialog={todayVisits.deleteVisitDialog} />
-      <RestockDialog restockDialog={stockAvailabilitySection.restockDialog} />
+      <Suspense fallback={null}>
+        <LazyDeleteVisitDialog dialog={todayVisits.deleteVisitDialog} />
+        <LazyRestockDialog
+          restockDialog={stockAvailabilitySection.restockDialog}
+        />
+      </Suspense>
     </div>
   );
 }

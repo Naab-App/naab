@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState } from 'react';
-import type { InvoiceListItem } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
+import { useCallback, useState } from 'react';
+import {
+  fetchInvoiceDetails,
+  hooks as invoiceHooks,
+  type InvoiceListItem
+} from '@/lib/convex/data/invoices';
 import { parseNumeric } from '@/utils/common/currency';
 import { previewPaymentReceipt } from '@/utils/pages/sales';
 
@@ -18,24 +19,16 @@ export type UsePaymentDetailsDialogHook = ReturnType<
 >;
 
 export function usePaymentDetailsDialog() {
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const [isOpen, setIsOpen] = useState(false);
   const [invoice, setInvoice] = useState<InvoiceListItem | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
 
   const shouldFetchDetail = isOpen && !!invoice?.id;
-  const invoiceDetailArgs = useMemo(() => {
-    if (!activeClinic?.id || !shouldFetchDetail || !invoice?.id) {
-      return 'skip' as const;
-    }
-
-    return { clinicId: activeClinic.id, invoiceId: invoice.id };
-  }, [activeClinic?.id, shouldFetchDetail, invoice?.id]);
-  const invoiceDetail = useQuery(
-    convexApi.invoices.getDetailed,
-    invoiceDetailArgs
-  );
-  const invoiceDetailPending = shouldFetchDetail && invoiceDetail === undefined;
+  const invoiceDetailQuery = invoiceHooks.useGetInvoice(invoice?.id ?? '', {
+    enabled: shouldFetchDetail
+  });
+  const invoiceDetail = invoiceDetailQuery.data;
+  const invoiceDetailPending = shouldFetchDetail && invoiceDetailQuery.isPending;
 
   const invoiceSnapshot = (invoiceDetail as InvoiceListItem | null) ?? invoice;
 

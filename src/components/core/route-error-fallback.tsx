@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { captureException } from '@/integrations/sentry/facade';
-import { getTextDirection } from '@/lib/text-direction';
+import { getTextDirection } from '@/lib/common/text-direction';
 import { ArrowClockwiseIcon, ToothIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +13,7 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { useConnectionStore } from '@/stores/connection';
+import { useConnectionIssue } from '@/hooks/core/online-status';
 
 interface RouteErrorFallbackProps {
   error?: Error;
@@ -36,7 +36,7 @@ function RouteErrorMessage(props: { message: string }) {
 export function RouteErrorFallback(props: RouteErrorFallbackProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const connectionIssue = useConnectionStore((state) => state.issue);
+  const connectionIssue = useConnectionIssue();
 
   const isLogoutAbort =
     props.error?.name === 'AbortError' &&

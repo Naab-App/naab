@@ -1,6 +1,14 @@
-import { TreatmentDialog } from '@/components/dialogts/pages/_app/treatments/treatments-dialog/treatment-dialog';
+import { Suspense, lazy } from 'react';
 import { TreatmentsTable } from '@/components/pages/_app/treatments/treatments-table';
 import { useTreatmentsPage } from '@/hooks/pages/_app/treatments-page';
+
+const LazyTreatmentDialog = lazy(() =>
+  import('@/components/dialogts/pages/_app/treatments/treatments-dialog/treatment-dialog').then(
+    (module) => ({
+      default: module.TreatmentDialog
+    })
+  )
+);
 
 export function TreatmentsPage() {
   const treatmentsPage = useTreatmentsPage();
@@ -8,9 +16,11 @@ export function TreatmentsPage() {
   return (
     <>
       <TreatmentsTable {...treatmentsPage} />
-      <TreatmentDialog
-        treatmentDialog={treatmentsPage.treatments.treatmentDialog}
-      />
+      <Suspense fallback={null}>
+        <LazyTreatmentDialog
+          treatmentDialog={treatmentsPage.treatments.treatmentDialog}
+        />
+      </Suspense>
     </>
   );
 }

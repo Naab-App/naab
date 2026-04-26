@@ -4,9 +4,12 @@ import type {
   StaffPageMemberRow,
   StaffPagePendingRow
 } from '@/@types/pages/pages/_app/staff';
-import { api as convexApi } from '@/lib/convex/api';
-import type { ConvexClinicMemberRow, StaffSortBy } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
+import { hooks as staffHooks } from '@/lib/convex/data/staff';
+import type {
+  StaffMemberRow,
+  StaffSortBy
+} from '@/lib/convex/data/staff';
 import type { StaffSearch } from '@/schemas/routes/_app/staff';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -26,7 +29,7 @@ const STAFF_SORT_MAPPING: ColumnSortMapping<StaffSortBy> = {
 const DEFAULT_TAB_FILTER: StaffTabFilter = 'all';
 
 function memberDisplayName(
-  user: NonNullable<ConvexClinicMemberRow['user']>
+  user: NonNullable<StaffMemberRow['user']>
 ): string | null {
   const fromName = user.name?.trim();
   if (fromName) {
@@ -41,7 +44,7 @@ function memberDisplayName(
   return fromParts.length > 0 ? fromParts : null;
 }
 
-function splitConvexMembers(rows: ConvexClinicMemberRow[] | undefined): {
+function splitConvexMembers(rows: StaffMemberRow[] | undefined): {
   members: StaffPageMemberRow[];
   pending: StaffPagePendingRow[];
   dentists: StaffPageDentistRow[];
@@ -125,12 +128,12 @@ export function useStaffPage() {
     onFiltersChange: handleFiltersChange
   });
 
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
+  const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
   const activeClinicId = activeClinic?.id ?? null;
-  const memberRows = useQuery(
-    convexApi.clinicMembers.list,
-    !activeClinicId ? 'skip' : {}
-  );
+  const memberRowsQuery = staffHooks.useGetStaffMembers({
+    enabled: !!activeClinicId
+  });
+  const memberRows = memberRowsQuery.data;
 
   const { members, pending, dentists } = useMemo(
     () => splitConvexMembers(memberRows),
@@ -195,7 +198,7 @@ export function useStaffPage() {
     membersData: filteredMembers,
     invitationsData: filteredPending,
     dentistsData,
-    isLoading: !!activeClinicId && memberRows === undefined,
+    isLoading: !!activeClinicId && memberRowsQuery.isPending,
     isFetching: false,
     tableSorting: tableSort.sorting,
     tabFilter: (tab ?? DEFAULT_TAB_FILTER) as StaffTabFilter,

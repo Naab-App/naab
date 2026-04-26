@@ -4,22 +4,19 @@ import {
   useRouterState
 } from '@tanstack/react-router';
 import { AppHeader } from '@/components/core/app-header';
-import { CurrencyConversionOverlay } from '@/components/core/currency-conversion-overlay/currency-conversion-overlay';
 import { Sidebar } from '@/components/pages/_app/side-bar/sidebar';
-import { useCurrencyConversionMonitor } from '@/hooks/core/currency-conversion-monitor';
 import { useDocumentTitle } from '@/hooks/core/document-title';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/utils/common/cn';
 
 export const Route = createFileRoute('/_app')({
-  // TanStack Router route cache, not Convex query caching.
+  
   staleTime: 1000 * 60 * 5,
   component: RouteComponent
 });
 
 function RouteComponent() {
   useDocumentTitle();
-  useCurrencyConversionMonitor();
   const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
   const shellScrollClass = useRouterState({
     select: (s) =>
@@ -37,22 +34,19 @@ function RouteComponent() {
   }
 
   return (
-    <>
-      <main className="flex h-dvh overflow-x-hidden overflow-y-hidden">
-        <Sidebar />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-hidden">
-          <AppHeader />
-          <div
-            className={cn(
-              shellScrollClass,
-              'flex min-h-0 min-w-0 flex-1 flex-col'
-            )}
-          >
-            <Outlet />
-          </div>
+    <main className="flex h-dvh overflow-x-hidden overflow-y-hidden">
+      <Sidebar />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-hidden">
+        <AppHeader />
+        <div
+          className={cn(
+            shellScrollClass,
+            'flex min-h-0 min-w-0 flex-1 flex-col'
+          )}
+        >
+          <Outlet />
         </div>
-      </main>
-      <CurrencyConversionOverlay />
-    </>
+      </div>
+    </main>
   );
 }

@@ -8,27 +8,7 @@ export type MouseImmediatePressEvent<T extends Element = Element> =
   | PointerEvent<T>
   | MouseEvent<T>;
 
-/**
- * **Mouse:** runs `onPress` on primary-button `pointerdown` when
- * `pointerType === 'mouse'` (not touch/pen). The synthetic `click` is then
- * ignored so the action does not run twice.
- *
- * **Touch, pen, keyboard:** `onPress` runs on `click` (Enter/Space on a native
- * `<button>` still produces `click`).
- *
- * Attach **all** returned pointer handlers plus `onClick` to the same element.
- * If the element already has `onPointerDown` / `onPointerUp` / `onPointerCancel`,
- * compose them in one callback (order matters only for side effects).
- *
- * `onPress` receives the activating event (`PointerEvent` on mouse-down path,
- * `MouseEvent` on the click path).
- *
- * When attaching handlers to a **container** that has interactive descendants
- * (buttons, links, menus), pass `canHandleMouseImmediatePress`. If it returns
- * `false` for a `pointerdown`, pointer capture and the mouse-down `onPress`
- * are skipped so nested controls keep native behavior; `click` may still run
- * `onPress` when appropriate.
- */
+
 export function useMouseImmediatePress() {
   const touchScreen = useTouchScreen();
   const skipNextClickRef = useRef(false);
@@ -76,8 +56,8 @@ export function useMouseImmediatePress() {
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
         } catch {
-          // Capture can fail for some ancestor/event-target combos (e.g. bubbled
-          // pointerdown from a nested input). onPress still runs; click is suppressed.
+          
+          
         }
         onPress(event);
       };
@@ -114,8 +94,8 @@ export function useMouseImmediatePress() {
         if (skipNextClickRef.current) {
           skipNextClickRef.current = false;
           clearPointerUpCleanup();
-          // DismissableLayer / other document listeners may still see this click
-          // from the same gesture as pointerdown-activated onPress; stop it.
+          
+          
           event.preventDefault();
           event.stopPropagation();
 

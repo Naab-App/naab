@@ -23,16 +23,7 @@ function focusTextField(element: HTMLElement): void {
   scheduleSelectEndAfterControlledUpdate(element);
 }
 
-/**
- * Shared open behavior for dialogs, drawers, and popovers: optionally move focus
- * to the first text field and place the caret after existing text. When there is
- * no such field yet (e.g. children not committed), retries after layout. When
- * there is no field after retry, default focus is suppressed so Radix does not
- * move focus to a trailing close control before inputs exist. When
- * `canAutoFocus()` is false (touch-capable / coarse pointer), always prevents
- * default to avoid unwanted keyboard. Drawer / bottom-sheet hosts skip calling
- * this path or prevent default separately.
- */
+
 export function handleOpenOverlayAutoFocus(
   event: Event,
   userOnOpenAutoFocus?: (event: Event) => void

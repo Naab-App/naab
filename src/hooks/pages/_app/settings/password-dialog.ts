@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getAppError, handleAppError, handleFormAppError } from '@/lib/errors';
 import {
   OTP_RESEND_COOLDOWN_MS,
   clearOtpResendCooldown,
   persistOtpResendNotBefore,
   readPersistedOtpResendNotBefore
-} from '@/lib/otp-resend-cooldown';
-import { syncFreshAuthSession } from '@/lib/sync-auth-session';
+} from '@/lib/auth/otp-resend-cooldown';
+import {
+  auth as authHooks,
+  syncFreshAuthSession
+} from '@/lib/convex/data/auth';
 import type { PasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
 import { createPasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
 import {
@@ -14,7 +17,6 @@ import {
   type VerifyOtpFormSchema,
   createVerifyOtpFormSchema
 } from '@/schemas/pages/_auth/verify-otp';
-import { useAuthActions } from '@convex-dev/auth/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -50,7 +52,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
   const { t } = useTranslation();
   const email = props.email;
   const hasPassword = props.hasPassword;
-  const { signIn } = useAuthActions();
+  const { signIn } = authHooks.useAuthActions();
   const [isOpen, setIsOpen] = useState(false);
   const [step, setStep] = useState<PasswordDialogStep>('password');
   const [isSendingCode, setIsSendingCode] = useState(false);

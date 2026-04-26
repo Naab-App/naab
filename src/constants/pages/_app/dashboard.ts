@@ -1,4 +1,4 @@
-import type { CashFlowPeriod } from '@/lib/convex/api';
+import type { CashFlowPeriod } from '@/lib/convex/data/dashboard';
 
 export const STOCK_COLORS = {
   available: 'var(--primary)',

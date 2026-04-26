@@ -1,7 +1,7 @@
 import {
   fetchFreshConvexAuthSession,
   getCachedConvexAuthSession
-} from '@/lib/convex/auth-session';
+} from '@/lib/convex/data/auth';
 import { verifyEmailSearchSchema } from '@/schemas/routes/_auth/verify-email';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 

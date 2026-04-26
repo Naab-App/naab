@@ -4,7 +4,7 @@ import type {
   DentistEarning,
   Expense,
   RecentTransaction
-} from '@/lib/convex/api';
+} from '@/lib/convex/data/clinic';
 import {
   ReceiptIcon,
   ShoppingCartIcon,

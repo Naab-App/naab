@@ -76,45 +76,7 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
       >
         {columnSettingsItem.column.header}
       </TruncateText>
-      {/* Temporarily disabled: per-column hide/show control
-      <IconButton
-        variant="ghost"
-        size="equal"
-        className={cn(
-          'shrink-0 rounded-sm p-0 ms-auto',
-          inDrawer ? 'size-9' : 'size-7',
-          columnSettingsItem.toggleDisabled && 'opacity-60'
-        )}
-        onClick={(e) => {
-          e.stopPropagation();
-          columnSettingsItem.onToggleVisibility();
-        }}
-        tooltip={
-          columnSettingsItem.column.visible
-            ? t('common.dataTable.hideColumn')
-            : t('common.dataTable.showColumn')
-        }
-        icon={
-          columnSettingsItem.column.visible ? (
-            <EyeIcon
-              className={cn(
-                'text-text-secondary',
-                inDrawer ? 'size-4.5' : 'size-3.5'
-              )}
-              weight="bold"
-            />
-          ) : (
-            <EyeSlashIcon
-              className={cn(
-                'text-text-tertiary',
-                inDrawer ? 'size-4.5' : 'size-3.5'
-              )}
-              weight="bold"
-            />
-          )
-        }
-      />
-      */}
+      {}
     </div>
   );
 }

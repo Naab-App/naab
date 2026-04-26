@@ -3,10 +3,7 @@ import { IS_WAITLIST_ROUTE_GATE_DISABLED } from '@/constants/core/waitlist-admin
 const WAITLIST_ADMIN_STORAGE_KEY = 'admin';
 const WAITLIST_ADMIN_STORAGE_VALUE = 'admin';
 
-/**
- * When true, {@link hasWaitlistAdminBypass} always succeeds and the app no longer
- * redirects visitors to `/waitlist`. Set back to false to restore the gate.
- */
+
 export { IS_WAITLIST_ROUTE_GATE_DISABLED } from '@/constants/core/waitlist-admin-bypass';
 
 export function enableWaitlistAdminBypass(): void {
@@ -24,11 +21,7 @@ export function enableWaitlistAdminBypass(): void {
   }
 }
 
-/**
- * When false (and {@link IS_WAITLIST_ROUTE_GATE_DISABLED} is false), the SPA is
- * restricted to the public waitlist route unless this bypass is set in
- * localStorage (used to reach sign-in and the authenticated app).
- */
+
 export function hasWaitlistAdminBypass(): boolean {
   if (IS_WAITLIST_ROUTE_GATE_DISABLED) {
     return true;

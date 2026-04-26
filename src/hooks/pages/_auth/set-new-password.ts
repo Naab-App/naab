@@ -1,16 +1,18 @@
 import { useMemo, useState } from 'react';
-import { clearConvexAuthSession } from '@/lib/convex/auth-session';
+import {
+  auth as authHooks,
+  clearConvexAuthSession
+} from '@/lib/convex/data/auth';
 import { handleConvexError } from '@/lib/errors';
 import { ERROR_CODES } from '@/lib/errors';
 import {
   clearResetPasswordContext,
   readResetPasswordContext
-} from '@/lib/reset-password-context';
+} from '@/lib/auth/reset-password-context';
 import {
   type SetNewPasswordFormSchema,
   createSetNewPasswordFormSchema
 } from '@/schemas/pages/_auth/set-new-password';
-import { useAuthActions } from '@convex-dev/auth/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
@@ -18,8 +20,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/set-new-password';
 
-// This form has no `code` field, so a stale-OTP error would silently bind
-// to an unregistered field. Force it to toast instead.
+
+
 const CONVEX_MODE_OVERRIDES = {
   [ERROR_CODES.INVALID_VERIFICATION_CODE]: 'toast' as const
 };
@@ -29,7 +31,7 @@ export type SetNewPasswordHook = ReturnType<typeof useSetNewPassword>;
 export function useSetNewPassword() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { signIn, signOut } = useAuthActions();
+  const { signIn, signOut } = authHooks.useAuthActions();
   const resetPasswordContext = readResetPasswordContext();
   const email = resetPasswordContext?.email ?? null;
   const otp = resetPasswordContext?.otp ?? null;

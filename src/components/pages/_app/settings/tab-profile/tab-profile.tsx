@@ -95,21 +95,6 @@ export function TabProfile(props: TabProfileProps) {
           variant: props.profile.hasPassword ? 'outline' : 'primary'
         }}
       />
-      {/* <ProfileRow
-        label={t('settings.twoFactor.label')}
-        value={
-          profile.profileData.twoFactorEnabled
-            ? t('settings.twoFactor.enabled')
-            : t('settings.twoFactor.disabled')
-        }
-        action={{
-          label: profile.profileData.twoFactorEnabled
-            ? t('settings.twoFactor.disable')
-            : t('settings.twoFactor.enable'),
-          onClick: profile.handleOpenTwoFactorDialog,
-          variant: profile.profileData.twoFactorEnabled ? 'outline' : 'primary'
-        }}
-      /> */}
       <ProfileRow
         label={t('settings.deleteAccount.label')}
         value={

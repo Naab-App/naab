@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const srcRoot = path.join(process.cwd(), 'src');
-const binding = "@/lib/convex/convex-react-bindings";
+const binding = "@/lib/convex/hooks";
 
 function processFile(filePath) {
-  if (filePath.endsWith('convex-loose-client-hooks.ts')) {
+  if (filePath.replace(/\\/g, '/').endsWith('src/lib/convex/hooks.ts')) {
     return 0;
   }
   let s = fs.readFileSync(filePath, 'utf8');

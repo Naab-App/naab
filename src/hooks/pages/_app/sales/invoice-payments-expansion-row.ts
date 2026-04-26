@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react';
-import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import {
+  hooks as invoiceHooks,
+  type InvoiceListItem,
+  type InvoicePayment
+} from '@/lib/convex/data/invoices';
 import { handleAppError } from '@/lib/errors';
 import { previewPaymentReceipt } from '@/lib/pages/_app/sales/preview-payment';
 import { useTranslation } from 'react-i18next';
@@ -47,18 +49,15 @@ export function useInvoicePaymentsExpansionRow(
   props: InvoicePaymentsExpansionRowPropsHook
 ) {
   const { t } = useTranslation();
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
-  const invoiceDetail = useQuery(
-    convexApi.invoices.getDetailed,
-    !activeClinic?.id || !props.invoiceId
-      ? 'skip'
-      : { clinicId: activeClinic.id, invoiceId: props.invoiceId }
-  );
+  const invoiceDetailQuery = invoiceHooks.useGetInvoice(props.invoiceId, {
+    enabled: !!props.invoiceId
+  });
+  const invoiceDetail = invoiceDetailQuery.data;
   const payments = invoiceDetail?.payments ?? props.payments ?? [];
   const hasFreshPayments = !!invoiceDetail;
 
-  const removePayment = useMutation(convexApi.payments.remove);
-  const updatePaymentAmount = useMutation(convexApi.payments.update);
+  const deletePayment = invoiceHooks.useDeleteInvoicePayment();
+  const updatePaymentAmount = invoiceHooks.useUpdateInvoicePayment();
 
   const [refundDialogOpen, setRefundDialogOpen] = useState(false);
   const [pendingRefund, setPendingRefund] = useState<PendingRefund | null>(
@@ -82,15 +81,9 @@ export function useInvoicePaymentsExpansionRow(
 
   const handleConfirmRefund = () => {
     if (!pendingRefund) return;
-    const clinicId = activeClinic?.id;
-    if (!clinicId) {
-      return;
-    }
 
-    void removePayment({
-      clinicId,
-      paymentId: pendingRefund.paymentId
-    })
+    void deletePayment
+      .mutateAsync(pendingRefund.paymentId)
       .then(() => {
         toast.success(t('sales.table.paymentHistory.refundSuccess'));
         setRefundDialogOpen(false);
@@ -112,19 +105,15 @@ export function useInvoicePaymentsExpansionRow(
 
   const handleConfirmUpdateAmount = () => {
     if (!pendingUpdateAmount) return;
-    const clinicId = activeClinic?.id;
-    if (!clinicId) {
-      return;
-    }
 
     const parsedAmount = parseFloat(newAmount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) return;
 
-    void updatePaymentAmount({
-      clinicId,
-      paymentId: pendingUpdateAmount.paymentId,
-      amount: parsedAmount
-    })
+    void updatePaymentAmount
+      .mutateAsync({
+        paymentId: pendingUpdateAmount.paymentId,
+        body: { amount: parsedAmount }
+      })
       .then(() => {
         toast.success(t('sales.table.paymentHistory.updateAmountSuccess'));
         setUpdateDialogOpen(false);

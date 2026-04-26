@@ -1,14 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { PatientAttachment } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/cast-convex-args';
-import { convexClient } from '@/lib/convex/client';
-import { useMutation as useConvexMutation } from '@/lib/convex/convex-react-bindings';
-import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
+import { uploadFileToConvexStorage } from '@/lib/convex/storage';
 import { hooks as patientAttachmentsHooks } from '@/lib/convex/data/patient-attachments';
 import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
 import { getAppErrorMessageMetadata } from '@/lib/errors';
-import type { FunctionArgs } from 'convex/server';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -58,9 +52,12 @@ export function useUploadAttachmentsDialog(
   options: UploadAttachmentsDialogOptions
 ) {
   const { t } = useTranslation();
-  const generateUploadUrl = useConvexMutation(
-    convexApi.patientAttachments.generateUploadUrl
-  );
+  const generateUploadUrlMutation =
+    patientAttachmentsHooks.useGeneratePatientAttachmentUploadUrl();
+  const createAttachmentMutation =
+    patientAttachmentsHooks.useCreatePatientAttachment();
+  const generateUploadUrl = generateUploadUrlMutation.mutateAsync;
+  const createAttachment = createAttachmentMutation.mutateAsync;
   const deleteAttachmentMutation =
     patientAttachmentsHooks.useDeletePatientAttachment({
       onError: () => {
@@ -154,10 +151,6 @@ export function useUploadAttachmentsDialog(
           prev.map((f) => (f.id === fileId ? { ...f, progress: 10 } : f))
         );
 
-        if (!convexClient) {
-          throw new Error('Convex client is not configured');
-        }
-
         const { uploadUrl } = await generateUploadUrl({
           patientId: options.patientId
         });
@@ -176,18 +169,11 @@ export function useUploadAttachmentsDialog(
           prev.map((f) => (f.id === fileId ? { ...f, progress: 80 } : f))
         );
 
-        const created = await convexClient.mutation(
-          convexApi.patientAttachments.confirmUpload,
-          castConvexArgs<
-            FunctionArgs<typeof convexApi.patientAttachments.confirmUpload>
-          >({
-            patientId: options.patientId,
-            storageId,
-            fileName: file.name
-          })
-        );
-
-        const createdAttachment = created as PatientAttachment;
+        const createdAttachment = await createAttachment({
+          patientId: options.patientId,
+          storageId,
+          fileName: file.name
+        });
 
         setPendingUploads((prev) =>
           prev.map((f) =>
@@ -225,7 +211,7 @@ export function useUploadAttachmentsDialog(
         return false;
       }
     },
-    [generateUploadUrl, options.patientId]
+    [createAttachment, generateUploadUrl, options.patientId]
   );
 
   const handleFilesSelect = useCallback(
@@ -299,13 +285,10 @@ export function useUploadAttachmentsDialog(
         return prev.filter((f) => f.id !== id);
       });
       if (fileToRemove?.attachmentId) {
-        deleteAttachmentMutation.mutate({
-          attachmentId: fileToRemove.attachmentId,
-          patientId: options.patientId
-        });
+        deleteAttachmentMutation.mutate(fileToRemove.attachmentId);
       }
     },
-    [deleteAttachmentMutation, options.patientId]
+    [deleteAttachmentMutation]
   );
 
   const handleCancel = useCallback(() => {

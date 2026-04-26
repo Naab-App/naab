@@ -1,0 +1,87 @@
+import { queries as dashboardQueries } from '@/lib/convex/data/dashboard/queries';
+import type {
+  DashboardQueryOptions,
+  GetDashboardCashFlowQueryParams,
+  GetDashboardPatientsQueryParams,
+  GetDashboardTodayVisitsQueryParams
+} from '@/lib/convex/data/dashboard/types';
+import { useQuery } from '@tanstack/react-query';
+
+export const hooks = {
+  useGetDashboardKpiStats: (options?: DashboardQueryOptions) => {
+    const query = useQuery({
+      ...dashboardQueries.kpiStats(undefined, options?.enabled)
+    });
+
+    return {
+      ...query,
+      isPending: (options?.enabled ?? true) && query.isPending
+    };
+  },
+
+  useGetDashboardPopularTreatments: (options?: DashboardQueryOptions) => {
+    const query = useQuery({
+      ...dashboardQueries.popularTreatments(undefined, options?.enabled)
+    });
+
+    return {
+      ...query,
+      isPending: (options?.enabled ?? true) && query.isPending
+    };
+  },
+
+  useGetDashboardCashFlow: (
+    params: GetDashboardCashFlowQueryParams,
+    options?: DashboardQueryOptions
+  ) => {
+    const query = useQuery({
+      ...dashboardQueries.cashFlow(params, options?.enabled)
+    });
+
+    return {
+      ...query,
+      isPending: (options?.enabled ?? true) && query.isPending
+    };
+  },
+
+  useGetDashboardStockOverview: (options?: DashboardQueryOptions) => {
+    const query = useQuery({
+      ...dashboardQueries.stockOverview(undefined, options?.enabled)
+    });
+
+    return {
+      ...query,
+      isPending: (options?.enabled ?? true) && query.isPending
+    };
+  },
+
+  useGetDashboardTodayVisits: (
+    params: GetDashboardTodayVisitsQueryParams,
+    options?: DashboardQueryOptions
+  ) => {
+    const query = useQuery({
+      ...dashboardQueries.todayVisits(params, options?.enabled)
+    });
+
+    return {
+      ...query,
+      isPending: (options?.enabled ?? true) && query.isPending
+    };
+  },
+
+  useGetDashboardPatients: (
+    params: GetDashboardPatientsQueryParams,
+    options?: DashboardQueryOptions
+  ) => {
+    const query = useQuery({
+      ...dashboardQueries.patients(params, options?.enabled)
+    });
+
+    return {
+      ...query,
+      isPending: (options?.enabled ?? true) && query.isPending
+    };
+  }
+};
+
+export const dashboard = hooks;

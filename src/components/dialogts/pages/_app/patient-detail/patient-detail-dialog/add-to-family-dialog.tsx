@@ -1,11 +1,9 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import type { ConvexFamilyDto } from '@/lib/convex/api';
 import {
-  useQuery as useConvexQuery,
-  useMutation
-} from '@/lib/convex/convex-react-bindings';
-import { queryFamily } from '@/lib/convex/family-helpers';
+  hooks as familiesHooks,
+  getFamilyFn
+} from '@/lib/convex/data/families';
+import type { FamilyListItem } from '@/lib/convex/data/families/types';
 import { handleAppError } from '@/lib/errors';
 import {
   CheckIcon,
@@ -17,8 +15,10 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TruncateText } from '@/components/common/truncate-text';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { useDialog } from '@/components/dialogts/ui/dialog';
+import {
+  DialogWrapper,
+  useDialog
+} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   Avatar,
   AvatarFallback,
@@ -67,11 +67,11 @@ interface AddToFamilyDialogProps {
 interface AddToFamilyDialogContentProps {
   search: string;
   onSearchChange: (value: string) => void;
-  families: ConvexFamilyDto[];
+  families: FamilyListItem[];
   isLoading: boolean;
   selectedId: string | null;
   isProcessing: boolean;
-  onSelect: (family: ConvexFamilyDto) => void;
+  onSelect: (family: FamilyListItem) => void;
   avatarFallbackColorClassName: string;
 }
 
@@ -230,15 +230,14 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
     limit: ADD_TO_FAMILY_LIST_LIMIT,
     search: debouncedSearch || undefined
   };
-  const familiesLive = useConvexQuery(
-    convexApi.families.list,
-    props.isOpen ? listArgs : 'skip'
-  );
-  const manageMembers = useMutation(convexApi.families.manageMembers);
+  const familiesLive = familiesHooks.useGetFamilies(listArgs, {
+    enabled: props.isOpen
+  });
+  const manageMembers = familiesHooks.useManageFamilyMembers();
 
-  const families = familiesLive?.data ?? [];
-  const isFamiliesListLoading = props.isOpen && familiesLive === undefined;
-  const isProcessing = isSaving;
+  const families = familiesLive.data?.data ?? [];
+  const isFamiliesListLoading = props.isOpen && familiesLive.isLoading;
+  const isProcessing = isSaving || manageMembers.isPending;
 
   const selectedFamily = families.find((f) => f.id === selectedId);
   const canSave =
@@ -267,7 +266,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
     }
   }, [families, isFamiliesListLoading, selectedId]);
 
-  const handleSelect = (family: ConvexFamilyDto) => {
+  const handleSelect = (family: FamilyListItem) => {
     if (isProcessing) return;
     setSelectedId(family.id === selectedId ? null : family.id);
   };
@@ -282,7 +281,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       setIsSaving(true);
 
       if (currentFamilyId && currentFamilyId !== selectedFamilyId) {
-        const currentFamilyDetail = await queryFamily(currentFamilyId);
+        const currentFamilyDetail = await getFamilyFn(currentFamilyId);
         const remainingMemberIds = (currentFamilyDetail.members ?? [])
           .map((member) => member.id)
           .filter((memberId) => memberId !== props.patientId);
@@ -292,14 +291,16 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
             ? currentFamilyDetail.headPatientId
             : (remainingMemberIds[0] ?? null);
 
-        await manageMembers({
+        await manageMembers.mutateAsync({
           familyId: currentFamilyId,
-          memberPatientIds: remainingMemberIds,
-          headPatientId: nextHeadPatientId
+          body: {
+            memberPatientIds: remainingMemberIds,
+            headPatientId: nextHeadPatientId
+          }
         });
       }
 
-      const familyDetail = await queryFamily(selectedFamilyId);
+      const familyDetail = await getFamilyFn(selectedFamilyId);
       const updatedMemberIds = Array.from(
         new Set([
           props.patientId,
@@ -311,10 +312,12 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
           ? props.patientId
           : familyDetail.headPatientId;
 
-      await manageMembers({
+      await manageMembers.mutateAsync({
         familyId: selectedFamilyId,
-        memberPatientIds: updatedMemberIds,
-        headPatientId: nextHeadPatientId
+        body: {
+          memberPatientIds: updatedMemberIds,
+          headPatientId: nextHeadPatientId
+        }
       });
 
       toast.success(

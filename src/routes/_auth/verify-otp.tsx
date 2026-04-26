@@ -12,9 +12,7 @@ export const Route = createFileRoute('/_auth/verify-otp')({
   ),
   validateSearch: verifyOtpSearchSchema,
   beforeLoad: ({ search }) => {
-    const isTwoFactorFlow = search.type === 'two-factor';
-    const willRedirect = !search.email && !isTwoFactorFlow;
-    if (willRedirect) {
+    if (!search.email) {
       throw redirect({ to: '/sign-in' });
     }
   }

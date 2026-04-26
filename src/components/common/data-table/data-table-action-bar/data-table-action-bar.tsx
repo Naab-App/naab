@@ -1,22 +1,13 @@
-import {
-  Suspense,
-  lazy,
-  startTransition,
-  useEffect,
-  useRef,
-  useState
-} from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { ToolbarPanel } from '@/@types/common/components/data-table/data-table-action-bar';
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
-import {
-  FunnelIcon,
-  MagnifyingGlassIcon,
-  SlidersHorizontalIcon
-} from '@phosphor-icons/react';
+import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useTranslation } from 'react-i18next';
 import { EntriesCounter } from './entries-counter';
+import { AdvancedFilterTrigger } from '@/components/common/data-table/advanced-filters/advanced-filter-trigger';
+import { ColumnSettingsPopover } from '@/components/common/data-table/column-settings-popover/column-settings-popover';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
@@ -34,20 +25,6 @@ const LazyMobileSearchDrawer = lazy(() =>
   import('./mobile-search-drawer').then((module) => ({
     default: module.MobileSearchDrawer
   }))
-);
-const LazyAdvancedFilterTrigger = lazy(() =>
-  import('@/components/common/data-table/advanced-filters/advanced-filter-trigger').then(
-    (module) => ({
-      default: module.AdvancedFilterTrigger
-    })
-  )
-);
-const LazyColumnSettingsPopover = lazy(() =>
-  import('@/components/common/data-table/column-settings-popover/column-settings-popover').then(
-    (module) => ({
-      default: module.ColumnSettingsPopover
-    })
-  )
 );
 
 interface DataTableActionBarBaseOptions {
@@ -108,10 +85,6 @@ export function DataTableActionBar<TData>(
   const [toolbarPanel, setToolbarPanel] = useState<ToolbarPanel>('none');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSearchDrawerOpen, setIsSearchDrawerOpen] = useState(false);
-  const [shouldLoadAdvancedFilters, setShouldLoadAdvancedFilters] =
-    useState(false);
-  const [shouldLoadColumnSettings, setShouldLoadColumnSettings] =
-    useState(false);
   const [inputValue, setInputValue] = useState(p.dataTable.searchQuery);
   const previousSearchQueryRef = useRef(p.dataTable.searchQuery);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -246,24 +219,6 @@ export function DataTableActionBar<TData>(
   const handleSearchButtonClick = isMobileDrawerSearch
     ? handleOpenSearchDrawer
     : handleToggleSearch;
-  const queueAdvancedFilterLoad = () => {
-    if (shouldLoadAdvancedFilters) {
-      return;
-    }
-
-    startTransition(() => {
-      setShouldLoadAdvancedFilters(true);
-    });
-  };
-  const queueColumnSettingsLoad = () => {
-    if (shouldLoadColumnSettings) {
-      return;
-    }
-
-    startTransition(() => {
-      setShouldLoadColumnSettings(true);
-    });
-  };
   const mouseImmediatePress = useMouseImmediatePress();
   const searchOpenPress = mouseImmediatePress.bindPress((_event) =>
     handleSearchButtonClick()
@@ -325,70 +280,23 @@ export function DataTableActionBar<TData>(
             )}
             {p.customFilter}
             {p.advancedFilters && isDesktop && (
-              <div>
-                {shouldLoadAdvancedFilters ? (
-                  <Suspense fallback={null}>
-                    <LazyAdvancedFilterTrigger
-                      advancedFilters={p.advancedFilters}
-                      open={toolbarPanel === 'filters'}
-                      onOpenChange={(open) =>
-                        setToolbarPanel(open ? 'filters' : 'none')
-                      }
-                    />
-                  </Suspense>
-                ) : (
-                  <IconButton
-                    variant="outline"
-                    size="equal"
-                    className={cn(
-                      'relative max-md:px-3 size-10 shrink-0 overflow-visible',
-                      toolbarPanel === 'filters' &&
-                        'border-primary/40 bg-background-elevated'
-                    )}
-                    tooltip={t('common.advancedFilter.filter')}
-                    icon={FunnelIcon}
-                    iconProps={{ weight: 'regular', className: 'size-4.5' }}
-                    onMouseEnter={queueAdvancedFilterLoad}
-                    onFocus={queueAdvancedFilterLoad}
-                    onClick={() => {
-                      queueAdvancedFilterLoad();
-                      setToolbarPanel('filters');
-                    }}
-                  />
-                )}
-              </div>
+              <AdvancedFilterTrigger
+                advancedFilters={p.advancedFilters}
+                open={toolbarPanel === 'filters'}
+                onOpenChange={(open) =>
+                  setToolbarPanel(open ? 'filters' : 'none')
+                }
+              />
             )}
-            {p.columnSettings &&
-              (shouldLoadColumnSettings ? (
-                <Suspense fallback={null}>
-                  <LazyColumnSettingsPopover
-                    columnSettings={p.columnSettings}
-                    open={toolbarPanel === 'columns'}
-                    onOpenChange={(open) =>
-                      setToolbarPanel(open ? 'columns' : 'none')
-                    }
-                  />
-                </Suspense>
-              ) : (
-                <IconButton
-                  variant="outline"
-                  size="equal"
-                  className={cn(
-                    'relative max-md:px-3 transition-colors size-10',
-                    toolbarPanel === 'columns' &&
-                      'border-primary/40 bg-background-elevated'
-                  )}
-                  tooltip={t('common.dataTable.columnSettings')}
-                  icon={SlidersHorizontalIcon}
-                  iconProps={{ className: 'size-4.5 shrink-0' }}
-                  onMouseEnter={queueColumnSettingsLoad}
-                  onFocus={queueColumnSettingsLoad}
-                  onClick={() => {
-                    queueColumnSettingsLoad();
-                    setToolbarPanel('columns');
-                  }}
-                />
-              ))}
+            {p.columnSettings && (
+              <ColumnSettingsPopover
+                columnSettings={p.columnSettings}
+                open={toolbarPanel === 'columns'}
+                onOpenChange={(open) =>
+                  setToolbarPanel(open ? 'columns' : 'none')
+                }
+              />
+            )}
             {p.action && <LimitedActionButton action={p.action} />}
           </div>
         </div>

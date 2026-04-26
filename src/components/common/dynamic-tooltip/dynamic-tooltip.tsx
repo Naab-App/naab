@@ -139,8 +139,8 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
                           ? payloadWidth + TOOLTIP_HORIZONTAL_CHROME_PX
                           : undefined;
 
-                      // Base UI passes full React DOM div props; several names overlap
-                      // Framer Motion’s gesture/animation API with incompatible typings.
+                      
+                      
                       const {
                         onDrag: _onDrag,
                         onDragStart: _onDragStart,

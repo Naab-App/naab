@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
@@ -7,15 +7,11 @@ import type {
 import type {
   GetInvoicesQueryParams,
   InvoiceListItem,
-  InvoiceListResponse,
   InvoicePayment,
   InvoiceSortBy,
   InvoiceStatus
-} from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/cast-convex-args';
-import { convexClient } from '@/lib/convex/client';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+} from '@/lib/convex/data/invoices';
+import { hooks as invoiceHooks } from '@/lib/convex/data/invoices';
 import { downloadInvoice as previewInvoice } from '@/lib/pages/_app/sales/download-invoice';
 import {
   CalendarCheckIcon,
@@ -35,7 +31,6 @@ import {
 } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
-import type { FunctionArgs } from 'convex/server';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
@@ -176,10 +171,6 @@ interface InvoicesTablePropsHook {
 export function useInvoicesTable(props?: InvoicesTablePropsHook) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
-  const previousInvoicesRef = useRef<InvoiceListResponse | undefined>(
-    undefined
-  );
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
   const { isMobile } = useBreakpoint();
@@ -219,70 +210,10 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
   );
 
   const shouldFetch = props?.patientId ? !!props.patientId : true;
-  const invoicesListArgs = useMemo(() => {
-    if (!shouldFetch || !activeClinic?.id) {
-      return 'skip' as const;
-    }
-
-    return castConvexArgs<
-      FunctionArgs<typeof convexApi.invoices.listDetailedPage>
-    >({
-      clinicId: activeClinic.id,
-      filter: queryParams.filter,
-      limit: queryParams.limit,
-      page: queryParams.page,
-      patientId: queryParams.patientId,
-      search: queryParams.search,
-      sortBy: queryParams.sortBy,
-      sortOrder: queryParams.sortOrder,
-      status: queryParams.status
-    });
-  }, [
-    shouldFetch,
-    activeClinic?.id,
-    queryParams.filter,
-    queryParams.limit,
-    queryParams.page,
-    queryParams.patientId,
-    queryParams.search,
-    queryParams.sortBy,
-    queryParams.sortOrder,
-    queryParams.status
-  ]);
-  const invoicesLive = useQuery(
-    convexApi.invoices.listDetailedPage,
-    invoicesListArgs
-  );
-  useEffect(() => {
-    if (invoicesLive !== undefined) {
-      previousInvoicesRef.current = invoicesLive;
-    }
-  }, [invoicesLive]);
-  const activeClinicLoading = activeClinic === undefined;
-  const listData: InvoiceListResponse | undefined =
-    invoicesLive !== undefined
-      ? invoicesLive
-      : activeClinicLoading
-        ? previousInvoicesRef.current
-        : undefined;
-  const isListLoading =
-    shouldFetch &&
-    (activeClinicLoading ||
-      (invoicesListArgs !== 'skip' && invoicesLive === undefined && !listData));
-
-  const refetch = useCallback(async () => {
-    if (!convexClient || invoicesListArgs === 'skip') {
-      return { data: listData };
-    }
-    const data = (await convexClient.query(
-      convexApi.invoices.listDetailedPage,
-      invoicesListArgs as FunctionArgs<
-        typeof convexApi.invoices.listDetailedPage
-      >
-    )) as InvoiceListResponse;
-
-    return { data };
-  }, [invoicesListArgs, listData]);
+  const invoicesQuery = invoiceHooks.useGetInvoices(queryParams, {
+    enabled: shouldFetch
+  });
+  const listData = invoicesQuery.data;
 
   const toggleRowExpansion = useCallback((rowId: string) => {
     setExpandedRows((prev) => {
@@ -603,11 +534,11 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
     toggleRowExpansion,
     isRowExpanded,
     canExpand,
-    isLoading: isListLoading,
-    isFetching: isListLoading,
-    isError: false,
-    error: null,
-    refetch,
+    isLoading: invoicesQuery.isPending,
+    isFetching: invoicesQuery.isFetching,
+    isError: invoicesQuery.isError,
+    error: invoicesQuery.error,
+    refetch: invoicesQuery.refetch,
     tableSort
   };
 }

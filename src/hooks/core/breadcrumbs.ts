@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
+import { hooks as staffHooks } from '@/lib/convex/data/staff';
+import { hooks as stockHooks } from '@/lib/convex/data/stock';
 import {
   BuildingsIcon,
   CalendarCheckIcon,
@@ -186,10 +186,10 @@ export function useBreadcrumbs(): BreadcrumbsHook {
   );
   const patientBreadcrumbData = patientBreadcrumbQuery.data;
 
-  const clinicMembers = useQuery(
-    convexApi.clinicMembers.list,
-    isStaffDetail ? {} : 'skip'
-  );
+  const clinicMembersQuery = staffHooks.useGetStaffMembers({
+    enabled: isStaffDetail
+  });
+  const clinicMembers = clinicMembersQuery.data;
   const staffMemberName = useMemo(() => {
     if (!staffMemberId || !clinicMembers) {
       return null;
@@ -198,14 +198,13 @@ export function useBreadcrumbs(): BreadcrumbsHook {
 
     return row?.user?.name ?? null;
   }, [clinicMembers, staffMemberId]);
-  const isStaffMemberLoading = isStaffDetail && clinicMembers === undefined;
+  const isStaffMemberLoading = isStaffDetail && clinicMembersQuery.isPending;
 
-  const stockItemRow = useQuery(
-    convexApi.stockItems.getForActiveClinic,
-    stockEditId ? { stockItemId: stockEditId } : 'skip'
-  );
-  const stockEditName = stockItemRow?.name ?? null;
-  const isStockItemLoading = !!stockEditId && stockItemRow === undefined;
+  const stockItemQuery = stockHooks.useGetStockItem(stockEditId, {
+    enabled: isStockEdit
+  });
+  const stockEditName = stockItemQuery.data?.name ?? null;
+  const isStockItemLoading = !!stockEditId && stockItemQuery.isPending;
 
   const metadata = ROUTE_METADATA[primaryPath];
 

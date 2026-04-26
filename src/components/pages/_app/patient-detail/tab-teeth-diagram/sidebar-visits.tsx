@@ -1,11 +1,11 @@
-import type { StockItemListItem } from '@/lib/convex/api';
+import { Suspense, lazy } from 'react';
+import type { StockItemListItem } from '@/lib/convex/data/stock';
 import {
   CalendarBlankIcon,
   PlusIcon,
   ReceiptIcon,
   XIcon
 } from '@phosphor-icons/react';
-import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import { SidebarLoadingOverlay } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-loading-overlay';
 import { VisitsListContent } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/visits-list-content';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,14 @@ import {
 import type { SidebarVisitsHook } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import { formatCurrency } from '@/utils/common/currency';
+
+const LazyDeleteConfirmationDialog = lazy(() =>
+  import('@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog').then(
+    (module) => ({
+      default: module.DeleteConfirmationDialog
+    })
+  )
+);
 
 interface SidebarVisitsProps {
   sidebarVisits: SidebarVisitsHook;
@@ -81,7 +89,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
   } = props.sidebarVisits;
 
   const deleteDialog = (
-    <DeleteConfirmationDialog
+    <LazyDeleteConfirmationDialog
       open={!!pendingDeleteVisit}
       onOpenChange={(open) => {
         if (!open) setPendingDeleteVisit(null);
@@ -110,7 +118,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
   );
 
   const treatmentPlanDeleteDialog = (
-    <DeleteConfirmationDialog
+    <LazyDeleteConfirmationDialog
       open={!!pendingDeleteTreatmentPlan}
       onOpenChange={(open) => {
         if (!open) setPendingDeleteTreatmentPlan(null);
@@ -129,7 +137,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
       {pendingDeleteTreatmentPlan &&
       pendingDeleteTreatmentPlan.invoicePaidAmount > 0 ? (
         <div className="px-6 min-w-0 overflow-hidden">
-          <p className="text-sm text-text-secondary break-words">
+          <p className="text-sm text-text-secondary wrap-break-word">
             {t(
               'teethDiagram.deleteTreatmentPlanDialog.descriptionPaidBalance',
               {
@@ -141,7 +149,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
           </p>
         </div>
       ) : null}
-    </DeleteConfirmationDialog>
+    </LazyDeleteConfirmationDialog>
   );
 
   if (!useDrawerMode) {
@@ -165,8 +173,10 @@ export function SidebarVisits(props: SidebarVisitsProps) {
             </div>
           )}
         </div>
-        {deleteDialog}
-        {treatmentPlanDeleteDialog}
+        <Suspense fallback={null}>
+          {deleteDialog}
+          {treatmentPlanDeleteDialog}
+        </Suspense>
       </>
     );
   }
@@ -249,8 +259,10 @@ export function SidebarVisits(props: SidebarVisitsProps) {
           </div>
         </DrawerContent>
       </Drawer>
-      {deleteDialog}
-      {treatmentPlanDeleteDialog}
+      <Suspense fallback={null}>
+        {deleteDialog}
+        {treatmentPlanDeleteDialog}
+      </Suspense>
     </>
   );
 }

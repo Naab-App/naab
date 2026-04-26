@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Form } from '@/components/common/form-wrapper';
 import { LimitedButton } from '@/components/common/limited-button';
 import { PhoneInput } from '@/components/common/phone-input';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   DialogCancelButton,
-  DialogFooter
-} from '@/components/dialogts/ui/dialog';
+  DialogFooter,
+  DialogWrapper
+} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   FormControl,
   FormField,

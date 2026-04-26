@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useMutation } from '@/lib/convex/convex-react-bindings';
+import { useMutation } from '@/lib/convex/hooks';
 import { handleAppError, handleConvexError } from '@/lib/errors';
 import {
   type WaitlistFormSchema,

@@ -4,8 +4,8 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { type TreatmentListResponse, api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import type { TreatmentListResponse } from '@/lib/convex/data/treatments';
+import { hooks as treatmentsHooks } from '@/lib/convex/data/treatments';
 import { handleConvexError } from '@/lib/errors';
 import {
   type TreatmentFormInputSchema,
@@ -102,9 +102,8 @@ export function useTreatments(props: TreatmentsPropsHook) {
     reValidateMode: 'onChange'
   });
 
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
-  const createTreatmentMutation = useMutation(convexApi.treatments.create);
-  const updateTreatmentMutation = useMutation(convexApi.treatments.update);
+  const createTreatmentMutation = treatmentsHooks.useCreateTreatment();
+  const updateTreatmentMutation = treatmentsHooks.useUpdateTreatment();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const openCreateDialog = useCallback(() => {
@@ -137,17 +136,13 @@ export function useTreatments(props: TreatmentsPropsHook) {
     try {
       setIsSubmitting(true);
       if (selectedTreatment) {
-        await updateTreatmentMutation({
-          ...(activeClinic ? { clinicId: activeClinic.id } : {}),
+        await updateTreatmentMutation.mutateAsync({
           treatmentId: selectedTreatment.id,
-          ...payload
+          body: payload
         });
         toast.success(t('treatments.toasts.updateSuccess'));
       } else {
-        await createTreatmentMutation({
-          ...(activeClinic ? { clinicId: activeClinic.id } : {}),
-          ...payload
-        });
+        await createTreatmentMutation.mutateAsync(payload);
         toast.success(t('treatments.toasts.createSuccess'));
       }
       closeDialog();

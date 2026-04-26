@@ -1,9 +1,4 @@
-/**
- * Touch-capable / coarse-pointer detection for autofocus. Uses media queries and
- * max touch points, not viewport width. Bottom-sheet (drawer) UIs still skip
- * programmatic first-field focus in their own handlers — this helper does not
- * encode that layout rule.
- */
+
 export function canAutoFocus(): boolean {
   if (
     typeof window === 'undefined' ||

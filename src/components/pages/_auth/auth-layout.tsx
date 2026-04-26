@@ -1,18 +1,12 @@
-import { Suspense, lazy } from 'react';
 import { appEnv } from '@/config/env';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { useRouterState } from '@tanstack/react-router';
 import { AuthLayoutShell } from '@/components/pages/_auth/auth-layout-shell';
+import { SetupAuthLayout } from '@/components/pages/_auth/setup-auth-layout';
 import {
   isAuthBootstrapRoute,
   isAuthGuestBootstrapRoute
 } from '@/utils/core/auth-bootstrap-paths';
-
-const LazySetupAuthLayout = lazy(() =>
-  import('@/components/pages/_auth/setup-auth-layout').then((module) => ({
-    default: module.SetupAuthLayout
-  }))
-);
 
 function AuthLayoutInner() {
   const pathname = useRouterState({
@@ -23,11 +17,7 @@ function AuthLayoutInner() {
     return <AuthLayoutShell quickActionsMode="guest" />;
   }
 
-  return (
-    <Suspense fallback={<AuthLayoutShell />}>
-      <LazySetupAuthLayout />
-    </Suspense>
-  );
+  return <SetupAuthLayout />;
 }
 
 export function AuthLayout() {

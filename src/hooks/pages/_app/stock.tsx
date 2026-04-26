@@ -8,7 +8,7 @@ import type {
   StockItemListItem,
   StockItemListResponse,
   StockStatus
-} from '@/lib/convex/api';
+} from '@/lib/convex/data/stock';
 import { PackageIcon, PlusIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';

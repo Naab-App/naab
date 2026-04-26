@@ -7,7 +7,6 @@ import { TabBilling } from '@/components/pages/_app/settings/tab-billing/tab-bil
 import { TabClinic } from '@/components/pages/_app/settings/tab-clinic/tab-clinic';
 import { TabProfile } from '@/components/pages/_app/settings/tab-profile/tab-profile';
 import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
-import type { CurrencyConversionSettingsHook } from '@/hooks/pages/_app/settings/currency-conversion-settings';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
 import type { SettingsHook } from '@/hooks/pages/_app/settings/settings';
 
@@ -15,7 +14,6 @@ interface SettingsTabsProps {
   settings: SettingsHook;
   profile: ProfileHook;
   clinic: ClinicSettingsHook;
-  currencyConversion: CurrencyConversionSettingsHook;
 }
 
 export function SettingsTabs(props: SettingsTabsProps) {
@@ -43,12 +41,7 @@ export function SettingsTabs(props: SettingsTabsProps) {
   );
   const tabContentByValue: Record<SettingsTab, ReactNode> = {
     profile: profileTab,
-    clinic: (
-      <TabClinic
-        clinic={props.clinic}
-        currencyConversion={props.currencyConversion}
-      />
-    ),
+    clinic: <TabClinic clinic={props.clinic} />,
     appearance: <TabAppearance settings={props.settings} />,
     notifications: comingSoon,
     security: comingSoon,

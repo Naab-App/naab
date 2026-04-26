@@ -1,10 +1,18 @@
+import { Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import 'rrweb/dist/rrweb.min.css';
 import { NotFound } from '@/components/core/not-found';
-import { SessionReplayAddBookmarkDialog } from '@/components/dialogts/pages/session-replay/session-replay-dialog/session-replay-add-bookmark-dialog';
 import { SessionReplayPlayerBar } from '@/components/pages/session-replay/session-replay-player-bar';
 import { useSessionReplay } from '@/hooks/pages/session-replay/session-replay';
 import '@/pages/session-replay/session-replay-rrweb-overrides.css';
+
+const LazySessionReplayAddBookmarkDialog = lazy(() =>
+  import('@/components/dialogts/pages/session-replay/session-replay-dialog/session-replay-add-bookmark-dialog').then(
+    (module) => ({
+      default: module.SessionReplayAddBookmarkDialog
+    })
+  )
+);
 
 export function SessionReplayPage() {
   const { t } = useTranslation();
@@ -61,12 +69,14 @@ export function SessionReplayPage() {
 
   return (
     <div className="flex h-dvh min-h-0 w-full flex-col bg-black">
-      <SessionReplayAddBookmarkDialog
-        open={sessionReplay.bookmarkDialogOpen}
-        onOpenChange={sessionReplay.handleBookmarkDialogOpenChange}
-        onSubmit={sessionReplay.submitReplayBookmark}
-        isSubmitting={sessionReplay.isReplayBookmarkSubmitting}
-      />
+      <Suspense fallback={null}>
+        <LazySessionReplayAddBookmarkDialog
+          open={sessionReplay.bookmarkDialogOpen}
+          onOpenChange={sessionReplay.handleBookmarkDialogOpenChange}
+          onSubmit={sessionReplay.submitReplayBookmark}
+          isSubmitting={sessionReplay.isReplayBookmarkSubmitting}
+        />
+      </Suspense>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">{content}</div>
     </div>
   );

@@ -1,13 +1,6 @@
 import { useMemo } from 'react';
-import {
-  type TreasurySummaryResponse,
-  api as convexApi
-} from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-import {
-  buildTreasurySummaryConvexArgs,
-  mapConvexTreasurySummaryToResponse
-} from '@/lib/convex/treasury-mappers';
+import { clinic } from '@/lib/convex/data/clinic';
+import type { TreasurySummaryResponse } from '@/lib/convex/data/clinic';
 import {
   BankIcon,
   ChartLineUpIcon,
@@ -79,16 +72,9 @@ function buildClinicCards(
 
 export function useClinic() {
   const { t } = useTranslation();
-  const args = useMemo(() => buildTreasurySummaryConvexArgs(undefined), []);
-  const liveSummary = useQuery(convexApi.treasury.getSummary, args);
-  const summary: TreasurySummaryResponse | undefined = useMemo(
-    () =>
-      liveSummary === undefined
-        ? undefined
-        : mapConvexTreasurySummaryToResponse(liveSummary),
-    [liveSummary]
-  );
-  const isLoading = liveSummary === undefined;
+  const summaryQuery = clinic.useGetTreasurySummary();
+  const summary = summaryQuery.data;
+  const isLoading = summaryQuery.isPending;
 
   const cards = useMemo(() => {
     if (!summary) {

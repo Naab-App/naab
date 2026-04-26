@@ -23,11 +23,7 @@ type PopoverMode = 'popover' | 'drawer';
 type PopoverContentProps = React.ComponentProps<
   typeof PopoverPrimitive.Content
 > & {
-  /**
-   * Runs fade/slide enter on an inner wrapper so Radix / floating-ui
-   * positioning `transform` on the content root does not cancel the animation
-   * (common for wide panels).
-   */
+  
   nestedEnterAnimation?: boolean;
 };
 type PopoverOutsideInteractionEvent = Parameters<

@@ -2,14 +2,12 @@ import { resolveLocale } from '@/integrations/i18n/config';
 import { Text, View } from '@react-pdf/renderer';
 import type { Style } from '@react-pdf/types';
 import {
-  applyActiveConversionToAmount,
   getCurrencyCode,
   getCurrencyLocale
 } from '@/utils/common/currency';
 
 const CURRENCY_LABELS: Record<string, Record<string, string>> = {
-  ILS: { ar: 'شيكل', en: 'ILS' },
-  USD: { ar: 'دولار', en: 'USD' }
+  ILS: { ar: 'شيكل', en: 'ILS' }
 };
 
 function getCurrencyLabel(language: string): string {
@@ -21,13 +19,10 @@ function getCurrencyLabel(language: string): string {
 }
 
 function formatCurrencyAmount(amount: number): string {
-  return applyActiveConversionToAmount(amount).toLocaleString(
-    getCurrencyLocale(),
-    {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }
-  );
+  return amount.toLocaleString(getCurrencyLocale(), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
 }
 
 function stripLayoutClutterFromTextStyle(

@@ -2,7 +2,7 @@ import {
   clearResetPasswordContext,
   readResetPasswordContext,
   writeResetPasswordContext
-} from '@/lib/reset-password-context';
+} from '@/lib/auth/reset-password-context';
 import { setNewPasswordSearchSchema } from '@/schemas/routes/_auth/set-new-password';
 import {
   createFileRoute,

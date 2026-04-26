@@ -1,13 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
+import { subscriptions as subscriptionHooks } from '@/lib/convex/data/subscriptions';
 import { getAppErrorMessage } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSubscription } from '@/hooks/common/subscription';
 import { useBillingHistoryTable } from '@/hooks/pages/_app/settings/billing-history-table';
-import { useCurrencyStore } from '@/stores/currency';
 import { getSubscriptionPlanDisplayAmounts } from '@/utils/common/subscription-display-pricing';
 
 const BILLING_PLAN_TIER_ORDER = [
@@ -85,24 +84,20 @@ export function useBilling() {
     null
   );
   const [isManagingSubscription, setIsManagingSubscription] = useState(false);
-  const activeClinicData = useQuery(convexApi.clinics.getActive, {});
-  const plansData = useQuery(convexApi.subscriptions.getPlans, {});
-  const displayCurrency = useCurrencyStore((state) => state.stableCurrency);
+  const activeClinicData = clinicHooks.useGetActiveClinicSelection().data;
+  const plansData = subscriptionHooks.useGetSubscriptionPlans().data;
   const organizationId = activeClinicData?.id;
   const subscriptionData = useSubscription(organizationId);
   const currentPlanId = subscriptionData.plan;
 
-  const changePlanMutation = useMutation(convexApi.subscriptions.changePlan);
-  const cancelMutation = useMutation(convexApi.subscriptions.cancel);
-  const restoreMutation = useMutation(convexApi.subscriptions.restore);
+  const changePlanMutation = subscriptionHooks.useChangeSubscriptionPlan();
+  const cancelMutation = subscriptionHooks.useCancelSubscription();
+  const restoreMutation = subscriptionHooks.useRestoreSubscription();
 
   const plans: BillingPlan[] = useMemo(() => {
     if (!plansData?.plans) {
       return BILLING_PLAN_TIER_ORDER.map((planId) => {
-        const amounts = getSubscriptionPlanDisplayAmounts(
-          planId,
-          displayCurrency
-        );
+        const amounts = getSubscriptionPlanDisplayAmounts(planId);
 
         return {
           id: planId,
@@ -118,10 +113,7 @@ export function useBilling() {
 
     return plansData.plans.map((plan) => {
       const planId = toBillingPlanId(plan.id) ?? 'starter';
-      const amounts = getSubscriptionPlanDisplayAmounts(
-        planId,
-        displayCurrency
-      );
+      const amounts = getSubscriptionPlanDisplayAmounts(planId);
 
       return {
         id: planId,
@@ -137,7 +129,7 @@ export function useBilling() {
         actionLabelKey: getPlanActionLabelKey(planId, currentPlanId)
       };
     });
-  }, [currentPlanId, displayCurrency, plansData]);
+  }, [currentPlanId, plansData]);
 
   const currentPlan = plans.find((plan) => plan.isCurrent) ?? null;
 
@@ -155,8 +147,7 @@ export function useBilling() {
 
       setUpgradingPlanId(planId);
       try {
-        await changePlanMutation({
-          clinicId: organizationId,
+        await changePlanMutation.mutateAsync({
           plan: planId.toUpperCase() as
             | 'STARTER'
             | 'PROFESSIONAL'
@@ -186,14 +177,10 @@ export function useBilling() {
     setIsManagingSubscription(true);
     try {
       if (subscriptionData.cancelAtPeriodEnd) {
-        await restoreMutation({
-          clinicId: organizationId
-        });
+        await restoreMutation.mutateAsync({});
         toast.success(t('settings.billing.messages.subscriptionRestored'));
       } else {
-        await cancelMutation({
-          clinicId: organizationId
-        });
+        await cancelMutation.mutateAsync({});
         toast.success(t('settings.billing.messages.subscriptionCanceled'));
       }
     } catch (error) {
@@ -221,7 +208,6 @@ export function useBilling() {
 
   return {
     plans,
-    displayCurrency,
     currentPlan,
     columns,
     data,

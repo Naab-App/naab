@@ -13,7 +13,7 @@ import type {
 import {
   buildCalendarPreferencesUpdate,
   scheduleUserPreferencesUpdate
-} from '@/lib/convex/user-preferences';
+} from '@/lib/convex/data/user-preferences';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   DEFAULT_VISIBLE_HOURS,

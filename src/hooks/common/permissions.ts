@@ -1,12 +1,12 @@
-import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
+import { hooks as staffHooks } from '@/lib/convex/data/staff';
 
 export function usePermissions() {
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
-  const permissionsData = useQuery(
-    convexApi.clinicMembers.getContext,
-    !activeClinic?.id ? 'skip' : {}
-  );
+  const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
+  const permissionsQuery = staffHooks.useGetStaffContext({
+    enabled: !!activeClinic?.id
+  });
+  const permissionsData = permissionsQuery.data;
 
   const canUsePermissions = !!permissionsData;
   const isOwner = canUsePermissions

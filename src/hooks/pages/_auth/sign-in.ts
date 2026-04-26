@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { waitForAuthenticatedConvexAuthSession } from '@/lib/convex/auth-session';
+import {
+  auth as authHooks,
+  setClientLogoutState,
+  waitForAuthenticatedConvexAuthSession
+} from '@/lib/convex/data/auth';
 import { handleConvexError } from '@/lib/errors';
-import { setClientLogoutState } from '@/lib/logout';
 import {
   type SignInFormSchema,
   createSignInFormSchema
 } from '@/schemas/pages/_auth/sign-in';
-import { useAuthActions } from '@convex-dev/auth/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { CredentialResponse } from '@react-oauth/google';
 import { useRouter, useRouterState, useSearch } from '@tanstack/react-router';
-import { useConvexAuth } from 'convex/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -42,8 +43,9 @@ function readPrefilledEmailFromLocationState(state: unknown): string | null {
 export function useSignIn() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { signIn } = useAuthActions();
-  const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
+  const { signIn } = authHooks.useAuthActions();
+  const { isLoading: isAuthLoading, isAuthenticated } =
+    authHooks.useAuthState();
   const locationState = useRouterState({
     select: (state) => state.location.state
   });

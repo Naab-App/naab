@@ -3,10 +3,11 @@ import type {
   AddInvoicePaymentRequest,
   InvoiceListItem,
   InvoicePersonSummary
-} from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
-import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
+} from '@/lib/convex/data/invoices';
+import {
+  fetchInvoiceDetails,
+  hooks as invoiceHooks
+} from '@/lib/convex/data/invoices';
 import { getAppErrorMessage } from '@/lib/errors';
 import { toast } from 'sonner';
 import type { VisitDetails } from '@/stores/dialogs/store';
@@ -43,34 +44,6 @@ export type UsePaymentDialogHook = ReturnType<typeof usePaymentDialog>;
 type InvoiceParty =
   | InvoicePersonSummary
   | NonNullable<InvoiceListItem['patient']>;
-
-function parsePaymentAmount(value: number | string): number {
-  const parsed =
-    typeof value === 'number' ? value : Number.parseFloat(String(value));
-  if (!Number.isFinite(parsed)) {
-    throw new Error('Invalid invoice amount');
-  }
-
-  return parsed;
-}
-
-function mapUiPaymentMethodToConvex(
-  method: AddInvoicePaymentRequest['paymentMethod']
-): 'bank_transfer' | 'card' | 'cash' | 'credit' {
-  switch (method) {
-    case 'bank_transfer':
-      return 'bank_transfer';
-    case 'credit':
-      return 'credit';
-    case 'credit_card':
-      return 'card';
-    case 'cash':
-    case null:
-    case undefined:
-    default:
-      return 'cash';
-  }
-}
 
 let salesPaymentPrefetchRequestVersion = 0;
 
@@ -112,7 +85,6 @@ export function prefetchInvoiceThenOpenPaymentDialogForSales(
 }
 
 export function usePaymentDialog() {
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const openFn = useDialogsStore((state) => state.open);
   const closeFn = useDialogsStore((state) => state.close);
   const setExtrasFn = useDialogsStore((state) => state.setExtras);
@@ -141,23 +113,16 @@ export function usePaymentDialog() {
   const [isPaymentMutationPending, setIsPaymentMutationPending] =
     useState(false);
 
-  const createPayment = useMutation(convexApi.payments.create);
+  const addInvoicePayment = invoiceHooks.useAddInvoicePayment();
   const invoiceIdForQuery = invoice?.id ?? '';
   const shouldFetchInvoiceDetail = isOpen && !!invoiceIdForQuery;
-  const invoiceDetailArgs = useMemo(() => {
-    if (!activeClinic?.id || !shouldFetchInvoiceDetail) {
-      return 'skip' as const;
-    }
-
-    return { clinicId: activeClinic.id, invoiceId: invoiceIdForQuery };
-  }, [activeClinic?.id, shouldFetchInvoiceDetail, invoiceIdForQuery]);
-  const invoiceDetailData = useQuery(
-    convexApi.invoices.getDetailed,
-    invoiceDetailArgs
-  );
+  const invoiceDetailQuery = invoiceHooks.useGetInvoice(invoiceIdForQuery, {
+    enabled: shouldFetchInvoiceDetail
+  });
+  const invoiceDetailData = invoiceDetailQuery.data;
   const invoiceSnapshot = invoiceDetailData ?? invoice;
   const isInvoiceLoading =
-    shouldFetchInvoiceDetail && invoiceDetailData === undefined;
+    shouldFetchInvoiceDetail && invoiceDetailQuery.isPending;
 
   const openDialog = useCallback((invoiceData: InvoiceListItem) => {
     prefetchInvoiceThenOpenPaymentDialogForSales(invoiceData);
@@ -259,25 +224,18 @@ export function usePaymentDialog() {
 
   const submitPaymentToServer = useCallback(
     async (payload: { invoiceId: string; body: AddInvoicePaymentRequest }) => {
-      if (!activeClinic?.id) {
-        throw new Error('No active clinic');
-      }
       if (!invoice) {
         throw new Error('No invoice');
       }
-      await createPayment({
-        clinicId: activeClinic.id,
+      await addInvoicePayment.mutateAsync({
         invoiceId: payload.invoiceId,
-        paidByPatientId: (selectedPatientId || invoice.patientId) as string,
-        amount: parsePaymentAmount(payload.body.amount),
-        method: mapUiPaymentMethodToConvex(payload.body.paymentMethod),
-        notes: payload.body.notes,
-        paidAt: payload.body.receivedAt
-          ? new Date(payload.body.receivedAt).getTime()
-          : undefined
+        body: {
+          ...payload.body,
+          paidByPatientId: selectedPatientId || invoice.patientId
+        }
       });
     },
-    [activeClinic?.id, createPayment, invoice, selectedPatientId]
+    [addInvoicePayment, invoice, selectedPatientId]
   );
 
   const handlePayWithBackgroundSync = (): boolean => {

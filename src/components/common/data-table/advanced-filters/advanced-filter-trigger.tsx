@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { convexClient } from '@/lib/convex/client';
+import { queries as savedFilterQueries } from '@/lib/convex/data/saved-filters';
 import { FunnelIcon } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { IconButton } from '@/components/ui/icon-button';
@@ -33,6 +33,7 @@ interface AdvancedFilterTriggerProps {
 
 export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const { isBelow } = useBreakpoint();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = props.open !== undefined;
@@ -52,12 +53,14 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
   );
 
   const prefetchSavedFilters = useCallback(() => {
-    if (!feature || !convexClient) {
+    if (!feature) {
       return;
     }
 
-    void convexClient.query(convexApi.savedFilters.list, { feature });
-  }, [feature]);
+    void queryClient
+      .prefetchQuery(savedFilterQueries.list({ feature }))
+      .catch(() => undefined);
+  }, [feature, queryClient]);
 
   const handleOpenChange = useCallback(
     (open: boolean) => {

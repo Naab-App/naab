@@ -1,17 +1,15 @@
-﻿import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-import type { Id } from '@convex-be/_generated/dataModel';
+import { hooks as stockHooks } from '@/lib/convex/data/stock';
 import { useParams } from '@tanstack/react-router';
 import { StockFormPage } from '@/components/pages/_app/stock/stock-form/stock-form-page';
 
 export function StockEditPage() {
   const { stockId } = useParams({ from: '/_app/stock_/$stockId/edit' });
-  const stockItemId = stockId as Id<'stockItems'>;
-  const args = !stockId ? ('skip' as const) : { stockItemId };
-  const stockItem = useQuery(convexApi.stockItems.getForActiveClinic, args);
-  if (stockItem === null || stockItem === undefined) {
+  const stockItemQuery = stockHooks.useGetStockItem(stockId, {
+    enabled: !!stockId
+  });
+  if (stockItemQuery.data === null || stockItemQuery.data === undefined) {
     return null;
   }
 
-  return <StockFormPage mode="edit" stockItem={stockItem} />;
+  return <StockFormPage mode="edit" stockItem={stockItemQuery.data} />;
 }

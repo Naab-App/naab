@@ -1,8 +1,8 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
-import NumberFlow, { type Format } from '@number-flow/react';
 import { motion } from 'motion/react';
 import * as RechartsPrimitive from 'recharts';
+import { type Format, NumberFlow } from '@/components/ui/number-flow';
 import { cn } from '@/utils/common/cn';
 
 const THEMES = { light: '', dark: '.dark' } as const;

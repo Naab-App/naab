@@ -183,7 +183,7 @@ export function GuestQuickActions() {
       await ensureLocaleLoaded(nextLanguage);
       await i18n.changeLanguage(nextLanguage);
     } catch {
-      // language change failed; guest toggle is best-effort
+      
     }
   }, [nextLanguage]);
 

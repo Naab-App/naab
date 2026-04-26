@@ -1,11 +1,4 @@
 // @ts-check
-/**
- * Prettier plugin that removes blank lines between adjacent JSX elements.
- *
- * Must be listed LAST in the prettier `plugins` array so its parsers take
- * precedence. It chains with @trivago/prettier-plugin-sort-imports by
- * importing and calling its preprocess before applying its own transform.
- */
 import { parsers as babelParsers } from 'prettier/plugins/babel';
 import { parsers as typescriptParsers } from 'prettier/plugins/typescript';
 

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { useMutation } from '@/lib/convex/hooks';
+import { executeConvexClinicSwitch } from '@/lib/convex/data/clinics/clinic-switch';
 import {
-  type ConvexClinicSelectionItem,
-  api as convexApi
-} from '@/lib/convex/api';
-import { executeConvexClinicSwitch } from '@/lib/convex/clinic-switch';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+  clinics as clinicHooks,
+  type ClinicSelectionItem as ConvexClinicSelectionItem
+} from '@/lib/convex/data/clinics';
 import { handleConvexError } from '@/lib/errors';
 import { ERROR_CODES } from '@/lib/errors';
 import { useRouter } from '@tanstack/react-router';
@@ -55,12 +56,14 @@ export function useSelectClinic() {
     Record<string, ConvexClinicSelectionItem>
   >({});
 
-  const clinicsData = useQuery(convexApi.clinics.listForSelection, {});
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
-  const switchClinic = useMutation(convexApi.clinics.setActive);
+  const clinicsQuery = clinicHooks.useGetClinics();
+  const activeClinicQuery = clinicHooks.useGetActiveClinicSelection();
+  const switchClinic = clinicHooks.useSetActiveClinic();
   const acceptInvitation = useMutation(convexApi.invitations.accept);
   const rejectInvitation = useMutation(convexApi.invitations.reject);
 
+  const clinicsData = clinicsQuery.data;
+  const activeClinic = activeClinicQuery.data;
   const activeClinicId = activeClinic?.id ?? null;
 
   const { activeItems, pendingItems } = useMemo(() => {
@@ -144,7 +147,7 @@ export function useSelectClinic() {
 
     try {
       if (effectiveClinicId !== activeClinicId) {
-        await switchClinic({ clinicId: effectiveClinicId });
+        await switchClinic.mutateAsync({ clinicId: effectiveClinicId });
       }
       await executeConvexClinicSwitch({ router });
       await router.navigate({ to: '/dashboard', replace: true });

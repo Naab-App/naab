@@ -27,8 +27,6 @@ export const ERROR_CODE_TO_DEFAULT_FIELD: Record<string, string> = {
   ROLE_ALREADY_EXISTS: 'name',
   OTP_INVALID: 'otp',
   OTP_EXPIRED: 'otp',
-  INVALID_TOTP_CODE: 'code',
-  INVALID_BACKUP_CODE: 'code',
   CONFIRM_EMAIL_MISMATCH: 'confirmEmail',
   CANNOT_INVITE_SELF: 'emailOrCode',
   USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION: 'emailOrCode',

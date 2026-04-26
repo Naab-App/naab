@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { DentistListItem } from '@/lib/convex/data/dentists/types';
 import type {
-  ConvexDentistDto,
-  ConvexGroupedPermissionsResponse,
-  ConvexMemberPermissionsResponse,
-  ConvexPermissionGroup,
-  ConvexPermissionItem
-} from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
-import { useMutation } from '@/lib/convex/convex-react-bindings';
+  StaffGroupedPermissionsResponse,
+  StaffMemberPermissionsResponse,
+  StaffPermissionGroup,
+  StaffPermissionItem
+} from '@/lib/convex/data/staff';
+import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -37,8 +36,8 @@ function getDependencyResourceKey(resource: string) {
 }
 
 function mergeStaffAndRolesForDisplay(
-  groups: ConvexPermissionGroup[]
-): ConvexPermissionGroup[] {
+  groups: StaffPermissionGroup[]
+): StaffPermissionGroup[] {
   const mergedPermissions = groups
     .filter((group) => RESOURCES_TO_MERGE.has(group.resource))
     .flatMap((group) => group.permissions);
@@ -51,7 +50,7 @@ function mergeStaffAndRolesForDisplay(
     return displayGroups;
   }
 
-  const permissionsByAction = new Map<string, ConvexPermissionItem>();
+  const permissionsByAction = new Map<string, StaffPermissionItem>();
 
   for (const permission of mergedPermissions) {
     const existingPermission = permissionsByAction.get(permission.action);
@@ -73,7 +72,7 @@ function mergeStaffAndRolesForDisplay(
   return displayGroups;
 }
 
-function buildPermissionActionsMap(groups: ConvexPermissionGroup[]) {
+function buildPermissionActionsMap(groups: StaffPermissionGroup[]) {
   const permissionsByResource = new Map<string, Map<string, Set<string>>>();
 
   for (const group of groups) {
@@ -130,9 +129,9 @@ interface StaffDetailPropsHook {
   clinicId: string | null;
   memberId: string;
   membersData: UseMembersData[];
-  dentistsData: { data: ConvexDentistDto[] } | null;
-  groupedPermissions: ConvexGroupedPermissionsResponse | null;
-  memberPermissions: ConvexMemberPermissionsResponse | null;
+  dentistsData: { data: DentistListItem[] } | null;
+  groupedPermissions: StaffGroupedPermissionsResponse | null;
+  memberPermissions: StaffMemberPermissionsResponse | null;
   isLoading: boolean;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
@@ -158,9 +157,7 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
     useState<Set<string> | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const setMemberPermissions = useMutation(
-    convexApi.memberPermissions.setMember
-  );
+  const setMemberPermissions = staffHooks.useSetStaffMemberPermissions();
 
   const dentistUserIdSet = useMemo(() => {
     const dentistsArray = Array.isArray(props.dentistsData?.data)
@@ -208,11 +205,11 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
     return allMembers.find((m) => m.id === selectedMemberId) ?? null;
   }, [allMembers, selectedMemberId]);
 
-  const rawPermissionGroups: ConvexPermissionGroup[] = useMemo(() => {
+  const rawPermissionGroups: StaffPermissionGroup[] = useMemo(() => {
     return props.groupedPermissions?.groups ?? [];
   }, [props.groupedPermissions]);
 
-  const permissionGroups: ConvexPermissionGroup[] = useMemo(() => {
+  const permissionGroups: StaffPermissionGroup[] = useMemo(() => {
     return mergeStaffAndRolesForDisplay(rawPermissionGroups);
   }, [rawPermissionGroups]);
 
@@ -333,9 +330,9 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
     void (async () => {
       try {
         setIsSaving(true);
-        await setMemberPermissions({
+        await setMemberPermissions.mutateAsync({
           memberId: selectedMemberId,
-          permissionNames: [...pendingPermissions].sort()
+          body: { permissionNames: [...pendingPermissions].sort() }
         });
         toast.success(t('staffPermissions.permissionsUpdated'));
       } catch {

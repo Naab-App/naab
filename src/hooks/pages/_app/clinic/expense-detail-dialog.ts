@@ -1,5 +1,5 @@
 import * as React from 'react';
-import type { Expense } from '@/lib/convex/api';
+import type { Expense } from '@/lib/convex/data/clinic';
 
 export type ExpenseDetailDialogHook = ReturnType<typeof useExpenseDetailDialog>;
 

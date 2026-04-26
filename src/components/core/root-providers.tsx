@@ -1,24 +1,26 @@
 import type { ReactNode } from 'react';
 import { Suspense, lazy } from 'react';
 import { Provider as I18nProvider } from '@/integrations/i18n/root-provider';
-import { ConvexAuthActionRegistrar } from '@/lib/convex/auth-actions-bridge';
+import { ConvexAuthActionRegistrar } from '@/lib/convex/data/auth';
 import { ConvexRootProvider } from '@/lib/convex/provider';
-import { queryClient } from '@/lib/convex/react-query';
+import { queryClient } from '@/lib/convex/client';
 import { HotkeysProvider } from '@tanstack/react-hotkeys';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { MotionConfig } from 'motion/react';
+import { MotionConfig, MotionGlobalConfig } from 'motion/react';
 import { ThemeProvider } from 'next-themes';
-import { SignOutConfirmationDialog } from '@/components/dialogts/common/sign-out-confirmation-dialog/sign-out-confirmation-dialog';
+import { SentryRootBoundary } from '@/components/core/sentry-root-boundary';
 import { DialogLayerToaster, Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { useReducedMotionPreference } from '@/hooks/common/reduced-motion';
 import { GlobalInitializer } from '@/stores/global';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { THEME_STORAGE_KEY } from '@/utils/common/theme-storage';
 
-const LazySentryRootBoundary = lazy(() =>
-  import('@/components/core/sentry-root-boundary').then((m) => ({
-    default: m.SentryRootBoundary
-  }))
+const LazySignOutConfirmationDialog = lazy(() =>
+  import('@/components/dialogts/common/sign-out-confirmation-dialog/sign-out-confirmation-dialog').then(
+    (module) => ({
+      default: module.SignOutConfirmationDialog
+    })
+  )
 );
 
 const HOTKEY_DEFAULT_OPTIONS = {
@@ -38,14 +40,17 @@ interface RootProvidersProps {
 }
 
 export function RootProviders(props: RootProvidersProps) {
-  const reduceMotion = useUserPreferencesStore(
-    (store) => store.appearance.reduceMotion
-  );
+  const reducedMotionPreference = useReducedMotionPreference();
 
-  const reducedMotionValue = reduceMotion ? 'always' : 'user';
+  MotionGlobalConfig.skipAnimations = reducedMotionPreference;
+
+  const reducedMotionValue = reducedMotionPreference ? 'always' : 'never';
 
   return (
-    <MotionConfig reducedMotion={reducedMotionValue}>
+    <MotionConfig
+      reducedMotion={reducedMotionValue}
+      skipAnimations={reducedMotionPreference}
+    >
       <HotkeysProvider defaultOptions={HOTKEY_DEFAULT_OPTIONS}>
         <TooltipProvider delay={0}>
           <ThemeProvider
@@ -62,12 +67,10 @@ export function RootProviders(props: RootProvidersProps) {
                   <GlobalInitializer />
                   <Toaster />
                   <DialogLayerToaster />
-                  <SignOutConfirmationDialog />
                   <Suspense fallback={null}>
-                    <LazySentryRootBoundary>
-                      {props.children}
-                    </LazySentryRootBoundary>
+                    <LazySignOutConfirmationDialog />
                   </Suspense>
+                  <SentryRootBoundary>{props.children}</SentryRootBoundary>
                 </QueryClientProvider>
               </ConvexRootProvider>
             </I18nProvider>

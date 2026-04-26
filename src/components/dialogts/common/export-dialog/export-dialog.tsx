@@ -1,11 +1,11 @@
 import { FileArrowDownIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { CardSelect } from '@/components/common/card-select/card-select';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   DialogCancelButton,
-  DialogFooter
-} from '@/components/dialogts/ui/dialog';
+  DialogFooter,
+  DialogWrapper
+} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {

@@ -12,6 +12,7 @@ const GROUPS = [
   'unused-assets',
   'unused-components',
   'component-placement',
+  'barrel-exports',
   'unused-exports'
 ] as const;
 
@@ -26,6 +27,7 @@ const GROUP_COLORS: Record<string, string> = {
   'unused-assets': COLORS.cyan,
   'unused-components': COLORS.cyan,
   'component-placement': COLORS.cyan,
+  'barrel-exports': COLORS.cyan,
   'unused-exports': COLORS.cyan
 };
 

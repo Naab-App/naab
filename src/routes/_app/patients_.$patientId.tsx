@@ -1,4 +1,4 @@
-import { isLikelyConvexDocumentId } from '@/lib/convex/convex-ids';
+import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import { patientDetailSearchSchema } from '@/schemas/routes/_app/patient-detail';
 import {
   createFileRoute,

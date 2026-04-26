@@ -16,7 +16,7 @@ interface EntriesCounterProps {
   entriesKey: string;
   entriesIcon?: Icon;
   isLoading?: boolean;
-  /** When true, the snapshot used for the count is not updated (avoids flashing 0/skeleton during tab or filter transitions). */
+  
   isFetching?: boolean;
 }
 

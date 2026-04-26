@@ -1,8 +1,5 @@
 import { api as convexApi } from '@/lib/convex/api';
-import {
-  makeConvexIdQuery,
-  makeConvexQuery
-} from '@/lib/convex/convex-query-options';
+import { makeConvexIdQuery, makeConvexQuery } from '@/lib/convex/query-options';
 
 const patientListIds = {
   clinicId: 'clinics',

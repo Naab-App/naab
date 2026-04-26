@@ -1,0 +1,83 @@
+import type { UnbrandConvexIds } from '@/lib/convex/ids';
+import type { api } from '@convex-be/_generated/api';
+import type { FunctionArgs, FunctionReturnType } from 'convex/server';
+
+export type InvoiceResponse = FunctionReturnType<
+  typeof api.invoices.getDetailed
+>;
+export type InvoiceListResponse = FunctionReturnType<
+  typeof api.invoices.listDetailedPage
+>;
+export type InvoiceListItem = InvoiceListResponse['data'][number];
+export type InvoiceStatus = InvoiceListItem['status'];
+export type InvoicePayment = InvoiceResponse['payments'][number];
+export type InvoicePatient = NonNullable<InvoiceResponse['patient']>;
+export type InvoicePersonSummary = NonNullable<InvoiceListItem['patient']>;
+
+export type InvoiceSortBy = NonNullable<
+  FunctionArgs<typeof api.invoices.listDetailedPage>['sortBy']
+>;
+
+export type GetInvoicesQueryParams = UnbrandConvexIds<
+  FunctionArgs<typeof api.invoices.listDetailedPage>
+>;
+
+export type GetInvoiceQueryParams = UnbrandConvexIds<
+  FunctionArgs<typeof api.invoices.getDetailed>
+>;
+
+export type CreateInvoiceRequest = UnbrandConvexIds<
+  FunctionArgs<typeof api.invoices.create>
+>;
+export type CreateInvoiceResponse = FunctionReturnType<
+  typeof api.invoices.create
+>;
+
+export interface UpdateInvoiceRequest {
+  status?: InvoiceStatus;
+  cancellationReason?: string;
+}
+
+export type UpdateInvoiceResponse = InvoiceResponse;
+export type IssueInvoiceResponse = FunctionReturnType<
+  typeof api.invoices.issue
+>;
+export type CancelInvoiceResponse = FunctionReturnType<
+  typeof api.invoices.cancel
+>;
+export type DeleteInvoiceResponse = FunctionReturnType<
+  typeof api.invoices.remove
+>;
+
+type CreatePaymentRequest = UnbrandConvexIds<
+  FunctionArgs<typeof api.payments.create>
+>;
+
+export interface AddInvoicePaymentRequest extends Omit<
+  CreatePaymentRequest,
+  'amount' | 'clinicId' | 'invoiceId' | 'method' | 'paidAt' | 'paidByPatientId'
+> {
+  amount: number | string;
+  paymentMethod?: CreatePaymentRequest['method'] | 'credit_card' | null;
+  paidByPatientId?: string;
+  receivedAt?: string;
+}
+
+export type AddInvoicePaymentResponse = FunctionReturnType<
+  typeof api.payments.create
+>;
+
+export interface UpdateInvoicePaymentRequest {
+  amount: number | string;
+}
+
+export type UpdateInvoicePaymentResponse = FunctionReturnType<
+  typeof api.payments.update
+>;
+export type DeleteInvoicePaymentResponse = FunctionReturnType<
+  typeof api.payments.remove
+>;
+
+export interface InvoicesQueryOptions {
+  enabled?: boolean;
+}

@@ -129,13 +129,6 @@ function formatDatePartsDayFirst(
   return formatter.format(date);
 }
 
-/**
- * Maps an i18n language code to a BCP 47 locale tag suitable for Intl APIs.
- *
- * @example toLocaleTag('ar') => 'ar-SA'
- * @example toLocaleTag('en') => 'en-US'
- * @example toLocaleTag('ar-SA') => 'ar-SA'
- */
 export function toLocaleTag(language: string): string {
   return language.includes('-')
     ? language
@@ -152,16 +145,10 @@ export function withLatinNumeralsIfArabic(
   return isArabicLocale(locale) ? { numberingSystem: 'latn' } : {};
 }
 
-/**
- * Short date — e.g. "Jan 15, 2024" / "15 يناير 2024"
- */
 export function formatDate(locale: string, input: DateInput): string {
   return formatWithDateTimeFormat(locale, input, SHORT_DATE_OPTIONS);
 }
 
-/**
- * Long date — e.g. "January 15, 2024" / "15 يناير 2024"
- */
 export function formatDateLong(locale: string, input: DateInput): string {
   return formatWithDateTimeFormat(locale, input, {
     year: 'numeric',
@@ -181,9 +168,6 @@ export function formatDateLongDayFirst(
   });
 }
 
-/**
- * Date + time — e.g. "Jan 15, 2024, 3:30 PM"
- */
 export function formatDateTime(locale: string, input: DateInput): string {
   return formatWithDateTimeFormat(locale, input, {
     dateStyle: 'medium',
@@ -215,9 +199,6 @@ export function formatDateTimeSpaceSeparatedDayFirst(
   return `${datePart} ${timePart}`;
 }
 
-/**
- * Time only — e.g. "3:30 PM" / "3:30 م"
- */
 export function formatTime(locale: string, input: DateInput): string {
   return formatWithDateTimeFormat(locale, input, {
     hour: 'numeric',
@@ -226,9 +207,6 @@ export function formatTime(locale: string, input: DateInput): string {
   });
 }
 
-/**
- * Day + short month — e.g. "Jan 15" / "15 يناير"
- */
 export function formatDayMonth(locale: string, input: DateInput): string {
   return formatWithDateTimeFormat(locale, input, {
     month: 'short',

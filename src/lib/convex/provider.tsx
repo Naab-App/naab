@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { convexClient } from '@/lib/convex/client';
-import { ConvexAuthProvider } from '@convex-dev/auth/react';
+import { ConvexAuthClientProvider } from '@/lib/convex/data/auth/hooks';
 
 interface ConvexRootProviderProps {
   children: ReactNode;
@@ -12,8 +12,8 @@ export function ConvexRootProvider(props: ConvexRootProviderProps) {
   }
 
   return (
-    <ConvexAuthProvider client={convexClient}>
+    <ConvexAuthClientProvider client={convexClient}>
       {props.children}
-    </ConvexAuthProvider>
+    </ConvexAuthClientProvider>
   );
 }

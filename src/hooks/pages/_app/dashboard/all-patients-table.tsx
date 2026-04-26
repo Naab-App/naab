@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { PatientSortBy } from '@/lib/convex/data/patients/types';
+import type { DashboardPatientSortBy } from '@/lib/convex/data/dashboard';
 import { useRouter } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -10,11 +10,12 @@ import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
 import { useDashboardListPatients } from '@/hooks/pages/_app/dashboard/use-dashboard-list-patients';
 
-const DASHBOARD_PATIENTS_SORT_MAPPING: ColumnSortMapping<PatientSortBy> = {
-  name: 'fullName',
-  phone: 'phone',
-  gender: 'gender'
-};
+const DASHBOARD_PATIENTS_SORT_MAPPING: ColumnSortMapping<DashboardPatientSortBy> =
+  {
+    name: 'fullName',
+    phone: 'phone',
+    gender: 'gender'
+  };
 
 export type PatientGender = 'male' | 'female' | 'other';
 
@@ -60,7 +61,7 @@ function shouldSkipAllPatientsLoadingState(): boolean {
 function getDashboardPatientsQueryStateKey(params: {
   search: string;
   statusFilter: FilterStatus;
-  sortBy: PatientSortBy | undefined;
+  sortBy: DashboardPatientSortBy | undefined;
   sortOrder: 'asc' | 'desc' | undefined;
   pageIndex: number;
 }): string {
