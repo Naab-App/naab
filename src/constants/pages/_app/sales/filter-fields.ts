@@ -18,12 +18,9 @@ export function getInvoiceFilterFields(t: TFunction): FilterFieldDefinition[] {
       label: t('sales.table.columns.status'),
       type: 'enum',
       options: [
-        { label: t('sales.table.status.draft'), value: 'draft' },
         { label: t('sales.table.status.pending'), value: 'pending' },
         { label: t('sales.table.status.partial'), value: 'partial' },
-        { label: t('sales.table.status.paid'), value: 'paid' },
-        { label: t('sales.table.status.overdue'), value: 'overdue' },
-        { label: t('sales.table.status.cancelled'), value: 'cancelled' }
+        { label: t('sales.table.status.paid'), value: 'paid' }
       ]
     },
     {

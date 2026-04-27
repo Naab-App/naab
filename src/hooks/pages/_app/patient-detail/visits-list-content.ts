@@ -51,7 +51,6 @@ export function canPayVisitInvoice(visit: {
   return (
     !!visit.invoiceId &&
     visit.invoiceStatus !== 'paid' &&
-    visit.invoiceStatus !== 'cancelled' &&
     !visit.id.startsWith('temp-')
   );
 }

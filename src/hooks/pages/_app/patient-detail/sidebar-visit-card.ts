@@ -220,12 +220,10 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
   const stockItemCount = stockItems.length;
   const isTemp = visit.id.startsWith('temp-');
   const isInvoicePaid = visit.invoiceStatus === 'paid';
-  const isInvoiceCancelled = visit.invoiceStatus === 'cancelled';
   const hasZeroPrice = visit.totalPrice === 0;
   const canPayInvoice =
     !!visit.invoiceId &&
     !isInvoicePaid &&
-    !isInvoiceCancelled &&
     !isTemp &&
     !hasZeroPrice &&
     !!onPayInvoice;
@@ -326,7 +324,6 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
     stockItemCount,
     isTemp,
     isInvoicePaid,
-    isInvoiceCancelled,
     canPayInvoice,
     handleDateChange,
     handleDurationChange,

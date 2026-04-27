@@ -147,27 +147,8 @@ function MenuTrigger(props: MenuPrimitive.Trigger.Props) {
   const handleClick = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
       onClickProp?.(event as never);
-      if (event.button !== 0 || event.defaultPrevented) return;
-      if (menuOpenContext && !menuOpenContext.isOpen) {
-        menuOpenContext.openedByMouseDown.current = true;
-        menuOpenContext.openMenu();
-
-        cleanupRef.current?.();
-        const resetOnPointerUp = () => {
-          setTimeout(() => {
-            menuOpenContext.openedByMouseDown.current = false;
-          }, 0);
-          cleanupRef.current = null;
-        };
-        document.addEventListener('pointerup', resetOnPointerUp, {
-          once: true
-        });
-        cleanupRef.current = () => {
-          document.removeEventListener('pointerup', resetOnPointerUp);
-        };
-      }
     },
-    [onClickProp, menuOpenContext]
+    [onClickProp]
   );
 
   return (
@@ -180,6 +161,25 @@ function MenuTrigger(props: MenuPrimitive.Trigger.Props) {
           return;
         }
         hapticFromPointerEvent(e);
+        if (e.button !== 0) return;
+        if (menuOpenContext && !menuOpenContext.isOpen) {
+          menuOpenContext.openedByMouseDown.current = true;
+          menuOpenContext.openMenu();
+
+          cleanupRef.current?.();
+          const resetOnPointerUp = () => {
+            setTimeout(() => {
+              menuOpenContext.openedByMouseDown.current = false;
+            }, 0);
+            cleanupRef.current = null;
+          };
+          document.addEventListener('pointerup', resetOnPointerUp, {
+            once: true
+          });
+          cleanupRef.current = () => {
+            document.removeEventListener('pointerup', resetOnPointerUp);
+          };
+        }
       }}
       onClick={handleClick}
     />

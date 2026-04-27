@@ -32,10 +32,7 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
     [openPaymentDetailsDialog]
   );
 
-  const isInvoiceRowClickable = useCallback(
-    (invoice: InvoiceListItem) => invoice.status !== 'cancelled',
-    []
-  );
+  const isInvoiceRowClickable = useCallback((_invoice: InvoiceListItem) => true, []);
 
   const handleRowHover = useCallback(
     (_invoice: InvoiceListItem) => undefined,
@@ -63,7 +60,6 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
     (invoice: InvoiceListItem) =>
       cn(
         'hover:bg-background-surface/30',
-        invoice.status === 'cancelled' && 'opacity-60',
         isRowExpanded(invoice.id) && 'bg-background-surface/20'
       ),
     [isRowExpanded]

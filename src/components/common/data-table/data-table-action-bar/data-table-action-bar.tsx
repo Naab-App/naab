@@ -1,15 +1,25 @@
 import { lazy, useEffect, useRef, useState } from 'react';
-import type { ToolbarPanel } from '@/@types/common/components/data-table/data-table-action-bar';
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useTranslation } from 'react-i18next';
 import { EntriesCounter } from './entries-counter';
-import { AdvancedFilterTrigger } from '@/components/common/data-table/advanced-filters/advanced-filter-trigger';
-import { ColumnSettingsPopover } from '@/components/common/data-table/column-settings-popover/column-settings-popover';
+import {
+  AdvancedFilterPanelContent,
+  AdvancedFilterTrigger
+} from '@/components/common/data-table/advanced-filters/advanced-filter-trigger';
+import {
+  ColumnSettingsPopover,
+  ColumnSettingsPopoverContent
+} from '@/components/common/data-table/column-settings-popover/column-settings-popover';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
+import {
+  DynamicPopover,
+  DynamicPopoverContent,
+  DynamicPopoverPanel
+} from '@/components/ui/dynamic-popover';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
@@ -82,8 +92,7 @@ export function DataTableActionBar<TData>(
 ) {
   const p = resolveDataTableActionBarProps(props);
   const { t } = useTranslation();
-  const { isMobile, isDesktop } = useBreakpoint();
-  const [toolbarPanel, setToolbarPanel] = useState<ToolbarPanel>('none');
+  const { isMobile } = useBreakpoint();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSearchDrawerOpen, setIsSearchDrawerOpen] = useState(false);
   const [inputValue, setInputValue] = useState(p.dataTable.searchQuery);
@@ -238,68 +247,80 @@ export function DataTableActionBar<TData>(
               isFetching={p.isFetching}
             />
           )}
-          <div
-            className={cn(
-              'flex items-center gap-2 md:gap-3',
-              p.hideEntries && 'min-w-0 flex-1'
-            )}
-          >
-            {shouldShowInlineSearchInput ? (
-              <Input
-                ref={inputRef}
-                value={inputValue}
-                onChange={handleInputChange}
-                onKeyDown={handleKeyDown}
-                size="lg"
-                prefixIcon={
-                  <MagnifyingGlassIcon
-                    className="size-4 text-text-secondary"
-                    weight="regular"
-                  />
-                }
-                placeholder={placeholder}
-                className={cn(
-                  'min-w-0',
-                  !p.alwaysVisibleSearch && !isMobile && !p.hideEntries
-                    ? 'w-64 shrink-0'
-                    : 'flex-1'
+          <DynamicPopover>
+            <div
+              className={cn(
+                'flex items-center gap-2 md:gap-3',
+                p.hideEntries && 'min-w-0 flex-1'
+              )}
+            >
+              {shouldShowInlineSearchInput ? (
+                <Input
+                  ref={inputRef}
+                  value={inputValue}
+                  onChange={handleInputChange}
+                  onKeyDown={handleKeyDown}
+                  size="lg"
+                  prefixIcon={
+                    <MagnifyingGlassIcon
+                      className="size-4 text-text-secondary"
+                      weight="regular"
+                    />
+                  }
+                  placeholder={placeholder}
+                  className={cn(
+                    'min-w-0',
+                    !p.alwaysVisibleSearch && !isMobile && !p.hideEntries
+                      ? 'w-64 shrink-0'
+                      : 'flex-1'
+                  )}
+                />
+              ) : (
+                <IconButton
+                  variant="outline"
+                  size="equal"
+                  className="relative max-md:px-3 transition-colors size-10"
+                  icon={MagnifyingGlassIcon}
+                  iconProps={{ weight: 'regular', className: 'size-4.5' }}
+                  tooltip={t('common.dataTable.search')}
+                  onPointerDown={searchOpenPress.onPointerDown}
+                  onPointerUp={searchOpenPress.onPointerUp}
+                  onPointerCancel={searchOpenPress.onPointerCancel}
+                  onClick={searchOpenPress.onClick}
+                />
+              )}
+              {p.customFilter}
+              {p.advancedFilters && (
+                <AdvancedFilterTrigger advancedFilters={p.advancedFilters} />
+              )}
+              {p.columnSettings && (
+                <ColumnSettingsPopover columnSettings={p.columnSettings} />
+              )}
+              {p.action && <LimitedActionButton action={p.action} />}
+              <DynamicPopoverContent align="end" sideOffset={8}>
+                {p.advancedFilters && (
+                  <DynamicPopoverPanel
+                    panelId="filters"
+                    className="flex h-auto max-h-[50dvh] w-max max-w-[calc(100vw-2rem)] flex-col overflow-hidden sm:max-w-4xl"
+                  >
+                    <AdvancedFilterPanelContent
+                      advancedFilters={p.advancedFilters}
+                    />
+                  </DynamicPopoverPanel>
                 )}
-              />
-            ) : (
-              <IconButton
-                variant="outline"
-                size="equal"
-                className="relative max-md:px-3 transition-colors size-10"
-                icon={MagnifyingGlassIcon}
-                iconProps={{ weight: 'regular', className: 'size-4.5' }}
-                tooltip={t('common.dataTable.search')}
-                onPointerDown={searchOpenPress.onPointerDown}
-                onPointerUp={searchOpenPress.onPointerUp}
-                onPointerCancel={searchOpenPress.onPointerCancel}
-                onClick={searchOpenPress.onClick}
-              />
-            )}
-            {p.customFilter}
-            {p.advancedFilters && isDesktop && (
-              <AdvancedFilterTrigger
-                advancedFilters={p.advancedFilters}
-                open={toolbarPanel === 'filters'}
-                onOpenChange={(open) =>
-                  setToolbarPanel(open ? 'filters' : 'none')
-                }
-              />
-            )}
-            {p.columnSettings && (
-              <ColumnSettingsPopover
-                columnSettings={p.columnSettings}
-                open={toolbarPanel === 'columns'}
-                onOpenChange={(open) =>
-                  setToolbarPanel(open ? 'columns' : 'none')
-                }
-              />
-            )}
-            {p.action && <LimitedActionButton action={p.action} />}
-          </div>
+                {p.columnSettings && (
+                  <DynamicPopoverPanel
+                    panelId="columns"
+                    className="w-[calc(100vw-2rem)] overflow-hidden md:w-70"
+                  >
+                    <ColumnSettingsPopoverContent
+                      columnSettings={p.columnSettings}
+                    />
+                  </DynamicPopoverPanel>
+                )}
+              </DynamicPopoverContent>
+            </div>
+          </DynamicPopover>
         </div>
       </div>
       {isMobileDrawerSearch && (

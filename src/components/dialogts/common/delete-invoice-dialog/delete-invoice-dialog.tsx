@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import type { UseDeleteInvoiceDialogHook } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
+import { invoiceNumberOrDash } from '@/utils/common/format-invoice-display';
 
 interface DeleteInvoiceDialogProps {
   deleteInvoiceDialog: UseDeleteInvoiceDialogHook;
@@ -11,7 +12,7 @@ interface DeleteInvoiceDialogProps {
 export function DeleteInvoiceDialog(props: DeleteInvoiceDialogProps) {
   const { t } = useTranslation();
   const invoice = props.deleteInvoiceDialog.invoice;
-  const invoiceNumber = invoice?.invoiceNumber ?? '-';
+  const invoiceNumber = invoiceNumberOrDash(invoice?.invoiceNumber);
   const paidAmount = invoice?.paidAmount ?? 0;
   const hasPayments = parseNumeric(paidAmount) > 0;
   const description = hasPayments

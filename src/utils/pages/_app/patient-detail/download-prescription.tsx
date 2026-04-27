@@ -1,5 +1,5 @@
 import type { DownloadPrescriptionOptions } from '@/@types/pages/_app/patient-detail/download-prescription';
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import {
   clinicFunctions,
   prescriptionFunctions

@@ -39,12 +39,6 @@ export interface UpdateInvoiceRequest {
 }
 
 export type UpdateInvoiceResponse = InvoiceResponse;
-export type IssueInvoiceResponse = FunctionReturnType<
-  typeof api.invoices.issue
->;
-export type CancelInvoiceResponse = FunctionReturnType<
-  typeof api.invoices.cancel
->;
 export type DeleteInvoiceResponse = FunctionReturnType<
   typeof api.invoices.remove
 >;

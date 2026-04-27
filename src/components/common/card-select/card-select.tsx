@@ -160,9 +160,17 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
     <fieldset
       {...fieldsetRest}
       disabled={disabled}
-      className={cn('border-0 p-0 m-0 min-w-0', className)}
+      className="border-0 p-0 m-0 min-w-0 w-full"
     >
-      <div className="flex gap-3">
+      <div
+        className={cn(
+          // Layout `className` must apply to this row, not the fieldset. If the
+          // fieldset is `grid` with a single child, that child only occupies one
+          // track and equal-width options break (e.g. export format CSV / XLSX).
+          'flex w-full min-w-0 gap-3',
+          className
+        )}
+      >
         {options.map((option) => {
           const isSelected = currentValue === option.value;
           const Icon = option.icon;

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { captureException } from '@/integrations/sentry/facade';
-import { getTextDirection } from '@/lib/common/text-direction';
+import { getTextDirection } from '@/utils/common/text-direction';
 import { ArrowClockwiseIcon, ToothIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';

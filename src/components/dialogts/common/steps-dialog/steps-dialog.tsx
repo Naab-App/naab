@@ -38,7 +38,7 @@ export function StepsDialog(props: StepsDialogProps) {
   const [totalSteps, setTotalSteps] = React.useState(0);
   const [direction, setDirection] = React.useState(1);
   const stepConfigsRef = React.useRef<Map<number, StepConfig>>(new Map());
-  const [, forceUpdate] = React.useReducer((x) => x + 1, 0);
+  const [configVersion, forceUpdate] = React.useReducer((x) => x + 1, 0);
   const dialogId = React.useId();
   const dialogIdRef = React.useRef(`steps-dialog-${dialogId}`);
   const { isMobile } = useBreakpoint();
@@ -174,6 +174,7 @@ export function StepsDialog(props: StepsDialogProps) {
       unregisterStepConfig
     }),
     [
+      configVersion,
       presentation,
       effectiveOpen,
       delayedRootOpen,

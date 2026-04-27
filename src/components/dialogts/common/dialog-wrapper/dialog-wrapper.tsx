@@ -183,7 +183,10 @@ function DialogWrapperContent(
 
   return (
     <DialogContent
-      className={cn(`${maxWidth} p-0`, props.contentClassName)}
+      className={cn(
+        `${maxWidth} grid grid-rows-[auto_minmax(0,1fr)_auto] gap-0 p-0`,
+        props.contentClassName
+      )}
       isLoading={props.isLoading}
       showCloseButton={showCloseButton}
       showDragHandle={props.showDragHandle}
@@ -214,7 +217,7 @@ function DialogWrapperContent(
         {props.children}
       </DialogBody>
       {props.footer !== undefined ? (
-        props.footer
+        <div className="shrink-0">{props.footer}</div>
       ) : props.footerHint ? (
         <div className="px-6 py-3 border-t border-border-subtle bg-background-surface shrink-0">
           <p className="text-xs text-text-tertiary text-center">

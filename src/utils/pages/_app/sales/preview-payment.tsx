@@ -18,6 +18,7 @@ import type {
 import { toPatientRequestArgs } from '@/lib/convex/data/patients';
 import type { PaymentPDFData } from '@/components/pages/_app/sales/payment-pdf';
 import { parseNumeric } from '@/utils/common/currency';
+import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
 
@@ -292,7 +293,9 @@ export async function previewPaymentReceipt(
     clinicName: activeClinic?.name ?? t('sales.paymentPdf.defaultClinicName'),
     clinicLogo,
     patientName,
-    invoiceNumber: effectiveInvoice.invoiceNumber,
+    invoiceNumber: formatInvoiceDisplayId(
+      String(effectiveInvoice.invoiceNumber)
+    ),
     receiptNumber: getReceiptNumber(selectedPayment),
     paymentDate,
     invoiceStatusLabel: getStatusLabel(effectiveInvoice.status, t),

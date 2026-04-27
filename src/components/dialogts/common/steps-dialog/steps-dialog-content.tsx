@@ -1,41 +1,20 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowLeftIcon, XIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import { LoadingSpinner } from '@/components/common/loading-spinner';
-import { TruncateText } from '@/components/common/truncate-text';
-import {
-  LOADING_ANIMATION,
-  type StepConfig,
-  StepsDialogContext
-} from '@/components/dialogts/common/steps-dialog/context';
+import { StepsDialogContext } from '@/components/dialogts/common/steps-dialog/context';
 import { StepsDialogOverlay } from '@/components/dialogts/common/steps-dialog/steps-dialog-overlay';
 import { StepsDialogPortal } from '@/components/dialogts/common/steps-dialog/steps-dialog-portal';
-import { Button } from '@/components/ui/button';
-import {
-  DrawerClose,
-  DrawerContent,
-  DrawerTitle
-} from '@/components/ui/drawer';
+import { DrawerContent } from '@/components/ui/drawer';
 import { FloatingLayerProvider } from '@/components/ui/floating-layer';
-import { useDialogSubmit } from '@/hooks/common/dialog-submit';
 import { useDirection } from '@/hooks/common/direction';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 import { handleOpenOverlayAutoFocus } from '@/utils/common/open-overlay-autofocus';
 
-const REDUCED_LOADING_ANIMATION = {
-  initial: { opacity: 1 },
-  animate: { opacity: 1 },
-  exit: { opacity: 1 },
-  transition: { duration: 0 }
-};
-
-interface StepsDialogContentProps extends React.ComponentProps<
-  typeof DialogPrimitive.Content
-> {
+interface StepsDialogContentProps
+  extends React.ComponentProps<typeof DialogPrimitive.Content> {
   showCloseButton?: boolean;
   maxWidth?: string;
   children: React.ReactNode;
@@ -43,14 +22,12 @@ interface StepsDialogContentProps extends React.ComponentProps<
 
 export function StepsDialogContent(props: StepsDialogContentProps) {
   const {
-    showCloseButton: showCloseButtonProp,
     maxWidth: maxWidthProp,
     className,
     style,
     children,
     onOpenAutoFocus
   } = props;
-  const showCloseButton = showCloseButtonProp ?? true;
   const maxWidth = maxWidthProp ?? 'md:max-w-[500px]';
 
   const context = React.useContext(StepsDialogContext);
@@ -62,67 +39,8 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
   const reduceMotion = useUserPreferencesStore(
     (s) => s.appearance.reduceMotion
   );
-  const activeStep = context?.activeStep ?? 0;
-  const isFirstStep = context?.isFirstStep ?? true;
-  const stepConfigs = context?.stepConfigs ?? new Map();
-  const goPrevious = context?.goPrevious;
-  const goNext = context?.goNext;
-
-  const activeConfig = stepConfigs.get(activeStep);
-
-  const configCacheRef = React.useRef<Map<number, StepConfig>>(new Map());
-  const [displayConfig, setDisplayConfig] = React.useState<StepConfig | null>(
-    activeConfig ?? null
-  );
   const [floatingLayerContainer, setFloatingLayerContainer] =
     React.useState<HTMLDivElement | null>(null);
-
-  React.useLayoutEffect(() => {
-    if (activeConfig) {
-      configCacheRef.current.set(activeStep, activeConfig);
-    }
-  }, [activeConfig, activeStep]);
-
-  React.useLayoutEffect(() => {
-    const cachedConfig = configCacheRef.current.get(activeStep) ?? null;
-    setDisplayConfig(activeConfig ?? cachedConfig);
-  }, [activeConfig, activeStep]);
-
-  const effectiveConfig = displayConfig;
-
-  const handleNext = React.useCallback(async () => {
-    const result = effectiveConfig?.onNext?.();
-    const shouldAdvance = result instanceof Promise ? await result : result;
-    if (shouldAdvance === false) {
-      return;
-    }
-    goNext?.();
-  }, [effectiveConfig, goNext]);
-
-  const isNextDisabled = React.useCallback(
-    () =>
-      !effectiveConfig?.onNext ||
-      (effectiveConfig?.nextDisabled ?? false) ||
-      (effectiveConfig?.isLoading ?? false),
-    [effectiveConfig]
-  );
-
-  useDialogSubmit({
-    open,
-    onSubmit: handleNext,
-    isDisabled: isNextDisabled
-  });
-
-  const displayIcon = effectiveConfig?.icon;
-  const displayIconWeight = effectiveConfig?.iconWeight ?? 'duotone';
-  const isLoading = effectiveConfig?.isLoading ?? false;
-  const showBackButton = effectiveConfig?.showBackButton ?? true;
-  const hideFooter = effectiveConfig?.hideFooter ?? false;
-  const backLabel = effectiveConfig?.backLabel ?? 'Back';
-  const nextLabel = effectiveConfig?.nextLabel ?? 'Next';
-  const nextDisabled = effectiveConfig?.nextDisabled ?? false;
-  const preventBack = effectiveConfig?.preventBack ?? false;
-  const shouldShowIcon = isFirstStep || preventBack;
 
   const handleOpenAutoFocus = React.useCallback(
     (event: Event) => {
@@ -141,11 +59,6 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
     [onOpenAutoFocus, presentation]
   );
 
-  const handleBack = () => {
-    activeConfig?.onBack?.();
-    goPrevious?.();
-  };
-
   const contentAnimation = reduceMotion
     ? {
         open: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
@@ -158,82 +71,13 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
         transition: { duration: 0.15, ease: 'easeInOut' as const }
       };
 
-  const footerSection = effectiveConfig?.footer ? (
-    <div className="sticky bottom-0 z-10 bg-background">
-      {effectiveConfig.footer}
-    </div>
-  ) : (
-    effectiveConfig &&
-    !hideFooter && (
-      <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-default shrink-0 sticky bottom-0 z-10 bg-background">
-        {showBackButton && !shouldShowIcon && (
-          <Button
-            type="button"
-            variant="outline"
-            size="xl"
-            className="flex-1 text-base font-medium"
-            disabled={isLoading}
-            onClick={handleBack}
-          >
-            {backLabel}
-          </Button>
-        )}
-        <Button
-          type="button"
-          variant="primary"
-          size="xl"
-          className="flex-1 text-base font-medium"
-          disabled={nextDisabled || isLoading}
-          onClick={handleNext}
-        >
-          {nextLabel}
-        </Button>
-      </div>
-    )
-  );
-
-  const loadingOverlay = (
-    <AnimatePresence>
-      {isLoading && (
-        <motion.div
-          className={cn(
-            'absolute inset-0 z-20 flex items-center justify-center bg-background/60',
-            !reduceMotion && 'backdrop-blur-sm'
-          )}
-          layout={false}
-          initial={
-            (reduceMotion ? REDUCED_LOADING_ANIMATION : LOADING_ANIMATION)
-              .initial
-          }
-          animate={
-            (reduceMotion ? REDUCED_LOADING_ANIMATION : LOADING_ANIMATION)
-              .animate
-          }
-          exit={
-            (reduceMotion ? REDUCED_LOADING_ANIMATION : LOADING_ANIMATION).exit
-          }
-          transition={
-            (reduceMotion ? REDUCED_LOADING_ANIMATION : LOADING_ANIMATION)
-              .transition
-          }
-        >
-          <LoadingSpinner color="primary" size="sm" removePadding />
-          <span className="sr-only">Loading</span>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-
-  const closeButtonClassName =
-    "ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 z-10";
-
   if (presentation === 'drawer') {
     return (
       <DrawerContent
         side="bottom"
         showCloseButton={false}
         className={cn(
-          'relative p-0 gap-0 flex flex-col overflow-hidden shadow-lg max-h-[95dvh] w-full',
+          'relative flex min-h-0 w-full max-h-[95dvh] flex-col gap-0 overflow-hidden p-0 shadow-lg',
           className
         )}
         dir={direction}
@@ -241,34 +85,14 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
         onCloseAutoFocus={(e) => e.preventDefault()}
         style={style}
       >
-        {effectiveConfig && (
-          <DrawerTitle data-slot="steps-dialog-title" className="sr-only">
-            {effectiveConfig.title}
-          </DrawerTitle>
-        )}
-        {!effectiveConfig && (
-          <DrawerTitle data-slot="steps-dialog-title" className="sr-only">
-            Dialog
-          </DrawerTitle>
-        )}
-        {!effectiveConfig && showCloseButton && (
-          <DrawerClose
-            data-slot="steps-dialog-close"
-            className={closeButtonClassName}
-          >
-            <XIcon className="size-5" />
-            <span className="sr-only">Close</span>
-          </DrawerClose>
-        )}
-        <div
-          data-slot="steps-dialog-body"
-          data-vaul-no-drag=""
-          className="flex-1 min-h-0 overflow-y-auto"
-        >
+        <FloatingLayerProvider container={floatingLayerContainer}>
           {children}
-        </div>
-        {footerSection}
-        {loadingOverlay}
+        </FloatingLayerProvider>
+        <div
+          ref={setFloatingLayerContainer}
+          data-slot="steps-dialog-floating-layer"
+          className="pointer-events-none fixed inset-0 z-60"
+        />
       </DrawerContent>
     );
   }
@@ -278,9 +102,9 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
       data-slot="steps-dialog-content"
       layout={false}
       className={cn(
-        'bg-background fixed w-full border shadow-lg overflow-hidden p-0 outline-none pointer-events-auto flex flex-col',
-        'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[95dvh]',
-        'md:inset-auto md:top-[50%] md:left-[50%] md:rounded-3xl md:max-h-[85dvh]',
+        'pointer-events-auto fixed flex min-h-0 w-full flex-col overflow-hidden border bg-background p-0 shadow-lg outline-none',
+        'inset-x-0 top-auto bottom-0 max-h-[95dvh] rounded-t-2xl',
+        'md:inset-auto md:top-[50%] md:left-[50%] md:max-h-[85dvh] md:rounded-3xl',
         maxWidth,
         className
       )}
@@ -289,99 +113,9 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
       animate={open ? contentAnimation.open : contentAnimation.closed}
       transition={contentAnimation.transition}
     >
-      {effectiveConfig && (
-        <div className="flex min-w-0 flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface shrink-0 sticky top-0 z-10">
-          <button
-            type="button"
-            disabled={shouldShowIcon}
-            className={cn(
-              'relative rounded-xl bg-background-base p-2 border flex items-center justify-center overflow-hidden transition-colors size-10',
-              !shouldShowIcon && 'cursor-pointer hover:bg-secondary-hover/50',
-              shouldShowIcon && 'cursor-default'
-            )}
-            onClick={handleBack}
-          >
-            <AnimatePresence mode="popLayout">
-              {shouldShowIcon && displayIcon && (
-                <motion.div
-                  key={`icon-${displayIcon.displayName || displayIcon.name || 'default'}`}
-                  className="absolute inset-0 flex items-center justify-center"
-                  initial={{ scale: 0.7, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.7, opacity: 0 }}
-                  transition={{ duration: 0.2, ease: 'easeInOut' }}
-                >
-                  {React.createElement(displayIcon, {
-                    size: 24,
-                    weight: displayIconWeight
-                  })}
-                </motion.div>
-              )}
-              {!shouldShowIcon && (
-                <motion.div
-                  key="back"
-                  className="absolute inset-0 flex items-center justify-center"
-                  initial={{ scale: 0.7, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.7, opacity: 0 }}
-                  transition={{ duration: 0.2, ease: 'easeInOut' }}
-                >
-                  <ArrowLeftIcon
-                    size={24}
-                    weight="regular"
-                    className="rtl:rotate-180"
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </button>
-          <DialogPrimitive.Title
-            data-slot="steps-dialog-title"
-            className="min-w-0 flex-1 truncate text-lg leading-normal font-medium text-start"
-          >
-            <TruncateText className="min-w-0">
-              {effectiveConfig.title}
-            </TruncateText>
-          </DialogPrimitive.Title>
-          {effectiveConfig.headerAction}
-          {showCloseButton && (
-            <DialogPrimitive.Close
-              data-slot="steps-dialog-close"
-              className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-            >
-              <XIcon className="size-5" />
-              <span className="sr-only">Close</span>
-            </DialogPrimitive.Close>
-          )}
-        </div>
-      )}
-      {!effectiveConfig && (
-        <DialogPrimitive.Title
-          data-slot="steps-dialog-title"
-          className="sr-only"
-        >
-          Dialog
-        </DialogPrimitive.Title>
-      )}
-      {!effectiveConfig && showCloseButton && (
-        <DialogPrimitive.Close
-          data-slot="steps-dialog-close"
-          className={closeButtonClassName}
-        >
-          <XIcon className="size-5" />
-          <span className="sr-only">Close</span>
-        </DialogPrimitive.Close>
-      )}
-      <div
-        data-slot="steps-dialog-body"
-        className="flex-1 min-h-0 overflow-y-auto"
-      >
-        <FloatingLayerProvider container={floatingLayerContainer}>
-          {children}
-        </FloatingLayerProvider>
-      </div>
-      {footerSection}
-      {loadingOverlay}
+      <FloatingLayerProvider container={floatingLayerContainer}>
+        {children}
+      </FloatingLayerProvider>
     </motion.div>
   );
 

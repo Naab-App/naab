@@ -7,7 +7,7 @@ function Empty(props: { children: React.ReactNode; className?: string }) {
   return (
     <div
       className={cn(
-        'flex min-w-0 flex-1 flex-col items-center justify-center gap-4 text-balance rounded-xl border-dashed p-4 md:py-10 text-center',
+        'flex min-w-0 flex-1 flex-col items-center justify-center gap-4 text-balance rounded-xl border-dashed p-4 text-center md:gap-6 md:p-12',
         className
       )}
       data-slot="empty"
@@ -22,7 +22,7 @@ function EmptyHeader(props: { children: React.ReactNode }) {
 
   return (
     <div
-      className="flex max-w-sm flex-col items-center text-center gap-x-2"
+      className="flex max-w-sm flex-col items-center text-center"
       data-slot="empty-header"
     >
       {children}
@@ -52,22 +52,24 @@ function EmptyMedia(
 
   return (
     <div
-      className="relative mb-2"
+      className="relative mb-6"
       data-slot="empty-media"
       data-variant={variant}
     >
       {variant === 'icon' && (
         <>
           <div
+            aria-hidden="true"
             className={cn(
               emptyMediaVariants({ variant }),
-              '-translate-x-0.5 pointer-events-none absolute bottom-px origin-bottom-left scale-84 shadow-none'
+              '-translate-x-0.5 -rotate-10 pointer-events-none absolute bottom-px origin-bottom-left scale-84 shadow-none'
             )}
           />
           <div
+            aria-hidden="true"
             className={cn(
               emptyMediaVariants({ variant }),
-              'pointer-events-none absolute bottom-px origin-bottom-right translate-x-0.5 scale-84 shadow-none'
+              'pointer-events-none absolute bottom-px origin-bottom-right translate-x-0.5 rotate-10 scale-84 shadow-none'
             )}
           />
         </>
@@ -81,10 +83,7 @@ function EmptyTitle(props: { children: React.ReactNode }) {
   const { children } = props;
 
   return (
-    <div
-      className="text-lg md:text-xl xl:text-lg 2xl:text-xl"
-      data-slot="empty-title"
-    >
+    <div className="font-heading text-xl leading-none" data-slot="empty-title">
       {children}
     </div>
   );
@@ -95,7 +94,7 @@ function EmptyDescription(props: { children: React.ReactNode }) {
 
   return (
     <div
-      className="hidden md:block text-muted-foreground text-sm xl:text-xs 2xl:text-sm [&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4 [[data-slot=empty-title]+&]:mt-1"
+      className="hidden text-muted-foreground text-sm/relaxed md:block [&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4 [[data-slot=empty-title]+&]:mt-1"
       data-slot="empty-description"
     >
       {children}

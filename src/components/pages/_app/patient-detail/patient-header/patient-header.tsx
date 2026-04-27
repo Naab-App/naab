@@ -14,7 +14,7 @@ export function PatientHeader(props: PatientHeaderProps) {
   }
 
   return (
-    <div className="flex min-w-0 overflow-hidden sm:items-center justify-between gap-4 px-4 md:px-6 py-4 md:py-6 border-b border-border-default">
+    <div className="flex min-w-0 sm:items-center justify-between gap-4 px-4 md:px-6 py-4 md:py-6 border-b border-border-default">
       <PatientHeaderProfile patientHeader={patientHeader} />
       <PatientHeaderActions patientHeader={patientHeader} />
     </div>

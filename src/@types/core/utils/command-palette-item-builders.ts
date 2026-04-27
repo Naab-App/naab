@@ -47,4 +47,5 @@ export interface TabCommandPaletteConfig<TTab extends string> {
   tabs: Array<{ tab: TTab; labelKey: string }>;
   icon: CommandPaletteItem['icon'];
   onSelectTab: (tab: TTab) => void;
+  onPrefetchTab?: (tab: TTab) => void;
 }

@@ -8,8 +8,3 @@ export {
   type TagComboboxPropsHook,
   useTagCombobox
 } from './use-tag-combobox';
-export {
-  type TagComboboxListHighlightPropsHook,
-  type TagComboboxListHighlightResultHook,
-  useTagComboboxListHighlight
-} from './use-tag-combobox-list-highlight';

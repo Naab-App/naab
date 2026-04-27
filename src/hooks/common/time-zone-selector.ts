@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
+import { useFloatingListHighlight } from '@/hooks/common/floating-list-highlight';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import {
   type TimeZoneOption,
@@ -10,6 +11,11 @@ import {
 type TimeZoneVirtualItem =
   | { type: 'header'; offsetLabel: string }
   | { type: 'option'; option: TimeZoneOption };
+
+interface TimeZoneHighlightItem {
+  option: TimeZoneOption;
+  flatIndex: number;
+}
 
 const HEADER_HEIGHT = 32;
 const OPTION_HEIGHT = 40;
@@ -54,12 +60,12 @@ interface TimeZoneSelectorPropsHook {
 }
 
 export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
+  const { value, onChange } = props;
   const { i18n } = useTranslation();
   const [isOpen, setIsOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
   const [scrollElement, setScrollElement] =
     React.useState<HTMLDivElement | null>(null);
-  const [highlightedIndex, setHighlightedIndex] = React.useState(-1);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
   const [recentValues, setRecentValues] = React.useState(readRecentTimeZones);
 
@@ -72,8 +78,8 @@ export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
   );
 
   const selectedOption = React.useMemo(
-    () => allOptions.find((o) => o.value === props.value),
-    [allOptions, props.value]
+    () => allOptions.find((o) => o.value === value),
+    [allOptions, value]
   );
 
   const recentOptions = React.useMemo(() => {
@@ -107,16 +113,16 @@ export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
     return items;
   }, [filteredOptions]);
 
-  const optionIndices = React.useMemo(() => {
-    const indices: number[] = [];
-    for (let i = 0; i < flatItems.length; i++) {
-      const item = flatItems[i];
+  const highlightItems = React.useMemo(() => {
+    const items: TimeZoneHighlightItem[] = [];
+    for (let flatIndex = 0; flatIndex < flatItems.length; flatIndex += 1) {
+      const item = flatItems[flatIndex];
       if (item?.type === 'option') {
-        indices.push(i);
+        items.push({ option: item.option, flatIndex });
       }
     }
 
-    return indices;
+    return items;
   }, [flatItems]);
 
   const virtualizer = useVirtualizer({
@@ -127,80 +133,94 @@ export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
     overscan: 10
   });
 
+  const selectedHighlightIndex = React.useMemo(
+    () => highlightItems.findIndex((item) => item.option.value === value),
+    [highlightItems, value]
+  );
+
+  const optionIndexByValue = React.useMemo(
+    () =>
+      new Map(
+        highlightItems.map((item, index) => [item.option.value, index] as const)
+      ),
+    [highlightItems]
+  );
+
+  const {
+    highlightedIndex,
+    highlightedIndexRef,
+    slabHighlight,
+    requestHighlightForIndex,
+    onArrowDown,
+    onArrowUp
+  } = useFloatingListHighlight<TimeZoneHighlightItem>({
+    isOpen,
+    items: highlightItems,
+    getItemKey: (item) => item.option.value,
+    listContainerElement: scrollElement,
+    resetKey: query,
+    initialIndex: query.trim() ? 0 : selectedHighlightIndex,
+    onScrollToItem: (item, _index, reason) => {
+      virtualizer.scrollToIndex(item.flatIndex, {
+        align: reason === 'initial' ? 'center' : 'auto'
+      });
+    }
+  });
+
   const handleSelect = React.useCallback(
     (timeZone: string) => {
-      props.onChange(timeZone);
+      onChange(timeZone);
       setRecentValues(addToRecentTimeZones(timeZone));
       setIsOpen(false);
       setQuery('');
-      setHighlightedIndex(-1);
     },
-    [props]
+    [onChange]
   );
 
   const handleKeyDown = React.useCallback(
     (e: React.KeyboardEvent) => {
-      if (!isOpen || optionIndices.length === 0) return;
+      if (!isOpen) {
+        return;
+      }
 
       if (e.key === 'ArrowDown') {
+        if (highlightItems.length === 0) return;
         e.preventDefault();
-        setHighlightedIndex((prev) => {
-          const currentPos = optionIndices.indexOf(prev);
-          const nextPos = Math.min(currentPos + 1, optionIndices.length - 1);
-          const nextIndex = optionIndices[nextPos] ?? prev;
-          virtualizer.scrollToIndex(nextIndex);
-
-          return nextIndex;
-        });
+        onArrowDown();
       } else if (e.key === 'ArrowUp') {
+        if (highlightItems.length === 0) return;
         e.preventDefault();
-        setHighlightedIndex((prev) => {
-          const currentPos = optionIndices.indexOf(prev);
-          const nextPos = Math.max(currentPos - 1, 0);
-          const nextIndex = optionIndices[nextPos] ?? prev;
-          virtualizer.scrollToIndex(nextIndex);
-
-          return nextIndex;
-        });
+        onArrowUp();
       } else if (e.key === 'Enter') {
+        if (highlightItems.length === 0) return;
         e.preventDefault();
-        const item = flatItems[highlightedIndex];
-        if (item?.type === 'option') {
+        const item = highlightItems[highlightedIndexRef.current];
+        if (item) {
           handleSelect(item.option.value);
         }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        setIsOpen(false);
+        setQuery('');
+        searchInputRef.current?.blur();
       }
     },
     [
       isOpen,
-      optionIndices,
-      flatItems,
-      highlightedIndex,
+      highlightItems,
+      highlightedIndexRef,
       handleSelect,
-      virtualizer
+      onArrowDown,
+      onArrowUp
     ]
   );
 
-  const handleOpenChange = React.useCallback(
-    (open: boolean) => {
-      setIsOpen(open);
-      if (open) {
-        const selectedFlatIndex = flatItems.findIndex(
-          (item) => item.type === 'option' && item.option.value === props.value
-        );
-        const initialIndex = selectedFlatIndex >= 0 ? selectedFlatIndex : -1;
-        setHighlightedIndex(initialIndex);
-        if (initialIndex >= 0) {
-          setTimeout(() => {
-            virtualizer.scrollToIndex(initialIndex, { align: 'center' });
-          }, 0);
-        }
-      } else {
-        setQuery('');
-        setHighlightedIndex(-1);
-      }
-    },
-    [flatItems, props.value, virtualizer]
-  );
+  const handleOpenChange = React.useCallback((open: boolean) => {
+    setIsOpen(open);
+    if (!open) {
+      setQuery('');
+    }
+  }, []);
 
   React.useEffect(() => {
     if (isOpen && searchInputRef.current && canAutoFocus()) {
@@ -210,17 +230,7 @@ export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
     }
   }, [isOpen]);
 
-  React.useEffect(() => {
-    if (optionIndices.length > 0 && highlightedIndex >= 0) {
-      const stillValid = optionIndices.includes(highlightedIndex);
-      const firstIndex = optionIndices[0];
-      if (!stillValid && firstIndex !== undefined) {
-        setHighlightedIndex(firstIndex);
-      }
-    }
-  }, [optionIndices, highlightedIndex]);
-
-  const triggerLabel = selectedOption?.compactOffsetLabel ?? props.value;
+  const triggerLabel = selectedOption?.compactOffsetLabel ?? value;
 
   return {
     isOpen,
@@ -230,10 +240,13 @@ export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
     recentOptions,
     virtualizer,
     highlightedIndex,
+    slabHighlight,
+    optionIndexByValue,
     triggerLabel,
     searchInputRef,
     setScrollElement,
     setQuery,
+    requestHighlightForIndex,
     handleSelect,
     handleKeyDown,
     handleOpenChange

@@ -125,6 +125,16 @@ export function useTabTeethDiagram(props: TabTeethDiagramPropsHook) {
       return;
     }
 
+    // Visits auto-select a default visit in the diagram hook even when the URL has
+    // no visitId. Syncing that to the URL must not switch away from other tabs.
+    const isDeepLinkedToVisit = diagram.visitIdFromUrl != null;
+    if (
+      props.patientDetail.activeTab !== 'teeth-diagram' &&
+      !isDeepLinkedToVisit
+    ) {
+      return;
+    }
+
     navigate({
       to: '/patients/$patientId',
       params: { patientId: props.patientDetail.patientId },
@@ -138,6 +148,7 @@ export function useTabTeethDiagram(props: TabTeethDiagramPropsHook) {
     diagram.selectedVisitId,
     diagram.visitIdFromUrl,
     navigate,
+    props.patientDetail.activeTab,
     props.patientDetail.patientId
   ]);
 

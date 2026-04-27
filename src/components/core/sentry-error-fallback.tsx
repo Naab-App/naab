@@ -1,4 +1,4 @@
-import { getTextDirection } from '@/lib/common/text-direction';
+import { getTextDirection } from '@/utils/common/text-direction';
 import { ArrowClockwiseIcon, WarningOctagonIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { ErrorMessageActions } from '@/components/core/error-message-actions';

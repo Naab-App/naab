@@ -322,10 +322,7 @@ export function useTodayVisitsSection() {
   const handlePayInvoice = useCallback(
     async (visit: TodayVisit) => {
       if (!visit.invoiceId) return;
-      if (
-        visit.invoiceStatus === 'paid' ||
-        visit.invoiceStatus === 'cancelled'
-      ) {
+      if (visit.invoiceStatus === 'paid') {
         return;
       }
 

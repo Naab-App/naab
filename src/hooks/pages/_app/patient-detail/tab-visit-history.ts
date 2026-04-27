@@ -492,10 +492,7 @@ export function useTabVisitHistory(
   const handlePayInvoicePress = useCallback(
     async (event: CalendarEvent) => {
       if (!event.invoiceId) return;
-      if (
-        event.invoiceStatus === 'paid' ||
-        event.invoiceStatus === 'cancelled'
-      ) {
+      if (event.invoiceStatus === 'paid') {
         return;
       }
 

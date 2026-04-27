@@ -1,4 +1,4 @@
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import { useTranslation } from 'react-i18next';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useAttachmentsSection } from '@/hooks/pages/_app/patient-detail/attachments-section';

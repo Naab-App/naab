@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  type GetSalesStatsQueryParams,
   type SalesStatsResponse,
   hooks as salesStatsHooks
 } from '@/lib/convex/data/sales-stats';
+import { getSalesStatsQueryParams } from '@/lib/convex/data/sales-stats/queries';
 import {
   CoinsIcon,
   ReceiptIcon,
@@ -15,6 +17,18 @@ type SalesStatsCard = Pick<StatCardProps, 'title' | 'icon'> & {
   value: number;
   format: 'currency' | 'integer';
 };
+
+const SALES_STATS_QUERY_PARAMS_REFRESH_INTERVAL_MS = 60_000;
+
+function areSalesStatsQueryParamsEqual(
+  a: GetSalesStatsQueryParams,
+  b: GetSalesStatsQueryParams
+): boolean {
+  return (
+    a.referenceTimestamp === b.referenceTimestamp &&
+    a.timezoneOffsetMinutes === b.timezoneOffsetMinutes
+  );
+}
 
 function mapStatsToCards(
   stats: SalesStatsResponse | undefined,
@@ -51,26 +65,21 @@ function mapStatsToCards(
 
 export function useSalesStatsSection() {
   const { t } = useTranslation();
-  const [referenceTimestamp, setReferenceTimestamp] = useState(() =>
-    Date.now()
-  );
-  const timezoneOffsetMinutes = useMemo(
-    () => new Date().getTimezoneOffset(),
-    []
-  );
+  const [queryParams, setQueryParams] = useState(getSalesStatsQueryParams);
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      setReferenceTimestamp(Date.now());
-    }, 60_000);
+      setQueryParams((current) => {
+        const next = getSalesStatsQueryParams();
+
+        return areSalesStatsQueryParamsEqual(current, next) ? current : next;
+      });
+    }, SALES_STATS_QUERY_PARAMS_REFRESH_INTERVAL_MS);
 
     return () => window.clearInterval(id);
   }, []);
 
-  const salesQuery = salesStatsHooks.useGetSalesStats({
-    referenceTimestamp,
-    timezoneOffsetMinutes
-  });
+  const salesQuery = salesStatsHooks.useGetSalesStats(queryParams);
   const salesStatsData = salesQuery.data;
 
   const cards = mapStatsToCards(salesStatsData, t);

@@ -1,4 +1,4 @@
-import { queries as salesStatsQueries } from '@/lib/convex/data/sales-stats/queries';
+import { salesStatsQueryOptions } from '@/lib/convex/data/sales-stats/queries';
 import type {
   GetSalesStatsQueryParams,
   SalesStatsQueryOptions
@@ -11,7 +11,7 @@ export const hooks = {
     options?: SalesStatsQueryOptions
   ) => {
     const query = useQuery({
-      ...salesStatsQueries.stats(params, options?.enabled)
+      ...salesStatsQueryOptions(params, options?.enabled)
     });
 
     return {

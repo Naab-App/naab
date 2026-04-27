@@ -10,6 +10,10 @@ import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import { queries as medicineQueries } from '@/lib/convex/data/medicines/queries';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import { queries as reportQueries } from '@/lib/convex/data/reports/queries';
+import {
+  getSalesStatsQueryParams,
+  salesStatsQueryOptions
+} from '@/lib/convex/data/sales-stats/queries';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
 import { queries as treatmentQueries } from '@/lib/convex/data/treatments/queries';
@@ -44,14 +48,7 @@ interface ReservationsSearch {
 
 type PatientTabFilter = 'all' | 'active' | 'inactive';
 type FamilyTabFilter = 'all' | 'single' | 'multiple';
-type InvoiceTabFilter =
-  | 'all'
-  | 'draft'
-  | 'pending'
-  | 'partial'
-  | 'paid'
-  | 'overdue'
-  | 'cancelled';
+type InvoiceTabFilter = 'all' | 'pending' | 'partial' | 'paid';
 type ReportTabFilter = 'all' | 'payments' | 'invoices' | 'expenses';
 type ClinicTabFilter = 'top-doctors' | 'transactions' | 'expenses';
 type BranchTabFilter = 'all' | 'active' | 'inactive';
@@ -338,6 +335,10 @@ export function preloadSalesRoute(
   const filter = serializedFilterFromUrl(search.filters);
 
   return prefetchRouteQueries([
+    createPrefetchTask(
+      queryClient,
+      salesStatsQueryOptions(getSalesStatsQueryParams())
+    ),
     createPrefetchTask(
       queryClient,
       invoiceQueries.list({

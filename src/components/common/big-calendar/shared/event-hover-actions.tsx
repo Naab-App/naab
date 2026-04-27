@@ -44,9 +44,7 @@ export function hasCalendarEventQuickActions(
 
   const hasPayableInvoice = !!event.invoiceId;
   const canPayInvoice =
-    hasPayableInvoice &&
-    event.invoiceStatus !== 'paid' &&
-    event.invoiceStatus !== 'cancelled';
+    hasPayableInvoice && event.invoiceStatus !== 'paid';
 
   return (
     !!(calendar.onShowDetails && hasVisitId) ||
@@ -96,9 +94,7 @@ export const EventHoverActions = memo(function EventHoverActions(
 
   const hasPayableInvoice = !!props.event.invoiceId;
   const canPayInvoice =
-    hasPayableInvoice &&
-    props.event.invoiceStatus !== 'paid' &&
-    props.event.invoiceStatus !== 'cancelled';
+    hasPayableInvoice && props.event.invoiceStatus !== 'paid';
 
   const handleViewPatient = () => {
     props.onAction?.();

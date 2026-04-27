@@ -1,3 +1,4 @@
+import { useCallback, useRef } from 'react';
 import { CaretDownIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -15,15 +16,49 @@ interface AppHeaderProfileTriggerProps {
 export function AppHeaderProfileTrigger(props: AppHeaderProfileTriggerProps) {
   const { t } = useTranslation();
   const { ref, toggle, triggerProps } = useDynamicPopoverTrigger('profile', 1);
+  const pointerToggleRef = useRef(false);
+
+  const handleToggle = useCallback(() => {
+    toggle();
+  }, [toggle]);
+
+  const handlePointerDown = useCallback(
+    (event: React.PointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0) {
+        return;
+      }
+
+      pointerToggleRef.current = true;
+      handleToggle();
+    },
+    [handleToggle]
+  );
+
+  const handleClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (pointerToggleRef.current) {
+        pointerToggleRef.current = false;
+
+        return;
+      }
+
+      if (event.button === 0) {
+        handleToggle();
+      }
+    },
+    [handleToggle]
+  );
 
   return (
     <button
       ref={ref as React.RefObject<HTMLButtonElement>}
       type="button"
       className="h-14 md:h-16 p-0 hover:bg-primary/5 rounded-none active:bg-primary/8 px-2.5 md:ps-3 md:pe-5 flex min-w-0 items-center gap-2 cursor-pointer outline-none group overflow-hidden"
-      onClick={(e) => e.button === 0 && toggle()}
+      onPointerDown={handlePointerDown}
+      onClick={handleClick}
       onKeyDown={(e) =>
-        (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle())
+        (e.key === 'Enter' || e.key === ' ') &&
+        (e.preventDefault(), handleToggle())
       }
       {...triggerProps}
     >

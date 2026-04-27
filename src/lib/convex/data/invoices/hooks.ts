@@ -3,14 +3,12 @@ import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import type {
   AddInvoicePaymentRequest,
   AddInvoicePaymentResponse,
-  CancelInvoiceResponse,
   CreateInvoiceRequest,
   CreateInvoiceResponse,
   DeleteInvoicePaymentResponse,
   DeleteInvoiceResponse,
   GetInvoicesQueryParams,
   InvoicesQueryOptions,
-  IssueInvoiceResponse,
   UpdateInvoicePaymentRequest,
   UpdateInvoicePaymentResponse
 } from '@/lib/convex/data/invoices/types';
@@ -88,33 +86,6 @@ export const hooks = {
 
     return useConvexMutationRequest({
       mutation: (body: CreateInvoiceRequest) => createInvoice(body),
-      ...options
-    });
-  },
-
-  useIssueInvoice: (
-    options?: MutationCallbacks<IssueInvoiceResponse, string, void>
-  ) => {
-    const issueInvoice = useConvexMutation(convexApi.invoices.issue);
-
-    return useConvexMutationRequest({
-      mutation: (invoiceId: string) => issueInvoice({ invoiceId }),
-      ...options
-    });
-  },
-
-  useCancelInvoice: (
-    options?: MutationCallbacks<
-      CancelInvoiceResponse,
-      { invoiceId: string; cancellationReason?: string },
-      void
-    >
-  ) => {
-    const cancelInvoice = useConvexMutation(convexApi.invoices.cancel);
-
-    return useConvexMutationRequest({
-      mutation: ({ invoiceId, cancellationReason }) =>
-        cancelInvoice({ invoiceId, cancellationReason }),
       ...options
     });
   },

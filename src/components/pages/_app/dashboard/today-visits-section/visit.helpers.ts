@@ -59,8 +59,7 @@ export function getVisitActionState(
   const canPayInvoice =
     todayVisits.canPayInvoice &&
     !!visit.invoiceId &&
-    visit.invoiceStatus !== 'paid' &&
-    visit.invoiceStatus !== 'cancelled';
+    visit.invoiceStatus !== 'paid';
   const canDelete = todayVisits.canDeleteVisit && !visit.isReadOnly;
 
   return {

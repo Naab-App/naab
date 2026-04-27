@@ -1,15 +1,15 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { queries as savedFilterQueries } from '@/lib/convex/data/saved-filters';
 import { FunnelIcon } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { AdvancedFilterBuilder } from '@/components/common/data-table/advanced-filters/advanced-filter-builder';
 import { Badge } from '@/components/ui/badge';
-import { IconButton } from '@/components/ui/icon-button';
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger
-} from '@/components/ui/popover';
+  useDynamicPopover,
+  useDynamicPopoverTrigger
+} from '@/components/ui/dynamic-popover';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   type AdvancedFiltersResultHook,
   useAdvancedFiltersSelector
@@ -17,29 +17,24 @@ import {
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { cn } from '@/utils/common/cn';
 
-const LazyAdvancedFilterBuilder = lazy(() =>
-  import('@/components/common/data-table/advanced-filters/advanced-filter-builder').then(
-    (module) => ({
-      default: module.AdvancedFilterBuilder
-    })
-  )
-);
-
 interface AdvancedFilterTriggerProps {
   advancedFilters: AdvancedFiltersResultHook;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
 }
 
 export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { isBelow } = useBreakpoint();
-  const [internalOpen, setInternalOpen] = useState(false);
-  const isControlled = props.open !== undefined;
-  const isOpen = isControlled ? props.open : internalOpen;
+  const { close } = useDynamicPopover();
+  const {
+    ref,
+    isActive: isPanelOpen,
+    toggle,
+    triggerProps
+  } = useDynamicPopoverTrigger('filters', 0);
+  const pointerToggleRef = useRef(false);
   const isHiddenOnCurrentBreakpoint = isBelow('lg');
-  const isActive = useAdvancedFiltersSelector(
+  const isFilterActive = useAdvancedFiltersSelector(
     props.advancedFilters,
     (snapshot) => snapshot.isActive
   );
@@ -62,81 +57,104 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
       .catch(() => undefined);
   }, [feature, queryClient]);
 
-  const handleOpenChange = useCallback(
-    (open: boolean) => {
-      if (!isControlled) {
-        setInternalOpen(open);
+  const prepareFilters = useCallback(() => {
+    prefetchSavedFilters();
+    props.advancedFilters.initialize();
+  }, [prefetchSavedFilters, props.advancedFilters]);
+
+  const handleOpenRequest = useCallback(() => {
+    if (!isPanelOpen) {
+      prepareFilters();
+    }
+    toggle();
+  }, [isPanelOpen, prepareFilters, toggle]);
+
+  const handlePointerDown = useCallback(
+    (event: React.PointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0) {
+        return;
       }
-      props.onOpenChange?.(open);
-      if (open) {
-        prefetchSavedFilters();
-        props.advancedFilters.initialize();
+
+      pointerToggleRef.current = true;
+      handleOpenRequest();
+    },
+    [handleOpenRequest]
+  );
+
+  const handleClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (pointerToggleRef.current) {
+        pointerToggleRef.current = false;
+
+        return;
+      }
+
+      if (event.button === 0) {
+        handleOpenRequest();
       }
     },
-    [
-      isControlled,
-      prefetchSavedFilters,
-      props.advancedFilters,
-      props.onOpenChange
-    ]
+    [handleOpenRequest]
   );
 
   useEffect(() => {
-    if (!isHiddenOnCurrentBreakpoint || !isOpen) {
+    if (!isHiddenOnCurrentBreakpoint || !isPanelOpen) {
       return;
     }
-    handleOpenChange(false);
-  }, [handleOpenChange, isHiddenOnCurrentBreakpoint, isOpen]);
+    close();
+  }, [close, isHiddenOnCurrentBreakpoint, isPanelOpen]);
 
   if (isHiddenOnCurrentBreakpoint) {
     return null;
   }
 
   return (
-    <Popover open={isOpen} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>
-        <IconButton
-          variant="outline"
-          size="equal"
-          className={cn(
-            'relative max-md:px-3 size-10 shrink-0 overflow-visible',
-            (isOpen || isActive) && 'border-primary/40 bg-background-elevated'
-          )}
-          tooltip={t('common.advancedFilter.filter')}
-          icon={
-            <FunnelIcon
-              weight={isActive ? 'fill' : 'regular'}
-              className={cn('size-4.5 shrink-0', isActive && 'text-primary')}
-            />
-          }
-        >
-          {isActive && ruleCount > 0 && (
-            <Badge
-              variant="default"
-              className="absolute -top-1 -end-1 z-10 size-4 p-0 flex items-center justify-center text-[10px] leading-none bg-primary text-white rounded-full border border-background-base"
-            >
-              {ruleCount}
-            </Badge>
-          )}
-        </IconButton>
-      </PopoverTrigger>
-      <PopoverContent
-        nestedEnterAnimation
-        align="end"
-        sideOffset={8}
-        className="flex h-auto max-h-[50dvh] flex-col overflow-hidden sm:w-auto sm:max-w-4xl p-0"
+    <div ref={ref as React.RefObject<HTMLDivElement>} className="inline-flex">
+      <IconButton
+        variant="outline"
+        size="equal"
+        className={cn(
+          'relative max-md:px-3 size-10 shrink-0 overflow-visible',
+          (isPanelOpen || isFilterActive) &&
+            'border-primary/40 bg-background-elevated'
+        )}
+        tooltip={t('common.advancedFilter.filter')}
+        icon={
+          <FunnelIcon
+            weight={isFilterActive ? 'fill' : 'regular'}
+            className={cn(
+              'size-4.5 shrink-0',
+              isFilterActive && 'text-primary'
+            )}
+          />
+        }
+        onPointerDown={handlePointerDown}
+        onClick={handleClick}
+        onKeyDown={(event) =>
+          (event.key === 'Enter' || event.key === ' ') &&
+          (event.preventDefault(), handleOpenRequest())
+        }
+        {...triggerProps}
       >
-        {isOpen ? (
-          <Suspense
-            fallback={<div className="p-4 text-sm text-text-tertiary" />}
+        {isFilterActive && ruleCount > 0 && (
+          <Badge
+            variant="default"
+            className="absolute -top-1 -end-1 z-10 size-4 p-0 flex items-center justify-center text-[10px] leading-none bg-primary text-white rounded-full border border-background-base"
           >
-            <LazyAdvancedFilterBuilder
-              advancedFilters={props.advancedFilters}
-              onClose={() => handleOpenChange(false)}
-            />
-          </Suspense>
-        ) : null}
-      </PopoverContent>
-    </Popover>
+            {ruleCount}
+          </Badge>
+        )}
+      </IconButton>
+    </div>
+  );
+}
+
+export function AdvancedFilterPanelContent(props: AdvancedFilterTriggerProps) {
+  const { close } = useDynamicPopover();
+
+  return (
+    <AdvancedFilterBuilder
+      advancedFilters={props.advancedFilters}
+      onClose={close}
+    />
   );
 }

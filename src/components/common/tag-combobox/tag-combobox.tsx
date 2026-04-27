@@ -2,15 +2,11 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
-  createContext,
   useCallback,
-  useContext,
-  useMemo,
   useRef,
   useState
 } from 'react';
 import type {
-  TagComboboxHighlightContextValue,
   TagComboboxRenderOptionContext,
   TagComboboxRenderTagContext
 } from '@/@types/common/components/tag-combobox/tag-combobox';
@@ -20,17 +16,17 @@ import {
   getTagComboboxDefaultSearchableText,
   useTagCombobox
 } from './use-tag-combobox';
-import { useTagComboboxListHighlight } from './use-tag-combobox-list-highlight';
-import { TruncateText } from '@/components/common/truncate-text';
 import {
-  FloatingListSlabLayer,
-  isSlabOverItem
-} from '@/components/ui/floating-list-slab';
+  FloatingListHighlightItem,
+  FloatingListHighlightLayer
+} from '@/components/common/floating-list-highlight';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
+import { useFloatingListHighlight } from '@/hooks/common/floating-list-highlight';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
@@ -39,9 +35,6 @@ export type {
   TagComboboxRenderTagContext
 } from '@/@types/common/components/tag-combobox/tag-combobox';
 
-const TagComboboxHighlightContext =
-  createContext<TagComboboxHighlightContextValue | null>(null);
-
 interface TagComboboxProps<T> extends TagComboboxPropsHook<T> {
   placeholder: string;
   emptyLabel: string;
@@ -49,32 +42,6 @@ interface TagComboboxProps<T> extends TagComboboxPropsHook<T> {
   disabled?: boolean;
   renderTag: (item: T, ctx: TagComboboxRenderTagContext) => ReactNode;
   renderOption?: (item: T, ctx: TagComboboxRenderOptionContext) => ReactNode;
-}
-
-function TagComboboxOptionSurface(props: {
-  itemKey: string | number;
-  onRequestHighlight: () => void;
-  children: (isUnderSlab: boolean) => ReactNode;
-}) {
-  const highlightContext = useContext(TagComboboxHighlightContext);
-
-  const onMouseEnter = useCallback(() => {
-    props.onRequestHighlight();
-  }, [props]);
-
-  const slab = highlightContext?.slab ?? null;
-  const keyStr = String(props.itemKey);
-  const isUnderSlab = isSlabOverItem(slab, keyStr);
-
-  return (
-    <div
-      data-tag-combobox-option={String(props.itemKey)}
-      onMouseEnter={onMouseEnter}
-      className="relative z-10 w-full rounded-sm transition-none"
-    >
-      {props.children(isUnderSlab)}
-    </div>
-  );
 }
 
 export function TagCombobox<T>(props: TagComboboxProps<T>) {
@@ -100,23 +67,16 @@ export function TagCombobox<T>(props: TagComboboxProps<T>) {
   const {
     slabHighlight,
     highlightedIndexRef,
-    requestHighlightForRow,
+    requestHighlightForIndex,
     onArrowDown,
     onArrowUp
-  } = useTagComboboxListHighlight<T>({
+  } = useFloatingListHighlight<T>({
     isOpen: c.isOpen,
-    search: c.search,
-    filteredItems: c.filteredItems,
-    getItemId: c.getItemId,
+    resetKey: c.search,
+    items: c.filteredItems,
+    getItemKey: c.getItemId,
     listContainerElement
   });
-
-  const highlightContextValue = useMemo(
-    () => ({
-      slab: slabHighlight
-    }),
-    [slabHighlight]
-  );
 
   const getOptionLabel = (item: T) =>
     comboboxOptions.getSearchableText
@@ -361,11 +321,14 @@ export function TagCombobox<T>(props: TagComboboxProps<T>) {
               autoFocus={canAutoFocus()}
             />
           </div>
-          <TagComboboxHighlightContext.Provider value={highlightContextValue}>
-            <div
-              ref={handleListContainerRef}
-              onWheel={(event) => event.stopPropagation()}
-              className="scrollbar-gutter-stable relative isolate max-h-56 min-h-0 flex-1 scroll-py-2 overflow-y-auto overflow-x-hidden overscroll-contain px-2 py-2"
+          <div
+            ref={handleListContainerRef}
+            onWheel={(event) => event.stopPropagation()}
+            className="relative isolate max-h-56 min-h-0 flex-1 scroll-py-2 overflow-y-auto overflow-x-hidden overscroll-contain px-2 py-2"
+          >
+            <FloatingListHighlightLayer
+              motionKey="tag-combobox-highlight"
+              slab={slabHighlight}
             >
               {c.filteredItems.length === 0 ? (
                 <p className="py-4 text-center text-sm text-text-secondary">
@@ -375,38 +338,32 @@ export function TagCombobox<T>(props: TagComboboxProps<T>) {
                 </p>
               ) : (
                 <>
-                  <FloatingListSlabLayer
-                    motionKey="tag-combobox-highlight"
-                    roundedClassName="rounded-sm"
-                    show
-                    slab={slabHighlight}
-                  />
                   {c.filteredItems.map((item, index) => {
                     const id = c.getItemId(item);
                     const isSelected = c.selectedIds.includes(id);
 
                     return (
-                      <TagComboboxOptionSurface
+                      <FloatingListHighlightItem
                         key={id}
                         itemKey={id}
                         onRequestHighlight={() => {
-                          requestHighlightForRow(index);
+                          requestHighlightForIndex(index);
                         }}
                       >
-                        {(isUnderSlab) =>
+                        {({ isHighlighted }) =>
                           renderOptionRow(item, {
                             selected: isSelected,
                             onSelect: () => c.toggle(id),
-                            isUnderSlab
+                            isUnderSlab: isHighlighted
                           })
                         }
-                      </TagComboboxOptionSurface>
+                      </FloatingListHighlightItem>
                     );
                   })}
                 </>
               )}
-            </div>
-          </TagComboboxHighlightContext.Provider>
+            </FloatingListHighlightLayer>
+          </div>
         </div>
       </PopoverContent>
     </Popover>

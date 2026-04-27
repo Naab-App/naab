@@ -42,13 +42,7 @@ export type VisitStatus =
 
 export type PaymentStatus = 'unpaid' | 'partially_paid' | 'paid';
 
-export type InvoiceStatus =
-  | 'draft'
-  | 'pending'
-  | 'partial'
-  | 'paid'
-  | 'overdue'
-  | 'cancelled';
+export type InvoiceStatus = 'pending' | 'partial' | 'paid';
 
 export interface VisitDetails extends CalendarEvent {
   reservationId: string;

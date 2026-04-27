@@ -1,5 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { TimeZoneRow } from '@/components/common/big-calendar/header/time-zone-row';
+import {
+  FloatingListHighlightItem,
+  FloatingListHighlightLayer
+} from '@/components/common/floating-list-highlight';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
 import {
@@ -54,95 +58,117 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
         <div
           ref={timeZoneSelector.setScrollElement}
           onWheel={(e) => e.stopPropagation()}
-          className="max-h-[min(28rem,70vh)] min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          className="relative isolate max-h-[min(28rem,70vh)] min-h-0 flex-1 scroll-py-1 overflow-y-auto overscroll-contain p-1"
         >
-          {timeZoneSelector.recentOptions.length > 0 && (
-            <div className="border-b border-border-default p-1">
-              <div className="px-3 py-1.5 text-xs font-medium text-text-tertiary">
-                {t('bigCalendar.timeZone.recent')}
-              </div>
-              {timeZoneSelector.recentOptions.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={cn(
-                    'grid w-full items-center gap-2 rounded-sm px-3 py-2 text-start text-sm text-text-secondary transition-colors duration-150 hover:bg-secondary hover:text-secondary-foreground active:bg-secondary-active',
-                    timeZoneSelector.isArabic
-                      ? 'grid-cols-[7.25rem_minmax(0,1fr)]'
-                      : 'grid-cols-[7.25rem_minmax(0,1fr)_minmax(0,1fr)]',
-                    option.value === props.value &&
-                      'bg-secondary font-medium text-secondary-foreground'
-                  )}
-                  onClick={() => timeZoneSelector.handleSelect(option.value)}
-                >
-                  <span className="shrink-0 text-sm tabular-nums text-inherit">
-                    {option.offsetLabel}
-                  </span>
-                  <TruncateText className="text-inherit">
-                    {option.longName}
-                  </TruncateText>
-                  {!timeZoneSelector.isArabic && (
+          <FloatingListHighlightLayer
+            motionKey="time-zone-highlight"
+            slab={timeZoneSelector.slabHighlight}
+          >
+            {timeZoneSelector.recentOptions.length > 0 && (
+              <div className="mb-1 border-b border-border-default pb-1">
+                <div className="px-3 py-1.5 text-xs font-medium text-text-tertiary">
+                  {t('bigCalendar.timeZone.recent')}
+                </div>
+                {timeZoneSelector.recentOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={cn(
+                      'grid w-full items-center gap-2 rounded-sm px-3 py-2 text-start text-sm text-text-secondary transition-colors duration-150 hover:bg-secondary hover:text-secondary-foreground active:bg-secondary-active',
+                      timeZoneSelector.isArabic
+                        ? 'grid-cols-[7.25rem_minmax(0,1fr)]'
+                        : 'grid-cols-[7.25rem_minmax(0,1fr)_minmax(0,1fr)]',
+                      option.value === props.value &&
+                        'font-medium text-text-primary'
+                    )}
+                    onClick={() => timeZoneSelector.handleSelect(option.value)}
+                  >
+                    <span className="shrink-0 text-sm tabular-nums text-inherit">
+                      {option.offsetLabel}
+                    </span>
                     <TruncateText className="text-inherit">
-                      {option.city}
+                      {option.longName}
                     </TruncateText>
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-          {timeZoneSelector.flatItems.length > 0 ? (
-            <div
-              className="relative w-full p-1"
-              style={{
-                height: `${timeZoneSelector.virtualizer.getTotalSize()}px`
-              }}
-            >
-              {timeZoneSelector.virtualizer
-                .getVirtualItems()
-                .map((virtualItem) => {
-                  const item = timeZoneSelector.flatItems[virtualItem.index];
-                  if (!item) return null;
+                    {!timeZoneSelector.isArabic && (
+                      <TruncateText className="text-inherit">
+                        {option.city}
+                      </TruncateText>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+            {timeZoneSelector.flatItems.length > 0 ? (
+              <div
+                className="relative w-full"
+                style={{
+                  height: `${timeZoneSelector.virtualizer.getTotalSize()}px`
+                }}
+              >
+                {timeZoneSelector.virtualizer
+                  .getVirtualItems()
+                  .map((virtualItem) => {
+                    const item = timeZoneSelector.flatItems[virtualItem.index];
+                    if (!item) return null;
 
-                  if (item.type === 'header') {
-                    return (
-                      <div
-                        key={`header-${item.offsetLabel}`}
-                        className={cn(
-                          'absolute start-0 top-0 w-full',
-                          virtualItem.index > 0 &&
-                            'border-t border-border-default'
-                        )}
-                        style={{
-                          height: `${virtualItem.size}px`,
-                          transform: `translateY(${virtualItem.start}px)`
-                        }}
-                      />
+                    if (item.type === 'header') {
+                      return (
+                        <div
+                          key={`header-${item.offsetLabel}`}
+                          className={cn(
+                            'absolute start-0 top-0 w-full',
+                            virtualItem.index > 0 &&
+                              'border-t border-border-default'
+                          )}
+                          style={{
+                            height: `${virtualItem.size}px`,
+                            transform: `translateY(${virtualItem.start}px)`
+                          }}
+                        />
+                      );
+                    }
+
+                    const optionIndex = timeZoneSelector.optionIndexByValue.get(
+                      item.option.value
                     );
-                  }
+                    if (optionIndex == null) {
+                      return null;
+                    }
 
-                  return (
-                    <TimeZoneRow
-                      key={item.option.value}
-                      option={item.option}
-                      isSelected={item.option.value === props.value}
-                      isHighlighted={
-                        virtualItem.index === timeZoneSelector.highlightedIndex
-                      }
-                      isArabic={timeZoneSelector.isArabic}
-                      onSelect={timeZoneSelector.handleSelect}
-                      style={{
-                        height: `${virtualItem.size}px`,
-                        transform: `translateY(${virtualItem.start}px)`
-                      }}
-                    />
-                  );
-                })}
-            </div>
-          ) : (
-            <div className="px-3 py-5 text-center text-sm text-text-tertiary">
-              {t('bigCalendar.timeZone.noResults')}
-            </div>
-          )}
+                    return (
+                      <FloatingListHighlightItem
+                        key={item.option.value}
+                        asChild
+                        itemKey={item.option.value}
+                        onRequestHighlight={() => {
+                          timeZoneSelector.requestHighlightForIndex(
+                            optionIndex
+                          );
+                        }}
+                      >
+                        {({ isHighlighted }) => (
+                          <TimeZoneRow
+                            option={item.option}
+                            isSelected={item.option.value === props.value}
+                            isHighlighted={isHighlighted}
+                            isArabic={timeZoneSelector.isArabic}
+                            onSelect={timeZoneSelector.handleSelect}
+                            style={{
+                              height: `${virtualItem.size}px`,
+                              transform: `translateY(${virtualItem.start}px)`
+                            }}
+                          />
+                        )}
+                      </FloatingListHighlightItem>
+                    );
+                  })}
+              </div>
+            ) : (
+              <div className="px-3 py-5 text-center text-sm text-text-tertiary">
+                {t('bigCalendar.timeZone.noResults')}
+              </div>
+            )}
+          </FloatingListHighlightLayer>
         </div>
       </PopoverContent>
     </Popover>

@@ -27,7 +27,8 @@ const EDGE_MS = 300;
 export function NestedLinksList(props: NestedLinksListProps) {
   const direction = useDirection();
   const expanded = props.isExpanded;
-  const edgeVisible = expanded && props.isSidebarOpen;
+  const edgeSpacingVisible = props.isSidebarOpen;
+  const edgeVisible = expanded && edgeSpacingVisible;
   const instant = props.reduceMotion;
 
   const rowTransition = instant
@@ -44,13 +45,13 @@ export function NestedLinksList(props: NestedLinksListProps) {
     : `opacity ${EDGE_MS}ms ${ROW_EASE}`;
 
   const gutterStyle: CSSProperties = {
-    marginInlineStart: edgeVisible ? 14 : 0,
-    marginTop: expanded ? 4 : 0,
+    marginInlineStart: edgeSpacingVisible ? 14 : 0,
+    marginTop: 4,
     transition: gutterTransition
   };
 
   const contentStyle: CSSProperties = {
-    paddingInlineStart: edgeVisible ? 8 : 0,
+    paddingInlineStart: edgeSpacingVisible ? 8 : 0,
     transition: contentPadTransition
   };
 
@@ -97,7 +98,7 @@ export function NestedLinksList(props: NestedLinksListProps) {
                       variant: isChildLinkActive ? 'secondary' : 'ghost',
                       size: 'md'
                     }),
-                    'justify-start rounded-lg overflow-hidden h-[34px] px-2.5'
+                    'justify-start rounded-lg overflow-hidden h-[34px] px-[11px]'
                   )}
                   onMouseDown={(event) =>
                     props.onChildMouseDown(event, child.href)

@@ -6,8 +6,8 @@ import {
   i18n
 } from '@/integrations/i18n/config';
 import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
-import { warmConnection } from '@/lib/common/network-warmup';
-import { scheduleAfterFirstPaint } from '@/lib/common/schedule-after-first-paint';
+import { warmConnection } from '@/utils/common/network-warmup';
+import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 import { convexDeploymentUrl, queryClient } from '@/lib/convex/client';
 import { isPermissionError } from '@/lib/errors';
 import { setRouterInstance } from '@/lib/routing/router';
@@ -20,6 +20,8 @@ import './styles.css';
 import { NavigationProgress } from '@/components/core/navigation-progress';
 import { RootProviders } from '@/components/core/root-providers';
 import { RouteErrorFallback } from '@/components/core/route-error-fallback';
+import { NOTIFICATIONS_POPOVER_LIMIT } from '@/constants/core/notifications-popover';
+import { queries as notificationQueries } from '@/lib/convex/data/notifications/queries';
 import { useAppUpdateStore } from '@/stores/app-update';
 import {
   isInvalidActiveOrganizationError,
@@ -42,66 +44,7 @@ const lightBackgroundModuleWarmupLoaders = [
   () => import('@/integrations/i18n/locales/ar.json')
 ] as const;
 const globalInteractiveBackgroundModuleWarmupLoaders = [
-  () => {
-    // #region agent log
-    fetch('http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Debug-Session-Id': '2ad89a'
-      },
-      body: JSON.stringify({
-        sessionId: '2ad89a',
-        runId: 'initial',
-        hypothesisId: 'H5',
-        location: 'src/main.tsx:45',
-        message: 'notifications warmup import start',
-        data: {
-          performanceNow:
-            typeof performance !== 'undefined'
-              ? Math.round(performance.now())
-              : null
-        },
-        timestamp: Date.now()
-      })
-    }).catch(() => {});
-    // #endregion
-
-    return import('@/components/core/notifications-popover/notifications-popover').then(
-      (module) => {
-        // #region agent log
-        fetch(
-          'http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c',
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Debug-Session-Id': '2ad89a'
-            },
-            body: JSON.stringify({
-              sessionId: '2ad89a',
-              runId: 'initial',
-              hypothesisId: 'H5',
-              location: 'src/main.tsx:75',
-              message: 'notifications warmup import end',
-              data: {
-                performanceNow:
-                  typeof performance !== 'undefined'
-                    ? Math.round(performance.now())
-                    : null
-              },
-              timestamp: Date.now()
-            })
-          }
-        ).catch(() => {});
-        // #endregion
-
-        return module;
-      }
-    );
-  },
   () => warmNotificationPopoverData(),
-  () => import('@/components/core/app-header-profile-menu-content'),
   () => import('@/components/core/deferred-layout-managers'),
   () =>
     import('@/components/dialogts/common/sign-out-confirmation-dialog/sign-out-confirmation-dialog'),
@@ -194,67 +137,11 @@ if (convexDeploymentUrl) {
 }
 
 async function warmNotificationPopoverData(): Promise<void> {
-  // #region agent log
-  fetch('http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Debug-Session-Id': '2ad89a'
-    },
-    body: JSON.stringify({
-      sessionId: '2ad89a',
-      runId: 'post-fix',
-      hypothesisId: 'H1',
-      location: 'src/main.tsx:183',
-      message: 'notifications data warmup start',
-      data: {
-        performanceNow:
-          typeof performance !== 'undefined'
-            ? Math.round(performance.now())
-            : null
-      },
-      timestamp: Date.now()
-    })
-  }).catch(() => {});
-  // #endregion
-
-  const [{ queries: notificationQueries }, { NOTIFICATIONS_POPOVER_LIMIT }] =
-    await Promise.all([
-      import('@/lib/convex/data/notifications/queries'),
-      import('@/constants/core/notifications-popover')
-    ]);
   const queryOptions = notificationQueries.list({
     limit: NOTIFICATIONS_POPOVER_LIMIT
   });
 
   await queryClient.prefetchQuery(queryOptions).catch(() => undefined);
-
-  // #region agent log
-  fetch('http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Debug-Session-Id': '2ad89a'
-    },
-    body: JSON.stringify({
-      sessionId: '2ad89a',
-      runId: 'post-fix',
-      hypothesisId: 'H1',
-      location: 'src/main.tsx:224',
-      message: 'notifications data warmup end',
-      data: {
-        performanceNow:
-          typeof performance !== 'undefined'
-            ? Math.round(performance.now())
-            : null,
-        queryStatus: queryClient.getQueryState(queryOptions.queryKey)?.status,
-        fetchStatus: queryClient.getQueryState(queryOptions.queryKey)
-          ?.fetchStatus
-      },
-      timestamp: Date.now()
-    })
-  }).catch(() => {});
-  // #endregion
 }
 
 function getAssetReloadAttemptKey(pathname: string) {

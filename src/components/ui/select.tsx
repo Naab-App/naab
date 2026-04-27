@@ -84,7 +84,7 @@ function useSelectItemHighlight(itemValue: string) {
 }
 
 const SELECT_TRIGGER_CLASS_NAME =
-  'flex h-10 cursor-pointer items-center justify-between gap-x-3 overflow-hidden rounded-lg border border-border-default bg-background-base px-3 outline-none transition-all duration-200 focus-visible:ring-0.4';
+  'flex w-full h-10 min-w-0 cursor-pointer items-center justify-between gap-0 overflow-hidden rounded-lg border border-border-default bg-background-base px-3 outline-none transition-all duration-200 focus-visible:ring-0.4';
 
 const SELECT_TRIGGER_ICON_CLASS_NAME = 'size-4 shrink-0 opacity-50';
 
@@ -96,13 +96,17 @@ const SELECT_SEPARATOR_CLASS_NAME =
 function renderSelectTriggerContent(children: React.ReactNode) {
   if (typeof children === 'string') {
     return (
-      <TruncateText className="flex-1 min-w-0 text-start">
+      <TruncateText className="min-w-0 flex-initial shrink text-start">
         {children}
       </TruncateText>
     );
   }
 
-  return <span className="min-w-0 text-start truncate">{children}</span>;
+  return (
+    <span className="min-w-0 flex-initial shrink text-start truncate">
+      {children}
+    </span>
+  );
 }
 
 function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
@@ -265,7 +269,7 @@ function SelectValue(
     return (
       <TruncateText
         data-slot="select-value"
-        className={cn('flex-1 min-w-0 text-start', className)}
+        className={cn('min-w-0 flex-initial shrink text-start', className)}
         {...valueProps}
       >
         {typeof displayValue === 'string'
@@ -279,7 +283,7 @@ function SelectValue(
     <SelectPrimitive.Value
       data-slot="select-value"
       placeholder={placeholder}
-      className={cn('min-w-0 text-start truncate', className)}
+      className={cn('min-w-0 flex-initial shrink text-start truncate', className)}
       {...valueProps}
     >
       {typeof children === 'string' ? (
@@ -485,11 +489,12 @@ function SelectContent(
           dir={direction}
           onCloseAutoFocus={handleCloseAutoFocus}
           className={cn(
-            'bg-background-base text-popover-foreground relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-hidden rounded-lg border border-border-default shadow-md',
+            'bg-background-base text-popover-foreground relative z-50 max-h-(--radix-select-content-available-height) min-w-0 origin-(--radix-select-content-transform-origin) overflow-hidden rounded-lg border border-border-default shadow-md',
             !suppressFloatingOverlayMotion &&
               'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
             position === 'popper' &&
-              'max-w-(--radix-select-trigger-width) data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
+              'w-max min-w-(--radix-select-trigger-width) max-w-(--radix-select-content-available-width) data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
+            position === 'item-aligned' && 'min-w-32',
             className
           )}
           position={position}
@@ -503,7 +508,7 @@ function SelectContent(
             className={cn(
               'relative min-h-0 p-1',
               position === 'popper' &&
-                'h-(--radix-select-trigger-height) w-(--radix-select-trigger-width) max-w-(--radix-select-trigger-width) min-w-(--radix-select-trigger-width) overflow-x-hidden scroll-my-1'
+                'h-(--radix-select-trigger-height) w-max min-w-(--radix-select-trigger-width) max-w-(--radix-select-content-available-width) overflow-x-hidden scroll-my-1'
             )}
             onMouseLeave={() => setSlabHighlight(null)}
           >
@@ -567,6 +572,7 @@ function SelectItem(props: SelectItemProps) {
   } = props;
   const { isAbove } = useBreakpoint();
   const mobileContext = useMobileSelect();
+  const direction = useDirection();
   const highlightContext = useSelectHighlight();
   const { itemRef, onMouseEnter } = useSelectItemHighlight(value);
   const isUnderSlab = isSlabOverItem(
@@ -596,8 +602,9 @@ function SelectItem(props: SelectItemProps) {
         type="button"
         data-slot="select-item"
         disabled={disabled}
+        dir={direction}
         className={cn(
-          'relative flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-3 text-base outline-hidden select-none transition-colors [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:text-inherit',
+          'relative flex w-full min-w-0 cursor-pointer items-center justify-between gap-0 rounded-lg px-3 py-3 text-base outline-hidden select-none transition-colors [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:text-inherit',
           isSelected
             ? 'bg-secondary text-secondary-foreground'
             : 'text-text-secondary hover:bg-background-muted hover:text-text-primary',
@@ -619,8 +626,12 @@ function SelectItem(props: SelectItemProps) {
           mobileContext.onValueChange?.(value, labelText);
         }}
       >
-        <span className="min-w-0 text-start truncate">{children}</span>
-        {isSelected && <CheckIcon className="size-5 shrink-0" weight="bold" />}
+        <span className="min-w-0 flex-initial shrink text-start truncate">
+          {children}
+        </span>
+        <span className="flex size-5 shrink-0 items-center justify-center">
+          {isSelected && <CheckIcon className="size-5" weight="bold" />}
+        </span>
       </button>
     );
   }
@@ -633,7 +644,7 @@ function SelectItem(props: SelectItemProps) {
       disabled={disabled}
       value={value}
       className={cn(
-        "relative z-10 flex w-full cursor-pointer items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm text-text-secondary outline-hidden select-none transition-colors duration-200 data-[state=checked]:font-medium data-[state=checked]:text-text-primary data-[highlighted]:text-secondary-foreground data-[state=checked]:data-[highlighted]:text-secondary-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-inherit [&_svg:not([class*='size-'])]:size-4",
+        "relative z-10 flex w-full min-w-0 cursor-pointer items-center justify-between gap-0 rounded-sm px-2 py-1.5 text-sm text-text-secondary outline-hidden select-none transition-colors duration-200 data-[state=checked]:font-medium data-[state=checked]:text-text-primary data-[highlighted]:text-secondary-foreground data-[state=checked]:data-[highlighted]:text-secondary-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-inherit [&_svg:not([class*='size-'])]:size-4",
         !isAbove('2xl') && 'data-[highlighted]:bg-secondary',
         isUnderSlab &&
           'text-secondary-foreground data-[state=checked]:text-secondary-foreground',
@@ -649,15 +660,16 @@ function SelectItem(props: SelectItemProps) {
         hapticFromPointerEvent(e);
       }}
       {...itemProps}
+      dir={direction}
     >
-      <span className="absolute end-2 flex size-3.5 items-center justify-center">
+      <SelectPrimitive.ItemText className="min-w-0 max-w-full flex-initial shrink truncate text-start">
+        {children}
+      </SelectPrimitive.ItemText>
+      <span className="flex size-3.5 shrink-0 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
           <CheckIcon className="size-4" weight="regular" />
         </SelectPrimitive.ItemIndicator>
       </span>
-      <SelectPrimitive.ItemText className="min-w-0 flex-1 truncate text-start">
-        {children}
-      </SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
   );
 }

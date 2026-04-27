@@ -1,5 +1,5 @@
 import { lazy, useEffect, useState } from 'react';
-import { scheduleAfterFirstPaint } from '@/lib/common/schedule-after-first-paint';
+import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 

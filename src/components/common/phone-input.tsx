@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { normalizeIsraelPalestinePhone } from '@/lib/common/normalize-israel-palestine-phone';
+import { normalizeIsraelPalestinePhone } from '@/utils/common/normalize-israel-palestine-phone';
 import { CaretDownIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { useTranslation } from 'react-i18next';

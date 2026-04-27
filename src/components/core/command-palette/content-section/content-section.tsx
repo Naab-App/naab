@@ -6,6 +6,7 @@ import {
 } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { useTranslation } from 'react-i18next';
+import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { ItemRow } from '@/components/core/command-palette/content-section/item-row';
 import {
@@ -35,6 +36,8 @@ function getItemLabel(
     itemId.startsWith('patient.') ||
     itemId.startsWith('dentist.') ||
     itemId.startsWith('staff.') ||
+    itemId.startsWith('invoice.') ||
+    itemId.startsWith('reports.') ||
     itemId.startsWith('globalSearch.') ||
     itemId.startsWith('deepSearch.')
   ) {
@@ -95,10 +98,13 @@ export function ContentSection(props: ContentSectionProps) {
     }
   }, [props.commandPalette]);
 
-  const shouldShowEmptyState =
+  const shouldShowLoadingState =
     !props.commandPalette.hasResults &&
-    (!props.commandPalette.isResolvingVisibleResults ||
-      !props.commandPalette.hasRawResults);
+    props.commandPalette.isResolvingVisibleResults;
+  const shouldShowEmptyState =
+    !props.commandPalette.hasResults && !shouldShowLoadingState;
+  const shouldShowCenteredState =
+    shouldShowLoadingState || shouldShowEmptyState;
 
   return (
     <Command.List
@@ -106,7 +112,7 @@ export function ContentSection(props: ContentSectionProps) {
       onScroll={handleScroll}
       className={cn(
         'min-h-0 flex-1 px-3',
-        shouldShowEmptyState
+        shouldShowCenteredState
           ? [
               'flex min-h-0 flex-col overflow-hidden py-0',
               '[&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col [&>div]:items-center [&>div]:justify-center'
@@ -151,6 +157,18 @@ export function ContentSection(props: ContentSectionProps) {
             })}
           </Command.Group>
         ))}
+      {shouldShowLoadingState && (
+        <div
+          role="status"
+          className="flex w-full flex-col items-center py-6"
+          {...{ 'cmdk-empty': '' }}
+        >
+          <LoadingSpinner size="sm" color="primary" removePadding />
+          <span className="sr-only">
+            {translation.t('common.tooltips.loading')}
+          </span>
+        </div>
+      )}
       {shouldShowEmptyState && (
         <div
           role="presentation"

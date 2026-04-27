@@ -138,7 +138,7 @@ function pickPrimaryInvoiceFromPlanVisits(
   for (const visit of sorted) {
     if (!visit.invoiceId) continue;
     const status = visit.invoiceStatus;
-    if (status !== 'paid' && status !== 'cancelled') {
+    if (status !== 'paid') {
       return { invoiceId: visit.invoiceId, invoiceStatus: status ?? null };
     }
   }
@@ -400,11 +400,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
   const prefetchInvoiceById = useCallback(
     (invoiceId?: string | null, invoiceStatus?: string | null) => {
-      if (
-        !invoiceId ||
-        invoiceStatus === 'paid' ||
-        invoiceStatus === 'cancelled'
-      ) {
+      if (!invoiceId || invoiceStatus === 'paid') {
         return;
       }
 
@@ -420,17 +416,13 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       treatmentPlanId?: string | null,
       planVisits?: VisitResponse[]
     ) => {
-      if (
-        invoiceId &&
-        invoiceStatus !== 'paid' &&
-        invoiceStatus !== 'cancelled'
-      ) {
+      if (invoiceId && invoiceStatus !== 'paid') {
         prefetchInvoiceById(invoiceId, invoiceStatus);
 
         return;
       }
 
-      if (invoiceStatus === 'paid' || invoiceStatus === 'cancelled') {
+      if (invoiceStatus === 'paid') {
         return;
       }
 
@@ -439,11 +431,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
           ? pickPrimaryInvoiceFromPlanVisits(planVisits)
           : null;
 
-      if (
-        primary?.invoiceId &&
-        primary.invoiceStatus !== 'paid' &&
-        primary.invoiceStatus !== 'cancelled'
-      ) {
+      if (primary?.invoiceId && primary.invoiceStatus !== 'paid') {
         prefetchInvoiceById(primary.invoiceId, primary.invoiceStatus);
 
         return;
@@ -464,7 +452,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const handlePayInvoiceById = useCallback(
     async (invoiceId?: string | null, invoiceStatus?: string | null) => {
       if (!invoiceId) return;
-      if (invoiceStatus === 'paid' || invoiceStatus === 'cancelled') {
+      if (invoiceStatus === 'paid') {
         return;
       }
 

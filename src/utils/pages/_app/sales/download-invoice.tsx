@@ -4,7 +4,7 @@ import {
   i18n,
   resolveLocale
 } from '@/integrations/i18n/config';
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 import {
@@ -19,6 +19,7 @@ import type {
 import { toPatientRequestArgs } from '@/lib/convex/data/patients';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 import { parseNumeric } from '@/utils/common/currency';
+import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
 
@@ -188,6 +189,9 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
   const invoiceForPdf = {
     ...invoice,
     status: effectiveStatus,
+    invoiceNumber: formatInvoiceDisplayId(
+      String(effectiveInvoice.invoiceNumber ?? invoice.invoiceNumber)
+    ),
     totalAmount: String(subtotal),
     paidAmount: String(paidAmount),
     dueDate: effectiveDueDate ?? null

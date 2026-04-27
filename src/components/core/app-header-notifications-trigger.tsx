@@ -31,6 +31,7 @@ export function AppHeaderNotificationsTrigger(
   const [bellWiggleKey, setBellWiggleKey] = useState(0);
   const [hasNewNotification, setHasNewNotification] = useState(false);
   const previousUnreadCountRef = useRef<number | null>(null);
+  const pointerToggleRef = useRef(false);
   const unreadCountQuery = notificationHooks.useGetUnreadNotificationsCount();
   const unreadCount = unreadCountQuery.data ?? 0;
 
@@ -39,50 +40,35 @@ export function AppHeaderNotificationsTrigger(
     0
   );
 
-  const handleOpenRequest = useCallback(
-    (source: 'keyboard' | 'pointer') => {
-      // #region agent log
-      fetch(
-        'http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Debug-Session-Id': '2ad89a'
-          },
-          body: JSON.stringify({
-            sessionId: '2ad89a',
-            runId: 'initial',
-            hypothesisId: 'H1,H2,H3,H5',
-            location:
-              'src/components/core/app-header-notifications-trigger.tsx:42',
-            message: 'notifications trigger open request',
-            data: {
-              source,
-              isOpenBefore: props.isOpen,
-              unreadCount,
-              unreadPending: unreadCountQuery.isPending,
-              unreadFetching: unreadCountQuery.isFetching,
-              performanceNow:
-                typeof performance !== 'undefined'
-                  ? Math.round(performance.now())
-                  : null
-            },
-            timestamp: Date.now()
-          })
-        }
-      ).catch(() => {});
-      // #endregion
+  const handleOpenRequest = useCallback(() => {
+    toggle();
+  }, [toggle]);
 
-      toggle();
+  const handlePointerDown = useCallback(
+    (event: React.PointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0) {
+        return;
+      }
+
+      pointerToggleRef.current = true;
+      handleOpenRequest();
     },
-    [
-      props.isOpen,
-      toggle,
-      unreadCount,
-      unreadCountQuery.isFetching,
-      unreadCountQuery.isPending
-    ]
+    [handleOpenRequest]
+  );
+
+  const handleClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (pointerToggleRef.current) {
+        pointerToggleRef.current = false;
+
+        return;
+      }
+
+      if (event.button === 0) {
+        handleOpenRequest();
+      }
+    },
+    [handleOpenRequest]
   );
 
   useEffect(() => {
@@ -141,10 +127,11 @@ export function AppHeaderNotificationsTrigger(
                 className="size-14 md:size-16 hover:bg-primary/5 rounded-none active:bg-primary/8 p-0 relative"
                 variant="ghost"
                 size="equal"
-                onClick={(e) => e.button === 0 && handleOpenRequest('pointer')}
+                onPointerDown={handlePointerDown}
+                onClick={handleClick}
                 onKeyDown={(e) =>
                   (e.key === 'Enter' || e.key === ' ') &&
-                  (e.preventDefault(), handleOpenRequest('keyboard'))
+                  (e.preventDefault(), handleOpenRequest())
                 }
                 {...triggerProps}
               />

@@ -1,7 +1,10 @@
 import { PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { PatientAllergySelector } from './patient-allergy-selector';
-import { AgePicker } from '@/components/common/age-picker/age-picker';
+import {
+  AgePicker,
+  YearPicker
+} from '@/components/common/age-picker/age-picker';
 import { Form } from '@/components/common/form-wrapper';
 import { GenderSelect } from '@/components/common/gender-select/gender-select';
 import { LimitedButton } from '@/components/common/limited-button';
@@ -127,15 +130,22 @@ export function PatientDialog(props: PatientDialogProps) {
                   {t('patients.patientDialog.dateOfBirthLabel')}
                 </FormLabel>
                 <FormControl>
-                  <AgePicker
-                    value={field.value ?? null}
-                    onChange={field.onChange}
-                    placeholder={t(
-                      'patients.patientDialog.dateOfBirthPlaceholder'
-                    )}
-                    error={fieldState.invalid}
-                    disabled={dialog.isSubmitting}
-                  />
+                  <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-2">
+                    <AgePicker
+                      value={field.value ?? null}
+                      onChange={field.onChange}
+                      placeholder={t('common.agePicker.monthDayPlaceholder')}
+                      error={fieldState.invalid}
+                      disabled={dialog.isSubmitting}
+                    />
+                    <YearPicker
+                      value={field.value ?? null}
+                      onChange={field.onChange}
+                      placeholder={t('common.agePicker.yearPlaceholder')}
+                      error={fieldState.invalid}
+                      disabled={dialog.isSubmitting}
+                    />
+                  </div>
                 </FormControl>
                 <FormMessage />
               </FormItem>

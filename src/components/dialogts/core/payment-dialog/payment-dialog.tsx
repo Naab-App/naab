@@ -6,6 +6,7 @@ import { CashPaymentStep } from '@/components/dialogts/core/payment-dialog/cash-
 import { InvoiceSummaryStep } from '@/components/dialogts/core/payment-dialog/invoice-summary-step';
 import { PaymentSuccessStep } from '@/components/dialogts/core/payment-dialog/payment-success-step';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
+import { invoiceNumberOrDash } from '@/utils/common/format-invoice-display';
 
 interface PaymentDialogProps {
   paymentDialog: UsePaymentDialogHook;
@@ -13,7 +14,9 @@ interface PaymentDialogProps {
 
 export function PaymentDialog(props: PaymentDialogProps) {
   const { t } = useTranslation();
-  const invoiceNumber = props.paymentDialog.invoice?.invoiceNumber ?? '-';
+  const invoiceNumber = invoiceNumberOrDash(
+    props.paymentDialog.invoice?.invoiceNumber
+  );
   const dialogTitle = `${t('sales.paymentDialog.invoiceNumber')} ${invoiceNumber}`;
 
   return (

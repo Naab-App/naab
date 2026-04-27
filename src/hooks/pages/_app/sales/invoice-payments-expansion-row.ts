@@ -5,7 +5,7 @@ import {
   type InvoicePayment
 } from '@/lib/convex/data/invoices';
 import { handleAppError } from '@/lib/errors';
-import { previewPaymentReceipt } from '@/lib/pages/_app/sales/preview-payment';
+import { previewPaymentReceipt } from '@/utils/pages/_app/sales/preview-payment';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';

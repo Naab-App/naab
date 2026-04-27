@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import type { UsePaymentDetailsDialogHook } from '@/hooks/pages/_app/sales/payment-details-dialog';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDateLong } from '@/utils/common/date-format';
+import { invoiceNumberOrDash } from '@/utils/common/format-invoice-display';
 
 interface PaymentDetailsDialogProps {
   paymentDetailsDialog: UsePaymentDetailsDialogHook;
@@ -14,8 +15,9 @@ interface PaymentDetailsDialogProps {
 
 export function PaymentDetailsDialog(props: PaymentDetailsDialogProps) {
   const { t, i18n } = useTranslation();
-  const invoiceNumber =
-    props.paymentDetailsDialog.invoice?.invoiceNumber ?? '-';
+  const invoiceNumber = invoiceNumberOrDash(
+    props.paymentDetailsDialog.invoice?.invoiceNumber
+  );
   const dialogTitle = `${t('sales.paymentDialog.invoiceNumber')} ${invoiceNumber}`;
 
   return (

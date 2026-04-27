@@ -1,4 +1,4 @@
-import type { IdleWindow } from '@/@types/common/lib/schedule-after-first-paint';
+import type { IdleWindow } from '@/@types/common/utils/schedule-after-first-paint';
 
 export function scheduleAfterFirstPaint(
   task: () => void,

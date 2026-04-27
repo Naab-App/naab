@@ -5,14 +5,6 @@ import {
 } from '@/schemas/common/search-params';
 
 export const salesSearchSchema = createSearchValidator({
-  tab: optionalEnumSearchParam([
-    'all',
-    'draft',
-    'pending',
-    'partial',
-    'paid',
-    'overdue',
-    'cancelled'
-  ]),
+  tab: optionalEnumSearchParam(['all', 'pending', 'partial', 'paid']),
   filters: optionalStringSearchParam
 });

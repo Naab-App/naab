@@ -80,8 +80,11 @@ export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
   return (
     <motion.div
       ref={containerRef}
-      data-slot="steps-dialog-body"
-      className={cn('overflow-hidden', props.className)}
+      data-slot="steps-dialog-step-host"
+      className={cn(
+        'relative w-full overflow-hidden max-h-[95dvh] md:max-h-[85dvh]',
+        props.className
+      )}
       animate={{ height }}
       transition={reduceMotion ? instantTransition : defaultTransition}
     >
@@ -97,6 +100,7 @@ export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
         <motion.div
           key={activeStep}
           ref={measureRef}
+          className="grid min-h-0 w-full max-h-[95dvh] grid-rows-[auto_minmax(0,1fr)_auto] md:max-h-[85dvh]"
           custom={stepDirection}
           variants={reduceMotion ? undefined : slideVariants}
           initial={reduceMotion ? false : 'enter'}

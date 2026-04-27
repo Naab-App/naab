@@ -65,7 +65,7 @@ export function AllPatientsTableSection() {
                   <FunnelSimpleIcon className="size-4" weight="bold" />
                 </SelectTrigger>
               ) : (
-                <SelectTrigger className="min-w-45">
+                <SelectTrigger className="w-auto min-w-45 shrink-0">
                   <SelectValue
                     placeholder={t(
                       'dashboard.allCustomers.filters.statusPlaceholder'

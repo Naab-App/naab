@@ -8,7 +8,7 @@ import {
   useState
 } from 'react';
 import type { TruncateTextElement } from '@/@types/common/components/truncate-text';
-import { isLtrOnlyText } from '@/lib/common/text-direction';
+import { isLtrOnlyText } from '@/utils/common/text-direction';
 import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
 

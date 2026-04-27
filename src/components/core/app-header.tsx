@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { performConvexAuthLogout } from '@/lib/convex/auth-session';
 import { useSession } from '@/lib/convex/data/auth';
 import {
@@ -11,7 +11,9 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { AppHeaderNotificationsTrigger } from '@/components/core/app-header-notifications-trigger';
+import { AppHeaderProfileMenuContent } from '@/components/core/app-header-profile-menu-content';
 import { AppHeaderProfileTrigger } from '@/components/core/app-header-profile-trigger';
+import { NotificationsContent } from '@/components/core/notifications-popover/notifications-popover';
 import { Button } from '@/components/ui/button';
 import {
   DynamicPopover,
@@ -25,74 +27,6 @@ import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { cn } from '@/utils/common/cn';
-
-const LazyNotificationsContent = lazy(() => {
-  // #region agent log
-  fetch('http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Debug-Session-Id': '2ad89a'
-    },
-    body: JSON.stringify({
-      sessionId: '2ad89a',
-      runId: 'initial-2',
-      hypothesisId: 'H3',
-      location: 'src/components/core/app-header.tsx:30',
-      message: 'notifications lazy import invoked by render',
-      data: {
-        performanceNow:
-          typeof performance !== 'undefined'
-            ? Math.round(performance.now())
-            : null
-      },
-      timestamp: Date.now()
-    })
-  }).catch(() => {});
-  // #endregion
-
-  return import('@/components/core/notifications-popover/notifications-popover').then(
-    (module) => {
-      // #region agent log
-      fetch(
-        'http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Debug-Session-Id': '2ad89a'
-          },
-          body: JSON.stringify({
-            sessionId: '2ad89a',
-            runId: 'initial-2',
-            hypothesisId: 'H3',
-            location: 'src/components/core/app-header.tsx:60',
-            message: 'notifications lazy import resolved by render',
-            data: {
-              performanceNow:
-                typeof performance !== 'undefined'
-                  ? Math.round(performance.now())
-                  : null
-            },
-            timestamp: Date.now()
-          })
-        }
-      ).catch(() => {});
-      // #endregion
-
-      return {
-        default: module.NotificationsContent
-      };
-    }
-  );
-});
-const LazyAppHeaderProfileMenuContent = lazy(() =>
-  import('@/components/core/app-header-profile-menu-content').then(
-    (module) => ({
-      default: module.AppHeaderProfileMenuContent
-    })
-  )
-);
 
 export function AppHeader() {
   const breadcrumbs = useBreadcrumbs();
@@ -132,41 +66,9 @@ export function AppHeader() {
     [openFn]
   );
 
-  const handlePanelChange = useCallback(
-    (panelId: string | null) => {
-      // #region agent log
-      fetch(
-        'http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Debug-Session-Id': '2ad89a'
-          },
-          body: JSON.stringify({
-            sessionId: '2ad89a',
-            runId: 'initial',
-            hypothesisId: 'H2,H3',
-            location: 'src/components/core/app-header.tsx:84',
-            message: 'app header panel change',
-            data: {
-              previousPanelId: activePanelId,
-              nextPanelId: panelId,
-              performanceNow:
-                typeof performance !== 'undefined'
-                  ? Math.round(performance.now())
-                  : null
-            },
-            timestamp: Date.now()
-          })
-        }
-      ).catch(() => {});
-      // #endregion
-
-      setActivePanelId(panelId);
-    },
-    [activePanelId]
-  );
+  const handlePanelChange = useCallback((panelId: string | null) => {
+    setActivePanelId(panelId);
+  }, []);
 
   const userName = user?.name || user?.email || '?';
   const userEmail = user?.email ?? '';
@@ -279,9 +181,7 @@ export function AppHeader() {
               className="md:w-[350px]"
             >
               {activePanelId === 'notifications' ? (
-                <Suspense fallback={null}>
-                  <LazyNotificationsContent />
-                </Suspense>
+                <NotificationsContent />
               ) : null}
             </DynamicPopoverPanel>
             <DynamicPopoverPanel
@@ -289,16 +189,14 @@ export function AppHeader() {
               className="w-72 min-w-72 max-w-72"
             >
               {activePanelId === 'profile' ? (
-                <Suspense fallback={null}>
-                  <LazyAppHeaderProfileMenuContent
-                    userName={userName}
-                    userEmail={userEmail}
-                    userImage={userImage}
-                    onSettings={handleSettings}
-                    onSwitchClinic={handleSwitchClinic}
-                    onSignOut={handleSignOut}
-                  />
-                </Suspense>
+                <AppHeaderProfileMenuContent
+                  userName={userName}
+                  userEmail={userEmail}
+                  userImage={userImage}
+                  onSettings={handleSettings}
+                  onSwitchClinic={handleSwitchClinic}
+                  onSignOut={handleSignOut}
+                />
               ) : null}
             </DynamicPopoverPanel>
           </DynamicPopoverContent>

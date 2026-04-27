@@ -75,7 +75,6 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
     props.canPayInvoice &&
     canResolveInvoiceForPay &&
     props.invoiceStatus !== 'paid' &&
-    props.invoiceStatus !== 'cancelled' &&
     parseNumeric(props.totalPrice) > 0;
   const chevronRotation = props.isCollapsed
     ? cardDir === 'rtl'

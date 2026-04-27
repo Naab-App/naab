@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
+import { expandIsraelPalestinePhoneForNationalInput } from '@/utils/common/normalize-israel-palestine-phone';
 import {
   hooks as branchesHooks,
   type BranchListResponse

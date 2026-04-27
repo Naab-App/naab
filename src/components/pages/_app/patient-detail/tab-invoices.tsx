@@ -33,7 +33,6 @@ export function TabInvoices(props: TabInvoicesProps) {
   const getRowClassName = (invoice: InvoiceListItem) =>
     cn(
       'hover:bg-background-surface/30',
-      invoice.status === 'cancelled' && 'opacity-60',
       invoicesTable.isRowExpanded(invoice.id) && 'bg-background-surface/20'
     );
 

@@ -40,11 +40,9 @@ function toConvexInvoiceStatus(
   status: VisitInvoiceStatus | undefined
 ): VisitListArgs['invoiceStatus'] {
   switch (status) {
-    case 'draft':
     case 'pending':
     case 'partial':
     case 'paid':
-    case 'cancelled':
       return status;
     default:
       return undefined;

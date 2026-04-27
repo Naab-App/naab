@@ -10,7 +10,7 @@ import type {
 } from '@/lib/convex/data/prescriptions';
 import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
 import { handleAppError } from '@/lib/errors';
-import { downloadPrescription as previewPrescription } from '@/lib/pages/_app/patient-detail/download-prescription';
+import { downloadPrescription as previewPrescription } from '@/utils/pages/_app/patient-detail/download-prescription';
 import {
   EyeIcon,
   NotepadIcon,

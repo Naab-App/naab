@@ -1,25 +1,16 @@
-import { Suspense, lazy, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import { SlidersHorizontalIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { ColumnSettingsContent } from './column-settings-content';
+import { useInDrawer } from '@/components/ui/drawer';
+import { useDynamicPopoverTrigger } from '@/components/ui/dynamic-popover';
 import { IconButton } from '@/components/ui/icon-button';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  usePopoverMode
-} from '@/components/ui/popover';
 import type { ColumnSettingsResultHook } from '@/hooks/common/column-settings';
 import { cn } from '@/utils/common/cn';
 
-const LazyColumnSettingsContent = lazy(() =>
-  import('./column-settings-content').then((module) => ({
-    default: module.ColumnSettingsContent
-  }))
-);
-
 function ColumnSettingsPopoverHeader() {
   const { t } = useTranslation();
-  const isDrawer = usePopoverMode() === 'drawer';
+  const isDrawer = useInDrawer();
 
   if (isDrawer) {
     return null;
@@ -36,48 +27,79 @@ function ColumnSettingsPopoverHeader() {
 
 interface ColumnSettingsPopoverProps {
   columnSettings: ColumnSettingsResultHook;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
 }
 
-export function ColumnSettingsPopover(props: ColumnSettingsPopoverProps) {
+export function ColumnSettingsPopover(_props: ColumnSettingsPopoverProps) {
   const { t } = useTranslation();
-  const [internalOpen, setInternalOpen] = useState(false);
-  const isControlled = props.open !== undefined;
-  const isOpen = isControlled ? props.open : internalOpen;
+  const {
+    ref,
+    isActive: isPanelOpen,
+    toggle,
+    triggerProps
+  } = useDynamicPopoverTrigger('columns', 1);
+  const pointerToggleRef = useRef(false);
 
-  const handleOpenChange = (open: boolean) => {
-    if (!isControlled) {
-      setInternalOpen(open);
-    }
-    props.onOpenChange?.(open);
-  };
+  const handleOpenRequest = useCallback(() => {
+    toggle();
+  }, [toggle]);
+
+  const handlePointerDown = useCallback(
+    (event: React.PointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0) {
+        return;
+      }
+
+      pointerToggleRef.current = true;
+      handleOpenRequest();
+    },
+    [handleOpenRequest]
+  );
+
+  const handleClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (pointerToggleRef.current) {
+        pointerToggleRef.current = false;
+
+        return;
+      }
+
+      if (event.button === 0) {
+        handleOpenRequest();
+      }
+    },
+    [handleOpenRequest]
+  );
 
   return (
-    <Popover open={isOpen} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>
-        <IconButton
-          variant="outline"
-          size="equal"
-          className={cn(
-            'relative max-md:px-3 transition-colors size-10',
-            isOpen && 'border-primary/40 bg-background-elevated'
-          )}
-          tooltip={t('common.dataTable.columnSettings')}
-          icon={<SlidersHorizontalIcon className="size-4.5 shrink-0" />}
-        />
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        className="w-[calc(100vw-2rem)] p-0 overflow-hidden md:w-70"
-      >
-        <ColumnSettingsPopoverHeader />
-        {isOpen ? (
-          <Suspense fallback={<div className="h-40" />}>
-            <LazyColumnSettingsContent columnSettings={props.columnSettings} />
-          </Suspense>
-        ) : null}
-      </PopoverContent>
-    </Popover>
+    <div ref={ref as React.RefObject<HTMLDivElement>} className="inline-flex">
+      <IconButton
+        variant="outline"
+        size="equal"
+        className={cn(
+          'relative max-md:px-3 transition-colors size-10',
+          isPanelOpen && 'border-primary/40 bg-background-elevated'
+        )}
+        tooltip={t('common.dataTable.columnSettings')}
+        icon={<SlidersHorizontalIcon className="size-4.5 shrink-0" />}
+        onPointerDown={handlePointerDown}
+        onClick={handleClick}
+        onKeyDown={(event) =>
+          (event.key === 'Enter' || event.key === ' ') &&
+          (event.preventDefault(), handleOpenRequest())
+        }
+        {...triggerProps}
+      />
+    </div>
+  );
+}
+
+export function ColumnSettingsPopoverContent(
+  props: ColumnSettingsPopoverProps
+) {
+  return (
+    <>
+      <ColumnSettingsPopoverHeader />
+      <ColumnSettingsContent columnSettings={props.columnSettings} />
+    </>
   );
 }

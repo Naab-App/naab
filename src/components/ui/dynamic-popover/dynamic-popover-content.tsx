@@ -108,6 +108,16 @@ const INSTANT_TRANSITION = {
 } as const;
 
 const ENTER_Y_OFFSET = -6;
+const FLOATING_LAYER_IGNORE_SELECTOR = [
+  '[data-slot^="context-menu-"]',
+  '[data-dms-floating-overlay]',
+  '[data-slot="dialog-content"]',
+  '[data-slot="dialog-floating-layer"]',
+  '[data-slot="dialog-overlay"]',
+  '[data-slot="menu-positioner"]',
+  '[data-slot="select-content"]',
+  '[data-slot="select-content-mobile"]'
+].join(',');
 
 function extractPanels(
   children: React.ReactNode
@@ -140,6 +150,38 @@ function calculatePosition(
   return { left, top: triggerRect.bottom + sideOffset };
 }
 
+function measurePanelSize(panelElement: HTMLDivElement): {
+  width: number;
+  height: number;
+} {
+  const rect = panelElement.getBoundingClientRect();
+
+  return {
+    width: Math.ceil(Math.max(rect.width, panelElement.scrollWidth)),
+    height: Math.ceil(Math.max(rect.height, panelElement.scrollHeight))
+  };
+}
+
+interface PanelLayout {
+  width: number;
+  height: number;
+  left: number;
+  top: number;
+}
+
+interface MeasuredPanelLayout extends PanelLayout {
+  panelId: PanelId;
+}
+
+interface PanelAnimationItem {
+  key: string;
+  panelId: PanelId;
+  direction: number;
+  className?: string;
+  children: React.ReactNode;
+  phase: 'active' | 'exiting';
+}
+
 interface DesktopContentInternalProps {
   props: DynamicPopoverContentProps;
 }
@@ -155,28 +197,56 @@ function DynamicPopoverDesktopContent(
   );
   const containerRef = React.useRef<HTMLDivElement>(null);
   const activePanelRef = React.useRef<HTMLDivElement | null>(null);
-  const [measuredSize, setMeasuredSize] = React.useState<{
-    width: number;
-    height: number;
-  } | null>(null);
-  const [position, setPosition] = React.useState({ left: 0, top: 0 });
+  const activePanelIdRef = React.useRef<PanelId | null>(null);
+  const activePanelElementRef =
+    React.useRef<React.ReactElement<DynamicPopoverPanelProps> | null>(null);
+  const panelSnapshotsRef = React.useRef<
+    Map<PanelId, React.ReactElement<DynamicPopoverPanelProps>>
+  >(new Map());
+  const panelLayoutCacheRef = React.useRef<Map<PanelId, PanelLayout>>(
+    new Map()
+  );
+  const panelAnimationSequenceRef = React.useRef(0);
+  const [panelAnimationItems, setPanelAnimationItems] = React.useState<
+    PanelAnimationItem[]
+  >([]);
+  const [measuredLayout, setMeasuredLayout] =
+    React.useState<MeasuredPanelLayout | null>(null);
+  const [
+    completedContainerTransitionKey,
+    setCompletedContainerTransitionKey
+  ] = React.useState<string | null>(null);
   const [isLayoutReady, setIsLayoutReady] = React.useState(false);
   const hasBeenMeasured = React.useRef(false);
   const hasCompletedInitialPlacement = React.useRef(false);
   const resizeRafRef = React.useRef<number | null>(null);
   const previousActivePanelRef = React.useRef<PanelId | null>(null);
-  const debugLayoutLoggedRef = React.useRef(false);
 
   const align = internalProps.props.align ?? 'end';
   const sideOffset = internalProps.props.sideOffset ?? 0;
   const isOpen = state.activePanel !== null;
+  const panels = extractPanels(internalProps.props.children);
+  const activePanelElement = panels.find(
+    (p) => p.props.panelId === state.activePanel
+  );
+
+  activePanelElementRef.current = activePanelElement ?? null;
+  if (state.activePanel && activePanelElement) {
+    panelSnapshotsRef.current.set(state.activePanel, activePanelElement);
+  }
 
   const updateLayout = React.useCallback(() => {
     if (!state.activePanel) {
       return;
     }
 
-    const triggerEntry = triggersRef.current.get(state.activePanel);
+    const activePanel = state.activePanel;
+
+    if (activePanelIdRef.current !== activePanel) {
+      return;
+    }
+
+    const triggerEntry = triggersRef.current.get(activePanel);
     if (!triggerEntry?.ref.current) {
       return;
     }
@@ -186,18 +256,9 @@ function DynamicPopoverDesktopContent(
       return;
     }
 
-    const nextWidth = Math.ceil(
-      Math.max(
-        panelElement.getBoundingClientRect().width,
-        panelElement.scrollWidth
-      )
-    );
-    const nextHeight = Math.ceil(
-      Math.max(
-        panelElement.getBoundingClientRect().height,
-        panelElement.scrollHeight
-      )
-    );
+    const nextSize = measurePanelSize(panelElement);
+    const nextWidth = nextSize.width;
+    const nextHeight = nextSize.height;
 
     if (nextWidth <= 0 || nextHeight <= 0) {
       return;
@@ -212,65 +273,34 @@ function DynamicPopoverDesktopContent(
       isRTL
     );
 
-    if (!isLayoutReady && !debugLayoutLoggedRef.current) {
-      debugLayoutLoggedRef.current = true;
-      // #region agent log
-      fetch(
-        'http://127.0.0.1:7450/ingest/32576d7a-ca2c-4357-a057-aded79a6345c',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Debug-Session-Id': '2ad89a'
-          },
-          body: JSON.stringify({
-            sessionId: '2ad89a',
-            runId: 'initial',
-            hypothesisId: 'H2,H3',
-            location:
-              'src/components/ui/dynamic-popover/dynamic-popover-content.tsx:216',
-            message: 'dynamic popover first layout measured',
-            data: {
-              activePanel: state.activePanel,
-              width: nextWidth,
-              height: nextHeight,
-              left: nextPosition.left,
-              top: nextPosition.top,
-              performanceNow:
-                typeof performance !== 'undefined'
-                  ? Math.round(performance.now())
-                  : null
-            },
-            timestamp: Date.now()
-          })
-        }
-      ).catch(() => {});
-      // #endregion
-    }
+    const nextLayout: MeasuredPanelLayout = {
+      panelId: activePanel,
+      width: nextWidth,
+      height: nextHeight,
+      left: nextPosition.left,
+      top: nextPosition.top
+    };
 
-    setMeasuredSize((previous) => {
+    panelLayoutCacheRef.current.set(activePanel, {
+      width: nextLayout.width,
+      height: nextLayout.height,
+      left: nextLayout.left,
+      top: nextLayout.top
+    });
+
+    setMeasuredLayout((previous) => {
       if (
         previous &&
-        previous.width === nextWidth &&
-        previous.height === nextHeight
+        previous.panelId === nextLayout.panelId &&
+        previous.width === nextLayout.width &&
+        previous.height === nextLayout.height &&
+        previous.left === nextLayout.left &&
+        previous.top === nextLayout.top
       ) {
         return previous;
       }
 
-      return {
-        width: nextWidth,
-        height: nextHeight
-      };
-    });
-    setPosition((previous) => {
-      if (
-        previous.left === nextPosition.left &&
-        previous.top === nextPosition.top
-      ) {
-        return previous;
-      }
-
-      return nextPosition;
+      return nextLayout;
     });
     if (!isLayoutReady) {
       setIsLayoutReady(true);
@@ -291,6 +321,10 @@ function DynamicPopoverDesktopContent(
       return;
     }
 
+    if (activePanelIdRef.current !== state.activePanel) {
+      return;
+    }
+
     if (resizeRafRef.current !== null) {
       window.cancelAnimationFrame(resizeRafRef.current);
     }
@@ -303,12 +337,76 @@ function DynamicPopoverDesktopContent(
 
   const activePanelCallbackRef = React.useCallback(
     (node: HTMLDivElement | null) => {
-      activePanelRef.current = node;
-      if (node && state.activePanel) {
+      const panelId = state.activePanel;
+
+      if (node && panelId) {
+        activePanelIdRef.current = panelId;
+        activePanelRef.current = node;
         updateLayout();
+
+        return;
+      }
+
+      if (panelId && activePanelIdRef.current === panelId) {
+        activePanelIdRef.current = null;
+        activePanelRef.current = null;
       }
     },
     [state.activePanel, updateLayout]
+  );
+
+  React.useLayoutEffect(() => {
+    const currentPanel = state.activePanel;
+    const currentPanelElement = activePanelElementRef.current;
+
+    setPanelAnimationItems((previousItems) => {
+      const exitingItems = previousItems.map((item) => {
+        if (item.phase === 'exiting') {
+          return item;
+        }
+
+        const snapshot = panelSnapshotsRef.current.get(item.panelId);
+
+        return {
+          ...item,
+          direction: state.direction,
+          className: snapshot?.props.className ?? item.className,
+          children: snapshot?.props.children ?? item.children,
+          phase: 'exiting' as const
+        };
+      });
+
+      if (!currentPanel || !currentPanelElement) {
+        return [];
+      }
+
+      panelAnimationSequenceRef.current += 1;
+
+      return [
+        ...exitingItems,
+        {
+          key: `${currentPanel}:${panelAnimationSequenceRef.current}`,
+          panelId: currentPanel,
+          direction: state.direction,
+          className: currentPanelElement.props.className,
+          children: currentPanelElement.props.children,
+          phase: 'active'
+        }
+      ];
+    });
+  }, [state.activePanel, state.direction]);
+
+  const handlePanelAnimationComplete = React.useCallback(
+    (item: PanelAnimationItem) => {
+      if (item.phase !== 'exiting') {
+        return;
+      }
+
+      setPanelAnimationItems((previousItems) =>
+        previousItems.filter((previousItem) => previousItem.key !== item.key)
+      );
+    },
+    []
   );
 
   React.useEffect(() => {
@@ -317,11 +415,12 @@ function DynamicPopoverDesktopContent(
 
     if (!currentPanel) {
       setIsLayoutReady(false);
-      setMeasuredSize(null);
-      setPosition({ left: 0, top: 0 });
+      setMeasuredLayout(null);
+      setCompletedContainerTransitionKey(null);
+      panelLayoutCacheRef.current.clear();
       hasBeenMeasured.current = false;
       hasCompletedInitialPlacement.current = false;
-      debugLayoutLoggedRef.current = false;
+      activePanelIdRef.current = null;
       activePanelRef.current = null;
       if (resizeRafRef.current !== null) {
         window.cancelAnimationFrame(resizeRafRef.current);
@@ -329,7 +428,6 @@ function DynamicPopoverDesktopContent(
       }
     } else if (!previousPanel) {
       setIsLayoutReady(false);
-      debugLayoutLoggedRef.current = false;
     }
 
     previousActivePanelRef.current = currentPanel;
@@ -352,14 +450,23 @@ function DynamicPopoverDesktopContent(
 
     scheduleLayoutUpdate();
 
-    const observer = new ResizeObserver(() => {
+    const resizeObserver = new ResizeObserver(() => {
+      scheduleLayoutUpdate();
+    });
+    const mutationObserver = new MutationObserver(() => {
       scheduleLayoutUpdate();
     });
 
-    observer.observe(panelElement);
+    resizeObserver.observe(panelElement);
+    mutationObserver.observe(panelElement, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
 
     return () => {
-      observer.disconnect();
+      resizeObserver.disconnect();
+      mutationObserver.disconnect();
       if (resizeRafRef.current !== null) {
         window.cancelAnimationFrame(resizeRafRef.current);
         resizeRafRef.current = null;
@@ -415,8 +522,7 @@ function DynamicPopoverDesktopContent(
 
         if (
           node instanceof Element &&
-          (node.closest('[data-slot^="context-menu-"]') !== null ||
-            node.closest('[data-dms-floating-overlay]') !== null)
+          node.closest(FLOATING_LAYER_IGNORE_SELECTOR) !== null
         ) {
           return;
         }
@@ -435,12 +541,40 @@ function DynamicPopoverDesktopContent(
     };
   }, [state.activePanel, close, triggersRef]);
 
-  const panels = extractPanels(internalProps.props.children);
-  const activePanelElement = panels.find(
-    (p) => p.props.panelId === state.activePanel
-  );
+  const cachedActiveLayout = state.activePanel
+    ? panelLayoutCacheRef.current.get(state.activePanel)
+    : null;
+  const activeLayout =
+    measuredLayout?.panelId === state.activePanel
+      ? measuredLayout
+      : state.activePanel && cachedActiveLayout
+        ? { panelId: state.activePanel, ...cachedActiveLayout }
+        : null;
+  const layoutLeft = activeLayout?.left ?? 0;
+  const layoutTop = activeLayout?.top ?? 0;
+  const shouldAnimateSize =
+    hasBeenMeasured.current &&
+    activeLayout !== null &&
+    activeLayout.panelId === state.activePanel;
+  const panelTransitionKey =
+    state.previousPanel !== null && state.previousPanel !== state.activePanel
+      ? `${state.previousPanel}->${state.activePanel}`
+      : null;
+  const shouldAnimateContainerLayout =
+    !reduceMotion &&
+    hasCompletedInitialPlacement.current &&
+    panelTransitionKey !== null &&
+    completedContainerTransitionKey !== panelTransitionKey;
+  const containerLayoutTransitionConfig = shouldAnimateContainerLayout
+    ? CONTENT_TRANSITION
+    : INSTANT_TRANSITION;
+  const handleContainerAnimationComplete = () => {
+    if (!panelTransitionKey || !shouldAnimateContainerLayout) {
+      return;
+    }
 
-  const shouldAnimateSize = hasBeenMeasured.current && measuredSize !== null;
+    setCompletedContainerTransitionKey(panelTransitionKey);
+  };
 
   return createPortal(
     <AnimatePresence>
@@ -456,22 +590,23 @@ function DynamicPopoverDesktopContent(
           initial={{
             opacity: reduceMotion ? 1 : 0,
             y: reduceMotion ? 0 : ENTER_Y_OFFSET,
-            left: position.left,
-            top: position.top
+            left: layoutLeft,
+            top: layoutTop
           }}
           animate={{
             opacity: isLayoutReady ? 1 : 0,
             y: isLayoutReady ? 0 : ENTER_Y_OFFSET,
-            left: position.left,
-            top: position.top,
+            left: layoutLeft,
+            top: layoutTop,
             ...(shouldAnimateSize
-              ? { width: measuredSize.width, height: measuredSize.height }
+              ? { width: activeLayout.width, height: activeLayout.height }
               : {})
           }}
           exit={{
             opacity: reduceMotion ? 1 : 0,
             y: 0
           }}
+          onAnimationComplete={handleContainerAnimationComplete}
           transition={{
             opacity: reduceMotion
               ? INSTANT_TRANSITION
@@ -479,18 +614,10 @@ function DynamicPopoverDesktopContent(
             y: reduceMotion
               ? INSTANT_TRANSITION
               : { duration: 0.18, ease: CONTENT_TRANSITION.ease },
-            left: hasCompletedInitialPlacement.current
-              ? CONTENT_TRANSITION
-              : INSTANT_TRANSITION,
-            top: hasCompletedInitialPlacement.current
-              ? CONTENT_TRANSITION
-              : INSTANT_TRANSITION,
-            width: hasCompletedInitialPlacement.current
-              ? CONTENT_TRANSITION
-              : INSTANT_TRANSITION,
-            height: hasCompletedInitialPlacement.current
-              ? CONTENT_TRANSITION
-              : INSTANT_TRANSITION
+            left: containerLayoutTransitionConfig,
+            top: containerLayoutTransitionConfig,
+            width: containerLayoutTransitionConfig,
+            height: containerLayoutTransitionConfig
           }}
           style={{
             ...(!shouldAnimateSize ? { width: 'auto', height: 'auto' } : {}),
@@ -500,29 +627,36 @@ function DynamicPopoverDesktopContent(
           }}
         >
           <div className="relative">
-            <AnimatePresence
-              mode="popLayout"
-              initial={false}
-              custom={state.direction}
-            >
-              <motion.div
-                key={state.activePanel}
-                ref={activePanelCallbackRef}
-                custom={state.direction}
-                className={activePanelElement.props.className}
-                variants={
-                  reduceMotion ? REDUCED_MOTION_VARIANTS : CONTENT_VARIANTS
-                }
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                transition={
-                  reduceMotion ? INSTANT_TRANSITION : CONTENT_TRANSITION
-                }
-              >
-                {activePanelElement.props.children}
-              </motion.div>
-            </AnimatePresence>
+            {panelAnimationItems.map((item) => {
+              const isActiveItem =
+                item.phase === 'active' && item.panelId === state.activePanel;
+              const panelElementForItem = isActiveItem
+                ? activePanelElement
+                : null;
+
+              return (
+                <motion.div
+                  key={item.key}
+                  ref={isActiveItem ? activePanelCallbackRef : undefined}
+                  custom={item.direction}
+                  className={cn(
+                    panelElementForItem?.props.className ?? item.className,
+                    item.phase === 'exiting' && 'absolute inset-x-0 top-0'
+                  )}
+                  variants={
+                    reduceMotion ? REDUCED_MOTION_VARIANTS : CONTENT_VARIANTS
+                  }
+                  initial={item.phase === 'active' ? 'initial' : false}
+                  animate={item.phase === 'active' ? 'animate' : 'exit'}
+                  transition={
+                    reduceMotion ? INSTANT_TRANSITION : CONTENT_TRANSITION
+                  }
+                  onAnimationComplete={() => handlePanelAnimationComplete(item)}
+                >
+                  {panelElementForItem?.props.children ?? item.children}
+                </motion.div>
+              );
+            })}
           </div>
         </motion.div>
       )}

@@ -153,11 +153,21 @@ function PopoverTrigger(
   const handleClick = React.useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
       onClickProp?.(event as never);
-      if (event.button !== 0 || event.defaultPrevented) return;
+    },
+    [onClickProp]
+  );
+
+  const handlePointerDown = React.useCallback(
+    (event: React.PointerEvent<HTMLButtonElement>) => {
+      onPointerDownProp?.(event);
+      if (event.defaultPrevented || triggerProps.disabled) {
+        return;
+      }
+      hapticFromPointerEvent(event);
+      if (event.button !== 0) return;
       if (popoverOpenContext && !popoverOpenContext.isOpen) {
         popoverOpenContext.openedByMouseDown.current = true;
         popoverOpenContext.openPopover();
-        event.preventDefault();
 
         cleanupRef.current?.();
         const resetOnPointerUp = () => {
@@ -174,18 +184,7 @@ function PopoverTrigger(
         };
       }
     },
-    [onClickProp, popoverOpenContext]
-  );
-
-  const handlePointerDown = React.useCallback(
-    (event: React.PointerEvent<HTMLButtonElement>) => {
-      onPointerDownProp?.(event);
-      if (event.defaultPrevented || triggerProps.disabled) {
-        return;
-      }
-      hapticFromPointerEvent(event);
-    },
-    [onPointerDownProp, triggerProps.disabled]
+    [onPointerDownProp, popoverOpenContext, triggerProps.disabled]
   );
 
   if (mode === 'drawer') {

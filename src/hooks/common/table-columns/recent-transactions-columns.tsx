@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
+import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
 
 interface RecentTransactionsColumnsPropsHook {
   translationPrefix: string;
@@ -29,7 +30,7 @@ export function useRecentTransactionsColumns(
           return (
             <div className="flex flex-col min-w-0">
               <TruncateText className="font-medium text-text-primary">
-                {transaction.invoiceNumber}
+                {formatInvoiceDisplayId(String(transaction.invoiceNumber))}
               </TruncateText>
               <TruncateText className="text-xs text-text-secondary">
                 {transaction.patientName}

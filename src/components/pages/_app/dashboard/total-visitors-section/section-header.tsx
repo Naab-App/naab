@@ -45,7 +45,7 @@ export function SectionHeader(props: SectionHeaderProps) {
           <SelectTrigger className="h-9 md:h-9 w-auto min-w-[90px] md:min-w-[120px] text-sm md:text-sm px-3 md:px-3">
             <SelectValue>{selectedPeriodLabel}</SelectValue>
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent align="end" sideOffset={4}>
             {PERIOD_OPTIONS.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {t(option.labelKey)}

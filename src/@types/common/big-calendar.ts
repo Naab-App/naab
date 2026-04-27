@@ -29,13 +29,7 @@ export interface CalendarDoctor {
   color: string;
 }
 
-export type InvoiceStatus =
-  | 'draft'
-  | 'pending'
-  | 'partial'
-  | 'paid'
-  | 'overdue'
-  | 'cancelled';
+export type InvoiceStatus = 'pending' | 'partial' | 'paid';
 
 export interface CalendarEvent {
   id: number | string;

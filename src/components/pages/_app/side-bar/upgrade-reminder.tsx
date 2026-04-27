@@ -1,5 +1,5 @@
 import { lazy, useEffect, useState } from 'react';
-import { scheduleAfterFirstPaint } from '@/lib/common/schedule-after-first-paint';
+import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 import { CaretRightIcon, LightningIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';

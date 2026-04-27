@@ -31,8 +31,7 @@ export function useEventContextMenu(
   const canPayInvoice =
     !!calendar.onPayInvoicePress &&
     hasPayableInvoice &&
-    event.invoiceStatus !== 'paid' &&
-    event.invoiceStatus !== 'cancelled';
+    event.invoiceStatus !== 'paid';
 
   const canDelete = !!calendar.onEventsDelete && !isReadOnly;
 

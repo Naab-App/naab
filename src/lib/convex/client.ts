@@ -3,7 +3,7 @@ import { QueryClient, keepPreviousData } from '@tanstack/react-query';
 import { ConvexHttpClient } from 'convex/browser';
 import { ConvexReactClient } from 'convex/react';
 
-const DEFAULT_QUERY_GC_TIME_MS = 5 * 60 * 1000;
+const DEFAULT_QUERY_GC_TIME = Infinity;
 const CONVEX_AUTH_JWT_STORAGE_KEY = '__convexAuthJWT';
 const CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY = '__convexAuthRefreshToken';
 
@@ -134,7 +134,7 @@ export const convexQueryClient = convexClient
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      gcTime: DEFAULT_QUERY_GC_TIME_MS,
+      gcTime: DEFAULT_QUERY_GC_TIME,
       staleTime: Infinity,
       placeholderData: keepPreviousData,
       ...(convexQueryClient

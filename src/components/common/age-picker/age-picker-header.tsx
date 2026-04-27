@@ -4,9 +4,12 @@ import { useTranslation } from 'react-i18next';
 import type { AgePickerResultHook } from '@/hooks/common/age-picker';
 import { cn } from '@/utils/common/cn';
 
+type AgePickerHeaderSegment = 'monthDay' | 'year';
+
 interface AgePickerHeaderProps {
   agePicker: AgePickerResultHook;
-  onActiveSegmentChange: (segment: 'year' | 'monthDay') => void;
+  segment: AgePickerHeaderSegment;
+  onApply?: () => void;
   forceTextStart?: boolean;
 }
 
@@ -15,7 +18,6 @@ interface EditableSegmentFieldProps {
   placeholder: string;
   onInput: (input: string) => FlexibleParseResult;
   onApply?: () => void;
-  onFocus: () => void;
   inputMode: React.HTMLAttributes<HTMLInputElement>['inputMode'];
   direction?: 'ltr' | 'rtl';
   forceTextStart?: boolean;
@@ -104,7 +106,6 @@ function EditableSegmentField(props: EditableSegmentFieldProps) {
         }
       }}
       onFocus={() => {
-        props.onFocus();
         if (!isEditing) {
           beginEditing();
         }
@@ -125,39 +126,38 @@ function EditableSegmentField(props: EditableSegmentFieldProps) {
 export function AgePickerHeader(props: AgePickerHeaderProps) {
   const { t, i18n } = useTranslation();
   const direction = i18n.dir() as 'ltr' | 'rtl';
+  const isYear = props.segment === 'year';
 
   return (
     <div className="flex flex-col gap-1 w-full">
       <div
         className={cn(
-          'flex items-center gap-0 bg-background-base rounded-lg px-2 py-2 border transition-colors duration-150',
+          'flex items-center bg-background-base rounded-lg px-3 py-2 border transition-colors duration-150',
           'border-border-default hover:border-border-dark focus-within:border-border-dark'
         )}
       >
-        <div className="min-w-0 flex-1 basis-0 px-1.5">
-          <EditableSegmentField
-            value={props.agePicker.monthDayDisplay}
-            placeholder={t('common.agePicker.monthDayPlaceholder')}
-            onInput={props.agePicker.handleFlexibleMonthDayInput}
-            onFocus={() => props.onActiveSegmentChange('monthDay')}
-            inputMode="text"
-            direction={direction}
-            forceTextStart={props.forceTextStart}
-          />
-        </div>
-        <div className="          w-px shrink-0 self-stretch min-h-[2.25rem] bg-border" />
-        <div className="min-w-0 flex-1 basis-0 px-1.5">
-          <EditableSegmentField
-            value={props.agePicker.yearDisplay}
-            placeholder={t('common.agePicker.yearPlaceholder')}
-            onInput={props.agePicker.handleFlexibleYearInput}
-            onFocus={() => props.onActiveSegmentChange('year')}
-            inputMode="numeric"
-            segmentInvalid={false}
-            direction={direction}
-            forceTextStart={props.forceTextStart}
-          />
-        </div>
+        <EditableSegmentField
+          value={
+            isYear
+              ? props.agePicker.yearDisplay
+              : props.agePicker.monthDayDisplay
+          }
+          placeholder={t(
+            isYear
+              ? 'common.agePicker.yearPlaceholder'
+              : 'common.agePicker.monthDayPlaceholder'
+          )}
+          onInput={
+            isYear
+              ? props.agePicker.handleFlexibleYearInput
+              : props.agePicker.handleFlexibleMonthDayInput
+          }
+          onApply={props.onApply}
+          inputMode={isYear ? 'numeric' : 'text'}
+          segmentInvalid={false}
+          direction={direction}
+          forceTextStart={props.forceTextStart}
+        />
       </div>
     </div>
   );

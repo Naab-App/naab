@@ -12,7 +12,7 @@ import type {
   InvoiceStatus
 } from '@/lib/convex/data/invoices';
 import { hooks as invoiceHooks } from '@/lib/convex/data/invoices';
-import { downloadInvoice as previewInvoice } from '@/lib/pages/_app/sales/download-invoice';
+import { downloadInvoice as previewInvoice } from '@/utils/pages/_app/sales/download-invoice';
 import {
   CalendarCheckIcon,
   CaretDownIcon,
@@ -20,14 +20,11 @@ import {
   CheckCircleIcon,
   ClockIcon,
   EyeIcon,
-  PencilSimpleIcon,
   PercentIcon,
-  ProhibitIcon,
   ReceiptIcon,
   StarIcon,
   TrashIcon,
-  UserIcon,
-  WarningCircleIcon
+  UserIcon
 } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -42,6 +39,7 @@ import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
+import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
 
 const INVOICES_SORT_MAPPING: ColumnSortMapping<InvoiceSortBy> = {
   invoiceNumber: 'invoiceNumber',
@@ -56,14 +54,7 @@ const INVOICES_SORT_MAPPING: ColumnSortMapping<InvoiceSortBy> = {
 
 export type { InvoiceStatus, InvoicePayment };
 
-export type InvoiceTabFilter =
-  | 'all'
-  | 'draft'
-  | 'pending'
-  | 'partial'
-  | 'paid'
-  | 'overdue'
-  | 'cancelled';
+export type InvoiceTabFilter = 'all' | 'pending' | 'partial' | 'paid';
 
 type BadgeVariant =
   | 'default'
@@ -74,10 +65,6 @@ type BadgeVariant =
   | 'warning';
 
 const INVOICE_STATUS_META = {
-  draft: {
-    variant: 'outline',
-    icon: <PencilSimpleIcon weight="bold" />
-  },
   pending: {
     variant: 'warning',
     icon: <ClockIcon weight="bold" />
@@ -89,14 +76,6 @@ const INVOICE_STATUS_META = {
   paid: {
     variant: 'success',
     icon: <CheckCircleIcon weight="bold" />
-  },
-  overdue: {
-    variant: 'destructive',
-    icon: <WarningCircleIcon weight="bold" />
-  },
-  cancelled: {
-    variant: 'secondary',
-    icon: <ProhibitIcon weight="bold" />
   }
 } satisfies Record<string, { variant: BadgeVariant; icon: ReactNode }>;
 
@@ -284,7 +263,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
               dir="ltr"
               className="text-text-primary max-w-32 font-medium"
             >
-              {invoice.invoiceNumber}
+              {formatInvoiceDisplayId(String(invoice.invoiceNumber))}
             </TruncateText>
             {isNew && (
               <Badge variant="secondary" icon={<StarIcon weight="fill" />}>
@@ -317,7 +296,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
       accessorFn: (row) => getInvoiceDentistName(row),
       header: t('common.dentist'),
       cell: (info) => (
-        <TruncateText className="text-text-secondary block max-w-40">
+        <TruncateText className="text-text-secondary block">
           {info.getValue<string>()}
         </TruncateText>
       )
@@ -375,7 +354,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
         const status = info.getValue<InvoiceStatus>();
         const meta =
           INVOICE_STATUS_META[status as keyof typeof INVOICE_STATUS_META] ??
-          INVOICE_STATUS_META.draft;
+          INVOICE_STATUS_META.pending;
 
         return (
           <Badge variant={meta.variant} icon={meta.icon}>
@@ -395,12 +374,9 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
   const tabs: DataTableTabsConfig<InvoiceListItem> = {
     field: 'status',
     tabs: [
-      { label: t('sales.table.tabs.draft'), value: 'draft' },
       { label: t('sales.table.tabs.pending'), value: 'pending' },
       { label: t('sales.table.tabs.partial'), value: 'partial' },
-      { label: t('sales.table.tabs.paid'), value: 'paid' },
-      { label: t('sales.table.tabs.overdue'), value: 'overdue' },
-      { label: t('sales.table.tabs.cancelled'), value: 'cancelled' }
+      { label: t('sales.table.tabs.paid'), value: 'paid' }
     ]
   };
 
@@ -422,7 +398,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
       enableRowContextMenu: !isMobile,
       actionsColumnWidth: 132,
       getActions: (invoice) => {
-        const canDelete = !!onDeleteInvoice && invoice.status !== 'cancelled';
+        const canDelete = !!onDeleteInvoice;
         const canOpenPatientDetails = !!invoice.patientId;
         const canOpenVisit = !!(invoice.patientId && invoice.visitId);
         const canExpandRow = canExpand(invoice);
