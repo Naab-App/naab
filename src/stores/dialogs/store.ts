@@ -74,11 +74,16 @@ export interface CommandPaletteOpenOptions {
   initialQuery?: string;
 }
 
-export interface SendSmsDialogPayload {
+export interface SendSmsDialogRecipient {
   patientId: string;
   patientName: string;
   patientPhone: string;
+  patientPhoneRaw?: string;
+}
+
+export interface SendSmsDialogPayload extends SendSmsDialogRecipient {
   defaultMessage?: string;
+  recipients?: SendSmsDialogRecipient[];
 }
 
 export type DialogId =

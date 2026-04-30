@@ -2,12 +2,9 @@ import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { EnvelopeSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { RoleDescriptionNote } from './role-description-note';
-import { Form } from '@/components/common/form-wrapper';
-import { LimitedButton } from '@/components/common/limited-button';
 import {
-  DialogCancelButton,
-  DialogFooter,
-  DialogWrapper
+  DialogWrapper,
+  DialogWrapperForm
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   FormControl,
@@ -55,14 +52,14 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
       title={t('staff.inviteMemberDialog.title')}
       icon={EnvelopeSimpleIcon}
       isLoading={props.inviteMemberDialog.isSubmitting}
-      hideFooter
-      onEnterSubmit={props.inviteMemberDialog.onSubmit}
-      isEnterDisabled={() => props.inviteMemberDialog.isSubmitting}
+      cancelLabel={t('staff.inviteMemberDialog.cancelButton')}
+      confirmLabel={t('staff.inviteMemberDialog.inviteButton')}
+      confirmType="submit"
+      confirmDisabled={props.inviteMemberDialog.isSubmitting}
     >
-      <Form
+      <DialogWrapperForm
         form={props.inviteMemberDialog.form}
         onSubmit={props.inviteMemberDialog.onSubmit}
-        className="flex flex-col gap-y-6"
       >
         <div className="grid gap-5 px-6">
           <FormField
@@ -124,24 +121,7 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
           />
           <RoleDescriptionNote role={(selectedRoleName ?? '') as StaffRole} />
         </div>
-        <DialogFooter>
-          <DialogCancelButton
-            layout="grow"
-            disabled={props.inviteMemberDialog.isSubmitting}
-          >
-            {t('staff.inviteMemberDialog.cancelButton')}
-          </DialogCancelButton>
-          <LimitedButton
-            type="submit"
-            variant="primary"
-            layout="grow"
-            disabled={props.inviteMemberDialog.isSubmitting}
-            loading={props.inviteMemberDialog.isSubmitting}
-          >
-            {t('staff.inviteMemberDialog.inviteButton')}
-          </LimitedButton>
-        </DialogFooter>
-      </Form>
+      </DialogWrapperForm>
     </DialogWrapper>
   );
 }

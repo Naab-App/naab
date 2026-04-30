@@ -42,7 +42,7 @@ export function SectionHeader(props: SectionHeaderProps) {
             props.section.handlePeriodChange(value as CashFlowPeriod)
           }
         >
-          <SelectTrigger className="h-9 md:h-9 w-auto min-w-[90px] md:min-w-[120px] text-sm md:text-sm px-3 md:px-3">
+          <SelectTrigger className="h-9 md:h-9 w-auto min-w-[90px] md:min-w-[120px] text-sm md:text-sm">
             <SelectValue>{selectedPeriodLabel}</SelectValue>
           </SelectTrigger>
           <SelectContent align="end" sideOffset={4}>

@@ -1,19 +1,28 @@
 import * as React from 'react';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
+import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
+import type { VisitListItem } from '@/lib/convex/data/visits/types';
 import {
   CalendarIcon,
-  ClockIcon,
   HospitalIcon,
   UserIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import type {
-  FollowUpItem,
-  VariableDefinition
-} from '@/hooks/common/variable-textarea';
+import { toast } from 'sonner';
+import { usePermissions } from '@/hooks/common/permissions';
+import type { VariableDefinition } from '@/hooks/common/variable-textarea';
 import { useSendSmsDialog as useSendSmsDialogStore } from '@/stores/dialogs/selectors';
+import type {
+  SendSmsDialogPayload,
+  SendSmsDialogRecipient
+} from '@/stores/dialogs/store';
 
-function formatVisitDate(dateStr: string | null | undefined): string {
+const SMS_VARIABLE_PATTERN = /\$([a-z_]+)(?::([^\s$]+))?/g;
+
+type SmsVisit = Pick<VisitListItem, 'id' | 'scheduledAt'>;
+
+function formatVisitDate(dateStr: string | number | null | undefined): string {
   if (!dateStr) return '';
   try {
     return new Intl.DateTimeFormat(undefined, {
@@ -22,17 +31,146 @@ function formatVisitDate(dateStr: string | null | undefined): string {
       day: 'numeric'
     }).format(new Date(dateStr));
   } catch {
-    return dateStr;
+    return String(dateStr);
   }
+}
+
+function getVisitTime(visit: SmsVisit): number | null {
+  if (!visit.scheduledAt) {
+    return null;
+  }
+
+  const time = new Date(visit.scheduledAt).getTime();
+
+  return Number.isNaN(time) ? null : time;
+}
+
+function getUpcomingVisit(visits: SmsVisit[]): SmsVisit | null {
+  const now = Date.now();
+
+  return (
+    visits
+      .filter((visit) => {
+        const time = getVisitTime(visit);
+
+        return time !== null && time >= now;
+      })
+      .sort((left, right) => {
+        const leftTime = getVisitTime(left) ?? 0;
+        const rightTime = getVisitTime(right) ?? 0;
+
+        return leftTime - rightTime;
+      })[0] ?? null
+  );
+}
+
+function getLastVisit(visits: SmsVisit[]): SmsVisit | null {
+  const now = Date.now();
+
+  return (
+    visits
+      .filter((visit) => {
+        const time = getVisitTime(visit);
+
+        return time !== null && time <= now;
+      })
+      .sort((left, right) => {
+        const leftTime = getVisitTime(left) ?? 0;
+        const rightTime = getVisitTime(right) ?? 0;
+
+        return rightTime - leftTime;
+      })[0] ?? null
+  );
+}
+
+function normalizeSmsPhone(phone: string): string {
+  const trimmed = phone.trim();
+  const digits = trimmed.replace(/\D/g, '');
+
+  if (!digits) {
+    return '';
+  }
+
+  return `${trimmed.startsWith('+') ? '+' : ''}${digits}`;
+}
+
+function getSmsBodySeparator(userAgent: string): '?' | '&' {
+  return /\b(iPad|iPhone|iPod)\b/i.test(userAgent) ? '&' : '?';
+}
+
+function createSmsHref(phone: string, message: string): string {
+  const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+  const separator = getSmsBodySeparator(userAgent);
+
+  return `sms:${phone}${separator}body=${encodeURIComponent(message)}`;
+}
+
+function getSmsRecipients(
+  payload: SendSmsDialogPayload | undefined
+): SendSmsDialogRecipient[] {
+  if (!payload) {
+    return [];
+  }
+  if (payload.recipients?.length) {
+    return payload.recipients;
+  }
+
+  return [payload];
+}
+
+function resolveSmsMessage(
+  message: string,
+  options: {
+    patientName: string;
+    clinicName: string;
+    dentistName: string;
+    visits: SmsVisit[];
+  }
+): string {
+  const fallbackVisit =
+    getUpcomingVisit(options.visits) ?? getLastVisit(options.visits);
+
+  return message.replace(
+    SMS_VARIABLE_PATTERN,
+    (_token, variableId, metadata) => {
+      switch (variableId) {
+        case 'patient_name':
+          return options.patientName;
+        case 'clinic_name':
+          return options.clinicName;
+        case 'dentist_name':
+          return options.dentistName;
+        case 'current_date':
+          return formatVisitDate(new Date().toISOString());
+        case 'visit_date': {
+          const visit = metadata
+            ? options.visits.find((item) => item.id === metadata)
+            : fallbackVisit;
+
+          return formatVisitDate(visit?.scheduledAt);
+        }
+        case 'last_visit_date':
+          return formatVisitDate(getLastVisit(options.visits)?.scheduledAt);
+        default:
+          return '';
+      }
+    }
+  );
 }
 
 export function useSendSmsDialog() {
   const { t } = useTranslation();
   const dialog = useSendSmsDialogStore();
+  const permissions = usePermissions();
   const [message, setMessage] = React.useState('');
   const appliedDefaultRef = React.useRef<string | null>(null);
 
   const defaultMessage = dialog.payload?.defaultMessage;
+  const recipients = React.useMemo(
+    () => getSmsRecipients(dialog.payload),
+    [dialog.payload]
+  );
+  const isBulk = recipients.length > 1;
 
   React.useEffect(() => {
     if (!dialog.isOpen) {
@@ -48,24 +186,22 @@ export function useSendSmsDialog() {
     }
   }, [dialog.isOpen, defaultMessage]);
 
-  const patientId = dialog.payload?.patientId ?? '';
+  const patientId = isBulk ? '' : (recipients[0]?.patientId ?? '');
+  const activeClinicQuery = clinicHooks.useGetActiveClinicSelection({
+    enabled: dialog.isOpen
+  });
+  const currentDentistId = permissions.dentistId ?? '';
+  const currentDentistQuery = dentistsHooks.useGetDentist(currentDentistId, {
+    enabled: dialog.isOpen && !!currentDentistId
+  });
   const visitsQuery = visitsHooks.useGetVisits(
     { patientId, limit: 500 },
-    { enabled: dialog.isOpen && !!patientId }
+    { enabled: dialog.isOpen && !!patientId && !isBulk }
   );
-
-  const visitFollowUpItems: FollowUpItem[] = React.useMemo(() => {
-    const visits = visitsQuery.data?.data ?? [];
-
-    return visits
-      .filter((v) => v.scheduledAt)
-      .map((v) => ({
-        id: v.id,
-        label: v.title
-          ? `${v.title} \u2014 ${formatVisitDate(v.scheduledAt)}`
-          : formatVisitDate(v.scheduledAt)
-      }));
-  }, [visitsQuery.data?.data]);
+  const visits = React.useMemo(
+    () => visitsQuery.data?.data ?? [],
+    [visitsQuery.data?.data]
+  );
 
   const variables: VariableDefinition[] = React.useMemo(
     () => [
@@ -83,19 +219,9 @@ export function useSendSmsDialog() {
         })
       },
       {
-        id: 'visit_date',
-        label: t('variableTextarea.variables.visitDate'),
-        icon: React.createElement(CalendarIcon, {
-          size: 14,
-          weight: 'duotone'
-        }),
-        hasFollowUp: true,
-        followUpItems: visitFollowUpItems
-      },
-      {
-        id: 'current_date',
-        label: t('variableTextarea.variables.currentDate'),
-        icon: React.createElement(ClockIcon, { size: 14, weight: 'duotone' })
+        id: 'dentist_name',
+        label: t('variableTextarea.variables.dentistName'),
+        icon: React.createElement(UserIcon, { size: 14, weight: 'duotone' })
       },
       {
         id: 'last_visit_date',
@@ -106,29 +232,79 @@ export function useSendSmsDialog() {
         })
       }
     ],
-    [t, visitFollowUpItems]
+    [t]
   );
 
   const handleClose = React.useCallback(() => {
     dialog.close();
+    setMessage('');
   }, [dialog]);
 
   const handleOpenChange = React.useCallback(
     (open: boolean) => {
       if (!open) {
         dialog.close();
+        setMessage('');
       }
     },
     [dialog]
   );
 
   const handleSend = React.useCallback(() => {
+    const payload = dialog.payload;
+    if (!payload) {
+      return;
+    }
+
+    const recipients = getSmsRecipients(payload);
+    const phones = recipients
+      .map((recipient) =>
+        normalizeSmsPhone(recipient.patientPhoneRaw ?? recipient.patientPhone)
+      )
+      .filter(Boolean);
+
+    if (phones.length === 0) {
+      toast.error(
+        t(
+          isBulk ? 'sendSms.noBulkPhones' : 'sendSms.noPhone',
+          isBulk
+            ? 'Selected patients do not have phone numbers.'
+            : 'This patient does not have a phone number.'
+        )
+      );
+
+      return;
+    }
+
+    const resolvedMessage = resolveSmsMessage(message, {
+      patientName: payload.patientName,
+      clinicName: activeClinicQuery.data?.name ?? '',
+      dentistName: currentDentistQuery.data?.user?.name ?? '',
+      visits
+    }).trim();
+    if (!resolvedMessage) {
+      return;
+    }
+
+    window.location.href = createSmsHref(phones.join(','), resolvedMessage);
+    toast.success(t('sendSms.openedSmsApp', 'Opening your SMS app'));
     dialog.close();
-  }, [dialog]);
+    setMessage('');
+  }, [
+    activeClinicQuery.data?.name,
+    currentDentistQuery.data?.user?.name,
+    dialog,
+    isBulk,
+    message,
+    t,
+    visits
+  ]);
 
   return {
     isOpen: dialog.isOpen,
     payload: dialog.payload,
+    recipients,
+    isBulk,
     message,
     setMessage,
     variables,

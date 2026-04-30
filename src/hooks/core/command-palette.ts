@@ -41,7 +41,7 @@ import {
   type EntityActionType,
   useEntityActions
 } from '@/hooks/core/entity-actions';
-import { prefetchInvoiceThenOpenPaymentDialogForSales } from '@/hooks/pages/_app/sales/payment-dialog';
+import { openPaymentDialogForSalesInvoice } from '@/hooks/pages/_app/sales/payment-dialog';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import {
   type CommandPaletteTranslate,
@@ -197,9 +197,6 @@ export function useCommandPalette() {
       ...item,
       onPrefetch: () => {
         item.onPrefetch?.();
-        if (item.to) {
-          void router.preloadRoute({ to: item.to }).catch(() => undefined);
-        }
         if (unifiedSearchParams) {
           prefetchUnifiedEntitySearch(unifiedSearchParams);
         }
@@ -208,7 +205,7 @@ export function useCommandPalette() {
         }
       }
     }),
-    [prefetchSalesInvoices, prefetchUnifiedEntitySearch, router]
+    [prefetchSalesInvoices, prefetchUnifiedEntitySearch]
   );
 
   interface LevelStackEntry {
@@ -687,23 +684,13 @@ export function useCommandPalette() {
 
   const allSettingsItems = useMemo<CommandPaletteItem[]>(
     () =>
-      buildSettingsItems(
-        (tab) => {
-          close();
-          router.navigate({
-            to: '/settings',
-            search: { tab }
-          });
-        },
-        (tab) => {
-          void router
-            .preloadRoute({
-              to: '/settings',
-              search: { tab }
-            })
-            .catch(() => undefined);
-        }
-      ),
+      buildSettingsItems((tab) => {
+        close();
+        router.navigate({
+          to: '/settings',
+          search: { tab }
+        });
+      }),
     [close, router]
   );
 
@@ -723,7 +710,7 @@ export function useCommandPalette() {
             idPrefix: 'invoice',
             getStatusLabel: (status) => t(`sales.table.status.${status}`),
             onSelect: (invoice) => {
-              prefetchInvoiceThenOpenPaymentDialogForSales(invoice);
+              openPaymentDialogForSalesInvoice(invoice);
             }
           })
         : [],
@@ -754,15 +741,6 @@ export function useCommandPalette() {
           params: { patientId: currentLevel.patientId },
           search: { tab }
         });
-      },
-      onPrefetchTab: (tab) => {
-        void router
-          .preloadRoute({
-            to: '/patients/$patientId',
-            params: { patientId: currentLevel.patientId },
-            search: { tab }
-          })
-          .catch(() => undefined);
       }
     });
   }, [currentLevel, close, router]);

@@ -1,12 +1,9 @@
 import { BuildingsIcon, PencilSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { Form } from '@/components/common/form-wrapper';
-import { LimitedButton } from '@/components/common/limited-button';
 import { PhoneInput } from '@/components/common/phone-input';
 import {
-  DialogCancelButton,
-  DialogFooter,
-  DialogWrapper
+  DialogWrapper,
+  DialogWrapperForm
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   FormControl,
@@ -49,13 +46,15 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
       }}
       title={dialogTitle}
       icon={dialogIcon}
-      hideFooter
-      onEnterSubmit={props.addBranchDialog.onSubmit}
+      isLoading={props.addBranchDialog.isSubmitting}
+      cancelLabel={t('branches.addBranchDialog.cancelButton')}
+      confirmLabel={saveButtonLabel}
+      confirmType="submit"
+      confirmDisabled={props.addBranchDialog.isSubmitting}
     >
-      <Form
+      <DialogWrapperForm
         form={props.addBranchDialog.form}
         onSubmit={props.addBranchDialog.onSubmit}
-        className="flex flex-col gap-y-6"
       >
         <div className="grid gap-5 px-6">
           <FormField
@@ -117,21 +116,7 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
             )}
           />
         </div>
-        <DialogFooter>
-          <DialogCancelButton layout="grow">
-            {t('branches.addBranchDialog.cancelButton')}
-          </DialogCancelButton>
-          <LimitedButton
-            type="submit"
-            variant="primary"
-            layout="grow"
-            disabled={props.addBranchDialog.isSubmitting}
-            loading={props.addBranchDialog.isSubmitting}
-          >
-            {saveButtonLabel}
-          </LimitedButton>
-        </DialogFooter>
-      </Form>
+      </DialogWrapperForm>
     </DialogWrapper>
   );
 }

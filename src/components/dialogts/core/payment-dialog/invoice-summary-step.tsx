@@ -1,9 +1,12 @@
-import { ReceiptIcon } from '@phosphor-icons/react';
+import {
+  ArrowsLeftRightIcon,
+  ReceiptIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { StepsDialogStep } from '@/components/dialogts/common/steps-dialog/steps-dialog-step';
 import { TreatmentsTable } from '@/components/dialogts/core/payment-dialog/treatments-table';
-import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
@@ -13,19 +16,24 @@ interface InvoiceSummaryStepProps {
   dialogTitle: string;
   billToName: string;
   invoicePatientName: string;
-  isBillingToFamilyHead: boolean;
 }
 
 export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
   const { t, i18n } = useTranslation();
   const showBackButton = props.paymentDialog.source === 'visits';
+  const billingTargetStatusLabel = props.paymentDialog.isBillingToFamilyHead
+    ? t('sales.paymentDetailsDialog.billingStatusFamilyHead')
+    : t('sales.paymentDetailsDialog.billingStatusPatient');
 
   return (
     <StepsDialogStep
       title={props.dialogTitle}
       icon={ReceiptIcon}
       nextLabel={t('sales.paymentDialog.payWithCash')}
-      nextDisabled={props.paymentDialog.isInvoiceLoading}
+      nextDisabled={
+        props.paymentDialog.isInvoiceLoading ||
+        props.paymentDialog.isUpdatingBillingPatient
+      }
       onNext={() => {
         props.paymentDialog.selectCashPayment();
 
@@ -41,21 +49,37 @@ export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
       <div className="flex flex-col gap-4 px-6 py-4">
         <div className="flex items-start justify-between gap-4 pb-3 border-b border-border-subtle">
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-text-secondary mb-0.5">
-              {t('sales.paymentDialog.billTo')}
-            </p>
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="mb-0.5 flex flex-wrap items-baseline gap-x-0 gap-y-1">
+              <p className="text-xs text-text-secondary">
+                {t('sales.paymentDialog.billTo')}
+              </p>
+              {props.paymentDialog.canToggleBillingPatient ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="text-xs font-medium text-primary min-h-0 ps-1 pe-0 py-0"
+                  loading={props.paymentDialog.isUpdatingBillingPatient}
+                  suffixIcon={ArrowsLeftRightIcon}
+                  suffixIconProps={{
+                    className: 'size-3.5 shrink-0',
+                    weight: 'regular'
+                  }}
+                  onClick={() => {
+                    void props.paymentDialog.handleToggleBillingPatient();
+                  }}
+                >
+                  {billingTargetStatusLabel}
+                </Button>
+              ) : null}
+            </div>
+            <div className="min-w-0">
               <TruncateText
                 as="p"
-                className="flex-1 text-text-primary text-sm font-medium"
+                className="text-text-primary text-sm font-medium"
               >
                 {props.billToName}
               </TruncateText>
-              {props.isBillingToFamilyHead ? (
-                <Badge variant="warning">
-                  {t('sales.paymentDialog.familyHeadBadge')}
-                </Badge>
-              ) : null}
             </div>
           </div>
           <div className="shrink-0 text-end">

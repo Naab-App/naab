@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { AgePickerHeader } from '@/components/common/age-picker/age-picker-header';
 import { AgePickerOverlayShell } from '@/components/common/age-picker/age-picker-overlay-shell';
 import { YearGridPanel } from '@/components/common/age-picker/year-grid-panel';
 import type { AgePickerResultHook } from '@/hooks/common/age-picker';
@@ -17,7 +16,6 @@ interface YearPickerDesktopContentProps {
   handleCancel: () => void;
   handleApply: () => void;
   handleAnimationEnd: (e: React.TransitionEvent) => void;
-  forceTextStart?: boolean;
 }
 
 export function YearPickerDesktopContent(props: YearPickerDesktopContentProps) {
@@ -36,14 +34,6 @@ export function YearPickerDesktopContent(props: YearPickerDesktopContentProps) {
       handleApply={props.handleApply}
       handleAnimationEnd={props.handleAnimationEnd}
     >
-      <div className="px-4 pt-4">
-        <AgePickerHeader
-          agePicker={props.agePicker}
-          segment="year"
-          onApply={props.handleApply}
-          forceTextStart={props.forceTextStart}
-        />
-      </div>
       <div className="min-h-[280px] flex flex-col pt-3">
         <YearGridPanel
           years={props.agePicker.yearGridYears}

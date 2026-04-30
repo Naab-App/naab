@@ -23,6 +23,7 @@ export function PaymentDialog(props: PaymentDialogProps) {
     <StepsDialog
       key={props.paymentDialog.invoice?.id ?? 'payment-dialog'}
       defaultStep={props.paymentDialog.defaultStep}
+      disableAnimations={props.paymentDialog.source === 'sales'}
       open={props.paymentDialog.isOpen}
       onOpenChange={(open) => {
         if (!open) {
@@ -37,7 +38,6 @@ export function PaymentDialog(props: PaymentDialogProps) {
             dialogTitle={dialogTitle}
             billToName={props.paymentDialog.billToName}
             invoicePatientName={props.paymentDialog.invoicePatientName}
-            isBillingToFamilyHead={props.paymentDialog.isBillingToFamilyHead}
           />
           <CashPaymentStep
             paymentDialog={props.paymentDialog}

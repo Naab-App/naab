@@ -25,7 +25,6 @@ const LazyDialogWrapper = lazy(() =>
 interface InvoicePaymentsExpansionRowProps {
   payments?: InvoicePayment[];
   colSpan: number;
-  invoiceId: string;
   invoice?: InvoiceListItem;
 }
 
@@ -34,7 +33,6 @@ export function InvoicePaymentsExpansionRow(
 ) {
   const expansionRow = useInvoicePaymentsExpansionRow({
     payments: props.payments,
-    invoiceId: props.invoiceId,
     invoice: props.invoice
   });
 

@@ -214,7 +214,7 @@ export function DataTablePagination<TData>({
       >
         <SelectTrigger
           ref={triggerRef}
-          className="w-auto h-9 md:h-10 text-sm md:text-sm px-2.5 md:px-3 min-w-[130px]"
+          className="w-auto h-9 md:h-10 text-sm md:text-sm ps-2.5 md:ps-3 pe-2 min-w-[130px]"
         >
           <SelectValue>
             <span className="sm:hidden">{dataTable.pageSize}</span>

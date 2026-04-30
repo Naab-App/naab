@@ -70,8 +70,11 @@ const INITIAL_TOOLBAR_FOLLOWUP: ToolbarFollowUpState = {
   anchorRect: { top: 0, left: 0 }
 };
 
+const VARIABLE_CHIP_SELECTOR = 'span[data-variable]';
+const VARIABLE_TOKEN_PATTERN = /\$([a-z_]+)(?::([^\s$]+))?/g;
+
 const CHIP_CLASSES =
-  'inline-flex items-center rounded-md border border-border-default bg-background-surface text-text-secondary px-1.5 py-0.5 text-xs font-medium mx-0.5 select-none cursor-default whitespace-nowrap align-middle leading-normal';
+  'inline-flex items-center rounded-md border border-border-default bg-background-surface text-text-secondary px-1.5 py-0.5 text-xs font-medium mx-0.5 select-none cursor-default whitespace-nowrap align-middle leading-normal data-[selected=true]:border-primary';
 
 function createChipNode(
   variableId: string,
@@ -90,12 +93,12 @@ function createChipNode(
   return chip;
 }
 
-function serializeEditorContent(editor: HTMLDivElement): string {
+function serializeNodes(nodes: NodeListOf<ChildNode>): string {
   let result = '';
   let isFirstBlock = true;
 
-  function walk(nodes: NodeListOf<ChildNode>) {
-    for (const node of Array.from(nodes)) {
+  function walk(childNodes: NodeListOf<ChildNode>) {
+    for (const node of Array.from(childNodes)) {
       if (node.nodeType === Node.TEXT_NODE) {
         result += (node.textContent ?? '').replace(/\u200B/g, '');
       } else if (node instanceof HTMLBRElement) {
@@ -116,9 +119,13 @@ function serializeEditorContent(editor: HTMLDivElement): string {
     }
   }
 
-  walk(editor.childNodes);
+  walk(nodes);
 
   return result;
+}
+
+function serializeEditorContent(editor: HTMLDivElement): string {
+  return serializeNodes(editor.childNodes);
 }
 
 function appendTextSegment(parent: Node, text: string) {
@@ -141,7 +148,7 @@ function buildEditorContent(
   variableMap: Map<string, VariableDefinition>
 ): DocumentFragment {
   const fragment = document.createDocumentFragment();
-  const regex = /\$([a-z_]+)(?::([^\s$]+))?/g;
+  const regex = new RegExp(VARIABLE_TOKEN_PATTERN);
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
@@ -215,6 +222,67 @@ function findDollarTrigger(
   };
 }
 
+const FLOATING_VARIABLE_LIST_MIN_WIDTH_PX = 224;
+const FLOATING_PANEL_VIEWPORT_PADDING = 16;
+
+function getResolvedTextDirection(
+  anchorElement?: HTMLElement | null
+): 'ltr' | 'rtl' {
+  if (typeof document === 'undefined') {
+    return 'ltr';
+  }
+
+  let el: HTMLElement | null | undefined = anchorElement;
+  while (el) {
+    const dirAttr = el.getAttribute('dir');
+    if (dirAttr === 'rtl') {
+      return 'rtl';
+    }
+    if (dirAttr === 'ltr') {
+      return 'ltr';
+    }
+    el = el.parentElement ?? undefined;
+  }
+
+  const fromComputed = anchorElement
+    ? getComputedStyle(anchorElement).direction
+    : '';
+  if (fromComputed === 'rtl') {
+    return 'rtl';
+  }
+  if (fromComputed === 'ltr') {
+    return 'ltr';
+  }
+
+  const docDir = document.documentElement.dir || document.body?.dir;
+  if (docDir === 'rtl') {
+    return 'rtl';
+  }
+
+  return 'ltr';
+}
+
+function getFloatingDropdownLeftPx(
+  referenceRect: DOMRect,
+  direction: 'ltr' | 'rtl'
+): number {
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+  const estimatedWidth = FLOATING_VARIABLE_LIST_MIN_WIDTH_PX;
+  const pad = FLOATING_PANEL_VIEWPORT_PADDING;
+
+  let left =
+    direction === 'rtl'
+      ? referenceRect.right - estimatedWidth
+      : referenceRect.left;
+
+  left = Math.max(
+    pad,
+    Math.min(left, vw - estimatedWidth - pad)
+  );
+
+  return left;
+}
+
 function getDropdownPosition(
   editor: HTMLDivElement,
   triggerNode?: Text,
@@ -244,14 +312,14 @@ function getDropdownPosition(
   }
 
   let top: number;
-  let left: number;
 
-  if (rect.height === 0 && rect.width === 0 && rect.top === 0) {
+  const useEditorHorizontalFallback =
+    rect.height === 0 && rect.width === 0 && rect.top === 0;
+
+  if (useEditorHorizontalFallback) {
     top = editorRect.bottom + 4;
-    left = editorRect.left;
   } else {
     top = rect.bottom + 4;
-    left = rect.left;
   }
 
   const maxHeight = 256;
@@ -260,11 +328,10 @@ function getDropdownPosition(
     top = baseTop - maxHeight - 4;
   }
 
-  const maxWidth = 208;
-  if (left + maxWidth > window.innerWidth - 16) {
-    left = window.innerWidth - maxWidth - 16;
-  }
-  if (left < 16) left = 16;
+  const horizontalAnchorRect =
+    useEditorHorizontalFallback ? editorRect : rect;
+  const direction = getResolvedTextDirection(editor);
+  const left = getFloatingDropdownLeftPx(horizontalAnchorRect, direction);
 
   return { top, left };
 }
@@ -329,6 +396,112 @@ function insertChipAtCaret(
   placeCaretAfter(anchor);
 }
 
+function insertFragmentAtCaret(
+  editor: HTMLDivElement,
+  fragment: DocumentFragment
+): void {
+  const selection = window.getSelection();
+  const anchor = document.createTextNode('\u200B');
+  fragment.appendChild(anchor);
+
+  if (
+    !selection ||
+    selection.rangeCount === 0 ||
+    !editor.contains(selection.anchorNode)
+  ) {
+    editor.appendChild(fragment);
+    placeCaretAfter(anchor);
+
+    return;
+  }
+
+  const range = selection.getRangeAt(0);
+  if (!range.collapsed) range.deleteContents();
+  range.insertNode(fragment);
+  placeCaretAfter(anchor);
+}
+
+function doesRangeIntersectNode(range: Range, node: Node): boolean {
+  try {
+    return range.intersectsNode(node);
+  } catch {
+    return false;
+  }
+}
+
+function getSelectedVariableChipsRange(editor: HTMLDivElement): Range | null {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) {
+    return null;
+  }
+
+  const range = selection.getRangeAt(0);
+  if (range.collapsed || !doesRangeIntersectNode(range, editor)) {
+    return null;
+  }
+
+  return range;
+}
+
+function syncSelectedVariableChips(editor: HTMLDivElement): void {
+  const range = getSelectedVariableChipsRange(editor);
+  const chips = editor.querySelectorAll<HTMLSpanElement>(VARIABLE_CHIP_SELECTOR);
+
+  chips.forEach((chip) => {
+    if (range && doesRangeIntersectNode(range, chip)) {
+      chip.dataset.selected = 'true';
+
+      return;
+    }
+
+    delete chip.dataset.selected;
+  });
+}
+
+function getEventVariableChip(
+  editor: HTMLDivElement,
+  target: EventTarget | null
+): HTMLSpanElement | null {
+  if (!(target instanceof HTMLElement)) {
+    return null;
+  }
+
+  const chip = target.closest<HTMLSpanElement>(VARIABLE_CHIP_SELECTOR);
+  if (!chip || !editor.contains(chip)) {
+    return null;
+  }
+
+  return chip;
+}
+
+function selectVariableChip(
+  editor: HTMLDivElement,
+  chip: HTMLSpanElement
+): void {
+  const selection = window.getSelection();
+  if (!selection) return;
+
+  const range = document.createRange();
+  range.selectNode(chip);
+  selection.removeAllRanges();
+  selection.addRange(range);
+  syncSelectedVariableChips(editor);
+}
+
+function getSerializedSelection(editor: HTMLDivElement): string {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) {
+    return '';
+  }
+
+  const range = selection.getRangeAt(0);
+  if (range.collapsed || !doesRangeIntersectNode(range, editor)) {
+    return '';
+  }
+
+  return serializeNodes(range.cloneContents().childNodes);
+}
+
 export function useVariableTextarea(props: VariableTextareaPropsHook) {
   const editorRef = React.useRef<HTMLDivElement>(null);
   const lastValueRef = React.useRef(props.value);
@@ -341,6 +514,10 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
     React.useState<DropdownState>(INITIAL_DROPDOWN);
   const [toolbarFollowUp, setToolbarFollowUp] =
     React.useState<ToolbarFollowUpState>(INITIAL_TOOLBAR_FOLLOWUP);
+  const [dropdownFloatingListNavigationSource, setDropdownFloatingListNavigationSource] =
+    React.useState<'pointer' | 'keyboard'>('pointer');
+  const [toolbarFloatingListNavigationSource, setToolbarFloatingListNavigationSource] =
+    React.useState<'pointer' | 'keyboard'>('pointer');
 
   const variableMap = React.useMemo(
     () => new Map(props.variables.map((v) => [v.id, v])),
@@ -385,6 +562,47 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
 
     return variable?.followUpItems ?? [];
   }, [toolbarFollowUp.variableId, variableMap]);
+
+  React.useLayoutEffect(() => {
+    if (!dropdown.isOpen) {
+      return;
+    }
+
+    const length = dropdownItems.length;
+    if (length === 0) {
+      return;
+    }
+
+    setDropdown((prev) => {
+      const nextIndex = Math.min(prev.selectedIndex, length - 1);
+      if (nextIndex === prev.selectedIndex) {
+        return prev;
+      }
+
+      return { ...prev, selectedIndex: nextIndex };
+    });
+  }, [dropdown.isOpen, dropdownItems.length]);
+
+  React.useLayoutEffect(() => {
+    if (!toolbarFollowUp.isOpen) {
+      return;
+    }
+
+    const length = toolbarFollowUpItems.length;
+    if (length === 0) {
+      return;
+    }
+
+    setToolbarFollowUp((prev) => {
+      const nextIndex = Math.min(prev.selectedIndex, length - 1);
+      if (nextIndex === prev.selectedIndex) {
+        return prev;
+      }
+
+      return { ...prev, selectedIndex: nextIndex };
+    });
+  }, [toolbarFollowUp.isOpen, toolbarFollowUpItems.length]);
+
 
   const isEmpty = !props.value || props.value.trim() === '';
 
@@ -468,6 +686,7 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
 
       if (variable.hasFollowUp && variable.followUpItems?.length) {
         pendingFollowUpVarRef.current = variable.id;
+        setDropdownFloatingListNavigationSource('pointer');
         setDropdown((prev) => ({
           ...prev,
           mode: 'followUp',
@@ -537,6 +756,7 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
         trigger.triggerOffset
       );
       if (position) {
+        setDropdownFloatingListNavigationSource('pointer');
         setDropdown({
           isOpen: true,
           position,
@@ -551,6 +771,37 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
     }
   }, [syncAndNotify, dropdown.mode, dropdown.isOpen, closeDropdown]);
 
+  const handleMouseDown = React.useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      const editor = editorRef.current;
+      if (!editor) return;
+
+      const chip = getEventVariableChip(editor, e.target);
+      if (!chip) return;
+
+      e.preventDefault();
+      editor.focus();
+      selectVariableChip(editor, chip);
+      closeDropdown();
+      closeToolbarFollowUp();
+    },
+    [closeDropdown, closeToolbarFollowUp]
+  );
+
+  React.useEffect(() => {
+    const handleSelectionChange = () => {
+      const editor = editorRef.current;
+      if (!editor) return;
+      syncSelectedVariableChips(editor);
+    };
+
+    document.addEventListener('selectionchange', handleSelectionChange);
+
+    return () => {
+      document.removeEventListener('selectionchange', handleSelectionChange);
+    };
+  }, []);
+
   const handleKeyDown = React.useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (toolbarFollowUp.isOpen) {
@@ -558,6 +809,7 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
         if (e.key === 'ArrowDown') {
           e.preventDefault();
           e.stopPropagation();
+          setToolbarFloatingListNavigationSource('keyboard');
           setToolbarFollowUp((prev) => ({
             ...prev,
             selectedIndex: Math.min(prev.selectedIndex + 1, items.length - 1)
@@ -568,6 +820,7 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
         if (e.key === 'ArrowUp') {
           e.preventDefault();
           e.stopPropagation();
+          setToolbarFloatingListNavigationSource('keyboard');
           setToolbarFollowUp((prev) => ({
             ...prev,
             selectedIndex: Math.max(prev.selectedIndex - 1, 0)
@@ -578,6 +831,7 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
         if (e.key === 'Enter') {
           e.preventDefault();
           e.stopPropagation();
+          setToolbarFloatingListNavigationSource('keyboard');
           const item = items[toolbarFollowUp.selectedIndex];
           if (item) selectToolbarFollowUpItem(item);
 
@@ -586,6 +840,7 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
         if (e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
+          setToolbarFloatingListNavigationSource('keyboard');
           closeToolbarFollowUp();
 
           return;
@@ -597,6 +852,7 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
         if (e.key === 'ArrowDown') {
           e.preventDefault();
           e.stopPropagation();
+          setDropdownFloatingListNavigationSource('keyboard');
           setDropdown((prev) => ({
             ...prev,
             selectedIndex: Math.min(
@@ -610,6 +866,7 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
         if (e.key === 'ArrowUp') {
           e.preventDefault();
           e.stopPropagation();
+          setDropdownFloatingListNavigationSource('keyboard');
           setDropdown((prev) => ({
             ...prev,
             selectedIndex: Math.max(prev.selectedIndex - 1, 0)
@@ -620,6 +877,7 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
         if (e.key === 'Enter' || e.key === 'Tab') {
           e.preventDefault();
           e.stopPropagation();
+          setDropdownFloatingListNavigationSource('keyboard');
           selectItem(dropdown.selectedIndex);
 
           return;
@@ -627,6 +885,7 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
         if (e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
+          setDropdownFloatingListNavigationSource('keyboard');
           closeDropdown();
 
           return;
@@ -649,13 +908,57 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
     ]
   );
 
-  const handlePaste = React.useCallback(
+  const handleCopy = React.useCallback(
     (e: React.ClipboardEvent<HTMLDivElement>) => {
+      const editor = editorRef.current;
+      if (!editor) return;
+
+      const serialized = getSerializedSelection(editor);
+      if (!serialized) return;
+
       e.preventDefault();
-      const text = e.clipboardData.getData('text/plain');
-      document.execCommand('insertText', false, text);
+      e.clipboardData.setData('text/plain', serialized);
     },
     []
+  );
+
+  const handleCut = React.useCallback(
+    (e: React.ClipboardEvent<HTMLDivElement>) => {
+      const editor = editorRef.current;
+      if (!editor) return;
+
+      const serialized = getSerializedSelection(editor);
+      if (!serialized) return;
+
+      e.preventDefault();
+      e.clipboardData.setData('text/plain', serialized);
+
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0) return;
+
+      selection.getRangeAt(0).deleteContents();
+      syncSelectedVariableChips(editor);
+      syncAndNotify();
+    },
+    [syncAndNotify]
+  );
+
+  const handlePaste = React.useCallback(
+    (e: React.ClipboardEvent<HTMLDivElement>) => {
+      const editor = editorRef.current;
+      if (!editor) return;
+
+      e.preventDefault();
+      const text = e.clipboardData.getData('text/plain');
+      if (!text) return;
+
+      insertFragmentAtCaret(editor, buildEditorContent(text, variableMap));
+      syncSelectedVariableChips(editor);
+      closeDropdown();
+      closeToolbarFollowUp();
+      syncAndNotify();
+    },
+    [closeDropdown, closeToolbarFollowUp, syncAndNotify, variableMap]
   );
 
   const handleBlur = React.useCallback(
@@ -690,11 +993,16 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
 
       if (variable.hasFollowUp && variable.followUpItems?.length) {
         const rect = anchorEl.getBoundingClientRect();
+        const dir = getResolvedTextDirection(editor);
+        setToolbarFloatingListNavigationSource('pointer');
         setToolbarFollowUp({
           isOpen: true,
           variableId,
           selectedIndex: 0,
-          anchorRect: { top: rect.bottom + 4, left: rect.left }
+          anchorRect: {
+            top: rect.bottom + 4,
+            left: getFloatingDropdownLeftPx(rect, dir)
+          }
         });
       } else {
         insertChipAtCaret(editor, createChipNode(variable.id, variable.label));
@@ -705,10 +1013,12 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
   );
 
   const setDropdownSelectedIndex = React.useCallback((index: number) => {
+    setDropdownFloatingListNavigationSource('pointer');
     setDropdown((prev) => ({ ...prev, selectedIndex: index }));
   }, []);
 
   const setToolbarFollowUpSelectedIndex = React.useCallback((index: number) => {
+    setToolbarFloatingListNavigationSource('pointer');
     setToolbarFollowUp((prev) => ({ ...prev, selectedIndex: index }));
   }, []);
 
@@ -720,7 +1030,10 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
     toolbarFollowUp,
     toolbarFollowUpItems,
     handleInput,
+    handleMouseDown,
     handleKeyDown,
+    handleCopy,
+    handleCut,
     handlePaste,
     handleBlur,
     selectItem,
@@ -729,6 +1042,8 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
     closeDropdown,
     closeToolbarFollowUp,
     setDropdownSelectedIndex,
-    setToolbarFollowUpSelectedIndex
+    setToolbarFollowUpSelectedIndex,
+    dropdownFloatingListNavigationSource,
+    toolbarFloatingListNavigationSource
   };
 }

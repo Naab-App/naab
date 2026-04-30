@@ -1,0 +1,209 @@
+import { useMemo } from 'react';
+import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
+import type {
+  GetPatientsQueryParams,
+  PatientListResponse
+} from '@/lib/convex/data/patients/types';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { decodeFiltersFromUrl } from '@/utils/common/filter-url';
+import {
+  combineSerializedBackendFilters,
+  serializeFilterForBackend
+} from '@/utils/common/filter-serializer';
+
+type PatientTabFilter = 'all' | 'active' | 'inactive';
+
+interface PatientsCriticalShellProps {
+  onRequestFullExperience: () => void;
+}
+
+function patientTabToParams(tab: PatientTabFilter): GetPatientsQueryParams {
+  if (tab === 'active') {
+    return { isActive: true };
+  }
+  if (tab === 'inactive') {
+    return { isActive: false };
+  }
+
+  return { includeInactive: true };
+}
+
+function serializedFilterFromUrl(filterParam?: string): string | undefined {
+  if (!filterParam) {
+    return undefined;
+  }
+
+  const root = decodeFiltersFromUrl(filterParam);
+
+  return root ? serializeFilterForBackend(root) : undefined;
+}
+
+function getInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+}
+
+function getPatientsRows(data: PatientListResponse | undefined) {
+  return data?.data?.slice(0, 10) ?? [];
+}
+
+export function PatientsCriticalShell(props: PatientsCriticalShellProps) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { tab = 'all', filters } = useSearch({ from: '/_app/patients' });
+  const activeTab = tab as PatientTabFilter;
+  const queryParams = useMemo<GetPatientsQueryParams>(() => {
+    const params = patientTabToParams(activeTab);
+    const filter = combineSerializedBackendFilters([
+      serializedFilterFromUrl(filters)
+    ]);
+
+    return filter ? { ...params, filter } : params;
+  }, [activeTab, filters]);
+  const patientsQuery = useQuery(patientQueries.list(queryParams));
+  const rows = getPatientsRows(patientsQuery.data);
+  const isEmpty = !patientsQuery.isLoading && rows.length === 0;
+
+  const changeTab = (value: PatientTabFilter) => {
+    props.onRequestFullExperience();
+    void navigate({
+      to: '/patients',
+      search: (previous) => ({
+        ...previous,
+        tab: value === 'all' ? undefined : value
+      })
+    });
+  };
+
+  const openPatient = (patientId: string, isActive: boolean) => {
+    if (!isActive) {
+      props.onRequestFullExperience();
+
+      return;
+    }
+
+    void navigate({
+      to: '/patients/$patientId',
+      params: { patientId }
+    });
+  };
+
+  return (
+    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden px-4 pb-4">
+      <div className="shrink-0 border-b border-border-default">
+        <div className="relative flex items-center gap-1 overflow-x-auto pt-2">
+          {(['all', 'active', 'inactive'] as const).map((value) => {
+            const isActiveTab = activeTab === value;
+            const label =
+              value === 'all'
+                ? t('patients.tabs.all')
+                : value === 'active'
+                  ? t('patients.tabs.active')
+                  : t('patients.tabs.inactive');
+
+            return (
+              <button
+                key={value}
+                type="button"
+                className={`relative h-10 shrink-0 px-3 text-sm font-medium transition-colors ${
+                  isActiveTab
+                    ? 'text-secondary-foreground'
+                    : 'text-text-secondary'
+                }`}
+                onClick={() => changeTab(value)}
+              >
+                <span className="block min-w-0 max-w-fit truncate">
+                  {label}
+                </span>
+                {isActiveTab ? (
+                  <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="mt-3 flex shrink-0 items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="truncate text-base font-semibold text-text-primary">
+            {t('commandPalette.items.patients')}
+          </h1>
+          <p className="mt-0.5 truncate text-sm text-text-tertiary">
+            {patientsQuery.isLoading
+              ? t('common.loading')
+              : t('patients.labels.entries', { count: rows.length })}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="h-10 shrink-0 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground"
+          onClick={props.onRequestFullExperience}
+        >
+          {t('patients.action.addPatient')}
+        </button>
+      </div>
+      <div className="mt-3 min-h-0 flex-1 overflow-hidden rounded-md border border-border-default bg-background-base">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] border-b border-border-default bg-background-surface px-3 py-2 text-xs font-medium text-text-tertiary">
+          <span>{t('patients.columns.name')}</span>
+          <span>{t('patients.columns.phone')}</span>
+        </div>
+        <div className="divide-y divide-border-default">
+          {rows.map((patient) => (
+            <button
+              key={patient.id}
+              type="button"
+              className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 text-start"
+              onClick={() => openPatient(patient.id, patient.isActive)}
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-primary">
+                  {getInitials(patient.fullName) || '?'}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium text-text-primary">
+                    {patient.fullName}
+                  </span>
+                  <span className="block truncate text-xs text-text-tertiary">
+                    {patient.family?.name ?? '-'}
+                  </span>
+                </span>
+              </span>
+              <span className="max-w-32 truncate text-sm text-text-primary" dir="ltr">
+                {patient.phone?.trim() || '-'}
+              </span>
+            </button>
+          ))}
+          {patientsQuery.isLoading
+            ? Array.from({ length: 6 }, (_, index) => (
+                <div
+                  key={index}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className="size-8 shrink-0 rounded-full bg-background-elevated" />
+                    <div className="min-w-0 flex-1">
+                      <div className="h-3.5 w-32 max-w-full rounded bg-background-elevated" />
+                      <div className="mt-1.5 h-3 w-20 rounded bg-background-elevated" />
+                    </div>
+                  </div>
+                  <div className="h-3.5 w-20 rounded bg-background-elevated" />
+                </div>
+              ))
+            : null}
+          {isEmpty ? (
+            <div className="px-3 py-8 text-center text-sm text-text-tertiary">
+              {t('patients.labels.emptyMessage')}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

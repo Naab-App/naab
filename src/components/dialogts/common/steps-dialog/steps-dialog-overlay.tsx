@@ -29,12 +29,14 @@ interface StepsDialogOverlayProps extends React.ComponentProps<
 export function StepsDialogOverlay(props: StepsDialogOverlayProps) {
   const context = React.useContext(StepsDialogContext);
   const open = context?.open ?? false;
+  const disableAnimations = context?.disableAnimations ?? false;
   const reduceMotion = useUserPreferencesStore(
     (s) => s.appearance.reduceMotion
   );
-  const animation = reduceMotion
-    ? REDUCED_OVERLAY_ANIMATION
-    : STANDARD_OVERLAY_ANIMATION;
+  const animation =
+    reduceMotion || disableAnimations
+      ? REDUCED_OVERLAY_ANIMATION
+      : STANDARD_OVERLAY_ANIMATION;
 
   return (
     <DialogPrimitive.Overlay forceMount asChild {...props}>
@@ -42,7 +44,7 @@ export function StepsDialogOverlay(props: StepsDialogOverlayProps) {
         data-slot="steps-dialog-overlay"
         className={cn(
           'pointer-events-auto fixed inset-0 bg-black/40 backface-hidden [-webkit-backface-visibility:hidden]',
-          !reduceMotion && 'backdrop-blur-[2px]',
+          !reduceMotion && !disableAnimations && 'backdrop-blur-[2px]',
           props.className
         )}
         initial={animation.closed}

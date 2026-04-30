@@ -25,6 +25,7 @@ export interface StepsDialogContextValue {
   presentation: StepsDialogPresentation;
   open: boolean;
   visualOpen: boolean;
+  disableAnimations: boolean;
   activeStep: number;
   setActiveStep: React.Dispatch<React.SetStateAction<number>>;
   totalSteps: number;

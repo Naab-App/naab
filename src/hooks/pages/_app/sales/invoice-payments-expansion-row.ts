@@ -1,19 +1,18 @@
 import { useCallback, useState } from 'react';
 import {
-  hooks as invoiceHooks,
   type InvoiceListItem,
-  type InvoicePayment
+  type InvoicePayment,
+  hooks as invoiceHooks
 } from '@/lib/convex/data/invoices';
 import { handleAppError } from '@/lib/errors';
-import { previewPaymentReceipt } from '@/utils/pages/_app/sales/preview-payment';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
 import { parseNumeric } from '@/utils/common/currency';
+import { previewPaymentReceipt } from '@/utils/pages/_app/sales/preview-payment';
 
 interface InvoicePaymentsExpansionRowPropsHook {
   payments?: InvoicePayment[];
-  invoiceId: string;
   invoice?: InvoiceListItem;
 }
 
@@ -49,12 +48,8 @@ export function useInvoicePaymentsExpansionRow(
   props: InvoicePaymentsExpansionRowPropsHook
 ) {
   const { t } = useTranslation();
-  const invoiceDetailQuery = invoiceHooks.useGetInvoice(props.invoiceId, {
-    enabled: !!props.invoiceId
-  });
-  const invoiceDetail = invoiceDetailQuery.data;
-  const payments = invoiceDetail?.payments ?? props.payments ?? [];
-  const hasFreshPayments = !!invoiceDetail;
+  const payments = props.payments ?? [];
+  const hasFreshPayments = true;
 
   const deletePayment = invoiceHooks.useDeleteInvoicePayment();
   const updatePaymentAmount = invoiceHooks.useUpdateInvoicePayment();

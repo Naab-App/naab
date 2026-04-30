@@ -1,9 +1,11 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
+import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import type { TableSortHook } from '@/hooks/common/sorting';
 import type { MedicinesHook } from '@/hooks/pages/_app/medicines';
 
 interface MedicinesTableProps {
   medicines: MedicinesHook;
+  advancedFilters: AdvancedFiltersResultHook;
   tableSort: TableSortHook;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
@@ -22,6 +24,7 @@ export function MedicinesTable(props: MedicinesTableProps) {
       action={props.medicines.action}
       rowActions={props.medicines.rowActions}
       labels={props.medicines.labels}
+      advancedFilters={props.advancedFilters}
       tabFilter={props.medicines.tabFilter}
       onTabFilterChange={props.medicines.handleTabFilterChange}
       onSearchChange={props.medicines.onSearchChange}

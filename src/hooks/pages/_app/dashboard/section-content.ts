@@ -8,6 +8,11 @@ import {
 } from '@/lib/convex/data/dashboard';
 import { useTranslation } from 'react-i18next';
 import { getCashFlowYAxisScale } from '@/components/pages/_app/dashboard/total-visitors-section/chart-axis';
+import {
+  type TouchPoint,
+  type TouchTooltipGestureState,
+  getNextTouchTooltipGestureState
+} from '@/components/pages/_app/dashboard/total-visitors-section/chart-touch-gesture';
 import type { ChartConfig } from '@/components/ui/chart';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDirection } from '@/hooks/common/direction';
@@ -26,7 +31,7 @@ type DateFormatterOptions = Pick<
 >;
 
 const ARABIC_LANGUAGE = 'ar';
-const TOUCH_SCROLL_THRESHOLD = 12;
+const IGNORE_EMULATED_MOUSE_MOVE_MS = 700;
 const X_AXIS_MAX_TICKS_MOBILE = 5;
 const X_AXIS_MAX_TICKS_DESKTOP = 6;
 
@@ -91,31 +96,149 @@ export function useSectionContent(props: SectionContentPropsHook) {
   const period = props.section.period;
   const mousePosition = useRef({ x: 0, y: 0 });
   const touchGestureStart = useRef({ x: 0, y: 0 });
-  const [isTouchScrolling, setIsTouchScrolling] = useState(false);
+  const touchGestureStateRef = useRef<TouchTooltipGestureState>('idle');
+  const touchInteractionActiveRef = useRef(false);
+  const ignoreMouseMoveUntilRef = useRef(0);
 
-  const handleFigurePointerDown = useCallback((e: React.PointerEvent) => {
-    mousePosition.current = { x: e.clientX, y: e.clientY };
-    if (e.pointerType === 'touch') {
+  const setTouchGestureStateValue = useCallback(
+    (nextState: TouchTooltipGestureState) => {
+      touchGestureStateRef.current = nextState;
+    },
+    []
+  );
+
+  const classifyTouchGesture = useCallback(
+    (point: TouchPoint) => {
+      const nextState = getNextTouchTooltipGestureState(
+        touchGestureStateRef.current,
+        touchGestureStart.current,
+        point
+      );
+
+      setTouchGestureStateValue(nextState);
+
+      return nextState;
+    },
+    [setTouchGestureStateValue]
+  );
+
+  const handleFigurePointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      mousePosition.current = { x: e.clientX, y: e.clientY };
+      if (e.pointerType !== 'touch') {
+        return;
+      }
+
+      touchInteractionActiveRef.current = true;
+      ignoreMouseMoveUntilRef.current =
+        Date.now() + IGNORE_EMULATED_MOUSE_MOVE_MS;
       touchGestureStart.current = { x: e.clientX, y: e.clientY };
-      setIsTouchScrolling(false);
-    }
-  }, []);
+      setTouchGestureStateValue(
+        getNextTouchTooltipGestureState(
+          'idle',
+          touchGestureStart.current,
+          mousePosition.current,
+          { lockOnPress: true }
+        )
+      );
 
-  const handleFigurePointerMove = useCallback((e: React.PointerEvent) => {
-    mousePosition.current = { x: e.clientX, y: e.clientY };
-    if (e.pointerType !== 'touch') {
-      return;
+      if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }
+    },
+    [setTouchGestureStateValue]
+  );
+
+  const startTouchTooltipGesture = useCallback(
+    (point: TouchPoint) => {
+      mousePosition.current = point;
+      touchInteractionActiveRef.current = true;
+      ignoreMouseMoveUntilRef.current =
+        Date.now() + IGNORE_EMULATED_MOUSE_MOVE_MS;
+      touchGestureStart.current = point;
+      setTouchGestureStateValue(
+        getNextTouchTooltipGestureState('idle', point, point, {
+          lockOnPress: true
+        })
+      );
+    },
+    [setTouchGestureStateValue]
+  );
+
+  const handleFigureTouchStart = useCallback(
+    (e: React.TouchEvent) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+
+      startTouchTooltipGesture({ x: touch.clientX, y: touch.clientY });
+    },
+    [startTouchTooltipGesture]
+  );
+
+  const handleFigurePointerMove = useCallback(
+    (e: React.PointerEvent) => {
+      mousePosition.current = { x: e.clientX, y: e.clientY };
+      if (e.pointerType !== 'touch') {
+        return;
+      }
+
+      const nextState = classifyTouchGesture({ x: e.clientX, y: e.clientY });
+      if (nextState === 'tooltipLocked') {
+        e.preventDefault();
+      }
+    },
+    [classifyTouchGesture]
+  );
+
+  const handleFigureTouchMove = useCallback(
+    (e: React.TouchEvent) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+
+      const point = { x: touch.clientX, y: touch.clientY };
+      mousePosition.current = point;
+      const nextState = classifyTouchGesture(point);
+      if (nextState === 'tooltipLocked') {
+        e.preventDefault();
+      }
+    },
+    [classifyTouchGesture]
+  );
+
+  const handleFigurePointerEnd = useCallback(
+    (e: React.PointerEvent) => {
+      if (e.pointerType !== 'touch') {
+        return;
+      }
+
+      touchInteractionActiveRef.current = false;
+      ignoreMouseMoveUntilRef.current =
+        Date.now() + IGNORE_EMULATED_MOUSE_MOVE_MS;
+      setTouchGestureStateValue('idle');
+
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    },
+    [setTouchGestureStateValue]
+  );
+
+  const handleFigureTouchEnd = useCallback(() => {
+    touchInteractionActiveRef.current = false;
+    ignoreMouseMoveUntilRef.current =
+      Date.now() + IGNORE_EMULATED_MOUSE_MOVE_MS;
+    setTouchGestureStateValue('idle');
+  }, [setTouchGestureStateValue]);
+
+  const shouldHandleMouseTooltipMove = useCallback(() => {
+    const isTouchEventWindow =
+      touchInteractionActiveRef.current ||
+      Date.now() < ignoreMouseMoveUntilRef.current;
+    if (!isTouchEventWindow) {
+      return true;
     }
 
-    const dx = e.clientX - touchGestureStart.current.x;
-    const dy = e.clientY - touchGestureStart.current.y;
-    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > TOUCH_SCROLL_THRESHOLD) {
-      setIsTouchScrolling(true);
-    }
-  }, []);
-
-  const handleFigurePointerEnd = useCallback(() => {
-    setIsTouchScrolling(false);
+    return touchGestureStateRef.current === 'tooltipLocked';
   }, []);
 
   const [referenceTimestamp, setReferenceTimestamp] = useState(() =>
@@ -244,10 +367,13 @@ export function useSectionContent(props: SectionContentPropsHook) {
     isRTL,
     period,
     mousePosition,
-    isTouchScrolling,
     handleFigurePointerDown,
     handleFigurePointerMove,
+    handleFigureTouchStart,
+    handleFigureTouchMove,
     handleFigurePointerEnd,
+    handleFigureTouchEnd,
+    shouldHandleMouseTooltipMove,
     cashFlowData,
     chartConfig,
     formatCompactCurrency,

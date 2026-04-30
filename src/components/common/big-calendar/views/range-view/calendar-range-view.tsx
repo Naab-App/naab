@@ -335,39 +335,12 @@ function CalendarRangeViewInner() {
     [previewEvents, rangeDayWindows, selectedTimeZone, sourceEventById]
   );
 
-  const initialVisitStartMinutes = useMemo(() => {
-    if (segments.length === 0) return null;
-
-    let earliestSegment = segments[0];
-    let earliestSegmentTimestamp = Date.parse(earliestSegment.startDate);
-
-    for (let index = 1; index < segments.length; index += 1) {
-      const segment = segments[index];
-      const segmentTimestamp = Date.parse(segment.startDate);
-
-      if (segmentTimestamp < earliestSegmentTimestamp) {
-        earliestSegment = segment;
-        earliestSegmentTimestamp = segmentTimestamp;
-      }
-    }
-
-    return earliestSegment.startMinutes;
-  }, [segments]);
-
   useEffect(() => {
     if (hasScrolledToNow.current || !viewportElement) return;
-    if (initialVisitStartMinutes === null && calendar.events.length === 0)
-      return;
+    if (!selectedTimeZone) return;
 
-    const fallbackTimeParts = getTimePartsInTimeZone(
-      new Date(),
-      selectedTimeZone
-    );
-    const fallbackMinutes = Math.max(
-      0,
-      (fallbackTimeParts.hour - 1) * 60 + fallbackTimeParts.minute
-    );
-    const targetMinutes = initialVisitStartMinutes ?? fallbackMinutes;
+    const nowParts = getTimePartsInTimeZone(new Date(), selectedTimeZone);
+    const targetMinutes = nowParts.hour * 60 + nowParts.minute;
     const firstVisibleMinute = earliestEventHour * 60;
     const minutesFromTop = Math.max(0, targetMinutes - firstVisibleMinute);
     const targetScrollTop =
@@ -383,9 +356,7 @@ function CalendarRangeViewInner() {
     );
     hasScrolledToNow.current = true;
   }, [
-    calendar.events.length,
     earliestEventHour,
-    initialVisitStartMinutes,
     pixelsPerHour,
     selectedTimeZone,
     viewportElement
@@ -523,7 +494,7 @@ function CalendarRangeViewInner() {
         <div className="relative flex-1 min-h-0">
           <ScrollArea ref={scrollAreaRef} className="h-full" type="always">
             <div className="flex flex-col">
-              <div className="flex overflow-hidden">
+              <div className="flex overflow-hidden" data-calendar-zoom-content>
                 <RangeViewTimeGutter
                   hours={hours}
                   pixelsPerHour={pixelsPerHour}

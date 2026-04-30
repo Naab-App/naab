@@ -4,16 +4,13 @@ import { SensitiveValue } from '@/components/common/sensitive-value/sensitive-va
 import { TruncateText } from '@/components/common/truncate-text';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import {
-  getKpiCardMinWidthPx,
-  getKpiCardTwoColumnContainerWidthPx
+  KPI_CARD_MIN_WIDTH_PX,
+  KPI_CARD_TWO_COLUMN_CONTAINER_CLASS
 } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card-layout';
 import { useSensitiveNumbers } from '@/hooks/common/sensitive-numbers';
 import { cn } from '@/utils/common/cn';
 
 export type { KpiCardData } from '@/@types/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
-
-const KPI_CARD_MIN_WIDTH_PX = getKpiCardMinWidthPx();
-const KPI_CARD_TWO_COL_CONTAINER_PX = getKpiCardTwoColumnContainerWidthPx();
 
 interface KpiCardProps {
   kpiCard: KpiCardData;
@@ -31,7 +28,7 @@ export function KpiCard(props: KpiCardProps) {
       className={cn(
         'group shrink-0 snap-start text-text-primary gap-y-1 md:gap-y-3 border transition-transform duration-300 p-3 md:py-4 md:px-5',
         'flex-[0_0_100%]',
-        `@[${KPI_CARD_TWO_COL_CONTAINER_PX}px]:flex-[0_0_calc((100%-var(--kpi-gap))/2-1px)]`,
+        KPI_CARD_TWO_COLUMN_CONTAINER_CLASS,
         '@[755px]:flex-[0_0_calc((100%-var(--kpi-gap)-var(--kpi-gap))/3-1px)]',
         sensitiveNumbers.hideByDefault ? 'cursor-pointer' : 'cursor-default',
         props.className

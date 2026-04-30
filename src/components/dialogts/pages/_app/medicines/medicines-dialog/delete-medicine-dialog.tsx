@@ -1,11 +1,6 @@
 import { TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import {
-  DialogCancelButton,
-  DialogFooter,
-  DialogWrapper
-} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { Button } from '@/components/ui/button';
+import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import type { MedicinesHook } from '@/hooks/pages/_app/medicines';
 
 interface DeleteMedicineDialogProps {
@@ -24,25 +19,15 @@ export function DeleteMedicineDialog(props: DeleteMedicineDialogProps) {
       title={t('medicinesPage.deleteDialog.title')}
       icon={TrashIcon}
       onConfirm={props.deleteDialog.confirm}
-      hideFooter
+      cancelLabel={t('medicinesPage.deleteDialog.cancel')}
+      confirmLabel={t('medicinesPage.deleteDialog.confirm')}
+      confirmVariant="destructive"
     >
       <div className="flex flex-col gap-4 px-6">
         <p className="text-sm text-text-secondary">
           {t('medicinesPage.deleteDialog.description')}
         </p>
       </div>
-      <DialogFooter>
-        <DialogCancelButton layout="grow" onClick={props.deleteDialog.close}>
-          {t('medicinesPage.deleteDialog.cancel')}
-        </DialogCancelButton>
-        <Button
-          variant="destructive"
-          layout="grow"
-          onClick={props.deleteDialog.confirm}
-        >
-          {t('medicinesPage.deleteDialog.confirm')}
-        </Button>
-      </DialogFooter>
     </DialogWrapper>
   );
 }

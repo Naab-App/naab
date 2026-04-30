@@ -65,6 +65,22 @@ interface DataTablePropsHook<TData, TValue> {
 
 export type DataTableHook<TData> = ReturnType<typeof useDataTable<TData>>;
 
+export function resolvePaginationStateUpdate(
+  previous: PaginationState,
+  updater: PaginationState | ((old: PaginationState) => PaginationState)
+): PaginationState {
+  const next = typeof updater === 'function' ? updater(previous) : updater;
+
+  if (
+    previous.pageIndex === next.pageIndex &&
+    previous.pageSize === next.pageSize
+  ) {
+    return previous;
+  }
+
+  return next;
+}
+
 export function useDataTable<TData, TValue = unknown>(
   props: DataTablePropsHook<TData, TValue>
 ) {
@@ -199,6 +215,14 @@ export function useDataTable<TData, TValue = unknown>(
     },
     [onSortingChangeProp]
   );
+  const handlePaginationChange = useCallback(
+    (updater: PaginationState | ((old: PaginationState) => PaginationState)) => {
+      setPagination((prev) => {
+        return resolvePaginationStateUpdate(prev, updater);
+      });
+    },
+    []
+  );
 
   const serverTotal = isServerPaginated ? stableServerTotal : 0;
   const serverPageCount = isServerPaginated
@@ -217,7 +241,7 @@ export function useDataTable<TData, TValue = unknown>(
     },
     onSortingChange: handleSortingChange,
     onColumnFiltersChange: setColumnFilters,
-    onPaginationChange: setPagination,
+    onPaginationChange: handlePaginationChange,
     autoResetPageIndex: isServerPaginated ? false : autoResetPageIndex,
     sortDescFirst,
     manualPagination: isServerPaginated,

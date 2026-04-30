@@ -8,13 +8,9 @@ import {
 import { HexColorInput, HexColorPicker } from 'react-colorful';
 import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Form } from '@/components/common/form-wrapper';
-import { TruncateText } from '@/components/common/truncate-text';
-import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import {
-  DialogCancelButton,
-  DialogFooter,
-  DialogWrapper
+  DialogWrapper,
+  DialogWrapperForm
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -100,12 +96,13 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
       onOpenChange={handleDialogOpenChange}
       title={t('dentists.editDentistDialog.title')}
       icon={PencilSimpleIcon}
-      hideFooter
+      cancelLabel={t('common.cancel')}
+      confirmLabel={t('common.saveChanges')}
+      confirmType="submit"
     >
-      <Form
+      <DialogWrapperForm
         form={editDentistDialog.form}
         onSubmit={editDentistDialog.onSubmit}
-        className="flex flex-col gap-y-6"
       >
         <div className="grid gap-5 px-6">
           <div className="flex items-center gap-3 p-3 bg-background-surface rounded-lg border border-border-subtle">
@@ -200,15 +197,7 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
             )}
           />
         </div>
-        <DialogFooter>
-          <DialogCancelButton layout="grow">
-            {t('common.cancel')}
-          </DialogCancelButton>
-          <Button type="submit" variant="primary" layout="grow">
-            {t('common.saveChanges')}
-          </Button>
-        </DialogFooter>
-      </Form>
+      </DialogWrapperForm>
     </DialogWrapper>
   );
 }

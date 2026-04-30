@@ -24,7 +24,6 @@ export function useScrollHints<TState>(
     if (!container) return;
 
     const nextState = options.getNextState(container);
-
     setState((prev) => (options.areEqual(prev, nextState) ? prev : nextState));
   }, [containerRef, options]);
 
@@ -43,7 +42,8 @@ export function useScrollHints<TState>(
 
     updateState();
 
-    container.addEventListener('scroll', scheduleUpdate, { passive: true });
+    const handleScroll = () => scheduleUpdate();
+    container.addEventListener('scroll', handleScroll, { passive: true });
 
     const resizeObserver = new ResizeObserver(scheduleUpdate);
     resizeObserver.observe(container);
@@ -66,7 +66,7 @@ export function useScrollHints<TState>(
     });
 
     return () => {
-      container.removeEventListener('scroll', scheduleUpdate);
+      container.removeEventListener('scroll', handleScroll);
       resizeObserver.disconnect();
       mutationObserver.disconnect();
       if (rafId.current !== null) cancelAnimationFrame(rafId.current);

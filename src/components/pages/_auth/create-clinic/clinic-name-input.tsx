@@ -22,10 +22,7 @@ export function ClinicNameInput(props: ClinicNameInputProps) {
       name="clinicName"
       render={({ field }) => (
         <FormItem className="flex flex-col gap-y-2">
-          <FormLabel
-            required
-            className="text-sm font-medium text-text-secondary"
-          >
+          <FormLabel className="text-sm font-medium text-text-secondary">
             {t('createClinic.form.label')}
           </FormLabel>
           <FormControl>

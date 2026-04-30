@@ -69,7 +69,11 @@ function FloatingListHighlightItem(props: FloatingListHighlightItemProps) {
   const keyStr = String(itemKey);
   const isHighlighted = isSlabOverItem(highlightContext?.slab, keyStr);
 
-  const handleMouseEnter = React.useCallback(() => {
+  const handlePointerEnter = React.useCallback(() => {
+    onRequestHighlight();
+  }, [onRequestHighlight]);
+
+  const handlePointerMove = React.useCallback(() => {
     onRequestHighlight();
   }, [onRequestHighlight]);
 
@@ -82,7 +86,8 @@ function FloatingListHighlightItem(props: FloatingListHighlightItemProps) {
   return (
     <Comp
       {...{ [FLOATING_LIST_HIGHLIGHT_ITEM_ATTR]: keyStr }}
-      onMouseEnter={handleMouseEnter}
+      onPointerEnter={handlePointerEnter}
+      onPointerMove={handlePointerMove}
       className={cn(
         !asChild && 'relative z-10 w-full rounded-sm transition-none',
         className

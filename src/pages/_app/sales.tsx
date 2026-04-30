@@ -1,5 +1,6 @@
 import { lazy } from 'react';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
+import { PaymentDetailsDialog } from '@/components/dialogts/pages/_app/sales/sales-dialog/payment-details-dialog';
 import { SalesStatsSection } from '@/components/pages/_app/sales/sales-stats-section/sales-stats-section';
 import { SalesTableSection } from '@/components/pages/_app/sales/sales-table-section/sales-table-section';
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
@@ -16,13 +17,6 @@ const LazyDeleteInvoiceDialog = lazy(() =>
   import('@/components/dialogts/common/delete-invoice-dialog/delete-invoice-dialog').then(
     (module) => ({
       default: module.DeleteInvoiceDialog
-    })
-  )
-);
-const LazyPaymentDetailsDialog = lazy(() =>
-  import('@/components/dialogts/pages/_app/sales/sales-dialog/payment-details-dialog').then(
-    (module) => ({
-      default: module.PaymentDetailsDialog
     })
   )
 );
@@ -59,7 +53,7 @@ export function SalesPage() {
         isOpen={salesTableSection.paymentDetailsDialog.isOpen}
         keepMountedAfterOpen
       >
-        <LazyPaymentDetailsDialog
+        <PaymentDetailsDialog
           paymentDetailsDialog={salesTableSection.paymentDetailsDialog}
         />
       </DeferredLazyRender>

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getInvoice } from '@/lib/convex/client-functions';
 import type {
   AddInvoicePaymentRequest,
   InvoiceListItem,
   InvoicePersonSummary
 } from '@/lib/convex/data/invoices';
 import { hooks as invoiceHooks } from '@/lib/convex/data/invoices';
+import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import { getAppErrorMessage } from '@/lib/errors';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { VisitDetails } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
@@ -43,8 +44,6 @@ type InvoiceParty =
   | InvoicePersonSummary
   | NonNullable<InvoiceListItem['patient']>;
 
-let salesPaymentPrefetchRequestVersion = 0;
-
 function isPrintablePayment(payment: {
   sourceType?: string;
   isReadOnly?: boolean;
@@ -52,34 +51,16 @@ function isPrintablePayment(payment: {
   return !payment.isReadOnly && payment.sourceType !== 'patient_balance';
 }
 
-export function prefetchInvoiceThenOpenPaymentDialogForSales(
+export function openPaymentDialogForSalesInvoice(
   invoiceData: InvoiceListItem
 ): void {
-  const openWithInvoice = (invoiceForDialog: InvoiceListItem) => {
-    const shouldOpenOnSuccessStep = invoiceForDialog.status === 'paid';
-    useDialogsStore.getState().open('payment', {
-      invoice: invoiceForDialog,
-      defaultStep: shouldOpenOnSuccessStep ? 2 : 0,
-      source: 'sales',
-      visitDetails: null
-    });
-  };
-
-  void (async () => {
-    const requestVersion = ++salesPaymentPrefetchRequestVersion;
-    try {
-      const freshInvoice = await getInvoice(invoiceData.id);
-      if (salesPaymentPrefetchRequestVersion !== requestVersion) {
-        return;
-      }
-      openWithInvoice(freshInvoice as InvoiceListItem);
-    } catch {
-      if (salesPaymentPrefetchRequestVersion !== requestVersion) {
-        return;
-      }
-      openWithInvoice(invoiceData);
-    }
-  })();
+  const shouldOpenOnSuccessStep = invoiceData.status === 'paid';
+  useDialogsStore.getState().open('payment', {
+    invoice: invoiceData,
+    defaultStep: shouldOpenOnSuccessStep ? 2 : 0,
+    source: 'sales',
+    visitDetails: null
+  });
 }
 
 export function usePaymentDialog() {
@@ -110,20 +91,22 @@ export function usePaymentDialog() {
   );
   const [isPaymentMutationPending, setIsPaymentMutationPending] =
     useState(false);
+  const [optimisticInvoiceId, setOptimisticInvoiceId] = useState<string | null>(
+    null
+  );
+  const [optimisticBillingPatientId, setOptimisticBillingPatientId] = useState<
+    string | null
+  >(null);
 
+  const queryClient = useQueryClient();
   const addInvoicePayment = invoiceHooks.useAddInvoicePayment();
-  const invoiceIdForQuery = invoice?.id ?? '';
-  const shouldFetchInvoiceDetail = isOpen && !!invoiceIdForQuery;
-  const invoiceDetailQuery = invoiceHooks.useGetInvoice(invoiceIdForQuery, {
-    enabled: shouldFetchInvoiceDetail
-  });
-  const invoiceDetailData = invoiceDetailQuery.data;
-  const invoiceSnapshot = invoiceDetailData ?? invoice;
-  const isInvoiceLoading =
-    shouldFetchInvoiceDetail && invoiceDetailQuery.isPending;
+  const updateInvoiceBillingPatient =
+    invoiceHooks.useUpdateInvoiceBillingPatient();
+  const invoiceSnapshot = invoice;
+  const isInvoiceLoading = false;
 
   const openDialog = useCallback((invoiceData: InvoiceListItem) => {
-    prefetchInvoiceThenOpenPaymentDialogForSales(invoiceData);
+    openPaymentDialogForSalesInvoice(invoiceData);
   }, []);
 
   const closeDialog = () => {
@@ -161,7 +144,7 @@ export function usePaymentDialog() {
     }
     lastInvoiceIdRef.current = invoice.id;
     const shouldOpenOnSuccessStep = invoice.status === 'paid';
-    setSelectedPatientId(invoice.patientId);
+    setSelectedPatientId(invoice.billingPatient?.id ?? invoice.patientId);
     setNotes('');
     setShowDetails(false);
     setPaymentMethod(null);
@@ -170,6 +153,8 @@ export function usePaymentDialog() {
     setCashAmountReplaceSessionId(0);
     setIsPaymentComplete(shouldOpenOnSuccessStep);
     setPaymentResult(null);
+    setOptimisticInvoiceId(null);
+    setOptimisticBillingPatientId(null);
   }, [invoice, isOpen]);
 
   const buildPaymentPayload = (): null | {
@@ -393,7 +378,7 @@ export function usePaymentDialog() {
     }
 
     const payments =
-      invoiceDetailData?.payments?.filter(isPrintablePayment) ?? [];
+      invoiceSnapshot?.payments?.filter(isPrintablePayment) ?? [];
     const latestPayment = payments.reduce<null | { receivedAt: string }>(
       (latest, current) => {
         if (!latest) return current;
@@ -417,7 +402,7 @@ export function usePaymentDialog() {
       paymentMethod: null,
       paidAt
     };
-  }, [invoiceSnapshot, invoiceDetailData?.payments, paidAmount, paymentResult]);
+  }, [invoiceSnapshot, paidAmount, paymentResult]);
 
   const setCashAmountWithRef = (value: string) => {
     cashAmountRef.current = value;
@@ -433,27 +418,15 @@ export function usePaymentDialog() {
     }
 
     const invoiceRecord = invoice as Record<string, unknown> | null;
-    const detailRecord = invoiceDetailData as
-      | Record<string, unknown>
-      | undefined;
-
     const passedVisits = (invoiceRecord?.visits ?? []) as RawVisit[];
-    const fetchedVisits = (detailRecord?.visits ?? []) as RawVisit[];
 
-    const sourceVisits =
-      detailRecord !== undefined
-        ? fetchedVisits
-        : passedVisits.length > 0
-          ? passedVisits
-          : fetchedVisits;
-
-    return sourceVisits.map((visit) => ({
+    return passedVisits.map((visit) => ({
       id: visit.id,
       title: visit.title,
       startTime: visit.startTime,
       dentistName: visit.dentistName
     }));
-  }, [invoice, invoiceDetailData]);
+  }, [invoice]);
 
   const treatments: InvoiceTreatment[] = useMemo(() => {
     interface RawTreatment {
@@ -463,58 +436,131 @@ export function usePaymentDialog() {
       effectivePrice: number | string | null | undefined;
     }
     const invoiceRecord = invoice as Record<string, unknown> | null;
-    const detailRecord = invoiceDetailData as
-      | Record<string, unknown>
-      | undefined;
     const passedTreatments = (invoiceRecord?.treatments ??
       []) as RawTreatment[];
-    const fetchedTreatments = (detailRecord?.treatments ??
-      []) as RawTreatment[];
-    const sourceTreatments =
-      detailRecord !== undefined
-        ? fetchedTreatments
-        : passedTreatments.length > 0
-          ? passedTreatments
-          : fetchedTreatments;
 
-    return sourceTreatments.map((t) => ({
+    return passedTreatments.map((t) => ({
       id: t.id,
       treatmentName: t.treatmentName,
       toothNumber: t.toothNumber,
       effectivePrice: parseNumeric(t.effectivePrice)
     }));
-  }, [invoice, invoiceDetailData]);
+  }, [invoice]);
 
   const invoiceWithDuration = invoice as
     | (InvoiceListItem & { totalDurationMinutes?: number | null })
     | null;
-  const invoiceDetailWithDuration = invoiceDetailData as
-    | { totalDurationMinutes?: number | null }
-    | undefined;
-  const totalDurationMinutes =
-    invoiceDetailWithDuration?.totalDurationMinutes ??
-    invoiceWithDuration?.totalDurationMinutes ??
-    0;
+  const totalDurationMinutes = invoiceWithDuration?.totalDurationMinutes ?? 0;
 
-  const invoicePatient: InvoiceParty | null =
-    invoiceDetailData?.patient ?? invoice?.patient ?? null;
+  const invoicePatient: InvoiceParty | null = invoice?.patient ?? null;
+  const familyHeadPatient: InvoiceParty | null =
+    invoiceSnapshot?.familyHeadPatient ?? null;
+  const fetchedBillingPatient: InvoiceParty | null =
+    invoice?.billingPatient ?? invoicePatient;
   const billingPatient: InvoiceParty | null =
-    invoiceDetailData?.billingPatient ??
-    invoice?.billingPatient ??
-    invoicePatient;
-  const isBillingToFamilyHead = !!(
-    billingPatient?.id &&
+    invoiceSnapshot?.id === optimisticInvoiceId
+      ? ([invoicePatient, familyHeadPatient].find(
+          (patient) => patient?.id === optimisticBillingPatientId
+        ) ?? fetchedBillingPatient)
+      : fetchedBillingPatient;
+  const canToggleBillingPatient = !!(
+    invoiceSnapshot?.id &&
     invoicePatient?.id &&
-    billingPatient.id !== invoicePatient.id
+    familyHeadPatient?.id &&
+    familyHeadPatient.id !== invoicePatient.id
   );
+  const isBillingToFamilyHead = !!(
+    canToggleBillingPatient && billingPatient?.id === familyHeadPatient?.id
+  );
+
+  useEffect(() => {
+    if (
+      !invoiceSnapshot ||
+      invoiceSnapshot.id !== optimisticInvoiceId ||
+      !optimisticBillingPatientId
+    ) {
+      return;
+    }
+
+    if (fetchedBillingPatient?.id === optimisticBillingPatientId) {
+      setOptimisticInvoiceId(null);
+      setOptimisticBillingPatientId(null);
+    }
+  }, [
+    fetchedBillingPatient?.id,
+    invoiceSnapshot,
+    optimisticBillingPatientId,
+    optimisticInvoiceId
+  ]);
+
+  const handleToggleBillingPatient = useCallback(async () => {
+    if (
+      !invoiceSnapshot ||
+      !invoicePatient ||
+      !familyHeadPatient ||
+      !canToggleBillingPatient ||
+      updateInvoiceBillingPatient.isPending
+    ) {
+      return;
+    }
+
+    const nextBillingPatient = isBillingToFamilyHead
+      ? invoicePatient
+      : familyHeadPatient;
+
+    setSelectedPatientId(nextBillingPatient.id);
+    setOptimisticInvoiceId(invoiceSnapshot.id);
+    setOptimisticBillingPatientId(nextBillingPatient.id);
+
+    try {
+      const updatedInvoice = await updateInvoiceBillingPatient.mutateAsync({
+        invoiceId: invoiceSnapshot.id,
+        body: {
+          billingPatientId: isBillingToFamilyHead ? invoicePatient.id : null
+        }
+      });
+      queryClient.setQueryData(
+        invoiceQueries.detail(invoiceSnapshot.id).queryKey,
+        updatedInvoice
+      );
+      openFn('payment', {
+        invoice: updatedInvoice as InvoiceListItem,
+        defaultStep,
+        source,
+        visitDetails
+      });
+      setOptimisticInvoiceId(null);
+      setOptimisticBillingPatientId(null);
+    } catch (error) {
+      setOptimisticInvoiceId(null);
+      setOptimisticBillingPatientId(null);
+      setSelectedPatientId(billingPatient?.id ?? invoicePatient.id);
+      toast.error(getAppErrorMessage(error));
+    }
+  }, [
+    billingPatient?.id,
+    canToggleBillingPatient,
+    familyHeadPatient,
+    invoicePatient,
+    invoiceSnapshot,
+    isBillingToFamilyHead,
+    defaultStep,
+    openFn,
+    queryClient,
+    source,
+    updateInvoiceBillingPatient,
+    visitDetails
+  ]);
 
   return {
     isOpen,
-    invoice: (invoiceDetailData as InvoiceListItem | null) ?? invoice,
+    invoice,
     invoicePatient,
     billingPatient,
+    familyHeadPatient,
     billToName: billingPatient?.fullName ?? '-',
     invoicePatientName: invoicePatient?.fullName ?? '-',
+    canToggleBillingPatient,
     isBillingToFamilyHead,
     source,
     visitDetails,
@@ -539,6 +585,7 @@ export function usePaymentDialog() {
     isPaymentComplete,
     isPaymentPending: isPaymentMutationPending,
     isInvoiceLoading,
+    isUpdatingBillingPatient: updateInvoiceBillingPatient.isPending,
     paymentResult: derivedPaymentResult,
     defaultStep,
     openDialog,
@@ -550,6 +597,7 @@ export function usePaymentDialog() {
     selectCreditCardPayment,
     clearPaymentMethod,
     setQuickAmount,
+    handleToggleBillingPatient,
     handlePay,
     handlePayWithBackgroundSync,
     handleBackToCalendar,

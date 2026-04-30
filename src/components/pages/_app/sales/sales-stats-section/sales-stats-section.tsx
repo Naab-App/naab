@@ -64,6 +64,7 @@ export function SalesStatsSection() {
             )
           }
           icon={card.icon}
+          sizingPreset="sales"
           sensitive
         />
       ))}

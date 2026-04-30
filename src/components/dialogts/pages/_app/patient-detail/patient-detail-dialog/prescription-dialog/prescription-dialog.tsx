@@ -19,12 +19,9 @@ import {
 } from '@phosphor-icons/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Form } from '@/components/common/form-wrapper';
-import { TruncateText } from '@/components/common/truncate-text';
 import {
-  DialogCancelButton,
-  DialogFooter,
-  DialogWrapper
+  DialogWrapper,
+  DialogWrapperForm
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -196,15 +193,21 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
       onOpenChange={props.onOpenChange}
       title={title}
       icon={icon}
-      hideFooter
       maxWidth="md:max-w-[570px]"
       bodyClassName="hide-scrollbar"
+      cancelLabel={t('patientDetail.prescriptions.dialog.cancel')}
+      confirmLabel={
+        isEditMode ? t('common.saveChanges') : t('common.create')
+      }
+      confirmType="submit"
+      isLoading={form.formState.isSubmitting}
+      confirmDisabled={
+        medicationSuggestions.isLoading ||
+        medicationOptionNames.length === 0 ||
+        form.formState.isSubmitting
+      }
     >
-      <Form
-        form={form}
-        onSubmit={handleSubmit}
-        className="flex flex-col gap-y-6"
-      >
+      <DialogWrapperForm form={form} onSubmit={handleSubmit}>
         <div className="grid gap-5 px-6">
           <FormField
             control={form.control}
@@ -349,23 +352,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
             )}
           />
         </div>
-        <DialogFooter>
-          <DialogCancelButton layout="grow">
-            {t('patientDetail.prescriptions.dialog.cancel')}
-          </DialogCancelButton>
-          <Button
-            type="submit"
-            variant="primary"
-            layout="grow"
-            disabled={
-              medicationSuggestions.isLoading ||
-              medicationOptionNames.length === 0
-            }
-          >
-            {isEditMode ? t('common.saveChanges') : t('common.create')}
-          </Button>
-        </DialogFooter>
-      </Form>
+      </DialogWrapperForm>
     </DialogWrapper>
   );
 }

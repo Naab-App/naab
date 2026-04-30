@@ -2,7 +2,7 @@ import { type MouseEvent, type PointerEvent, useCallback } from 'react';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
 import { usePaymentDetailsDialog } from '@/hooks/pages/_app/sales/payment-details-dialog';
-import { prefetchInvoiceThenOpenPaymentDialogForSales } from '@/hooks/pages/_app/sales/payment-dialog';
+import { openPaymentDialogForSalesInvoice } from '@/hooks/pages/_app/sales/payment-dialog';
 import { useSalesPage } from '@/hooks/pages/_app/sales/sales-page';
 import { cn } from '@/utils/common/cn';
 
@@ -26,13 +26,16 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
       if (invoice.status === 'paid') {
         openPaymentDetailsDialog(invoice);
       } else {
-        prefetchInvoiceThenOpenPaymentDialogForSales(invoice);
+        openPaymentDialogForSalesInvoice(invoice);
       }
     },
     [openPaymentDetailsDialog]
   );
 
-  const isInvoiceRowClickable = useCallback((_invoice: InvoiceListItem) => true, []);
+  const isInvoiceRowClickable = useCallback(
+    (_invoice: InvoiceListItem) => true,
+    []
+  );
 
   const handleRowHover = useCallback(
     (_invoice: InvoiceListItem) => undefined,

@@ -6,7 +6,6 @@ interface AuthLinkFooterProps {
   to: string;
   linkLabel: string;
   prompt?: string;
-  suffix?: string;
   className?: string;
 }
 
@@ -21,7 +20,6 @@ function AuthLinkFooter(props: AuthLinkFooterProps) {
         >
           {props.linkLabel}
         </Link>
-        {props.suffix ? <>&nbsp;{props.suffix}</> : null}
       </p>
     </div>
   );
@@ -34,18 +32,11 @@ interface AuthTranslatedLinkFooterProps extends Pick<
   translationPrefix: string;
   promptKey?: string;
   linkLabelKey: string;
-  suffixKey?: string;
 }
 
 export function AuthTranslatedLinkFooter(props: AuthTranslatedLinkFooterProps) {
   const { t } = useTranslation();
-  const {
-    translationPrefix,
-    promptKey,
-    linkLabelKey,
-    suffixKey,
-    ...footerProps
-  } = props;
+  const { translationPrefix, promptKey, linkLabelKey, ...footerProps } = props;
   const prefixed = (key?: string) =>
     key ? t(`${translationPrefix}.${key}`) : undefined;
 
@@ -54,7 +45,6 @@ export function AuthTranslatedLinkFooter(props: AuthTranslatedLinkFooterProps) {
       {...footerProps}
       prompt={prefixed(promptKey)}
       linkLabel={t(`${translationPrefix}.${linkLabelKey}`)}
-      suffix={prefixed(suffixKey)}
     />
   );
 }

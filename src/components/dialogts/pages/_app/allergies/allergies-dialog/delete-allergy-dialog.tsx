@@ -1,11 +1,6 @@
 import { TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import {
-  DialogCancelButton,
-  DialogFooter,
-  DialogWrapper
-} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { Button } from '@/components/ui/button';
+import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import type { AllergiesHook } from '@/hooks/pages/_app/allergies';
 
 interface DeleteAllergyDialogProps {
@@ -28,7 +23,10 @@ export function DeleteAllergyDialog(props: DeleteAllergyDialogProps) {
       icon={TrashIcon}
       isLoading={dialog.isDeleting}
       onConfirm={dialog.confirm}
-      hideFooter
+      cancelLabel={t('allergies.deleteAllergyDialog.cancelButton')}
+      confirmLabel={t('allergies.deleteAllergyDialog.confirmButton')}
+      confirmVariant="destructive"
+      confirmDisabled={dialog.isDeleting}
     >
       <div className="flex flex-col gap-4 px-6">
         <p className="text-sm text-text-secondary">
@@ -37,19 +35,6 @@ export function DeleteAllergyDialog(props: DeleteAllergyDialogProps) {
           })}
         </p>
       </div>
-      <DialogFooter>
-        <DialogCancelButton layout="grow" disabled={dialog.isDeleting}>
-          {t('allergies.deleteAllergyDialog.cancelButton')}
-        </DialogCancelButton>
-        <Button
-          variant="destructive"
-          layout="grow"
-          disabled={dialog.isDeleting}
-          onClick={dialog.confirm}
-        >
-          {t('allergies.deleteAllergyDialog.confirmButton')}
-        </Button>
-      </DialogFooter>
     </DialogWrapper>
   );
 }

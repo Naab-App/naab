@@ -58,6 +58,7 @@ type DataTableActionBarProps<TData> =
       onSearchChange?: (value: string) => void;
       columnSettings?: ColumnSettingsResultHook;
       advancedFilters?: AdvancedFiltersResultHook;
+      selectionActions?: React.ReactNode;
       isLoading?: boolean;
       isFetching?: boolean;
     });
@@ -79,6 +80,7 @@ function resolveDataTableActionBarProps<TData>(
       customFilter: props.dataTablePage.customFilter,
       columnSettings: props.dataTablePage.columnSettings,
       advancedFilters: props.dataTablePage.advancedFilters,
+      selectionActions: props.dataTablePage.selectionActions,
       isLoading: props.dataTablePage.showLoading,
       isFetching: props.dataTablePage.isLoading
     };
@@ -254,6 +256,7 @@ export function DataTableActionBar<TData>(
                 p.hideEntries && 'min-w-0 flex-1'
               )}
             >
+              {p.selectionActions}
               {shouldShowInlineSearchInput ? (
                 <Input
                   ref={inputRef}

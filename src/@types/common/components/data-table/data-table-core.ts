@@ -1,6 +1,7 @@
 import type { ElementType, MouseEvent, PointerEvent, ReactNode } from 'react';
 import type {
   DataTableRowActionsConfig,
+  DataTableSelectionState,
   ResolvedDataTableRowAction
 } from '@/@types/common/data-table';
 import type { Cell, Header } from '@tanstack/react-table';
@@ -35,6 +36,7 @@ export interface DataTableCoreProps<TData> {
   renderExpandedRow?: (row: TData, colSpan: number) => ReactNode;
   onRowHover?: (row: TData) => void;
   onColumnReorder?: (activeId: string, overId: string) => void;
+  selection?: DataTableSelectionState<TData>;
   rowActions?: DataTableRowActionsConfig<TData>;
   hideEmptyState?: boolean;
   suppressRowInteractions?: boolean;

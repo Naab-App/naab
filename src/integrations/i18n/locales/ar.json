@@ -1,13 +1,12 @@
 {
   "meta": {
     "appTitle": "ناب",
-    "appDescription": "ناب - نظام متكامل لإدارة عيادات الأسنان والمراكز الطبية. إدارة المواعيد والمرضى والفواتير وخطط العلاج بسهولة واحترافية."
+    "appDescription": "نــاب - نظام متكامل لإدارة عيادات الأسنان والمراكز الطبية. إدارة المواعيد والمرضى والفواتير وخطط العلاج بسهولة واحترافية."
   },
   "waitlist": {
-    "comingSoon": "قريباً",
-    "title": "جرّب ناب قبل الجميع",
-    "description": "سجّل بريدك الإلكتروني الآن، واحصل على أولوية في التسجيل عند الإطلاق، مع إشعار فوري فور توفر ناب.",
-    "descriptionShort": "سجّل بريدك الآن لأولوية عند الإطلاق، مع إشعار فوري عند توفر ناب.",
+    "title": "جرّب نــاب قبل الجميع",
+    "description": "سجّل بريدك الإلكتروني الآن، واحصل على أولوية في التسجيل عند الإطلاق، مع إشعار فوري فور توفر نــاب.",
+    "descriptionShort": "سجّل بريدك الآن لأولوية عند الإطلاق، مع إشعار فوري عند توفر نــاب.",
     "firstNameLabel": "الاسم الأول",
     "firstNamePlaceholder": "أدخل الاسم الأول",
     "lastNameLabel": "اسم العائلة",
@@ -15,7 +14,7 @@
     "emailLabel": "البريد الإلكتروني",
     "emailPlaceholder": "أدخل بريدك الإلكتروني",
     "submit": "سجّل اهتمامك",
-    "mockupImageAlt": "معاينة لوحة تحكم ناب",
+    "mockupImageAlt": "معاينة لوحة تحكم نــاب",
     "validation": {
       "firstNameMaxLength": "يجب ألا يتجاوز الاسم الأول 100 حرفاً.",
       "lastNameMaxLength": "يجب ألا يتجاوز اسم العائلة 100 حرفاً.",
@@ -28,7 +27,7 @@
     }
   },
   "common": {
-    "appName": "ناب",
+    "appName": "نــاب",
     "loading": "جارٍ التحميل...",
     "noResults": "لا توجد نتائج",
     "save": "حفظ التعديلات",
@@ -46,6 +45,11 @@
     "copy": "نسخ",
     "copied": "تم النسخ",
     "clickToReveal": "انقر للكشف",
+    "passwordStrength": {
+      "minLength": "حد ادنى 8 حروف",
+      "numbers": "أرقام",
+      "specialSymbols": "رموز خاصة"
+    },
     "scrollToPreviousCard": "التمرير إلى البطاقة السابقة",
     "scrollToNextCard": "التمرير إلى البطاقة التالية",
     "scrollUp": "التمرير للأعلى",
@@ -93,6 +97,8 @@
     "agePicker": {
       "yearPlaceholder": "السنة",
       "monthDayPlaceholder": "شهر / يوم",
+      "openMonthDayPicker": "اختر الشهر واليوم",
+      "openYearPicker": "اختر السنة",
       "yearRange": "السنة",
       "previousYearPage": "سنوات أقدم",
       "nextYearPage": "سنوات أحدث"
@@ -219,7 +225,7 @@
     "subscriptionAccessOverlay": {
       "trialExpired": {
         "title": "انتهت الفترة التجريبية المجانية",
-        "description": "للاستمرار في استخدام نـاب، اشترك الآن في إحدى الخطط. تواصل معنا وسنساعدك على إعادة تفعيل العيادة."
+        "description": "للاستمرار في استخدام نــاب، اشترك الآن في إحدى الخطط. تواصل معنا وسنساعدك على إعادة تفعيل العيادة."
       },
       "subscriptionRequired": {
         "title": "الاشتراك مطلوب",
@@ -459,6 +465,10 @@
       }
     }
   },
+  "authLegalFooter": {
+    "prefix": "بالمتابعة، فإنك توافق على",
+    "policyLabel": "سياسة الخصوصية وسياسة الاستخدام"
+  },
   "signIn": {
     "pageHeader": {
       "title": "مرحباً بعودتك",
@@ -477,8 +487,7 @@
     },
     "formFooter": {
       "accountPrompt": "ليس لديك حساب؟",
-      "actionLink": "سجل الآن",
-      "actionSuffix": "مجاناً"
+      "actionLink": "إنشاء حساب"
     },
     "validation": {
       "emailRequired": "الرجاء إدخال بريدك الإلكتروني",
@@ -488,7 +497,7 @@
   },
   "signUp": {
     "pageHeader": {
-      "title": "مرحباً بك في ناب",
+      "title": "مرحباً بك في نــاب",
       "subtitle": "قم بإنشاء حسابك للمتابعة."
     },
     "formContent": {
@@ -507,8 +516,7 @@
     },
     "formFooter": {
       "accountPrompt": "هل لديك حساب بالفعل؟",
-      "actionLink": "سجل الدخول",
-      "actionSuffix": "للمتابعة"
+      "actionLink": "تسجيل الدخول"
     },
     "validation": {
       "firstNameRequired": "الرجاء إدخال اسمك الأول",
@@ -522,7 +530,9 @@
       "emailMax": "يجب ألا يتجاوز البريد الإلكتروني 255 حرف",
       "passwordRequired": "الرجاء إدخال كلمة المرور",
       "passwordMin": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
-      "passwordMax": "يجب ألا تتجاوز كلمة المرور 128 حرف"
+      "passwordMax": "يجب ألا تتجاوز كلمة المرور 128 حرف",
+      "passwordNumber": "يجب أن تتضمن كلمة المرور رقماً",
+      "passwordSpecialSymbol": "يجب أن تتضمن كلمة المرور رمزاً خاصاً"
     }
   },
   "verifyEmail": {
@@ -587,6 +597,8 @@
       "passwordRequired": "الرجاء إدخال كلمة المرور",
       "passwordMin": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
       "passwordMax": "يجب ألا تتجاوز كلمة المرور 128 حرف",
+      "passwordNumber": "يجب أن تتضمن كلمة المرور رقماً",
+      "passwordSpecialSymbol": "يجب أن تتضمن كلمة المرور رمزاً خاصاً",
       "confirmPasswordRequired": "الرجاء تأكيد كلمة المرور",
       "passwordsMustMatch": "كلمات المرور غير متطابقة"
     },
@@ -889,6 +901,7 @@
         "nameMax": "يجب ألا يتجاوز اسم المريض 100 حرفاً",
         "phoneInvalid": "رقم الهاتف غير صالح",
         "dateOfBirthInvalid": "الرجاء إدخال تاريخ ميلاد صالح",
+        "dateOfBirthIncomplete": "أدخل الشهر واليوم والسنة معاً أو اترك تاريخ الميلاد فارغاً",
         "dateOfBirthFuture": "لا يمكن أن يكون تاريخ الميلاد في المستقبل"
       }
     },
@@ -1330,6 +1343,8 @@
     },
     "addVisitAction": "إضافة زيارة",
     "callAction": "اتصال",
+    "smsAction": "إرسال رسالة نصية",
+    "sendVisitReminderAction": "إرسال تذكير بالزيارة",
     "phoneCopied": "تم نسخ رقم الهاتف",
     "visitReminderTemplate": "مرحبًا $patient_name، نود تذكيرك بزيارتك القادمة في $clinic_name. نرجو الحضور في الوقت المحدد. شكرًا لك.",
     "uploadFilesAction": "رفع ملفات",
@@ -2325,6 +2340,10 @@
       "title": "تم دفع الفاتورة بالكامل",
       "datePrefix": "تم الدفع بتاريخ",
       "paymentDetails": "تفاصيل الفاتورة",
+      "billToFamilyHead": "الفاتورة إلى رب الأسرة",
+      "billToPatient": "الفاتورة إلى المريض",
+      "billingStatusPatient": "المريض",
+      "billingStatusFamilyHead": "رب الأسرة",
       "printReceipt": "معاينة الإيصال"
     },
     "paymentPdf": {
@@ -2877,17 +2896,21 @@
     "variables": {
       "patientName": "اسم المريض",
       "clinicName": "اسم العيادة",
+      "dentistName": "اسم الطبيب",
       "visitDate": "تاريخ الزيارة",
       "currentDate": "التاريخ الحالي",
       "lastVisitDate": "تاريخ آخر زيارة"
     }
   },
   "sendSms": {
+    "bulkAction": "إرسال رسالة جماعية",
     "title": "إرسال رسالة نصية",
     "description": "إرسال رسالة نصية إلى المريض",
     "messagePlaceholder": "أدخل رسالتك",
     "send": "إرسال الرسالة",
-    "cancel": "إلغاء"
+    "cancel": "إلغاء",
+    "noPhone": "لا يوجد رقم هاتف لهذا المريض.",
+    "openedSmsApp": "جاري فتح تطبيق الرسائل"
   },
   "families": {
     "title": "العائلات",

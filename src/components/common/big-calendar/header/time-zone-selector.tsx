@@ -35,6 +35,7 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
         <Button
           variant="ghost"
           className="h-full min-h-0 w-full min-w-0 rounded-none p-0 text-sm font-medium text-text-secondary truncate"
+          onKeyDown={timeZoneSelector.handleKeyDown}
         >
           {timeZoneSelector.triggerLabel}
         </Button>
@@ -43,6 +44,7 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
         align="start"
         sideOffset={8}
         className="flex max-h-(--radix-popover-content-available-height) flex-col overflow-hidden sm:w-[min(84rem,calc(100vw-1.5rem))] p-0"
+        onKeyDown={timeZoneSelector.handleKeyDown}
       >
         <div className="shrink-0 border-b p-3">
           <input
@@ -146,11 +148,13 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
                           );
                         }}
                       >
-                        {({ isHighlighted }) => (
+                        {() => (
                           <TimeZoneRow
                             option={item.option}
                             isSelected={item.option.value === props.value}
-                            isHighlighted={isHighlighted}
+                            isHighlighted={
+                              timeZoneSelector.highlightedIndex === optionIndex
+                            }
                             isArabic={timeZoneSelector.isArabic}
                             onSelect={timeZoneSelector.handleSelect}
                             style={{

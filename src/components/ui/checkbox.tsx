@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { CheckIcon } from '@phosphor-icons/react';
+import { CheckIcon, MinusIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { Checkbox as CheckboxPrimitive } from 'radix-ui';
 import { cn } from '@/utils/common/cn';
@@ -40,23 +40,27 @@ export interface CheckboxProps
 const Checkbox = React.forwardRef<
   React.ElementRef<typeof CheckboxPrimitive.Root>,
   CheckboxProps
->(({ className, size, onPointerDown, ...props }, ref) => (
-  <CheckboxPrimitive.Root
-    ref={ref}
-    className={cn(checkboxVariants({ size }), className)}
-    onPointerDown={(e) => {
-      onPointerDown?.(e);
-      if (!e.defaultPrevented) {
-        hapticFromPointerEvent(e);
-      }
-    }}
-    {...props}
-  >
-    <CheckboxPrimitive.Indicator className="flex items-center justify-center text-primary-foreground">
-      <CheckIcon className={checkIconVariants({ size })} weight="bold" />
-    </CheckboxPrimitive.Indicator>
-  </CheckboxPrimitive.Root>
-));
+>(({ className, size, onPointerDown, ...props }, ref) => {
+  const Icon = props.checked === 'indeterminate' ? MinusIcon : CheckIcon;
+
+  return (
+    <CheckboxPrimitive.Root
+      ref={ref}
+      className={cn(checkboxVariants({ size }), className)}
+      onPointerDown={(e) => {
+        onPointerDown?.(e);
+        if (!e.defaultPrevented) {
+          hapticFromPointerEvent(e);
+        }
+      }}
+      {...props}
+    >
+      <CheckboxPrimitive.Indicator className="flex items-center justify-center text-primary-foreground">
+        <Icon className={checkIconVariants({ size })} weight="bold" />
+      </CheckboxPrimitive.Indicator>
+    </CheckboxPrimitive.Root>
+  );
+});
 Checkbox.displayName = CheckboxPrimitive.Root.displayName;
 
 export { Checkbox, checkboxVariants };

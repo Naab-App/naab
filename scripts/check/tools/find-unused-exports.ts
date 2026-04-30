@@ -31,11 +31,6 @@ const ALWAYS_USED_PATTERNS: RegExp[] = [
   /\/scripts\/.*\.(?:ts|tsx|js|jsx|mjs|cjs)$/
 ];
 
-const TEST_PATTERNS: RegExp[] = [
-  /\.test\.(?:ts|tsx|js|jsx)$/,
-  /\.spec\.(?:ts|tsx|js|jsx)$/
-];
-
 type ExportKind =
   | 'function'
   | 'const'
@@ -89,7 +84,6 @@ interface ImportRecord {
 
 interface CliOptions {
   json: boolean;
-  excludeTests: boolean;
   filterKinds: Set<ExportKind> | null;
   filterPath: string | null;
   showLines: boolean;
@@ -99,7 +93,6 @@ interface CliOptions {
 function parseCliArgs(argv: string[]): CliOptions {
   const options: CliOptions = {
     json: argv.includes('--json'),
-    excludeTests: argv.includes('--exclude-tests'),
     filterKinds: null,
     filterPath: null,
     showLines: !argv.includes('--no-lines'),
@@ -130,10 +123,6 @@ function toPosix(filePath: string): string {
 function isIgnoredPath(filePath: string): boolean {
   const normalized = `/${toPosix(filePath)}/`;
   return IGNORED_SEGMENTS.some((segment) => normalized.includes(segment));
-}
-
-function isTestFile(filePath: string): boolean {
-  return TEST_PATTERNS.some((pattern) => pattern.test(toPosix(filePath)));
 }
 
 function isAlwaysUsedFile(filePath: string): boolean {
@@ -644,9 +633,7 @@ function parseExports(source: string): FileExports {
 const options = parseCliArgs(process.argv.slice(2));
 
 const allRepoFiles = await listFiles('**/*');
-const codeFiles = allRepoFiles
-  .filter(isCodeFile)
-  .filter((file) => !options.excludeTests || !isTestFile(file));
+const codeFiles = allRepoFiles.filter(isCodeFile);
 const codeFileSet = new Set(codeFiles);
 
 const fileSources = new Map<string, string>();

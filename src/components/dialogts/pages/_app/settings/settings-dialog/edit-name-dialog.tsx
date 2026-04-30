@@ -1,12 +1,9 @@
 import { UserIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { Form } from '@/components/common/form-wrapper';
 import {
-  DialogCancelButton,
-  DialogFooter,
-  DialogWrapper
+  DialogWrapper,
+  DialogWrapperForm
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { Button } from '@/components/ui/button';
 import {
   FormControl,
   FormField,
@@ -33,13 +30,13 @@ export function EditNameDialog(props: EditNameDialogProps) {
       onOpenChange={editNameDialog.handleClose}
       title={t('settings.editNameDialog.title')}
       icon={UserIcon}
-      hideFooter
-      onEnterSubmit={editNameDialog.onSubmit}
+      cancelLabel={t('settings.editNameDialog.cancelButton')}
+      confirmLabel={t('common.saveChanges')}
+      confirmType="submit"
     >
-      <Form
+      <DialogWrapperForm
         form={editNameDialog.form}
         onSubmit={editNameDialog.onSubmit}
-        className="flex flex-col gap-y-6"
       >
         <div className="grid gap-5 px-6">
           <FormField
@@ -66,15 +63,7 @@ export function EditNameDialog(props: EditNameDialogProps) {
             )}
           />
         </div>
-        <DialogFooter>
-          <DialogCancelButton layout="grow">
-            {t('settings.editNameDialog.cancelButton')}
-          </DialogCancelButton>
-          <Button type="submit" variant="primary" layout="grow">
-            {t('common.saveChanges')}
-          </Button>
-        </DialogFooter>
-      </Form>
+      </DialogWrapperForm>
     </DialogWrapper>
   );
 }

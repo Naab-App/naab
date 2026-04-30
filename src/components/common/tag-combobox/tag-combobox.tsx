@@ -26,7 +26,7 @@ import {
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
-import { useFloatingListHighlight } from '@/hooks/common/floating-list-highlight';
+import { useDropdownListNavigation } from '@/hooks/common/dropdown-list-navigation';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
@@ -64,18 +64,27 @@ export function TagCombobox<T>(props: TagComboboxProps<T>) {
     setListContainerElement(node);
   }, []);
 
-  const {
-    slabHighlight,
-    highlightedIndexRef,
-    requestHighlightForIndex,
-    onArrowDown,
-    onArrowUp
-  } = useFloatingListHighlight<T>({
+  const handleOptionSelect = useCallback(
+    (item: T) => {
+      c.toggle(c.getItemId(item));
+    },
+    [c.getItemId, c.toggle]
+  );
+
+  const handleNavigationClose = useCallback(() => {
+    c.handleOpenChange(false);
+    c.inputRef.current?.blur();
+  }, [c.handleOpenChange, c.inputRef]);
+
+  const listNavigation = useDropdownListNavigation<T>({
     isOpen: c.isOpen,
     resetKey: c.search,
     items: c.filteredItems,
     getItemKey: c.getItemId,
-    listContainerElement
+    listContainerElement,
+    stopPropagationOnSelect: true,
+    onSelect: handleOptionSelect,
+    onClose: handleNavigationClose
   });
 
   const getOptionLabel = (item: T) =>
@@ -191,56 +200,13 @@ export function TagCombobox<T>(props: TagComboboxProps<T>) {
 
   const handleSearchKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === 'Enter') {
-        if (c.isOpen && c.filteredItems.length > 0) {
-          event.preventDefault();
-          event.stopPropagation();
-          if (event.repeat) {
-            return;
-          }
-
-          const len = c.filteredItems.length;
-          const raw = highlightedIndexRef.current;
-          const idx = Math.max(0, Math.min(raw, len - 1));
-          const item = c.filteredItems[idx];
-          if (item) {
-            c.toggle(c.getItemId(item));
-          }
-
-          return;
-        }
-      }
-
-      if (event.key === 'ArrowDown') {
-        if (c.isOpen && c.filteredItems.length > 0) {
-          event.preventDefault();
-          onArrowDown();
-        }
-
-        return;
-      }
-
-      if (event.key === 'ArrowUp') {
-        if (c.isOpen && c.filteredItems.length > 0) {
-          event.preventDefault();
-          onArrowUp();
-        }
-
+      if (listNavigation.handleKeyDown(event)) {
         return;
       }
 
       c.handleKeyDown(event);
     },
-    [
-      c.isOpen,
-      c.filteredItems,
-      c.handleKeyDown,
-      c.getItemId,
-      c.toggle,
-      highlightedIndexRef,
-      onArrowDown,
-      onArrowUp
-    ]
+    [c.handleKeyDown, listNavigation.handleKeyDown]
   );
 
   return (
@@ -328,7 +294,7 @@ export function TagCombobox<T>(props: TagComboboxProps<T>) {
           >
             <FloatingListHighlightLayer
               motionKey="tag-combobox-highlight"
-              slab={slabHighlight}
+              slab={listNavigation.slabHighlight}
             >
               {c.filteredItems.length === 0 ? (
                 <p className="py-4 text-center text-sm text-text-secondary">
@@ -347,7 +313,7 @@ export function TagCombobox<T>(props: TagComboboxProps<T>) {
                         key={id}
                         itemKey={id}
                         onRequestHighlight={() => {
-                          requestHighlightForIndex(index);
+                          listNavigation.requestHighlightForIndex(index);
                         }}
                       >
                         {({ isHighlighted }) =>

@@ -25,7 +25,6 @@ export function SalesTableSection(props: SalesTableSectionProps) {
     <InvoicePaymentsExpansionRow
       payments={invoice.payments}
       colSpan={colSpan}
-      invoiceId={invoice.id}
       invoice={invoice}
     />
   );

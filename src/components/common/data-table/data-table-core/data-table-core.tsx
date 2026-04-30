@@ -30,6 +30,7 @@ import { DataTableHeaderContent } from './data-table-header-content';
 import { DraggableTableHeader } from './draggable-table-header';
 import { DataTableRowActionsCell } from '@/components/common/data-table/data-table-row-actions-cell/data-table-row-actions-cell';
 import { DataTableRowContextMenuItems } from '@/components/common/data-table/data-table-row-actions-cell/data-table-row-context-menu-items';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -59,6 +60,9 @@ const HEADER_BASE_CLASSES =
   'font-medium text-text-table-header uppercase tracking-wider py-3 h-12.5 max-w-none min-w-0 overflow-hidden text-ellipsis';
 const CELL_BASE_CLASSES =
   'text-[15px] py-3 max-w-none min-w-0 overflow-hidden text-ellipsis *:min-w-0 *:max-w-full **:min-w-0 **:max-w-full [&_span]:truncate [&_p]:truncate [&_a]:truncate [&_button]:truncate';
+/** Locked layout lives in `utils.css` (`!important`) — beats table primitives + intrinsic min-width. */
+const DATA_TABLE_SELECTION_COL_CLASS = 'data-table-selection-col';
+const DATA_TABLE_SELECTION_CELL_CLASS = 'data-table-selection-cell';
 
 export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
   const mouseImmediatePress = useMouseImmediatePress();
@@ -125,6 +129,21 @@ export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
       canExpand: props.canExpand
     })
   );
+  const hasSelection = Boolean(props.selection);
+  const selectableRowModels = hasSelection
+    ? rowModels.filter(
+        (rowModel) =>
+          props.selection?.isRowSelectable?.(rowModel.original) ?? true
+      )
+    : [];
+  const hasSelectableRows = selectableRowModels.length > 0;
+  const headerCheckboxChecked = props.selection?.isAllVisibleRowsSelected
+    ? true
+    : props.selection?.isSomeVisibleRowsSelected
+      ? 'indeterminate'
+      : false;
+  const visibleColumnsWithSelection =
+    visibleColumnsCount + (hasSelection ? 1 : 0);
 
   const tryRowActivation = (
     rowModel: RowRenderModel<TData>,
@@ -180,9 +199,10 @@ export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
     });
   }, [props.highlightVersion, props.highlightedRowId]);
 
-  const emptyColSpan = Math.max(visibleColumnsCount, 1);
-  const tableLayoutKey =
-    renderedLeafColumns.map((column) => column.id).join('|') || 'empty';
+  const emptyColSpan = Math.max(visibleColumnsWithSelection, 1);
+  const tableLayoutKey = `${hasSelection ? 'selection|' : ''}${
+    renderedLeafColumns.map((column) => column.id).join('|') || 'empty'
+  }`;
 
   const tableContent = (
     <Table
@@ -195,6 +215,9 @@ export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
       )}
     >
       <colgroup>
+        {hasSelection && (
+          <col className={DATA_TABLE_SELECTION_COL_CLASS} width={30} />
+        )}
         {renderedLeafColumns.map((column) => (
           <col
             key={column.id}
@@ -211,7 +234,7 @@ export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
           props.headerClassName
         )}
       >
-        {headerRows.map((headerRow) => (
+        {headerRows.map((headerRow, headerRowIndex) => (
           <TableRow
             key={headerRow.id}
             className={cn(
@@ -219,6 +242,28 @@ export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
               props.headerRowClassName
             )}
           >
+            {hasSelection && headerRowIndex === 0 && (
+              <th
+                data-slot="table-head"
+                rowSpan={headerRows.length}
+                className={cn(
+                  'text-foreground align-middle font-medium whitespace-nowrap',
+                  DATA_TABLE_SELECTION_CELL_CLASS,
+                  'h-12.5 text-center',
+                  props.headerCellClassName
+                )}
+              >
+                <div className="flex min-w-0 w-full items-center justify-center">
+                  <Checkbox
+                    checked={headerCheckboxChecked}
+                    disabled={!hasSelectableRows}
+                    onCheckedChange={(checked) =>
+                      props.selection?.onToggleAllVisibleRows(checked === true)
+                    }
+                  />
+                </div>
+              </th>
+            )}
             {headerRow.headers.map((headerModel) => {
               const baseClasses = cn(
                 HEADER_BASE_CLASSES,
@@ -320,6 +365,11 @@ export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
             const rowElement = (
               <TableRow
                 data-row-id={resolvedRowId}
+                data-state={
+                  props.selection?.isRowSelected(rowModel.original)
+                    ? 'selected'
+                    : undefined
+                }
                 tabIndex={rowModel.isClickable ? 0 : undefined}
                 className={cn(
                   'min-h-[52px] h-13 border-b border-border-default/40 outline-none',
@@ -335,6 +385,35 @@ export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
                 onKeyDown={getRowKeyDownHandler(rowModel)}
                 onMouseEnter={() => props.onRowHover?.(rowModel.original)}
               >
+                {props.selection && (
+                  <td
+                    data-slot="table-cell"
+                    className={cn(
+                      'align-middle whitespace-nowrap transition-colors',
+                      CELL_BASE_CLASSES,
+                      DATA_TABLE_SELECTION_CELL_CLASS,
+                      'text-center'
+                    )}
+                  >
+                    <div className="flex min-w-0 w-full items-center justify-center">
+                      <Checkbox
+                        checked={props.selection.isRowSelected(
+                          rowModel.original
+                        )}
+                        disabled={
+                          props.selection.isRowSelectable(rowModel.original) ===
+                          false
+                        }
+                        onCheckedChange={(checked) =>
+                          props.selection?.onToggleRow(
+                            rowModel.original,
+                            checked === true
+                          )
+                        }
+                      />
+                    </div>
+                  </td>
+                )}
                 {rowModel.cells.map((cell) => {
                   const align = getColumnAlign(cell.column.columnDef.meta);
                   const alignClasses = getAlignClasses(align);
@@ -387,7 +466,7 @@ export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
                   rowModel.canExpand &&
                   props.renderExpandedRow?.(
                     rowModel.original,
-                    visibleColumnsCount
+                    visibleColumnsWithSelection
                   )}
               </Fragment>
             );

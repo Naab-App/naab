@@ -18,6 +18,7 @@ interface PickerMobileContentProps {
   direction: 'ltr' | 'rtl';
   includesDate: boolean;
   includesTime: boolean;
+  showInput: boolean;
   showDuration: boolean;
   dateTimePicker: DateTimePickerResultHook;
   dateTimeInputRef: React.RefObject<{
@@ -92,24 +93,26 @@ export function PickerMobileContent(props: PickerMobileContentProps) {
         <div className="overflow-y-auto max-h-[60dvh]">
           {mobileActiveTab === 'date' && props.includesDate && (
             <div className="p-4">
-              <DateTimeInput
-                ref={props.dateTimeInputRef}
-                date={props.dateTimePicker.selectedDate}
-                hours={props.dateTimePicker.hours}
-                minutes={props.dateTimePicker.minutes}
-                onDateInput={props.dateTimePicker.handleFlexibleDateInput}
-                onTimeInput={props.dateTimePicker.handleFlexibleTimeInput}
-                onApply={props.handleApply}
-                onTimeNext={props.handleTimeNext}
-                dateError={props.dateTimePicker.dateInputError}
-                timeError={props.dateTimePicker.timeInputError}
-                autoFocus={false}
-                showDate={true}
-                showTime={false}
-                direction={props.direction}
-                forceTextStart={props.forceTextStart}
-                className="w-full mb-4"
-              />
+              {props.showInput && (
+                <DateTimeInput
+                  ref={props.dateTimeInputRef}
+                  date={props.dateTimePicker.selectedDate}
+                  hours={props.dateTimePicker.hours}
+                  minutes={props.dateTimePicker.minutes}
+                  onDateInput={props.dateTimePicker.handleFlexibleDateInput}
+                  onTimeInput={props.dateTimePicker.handleFlexibleTimeInput}
+                  onApply={props.handleApply}
+                  onTimeNext={props.handleTimeNext}
+                  dateError={props.dateTimePicker.dateInputError}
+                  timeError={props.dateTimePicker.timeInputError}
+                  autoFocus={false}
+                  showDate={true}
+                  showTime={false}
+                  direction={props.direction}
+                  forceTextStart={props.forceTextStart}
+                  className="w-full mb-4"
+                />
+              )}
               <CalendarPicker
                 dateTimePicker={props.dateTimePicker}
                 direction={props.direction}
@@ -118,24 +121,26 @@ export function PickerMobileContent(props: PickerMobileContentProps) {
           )}
           {mobileActiveTab === 'time' && props.includesTime && (
             <div className="p-4">
-              <DateTimeInput
-                ref={props.dateTimeInputRef}
-                date={props.dateTimePicker.selectedDate}
-                hours={props.dateTimePicker.hours}
-                minutes={props.dateTimePicker.minutes}
-                onDateInput={props.dateTimePicker.handleFlexibleDateInput}
-                onTimeInput={props.dateTimePicker.handleFlexibleTimeInput}
-                onApply={props.handleApply}
-                onTimeNext={props.handleTimeNext}
-                dateError={props.dateTimePicker.dateInputError}
-                timeError={props.dateTimePicker.timeInputError}
-                autoFocus={false}
-                showDate={false}
-                showTime={true}
-                direction={props.direction}
-                forceTextStart={props.forceTextStart}
-                className="w-full"
-              />
+              {props.showInput && (
+                <DateTimeInput
+                  ref={props.dateTimeInputRef}
+                  date={props.dateTimePicker.selectedDate}
+                  hours={props.dateTimePicker.hours}
+                  minutes={props.dateTimePicker.minutes}
+                  onDateInput={props.dateTimePicker.handleFlexibleDateInput}
+                  onTimeInput={props.dateTimePicker.handleFlexibleTimeInput}
+                  onApply={props.handleApply}
+                  onTimeNext={props.handleTimeNext}
+                  dateError={props.dateTimePicker.dateInputError}
+                  timeError={props.dateTimePicker.timeInputError}
+                  autoFocus={false}
+                  showDate={false}
+                  showTime={true}
+                  direction={props.direction}
+                  forceTextStart={props.forceTextStart}
+                  className="w-full"
+                />
+              )}
             </div>
           )}
           {mobileActiveTab === 'duration' && props.showDuration && (

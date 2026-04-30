@@ -14,8 +14,6 @@ interface ImportMetaEnv {
   readonly VITE_GOOGLE_OAUTH_CLIENT_ID: string;
   readonly VITE_ENABLE_GOOGLE_OAUTH?: string;
   readonly VITE_BUILD_HASH?: string;
-  readonly VITE_SENTRY_DSN?: string;
-  readonly VITE_SENTRY_ENVIRONMENT?: string;
 }
 
 interface ImportMeta {

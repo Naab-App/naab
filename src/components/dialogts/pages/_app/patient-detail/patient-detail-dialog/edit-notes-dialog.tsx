@@ -1,12 +1,9 @@
 import { NoteIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { Form } from '@/components/common/form-wrapper';
 import {
-  DialogCancelButton,
-  DialogFooter,
-  DialogWrapper
+  DialogWrapper,
+  DialogWrapperForm
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { Button } from '@/components/ui/button';
 import {
   FormControl,
   FormField,
@@ -38,12 +35,15 @@ export function EditNotesDialog(props: EditNotesDialogProps) {
       onOpenChange={editNotesDialog.handleClose}
       title={t('patientDetail.editNotesDialog.title')}
       icon={NoteIcon}
-      hideFooter
+      cancelLabel={t('patientDetail.editNotesDialog.cancelButton')}
+      confirmLabel={t('common.saveChanges')}
+      confirmType="submit"
+      isLoading={editNotesDialog.form.formState.isSubmitting}
+      confirmDisabled={editNotesDialog.form.formState.isSubmitting}
     >
-      <Form
+      <DialogWrapperForm
         form={editNotesDialog.form}
         onSubmit={editNotesDialog.onSubmit}
-        className="flex flex-col gap-y-6"
       >
         <div className="grid gap-5 px-6">
           <FormField
@@ -72,15 +72,7 @@ export function EditNotesDialog(props: EditNotesDialogProps) {
             )}
           />
         </div>
-        <DialogFooter>
-          <DialogCancelButton layout="grow">
-            {t('patientDetail.editNotesDialog.cancelButton')}
-          </DialogCancelButton>
-          <Button type="submit" variant="primary" layout="grow">
-            {t('common.saveChanges')}
-          </Button>
-        </DialogFooter>
-      </Form>
+      </DialogWrapperForm>
     </DialogWrapper>
   );
 }

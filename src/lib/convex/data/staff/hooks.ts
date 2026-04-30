@@ -8,6 +8,7 @@ import type {
   RemoveStaffMemberResponse,
   SetStaffMemberPermissionsRequest,
   SetStaffMemberPermissionsResponse,
+  GetStaffMembersQueryParams,
   StaffQueryOptions,
   UpdateStaffRoleRequest,
   UpdateStaffRoleResponse
@@ -19,9 +20,12 @@ import {
 import { useQuery } from '@tanstack/react-query';
 
 export const hooks = {
-  useGetStaffMembers: (options?: StaffQueryOptions) => {
+  useGetStaffMembers: (
+    params?: GetStaffMembersQueryParams,
+    options?: StaffQueryOptions
+  ) => {
     const query = useQuery({
-      ...staffQueries.list(undefined, options?.enabled)
+      ...staffQueries.list(params, options?.enabled)
     });
 
     return {

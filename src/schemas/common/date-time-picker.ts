@@ -114,6 +114,111 @@ const DATE_FORMATS = [
   'dd'
 ];
 
+const ARABIC_INDIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const EASTERN_ARABIC_INDIC_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+
+const MONTH_ALIASES = [
+  ['january', 'jan', 'يناير', 'كانون الثاني'],
+  ['february', 'feb', 'فبراير', 'شباط'],
+  ['march', 'mar', 'مارس', 'اذار'],
+  ['april', 'apr', 'ابريل', 'نيسان'],
+  ['may', 'مايو', 'ايار'],
+  ['june', 'jun', 'يونيو', 'حزيران'],
+  ['july', 'jul', 'يوليو', 'تموز'],
+  ['august', 'aug', 'اغسطس', 'اب'],
+  ['september', 'sep', 'sept', 'سبتمبر', 'ايلول'],
+  ['october', 'oct', 'اكتوبر', 'تشرين الاول'],
+  ['november', 'nov', 'نوفمبر', 'تشرين الثاني'],
+  ['december', 'dec', 'ديسمبر', 'كانون الاول']
+];
+
+function toLatinDigits(input: string): string {
+  return input
+    .replace(/[٠-٩]/g, (digit) => String(ARABIC_INDIC_DIGITS.indexOf(digit)))
+    .replace(/[۰-۹]/g, (digit) =>
+      String(EASTERN_ARABIC_INDIC_DIGITS.indexOf(digit))
+    );
+}
+
+function normalizeMonthInput(input: string): string {
+  return toLatinDigits(input)
+    .toLowerCase()
+    .replace(/[\u064b-\u065f\u0670]/g, '')
+    .replace(/\u0640/g, '')
+    .replace(/[إأآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/[.,،]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const NORMALIZED_MONTH_ALIASES = MONTH_ALIASES.map((aliases) =>
+  aliases.map(normalizeMonthInput)
+);
+
+function resolveMonthIndex(input: string): number | null {
+  const normalized = normalizeMonthInput(input);
+  if (!normalized) return null;
+
+  const exactIndex = NORMALIZED_MONTH_ALIASES.findIndex((aliases) =>
+    aliases.includes(normalized)
+  );
+  if (exactIndex >= 0) return exactIndex;
+  if (normalized.length < 2) return null;
+
+  let matchingIndex: number | null = null;
+  for (const [index, aliases] of NORMALIZED_MONTH_ALIASES.entries()) {
+    if (!aliases.some((alias) => alias.startsWith(normalized))) {
+      continue;
+    }
+
+    if (matchingIndex !== null && matchingIndex !== index) {
+      return null;
+    }
+    matchingIndex = index;
+  }
+
+  return matchingIndex;
+}
+
+function buildValidDate(year: number, month: number, day: number): Date | null {
+  const date = new Date(year, month, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
+function parseMonthNameDayInput(input: string, year: number): Date | null {
+  const normalized = normalizeMonthInput(input);
+  const dayFirstMatch = normalized.match(/^(\d{1,2})\s+(.+)$/);
+  if (dayFirstMatch) {
+    const day = parseInt(dayFirstMatch[1], 10);
+    const month = resolveMonthIndex(dayFirstMatch[2]);
+    if (month !== null) {
+      return buildValidDate(year, month, day);
+    }
+  }
+
+  const monthFirstMatch = normalized.match(/^(.+)\s+(\d{1,2})$/);
+  if (monthFirstMatch) {
+    const month = resolveMonthIndex(monthFirstMatch[1]);
+    const day = parseInt(monthFirstMatch[2], 10);
+    if (month !== null) {
+      return buildValidDate(year, month, day);
+    }
+  }
+
+  return null;
+}
+
 export function parseFlexibleDate(
   input: string,
   referenceDate: Date
@@ -121,10 +226,11 @@ export function parseFlexibleDate(
   const trimmed = input.trim();
   if (!trimmed) return null;
 
+  const normalizedDigits = toLatinDigits(trimmed);
   const currentYear = new Date().getFullYear();
 
-  if (/^\d{1,2}$/.test(trimmed)) {
-    const day = parseInt(trimmed, 10);
+  if (/^\d{1,2}$/.test(normalizedDigits)) {
+    const day = parseInt(normalizedDigits, 10);
     if (day >= 1 && day <= 31) {
       const result = new Date(currentYear, referenceDate.getMonth(), 1);
       const daysInMonth = new Date(
@@ -138,9 +244,14 @@ export function parseFlexibleDate(
     }
   }
 
+  const monthNameDate = parseMonthNameDayInput(trimmed, currentYear);
+  if (monthNameDate) {
+    return monthNameDate;
+  }
+
   for (const format of DATE_FORMATS) {
     try {
-      const parsed = parse(trimmed, format, referenceDate);
+      const parsed = parse(normalizedDigits, format, referenceDate);
       if (isValid(parsed)) {
         const resultDate = new Date(
           currentYear,
@@ -169,9 +280,15 @@ export function parseFlexibleMonthDayInYear(
   const trimmed = input.trim();
   if (!trimmed) return null;
 
+  const normalizedDigits = toLatinDigits(trimmed);
+  const monthNameDate = parseMonthNameDayInput(trimmed, year);
+  if (monthNameDate) {
+    return monthNameDate;
+  }
+
   for (const format of DATE_FORMATS) {
     try {
-      const parsed = parse(trimmed, format, referenceMonthDate);
+      const parsed = parse(normalizedDigits, format, referenceMonthDate);
       if (isValid(parsed)) {
         const useYear = format.includes('yyyy') ? parsed.getFullYear() : year;
         const result = new Date(useYear, parsed.getMonth(), parsed.getDate());
@@ -189,8 +306,8 @@ export function parseFlexibleMonthDayInYear(
     }
   }
 
-  if (/^\d{1,2}$/.test(trimmed)) {
-    const day = parseInt(trimmed, 10);
+  if (/^\d{1,2}$/.test(normalizedDigits)) {
+    const day = parseInt(normalizedDigits, 10);
     if (day >= 1 && day <= 31) {
       const ref = new Date(year, referenceMonthDate.getMonth(), 1);
       const daysInMonth = new Date(year, ref.getMonth() + 1, 0).getDate();

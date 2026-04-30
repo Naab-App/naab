@@ -17,6 +17,9 @@ export function SendSmsDialog() {
   }, [sendSms.payload]);
 
   const displayPayload = sendSms.payload ?? lastPayload;
+  const title = sendSms.isBulk
+    ? t('sendSms.bulkTitle', 'Send bulk message')
+    : t('sendSms.title');
 
   if (!displayPayload) {
     return null;
@@ -26,7 +29,7 @@ export function SendSmsDialog() {
     <DialogWrapper
       open={sendSms.isOpen}
       onOpenChange={sendSms.handleOpenChange}
-      title={t('sendSms.title')}
+      title={title}
       icon={ChatCircleDotsIcon}
       cancelLabel={t('sendSms.cancel')}
       confirmLabel={t('sendSms.send')}
@@ -36,6 +39,14 @@ export function SendSmsDialog() {
       maxWidth="md:max-w-[560px]"
     >
       <div className="flex flex-col gap-4 px-6">
+        {sendSms.isBulk && (
+          <p className="text-sm text-text-secondary">
+            {t('sendSms.bulkRecipients', {
+              count: sendSms.recipients.length,
+              defaultValue: '{{count}} recipients selected'
+            })}
+          </p>
+        )}
         <VariableTextarea
           value={sendSms.message}
           onChange={sendSms.setMessage}

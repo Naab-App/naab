@@ -60,72 +60,25 @@ function useMenuItemHighlight(
   return { itemRef, onMouseEnter };
 }
 
-interface MenuOpenContextValue {
-  openMenu: () => void;
-  isOpen: boolean;
-  openedByMouseDown: React.RefObject<boolean>;
-}
-
-const MenuOpenContext = createContext<MenuOpenContextValue | null>(null);
-
 function Menu(props: MenuPrimitive.Root.Props) {
-  const {
-    onOpenChange,
-    open: controlledOpen,
-    defaultOpen,
-    children,
-    ...rootProps
-  } = props;
-  const isControlled = controlledOpen !== undefined;
-  const [internalOpen, setInternalOpen] = useState(defaultOpen ?? false);
-  const openedByMouseDown = useRef(false);
-  const open = isControlled ? controlledOpen : internalOpen;
+  const { children, onOpenChange, ...rootProps } = props;
 
-  const directSetOpen = useCallback(
-    (nextOpen: boolean) => {
-      if (!isControlled) {
-        setInternalOpen(nextOpen);
-      }
-      onOpenChange?.(nextOpen, { reason: 'imperative-action' } as never);
-    },
-    [isControlled, onOpenChange]
-  );
-
-  const handleOpenChange = useCallback(
-    (nextOpen: boolean) => {
-      if (openedByMouseDown.current) {
-        openedByMouseDown.current = false;
-        if (!nextOpen) {
-          return;
-        }
-      }
-      if (!nextOpen) {
+  const handleOpenChange = useCallback<
+    NonNullable<MenuPrimitive.Root.Props['onOpenChange']>
+  >(
+    (nextOpen, eventDetails) => {
+      onOpenChange?.(nextOpen, eventDetails);
+      if (!nextOpen && !eventDetails.isCanceled) {
         (document.activeElement as HTMLElement)?.blur();
       }
-      directSetOpen(nextOpen);
     },
-    [directSetOpen]
-  );
-
-  const openMenu = useCallback(() => {
-    directSetOpen(true);
-  }, [directSetOpen]);
-
-  const contextValue = React.useMemo(
-    () => ({ openMenu, isOpen: open, openedByMouseDown }),
-    [openMenu, open]
+    [onOpenChange]
   );
 
   return (
-    <MenuOpenContext.Provider value={contextValue}>
-      <MenuPrimitive.Root
-        open={open}
-        onOpenChange={handleOpenChange}
-        {...rootProps}
-      >
-        {children}
-      </MenuPrimitive.Root>
-    </MenuOpenContext.Provider>
+    <MenuPrimitive.Root {...rootProps} onOpenChange={handleOpenChange}>
+      {children}
+    </MenuPrimitive.Root>
   );
 }
 
@@ -137,12 +90,6 @@ function MenuTrigger(props: MenuPrimitive.Trigger.Props) {
     onPointerDown: onPointerDownProp,
     ...rest
   } = props;
-  const menuOpenContext = useContext(MenuOpenContext);
-  const cleanupRef = useRef<(() => void) | null>(null);
-
-  React.useEffect(() => {
-    return () => cleanupRef.current?.();
-  }, []);
 
   const handleClick = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -161,25 +108,6 @@ function MenuTrigger(props: MenuPrimitive.Trigger.Props) {
           return;
         }
         hapticFromPointerEvent(e);
-        if (e.button !== 0) return;
-        if (menuOpenContext && !menuOpenContext.isOpen) {
-          menuOpenContext.openedByMouseDown.current = true;
-          menuOpenContext.openMenu();
-
-          cleanupRef.current?.();
-          const resetOnPointerUp = () => {
-            setTimeout(() => {
-              menuOpenContext.openedByMouseDown.current = false;
-            }, 0);
-            cleanupRef.current = null;
-          };
-          document.addEventListener('pointerup', resetOnPointerUp, {
-            once: true
-          });
-          cleanupRef.current = () => {
-            document.removeEventListener('pointerup', resetOnPointerUp);
-          };
-        }
       }}
       onClick={handleClick}
     />

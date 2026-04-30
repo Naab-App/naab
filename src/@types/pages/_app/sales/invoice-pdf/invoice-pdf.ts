@@ -1,5 +1,3 @@
-import type { InvoiceListItem } from '@/lib/convex/data/invoices';
-
 export interface InvoiceTreatmentItem {
   id: string;
   treatmentName: string;
@@ -23,10 +21,14 @@ export interface InvoicePDFLabels {
   total: string;
 }
 
+export interface InvoicePDFInvoice {
+  invoiceNumber: string | number;
+}
+
 export interface InvoiceData {
   language: string;
   labels: InvoicePDFLabels;
-  invoice: InvoiceListItem;
+  invoice: InvoicePDFInvoice;
   treatments: InvoiceTreatmentItem[];
   billToName: string;
   billToPhone?: string | null;

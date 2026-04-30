@@ -105,11 +105,7 @@ function isSourceFile(filePath: string): boolean {
 
   const name = basename(filePath);
 
-  return (
-    !name.endsWith('.d.ts') &&
-    !name.includes('.test.') &&
-    !name.includes('.spec.')
-  );
+  return !name.endsWith('.d.ts');
 }
 
 function isIgnoredPath(filePath: string): boolean {

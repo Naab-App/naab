@@ -39,6 +39,12 @@ export interface UpdateInvoiceRequest {
 }
 
 export type UpdateInvoiceResponse = InvoiceResponse;
+export interface UpdateInvoiceBillingPatientRequest {
+  billingPatientId: string | null;
+}
+export type UpdateInvoiceBillingPatientResponse = FunctionReturnType<
+  typeof api.invoices.updateBillingPatient
+>;
 export type DeleteInvoiceResponse = FunctionReturnType<
   typeof api.invoices.remove
 >;

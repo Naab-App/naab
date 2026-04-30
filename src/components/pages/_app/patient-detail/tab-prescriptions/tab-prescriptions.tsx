@@ -23,10 +23,13 @@ export function TabPrescriptions(props: TabPrescriptionsProps) {
         advancedFilters={prescriptionsTable.advancedFilters}
         tabFilter={prescriptionsTable.tabFilter}
         onTabFilterChange={prescriptionsTable.handleTabFilterChange}
+        onSearchChange={prescriptionsTable.onSearchChange}
         containerClassName="px-0"
         searchFields={['clinicalDiagnosis', 'dentistName', 'status']}
         initialSorting={[{ id: 'createdAt', desc: true }]}
         savedFiltersFeature="prescriptions"
+        serverSideSearch
+        manualTabFilter
       />
     </>
   );

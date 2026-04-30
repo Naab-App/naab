@@ -161,7 +161,8 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     sendSmsDialog.open({
       patientId: props.patientDetail.patientId,
       patientName: patient.name,
-      patientPhone
+      patientPhone,
+      patientPhoneRaw
     });
   };
 
@@ -176,6 +177,7 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
       patientId: props.patientDetail.patientId,
       patientName: patient.name,
       patientPhone,
+      patientPhoneRaw,
       defaultMessage: reminderMessage
     });
   };

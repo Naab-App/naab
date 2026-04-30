@@ -45,7 +45,7 @@ export function FieldSelect(props: FieldSelectProps) {
     <Select value={props.value} onValueChange={props.onChange}>
       <SelectTrigger
         className={cn(
-          'h-9 gap-2 text-sm px-3 whitespace-nowrap',
+          'h-9 gap-2 text-sm ps-3 pe-2 whitespace-nowrap',
           FIELD_TRIGGER_WIDTH_CLASS
         )}
       >

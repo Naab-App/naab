@@ -1,15 +1,9 @@
 import { lazy, useEffect, useState } from 'react';
-import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
+import { PaymentDialog } from '@/components/dialogts/core/payment-dialog/payment-dialog';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
+import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 
-const LazyPaymentDialog = lazy(() =>
-  import('@/components/dialogts/core/payment-dialog/payment-dialog').then(
-    (module) => ({
-      default: module.PaymentDialog
-    })
-  )
-);
 const LazyDeferredLayoutManagers = lazy(() =>
   import('@/components/core/deferred-layout-managers').then((module) => ({
     default: module.DeferredLayoutManagers
@@ -31,7 +25,7 @@ export function Layout() {
   return (
     <>
       <DeferredLazyRender isOpen={paymentDialog.isOpen} keepMountedAfterOpen>
-        <LazyPaymentDialog paymentDialog={paymentDialog} />
+        <PaymentDialog paymentDialog={paymentDialog} />
       </DeferredLazyRender>
       <DeferredLazyRender isOpen={isLayoutManagersReady}>
         {isLayoutManagersReady ? <LazyDeferredLayoutManagers /> : null}

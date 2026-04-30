@@ -3,6 +3,7 @@ import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
+  DataTableSelectionConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
@@ -34,6 +35,7 @@ export interface DataTablePageProps<
   isLoading?: boolean;
   tabs?: DataTableTabsConfig<TData>;
   action?: DataTableAction;
+  selection?: DataTableSelectionConfig<TData>;
   rowActions?: DataTableRowActionsConfig<TData>;
   pageSize?: number;
   labels?: DataTablePageLabels;
@@ -53,6 +55,7 @@ export interface DataTablePageProps<
   containerClassName?: string;
   tabFilter?: TTab;
   onTabFilterChange?: (value: TTab) => void;
+  onTabPrefetch?: (value: TTab) => Promise<void>;
   customFilterFn?: (item: TData, filterValue: string) => boolean;
   customFilter?: ReactNode;
   searchFields?: (keyof TData)[];
@@ -62,6 +65,7 @@ export interface DataTablePageProps<
   columnSortMapping?: ColumnSortMapping;
   clientSortedColumnIds?: string[];
   manualTabFilter?: boolean;
+  serverSideTabs?: boolean;
   serverSideSearch?: boolean;
   filterFields?: FilterFieldDefinition[];
   savedFiltersFeature?: string;

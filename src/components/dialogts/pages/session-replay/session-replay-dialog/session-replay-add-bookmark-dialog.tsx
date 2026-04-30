@@ -1,12 +1,10 @@
-import { useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { BookmarkSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import {
-  DialogCancelButton,
-  DialogFooter,
-  DialogWrapper
+  DialogWrapper,
+  useDialogWrapperFormId
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -18,10 +16,71 @@ interface SessionReplayAddBookmarkDialogProps {
   isSubmitting: boolean;
 }
 
+function SessionReplayAddBookmarkFormFields(props: {
+  title: string;
+  setTitle: (value: string) => void;
+  description: string;
+  setDescription: (value: string) => void;
+  isSubmitting: boolean;
+  onSubmit: SessionReplayAddBookmarkDialogProps['onSubmit'];
+}) {
+  const formId = useDialogWrapperFormId();
+  const { t } = useTranslation();
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = props.title.trim();
+    if (!trimmed) {
+      return;
+    }
+    props.onSubmit({ title: trimmed, description: props.description.trim() });
+  };
+
+  return (
+    <form
+      id={formId}
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-6"
+    >
+      <div className="grid gap-4 px-6">
+        <div className="grid gap-2">
+          <Label htmlFor="replay-bookmark-title">
+            {t('admin.replays.bookmarks.titleField')}
+          </Label>
+          <Input
+            id="replay-bookmark-title"
+            value={props.title}
+            onChange={(e) => props.setTitle(e.target.value)}
+            placeholder={t('admin.replays.bookmarks.titlePlaceholder')}
+            autoComplete="off"
+            maxLength={255}
+            disabled={props.isSubmitting}
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="replay-bookmark-description">
+            {t('admin.replays.bookmarks.descriptionField')}
+          </Label>
+          <Textarea
+            id="replay-bookmark-description"
+            value={props.description}
+            onChange={(e) => props.setDescription(e.target.value)}
+            placeholder={t('admin.replays.bookmarks.descriptionPlaceholder')}
+            rows={3}
+            maxLength={2000}
+            disabled={props.isSubmitting}
+            className="min-h-[5rem] resize-y"
+          />
+        </div>
+      </div>
+    </form>
+  );
+}
+
 export function SessionReplayAddBookmarkDialog(
   props: SessionReplayAddBookmarkDialogProps
 ) {
-  const { open, onOpenChange, onSubmit, isSubmitting } = props;
+  const { open, onOpenChange, isSubmitting } = props;
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -33,23 +92,6 @@ export function SessionReplayAddBookmarkDialog(
     }
   }, [open]);
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    const trimmed = title.trim();
-    if (!trimmed) {
-      return;
-    }
-    onSubmit({ title: trimmed, description: description.trim() });
-  };
-
-  const submitBookmark = () => {
-    const trimmed = title.trim();
-    if (!trimmed || isSubmitting) {
-      return;
-    }
-    onSubmit({ title: trimmed, description: description.trim() });
-  };
-
   return (
     <DialogWrapper
       open={open}
@@ -57,57 +99,20 @@ export function SessionReplayAddBookmarkDialog(
       title={t('admin.replays.bookmarks.addTitle')}
       icon={BookmarkSimpleIcon}
       isLoading={isSubmitting}
-      hideFooter
       maxWidth="max-w-md"
-      onEnterSubmit={submitBookmark}
-      isEnterDisabled={() => isSubmitting || !title.trim()}
+      cancelLabel={t('admin.replays.bookmarks.cancel')}
+      confirmLabel={t('admin.replays.bookmarks.save')}
+      confirmType="submit"
+      confirmDisabled={isSubmitting || !title.trim()}
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-        <div className="grid gap-4 px-6">
-          <div className="grid gap-2">
-            <Label htmlFor="replay-bookmark-title">
-              {t('admin.replays.bookmarks.titleField')}
-            </Label>
-            <Input
-              id="replay-bookmark-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={t('admin.replays.bookmarks.titlePlaceholder')}
-              autoComplete="off"
-              maxLength={255}
-              disabled={isSubmitting}
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="replay-bookmark-description">
-              {t('admin.replays.bookmarks.descriptionField')}
-            </Label>
-            <Textarea
-              id="replay-bookmark-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={t('admin.replays.bookmarks.descriptionPlaceholder')}
-              rows={3}
-              maxLength={2000}
-              disabled={isSubmitting}
-              className="min-h-[5rem] resize-y"
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <DialogCancelButton layout="grow" disabled={isSubmitting}>
-            {t('admin.replays.bookmarks.cancel')}
-          </DialogCancelButton>
-          <Button
-            type="submit"
-            variant="primary"
-            layout="grow"
-            disabled={isSubmitting || !title.trim()}
-          >
-            {t('admin.replays.bookmarks.save')}
-          </Button>
-        </DialogFooter>
-      </form>
+      <SessionReplayAddBookmarkFormFields
+        title={title}
+        setTitle={setTitle}
+        description={description}
+        setDescription={setDescription}
+        isSubmitting={isSubmitting}
+        onSubmit={props.onSubmit}
+      />
     </DialogWrapper>
   );
 }

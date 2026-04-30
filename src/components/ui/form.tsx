@@ -138,7 +138,7 @@ function FormItem(props: React.ComponentProps<'div'>) {
       <div
         data-slot="form-item"
         className={cn(
-          'grid gap-2 text-start flex flex-col overflow-hidden',
+          'grid gap-1.5 text-start flex flex-col overflow-hidden',
           className
         )}
         {...itemProps}

@@ -31,6 +31,7 @@ interface DateTimePickerProps {
   className?: string;
   mode?: DateTimePickerMode;
   showDuration?: boolean;
+  hideInput?: boolean;
   onBeforeApply?: (
     params: ConflictCheckParams
   ) => Promise<LocalizedMessage | null>;
@@ -57,6 +58,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
     className,
     mode: modeProp,
     showDuration: showDurationProp,
+    hideInput = false,
     onBeforeApply,
     forceTextStart
   } = props;
@@ -70,6 +72,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
   const includesDate = mode === 'date' || mode === 'datetime';
   const includesTime = mode === 'time' || mode === 'datetime';
   const showDuration = (showDurationProp ?? true) && includesTime;
+  const showInput = !hideInput && (includesDate || includesTime);
   const [isVisible, setIsVisible] = React.useState(false);
   const [shouldAnimate, setShouldAnimate] = React.useState(false);
   const [isChecking, setIsChecking] = React.useState(false);
@@ -255,6 +258,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         direction={direction}
         includesDate={includesDate}
         includesTime={includesTime}
+        showInput={showInput}
         showDuration={showDuration}
         dateTimePicker={dateTimePicker}
         dateTimeInputRef={dateTimeInputRef}
@@ -282,6 +286,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
       className={className}
       includesDate={includesDate}
       includesTime={includesTime}
+      showInput={showInput}
       showDuration={showDuration}
       dateTimePicker={dateTimePicker}
       dateTimeInputRef={dateTimeInputRef}

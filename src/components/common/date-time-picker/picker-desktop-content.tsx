@@ -21,6 +21,7 @@ interface PickerDesktopContentProps {
   className?: string;
   includesDate: boolean;
   includesTime: boolean;
+  showInput: boolean;
   showDuration: boolean;
   dateTimePicker: DateTimePickerResultHook;
   dateTimeInputRef: React.RefObject<{
@@ -88,7 +89,7 @@ export function PickerDesktopContent(props: PickerDesktopContentProps) {
       >
         <div className="flex">
           <div className="flex flex-col w-[296px] shrink-0">
-            {(props.includesDate || props.includesTime) && (
+            {props.showInput && (
               <div className="px-4 pt-4">
                 <DateTimeInput
                   ref={props.dateTimeInputRef}

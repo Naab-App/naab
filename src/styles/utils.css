@@ -323,3 +323,25 @@ input[type='password']::-webkit-outer-spin-button {
     scale: 1.05;
   }
 }
+
+/*
+ * DataTableCore selection column — fixed physical width.
+ * Tailwind classes + inline styles alone lose to table-cell intrinsic min-width,
+ * table-fixed slack distribution, and TableHead/TableCell defaults (`px-2`, `p-2`, `max-w-xs`).
+ */
+col.data-table-selection-col {
+  width: 30px !important;
+  min-width: 30px !important;
+  max-width: 30px !important;
+}
+
+th.data-table-selection-cell,
+td.data-table-selection-cell {
+  width: 30px !important;
+  min-width: 30px !important;
+  max-width: 30px !important;
+  box-sizing: border-box !important;
+  padding-block: 0.75rem !important;
+  padding-inline: 0 !important;
+  overflow: hidden !important;
+}

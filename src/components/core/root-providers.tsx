@@ -9,7 +9,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig, MotionGlobalConfig } from 'motion/react';
 import { ThemeProvider } from 'next-themes';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
-import { SentryRootBoundary } from '@/components/core/sentry-root-boundary';
+import { RootErrorBoundary } from '@/components/core/root-error-boundary';
 import { DialogLayerToaster, Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useReducedMotionPreference } from '@/hooks/common/reduced-motion';
@@ -78,7 +78,7 @@ export function RootProviders(props: RootProvidersProps) {
                   >
                     <LazySignOutConfirmationDialog />
                   </DeferredLazyRender>
-                  <SentryRootBoundary>{props.children}</SentryRootBoundary>
+                  <RootErrorBoundary>{props.children}</RootErrorBoundary>
                 </QueryClientProvider>
               </ConvexRootProvider>
             </I18nProvider>

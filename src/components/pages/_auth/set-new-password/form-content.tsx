@@ -2,6 +2,7 @@ import type { SetNewPasswordFormSchema } from '@/schemas/pages/_auth/set-new-pas
 import { useTranslation } from 'react-i18next';
 import { Form } from '@/components/common/form-wrapper';
 import { PasswordInput } from '@/components/common/password-input/password-input';
+import { PasswordInputWithStrength } from '@/components/common/password-input/password-input-with-strength';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -31,11 +32,11 @@ export function FormContent(props: FormContentProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel required>
+              <FormLabel>
                 {t('setNewPassword.formContent.passwordLabel')}
               </FormLabel>
               <FormControl>
-                <PasswordInput
+                <PasswordInputWithStrength
                   id="password"
                   placeholder={t(
                     'setNewPassword.formContent.passwordPlaceholder'
@@ -47,7 +48,6 @@ export function FormContent(props: FormContentProps) {
                   {...field}
                 />
               </FormControl>
-              <FormMessage />
             </FormItem>
           )}
         />
@@ -56,7 +56,7 @@ export function FormContent(props: FormContentProps) {
           name="confirmPassword"
           render={({ field }) => (
             <FormItem>
-              <FormLabel required>
+              <FormLabel>
                 {t('setNewPassword.formContent.confirmPasswordLabel')}
               </FormLabel>
               <FormControl>

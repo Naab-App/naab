@@ -1,5 +1,8 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, FormEventHandler, ReactNode } from 'react';
+import * as React from 'react';
+import type { FieldValues, UseFormReturn } from 'react-hook-form';
 import type { Icon } from '@phosphor-icons/react';
+import { Form as FormWrapperForm } from '@/components/common/form-wrapper';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
   Dialog,
@@ -15,6 +18,45 @@ import {
 import { Button } from '@/components/ui/button';
 import { DrawerTitle } from '@/components/ui/drawer';
 import { cn } from '@/utils/common/cn';
+
+const DialogWrapperFormIdContext = React.createContext<string | null>(null);
+
+export function useDialogWrapperFormId(): string {
+  const id = React.useContext(DialogWrapperFormIdContext);
+  if (id === null) {
+    throw new Error('useDialogWrapperFormId must be used within DialogWrapper');
+  }
+  return id;
+}
+
+export interface DialogWrapperFormProps<T extends FieldValues> {
+  form: UseFormReturn<T, unknown, unknown>;
+  children: React.ReactNode;
+  onSubmit?: FormEventHandler;
+  className?: string;
+  id?: string;
+}
+
+export function DialogWrapperForm<T extends FieldValues>(
+  props: DialogWrapperFormProps<T>
+) {
+  const contextFormId = React.useContext(DialogWrapperFormIdContext);
+  if (contextFormId === null) {
+    throw new Error('DialogWrapperForm must be used within DialogWrapper');
+  }
+  const formElementId = props.id ?? contextFormId;
+
+  return (
+    <FormWrapperForm
+      form={props.form}
+      onSubmit={props.onSubmit}
+      className={cn('flex flex-col gap-y-6', props.className)}
+      id={formElementId}
+    >
+      {props.children}
+    </FormWrapperForm>
+  );
+}
 
 export interface DialogWrapperProps {
   open: boolean;
@@ -48,6 +90,11 @@ export interface DialogWrapperProps {
   hideFooter?: boolean;
   onEnterSubmit?: () => void;
   isEnterDisabled?: () => boolean;
+  renderConfirmButton?: (ctx: {
+    formId: string;
+    disabled: boolean;
+    isLoading: boolean;
+  }) => ReactNode;
 }
 
 interface DialogWrapperHeaderProps {
@@ -69,13 +116,19 @@ interface DialogWrapperCancelButtonProps extends ComponentProps<'button'> {
 
 interface DialogWrapperActionsProps {
   cancelLabel: ReactNode;
-  confirmLabel: ReactNode;
+  confirmLabel?: ReactNode;
   isLoading?: boolean;
   onConfirm?: () => void;
   confirmDisabled?: boolean;
   confirmVariant?: 'primary' | 'secondary' | 'outline' | 'destructive';
   confirmType?: 'button' | 'submit';
+  confirmFormId?: string;
   footerClassName?: string;
+  renderConfirmButton?: (ctx: {
+    formId: string;
+    disabled: boolean;
+    isLoading: boolean;
+  }) => ReactNode;
 }
 
 function DialogWrapperTitleContent(props: { children: ReactNode }) {
@@ -153,33 +206,55 @@ export function DialogWrapperActions(props: DialogWrapperActionsProps) {
   const confirmType = props.confirmType ?? 'button';
   const confirmVariant = props.confirmVariant ?? 'primary';
   const isConfirmDisabled = !!(props.confirmDisabled || props.isLoading);
+  const formId = props.confirmFormId ?? '';
+
+  const confirmControl = props.renderConfirmButton ? (
+    props.renderConfirmButton({
+      formId,
+      disabled: isConfirmDisabled,
+      isLoading: !!props.isLoading
+    })
+  ) : (
+    <Button
+      type={confirmType}
+      variant={confirmVariant}
+      layout="grow"
+      form={confirmType === 'submit' ? props.confirmFormId : undefined}
+      onClick={confirmType === 'button' ? props.onConfirm : undefined}
+      disabled={isConfirmDisabled}
+      loading={props.isLoading}
+    >
+      {props.confirmLabel}
+    </Button>
+  );
 
   return (
     <DialogFooter className={props.footerClassName}>
       <DialogCancelButton layout="grow" disabled={props.isLoading}>
         {props.cancelLabel}
       </DialogCancelButton>
-      <Button
-        type={confirmType}
-        variant={confirmVariant}
-        layout="grow"
-        onClick={confirmType === 'button' ? props.onConfirm : undefined}
-        disabled={isConfirmDisabled}
-      >
-        {props.confirmLabel}
-      </Button>
+      {confirmControl}
     </DialogFooter>
   );
 }
 
 function DialogWrapperContent(
-  props: Omit<DialogWrapperProps, 'open' | 'onOpenChange'>
+  props: DialogWrapperProps & { dialogFormId: string }
 ) {
   const maxWidth = props.maxWidth ?? 'md:max-w-[500px]';
   const showCloseButton = props.showCloseButton ?? true;
   const showHeader = props.showHeader ?? true;
+  const confirmType = props.confirmType ?? 'button';
+  const hasConfirmAction =
+    props.renderConfirmButton !== undefined ||
+    props.confirmLabel !== undefined;
   const hasDefaultFooter =
-    !props.hideFooter && props.cancelLabel && props.confirmLabel;
+    !props.hideFooter &&
+    props.cancelLabel &&
+    hasConfirmAction &&
+    (confirmType === 'submit' ||
+      props.onConfirm !== undefined ||
+      props.renderConfirmButton !== undefined);
 
   return (
     <DialogContent
@@ -206,7 +281,9 @@ function DialogWrapperContent(
           {props.title}
         </DialogWrapperTitle>
       )}
-      <DialogBody className={cn('flex flex-col gap-6', props.bodyClassName)}>
+      <DialogBody
+        className={cn('flex flex-col gap-6 py-6', props.bodyClassName)}
+      >
         {props.description && (
           <div className="grid gap-2 px-6 overflow-hidden">
             <DialogDescription className="text-base font-medium text-text-secondary break-words">
@@ -233,7 +310,9 @@ function DialogWrapperContent(
           confirmDisabled={props.confirmDisabled}
           confirmVariant={props.confirmVariant}
           confirmType={props.confirmType}
+          confirmFormId={props.dialogFormId}
           footerClassName={props.footerClassName}
+          renderConfirmButton={props.renderConfirmButton}
         />
       ) : null}
     </DialogContent>
@@ -241,25 +320,46 @@ function DialogWrapperContent(
 }
 
 export function DialogWrapper(props: DialogWrapperProps) {
+  const rawId = React.useId();
+  const dialogFormId = `dms-dialog-form-${rawId.replace(/:/g, '')}`;
+
   const handleOpenChange = (open: boolean) => {
     props.onOpenChange(open);
   };
 
+  const requestFormSubmit = React.useCallback(() => {
+    const el = document.getElementById(dialogFormId);
+    if (el instanceof HTMLFormElement) {
+      el.requestSubmit();
+    }
+  }, [dialogFormId]);
+
+  const confirmType = props.confirmType ?? 'button';
+  const resolvedOnEnterSubmit =
+    props.onEnterSubmit ??
+    (confirmType === 'submit' ? requestFormSubmit : props.onConfirm);
+
+  const canUseEnterSubmit =
+    props.onConfirm !== undefined || confirmType === 'submit';
+
+  const resolvedIsEnterDisabled =
+    props.isEnterDisabled ??
+    (canUseEnterSubmit
+      ? () => !!(props.confirmDisabled || props.isLoading)
+      : undefined);
+
   return (
-    <Dialog
-      open={props.open}
-      onOpenChange={handleOpenChange}
-      disableAnimations={props.disableAnimations}
-      onEnterSubmit={props.onEnterSubmit ?? props.onConfirm}
-      isEnterDisabled={
-        props.isEnterDisabled ??
-        (props.onConfirm
-          ? () => !!(props.confirmDisabled || props.isLoading)
-          : undefined)
-      }
-    >
-      <DialogWrapperContent {...props} />
-    </Dialog>
+    <DialogWrapperFormIdContext.Provider value={dialogFormId}>
+      <Dialog
+        open={props.open}
+        onOpenChange={handleOpenChange}
+        disableAnimations={props.disableAnimations}
+        onEnterSubmit={resolvedOnEnterSubmit}
+        isEnterDisabled={resolvedIsEnterDisabled}
+      >
+        <DialogWrapperContent {...props} dialogFormId={dialogFormId} />
+      </Dialog>
+    </DialogWrapperFormIdContext.Provider>
   );
 }
 

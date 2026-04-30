@@ -54,6 +54,26 @@
   font-display: swap;
 }
 
+:root {
+  --app-font-family-rtl:
+    'Tajawal', 'Amiri', 'Geist', 'PT Serif', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans',
+    'Droid Sans', 'Helvetica Neue', sans-serif;
+  --app-font-family-ltr:
+    'Geist', 'PT Serif', 'Tajawal', 'Amiri', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans',
+    'Droid Sans', 'Helvetica Neue', sans-serif;
+  --guest-auth-font-family: var(--app-font-family-ltr);
+}
+
+:root[dir='rtl'] {
+  --guest-auth-font-family: var(--app-font-family-rtl);
+}
+
+:root[dir='ltr'] {
+  --guest-auth-font-family: var(--app-font-family-ltr);
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -90,41 +110,11 @@
   }
   :root[dir='rtl'] body,
   body[dir='rtl'] {
-    font-family:
-      'Tajawal',
-      'Amiri',
-      'Geist',
-      'PT Serif',
-      -apple-system,
-      BlinkMacSystemFont,
-      'Segoe UI',
-      'Roboto',
-      'Oxygen',
-      'Ubuntu',
-      'Cantarell',
-      'Fira Sans',
-      'Droid Sans',
-      'Helvetica Neue',
-      sans-serif;
+    font-family: var(--app-font-family-rtl);
   }
   :root[dir='ltr'] body,
   body[dir='ltr'] {
-    font-family:
-      'Geist',
-      'PT Serif',
-      'Tajawal',
-      'Amiri',
-      -apple-system,
-      BlinkMacSystemFont,
-      'Segoe UI',
-      'Roboto',
-      'Oxygen',
-      'Ubuntu',
-      'Cantarell',
-      'Fira Sans',
-      'Droid Sans',
-      'Helvetica Neue',
-      sans-serif;
+    font-family: var(--app-font-family-ltr);
   }
 
   code {

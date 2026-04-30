@@ -1,6 +1,8 @@
 import type { PriorityActionKey } from '@/@types/pages/_app/patient-detail/patient-header/patient-header-actions';
 import {
+  BellRingingIcon,
   CalendarPlusIcon,
+  ChatCircleDotsIcon,
   DotsThreeVerticalIcon,
   FileArrowUpIcon,
   PencilSimpleIcon,
@@ -19,6 +21,8 @@ import { cn } from '@/utils/common/cn';
 interface PatientHeaderActionsProps {
   patientHeader: PatientHeaderHook;
 }
+
+const MAX_VISIBLE_PRIORITY_ACTIONS = 2;
 
 export function PatientHeaderActions(props: PatientHeaderActionsProps) {
   const { t } = useTranslation();
@@ -46,11 +50,14 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
     priorityActionKeys.push('uploadFiles');
   }
   const visiblePriorityActionKeys = new Set<PriorityActionKey>(
-    priorityActionKeys.slice(0, 2)
+    priorityActionKeys.slice(0, MAX_VISIBLE_PRIORITY_ACTIONS)
   );
-  const overflowPriorityActionKeys = priorityActionKeys.slice(2);
+  const overflowPriorityActionKeys = priorityActionKeys.slice(
+    MAX_VISIBLE_PRIORITY_ACTIONS
+  );
   const showActionsMenu =
     overflowPriorityActionKeys.length > 0 ||
+    props.patientHeader.hasPhone ||
     props.patientHeader.canEditPatient ||
     props.patientHeader.canManageFamily;
 
@@ -149,6 +156,15 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
                 {t('patientDetail.callAction')}
               </MenuItem>
             )}
+            {props.patientHeader.hasPhone && (
+              <MenuItem
+                className="cursor-pointer"
+                onClick={props.patientHeader.handleOpenSendSmsDialog}
+              >
+                <ChatCircleDotsIcon className="size-4" />
+                {t('patientDetail.smsAction')}
+              </MenuItem>
+            )}
             {overflowPriorityActionKeys.includes('uploadFiles') && (
               <MenuItem
                 className="cursor-pointer"
@@ -156,6 +172,15 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
               >
                 <FileArrowUpIcon className="size-4" />
                 {t('patientDetail.uploadFilesAction')}
+              </MenuItem>
+            )}
+            {props.patientHeader.hasPhone && (
+              <MenuItem
+                className="cursor-pointer"
+                onClick={props.patientHeader.handleSendVisitReminder}
+              >
+                <BellRingingIcon className="size-4" />
+                {t('patientDetail.sendVisitReminderAction')}
               </MenuItem>
             )}
             {props.patientHeader.canEditPatient && (

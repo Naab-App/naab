@@ -1,3 +1,4 @@
+import { GC_TIME } from '@/api/common/constants';
 import { queries as dashboardQueries } from '@/lib/convex/data/dashboard/queries';
 import type {
   DashboardQueryOptions,
@@ -60,7 +61,8 @@ export const hooks = {
     options?: DashboardQueryOptions
   ) => {
     const query = useQuery({
-      ...dashboardQueries.todayVisits(params, options?.enabled)
+      ...dashboardQueries.todayVisits(params, options?.enabled),
+      gcTime: GC_TIME.LONG
     });
 
     return {

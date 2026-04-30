@@ -24,7 +24,7 @@ import {
 
 export type UsePatientDialogHook = ReturnType<typeof usePatientDialog>;
 
-interface PatientData {
+export interface PatientDialogPatientData {
   patientId: string;
   patientName: string;
   patientPhone: string | null;
@@ -34,7 +34,7 @@ interface PatientData {
 }
 
 interface PatientDialogOptions {
-  patient?: PatientData | null;
+  patient?: PatientDialogPatientData | null;
   onSuccess?: () => void;
 }
 
@@ -103,15 +103,23 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       const phoneRaw = fullPatient?.phone ?? patientPhone;
       const gender = fullPatient?.gender ?? patientGender;
 
+      const dob = parseDateOnlyStringToLocalDate(
+        fullPatient?.dateOfBirth ?? patientDateOfBirth
+      );
+
       return {
         name,
         phone: phoneRaw
           ? expandIsraelPalestinePhoneForNationalInput(phoneRaw)
           : '',
         gender: gender === 'other' || gender === null ? null : gender,
-        dateOfBirth: parseDateOnlyStringToLocalDate(
-          fullPatient?.dateOfBirth ?? patientDateOfBirth
-        )
+        dateOfBirthMonthDay:
+          dob != null
+            ? new Date(2000, dob.getMonth(), dob.getDate())
+            : null,
+        dateOfBirthYear: dob != null ? dob.getFullYear() : null,
+        dateOfBirth: dob,
+        dentitionType: null
       };
     }
 
@@ -119,7 +127,10 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       name: '',
       phone: '',
       gender: null as 'male' | 'female' | null,
-      dateOfBirth: null
+      dateOfBirthMonthDay: null,
+      dateOfBirthYear: null,
+      dateOfBirth: null,
+      dentitionType: 'adult' as const
     };
   }, [
     fullPatient,
@@ -273,6 +284,8 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       selectedIds: selectedAllergyIds,
       setSelectedIds: setSelectedAllergyIds,
       isLoading: allergiesIsLoading
-    }
+    },
+    isLimitReached: false,
+    patientLimit: { message: '' }
   };
 }

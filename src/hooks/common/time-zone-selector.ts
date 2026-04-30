@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
-import { useFloatingListHighlight } from '@/hooks/common/floating-list-highlight';
+import { useDropdownListNavigation } from '@/hooks/common/dropdown-list-navigation';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import {
   type TimeZoneOption,
@@ -146,27 +146,6 @@ export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
     [highlightItems]
   );
 
-  const {
-    highlightedIndex,
-    highlightedIndexRef,
-    slabHighlight,
-    requestHighlightForIndex,
-    onArrowDown,
-    onArrowUp
-  } = useFloatingListHighlight<TimeZoneHighlightItem>({
-    isOpen,
-    items: highlightItems,
-    getItemKey: (item) => item.option.value,
-    listContainerElement: scrollElement,
-    resetKey: query,
-    initialIndex: query.trim() ? 0 : selectedHighlightIndex,
-    onScrollToItem: (item, _index, reason) => {
-      virtualizer.scrollToIndex(item.flatIndex, {
-        align: reason === 'initial' ? 'center' : 'auto'
-      });
-    }
-  });
-
   const handleSelect = React.useCallback(
     (timeZone: string) => {
       onChange(timeZone);
@@ -177,50 +156,41 @@ export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
     [onChange]
   );
 
-  const handleKeyDown = React.useCallback(
-    (e: React.KeyboardEvent) => {
-      if (!isOpen) {
-        return;
-      }
-
-      if (e.key === 'ArrowDown') {
-        if (highlightItems.length === 0) return;
-        e.preventDefault();
-        onArrowDown();
-      } else if (e.key === 'ArrowUp') {
-        if (highlightItems.length === 0) return;
-        e.preventDefault();
-        onArrowUp();
-      } else if (e.key === 'Enter') {
-        if (highlightItems.length === 0) return;
-        e.preventDefault();
-        const item = highlightItems[highlightedIndexRef.current];
-        if (item) {
-          handleSelect(item.option.value);
-        }
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        setIsOpen(false);
-        setQuery('');
-        searchInputRef.current?.blur();
-      }
-    },
-    [
-      isOpen,
-      highlightItems,
-      highlightedIndexRef,
-      handleSelect,
-      onArrowDown,
-      onArrowUp
-    ]
-  );
-
   const handleOpenChange = React.useCallback((open: boolean) => {
     setIsOpen(open);
     if (!open) {
       setQuery('');
     }
   }, []);
+
+  const handleSelectHighlightItem = React.useCallback(
+    (item: TimeZoneHighlightItem) => {
+      handleSelect(item.option.value);
+    },
+    [handleSelect]
+  );
+
+  const handleNavigationClose = React.useCallback(() => {
+    setIsOpen(false);
+    setQuery('');
+    searchInputRef.current?.blur();
+  }, []);
+
+  const listNavigation = useDropdownListNavigation<TimeZoneHighlightItem>({
+    isOpen,
+    items: highlightItems,
+    getItemKey: (item) => item.option.value,
+    listContainerElement: scrollElement,
+    resetKey: query,
+    initialIndex: query.trim() ? 0 : selectedHighlightIndex,
+    onSelect: handleSelectHighlightItem,
+    onClose: handleNavigationClose,
+    onScrollToItem: (item, _index, reason) => {
+      virtualizer.scrollToIndex(item.flatIndex, {
+        align: reason === 'initial' ? 'center' : 'auto'
+      });
+    }
+  });
 
   React.useEffect(() => {
     if (isOpen && searchInputRef.current && canAutoFocus()) {
@@ -239,16 +209,16 @@ export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
     flatItems,
     recentOptions,
     virtualizer,
-    highlightedIndex,
-    slabHighlight,
+    highlightedIndex: listNavigation.highlightedIndex,
+    slabHighlight: listNavigation.slabHighlight,
     optionIndexByValue,
     triggerLabel,
     searchInputRef,
     setScrollElement,
     setQuery,
-    requestHighlightForIndex,
+    requestHighlightForIndex: listNavigation.requestHighlightForIndex,
     handleSelect,
-    handleKeyDown,
+    handleKeyDown: listNavigation.handleKeyDown,
     handleOpenChange
   };
 }

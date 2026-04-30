@@ -28,8 +28,7 @@ const proc = Bun.spawn(
     'bun',
     'run',
     'scripts/check/tools/find-unused-exports.ts',
-    '--json',
-    '--exclude-tests'
+    '--json'
   ],
   {
     stdout: 'pipe',

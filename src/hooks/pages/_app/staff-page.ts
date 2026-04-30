@@ -7,6 +7,7 @@ import type {
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import type {
+  GetStaffMembersQueryParams,
   StaffMemberRow,
   StaffSortBy
 } from '@/lib/convex/data/staff';
@@ -62,7 +63,7 @@ function splitConvexMembers(rows: StaffMemberRow[] | undefined): {
       pending.push({
         id: row.memberId,
         email: row.user?.email?.trim() ?? '',
-        role: row.role ?? 'dentist',
+        role: row.role ?? 'member',
         status: 'pending',
         expiresAt: new Date(row.invitedAt ?? row.joinedAt),
         organizationId: '',
@@ -74,7 +75,7 @@ function splitConvexMembers(rows: StaffMemberRow[] | undefined): {
     members.push({
       id: row.memberId,
       userId: row.userId,
-      role: row.role ?? 'dentist',
+      role: row.role ?? 'member',
       createdAt: new Date(row.acceptedAt ?? row.joinedAt),
       user: row.user
         ? {
@@ -130,7 +131,39 @@ export function useStaffPage() {
 
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
   const activeClinicId = activeClinic?.id ?? null;
-  const memberRowsQuery = staffHooks.useGetStaffMembers({
+  const tabFilter = (tab ?? DEFAULT_TAB_FILTER) as StaffTabFilter;
+  const queryParams = useMemo<GetStaffMembersQueryParams>(() => {
+    const params: GetStaffMembersQueryParams = {};
+    const trimmedSearch = search.trim();
+
+    if (
+      tabFilter === 'owner' ||
+      tabFilter === 'admin' ||
+      tabFilter === 'dentist' ||
+      tabFilter === 'receptionist' ||
+      tabFilter === 'member'
+    ) {
+      params.role = tabFilter;
+    }
+    if (trimmedSearch) {
+      params.search = trimmedSearch;
+    }
+    if (tableFilters.serializedFilter) {
+      params.filter = tableFilters.serializedFilter;
+    }
+    if (tableSort.sortParams.sortBy) {
+      params.sortBy = tableSort.sortParams.sortBy;
+      params.sortOrder = tableSort.sortParams.sortOrder;
+    }
+
+    return params;
+  }, [
+    search,
+    tableFilters.serializedFilter,
+    tableSort.sortParams,
+    tabFilter
+  ]);
+  const memberRowsQuery = staffHooks.useGetStaffMembers(queryParams, {
     enabled: !!activeClinicId
   });
   const memberRows = memberRowsQuery.data;
@@ -139,33 +172,6 @@ export function useStaffPage() {
     () => splitConvexMembers(memberRows),
     [memberRows]
   );
-
-  const filteredMembers = useMemo(() => {
-    if (!search) {
-      return members;
-    }
-
-    const needle = search.toLowerCase();
-
-    return members.filter((member) => {
-      const name = member.user?.name?.toLowerCase() ?? '';
-      const email = member.user?.email?.toLowerCase() ?? '';
-
-      return name.includes(needle) || email.includes(needle);
-    });
-  }, [members, search]);
-
-  const filteredPending = useMemo(() => {
-    if (!search) {
-      return pending;
-    }
-
-    const needle = search.toLowerCase();
-
-    return pending.filter((invite) =>
-      invite.email.toLowerCase().includes(needle)
-    );
-  }, [pending, search]);
 
   const dentistsData = useMemo(
     () =>
@@ -195,13 +201,13 @@ export function useStaffPage() {
   );
 
   const staff = useStaff({
-    membersData: filteredMembers,
-    invitationsData: filteredPending,
+    membersData: members,
+    invitationsData: pending,
     dentistsData,
     isLoading: !!activeClinicId && memberRowsQuery.isPending,
-    isFetching: false,
+    isFetching: !!activeClinicId && memberRowsQuery.isFetching,
     tableSorting: tableSort.sorting,
-    tabFilter: (tab ?? DEFAULT_TAB_FILTER) as StaffTabFilter,
+    tabFilter,
     onTabFilterChange: handleTabFilterChange
   });
 

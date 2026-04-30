@@ -9,6 +9,8 @@ import type {
   DeleteInvoiceResponse,
   GetInvoicesQueryParams,
   InvoicesQueryOptions,
+  UpdateInvoiceBillingPatientRequest,
+  UpdateInvoiceBillingPatientResponse,
   UpdateInvoicePaymentRequest,
   UpdateInvoicePaymentResponse
 } from '@/lib/convex/data/invoices/types';
@@ -97,6 +99,27 @@ export const hooks = {
 
     return useConvexMutationRequest({
       mutation: (invoiceId: string) => deleteInvoice({ invoiceId }),
+      ...options
+    });
+  },
+
+  useUpdateInvoiceBillingPatient: (
+    options?: MutationCallbacks<
+      UpdateInvoiceBillingPatientResponse,
+      { invoiceId: string; body: UpdateInvoiceBillingPatientRequest },
+      void
+    >
+  ) => {
+    const updateBillingPatient = useConvexMutation(
+      convexApi.invoices.updateBillingPatient
+    );
+
+    return useConvexMutationRequest({
+      mutation: ({ invoiceId, body }) =>
+        updateBillingPatient({
+          invoiceId,
+          billingPatientId: body.billingPatientId
+        }),
       ...options
     });
   },

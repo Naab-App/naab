@@ -84,7 +84,7 @@ function useSelectItemHighlight(itemValue: string) {
 }
 
 const SELECT_TRIGGER_CLASS_NAME =
-  'flex w-full h-10 min-w-0 cursor-pointer items-center justify-between gap-0 overflow-hidden rounded-lg border border-border-default bg-background-base px-3 outline-none transition-all duration-200 focus-visible:ring-0.4';
+  'flex w-full h-10 min-w-0 cursor-pointer items-center justify-between gap-0 overflow-hidden rounded-lg border border-border-default bg-background-base ps-3 pe-2 outline-none transition-all duration-200 focus-visible:ring-0.4';
 
 const SELECT_TRIGGER_ICON_CLASS_NAME = 'size-4 shrink-0 opacity-50';
 
@@ -308,6 +308,7 @@ function SelectTrigger(
     showChevron = true,
     onClick: onClickProp,
     onPointerDown: onPointerDownProp,
+    onKeyDown: onKeyDownProp,
     ...triggerProps
   } = props;
   const mobileContext = useMobileSelect();
@@ -361,6 +362,25 @@ function SelectTrigger(
           hapticFromPointerEvent(e);
         }
       }}
+      onKeyDown={(e) => {
+        onKeyDownProp?.(e);
+        if (e.defaultPrevented || !desktopSelectOpen) {
+          return;
+        }
+        if (desktopSelectOpen.open) {
+          return;
+        }
+        if (
+          e.key !== 'Enter' &&
+          e.key !== ' ' &&
+          e.key !== 'ArrowDown' &&
+          e.key !== 'ArrowUp'
+        ) {
+          return;
+        }
+        e.preventDefault();
+        desktopSelectOpen.setOpen(true);
+      }}
       onClick={
         desktopSelectOpen
           ? (e) => {
@@ -411,8 +431,45 @@ function SelectContent(
     [slabHighlight]
   );
 
+  const syncSlabFromViewport = useCallback(() => {
+    const container = containerRef.current;
+    if (!container) {
+      return;
+    }
+
+    const activeEl =
+      container.querySelector<HTMLElement>(
+        '[data-slot="select-item"][data-highlighted]'
+      ) ??
+      container.querySelector<HTMLElement>(
+        '[data-slot="select-item"][data-state="checked"]'
+      );
+
+    if (!activeEl) {
+      setSlabHighlight(null);
+
+      return;
+    }
+
+    const itemValue = activeEl.getAttribute('data-select-item-value');
+    if (itemValue == null) {
+      setSlabHighlight(null);
+
+      return;
+    }
+
+    const nextSlab = {
+      layout: getFloatingSlabLayout(activeEl, container),
+      itemKey: String(itemValue)
+    };
+
+    setSlabHighlight(nextSlab);
+  }, []);
+
   useLayoutEffect(() => {
-    if (mobileContext) return;
+    if (mobileContext) {
+      return;
+    }
 
     if (!desktopSelectOpen?.open) {
       setSlabHighlight(null);
@@ -420,36 +477,68 @@ function SelectContent(
       return;
     }
 
-    const syncHighlightToSelectedItem = () => {
+    let cancelled = false;
+    let unsub: (() => void) | undefined;
+
+    const attachObservers = (): (() => void) | undefined => {
       const container = containerRef.current;
-      if (!container) return;
-
-      const checked = container.querySelector(
-        '[data-slot="select-item"][data-state="checked"]'
-      );
-      if (!(checked instanceof HTMLElement)) {
-        setSlabHighlight(null);
-
-        return;
+      if (!container) {
+        return undefined;
       }
 
-      const itemValue = checked.getAttribute('data-select-item-value');
-      if (itemValue == null) {
-        setSlabHighlight(null);
+      const queueSync = () => {
+        requestAnimationFrame(() => {
+          if (!cancelled) {
+            syncSlabFromViewport();
+          }
+        });
+      };
 
-        return;
-      }
+      queueSync();
+      requestAnimationFrame(queueSync);
 
-      setSlabHighlight({
-        layout: getFloatingSlabLayout(checked, container),
-        itemKey: String(itemValue)
+      const mutationObserver = new MutationObserver(queueSync);
+      mutationObserver.observe(container, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-highlighted', 'data-state']
       });
+
+      const onScroll = () => {
+        queueSync();
+      };
+      container.addEventListener('scroll', onScroll, { passive: true });
+
+      const resizeObserver =
+        typeof ResizeObserver !== 'undefined'
+          ? new ResizeObserver(queueSync)
+          : null;
+      resizeObserver?.observe(container);
+
+      return () => {
+        mutationObserver.disconnect();
+        container.removeEventListener('scroll', onScroll);
+        resizeObserver?.disconnect();
+      };
     };
 
-    requestAnimationFrame(() => {
-      requestAnimationFrame(syncHighlightToSelectedItem);
-    });
-  }, [mobileContext, desktopSelectOpen?.open]);
+    unsub = attachObservers();
+
+    let rafId = 0;
+    if (!unsub) {
+      rafId = requestAnimationFrame(() => {
+        unsub = attachObservers();
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      if (rafId !== 0) {
+        cancelAnimationFrame(rafId);
+      }
+      unsub?.();
+    };
+  }, [mobileContext, desktopSelectOpen?.open, syncSlabFromViewport]);
 
   React.useEffect(() => {
     if (mobileContext) {
@@ -510,7 +599,11 @@ function SelectContent(
               position === 'popper' &&
                 'h-(--radix-select-trigger-height) w-max min-w-(--radix-select-trigger-width) max-w-(--radix-select-content-available-width) overflow-x-hidden scroll-my-1'
             )}
-            onMouseLeave={() => setSlabHighlight(null)}
+            onMouseLeave={() => {
+              requestAnimationFrame(() => {
+                syncSlabFromViewport();
+              });
+            }}
           >
             <FloatingListSlabLayer
               motionKey="select-highlight"
@@ -604,7 +697,7 @@ function SelectItem(props: SelectItemProps) {
         disabled={disabled}
         dir={direction}
         className={cn(
-          'relative flex w-full min-w-0 cursor-pointer items-center justify-between gap-0 rounded-lg px-3 py-3 text-base outline-hidden select-none transition-colors [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:text-inherit',
+          'relative flex w-full min-w-0 cursor-pointer items-center justify-between gap-0 rounded-lg ps-3 pe-2 py-3 text-base outline-hidden select-none transition-colors [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:text-inherit',
           isSelected
             ? 'bg-secondary text-secondary-foreground'
             : 'text-text-secondary hover:bg-background-muted hover:text-text-primary',
@@ -644,7 +737,7 @@ function SelectItem(props: SelectItemProps) {
       disabled={disabled}
       value={value}
       className={cn(
-        "relative z-10 flex w-full min-w-0 cursor-pointer items-center justify-between gap-0 rounded-sm px-2 py-1.5 text-sm text-text-secondary outline-hidden select-none transition-colors duration-200 data-[state=checked]:font-medium data-[state=checked]:text-text-primary data-[highlighted]:text-secondary-foreground data-[state=checked]:data-[highlighted]:text-secondary-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-inherit [&_svg:not([class*='size-'])]:size-4",
+        "relative z-10 flex w-full min-w-0 cursor-pointer items-center justify-between gap-0 rounded-sm ps-2 pe-2 py-1.5 text-sm text-text-secondary outline-hidden select-none transition-colors duration-200 data-[state=checked]:font-medium data-[state=checked]:text-text-primary data-[highlighted]:text-secondary-foreground data-[state=checked]:data-[highlighted]:text-secondary-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-inherit [&_svg:not([class*='size-'])]:size-4",
         !isAbove('2xl') && 'data-[highlighted]:bg-secondary',
         isUnderSlab &&
           'text-secondary-foreground data-[state=checked]:text-secondary-foreground',

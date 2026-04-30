@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { AgePickerHeader } from '@/components/common/age-picker/age-picker-header';
 import { AgePickerOverlayShell } from '@/components/common/age-picker/age-picker-overlay-shell';
 import { CalendarPicker } from '@/components/common/date-time-picker/calendar-picker';
 import type { AgePickerResultHook } from '@/hooks/common/age-picker';
@@ -17,7 +16,6 @@ interface AgePickerDesktopContentProps {
   handleCancel: () => void;
   handleApply: () => void;
   handleAnimationEnd: (e: React.TransitionEvent) => void;
-  forceTextStart?: boolean;
 }
 
 export function AgePickerDesktopContent(props: AgePickerDesktopContentProps) {
@@ -34,14 +32,6 @@ export function AgePickerDesktopContent(props: AgePickerDesktopContentProps) {
       handleApply={props.handleApply}
       handleAnimationEnd={props.handleAnimationEnd}
     >
-      <div className="px-4 pt-4">
-        <AgePickerHeader
-          agePicker={props.agePicker}
-          segment="monthDay"
-          onApply={props.handleApply}
-          forceTextStart={props.forceTextStart}
-        />
-      </div>
       <div className="min-h-[336px] flex flex-col">
         <CalendarPicker
           dateTimePicker={props.agePicker}

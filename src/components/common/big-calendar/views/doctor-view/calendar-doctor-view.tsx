@@ -248,24 +248,6 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     sourceEventById
   ]);
 
-  const initialVisitStartMinutes = useMemo(() => {
-    if (doctorRenderSegments.length === 0) return null;
-
-    let earliestSegment = doctorRenderSegments[0];
-    let earliestTimestamp = Date.parse(earliestSegment.startDate);
-
-    for (let i = 1; i < doctorRenderSegments.length; i += 1) {
-      const segment = doctorRenderSegments[i];
-      const ts = Date.parse(segment.startDate);
-      if (ts < earliestTimestamp) {
-        earliestSegment = segment;
-        earliestTimestamp = ts;
-      }
-    }
-
-    return earliestSegment.startMinutes;
-  }, [doctorRenderSegments]);
-
   const segmentsByDoctorId = useMemo(() => {
     const result = new Map<string, CalendarEventRenderSegment[]>();
     for (const segment of doctorRenderSegments) {
@@ -445,18 +427,10 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
 
   useEffect(() => {
     if (hasScrolledToNow.current || !layout.viewportElement) return;
-    if (initialVisitStartMinutes === null && calendar.events.length === 0)
-      return;
+    if (!selectedTimeZone) return;
 
-    const fallbackTimeParts = getTimePartsInTimeZone(
-      new Date(),
-      selectedTimeZone
-    );
-    const fallbackMinutes = Math.max(
-      0,
-      (fallbackTimeParts.hour - 1) * 60 + fallbackTimeParts.minute
-    );
-    const targetMinutes = initialVisitStartMinutes ?? fallbackMinutes;
+    const nowParts = getTimePartsInTimeZone(new Date(), selectedTimeZone);
+    const targetMinutes = nowParts.hour * 60 + nowParts.minute;
     const firstVisibleMinute = earliestEventHour * 60;
     const minutesFromTop = Math.max(0, targetMinutes - firstVisibleMinute);
     const vpHeight = Math.max(
@@ -476,9 +450,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     );
     hasScrolledToNow.current = true;
   }, [
-    calendar.events.length,
     earliestEventHour,
-    initialVisitStartMinutes,
     pixelsPerHour,
     selectedTimeZone,
     layout.viewportElement
@@ -514,7 +486,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
               timeZone={calendar.timeZone}
               onTimeZoneChange={calendar.setTimeZone}
             />
-            <div className="relative flex">
+            <div className="relative flex" data-calendar-zoom-content>
               <DoctorViewTimeGutter
                 hours={hours}
                 pixelsPerHour={pixelsPerHour}

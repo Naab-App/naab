@@ -1,4 +1,10 @@
-import { useCallback, useMemo, useRef } from 'react';
+import {
+  type PointerEvent,
+  type TouchEvent,
+  useCallback,
+  useMemo,
+  useRef
+} from 'react';
 import type { ChartMouseEvent } from '@/@types/pages/_app/dashboard/total-visitors-section/section-content-chart';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +37,13 @@ interface SectionContentChartProps {
   sectionContent: SectionContentHook;
 }
 
+type ChartTooltipPoint = {
+  originalDate?: string;
+  isMonthly?: boolean;
+  label?: string;
+  profit?: number | string;
+};
+
 const PROFIT_GRADIENT_ID = 'profitGradient';
 const CHART_AXIS_RAIL_HEIGHT_CLASSNAME = 'h-[200px] md:h-[280px]';
 const OVERLAY_FADE = { duration: 0.2 } as const;
@@ -50,10 +63,13 @@ export function SectionContentChart(props: SectionContentChartProps) {
     isMobile,
     isRTL,
     mousePosition,
-    isTouchScrolling,
     handleFigurePointerDown,
     handleFigurePointerMove,
+    handleFigureTouchStart,
+    handleFigureTouchMove,
     handleFigurePointerEnd,
+    handleFigureTouchEnd,
+    shouldHandleMouseTooltipMove,
     chartConfig,
     formatCompactCurrency,
     tooltipDailyDateFormatter,
@@ -69,30 +85,26 @@ export function SectionContentChart(props: SectionContentChartProps) {
   const tooltipRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const profitValueRef = useRef<HTMLSpanElement>(null);
+  const chartTouchAreaRef = useRef<HTMLDivElement>(null);
   const rafIdRef = useRef(0);
 
-  const handleChartMouseMove = useCallback(
-    (event: ChartMouseEvent) => {
-      const payload = event?.activePayload;
-      if (!payload?.length || isTouchScrolling) {
-        if (tooltipRef.current) tooltipRef.current.style.opacity = '0';
+  const hideTooltip = useCallback(() => {
+    cancelAnimationFrame(rafIdRef.current);
+    if (tooltipRef.current) tooltipRef.current.style.opacity = '0';
+  }, []);
 
-        return;
-      }
-
-      const firstItem = payload[0]?.payload;
-      if (!firstItem) return;
-
+  const showTooltipForPoint = useCallback(
+    (point: ChartTooltipPoint) => {
       cancelAnimationFrame(rafIdRef.current);
       rafIdRef.current = requestAnimationFrame(() => {
         const el = tooltipRef.current;
         if (!el) return;
 
         if (labelRef.current) {
-          let formattedLabel = firstItem.label ?? '';
-          if (firstItem.originalDate) {
-            const date = new Date(`${firstItem.originalDate}T00:00:00`);
-            const formatter = firstItem.isMonthly
+          let formattedLabel = point.label ?? '';
+          if (point.originalDate) {
+            const date = new Date(`${point.originalDate}T00:00:00`);
+            const formatter = point.isMonthly
               ? tooltipMonthlyDateFormatter
               : tooltipDailyDateFormatter;
             formattedLabel = formatter.format(date);
@@ -102,7 +114,7 @@ export function SectionContentChart(props: SectionContentChartProps) {
 
         if (profitValueRef.current) {
           profitValueRef.current.textContent = formatCurrency(
-            firstItem.profit ?? 0
+            point.profit ?? 0
           );
         }
 
@@ -115,17 +127,132 @@ export function SectionContentChart(props: SectionContentChartProps) {
     },
     [
       formatCurrency,
-      isTouchScrolling,
+      hideTooltip,
       mousePosition,
       tooltipDailyDateFormatter,
       tooltipMonthlyDateFormatter
     ]
   );
 
-  const handleChartMouseLeave = useCallback(() => {
-    cancelAnimationFrame(rafIdRef.current);
-    if (tooltipRef.current) tooltipRef.current.style.opacity = '0';
-  }, []);
+  const updateTooltipFromChartEvent = useCallback(
+    (event: ChartMouseEvent) => {
+      const payload = event?.activePayload;
+      if (!payload?.length) {
+        hideTooltip();
+        return;
+      }
+
+      const firstItem = payload[0]?.payload;
+      if (!firstItem) return;
+
+      showTooltipForPoint(firstItem);
+    },
+    [hideTooltip, showTooltipForPoint]
+  );
+
+  const showTouchTooltip = useCallback(
+    (clientX: number, clientY: number) => {
+      mousePosition.current = { x: clientX, y: clientY };
+
+      const chartEl = chartTouchAreaRef.current;
+      if (!chartEl || chartData.length === 0) {
+        hideTooltip();
+        return;
+      }
+
+      const rect = chartEl.getBoundingClientRect();
+      if (rect.width <= 0) {
+        hideTooltip();
+        return;
+      }
+
+      const ratio = Math.min(
+        1,
+        Math.max(0, (clientX - rect.left) / rect.width)
+      );
+      const visualIndex = Math.round(ratio * (chartData.length - 1));
+      const dataIndex = isRTL
+        ? chartData.length - 1 - visualIndex
+        : visualIndex;
+      const item = chartData[dataIndex];
+      if (!item) {
+        hideTooltip();
+        return;
+      }
+
+      showTooltipForPoint(item);
+    },
+    [chartData, hideTooltip, isRTL, mousePosition, showTooltipForPoint]
+  );
+
+  const handleChartMouseMove = useCallback(
+    (event: ChartMouseEvent) => {
+      if (!shouldHandleMouseTooltipMove()) {
+        hideTooltip();
+        return;
+      }
+
+      updateTooltipFromChartEvent(event);
+    },
+    [hideTooltip, shouldHandleMouseTooltipMove, updateTooltipFromChartEvent]
+  );
+
+  const handleFigurePointerEndAndHideTooltip = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      handleFigurePointerEnd(event);
+      if (event.pointerType === 'touch') {
+        hideTooltip();
+      }
+    },
+    [handleFigurePointerEnd, hideTooltip]
+  );
+
+  const handleFigurePointerDownAndShowTouchTooltip = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      handleFigurePointerDown(event);
+      if (event.pointerType === 'touch') {
+        showTouchTooltip(event.clientX, event.clientY);
+      }
+    },
+    [handleFigurePointerDown, showTouchTooltip]
+  );
+
+  const handleFigurePointerMoveAndShowTouchTooltip = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      handleFigurePointerMove(event);
+      if (event.pointerType === 'touch') {
+        showTouchTooltip(event.clientX, event.clientY);
+      }
+    },
+    [handleFigurePointerMove, showTouchTooltip]
+  );
+
+  const handleFigureTouchStartAndShowTooltip = useCallback(
+    (event: TouchEvent<HTMLElement>) => {
+      handleFigureTouchStart(event);
+      const touch = event.touches[0];
+      if (touch) {
+        showTouchTooltip(touch.clientX, touch.clientY);
+      }
+    },
+    [handleFigureTouchStart, showTouchTooltip]
+  );
+
+  const handleFigureTouchMoveAndShowTooltip = useCallback(
+    (event: TouchEvent<HTMLElement>) => {
+      handleFigureTouchMove(event);
+      const touch = event.touches[0];
+      if (touch) {
+        showTouchTooltip(touch.clientX, touch.clientY);
+      }
+    },
+    [handleFigureTouchMove, showTouchTooltip]
+  );
+
+  const handleFigureTouchEndAndHideTooltip = useCallback(() => {
+    handleFigureTouchEnd();
+    hideTooltip();
+  }, [handleFigureTouchEnd, hideTooltip]);
 
   const formatXAxisTick = useCallback(
     (value: string) => {
@@ -161,10 +288,14 @@ export function SectionContentChart(props: SectionContentChartProps) {
     <CardContent className="relative flex w-full min-w-0 flex-col gap-4 overflow-x-visible p-0 -ms-8 !w-[calc(100%+22px)] max-md:-ms-6 max-md:!w-[calc(100%+16px)]">
       <figure
         className="m-0 min-w-0 shrink-0 touch-pan-y overflow-x-visible"
-        onPointerDown={handleFigurePointerDown}
-        onPointerMove={handleFigurePointerMove}
-        onPointerUp={handleFigurePointerEnd}
-        onPointerCancel={handleFigurePointerEnd}
+        onPointerDown={handleFigurePointerDownAndShowTouchTooltip}
+        onPointerMove={handleFigurePointerMoveAndShowTouchTooltip}
+        onTouchStartCapture={handleFigureTouchStartAndShowTooltip}
+        onTouchMoveCapture={handleFigureTouchMoveAndShowTooltip}
+        onPointerUp={handleFigurePointerEndAndHideTooltip}
+        onPointerCancel={handleFigurePointerEndAndHideTooltip}
+        onTouchEndCapture={handleFigureTouchEndAndHideTooltip}
+        onTouchCancelCapture={handleFigureTouchEndAndHideTooltip}
       >
         <div
           dir={getCashFlowAxisLayoutDirection()}
@@ -194,8 +325,11 @@ export function SectionContentChart(props: SectionContentChartProps) {
             ))}
           </div>
           <div className="min-w-0 flex-1">
-            <div className={TOTAL_VISITORS_CHART_OUTER_CLASSNAME}>
-              <div className="pointer-events-none absolute inset-x-0 top-0 bottom-[22px]">
+            <div
+              ref={chartTouchAreaRef}
+              className={TOTAL_VISITORS_CHART_OUTER_CLASSNAME}
+            >
+              <div className="pointer-events-none absolute inset-0">
                 {yAxisLabels.map((item) => (
                   <div
                     key={`guide-line-${item.value}`}
@@ -224,8 +358,9 @@ export function SectionContentChart(props: SectionContentChartProps) {
                     bottom: CASH_FLOW_CHART_MARGIN_BOTTOM
                   }}
                   onClick={() => {}}
+                  onMouseDown={handleChartMouseMove}
                   onMouseMove={handleChartMouseMove}
-                  onMouseLeave={handleChartMouseLeave}
+                  onMouseLeave={hideTooltip}
                 >
                   <defs>
                     <linearGradient

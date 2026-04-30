@@ -1,11 +1,9 @@
 import { CaretDownIcon, ToothIcon } from '@phosphor-icons/react';
 import { HexColorInput, HexColorPicker } from 'react-colorful';
 import { useTranslation } from 'react-i18next';
-import { Form } from '@/components/common/form-wrapper';
 import {
-  DialogCancelButton,
-  DialogFooter,
-  DialogWrapper
+  DialogWrapper,
+  DialogWrapperForm
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -45,14 +43,15 @@ export function TreatmentDialog(props: TreatmentDialogProps) {
       }}
       title={title}
       icon={ToothIcon}
-      hideFooter
-      onEnterSubmit={dialog.onSubmit}
+      cancelLabel={t('common.cancel')}
+      confirmLabel={
+        dialog.isEditMode ? t('common.saveChanges') : t('common.create')
+      }
+      confirmType="submit"
+      isLoading={dialog.isSubmitting}
+      confirmDisabled={dialog.isSubmitting}
     >
-      <Form
-        form={dialog.form}
-        onSubmit={dialog.onSubmit}
-        className="flex flex-col gap-y-6"
-      >
+      <DialogWrapperForm form={dialog.form} onSubmit={dialog.onSubmit}>
         <div className="grid gap-5 px-6">
           <FormField
             control={dialog.form.control}
@@ -208,21 +207,7 @@ export function TreatmentDialog(props: TreatmentDialogProps) {
             />
           )}
         </div>
-        <DialogFooter>
-          <DialogCancelButton layout="grow" disabled={dialog.isSubmitting}>
-            {t('common.cancel')}
-          </DialogCancelButton>
-          <Button
-            type="submit"
-            variant="primary"
-            layout="grow"
-            disabled={dialog.isSubmitting}
-            loading={dialog.isSubmitting}
-          >
-            {dialog.isEditMode ? t('common.saveChanges') : t('common.create')}
-          </Button>
-        </DialogFooter>
-      </Form>
+      </DialogWrapperForm>
     </DialogWrapper>
   );
 }

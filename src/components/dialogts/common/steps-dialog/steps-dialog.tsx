@@ -16,6 +16,7 @@ interface StepsDialogProps extends React.ComponentProps<
   typeof DialogPrimitive.Root
 > {
   defaultStep?: number;
+  disableAnimations?: boolean;
 }
 
 const EXIT_ANIMATION_DURATION =
@@ -24,6 +25,7 @@ const EXIT_ANIMATION_DURATION =
 export function StepsDialog(props: StepsDialogProps) {
   const {
     defaultStep: defaultStepProp,
+    disableAnimations = false,
     open: openProp,
     defaultOpen,
     onOpenChange,
@@ -50,6 +52,7 @@ export function StepsDialog(props: StepsDialogProps) {
   const [isClosing, setIsClosing] = React.useState(false);
 
   const effectiveOpen = (open ?? false) && !isClosing;
+  const rootOpen = effectiveOpen || delayedRootOpen;
 
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
@@ -159,7 +162,8 @@ export function StepsDialog(props: StepsDialogProps) {
       dialogId: dialogIdRef.current,
       presentation,
       open: effectiveOpen,
-      visualOpen: delayedRootOpen,
+      visualOpen: rootOpen,
+      disableAnimations,
       activeStep,
       setActiveStep,
       totalSteps,
@@ -177,7 +181,8 @@ export function StepsDialog(props: StepsDialogProps) {
       configVersion,
       presentation,
       effectiveOpen,
-      delayedRootOpen,
+      rootOpen,
+      disableAnimations,
       activeStep,
       totalSteps,
       direction,
@@ -203,7 +208,7 @@ export function StepsDialog(props: StepsDialogProps) {
       ) : (
         <DialogPrimitive.Root
           data-slot="steps-dialog"
-          open={delayedRootOpen}
+          open={rootOpen}
           onOpenChange={handleOpenChange}
         >
           {children}

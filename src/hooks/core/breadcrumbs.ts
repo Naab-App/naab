@@ -186,7 +186,7 @@ export function useBreadcrumbs(): BreadcrumbsHook {
   );
   const patientBreadcrumbData = patientBreadcrumbQuery.data;
 
-  const clinicMembersQuery = staffHooks.useGetStaffMembers({
+  const clinicMembersQuery = staffHooks.useGetStaffMembers(undefined, {
     enabled: isStaffDetail
   });
   const clinicMembers = clinicMembersQuery.data;

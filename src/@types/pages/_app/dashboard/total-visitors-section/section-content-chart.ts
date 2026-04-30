@@ -4,7 +4,7 @@ export interface ChartMouseEvent {
       originalDate?: string;
       isMonthly?: boolean;
       label?: string;
-      profit?: number;
+      profit?: number | string;
     };
     value: number;
     name: string;

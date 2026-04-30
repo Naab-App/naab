@@ -12,13 +12,10 @@ import { PillIcon } from '@phosphor-icons/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Form } from '@/components/common/form-wrapper';
 import {
-  DialogCancelButton,
-  DialogFooter,
-  DialogWrapper
+  DialogWrapper,
+  DialogWrapperForm
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { Button } from '@/components/ui/button';
 import {
   FormControl,
   FormField,
@@ -124,14 +121,16 @@ export function MedicineDialog(props: MedicineDialogProps) {
           : t('medicinesPage.addDialog.title')
       }
       icon={PillIcon}
-      hideFooter
       maxWidth="md:max-w-[500px]"
+      cancelLabel={t('patientDetail.prescriptions.dialog.cancel')}
+      confirmLabel={
+        isEditMode ? t('common.save') : t('common.create')
+      }
+      confirmType="submit"
+      isLoading={form.formState.isSubmitting}
+      confirmDisabled={form.formState.isSubmitting}
     >
-      <Form
-        form={form}
-        onSubmit={handleSubmit}
-        className="flex flex-col gap-y-6"
-      >
+      <DialogWrapperForm form={form} onSubmit={handleSubmit}>
         <div className="grid gap-5 px-6">
           <FormField
             control={form.control}
@@ -253,20 +252,7 @@ export function MedicineDialog(props: MedicineDialogProps) {
             )}
           />
         </div>
-        <DialogFooter>
-          <DialogCancelButton layout="grow">
-            {t('patientDetail.prescriptions.dialog.cancel')}
-          </DialogCancelButton>
-          <Button
-            type="submit"
-            variant="primary"
-            layout="grow"
-            disabled={form.formState.isSubmitting}
-          >
-            {isEditMode ? t('common.save') : t('common.create')}
-          </Button>
-        </DialogFooter>
-      </Form>
+      </DialogWrapperForm>
     </DialogWrapper>
   );
 }

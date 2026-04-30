@@ -4,7 +4,6 @@
     "appDescription": "Naab - Complete system for managing dental clinics and medical centers. Manage appointments, patients, invoices, and treatment plans with ease and professionalism."
   },
   "waitlist": {
-    "comingSoon": "Coming soon!",
     "title": "Get early access!",
     "description": "Be one of the first to create a profile and claim a premium username.",
     "descriptionShort": "Sign up now for early access—we'll notify you when Naab launches.",
@@ -57,6 +56,11 @@
     "copy": "Copy",
     "copied": "Copied",
     "clickToReveal": "Click to reveal",
+    "passwordStrength": {
+      "minLength": "Minimum 8 characters",
+      "numbers": "Numbers",
+      "specialSymbols": "Special symbols"
+    },
     "scrollToPreviousCard": "Scroll to previous card",
     "scrollToNextCard": "Scroll to next card",
     "scrollUp": "Scroll up",
@@ -104,6 +108,8 @@
     "agePicker": {
       "yearPlaceholder": "Year",
       "monthDayPlaceholder": "Month / day",
+      "openMonthDayPicker": "Choose month and day",
+      "openYearPicker": "Choose year",
       "yearRange": "Year",
       "previousYearPage": "Previous years",
       "nextYearPage": "Next years"
@@ -456,10 +462,14 @@
       }
     }
   },
+  "authLegalFooter": {
+    "prefix": "By continuing, you agree to the",
+    "policyLabel": "Privacy Policy and Terms of Use"
+  },
   "signIn": {
     "pageHeader": {
       "title": "Welcome back",
-      "subtitle": "Sign in to continue."
+      "subtitle": "Log in to continue."
     },
     "formContent": {
       "emailLabel": "Email",
@@ -467,15 +477,14 @@
       "emailPlaceholder": "Email",
       "passwordPlaceholder": "Password",
       "forgotPassword": "Forgot password?",
-      "submitButton": "Sign in",
+      "submitButton": "Login",
       "separator": "OR",
       "googleButton": "Continue with Google",
       "googleLogoAlt": "Google logo"
     },
     "formFooter": {
       "accountPrompt": "Don't have an account?",
-      "actionLink": "Sign up",
-      "actionSuffix": "for free"
+      "actionLink": "Sign up"
     },
     "validation": {
       "emailRequired": "Please enter your email",
@@ -504,8 +513,7 @@
     },
     "formFooter": {
       "accountPrompt": "Already have an account?",
-      "actionLink": "Sign in",
-      "actionSuffix": "to continue"
+      "actionLink": "Login"
     },
     "validation": {
       "firstNameRequired": "Please enter your first name",
@@ -519,7 +527,9 @@
       "emailMax": "Email must be at most 255 characters",
       "passwordRequired": "Please enter your password",
       "passwordMin": "Password must be at least 8 characters",
-      "passwordMax": "Password must be at most 128 characters"
+      "passwordMax": "Password must be at most 128 characters",
+      "passwordNumber": "Password must include a number",
+      "passwordSpecialSymbol": "Password must include a special symbol"
     }
   },
   "verifyEmail": {
@@ -538,7 +548,7 @@
       "submitButton": "Send Reset Code"
     },
     "formFooter": {
-      "backToSignIn": "Back to sign in"
+      "backToSignIn": "Back to login"
     },
     "validation": {
       "emailRequired": "Please enter your email",
@@ -584,6 +594,8 @@
       "passwordRequired": "Please enter a password",
       "passwordMin": "Password must be at least 8 characters",
       "passwordMax": "Password must be at most 128 characters",
+      "passwordNumber": "Password must include a number",
+      "passwordSpecialSymbol": "Password must include a special symbol",
       "confirmPasswordRequired": "Please confirm your password",
       "passwordsMustMatch": "Passwords do not match"
     },
@@ -871,6 +883,7 @@
         "nameMax": "Patient name must be at most 100 characters",
         "phoneInvalid": "Invalid phone number",
         "dateOfBirthInvalid": "Please enter a valid date of birth",
+        "dateOfBirthIncomplete": "Enter both month and day and year, or leave date of birth empty",
         "dateOfBirthFuture": "Date of birth cannot be in the future"
       }
     }
@@ -1008,17 +1021,17 @@
       "goHome": "Go to home"
     },
     "oauth": {
-      "access_denied": "You cancelled the sign-in process. Please try again.",
-      "invalid_request": "Invalid sign-in request. Please try again.",
-      "server_error": "Sign-in is temporarily unavailable. Please try again later.",
-      "temporarily_unavailable": "Sign-in is temporarily unavailable. Please try again later.",
-      "default": "Sign-in failed. Please try again."
+      "access_denied": "You cancelled the login process. Please try again.",
+      "invalid_request": "Invalid login request. Please try again.",
+      "server_error": "Login is temporarily unavailable. Please try again later.",
+      "temporarily_unavailable": "Login is temporarily unavailable. Please try again later.",
+      "default": "Login failed. Please try again."
     },
     "convex": {
-      "UNAUTHENTICATED": "Please sign in to continue.",
+      "UNAUTHENTICATED": "Please log in to continue.",
       "INVALID_CREDENTIALS": "Invalid email or password.",
       "INVALID_VERIFICATION_CODE": "Invalid or expired verification code. Please try again.",
-      "INVALID_AUTH_FLOW": "Unsupported sign-in flow. Please reload the page and try again.",
+      "INVALID_AUTH_FLOW": "Unsupported login flow. Please reload the page and try again.",
       "EMAIL_REQUIRED": "Email is required.",
       "FIRST_NAME_REQUIRED": "First name is required.",
       "LAST_NAME_REQUIRED": "Last name is required.",
@@ -1026,8 +1039,8 @@
       "PASSWORD_TOO_SHORT": "Password must be at least 8 characters long.",
       "NEW_PASSWORD_REQUIRED": "Please choose a new password.",
       "EMAIL_NOT_VERIFIED": "Please verify your email before continuing.",
-      "GOOGLE_ID_TOKEN_REQUIRED": "Google sign-in did not return a valid token. Please try again.",
-      "INVALID_GOOGLE_CREDENTIAL": "Google sign-in failed. Please try again.",
+      "GOOGLE_ID_TOKEN_REQUIRED": "Google login did not return a valid token. Please try again.",
+      "INVALID_GOOGLE_CREDENTIAL": "Google login failed. Please try again.",
       "INSUFFICIENT_PERMISSIONS": "You don't have permission to perform this action.",
       "NOT_A_CLINIC_MEMBER": "You are not a member of this clinic.",
       "UNKNOWN_PERMISSION": "One of the selected permissions does not exist.",
@@ -1057,7 +1070,7 @@
     },
     "codes": {
       "BAD_REQUEST": "Invalid request. Please check your input and try again.",
-      "UNAUTHORIZED": "Please sign in to continue.",
+      "UNAUTHORIZED": "Please log in to continue.",
       "FORBIDDEN": "You don't have permission to perform this action.",
       "NOT_FOUND": "The requested item was not found.",
       "CONFLICT": "This action conflicts with existing data.",
@@ -1071,7 +1084,7 @@
       "INVALID_CREDENTIALS": "Invalid email or password. Please try again.",
       "USER_NOT_FOUND": "User not found.",
       "EMAIL_NOT_VERIFIED": "Please verify your email before continuing.",
-      "SESSION_EXPIRED": "Your session has expired. Please sign in again.",
+      "SESSION_EXPIRED": "Your session has expired. Please log in again.",
       "INVALID_TOKEN": "Invalid or expired link. Please request a new one.",
       "TOO_MANY_ATTEMPTS": "Too many attempts. Please wait and try again.",
       "NETWORK_ERROR": "Network error. Please check your connection.",
@@ -1132,13 +1145,13 @@
       "ACCOUNT_SUSPENDED": "Account suspended. Please contact support.",
       "ACCOUNT_DISABLED": "Account disabled. Please contact support.",
       "FAILED_TO_CREATE_USER": "Failed to create your account. Please try again.",
-      "FAILED_TO_CREATE_SESSION": "Failed to create session. Please try signing in again.",
+      "FAILED_TO_CREATE_SESSION": "Failed to create session. Please try logging in again.",
       "FAILED_TO_UPDATE_USER": "Failed to update your account. Please try again.",
-      "FAILED_TO_GET_SESSION": "Failed to retrieve your session. Please sign in again.",
+      "FAILED_TO_GET_SESSION": "Failed to retrieve your session. Please log in again.",
       "INVALID_PASSWORD": "Invalid password. Please try again.",
       "INVALID_EMAIL_OR_PASSWORD": "Invalid email or password. Please try again.",
       "SOCIAL_ACCOUNT_ALREADY_LINKED": "This social account is already linked to another user.",
-      "PROVIDER_NOT_FOUND": "Sign-in provider not found. Please try another method.",
+      "PROVIDER_NOT_FOUND": "Login provider not found. Please try another method.",
       "ID_TOKEN_NOT_SUPPORTED": "This authentication method is not supported.",
       "FAILED_TO_GET_USER_INFO": "Failed to retrieve your information. Please try again.",
       "USER_EMAIL_NOT_FOUND": "No account found with this email address.",
@@ -1146,9 +1159,9 @@
       "PASSWORD_TOO_LONG": "Password is too long. Please use a shorter password.",
       "EMAIL_CAN_NOT_BE_UPDATED": "Email address cannot be updated at this time.",
       "CREDENTIAL_ACCOUNT_NOT_FOUND": "Account credentials not found. Please sign up first.",
-      "FAILED_TO_UNLINK_LAST_ACCOUNT": "Cannot unlink your last sign-in method. Please add another before removing this one.",
+      "FAILED_TO_UNLINK_LAST_ACCOUNT": "Cannot unlink your last login method. Please add another before removing this one.",
       "ACCOUNT_NOT_FOUND": "Account not found. Please check your credentials.",
-      "USER_ALREADY_HAS_PASSWORD": "You already have a password set. Please use it to sign in.",
+      "USER_ALREADY_HAS_PASSWORD": "You already have a password set. Please use it to log in.",
       "INVITATION_CODE_NOT_FOUND": "No user found with this invitation code. Please check and try again.",
       "EMAIL_DELIVERY_FAILED": "Failed to send email. Please try again later."
     }
@@ -1287,6 +1300,8 @@
     },
     "addVisitAction": "Add Visit",
     "callAction": "Call",
+    "smsAction": "Send SMS",
+    "sendVisitReminderAction": "Send Visit Reminder",
     "phoneCopied": "Phone number copied to clipboard",
     "visitReminderTemplate": "Hello $patient_name, this is a friendly reminder about your upcoming visit at $clinic_name. Please arrive on time. Thank you.",
     "uploadFilesAction": "Upload Files",
@@ -2242,6 +2257,10 @@
       "title": "Payment Completed",
       "datePrefix": "Date",
       "paymentDetails": "Invoice Details",
+      "billToFamilyHead": "Bill to family head",
+      "billToPatient": "Bill to patient",
+      "billingStatusPatient": "Patient",
+      "billingStatusFamilyHead": "Household",
       "printReceipt": "Preview receipt"
     },
     "paymentPdf": {
@@ -2742,17 +2761,21 @@
     "variables": {
       "patientName": "Patient Name",
       "clinicName": "Clinic Name",
+      "dentistName": "Dentist Name",
       "visitDate": "Visit Date",
       "currentDate": "Current Date",
       "lastVisitDate": "Last Visit Date"
     }
   },
   "sendSms": {
+    "bulkAction": "Send bulk message",
     "title": "Send SMS",
     "description": "Send a text message to the patient",
     "messagePlaceholder": "Type your message...",
     "send": "Send Message",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "noPhone": "This patient does not have a phone number.",
+    "openedSmsApp": "Opening your SMS app"
   },
   "families": {
     "title": "Families",

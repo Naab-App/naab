@@ -30,7 +30,7 @@ export function FormContent(props: FormContentProps) {
         name="email"
         render={({ field }) => (
           <FormItem>
-            <FormLabel required>
+            <FormLabel>
               {t('forgotPassword.formContent.emailLabel')}
             </FormLabel>
             <FormControl>

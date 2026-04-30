@@ -1,4 +1,4 @@
-import { StrictMode, Suspense, lazy, useEffect, useState } from 'react';
+import { StrictMode } from 'react';
 import {
   ensureLocaleLoaded,
   getBootstrapLocale,
@@ -6,10 +6,10 @@ import {
   i18n
 } from '@/integrations/i18n/config';
 import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
-import { warmConnection } from '@/utils/common/network-warmup';
-import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 import { convexDeploymentUrl, queryClient } from '@/lib/convex/client';
+import { queries as notificationQueries } from '@/lib/convex/data/notifications/queries';
 import { isPermissionError } from '@/lib/errors';
+import { warmAppAssetsInIdleBatches } from '@/lib/routing/app-asset-warmers';
 import { setRouterInstance } from '@/lib/routing/router';
 import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
@@ -20,19 +20,15 @@ import './styles.css';
 import { NavigationProgress } from '@/components/core/navigation-progress';
 import { RootProviders } from '@/components/core/root-providers';
 import { RouteErrorFallback } from '@/components/core/route-error-fallback';
+import { RouteWarmupCoordinator } from '@/components/core/route-warmup-coordinator';
 import { NOTIFICATIONS_POPOVER_LIMIT } from '@/constants/core/notifications-popover';
-import { queries as notificationQueries } from '@/lib/convex/data/notifications/queries';
 import { useAppUpdateStore } from '@/stores/app-update';
 import {
   isInvalidActiveOrganizationError,
   recoverInvalidActiveOrganization
 } from '@/utils/common/active-organization-recovery';
-
-const SentryNavigationTracker = lazy(() =>
-  import('@/components/core/sentry-navigation-tracker').then((m) => ({
-    default: m.SentryNavigationTracker
-  }))
-);
+import { warmConnection } from '@/utils/common/network-warmup';
+import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 
 const assetReloadParamKey = '__asset_reload';
 const assetReloadStorageKeyPrefix = 'naab:asset-reload-retry:';
@@ -136,7 +132,19 @@ if (convexDeploymentUrl) {
   warmConnection(convexDeploymentUrl);
 }
 
+function isAppRouteMatch(routeId: string): boolean {
+  return routeId === '/_app' || routeId.startsWith('/_app/');
+}
+
+function isProtectedAppRouteActive(): boolean {
+  return router.state.matches.some((match) => isAppRouteMatch(match.routeId));
+}
+
 async function warmNotificationPopoverData(): Promise<void> {
+  if (!isProtectedAppRouteActive()) {
+    return;
+  }
+
   const queryOptions = notificationQueries.list({
     limit: NOTIFICATIONS_POPOVER_LIMIT
   });
@@ -285,8 +293,7 @@ const router = createRouter({
   context: { queryClient },
   scrollRestoration: true,
   defaultStructuralSharing: true,
-  defaultPreload: 'intent',
-  defaultPreloadStaleTime: 0,
+  defaultPreload: false,
   defaultStaleTime: 1000 * 60 * 5,
   defaultPendingMs: Number.POSITIVE_INFINITY,
   defaultPendingMinMs: 0,
@@ -431,78 +438,15 @@ async function warmRouteInteractiveModules() {
   }
 }
 
-function getActiveRouteIds() {
-  return new Set(router.state.matches.map((match) => match.routeId));
-}
-
-async function warmRouteChunks() {
-  const activeRouteIds = getActiveRouteIds();
-  const routes = Array.from(
-    new Map(
-      Object.values(router.routesByPath).map((route) => [route.id, route])
-    ).values()
-  ).filter((route) => !activeRouteIds.has(route.id));
-
-  for (const route of routes) {
-    if (getActiveRouteIds().has(route.id)) {
-      continue;
-    }
-
-    await waitForWarmupSlot();
-
-    if (getActiveRouteIds().has(route.id)) {
-      continue;
-    }
-
-    await router.loadRouteChunk(route).catch(() => undefined);
-  }
-}
-
 function scheduleNonCriticalStartupTasks() {
   scheduleAfterFirstPaint(registerServiceWorker);
   scheduleAfterFirstPaint(() => {
     void (async () => {
+      await warmAppAssetsInIdleBatches();
       await warmBackgroundModules();
-      await warmRouteChunks();
       await warmRouteInteractiveModules();
     })();
   });
-}
-
-function scheduleSentryInit() {
-  scheduleAfterFirstPaint(() => {
-    void import('@/integrations/sentry/config').then((m) => {
-      m.initSentry({ router });
-    });
-  });
-}
-
-function DeferredSentryNavigationTracker() {
-  const [isReady, setIsReady] = useState(false);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    scheduleAfterFirstPaint(() => {
-      if (isMounted) {
-        setIsReady(true);
-      }
-    });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  if (!isReady) {
-    return null;
-  }
-
-  return (
-    <Suspense fallback={null}>
-      <SentryNavigationTracker router={router} />
-    </Suspense>
-  );
 }
 
 function mountApp() {
@@ -516,7 +460,7 @@ function mountApp() {
     <StrictMode>
       <RootProviders>
         <NavigationProgress router={router} />
-        <DeferredSentryNavigationTracker />
+        <RouteWarmupCoordinator router={router} />
         <RouterProvider router={router} />
       </RootProviders>
     </StrictMode>
@@ -530,7 +474,6 @@ async function initApp() {
   await preloadInitialLocale().catch(() => undefined);
   applyInitialDocumentLocale();
   mountApp();
-  scheduleSentryInit();
   clearInlineAssetReloadSessionFlags();
   cleanupAssetReloadSearchParam();
   scheduleNonCriticalStartupTasks();

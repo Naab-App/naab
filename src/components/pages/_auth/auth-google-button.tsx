@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { appEnv } from '@/config/env';
 import { type CredentialResponse, GoogleLogin } from '@react-oauth/google';
 import { useTranslation } from 'react-i18next';
+import { GoogleIcon } from '@/assets/pages/_auth/sign-in';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/utils/common/cn';
@@ -83,6 +84,9 @@ export function AuthGoogleButton(props: AuthGoogleButtonProps) {
           )}
           disabled={props.disabled}
           loading={props.loading}
+          prefixIcon={
+            <GoogleIcon className="shrink-0" aria-label={props.logoAlt} />
+          }
           tabIndex={-1}
         >
           {props.label}

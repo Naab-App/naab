@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import { PASSWORD_SPECIAL_SYMBOL_RE } from '@/components/common/password-input/password-strength';
 import z from 'zod';
 
 export function createSignUpFormSchema(t: TFunction) {
@@ -26,6 +27,10 @@ export function createSignUpFormSchema(t: TFunction) {
       .min(1, { message: t('signUp.validation.passwordRequired') })
       .min(8, { message: t('signUp.validation.passwordMin') })
       .max(128, { message: t('signUp.validation.passwordMax') })
+      .regex(/\d/, { message: t('signUp.validation.passwordNumber') })
+      .regex(PASSWORD_SPECIAL_SYMBOL_RE, {
+        message: t('signUp.validation.passwordSpecialSymbol')
+      })
   });
 }
 

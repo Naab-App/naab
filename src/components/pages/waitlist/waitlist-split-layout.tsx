@@ -4,7 +4,6 @@ import { NaabTypographyLogo } from '@/assets/common/naab-typography-logo';
 import { Form } from '@/components/common/form-wrapper';
 import { QuickActions } from '@/components/common/quick-actions/quick-actions';
 import { WaitlistScreenMock } from '@/components/pages/waitlist/waitlist-screen-mock';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -31,21 +30,12 @@ export function WaitlistSplitLayout(props: WaitlistSplitLayoutProps) {
       <section className="relative z-10 flex flex-col justify-center px-6 py-12 sm:px-10 md:px-12 lg:px-16 xl:px-20">
         <div className="mx-auto flex w-full max-w-md flex-col gap-6">
           <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-start gap-3">
-              <div className="min-w-0 p-0.5">
-                <NaabTypographyLogo
-                  size={96}
-                  containerClassName="min-w-0"
-                  className="text-primary"
-                />
-              </div>
-              <Badge
-                variant="default"
-                size="default"
-                className="shrink-0 rounded-full border-0 bg-primary-light px-3 py-1 text-xs font-medium text-primary shadow-none"
-              >
-                {t('waitlist.comingSoon')}
-              </Badge>
+            <div className="min-w-0 p-0.5">
+              <NaabTypographyLogo
+                size={96}
+                containerClassName="min-w-0"
+                className="text-primary"
+              />
             </div>
             <header className="flex flex-col gap-2 text-start">
               <h1 className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">

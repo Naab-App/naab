@@ -4,13 +4,8 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import type { PatientListResponse } from '@/lib/convex/data/patients/types';
-import {
-  PencilSimpleIcon,
-  PlusIcon,
-  StethoscopeIcon
-} from '@phosphor-icons/react';
+import { PencilSimpleIcon, PlusIcon, StethoscopeIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +14,7 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 
 export interface Patient {
   id: string;

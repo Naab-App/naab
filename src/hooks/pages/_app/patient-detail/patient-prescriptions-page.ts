@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type {
+  GetPrescriptionsQueryParams,
   PrescriptionResponse,
   PrescriptionStatus
 } from '@/lib/convex/data/prescriptions';
@@ -19,6 +20,7 @@ export function usePatientPrescriptionsPage(
   const { t } = useTranslation();
   const patientId = props.patientDetail.patientId;
   const [tabFilter, setTabFilter] = useState<'all' | PrescriptionStatus>('all');
+  const [search, setSearch] = useState('');
   const prescriptionFilterFields = useMemo(
     () => getPrescriptionFilterFields(t),
     [t]
@@ -28,25 +30,38 @@ export function usePatientPrescriptionsPage(
     feature: 'prescriptions'
   });
 
-  const prescriptionsQuery = prescriptionsHooks.useGetPrescriptions({
-    patientId
-  });
+  const queryParams = useMemo<GetPrescriptionsQueryParams>(() => {
+    const params: GetPrescriptionsQueryParams = { patientId };
+    const trimmedSearch = search.trim();
+
+    if (tabFilter === 'active' || tabFilter === 'cancelled') {
+      params.status = tabFilter;
+    }
+    if (trimmedSearch) {
+      params.search = trimmedSearch;
+    }
+    if (tableFilters.serializedFilter) {
+      params.filter = tableFilters.serializedFilter;
+    }
+
+    return params;
+  }, [patientId, search, tableFilters.serializedFilter, tabFilter]);
+
+  const prescriptionsQuery = prescriptionsHooks.useGetPrescriptions(queryParams);
 
   const baseRows = useMemo(
     () => prescriptionsQuery.data ?? [],
     [prescriptionsQuery.data]
   );
-  const data = useMemo((): PrescriptionResponse[] => {
-    return tableFilters.advancedFilters.filterData(baseRows);
-  }, [baseRows, tableFilters.advancedFilters, tableFilters.serializedFilter]);
 
   return {
-    data,
+    data: baseRows as PrescriptionResponse[],
     advancedFilters: tableFilters.advancedFilters,
     tabFilter,
     onTabFilterChange: setTabFilter,
+    onSearchChange: setSearch,
     isLoading: prescriptionsQuery.isLoading,
-    isFetching: prescriptionsQuery.isLoading
+    isFetching: prescriptionsQuery.isFetching
   };
 }
 

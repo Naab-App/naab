@@ -31,6 +31,7 @@ interface PrescriptionsTablePropsHook extends Pick<
   | 'advancedFilters'
   | 'tabFilter'
   | 'onTabFilterChange'
+  | 'onSearchChange'
   | 'isLoading'
   | 'isFetching'
 > {
@@ -60,6 +61,7 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
     advancedFilters,
     tabFilter,
     onTabFilterChange,
+    onSearchChange,
     isLoading,
     isFetching
   } = props;
@@ -280,6 +282,7 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
     advancedFilters,
     tabFilter,
     handleTabFilterChange,
+    onSearchChange,
     isLoading,
     isFetching,
     dialogOpen,

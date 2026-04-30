@@ -1,7 +1,7 @@
 import type { SignUpFormSchema } from '@/schemas/pages/_auth/sign-up';
 import { useTranslation } from 'react-i18next';
 import { Form } from '@/components/common/form-wrapper';
-import { PasswordInput } from '@/components/common/password-input/password-input';
+import { PasswordInputWithStrength } from '@/components/common/password-input/password-input-with-strength';
 import { AuthGoogleButton } from '@/components/pages/_auth/auth-google-button';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,7 +35,7 @@ export function FormContent(props: FormContentProps) {
             name="firstName"
             render={({ field }) => (
               <FormItem className="flex-1">
-                <FormLabel required>
+                <FormLabel>
                   {t('signUp.formContent.firstNameLabel')}
                 </FormLabel>
                 <FormControl>
@@ -57,7 +57,7 @@ export function FormContent(props: FormContentProps) {
             name="lastName"
             render={({ field }) => (
               <FormItem className="flex-1">
-                <FormLabel required>
+                <FormLabel>
                   {t('signUp.formContent.lastNameLabel')}
                 </FormLabel>
                 <FormControl>
@@ -79,7 +79,7 @@ export function FormContent(props: FormContentProps) {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel required>
+              <FormLabel>
                 {t('signUp.formContent.emailLabel')}
               </FormLabel>
               <FormControl>
@@ -102,11 +102,11 @@ export function FormContent(props: FormContentProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel required>
+              <FormLabel>
                 {t('signUp.formContent.passwordLabel')}
               </FormLabel>
               <FormControl>
-                <PasswordInput
+                <PasswordInputWithStrength
                   id="password"
                   placeholder={t('signUp.formContent.passwordPlaceholder')}
                   autoComplete="new-password"
@@ -115,7 +115,6 @@ export function FormContent(props: FormContentProps) {
                   {...field}
                 />
               </FormControl>
-              <FormMessage />
             </FormItem>
           )}
         />

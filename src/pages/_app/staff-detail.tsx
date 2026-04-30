@@ -14,7 +14,7 @@ export function StaffDetailPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
   const clinicId = activeClinic?.id ?? null;
-  const memberRowsQuery = staffHooks.useGetStaffMembers({
+  const memberRowsQuery = staffHooks.useGetStaffMembers(undefined, {
     enabled: !!clinicId
   });
   const dentistsQuery = dentistsHooks.useGetDentists(
@@ -41,7 +41,7 @@ export function StaffDetailPage() {
         .map((member) => ({
           id: member.memberId,
           userId: member.userId,
-          role: member.role ?? 'dentist',
+          role: member.role ?? 'member',
           createdAt: new Date(
             member.acceptedAt ?? member.joinedAt
           ).toISOString(),

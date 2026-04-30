@@ -32,10 +32,10 @@ const DEFAULT_TAB_FILTER: PatientTabFilter = 'all';
 function patientsTabToParams(
   tab: PatientTabFilter
 ): Partial<GetPatientsQueryParams> {
-  if (tab === 'active') return { isActive: true };
-  if (tab === 'inactive') return { isActive: false };
+  if (tab === 'active') return { includeInactive: true, isActive: true };
+  if (tab === 'inactive') return { includeInactive: true, isActive: false };
 
-  return {};
+  return { includeInactive: true };
 }
 
 export type PatientsPageResultHook = ReturnType<typeof usePatientsPage>;

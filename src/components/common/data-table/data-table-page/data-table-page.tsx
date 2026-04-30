@@ -21,7 +21,10 @@ function DataTablePageInner<
         dataTablePage.containerClassName
       )}
     >
-      <DataTableTabs dataTablePage={dataTablePage} />
+      <DataTableTabs
+        dataTablePage={dataTablePage}
+        onTabHover={dataTablePage.onTabPrefetch}
+      />
       <div className="mt-2 md:mt-4 max-md:mb-1 shrink-0">
         <DataTableActionBar dataTablePage={dataTablePage} />
       </div>

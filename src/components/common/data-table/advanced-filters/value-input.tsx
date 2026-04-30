@@ -55,7 +55,7 @@ function EnumSingleSelectValue(props: EnumSingleSelectValueProps) {
     <Select value={resolvedOption.value} onValueChange={props.onChange}>
       <SelectTrigger
         className={cn(
-          'h-9 gap-2 text-sm px-3 whitespace-nowrap',
+          'h-9 gap-2 text-sm ps-3 pe-2 whitespace-nowrap',
           VALUE_CONTROL_WIDTH_CLASS
         )}
         autoFocus={!!props.isFirstValueFocusTarget && canAutoFocus()}

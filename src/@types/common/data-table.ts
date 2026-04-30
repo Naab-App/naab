@@ -70,4 +70,29 @@ export interface DataTableRowActionsConfig<TData> {
   getActions: (row: TData) => DataTableRowAction<TData>[];
 }
 
+export interface DataTableSelectionRenderArgs<TData> {
+  selectedRows: TData[];
+  selectedCount: number;
+  clearSelection: () => void;
+}
+
+export interface DataTableSelectionConfig<TData> {
+  getRowId: (row: TData) => string;
+  isRowSelectable?: (row: TData) => boolean;
+  renderActions?: (args: DataTableSelectionRenderArgs<TData>) => ReactNode;
+}
+
+export interface DataTableSelectionState<
+  TData
+> extends DataTableSelectionRenderArgs<TData> {
+  selectedRowIds: Set<string>;
+  isAllVisibleRowsSelected: boolean;
+  isSomeVisibleRowsSelected: boolean;
+  getRowId: (row: TData) => string;
+  isRowSelected: (row: TData) => boolean;
+  isRowSelectable: (row: TData) => boolean;
+  onToggleRow: (row: TData, selected: boolean) => void;
+  onToggleAllVisibleRows: (selected: boolean) => void;
+}
+
 export type { ColumnDef, Table };

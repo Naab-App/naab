@@ -67,14 +67,62 @@ export function createPatientFormSchema(
         originalPhone
       ),
       gender: z.enum(['male', 'female']).nullable().optional(),
+      dentitionType: z.enum(['adult', 'child']).nullable().optional(),
+      dateOfBirthMonthDay: z.date().nullable().optional(),
+      dateOfBirthYear: z
+        .union([z.number().int().min(1800).max(9999), z.null()])
+        .optional(),
       dateOfBirth: z.date().nullable().optional()
     })
     .superRefine((data, ctx) => {
-      const dob = data.dateOfBirth;
-      if (!dob) return;
-
       const calendar = (d: Date) =>
         new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+      const monthDay = data.dateOfBirthMonthDay ?? null;
+      const yearPart = data.dateOfBirthYear ?? null;
+      const hasMonthDay = monthDay != null;
+      const hasYear = yearPart != null;
+
+      if (hasMonthDay !== hasYear) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: t('patients.patientDialog.validation.dateOfBirthIncomplete'),
+          path: ['dateOfBirth']
+        });
+
+        return;
+      }
+
+      if (!hasMonthDay && !hasYear) {
+        if (data.dateOfBirth != null) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t('patients.patientDialog.validation.dateOfBirthInvalid'),
+            path: ['dateOfBirth']
+          });
+        }
+
+        return;
+      }
+
+      const md = monthDay!;
+      const yr = yearPart!;
+
+      const dob = new Date(yr, md.getMonth(), md.getDate());
+
+      if (data.dateOfBirth) {
+        const a = calendar(dob);
+        const b = calendar(data.dateOfBirth);
+        if (a.getTime() !== b.getTime()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t('patients.patientDialog.validation.dateOfBirthInvalid'),
+            path: ['dateOfBirth']
+          });
+
+          return;
+        }
+      }
       const dobDay = calendar(dob);
       const today = calendar(new Date());
       if (dobDay > today) {

@@ -1,12 +1,7 @@
 import { TrashIcon, UsersFourIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
-import {
-  DialogCancelButton,
-  DialogFooter,
-  DialogWrapper
-} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { Button } from '@/components/ui/button';
+import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import type { FamiliesHook } from '@/hooks/pages/_app/families';
 
 interface DeleteFamilyDialogProps {
@@ -28,7 +23,9 @@ export function DeleteFamilyDialog(props: DeleteFamilyDialogProps) {
       title={t('families.dialog.deleteTitle')}
       icon={TrashIcon}
       onConfirm={dialog.confirm}
-      hideFooter
+      cancelLabel={t('common.cancel')}
+      confirmLabel={t('common.delete')}
+      confirmVariant="destructive"
     >
       <div className="flex flex-col gap-4 px-6">
         {dialog.family && (
@@ -56,14 +53,6 @@ export function DeleteFamilyDialog(props: DeleteFamilyDialogProps) {
           {t('families.dialog.deleteConfirm')}
         </p>
       </div>
-      <DialogFooter>
-        <DialogCancelButton layout="grow">
-          {t('common.cancel')}
-        </DialogCancelButton>
-        <Button variant="destructive" layout="grow" onClick={dialog.confirm}>
-          {t('common.delete')}
-        </Button>
-      </DialogFooter>
     </DialogWrapper>
   );
 }

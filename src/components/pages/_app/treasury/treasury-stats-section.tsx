@@ -27,6 +27,7 @@ export function TreasuryStatsSection() {
           title={card.title}
           value={card.value}
           icon={card.icon}
+          sizingPreset="treasury"
         />
       ))}
     </ScrollableCardStrip>

@@ -77,7 +77,7 @@ function TableRow(props: React.ComponentProps<'tr'>) {
       data-slot="table-row"
       className={cn(
         'border-b transition-colors [&:hover>td]:bg-secondary-hover/30',
-        'data-[state=selected]:bg-accent/30 data-[state=selected]:shadow-[inset_3px_0_0_0_var(--accent-primary)]',
+        'data-[state=selected]:shadow-[inset_3px_0_0_0_var(--accent-primary)] [&[data-state=selected]>td]:bg-secondary-hover/30',
         className
       )}
       {...rowProps}

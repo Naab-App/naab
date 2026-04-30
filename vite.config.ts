@@ -1,4 +1,3 @@
-import { sentryVitePlugin } from '@sentry/vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import viteReact from '@vitejs/plugin-react';
@@ -8,10 +7,12 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig, loadEnv } from 'vite';
 import { compression } from 'vite-plugin-compression2';
 import { VitePWA } from 'vite-plugin-pwa';
+import { appAssetsManifestPlugin } from './scripts/build/app-assets-manifest';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const isAnalyzeEnabled = env.VITE_ANALYZE === 'true';
+  const isPreviewBuild = mode === 'preview';
   const buildHashSource =
     env.VITE_BUILD_HASH ||
     env.GITHUB_SHA ||
@@ -21,11 +22,6 @@ export default defineConfig(({ mode }) => {
     .update(buildHashSource)
     .digest('hex')
     .slice(0, 8);
-
-  const sentryAuthToken = env.SENTRY_AUTH_TOKEN;
-  const sentryOrg = env.SENTRY_ORG;
-  const sentryProject = env.SENTRY_PROJECT;
-  const isSentryConfigured = sentryAuthToken && sentryOrg && sentryProject;
 
   return {
     define: {
@@ -42,6 +38,7 @@ export default defineConfig(({ mode }) => {
         }
       }),
       tailwindcss(),
+      appAssetsManifestPlugin(),
       compression({ algorithms: ['gzip'] }),
       compression({
         algorithms: ['brotliCompress'],
@@ -121,23 +118,7 @@ export default defineConfig(({ mode }) => {
             }
           ]
         }
-      }),
-      ...(isSentryConfigured
-        ? [
-            sentryVitePlugin({
-              org: sentryOrg,
-              project: sentryProject,
-              authToken: sentryAuthToken,
-              release: {
-                name: `naab-fe@${buildHash}`
-              },
-              sourcemaps: {
-                filesToDeleteAfterUpload: ['./dist/**/*.map']
-              },
-              telemetry: false
-            })
-          ]
-        : [])
+      })
     ],
     server: {
       host: true,
@@ -196,7 +177,7 @@ export default defineConfig(({ mode }) => {
     build: {
       target: 'esnext',
       minify: 'esbuild',
-      sourcemap: isSentryConfigured ? 'hidden' : false,
+      sourcemap: isPreviewBuild,
       rollupOptions: {
         output: {
           manualChunks: {
@@ -204,8 +185,7 @@ export default defineConfig(({ mode }) => {
               '@tanstack/react-router',
               '@tanstack/react-table'
             ],
-            'vendor-ui': ['radix-ui', 'motion'],
-            'vendor-sentry': ['@sentry/react']
+            'vendor-ui': ['radix-ui', 'motion']
           }
         }
       },

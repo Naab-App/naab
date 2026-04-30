@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Auth Shadow Variations</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: #f6f6f4;
+        color: #111111;
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+
+      .page {
+        min-height: 100vh;
+        padding: 32px;
+      }
+
+      .intro {
+        max-width: 980px;
+        margin: 0 auto 18px;
+      }
+
+      h1 {
+        margin: 0 0 6px;
+        font-size: 22px;
+        letter-spacing: -0.04em;
+      }
+
+      .subtitle {
+        margin: 0;
+        color: #5c5c5c;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .option-card {
+        cursor: pointer;
+        border: 1px solid rgba(15, 23, 42, 0.11);
+        border-radius: 22px;
+        background: #ffffff;
+        box-shadow: 0 18px 60px rgba(15, 23, 42, 0.07);
+        overflow: hidden;
+        transition:
+          border-color 180ms ease,
+          transform 180ms ease,
+          box-shadow 180ms ease;
+      }
+
+      .option-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 22px 72px rgba(15, 23, 42, 0.1);
+      }
+
+      .option-card.selected {
+        border-color: #111111;
+        box-shadow:
+          0 0 0 2px #111111,
+          0 24px 78px rgba(15, 23, 42, 0.12);
+      }
+
+      .auth-stage {
+        position: relative;
+        min-height: 360px;
+        overflow: hidden;
+        background: #ffffff;
+      }
+
+      .blob {
+        position: absolute;
+        pointer-events: none;
+        background: rgba(15, 23, 42, 0.15);
+        filter: blur(42px);
+        transform-origin: center;
+      }
+
+      .logo {
+        position: absolute;
+        top: 18px;
+        left: 20px;
+        z-index: 2;
+        color: rgba(17, 17, 17, 0.42);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+      }
+
+      .auth-form {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: 3;
+        width: min(100% - 48px, 210px);
+        transform: translate(-50%, -48%);
+      }
+
+      .auth-title {
+        margin: 0 0 22px;
+        text-align: center;
+        color: #151515;
+        font-size: 18px;
+        font-weight: 720;
+        letter-spacing: -0.04em;
+      }
+
+      .label {
+        display: block;
+        margin-bottom: 5px;
+        color: rgba(17, 17, 17, 0.45);
+        font-size: 9px;
+      }
+
+      .input {
+        height: 27px;
+        border: 1px solid rgba(17, 17, 17, 0.1);
+        border-radius: 7px;
+        background: rgba(255, 255, 255, 0.88);
+      }
+
+      .button {
+        height: 26px;
+        margin-top: 10px;
+        border-radius: 7px;
+        background: linear-gradient(180deg, #3e3e3e 0%, #181818 100%);
+      }
+
+      .link {
+        margin-top: 18px;
+        text-align: center;
+        color: rgba(17, 17, 17, 0.62);
+        font-size: 10px;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .card-body {
+        padding: 15px 16px 17px;
+        border-top: 1px solid rgba(15, 23, 42, 0.07);
+      }
+
+      .card-body h2 {
+        margin: 0 0 5px;
+        font-size: 16px;
+        letter-spacing: -0.03em;
+      }
+
+      .card-body p {
+        margin: 0;
+        color: #626262;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .a .blob-1 {
+        top: -82px;
+        left: 92px;
+        width: 280px;
+        height: 120px;
+        border-radius: 60% 40% 48% 52%;
+        opacity: 0.74;
+        transform: rotate(-20deg);
+      }
+
+      .a .blob-2 {
+        top: 72px;
+        right: -76px;
+        width: 220px;
+        height: 88px;
+        border-radius: 999px;
+        opacity: 0.42;
+        transform: rotate(-58deg);
+      }
+
+      .a .blob-3 {
+        bottom: 30px;
+        left: -58px;
+        width: 260px;
+        height: 170px;
+        border-radius: 46% 54% 60% 40%;
+        opacity: 0.42;
+        transform: rotate(18deg);
+      }
+
+      .a .blob-4 {
+        right: -86px;
+        bottom: -54px;
+        width: 350px;
+        height: 195px;
+        border-radius: 999px;
+        opacity: 0.62;
+        transform: rotate(24deg);
+      }
+
+      .a .blob-5 {
+        right: 118px;
+        bottom: 42px;
+        width: 120px;
+        height: 78px;
+        border-radius: 50%;
+        opacity: 0.18;
+      }
+
+      .b .blob-1 {
+        top: -96px;
+        left: 72px;
+        width: 380px;
+        height: 150px;
+        border-radius: 999px;
+        opacity: 0.76;
+        transform: rotate(-16deg);
+      }
+
+      .b .blob-2 {
+        top: 58px;
+        right: -36px;
+        width: 170px;
+        height: 70px;
+        border-radius: 999px;
+        opacity: 0.38;
+        transform: rotate(-58deg);
+      }
+
+      .b .blob-3 {
+        left: -96px;
+        bottom: 14px;
+        width: 300px;
+        height: 210px;
+        border-radius: 44% 56% 49% 51%;
+        opacity: 0.48;
+        transform: rotate(20deg);
+      }
+
+      .b .blob-4 {
+        right: -70px;
+        bottom: -70px;
+        width: 440px;
+        height: 250px;
+        border-radius: 999px;
+        opacity: 0.7;
+        transform: rotate(18deg);
+      }
+
+      .b .blob-5 {
+        top: 0;
+        right: 145px;
+        width: 86px;
+        height: 58px;
+        border-radius: 44% 56% 49% 51%;
+        opacity: 0.2;
+        filter: blur(28px);
+      }
+
+      .c .blob-1 {
+        top: -52px;
+        left: -40px;
+        width: 260px;
+        height: 110px;
+        border-radius: 999px;
+        opacity: 0.38;
+        transform: rotate(-35deg);
+      }
+
+      .c .blob-2 {
+        top: -82px;
+        left: 38%;
+        width: 260px;
+        height: 155px;
+        border-radius: 50%;
+        opacity: 0.56;
+        filter: blur(50px);
+      }
+
+      .c .blob-3 {
+        top: 86px;
+        right: -42px;
+        width: 240px;
+        height: 84px;
+        border-radius: 999px;
+        opacity: 0.32;
+        transform: rotate(-64deg);
+      }
+
+      .c .blob-4 {
+        right: -110px;
+        bottom: -10px;
+        width: 380px;
+        height: 190px;
+        border-radius: 999px;
+        opacity: 0.48;
+        filter: blur(54px);
+        transform: rotate(30deg);
+      }
+
+      .c .blob-5 {
+        left: -46px;
+        bottom: -54px;
+        width: 240px;
+        height: 210px;
+        border-radius: 52% 48% 45% 55%;
+        opacity: 0.34;
+        transform: rotate(4deg);
+      }
+
+      .d .blob-1 {
+        top: -72px;
+        left: 84px;
+        width: 300px;
+        height: 145px;
+        border-radius: 55% 45% 46% 54%;
+        opacity: 0.48;
+        transform: rotate(-18deg);
+      }
+
+      .d .blob-2 {
+        top: 48px;
+        right: -98px;
+        width: 250px;
+        height: 96px;
+        border-radius: 999px;
+        opacity: 0.24;
+        transform: rotate(-56deg);
+      }
+
+      .d .blob-3 {
+        bottom: 18px;
+        left: -80px;
+        width: 330px;
+        height: 220px;
+        border-radius: 48% 52% 58% 42%;
+        opacity: 0.24;
+        filter: blur(56px);
+        transform: rotate(15deg);
+      }
+
+      .d .blob-4 {
+        right: -64px;
+        bottom: -58px;
+        width: 390px;
+        height: 230px;
+        border-radius: 999px;
+        opacity: 0.42;
+        filter: blur(58px);
+        transform: rotate(25deg);
+      }
+
+      .d .blob-5 {
+        top: 20px;
+        right: 142px;
+        width: 115px;
+        height: 64px;
+        border-radius: 999px;
+        opacity: 0.16;
+        filter: blur(30px);
+        transform: rotate(20deg);
+      }
+    </style>
+    <script>
+      function toggleSelect(element) {
+        document
+          .querySelectorAll(".option-card")
+          .forEach((card) => card.classList.remove("selected"));
+        element.classList.add("selected");
+
+        const event = {
+          type: "click",
+          choice: element.dataset.choice,
+          text: element.querySelector("h2")?.textContent ?? element.dataset.choice,
+          timestamp: Date.now()
+        };
+
+        window.parent?.postMessage?.(event, "*");
+
+        if (window.WebSocket) {
+          const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+          const socket = new WebSocket(`${protocol}//${window.location.host}`);
+          socket.addEventListener("open", () => {
+            socket.send(JSON.stringify(event));
+            socket.close();
+          });
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="page">
+      <section class="intro">
+        <h1>More light-mode auth shadow examples</h1>
+        <p class="subtitle">
+          These use mixed geometry: long stretched shadows, compact circles,
+          irregular blobs, different strengths, and different blur levels.
+        </p>
+      </section>
+
+      <section class="grid">
+        <article class="option-card" data-choice="a" onclick="toggleSelect(this)">
+          <div class="auth-stage a">
+            <div class="blob blob-1"></div>
+            <div class="blob blob-2"></div>
+            <div class="blob blob-3"></div>
+            <div class="blob blob-4"></div>
+            <div class="blob blob-5"></div>
+            <div class="logo">Actual</div>
+            <div class="auth-form">
+              <p class="auth-title">Reset password</p>
+              <span class="label">Email</span>
+              <div class="input"></div>
+              <div class="button"></div>
+              <div class="link">Back to login</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <h2>A. Reference-Like Scattered</h2>
+            <p>
+              Balanced patches around the edges, close to your marked image:
+              top smear, right streak, left cloud, and stronger lower-right.
+            </p>
+          </div>
+        </article>
+
+        <article class="option-card" data-choice="b" onclick="toggleSelect(this)">
+          <div class="auth-stage b">
+            <div class="blob blob-1"></div>
+            <div class="blob blob-2"></div>
+            <div class="blob blob-3"></div>
+            <div class="blob blob-4"></div>
+            <div class="blob blob-5"></div>
+            <div class="logo">Actual</div>
+            <div class="auth-form">
+              <p class="auth-title">Reset password</p>
+              <span class="label">Email</span>
+              <div class="input"></div>
+              <div class="button"></div>
+              <div class="link">Back to login</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <h2>B. Stronger Editorial Depth</h2>
+            <p>
+              More dramatic and premium: longer top and bottom shadows with
+              stronger contrast, while the form area stays clean.
+            </p>
+          </div>
+        </article>
+
+        <article class="option-card" data-choice="c" onclick="toggleSelect(this)">
+          <div class="auth-stage c">
+            <div class="blob blob-1"></div>
+            <div class="blob blob-2"></div>
+            <div class="blob blob-3"></div>
+            <div class="blob blob-4"></div>
+            <div class="blob blob-5"></div>
+            <div class="logo">Actual</div>
+            <div class="auth-form">
+              <p class="auth-title">Reset password</p>
+              <span class="label">Email</span>
+              <div class="input"></div>
+              <div class="button"></div>
+              <div class="link">Back to login</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <h2>C. Airy Center, Active Corners</h2>
+            <p>
+              Keeps the center very white and pushes the shadows toward the
+              corners. Good if we want depth without visual noise near fields.
+            </p>
+          </div>
+        </article>
+
+        <article class="option-card" data-choice="d" onclick="toggleSelect(this)">
+          <div class="auth-stage d">
+            <div class="blob blob-1"></div>
+            <div class="blob blob-2"></div>
+            <div class="blob blob-3"></div>
+            <div class="blob blob-4"></div>
+            <div class="blob blob-5"></div>
+            <div class="logo">Actual</div>
+            <div class="auth-form">
+              <p class="auth-title">Reset password</p>
+              <span class="label">Email</span>
+              <div class="input"></div>
+              <div class="button"></div>
+              <div class="link">Back to login</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <h2>D. Softer Ambient Version</h2>
+            <p>
+              Same varied shapes as the reference, but lighter and calmer for
+              everyday auth screens.
+            </p>
+          </div>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

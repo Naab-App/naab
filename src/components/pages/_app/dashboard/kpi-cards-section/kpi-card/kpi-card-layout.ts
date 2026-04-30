@@ -33,3 +33,14 @@ export const KPI_CARD_STRIP_GAP_MOBILE_PX = 6;
 export function getKpiCardTwoColumnContainerWidthPx(): number {
   return getKpiCardMinWidthPx() * 2 + KPI_CARD_STRIP_GAP_MOBILE_PX;
 }
+
+export const KPI_CARD_MIN_WIDTH_PX = getKpiCardMinWidthPx();
+export const KPI_CARD_TWO_COLUMN_CONTAINER_WIDTH_PX =
+  getKpiCardTwoColumnContainerWidthPx();
+
+/**
+ * Keep this class static so Tailwind can discover and emit the container query.
+ * It must match {@link KPI_CARD_TWO_COLUMN_CONTAINER_WIDTH_PX}.
+ */
+export const KPI_CARD_TWO_COLUMN_CONTAINER_CLASS =
+  '@[340px]:flex-[0_0_calc((100%-var(--kpi-gap))/2-1px)]';

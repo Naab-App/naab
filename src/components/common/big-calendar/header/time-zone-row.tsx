@@ -42,7 +42,6 @@ export function TimeZoneRow(props: TimeZoneRowProps) {
         isSelected && 'font-medium text-text-primary',
         isHighlighted && 'text-secondary-foreground',
         isSelected && isHighlighted && 'text-secondary-foreground',
-        !isHighlighted && 'hover:text-secondary-foreground',
         'active:bg-secondary-active active:text-secondary-foreground',
         className
       )}

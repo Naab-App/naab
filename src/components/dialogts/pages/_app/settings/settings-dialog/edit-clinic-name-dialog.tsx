@@ -1,12 +1,9 @@
 import { PencilSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { Form } from '@/components/common/form-wrapper';
 import {
-  DialogCancelButton,
-  DialogFooter,
-  DialogWrapper
+  DialogWrapper,
+  DialogWrapperForm
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { Button } from '@/components/ui/button';
 import {
   FormControl,
   FormField,
@@ -33,14 +30,11 @@ export function EditClinicNameDialog(props: EditClinicNameDialogProps) {
       onOpenChange={dialog.handleClose}
       title={t('settings.clinic.editNameDialog.title')}
       icon={PencilSimpleIcon}
-      hideFooter
-      onEnterSubmit={dialog.onSubmit}
+      cancelLabel={t('settings.clinic.editNameDialog.cancelButton')}
+      confirmLabel={t('common.saveChanges')}
+      confirmType="submit"
     >
-      <Form
-        form={dialog.form}
-        onSubmit={dialog.onSubmit}
-        className="flex flex-col gap-y-6"
-      >
+      <DialogWrapperForm form={dialog.form} onSubmit={dialog.onSubmit}>
         <div className="grid gap-5 px-6">
           <FormField
             control={dialog.form.control}
@@ -64,15 +58,7 @@ export function EditClinicNameDialog(props: EditClinicNameDialogProps) {
             )}
           />
         </div>
-        <DialogFooter>
-          <DialogCancelButton layout="grow">
-            {t('settings.clinic.editNameDialog.cancelButton')}
-          </DialogCancelButton>
-          <Button type="submit" variant="primary" layout="grow">
-            {t('common.saveChanges')}
-          </Button>
-        </DialogFooter>
-      </Form>
+      </DialogWrapperForm>
     </DialogWrapper>
   );
 }

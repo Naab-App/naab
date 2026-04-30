@@ -1,0 +1,196 @@
+<style>
+  .shadow-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  @media (max-width: 900px) {
+    .shadow-preview-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .auth-preview {
+    position: relative;
+    min-height: 320px;
+    overflow: hidden;
+    border-radius: 18px;
+    background: #fff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+  }
+
+  .auth-preview::before,
+  .auth-preview::after,
+  .auth-preview .orb {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    border-radius: 999px;
+    filter: blur(26px);
+  }
+
+  .preview-a::before {
+    width: 210px;
+    height: 130px;
+    left: -50px;
+    top: -12px;
+    background: rgba(15, 23, 42, 0.12);
+    transform: rotate(-18deg);
+  }
+
+  .preview-a::after {
+    width: 230px;
+    height: 160px;
+    right: -48px;
+    bottom: -32px;
+    background: rgba(15, 23, 42, 0.13);
+    transform: rotate(22deg);
+  }
+
+  .preview-a .orb {
+    width: 180px;
+    height: 120px;
+    left: 18%;
+    bottom: 20px;
+    background: rgba(15, 23, 42, 0.08);
+    transform: rotate(20deg);
+  }
+
+  .preview-b {
+    background:
+      radial-gradient(ellipse 260px 150px at 16% 14%, rgba(15, 23, 42, 0.13), transparent 68%),
+      radial-gradient(ellipse 320px 190px at 88% 78%, rgba(15, 23, 42, 0.11), transparent 72%),
+      radial-gradient(ellipse 220px 120px at 52% 5%, rgba(15, 23, 42, 0.07), transparent 66%),
+      #fff;
+  }
+
+  .preview-c {
+    background:
+      radial-gradient(ellipse 300px 160px at 14% 20%, rgba(46, 106, 205, 0.08), transparent 70%),
+      radial-gradient(ellipse 340px 200px at 86% 80%, rgba(15, 23, 42, 0.12), transparent 74%),
+      radial-gradient(ellipse 220px 120px at 50% -3%, rgba(15, 23, 42, 0.08), transparent 68%),
+      #fff;
+  }
+
+  .mini-logo {
+    position: absolute;
+    left: 18px;
+    top: 16px;
+    color: rgba(15, 23, 42, 0.35);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .mini-form {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    top: 50%;
+    width: min(68%, 220px);
+    transform: translate(-50%, -48%);
+    display: grid;
+    gap: 10px;
+    text-align: center;
+  }
+
+  .mini-title {
+    margin-bottom: 8px;
+    color: #111827;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .mini-label {
+    text-align: left;
+    color: rgba(15, 23, 42, 0.45);
+    font-size: 9px;
+  }
+
+  .mini-input {
+    height: 27px;
+    border-radius: 7px;
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    background: rgba(255, 255, 255, 0.72);
+  }
+
+  .mini-button {
+    height: 28px;
+    border-radius: 7px;
+    background: linear-gradient(#3c3c3c, #171717);
+  }
+
+  .mini-link {
+    margin-top: 6px;
+    color: rgba(15, 23, 42, 0.64);
+    font-size: 10px;
+    text-decoration: underline;
+  }
+
+  .card .card-body p {
+    min-height: 44px;
+  }
+</style>
+
+<h2>Which auth background shadow direction feels right?</h2>
+<p class="subtitle">The screenshot reads as soft, out-of-focus shadows sitting above a white background. Click the direction closest to what you want.</p>
+
+<div class="cards shadow-preview-grid">
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="auth-preview preview-a">
+        <div class="orb"></div>
+        <div class="mini-logo">Actual</div>
+        <div class="mini-form">
+          <div class="mini-title">Reset password</div>
+          <div class="mini-label">Email</div>
+          <div class="mini-input"></div>
+          <div class="mini-button"></div>
+          <div class="mini-link">Back to login</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A. Organic Blurred Blobs</h3>
+      <p>Closest to the reference: large soft gray shapes placed around the viewport with CSS pseudo-elements.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="auth-preview preview-b">
+        <div class="mini-logo">Actual</div>
+        <div class="mini-form">
+          <div class="mini-title">Reset password</div>
+          <div class="mini-label">Email</div>
+          <div class="mini-input"></div>
+          <div class="mini-button"></div>
+          <div class="mini-link">Back to login</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B. Radial Gradient Wash</h3>
+      <p>Very lightweight and calm. Less organic, easier to tune, and avoids extra DOM layers.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="auth-preview preview-c">
+        <div class="mini-logo">Actual</div>
+        <div class="mini-form">
+          <div class="mini-title">Reset password</div>
+          <div class="mini-label">Email</div>
+          <div class="mini-input"></div>
+          <div class="mini-button"></div>
+          <div class="mini-link">Back to login</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C. Brand-Tinted Depth</h3>
+      <p>Same soft depth, but with a restrained primary tint so it feels more connected to Naab.</p>
+    </div>
+  </div>
+</div>

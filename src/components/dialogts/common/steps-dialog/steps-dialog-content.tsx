@@ -13,8 +13,9 @@ import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 import { handleOpenOverlayAutoFocus } from '@/utils/common/open-overlay-autofocus';
 
-interface StepsDialogContentProps
-  extends React.ComponentProps<typeof DialogPrimitive.Content> {
+interface StepsDialogContentProps extends React.ComponentProps<
+  typeof DialogPrimitive.Content
+> {
   showCloseButton?: boolean;
   maxWidth?: string;
   children: React.ReactNode;
@@ -34,6 +35,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
   const dialogId = context?.dialogId ?? '';
   const open = context?.open ?? false;
   const visualOpen = context?.visualOpen ?? false;
+  const disableAnimations = context?.disableAnimations ?? false;
   const presentation = context?.presentation ?? 'dialog';
   const direction = useDirection();
   const reduceMotion = useUserPreferencesStore(
@@ -59,17 +61,18 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
     [onOpenAutoFocus, presentation]
   );
 
-  const contentAnimation = reduceMotion
-    ? {
-        open: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
-        closed: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
-        transition: { duration: 0 }
-      }
-    : {
-        open: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
-        closed: { opacity: 0, scale: 0.95, x: '-50%', y: '-50%' },
-        transition: { duration: 0.15, ease: 'easeInOut' as const }
-      };
+  const contentAnimation =
+    reduceMotion || disableAnimations
+      ? {
+          open: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
+          closed: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
+          transition: { duration: 0 }
+        }
+      : {
+          open: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
+          closed: { opacity: 0, scale: 0.95, x: '-50%', y: '-50%' },
+          transition: { duration: 0.15, ease: 'easeInOut' as const }
+        };
 
   if (presentation === 'drawer') {
     return (

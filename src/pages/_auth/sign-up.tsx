@@ -19,8 +19,8 @@ export function SignUpPage() {
         translationPrefix="signUp.formFooter"
         promptKey="accountPrompt"
         linkLabelKey="actionLink"
-        suffixKey="actionSuffix"
       />
+      {/* <AuthLegalFooter /> */}
     </AuthPageWrapper>
   );
 }

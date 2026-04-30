@@ -35,10 +35,10 @@ function toBranchTabFilter(value: string | undefined): BranchTabFilter {
 function branchesTabToParams(
   tab: BranchTabFilter
 ): Partial<GetBranchesQueryParams> {
-  if (tab === 'active') return { isActive: true };
-  if (tab === 'inactive') return { isActive: false };
+  if (tab === 'active') return { includeInactive: true, isActive: true };
+  if (tab === 'inactive') return { includeInactive: true, isActive: false };
 
-  return {};
+  return { includeInactive: true };
 }
 
 export type BranchesPageResultHook = ReturnType<typeof useBranchesPage>;

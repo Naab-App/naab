@@ -28,6 +28,7 @@ export function ClinicStatsSection() {
           value={card.value}
           icon={card.icon}
           variant={card.variant}
+          sizingPreset="clinic"
           sensitive
         />
       ))}

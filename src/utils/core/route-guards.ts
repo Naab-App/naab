@@ -219,6 +219,11 @@ export function guardRoute(routePath: Route): void | Promise<void> {
     throw redirect({ to: '/waitlist', replace: true });
   }
 
+  // Waitlist is only for users still behind the gate; bypass (e.g. /iamadmin or gate disabled) means no access.
+  if (routePath === '/waitlist') {
+    throw redirect({ to: '/', replace: true });
+  }
+
   if (routePath === '/sign-in') {
     if (isClientLogoutInProgress()) {
       return;

@@ -28,7 +28,8 @@ export function useBreakpoint(): BreakpointState {
 
   useEffect(() => {
     const handleResize = () => {
-      setWidth(window.innerWidth);
+      const nextWidth = window.innerWidth;
+      setWidth(nextWidth);
     };
 
     window.addEventListener('resize', handleResize);
