@@ -12,11 +12,11 @@ interface AuthLinkFooterProps {
 function AuthLinkFooter(props: AuthLinkFooterProps) {
   return (
     <div className={cn('flex flex-col gap-y-8', props.className)}>
-      <p className="text-center text-sm text-text-tertiary">
+      <p className="flex h-6 items-center justify-center text-center text-sm leading-6 text-text-tertiary">
         {props.prompt ? <>{props.prompt}&nbsp;</> : null}
         <Link
           to={props.to}
-          className="inline font-semibold text-text-primary underline-offset-2 transition-colors hover:underline focus-visible:underline focus-visible:outline-none"
+          className="inline font-medium text-text-primary opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none"
         >
           {props.linkLabel}
         </Link>

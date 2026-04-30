@@ -5,7 +5,6 @@ import {
   ERROR_CODE_TO_DEFAULT_FIELD,
   getErrorCodeI18nKey
 } from '@/lib/errors/catalog';
-import { sanitizeErrorMessage } from '@/lib/errors/message-sanitizer';
 import type {
   AppErrorMessageMetadata,
   ErrorDisplayMode,
@@ -49,25 +48,22 @@ function translatedKey(
     : null;
 }
 
-function getTranslatedMessage(appError: AppError): string {
-  return getTranslatedMessageMetadata(appError).message;
+function getTranslatedMessage(
+  appError: AppError,
+  originalError: unknown
+): string {
+  return getTranslatedMessageMetadata(appError, originalError).message;
 }
 
 function getTranslatedMessageMetadata(
-  appError: AppError
+  appError: AppError,
+  originalError: unknown
 ): AppErrorMessageMetadata {
   const code = appError.getCode();
   const codeMetadata = translatedKey(getErrorCodeI18nKey(code));
   if (codeMetadata) return codeMetadata;
 
-  if (appError.message && appError.message !== 'An error occurred') {
-    const sanitized = sanitizeErrorMessage(appError.message);
-    if (sanitized) {
-      return {
-        message: sanitized
-      };
-    }
-  }
+  console.error(originalError);
 
   return {
     message: i18n.t(DEFAULT_ERROR_MESSAGE),
@@ -80,7 +76,8 @@ function handleFormError<
   TTransformedValues extends FieldValues
 >(
   appError: AppError,
-  options: HandleErrorOptions<TFieldValues, TTransformedValues>
+  options: HandleErrorOptions<TFieldValues, TTransformedValues>,
+  translatedMessageMetadata: AppErrorMessageMetadata
 ): boolean {
   if (!options.form) return false;
   const form = options.form;
@@ -90,7 +87,6 @@ function handleFormError<
   if (!errorField) return false;
   const mappedField =
     fieldMap?.[errorField] ?? (errorField as Path<TFieldValues>);
-  const translatedMessageMetadata = getTranslatedMessageMetadata(appError);
   try {
     setLocalizedFormError(form, mappedField, {
       type: 'server',
@@ -117,13 +113,14 @@ export function handleAppError<
   if (mode === 'silent') {
     return;
   }
+  const metadata = getTranslatedMessageMetadata(appError, error);
   if (mode === 'form' && options?.form) {
-    const handled = handleFormError(appError, options);
+    const handled = handleFormError(appError, options, metadata);
     if (handled && !options.showToastOnFormError) {
       return;
     }
   }
-  toast.error(getTranslatedMessage(appError));
+  toast.error(metadata.message);
 }
 
 export function handleFormAppError<
@@ -143,13 +140,13 @@ export function handleFormAppError<
 }
 
 export function getAppErrorMessage(error: unknown): string {
-  return getTranslatedMessage(AppError.from(error));
+  return getTranslatedMessage(AppError.from(error), error);
 }
 
 export function getAppErrorMessageMetadata(
   error: unknown
 ): AppErrorMessageMetadata {
-  return getTranslatedMessageMetadata(AppError.from(error));
+  return getTranslatedMessageMetadata(AppError.from(error), error);
 }
 
 export function getAppError(error: unknown): AppError {

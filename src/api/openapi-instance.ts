@@ -3,7 +3,7 @@ import { appEnv } from '@/config/env';
 import { getRouteType } from '@/constants/core/route-config';
 import { performFullLogout, registerSetLoggingOutGlobal } from '@/lib/logout';
 import createClient from 'openapi-fetch';
-import { useConnectionStore } from '@/stores/connection';
+import { isBrowserOffline, useConnectionStore } from '@/stores/connection';
 
 interface HttpError extends Error {
   response: {
@@ -271,7 +271,7 @@ const customFetch = async (
   } catch (fetchError) {
     if (isNetworkError(fetchError)) {
       const { issue, setIssue } = useConnectionStore.getState();
-      if (issue !== 'offline') {
+      if (issue !== 'offline' && !isBrowserOffline()) {
         setIssue('backend-down');
       }
       const error = new Error(
@@ -296,7 +296,11 @@ const customFetch = async (
       throw new DOMException('Request rate limited', 'AbortError');
     }
 
-    if (res.status === 401 && !isRetry && !shouldSuppressUnauthorizedRedirect()) {
+    if (
+      res.status === 401 &&
+      !isRetry &&
+      !shouldSuppressUnauthorizedRedirect()
+    ) {
       const sessionValid = await verifySession();
       if (sessionValid) {
         return customFetch(input, init, true);

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { getHotkeyManager } from '@tanstack/hotkeys';
-import { getConnectionIssue } from '@/hooks/core/online-status';
+import { hasBlockingConnectionIssue } from '@/hooks/core/online-status';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
 function getEventTarget(event: KeyboardEvent): HTMLElement | null {
@@ -41,11 +41,7 @@ export function useDialogSubmitHotkey() {
     const hotkey = getHotkeyManager().register(
       'Enter',
       (event: KeyboardEvent) => {
-        if (
-          getConnectionIssue() ||
-          event.isComposing ||
-          event.repeat
-        ) {
+        if (hasBlockingConnectionIssue() || event.isComposing || event.repeat) {
           return;
         }
 

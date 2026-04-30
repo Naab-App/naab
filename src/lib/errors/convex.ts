@@ -1,5 +1,7 @@
 import { i18n } from '@/integrations/i18n/config';
 import { handleAppError } from '@/lib/errors/handle-app-error';
+import { DEFAULT_ERROR_MESSAGE } from '@/lib/errors/catalog';
+import type { AppErrorMessageMetadata } from '@/lib/errors/types';
 import { ERROR_CODES, type ErrorCode, isKnownErrorCode } from '@shared/errors';
 import { ConvexError } from 'convex/values';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
@@ -21,6 +23,7 @@ const CONVEX_FORM_FIELD: ConvexFormFields = {
   [ERROR_CODES.PASSWORD_REQUIRED]: 'password',
   [ERROR_CODES.PASSWORD_TOO_SHORT]: 'password',
   [ERROR_CODES.NEW_PASSWORD_REQUIRED]: 'password',
+  [ERROR_CODES.ACCOUNT_ALREADY_EXISTS]: 'email',
   [ERROR_CODES.CANNOT_INVITE_AS_OWNER]: 'roleId',
   [ERROR_CODES.CANNOT_INVITE_SELF]: 'email',
   [ERROR_CODES.USER_NOT_FOUND]: 'email',
@@ -41,7 +44,25 @@ const CONVEX_FORM_FIELD: ConvexFormFields = {
 };
 
 const keyFor = (code: ErrorCode) => `errors.convex.${code}` as const;
-const messageFor = (code: ErrorCode) => i18n.t(keyFor(code));
+
+function convexTranslatedMessageFor(
+  code: ErrorCode,
+  originalError: unknown
+): AppErrorMessageMetadata {
+  const key = keyFor(code);
+  const translated = i18n.t(key);
+
+  if (translated && translated !== key) {
+    return { message: translated, i18nKey: key };
+  }
+
+  console.error(originalError);
+
+  return {
+    message: i18n.t(DEFAULT_ERROR_MESSAGE),
+    i18nKey: DEFAULT_ERROR_MESSAGE
+  };
+}
 
 export interface HandleConvexErrorOptions<
   TFieldValues extends FieldValues = FieldValues,
@@ -94,7 +115,14 @@ export function readConvexErrorCode(error: unknown): ErrorCode | null {
 }
 
 export function translateConvexErrorCode(code: ErrorCode): string {
-  return messageFor(code);
+  const key = keyFor(code);
+  const translated = i18n.t(key);
+
+  if (translated && translated !== key) {
+    return translated;
+  }
+
+  return i18n.t(DEFAULT_ERROR_MESSAGE);
 }
 
 export function handleConvexError<
@@ -123,7 +151,7 @@ export function handleConvexError<
     return { code: null, message: null, outcome: 'unknown' };
   }
 
-  const message = messageFor(code);
+  const { message, i18nKey } = convexTranslatedMessageFor(code, error);
   const defaultField = CONVEX_FORM_FIELD[code];
   const field =
     options.fieldOverrides?.[code] ??
@@ -142,7 +170,7 @@ export function handleConvexError<
         setLocalizedFormError(options.form, field as Path<TFieldValues>, {
           type: 'server',
           message,
-          i18nKey: keyFor(code)
+          i18nKey
         });
 
         if (options.showToastOnFormError) {
@@ -150,7 +178,9 @@ export function handleConvexError<
         }
 
         return { code, message, outcome: 'form' };
-      } catch {}
+      } catch {
+        void 0;
+      }
     } else if (import.meta.env.DEV) {
       console.warn(
         `[handleConvexError] ${code} -> "${field}" is not registered; falling back to toast.`

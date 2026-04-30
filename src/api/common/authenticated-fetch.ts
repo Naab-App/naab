@@ -1,6 +1,6 @@
 import { appEnv } from '@/config/env';
 import { performFullLogout } from '@/lib/logout';
-import { useConnectionStore } from '@/stores/connection';
+import { isBrowserOffline, useConnectionStore } from '@/stores/connection';
 
 interface AuthenticatedFetchError extends Error {
   status?: number;
@@ -38,7 +38,7 @@ export async function authenticatedFetch(
   } catch (fetchError) {
     if (isNetworkError(fetchError)) {
       const { issue, setIssue } = useConnectionStore.getState();
-      if (issue !== 'offline') {
+      if (issue !== 'offline' && !isBrowserOffline()) {
         setIssue('backend-down');
       }
       const error = new Error(

@@ -1,8 +1,18 @@
 import type { PropsWithChildren } from 'react';
+import { cn } from '@/utils/common/cn';
 
-export function AuthPageWrapper(props: PropsWithChildren) {
+interface AuthPageWrapperProps extends PropsWithChildren {
+  className?: string;
+}
+
+export function AuthPageWrapper(props: AuthPageWrapperProps) {
   return (
-    <div className="relative flex flex-col w-full sm:w-96 gap-y-4 sm:gap-y-6 rounded-lg px-4 sm:px-0">
+    <div
+      className={cn(
+        'relative flex w-full flex-col gap-y-4 rounded-lg px-4 sm:w-96 sm:gap-y-6 sm:px-0',
+        props.className
+      )}
+    >
       {props.children}
     </div>
   );

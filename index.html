@@ -277,6 +277,9 @@
           return nextUrl;
         };
 
+        const isBrowserOffline = () =>
+          typeof navigator !== 'undefined' && navigator.onLine === false;
+
         const normalizeRecoveryUrl = () => {
           const currentUrl = new URL(window.location.href);
 
@@ -338,6 +341,10 @@
         };
 
         const reloadOnce = async () => {
+          if (isBrowserOffline()) {
+            return;
+          }
+
           const pathname = getRecoveryPathname(window.location.pathname);
           const attemptKey = `${assetReloadKeyPrefix}${pathname}`;
           const hardAttemptKey = `${attemptKey}:hard`;

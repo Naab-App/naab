@@ -24,12 +24,12 @@ export function PageFooter(props: PageFooterProps) {
       >
         {t('verifyEmail.pageFooter.verifyButton')}
       </Button>
-      <div className="flex items-center justify-center text-sm text-text-tertiary">
+      <div className="flex h-6 items-center justify-center text-sm leading-6 text-text-tertiary">
         {!verifyEmail.hasEmail ? (
           <span>{t('verifyEmail.pageFooter.resendUnavailable')}</span>
         ) : verifyEmail.isResendCooldownActive &&
           verifyEmail.resendAvailableAt ? (
-          <span className="flex items-center gap-x-1">
+          <span className="flex h-6 items-center gap-x-2 whitespace-nowrap">
             {t('verifyEmail.pageFooter.resendIn')}
             <CountDown
               targetDate={verifyEmail.resendAvailableAt}
@@ -41,6 +41,7 @@ export function PageFooter(props: PageFooterProps) {
             type="button"
             variant="link"
             size="linkSm"
+            className="h-6 min-h-6 max-h-6 p-0 text-sm leading-6 font-medium opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 hover:no-underline focus-visible:no-underline"
             onClick={verifyEmail.onResend}
             disabled={verifyEmail.isResending}
             loading={verifyEmail.isResending}

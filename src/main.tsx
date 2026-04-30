@@ -10,6 +10,10 @@ import { convexDeploymentUrl, queryClient } from '@/lib/convex/client';
 import { queries as notificationQueries } from '@/lib/convex/data/notifications/queries';
 import { isPermissionError } from '@/lib/errors';
 import { warmAppAssetsInIdleBatches } from '@/lib/routing/app-asset-warmers';
+import {
+  restoreOfflineQueryCache,
+  startOfflineQueryCachePersistence
+} from '@/lib/offline/query-cache-persistence';
 import { setRouterInstance } from '@/lib/routing/router';
 import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
@@ -158,6 +162,10 @@ function getAssetReloadAttemptKey(pathname: string) {
   )}`;
 }
 
+function isBrowserOffline() {
+  return typeof navigator !== 'undefined' && !navigator.onLine;
+}
+
 async function clearServiceWorkerCaches() {
   if (typeof caches === 'undefined') {
     return;
@@ -182,6 +190,10 @@ async function unregisterServiceWorkers() {
 
 async function reloadToLatestBuildOnce() {
   if (typeof window === 'undefined') {
+    return;
+  }
+
+  if (isBrowserOffline()) {
     return;
   }
 
@@ -470,10 +482,12 @@ function mountApp() {
 async function initApp() {
   registerAssetPreloadRecovery();
   initializeReactScanInDev();
+  await restoreOfflineQueryCache(queryClient).catch(() => undefined);
   preloadInitialAuthPage();
   await preloadInitialLocale().catch(() => undefined);
   applyInitialDocumentLocale();
   mountApp();
+  startOfflineQueryCachePersistence(queryClient);
   clearInlineAssetReloadSessionFlags();
   cleanupAssetReloadSearchParam();
   scheduleNonCriticalStartupTasks();

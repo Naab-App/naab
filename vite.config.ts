@@ -64,9 +64,10 @@ export default defineConfig(({ mode }) => {
         manifest: false,
         workbox: {
           cleanupOutdatedCaches: true,
-          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-          globPatterns: ['**/*.{css,html,ico,png,svg,webp,woff2}'],
+          maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+          globPatterns: ['**/*.{js,css,html,json,ico,png,svg,webp,woff,woff2}'],
           globIgnores: ['**/stats.html'],
+          navigateFallback: 'index.html',
           runtimeCaching: [
             {
               urlPattern: /\/assets\/.*\.(?:js|css)$/i,

@@ -83,7 +83,7 @@ export function FormContent(props: FormContentProps) {
           to="/forgot-password"
           className={cn(
             buttonVariants({ variant: 'link', size: 'sm' }),
-            'text-primary self-start -mt-1'
+            'text-primary self-start -mt-1 opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 hover:no-underline focus-visible:no-underline'
           )}
         >
           {t('signIn.formContent.forgotPassword')}

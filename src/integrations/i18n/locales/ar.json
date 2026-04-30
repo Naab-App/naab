@@ -561,17 +561,20 @@
   "verifyOtp": {
     "pageHeader": {
       "emailVerification": {
-        "title": "تحقق من بريدك الإلكتروني"
+        "title": "تحقق من بريدك الإلكتروني",
+        "subtitle": "أرسلنا رمز تحقق إلى <email>{{email}}</email>."
       },
       "resetPassword": {
-        "title": "أدخل رمز إعادة التعيين"
+        "title": "أدخل رمز إعادة التعيين",
+        "subtitle": "أرسلنا رمز إعادة تعيين كلمة المرور إلى <email>{{email}}</email>."
       },
       "subtitleFallback": "أدخل رمز التحقق من بريدك الإلكتروني."
     },
     "pageFooter": {
       "verifyButton": "تحقق",
       "continueButton": "متابعة",
-      "resendButton": "إعادة إرسال الرمز",
+      "resendPrompt": "لم يصلك الرمز؟",
+      "resendButton": "إعادة الإرسال",
       "resendIn": "إعادة الإرسال خلال",
       "resendUnavailable": "تحقق من صندوق البريد للحصول على الرمز."
     },
@@ -1070,6 +1073,7 @@
       "PASSWORD_TOO_SHORT": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
       "NEW_PASSWORD_REQUIRED": "يرجى اختيار كلمة مرور جديدة.",
       "EMAIL_NOT_VERIFIED": "يرجى التحقق من بريدك الإلكتروني قبل المتابعة.",
+      "ACCOUNT_ALREADY_EXISTS": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
       "GOOGLE_ID_TOKEN_REQUIRED": "لم يرجع تسجيل الدخول عبر Google رمزاً صالحاً. يرجى المحاولة مرة أخرى.",
       "INVALID_GOOGLE_CREDENTIAL": "فشل تسجيل الدخول عبر Google. يرجى المحاولة مرة أخرى.",
       "INSUFFICIENT_PERMISSIONS": "ليس لديك الصلاحية لتنفيذ هذا الإجراء.",
@@ -1097,7 +1101,8 @@
       "ROLE_NAME_LENGTH_INVALID": "يجب أن يتكون اسم الدور من 2 إلى 50 حرفاً.",
       "ROLE_DESCRIPTION_TOO_LONG": "وصف الدور طويل جداً.",
       "ROLE_DOES_NOT_BELONG_TO_CLINIC": "الدور المحدد لا ينتمي إلى هذه العيادة.",
-      "INTERNAL": "حدث خطأ ما من جانبنا. يرجى المحاولة لاحقاً."
+      "INTERNAL": "حدث خطأ ما من جانبنا. يرجى المحاولة لاحقاً.",
+      "EMAIL_DELIVERY_FAILED": "فشل إرسال البريد الإلكتروني. يرجى المحاولة لاحقاً."
     },
     "codes": {
       "BAD_REQUEST": "طلب غير صالح. يرجى التحقق من المدخلات والمحاولة مرة أخرى.",

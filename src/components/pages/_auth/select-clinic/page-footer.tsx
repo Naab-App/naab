@@ -23,16 +23,18 @@ export function PageFooter(props: PageFooterProps) {
       >
         {t('selectClinic.continueButton')}
       </Button>
-      <Button
-        type="button"
-        variant="link"
-        weight="medium"
-        className="text-muted-foreground"
-        size="lg"
-        onClick={props.selectClinic.handleCreateClinic}
-      >
-        {t('switchClinic.modal.createButton')}
-      </Button>
+      <div className="flex h-6 w-full items-center justify-center">
+        <Button
+          type="button"
+          variant="link"
+          weight="medium"
+          className="h-6 min-h-6 max-h-6 py-0 text-sm leading-6 text-muted-foreground opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 hover:no-underline focus-visible:no-underline"
+          size="lg"
+          onClick={props.selectClinic.handleCreateClinic}
+        >
+          {t('switchClinic.modal.createButton')}
+        </Button>
+      </div>
     </div>
   );
 }

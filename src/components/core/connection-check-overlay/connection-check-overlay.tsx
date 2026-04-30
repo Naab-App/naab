@@ -1,50 +1,35 @@
 import { useEffect, useRef } from 'react';
 import { getRouterInstance } from '@/lib/routing/router';
-import { GearIcon, WifiSlashIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { BlockingOverlayCard } from '@/components/core/connection-check-overlay/blocking-overlay-card';
 import { BlockingOverlayShell } from '@/components/core/connection-check-overlay/blocking-overlay-shell';
+import { ConnectionCheckIcon } from '@/components/core/connection-check-overlay/connection-check-icon';
+import { OfflineModeBanner } from '@/components/core/connection-check-overlay/offline-mode-banner';
 import {
   useConnectionIssue,
   useOnlineStatus
 } from '@/hooks/core/online-status';
+import type { ConnectionIssue } from '@/stores/connection';
 
-const GEAR_ANIMATION = {
-  animate: {
-    rotate: 360
-  },
-  transition: {
-    duration: 4,
-    repeat: Infinity,
-    ease: 'linear' as const
-  }
-};
-
-function ConnectionCheckIcon() {
-  return (
-    <div className="relative mb-6">
-      <div className="flex size-20 items-center justify-center rounded-full bg-linear-to-br from-primary/20 to-primary/5 ring-4 ring-primary/10">
-        <WifiSlashIcon className="size-10 text-primary" weight="duotone" />
-      </div>
-      <motion.div
-        className="absolute -bottom-1 -end-1 flex size-8 items-center justify-center rounded-full bg-background-elevated ring-2 ring-background-base"
-        {...GEAR_ANIMATION}
-      >
-        <GearIcon className="size-5 text-text-tertiary" weight="fill" />
-      </motion.div>
-    </div>
-  );
+function getTranslationKey(issue: NonNullable<ConnectionIssue>) {
+  return issue === 'rate-limited'
+    ? 'common.rateLimited'
+    : issue === 'backend-down'
+      ? 'common.backendDown'
+      : 'common.offline';
 }
 
-function ConnectionCheckContent() {
+function ConnectionCheckContent(props: {
+  issue: NonNullable<ConnectionIssue>;
+}) {
   const { t } = useTranslation();
-  const translationKey = 'common.offline' as const;
+  const translationKey = getTranslationKey(props.issue);
 
   return (
     <BlockingOverlayCard>
       <div className="flex flex-col items-center px-8 py-10 text-center">
-        <ConnectionCheckIcon />
+        <ConnectionCheckIcon issue={props.issue} />
         <h2 className="text-xl font-semibold text-text-primary">
           {t(`${translationKey}.title`)}
         </h2>
@@ -60,6 +45,8 @@ export function ConnectionCheckOverlay() {
   useOnlineStatus();
   const connectionIssue = useConnectionIssue();
   const prevIssueRef = useRef(connectionIssue);
+  const blockingIssue =
+    connectionIssue && connectionIssue !== 'offline' ? connectionIssue : null;
 
   useEffect(() => {
     const wasBlocked = prevIssueRef.current !== null;
@@ -73,12 +60,15 @@ export function ConnectionCheckOverlay() {
   }, [connectionIssue]);
 
   return (
-    <AnimatePresence>
-      {connectionIssue && (
-        <BlockingOverlayShell>
-          <ConnectionCheckContent />
-        </BlockingOverlayShell>
-      )}
-    </AnimatePresence>
+    <>
+      {connectionIssue === 'offline' && <OfflineModeBanner />}
+      <AnimatePresence>
+        {blockingIssue && (
+          <BlockingOverlayShell>
+            <ConnectionCheckContent issue={blockingIssue} />
+          </BlockingOverlayShell>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

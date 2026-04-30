@@ -1,7 +1,11 @@
 import { authClient } from '@/lib/auth-client';
-import { useConnectionStore } from '@/stores/connection';
+import { isBrowserOffline, useConnectionStore } from '@/stores/connection';
 
 function setBackendDown() {
+  if (isBrowserOffline()) {
+    return;
+  }
+
   const { issue, setIssue } = useConnectionStore.getState();
   if (issue !== 'offline') {
     setIssue('backend-down');

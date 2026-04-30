@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils/common/cn';
 
 interface AuthPageHeaderProps {
   title: string;
-  subtitle: string;
+  subtitle: ReactNode;
   variant?: 'inline' | 'stacked';
   subtitleClassName?: string;
 }

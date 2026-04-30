@@ -12,7 +12,10 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { useConnectionIssue } from '@/hooks/core/online-status';
+import {
+  isBlockingConnectionIssue,
+  useConnectionIssue
+} from '@/hooks/core/online-status';
 
 interface RouteErrorFallbackProps {
   error?: Error;
@@ -41,7 +44,7 @@ export function RouteErrorFallback(props: RouteErrorFallbackProps) {
     props.error?.name === 'AbortError' &&
     props.error.message.includes('during logout');
 
-  const isConnectionOverlayActive = connectionIssue === 'offline';
+  const isConnectionOverlayActive = isBlockingConnectionIssue(connectionIssue);
 
   useEffect(() => {
     if (!isLogoutAbort) {

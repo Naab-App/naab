@@ -3,6 +3,7 @@ import { api as convexApi } from '@/lib/convex/api';
 import { convexClient, requireConvexClient } from '@/lib/convex/client';
 import { getRegisteredConvexSignOutAction } from '@/lib/convex/data/auth/hooks';
 import { toCurrentUserRequestArgs } from '@/lib/convex/data/auth/queries';
+import { clearOfflineQueryCache } from '@/lib/offline/query-cache-persistence';
 import type {
   ConvexAuthSession,
   CurrentUserResponse,
@@ -19,6 +20,9 @@ const LEGACY_QUERY_CACHE_STORAGE_KEYS = [
   'dms-query-cache-v1',
   'dms-query-cache-v2'
 ] as const;
+const OFFLINE_AUTH_SESSION_STORAGE_KEY = 'naab:offline-auth-session:v1';
+const OFFLINE_AUTH_SESSION_VERSION = 1;
+const OFFLINE_AUTH_SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 7;
 const BETTER_AUTH_SESSION_COOKIE_NAMES = [
   'better-auth.session_data',
   '__Secure-better-auth.session_data',
@@ -30,6 +34,118 @@ let isClientLogoutState = false;
 let signInEntryCleanupPromise: Promise<void> | null = null;
 let cachedConvexAuthSessionSnapshot: ConvexAuthSession | null = null;
 let isPerformingConvexAuthLogout = false;
+
+interface PersistedConvexAuthSession {
+  version: typeof OFFLINE_AUTH_SESSION_VERSION;
+  savedAt: number;
+  session: ConvexAuthSession;
+}
+
+function readLocalStorageValue(key: string): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalStorageValue(key: string, value: string): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    void 0;
+  }
+}
+
+function removeLocalStorageValue(key: string): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    void 0;
+  }
+}
+
+function isPersistedConvexAuthSession(
+  value: unknown
+): value is PersistedConvexAuthSession {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+
+  const record = value as Partial<PersistedConvexAuthSession>;
+  const session = record.session;
+
+  return (
+    record.version === OFFLINE_AUTH_SESSION_VERSION &&
+    typeof record.savedAt === 'number' &&
+    !!session &&
+    typeof session === 'object' &&
+    typeof session.isAuthenticated === 'boolean'
+  );
+}
+
+function readPersistedConvexAuthSession(): ConvexAuthSession | null {
+  const raw = readLocalStorageValue(OFFLINE_AUTH_SESSION_STORAGE_KEY);
+  if (!raw) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!isPersistedConvexAuthSession(parsed)) {
+      removeLocalStorageValue(OFFLINE_AUTH_SESSION_STORAGE_KEY);
+
+      return null;
+    }
+
+    if (Date.now() - parsed.savedAt > OFFLINE_AUTH_SESSION_MAX_AGE_MS) {
+      removeLocalStorageValue(OFFLINE_AUTH_SESSION_STORAGE_KEY);
+
+      return null;
+    }
+
+    return parsed.session;
+  } catch {
+    removeLocalStorageValue(OFFLINE_AUTH_SESSION_STORAGE_KEY);
+
+    return null;
+  }
+}
+
+function writePersistedConvexAuthSession(session: ConvexAuthSession): void {
+  if (!session.isAuthenticated) {
+    removeLocalStorageValue(OFFLINE_AUTH_SESSION_STORAGE_KEY);
+
+    return;
+  }
+
+  const persisted: PersistedConvexAuthSession = {
+    version: OFFLINE_AUTH_SESSION_VERSION,
+    savedAt: Date.now(),
+    session
+  };
+
+  writeLocalStorageValue(
+    OFFLINE_AUTH_SESSION_STORAGE_KEY,
+    JSON.stringify(persisted)
+  );
+}
+
+function clearPersistedConvexAuthSession(): void {
+  removeLocalStorageValue(OFFLINE_AUTH_SESSION_STORAGE_KEY);
+}
 
 export function setClientLogoutState(value: boolean): void {
   isClientLogoutState = value;
@@ -51,6 +167,8 @@ export function clearPersistedQueryCache(): void {
   } catch {
     void 0;
   }
+
+  void clearOfflineQueryCache();
 }
 
 export function clearBetterAuthCookieCache(): void {
@@ -130,9 +248,14 @@ function buildConvexAuthSession(user: CurrentUserResponse): ConvexAuthSession {
 
 function setCachedConvexAuthSessionSnapshot(session: ConvexAuthSession): void {
   cachedConvexAuthSessionSnapshot = session;
+  writePersistedConvexAuthSession(session);
 }
 
 export function getCachedConvexAuthSession(): ConvexAuthSession | null {
+  if (!cachedConvexAuthSessionSnapshot) {
+    cachedConvexAuthSessionSnapshot = readPersistedConvexAuthSession();
+  }
+
   return cachedConvexAuthSessionSnapshot;
 }
 
@@ -143,7 +266,7 @@ export function setCachedConvexAuthSession(session: ConvexAuthSession): void {
 export async function fetchFreshConvexAuthSession(): Promise<ConvexAuthSession> {
   if (!convexClient) {
     const emptySession = buildConvexAuthSession(null);
-    setCachedConvexAuthSessionSnapshot(emptySession);
+    setCachedConvexAuthSession(emptySession);
 
     return emptySession;
   }
@@ -192,11 +315,13 @@ export async function syncFreshAuthSession(): Promise<void> {
 
 export function clearConvexAuthSession(): void {
   cachedConvexAuthSessionSnapshot = null;
+  clearPersistedConvexAuthSession();
 }
 
 export function markConvexAuthSessionLoggedOut(): void {
   const loggedOutSession = buildConvexAuthSession(null);
-  setCachedConvexAuthSessionSnapshot(loggedOutSession);
+  cachedConvexAuthSessionSnapshot = loggedOutSession;
+  clearPersistedConvexAuthSession();
 }
 
 async function navigateConvexLogoutToSignIn(): Promise<void> {

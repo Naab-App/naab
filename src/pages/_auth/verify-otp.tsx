@@ -1,10 +1,10 @@
 import type { VerifyOtpFormSchema } from '@/schemas/pages/_auth/verify-otp';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Form } from '@/components/common/form-wrapper';
-import { AuthOtpInput } from '@/components/pages/_auth/auth-otp-input';
 import { AuthPageHeader } from '@/components/pages/_auth/auth-page-header';
 import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
 import { AuthVerificationFooter } from '@/components/pages/_auth/auth-verification-footer';
+import { KeyboardOtpInput } from '@/components/pages/_auth/verify-otp';
 import { useVerifyOtp } from '@/hooks/pages/_auth/verify-otp';
 
 export function VerifyOtpPage() {
@@ -16,42 +16,41 @@ export function VerifyOtpPage() {
     : 'emailVerification';
   const titleKey = `verifyOtp.pageHeader.${flowType}.title`;
   const subtitleKey = `verifyOtp.pageHeader.${flowType}.subtitle`;
-  const subtitle = verifyOtp.email
-    ? t(subtitleKey, { email: verifyOtp.email })
-    : t('verifyOtp.pageHeader.subtitleFallback');
-  const submitLabel = verifyOtp.isResetPasswordFlow
-    ? t('verifyOtp.pageFooter.continueButton')
-    : t('verifyOtp.pageFooter.verifyButton');
+  const subtitle = verifyOtp.email ? (
+    <Trans
+      i18nKey={subtitleKey}
+      values={{ email: verifyOtp.email }}
+      components={{
+        email: <span dir="ltr" className="inline whitespace-nowrap" />
+      }}
+    />
+  ) : (
+    t('verifyOtp.pageHeader.subtitleFallback')
+  );
 
   return (
-    <AuthPageWrapper>
+    <AuthPageWrapper className="lg:w-[28rem]">
       <AuthPageHeader
         title={t(titleKey)}
         subtitle={subtitle}
         variant="stacked"
+        subtitleClassName="text-base text-muted-foreground"
       />
       <Form<VerifyOtpFormSchema>
         form={verifyOtp.form}
         onSubmit={verifyOtp.onSubmit}
         className="flex flex-col gap-y-6"
       >
-        <AuthOtpInput
-          form={verifyOtp.form}
-          inputRef={verifyOtp.inputRef}
-          otpLength={verifyOtp.otpLength}
-          onComplete={verifyOtp.onSubmit}
-          isSubmitting={verifyOtp.isVerifying}
-        />
+        <KeyboardOtpInput verifyOtp={verifyOtp} />
         <AuthVerificationFooter
-          submitLabel={submitLabel}
+          resendPrompt={t('verifyOtp.pageFooter.resendPrompt')}
           resendLabel={t('verifyOtp.pageFooter.resendButton')}
-          resendInLabel={t('verifyOtp.pageFooter.resendIn')}
+          resendCooldownSecondsRemaining={
+            verifyOtp.resendCooldownSecondsRemaining
+          }
           resendUnavailableLabel={t('verifyOtp.pageFooter.resendUnavailable')}
-          isSubmitDisabled={!verifyOtp.isOtpComplete || verifyOtp.isVerifying}
-          isSubmitting={verifyOtp.isVerifying}
           canResend={verifyOtp.canResend}
           isResendCooldownActive={verifyOtp.isResendCooldownActive}
-          resendAvailableAt={verifyOtp.resendAvailableAt}
           isResending={verifyOtp.isResending}
           onResend={verifyOtp.onResend}
         />

@@ -10,7 +10,7 @@ export function FormFooter(props: FormFooterProps) {
 
   return (
     <div className="flex flex-col gap-y-8">
-      <p className="text-center text-sm text-text-tertiary">
+      <p className="flex h-6 items-center justify-center text-center text-sm leading-6 text-text-tertiary">
         {t('signUp.formFooter.accountPrompt')}&nbsp;
         <Link
           to="/sign-in"
@@ -19,7 +19,7 @@ export function FormFooter(props: FormFooterProps) {
               ? { invitationId: props.invitationId }
               : undefined
           }
-          className="text-text-primary font-semibold"
+          className="text-text-primary font-medium opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none"
         >
           {t('signUp.formFooter.actionLink')}
         </Link>

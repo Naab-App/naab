@@ -558,17 +558,20 @@
   "verifyOtp": {
     "pageHeader": {
       "emailVerification": {
-        "title": "Verify your email"
+        "title": "Verify your email",
+        "subtitle": "We sent a verification code to <email>{{email}}</email>."
       },
       "resetPassword": {
-        "title": "Enter reset code"
+        "title": "Enter reset code",
+        "subtitle": "We sent a password reset code to <email>{{email}}</email>."
       },
       "subtitleFallback": "Enter the verification code from your email."
     },
     "pageFooter": {
       "verifyButton": "Verify",
       "continueButton": "Continue",
-      "resendButton": "Resend code",
+      "resendPrompt": "Didn't receive a code?",
+      "resendButton": "Resend",
       "resendIn": "Resend in",
       "resendUnavailable": "Check your inbox for the code."
     },
@@ -1039,6 +1042,7 @@
       "PASSWORD_TOO_SHORT": "Password must be at least 8 characters long.",
       "NEW_PASSWORD_REQUIRED": "Please choose a new password.",
       "EMAIL_NOT_VERIFIED": "Please verify your email before continuing.",
+      "ACCOUNT_ALREADY_EXISTS": "An account with this email already exists.",
       "GOOGLE_ID_TOKEN_REQUIRED": "Google login did not return a valid token. Please try again.",
       "INVALID_GOOGLE_CREDENTIAL": "Google login failed. Please try again.",
       "INSUFFICIENT_PERMISSIONS": "You don't have permission to perform this action.",
@@ -1066,7 +1070,8 @@
       "ROLE_NAME_LENGTH_INVALID": "Role name must be between 2 and 50 characters.",
       "ROLE_DESCRIPTION_TOO_LONG": "Role description is too long.",
       "ROLE_DOES_NOT_BELONG_TO_CLINIC": "The selected role does not belong to this clinic.",
-      "INTERNAL": "Something went wrong on our end. Please try again later."
+      "INTERNAL": "Something went wrong on our end. Please try again later.",
+      "EMAIL_DELIVERY_FAILED": "Failed to send email. Please try again later."
     },
     "codes": {
       "BAD_REQUEST": "Invalid request. Please check your input and try again.",
