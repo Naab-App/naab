@@ -208,6 +208,11 @@ function BigCalendarComponent(props: BigCalendarProps) {
     eventsWithOverrides,
     onEventsDelete: props.onEventsDelete
   });
+  const highlightedEventIds = props.highlightedEventIds;
+  const isEventHighlighted = useCallback(
+    (eventId: CalendarEvent['id']) => highlightedEventIds?.has(eventId) ?? false,
+    [highlightedEventIds]
+  );
 
   const calendarHeaderProps = useMemo<CalendarHeaderProps>(
     () => ({
@@ -477,6 +482,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       patientsCount: props.patientsCount,
       selectedEventIds: eventSelection.selectedEventIds,
       isEventSelected: eventSelection.isEventSelected,
+      isEventHighlighted,
       toggleEventSelection: eventSelection.toggleEventSelection,
       clearSelectedEvents: eventSelection.clearSelectedEvents,
       deleteSelectedEvents: eventSelection.deleteSelectedEvents,
@@ -545,6 +551,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       props.countValue,
       props.countLabel,
       props.patientsCount,
+      isEventHighlighted,
       eventSelection.selectedEventIds,
       eventSelection.isEventSelected,
       eventSelection.toggleEventSelection,

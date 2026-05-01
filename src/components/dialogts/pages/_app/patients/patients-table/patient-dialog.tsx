@@ -9,7 +9,7 @@ import {
   DialogWrapper,
   DialogWrapperForm
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { PatientAllergySelector } from '@/components/pages/_app/patients/patients-table/patient-allergy-selector';
+import { PatientAllergySelector } from '@/components/pages/_app/patients/patient-allergy-selector';
 import {
   FormControl,
   FormField,
@@ -20,15 +20,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { UsePatientDialogHook } from '@/hooks/pages/_app/patients/patient-dialog';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
-
 interface PatientDialogProps {
   patientDialog: UsePatientDialogHook;
 }
 
 export function PatientDialog(props: PatientDialogProps) {
   const { t } = useTranslation();
-  const shouldAutoFocus = canAutoFocus();
   const dialog = props.patientDialog;
 
   const title = dialog.isEditMode
@@ -83,7 +80,6 @@ export function PatientDialog(props: PatientDialogProps) {
                 </FormLabel>
                 <FormControl>
                   <Input
-                    autoFocus={shouldAutoFocus}
                     placeholder={t('patients.patientDialog.namePlaceholder')}
                     disabled={dialog.isSubmitting}
                     {...field}

@@ -84,6 +84,9 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
               <SidebarVisitCard
                 visit={visit}
                 isSelected={diagram.selectedVisitId === visit.id}
+                isNotificationHighlighted={
+                  props.sidebarVisits.highlightedVisitId === visit.id
+                }
                 isLocked={diagram.isVisitLocked(visit)}
                 onSelect={stableVisitCardActions.onSelect}
                 onDelete={stableVisitCardActions.onDelete}

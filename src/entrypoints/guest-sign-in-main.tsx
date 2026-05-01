@@ -3,6 +3,7 @@ import { criticalAuthResources } from '@/integrations/i18n/critical-auth-resourc
 import type { CredentialResponse } from '@react-oauth/google';
 import ReactDOM from 'react-dom/client';
 import { GoogleIcon } from '@/assets/pages/_auth/sign-in';
+import { hapticTap } from '@/utils/common/haptics';
 
 type Locale = keyof typeof criticalAuthResources;
 type GoogleOAuthModule = typeof import('@react-oauth/google');
@@ -369,6 +370,7 @@ function GuestSignInApp() {
       setFormValues(submittedValues);
 
       if (Object.keys(validationErrors).length > 0) {
+        hapticTap('medium');
         setFormErrors(validationErrors);
 
         return;
@@ -401,6 +403,7 @@ function GuestSignInApp() {
               ]) ||
             criticalAuthResources[locale].errors.default;
 
+          hapticTap('medium');
           setFormErrors({ root: errorMessage });
           setIsLoading(false);
         });

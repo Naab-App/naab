@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useControllableState } from 'radix-ui/internal';
 import { DialogStackContext } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-context';
-import { useDialogToastLayerRegistration } from '@/hooks/common/use-dialog-toast-layer-registration';
+import { useDialogToastLayerRegistration } from '@/hooks/common/dialog-toast-layer-registration';
 
 export type DialogStackProps = HTMLAttributes<HTMLDivElement> & {
   open?: boolean;

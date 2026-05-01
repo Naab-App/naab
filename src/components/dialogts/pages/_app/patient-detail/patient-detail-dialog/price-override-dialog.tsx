@@ -7,8 +7,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
-
 const MAX_PRICE = 99999;
 
 interface PriceOverrideDialogProps {
@@ -56,8 +54,6 @@ function getPriceOverrideValue(
 function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
-  const shouldAutoFocus = canAutoFocus();
-
   const [price, setPrice] = useState(() => getPriceOverrideValue(props.state));
 
   useEffect(() => {
@@ -119,7 +115,6 @@ function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
           value={price}
           onChange={(event) => setPrice(event.target.value)}
           className="tabular-nums"
-          autoFocus={shouldAutoFocus}
           data-invalid={exceedsMax}
         />
         {exceedsMax && (

@@ -11,37 +11,12 @@ import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { PendingUploadRow } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/pending-upload-row';
 import { UploadIllustration } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/upload-illustration';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useTouchScreen } from '@/hooks/common/use-touch-screen';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import type { UploadAttachmentsDialogUiHook } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
-
-const FILE_SIZES = [
-  'B',
-  'KB',
-  'MB',
-  'GB',
-  'TB',
-  'PB',
-  'EB',
-  'ZB',
-  'YB'
-] as const;
-
-function formatBytes(
-  bytes: number,
-  t: (key: string) => string,
-  decimals = 2
-): string {
-  if (!+bytes) return `0 ${t('common.fileSize.B')}`;
-  const k = 1024;
-  const dm = decimals < 0 ? 0 : decimals;
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  const unit = FILE_SIZES[i] || FILE_SIZES[FILE_SIZES.length - 1];
-
-  return `${Number.parseFloat((bytes / k ** i).toFixed(dm))} ${t(`common.fileSize.${unit}`)}`;
-}
+import { formatLocalizedFileSize } from '@/utils/common/file-size';
 
 const PENDING_LIST_MAX_HEIGHT_PX = 280;
 
@@ -239,7 +214,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
                   </p>
                   <p className="text-xs text-text-tertiary">
                     ({t('fileUpload.maxFileSize')}:{' '}
-                    {formatBytes(maxFileSize, t)})
+                    {formatLocalizedFileSize(maxFileSize, t, { decimals: 2 })})
                   </p>
                 </div>
               </div>
@@ -258,7 +233,6 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
           disabled={!canUpload}
           onChange={handleFileInputChange}
           className="sr-only"
-          aria-label={t('fileUpload.selectFiles')}
         />
         <div
           className={cn(

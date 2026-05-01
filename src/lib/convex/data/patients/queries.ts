@@ -8,6 +8,8 @@ const patientListIds = {
 } as const;
 const patientSummaryIds = { clinicId: 'clinics' } as const;
 
+export const patientListPageQuery = convexApi.patients.list;
+
 export const queries = {
   list: makeConvexQuery(convexApi.patients.list, {
     ids: patientListIds

@@ -1,20 +1,15 @@
-import { useMemo, useState } from 'react';
-import { hooks as patientsHooks } from '@/lib/convex/data/patients';
+import { useMemo } from 'react';
 import type {
   GetPatientsQueryParams,
   PatientSortBy
 } from '@/lib/convex/data/patients/types';
+import { patientListPageQuery } from '@/lib/convex/data/patients';
 import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { getPatientFilterFields } from '@/constants/pages/_app/patients/filter-fields';
-import { useResolvedPaginatedQueryData } from '@/hooks/common/resolved-paginated-query-data';
-import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useTableSort } from '@/hooks/common/sorting';
-import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
-import { useUrlTabFilter } from '@/hooks/common/url-tab-filter';
+import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { usePatients } from '@/hooks/pages/_app/patients';
-import { combineSerializedBackendFilters } from '@/utils/common/filter-serializer';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<PatientSortBy> = {
   name: 'fullName',
@@ -44,75 +39,31 @@ export function usePatientsPage() {
   const { t } = useTranslation();
   const { tab, filters } = useSearch({ from: '/_app/patients' });
   const filterFields = useMemo(() => getPatientFilterFields(t), [t]);
-  const [search, setSearch] = useState('');
-  const tableSort = useTableSort(COLUMN_SORT_MAPPING);
-  const urlTab = useUrlTabFilter<PatientTabFilter>({
-    to: '/patients',
+
+  const tablePage = useTablePageQuery({
+    route: { to: '/patients' },
     defaultTab: DEFAULT_TAB_FILTER,
-    currentTab: tab
-  });
-  const { onFiltersChange } = useUrlFilterSync({ to: '/patients' });
-  const tableFilters = useServerAdvancedFilters({
-    fields: filterFields,
+    currentTab: tab,
+    currentFilters: filters,
+    filterFields,
     feature: 'patients',
-    initialFilterParam: filters,
-    onFiltersChange
+    columnSortMapping: COLUMN_SORT_MAPPING,
+    query: patientListPageQuery,
+    tabToParams: patientsTabToParams
   });
-
-  const queryParams = useMemo(() => {
-    const tabParams = patientsTabToParams(urlTab.tabFilter);
-    const tabParamsRecord = tabParams as Record<string, unknown>;
-    const tabFilterSerialized =
-      typeof tabParamsRecord.filter === 'string'
-        ? tabParamsRecord.filter
-        : undefined;
-    const { filter: _omitTabFilter, ...tabRest } = tabParamsRecord;
-
-    const merged: Record<string, unknown> = {
-      ...tabRest
-    };
-    if (search) {
-      merged.search = search;
-    }
-    const combinedFilter = combineSerializedBackendFilters([
-      tableFilters.serializedFilter,
-      tabFilterSerialized
-    ]);
-    if (combinedFilter) {
-      merged.filter = combinedFilter;
-    }
-    if (tableSort.sortParams.sortBy) {
-      merged.sortBy = tableSort.sortParams.sortBy;
-      merged.sortOrder = tableSort.sortParams.sortOrder;
-    }
-
-    return merged as GetPatientsQueryParams;
-  }, [
-    search,
-    tableFilters.serializedFilter,
-    tableSort.sortParams,
-    urlTab.tabFilter
-  ]);
-
-  const patientsListQuery = patientsHooks.useGetPatients(queryParams);
-  const patientsData = useResolvedPaginatedQueryData(
-    patientsListQuery.data,
-    patientsListQuery.isLoading,
-    true
-  );
 
   const patients = usePatients({
-    patientsData,
-    isLoading: patientsListQuery.isLoading,
-    isFetching: patientsListQuery.isFetching,
-    tabFilter: urlTab.tabFilter,
-    onTabFilterChange: urlTab.onTabFilterChange
+    patientsData: tablePage.data,
+    isLoading: tablePage.isLoading,
+    isFetching: tablePage.isFetching,
+    tabFilter: tablePage.tabFilter,
+    onTabFilterChange: tablePage.onTabFilterChange
   });
 
   return {
     patients,
-    advancedFilters: tableFilters.advancedFilters,
-    onSearchChange: setSearch,
-    tableSort
+    advancedFilters: tablePage.advancedFilters,
+    onSearchChange: tablePage.onSearchChange,
+    tableSort: tablePage.tableSort
   };
 }

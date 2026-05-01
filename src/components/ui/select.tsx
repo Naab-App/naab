@@ -414,6 +414,7 @@ function SelectContent(
     align = 'center',
     collisionPadding = 16,
     onCloseAutoFocus,
+    onAnimationEnd,
     ...contentProps
   } = props;
   const mobileContext = useMobileSelect();
@@ -425,6 +426,7 @@ function SelectContent(
     null
   );
   const containerRef = useRef<HTMLDivElement>(null);
+  const preferCheckedOnOpenRef = useRef(false);
 
   const contextValue = React.useMemo(
     () => ({ slabHighlight, setSlabHighlight, containerRef }),
@@ -437,13 +439,16 @@ function SelectContent(
       return;
     }
 
+    const highlightedEl = container.querySelector<HTMLElement>(
+      '[data-slot="select-item"][data-highlighted]'
+    );
+    const checkedEl = container.querySelector<HTMLElement>(
+      '[data-slot="select-item"][data-state="checked"]'
+    );
     const activeEl =
-      container.querySelector<HTMLElement>(
-        '[data-slot="select-item"][data-highlighted]'
-      ) ??
-      container.querySelector<HTMLElement>(
-        '[data-slot="select-item"][data-state="checked"]'
-      );
+      preferCheckedOnOpenRef.current && checkedEl
+        ? checkedEl
+        : highlightedEl ?? checkedEl;
 
     if (!activeEl) {
       setSlabHighlight(null);
@@ -458,12 +463,15 @@ function SelectContent(
       return;
     }
 
-    const nextSlab = {
-      layout: getFloatingSlabLayout(activeEl, container),
-      itemKey: String(itemValue)
-    };
+    const itemKey = String(itemValue);
+    const layout = getFloatingSlabLayout(activeEl, container);
+    preferCheckedOnOpenRef.current = false;
 
-    setSlabHighlight(nextSlab);
+    setSlabHighlight((currentSlabHighlight) => ({
+      layout,
+      itemKey,
+      instantTransition: currentSlabHighlight == null
+    }));
   }, []);
 
   useLayoutEffect(() => {
@@ -472,10 +480,13 @@ function SelectContent(
     }
 
     if (!desktopSelectOpen?.open) {
+      preferCheckedOnOpenRef.current = false;
       setSlabHighlight(null);
 
       return;
     }
+
+    preferCheckedOnOpenRef.current = true;
 
     let cancelled = false;
     let unsub: (() => void) | undefined;
@@ -494,7 +505,7 @@ function SelectContent(
         });
       };
 
-      queueSync();
+      syncSlabFromViewport();
       requestAnimationFrame(queueSync);
 
       const mutationObserver = new MutationObserver(queueSync);
@@ -554,6 +565,16 @@ function SelectContent(
     [onCloseAutoFocus]
   );
 
+  const handleAnimationEnd = useCallback(
+    (event: React.AnimationEvent<HTMLDivElement>) => {
+      onAnimationEnd?.(event);
+      if (!event.defaultPrevented) {
+        syncSlabFromViewport();
+      }
+    },
+    [onAnimationEnd, syncSlabFromViewport]
+  );
+
   if (mobileContext) {
     return (
       <DrawerContent
@@ -577,6 +598,7 @@ function SelectContent(
           data-slot="select-content"
           dir={direction}
           onCloseAutoFocus={handleCloseAutoFocus}
+          onAnimationEnd={handleAnimationEnd}
           className={cn(
             'bg-background-base text-popover-foreground relative z-50 max-h-(--radix-select-content-available-height) min-w-0 origin-(--radix-select-content-transform-origin) overflow-hidden rounded-lg border border-border-default shadow-md',
             !suppressFloatingOverlayMotion &&

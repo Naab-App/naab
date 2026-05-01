@@ -8,36 +8,43 @@ interface DataTablePageTableProps<TData> {
   dataTablePage: DataTablePageResult<TData>;
 }
 
-export function DataTablePageTable<TData>({
-  dataTablePage
-}: DataTablePageTableProps<TData>) {
+export function DataTablePageTable<TData>(
+  props: DataTablePageTableProps<TData>
+) {
+  const {
+    coreProps,
+    isMobile,
+    scrollContainerRef,
+    showLoading,
+    tableContentMinHeight
+  } = props.dataTablePage;
+  const minHeightStyle = tableContentMinHeight
+    ? {
+        minHeight: `min(100%, ${tableContentMinHeight}px)`
+      }
+    : undefined;
+
   return (
     <div
-      ref={dataTablePage.scrollContainerRef}
+      ref={scrollContainerRef}
       className={cn(
         'mt-3 md:mt-6 flex-1 min-h-0 relative',
-        dataTablePage.isMobile && 'overflow-auto scrollbar-hidden'
+        isMobile && 'overflow-auto scrollbar-hidden'
       )}
     >
       <div
         className={cn(
           'h-full transition-opacity duration-300 ease-out',
-          dataTablePage.isMobile && 'h-auto',
-          dataTablePage.showLoading && 'opacity-90'
+          isMobile && 'h-auto',
+          showLoading && 'opacity-90'
         )}
-        style={
-          dataTablePage.tableContentMinHeight
-            ? {
-                minHeight: `min(100%, ${dataTablePage.tableContentMinHeight}px)`
-              }
-            : undefined
-        }
+        style={minHeightStyle}
       >
-        <DataTableCore {...dataTablePage.coreProps} />
+        <DataTableCore {...coreProps} />
       </div>
-      <TableLoadingOverlay isActive={dataTablePage.showLoading} />
-      {dataTablePage.isMobile && (
-        <InfiniteScrollSentinel dataTablePage={dataTablePage} />
+      <TableLoadingOverlay isActive={showLoading} />
+      {isMobile && (
+        <InfiniteScrollSentinel dataTablePage={props.dataTablePage} />
       )}
     </div>
   );

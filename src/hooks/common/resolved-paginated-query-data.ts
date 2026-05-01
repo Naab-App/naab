@@ -1,36 +1,15 @@
 import { useMemo, useRef } from 'react';
+import {
+  createEmptyPaginatedResponse as createEmptyApiPaginatedResponse,
+  type PaginatedResponse,
+  type PaginatedResponseMeta
+} from '@/api/common/api-helpers';
 
-export interface PaginationMeta {
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-  hasNextPage: boolean;
-  hasPrevPage: boolean;
-}
+export type PaginationMeta = PaginatedResponseMeta;
 
-export interface PaginatedListResponse<TItem> {
-  data: TItem[];
-  meta: PaginationMeta;
-}
+export type PaginatedListResponse<TItem> = PaginatedResponse<TItem>;
 
-export function createEmptyPaginatedResponse<TItem>(options?: {
-  page?: number;
-  limit?: number;
-}): PaginatedListResponse<TItem> {
-  return {
-    data: [],
-    meta: {
-      total: 0,
-      page: options?.page ?? 1,
-      limit: options?.limit ?? 100,
-      totalPages: 1,
-      hasNextPage: false,
-      hasPrevPage: false
-    }
-  };
-}
-
+export const createEmptyPaginatedResponse = createEmptyApiPaginatedResponse;
 
 export function useResolvedPaginatedQueryData<TItem>(
   data: PaginatedListResponse<TItem> | undefined,

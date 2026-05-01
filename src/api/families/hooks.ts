@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { createCachedListPlaceholderData } from '../common/query-placeholders';
-import type { MutationCallbacks } from '../common/types';
+import type {
+  IdBodyMutationVariables,
+  MutationCallbacks
+} from '../common/types';
 import {
   type FamilyOptimisticContext,
   onErrorFamily,
@@ -24,6 +27,16 @@ import type {
   ManageFamilyMembersRequest,
   UpdateFamilyRequest
 } from './types';
+
+type UpdateFamilyVariables = IdBodyMutationVariables<
+  'familyId',
+  UpdateFamilyRequest
+>;
+
+type ManageFamilyMembersVariables = IdBodyMutationVariables<
+  'familyId',
+  ManageFamilyMembersRequest
+>;
 
 export const hooks = {
   useGetFamilies: (
@@ -98,21 +111,17 @@ export const hooks = {
   useUpdateFamily: (
     options?: MutationCallbacks<
       FamilyResponse,
-      { familyId: string; body: UpdateFamilyRequest },
+      UpdateFamilyVariables,
       FamilyOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
-    interface Variables {
-      familyId: string;
-      body: UpdateFamilyRequest;
-    }
 
     return useMutation({
       mutationKey: familiesKeys.update,
-      mutationFn: ({ familyId, body }: Variables) =>
+      mutationFn: ({ familyId, body }: UpdateFamilyVariables) =>
         functions.updateFamily(familyId, body),
-      onMutate: async (variables: Variables) => {
+      onMutate: async (variables: UpdateFamilyVariables) => {
         const context = await onMutateUpdateFamily(
           queryClient,
           variables.familyId,
@@ -174,21 +183,17 @@ export const hooks = {
   useManageFamilyMembers: (
     options?: MutationCallbacks<
       FamilyResponse,
-      { familyId: string; body: ManageFamilyMembersRequest },
+      ManageFamilyMembersVariables,
       FamilyOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
-    interface Variables {
-      familyId: string;
-      body: ManageFamilyMembersRequest;
-    }
 
     return useMutation({
       mutationKey: familiesKeys.manageMembers,
-      mutationFn: ({ familyId, body }: Variables) =>
+      mutationFn: ({ familyId, body }: ManageFamilyMembersVariables) =>
         functions.manageFamilyMembers(familyId, body),
-      onMutate: async (variables: Variables) => {
+      onMutate: async (variables: ManageFamilyMembersVariables) => {
         const context = await onMutateManageMembers(
           queryClient,
           variables.familyId,

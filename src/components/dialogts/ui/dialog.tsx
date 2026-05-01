@@ -16,13 +16,8 @@ import { useDialogSubmit } from '@/hooks/common/dialog-submit';
 import { useDialogToastLayerRegistration } from '@/hooks/common/dialog-toast-layer-registration';
 import { useDirection } from '@/hooks/common/direction';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
-import {
-  getFirstOpenOverlayTextField,
-  handleOpenOverlayAutoFocus
-} from '@/utils/common/open-overlay-autofocus';
-import { scheduleSelectEndAfterControlledUpdate } from '@/utils/common/select-end-of-input-value';
+import { handleOpenOverlayAutoFocus } from '@/utils/common/open-overlay-autofocus';
 
 const LOADING_ANIMATION = {
   initial: { opacity: 0 },
@@ -263,85 +258,6 @@ function DialogContent(
   const [floatingLayerContainer, setFloatingLayerContainer] =
     React.useState<HTMLDivElement | null>(null);
 
-  const resolveDialogContentRoot = React.useCallback((): HTMLElement | null => {
-    if (contentDomRef.current) {
-      return contentDomRef.current;
-    }
-
-    if (dialogId) {
-      const byId = document.querySelector<HTMLElement>(
-        `[data-slot="dialog-content"][data-dms-dialog-open="true"][data-dialog-id="${CSS.escape(dialogId)}"]`
-      );
-      if (byId) {
-        return byId;
-      }
-    }
-
-    return document.querySelector<HTMLElement>(
-      '[data-slot="dialog-content"][data-dms-dialog-open="true"]'
-    );
-  }, [dialogId]);
-
-  const focusFirstDialogTextField = React.useCallback(() => {
-    const root = resolveDialogContentRoot();
-    if (!root) {
-      return;
-    }
-
-    const first = getFirstOpenOverlayTextField(root);
-    if (!first) {
-      return;
-    }
-
-    first.focus({ preventScroll: true });
-    scheduleSelectEndAfterControlledUpdate(first);
-  }, [resolveDialogContentRoot]);
-
-  React.useLayoutEffect(() => {
-    if (!open || isMobile || !canAutoFocus()) {
-      return;
-    }
-
-    focusFirstDialogTextField();
-  }, [open, isMobile, focusFirstDialogTextField]);
-
-  React.useEffect(() => {
-    if (!open || isMobile || !canAutoFocus()) {
-      return;
-    }
-
-    let cancelled = false;
-    let innerRaf = 0;
-    const outer = requestAnimationFrame(() => {
-      innerRaf = requestAnimationFrame(() => {
-        if (cancelled) {
-          return;
-        }
-
-        const root = resolveDialogContentRoot();
-        if (!root) {
-          return;
-        }
-
-        const first = getFirstOpenOverlayTextField(root);
-        if (!first) {
-          return;
-        }
-
-        if (document.activeElement !== first) {
-          first.focus({ preventScroll: true });
-          scheduleSelectEndAfterControlledUpdate(first);
-        }
-      });
-    });
-
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(outer);
-      cancelAnimationFrame(innerRaf);
-    };
-  }, [open, isMobile, resolveDialogContentRoot]);
-
   const loadingAnimation =
     dialogReducedMotion || disableAnimations
       ? REDUCED_LOADING_ANIMATION
@@ -355,19 +271,9 @@ function DialogContent(
 
   const handleOpenAutoFocus = React.useCallback(
     (event: Event) => {
-      if (isMobile) {
-        onOpenAutoFocus?.(event);
-        if (event.defaultPrevented) {
-          return;
-        }
-
-        event.preventDefault();
-
-        return;
-      }
       handleOpenOverlayAutoFocus(event, onOpenAutoFocus);
     },
-    [isMobile, onOpenAutoFocus]
+    [onOpenAutoFocus]
   );
 
   const handleInteractOutside = React.useCallback(

@@ -1,4 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import { executeConvexClinicSwitch } from '@/lib/convex/clinic-switch';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
@@ -12,17 +19,21 @@ import { useRouter } from '@tanstack/react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 function useStableSessionProfile() {
   const currentUser = authHooks.useGetCurrentUser().data;
   const nameRef = useRef(currentUser?.name ?? '');
+  const emailRef = useRef(currentUser?.email ?? '');
 
   if (currentUser?.name) {
     nameRef.current = currentUser.name;
   }
 
-  return { name: nameRef.current };
+  if (currentUser?.email) {
+    emailRef.current = currentUser.email;
+  }
+
+  return { name: nameRef.current, email: emailRef.current };
 }
 
 export type CreateClinicHook = ReturnType<typeof useCreateClinic>;
@@ -56,19 +67,70 @@ export function useCreateClinic() {
   });
 
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const clinics = clinicHooks.useGetClinics().data ?? [];
+  const clinicsQuery = clinicHooks.useGetClinics();
+  const hasSeenLoadedClinicListRef = useRef(false);
+  const previousHasPendingInvitationsRef = useRef(false);
+  const clinics = clinicsQuery.data ?? [];
+  const isClinicsDataReady =
+    clinicsQuery.data !== undefined && !clinicsQuery.isFetching;
   const clinicsCount = clinics.length;
   const hasExistingClinics = clinicsCount > 0;
-  const canGoToSelectClinic =
-    hasExistingClinics && !isNavigating && !isSubmitting;
+  const hasActiveClinics = clinics.some((clinic) => clinic.status === 'active');
+  const hasPendingInvitations = clinics.some(
+    (clinic) => clinic.status === 'pending'
+  );
+  const shouldGoToSelectClinic =
+    !hasActiveClinics &&
+    hasPendingInvitations &&
+    !isNavigating &&
+    !isSubmitting;
+  const canGoToSelectClinic = hasExistingClinics;
 
   useEffect(() => {
-    if (!canAutoFocus()) {
+    inputRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!isClinicsDataReady) {
       return;
     }
 
-    inputRef.current?.focus();
-  }, []);
+    const hasSeenLoadedClinicList = hasSeenLoadedClinicListRef.current;
+    const hadPendingInvitations = previousHasPendingInvitationsRef.current;
+
+    hasSeenLoadedClinicListRef.current = true;
+    previousHasPendingInvitationsRef.current = hasPendingInvitations;
+
+    if (
+      !hasSeenLoadedClinicList ||
+      hadPendingInvitations ||
+      !shouldGoToSelectClinic
+    ) {
+      return;
+    }
+
+    let isCancelled = false;
+
+    setIsNavigating(true);
+    void router.navigate({ to: '/select-clinic', replace: true }).catch(() => {
+      if (!isCancelled) {
+        setIsNavigating(false);
+      }
+    });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [
+    hasPendingInvitations,
+    isClinicsDataReady,
+    router,
+    shouldGoToSelectClinic
+  ]);
+
+  const handleGoToSelectClinic = useCallback(() => {
+    void router.navigate({ to: '/select-clinic' });
+  }, [router]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     const generatedSlug = generateSlug(values.clinicName);
@@ -79,7 +141,7 @@ export function useCreateClinic() {
       await createClinic.mutateAsync({ name: values.clinicName, slug });
       setIsNavigating(true);
       await executeConvexClinicSwitch({ router });
-      await router.navigate({ to: '/dashboard', replace: true });
+      await router.navigate({ to: '/', replace: true });
     } catch (error) {
       setIsSubmitting(false);
       setIsNavigating(false);
@@ -100,7 +162,7 @@ export function useCreateClinic() {
 
   const profile = {
     name: stableSessionProfile.name,
-    title: ''
+    email: stableSessionProfile.email
   };
 
   return {
@@ -111,6 +173,7 @@ export function useCreateClinic() {
     isLoading,
     profile,
     clinicsCount,
-    canGoToSelectClinic
+    canGoToSelectClinic,
+    handleGoToSelectClinic
   };
 }

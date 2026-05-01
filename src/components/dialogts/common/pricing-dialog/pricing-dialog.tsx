@@ -10,13 +10,11 @@ interface PricingDialogProps {
 
 export function PricingDialog(props: PricingDialogProps) {
   const { t } = useTranslation();
-  const { open, setOpen, plans, isUpgrading } = props.pricingDialog;
+  const { open, setOpen, plans } = props.pricingDialog;
   const { isDesktop } = useBreakpoint();
 
   const handleOpenChange = (openState: boolean) => {
-    if (!isUpgrading) {
-      setOpen(openState);
-    }
+    setOpen(openState);
   };
 
   const compact = !isDesktop;

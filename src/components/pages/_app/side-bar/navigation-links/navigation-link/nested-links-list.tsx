@@ -13,6 +13,7 @@ interface NestedLinksListProps {
   isSidebarOpen: boolean;
   isExpanded: boolean;
   reduceMotion: boolean;
+  shouldAnimate: boolean;
   onChildMouseDown: (
     event: React.MouseEvent<HTMLAnchorElement>,
     childHref: string
@@ -20,44 +21,64 @@ interface NestedLinksListProps {
   onChildClick: (event: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 
+interface NestedLinksListTransitionOptions {
+  reduceMotion: boolean;
+  shouldAnimate: boolean;
+}
+
 const ROW_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 const ROW_MS = 400;
 const EDGE_MS = 300;
+const LABEL_TRANSITION_CLASS_NAME =
+  'transition-[opacity,width,margin] duration-300';
+
+export function resolveNestedLinksListTransitions(
+  options: NestedLinksListTransitionOptions
+) {
+  const isInstant = options.reduceMotion || !options.shouldAnimate;
+
+  return {
+    isInstant,
+    rowTransition: isInstant
+      ? 'none'
+      : `grid-template-rows ${ROW_MS}ms ${ROW_EASE}`,
+    gutterTransition: isInstant
+      ? 'none'
+      : `margin-inline-start ${EDGE_MS}ms ${ROW_EASE}, margin-top ${EDGE_MS}ms ${ROW_EASE}`,
+    contentPadTransition: isInstant
+      ? 'none'
+      : `padding-inline-start ${EDGE_MS}ms ${ROW_EASE}`,
+    lineOpacityTransition: isInstant
+      ? 'none'
+      : `opacity ${EDGE_MS}ms ${ROW_EASE}`,
+    labelTransitionClassName: isInstant ? '' : LABEL_TRANSITION_CLASS_NAME
+  };
+}
 
 export function NestedLinksList(props: NestedLinksListProps) {
   const direction = useDirection();
   const expanded = props.isExpanded;
   const edgeSpacingVisible = props.isSidebarOpen;
   const edgeVisible = expanded && edgeSpacingVisible;
-  const instant = props.reduceMotion;
-
-  const rowTransition = instant
-    ? 'none'
-    : `grid-template-rows ${ROW_MS}ms ${ROW_EASE}`;
-  const gutterTransition = instant
-    ? 'none'
-    : `margin-inline-start ${EDGE_MS}ms ${ROW_EASE}, margin-top ${EDGE_MS}ms ${ROW_EASE}`;
-  const contentPadTransition = instant
-    ? 'none'
-    : `padding-inline-start ${EDGE_MS}ms ${ROW_EASE}`;
-  const lineOpacityTransition = instant
-    ? 'none'
-    : `opacity ${EDGE_MS}ms ${ROW_EASE}`;
+  const transitions = resolveNestedLinksListTransitions({
+    reduceMotion: props.reduceMotion,
+    shouldAnimate: props.shouldAnimate
+  });
 
   const gutterStyle: CSSProperties = {
     marginInlineStart: edgeSpacingVisible ? 14 : 0,
     marginTop: 4,
-    transition: gutterTransition
+    transition: transitions.gutterTransition
   };
 
   const contentStyle: CSSProperties = {
     paddingInlineStart: edgeSpacingVisible ? 8 : 0,
-    transition: contentPadTransition
+    transition: transitions.contentPadTransition
   };
 
   const lineStyle: CSSProperties = {
     opacity: edgeVisible ? 1 : 0,
-    transition: lineOpacityTransition,
+    transition: transitions.lineOpacityTransition,
     backgroundColor: 'var(--color-border)',
     boxShadow:
       direction === 'rtl'
@@ -70,7 +91,7 @@ export function NestedLinksList(props: NestedLinksListProps) {
       className="grid min-h-0"
       style={{
         gridTemplateRows: expanded ? '1fr' : '0fr',
-        transition: rowTransition
+        transition: transitions.rowTransition
       }}
     >
       <div className="min-h-0 overflow-hidden">
@@ -108,7 +129,8 @@ export function NestedLinksList(props: NestedLinksListProps) {
                   <ChildIcon weight="duotone" className="size-4 shrink-0" />
                   <p
                     className={cn(
-                      'text-sm font-medium text-start whitespace-nowrap overflow-hidden transition-[opacity,width,margin] duration-300',
+                      'text-sm font-medium text-start whitespace-nowrap overflow-hidden',
+                      transitions.labelTransitionClassName,
                       props.isSidebarOpen
                         ? 'opacity-100 w-full ms-2'
                         : 'opacity-0 w-0 ms-0'

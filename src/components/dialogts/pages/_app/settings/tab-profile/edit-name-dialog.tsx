@@ -13,15 +13,12 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
-
 interface EditNameDialogProps {
   profile: ProfileHook;
 }
 
 export function EditNameDialog(props: EditNameDialogProps) {
   const { t } = useTranslation();
-  const shouldAutoFocus = canAutoFocus();
   const editNameDialog = props.profile.editNameDialog;
 
   return (
@@ -49,7 +46,6 @@ export function EditNameDialog(props: EditNameDialogProps) {
                 </FormLabel>
                 <FormControl>
                   <Input
-                    autoFocus={shouldAutoFocus}
                     placeholder={t('settings.editNameDialog.namePlaceholder')}
                     {...field}
                     ref={(element) => {

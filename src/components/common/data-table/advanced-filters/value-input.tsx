@@ -40,6 +40,8 @@ function EnumSingleSelectValue(props: EnumSingleSelectValueProps) {
   const resolvedOption =
     props.options.find((option) => option.value === String(props.value)) ??
     props.options[0];
+  const shouldAutoFocus =
+    !!props.isFirstValueFocusTarget && canAutoFocus();
 
   useLayoutEffect(() => {
     if (resolvedOption.value !== String(props.value)) {
@@ -47,7 +49,7 @@ function EnumSingleSelectValue(props: EnumSingleSelectValueProps) {
     }
   }, [resolvedOption.value, props.value, props.onChange]);
 
-  const firstValueMark = props.isFirstValueFocusTarget
+  const firstValueMark = shouldAutoFocus
     ? ({ 'data-advanced-filter-first-value': '' } as const)
     : {};
 
@@ -58,7 +60,7 @@ function EnumSingleSelectValue(props: EnumSingleSelectValueProps) {
           'h-9 gap-2 text-sm ps-3 pe-2 whitespace-nowrap',
           VALUE_CONTROL_WIDTH_CLASS
         )}
-        autoFocus={!!props.isFirstValueFocusTarget && canAutoFocus()}
+        autoFocus={shouldAutoFocus}
         {...firstValueMark}
       >
         <SelectValue placeholder={t('common.advancedFilter.value')}>
@@ -80,13 +82,15 @@ export function ValueInput(props: ValueInputProps) {
   const { t } = useTranslation();
   const isMultiSelect =
     props.operator === 'isAnyOf' || props.operator === 'isNoneOf';
-  const firstValueMark = props.isFirstValueFocusTarget
+  const shouldAutoFocus =
+    !!props.isFirstValueFocusTarget && canAutoFocus();
+  const firstValueMark = shouldAutoFocus
     ? ({ 'data-advanced-filter-first-value': '' } as const)
     : {};
   const inputProps = {
     size: 'md' as const,
     className: VALUE_CONTROL_WIDTH_CLASS,
-    autoFocus: props.isFirstValueFocusTarget,
+    autoFocus: shouldAutoFocus,
     ...firstValueMark
   };
 

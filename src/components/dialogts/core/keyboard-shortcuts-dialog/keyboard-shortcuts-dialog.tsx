@@ -29,12 +29,8 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       },
       {
         labelKey: 'keyboardShortcuts.shortcuts.toggleSidebar',
-        keys: ['ctrl', 'D']
+        keys: ['ctrl', '.']
       }
-      
-      
-      
-      
     ]
   },
   {

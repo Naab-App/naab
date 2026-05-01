@@ -8,6 +8,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { getReportFilterFields } from '@/constants/pages/_app/reports/filter-fields';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
+import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import {
   DEFAULT_TAB_FILTER,
   type ReportsTabFilter,
@@ -32,17 +33,9 @@ export function useReportsPage(props: ReportsPagePropsHook) {
   const currentUser = authHooks.useGetCurrentUser().data;
   const currentUserId = currentUser?._id ?? null;
 
-  const handleFiltersChange = useCallback(
-    (encoded: string | undefined) => {
-      navigate({
-        from: '/reports',
-        to: '/reports',
-        search: (prev) => ({ ...prev, filters: encoded }),
-        replace: true
-      });
-    },
-    [navigate]
-  );
+  const { onFiltersChange: handleFiltersChange } = useUrlFilterSync({
+    to: '/reports'
+  });
 
   const tableFilters = useServerAdvancedFilters({
     fields: reportFilterFields,

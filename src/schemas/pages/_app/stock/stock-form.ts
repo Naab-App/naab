@@ -4,9 +4,6 @@ import z from 'zod';
 const STOCK = {
   NAME_MIN_LENGTH: 1,
   NAME_MAX_LENGTH: 255,
-  CATEGORY_MAX_LENGTH: 100,
-  SKU_MAX_LENGTH: 50,
-  VENDOR_MAX_LENGTH: 255,
   DESCRIPTION_MAX_LENGTH: 2000
 } as const;
 
@@ -25,12 +22,6 @@ export function createStockFormSchema(t: TFunction) {
             message: t('stock.form.validation.nameMax')
           })
       ),
-    category: z
-      .string()
-      .trim()
-      .max(STOCK.CATEGORY_MAX_LENGTH, {
-        message: t('stock.form.validation.categoryMax')
-      }),
     imageUrl: z.union([
       z.literal(''),
       z
@@ -39,18 +30,6 @@ export function createStockFormSchema(t: TFunction) {
         .url({ message: t('stock.form.validation.imageUrlInvalid') })
     ]),
     imageStorageId: z.string().nullable(),
-    sku: z
-      .string()
-      .trim()
-      .max(STOCK.SKU_MAX_LENGTH, {
-        message: t('stock.form.validation.skuMax')
-      }),
-    vendor: z
-      .string()
-      .trim()
-      .max(STOCK.VENDOR_MAX_LENGTH, {
-        message: t('stock.form.validation.vendorMax')
-      }),
     description: z
       .string()
       .trim()

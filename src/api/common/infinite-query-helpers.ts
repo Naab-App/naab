@@ -1,6 +1,6 @@
 import type { PaginatedResponseMeta } from './api-helpers';
 
-export const DEFAULT_INFINITE_LIMIT = 10;
+export { DEFAULT_INFINITE_LIMIT } from '@/constants/common/infinite-query';
 
 export function getNextPageParam<T extends { meta: PaginatedResponseMeta }>(
   lastPage: T

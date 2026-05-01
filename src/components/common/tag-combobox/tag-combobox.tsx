@@ -27,7 +27,6 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { useDropdownListNavigation } from '@/hooks/common/dropdown-list-navigation';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 export type {
@@ -284,7 +283,7 @@ export function TagCombobox<T>(props: TagComboboxProps<T>) {
               onKeyDown={handleSearchKeyDown}
               placeholder={placeholder}
               className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
-              autoFocus={canAutoFocus()}
+              autoFocus
             />
           </div>
           <div

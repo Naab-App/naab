@@ -96,6 +96,7 @@ export const MonthEventBadge = memo(function MonthEventBadge(
   ]);
   const isLate = derivedLate.isLate;
   const isSelected = calendar.isEventSelected(props.event.id);
+  const isHighlighted = calendar.isEventHighlighted(props.event.id);
   const isReadOnly = props.event.isReadOnly ?? false;
 
   const doctorColor = useMemo(() => {
@@ -152,6 +153,7 @@ export const MonthEventBadge = memo(function MonthEventBadge(
         isLate={isLate}
         isReadOnly={isReadOnly}
         isSelected={isSelected}
+        isHighlighted={isHighlighted}
         showFocusRing={showFocusRing}
         enableHoverState={enableHoverState}
         className={props.className}
@@ -177,6 +179,7 @@ export const MonthEventBadge = memo(function MonthEventBadge(
       isLate={isLate}
       isReadOnly={isReadOnly}
       isSelected={isSelected}
+      isHighlighted={isHighlighted}
       showFocusRing={showFocusRing}
       enableHoverState={enableHoverState}
       showPersonBadge={showPersonBadge}

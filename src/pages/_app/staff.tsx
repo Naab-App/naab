@@ -4,7 +4,7 @@ import { StaffTable } from '@/components/pages/_app/staff/staff-table';
 import { useStaffPage } from '@/hooks/pages/_app/staff-page';
 
 const LazyEditStaffDialog = lazy(() =>
-  import('@/components/dialogts/pages/_app/staff/staff-dialog/edit-staff-dialog').then(
+  import('@/components/dialogts/pages/_app/staff/staff-table/edit-staff-dialog').then(
     (module) => ({
       default: module.EditStaffDialog
     })

@@ -13,6 +13,7 @@ import {
   PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES,
   isPatientAttachmentFile
 } from '@/utils/common/patient-attachment-upload';
+import { formatBytesAsMbLabel } from '@/utils/common/format-file-size';
 
 const FALLBACK_MAX_FILE_SIZE = 10 * 1024 * 1024;
 
@@ -88,12 +89,6 @@ export function useUploadAttachmentsDialog(
   const acceptedFileTypes = PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES;
   const isUploading = activeUploadCount > 0;
 
-  const formatMaxSize = useCallback((bytes: number) => {
-    const sizeMb = bytes / 1024 / 1024;
-
-    return sizeMb % 1 === 0 ? `${sizeMb}` : sizeMb.toFixed(1);
-  }, []);
-
   const validateFile = useCallback(
     (file: File): { message: LocalizedMessage; code: string } | null => {
       if (!isPatientAttachmentFile(file)) {
@@ -106,7 +101,7 @@ export function useUploadAttachmentsDialog(
         };
       }
 
-      const maxSizeLabel = formatMaxSize(maxFileSize);
+      const maxSizeLabel = formatBytesAsMbLabel(maxFileSize);
 
       if (file.size > maxFileSize) {
         return {
@@ -125,7 +120,7 @@ export function useUploadAttachmentsDialog(
 
       return null;
     },
-    [formatMaxSize, maxFileSize, t]
+    [maxFileSize, t]
   );
 
   const uploadFileToStorage = useCallback(

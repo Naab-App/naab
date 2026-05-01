@@ -1,3 +1,4 @@
+import { useSearch } from '@tanstack/react-router';
 import { AuthTranslatedLinkFooter } from '@/components/pages/_auth/auth-link-footer';
 import { AuthTranslatedPageHeader } from '@/components/pages/_auth/auth-page-header';
 import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
@@ -6,6 +7,7 @@ import { useSignUp } from '@/hooks/pages/_auth/sign-up';
 
 export function SignUpPage() {
   const signUp = useSignUp();
+  const { invitationId } = useSearch({ from: '/_auth/sign-up' });
 
   return (
     <AuthPageWrapper>
@@ -16,6 +18,7 @@ export function SignUpPage() {
       <FormContent signUp={signUp} />
       <AuthTranslatedLinkFooter
         to="/sign-in"
+        search={invitationId ? { invitationId } : undefined}
         translationPrefix="signUp.formFooter"
         promptKey="accountPrompt"
         linkLabelKey="actionLink"

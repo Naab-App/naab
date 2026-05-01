@@ -1,5 +1,5 @@
 import type { paths } from '@/@types/generated/api';
-import type { UseQueryOptions } from '@tanstack/react-query';
+import type { ApiDomainQueryOptions } from '@/api/common/query-option-types';
 
 export type InvoiceListResponse =
   paths['/api/v1/invoices']['get']['responses']['200']['content']['application/json'];
@@ -86,7 +86,4 @@ export type GetInvoicesQueryParams = Omit<
   filter?: string;
 };
 
-export type InvoicesQueryOptions<TData> = Omit<
-  UseQueryOptions<TData, unknown>,
-  'queryFn' | 'queryKey'
->;
+export type InvoicesQueryOptions<TData> = ApiDomainQueryOptions<TData>;

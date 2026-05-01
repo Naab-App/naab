@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type { MedicineSortBy } from '@/lib/convex/data/medicines';
 import { medicines as medicinesApi } from '@/lib/convex/data/medicines';
@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
+import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import { useMedicines } from '@/hooks/pages/_app/medicines';
 
@@ -119,23 +120,13 @@ export function useMedicinesPage() {
     onSearchChange: handleSearchChange
   });
 
-  const editIdConsumedRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!editId || editIdConsumedRef.current === editId) return;
-    if (medicinesQuery.medicines.length === 0) return;
-    editIdConsumedRef.current = editId;
-    const medicine = medicinesQuery.medicines.find(
-      (item) => item.id === editId
-    );
-    if (medicine) {
-      medicines.medicineDialog.openEdit(medicine);
-    }
-    navigate({
-      to: '/medicines',
-      search: { editId: undefined },
-      replace: true
-    });
-  }, [editId, medicines.medicineDialog, medicinesQuery.medicines, navigate]);
+  useUrlEditIdConsumer({
+    to: '/medicines',
+    editId,
+    items: medicinesQuery.medicines,
+    getId: (item) => item.id,
+    onConsume: medicines.medicineDialog.openEdit
+  });
 
   const handleHighlightHandled = useCallback(() => {
     navigate({

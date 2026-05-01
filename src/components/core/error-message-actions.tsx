@@ -8,7 +8,10 @@ import {
 import { CheckIcon, CopyIcon, WhatsappLogoIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { IconButton } from '@/components/ui/icon-button';
+import {
+  IconButton,
+  IconButtonTooltipGroup
+} from '@/components/ui/icon-button';
 import { buildClientEnvironmentSummary } from '@/utils/common/client-environment-summary';
 import { openWhatsAppWithText } from '@/utils/common/whatsapp';
 
@@ -70,27 +73,31 @@ export function ErrorMessageActions(props: ErrorMessageActionsProps) {
   return (
     <div className="pointer-events-none absolute inset-0 z-[1] flex items-start justify-end p-1.5">
       <div className="pointer-events-auto flex flex-row items-center gap-0.5">
-        <IconButton
-          type="button"
-          variant="ghost"
-          size="iconXs"
-          className="text-text-tertiary hover:bg-background-elevated hover:text-text-primary"
-          onClick={handleWhatsApp}
-          icon={WhatsappLogoIcon}
-          iconProps={{ className: 'size-4', weight: 'regular' }}
-        />
-        <IconButton
-          type="button"
-          variant="ghost"
-          size="iconXs"
-          className="text-text-tertiary hover:bg-background-elevated hover:text-text-primary"
-          onClick={handleCopy}
-          icon={isCopied ? CheckIcon : CopyIcon}
-          iconProps={{
-            className: 'size-4',
-            weight: isCopied ? 'bold' : undefined
-          }}
-        />
+        <IconButtonTooltipGroup>
+          <IconButton
+            type="button"
+            variant="ghost"
+            size="iconXs"
+            className="text-text-tertiary hover:bg-background-elevated hover:text-text-primary"
+            onClick={handleWhatsApp}
+            icon={WhatsappLogoIcon}
+            iconProps={{ className: 'size-4', weight: 'regular' }}
+            tooltip={t('errors.route.shareWhatsApp')}
+          />
+          <IconButton
+            type="button"
+            variant="ghost"
+            size="iconXs"
+            className="text-text-tertiary hover:bg-background-elevated hover:text-text-primary"
+            onClick={handleCopy}
+            icon={isCopied ? CheckIcon : CopyIcon}
+            iconProps={{
+              className: 'size-4',
+              weight: isCopied ? 'bold' : undefined
+            }}
+            tooltip={t('common.copy')}
+          />
+        </IconButtonTooltipGroup>
       </div>
     </div>
   );

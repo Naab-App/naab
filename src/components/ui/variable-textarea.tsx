@@ -16,7 +16,6 @@ import {
 } from '@/hooks/common/variable-textarea';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useFloatingListHighlight } from '@/hooks/common/floating-list-highlight';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { isDataInvalid } from '@/utils/common/data-invalid';
 
@@ -229,8 +228,6 @@ function VariableTextarea(props: VariableTextareaProps) {
   const { t } = useTranslation();
   const resolvedVariant = isDataInvalid(props) ? 'error' : props.variant;
 
-  const resolvedAutoFocus = props.autoFocus && canAutoFocus();
-
   const vt = useVariableTextarea({
     value: props.value,
     onChange: props.onChange,
@@ -238,10 +235,10 @@ function VariableTextarea(props: VariableTextareaProps) {
   });
 
   React.useEffect(() => {
-    if (resolvedAutoFocus) {
+    if (props.autoFocus) {
       vt.editorRef.current?.focus();
     }
-  }, [resolvedAutoFocus, vt.editorRef]);
+  }, [props.autoFocus, vt.editorRef]);
 
   const followUpHeader = React.useMemo(() => {
     if (vt.dropdown.mode !== 'followUp') {

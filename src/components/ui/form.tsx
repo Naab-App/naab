@@ -10,17 +10,18 @@ import {
   type FieldPath,
   type FieldValues,
   FormProvider,
+  type FormProviderProps,
   useFormContext,
   useFormState
 } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Label } from '@/components/ui/label';
+import { useFormErrorHaptics } from '@/hooks/common/form-error-haptics';
 import { cn } from '@/utils/common/cn';
 import type { LocalizedMessageValues } from '@/utils/common/localized-message';
 
 const Slot = SlotPrimitive.Root;
 
-const Form = FormProvider;
 export type RetainedSubmitErrors = Readonly<Record<string, FieldError>>;
 
 interface FormFieldContextValue<
@@ -35,6 +36,27 @@ const FormFieldContext = React.createContext<FormFieldContextValue>(
 );
 const RetainedSubmitErrorsContext =
   React.createContext<RetainedSubmitErrors | null>(null);
+
+function FormErrorHaptics() {
+  useFormErrorHaptics();
+
+  return null;
+}
+
+function Form<
+  TFieldValues extends FieldValues = FieldValues,
+  TContext = unknown,
+  TTransformedValues = TFieldValues
+>(props: FormProviderProps<TFieldValues, TContext, TTransformedValues>) {
+  const { children, ...formProviderProps } = props;
+
+  return (
+    <FormProvider {...formProviderProps}>
+      {children}
+      <FormErrorHaptics />
+    </FormProvider>
+  );
+}
 
 const FormField = <
   TFieldValues extends FieldValues = FieldValues,

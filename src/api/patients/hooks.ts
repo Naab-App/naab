@@ -6,7 +6,10 @@ import {
 } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { createCachedListPlaceholderData } from '../common/query-placeholders';
-import type { MutationCallbacks } from '../common/types';
+import type {
+  IdBodyMutationVariables,
+  MutationCallbacks
+} from '../common/types';
 import {
   PATIENTS_QUERY_GC_TIME,
   PATIENTS_QUERY_STALE_TIME
@@ -40,6 +43,11 @@ import type {
   UpdatePatientRequest,
   UpdatePatientResponse
 } from './types';
+
+type UpdatePatientVariables = IdBodyMutationVariables<
+  'patientId',
+  UpdatePatientRequest
+>;
 
 export const hooks = {
   useGetPatients: (
@@ -153,21 +161,17 @@ export const hooks = {
   useUpdatePatient: (
     options?: MutationCallbacks<
       UpdatePatientResponse,
-      { patientId: string; body: UpdatePatientRequest },
+      UpdatePatientVariables,
       PatientOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
-    interface Variables {
-      patientId: string;
-      body: UpdatePatientRequest;
-    }
 
     return useMutation({
       mutationKey: keys.update,
-      mutationFn: ({ patientId, body }: Variables) =>
+      mutationFn: ({ patientId, body }: UpdatePatientVariables) =>
         functions.updatePatient(patientId, body),
-      onMutate: async (variables: Variables) => {
+      onMutate: async (variables: UpdatePatientVariables) => {
         const context = await onMutateUpdatePatient(
           queryClient,
           variables.patientId,

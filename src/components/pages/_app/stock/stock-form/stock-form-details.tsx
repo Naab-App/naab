@@ -33,87 +33,26 @@ export function StockFormDetails(props: StockFormDetailsProps) {
       />
       <Card className="mt-4 overflow-hidden">
         <CardContent className="flex flex-col gap-5">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <FormField
-              control={props.form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel required className="text-sm font-medium">
-                    {t('stock.form.name')}
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      autoFocus
-                      size="xl"
-                      placeholder={t('stock.form.namePlaceholder')}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={props.form.control}
-              name="category"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm font-medium">
-                    {t('stock.form.category')}
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      size="xl"
-                      placeholder={t('stock.form.categoryPlaceholder')}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <FormField
-              control={props.form.control}
-              name="sku"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm font-medium">
-                    {t('stock.form.sku')}
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      size="xl"
-                      placeholder={t('stock.form.skuPlaceholder')}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={props.form.control}
-              name="vendor"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm font-medium">
-                    {t('stock.form.vendor')}
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      size="xl"
-                      placeholder={t('stock.form.vendorPlaceholder')}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
+          <FormField
+            control={props.form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel required className="text-sm font-medium">
+                  {t('stock.form.name')}
+                </FormLabel>
+                <FormControl>
+                  <Input
+                    autoFocus
+                    size="xl"
+                    placeholder={t('stock.form.namePlaceholder')}
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           <FormField
             control={props.form.control}
             name="description"

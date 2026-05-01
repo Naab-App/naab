@@ -15,7 +15,7 @@ import { DialogStackNext } from '@/components/dialogts/vendor/kibo-ui/dialog-sta
 import { DialogStackPrevious } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-previous';
 import { DialogStackTitle } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-title';
 import { Button } from '@/components/ui/button';
-import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
+import { useDialogSubmit } from '@/hooks/common/dialog-submit';
 
 interface DialogStackWrapperProps {
   title: string;

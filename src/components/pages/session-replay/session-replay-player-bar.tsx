@@ -245,17 +245,15 @@ interface SessionReplayPlayerBarProps {
   sessionReplay: SessionReplayHook;
 }
 
-export function SessionReplayPlayerBar({
-  sessionReplay
-}: SessionReplayPlayerBarProps) {
-  if (!sessionReplay.replayer) {
+export function SessionReplayPlayerBar(props: SessionReplayPlayerBarProps) {
+  if (!props.sessionReplay.replayer) {
     return null;
   }
 
   return (
     <SessionReplayPlayerBarInner
-      replayer={sessionReplay.replayer}
-      sessionReplay={sessionReplay}
+      replayer={props.sessionReplay.replayer}
+      sessionReplay={props.sessionReplay}
     />
   );
 }

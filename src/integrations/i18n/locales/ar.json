@@ -34,6 +34,7 @@
     "saveChanges": "حفظ التغييرات",
     "cancel": "إلغاء",
     "delete": "حذف",
+    "remove": "إزالة",
     "download": "تنزيل",
     "edit": "تعديل",
     "menu": "القائمة",
@@ -643,8 +644,13 @@
     "invitations": {
       "title": "الدعوات المعلقة",
       "roleLabel": "الدور: {{role}}",
-      "accept": "قبول",
-      "decline": "رفض"
+      "accept": "قبول الدعوة",
+      "decline": "رفض الدعوة"
+    },
+    "acceptInvitationDialog": {
+      "title": "قبول الدعوة",
+      "description": "أنت على وشك الانضمام إلى {{clinicName}} بصفة {{role}}.",
+      "confirmButton": "قبول الدعوة"
     }
   },
   "switchClinic": {
@@ -798,7 +804,8 @@
       "roleDescriptions": {
         "admin": "يستطيع الوصول الكامل للموظفين والفروع والإعدادات والبيانات",
         "dentist": "يستطيع إدارة زياراته والمرضى المرتبطين به.",
-        "receptionist": "يستطيع إدارة الزيارات والمرضى والفواتير دون صلاحيات إدارية."
+        "receptionist": "يستطيع إدارة الزيارات والمرضى والفواتير دون صلاحيات إدارية.",
+        "member": "صلاحيات أساسية لعضو العيادة دون صلاحيات إدارية."
       }
     }
   },
@@ -1051,8 +1058,7 @@
     },
     "notFoundPage": {
       "title": "الصفحة غير موجودة",
-      "description": "الصفحة التي تبحث عنها غير موجودة أو قد تم نقلها.",
-      "goHome": "العودة إلى الرئيسية"
+      "description": "الصفحة التي تبحث عنها غير موجودة أو قد تم نقلها."
     },
     "oauth": {
       "access_denied": "لقد ألغيت عملية تسجيل الدخول. يرجى المحاولة مرة أخرى.",
@@ -1089,7 +1095,7 @@
       "ROLE_NOT_FOUND": "لم يتم العثور على الدور.",
       "PERMISSION_NOT_FOUND": "لم يتم العثور على الصلاحية.",
       "NOTIFICATION_NOT_FOUND": "لم يتم العثور على الإشعار.",
-      "USER_NOT_FOUND": "لا يوجد حساب Naab بهذا البريد الإلكتروني. اطلب من الشخص إنشاء حساب في Naab أولاً ثم أعد المحاولة.",
+      "USER_NOT_FOUND": "لا يوجد حساب Naab لهذا البريد. اطلب منه إنشاء حساب أولاً.",
       "INVITATION_NOT_FOUND": "لم يتم العثور على الدعوة.",
       "CLINIC_SLUG_TAKEN": "عنوان العيادة هذا مستخدم بالفعل. يرجى اختيار عنوان مختلف.",
       "ROLE_NAME_TAKEN": "يوجد دور بهذا الاسم بالفعل.",
@@ -1308,6 +1314,7 @@
     },
     "untitledVisit": "زيارة",
     "unknownPatient": "مريض غير معروف",
+    "unknownDentist": "طبيب غير معروف",
     "late": "متأخر عن الموعد",
     "timeZone": {
       "selectorLabel": "اختر المنطقة الزمنية",
@@ -1363,7 +1370,7 @@
       "copyTooltip": "نسخ رمز الدعوة",
       "regenerateSuccess": "تم تجديد رمز الربط بنجاح",
       "qrTitle": "رمز QR للمريض",
-      "qrDescription": "يمكن للمريض مسح رمز QR هذا من تطبيقه للجوال لربط حسابه، أو إدخال رمز الدعوة يدوياً."
+      "qrDescription": "يمكن للمريض مسح رمز QR لربط حسابه."
     },
     "deleteDialog": {
       "title": "حذف المريض؟",
@@ -1644,7 +1651,9 @@
   "pricingDialog": {
     "title": "ارتقِ بمستوى عيادتك",
     "mostPopular": "الأكثر طلباً",
+    "choosePlan": "اختر خطة",
     "upgradePlan": "ترقية الخطة",
+    "switchPlan": "تغيير الخطة",
     "currentPlan": "خطتك الحالية",
     "trialPlan": "الخطة الحالية",
     "monthly": "/شهرياً",
@@ -2638,11 +2647,40 @@
       },
       "paymentReceived": {
         "title": "تم استلام دفعة",
-        "description": "تم استلام دفعة بقيمة ₪{{amount}} للفاتورة {{invoiceNumber}}"
+        "description": "تم استلام دفعة بقيمة {{amount}} للمريض {{patientName}}. حصتك هي {{yourCut}}."
       },
       "visitAssigned": {
         "title": "تم تعيين زيارة جديدة",
-        "description": "قام {{assignedBy}} بتعيين زيارة لك مع {{patientName}}"
+        "description": "تم تعيين زيارة لك مع {{patientName}}."
+      },
+      "visitShifted": {
+        "title": "تم تغيير موعد الزيارة",
+        "description": "تم تغيير موعد زيارة مع {{patientName}}."
+      },
+      "visitsBulkShifted": {
+        "title_zero": "لم يتم تغيير أي زيارات",
+        "title_one": "تم تغيير موعد زيارة واحدة",
+        "title_two": "تم تغيير موعد زيارتين",
+        "title_few": "تم تغيير موعد {{count}} زيارات",
+        "title_many": "تم تغيير موعد {{count}} زيارة",
+        "title_other": "تم تغيير موعد {{count}} زيارة",
+        "description": "تم تغيير مواعيد عدة زيارات."
+      },
+      "visitCancelledByOther": {
+        "title": "تم إلغاء الزيارة",
+        "description": "تم إلغاء زيارة مع {{patientName}}."
+      },
+      "visitNoShowByOther": {
+        "title": "تم تسجيل الزيارة كعدم حضور",
+        "description": "تم تسجيل زيارة مع {{patientName}} كعدم حضور."
+      },
+      "staffAdded": {
+        "title": "انضم عضو فريق جديد",
+        "description": "انضم {{name}} إلى العيادة."
+      },
+      "staffRemoved": {
+        "title": "غادر عضو فريق",
+        "description": "غادر {{name}} العيادة."
       },
       "permissionChanged": {
         "title": "تم تحديث الصلاحيات",
@@ -2654,7 +2692,7 @@
       },
       "clinicInvited": {
         "title": "دعوة للانضمام إلى عيادة",
-        "description": "قام {{inviterName}} بدعوتك للانضمام إلى {{organizationName}}"
+        "description": "قام {{inviterName}} بدعوتك للانضمام إلى {{clinicName}}"
       }
     }
   },
@@ -2860,6 +2898,16 @@
     "noTreatmentsSearchDescription": "حاول تعديل البحث",
     "equipmentChipLabel": "المعدات",
     "treatmentsChipLabel": "العلاجات",
+    "noTreatmentsInVisit": "لا توجد علاجات في هذه الزيارة",
+    "noTreatmentsInInvoice": "لا توجد علاجات في هذه الفاتورة",
+    "visitTreatments": "علاجات الزيارة",
+    "invoiceTreatments": "علاجات الفاتورة",
+    "treatments": "العلاجات",
+    "treatmentHistory": "سجل العلاجات",
+    "total": "الإجمالي",
+    "noDate": "لا يوجد تاريخ",
+    "filteringByTooth": "تتم التصفية حسب السن",
+    "noHistory": "لا يوجد سجل علاجات",
     "visitStatus": {
       "draft": "مسودة",
       "scheduled": "مجدولة",
@@ -2995,13 +3043,16 @@
   "admin": {
     "replays": {
       "title": "تسجيلات الجلسات",
+      "documentTitle": "تسجيل الجلسة",
       "accessDenied": "ليس لديك صلاحية الوصول إلى هذه الصفحة.",
       "columns": {
         "title": "العنوان"
       },
       "detail": {
         "title": "التقرير",
-        "description": "الوصف"
+        "description": "الوصف",
+        "loadingReplay": "جارٍ تحميل التسجيل...",
+        "replayError": "تعذر تحميل هذا التسجيل."
       },
       "player": {
         "play": "تشغيل",
@@ -3026,7 +3077,10 @@
         "descriptionField": "الوصف",
         "descriptionPlaceholder": "تفاصيل اختيارية…",
         "save": "حفظ العلامة",
-        "cancel": "إلغاء"
+        "cancel": "إلغاء",
+        "tooCloseToExisting": "هذه العلامة قريبة جداً من علامة موجودة.",
+        "seekBarNotReady": "شريط وقت التسجيل غير جاهز بعد.",
+        "saveSuccess": "تم حفظ العلامة"
       }
     }
   },

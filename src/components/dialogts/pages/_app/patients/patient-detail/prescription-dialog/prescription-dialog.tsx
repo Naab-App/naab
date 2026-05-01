@@ -14,12 +14,12 @@ import {
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   DialogWrapper,
   DialogWrapperForm
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   FormControl,
   FormField,
@@ -33,7 +33,7 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
-import { useMedicationSuggestions } from '@/hooks/common/use-medication-suggestions';
+import { useMedicationSuggestions } from '@/hooks/common/medication-suggestions';
 import { cn } from '@/utils/common/cn';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -210,9 +210,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
       maxWidth="md:max-w-[570px]"
       bodyClassName="hide-scrollbar"
       cancelLabel={t('patientDetail.prescriptions.dialog.cancel')}
-      confirmLabel={
-        isEditMode ? t('common.saveChanges') : t('common.create')
-      }
+      confirmLabel={isEditMode ? t('common.saveChanges') : t('common.create')}
       confirmType="submit"
       isLoading={form.formState.isSubmitting}
       confirmDisabled={

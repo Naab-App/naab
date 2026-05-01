@@ -15,9 +15,11 @@ import { usePwaShellBehavior } from '@/hooks/core/pwa-shell-behavior';
 import { useThemeSync } from '@/hooks/core/theme-sync';
 import { useTouchFocusReset } from '@/hooks/core/touch-focus-reset';
 import { useUserPreferencesSync } from '@/hooks/core/user-preferences-sync';
+import { createLocalStorageOrNoop } from '@/stores/persist-storage';
+import type { ThemeMode } from '@/stores/user-preferences';
 import { readStoredThemeMode } from '@/utils/common/theme-storage';
 
-export type ThemePreference = 'light' | 'dark' | 'system';
+export type ThemePreference = ThemeMode;
 
 interface GlobalState {
   theme: ThemePreference;
@@ -44,21 +46,6 @@ function changeLanguageWithResources(language: Locale): void {
     .then(() => i18n.changeLanguage(language))
     .catch(() => undefined);
 }
-
-const createStorage = () => {
-  if (typeof window === 'undefined') {
-    return {
-      length: 0,
-      clear: () => undefined,
-      getItem: () => null,
-      key: () => null,
-      setItem: () => undefined,
-      removeItem: () => undefined
-    } satisfies Storage;
-  }
-
-  return window.localStorage;
-};
 
 export const useGlobalStore = create<GlobalStore>()(
   persist(
@@ -109,7 +96,7 @@ export const useGlobalStore = create<GlobalStore>()(
     }),
     {
       name: storageKey,
-      storage: createJSONStorage(createStorage),
+      storage: createJSONStorage(createLocalStorageOrNoop),
       partialize: (state) => ({
         language: state.language,
         direction: state.direction

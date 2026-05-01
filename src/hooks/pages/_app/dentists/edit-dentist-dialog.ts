@@ -9,6 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 
 export type UseEditDentistDialogHook = ReturnType<typeof useEditDentistDialog>;
 
@@ -29,7 +30,7 @@ const EDIT_DENTIST_DEFAULT_VALUES: EditDentistDialogFormSchema = {
 
 export function useEditDentistDialog() {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
+  const dialogOpenState = useDialogOpenState();
   const [selectedDentist, setSelectedDentist] =
     useState<EditDentistData | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -53,15 +54,14 @@ export function useEditDentistDialog() {
     }
   }, [selectedDentist, reset]);
 
-  const openDialog = useCallback((dentist: EditDentistData) => {
-    setShowDeleteConfirm(false);
-    setSelectedDentist(dentist);
-    setIsOpen(true);
-  }, []);
-
-  const closeDialog = useCallback(() => {
-    setIsOpen(false);
-  }, []);
+  const openDialog = useCallback(
+    (dentist: EditDentistData) => {
+      setShowDeleteConfirm(false);
+      setSelectedDentist(dentist);
+      dialogOpenState.openDialog();
+    },
+    [dialogOpenState.openDialog]
+  );
 
   const handleSubmitValues = useCallback(
     async (values: EditDentistDialogFormSchema) => {
@@ -87,9 +87,9 @@ export function useEditDentistDialog() {
         }
       }
 
-      closeDialog();
+      dialogOpenState.closeDialog();
     },
-    [closeDialog, selectedDentist, t, updateDentist]
+    [dialogOpenState.closeDialog, selectedDentist, t, updateDentist]
   );
 
   const onSubmit = form.handleSubmit(handleSubmitValues);
@@ -104,20 +104,20 @@ export function useEditDentistDialog() {
       } catch (error) {
         handleConvexError(error);
       } finally {
-        closeDialog();
+        dialogOpenState.closeDialog();
       }
     })();
-  }, [closeDialog, deleteDentist, selectedDentist, t]);
+  }, [deleteDentist, dialogOpenState.closeDialog, selectedDentist, t]);
 
   const openDeleteConfirm = useCallback(() => setShowDeleteConfirm(true), []);
   const closeDeleteConfirm = useCallback(() => setShowDeleteConfirm(false), []);
 
   return {
-    isOpen,
+    isOpen: dialogOpenState.isOpen,
     canUpdateDentist: true,
     canDeleteDentist: true,
     openDialog,
-    closeDialog,
+    closeDialog: dialogOpenState.closeDialog,
     form,
     onSubmit,
     selectedDentist,

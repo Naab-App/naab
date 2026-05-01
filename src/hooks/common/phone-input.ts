@@ -7,7 +7,6 @@ import {
   type Country,
   getDefaultCountry
 } from '@/constants/common/countries';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface PhoneInputPropsHook {
   defaultCountryCode?: string;
@@ -167,7 +166,7 @@ export function usePhoneInput(props: PhoneInputPropsHook = {}) {
   }, []);
 
   React.useEffect(() => {
-    if (isOpen && searchInputRef.current && canAutoFocus()) {
+    if (isOpen && searchInputRef.current) {
       setTimeout(() => {
         searchInputRef.current?.focus();
       }, 0);

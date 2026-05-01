@@ -3,21 +3,15 @@ import {
   type AppBackgroundRoutePath,
   defaultBackgroundSearchForPath
 } from '@/lib/routing/app-route-data-warmers';
+import { isConnectionWarmupAllowed } from '@/utils/core/connection-warmup';
+import { isDashboardPath, normalizePathname } from '@/utils/core/pathname';
+import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
 
 interface WarmupRouter {
   preloadRoute: (options: {
     to: AppBackgroundRoutePath;
     search: Record<string, unknown>;
   }) => Promise<unknown> | unknown;
-}
-
-interface NetworkInformationLike {
-  saveData?: boolean;
-  effectiveType?: string;
-}
-
-interface NavigatorWithConnection extends Navigator {
-  connection?: NetworkInformationLike;
 }
 
 export interface RouteModuleWarmupOptions {
@@ -31,30 +25,17 @@ export interface RouteModuleWarmupOptions {
 
 const DEFAULT_LCP_TIMEOUT_MS = 5000;
 const DEFAULT_WARMUP_SLOT_TIMEOUT_MS = 1500;
-const SLOW_EFFECTIVE_CONNECTION_TYPES = new Set(['slow-2g', '2g']);
-
-function normalizePathname(pathname: string): string {
-  if (pathname !== '/' && pathname.endsWith('/')) {
-    return pathname.slice(0, -1);
-  }
-
-  return pathname;
-}
 
 function getEffectiveDefaultPath(activePathname: string): string {
-  const normalizedActive = normalizePathname(activePathname);
-
-  return normalizedActive === '/' ? '/dashboard' : normalizedActive;
+  return normalizePathname(activePathname);
 }
 
 function shouldSkipPath(
   path: AppBackgroundRoutePath,
   effectiveDefaultPath: string
 ) {
-  if (path === '/' || path === '/dashboard') {
-    return (
-      effectiveDefaultPath === '/' || effectiveDefaultPath === '/dashboard'
-    );
+  if (isDashboardPath(path)) {
+    return isDashboardPath(effectiveDefaultPath);
   }
 
   return normalizePathname(path) === effectiveDefaultPath;
@@ -68,16 +49,7 @@ export function isRouteModuleWarmupAllowed(): boolean {
     return false;
   }
 
-  if (typeof navigator === 'undefined') {
-    return true;
-  }
-
-  const connection = (navigator as NavigatorWithConnection).connection;
-  if (connection?.saveData) {
-    return false;
-  }
-
-  return !SLOW_EFFECTIVE_CONNECTION_TYPES.has(connection?.effectiveType ?? '');
+  return isConnectionWarmupAllowed();
 }
 
 export function waitForLargestContentfulPaintOrTimeout(
@@ -126,21 +98,7 @@ export function waitForLargestContentfulPaintOrTimeout(
 export function waitForRouteModuleWarmupSlot(
   timeoutMs = DEFAULT_WARMUP_SLOT_TIMEOUT_MS
 ): Promise<void> {
-  return new Promise<void>((resolve) => {
-    if (typeof window === 'undefined') {
-      resolve();
-
-      return;
-    }
-
-    if ('requestIdleCallback' in window) {
-      window.requestIdleCallback(() => resolve(), { timeout: timeoutMs });
-
-      return;
-    }
-
-    globalThis.setTimeout(resolve, 32);
-  });
+  return waitForWarmupSlot(timeoutMs);
 }
 
 export function createRouteModuleWarmupRunner() {

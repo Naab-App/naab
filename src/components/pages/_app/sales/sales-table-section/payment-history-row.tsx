@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   ArrowCounterClockwiseIcon,
   EyeIcon,
@@ -11,19 +11,81 @@ import type {
   PaymentMethodType,
   PaymentRecord
 } from '@/hooks/pages/_app/sales/sales-table';
+import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDateTime } from '@/utils/common/date-format';
 
 interface PaymentHistoryRowProps {
   payments: PaymentRecord[];
   colSpan: number;
+  highlightedPaymentId?: string;
   onRefund?: (paymentId: string) => void;
   onUpdateAmount?: (paymentId: string) => void;
   onPreviewReceipt?: (paymentId: string) => void;
+  onHighlightHandled?: () => void;
 }
 
 export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
   const { t, i18n } = useTranslation();
+  const paymentRowRefs = useRef<Map<string, HTMLTableRowElement>>(new Map());
+  const highlightEnterFrameRef = useRef<number | null>(null);
+  const highlightTimeoutRef = useRef<number | null>(null);
+  const [activeHighlightedPaymentId, setActiveHighlightedPaymentId] = useState<
+    string | undefined
+  >();
+  const [
+    shouldSuppressHighlightedPaymentTransition,
+    setShouldSuppressHighlightedPaymentTransition
+  ] = useState(false);
+
+  useEffect(() => {
+    if (!props.highlightedPaymentId) {
+      return;
+    }
+
+    const targetRow = paymentRowRefs.current.get(props.highlightedPaymentId);
+    if (!targetRow) {
+      return;
+    }
+
+    targetRow.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest'
+    });
+
+    if (highlightEnterFrameRef.current !== null) {
+      window.cancelAnimationFrame(highlightEnterFrameRef.current);
+    }
+    if (highlightTimeoutRef.current !== null) {
+      window.clearTimeout(highlightTimeoutRef.current);
+    }
+
+    setActiveHighlightedPaymentId(props.highlightedPaymentId);
+    setShouldSuppressHighlightedPaymentTransition(true);
+    highlightEnterFrameRef.current = window.requestAnimationFrame(() => {
+      setShouldSuppressHighlightedPaymentTransition(false);
+      highlightEnterFrameRef.current = null;
+    });
+    highlightTimeoutRef.current = window.setTimeout(() => {
+      setActiveHighlightedPaymentId((current) =>
+        current === props.highlightedPaymentId ? undefined : current
+      );
+      highlightTimeoutRef.current = null;
+    }, 2200);
+    props.onHighlightHandled?.();
+  }, [props.highlightedPaymentId, props.onHighlightHandled]);
+
+  useEffect(
+    () => () => {
+      if (highlightEnterFrameRef.current !== null) {
+        window.cancelAnimationFrame(highlightEnterFrameRef.current);
+      }
+      if (highlightTimeoutRef.current !== null) {
+        window.clearTimeout(highlightTimeoutRef.current);
+      }
+    },
+    []
+  );
 
   const getPaymentMethodLabel = (method: PaymentMethodType) => {
     const key = `sales.table.paymentHistory.methods.${method}`;
@@ -77,11 +139,26 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
           !!props.onPreviewReceipt && !payment.isReadOnly;
         const canUpdateAmount = !!props.onUpdateAmount && !payment.isReadOnly;
         const canRefund = !!props.onRefund && !payment.isReadOnly;
+        const isHighlighted = activeHighlightedPaymentId === payment.id;
 
         return (
           <TableRow
             key={payment.id}
-            className="border-b border-border-default/40 bg-background-surface/10 hover:bg-background-surface/20"
+            ref={(node) => {
+              if (node) {
+                paymentRowRefs.current.set(payment.id, node);
+              } else {
+                paymentRowRefs.current.delete(payment.id);
+              }
+            }}
+            className={cn(
+              'border-b border-border-default/40 bg-background-surface/10 hover:bg-background-surface/20',
+              isHighlighted &&
+                'bg-primary/10 hover:bg-primary/10 [&>td]:bg-primary/10 [&:hover>td]:bg-primary/10',
+              isHighlighted &&
+                shouldSuppressHighlightedPaymentTransition &&
+                '[&>td]:!transition-none'
+            )}
           >
             <TableCell className="text-[15px] py-3 text-text-secondary font-mono text-sm">
               {payment.receiptNumber}

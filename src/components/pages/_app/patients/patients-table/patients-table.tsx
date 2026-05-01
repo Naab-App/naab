@@ -1,23 +1,10 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { SendSmsDialog } from '@/components/dialogts/common/send-sms-dialog/send-sms-dialog';
-import { DeletePatientDialog } from '@/components/dialogts/pages/_app/patient-detail/delete-patient-dialog';
-import { PatientDialog } from '@/components/dialogts/pages/_app/patients/patients-table/patient-dialog';
-import { TogglePatientStatusDialog } from '@/components/dialogts/pages/_app/patients/patients-table/toggle-patient-status-dialog';
-import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
-import type { ServerSortHook } from '@/hooks/common/sorting';
-import type { PatientsHook } from '@/hooks/pages/_app/patients';
+import { AddToFamilyDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/add-to-family-dialog';
+import { PatientQrDialog } from '@/components/dialogts/pages/_app/patient-qr-dialog';
+import type { PatientsPageResultHook } from '@/hooks/pages/_app/patients-page';
 
-interface PatientsTableProps {
-  patients: PatientsHook;
-  advancedFilters: AdvancedFiltersResultHook;
-  onSearchChange: (value: string) => void;
-  serverSort: ServerSortHook;
-  onTabPrefetch?: (
-    value: Parameters<PatientsHook['handleTabFilterChange']>[0]
-  ) => Promise<void>;
-}
-
-export function PatientsTable(props: PatientsTableProps) {
+export function PatientsTable(props: PatientsPageResultHook) {
   return (
     <>
       <DataTablePage
@@ -33,26 +20,30 @@ export function PatientsTable(props: PatientsTableProps) {
         advancedFilters={props.advancedFilters}
         onSearchChange={props.onSearchChange}
         onRowClick={props.patients.handleRowClick}
-        onRowHover={props.patients.handleRowHover}
         tabFilter={props.patients.tabFilter}
         onTabFilterChange={props.patients.handleTabFilterChange}
-        onTabPrefetch={props.onTabPrefetch}
-        columnSortMapping={props.serverSort.columnSortMapping}
-        onSortingChange={props.serverSort.onSortingChange}
+        columnSortMapping={props.tableSort.columnSortMapping}
+        onSortingChange={props.tableSort.onSortingChange}
         manualTabFilter
       />
-      <PatientDialog patientDialog={props.patients.patientDialog} />
-      <DeletePatientDialog
-        isOpen={props.patients.deletePatientDialog.isOpen}
-        onClose={props.patients.deletePatientDialog.closeDialog}
-        onConfirm={props.patients.deletePatientDialog.confirmDelete}
-        patientName={props.patients.deletePatientDialog.patientName}
-        isDeleting={props.patients.deletePatientDialog.isDeleting}
-      />
-      <TogglePatientStatusDialog
-        toggleDialog={props.patients.toggleStatusDialog}
-      />
       <SendSmsDialog />
+      <PatientQrDialog
+        open={props.patients.qrDialog.isOpen}
+        linkToken={props.patients.qrDialog.patient?.linkToken ?? null}
+        linkCode={props.patients.qrDialog.patient?.linkCode ?? null}
+        onOpenChange={props.patients.qrDialog.handleOpenChange}
+      />
+      {props.patients.addToFamilyDialog.patient ? (
+        <AddToFamilyDialog
+          isOpen={props.patients.addToFamilyDialog.isOpen}
+          openNonce={props.patients.addToFamilyDialog.openNonce}
+          patientId={props.patients.addToFamilyDialog.patient.id}
+          currentFamilyId={
+            props.patients.addToFamilyDialog.patient.familyId ?? null
+          }
+          onClose={props.patients.addToFamilyDialog.closeDialog}
+        />
+      ) : null}
     </>
   );
 }

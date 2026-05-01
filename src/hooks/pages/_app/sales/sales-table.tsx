@@ -202,6 +202,18 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
       return next;
     });
   }, []);
+  const expandRow = useCallback((rowId: string) => {
+    setExpandedRows((prev) => {
+      if (prev.has(rowId)) {
+        return prev;
+      }
+
+      const next = new Set(prev);
+      next.add(rowId);
+
+      return next;
+    });
+  }, []);
 
   const isRowExpanded = useCallback(
     (rowId: string) => expandedRows.has(rowId),
@@ -508,6 +520,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
     onSearchChange: setSearch,
     expandedRows,
     toggleRowExpansion,
+    expandRow,
     isRowExpanded,
     canExpand,
     isLoading: invoicesQuery.isPending,

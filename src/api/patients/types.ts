@@ -1,5 +1,5 @@
 import type { paths } from '@/@types/generated/api';
-import type { UseQueryOptions } from '@tanstack/react-query';
+import type { ApiDomainQueryOptions } from '@/api/common/query-option-types';
 
 export type DentitionType = 'adult' | 'child';
 
@@ -85,10 +85,7 @@ export type GetPatientsQueryParams = Omit<
 export type GetPatientsSummaryQueryParams =
   paths['/api/v1/patients/summary']['get']['parameters']['query'];
 
-export type PatientsQueryOptions<TData> = Omit<
-  UseQueryOptions<TData, unknown>,
-  'queryFn' | 'queryKey'
->;
+export type PatientsQueryOptions<TData> = ApiDomainQueryOptions<TData>;
 
 export interface ToothHistoryItem {
   toothNumber: number;

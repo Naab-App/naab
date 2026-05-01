@@ -1,11 +1,13 @@
+import type { FileRouteTypes } from '@/routeTree.gen';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils/common/cn';
 
 interface AuthLinkFooterProps {
-  to: string;
+  to: FileRouteTypes['fullPaths'];
   linkLabel: string;
   prompt?: string;
+  search?: { invitationId?: string };
   className?: string;
 }
 
@@ -16,6 +18,7 @@ function AuthLinkFooter(props: AuthLinkFooterProps) {
         {props.prompt ? <>{props.prompt}&nbsp;</> : null}
         <Link
           to={props.to}
+          search={props.search}
           className="inline font-medium text-text-primary opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none"
         >
           {props.linkLabel}
@@ -27,7 +30,7 @@ function AuthLinkFooter(props: AuthLinkFooterProps) {
 
 interface AuthTranslatedLinkFooterProps extends Pick<
   AuthLinkFooterProps,
-  'to' | 'className'
+  'to' | 'search' | 'className'
 > {
   translationPrefix: string;
   promptKey?: string;

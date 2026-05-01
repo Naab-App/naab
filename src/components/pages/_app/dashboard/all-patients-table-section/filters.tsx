@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { AllPatientsTableHook } from '@/hooks/pages/_app/dashboard/all-patients-table';
 import { useAllPatientsTableFilters } from '@/hooks/pages/_app/dashboard/all-patients-table-filters';
 

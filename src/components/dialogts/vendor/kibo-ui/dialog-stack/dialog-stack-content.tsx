@@ -3,10 +3,11 @@
 import type { HTMLAttributes } from 'react';
 import { useContext, useEffect, useRef } from 'react';
 import { DialogStackContext } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-context';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useDirection } from '@/hooks/common/direction';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
+import { getFirstOpenOverlayTextField } from '@/utils/common/open-overlay-autofocus';
 import { scheduleSelectEndAfterControlledUpdate } from '@/utils/common/select-end-of-input-value';
 
 export type DialogStackContentProps = HTMLAttributes<HTMLDivElement> & {
@@ -68,10 +69,6 @@ export function DialogStackContent(props: DialogStackContentProps) {
       return;
     }
 
-    if (isMobile) {
-      return;
-    }
-
     if (!canAutoFocus()) {
       return;
     }
@@ -82,26 +79,17 @@ export function DialogStackContent(props: DialogStackContentProps) {
     }
 
     const raf = requestAnimationFrame(() => {
-      const candidates = element.querySelectorAll<HTMLElement>(
-        'input:not([type="hidden"]), textarea'
-      );
-
-      for (const candidate of candidates) {
-        if (
-          candidate.matches('[disabled], [hidden], [aria-hidden="true"]') ||
-          candidate.tabIndex < 0
-        ) {
-          continue;
-        }
-
-        candidate.focus({ preventScroll: true });
-        scheduleSelectEndAfterControlledUpdate(candidate);
-        break;
+      const first = getFirstOpenOverlayTextField(element);
+      if (!first) {
+        return;
       }
+
+      first.focus({ preventScroll: true });
+      scheduleSelectEndAfterControlledUpdate(first);
     });
 
     return () => cancelAnimationFrame(raf);
-  }, [context.isOpen, isActive, isMobile]);
+  }, [context.isOpen, isActive]);
 
   const handleClick = () => {
     if (context.clickable && context.activeIndex > index) {

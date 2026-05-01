@@ -40,6 +40,9 @@
   --color-secondary-hover: var(--secondary-hover);
   --color-secondary-active: var(--secondary-active);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-invitation: var(--invitation);
+  --color-invitation-bg: var(--invitation-bg);
+  --color-invitation-border: var(--invitation-border);
 
   --color-background: var(--background-base);
   --color-foreground: var(--text-primary);

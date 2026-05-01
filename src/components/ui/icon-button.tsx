@@ -2,6 +2,12 @@ import * as React from 'react';
 import type { Icon, IconProps } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import {
+  DynamicTooltipProvider,
+  type DynamicTooltipProviderProps,
+  DynamicTooltipTrigger,
+  useOptionalDynamicTooltipHandleContext
+} from '@/components/common/dynamic-tooltip';
+import {
   LoadingSpinner,
   type LoadingSpinnerProps
 } from '@/components/common/loading-spinner';
@@ -104,6 +110,8 @@ export type IconButtonProps = React.ComponentProps<'button'> &
     loadingProps?: Partial<LoadingSpinnerProps>;
   };
 
+type IconButtonTooltipGroupProps = DynamicTooltipProviderProps;
+
 function IconButton(props: IconButtonProps) {
   const {
     icon,
@@ -130,6 +138,8 @@ function IconButton(props: IconButtonProps) {
   if (tooltipHandleRef.current === null) {
     tooltipHandleRef.current = TooltipCreateHandle();
   }
+  const optionalDynamicTooltipHandleContext =
+    useOptionalDynamicTooltipHandleContext();
   const tooltipTriggerId = React.useId().replace(/:/g, '');
   const touchTooltipHoldTimerRef = React.useRef<ReturnType<
     typeof setTimeout
@@ -169,8 +179,12 @@ function IconButton(props: IconButtonProps) {
     tooltip != null &&
     tooltip !== false &&
     !(typeof tooltip === 'string' && tooltip.length === 0);
+  const useSharedTooltip =
+    useOverlayTooltip && optionalDynamicTooltipHandleContext != null;
 
   const tooltipHandle = tooltipHandleRef.current;
+  const activeTooltipHandle =
+    optionalDynamicTooltipHandleContext ?? tooltipHandle;
 
   const button = (
     <button
@@ -200,7 +214,7 @@ function IconButton(props: IconButtonProps) {
           touchTooltipHoldTimerRef.current = setTimeout(() => {
             touchTooltipHoldTimerRef.current = null;
             openedByTouchLongPressRef.current = true;
-            tooltipHandle.open(tooltipTriggerId);
+            activeTooltipHandle.open(tooltipTriggerId);
           }, TOUCH_TOOLTIP_HOLD_MS);
         }
         onPointerDown?.(event);
@@ -214,7 +228,7 @@ function IconButton(props: IconButtonProps) {
           clearTouchTooltipHold();
           if (openedByTouchLongPressRef.current) {
             openedByTouchLongPressRef.current = false;
-            tooltipHandle.close();
+            activeTooltipHandle.close();
           }
         }
         onPointerUp?.(event);
@@ -224,7 +238,7 @@ function IconButton(props: IconButtonProps) {
           clearTouchTooltipHold();
           if (openedByTouchLongPressRef.current) {
             openedByTouchLongPressRef.current = false;
-            tooltipHandle.close();
+            activeTooltipHandle.close();
           }
         }
         onPointerCancel?.(event);
@@ -248,6 +262,17 @@ function IconButton(props: IconButtonProps) {
     return button;
   }
 
+  if (useSharedTooltip) {
+    return (
+      <DynamicTooltipTrigger
+        disabled={disabled || loading}
+        id={tooltipTriggerId}
+        label={tooltip}
+        render={button}
+      />
+    );
+  }
+
   return (
     <Tooltip handle={tooltipHandle}>
       <TooltipTrigger
@@ -261,4 +286,16 @@ function IconButton(props: IconButtonProps) {
   );
 }
 
-export { IconButton, iconButtonVariants };
+function IconButtonTooltipGroup(props: IconButtonTooltipGroupProps) {
+  return (
+    <DynamicTooltipProvider
+      {...props}
+      align={props.align ?? 'start'}
+      motionAxis={props.motionAxis ?? 'horizontal'}
+      side={props.side ?? 'top'}
+      sideOffset={props.sideOffset ?? 8}
+    />
+  );
+}
+
+export { IconButton, IconButtonTooltipGroup, iconButtonVariants };

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
@@ -6,6 +6,7 @@ import { handleConvexError } from '@/lib/errors';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useEntityDialogState } from '@/hooks/common/entity-dialog-state';
 
 export type UseDeleteStaffDialogHook = ReturnType<typeof useDeleteStaffDialog>;
 
@@ -34,10 +35,7 @@ function getDeleteStaffRestriction(
 
 export function useDeleteStaffDialog() {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
-  const [selectedStaff, setSelectedStaff] = useState<DeleteStaffData | null>(
-    null
-  );
+  const deleteStaffDialog = useEntityDialogState<DeleteStaffData>();
   const deleteInFlightRef = useRef(false);
   const currentUser = authHooks.useGetCurrentUser().data;
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
@@ -69,21 +67,18 @@ export function useDeleteStaffDialog() {
       if (restriction !== null) {
         return;
       }
-      setSelectedStaff(staff);
-      setIsOpen(true);
+      deleteStaffDialog.open(staff);
     },
-    [currentUserId, currentUserRole, t]
+    [currentUserId, currentUserRole, deleteStaffDialog.open, t]
   );
-  const closeDialog = useCallback(() => {
-    setIsOpen(false);
-  }, []);
   const confirmDelete = useCallback(() => {
+    const selectedStaff = deleteStaffDialog.item;
     if (deleteInFlightRef.current || !selectedStaff || !activeClinic?.id) {
       return;
     }
 
     deleteInFlightRef.current = true;
-    setIsOpen(false);
+    deleteStaffDialog.close();
 
     void (async () => {
       try {
@@ -99,14 +94,21 @@ export function useDeleteStaffDialog() {
         deleteInFlightRef.current = false;
       }
     })();
-  }, [activeClinic?.id, cancelInvite, removeMember, selectedStaff, t]);
+  }, [
+    activeClinic?.id,
+    cancelInvite,
+    deleteStaffDialog.close,
+    deleteStaffDialog.item,
+    removeMember,
+    t
+  ]);
 
   return {
-    isOpen,
-    selectedStaff,
+    isOpen: deleteStaffDialog.isOpen,
+    selectedStaff: deleteStaffDialog.item,
     currentUserId,
     openDialog,
-    closeDialog,
+    closeDialog: deleteStaffDialog.close,
     confirmDelete,
     canDeleteStaff
   };

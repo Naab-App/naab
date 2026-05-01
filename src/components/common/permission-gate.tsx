@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Permission } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
+import { usePermissions } from '@/hooks/common/permissions';
 import {
   hasAllPermission,
   hasAnyPermission,

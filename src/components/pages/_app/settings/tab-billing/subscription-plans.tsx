@@ -1,5 +1,5 @@
-import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { ScrollableCardStrip } from '@/components/common/scrollable-card-strip';
+import { BillingSectionLoading } from '@/components/pages/_app/settings/tab-billing/billing-section-loading';
 import { PlanCardCompact } from '@/components/pages/_app/settings/tab-billing/plan-card-compact';
 import type { BillingHook } from '@/hooks/pages/_app/settings/billing';
 
@@ -10,9 +10,7 @@ interface SubscriptionPlansProps {
 export function SubscriptionPlans(props: SubscriptionPlansProps) {
   if (props.billing.isLoading) {
     return (
-      <div className="flex items-center justify-center h-48 md:h-64">
-        <LoadingSpinner size="md" />
-      </div>
+      <BillingSectionLoading className="flex items-center justify-center h-48 md:h-64" />
     );
   }
 

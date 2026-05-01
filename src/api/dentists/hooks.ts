@@ -4,7 +4,10 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
-import type { MutationCallbacks } from '../common/types';
+import type {
+  IdBodyMutationVariables,
+  MutationCallbacks
+} from '../common/types';
 import {
   type CommissionChangeOptimisticContext,
   optimisticallyRecalculateOutstandingForCommissionChange,
@@ -30,6 +33,7 @@ import {
   setDentistFromResponse
 } from './cache-utils';
 import { keys } from './keys';
+import { queryOptions } from './query-options';
 import { functions } from './requests';
 import type {
   CreateDentistRequest,
@@ -55,6 +59,11 @@ export interface MyDentistContext {
 interface UpdateDentistOptimisticContext extends DentistOptimisticContext {
   commissionChangeContext?: CommissionChangeOptimisticContext;
 }
+
+type UpdateDentistVariables = IdBodyMutationVariables<
+  'dentistId',
+  UpdateDentistRequest
+>;
 
 export const hooks = {
   useGetDentists: (
@@ -88,12 +97,7 @@ export const hooks = {
     options?: { enabled?: boolean }
   ) => {
     return useInfiniteQuery({
-      queryKey: keys.infiniteSummary(search),
-      queryFn: ({ pageParam }) =>
-        functions.getDentistsSummary({ search, page: pageParam, limit: 10 }),
-      initialPageParam: 1,
-      getNextPageParam: (lastPage) =>
-        lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
+      ...queryOptions.infiniteSummary(search),
       enabled: options?.enabled ?? search.length >= 3
     });
   },
@@ -164,22 +168,18 @@ export const hooks = {
   useUpdateDentist: (
     options?: MutationCallbacks<
       UpdateDentistResponse,
-      { dentistId: string; body: UpdateDentistRequest },
+      UpdateDentistVariables,
       UpdateDentistOptimisticContext
     >,
     myDentistContext?: MyDentistContext
   ) => {
     const queryClient = useQueryClient();
-    interface Variables {
-      dentistId: string;
-      body: UpdateDentistRequest;
-    }
 
     return useMutation({
       mutationKey: keys.update,
-      mutationFn: ({ dentistId, body }: Variables) =>
+      mutationFn: ({ dentistId, body }: UpdateDentistVariables) =>
         functions.updateDentist(dentistId, body),
-      onMutate: async (variables: Variables) => {
+      onMutate: async (variables: UpdateDentistVariables) => {
         const context: UpdateDentistOptimisticContext =
           await onMutateUpdateDentist(
             queryClient,

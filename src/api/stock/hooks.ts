@@ -6,7 +6,10 @@ import {
 } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { createCachedListPlaceholderData } from '../common/query-placeholders';
-import type { MutationCallbacks } from '../common/types';
+import type {
+  IdBodyMutationVariables,
+  MutationCallbacks
+} from '../common/types';
 import {
   type BranchStockMutationContext,
   type BulkRestockOptimisticContext,
@@ -46,6 +49,22 @@ import type {
   UpdateStockItemRequest,
   UpdateStockItemResponse
 } from './types';
+
+type UpdateStockItemVariables = IdBodyMutationVariables<
+  'stockItemId',
+  UpdateStockItemRequest
+>;
+
+type AddBranchStockVariables = IdBodyMutationVariables<
+  'stockItemId',
+  AddBranchStockRequest
+>;
+
+type UpdateBranchStockVariables = IdBodyMutationVariables<
+  'stockItemId',
+  UpdateBranchStockRequest,
+  { branchId: string }
+>;
 
 export const hooks = {
   useGetStockItems: (
@@ -131,21 +150,17 @@ export const hooks = {
   useUpdateStockItem: (
     options?: MutationCallbacks<
       UpdateStockItemResponse,
-      { stockItemId: string; body: UpdateStockItemRequest },
+      UpdateStockItemVariables,
       StockOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
-    interface Variables {
-      stockItemId: string;
-      body: UpdateStockItemRequest;
-    }
 
     return useMutation({
       mutationKey: keys.update,
-      mutationFn: ({ stockItemId, body }: Variables) =>
+      mutationFn: ({ stockItemId, body }: UpdateStockItemVariables) =>
         functions.updateStockItem(stockItemId, body),
-      onMutate: async (variables: Variables) => {
+      onMutate: async (variables: UpdateStockItemVariables) => {
         const context = await onMutateUpdateStock(
           queryClient,
           variables.stockItemId,
@@ -219,21 +234,17 @@ export const hooks = {
   useAddBranchStock: (
     options?: MutationCallbacks<
       AddBranchStockResponse,
-      { stockItemId: string; body: AddBranchStockRequest },
+      AddBranchStockVariables,
       BranchStockMutationContext
     >
   ) => {
     const queryClient = useQueryClient();
-    interface Variables {
-      stockItemId: string;
-      body: AddBranchStockRequest;
-    }
 
     return useMutation({
       mutationKey: keys.addBranchStock,
-      mutationFn: ({ stockItemId, body }: Variables) =>
+      mutationFn: ({ stockItemId, body }: AddBranchStockVariables) =>
         functions.addBranchStock(stockItemId, body),
-      onMutate: async (variables: Variables) => {
+      onMutate: async (variables: AddBranchStockVariables) => {
         const context = await onMutateAddBranchStock(
           queryClient,
           variables.stockItemId,
@@ -260,22 +271,21 @@ export const hooks = {
   useUpdateBranchStock: (
     options?: MutationCallbacks<
       UpdateBranchStockResponse,
-      { stockItemId: string; branchId: string; body: UpdateBranchStockRequest },
+      UpdateBranchStockVariables,
       BranchStockMutationContext
     >
   ) => {
     const queryClient = useQueryClient();
-    interface Variables {
-      stockItemId: string;
-      branchId: string;
-      body: UpdateBranchStockRequest;
-    }
 
     return useMutation({
       mutationKey: keys.updateBranchStock,
-      mutationFn: ({ stockItemId, branchId, body }: Variables) =>
+      mutationFn: ({
+        stockItemId,
+        branchId,
+        body
+      }: UpdateBranchStockVariables) =>
         functions.updateBranchStock(stockItemId, branchId, body),
-      onMutate: async (variables: Variables) => {
+      onMutate: async (variables: UpdateBranchStockVariables) => {
         const context = await onMutateUpdateBranchStock(
           queryClient,
           variables.stockItemId,

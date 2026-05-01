@@ -48,6 +48,9 @@
   --purple-hover: #7c3aed;
   --purple-bg: #f3e8ff;
   --purple-foreground: #ffffff;
+  --invitation: #8b5cf6;
+  --invitation-bg: #f5edff;
+  --invitation-border: #ddd6fe;
 
   --chart-1: #2e6acd;
   --chart-2: #5b8dd8;
@@ -112,6 +115,9 @@
   --purple-hover: #9333ea;
   --purple-bg: #2e1065;
   --purple-foreground: #ffffff;
+  --invitation: #c084fc;
+  --invitation-bg: #241532;
+  --invitation-border: #4c1d95;
 
   --chart-1: #9bb5ff;
   --chart-2: #7a9be8;

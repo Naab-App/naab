@@ -21,9 +21,9 @@ import {
   DialogStackContext
 } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-context';
 import { FloatingLayerProvider } from '@/components/ui/floating-layer';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useDirection } from '@/hooks/common/use-direction';
-import { useSwipeToDismiss } from '@/hooks/common/use-swipe-to-dismiss';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useDirection } from '@/hooks/common/direction';
+import { useSwipeToDismiss } from '@/hooks/common/swipe-to-dismiss';
 import { cn } from '@/utils/common/cn';
 
 export type DialogStackBodyProps = Omit<

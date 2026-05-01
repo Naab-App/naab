@@ -423,3 +423,4 @@ export function useDateTimePicker(props: DateTimePickerPropsHook) {
 }
 
 export type DateTimePickerResultHook = ReturnType<typeof useDateTimePicker>;
+export type UseDateTimePickerReturn = DateTimePickerResultHook;

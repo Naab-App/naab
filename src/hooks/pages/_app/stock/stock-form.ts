@@ -140,11 +140,8 @@ export function useStockFormPage(
   const form = useForm<StockFormInputSchema, unknown, StockFormSchema>({
     defaultValues: {
       name: props.stockItem?.name ?? '',
-      category: props.stockItem?.category ?? '',
       imageUrl: props.stockItem?.imageUrl ?? '',
       imageStorageId: props.stockItem?.imageStorageId ?? null,
-      sku: props.stockItem?.sku ?? '',
-      vendor: props.stockItem?.vendor ?? '',
       description: props.stockItem?.description ?? '',
       assetValue:
         props.stockItem?.assetValue != null
@@ -204,10 +201,7 @@ export function useStockFormPage(
     setIsSaving(true);
     const basePayload = {
       name: data.name,
-      category: data.category || null,
       imageStorageId: data.imageStorageId,
-      sku: data.sku || null,
-      vendor: data.vendor || null,
       description: data.description || null,
       assetValue: parseNumeric(data.assetValue ?? 0),
       lowStockThreshold: data.lowStockThreshold ?? 0

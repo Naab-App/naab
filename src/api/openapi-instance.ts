@@ -1,9 +1,14 @@
 import type { paths } from '@/@types/generated/api';
 import { appEnv } from '@/config/env';
-import { getRouteType } from '@/constants/core/route-config';
 import { performFullLogout, registerSetLoggingOutGlobal } from '@/lib/logout';
 import createClient from 'openapi-fetch';
-import { isBrowserOffline, useConnectionStore } from '@/stores/connection';
+import {
+  createApiNetworkError,
+  isFetchNetworkError,
+  markBackendDownForNetworkError
+} from './common/network-error';
+import { getRouteType } from '@/constants/core/route-config';
+import { useConnectionStore } from '@/stores/connection';
 
 interface HttpError extends Error {
   response: {
@@ -105,22 +110,6 @@ function isHealthEndpoint(input: RequestInfo): boolean {
   const url = typeof input === 'string' ? input : input.url;
 
   return url.includes('/api/v1/health');
-}
-
-function isNetworkError(error: unknown): boolean {
-  if (error instanceof TypeError) {
-    const message = error.message.toLowerCase();
-
-    return (
-      message.includes('failed to fetch') ||
-      message.includes('network') ||
-      message.includes('connection refused') ||
-      message.includes('err_connection_refused') ||
-      message.includes('load failed')
-    );
-  }
-
-  return false;
 }
 
 function shouldSuppressUnauthorizedRedirect(): boolean {
@@ -269,18 +258,10 @@ const customFetch = async (
   try {
     res = await fetch(input, requestInit);
   } catch (fetchError) {
-    if (isNetworkError(fetchError)) {
-      const { issue, setIssue } = useConnectionStore.getState();
-      if (issue !== 'offline' && !isBrowserOffline()) {
-        setIssue('backend-down');
-      }
-      const error = new Error(
-        'Network error: Unable to connect to server'
-      ) as HttpError;
-      error.isNetworkError = true;
-      error.endpoint = endpoint;
+    if (isFetchNetworkError(fetchError)) {
+      markBackendDownForNetworkError();
 
-      throw error;
+      throw createApiNetworkError({ endpoint });
     }
     throw fetchError;
   }

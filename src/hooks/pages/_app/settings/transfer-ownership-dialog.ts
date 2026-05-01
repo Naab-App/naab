@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 import type { EligibleOwner } from '@/lib/convex/data/clinics';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { handleAppError } from '@/lib/errors';
@@ -6,17 +7,17 @@ import {
   type TransferOwnershipPasswordFormSchema,
   createTransferOwnershipPasswordSchema
 } from '@/schemas/pages/_app/settings/transfer-ownership-dialog';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 export type TransferOwnershipStep = 'select' | 'password';
 
 export function useTransferOwnershipDialog() {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
+  const dialogOpenState = useDialogOpenState();
 
   const passwordFormSchema = useMemo(
     () => createTransferOwnershipPasswordSchema(t),
@@ -29,10 +30,11 @@ export function useTransferOwnershipDialog() {
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
 
   const eligibleOwnersQuery = clinicHooks.useGetEligibleOwners({
-    enabled: isOpen
+    enabled: dialogOpenState.isOpen
   });
   const eligibleOwnersData = eligibleOwnersQuery.data;
-  const isEligibleOwnersLoading = isOpen && eligibleOwnersData === undefined;
+  const isEligibleOwnersLoading =
+    dialogOpenState.isOpen && eligibleOwnersData === undefined;
   const transferMutation = clinicHooks.useTransferClinicOwnership();
 
   const eligibleOwners = eligibleOwnersData?.owners ?? [];
@@ -48,13 +50,13 @@ export function useTransferOwnershipDialog() {
   });
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!dialogOpenState.isOpen) return;
 
     setStep('select');
     setSelectedOwnerId(null);
     passwordForm.reset({ password: '' });
     setIsSubmitting(false);
-  }, [isOpen, passwordForm]);
+  }, [dialogOpenState.isOpen, passwordForm]);
 
   useEffect(() => {
     if (step === 'password' && canAutoFocus()) {
@@ -65,14 +67,6 @@ export function useTransferOwnershipDialog() {
       return () => clearTimeout(timeoutId);
     }
   }, [step]);
-
-  const openDialog = useCallback(() => {
-    setIsOpen(true);
-  }, []);
-
-  const closeDialog = useCallback(() => {
-    setIsOpen(false);
-  }, []);
 
   const onPasswordSubmit = passwordForm.handleSubmit((values) => {
     if (!selectedOwnerId) {
@@ -86,7 +80,7 @@ export function useTransferOwnershipDialog() {
           password: values.password
         });
         toast.success(t('settings.clinic.transferOwnership.success'));
-        closeDialog();
+        dialogOpenState.closeDialog();
       } catch (error) {
         handleAppError(error);
       } finally {
@@ -99,11 +93,11 @@ export function useTransferOwnershipDialog() {
     if (isSubmitting) {
       return;
     }
-    closeDialog();
-  }, [closeDialog, isSubmitting]);
+    dialogOpenState.closeDialog();
+  }, [dialogOpenState.closeDialog, isSubmitting]);
 
   return {
-    isOpen,
+    ...dialogOpenState,
     step,
     setStep,
     eligibleOwners,
@@ -115,8 +109,6 @@ export function useTransferOwnershipDialog() {
     isSendingCode: isSubmitting,
     isVerifying: false,
     passwordInputRef,
-    openDialog,
-    closeDialog,
     onPasswordSubmit,
     handleClose
   };

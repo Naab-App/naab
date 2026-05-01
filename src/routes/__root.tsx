@@ -1,21 +1,18 @@
 import type { FileRouteTypes } from '@/routeTree.gen';
+import type { QueryClient } from '@tanstack/react-query';
 import {
   Outlet,
   createRootRouteWithContext,
   useRouterState
 } from '@tanstack/react-router';
-import type { QueryClient } from '@tanstack/react-query';
 import { ConnectionCheckOverlay } from '@/components/core/connection-check-overlay/connection-check-overlay';
 import { Layout } from '@/components/core/layout';
 import { NotFound } from '@/components/core/not-found';
 import { guardRoute } from '@/utils/core/route-guards';
+import { isAppRouteMatch } from '@/utils/core/route-match';
 
 interface RouterContext {
   queryClient: QueryClient;
-}
-
-function isAppRouteMatch(routeId: string): boolean {
-  return routeId === '/_app' || routeId.startsWith('/_app/');
 }
 
 function RootShell() {

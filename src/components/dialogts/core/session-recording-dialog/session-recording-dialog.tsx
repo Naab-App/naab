@@ -5,8 +5,6 @@ import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialo
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
-
 interface SessionRecordingDialogProps {
   open: boolean;
   isLoading: boolean;
@@ -18,8 +16,6 @@ export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const shouldAutoFocus = canAutoFocus();
-
   const handleConfirm = () => {
     if (!title.trim()) return;
 
@@ -57,7 +53,6 @@ export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
           </Label>
           <Input
             id="session-recording-title"
-            autoFocus={shouldAutoFocus}
             placeholder={t('sessionRecording.dialog.titlePlaceholder')}
             value={title}
             onChange={(e) => setTitle(e.target.value)}

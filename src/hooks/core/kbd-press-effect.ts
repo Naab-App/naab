@@ -3,6 +3,11 @@ import { useEffect } from 'react';
 const KBD_SELECTOR = '[data-slot="kbd"][data-key-id]';
 const PRESSED_ATTR = 'data-pressed';
 
+interface KbdPressRegistry {
+  elementsByKeyId: Map<string, Set<HTMLElement>>;
+  pressedKeyIds: Set<string>;
+}
+
 function getIsMac(): boolean {
   if (typeof navigator === 'undefined') return false;
 
@@ -42,15 +47,56 @@ function eventKeyToKeyIds(event: KeyboardEvent): string[] {
   return ids;
 }
 
-function setPressed(keyIds: string[], pressed: boolean) {
+function addElementToRegistry(
+  registry: KbdPressRegistry,
+  element: HTMLElement
+) {
+  const elementKeyId = element.getAttribute('data-key-id');
+  if (!elementKeyId) return;
+
+  let elements = registry.elementsByKeyId.get(elementKeyId);
+  if (!elements) {
+    elements = new Set();
+    registry.elementsByKeyId.set(elementKeyId, elements);
+  }
+
+  elements.add(element);
+
+  if (registry.pressedKeyIds.has(elementKeyId)) {
+    element.setAttribute(PRESSED_ATTR, 'true');
+  } else {
+    element.removeAttribute(PRESSED_ATTR);
+  }
+}
+
+function rebuildRegistry(registry: KbdPressRegistry) {
+  registry.elementsByKeyId.clear();
+
   const elements = document.querySelectorAll<HTMLElement>(KBD_SELECTOR);
-
   for (const element of elements) {
-    const elementKeyId = element.getAttribute('data-key-id');
-    if (!elementKeyId) continue;
+    addElementToRegistry(registry, element);
+  }
+}
 
-    if (keyIds.includes(elementKeyId)) {
-      if (pressed) {
+function setPressed(
+  registry: KbdPressRegistry,
+  keyIds: string[],
+  pressed: boolean
+) {
+  for (const keyId of keyIds) {
+    if (pressed) {
+      registry.pressedKeyIds.add(keyId);
+    } else {
+      registry.pressedKeyIds.delete(keyId);
+    }
+
+    const elements = registry.elementsByKeyId.get(keyId);
+    if (!elements) continue;
+
+    for (const element of elements) {
+      if (!element.isConnected) {
+        elements.delete(element);
+      } else if (pressed) {
         element.setAttribute(PRESSED_ATTR, 'true');
       } else {
         element.removeAttribute(PRESSED_ATTR);
@@ -59,34 +105,95 @@ function setPressed(keyIds: string[], pressed: boolean) {
   }
 }
 
+function hasKbdElement(node: Node) {
+  return (
+    node instanceof HTMLElement &&
+    (node.matches(KBD_SELECTOR) || node.querySelector(KBD_SELECTOR) !== null)
+  );
+}
+
+function shouldRebuildRegistry(mutations: MutationRecord[]) {
+  for (const mutation of mutations) {
+    if (mutation.type === 'attributes' && hasKbdElement(mutation.target)) {
+      return true;
+    }
+
+    for (const node of mutation.addedNodes) {
+      if (hasKbdElement(node)) return true;
+    }
+
+    for (const node of mutation.removedNodes) {
+      if (hasKbdElement(node)) return true;
+    }
+  }
+
+  return false;
+}
+
 export function useKbdPressEffect() {
   useEffect(() => {
+    const registry: KbdPressRegistry = {
+      elementsByKeyId: new Map(),
+      pressedKeyIds: new Set()
+    };
+    let rebuildFrameId: number | null = null;
+
+    const scheduleRegistryRebuild = () => {
+      if (rebuildFrameId !== null) return;
+      rebuildFrameId = window.requestAnimationFrame(() => {
+        rebuildFrameId = null;
+        rebuildRegistry(registry);
+      });
+    };
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.repeat) return;
       const keyIds = eventKeyToKeyIds(event);
-      setPressed(keyIds, true);
+      if (keyIds.length === 0) return;
+      setPressed(registry, keyIds, true);
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
       const keyIds = eventKeyToKeyIds(event);
-      setPressed(keyIds, false);
+      if (keyIds.length === 0) return;
+      setPressed(registry, keyIds, false);
     };
 
     const handleBlur = () => {
-      const pressed = document.querySelectorAll<HTMLElement>(
-        `${KBD_SELECTOR}[${PRESSED_ATTR}]`
-      );
+      registry.pressedKeyIds.clear();
 
-      for (const element of pressed) {
-        element.removeAttribute(PRESSED_ATTR);
+      for (const elements of registry.elementsByKeyId.values()) {
+        for (const element of elements) {
+          if (element.isConnected) {
+            element.removeAttribute(PRESSED_ATTR);
+          }
+        }
       }
     };
+
+    rebuildRegistry(registry);
+
+    const mutationObserver = new MutationObserver((mutations) => {
+      if (shouldRebuildRegistry(mutations)) {
+        scheduleRegistryRebuild();
+      }
+    });
+    mutationObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ['data-key-id', 'data-slot'],
+      childList: true,
+      subtree: true
+    });
 
     document.addEventListener('keydown', handleKeyDown, { capture: true });
     document.addEventListener('keyup', handleKeyUp, { capture: true });
     window.addEventListener('blur', handleBlur);
 
     return () => {
+      if (rebuildFrameId !== null) {
+        window.cancelAnimationFrame(rebuildFrameId);
+      }
+      mutationObserver.disconnect();
       document.removeEventListener('keydown', handleKeyDown, { capture: true });
       document.removeEventListener('keyup', handleKeyUp, { capture: true });
       window.removeEventListener('blur', handleBlur);

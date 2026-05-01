@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/select';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import type { DataTableHook } from '@/hooks/common/data-table';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { cn } from '@/utils/common/cn';
 
 interface DataTableFiltersProps<TData> {

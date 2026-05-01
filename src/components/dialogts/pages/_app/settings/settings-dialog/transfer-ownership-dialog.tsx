@@ -24,15 +24,12 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
-
 interface TransferOwnershipDialogProps {
   clinic: ClinicSettingsHook;
 }
 
 export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
   const { t } = useTranslation();
-  const shouldAutoFocus = canAutoFocus();
   const dialog = props.clinic.transferOwnershipDialog;
   const isLoading = dialog.isSendingCode;
 
@@ -128,7 +125,6 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
                     'settings.clinic.transferOwnership.passwordPlaceholder'
                   )}
                   autoComplete="current-password"
-                  autoFocus={shouldAutoFocus}
                 />
               </FormControl>
               <FormMessage />

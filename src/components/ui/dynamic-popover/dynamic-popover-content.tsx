@@ -212,10 +212,6 @@ function DynamicPopoverDesktopContent(
   >([]);
   const [measuredLayout, setMeasuredLayout] =
     React.useState<MeasuredPanelLayout | null>(null);
-  const [
-    completedContainerTransitionKey,
-    setCompletedContainerTransitionKey
-  ] = React.useState<string | null>(null);
   const [isLayoutReady, setIsLayoutReady] = React.useState(false);
   const hasBeenMeasured = React.useRef(false);
   const hasCompletedInitialPlacement = React.useRef(false);
@@ -360,21 +356,23 @@ function DynamicPopoverDesktopContent(
     const currentPanelElement = activePanelElementRef.current;
 
     setPanelAnimationItems((previousItems) => {
-      const exitingItems = previousItems.map((item) => {
-        if (item.phase === 'exiting') {
-          return item;
-        }
+      const previousActiveItem = previousItems.find(
+        (item) => item.phase === 'active' && item.panelId !== currentPanel
+      );
+      const exitingItems: PanelAnimationItem[] = [];
 
+      if (previousActiveItem) {
+        const item = previousActiveItem;
         const snapshot = panelSnapshotsRef.current.get(item.panelId);
 
-        return {
+        exitingItems.push({
           ...item,
           direction: state.direction,
           className: snapshot?.props.className ?? item.className,
           children: snapshot?.props.children ?? item.children,
-          phase: 'exiting' as const
-        };
-      });
+          phase: 'exiting'
+        });
+      }
 
       if (!currentPanel || !currentPanelElement) {
         return [];
@@ -390,7 +388,7 @@ function DynamicPopoverDesktopContent(
           direction: state.direction,
           className: currentPanelElement.props.className,
           children: currentPanelElement.props.children,
-          phase: 'active'
+          phase: 'active' as const
         }
       ];
     });
@@ -416,7 +414,6 @@ function DynamicPopoverDesktopContent(
     if (!currentPanel) {
       setIsLayoutReady(false);
       setMeasuredLayout(null);
-      setCompletedContainerTransitionKey(null);
       panelLayoutCacheRef.current.clear();
       hasBeenMeasured.current = false;
       hasCompletedInitialPlacement.current = false;
@@ -556,25 +553,15 @@ function DynamicPopoverDesktopContent(
     hasBeenMeasured.current &&
     activeLayout !== null &&
     activeLayout.panelId === state.activePanel;
-  const panelTransitionKey =
-    state.previousPanel !== null && state.previousPanel !== state.activePanel
-      ? `${state.previousPanel}->${state.activePanel}`
-      : null;
   const shouldAnimateContainerLayout =
     !reduceMotion &&
+    shouldAnimateSize &&
     hasCompletedInitialPlacement.current &&
-    panelTransitionKey !== null &&
-    completedContainerTransitionKey !== panelTransitionKey;
+    state.previousPanel !== null &&
+    state.previousPanel !== state.activePanel;
   const containerLayoutTransitionConfig = shouldAnimateContainerLayout
     ? CONTENT_TRANSITION
     : INSTANT_TRANSITION;
-  const handleContainerAnimationComplete = () => {
-    if (!panelTransitionKey || !shouldAnimateContainerLayout) {
-      return;
-    }
-
-    setCompletedContainerTransitionKey(panelTransitionKey);
-  };
 
   return createPortal(
     <AnimatePresence>
@@ -606,7 +593,6 @@ function DynamicPopoverDesktopContent(
             opacity: reduceMotion ? 1 : 0,
             y: 0
           }}
-          onAnimationComplete={handleContainerAnimationComplete}
           transition={{
             opacity: reduceMotion
               ? INSTANT_TRANSITION

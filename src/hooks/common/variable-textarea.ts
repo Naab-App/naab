@@ -505,7 +505,6 @@ function getSerializedSelection(editor: HTMLDivElement): string {
 export function useVariableTextarea(props: VariableTextareaPropsHook) {
   const editorRef = React.useRef<HTMLDivElement>(null);
   const lastValueRef = React.useRef(props.value);
-  const skipNextInputRef = React.useRef(false);
   const triggerInfoRef = React.useRef<TriggerInfo | null>(null);
   const pendingFollowUpVarRef = React.useRef<string | null>(null);
   const onChange = props.onChange;
@@ -679,7 +678,6 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
 
       const trigger = triggerInfoRef.current;
       if (trigger) {
-        skipNextInputRef.current = true;
         clearTriggerText(trigger);
         triggerInfoRef.current = null;
       }
@@ -731,13 +729,6 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
   );
 
   const handleInput = React.useCallback(() => {
-    if (skipNextInputRef.current) {
-      skipNextInputRef.current = false;
-      syncAndNotify();
-
-      return;
-    }
-
     syncAndNotify();
 
     const editor = editorRef.current;

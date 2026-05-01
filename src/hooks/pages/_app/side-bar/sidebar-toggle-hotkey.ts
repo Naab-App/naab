@@ -32,7 +32,5 @@ export function useSidebarToggleHotkey(props: SidebarToggleHotkeyProps) {
     ]
   );
 
-  useHotkey('Mod+B', onToggle, hotkeyOptions);
-
-  useHotkey({ key: 'D', ctrl: true }, onToggle, hotkeyOptions);
+  useHotkey({ key: '.', ctrl: true }, onToggle, hotkeyOptions);
 }

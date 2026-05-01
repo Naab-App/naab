@@ -1,7 +1,7 @@
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { EnvelopeSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { RoleDescriptionNote } from './role-description-note';
+import { RoleDescriptionNote } from '@/components/pages/_app/staff/role-description-note';
 import {
   DialogWrapper,
   DialogWrapperForm
@@ -22,8 +22,6 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import type { UseInviteMemberDialogHook } from '@/hooks/pages/_app/staff/invite-member-dialog';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
-
 interface InviteMemberDialogProps {
   inviteMemberDialog: UseInviteMemberDialogHook;
 }
@@ -35,7 +33,6 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
     props.inviteMemberDialog.invitableRoles.find(
       (role) => role.id === selectedRoleId
     )?.name ?? null;
-  const shouldAutoFocus = canAutoFocus();
   const isRoleSelectDisabled =
     props.inviteMemberDialog.isSubmitting ||
     props.inviteMemberDialog.isLoadingRoles ||
@@ -73,7 +70,6 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
                 <FormControl>
                   <Input
                     type="email"
-                    autoFocus={shouldAutoFocus}
                     placeholder={t('staff.inviteMemberDialog.emailPlaceholder')}
                     disabled={props.inviteMemberDialog.isSubmitting}
                     {...field}

@@ -10,7 +10,7 @@ import {
   getFloatingSlabLayout,
   isSlabOverItem
 } from '@/components/ui/floating-list-slab';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 

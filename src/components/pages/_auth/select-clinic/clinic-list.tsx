@@ -36,7 +36,10 @@ export function ClinicList(props: ClinicListProps) {
 
   return (
     <div className="max-h-[258px]">
-      <ScrollableListContainer className="max-h-[258px] min-w-0">
+      <ScrollableListContainer
+        className="max-h-[258px] min-w-0"
+        containerRef={selectClinic.scrollContainerRef}
+      >
         <div className="flex min-w-0 flex-col gap-y-3">
           {selectClinic.unifiedList.map((item) => {
             if (item.type === 'invitation') {
@@ -46,9 +49,13 @@ export function ClinicList(props: ClinicListProps) {
                   item={item}
                   onAccept={selectClinic.handleAcceptInvitation}
                   onReject={selectClinic.handleRejectInvitation}
+                  onCardClick={selectClinic.acceptInvitationDialog.open}
                   isAccepting={selectClinic.acceptingId === item.id}
                   isRejecting={selectClinic.rejectingId === item.id}
                   isLeaving={selectClinic.leavingIds.has(item.id)}
+                  isHighlighted={
+                    selectClinic.highlightedInvitationId === item.id
+                  }
                   onExitComplete={() =>
                     selectClinic.handleRemoveFromLeaving(item.id)
                   }

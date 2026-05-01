@@ -52,6 +52,7 @@ export function SendSmsDialog() {
           onChange={sendSms.setMessage}
           variables={sendSms.variables}
           placeholder={t('sendSms.messagePlaceholder')}
+          className="min-h-40"
         />
       </div>
     </DialogWrapper>

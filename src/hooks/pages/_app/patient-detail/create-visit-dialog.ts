@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSession } from '@/lib/convex/data/auth';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
@@ -14,8 +15,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
-import { useSession } from '@/lib/convex/data/auth';
-import { usePatientSummaryList } from '@/hooks/common/use-patient-summary-list';
+import { usePatientSummaryList } from '@/hooks/common/patient-summary-list';
 import type {
   CreateVisitDialogOpenOptions,
   CreateVisitDialogPatient

@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { IconButton } from '@/components/ui/icon-button';
+import {
+  IconButton,
+  IconButtonTooltipGroup
+} from '@/components/ui/icon-button';
 import {
   Select,
   SelectContent,
@@ -20,6 +23,8 @@ interface DataTablePaginationProps<TData> {
   pageSizeOptions?: number[];
   documentsKey?: string;
 }
+
+const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
 
 function getPageNumbers(
   currentPage: number,
@@ -47,15 +52,15 @@ function getPageNumbers(
   return pages;
 }
 
-export function DataTablePagination<TData>({
-  dataTablePage: { dataTable, labels, isLoading },
-  documentsKey: documentsKeyProp,
-  pageSizeOptions = [10, 20, 30, 50, 100]
-}: DataTablePaginationProps<TData>) {
+export function DataTablePagination<TData>(
+  props: DataTablePaginationProps<TData>
+) {
   const { t } = useTranslation();
   const direction = useDirection();
   const isRtl = direction === 'rtl';
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const { dataTable, labels, isLoading } = props.dataTablePage;
+  const pageSizeOptions = props.pageSizeOptions ?? DEFAULT_PAGE_SIZE_OPTIONS;
 
   const togglePageSize = useCallback(() => {
     triggerRef.current?.focus();
@@ -72,7 +77,7 @@ export function DataTablePagination<TData>({
   }, [togglePageSize]);
 
   const documentsKey =
-    labels?.documentsKey ?? documentsKeyProp ?? 'common.dataTable.documents';
+    labels?.documentsKey ?? props.documentsKey ?? 'common.dataTable.documents';
 
   const PreviousIcon = isRtl ? CaretRightIcon : CaretLeftIcon;
   const NextIcon = isRtl ? CaretLeftIcon : CaretRightIcon;
@@ -151,62 +156,64 @@ export function DataTablePagination<TData>({
           })}
       </span>
       <div className="flex items-center gap-1.5 md:gap-2">
-        <IconButton
-          variant="pagination"
-          size="iconMdResponsive"
-          icon={PreviousIcon}
-          iconProps={{ className: 'size-4 md:size-4', weight: 'bold' }}
-          tooltip={t('common.tooltips.previousPage')}
-          disabled={!dataTable.canGoPrevious}
-          onPointerDown={previousPress.onPointerDown}
-          onPointerUp={previousPress.onPointerUp}
-          onPointerCancel={previousPress.onPointerCancel}
-          onClick={previousPress.onClick}
-        />
-        <div className="hidden sm:flex items-center gap-1.5 md:gap-2">
-          {pageNumbers.map((page, index) => {
-            if (page === 'ellipsis') {
-              return (
-                <span
-                  key={`ellipsis-${index}`}
-                  className="px-1.5 md:px-2 text-text-secondary text-sm md:text-sm"
-                >
-                  ...
-                </span>
+        <IconButtonTooltipGroup>
+          <IconButton
+            variant="pagination"
+            size="iconMdResponsive"
+            icon={PreviousIcon}
+            iconProps={{ className: 'size-4 md:size-4', weight: 'bold' }}
+            tooltip={t('common.tooltips.previousPage')}
+            disabled={!dataTable.canGoPrevious}
+            onPointerDown={previousPress.onPointerDown}
+            onPointerUp={previousPress.onPointerUp}
+            onPointerCancel={previousPress.onPointerCancel}
+            onClick={previousPress.onClick}
+          />
+          <div className="hidden sm:flex items-center gap-1.5 md:gap-2">
+            {pageNumbers.map((page, index) => {
+              if (page === 'ellipsis') {
+                return (
+                  <span
+                    key={`ellipsis-${index}`}
+                    className="px-1.5 md:px-2 text-text-secondary text-sm md:text-sm"
+                  >
+                    ...
+                  </span>
+                );
+              }
+              const isActive = page === dataTable.currentPage;
+              const pageNumberPress = mouseImmediatePress.bindPress((_event) =>
+                dataTable.goToPage(page)
               );
-            }
-            const isActive = page === dataTable.currentPage;
-            const pageNumberPress = mouseImmediatePress.bindPress((_event) =>
-              dataTable.goToPage(page)
-            );
 
-            return (
-              <Button
-                key={page}
-                variant={isActive ? 'paginationActive' : 'pagination'}
-                className={isActive ? 'pointer-events-none' : undefined}
-                onPointerDown={pageNumberPress.onPointerDown}
-                onPointerUp={pageNumberPress.onPointerUp}
-                onPointerCancel={pageNumberPress.onPointerCancel}
-                onClick={pageNumberPress.onClick}
-              >
-                {page}
-              </Button>
-            );
-          })}
-        </div>
-        <IconButton
-          variant="pagination"
-          size="iconMdResponsive"
-          icon={NextIcon}
-          iconProps={{ className: 'size-4 md:size-4', weight: 'bold' }}
-          tooltip={t('common.tooltips.nextPage')}
-          disabled={!dataTable.canGoNext}
-          onPointerDown={nextPress.onPointerDown}
-          onPointerUp={nextPress.onPointerUp}
-          onPointerCancel={nextPress.onPointerCancel}
-          onClick={nextPress.onClick}
-        />
+              return (
+                <Button
+                  key={page}
+                  variant={isActive ? 'paginationActive' : 'pagination'}
+                  className={isActive ? 'pointer-events-none' : undefined}
+                  onPointerDown={pageNumberPress.onPointerDown}
+                  onPointerUp={pageNumberPress.onPointerUp}
+                  onPointerCancel={pageNumberPress.onPointerCancel}
+                  onClick={pageNumberPress.onClick}
+                >
+                  {page}
+                </Button>
+              );
+            })}
+          </div>
+          <IconButton
+            variant="pagination"
+            size="iconMdResponsive"
+            icon={NextIcon}
+            iconProps={{ className: 'size-4 md:size-4', weight: 'bold' }}
+            tooltip={t('common.tooltips.nextPage')}
+            disabled={!dataTable.canGoNext}
+            onPointerDown={nextPress.onPointerDown}
+            onPointerUp={nextPress.onPointerUp}
+            onPointerCancel={nextPress.onPointerCancel}
+            onClick={nextPress.onClick}
+          />
+        </IconButtonTooltipGroup>
       </div>
       <Select
         value={String(dataTable.pageSize)}

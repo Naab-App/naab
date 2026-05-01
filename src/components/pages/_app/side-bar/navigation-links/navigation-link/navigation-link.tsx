@@ -11,29 +11,9 @@ import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useSidebarNavStore } from '@/stores/sidebar-nav';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
+import { isRoutePathActive } from '@/utils/core/pathname';
 
-function normalizePath(path: string) {
-  if (path === '/') return '/';
-
-  return path.replace(/\/+$/, '');
-}
-
-const RELATED_ROUTES: Record<string, string[]> = {
-  '/patients': ['/visits']
-};
-
-export function isPathActive(currentPath: string, targetPath: string) {
-  const current = normalizePath(currentPath);
-  const target = normalizePath(targetPath);
-  if (target === '/') return current === '/';
-  if (current === target || current.startsWith(`${target}/`)) return true;
-
-  return (
-    RELATED_ROUTES[target]?.some(
-      (related) => current === related || current.startsWith(`${related}/`)
-    ) ?? false
-  );
-}
+export const isPathActive = isRoutePathActive;
 
 const DEFAULT_ICON_PROPS: IconProps = {
   weight: 'duotone',
@@ -95,7 +75,10 @@ export function NavigationLink(props: NavigationLinkProps) {
       };
   const chevronPresenceTransition = reduceMotion
     ? { duration: 0 }
-    : { duration: 0.3, ease: chevronEase };
+    : {
+        duration: !effectiveShouldAnimate ? 0 : 0.3,
+        ease: chevronEase
+      };
   const isActive = href ? isPathActive(currentPathname, href) : false;
   const isChildActive = hasChildren
     ? nestedLinks.some((child) => isPathActive(currentPathname, child.href))
@@ -267,6 +250,7 @@ export function NavigationLink(props: NavigationLinkProps) {
           isSidebarOpen={isSidebarOpen}
           isExpanded={props.isExpanded}
           reduceMotion={reduceMotion}
+          shouldAnimate={effectiveShouldAnimate}
           onChildMouseDown={handleChildMouseDown}
           onChildClick={handleChildClick}
         />

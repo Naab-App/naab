@@ -60,20 +60,17 @@ export function useSidebar() {
 
   const effectiveIsOpen = isTablet ? false : isOpen;
   const toggleOpen = useCallback(() => {
-    setIsOpen((prev) => {
-      const next = !prev;
-      if (!isTablet) {
-        setAppearance({ sidebarLastOpen: next });
-        scheduleUserPreferencesUpdate(
-          buildAppearancePreferencesUpdate(
-            useUserPreferencesStore.getState().appearance
-          )
-        );
-      }
-
-      return next;
-    });
-  }, [isTablet, setAppearance]);
+    const next = !isOpen;
+    setIsOpen(next);
+    if (!isTablet) {
+      setAppearance({ sidebarLastOpen: next });
+      scheduleUserPreferencesUpdate(
+        buildAppearancePreferencesUpdate(
+          useUserPreferencesStore.getState().appearance
+        )
+      );
+    }
+  }, [isOpen, isTablet, setAppearance]);
   const closeMobile = useCallback(() => mobileSidebar.close(), [mobileSidebar]);
 
   return {

@@ -9,6 +9,7 @@ import type { ColumnDef, VisibilityState } from '@tanstack/react-table';
 import { toast } from 'sonner';
 import { useLiveUserPreferences } from '@/hooks/core/user-preferences-sync';
 import type { TablePreferences } from '@/stores/user-preferences';
+import { getTableColumnIdOrEmpty } from '@/utils/common/table-column-id';
 
 const DEBOUNCE_DELAY = 600;
 const MIN_VISIBLE_COLUMNS_TOAST_ID = 'column-settings-min-visible';
@@ -42,23 +43,14 @@ export interface ColumnSettingsResultHook {
   resetToDefaults: () => void;
 }
 
-function getColumnId<TData>(column: ColumnDef<TData, unknown>): string {
-  if ('accessorKey' in column && column.accessorKey) {
-    return String(column.accessorKey);
-  }
-  if ('id' in column && column.id) {
-    return column.id;
-  }
-
-  return '';
-}
+export type UseColumnSettingsReturn = ColumnSettingsResultHook;
 
 function getColumnHeader<TData>(column: ColumnDef<TData, unknown>): string {
   if (typeof column.header === 'string') {
     return column.header;
   }
 
-  return getColumnId(column);
+  return getTableColumnIdOrEmpty(column);
 }
 
 function isUtilityColumn(columnId: string, columnHeader: string): boolean {
@@ -72,7 +64,7 @@ function buildDefaultColumns<TData>(
 ): ColumnInfo[] {
   return rawColumns
     .map((col) => ({
-      id: getColumnId(col),
+      id: getTableColumnIdOrEmpty(col),
       header: getColumnHeader(col),
       visible: col.meta?.columnSettingsDefaultVisible ?? true
     }))

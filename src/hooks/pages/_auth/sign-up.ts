@@ -14,9 +14,9 @@ import type { CredentialResponse } from '@react-oauth/google';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
 import { useAuthOAuthError } from '@/hooks/pages/_auth/auth-oauth-error';
+import { useGoogleLoginErrorHandler } from '@/hooks/pages/_auth/google-login-error-handler';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
 
 export type SignUpHook = ReturnType<typeof useSignUp>;
@@ -130,10 +130,9 @@ export function useSignUp() {
     [router, signIn]
   );
 
-  const onGoogleLoginError = useCallback(() => {
-    setIsGoogleLoading(false);
-    toast.error(t('errors.oauth.default'));
-  }, [t]);
+  const onGoogleLoginError = useGoogleLoginErrorHandler({
+    setIsGoogleLoading
+  });
 
   return {
     form,

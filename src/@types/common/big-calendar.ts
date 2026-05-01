@@ -160,6 +160,7 @@ export interface BigCalendarProps {
   countValue?: number;
   countLabel?: string;
   patientsCount?: number;
+  highlightedEventIds?: ReadonlySet<CalendarEvent['id']>;
 }
 
 export interface BigCalendarPropsHook {

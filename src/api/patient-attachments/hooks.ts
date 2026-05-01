@@ -4,7 +4,10 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
-import { GC_TIME, STALE_TIME } from '../common/constants';
+import type {
+  IdBodyMutationVariables,
+  MutationCallbacks
+} from '../common/types';
 import {
   type PatientAttachmentOptimisticContext,
   onErrorPatientAttachment,
@@ -14,8 +17,8 @@ import {
   setCreatedPatientAttachmentFromResponse,
   setPatientAttachmentFromResponse
 } from './cache-utils';
-import { PATIENT_ATTACHMENTS_PAGE_SIZE } from './constants';
 import { keys } from './keys';
+import { queryOptions } from './query-options';
 import { functions } from './requests';
 import type {
   BulkDeletePatientAttachmentsRequest,
@@ -28,27 +31,11 @@ import type {
   UpdatePatientAttachmentResponse
 } from './types';
 
-interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (
-    variables: TVariables
-  ) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (
-    data: TData,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onError?: (
-    error: Error,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onSettled?: (
-    data: TData | undefined,
-    error: Error | null,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-}
+type UpdatePatientAttachmentVariables = IdBodyMutationVariables<
+  'attachmentId',
+  UpdatePatientAttachmentRequest,
+  { patientId?: string }
+>;
 
 export const hooks = {
   useGetPatientAttachments: (
@@ -69,22 +56,9 @@ export const hooks = {
     params: { patientId: string },
     options?: { enabled?: boolean }
   ) => {
-    const limit = PATIENT_ATTACHMENTS_PAGE_SIZE;
-
     return useInfiniteQuery({
-      queryKey: keys.infiniteList({ patientId: params.patientId, limit }),
-      queryFn: ({ pageParam }) =>
-        functions.getPatientAttachments({
-          patientId: params.patientId,
-          page: pageParam,
-          limit
-        }),
-      initialPageParam: 1,
-      getNextPageParam: (lastPage) =>
-        lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
-      enabled: !!params.patientId && (options?.enabled ?? true),
-      staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT
+      ...queryOptions.infiniteList({ patientId: params.patientId }),
+      enabled: !!params.patientId && (options?.enabled ?? true)
     });
   },
 
@@ -153,31 +127,22 @@ export const hooks = {
   useUpdatePatientAttachment: (
     options?: MutationCallbacks<
       UpdatePatientAttachmentResponse,
-      {
-        attachmentId: string;
-        body: UpdatePatientAttachmentRequest;
-        patientId?: string;
-      },
+      UpdatePatientAttachmentVariables,
       PatientAttachmentOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
-    interface Variables {
-      attachmentId: string;
-      body: UpdatePatientAttachmentRequest;
-      patientId?: string;
-    }
 
     return useMutation<
       UpdatePatientAttachmentResponse,
       Error,
-      Variables,
+      UpdatePatientAttachmentVariables,
       PatientAttachmentOptimisticContext
     >({
       mutationKey: keys.update,
       mutationFn: ({ attachmentId, body }) =>
         functions.updatePatientAttachment(attachmentId, body),
-      onMutate: async (variables: Variables) => {
+      onMutate: async (variables) => {
         const context = await onMutateUpdatePatientAttachment(
           queryClient,
           variables.attachmentId,

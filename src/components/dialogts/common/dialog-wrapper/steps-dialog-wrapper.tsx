@@ -14,7 +14,7 @@ import { StepsDialogPrevious } from '@/components/dialogts/common/steps-dialog/s
 import { StepsDialogStep } from '@/components/dialogts/common/steps-dialog/steps-dialog-step';
 import { StepsDialogTitle } from '@/components/dialogts/common/steps-dialog/steps-dialog-title';
 import { Button } from '@/components/ui/button';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 
 interface StepsDialogStepWrapperProps {
   title: string;

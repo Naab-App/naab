@@ -10,6 +10,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 import type {
   TreatmentRow,
   TreatmentsHook
@@ -31,7 +32,7 @@ function getFormValuesFromTreatment(
 
 export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'] {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
+  const dialogOpenState = useDialogOpenState();
   const [selectedTreatment, setSelectedTreatment] =
     useState<TreatmentRow | null>(null);
 
@@ -50,21 +51,17 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
   const openCreateDialog = useCallback(() => {
     setSelectedTreatment(null);
     form.reset(getTreatmentCreateFormDefaults());
-    setIsOpen(true);
-  }, [form]);
+    dialogOpenState.openDialog();
+  }, [dialogOpenState.openDialog, form]);
 
   const openEditDialog = useCallback(
     (treatment: TreatmentRow) => {
       setSelectedTreatment(treatment);
       form.reset(getFormValuesFromTreatment(treatment));
-      setIsOpen(true);
+      dialogOpenState.openDialog();
     },
-    [form]
+    [dialogOpenState.openDialog, form]
   );
-
-  const closeDialog = useCallback(() => {
-    setIsOpen(false);
-  }, []);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -88,7 +85,7 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
         await createMutation.mutateAsync(payload);
         toast.success(t('treatments.toasts.createSuccess'));
       }
-      closeDialog();
+      dialogOpenState.closeDialog();
     } catch (error) {
       handleConvexError(error, { form });
     } finally {
@@ -97,14 +94,14 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
   });
 
   return {
-    isOpen,
+    isOpen: dialogOpenState.isOpen,
     isEditMode: selectedTreatment !== null,
     isSubmitting,
     selectedTreatment,
     form,
     openCreateDialog,
     openEditDialog,
-    closeDialog,
+    closeDialog: dialogOpenState.closeDialog,
     onSubmit
   };
 }

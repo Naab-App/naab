@@ -34,14 +34,13 @@ export * from './pages/_app/allergies/delete-allergy-dialog';
 export * from './pages/_app/branches/add-branch-dialog';
 export * from './pages/_app/clinic/expense-detail-dialog';
 export * from './pages/_app/dentists/dentists-table/edit-dentist-dialog';
-export * from './pages/_app/patient-detail/create-visit-dialog';
 export * from './pages/_app/patient-detail/delete-patient-dialog';
 export * from './pages/_app/patient-detail/edit-notes-dialog';
 export * from './pages/_app/patient-detail/patient-header/patient-header-dialogs';
 export * from './pages/_app/patient-detail/patient-header/patient-header-qr-dialog';
 export * from './pages/_app/patient-detail/tab-patient-information/delete-attachment-dialog';
 export * from './pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/upload-attachments-dialog';
-export * from './pages/_app/patient-detail/tab-teeth-diagram/price-override-dialog';
+export * from './pages/_app/patient-detail/patient-detail-dialog/price-override-dialog';
 export * from './pages/_app/patients/patients-table/patient-dialog';
 export * from './pages/_app/patients/patients-table/toggle-patient-status-dialog';
 export * from './pages/_app/reports/export-dialog';
@@ -60,17 +59,16 @@ export * from './pages/_app/staff/staff-table/edit-staff-dialog';
 export * from './pages/_app/staff/staff-table/invite-member-dialog';
 export * from './pages/_app/stock/restock-dialog/restock-dialog';
 export * from './pages/_app/treatments/treatment-dialog';
-export * from './ui/dialog';
-export * from './vendor/kibo-ui/dialog-stack/dialog-stack';
-export * from './vendor/kibo-ui/dialog-stack/dialog-stack-body';
-export * from './vendor/kibo-ui/dialog-stack/dialog-stack-button-base-class';
-export * from './vendor/kibo-ui/dialog-stack/dialog-stack-content';
-export * from './vendor/kibo-ui/dialog-stack/dialog-stack-context';
-export * from './vendor/kibo-ui/dialog-stack/dialog-stack-description';
-export * from './vendor/kibo-ui/dialog-stack/dialog-stack-footer';
-export * from './vendor/kibo-ui/dialog-stack/dialog-stack-header';
-export * from './vendor/kibo-ui/dialog-stack/dialog-stack-next';
-export * from './vendor/kibo-ui/dialog-stack/dialog-stack-overlay';
-export * from './vendor/kibo-ui/dialog-stack/dialog-stack-previous';
-export * from './vendor/kibo-ui/dialog-stack/dialog-stack-title';
-export * from './vendor/kibo-ui/dialog-stack/dialog-stack-trigger';
+export {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger
+} from './ui/dialog';
+export * from './vendor/kibo-ui/dialog-stack';

@@ -21,6 +21,13 @@ import { parseNumeric } from '@/utils/common/currency';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
+import {
+  getInvoicePaymentReceiptNumber,
+  getInvoicePaymentTimestamp,
+  getInvoiceStatusLabel,
+  getLatestInvoicePayment,
+  isPrintableInvoicePayment
+} from '@/utils/pages/_app/sales/invoice-payment-utils';
 
 function normalizePaymentMethod(
   value: string | null | undefined
@@ -45,14 +52,6 @@ function normalizePaymentMethod(
   return null;
 }
 
-function getPaymentTimestamp(payment: InvoicePayment): number {
-  return new Date(payment.receivedAt).getTime();
-}
-
-function isPrintablePayment(payment: InvoicePayment): boolean {
-  return !payment.isReadOnly && payment.sourceType !== 'patient_balance';
-}
-
 function matchesPaymentHint(
   payment: InvoicePayment,
   paymentHint: PaymentPreviewHint
@@ -61,7 +60,7 @@ function matchesPaymentHint(
     paymentHint.paymentMethod
   );
   const paidAtMatches = paymentHint.paidAt
-    ? getPaymentTimestamp(payment) === paymentHint.paidAt.getTime()
+    ? getInvoicePaymentTimestamp(payment) === paymentHint.paidAt.getTime()
     : true;
   const amountMatches =
     typeof paymentHint.amountPaid !== 'number' ||
@@ -73,23 +72,11 @@ function matchesPaymentHint(
   return paidAtMatches && amountMatches && methodMatches;
 }
 
-function getLatestPayment(payments: InvoicePayment[]): InvoicePayment | null {
-  return payments.reduce<InvoicePayment | null>((latest, current) => {
-    if (!latest) {
-      return current;
-    }
-
-    return getPaymentTimestamp(current) > getPaymentTimestamp(latest)
-      ? current
-      : latest;
-  }, null);
-}
-
 function selectPayment(
   payments: InvoicePayment[],
   paymentHint?: PaymentPreviewHint
 ): InvoicePayment | null {
-  const printablePayments = payments.filter(isPrintablePayment);
+  const printablePayments = payments.filter(isPrintableInvoicePayment);
 
   if (printablePayments.length === 0) {
     return null;
@@ -115,33 +102,7 @@ function selectPayment(
     return paymentByHint;
   }
 
-  return getLatestPayment(printablePayments);
-}
-
-function getReceiptNumber(payment: InvoicePayment | null): string {
-  if (!payment) {
-    return '-';
-  }
-
-  const paymentWithNumber = payment as InvoicePayment & {
-    paymentNumber?: number;
-  };
-
-  if (paymentWithNumber.paymentNumber) {
-    return `PAYMENT-${paymentWithNumber.paymentNumber}`;
-  }
-
-  return payment.reference ?? payment.id;
-}
-
-function getStatusLabel(
-  status: InvoiceListItem['status'],
-  t: (key: string) => string
-): string {
-  const key = `sales.table.tabs.${status}`;
-  const label = t(key);
-
-  return label === key ? status : label;
+  return getLatestInvoicePayment(printablePayments);
 }
 
 function getTrimmedName(value: unknown): string | null {
@@ -296,9 +257,9 @@ export async function previewPaymentReceipt(
     invoiceNumber: formatInvoiceDisplayId(
       String(effectiveInvoice.invoiceNumber)
     ),
-    receiptNumber: getReceiptNumber(selectedPayment),
+    receiptNumber: getInvoicePaymentReceiptNumber(selectedPayment),
     paymentDate,
-    invoiceStatusLabel: getStatusLabel(effectiveInvoice.status, t),
+    invoiceStatusLabel: getInvoiceStatusLabel(effectiveInvoice.status, t),
     amountApplied,
     remainingBalance,
     notes: selectedPayment?.notes

@@ -7,6 +7,7 @@ import type {
   SalesStatsResponse
 } from './types';
 import { parseNumeric } from '@/utils/common/currency';
+import { formatDateOnlyToISO } from '@/utils/common/date-format';
 
 export function invalidateDashboardStats(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
@@ -58,12 +59,10 @@ export interface InvalidateSalesRelatedStatsOptions {
   invalidateCashFlow?: boolean;
 }
 
-function toLocalDateOnlyString(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+function getCashFlowPaymentDateString(date: Date): string {
+  const fallbackDate = Number.isNaN(date.getTime()) ? new Date() : date;
 
-  return `${year}-${month}-${day}`;
+  return formatDateOnlyToISO(fallbackDate) ?? '';
 }
 
 function updateCashFlowWithIncome(
@@ -80,8 +79,7 @@ function updateCashFlowWithIncome(
       item.periodStart <= paymentDateStr && paymentDateStr <= item.periodEnd
   );
 
-  const patchIndex =
-    periodIndex >= 0 ? periodIndex : cashFlow.data.length - 1;
+  const patchIndex = periodIndex >= 0 ? periodIndex : cashFlow.data.length - 1;
   const existing = cashFlow.data[patchIndex];
   if (!existing) {
     return cashFlow;
@@ -120,15 +118,9 @@ function applyCashFlowIncomeEntries(
     const paymentDate = entry.receivedAtIso
       ? new Date(entry.receivedAtIso)
       : new Date();
-    const paymentDateStr = Number.isNaN(paymentDate.getTime())
-      ? toLocalDateOnlyString(new Date())
-      : toLocalDateOnlyString(paymentDate);
+    const paymentDateStr = getCashFlowPaymentDateString(paymentDate);
 
-    return updateCashFlowWithIncome(
-      current,
-      paymentDateStr,
-      entry.incomeDelta
-    );
+    return updateCashFlowWithIncome(current, paymentDateStr, entry.incomeDelta);
   }, cashFlow);
 }
 
@@ -151,12 +143,8 @@ export async function optimisticallyAdjustCashFlowIncome(
     dashboardKeys.cashFlow('monthly')
   );
 
-  const paymentDate = receivedAtIso
-    ? new Date(receivedAtIso)
-    : new Date();
-  const paymentDateStr = Number.isNaN(paymentDate.getTime())
-    ? toLocalDateOnlyString(new Date())
-    : toLocalDateOnlyString(paymentDate);
+  const paymentDate = receivedAtIso ? new Date(receivedAtIso) : new Date();
+  const paymentDateStr = getCashFlowPaymentDateString(paymentDate);
 
   queryClient.setQueryData<CashFlowResponse>(
     dashboardKeys.cashFlow('weekly'),
@@ -206,10 +194,7 @@ export function restoreCashFlowIncome(
   previousMonthly: CashFlowResponse | undefined
 ): void {
   if (previousWeekly !== undefined) {
-    queryClient.setQueryData(
-      dashboardKeys.cashFlow('weekly'),
-      previousWeekly
-    );
+    queryClient.setQueryData(dashboardKeys.cashFlow('weekly'), previousWeekly);
   }
   if (previousMonthly !== undefined) {
     queryClient.setQueryData(

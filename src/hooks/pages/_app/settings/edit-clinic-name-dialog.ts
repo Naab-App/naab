@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { handleAppError } from '@/lib/errors';
 import {
@@ -19,7 +20,7 @@ export function useEditClinicNameDialog(props: EditClinicNameDialogPropsHook) {
   const { t } = useTranslation();
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
   const updateClinic = clinicHooks.useUpdateClinic();
-  const [isOpen, setIsOpen] = useState(false);
+  const dialogOpenState = useDialogOpenState();
 
   const schema = useMemo(() => createEditClinicNameSchema(t), [t]);
 
@@ -31,24 +32,16 @@ export function useEditClinicNameDialog(props: EditClinicNameDialogPropsHook) {
   });
 
   useEffect(() => {
-    if (isOpen) {
+    if (dialogOpenState.isOpen) {
       form.reset({ name: currentName });
     }
-  }, [isOpen, currentName, form]);
-
-  const openDialog = useCallback(() => {
-    setIsOpen(true);
-  }, []);
-
-  const closeDialog = useCallback(() => {
-    setIsOpen(false);
-  }, []);
+  }, [dialogOpenState.isOpen, currentName, form]);
 
   const onSubmit = form.handleSubmit((values) => {
     if (!activeClinic?.id) {
       return;
     }
-    closeDialog();
+    dialogOpenState.closeDialog();
     void (async () => {
       try {
         await updateClinic.mutateAsync({
@@ -62,13 +55,11 @@ export function useEditClinicNameDialog(props: EditClinicNameDialogPropsHook) {
     })();
   });
 
-  const handleClose = closeDialog;
+  const handleClose = dialogOpenState.closeDialog;
 
   return {
-    isOpen,
+    ...dialogOpenState,
     form,
-    openDialog,
-    closeDialog,
     onSubmit,
     handleClose
   };

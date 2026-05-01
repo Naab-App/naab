@@ -5,7 +5,7 @@ import { SendSmsDialog } from '@/components/dialogts/common/send-sms-dialog/send
 import { AddToFamilyDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/add-to-family-dialog';
 import { BulkDeleteAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/bulk-delete-attachments-dialog';
 import { DeleteAttachmentDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/delete-attachment-dialog';
-import { DeletePatientDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/delete-patient-dialog';
+import { DeletePatientDialog } from '@/components/dialogts/pages/_app/patient-detail/delete-patient-dialog';
 import { EditNotesDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/edit-notes-dialog';
 import { ImagePreviewDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/image-preview-dialog';
 import { PatientHeaderQrDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/patient-header-qr-dialog';

@@ -5,7 +5,6 @@ import type {
 } from '@/@types/pages/_app/dashboard/stock-availability-section/stock-item';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
-import { Button } from '@/components/ui/button';
 
 export type { LowStockBranchItem } from '@/@types/pages/_app/dashboard/stock-availability-section/stock-item';
 
@@ -29,7 +28,11 @@ export function StockItem(props: StockItemProps) {
     '';
 
   return (
-    <div className="flex items-center justify-between px-3 py-2 bg-background-surface rounded-lg">
+    <button
+      type="button"
+      className="group flex w-full cursor-pointer items-center justify-between rounded-lg bg-background-surface px-3 py-2 text-start outline-none transition-colors hover:bg-background-table-header focus-visible:ring-0.4 focus-visible:ring-border-default/50"
+      onClick={handleRestock}
+    >
       <div className="flex min-w-0 flex-1 flex-col gap-y-0.5 overflow-hidden">
         <TruncateText className="text-text-primary text-sm font-medium w-fit">
           {props.item.stockItemName}
@@ -48,15 +51,10 @@ export function StockItem(props: StockItemProps) {
             })}
           </span>
         )}
-        <Button
-          variant="secondary"
-          size="sm"
-          className="h-8 text-primary px-4 font-medium"
-          onClick={handleRestock}
-        >
+        <span className="rounded-lg bg-secondary px-4 py-1.5 text-sm font-medium text-primary transition-colors group-hover:bg-secondary-hover">
           {t('dashboard.stockAvailability.order')}
-        </Button>
+        </span>
       </div>
-    </div>
+    </button>
   );
 }

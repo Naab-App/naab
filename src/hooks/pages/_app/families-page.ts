@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { hooks as familiesHooks } from '@/lib/convex/data/families';
+import { useMemo } from 'react';
+import { familyListPageQuery } from '@/lib/convex/data/families';
 import type {
   FamilySortBy,
   GetFamiliesQueryParams
@@ -8,17 +8,10 @@ import type { FamilyTabFilter } from '@/schemas/routes/_app/families';
 import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { getFamilyFilterFields } from '@/constants/pages/_app/families/filter-fields';
-import { useResolvedPaginatedQueryData } from '@/hooks/common/resolved-paginated-query-data';
-import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useTableSort } from '@/hooks/common/sorting';
-import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
-import { useUrlTabFilter } from '@/hooks/common/url-tab-filter';
+import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { useFamilies } from '@/hooks/pages/_app/families';
-import {
-  combineSerializedBackendFilters,
-  serializeBackendRuleFilter
-} from '@/utils/common/filter-serializer';
+import { serializeBackendRuleFilter } from '@/utils/common/filter-serializer';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<FamilySortBy> = {
   name: 'name',
@@ -60,80 +53,37 @@ export type FamiliesPageResultHook = ReturnType<typeof useFamiliesPage>;
 export function useFamiliesPage() {
   const { t } = useTranslation();
   const { tab, filters } = useSearch({ from: '/_app/families' });
-  const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const filterFields = useMemo(() => getFamilyFilterFields(t), [t]);
-  const [search, setSearch] = useState('');
-  const tableSort = useTableSort(COLUMN_SORT_MAPPING);
-  const urlTab = useUrlTabFilter<FamilyTabFilter>({
-    to: '/families',
+
+  const tablePage = useTablePageQuery({
+    route: { to: '/families' },
     defaultTab: DEFAULT_TAB_FILTER,
-    currentTab: tabFilter
-  });
-  const { onFiltersChange } = useUrlFilterSync({ to: '/families' });
-  const tableFilters = useServerAdvancedFilters({
-    fields: filterFields,
+    currentTab: tab,
+    currentFilters: filters,
+    filterFields,
     feature: 'families',
-    initialFilterParam: filters,
-    onFiltersChange
-  });
-
-  const queryParams = useMemo(() => {
-    const tabParams = familiesTabToParams(urlTab.tabFilter);
-    const tabParamsRecord = tabParams as Record<string, unknown>;
-    const tabFilterSerialized =
-      typeof tabParamsRecord.filter === 'string'
-        ? tabParamsRecord.filter
-        : undefined;
-    const { filter: _omitTabFilter, ...tabRest } = tabParamsRecord;
-
-    const merged: Record<string, unknown> = {
+    columnSortMapping: COLUMN_SORT_MAPPING,
+    query: familyListPageQuery,
+    tabToParams: familiesTabToParams,
+    extraParams: {
       page: 1,
       limit: FAMILIES_CONVEX_MAX_LIMIT,
-      sortOrder: 'asc',
-      ...tabRest
-    };
-    if (search) {
-      merged.search = search;
+      sortOrder: 'asc'
     }
-    const combinedFilter = combineSerializedBackendFilters([
-      tableFilters.serializedFilter,
-      tabFilterSerialized
-    ]);
-    if (combinedFilter) {
-      merged.filter = combinedFilter;
-    }
-    if (tableSort.sortParams.sortBy) {
-      merged.sortBy = tableSort.sortParams.sortBy;
-      merged.sortOrder = tableSort.sortParams.sortOrder;
-    }
-
-    return merged as GetFamiliesQueryParams;
-  }, [
-    search,
-    tableFilters.serializedFilter,
-    tableSort.sortParams,
-    urlTab.tabFilter
-  ]);
-
-  const familiesListQuery = familiesHooks.useGetFamilies(queryParams);
-  const familiesData = useResolvedPaginatedQueryData(
-    familiesListQuery.data,
-    familiesListQuery.isLoading,
-    true
-  );
+  });
 
   const families = useFamilies({
-    familiesData: familiesData.data,
-    isLoading: familiesListQuery.isLoading,
-    isFetching: familiesListQuery.isFetching,
-    tabFilter: urlTab.tabFilter,
-    onTabFilterChange: urlTab.onTabFilterChange
+    familiesData: tablePage.data.data,
+    isLoading: tablePage.isLoading,
+    isFetching: tablePage.isFetching,
+    tabFilter: tablePage.tabFilter,
+    onTabFilterChange: tablePage.onTabFilterChange
   });
 
   return {
     families,
-    advancedFilters: tableFilters.advancedFilters,
-    onSearchChange: setSearch,
-    tableSort
+    advancedFilters: tablePage.advancedFilters,
+    onSearchChange: tablePage.onSearchChange,
+    tableSort: tablePage.tableSort
   };
 }

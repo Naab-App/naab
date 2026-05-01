@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   StaffPageDentistRow,
   StaffPageMemberRow,
@@ -14,11 +14,17 @@ import type {
 import type { StaffSearch } from '@/schemas/routes/_app/staff';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { STAFF_NOTIFICATION_SCROLL_TARGET_STORAGE_KEY } from '@/constants/core/notifications-popover';
 import { getStaffFilterFields } from '@/constants/pages/_app/staff/filter-fields';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
-import { type StaffTabFilter, useStaff } from '@/hooks/pages/_app/staff';
+import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
+import {
+  type StaffMember,
+  type StaffTabFilter,
+  useStaff
+} from '@/hooks/pages/_app/staff';
 
 const STAFF_SORT_MAPPING: ColumnSortMapping<StaffSortBy> = {
   name: 'name',
@@ -28,6 +34,39 @@ const STAFF_SORT_MAPPING: ColumnSortMapping<StaffSortBy> = {
 };
 
 const DEFAULT_TAB_FILTER: StaffTabFilter = 'all';
+
+function readStaffNotificationScrollTargetId(): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const value = window.sessionStorage.getItem(
+    STAFF_NOTIFICATION_SCROLL_TARGET_STORAGE_KEY
+  );
+
+  return value && value.trim().length > 0 ? value : null;
+}
+
+function clearStaffNotificationScrollTargetId() {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  window.sessionStorage.removeItem(STAFF_NOTIFICATION_SCROLL_TARGET_STORAGE_KEY);
+}
+
+function resolveStaffHighlightMemberId(
+  staff: StaffMember[],
+  targetId: string | null | undefined
+): string | undefined {
+  if (!targetId) {
+    return undefined;
+  }
+
+  return staff.find(
+    (row) => row.memberId === targetId || row.odataUserId === targetId
+  )?.memberId;
+}
 
 function memberDisplayName(
   user: NonNullable<StaffMemberRow['user']>
@@ -104,23 +143,18 @@ export type StaffPageResultHook = ReturnType<typeof useStaffPage>;
 
 export function useStaffPage() {
   const navigate = useNavigate();
-  const { tab, filters } = useSearch({ from: '/_app/staff' });
+  const { tab, filters, memberId } = useSearch({ from: '/_app/staff' });
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
+  const [staffScrollTargetId, setStaffScrollTargetId] = useState(
+    readStaffNotificationScrollTargetId
+  );
   const staffFilterFields = useMemo(() => getStaffFilterFields(t), [t]);
   const tableSort = useTableSort(STAFF_SORT_MAPPING);
 
-  const handleFiltersChange = useCallback(
-    (encoded: string | undefined) => {
-      navigate({
-        from: '/staff',
-        to: '/staff',
-        search: (prev) => ({ ...prev, filters: encoded }),
-        replace: true
-      });
-    },
-    [navigate]
-  );
+  const { onFiltersChange: handleFiltersChange } = useUrlFilterSync({
+    to: '/staff'
+  });
 
   const tableFilters = useServerAdvancedFilters({
     fields: staffFilterFields,
@@ -210,11 +244,50 @@ export function useStaffPage() {
     tabFilter,
     onTabFilterChange: handleTabFilterChange
   });
+  const staffHighlightTargetId = memberId ?? staffScrollTargetId;
+  const highlightedRowId = useMemo(
+    () => resolveStaffHighlightMemberId(staff.data, staffHighlightTargetId),
+    [staff.data, staffHighlightTargetId]
+  );
+
+  const handleStaffHighlightHandled = useCallback(() => {
+    clearStaffNotificationScrollTargetId();
+    setStaffScrollTargetId(null);
+
+    if (!memberId) {
+      return;
+    }
+
+    navigate({
+      from: '/staff',
+      to: '/staff',
+      search: (prev) => ({ ...prev, memberId: undefined }),
+      replace: true
+    });
+  }, [memberId, navigate]);
+
+  useEffect(() => {
+    if (!staffHighlightTargetId || memberRows === undefined) {
+      return;
+    }
+    if (highlightedRowId) {
+      return;
+    }
+
+    handleStaffHighlightHandled();
+  }, [
+    handleStaffHighlightHandled,
+    highlightedRowId,
+    memberRows,
+    staffHighlightTargetId
+  ]);
 
   return {
     staff,
     advancedFilters: tableFilters.advancedFilters,
     onSearchChange: setSearch,
+    highlightedRowId,
+    onHighlightHandled: handleStaffHighlightHandled,
     tableSort
   };
 }

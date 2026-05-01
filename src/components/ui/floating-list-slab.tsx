@@ -33,6 +33,33 @@ const SLAB_BACKGROUND_CLASSES = {
   error: 'bg-error/10'
 } satisfies Record<FloatingSlabVariant, string>;
 
+function getOffsetTopWithinContainer(
+  itemEl: HTMLElement,
+  containerEl: HTMLElement
+) {
+  let top = 0;
+  let currentEl: HTMLElement | null = itemEl;
+
+  while (currentEl && currentEl !== containerEl) {
+    top += currentEl.offsetTop;
+    const offsetParent = currentEl.offsetParent as HTMLElement | null;
+
+    if (
+      !offsetParent ||
+      (offsetParent !== containerEl && !containerEl.contains(offsetParent))
+    ) {
+      const itemRect = itemEl.getBoundingClientRect();
+      const containerRect = containerEl.getBoundingClientRect();
+
+      return itemRect.top - containerRect.top + containerEl.scrollTop;
+    }
+
+    currentEl = offsetParent;
+  }
+
+  return top;
+}
+
 export function getFloatingSlabLayout(
   itemEl: HTMLElement,
   containerEl: HTMLElement
@@ -42,17 +69,11 @@ export function getFloatingSlabLayout(
   const padEnd = parseFloat(style.paddingInlineEnd) || 0;
   const innerWidth = containerEl.clientWidth - padStart - padEnd;
 
-  const itemRect = itemEl.getBoundingClientRect();
-  const containerRect = containerEl.getBoundingClientRect();
-
-  const top = itemRect.top - containerRect.top + containerEl.scrollTop;
-  const height = itemRect.height;
-
   return {
-    top: Math.round(top),
-    height: Math.round(height),
-    insetInlineStart: Math.round(padStart),
-    width: Math.max(0, Math.round(innerWidth))
+    top: getOffsetTopWithinContainer(itemEl, containerEl),
+    height: itemEl.offsetHeight,
+    insetInlineStart: padStart,
+    width: Math.max(0, innerWidth)
   };
 }
 

@@ -1,9 +1,8 @@
 import { useEffect } from 'react';
-import { getTextDirection } from '@/utils/common/text-direction';
 import { ArrowClockwiseIcon, ToothIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ErrorMessageActions } from '@/components/core/error-message-actions';
+import { ErrorMessageBlock } from '@/components/core/error-message-block';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -19,20 +18,6 @@ import {
 
 interface RouteErrorFallbackProps {
   error?: Error;
-}
-
-function RouteErrorMessage(props: { message: string }) {
-  return (
-    <div
-      dir={getTextDirection(props.message)}
-      className="relative mt-3 w-full min-w-0 self-stretch rounded-md bg-background-surface p-3 pe-20"
-    >
-      <ErrorMessageActions message={props.message} />
-      <p className="m-0 text-start font-mono text-xs text-text-tertiary whitespace-pre-wrap wrap-break-word">
-        {props.message}
-      </p>
-    </div>
-  );
 }
 
 export function RouteErrorFallback(props: RouteErrorFallbackProps) {
@@ -74,7 +59,13 @@ export function RouteErrorFallback(props: RouteErrorFallbackProps) {
         <EmptyHeader>
           <EmptyTitle>{t('errors.route.title')}</EmptyTitle>
           <EmptyDescription>{t('errors.route.description')}</EmptyDescription>
-          {props.error && <RouteErrorMessage message={props.error.message} />}
+          {props.error && (
+            <ErrorMessageBlock
+              message={props.error.message}
+              className="mt-3 self-stretch rounded-md"
+              contentClassName="text-text-tertiary"
+            />
+          )}
         </EmptyHeader>
         <Button variant="outline" onClick={handleRetry}>
           <ArrowClockwiseIcon className="size-4" weight="regular" />

@@ -1,9 +1,6 @@
-import {
-  CaretDownIcon,
-  MagnifyingGlassIcon,
-  SpinnerIcon
-} from '@phosphor-icons/react';
+import { CaretDownIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { PatientPickerItem } from '@/components/dialogts/pages/_app/patient-detail/patient-picker-item';
 import { UserAvatar } from '@/components/ui/avatar';
@@ -101,7 +98,10 @@ export function PatientPicker(props: PatientPickerProps) {
             className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
           />
           {patientPicker.isFetching && (
-            <SpinnerIcon className="size-4 shrink-0 animate-spin text-text-tertiary" />
+            <LoadingSpinner
+              removePadding
+              className="size-4 shrink-0 text-text-tertiary"
+            />
           )}
         </div>
         <div
@@ -111,7 +111,7 @@ export function PatientPicker(props: PatientPickerProps) {
         >
           {patientPicker.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
-              <SpinnerIcon className="size-4 animate-spin" />
+              <LoadingSpinner removePadding className="size-4" />
               <span>{t('common.loading')}</span>
             </div>
           ) : patientPicker.items.length === 0 ? (
@@ -152,7 +152,7 @@ export function PatientPicker(props: PatientPickerProps) {
               </div>
               {patientPicker.isFetchingNextPage && (
                 <div className="flex items-center justify-center gap-2 py-3 text-sm text-text-secondary">
-                  <SpinnerIcon className="size-4 animate-spin" />
+                  <LoadingSpinner removePadding className="size-4" />
                   <span>{t('common.loading')}</span>
                 </div>
               )}

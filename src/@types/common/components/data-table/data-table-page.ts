@@ -74,6 +74,8 @@ export interface DataTablePageProps<
   minVisibleRows?: number;
   rowHeight?: number;
   highlightedRowId?: string;
+  highlightedRowClassName?: string;
+  instantHighlightedRowEntry?: boolean;
   getRowId?: (row: TData) => string;
   onHighlightHandled?: () => void;
   searchResetToken?: string;

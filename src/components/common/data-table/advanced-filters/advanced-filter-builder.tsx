@@ -25,8 +25,8 @@ import {
   type AdvancedFiltersResultHook,
   useAdvancedFiltersSelector
 } from '@/hooks/common/advanced-filters';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
 
 function ViewSwitchIconButton(props: {
@@ -195,7 +195,10 @@ function FilterBuilderContent(
   };
 
   useLayoutEffect(() => {
-    if (!canAutoFocus()) return;
+    if (!canAutoFocus()) {
+      return;
+    }
+
     let cancelled = false;
     let innerFrame = 0;
     const outerFrame = requestAnimationFrame(() => {

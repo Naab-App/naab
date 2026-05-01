@@ -12,25 +12,16 @@ import {
   treasury as treasuryHooks
 } from '@/lib/convex/data/treasury';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import {
+  FINANCE_DENTIST_SORT_MAPPING,
+  FINANCE_TRANSACTION_SORT_MAPPING,
+  buildFinanceDataTableProps,
+  buildFinanceSummaryQueryParams
+} from '@/hooks/common/finance-summary-tables';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
-import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
+import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import { useTreasuryTableUi } from '@/hooks/pages/_app/treasury/treasury-table-ui';
-
-const DENTIST_SORT_MAPPING: ColumnSortMapping<DentistSortBy> = {
-  dentistName: 'dentistName',
-  commissionRate: 'commissionRate',
-  procedureCount: 'visitCount',
-  totalEarnings: 'totalEarnings'
-};
-
-const TRANSACTION_SORT_MAPPING: ColumnSortMapping<TransactionSortBy> = {
-  invoiceNumber: 'invoiceNumber',
-  totalAmount: 'totalAmount',
-  clinicShare: 'clinicShare',
-  dentistShare: 'dentistShare',
-  receivedAt: 'receivedAt'
-};
 
 export type TreasuryTabFilter = 'top-doctors' | 'transactions';
 
@@ -55,20 +46,16 @@ export function useTreasuryPage() {
 
   const [dentistSearch, setDentistSearch] = useState('');
   const [transactionSearch, setTransactionSearch] = useState('');
-  const dentistSort = useTableSort(DENTIST_SORT_MAPPING);
-  const transactionSort = useTableSort(TRANSACTION_SORT_MAPPING);
-
-  const handleFiltersChange = useCallback(
-    (encoded: string | undefined) => {
-      navigate({
-        from: '/treasury',
-        to: '/treasury',
-        search: (prev) => ({ ...prev, filters: encoded }),
-        replace: true
-      });
-    },
-    [navigate]
+  const dentistSort = useTableSort<DentistSortBy>(
+    FINANCE_DENTIST_SORT_MAPPING
   );
+  const transactionSort = useTableSort<TransactionSortBy>(
+    FINANCE_TRANSACTION_SORT_MAPPING
+  );
+
+  const { onFiltersChange: handleFiltersChange } = useUrlFilterSync({
+    to: '/treasury'
+  });
 
   const dentistFilterParam = tabFilter === 'top-doctors' ? filters : undefined;
   const transactionFilterParam =
@@ -90,29 +77,19 @@ export function useTreasuryPage() {
   });
 
   const summaryQueryParams = useMemo(() => {
-    const params: TreasuryQueryParams = {};
-    const activeSearch =
-      tabFilter === 'top-doctors' ? dentistSearch : transactionSearch;
-    const activeFilter =
-      tabFilter === 'top-doctors'
-        ? dentistTableFilters.serializedFilter
-        : transactionTableFilters.serializedFilter;
-    if (activeSearch) {
-      params.search = activeSearch;
-    }
-    if (activeFilter) {
-      params.filter = activeFilter;
-    }
-    if (dentistSort.sortParams.sortBy) {
-      params.dentistSortBy = dentistSort.sortParams.sortBy;
-      params.dentistSortOrder = dentistSort.sortParams.sortOrder;
-    }
-    if (transactionSort.sortParams.sortBy) {
-      params.transactionSortBy = transactionSort.sortParams.sortBy;
-      params.transactionSortOrder = transactionSort.sortParams.sortOrder;
-    }
-
-    return Object.keys(params).length > 0 ? params : undefined;
+    return buildFinanceSummaryQueryParams<
+      DentistSortBy,
+      TransactionSortBy,
+      TreasuryQueryParams
+    >({
+      isDentistTabActive: tabFilter === 'top-doctors',
+      dentistSearch,
+      transactionSearch,
+      dentistFilter: dentistTableFilters.serializedFilter,
+      transactionFilter: transactionTableFilters.serializedFilter,
+      dentistSortParams: dentistSort.sortParams,
+      transactionSortParams: transactionSort.sortParams
+    });
   }, [
     tabFilter,
     dentistSearch,
@@ -167,18 +144,19 @@ export function useTreasuryPage() {
   const transactionsData = summaryQuery.data?.recentTransactions ?? [];
 
   const dentistDataTableProps = useMemo(
-    (): DataTablePageProps<DentistEarning, unknown> => ({
-      tableId: 'treasury-top-doctors',
-      columns: dentistColumns,
-      data: dentistsData,
-      isLoading: summaryQuery.isLoading,
-      isFetching: summaryQuery.isFetching,
-      labels: labels.topDoctors,
-      advancedFilters: dentistTableFilters.advancedFilters,
-      onSearchChange: setDentistSearch,
-      columnSortMapping: dentistSort.columnSortMapping,
-      onSortingChange: dentistSort.onSortingChange
-    }),
+    (): DataTablePageProps<DentistEarning, unknown> =>
+      buildFinanceDataTableProps({
+        tableId: 'treasury-top-doctors',
+        columns: dentistColumns,
+        data: dentistsData,
+        isLoading: summaryQuery.isLoading,
+        isFetching: summaryQuery.isFetching,
+        labels: labels.topDoctors,
+        advancedFilters: dentistTableFilters.advancedFilters,
+        onSearchChange: setDentistSearch,
+        columnSortMapping: dentistSort.columnSortMapping,
+        onSortingChange: dentistSort.onSortingChange
+      }),
     [
       dentistColumns,
       dentistsData,
@@ -192,18 +170,19 @@ export function useTreasuryPage() {
   );
 
   const transactionDataTableProps = useMemo(
-    (): DataTablePageProps<RecentTransaction, unknown> => ({
-      tableId: 'treasury-transactions',
-      columns: transactionColumns,
-      data: transactionsData,
-      isLoading: summaryQuery.isLoading,
-      isFetching: summaryQuery.isFetching,
-      labels: labels.transactions,
-      advancedFilters: transactionTableFilters.advancedFilters,
-      onSearchChange: setTransactionSearch,
-      columnSortMapping: transactionSort.columnSortMapping,
-      onSortingChange: transactionSort.onSortingChange
-    }),
+    (): DataTablePageProps<RecentTransaction, unknown> =>
+      buildFinanceDataTableProps({
+        tableId: 'treasury-transactions',
+        columns: transactionColumns,
+        data: transactionsData,
+        isLoading: summaryQuery.isLoading,
+        isFetching: summaryQuery.isFetching,
+        labels: labels.transactions,
+        advancedFilters: transactionTableFilters.advancedFilters,
+        onSearchChange: setTransactionSearch,
+        columnSortMapping: transactionSort.columnSortMapping,
+        onSortingChange: transactionSort.onSortingChange
+      }),
     [
       transactionColumns,
       transactionsData,

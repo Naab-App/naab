@@ -8,7 +8,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { selectEndOfInputValue } from '@/utils/common/select-end-of-input-value';
 
 interface EditNotesDialogOptions {
@@ -39,10 +38,6 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
     }
 
     form.reset({ notes: options.currentNotes });
-
-    if (!canAutoFocus()) {
-      return;
-    }
 
     let cancelled = false;
 

@@ -6,5 +6,7 @@ import {
 
 export const salesSearchSchema = createSearchValidator({
   tab: optionalEnumSearchParam(['all', 'pending', 'partial', 'paid']),
-  filters: optionalStringSearchParam
+  filters: optionalStringSearchParam,
+  highlightId: optionalStringSearchParam,
+  paymentId: optionalStringSearchParam
 });

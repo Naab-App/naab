@@ -76,6 +76,7 @@ export interface CalendarContextValue extends BigCalendarResultHook {
   patientsCount?: number;
   selectedEventIds: Set<CalendarEvent['id']>;
   isEventSelected: (eventId: CalendarEvent['id']) => boolean;
+  isEventHighlighted: (eventId: CalendarEvent['id']) => boolean;
   toggleEventSelection: (event: CalendarEvent) => void;
   clearSelectedEvents: () => void;
   deleteSelectedEvents: () => void;

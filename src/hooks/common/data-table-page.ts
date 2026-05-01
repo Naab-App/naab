@@ -26,6 +26,7 @@ import { useTableAdvancedFilters } from '@/hooks/common/table-advanced-filters';
 import { useHasConnectionIssue } from '@/hooks/core/online-status';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
+import { getTableColumnIdOrEmpty } from '@/utils/common/table-column-id';
 
 const DEFAULT_TABLE_ROW_HEIGHT = 45;
 const TABLE_HEADER_HEIGHT = 50;
@@ -53,17 +54,6 @@ export interface DataTablePageResult<TData> {
   tableContentMinHeight: number | undefined;
   tabsConfig: DataTableTabsConfig<TData> | undefined;
   tabsDataTable: DataTableHook<TData>;
-}
-
-function getColumnId<TData, TValue>(column: ColumnDef<TData, TValue>): string {
-  if ('accessorKey' in column && column.accessorKey) {
-    return String(column.accessorKey);
-  }
-  if ('id' in column && column.id) {
-    return column.id;
-  }
-
-  return '';
 }
 
 function useRetainedTableData<TData>(
@@ -113,10 +103,15 @@ export function useDataTablePage<
   const isLoading = (props.isFetching ?? false) || (props.isLoading ?? false);
   const hasSettledOnceRef = useRef(!isLoading);
   const handledHighlightIdRef = useRef<string | null>(null);
+  const highlightEnterFrameRef = useRef<number | null>(null);
   const highlightTimeoutRef = useRef<number | null>(null);
   const [activeHighlightedRowId, setActiveHighlightedRowId] = useState<
     string | undefined
   >();
+  const [
+    shouldSuppressHighlightedRowTransition,
+    setShouldSuppressHighlightedRowTransition
+  ] = useState(false);
   const [highlightVersion, setHighlightVersion] = useState(0);
   const [selectedRowsById, setSelectedRowsById] = useState<Map<string, TData>>(
     () => new Map()
@@ -140,7 +135,8 @@ export function useDataTablePage<
     {
       enabled: areTableShortcutsEnabled,
       preventDefault: true,
-      ignoreInputs: false
+      ignoreInputs: false,
+      conflictBehavior: 'replace'
     }
   );
 
@@ -156,7 +152,8 @@ export function useDataTablePage<
     {
       enabled: areTableShortcutsEnabled,
       preventDefault: true,
-      ignoreInputs: true
+      ignoreInputs: true,
+      conflictBehavior: 'replace'
     }
   );
 
@@ -230,7 +227,7 @@ export function useDataTablePage<
     const fullColumnOrder = [...columnSettings.columnOrder];
 
     for (const column of props.columns) {
-      const columnId = getColumnId(column);
+      const columnId = getTableColumnIdOrEmpty(column);
       if (!columnId || seenColumnIds.has(columnId)) {
         continue;
       }
@@ -564,6 +561,19 @@ export function useDataTablePage<
 
     handledHighlightIdRef.current = props.highlightedRowId;
     setActiveHighlightedRowId(props.highlightedRowId);
+    if (highlightEnterFrameRef.current !== null) {
+      window.cancelAnimationFrame(highlightEnterFrameRef.current);
+      highlightEnterFrameRef.current = null;
+    }
+    if (props.instantHighlightedRowEntry) {
+      setShouldSuppressHighlightedRowTransition(true);
+      highlightEnterFrameRef.current = window.requestAnimationFrame(() => {
+        setShouldSuppressHighlightedRowTransition(false);
+        highlightEnterFrameRef.current = null;
+      });
+    } else {
+      setShouldSuppressHighlightedRowTransition(false);
+    }
     setHighlightVersion((previous) => previous + 1);
     props.onHighlightHandled?.();
   }, [
@@ -573,6 +583,7 @@ export function useDataTablePage<
     pageSize,
     props.getRowId,
     props.highlightedRowId,
+    props.instantHighlightedRowEntry,
     props.onHighlightHandled,
     table
   ]);
@@ -594,6 +605,10 @@ export function useDataTablePage<
     }, 2200);
 
     return () => {
+      if (highlightEnterFrameRef.current !== null) {
+        window.cancelAnimationFrame(highlightEnterFrameRef.current);
+        highlightEnterFrameRef.current = null;
+      }
       if (highlightTimeoutRef.current !== null) {
         window.clearTimeout(highlightTimeoutRef.current);
         highlightTimeoutRef.current = null;
@@ -624,6 +639,8 @@ export function useDataTablePage<
     onColumnReorder: props.tableId ? columnSettings.reorderColumns : undefined,
     selection: selectionState,
     highlightedRowId: activeHighlightedRowId,
+    highlightedRowClassName: props.highlightedRowClassName,
+    suppressHighlightedRowTransition: shouldSuppressHighlightedRowTransition,
     highlightVersion,
     getRowId: props.getRowId,
     hideEmptyState: showLoading && tableData.length === 0,

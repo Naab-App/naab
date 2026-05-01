@@ -42,6 +42,7 @@ interface DefaultEventBadgeProps {
   isLate: boolean;
   isReadOnly: boolean;
   isSelected: boolean;
+  isHighlighted: boolean;
   showFocusRing: boolean;
   enableHoverState: boolean;
   showPersonBadge: boolean;
@@ -155,6 +156,8 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
             !props.doctorColor &&
             props.enableHoverState &&
             'hover:bg-primary-light-active/80',
+          props.isHighlighted &&
+            '!bg-primary/15 ring-2 ring-primary/35 transition-colors duration-300',
           'focus:outline-none focus-visible:outline-none',
           props.showFocusRing && 'focus-visible:ring-1 focus-visible:ring-ring',
           props.className

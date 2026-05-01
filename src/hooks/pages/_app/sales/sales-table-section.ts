@@ -1,4 +1,5 @@
-import { type MouseEvent, type PointerEvent, useCallback } from 'react';
+import { type MouseEvent, type PointerEvent, useCallback, useMemo } from 'react';
+import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
 import { usePaymentDetailsDialog } from '@/hooks/pages/_app/sales/payment-details-dialog';
@@ -72,16 +73,80 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
     (invoice: InvoiceListItem) => isRowExpanded(invoice.id),
     [isRowExpanded]
   );
+  const dataTablePageProps = useMemo(
+    (): Omit<
+      DataTablePageProps<InvoiceListItem, unknown, typeof salesTable.tabFilter>,
+      'renderExpandedRow'
+    > => ({
+      tableId: 'sales',
+      columns: salesTable.columns,
+      data: salesTable.data,
+      isLoading: salesTable.isLoading,
+      isFetching: salesTable.isFetching,
+      tabs: salesTable.tabs,
+      action: salesTable.action ?? undefined,
+      rowActions: salesTable.rowActions,
+      labels: salesTable.labels,
+      advancedFilters: salesTable.advancedFilters,
+      onSearchChange: salesTable.onSearchChange,
+      onRowClick: handleRowClick,
+      onRowHover: handleRowHover,
+      isRowClickable: isInvoiceRowClickable,
+      shouldIgnoreRowClick: shouldIgnoreInvoiceRowClick,
+      getRowClassName: getInvoiceRowClassName,
+      isRowExpanded: isInvoiceRowExpanded,
+      canExpand: salesTable.canExpand,
+      highlightedRowId: salesTable.highlightedRowId,
+      onHighlightHandled: salesTable.handleHighlightHandled,
+      searchResetToken: salesTable.highlightedRowId,
+      getRowId: (row) => row.id,
+      tabFilter: salesTable.tabFilter,
+      onTabFilterChange: salesTable.handleTabFilterChange,
+      columnSortMapping: salesTable.tableSort.columnSortMapping,
+      onSortingChange: salesTable.tableSort.onSortingChange,
+      manualTabFilter: true
+    }),
+    [
+      getInvoiceRowClassName,
+      handleRowClick,
+      handleRowHover,
+      isInvoiceRowClickable,
+      isInvoiceRowExpanded,
+      salesTable.action,
+      salesTable.advancedFilters,
+      salesTable.canExpand,
+      salesTable.columns,
+      salesTable.data,
+      salesTable.handleHighlightHandled,
+      salesTable.handleTabFilterChange,
+      salesTable.highlightedRowId,
+      salesTable.isFetching,
+      salesTable.isLoading,
+      salesTable.labels,
+      salesTable.onSearchChange,
+      salesTable.rowActions,
+      salesTable.tableSort.columnSortMapping,
+      salesTable.tableSort.onSortingChange,
+      salesTable.tabFilter,
+      salesTable.tabs,
+      shouldIgnoreInvoiceRowClick
+    ]
+  );
 
   return {
     deleteInvoiceDialog,
     paymentDetailsDialog,
     salesTable,
+    dataTablePageProps,
     handleRowClick,
     handleRowHover,
     isInvoiceRowClickable,
     shouldIgnoreInvoiceRowClick,
     getInvoiceRowClassName,
-    isInvoiceRowExpanded
+    isInvoiceRowExpanded,
+    highlightedInvoiceId: salesTable.highlightedRowId,
+    highlightedPaymentId: salesTable.highlightedPaymentId,
+    handleHighlightHandled: salesTable.handleHighlightHandled,
+    handlePaymentHighlightHandled: salesTable.handlePaymentHighlightHandled
   };
 }

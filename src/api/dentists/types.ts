@@ -1,5 +1,5 @@
 import type { paths } from '@/@types/generated/api';
-import type { UseQueryOptions } from '@tanstack/react-query';
+import type { ApiDomainQueryOptions } from '@/api/common/query-option-types';
 
 export type DentistListResponse =
   paths['/api/v1/dentists']['get']['responses']['200']['content']['application/json'];
@@ -38,10 +38,7 @@ export type GetDentistsSummaryQueryParams =
 export type GetDentistScheduleQueryParams =
   paths['/api/v1/dentists/{dentistId}/schedule']['get']['parameters']['query'];
 
-export type DentistsQueryOptions<TData> = Omit<
-  UseQueryOptions<TData, unknown>,
-  'queryFn' | 'queryKey'
->;
+export type DentistsQueryOptions<TData> = ApiDomainQueryOptions<TData>;
 
 export type EligibleMembersResponse =
   paths['/api/v1/dentists/eligible-members']['get']['responses']['200']['content']['application/json'];

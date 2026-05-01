@@ -2,7 +2,7 @@ export interface MutationCallbacks<TData, TVariables, TContext = unknown> {
   onMutate?: (
     variables: TVariables,
     mutationContext?: unknown
-  ) => Promise<TContext> | TContext;
+  ) => Promise<TContext | undefined> | TContext | undefined;
   onSuccess?: (
     data: TData,
     variables: TVariables,
@@ -23,3 +23,9 @@ export interface MutationCallbacks<TData, TVariables, TContext = unknown> {
     mutationContext?: unknown
   ) => Promise<unknown> | unknown;
 }
+
+export type IdBodyMutationVariables<
+  TIdKey extends string,
+  TBody,
+  TExtra extends object = object
+> = Record<TIdKey, string> & { body: TBody } & TExtra;

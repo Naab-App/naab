@@ -20,6 +20,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { addMinutes, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { FALLBACK_VISIT_END_DURATION_MINUTES } from '@/constants/pages/_app/visits';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import {
   computeVisitLateByMinutes,
@@ -123,7 +124,7 @@ function convexTodayRowToTodayVisit(
     : new Date(row.scheduledAt);
   const endTime = raw.endTime
     ? parseISO(raw.endTime)
-    : addMinutes(startTime, 30);
+    : addMinutes(startTime, FALLBACK_VISIT_END_DURATION_MINUTES);
 
   return {
     id: row.id,

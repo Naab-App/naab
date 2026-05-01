@@ -3,6 +3,7 @@ import {
   queryOptions as tanstackQueryOptions
 } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
+import { getNextPageParam } from '../common/infinite-query-helpers';
 import {
   PATIENTS_QUERY_GC_TIME,
   PATIENTS_QUERY_STALE_TIME
@@ -63,8 +64,7 @@ export const queryOptions = {
           limit: params.limit ?? PATIENTS_SUMMARY_PAGE_SIZE
         }),
       initialPageParam: 1,
-      getNextPageParam: (lastPage) =>
-        lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
+      getNextPageParam,
       staleTime: PATIENTS_QUERY_STALE_TIME,
       gcTime: PATIENTS_QUERY_GC_TIME
     })

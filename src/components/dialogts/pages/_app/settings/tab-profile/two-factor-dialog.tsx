@@ -15,15 +15,12 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
-
 interface TwoFactorDialogProps {
   profile: ProfileHook;
 }
 
 export function TwoFactorDialog(props: TwoFactorDialogProps) {
   const { t } = useTranslation();
-  const shouldAutoFocus = canAutoFocus();
   const { profile } = props;
   const twoFactorDialog = profile.twoFactorDialog;
   const dialogKey = profile.profileData.twoFactorEnabled
@@ -61,7 +58,6 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
                         `settings.twoFactor.${dialogKey}.passwordPlaceholder`
                       )}
                       autoComplete="current-password"
-                      autoFocus={shouldAutoFocus}
                     />
                   </FormControl>
                   <FormMessage />
@@ -113,7 +109,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
             control={twoFactorDialog.otpForm.control}
             name="code"
             render={({ field: { ref, ...field } }) => (
-              <FormItem className="flex w-full flex-col items-center gap-y-3 py-1 px-1">
+              <FormItem className="w-full items-center py-1 px-1">
                 <FormControl>
                   <OtpInputField
                     field={field}
@@ -122,7 +118,6 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
                     otpLength={twoFactorDialog.otpLength}
                     onComplete={() => twoFactorDialog.onOtpSubmit()}
                     isVerifying={twoFactorDialog.isVerifying}
-                    shouldAutoFocus={shouldAutoFocus}
                     otpGroupWidth="ninety"
                   />
                 </FormControl>

@@ -8,16 +8,6 @@ interface SalesTableSectionProps {
 }
 
 export function SalesTableSection(props: SalesTableSectionProps) {
-  const {
-    salesTable,
-    handleRowClick,
-    handleRowHover,
-    isInvoiceRowClickable,
-    shouldIgnoreInvoiceRowClick,
-    getInvoiceRowClassName,
-    isInvoiceRowExpanded
-  } = props.salesTableSection;
-
   const renderExpandedInvoiceRow = (
     invoice: InvoiceListItem,
     colSpan: number
@@ -26,35 +16,21 @@ export function SalesTableSection(props: SalesTableSectionProps) {
       payments={invoice.payments}
       colSpan={colSpan}
       invoice={invoice}
+      highlightedPaymentId={
+        invoice.id === props.salesTableSection.highlightedInvoiceId
+          ? props.salesTableSection.highlightedPaymentId
+          : undefined
+      }
+      onPaymentHighlightHandled={
+        props.salesTableSection.handlePaymentHighlightHandled
+      }
     />
   );
 
   return (
     <DataTablePage
-      tableId="sales"
-      columns={salesTable.columns}
-      data={salesTable.data}
-      isLoading={salesTable.isLoading}
-      isFetching={salesTable.isFetching}
-      tabs={salesTable.tabs}
-      action={salesTable.action ?? undefined}
-      rowActions={salesTable.rowActions}
-      labels={salesTable.labels}
-      advancedFilters={salesTable.advancedFilters}
-      onSearchChange={salesTable.onSearchChange}
-      onRowClick={handleRowClick}
-      onRowHover={handleRowHover}
-      isRowClickable={isInvoiceRowClickable}
-      shouldIgnoreRowClick={shouldIgnoreInvoiceRowClick}
-      getRowClassName={getInvoiceRowClassName}
-      isRowExpanded={isInvoiceRowExpanded}
-      canExpand={salesTable.canExpand}
+      {...props.salesTableSection.dataTablePageProps}
       renderExpandedRow={renderExpandedInvoiceRow}
-      tabFilter={salesTable.tabFilter}
-      onTabFilterChange={salesTable.handleTabFilterChange}
-      columnSortMapping={salesTable.tableSort.columnSortMapping}
-      onSortingChange={salesTable.tableSort.onSortingChange}
-      manualTabFilter
     />
   );
 }

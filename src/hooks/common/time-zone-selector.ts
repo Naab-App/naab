@@ -2,7 +2,6 @@ import * as React from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
 import { useDropdownListNavigation } from '@/hooks/common/dropdown-list-navigation';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import {
   type TimeZoneOption,
   getTimeZoneOptions
@@ -193,7 +192,7 @@ export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
   });
 
   React.useEffect(() => {
-    if (isOpen && searchInputRef.current && canAutoFocus()) {
+    if (isOpen && searchInputRef.current) {
       setTimeout(() => {
         searchInputRef.current?.focus();
       }, 0);

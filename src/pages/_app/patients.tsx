@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
-import { PatientsTable } from '@/components/pages/_app/patients/patients-table';
+import { PatientsTable } from '@/components/pages/_app/patients/patients-table/patients-table';
 import { usePatientsPage } from '@/hooks/pages/_app/patients-page';
 
 const LazyPatientDialog = lazy(() =>

@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import { expandIsraelPalestinePhoneForNationalInput } from '@/utils/common/normalize-israel-palestine-phone';
 import {
-  hooks as branchesHooks,
-  type BranchListResponse
+  type BranchListResponse,
+  hooks as branchesHooks
 } from '@/lib/convex/data/branches';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { getAppErrorMessage, handleConvexError } from '@/lib/errors';
@@ -14,6 +13,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
+import { expandIsraelPalestinePhoneForNationalInput } from '@/utils/common/normalize-israel-palestine-phone';
 
 export type BranchToEdit = BranchListResponse['data'][number];
 export type UseAddBranchDialogHook = ReturnType<typeof useAddBranchDialog>;
@@ -30,7 +31,7 @@ function toOptionalTrimmedValue(value: string | undefined): string | undefined {
 export function useAddBranchDialog() {
   const { t } = useTranslation();
 
-  const [isOpen, setIsOpen] = useState(false);
+  const dialogOpenState = useDialogOpenState();
   const [editingBranch, setEditingBranch] = useState<BranchToEdit | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -74,14 +75,10 @@ export function useAddBranchDialog() {
           isActive: true
         });
       }
-      setIsOpen(true);
+      dialogOpenState.openDialog();
     },
-    [form]
+    [dialogOpenState.openDialog, form]
   );
-
-  const closeDialog = useCallback(() => {
-    setIsOpen(false);
-  }, []);
 
   const onSubmit = form.handleSubmit(async (values) => {
     const phone = toOptionalTrimmedValue(values.phone);
@@ -113,7 +110,7 @@ export function useAddBranchDialog() {
         toast.success(t('toast.success.branchCreated'));
       }
 
-      setIsOpen(false);
+      dialogOpenState.closeDialog();
     } catch (error) {
       handleConvexError(error, {
         forceToast: true,
@@ -127,12 +124,12 @@ export function useAddBranchDialog() {
   });
 
   return {
-    isOpen,
+    isOpen: dialogOpenState.isOpen,
     isEditMode,
     isSubmitting,
     editingBranch,
     openDialog,
-    closeDialog,
+    closeDialog: dialogOpenState.closeDialog,
     form,
     onSubmit
   };

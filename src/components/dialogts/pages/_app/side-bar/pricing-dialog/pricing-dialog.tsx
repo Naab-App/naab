@@ -6,7 +6,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/dialogts/ui/dialog';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { PricingDialogHook } from '@/hooks/pages/_app/side-bar/pricing-dialog';
 
 interface PricingDialogProps {
@@ -15,13 +15,11 @@ interface PricingDialogProps {
 
 export function PricingDialog(props: PricingDialogProps) {
   const { t } = useTranslation();
-  const { open, setOpen, plans, isUpgrading } = props.pricingDialog;
+  const { open, setOpen, plans } = props.pricingDialog;
   const { isDesktop } = useBreakpoint();
 
   const handleOpenChange = (openState: boolean) => {
-    if (!isUpgrading) {
-      setOpen(openState);
-    }
+    setOpen(openState);
   };
 
   const compact = !isDesktop;
@@ -46,7 +44,7 @@ export function PricingDialog(props: PricingDialogProps) {
         showCloseButton
       >
         <DialogHeader className="border-b border-border-default py-4 px-4 md:py-5 md:px-6">
-          <DialogTitle className="flex items-center justify-center gap-2 text-text-primary">
+          <DialogTitle className="flex w-full items-center justify-center gap-2 text-center text-text-primary">
             <span className="text-lg font-medium tracking-tight">
               {t('pricingDialog.title')}
             </span>

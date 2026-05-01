@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { createCachedListPlaceholderData } from '../common/query-placeholders';
-import type { MutationCallbacks } from '../common/types';
+import type {
+  IdBodyMutationVariables,
+  MutationCallbacks
+} from '../common/types';
 import {
   type BranchOptimisticContext,
   onErrorBranch,
@@ -21,6 +24,11 @@ import type {
   UpdateBranchRequest,
   UpdateBranchResponse
 } from './types';
+
+type UpdateBranchVariables = IdBodyMutationVariables<
+  'branchId',
+  UpdateBranchRequest
+>;
 
 export const hooks = {
   useGetBranches: (
@@ -99,21 +107,17 @@ export const hooks = {
   useUpdateBranch: (
     options?: MutationCallbacks<
       UpdateBranchResponse,
-      { branchId: string; body: UpdateBranchRequest },
+      UpdateBranchVariables,
       BranchOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
-    interface Variables {
-      branchId: string;
-      body: UpdateBranchRequest;
-    }
 
     return useMutation({
       mutationKey: keys.update,
-      mutationFn: ({ branchId, body }: Variables) =>
+      mutationFn: ({ branchId, body }: UpdateBranchVariables) =>
         functions.updateBranch(branchId, body),
-      onMutate: async (variables: Variables) => {
+      onMutate: async (variables: UpdateBranchVariables) => {
         const context = await onMutateUpdateBranch(
           queryClient,
           variables.branchId,

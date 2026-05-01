@@ -6,7 +6,6 @@ import {
   useRef,
   useState
 } from 'react';
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 import {
@@ -25,6 +24,7 @@ import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
 import { useSendSmsDialog } from '@/stores/dialogs/selectors';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 
 type ContactAction = 'call' | 'email' | null;
 
@@ -154,7 +154,7 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
   };
 
   const handleOpenSendSmsDialog = () => {
-    if (!hasPhone || !patient) {
+    if (!patient) {
       return;
     }
 

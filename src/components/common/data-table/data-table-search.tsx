@@ -6,7 +6,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import type { DataTableHook } from '@/hooks/common/data-table';
-import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
+import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 
 interface DataTableSearchProps<TData> {
   dataTable: DataTableHook<TData>;

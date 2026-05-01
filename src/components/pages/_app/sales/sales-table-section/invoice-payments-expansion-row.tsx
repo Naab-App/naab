@@ -26,6 +26,8 @@ interface InvoicePaymentsExpansionRowProps {
   payments?: InvoicePayment[];
   colSpan: number;
   invoice?: InvoiceListItem;
+  highlightedPaymentId?: string;
+  onPaymentHighlightHandled?: () => void;
 }
 
 export function InvoicePaymentsExpansionRow(
@@ -41,7 +43,9 @@ export function InvoicePaymentsExpansionRow(
       <PaymentHistoryRow
         payments={expansionRow.records}
         colSpan={props.colSpan}
+        highlightedPaymentId={props.highlightedPaymentId}
         onPreviewReceipt={expansionRow.handlePreviewReceipt}
+        onHighlightHandled={props.onPaymentHighlightHandled}
         onRefund={
           expansionRow.canDeletePayment && expansionRow.hasFreshPayments
             ? expansionRow.handleRefundClick

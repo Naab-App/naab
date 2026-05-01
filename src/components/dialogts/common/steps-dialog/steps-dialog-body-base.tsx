@@ -4,7 +4,7 @@ import * as React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { StepsDialogContext } from '@/components/dialogts/common/steps-dialog/context';
 import { createStepsDialogSlideVariants } from '@/components/dialogts/common/steps-dialog/steps-dialog-slide-variants';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 

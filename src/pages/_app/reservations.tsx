@@ -18,6 +18,7 @@ export function ReservationsPage() {
     <div className="flex flex-col h-full w-full ">
       <BigCalendar
         events={reservations.events}
+        highlightedEventIds={reservations.highlightedEventIds}
         users={reservations.users}
         doctors={reservations.doctors}
         view="doctor"

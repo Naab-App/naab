@@ -1,3 +1,4 @@
+import { ensureData } from '../common/api-helpers';
 import { apiClient } from '../openapi-instance';
 import type {
   AddInvoicePaymentRequest,
@@ -17,11 +18,7 @@ async function getInvoicesFn(params?: GetInvoicesQueryParams) {
     params: { query: params as Record<string, unknown> }
   });
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from get invoices');
-  }
-
-  return response.data;
+  return ensureData(response.data, 'get invoices');
 }
 
 async function getInvoiceFn(invoiceId: string) {
@@ -29,21 +26,13 @@ async function getInvoiceFn(invoiceId: string) {
     params: { path: { invoiceId } }
   });
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from get invoice');
-  }
-
-  return response.data as InvoiceResponse;
+  return ensureData(response.data, 'get invoice') as InvoiceResponse;
 }
 
 async function createInvoiceFn(body: CreateInvoiceRequest) {
   const response = await apiClient.POST('/api/v1/invoices', { body });
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from create invoice');
-  }
-
-  return response.data as CreateInvoiceResponse;
+  return ensureData(response.data, 'create invoice') as CreateInvoiceResponse;
 }
 
 async function updateInvoiceFn(invoiceId: string, body: UpdateInvoiceRequest) {
@@ -52,11 +41,7 @@ async function updateInvoiceFn(invoiceId: string, body: UpdateInvoiceRequest) {
     body
   });
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from update invoice');
-  }
-
-  return response.data as UpdateInvoiceResponse;
+  return ensureData(response.data, 'update invoice') as UpdateInvoiceResponse;
 }
 
 async function issueInvoiceFn(invoiceId: string) {
@@ -64,11 +49,7 @@ async function issueInvoiceFn(invoiceId: string) {
     params: { path: { invoiceId } }
   });
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from issue invoice');
-  }
-
-  return response.data as IssueInvoiceResponse;
+  return ensureData(response.data, 'issue invoice') as IssueInvoiceResponse;
 }
 
 async function cancelInvoiceFn(invoiceId: string) {
@@ -76,11 +57,7 @@ async function cancelInvoiceFn(invoiceId: string) {
     params: { path: { invoiceId } }
   });
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from cancel invoice');
-  }
-
-  return response.data as CancelInvoiceResponse;
+  return ensureData(response.data, 'cancel invoice') as CancelInvoiceResponse;
 }
 
 async function addInvoicePaymentFn(
@@ -95,11 +72,10 @@ async function addInvoicePaymentFn(
     }
   );
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from add invoice payment');
-  }
-
-  return response.data as AddInvoicePaymentResponse;
+  return ensureData(
+    response.data,
+    'add invoice payment'
+  ) as AddInvoicePaymentResponse;
 }
 
 async function updateInvoicePaymentFn(
@@ -115,11 +91,10 @@ async function updateInvoicePaymentFn(
     }
   );
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from update invoice payment');
-  }
-
-  return response.data as AddInvoicePaymentResponse;
+  return ensureData(
+    response.data,
+    'update invoice payment'
+  ) as AddInvoicePaymentResponse;
 }
 
 async function deleteInvoicePaymentFn(invoiceId: string, paymentId: string) {

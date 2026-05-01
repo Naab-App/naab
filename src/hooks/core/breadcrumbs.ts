@@ -21,6 +21,7 @@ import {
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useDirection } from '@/hooks/common/direction';
+import { isDashboardPath, normalizePathname } from '@/utils/core/pathname';
 
 export interface BreadcrumbItem {
   href: string;
@@ -127,12 +128,6 @@ const ROUTE_METADATA: Record<
   }
 };
 
-function normalizePathname(pathname: string) {
-  if (pathname === '/') return '/';
-
-  return pathname.replace(/\/+$/, '');
-}
-
 function toTitleCase(value: string) {
   const spaced = value.replace(/[-_]+/g, ' ');
   if (!spaced) return spaced;
@@ -209,7 +204,7 @@ export function useBreadcrumbs(): BreadcrumbsHook {
   const metadata = ROUTE_METADATA[primaryPath];
 
   const buildItems = (): BreadcrumbItem[] => {
-    if (primaryPath === '/dashboard') {
+    if (isDashboardPath(primaryPath)) {
       return [
         {
           href: '/',

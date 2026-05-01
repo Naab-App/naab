@@ -10,11 +10,15 @@ export function getFirstOpenOverlayTextField(
   return (
     Array.from(
       container.querySelectorAll<HTMLElement>(OPEN_OVERLAY_FIRST_INPUT_SELECTOR)
-    ).find(
-      (candidate) =>
-        !candidate.matches('[disabled], [hidden], [data-no-focus]') &&
-        candidate.tabIndex >= 0
-    ) ?? null
+    ).find((candidate) => {
+      if (candidate.matches('[disabled], [hidden], [data-no-focus]')) {
+        return false;
+      }
+      if (candidate.matches('[contenteditable="true"]')) {
+        return true;
+      }
+      return candidate.tabIndex >= 0;
+    }) ?? null
   );
 }
 
@@ -22,7 +26,6 @@ function focusTextField(element: HTMLElement): void {
   element.focus({ preventScroll: true });
   scheduleSelectEndAfterControlledUpdate(element);
 }
-
 
 export function handleOpenOverlayAutoFocus(
   event: Event,

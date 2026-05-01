@@ -1,8 +1,9 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import type { Icon } from '@phosphor-icons/react';
-import { MagnifyingGlassIcon, SpinnerIcon } from '@phosphor-icons/react';
+import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { LoadingSpinner } from '@/components/common/loading-spinner';
 import {
   DialogWrapperActions,
   DialogWrapperHeader
@@ -183,7 +184,10 @@ function DialogListContent<T extends { id: string }>(
           }
           suffixIcon={
             props.isFetching ? (
-              <SpinnerIcon className="size-4 animate-spin text-text-tertiary" />
+              <LoadingSpinner
+                removePadding
+                className="size-4 text-text-tertiary"
+              />
             ) : undefined
           }
           autoFocus
@@ -196,7 +200,7 @@ function DialogListContent<T extends { id: string }>(
       >
         {props.isLoading ? (
           <div className="flex items-center justify-center py-12">
-            <SpinnerIcon className="size-5 animate-spin text-text-secondary" />
+            <LoadingSpinner removePadding className="size-5" />
           </div>
         ) : props.items.length === 0 ? (
           props.emptyState ? (
@@ -252,7 +256,7 @@ function DialogListContent<T extends { id: string }>(
             </div>
             {props.isFetchingNextPage && (
               <div className="flex items-center justify-center gap-2 py-3 text-sm text-text-secondary">
-                <SpinnerIcon className="size-4 animate-spin" />
+                <LoadingSpinner removePadding className="size-4" />
               </div>
             )}
           </>

@@ -13,6 +13,7 @@ import {
   type RetainedSubmitErrors,
   RetainedSubmitErrorsProvider
 } from '@/components/ui/form';
+import { collectFieldErrorEntries } from '@/utils/common/form-error-tree';
 
 function FormErrorFocus() {
   const form = useFormContext();
@@ -51,28 +52,9 @@ function collectRevalidatableErrorFields(
   value: unknown,
   parentPath = ''
 ): string[] {
-  if (!value || typeof value !== 'object') {
-    return [];
-  }
-
-  if ('type' in value || 'message' in value) {
-    return hasTranslationKey(value as FieldError) ? [] : [parentPath];
-  }
-
-  return Object.entries(value).flatMap(([key, childValue]) =>
-    collectRevalidatableErrorFields(
-      childValue,
-      parentPath ? `${parentPath}.${key}` : key
-    )
-  );
-}
-
-function isFieldError(value: unknown): value is FieldError {
-  return !!(
-    value &&
-    typeof value === 'object' &&
-    ('type' in value || 'message' in value)
-  );
+  return collectFieldErrorEntries(value, parentPath)
+    .filter((entry) => !hasTranslationKey(entry.error))
+    .map((entry) => entry.path);
 }
 
 function isRetainableSubmitError(error: FieldError): boolean {
@@ -83,29 +65,19 @@ function collectRetainableSubmitErrors(
   value: unknown,
   parentPath = ''
 ): RetainedSubmitErrors {
-  if (!value || typeof value !== 'object') {
-    return {};
-  }
-
-  if (isFieldError(value)) {
-    if (!parentPath || !isRetainableSubmitError(value)) {
-      return {};
+  return collectFieldErrorEntries(
+    value,
+    parentPath
+  ).reduce<RetainedSubmitErrors>((acc, entry) => {
+    if (!isRetainableSubmitError(entry.error)) {
+      return acc;
     }
 
-    return { [parentPath]: value };
-  }
-
-  return Object.entries(value).reduce<RetainedSubmitErrors>(
-    (acc, [key, childValue]) => {
-      const childPath = parentPath ? `${parentPath}.${key}` : key;
-
-      return {
-        ...acc,
-        ...collectRetainableSubmitErrors(childValue, childPath)
-      };
-    },
-    {}
-  );
+    return {
+      ...acc,
+      [entry.path]: entry.error
+    };
+  }, {});
 }
 
 function FormErrorLocaleSync() {

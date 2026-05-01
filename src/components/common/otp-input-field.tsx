@@ -18,7 +18,6 @@ interface OtpInputFieldProps {
   otpLength: number;
   onComplete: () => void;
   isVerifying: boolean;
-  shouldAutoFocus: boolean;
   otpGroupWidth: 'sm' | 'ninety';
 }
 
@@ -26,9 +25,6 @@ export function OtpInputField(props: OtpInputFieldProps) {
   const localRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (!props.shouldAutoFocus) {
-      return;
-    }
     const focusInput = () => {
       const input = localRef.current;
       if (input) {
@@ -44,7 +40,7 @@ export function OtpInputField(props: OtpInputFieldProps) {
     }, 50);
 
     return () => clearTimeout(timeoutId);
-  }, [props.shouldAutoFocus]);
+  }, []);
 
   useEffect(() => {
     const handleClick = () => {

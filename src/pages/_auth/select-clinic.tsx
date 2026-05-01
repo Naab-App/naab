@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { AcceptInvitationDialog } from '@/components/dialogts/pages/_auth/select-clinic/accept-invitation-dialog';
 import { AuthTranslatedPageHeader } from '@/components/pages/_auth/auth-page-header';
 import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
 import { ClinicList } from '@/components/pages/_auth/select-clinic/clinic-list';
@@ -42,6 +43,9 @@ export function SelectClinicPage() {
           {t('switchClinic.modal.createButton')}
         </Link>
       </div>
+      <AcceptInvitationDialog
+        acceptInvitationDialog={selectClinic.acceptInvitationDialog}
+      />
     </AuthPageWrapper>
   );
 }

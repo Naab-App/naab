@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { STALE_TIME } from '../common/constants';
-import type { MutationCallbacks } from '../common/types';
+import type {
+  IdBodyMutationVariables,
+  MutationCallbacks
+} from '../common/types';
 import {
   type MemberPermissionsOptimisticContext,
   onErrorMemberPermissions,
@@ -14,6 +17,11 @@ import type {
   PermissionsQueryOptions,
   SetMemberPermissionsRequest
 } from './types';
+
+type SetMemberPermissionsVariables = IdBodyMutationVariables<
+  'memberId',
+  SetMemberPermissionsRequest
+>;
 
 export const hooks = {
   useGetMyPermissions: (
@@ -64,24 +72,20 @@ export const hooks = {
   useSetMemberPermissions: (
     options?: MutationCallbacks<
       MemberPermissionsResponse,
-      { memberId: string; body: SetMemberPermissionsRequest },
+      SetMemberPermissionsVariables,
       MemberPermissionsOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
-    interface Variables {
-      memberId: string;
-      body: SetMemberPermissionsRequest;
-    }
 
     return useMutation<
       MemberPermissionsResponse,
       Error,
-      Variables,
+      SetMemberPermissionsVariables,
       MemberPermissionsOptimisticContext
     >({
       mutationKey: keys.setMember,
-      mutationFn: ({ memberId, body }: Variables) =>
+      mutationFn: ({ memberId, body }: SetMemberPermissionsVariables) =>
         functions.setMemberPermissions(memberId, body),
       onMutate: async (variables) => {
         const context = await onMutateSetMemberPermissions(

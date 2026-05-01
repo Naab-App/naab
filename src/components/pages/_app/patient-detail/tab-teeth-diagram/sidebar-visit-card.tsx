@@ -326,6 +326,7 @@ interface SidebarVisitCardProps {
   variant?: 'standalone' | 'nested';
   onAddVisit?: () => void;
   isAddVisitDisabled?: boolean;
+  isNotificationHighlighted?: boolean;
 }
 
 export const SidebarVisitCard = memo(function SidebarVisitCard(
@@ -416,6 +417,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
         sidebarVisitCardRootClass,
         'cursor-pointer overflow-hidden',
         layoutEnabled && isSelected && 'ring-1 ring-primary/10',
+        props.isNotificationHighlighted &&
+          'bg-primary/10 transition-colors duration-300',
         isNested && 'border border-border-default text-start',
         isNested &&
           isSelected &&
@@ -429,7 +432,10 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
           initial={false}
           animate={visitBodyAnimate}
           transition={visitMorphTransition}
-          className="flex flex-col gap-2 bg-background-base shadow-none"
+          className={cn(
+            'flex flex-col gap-2 bg-background-base shadow-none transition-colors duration-300',
+            props.isNotificationHighlighted && 'bg-primary/10'
+          )}
           style={isNested ? undefined : VISIT_BODY_STATIC_STYLE}
         >
           <SidebarVisitCardSection disabled={!layoutEnabled}>

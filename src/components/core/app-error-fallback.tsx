@@ -1,7 +1,6 @@
-import { getTextDirection } from '@/utils/common/text-direction';
 import { ArrowClockwiseIcon, WarningOctagonIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { ErrorMessageActions } from '@/components/core/error-message-actions';
+import { ErrorMessageBlock } from '@/components/core/error-message-block';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyMedia } from '@/components/ui/empty';
 
@@ -20,18 +19,6 @@ function getErrorMessage(error: unknown): string | undefined {
   }
 
   return undefined;
-}
-
-function AppErrorCopyBlock(props: { message: string }) {
-  return (
-    <div
-      dir={getTextDirection(props.message)}
-      className="relative w-full min-w-0 rounded-2xl border border-border-default bg-background-surface p-3 pe-20 text-start font-mono text-xs leading-5 text-text-secondary whitespace-pre-wrap wrap-break-word"
-    >
-      <ErrorMessageActions message={props.message} />
-      {props.message}
-    </div>
-  );
 }
 
 export function AppErrorFallback(props: AppErrorFallbackProps) {
@@ -63,7 +50,13 @@ export function AppErrorFallback(props: AppErrorFallbackProps) {
               {t('errors.route.description')}
             </p>
           </div>
-          {errorMessage && <AppErrorCopyBlock message={errorMessage} />}
+          {errorMessage && (
+            <ErrorMessageBlock
+              message={errorMessage}
+              className="rounded-2xl border border-border-default"
+              contentClassName="leading-5 text-text-secondary"
+            />
+          )}
           <div className="flex w-full flex-col-reverse gap-3 sm:flex-row">
             <Button
               variant="outline"

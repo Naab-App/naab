@@ -9,6 +9,9 @@ import { warmRouteModulesInIdleBatches } from '@/lib/routing/route-module-warmer
 import type { AnyRouter } from '@tanstack/react-router';
 import { useRouterState } from '@tanstack/react-router';
 import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
+import { isDashboardPath, normalizePathname } from '@/utils/core/pathname';
+import { isAppRouteMatch } from '@/utils/core/route-match';
+import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
 
 let sessionBackgroundDataSweepComplete = false;
 let sessionBackgroundDataSweepRunning = false;
@@ -17,38 +20,8 @@ interface RouteWarmupCoordinatorProps {
   router: AnyRouter;
 }
 
-function isAppRouteMatch(routeId: string): boolean {
-  return routeId === '/_app' || routeId.startsWith('/_app/');
-}
-
 function isRouterOnAppRoute(router: AnyRouter): boolean {
   return router.state.matches.some((match) => isAppRouteMatch(match.routeId));
-}
-
-function normalizePathname(pathname: string): string {
-  if (pathname !== '/' && pathname.endsWith('/')) {
-    return pathname.slice(0, -1);
-  }
-
-  return pathname;
-}
-
-function waitForWarmupSlot(timeoutMs = 1500): Promise<void> {
-  return new Promise<void>((resolve) => {
-    if (typeof window === 'undefined') {
-      resolve();
-
-      return;
-    }
-
-    if ('requestIdleCallback' in window) {
-      window.requestIdleCallback(() => resolve(), { timeout: timeoutMs });
-
-      return;
-    }
-
-    globalThis.setTimeout(resolve, 32);
-  });
 }
 
 async function warmRemainingRoutesInIdleBatches(
@@ -68,8 +41,7 @@ async function warmRemainingRoutesInIdleBatches(
   try {
     const warmedOnceRefPathnames = new Set<string>();
     const normalizedActive = normalizePathname(activeNormalizedPath);
-    const effectiveDefaultPath =
-      normalizedActive === '/' ? '/dashboard' : normalizedActive;
+    const effectiveDefaultPath = normalizedActive;
 
     for (const path of APP_BACKGROUND_ROUTE_DATA_WARM_PATHS) {
       await waitForWarmupSlot();
@@ -78,11 +50,8 @@ async function warmRemainingRoutesInIdleBatches(
         return;
       }
 
-      if (path === '/' || path === '/dashboard') {
-        if (
-          effectiveDefaultPath === '/' ||
-          effectiveDefaultPath === '/dashboard'
-        ) {
+      if (isDashboardPath(path)) {
+        if (isDashboardPath(effectiveDefaultPath)) {
           continue;
         }
       }

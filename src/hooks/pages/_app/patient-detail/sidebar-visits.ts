@@ -11,6 +11,7 @@ import type { VisitListFilters, VisitResponse } from '@/lib/convex/data/visits';
 import { getAppErrorMessage } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { PATIENT_VISIT_NOTIFICATION_HIGHLIGHT_STORAGE_KEY } from '@/constants/core/notifications-popover';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDirection } from '@/hooks/common/direction';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
@@ -45,6 +46,30 @@ interface SidebarVisitsPropsHook {
   diagram: TeethDiagramHook;
   patientDetail: PatientDetailHook;
   onFiltersChange: (filters: VisitListFilters) => void;
+}
+
+const VISIT_NOTIFICATION_HIGHLIGHT_MS = 2200;
+
+function readVisitNotificationHighlightId(): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const value = window.sessionStorage.getItem(
+    PATIENT_VISIT_NOTIFICATION_HIGHLIGHT_STORAGE_KEY
+  );
+
+  return value && value.trim().length > 0 ? value : null;
+}
+
+function clearVisitNotificationHighlightId() {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  window.sessionStorage.removeItem(
+    PATIENT_VISIT_NOTIFICATION_HIGHLIGHT_STORAGE_KEY
+  );
 }
 
 interface PendingTreatmentPlanEntry {
@@ -264,6 +289,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const useDrawerMode = isBelow('xl');
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
   const visitRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const visitHighlightTimeoutRef = useRef<number | null>(null);
   const visitEntranceTimeoutIdsRef = useRef<Map<string, number>>(new Map());
   const visitEntranceBaselineRef = useRef(false);
   const knownVisitIdsForEntranceRef = useRef<Set<string>>(new Set());
@@ -293,6 +319,12 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const [visitEntranceIds, setVisitEntranceIds] = useState<Set<string>>(
     () => new Set()
   );
+  const [visitHighlightTargetId, setVisitHighlightTargetId] = useState(
+    readVisitNotificationHighlightId
+  );
+  const [highlightedVisitId, setHighlightedVisitId] = useState<
+    string | undefined
+  >();
   const treatmentPlansQuery = treatmentPlansHooks.useGetTreatmentPlans(
     patientDetail.patientId
       ? {
@@ -326,6 +358,10 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
   useEffect(() => {
     return () => {
+      if (visitHighlightTimeoutRef.current !== null) {
+        window.clearTimeout(visitHighlightTimeoutRef.current);
+        visitHighlightTimeoutRef.current = null;
+      }
       for (const id of visitEntranceTimeoutIdsRef.current.values()) {
         window.clearTimeout(id);
       }
@@ -972,6 +1008,36 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     visitTreatmentPlanMap
   ]);
 
+  useEffect(() => {
+    if (!visitHighlightTargetId) {
+      return;
+    }
+    if (diagram.selectedVisitId !== visitHighlightTargetId) {
+      return;
+    }
+    const hasTargetVisit = sortedVisits.some(
+      (visit) => visit.id === visitHighlightTargetId
+    );
+    if (!hasTargetVisit) {
+      return;
+    }
+
+    setHighlightedVisitId(visitHighlightTargetId);
+    clearVisitNotificationHighlightId();
+    setVisitHighlightTargetId(null);
+
+    if (visitHighlightTimeoutRef.current !== null) {
+      window.clearTimeout(visitHighlightTimeoutRef.current);
+    }
+
+    visitHighlightTimeoutRef.current = window.setTimeout(() => {
+      setHighlightedVisitId((current) =>
+        current === visitHighlightTargetId ? undefined : current
+      );
+      visitHighlightTimeoutRef.current = null;
+    }, VISIT_NOTIFICATION_HIGHLIGHT_MS);
+  }, [diagram.selectedVisitId, sortedVisits, visitHighlightTargetId]);
+
   return {
     t,
     locale: i18n.language,
@@ -1018,6 +1084,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     canDeleteVisit: true,
     canDeleteTreatmentPlan: true,
     canPayInvoice: true,
+    highlightedVisitId,
     visitEntranceIds
   };
 }

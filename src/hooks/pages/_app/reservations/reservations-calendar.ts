@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   CalendarDoctor,
   CalendarEvent,
@@ -20,6 +20,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { addMinutes, startOfDay } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { RESERVATIONS_NOTIFICATION_HIGHLIGHT_STORAGE_KEY } from '@/constants/core/notifications-popover';
 import { useDeleteDialogState } from '@/hooks/common/delete-dialog-state';
 import { usePermissions } from '@/hooks/common/permissions';
 import { openCreateVisitWithValidation } from '@/stores/dialogs/selectors';
@@ -50,6 +51,11 @@ const DOCTOR_COLORS = [
 ];
 const DEFAULT_VISIT_DURATION_MINUTES = 30;
 
+interface ReservationsNotificationHighlightTarget {
+  visitIds: string[];
+  scheduledAt: number | null;
+}
+
 function getMustIncludeDentistId(
   ids: Array<string | null | undefined>
 ): string | undefined {
@@ -58,6 +64,58 @@ function getMustIncludeDentistId(
 
 function generateDoctorColor(index: number): string {
   return DOCTOR_COLORS[index % DOCTOR_COLORS.length];
+}
+
+function readReservationsNotificationHighlight():
+  | ReservationsNotificationHighlightTarget
+  | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const rawValue = window.sessionStorage.getItem(
+    RESERVATIONS_NOTIFICATION_HIGHLIGHT_STORAGE_KEY
+  );
+  if (!rawValue) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(
+      rawValue
+    ) as Partial<ReservationsNotificationHighlightTarget>;
+    const visitIds = Array.isArray(parsed.visitIds)
+      ? parsed.visitIds.filter(
+          (visitId): visitId is string =>
+            typeof visitId === 'string' && visitId.trim().length > 0
+        )
+      : [];
+    const scheduledAt =
+      typeof parsed.scheduledAt === 'number' &&
+      Number.isFinite(parsed.scheduledAt)
+        ? parsed.scheduledAt
+        : null;
+
+    return visitIds.length > 0 ? { visitIds, scheduledAt } : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearReservationsNotificationHighlight() {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  window.sessionStorage.removeItem(
+    RESERVATIONS_NOTIFICATION_HIGHLIGHT_STORAGE_KEY
+  );
+}
+
+function getInitialSelectedDate(
+  target: ReservationsNotificationHighlightTarget | null
+): Date {
+  return target?.scheduledAt ? new Date(target.scheduledAt) : new Date();
 }
 
 type ApiDentist = DentistListResponse['data'][number];
@@ -136,6 +194,7 @@ const DEFAULT_WORKING_HOURS: WorkingHours = {
 
 export function useReservationsCalendar() {
   const { t } = useTranslation();
+  const initialHighlightTargetRef = useRef(readReservationsNotificationHighlight());
   const storedCalendar = useUserPreferencesStore((state) => state.calendar);
   const [systemTimeZone, setSystemTimeZone] = useState(getSystemTimeZone);
   const clearPendingVisitCreateSelection = usePendingVisitCreateStore(
@@ -147,7 +206,16 @@ export function useReservationsCalendar() {
   const setPendingVisitCreateSelection = usePendingVisitCreateStore(
     (state) => state.setSelection
   );
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date>(() =>
+    getInitialSelectedDate(initialHighlightTargetRef.current)
+  );
+  const [reservationHighlightTarget, setReservationHighlightTarget] = useState(
+    initialHighlightTargetRef.current
+  );
+  const [highlightedEventIds, setHighlightedEventIds] = useState<
+    Set<CalendarEvent['id']>
+  >(() => new Set());
+  const highlightTimeoutRef = useRef<number | null>(null);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const { dentistId: selectedDentistId } = useSearch({
     from: '/_app/reservations'
@@ -301,6 +369,49 @@ export function useReservationsCalendar() {
       return transformVisitToCalendarEvent(visit, isReadOnly);
     });
   }, [canInteractWithDentist, visitsData]);
+
+  useEffect(() => {
+    if (!reservationHighlightTarget) {
+      return;
+    }
+
+    const targetVisitIds = new Set(reservationHighlightTarget.visitIds);
+    const matchingEvents = events.filter((event) =>
+      event.visitId
+        ? targetVisitIds.has(event.visitId)
+        : targetVisitIds.has(String(event.id))
+    );
+    if (matchingEvents.length === 0) {
+      if (!visitsQuery.isLoading && !reservationHighlightTarget.scheduledAt) {
+        clearReservationsNotificationHighlight();
+        setReservationHighlightTarget(null);
+      }
+
+      return;
+    }
+
+    setSelectedDate(new Date(matchingEvents[0]!.startDate));
+    setHighlightedEventIds(new Set(matchingEvents.map((event) => event.id)));
+    clearReservationsNotificationHighlight();
+    setReservationHighlightTarget(null);
+
+    if (highlightTimeoutRef.current !== null) {
+      window.clearTimeout(highlightTimeoutRef.current);
+    }
+    highlightTimeoutRef.current = window.setTimeout(() => {
+      setHighlightedEventIds(new Set());
+      highlightTimeoutRef.current = null;
+    }, 2200);
+  }, [events, reservationHighlightTarget, visitsQuery.isLoading]);
+
+  useEffect(
+    () => () => {
+      if (highlightTimeoutRef.current !== null) {
+        window.clearTimeout(highlightTimeoutRef.current);
+      }
+    },
+    []
+  );
 
   const visitsInSelectedTimelineCount = useMemo(
     () =>
@@ -650,6 +761,7 @@ export function useReservationsCalendar() {
 
   return {
     events,
+    highlightedEventIds,
     users,
     doctors,
     selectedDate,

@@ -7,7 +7,7 @@ import { useProfile } from '@/hooks/pages/_app/settings/profile';
 import { useSettings } from '@/hooks/pages/_app/settings/settings';
 
 const LazyEditNameDialog = lazy(() =>
-  import('@/components/dialogts/pages/_app/settings/settings-dialog/edit-name-dialog').then(
+  import('@/components/dialogts/pages/_app/settings/tab-profile/edit-name-dialog').then(
     (module) => ({
       default: module.EditNameDialog
     })
@@ -28,7 +28,7 @@ const LazyPasswordDialog = lazy(() =>
   )
 );
 const LazyEditClinicNameDialog = lazy(() =>
-  import('@/components/dialogts/pages/_app/settings/settings-dialog/edit-clinic-name-dialog').then(
+  import('@/components/dialogts/pages/_app/settings/tab-clinic/edit-clinic-name-dialog').then(
     (module) => ({
       default: module.EditClinicNameDialog
     })

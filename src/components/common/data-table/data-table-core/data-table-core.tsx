@@ -60,6 +60,8 @@ const HEADER_BASE_CLASSES =
   'font-medium text-text-table-header uppercase tracking-wider py-3 h-12.5 max-w-none min-w-0 overflow-hidden text-ellipsis';
 const CELL_BASE_CLASSES =
   'text-[15px] py-3 max-w-none min-w-0 overflow-hidden text-ellipsis *:min-w-0 *:max-w-full **:min-w-0 **:max-w-full [&_span]:truncate [&_p]:truncate [&_a]:truncate [&_button]:truncate';
+const DEFAULT_HIGHLIGHTED_ROW_CLASS_NAME =
+  'animate-highlight-pulse shadow-[inset_3px_0_0_0_var(--accent-primary)] [&>td]:bg-primary/10 [&:hover>td]:bg-primary/10';
 /** Locked layout lives in `utils.css` (`!important`) — beats table primitives + intrinsic min-width. */
 const DATA_TABLE_SELECTION_COL_CLASS = 'data-table-selection-col';
 const DATA_TABLE_SELECTION_CELL_CLASS = 'data-table-selection-cell';
@@ -375,7 +377,11 @@ export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
                   'min-h-[52px] h-13 border-b border-border-default/40 outline-none',
                   rowModel.isClickable && 'cursor-pointer',
                   isHighlighted &&
-                    'animate-highlight-pulse shadow-[inset_3px_0_0_0_var(--accent-primary)] [&>td]:bg-primary/10 [&:hover>td]:bg-primary/10',
+                    (props.highlightedRowClassName ??
+                      DEFAULT_HIGHLIGHTED_ROW_CLASS_NAME),
+                  isHighlighted &&
+                    props.suppressHighlightedRowTransition &&
+                    '[&>td]:!transition-none',
                   props.getRowClassName?.(rowModel.original)
                 )}
                 onClick={rowActivationPress?.onClick}

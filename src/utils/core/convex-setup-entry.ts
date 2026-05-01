@@ -23,12 +23,12 @@ export async function fetchConvexClinicsForSelection(): Promise<
 }
 
 export async function resolveConvexSetupEntryPath(): Promise<
-  ConvexSetupEntryPath | '/dashboard'
+  ConvexSetupEntryPath | '/'
 > {
   try {
     const activeClinic = await clinicFunctions.getActiveClinicSelection();
     if (activeClinic) {
-      return '/dashboard';
+      return '/';
     }
 
     const clinics = await fetchConvexClinicsForSelection();
@@ -41,7 +41,7 @@ export async function resolveConvexSetupEntryPath(): Promise<
           clinicId: onlyClinicId
         });
 
-        return '/dashboard';
+        return '/';
       }
     }
 

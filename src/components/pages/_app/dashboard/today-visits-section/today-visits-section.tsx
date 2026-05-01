@@ -2,10 +2,10 @@ import { CalendarBlankIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { ScrollableListContainer } from '@/components/common/scrollable-list-container';
+import { TodayVisitsSkeleton } from '@/components/pages/_app/dashboard/today-visits-section/today-visits-skeleton';
 import { Visit } from '@/components/pages/_app/dashboard/today-visits-section/visit';
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle
@@ -17,7 +17,6 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { Skeleton } from '@/components/ui/skeleton';
 import type { TodayVisitsSectionHook } from '@/hooks/pages/_app/dashboard/today-visits-section';
 
 const FADE_TRANSITION = { duration: 0.2, ease: 'easeInOut' } as const;
@@ -51,20 +50,7 @@ export function TodayVisitsSection(props: TodayVisitsSectionProps) {
               exit={{ opacity: 0 }}
               transition={FADE_TRANSITION}
             >
-              <div className="flex flex-col gap-y-2">
-                {Array.from({ length: 3 }, (_, i) => (
-                  <Card key={i} padding="compact">
-                    <CardContent className="flex gap-x-3 items-center p-0">
-                      <Skeleton className="h-11 w-[73px] shrink-0 rounded-3xl" />
-                      <div className="flex flex-col gap-y-1 ms-1 min-w-0">
-                        <Skeleton className="h-4 w-24 rounded-md" />
-                        <Skeleton className="h-3.5 w-16 rounded-md" />
-                      </div>
-                      <Skeleton className="ms-auto size-5 shrink-0 rounded-sm" />
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+              <TodayVisitsSkeleton />
             </motion.div>
           ) : props.todayVisits.isEmpty ? (
             <motion.div

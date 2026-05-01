@@ -6,6 +6,7 @@ import {
   useRef,
   useState
 } from 'react';
+import { flushSync } from 'react-dom';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
@@ -154,18 +155,20 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
         return;
       }
 
-      const dialogsStore = useDialogsStore.getState();
-      if (dialogsStore.isOpen('commandPalette')) {
-        dialogsStore.close('commandPalette');
+      flushSync(() => {
+        const dialogsStore = useDialogsStore.getState();
+        if (dialogsStore.isOpen('commandPalette')) {
+          dialogsStore.close('commandPalette');
 
-        return;
-      }
+          return;
+        }
 
-      if (dialogsStore.hasOpenDialogs()) {
-        dialogsStore.closeAll();
-      }
+        if (dialogsStore.hasOpenDialogs()) {
+          dialogsStore.closeAll();
+        }
 
-      dialogsStore.open('commandPalette');
+        dialogsStore.open('commandPalette');
+      });
     },
     {
       preventDefault: true,
@@ -323,15 +326,10 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
     };
   }, [isOpen, close, floatingLayerContainer]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isOpen || !canAutoFocus()) return;
-    const id = setTimeout(() => {
-      const input =
-        contentRef.current?.querySelector<HTMLInputElement>('input');
-      input?.focus();
-    }, 0);
-
-    return () => clearTimeout(id);
+    const input = contentRef.current?.querySelector<HTMLInputElement>('input');
+    input?.focus({ preventScroll: true });
   }, [isOpen]);
 
   if (!isOpen) {

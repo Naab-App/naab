@@ -1,10 +1,6 @@
-import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import { patientDetailSearchSchema } from '@/schemas/routes/_app/patient-detail';
-import {
-  createFileRoute,
-  lazyRouteComponent,
-  notFound
-} from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { assertConvexIdParam } from '@/utils/core/convex-route-params';
 
 export const Route = createFileRoute('/_app/patients_/$patientId')({
   component: lazyRouteComponent(
@@ -13,8 +9,6 @@ export const Route = createFileRoute('/_app/patients_/$patientId')({
   ),
   validateSearch: patientDetailSearchSchema,
   beforeLoad: ({ params }) => {
-    if (!isLikelyConvexDocumentId(params.patientId)) {
-      throw notFound();
-    }
+    assertConvexIdParam(params, 'patientId');
   }
 });

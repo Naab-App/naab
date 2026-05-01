@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { uploadFileToConvexStorage } from '@/lib/convex/storage';
 import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
+import { formatBytesAsMbLabel } from '@/utils/common/format-file-size';
 import { useTranslation } from 'react-i18next';
 
 const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -30,12 +31,6 @@ export function usePatientAvatarUpload(props: PatientAvatarUploadPropsHook) {
   const maxImageSize =
     uploadConfig.data?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
 
-  const formatMaxSize = useCallback((bytes: number) => {
-    const sizeMb = bytes / 1024 / 1024;
-
-    return sizeMb % 1 === 0 ? `${sizeMb}` : sizeMb.toFixed(1);
-  }, []);
-
   const validateFile = useCallback(
     (file: File) => {
       if (
@@ -49,13 +44,13 @@ export function usePatientAvatarUpload(props: PatientAvatarUploadPropsHook) {
 
       if (file.size > maxImageSize) {
         return t('patientDetail.avatar.fileTooLarge', {
-          size: formatMaxSize(maxImageSize)
+          size: formatBytesAsMbLabel(maxImageSize)
         });
       }
 
       return null;
     },
-    [allowedTypes, formatMaxSize, maxImageSize, t]
+    [allowedTypes, maxImageSize, t]
   );
 
   const uploadAvatar = useCallback(

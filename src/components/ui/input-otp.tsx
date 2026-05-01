@@ -2,7 +2,6 @@ import * as React from 'react';
 import { MinusIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { OTPInput, OTPInputContext } from 'input-otp';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { isDataInvalid } from '@/utils/common/data-invalid';
 
@@ -77,7 +76,6 @@ const InputOTP = React.forwardRef<
     'data-invalid': dataInvalid,
     ...otpProps
   } = props;
-  const resolvedAutoFocus = autoFocus && canAutoFocus();
 
   return (
     <div
@@ -97,7 +95,7 @@ const InputOTP = React.forwardRef<
           className
         )}
         {...otpProps}
-        autoFocus={resolvedAutoFocus}
+        autoFocus={autoFocus}
       />
     </div>
   );

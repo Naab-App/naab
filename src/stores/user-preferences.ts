@@ -2,6 +2,7 @@ import type { CalendarView, RangeDays } from '@/@types/common/big-calendar';
 import type { LanguagePreference } from '@/integrations/i18n/config';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { createLocalStorageOrNoop } from '@/stores/persist-storage';
 import type { ForegroundOverride } from '@/utils/common/apply-preferences';
 import { snapCalendarZoom } from '@/utils/common/calendar-zoom';
 import {
@@ -116,21 +117,6 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
 const DEFAULT_DIRTY_FIELDS: DirtyAppearanceFields = {
   theme: false,
   language: false
-};
-
-const createStorage = (): Storage => {
-  if (typeof window === 'undefined') {
-    return {
-      length: 0,
-      clear: () => undefined,
-      getItem: () => null,
-      key: () => null,
-      setItem: () => undefined,
-      removeItem: () => undefined
-    } satisfies Storage;
-  }
-
-  return window.localStorage;
 };
 
 function sanitizeCalendarZoom(zoom: number): number {
@@ -336,7 +322,7 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
     }),
     {
       name: STORAGE_KEY,
-      storage: createJSONStorage(createStorage),
+      storage: createJSONStorage(createLocalStorageOrNoop),
       partialize: (state) => ({
         calendar: state.calendar,
         appearance: state.appearance,

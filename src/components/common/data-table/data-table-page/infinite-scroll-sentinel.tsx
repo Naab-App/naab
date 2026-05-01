@@ -7,26 +7,22 @@ interface InfiniteScrollSentinelProps<TData> {
   dataTablePage: DataTablePageResult<TData>;
 }
 
-export function InfiniteScrollSentinel<TData>({
-  dataTablePage
-}: InfiniteScrollSentinelProps<TData>) {
+export function InfiniteScrollSentinel<TData>(
+  props: InfiniteScrollSentinelProps<TData>
+) {
   const { t } = useTranslation();
-  const {
-    hasMoreRows: hasMore,
-    isLoadingMore: isLoading,
-    sentinelRef
-  } = dataTablePage;
+  const { hasMoreRows, isLoadingMore, sentinelRef } = props.dataTablePage;
 
-  if (!hasMore && !isLoading) {
+  if (!hasMoreRows && !isLoadingMore) {
     return null;
   }
 
   return (
     <div
       ref={sentinelRef}
-      className={cn('flex justify-center py-3', !isLoading && 'h-1 py-0')}
+      className={cn('flex justify-center py-3', !isLoadingMore && 'h-1 py-0')}
     >
-      {isLoading && (
+      {isLoadingMore && (
         <div className="flex items-center justify-center size-10 rounded-full border border-border-default bg-background-card shadow-xs">
           <LoadingSpinner size="xxs" color="primary" removePadding />
           <span className="sr-only">{t('common.dataTable.loadingMore')}</span>

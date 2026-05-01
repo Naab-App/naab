@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
-import type {
-  VisitListResponse,
-  VisitStatus as ApiVisitStatus
-} from '@/lib/convex/data/visits';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
+import type {
+  VisitStatus as ApiVisitStatus,
+  VisitListResponse
+} from '@/lib/convex/data/visits';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { addMinutes, format, isAfter, parseISO, startOfDay } from 'date-fns';
+import { FALLBACK_VISIT_END_DURATION_MINUTES } from '@/constants/pages/_app/visits';
 import { isVisitLate } from '@/utils/common/visit-status';
 
 type ApiVisit = VisitListResponse['data'][number];
@@ -114,7 +115,7 @@ function transformApiVisit(
   const startTime = parseISO(startSource);
   const endTime = visit.endTime
     ? parseISO(visit.endTime)
-    : addMinutes(startTime, 30);
+    : addMinutes(startTime, FALLBACK_VISIT_END_DURATION_MINUTES);
 
   const title = visit.title ?? visit.notes ?? 'Visit';
   const branchName = visit.branchId

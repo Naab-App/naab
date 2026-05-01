@@ -17,15 +17,12 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
-
 interface PasswordDialogProps {
   profile: ProfileHook;
 }
 
 export function PasswordDialog(props: PasswordDialogProps) {
   const { t } = useTranslation();
-  const shouldAutoFocus = canAutoFocus();
   const { profile } = props;
   const passwordDialog = profile.passwordDialog;
   const dialogKey = profile.hasPassword ? 'changeDialog' : 'setDialog';
@@ -50,7 +47,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
               control={passwordDialog.otpForm.control}
               name="code"
               render={({ field: { ref, ...field } }) => (
-                <FormItem className="flex w-full flex-col items-center gap-y-3 py-1 px-1">
+                <FormItem className="w-full items-center py-1 px-1">
                   <FormControl>
                     <OtpInputField
                       field={field}
@@ -59,7 +56,6 @@ export function PasswordDialog(props: PasswordDialogProps) {
                       otpLength={passwordDialog.otpLength}
                       onComplete={() => passwordDialog.onOtpSubmit()}
                       isVerifying={passwordDialog.isSubmittingPassword}
-                      shouldAutoFocus={shouldAutoFocus}
                       otpGroupWidth="sm"
                     />
                   </FormControl>
@@ -141,7 +137,6 @@ export function PasswordDialog(props: PasswordDialogProps) {
                     }}
                     placeholder={t('settings.password.passwordPlaceholder')}
                     autoComplete="new-password"
-                    autoFocus={shouldAutoFocus}
                   />
                 </FormControl>
                 <FormMessage />

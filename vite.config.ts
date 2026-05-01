@@ -181,12 +181,22 @@ export default defineConfig(({ mode }) => {
       sourcemap: isPreviewBuild,
       rollupOptions: {
         output: {
-          manualChunks: {
-            'vendor-tanstack': [
-              '@tanstack/react-router',
-              '@tanstack/react-table'
-            ],
-            'vendor-ui': ['radix-ui', 'motion']
+          manualChunks: (id: string) => {
+            const normalizedId = id.replaceAll('\\', '/');
+
+            if (
+              normalizedId.includes('/node_modules/@tanstack/react-router/') ||
+              normalizedId.includes('/node_modules/@tanstack/react-table/')
+            ) {
+              return 'vendor-tanstack';
+            }
+
+            if (
+              normalizedId.includes('/node_modules/radix-ui/') ||
+              normalizedId.includes('/node_modules/motion/')
+            ) {
+              return 'vendor-ui';
+            }
           }
         }
       },

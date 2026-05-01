@@ -15,8 +15,8 @@ export function PageFooter(props: PageFooterProps) {
         type="button"
         variant="primary"
         layout="full"
-        weight="medium"
         size="xl"
+        className="font-medium"
         disabled={!props.selectClinic.canContinue}
         loading={props.selectClinic.isSwitching}
         onClick={props.selectClinic.handleContinue}
@@ -27,7 +27,6 @@ export function PageFooter(props: PageFooterProps) {
         <Button
           type="button"
           variant="link"
-          weight="medium"
           className="h-6 min-h-6 max-h-6 py-0 text-sm leading-6 text-muted-foreground opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 hover:no-underline focus-visible:no-underline"
           size="lg"
           onClick={props.selectClinic.handleCreateClinic}

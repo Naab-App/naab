@@ -1,6 +1,6 @@
 import type { Expense } from '@/lib/convex/data/clinic';
-import { Tabs } from '@/components/common/custom-tabs';
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
+import { DataTableTabsSection } from '@/components/common/data-table/data-table-tabs-section';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { useClinicPage } from '@/hooks/pages/_app/clinic/clinic-page';
 import type { ExpenseDetailDialogHook } from '@/hooks/pages/_app/clinic/expense-detail-dialog';
@@ -21,14 +21,11 @@ export function ClinicTableSection(props: ClinicTableSectionProps) {
   const tableContainerClassName = cn('pt-0', !isMobile && 'pb-4');
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 w-full">
-      <div className="px-4 md:pt-4 shrink-0">
-        <Tabs
-          tabs={props.clinicPage.tabs.tabs}
-          activeTab={props.clinicPage.tabFilter}
-          onTabChange={props.clinicPage.handleTabFilterChange}
-        />
-      </div>
+    <DataTableTabsSection
+      tabs={props.clinicPage.tabs.tabs}
+      activeTab={props.clinicPage.tabFilter}
+      onTabChange={props.clinicPage.handleTabFilterChange}
+    >
       {props.clinicPage.tabFilter === 'top-doctors' && (
         <DataTablePage
           {...props.clinicPage.dentistDataTableProps}
@@ -48,6 +45,6 @@ export function ClinicTableSection(props: ClinicTableSectionProps) {
           onRowClick={handleExpenseRowClick}
         />
       )}
-    </div>
+    </DataTableTabsSection>
   );
 }

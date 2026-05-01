@@ -41,6 +41,8 @@ export interface DataTableCoreProps<TData> {
   hideEmptyState?: boolean;
   suppressRowInteractions?: boolean;
   highlightedRowId?: string;
+  highlightedRowClassName?: string;
+  suppressHighlightedRowTransition?: boolean;
   highlightVersion?: number;
   getRowId?: (row: TData) => string;
 }

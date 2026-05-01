@@ -1,10 +1,8 @@
-import type { Translate } from '@/@types/pages/_app/sales/download-invoice';
 import {
   ensureLocaleLoaded,
   i18n,
   resolveLocale
 } from '@/integrations/i18n/config';
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 import {
@@ -12,16 +10,19 @@ import {
   getFamily,
   getInvoice
 } from '@/lib/convex/client-functions';
-import type {
-  InvoiceListItem,
-  InvoicePayment
-} from '@/lib/convex/data/invoices';
+import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { toPatientRequestArgs } from '@/lib/convex/data/patients';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 import { parseNumeric } from '@/utils/common/currency';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
+import {
+  getInvoiceStatusLabel,
+  getLatestInvoicePayment,
+  isPrintableInvoicePayment
+} from '@/utils/pages/_app/sales/invoice-payment-utils';
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
@@ -42,20 +43,6 @@ function getPatientPhone(
   }
 
   return null;
-}
-
-function getStatusLabel(
-  status: InvoiceListItem['status'],
-  t: Translate
-): string {
-  const key = `sales.table.tabs.${status}`;
-  const label = t(key);
-
-  return label === key ? status : label;
-}
-
-function isPrintablePayment(payment: InvoicePayment): boolean {
-  return !payment.isReadOnly && payment.sourceType !== 'patient_balance';
 }
 
 export async function downloadInvoice(invoice: InvoiceListItem) {
@@ -163,7 +150,7 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
   }));
 
   const effectiveStatus = effectiveInvoice.status ?? invoice.status;
-  const statusLabel = getStatusLabel(effectiveStatus, t);
+  const statusLabel = getInvoiceStatusLabel(effectiveStatus, t);
   const treatmentCountLabel = t('sales.invoicePdf.treatmentCount', {
     count: treatments.length
   });
@@ -171,18 +158,9 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
     (effectiveInvoice as { dueDate?: string | null }).dueDate ??
     (invoice as { dueDate?: string | null }).dueDate;
   const effectiveCreatedAt = effectiveInvoice.createdAt ?? invoice.createdAt;
-  const payments = invoiceDetails?.payments?.filter(isPrintablePayment) ?? [];
-  const latestPayment = payments.reduce<InvoicePayment | null>(
-    (latest, current) => {
-      if (!latest) return current;
-
-      return new Date(current.receivedAt).getTime() >
-        new Date(latest.receivedAt).getTime()
-        ? current
-        : latest;
-    },
-    null
-  );
+  const payments =
+    invoiceDetails?.payments?.filter(isPrintableInvoicePayment) ?? [];
+  const latestPayment = getLatestInvoicePayment(payments);
 
   const isPaid = effectiveStatus === 'paid';
   const isPartiallyPaid = effectiveStatus === 'partial';

@@ -5,6 +5,7 @@ import {
   persistOtpResendNotBefore,
   readPersistedOtpResendNotBefore
 } from '@/lib/auth/otp-resend-cooldown';
+import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 import { syncFreshAuthSession } from '@/lib/convex/auth-session';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { getAppError, handleAppError, handleFormAppError } from '@/lib/errors';
@@ -15,11 +16,11 @@ import {
   type VerifyOtpFormSchema,
   createVerifyOtpFormSchema
 } from '@/schemas/pages/_auth/verify-otp';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 const SETTINGS_PASSWORD_OTP_FLOW = 'settings-password-change' as const;
 
@@ -51,7 +52,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
   const email = props.email;
   const hasPassword = props.hasPassword;
   const { signIn } = authHooks.useAuthActions();
-  const [isOpen, setIsOpen] = useState(false);
+  const dialogOpenState = useDialogOpenState();
   const [step, setStep] = useState<PasswordDialogStep>('password');
   const [isSendingCode, setIsSendingCode] = useState(false);
   const [isSubmittingPassword, setIsSubmittingPassword] = useState(false);
@@ -116,7 +117,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
   }, [email]);
 
   useEffect(() => {
-    if (!isOpen) {
+    if (!dialogOpenState.isOpen) {
       return;
     }
 
@@ -138,7 +139,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
     pendingPasswordRef.current = null;
     setIsSendingCode(false);
     setIsSubmittingPassword(false);
-  }, [isOpen, otpForm, passwordForm, email]);
+  }, [dialogOpenState.isOpen, otpForm, passwordForm, email]);
 
   useEffect(() => {
     if (!resendAvailableAt) {
@@ -174,14 +175,6 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
       document.removeEventListener('click', handleClick);
     };
   }, [isSendingCode, step]);
-
-  const openDialog = useCallback(() => {
-    setIsOpen(true);
-  }, []);
-
-  const closeDialog = useCallback(() => {
-    setIsOpen(false);
-  }, []);
 
   const proceedToOtpStep = useCallback(async () => {
     const notBefore = readPersistedOtpResendNotBefore(
@@ -249,7 +242,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
         await syncFreshAuthSession();
         clearOtpResendCooldown(SETTINGS_PASSWORD_OTP_FLOW, email);
         setResendAvailableAt(null);
-        closeDialog();
+        dialogOpenState.closeDialog();
       } catch (error) {
         if (isOtpStepError(error)) {
           otpForm.setValue('code', '');
@@ -267,7 +260,15 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
         setIsSubmittingPassword(false);
       }
     },
-    [closeDialog, email, hasPassword, otpForm, passwordForm, signIn, t]
+    [
+      dialogOpenState.closeDialog,
+      email,
+      hasPassword,
+      otpForm,
+      passwordForm,
+      signIn,
+      t
+    ]
   );
 
   const onOtpSubmit = otpForm.handleSubmit(async (values) => {
@@ -282,11 +283,11 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
     if (isBusy) {
       return;
     }
-    closeDialog();
-  }, [closeDialog, isBusy]);
+    dialogOpenState.closeDialog();
+  }, [dialogOpenState.closeDialog, isBusy]);
 
   return {
-    isOpen,
+    ...dialogOpenState,
     step,
     otpForm,
     passwordForm,
@@ -298,8 +299,6 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
     otpLength: EMAIL_OTP_LENGTH,
     isResendCooldownActive,
     resendAvailableAt,
-    openDialog,
-    closeDialog,
     onOtpSubmit,
     onPasswordSubmit,
     onResend,

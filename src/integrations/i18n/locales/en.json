@@ -45,6 +45,7 @@
     "saveChanges": "Save Changes",
     "cancel": "Cancel",
     "delete": "Delete",
+    "remove": "Remove",
     "download": "Download",
     "edit": "Edit",
     "menu": "Menu",
@@ -57,9 +58,9 @@
     "copied": "Copied",
     "clickToReveal": "Click to reveal",
     "passwordStrength": {
-      "minLength": "Minimum 8 characters",
-      "numbers": "Numbers",
-      "specialSymbols": "Special symbols"
+      "minLength": "Min. 8 chars",
+      "numbers": "Number",
+      "specialSymbols": "Symbol"
     },
     "scrollToPreviousCard": "Scroll to previous card",
     "scrollToNextCard": "Scroll to next card",
@@ -636,8 +637,13 @@
     "invitations": {
       "title": "Pending Invitations",
       "roleLabel": "Role: {{role}}",
-      "accept": "Accept",
-      "decline": "Decline"
+      "accept": "Accept invitation",
+      "decline": "Decline invitation"
+    },
+    "acceptInvitationDialog": {
+      "title": "Accept invitation",
+      "description": "You're about to join {{clinicName}} as {{role}}.",
+      "confirmButton": "Accept invitation"
     }
   },
   "switchClinic": {
@@ -783,7 +789,8 @@
       "roleDescriptions": {
         "admin": "Full access to staff, branches, settings, and all clinic data.",
         "dentist": "Can manage their own visits and assigned patients.",
-        "receptionist": "Can manage visits, patients, and invoices without admin access."
+        "receptionist": "Can manage visits, patients, and invoices without admin access.",
+        "member": "Basic clinic member access without administrative permissions."
       }
     }
   },
@@ -1020,8 +1027,7 @@
     },
     "notFoundPage": {
       "title": "Page not found",
-      "description": "The page you're looking for doesn't exist or may have been moved.",
-      "goHome": "Go to home"
+      "description": "The page you're looking for doesn't exist or may have been moved."
     },
     "oauth": {
       "access_denied": "You cancelled the login process. Please try again.",
@@ -1058,7 +1064,7 @@
       "ROLE_NOT_FOUND": "Role was not found.",
       "PERMISSION_NOT_FOUND": "Permission was not found.",
       "NOTIFICATION_NOT_FOUND": "Notification was not found.",
-      "USER_NOT_FOUND": "No Naab account exists for that email yet. Ask them to sign up at Naab first, then try the invitation again.",
+      "USER_NOT_FOUND": "No Naab account for this email. Ask them to sign up first.",
       "INVITATION_NOT_FOUND": "Invitation was not found.",
       "CLINIC_SLUG_TAKEN": "This clinic URL is already taken. Please choose a different one.",
       "ROLE_NAME_TAKEN": "A role with this name already exists.",
@@ -1265,6 +1271,7 @@
     },
     "untitledVisit": "Visit",
     "unknownPatient": "Unknown Patient",
+    "unknownDentist": "Unknown Dentist",
     "late": "Overdue",
     "timeZone": {
       "selectorLabel": "Select timezone",
@@ -1581,7 +1588,9 @@
   "pricingDialog": {
     "title": "Upgrade Your Practice",
     "mostPopular": "Most Popular",
+    "choosePlan": "Choose Plan",
     "upgradePlan": "Upgrade Plan",
+    "switchPlan": "Switch Plan",
     "currentPlan": "Current Plan",
     "trialPlan": "Trial Plan",
     "monthly": "/month",
@@ -2519,11 +2528,36 @@
       },
       "paymentReceived": {
         "title": "Payment Received",
-        "description": "Payment of ₪{{amount}} received for invoice {{invoiceNumber}}"
+        "description": "Payment of {{amount}} received for {{patientName}}. Your share is {{yourCut}}."
       },
       "visitAssigned": {
         "title": "New Visit Assigned",
-        "description": "{{assignedBy}} assigned you a visit with {{patientName}}"
+        "description": "A visit with {{patientName}} was assigned to you."
+      },
+      "visitShifted": {
+        "title": "Visit Rescheduled",
+        "description": "A visit with {{patientName}} was rescheduled."
+      },
+      "visitsBulkShifted": {
+        "title_one": "{{count}} Visit Rescheduled",
+        "title_other": "{{count}} Visits Rescheduled",
+        "description": "Multiple visits were rescheduled."
+      },
+      "visitCancelledByOther": {
+        "title": "Visit Cancelled",
+        "description": "A visit with {{patientName}} was cancelled."
+      },
+      "visitNoShowByOther": {
+        "title": "Visit Marked As No-show",
+        "description": "A visit with {{patientName}} was marked as no-show."
+      },
+      "staffAdded": {
+        "title": "Staff Member Joined",
+        "description": "{{name}} joined the clinic."
+      },
+      "staffRemoved": {
+        "title": "Staff Member Left",
+        "description": "{{name}} left the clinic."
       },
       "permissionChanged": {
         "title": "Permissions Updated",
@@ -2535,7 +2569,7 @@
       },
       "clinicInvited": {
         "title": "Clinic Invitation",
-        "description": "{{inviterName}} invited you to join {{organizationName}}"
+        "description": "{{inviterName}} invited you to join {{clinicName}}"
       }
     }
   },
@@ -2725,6 +2759,16 @@
     "noTreatmentsSearchDescription": "Try adjusting your search",
     "equipmentChipLabel": "Equipment",
     "treatmentsChipLabel": "Treatments",
+    "noTreatmentsInVisit": "No treatments in this visit",
+    "noTreatmentsInInvoice": "No treatments in this invoice",
+    "visitTreatments": "Visit treatments",
+    "invoiceTreatments": "Invoice treatments",
+    "treatments": "Treatments",
+    "treatmentHistory": "Treatment history",
+    "total": "Total",
+    "noDate": "No date",
+    "filteringByTooth": "Filtering by tooth",
+    "noHistory": "No treatment history",
     "visitStatus": {
       "draft": "Draft",
       "scheduled": "Scheduled",
@@ -2849,13 +2893,16 @@
   "admin": {
     "replays": {
       "title": "Session replays",
+      "documentTitle": "Session replay",
       "accessDenied": "You do not have access to this page.",
       "columns": {
         "title": "Title"
       },
       "detail": {
         "title": "Report",
-        "description": "Description"
+        "description": "Description",
+        "loadingReplay": "Loading replay...",
+        "replayError": "Unable to load this replay."
       },
       "player": {
         "play": "Play",
@@ -2880,7 +2927,10 @@
         "descriptionField": "Description",
         "descriptionPlaceholder": "Optional details…",
         "save": "Save bookmark",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "tooCloseToExisting": "This bookmark is too close to an existing bookmark.",
+        "seekBarNotReady": "The replay timeline is not ready yet.",
+        "saveSuccess": "Bookmark saved"
       }
     }
   },

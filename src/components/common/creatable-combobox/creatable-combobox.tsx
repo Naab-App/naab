@@ -10,7 +10,7 @@ import {
   ComboboxList
 } from '@/components/ui/combobox';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
-import { useDebounce } from '@/hooks/common/use-debounce';
+import { useDebounce } from '@/hooks/common/debounce';
 
 interface CreatableComboboxProps {
   options: string[];

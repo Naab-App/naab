@@ -6,7 +6,6 @@ import {
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface ProductPickerPropsHook {
   branchId: string;
@@ -161,7 +160,7 @@ export function useProductPicker(props: ProductPickerPropsHook) {
   }, []);
 
   React.useEffect(() => {
-    if (isOpen && searchInputRef.current && canAutoFocus()) {
+    if (isOpen && searchInputRef.current) {
       setTimeout(() => {
         searchInputRef.current?.focus();
       }, 0);

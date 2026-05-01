@@ -9,6 +9,11 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
 import { parseNumeric } from '@/utils/common/currency';
+import {
+  getInvoicePaymentReceiptNumber,
+  getInvoicePaymentTimestamp,
+  isPrintableInvoicePayment
+} from '@/utils/pages/_app/sales/invoice-payment-utils';
 import { previewPaymentReceipt } from '@/utils/pages/_app/sales/preview-payment';
 
 interface InvoicePaymentsExpansionRowPropsHook {
@@ -27,20 +32,13 @@ interface PendingUpdateAmount {
 }
 
 function mapInvoicePaymentToRecord(payment: InvoicePayment): PaymentRecord {
-  const paymentWithNumber = payment as InvoicePayment & {
-    paymentNumber?: number;
-  };
-  const receiptNumber = paymentWithNumber.paymentNumber
-    ? `PAYMENT-${paymentWithNumber.paymentNumber}`
-    : (payment.reference ?? payment.id);
-
   return {
     id: payment.id,
     amount: parseNumeric(payment.amount),
     paymentDate: payment.receivedAt,
     paymentMethod: payment.paymentMethod,
-    receiptNumber,
-    isReadOnly: payment.isReadOnly ?? payment.sourceType === 'patient_balance'
+    receiptNumber: getInvoicePaymentReceiptNumber(payment),
+    isReadOnly: !isPrintableInvoicePayment(payment)
   };
 }
 
@@ -65,7 +63,7 @@ export function useInvoicePaymentsExpansionRow(
 
   const handleRefundClick = (paymentId: string) => {
     const payment = payments.find((p: InvoicePayment) => p.id === paymentId);
-    if (payment && !payment.isReadOnly) {
+    if (payment && isPrintableInvoicePayment(payment)) {
       setPendingRefund({
         paymentId,
         amount: parseNumeric(payment.amount)
@@ -90,7 +88,7 @@ export function useInvoicePaymentsExpansionRow(
 
   const handleUpdateAmountClick = (paymentId: string) => {
     const payment = payments.find((p: InvoicePayment) => p.id === paymentId);
-    if (payment && !payment.isReadOnly) {
+    if (payment && isPrintableInvoicePayment(payment)) {
       const currentAmount = parseNumeric(payment.amount);
       setPendingUpdateAmount({ paymentId, currentAmount });
       setNewAmount(String(currentAmount));
@@ -128,7 +126,7 @@ export function useInvoicePaymentsExpansionRow(
     .slice()
     .sort(
       (a: InvoicePayment, b: InvoicePayment) =>
-        new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime()
+        getInvoicePaymentTimestamp(b) - getInvoicePaymentTimestamp(a)
     )
     .map(mapInvoicePaymentToRecord);
 
@@ -142,7 +140,7 @@ export function useInvoicePaymentsExpansionRow(
       if (!props.invoice) return;
 
       const payment = payments.find((p: InvoicePayment) => p.id === paymentId);
-      if (payment?.isReadOnly) {
+      if (payment && !isPrintableInvoicePayment(payment)) {
         return;
       }
       try {

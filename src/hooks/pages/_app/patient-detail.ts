@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { hooks as allergiesHooks } from '@/lib/convex/data/allergies';
-import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import type { PatientAllergyItem } from '@/lib/convex/data/allergies/types';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import type { PatientResponse } from '@/lib/convex/data/patients/types';
 import type { Id } from '@convex-be/_generated/dataModel';
@@ -9,9 +9,10 @@ import { useHotkey } from '@tanstack/react-hotkeys';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useHasConnectionIssue } from '@/hooks/core/online-status';
+import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useDialogsStore } from '@/stores/dialogs/store';
+import { usePendingPatientDetailActionStore } from '@/stores/pending-patient-detail-action';
 
 export type PatientDetailTab =
   | 'patient-information'
@@ -103,6 +104,9 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
   const [isEditNotesOpen, setIsEditNotesOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const consumePendingUpload = usePendingPatientDetailActionStore(
+    (state) => state.consumePendingUpload
+  );
 
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
 
@@ -248,6 +252,16 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
   useEffect(() => {
     setIsFullScreen(false);
   }, []);
+
+  useEffect(() => {
+    if (!isPatientReady) {
+      return;
+    }
+
+    if (consumePendingUpload(patientId)) {
+      setIsUploadDialogOpen(true);
+    }
+  }, [consumePendingUpload, isPatientReady, patientId]);
 
   const handleSetActiveTab = useCallback(
     (nextTab: PatientDetailTab) => {

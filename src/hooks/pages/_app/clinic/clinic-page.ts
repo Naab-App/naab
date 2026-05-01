@@ -18,25 +18,17 @@ import {
   getClinicExpenseFilterFields,
   getClinicTransactionFilterFields
 } from '@/constants/pages/_app/clinic/filter-fields';
+import {
+  FINANCE_DENTIST_SORT_MAPPING,
+  FINANCE_TRANSACTION_SORT_MAPPING,
+  buildFinanceDataTableProps,
+  buildFinanceSummaryQueryParams
+} from '@/hooks/common/finance-summary-tables';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
+import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import { useClinicTableUi } from '@/hooks/pages/_app/clinic/clinic-table-ui';
-
-const CLINIC_DENTIST_SORT_MAPPING: ColumnSortMapping<DentistSortBy> = {
-  dentistName: 'dentistName',
-  commissionRate: 'commissionRate',
-  procedureCount: 'visitCount',
-  totalEarnings: 'totalEarnings'
-};
-
-const CLINIC_TRANSACTION_SORT_MAPPING: ColumnSortMapping<TransactionSortBy> = {
-  invoiceNumber: 'invoiceNumber',
-  totalAmount: 'totalAmount',
-  clinicShare: 'clinicShare',
-  dentistShare: 'dentistShare',
-  receivedAt: 'receivedAt'
-};
 
 const CLINIC_EXPENSE_SORT_MAPPING: ColumnSortMapping<ExpenseSortBy> = {
   category: 'category',
@@ -70,8 +62,12 @@ export function useClinicPage() {
   const { dentistColumns, transactionColumns, expenseColumns, tabs, labels } =
     useClinicTableUi();
 
-  const dentistSort = useTableSort(CLINIC_DENTIST_SORT_MAPPING);
-  const transactionSort = useTableSort(CLINIC_TRANSACTION_SORT_MAPPING);
+  const dentistSort = useTableSort<DentistSortBy>(
+    FINANCE_DENTIST_SORT_MAPPING
+  );
+  const transactionSort = useTableSort<TransactionSortBy>(
+    FINANCE_TRANSACTION_SORT_MAPPING
+  );
   const expenseSort = useTableSort(CLINIC_EXPENSE_SORT_MAPPING);
 
   const [dentistSearch, setDentistSearch] = useState('');
@@ -91,17 +87,9 @@ export function useClinicPage() {
     [t]
   );
 
-  const handleFiltersChange = useCallback(
-    (encoded: string | undefined) => {
-      navigate({
-        from: '/clinic',
-        to: '/clinic',
-        search: (prev) => ({ ...prev, filters: encoded }),
-        replace: true
-      });
-    },
-    [navigate]
-  );
+  const { onFiltersChange: handleFiltersChange } = useUrlFilterSync({
+    to: '/clinic'
+  });
 
   const dentistFilterParam = tabFilter === 'top-doctors' ? filters : undefined;
   const transactionFilterParam =
@@ -130,29 +118,19 @@ export function useClinicPage() {
   });
 
   const summaryQueryParams = useMemo(() => {
-    const params: GetTreasurySummaryQueryParams = {};
-    const activeSearch =
-      tabFilter === 'top-doctors' ? dentistSearch : transactionSearch;
-    const activeFilter =
-      tabFilter === 'top-doctors'
-        ? dentistTableFilters.serializedFilter
-        : transactionTableFilters.serializedFilter;
-    if (activeSearch) {
-      params.search = activeSearch;
-    }
-    if (activeFilter) {
-      params.filter = activeFilter;
-    }
-    if (dentistSort.sortParams.sortBy) {
-      params.dentistSortBy = dentistSort.sortParams.sortBy;
-      params.dentistSortOrder = dentistSort.sortParams.sortOrder;
-    }
-    if (transactionSort.sortParams.sortBy) {
-      params.transactionSortBy = transactionSort.sortParams.sortBy;
-      params.transactionSortOrder = transactionSort.sortParams.sortOrder;
-    }
-
-    return Object.keys(params).length > 0 ? params : undefined;
+    return buildFinanceSummaryQueryParams<
+      DentistSortBy,
+      TransactionSortBy,
+      GetTreasurySummaryQueryParams
+    >({
+      isDentistTabActive: tabFilter === 'top-doctors',
+      dentistSearch,
+      transactionSearch,
+      dentistFilter: dentistTableFilters.serializedFilter,
+      transactionFilter: transactionTableFilters.serializedFilter,
+      dentistSortParams: dentistSort.sortParams,
+      transactionSortParams: transactionSort.sortParams
+    });
   }, [
     tabFilter,
     dentistSearch,
@@ -209,18 +187,19 @@ export function useClinicPage() {
   const expensesData = expensesQuery.data?.data ?? [];
 
   const dentistDataTableProps = useMemo(
-    (): DataTablePageProps<DentistEarning, unknown> => ({
-      tableId: 'clinic-top-doctors',
-      columns: dentistColumns,
-      data: dentistsData,
-      isLoading: summaryQuery.isLoading,
-      isFetching: summaryQuery.isFetching,
-      labels: labels.topDoctors,
-      advancedFilters: dentistTableFilters.advancedFilters,
-      onSearchChange: setDentistSearch,
-      columnSortMapping: dentistSort.columnSortMapping,
-      onSortingChange: dentistSort.onSortingChange
-    }),
+    (): DataTablePageProps<DentistEarning, unknown> =>
+      buildFinanceDataTableProps({
+        tableId: 'clinic-top-doctors',
+        columns: dentistColumns,
+        data: dentistsData,
+        isLoading: summaryQuery.isLoading,
+        isFetching: summaryQuery.isFetching,
+        labels: labels.topDoctors,
+        advancedFilters: dentistTableFilters.advancedFilters,
+        onSearchChange: setDentistSearch,
+        columnSortMapping: dentistSort.columnSortMapping,
+        onSortingChange: dentistSort.onSortingChange
+      }),
     [
       dentistColumns,
       dentistsData,
@@ -234,18 +213,19 @@ export function useClinicPage() {
   );
 
   const transactionDataTableProps = useMemo(
-    (): DataTablePageProps<RecentTransaction, unknown> => ({
-      tableId: 'clinic-transactions',
-      columns: transactionColumns,
-      data: transactionsData,
-      isLoading: summaryQuery.isLoading,
-      isFetching: summaryQuery.isFetching,
-      labels: labels.transactions,
-      advancedFilters: transactionTableFilters.advancedFilters,
-      onSearchChange: setTransactionSearch,
-      columnSortMapping: transactionSort.columnSortMapping,
-      onSortingChange: transactionSort.onSortingChange
-    }),
+    (): DataTablePageProps<RecentTransaction, unknown> =>
+      buildFinanceDataTableProps({
+        tableId: 'clinic-transactions',
+        columns: transactionColumns,
+        data: transactionsData,
+        isLoading: summaryQuery.isLoading,
+        isFetching: summaryQuery.isFetching,
+        labels: labels.transactions,
+        advancedFilters: transactionTableFilters.advancedFilters,
+        onSearchChange: setTransactionSearch,
+        columnSortMapping: transactionSort.columnSortMapping,
+        onSortingChange: transactionSort.onSortingChange
+      }),
     [
       transactionColumns,
       transactionsData,

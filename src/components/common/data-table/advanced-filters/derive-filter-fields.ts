@@ -3,28 +3,12 @@ import type {
   FilterFieldType
 } from '@/@types/common/advanced-filters';
 import type { ColumnDef } from '@tanstack/react-table';
+import {
+  getTableColumnAccessorKey,
+  getTableColumnId
+} from '@/utils/common/table-column-id';
 
 const EXCLUDED_COLUMN_IDS = new Set(['actions', 'select', 'expand', 'drag']);
-
-function getColumnAccessorKey<TData, TValue>(
-  column: ColumnDef<TData, TValue>
-): string | undefined {
-  if ('accessorKey' in column && typeof column.accessorKey === 'string') {
-    return column.accessorKey;
-  }
-
-  return undefined;
-}
-
-function getColumnId<TData, TValue>(
-  column: ColumnDef<TData, TValue>
-): string | undefined {
-  const accessorKey = getColumnAccessorKey(column);
-  if (accessorKey) return accessorKey;
-  if ('id' in column && typeof column.id === 'string') return column.id;
-
-  return undefined;
-}
 
 function getColumnLabel<TData, TValue>(
   column: ColumnDef<TData, TValue>,
@@ -68,7 +52,7 @@ function findFirstNonNullValue<TData>(
 function isSimpleAccessor<TData, TValue>(
   column: ColumnDef<TData, TValue>
 ): boolean {
-  const key = getColumnAccessorKey(column);
+  const key = getTableColumnAccessorKey(column);
   if (!key) return false;
 
   return !key.includes('.');
@@ -81,7 +65,7 @@ export function deriveFilterFields<TData, TValue>(
   const fields: FilterFieldDefinition[] = [];
 
   for (const column of columns) {
-    const colId = getColumnId(column);
+    const colId = getTableColumnId(column);
     if (!colId) continue;
     if (EXCLUDED_COLUMN_IDS.has(colId)) continue;
 
@@ -92,7 +76,7 @@ export function deriveFilterFields<TData, TValue>(
     if (!isSimpleAccessor(column) && !meta.filterType) continue;
 
     const label = meta.filterLabel ?? getColumnLabel(column, colId);
-    const fieldId = getColumnAccessorKey(column) ?? colId;
+    const fieldId = getTableColumnAccessorKey(column) ?? colId;
 
     if (meta.filterType) {
       const field: FilterFieldDefinition = {

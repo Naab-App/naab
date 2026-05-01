@@ -2,7 +2,7 @@ import { StarIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { PricingFeature } from '@/components/dialogts/common/pricing-dialog/pricing-feature';
-import { Button } from '@/components/ui/button';
+import { Button, type ButtonProps } from '@/components/ui/button';
 import type {
   PricingDialogHook,
   PricingPlan
@@ -14,20 +14,39 @@ interface PricingCardProps {
   plan: PricingPlan;
   pricingDialog: PricingDialogHook;
   compact?: boolean;
+  actionButtonSize?: ButtonProps['size'];
+  actionLabelKey?: string;
+  isActionDisabled?: boolean;
+  onActionClick?: () => void;
 }
 
 export function PricingCard(props: PricingCardProps) {
   const { t } = useTranslation();
   const isCurrentPlan = props.pricingDialog.currentPlanId === props.plan.id;
   const isTrialing = props.pricingDialog.isTrialing && isCurrentPlan;
-  const isLoading =
-    props.pricingDialog.isUpgrading &&
-    props.pricingDialog.selectedPlanId === props.plan.id;
+  const isActionDisabled =
+    props.isActionDisabled ?? (isCurrentPlan || !!props.plan.actionDisabled);
   const compact = props.compact ?? false;
+  const actionButtonSize = props.actionButtonSize ?? 'lgTall';
+  const actionLabelKey = props.actionLabelKey ?? props.plan.buttonKey;
   const priceLabel = formatSubscriptionPlanPrice(props.plan.price);
   const monthlyPriceLabel = props.plan.priceMonthly
     ? formatSubscriptionPlanPrice(props.plan.priceMonthly)
     : null;
+
+  const handleClick = () => {
+    if (isActionDisabled) {
+      return;
+    }
+
+    if (props.onActionClick) {
+      props.onActionClick();
+
+      return;
+    }
+
+    props.pricingDialog.handlePlanAction(props.plan.id);
+  };
 
   if (compact) {
     return (
@@ -77,15 +96,14 @@ export function PricingCard(props: PricingCardProps) {
             variant={isCurrentPlan ? 'outline' : props.plan.buttonVariant}
             size="sm"
             className="shrink-0"
-            onClick={() => props.pricingDialog.handlePlanAction(props.plan.id)}
-            loading={isLoading}
-            disabled={isCurrentPlan || props.pricingDialog.isUpgrading}
+            onClick={handleClick}
+            disabled={isActionDisabled}
           >
             {isCurrentPlan
               ? isTrialing
                 ? t('pricingDialog.trialPlan')
                 : t('pricingDialog.currentPlan')
-              : t(props.plan.buttonKey)}
+              : t(actionLabelKey)}
           </Button>
         </div>
         <p className="text-sm text-text-secondary mt-2 line-clamp-2">
@@ -143,17 +161,16 @@ export function PricingCard(props: PricingCardProps) {
       </div>
       <Button
         variant={isCurrentPlan ? 'outline' : props.plan.buttonVariant}
-        size="lgTall"
+        size={actionButtonSize}
         className="w-full mb-8"
-        onClick={() => props.pricingDialog.handlePlanAction(props.plan.id)}
-        loading={isLoading}
-        disabled={isCurrentPlan || props.pricingDialog.isUpgrading}
+        onClick={handleClick}
+        disabled={isActionDisabled}
       >
         {isCurrentPlan
           ? isTrialing
             ? t('pricingDialog.trialPlan')
             : t('pricingDialog.currentPlan')
-          : t(props.plan.buttonKey)}
+          : t(actionLabelKey)}
       </Button>
       <div className="flex flex-col gap-4 grow">
         {props.plan.featuresHeaderKey && (

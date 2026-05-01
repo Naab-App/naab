@@ -1,3 +1,4 @@
+import { STALE_TIME } from '@/api/common/constants';
 import {
   Outlet,
   createFileRoute,
@@ -10,8 +11,7 @@ import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/utils/common/cn';
 
 export const Route = createFileRoute('/_app')({
-  
-  staleTime: 1000 * 60 * 5,
+  staleTime: STALE_TIME.DEFAULT,
   component: RouteComponent
 });
 

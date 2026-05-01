@@ -49,7 +49,6 @@ import {
 } from '@/components/ui/popover';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useDebounce } from '@/hooks/common/debounce';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 interface FamilyDetailsDialogProps {
@@ -453,7 +452,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
                       placeholder={`${t('families.dialog.searchPatientsPlaceholder')}\u2026`}
                       autoComplete="off"
                       spellCheck={false}
-                      autoFocus={isAddPopoverOpen && canAutoFocus()}
+                      autoFocus={isAddPopoverOpen}
                       className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
                     />
                     {isPatientPickerFetching && (
@@ -633,29 +632,29 @@ interface MemberRowProps {
   onSetAsHead: () => void;
 }
 
-function MemberRow({ member, isFirst, onRemove, onSetAsHead }: MemberRowProps) {
+function MemberRow(props: MemberRowProps) {
   const { t } = useTranslation();
 
   return (
     <div
       className={cn(
         'flex w-full items-center gap-3 rounded-xl border border-border-default bg-background-base p-3 transition-colors hover:bg-background-surface',
-        !isFirst && 'mt-3'
+        !props.isFirst && 'mt-3'
       )}
     >
       <UserAvatar
-        name={member.fullName}
+        name={props.member.fullName}
         size="md"
         variant="soft"
         className="shrink-0"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <TruncateText className="min-w-0 w-full text-sm font-medium text-text-primary">
-          {member.fullName}
+          {props.member.fullName}
         </TruncateText>
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        {member.isHead && (
+        {props.member.isHead && (
           <Badge
             variant="outline"
             className="border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400 shrink-0"
@@ -664,14 +663,14 @@ function MemberRow({ member, isFirst, onRemove, onSetAsHead }: MemberRowProps) {
             {t('families.dialog.head')}
           </Badge>
         )}
-        {!member.isHead && (
+        {!props.member.isHead && (
           <IconButton
             variant="ghost"
             size="equal"
             icon={CrownIcon}
             iconProps={{ className: 'size-4', weight: 'regular' }}
             tooltip={t('families.action.setAsHead')}
-            onClick={onSetAsHead}
+            onClick={props.onSetAsHead}
             className="size-8 text-text-tertiary hover:text-amber-600"
           />
         )}
@@ -681,7 +680,7 @@ function MemberRow({ member, isFirst, onRemove, onSetAsHead }: MemberRowProps) {
           icon={TrashIcon}
           iconProps={{ className: 'size-4', weight: 'regular' }}
           tooltip={t('families.dialog.removeMember')}
-          onClick={onRemove}
+          onClick={props.onRemove}
           className="size-8 text-text-tertiary hover:text-destructive hover:bg-destructive/10 active:bg-destructive/15"
         />
       </div>

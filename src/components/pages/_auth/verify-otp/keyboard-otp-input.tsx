@@ -1,12 +1,5 @@
-import { useEffect } from 'react';
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormMessage
-} from '@/components/ui/form';
+import { FormControl, FormField, FormItem } from '@/components/ui/form';
 import type { VerifyOtpHook } from '@/hooks/pages/_auth/verify-otp';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 interface KeyboardOtpInputProps {
@@ -16,36 +9,18 @@ interface KeyboardOtpInputProps {
 export function KeyboardOtpInput(props: KeyboardOtpInputProps) {
   const verifyOtp = props.verifyOtp;
 
-  useEffect(() => {
-    if (!canAutoFocus()) {
-      return;
-    }
-
-    const handleClick = () => {
-      if (!verifyOtp.isVerifying) {
-        verifyOtp.inputRef.current?.focus();
-      }
-    };
-
-    document.addEventListener('click', handleClick);
-
-    return () => {
-      document.removeEventListener('click', handleClick);
-    };
-  }, [verifyOtp.inputRef, verifyOtp.isVerifying]);
-
   return (
     <FormField
       control={verifyOtp.form.control}
       name="code"
       render={({ field, fieldState }) => (
-        <FormItem className="flex w-full flex-col items-center gap-y-3 px-1 py-1">
+        <FormItem className="w-full items-center px-1 py-1">
           <FormControl>
             <div
               data-slot="keyboard-otp-input"
               data-disabled={verifyOtp.isVerifying || undefined}
               data-invalid={fieldState.invalid || undefined}
-              className="group/keyboard-otp relative w-full select-none data-[disabled=true]:opacity-70"
+              className="group/keyboard-otp relative w-full data-[disabled=true]:opacity-70"
             >
               <input
                 ref={(element) => {
@@ -54,6 +29,7 @@ export function KeyboardOtpInput(props: KeyboardOtpInputProps) {
                 }}
                 name={field.name}
                 value={field.value ?? ''}
+                onBeforeInput={verifyOtp.onOtpInputBeforeInput}
                 onChange={verifyOtp.onOtpInputChange}
                 onBlur={field.onBlur}
                 type="text"
@@ -63,7 +39,7 @@ export function KeyboardOtpInput(props: KeyboardOtpInputProps) {
                 inputMode="numeric"
                 pattern="[0-9]*"
                 disabled={verifyOtp.isVerifying}
-                className="sr-only"
+                className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
               />
               <div
                 dir="ltr"
@@ -84,6 +60,9 @@ export function KeyboardOtpInput(props: KeyboardOtpInputProps) {
                       data-filled={slot ? true : undefined}
                       data-reachable={isReachable || undefined}
                       disabled={verifyOtp.isVerifying || !isReachable}
+                      onPointerDown={(event) =>
+                        verifyOtp.onOtpSlotPointerDown(event, index)
+                      }
                       onClick={() => verifyOtp.onOtpSlotClick(index)}
                       className={cn(
                         'flex aspect-square min-w-0 w-full appearance-none items-center justify-center rounded-lg border border-border-default bg-background-base p-0 text-3xl font-semibold text-text-primary shadow-xs transition-all duration-150 sm:text-4xl',
@@ -106,7 +85,6 @@ export function KeyboardOtpInput(props: KeyboardOtpInputProps) {
               </div>
             </div>
           </FormControl>
-          <FormMessage className="text-center" />
         </FormItem>
       )}
     />

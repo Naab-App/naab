@@ -1,5 +1,5 @@
-import { Tabs } from '@/components/common/custom-tabs';
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
+import { DataTableTabsSection } from '@/components/common/data-table/data-table-tabs-section';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useTreasuryPage } from '@/hooks/pages/_app/treasury/treasury-page';
@@ -20,15 +20,13 @@ export function TreasuryTableSection() {
   const tableContainerClassName = cn('pt-0 md:px-6', !isMobile && 'pb-4');
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 w-full">
-      <div className="px-4 md:px-6 md:pt-4 shrink-0">
-        <Tabs
-          tabs={treasuryPage.tabs.tabs}
-          activeTab={treasuryPage.tabFilter}
-          onTabChange={treasuryPage.handleTabFilterChange}
-          inlineBleedClassName="-mx-4 md:-mx-6"
-        />
-      </div>
+    <DataTableTabsSection
+      tabs={treasuryPage.tabs.tabs}
+      activeTab={treasuryPage.tabFilter}
+      onTabChange={treasuryPage.handleTabFilterChange}
+      tabsContainerClassName="md:px-6"
+      inlineBleedClassName="-mx-4 md:-mx-6"
+    >
       {treasuryPage.tabFilter === 'top-doctors' && (
         <DataTablePage
           {...treasuryPage.dentistDataTableProps}
@@ -41,6 +39,6 @@ export function TreasuryTableSection() {
           containerClassName={tableContainerClassName}
         />
       )}
-    </div>
+    </DataTableTabsSection>
   );
 }

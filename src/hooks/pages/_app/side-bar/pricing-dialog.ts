@@ -1,11 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
-import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
-import { subscriptions as subscriptionHooks } from '@/lib/convex/data/subscriptions';
-import { getAppErrorMessage } from '@/lib/errors';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { useSubscription } from '@/hooks/common/subscription';
 import { getSubscriptionPlanDisplayAmounts } from '@/utils/common/subscription-display-pricing';
+import { openWhatsApp } from '@/utils/common/whatsapp';
+
+const PRICING_PLAN_TIER_ORDER = [
+  'starter',
+  'professional',
+  'enterprise'
+] as const;
+
+type PricingPlanId = (typeof PRICING_PLAN_TIER_ORDER)[number];
 
 export interface PricingPlanFeature {
   textKey: string;
@@ -13,7 +17,7 @@ export interface PricingPlanFeature {
 }
 
 export interface PricingPlan {
-  id: string;
+  id: PricingPlanId;
   nameKey: string;
   descriptionKey: string;
   price: number;
@@ -22,6 +26,7 @@ export interface PricingPlan {
   buttonKey: string;
   buttonVariant: 'default' | 'primary' | 'secondary' | 'outline';
   isPopular?: boolean;
+  actionDisabled?: boolean;
   featuresHeaderKey?: string;
   features: PricingPlanFeature[];
 }
@@ -30,11 +35,8 @@ export interface PricingDialogHook {
   open: boolean;
   setOpen: (open: boolean) => void;
   plans: PricingPlan[];
-  selectedPlanId: string | null;
-  setSelectedPlanId: (id: string | null) => void;
-  handlePlanAction: (planId: string) => void;
-  isUpgrading: boolean;
-  currentPlanId: string | null;
+  handlePlanAction: (planId: PricingPlanId) => void;
+  currentPlanId: PricingPlanId | null;
   isTrialing: boolean;
   trialDaysRemaining: number | null;
   isLoading: boolean;
@@ -50,7 +52,7 @@ interface PlanUiMeta {
   features: PricingPlanFeature[];
 }
 
-const PLAN_UI_META: Record<string, PlanUiMeta> = {
+const PLAN_UI_META: Record<PricingPlanId, PlanUiMeta> = {
   starter: {
     nameKey: 'pricingDialog.plans.starter.name',
     descriptionKey: 'pricingDialog.plans.starter.description',
@@ -106,55 +108,82 @@ const PLAN_UI_META: Record<string, PlanUiMeta> = {
   }
 };
 
+function pricingPlanTierIndex(planId: PricingPlanId): number {
+  return PRICING_PLAN_TIER_ORDER.indexOf(planId);
+}
+
+function isPreviousPricingPlan(
+  planId: PricingPlanId,
+  currentPlanId: PricingPlanId | null
+): boolean {
+  if (!currentPlanId) {
+    return false;
+  }
+
+  return pricingPlanTierIndex(planId) < pricingPlanTierIndex(currentPlanId);
+}
+
+function toPricingPlanId(
+  value: string | null | undefined
+): PricingPlanId | null {
+  if (!value) {
+    return null;
+  }
+
+  const normalized = value.toLowerCase();
+  if (
+    normalized === 'starter' ||
+    normalized === 'professional' ||
+    normalized === 'enterprise'
+  ) {
+    return normalized;
+  }
+
+  return null;
+}
+
+function getPlanActionLabelKey(
+  planId: PricingPlanId,
+  currentPlanId: PricingPlanId | null
+) {
+  if (planId === currentPlanId) {
+    return 'pricingDialog.currentPlan';
+  }
+
+  if (!currentPlanId) {
+    return 'pricingDialog.choosePlan';
+  }
+
+  return pricingPlanTierIndex(planId) > pricingPlanTierIndex(currentPlanId)
+    ? 'pricingDialog.upgradePlan'
+    : 'pricingDialog.switchPlan';
+}
+
 export function usePricingDialog(initialOpen = false): PricingDialogHook {
-  const { t } = useTranslation();
   const [open, setOpen] = useState(initialOpen);
-  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
-  const [isUpgrading, setIsUpgrading] = useState(false);
-  const activeClinicData = clinicHooks.useGetActiveClinicSelection().data;
-  const organizationId = activeClinicData?.id;
-  const subscriptionData = useSubscription(organizationId);
-  const changePlanMutation = subscriptionHooks.useChangeSubscriptionPlan();
-  const currentPlanId = subscriptionData.plan;
+  const subscriptionData = useSubscription();
+  const currentPlanId = toPricingPlanId(subscriptionData.plan);
   const isTrialing = subscriptionData.isTrialing;
   const trialDaysRemaining = subscriptionData.trialDaysRemaining;
   const isLoading = subscriptionData.isLoading;
 
   const handlePlanAction = useCallback(
-    async (planId: string) => {
-      if (!organizationId) {
-        toast.error(t('errors.noOrganizationSelected'));
-
+    (planId: PricingPlanId) => {
+      if (
+        planId === currentPlanId ||
+        isPreviousPricingPlan(planId, currentPlanId)
+      ) {
         return;
       }
 
-      if (planId === currentPlanId) {
-        return;
-      }
-
-      setSelectedPlanId(planId);
-      setIsUpgrading(true);
-
-      try {
-        await changePlanMutation.mutateAsync({
-          plan: planId.toUpperCase() as
-            | 'STARTER'
-            | 'PROFESSIONAL'
-            | 'ENTERPRISE'
-        });
-        setOpen(false);
-      } catch (error) {
-        toast.error(getAppErrorMessage(error));
-      } finally {
-        setSelectedPlanId(null);
-        setIsUpgrading(false);
-      }
+      openWhatsApp();
     },
-    [changePlanMutation, organizationId, currentPlanId, t]
+    [currentPlanId]
   );
 
   const plans: PricingPlan[] = useMemo(() => {
-    return Object.entries(PLAN_UI_META).map(([id, meta]) => {
+    return PRICING_PLAN_TIER_ORDER.map((id) => {
+      const meta = PLAN_UI_META[id];
       const amounts = getSubscriptionPlanDisplayAmounts(id);
 
       return {
@@ -164,14 +193,10 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
         price: amounts.annualPerMonth,
         priceMonthly: amounts.monthlyPerMonth,
         billingKey: meta.billingKey,
-        buttonKey:
-          id === currentPlanId
-            ? 'pricingDialog.currentPlan'
-            : currentPlanId
-              ? 'pricingDialog.upgradePlan'
-              : 'pricingDialog.choosePlan',
+        buttonKey: getPlanActionLabelKey(id, currentPlanId),
         buttonVariant: meta.buttonVariant,
         isPopular: meta.isPopular,
+        actionDisabled: isPreviousPricingPlan(id, currentPlanId),
         featuresHeaderKey: meta.featuresHeaderKey,
         features: meta.features
       };
@@ -182,10 +207,7 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
     open,
     setOpen,
     plans,
-    selectedPlanId,
-    setSelectedPlanId,
     handlePlanAction,
-    isUpgrading,
     currentPlanId,
     isTrialing,
     trialDaysRemaining,

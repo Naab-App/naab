@@ -6,29 +6,24 @@ interface DataTableTabsProps<TData> {
   onTabHover?: (value: string) => void;
 }
 
-export function DataTableTabs<TData>({
-  dataTablePage,
-  onTabHover
-}: DataTableTabsProps<TData>) {
-  const tabsConfig = dataTablePage.tabsConfig;
-  const dataTable = dataTablePage.tabsDataTable;
-  const allLabel = dataTablePage.labels?.allTabLabel;
+export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
+  const { labels, tabsConfig, tabsDataTable } = props.dataTablePage;
 
   if (!tabsConfig) {
     return null;
   }
 
-  const activeTab = dataTable.tabFilter;
+  const activeTab = tabsDataTable.tabFilter;
 
   return (
     <Tabs
       tabs={tabsConfig.tabs}
       activeTab={activeTab}
       onTabChange={(value) => {
-        if (value !== activeTab) dataTable.handleTabChange(value);
+        if (value !== activeTab) tabsDataTable.handleTabChange(value);
       }}
-      onTabHover={onTabHover}
-      allLabel={allLabel}
+      onTabHover={props.onTabHover}
+      allLabel={labels?.allTabLabel}
       tabMinWidth={tabsConfig.tabMinWidth}
       tabMaxWidth={tabsConfig.tabMaxWidth}
       showAllTab

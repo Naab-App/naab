@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { executeConvexClinicSwitch } from '@/lib/convex/clinic-switch';
 import {
@@ -6,14 +6,17 @@ import {
   clinics as clinicHooks
 } from '@/lib/convex/data/clinics';
 import { useMutation } from '@/lib/convex/hooks';
-import { handleConvexError } from '@/lib/errors';
-import { ERROR_CODES } from '@/lib/errors';
+import { ERROR_CODES, handleConvexError } from '@/lib/errors';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import { useRouter } from '@tanstack/react-router';
+import { SELECT_CLINIC_INVITATION_SCROLL_TARGET_STORAGE_KEY } from '@/constants/core/notifications-popover';
+import { useEntityDialogState } from '@/hooks/common/entity-dialog-state';
 
 const STALE_LIST_CODES = new Set<string>([
   ERROR_CODES.NOT_A_CLINIC_MEMBER,
   ERROR_CODES.CLINIC_NOT_FOUND
 ]);
+const INVITATION_HIGHLIGHT_MS = 1800;
 
 export interface UnifiedListItem {
   type: 'invitation' | 'clinic';
@@ -27,6 +30,34 @@ export interface UnifiedListItem {
 }
 
 export type SelectClinicHook = ReturnType<typeof useSelectClinic>;
+
+function readInvitationScrollTargetId(): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const value = window.sessionStorage.getItem(
+    SELECT_CLINIC_INVITATION_SCROLL_TARGET_STORAGE_KEY
+  );
+
+  return value && value.trim().length > 0 ? value : null;
+}
+
+function clearInvitationScrollTargetId() {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  window.sessionStorage.removeItem(
+    SELECT_CLINIC_INVITATION_SCROLL_TARGET_STORAGE_KEY
+  );
+}
+
+function escapeSelectorValue(value: string): string {
+  return typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+    ? CSS.escape(value)
+    : value.replace(/"/g, '\\"');
+}
 
 function toUnifiedItem(
   item: ConvexClinicSelectionItem
@@ -45,10 +76,21 @@ function toUnifiedItem(
 
 export function useSelectClinic() {
   const router = useRouter();
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const highlightTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
+  const [invitationScrollTargetId, setInvitationScrollTargetId] = useState(
+    readInvitationScrollTargetId
+  );
+  const [highlightedInvitationId, setHighlightedInvitationId] = useState<
+    string | null
+  >(null);
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
   const [isNavigating, setIsNavigating] = useState(false);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const entityDialogState = useEntityDialogState<UnifiedListItem>();
   const [leavingIds, setLeavingIds] = useState<Set<string>>(
     () => new Set<string>()
   );
@@ -65,6 +107,8 @@ export function useSelectClinic() {
   const clinicsData = clinicsQuery.data;
   const activeClinic = activeClinicQuery.data;
   const activeClinicId = activeClinic?.id ?? null;
+  const isAuthDataLoading =
+    clinicsData === undefined || activeClinic === undefined;
 
   const { activeItems, pendingItems } = useMemo(() => {
     const data = clinicsData ?? [];
@@ -131,9 +175,76 @@ export function useSelectClinic() {
     }
   }, [activeClinicId, clinics, selectedClinicId]);
 
+  useEffect(() => {
+    return () => {
+      if (highlightTimeoutRef.current !== null) {
+        clearTimeout(highlightTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!invitationScrollTargetId || isAuthDataLoading) {
+      return;
+    }
+
+    const hasTargetInvitation = pendingItems.some(
+      (item) => item.id === invitationScrollTargetId
+    );
+    if (!hasTargetInvitation) {
+      clearInvitationScrollTargetId();
+      setInvitationScrollTargetId(null);
+
+      return;
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      const target = scrollContainerRef.current?.querySelector<HTMLElement>(
+        `[data-select-clinic-invitation-id="${escapeSelectorValue(invitationScrollTargetId)}"]`
+      );
+
+      target?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+        inline: 'nearest'
+      });
+      if (highlightTimeoutRef.current !== null) {
+        clearTimeout(highlightTimeoutRef.current);
+      }
+      setHighlightedInvitationId(invitationScrollTargetId);
+      highlightTimeoutRef.current = setTimeout(() => {
+        setHighlightedInvitationId((current) =>
+          current === invitationScrollTargetId ? null : current
+        );
+        highlightTimeoutRef.current = null;
+      }, INVITATION_HIGHLIGHT_MS);
+      clearInvitationScrollTargetId();
+      setInvitationScrollTargetId(null);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [invitationScrollTargetId, isAuthDataLoading, pendingItems]);
+
   const handleSelect = (clinicId: string) => {
     setSelectedClinicId(clinicId);
   };
+
+  const handleCreateClinic = useCallback(() => {
+    void router.navigate({ to: '/create-clinic' });
+  }, [router]);
+
+  const activateClinicAndNavigate = useCallback(
+    async (clinicId: string) => {
+      if (clinicId !== activeClinicId) {
+        await switchClinic.mutateAsync({ clinicId });
+      }
+      await executeConvexClinicSwitch({ router });
+      await router.navigate({ to: '/', replace: true });
+    },
+    [activeClinicId, router, switchClinic]
+  );
 
   const handleContinue = useCallback(async () => {
     const fallbackClinicId = clinics[0]?.id ?? null;
@@ -146,11 +257,7 @@ export function useSelectClinic() {
     setIsNavigating(true);
 
     try {
-      if (effectiveClinicId !== activeClinicId) {
-        await switchClinic.mutateAsync({ clinicId: effectiveClinicId });
-      }
-      await executeConvexClinicSwitch({ router });
-      await router.navigate({ to: '/dashboard', replace: true });
+      await activateClinicAndNavigate(effectiveClinicId);
     } catch (error) {
       setIsNavigating(false);
       const { code } = handleConvexError(error);
@@ -159,21 +266,34 @@ export function useSelectClinic() {
         setSelectedClinicId(null);
       }
     }
-  }, [activeClinicId, clinics, router, selectedClinicId, switchClinic]);
+  }, [activateClinicAndNavigate, clinics, selectedClinicId]);
 
   const handleAcceptInvitation = useCallback(
     async (clinicId: string) => {
       setAcceptingId(clinicId);
       try {
         await acceptInvitation({ clinicId });
+        setSelectedClinicId(clinicId);
+        setIsNavigating(true);
+        await activateClinicAndNavigate(clinicId);
       } catch (error) {
+        setIsNavigating(false);
         handleConvexError(error);
       } finally {
         setAcceptingId(null);
       }
     },
-    [acceptInvitation]
+    [acceptInvitation, activateClinicAndNavigate]
   );
+
+  const confirmAcceptInvitation = useCallback(async () => {
+    const item = entityDialogState.item;
+    if (!item) {
+      return;
+    }
+    await handleAcceptInvitation(item.id);
+    entityDialogState.close();
+  }, [entityDialogState, handleAcceptInvitation]);
 
   const handleRejectInvitation = useCallback(
     async (clinicId: string) => {
@@ -246,13 +366,32 @@ export function useSelectClinic() {
   const canContinue = selectedClinicId !== null && !isSwitching;
   const canSubmitWithEnter =
     canContinue || (clinics.length > 0 && !isSwitching);
-  const isAuthDataLoading =
-    clinicsData === undefined || activeClinic === undefined;
+
+  useHotkey(
+    'Enter',
+    (event: KeyboardEvent) => {
+      if (event.isComposing || event.repeat || event.defaultPrevented) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      void handleContinue();
+    },
+    {
+      enabled: canSubmitWithEnter && !entityDialogState.isOpen,
+      ignoreInputs: true,
+      preventDefault: false,
+      stopPropagation: false
+    }
+  );
 
   return {
+    scrollContainerRef,
+    highlightedInvitationId,
     selectedClinicId,
     activeClinicId,
     handleSelect,
+    handleCreateClinic,
     handleContinue,
     clinics,
     activeClinics: clinics,
@@ -270,6 +409,16 @@ export function useSelectClinic() {
     rejectingId,
     unifiedList,
     leavingIds,
-    handleRemoveFromLeaving
+    handleRemoveFromLeaving,
+    acceptInvitationDialog: {
+      isOpen: entityDialogState.isOpen,
+      item: entityDialogState.item,
+      open: entityDialogState.open,
+      close: entityDialogState.close,
+      confirm: confirmAcceptInvitation,
+      isAccepting: entityDialogState.item
+        ? acceptingId === entityDialogState.item.id
+        : false
+    }
   };
 }

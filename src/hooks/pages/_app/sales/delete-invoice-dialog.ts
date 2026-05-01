@@ -1,8 +1,8 @@
-import { useCallback, useState } from 'react';
 import {
   hooks as invoiceHooks,
   type InvoiceListItem
 } from '@/lib/convex/data/invoices';
+import { useEntityDialogState } from '@/hooks/common/entity-dialog-state';
 import { handleAppError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -13,23 +13,18 @@ export type UseDeleteInvoiceDialogHook = ReturnType<
 
 export function useDeleteInvoiceDialog() {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
-  const [invoice, setInvoice] = useState<InvoiceListItem | null>(null);
+  const dialogState = useEntityDialogState<InvoiceListItem>();
   const deleteInvoice = invoiceHooks.useDeleteInvoice();
-  const openDialog = useCallback((invoiceToDelete: InvoiceListItem) => {
-    setInvoice(invoiceToDelete);
-    setIsOpen(true);
-  }, []);
-  const closeDialog = () => {
-    setIsOpen(false);
-  };
+  const invoice = dialogState.item;
+  const openDialog = dialogState.open;
+  const closeDialog = dialogState.close;
   const confirmDelete = () => {
     if (!invoice) {
       return;
     }
 
     const invoiceId = invoice.id;
-    setIsOpen(false);
+    closeDialog();
 
     void deleteInvoice
       .mutateAsync(invoiceId)
@@ -42,7 +37,7 @@ export function useDeleteInvoiceDialog() {
   };
 
   return {
-    isOpen,
+    isOpen: dialogState.isOpen,
     invoice,
     canDelete: !!invoice,
     openDialog,

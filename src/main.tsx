@@ -9,11 +9,16 @@ import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
 import { convexDeploymentUrl, queryClient } from '@/lib/convex/client';
 import { queries as notificationQueries } from '@/lib/convex/data/notifications/queries';
 import { isPermissionError } from '@/lib/errors';
-import { warmAppAssetsInIdleBatches } from '@/lib/routing/app-asset-warmers';
 import {
   restoreOfflineQueryCache,
   startOfflineQueryCachePersistence
 } from '@/lib/offline/query-cache-persistence';
+import { warmAppAssetsInIdleBatches } from '@/lib/routing/app-asset-warmers';
+import {
+  createGlobalInteractiveBackgroundModuleWarmupLoaders,
+  warmBackgroundModules,
+  warmRouteInteractiveModules
+} from '@/lib/routing/background-module-warmup-loaders';
 import { setRouterInstance } from '@/lib/routing/router';
 import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
@@ -33,95 +38,20 @@ import {
 } from '@/utils/common/active-organization-recovery';
 import { warmConnection } from '@/utils/common/network-warmup';
 import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
+import { isConnectionWarmupAllowed } from '@/utils/core/connection-warmup';
+import { normalizePathname } from '@/utils/core/pathname';
+import { isAppRouteMatch } from '@/utils/core/route-match';
+import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
 
 const assetReloadParamKey = '__asset_reload';
 const assetReloadStorageKeyPrefix = 'naab:asset-reload-retry:';
 const assetReloadBuildToken = import.meta.env.VITE_BUILD_HASH || 'dev';
 const dynamicImportFailurePattern =
   /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
-const lightBackgroundModuleWarmupLoaders = [
-  () => import('@/integrations/i18n/locales/en.json'),
-  () => import('@/integrations/i18n/locales/ar.json')
-] as const;
-const globalInteractiveBackgroundModuleWarmupLoaders = [
-  () => warmNotificationPopoverData(),
-  () => import('@/components/core/deferred-layout-managers'),
-  () =>
-    import('@/components/dialogts/common/sign-out-confirmation-dialog/sign-out-confirmation-dialog'),
-  () => import('@/components/dialogts/core/payment-dialog/payment-dialog'),
-  () =>
-    import('@/components/common/data-table/data-table-action-bar/mobile-search-drawer'),
-  () =>
-    import('@/components/common/data-table/advanced-filters/advanced-filter-builder'),
-  () =>
-    import('@/components/common/data-table/column-settings-popover/column-settings-content'),
-  () => import('@/components/pages/_app/side-bar/mobile-sidebar-drawer'),
-  () => import('@/components/dialogts/common/pricing-dialog/pricing-dialog')
-] as const;
-const routeInteractiveBackgroundModuleWarmupLoaders = [
-  () =>
-    import('@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog'),
-  () => import('@/components/dialogts/common/restock-dialog/restock-dialog'),
-  () => import('@/components/dialogts/common/export-dialog/export-dialog'),
-  () =>
-    import('@/components/dialogts/common/delete-invoice-dialog/delete-invoice-dialog'),
-  () =>
-    import('@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog'),
-  () => import('@/components/dialogts/common/dialog-wrapper/dialog-wrapper'),
-  () =>
-    import('@/components/dialogts/pages/_app/allergies/allergies-dialog/allergy-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/allergies/allergies-dialog/delete-allergy-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/branches/branches-dialog/add-branch-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/clinic/clinic-dialog/expense-detail-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/families/families-dialog/family-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/families/families-dialog/delete-family-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/families/families-dialog/family-details-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/medicines/medicines-dialog/medicine-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/medicines/medicines-dialog/delete-medicine-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/patient-detail-dialogs'),
-  () =>
-    import('@/components/dialogts/pages/_app/patients/patients-dialog/patient-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/sales/sales-dialog/payment-details-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/settings/settings-dialog/edit-name-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/settings/settings-dialog/delete-account-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/settings/settings-dialog/password-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/settings/settings-dialog/edit-clinic-name-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/settings/settings-dialog/transfer-ownership-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/staff/staff-dialog/edit-staff-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/staff/staff-dialog/edit-dentist-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/staff/staff-dialog/delete-staff-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/staff/staff-dialog/invite-member-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/treatments/treatments-dialog/treatment-dialog'),
-  () =>
-    import('@/components/dialogts/pages/session-replay/session-replay-dialog/session-replay-add-bookmark-dialog')
-] as const;
-const heavyBackgroundModuleWarmupLoaders = [
-  () => import('@/components/ui/sparkles'),
-  () => import('@react-pdf/renderer'),
-  () => import('@/components/pages/_app/patient-detail/prescription-pdf'),
-  () => import('@/components/pages/_app/sales/invoice-pdf'),
-  () => import('@/components/pages/_app/sales/payment-pdf')
-] as const;
+const globalInteractiveBackgroundModuleWarmupLoaders =
+  createGlobalInteractiveBackgroundModuleWarmupLoaders(
+    warmNotificationPopoverData
+  );
 
 const initialAuthPagePreloaders: Partial<
   Record<string, () => Promise<unknown>>
@@ -134,10 +64,6 @@ const initialAuthPagePreloaders: Partial<
 
 if (convexDeploymentUrl) {
   warmConnection(convexDeploymentUrl);
-}
-
-function isAppRouteMatch(routeId: string): boolean {
-  return routeId === '/_app' || routeId.startsWith('/_app/');
 }
 
 function isProtectedAppRouteActive(): boolean {
@@ -286,12 +212,6 @@ function initializeReactScanInDev() {
   }
 }
 
-function normalizePathname(pathname: string): string {
-  return pathname !== '/' && pathname.endsWith('/')
-    ? pathname.slice(0, -1)
-    : pathname;
-}
-
 function preloadInitialAuthPage() {
   if (typeof window !== 'undefined') {
     void initialAuthPagePreloaders[
@@ -384,79 +304,19 @@ function registerServiceWorker() {
   }
 }
 
-function waitForWarmupSlot(timeoutMs = 1500) {
-  return new Promise<void>((resolve) => {
-    if (typeof window === 'undefined') {
-      resolve();
-
-      return;
-    }
-
-    if ('requestIdleCallback' in window) {
-      window.requestIdleCallback(() => resolve(), { timeout: timeoutMs });
-
-      return;
-    }
-
-    globalThis.setTimeout(resolve, 32);
-  });
-}
-
-function shouldWarmHeavyBackgroundModules() {
-  if (typeof navigator === 'undefined') {
-    return true;
-  }
-
-  const connection = (
-    navigator as Navigator & {
-      connection?: { saveData?: boolean; effectiveType?: string };
-    }
-  ).connection;
-
-  if (connection?.saveData) {
-    return false;
-  }
-
-  return !['slow-2g', '2g'].includes(connection?.effectiveType ?? '');
-}
-
-async function warmBackgroundModules() {
-  for (const loadModule of globalInteractiveBackgroundModuleWarmupLoaders) {
-    await waitForWarmupSlot();
-    await loadModule().catch(() => undefined);
-  }
-
-  for (const loadModule of lightBackgroundModuleWarmupLoaders) {
-    await waitForWarmupSlot();
-    await loadModule().catch(() => undefined);
-  }
-}
-
-async function warmRouteInteractiveModules() {
-  for (const loadModule of routeInteractiveBackgroundModuleWarmupLoaders) {
-    await waitForWarmupSlot();
-    await loadModule().catch(() => undefined);
-  }
-
-  if (!shouldWarmHeavyBackgroundModules()) {
-    return;
-  }
-
-  await waitForWarmupSlot(4000);
-
-  for (const loadModule of heavyBackgroundModuleWarmupLoaders) {
-    await waitForWarmupSlot(2500);
-    await loadModule().catch(() => undefined);
-  }
-}
-
 function scheduleNonCriticalStartupTasks() {
   scheduleAfterFirstPaint(registerServiceWorker);
   scheduleAfterFirstPaint(() => {
     void (async () => {
       await warmAppAssetsInIdleBatches();
-      await warmBackgroundModules();
-      await warmRouteInteractiveModules();
+      await warmBackgroundModules({
+        globalInteractiveBackgroundModuleWarmupLoaders,
+        waitForWarmupSlot
+      });
+      await warmRouteInteractiveModules({
+        isConnectionWarmupAllowed,
+        waitForWarmupSlot
+      });
     })();
   });
 }

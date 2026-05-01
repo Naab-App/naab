@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { MagnifyingGlassIcon, SpinnerIcon } from '@phosphor-icons/react';
+import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { ProductPickerItem } from '@/components/dialogts/common/restock-dialog/product-picker-item';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,7 +11,6 @@ import {
 } from '@/components/ui/popover';
 import { useProductPicker } from '@/hooks/pages/_app/stock/product-picker';
 import type { RestockDialogHook } from '@/hooks/pages/_app/stock/restock-dialog';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface ProductPickerProps {
   restockDialog: RestockDialogHook;
@@ -60,10 +60,13 @@ export function ProductPicker(props: ProductPickerProps) {
             onKeyDown={productPicker.handleKeyDown}
             placeholder={t('stock.restockDialog.searchPlaceholder')}
             className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
-            autoFocus={canAutoFocus()}
+            autoFocus
           />
           {productPicker.isFetching && (
-            <SpinnerIcon className="size-4 shrink-0 animate-spin text-text-tertiary" />
+            <LoadingSpinner
+              removePadding
+              className="size-4 shrink-0 text-text-tertiary"
+            />
           )}
         </div>
         <div
@@ -73,7 +76,7 @@ export function ProductPicker(props: ProductPickerProps) {
         >
           {productPicker.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
-              <SpinnerIcon className="size-4 animate-spin" />
+              <LoadingSpinner removePadding className="size-4" />
               <span>{t('common.loading')}</span>
             </div>
           ) : productPicker.filteredItems.length === 0 ? (
@@ -105,7 +108,7 @@ export function ProductPicker(props: ProductPickerProps) {
               </div>
               {productPicker.isFetchingNextPage && (
                 <div className="flex items-center justify-center gap-2 py-3 text-sm text-text-secondary">
-                  <SpinnerIcon className="size-4 animate-spin" />
+                  <LoadingSpinner removePadding className="size-4" />
                   <span>{t('common.loading')}</span>
                 </div>
               )}

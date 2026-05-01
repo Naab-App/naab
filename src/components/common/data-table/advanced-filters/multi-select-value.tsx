@@ -76,6 +76,8 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
   );
 
   const displayText = selectedLabels.join(', ');
+  const shouldAutoFocus =
+    !!props.isFirstValueFocusTarget && canAutoFocus();
 
   if (options.length === 0) {
     return null;
@@ -93,8 +95,8 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
             'bg-background-base hover:border-border-dark transition-colors cursor-pointer truncate',
             VALUE_CONTROL_WIDTH_CLASS
           )}
-          autoFocus={!!props.isFirstValueFocusTarget && canAutoFocus()}
-          {...(props.isFirstValueFocusTarget
+          autoFocus={shouldAutoFocus}
+          {...(shouldAutoFocus
             ? ({ 'data-advanced-filter-first-value': '' } as const)
             : {})}
         >

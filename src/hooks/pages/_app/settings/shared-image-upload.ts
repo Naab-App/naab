@@ -6,6 +6,7 @@ import type {
   GenerateUploadUrlResponse,
   UploadCategory
 } from '@/lib/convex/data/uploads';
+import { formatBytesAsMbLabel } from '@/utils/common/format-file-size';
 import { useTranslation } from 'react-i18next';
 
 const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -23,12 +24,6 @@ function preloadImage(src: string): Promise<void> {
     img.onerror = () => resolve();
     img.src = src;
   });
-}
-
-function formatMaxSize(bytes: number) {
-  const sizeMb = bytes / 1024 / 1024;
-
-  return sizeMb % 1 === 0 ? `${sizeMb}` : sizeMb.toFixed(1);
 }
 
 interface UseImageUploadValidationOptions {
@@ -57,7 +52,7 @@ export function useImageUploadValidation(
 
       if (file.size > maxImageSize) {
         return t(options.fileTooLargeKey, {
-          size: formatMaxSize(maxImageSize)
+          size: formatBytesAsMbLabel(maxImageSize)
         });
       }
 

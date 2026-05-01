@@ -1,6 +1,7 @@
 'use client';
 
-export { useDialogStack } from '@/hooks/common/use-dialog-stack';
+export { useDialogStack } from '@/hooks/common/dialog-stack';
+export { DIALOG_STACK_BUTTON_BASE_CLASS } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-button-base-class';
 export type { DialogStackProps } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack';
 export { DialogStack } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack';
 export type { DialogStackBodyProps } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-body';
