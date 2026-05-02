@@ -210,7 +210,8 @@ function BigCalendarComponent(props: BigCalendarProps) {
   });
   const highlightedEventIds = props.highlightedEventIds;
   const isEventHighlighted = useCallback(
-    (eventId: CalendarEvent['id']) => highlightedEventIds?.has(eventId) ?? false,
+    (eventId: CalendarEvent['id']) =>
+      highlightedEventIds?.has(eventId) ?? false,
     [highlightedEventIds]
   );
 
@@ -296,7 +297,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
     [navigate, onEventPress]
   );
 
-  const handleCalendarZoomWheel = useCalendarZoom({
+  const { handleCalendarZoomWheel, isZooming } = useCalendarZoom({
     view: calendarState.view,
     isDraggingEvent: dragHandlers.isDraggingEvent,
     pixelsPerHour: dragHandlers.pixelsPerHour,
@@ -421,6 +422,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
             }
           : null,
       pixelsPerHour: dragHandlers.pixelsPerHour,
+      isZooming,
       view: calendarState.view,
       setView: calendarState.setView,
       rangeDays: calendarState.rangeDays,
@@ -501,6 +503,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       dragHandlers.draggedOverlaySize.height,
       dragHandlers.draggedOverlaySize.width,
       dragHandlers.pixelsPerHour,
+      isZooming,
       calendarState.view,
       calendarState.setView,
       calendarState.rangeDays,

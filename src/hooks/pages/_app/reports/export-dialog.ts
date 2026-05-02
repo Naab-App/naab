@@ -36,6 +36,7 @@ export type UseExportDialogHook = ReturnType<typeof useExportDialog>;
 interface UseExportDialogParams {
   defaultEntityType?: ExportEntityType;
   hideEntityTypeSelector?: boolean;
+  preloadBranches?: boolean;
 }
 
 const ALL_BRANCHES_VALUE = '__all_branches__';
@@ -59,7 +60,9 @@ export function useExportDialog(params?: UseExportDialogParams) {
   const [duration, setDuration] = useState<ExportDuration>('all_time');
   const [branchId, setBranchId] = useState(ALL_BRANCHES_VALUE);
 
-  const branchesQuery = reportsHooks.useGetReportBranches({ enabled: isOpen });
+  const branchesQuery = reportsHooks.useGetReportBranches({
+    enabled: isOpen || (params?.preloadBranches ?? true)
+  });
 
   const entityTypeOptions = useMemo<CardSelectOption<ExportEntityType>[]>(
     () => [

@@ -20,6 +20,7 @@ import {
 import { useSuppressFloatingOverlayMotion } from '@/components/ui/popover';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDirection } from '@/hooks/common/direction';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
@@ -420,7 +421,7 @@ function SelectContent(
   const mobileContext = useMobileSelect();
   const desktopSelectOpen = useDesktopSelectOpen();
   const direction = useDirection();
-  const { isAbove } = useBreakpoint();
+  const touchScreen = useTouchScreen();
   const suppressFloatingOverlayMotion = useSuppressFloatingOverlayMotion();
   const [slabHighlight, setSlabHighlight] = useState<FloatingSlabState | null>(
     null
@@ -630,7 +631,7 @@ function SelectContent(
             <FloatingListSlabLayer
               motionKey="select-highlight"
               roundedClassName="rounded-sm"
-              show={isAbove('2xl')}
+              show={!touchScreen.hasTouchCapability}
               slab={slabHighlight}
             />
             {children}
@@ -685,7 +686,7 @@ function SelectItem(props: SelectItemProps) {
     itemLabel,
     ...itemProps
   } = props;
-  const { isAbove } = useBreakpoint();
+  const touchScreen = useTouchScreen();
   const mobileContext = useMobileSelect();
   const direction = useDirection();
   const highlightContext = useSelectHighlight();
@@ -760,7 +761,7 @@ function SelectItem(props: SelectItemProps) {
       value={value}
       className={cn(
         "relative z-10 flex w-full min-w-0 cursor-pointer items-center justify-between gap-0 rounded-sm ps-2 pe-2 py-1.5 text-sm text-text-secondary outline-hidden select-none transition-colors duration-200 data-[state=checked]:font-medium data-[state=checked]:text-text-primary data-[highlighted]:text-secondary-foreground data-[state=checked]:data-[highlighted]:text-secondary-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-inherit [&_svg:not([class*='size-'])]:size-4",
-        !isAbove('2xl') && 'data-[highlighted]:bg-secondary',
+        touchScreen.hasTouchCapability && 'data-[highlighted]:bg-secondary',
         isUnderSlab &&
           'text-secondary-foreground data-[state=checked]:text-secondary-foreground',
         className

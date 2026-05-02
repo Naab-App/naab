@@ -4,12 +4,13 @@ import { ReportsTable } from '@/components/pages/_app/reports/reports-table';
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
 import { useReportsPage } from '@/hooks/pages/_app/reports/reports-page';
 
+const loadExportDialogModule = () =>
+  import('@/components/dialogts/common/export-dialog/export-dialog');
+
 const LazyExportDialog = lazy(() =>
-  import('@/components/dialogts/common/export-dialog/export-dialog').then(
-    (module) => ({
-      default: module.ExportDialog
-    })
-  )
+  loadExportDialogModule().then((module) => ({
+    default: module.ExportDialog
+  }))
 );
 
 export function ReportsPage() {
@@ -25,7 +26,12 @@ export function ReportsPage() {
         highlightedRowId={reportsPage.highlightedRowId}
         onHighlightHandled={reportsPage.onHighlightHandled}
       />
-      <DeferredLazyRender isOpen={exportDialog.isOpen} keepMountedAfterOpen>
+      <DeferredLazyRender
+        isOpen={exportDialog.isOpen}
+        keepMountedAfterOpen
+        preload
+        preloadModule={loadExportDialogModule}
+      >
         <LazyExportDialog exportDialog={exportDialog} />
       </DeferredLazyRender>
     </div>

@@ -355,12 +355,7 @@ function CalendarRangeViewInner() {
       Math.max(0, targetScrollTop)
     );
     hasScrolledToNow.current = true;
-  }, [
-    earliestEventHour,
-    pixelsPerHour,
-    selectedTimeZone,
-    viewportElement
-  ]);
+  }, [earliestEventHour, pixelsPerHour, selectedTimeZone, viewportElement]);
 
   const segmentsByDayKey = useMemo(() => {
     const result = new Map<string, CalendarEventRenderSegment[]>();
@@ -397,6 +392,7 @@ function CalendarRangeViewInner() {
     for (const dayKey of rangeDateKeys) {
       const daySegments = segmentsByDayKey.get(dayKey) ?? [];
       const visibleSegments = daySegments.filter((segment) => {
+        if (calendar.isZooming) return true;
         if (forcedEventIds.has(segment.id)) return true;
 
         return eventIntersectsMinuteWindow(
@@ -411,6 +407,7 @@ function CalendarRangeViewInner() {
 
     return result;
   }, [
+    calendar.isZooming,
     forcedEventIds,
     rangeDateKeys,
     segmentsByDayKey,

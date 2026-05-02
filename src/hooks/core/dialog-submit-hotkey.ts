@@ -45,6 +45,11 @@ export function useDialogSubmitHotkey() {
           return;
         }
 
+        const dialogsStore = useDialogsStore.getState();
+        if (dialogsStore.isEnterPressed) {
+          return;
+        }
+
         const target = getEventTarget(event);
         const textLike = isTextLikeElement(target);
         const modifierChord = event.ctrlKey || event.metaKey;
@@ -52,7 +57,6 @@ export function useDialogSubmitHotkey() {
           return;
         }
 
-        const dialogsStore = useDialogsStore.getState();
         const topHandler = dialogsStore.getTopSubmitHandler();
         if (!topHandler || topHandler.isDisabled?.()) {
           return;
@@ -70,9 +74,22 @@ export function useDialogSubmitHotkey() {
         stopPropagation: false
       }
     );
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.key === 'Enter') {
+        useDialogsStore.getState().setEnterPressed(false);
+      }
+    };
+    const releaseEnterGuard = () => {
+      useDialogsStore.getState().setEnterPressed(false);
+    };
+
+    window.addEventListener('keyup', handleKeyUp, true);
+    window.addEventListener('blur', releaseEnterGuard);
 
     return () => {
       hotkey.unregister();
+      window.removeEventListener('keyup', handleKeyUp, true);
+      window.removeEventListener('blur', releaseEnterGuard);
     };
   }, [hasSubmitHandlers]);
 }

@@ -167,6 +167,7 @@ export function useCommandPalette() {
   const queryClient = useQueryClient();
 
   const closeDialog = useDialogsStore((state) => state.close);
+  const setEnterPressed = useDialogsStore((state) => state.setEnterPressed);
   const isOpen = useDialogsStore((state) => state.isOpen('commandPalette'));
   const commandPaletteOpenOptions = useDialogsStore((state) =>
     state.getData('commandPalette')
@@ -1045,6 +1046,23 @@ export function useCommandPalette() {
   flatItemsRef.current = flatItems;
 
   useEffect(() => {
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.key === 'Enter') {
+        setEnterPressed(false);
+      }
+    };
+    const releaseEnterGuard = () => setEnterPressed(false);
+
+    window.addEventListener('keyup', handleKeyUp, true);
+    window.addEventListener('blur', releaseEnterGuard);
+
+    return () => {
+      window.removeEventListener('keyup', handleKeyUp, true);
+      window.removeEventListener('blur', releaseEnterGuard);
+    };
+  }, [setEnterPressed]);
+
+  useEffect(() => {
     if (!selectedId || prefetchedItemIdsRef.current.has(selectedId)) {
       return;
     }
@@ -1137,6 +1155,19 @@ export function useCommandPalette() {
 
   const onKeyDown = useCallback(
     (event: ReactKeyboardEvent) => {
+      if (event.key === 'Enter') {
+        const selected = flatItemsRef.current.find(
+          (item) => item.id === selectedIdRef.current
+        );
+
+        if (selected?.id.startsWith('invoice.')) {
+          // Prevent the opening Enter from also submitting the payment dialog.
+          setEnterPressed(true);
+        }
+
+        return;
+      }
+
       if (event.key === drillInKey) {
         const didOpen = openSubLevel();
         if (didOpen) {
@@ -1160,7 +1191,7 @@ export function useCommandPalette() {
       event.stopPropagation();
       goBack();
     },
-    [drillInKey, backKey, goBack, openSubLevel]
+    [drillInKey, backKey, goBack, openSubLevel, setEnterPressed]
   );
 
   return {

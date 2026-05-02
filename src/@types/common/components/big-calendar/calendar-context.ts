@@ -18,6 +18,7 @@ export interface CalendarDragOverlayState {
 export interface CalendarContextValue extends BigCalendarResultHook {
   dragOverlay: CalendarDragOverlayState | null;
   pixelsPerHour: number;
+  isZooming: boolean;
   activeEventId: CalendarEvent['id'] | null;
   draggedOverlayHeight: number;
   draggedOverlayWidth: number | null;

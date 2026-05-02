@@ -8,7 +8,7 @@ import {
   getFloatingSlabLayout,
   isSlabOverItem
 } from '@/components/ui/floating-list-slab';
-import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
@@ -78,7 +78,7 @@ function ContextMenuContent(
     onCloseAutoFocus,
     ...contentProps
   } = props;
-  const { isAbove } = useBreakpoint();
+  const touchScreen = useTouchScreen();
   const [slab, setSlab] = useState<FloatingSlabState | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -108,7 +108,7 @@ function ContextMenuContent(
             <FloatingListSlabLayer
               motionKey="context-menu-highlight"
               roundedClassName="rounded-lg"
-              show={isAbove('2xl')}
+              show={!touchScreen.hasTouchCapability}
               slab={slab}
             />
             {children}

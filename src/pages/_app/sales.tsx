@@ -6,12 +6,13 @@ import { SalesTableSection } from '@/components/pages/_app/sales/sales-table-sec
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
 import { useSalesTableSection } from '@/hooks/pages/_app/sales/sales-table-section';
 
+const loadExportDialogModule = () =>
+  import('@/components/dialogts/common/export-dialog/export-dialog');
+
 const LazyExportDialog = lazy(() =>
-  import('@/components/dialogts/common/export-dialog/export-dialog').then(
-    (module) => ({
-      default: module.ExportDialog
-    })
-  )
+  loadExportDialogModule().then((module) => ({
+    default: module.ExportDialog
+  }))
 );
 const LazyDeleteInvoiceDialog = lazy(() =>
   import('@/components/dialogts/common/delete-invoice-dialog/delete-invoice-dialog').then(
@@ -38,7 +39,12 @@ export function SalesPage() {
       <div className="flex-1 min-h-0">
         <SalesTableSection salesTableSection={salesTableSection} />
       </div>
-      <DeferredLazyRender isOpen={exportDialog.isOpen} keepMountedAfterOpen>
+      <DeferredLazyRender
+        isOpen={exportDialog.isOpen}
+        keepMountedAfterOpen
+        preload
+        preloadModule={loadExportDialogModule}
+      >
         <LazyExportDialog exportDialog={exportDialog} />
       </DeferredLazyRender>
       <DeferredLazyRender

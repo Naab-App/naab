@@ -30,8 +30,21 @@ export function ExportDialog(props: ExportDialogProps) {
       onOpenChange={props.exportDialog.closeDialog}
       title={t('reports.exportDialog.title')}
       icon={FileArrowDownIcon}
-      hideFooter
       onEnterSubmit={props.exportDialog.handleSubmit}
+      footer={
+        <DialogFooter>
+          <DialogCancelButton layout="dialogAction">
+            {t('common.cancel')}
+          </DialogCancelButton>
+          <Button
+            variant="primary"
+            layout="dialogAction"
+            onClick={props.exportDialog.handleSubmit}
+          >
+            {t('reports.exportDialog.actions.start')}
+          </Button>
+        </DialogFooter>
+      }
     >
       <div className="grid gap-5 px-6">
         {!props.exportDialog.hideEntityTypeSelector && (
@@ -76,13 +89,11 @@ export function ExportDialog(props: ExportDialogProps) {
                 <SelectItem value={props.exportDialog.allBranchesValue}>
                   {t('reports.exportDialog.branch.all')}
                 </SelectItem>
-                {(props.exportDialog.branchesQuery.data?.data ?? []).map(
-                  (branch) => (
-                    <SelectItem key={branch.id} value={branch.id}>
-                      {branch.name}
-                    </SelectItem>
-                  )
-                )}
+                {(props.exportDialog.branchesQuery.data ?? []).map((branch) => (
+                  <SelectItem key={branch.id} value={branch.id}>
+                    {branch.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -110,18 +121,6 @@ export function ExportDialog(props: ExportDialogProps) {
           </div>
         </div>
       </div>
-      <DialogFooter>
-        <DialogCancelButton layout="dialogAction">
-          {t('common.cancel')}
-        </DialogCancelButton>
-        <Button
-          variant="primary"
-          layout="dialogAction"
-          onClick={props.exportDialog.handleSubmit}
-        >
-          {t('reports.exportDialog.actions.start')}
-        </Button>
-      </DialogFooter>
     </DialogWrapper>
   );
 }

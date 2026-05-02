@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react';
 import type { CalendarView } from '@/@types/common/big-calendar';
 import {
   buildAppearancePreferencesUpdate,
@@ -101,6 +107,7 @@ function getZoomPointerOffsetPixels(
 
 export function useCalendarZoom(props: CalendarZoomPropsHook) {
   const setAppearance = useUserPreferencesStore((state) => state.setAppearance);
+  const [isZooming, setIsZooming] = useState(false);
   const zoomAnchorRef = useRef<CalendarZoomAnchor | null>(null);
 
   const correctZoomAnchor = useCallback(() => {
@@ -185,6 +192,7 @@ export function useCalendarZoom(props: CalendarZoomPropsHook) {
       };
 
       event.preventDefault();
+      setIsZooming(true);
       setAppearance({ calendarZoom: nextZoom });
       scheduleUserPreferencesUpdate(
         buildAppearancePreferencesUpdate(
@@ -219,6 +227,7 @@ export function useCalendarZoom(props: CalendarZoomPropsHook) {
 
       currentAnchor.frameId = null;
       zoomAnchorRef.current = null;
+      setIsZooming(false);
     };
 
     runCorrectionFrame();
@@ -251,5 +260,8 @@ export function useCalendarZoom(props: CalendarZoomPropsHook) {
     };
   }, []);
 
-  return handleCalendarZoomWheelEvent;
+  return {
+    handleCalendarZoomWheel: handleCalendarZoomWheelEvent,
+    isZooming
+  };
 }

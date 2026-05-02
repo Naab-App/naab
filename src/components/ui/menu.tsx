@@ -19,7 +19,7 @@ import {
   isSlabOverItem
 } from '@/components/ui/floating-list-slab';
 import { useSuppressFloatingOverlayMotion } from '@/components/ui/popover';
-import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
@@ -134,7 +134,7 @@ function MenuPopup(
     ...popupProps
   } = props;
 
-  const { isAbove } = useBreakpoint();
+  const touchScreen = useTouchScreen();
   const suppressFloatingOverlayMotion = useSuppressFloatingOverlayMotion();
   const [slab, setSlab] = useState<FloatingSlabState | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -174,7 +174,7 @@ function MenuPopup(
               <FloatingListSlabLayer
                 motionKey="menu-highlight"
                 roundedClassName="rounded-lg"
-                show={isAbove('2xl')}
+                show={!touchScreen.hasTouchCapability}
                 slab={slab}
               />
               {children}

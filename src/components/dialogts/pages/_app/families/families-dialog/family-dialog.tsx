@@ -1,10 +1,11 @@
 import { UsersFourIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { Form } from '@/components/common/form-wrapper';
 import {
   DialogFooter,
   DialogWrapper,
-  useDialog
+  DialogWrapperForm,
+  useDialog,
+  useDialogWrapperFormId
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,7 +27,7 @@ function FamilyDialogContent(props: FamilyDialogProps) {
   const dialog = props.familyDialog;
 
   return (
-    <Form
+    <DialogWrapperForm
       form={dialog.form}
       onSubmit={dialog.onSubmit}
       className="flex flex-col gap-y-6"
@@ -53,12 +54,21 @@ function FamilyDialogContent(props: FamilyDialogProps) {
           )}
         />
       </div>
-      <DialogFooter>
-        <Button type="submit" variant="primary" layout="grow">
-          {dialog.isEditMode ? t('common.saveChanges') : t('common.create')}
-        </Button>
-      </DialogFooter>
-    </Form>
+    </DialogWrapperForm>
+  );
+}
+
+function FamilyDialogFooter(props: FamilyDialogProps) {
+  const { t } = useTranslation();
+  const formId = useDialogWrapperFormId();
+  const dialog = props.familyDialog;
+
+  return (
+    <DialogFooter>
+      <Button type="submit" variant="primary" layout="grow" form={formId}>
+        {dialog.isEditMode ? t('common.saveChanges') : t('common.create')}
+      </Button>
+    </DialogFooter>
   );
 }
 
@@ -80,7 +90,7 @@ export function FamilyDialog(props: FamilyDialogProps) {
       }}
       title={title}
       icon={UsersFourIcon}
-      hideFooter
+      footer={<FamilyDialogFooter familyDialog={dialog} />}
     >
       <FamilyDialogContent familyDialog={dialog} />
     </DialogWrapper>

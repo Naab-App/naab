@@ -10,7 +10,7 @@ import {
   getFloatingSlabLayout,
   isSlabOverItem
 } from '@/components/ui/floating-list-slab';
-import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 
@@ -127,7 +127,7 @@ interface VisitTreatmentsPopoverContentProps {
 export function VisitTreatmentsPopoverContent(
   props: VisitTreatmentsPopoverContentProps
 ) {
-  const breakpoint = useBreakpoint();
+  const touchScreen = useTouchScreen();
   const containerRef = useRef<HTMLDivElement>(null);
   const [slab, setSlab] = useState<FloatingSlabState | null>(null);
 
@@ -163,7 +163,7 @@ export function VisitTreatmentsPopoverContent(
       <FloatingListSlabLayer
         motionKey="visit-highlight"
         roundedClassName="rounded-lg"
-        show={!props.isLocked && breakpoint.isAbove('2xl')}
+        show={!props.isLocked && !touchScreen.hasTouchCapability}
         slab={slab}
       />
       {groupedByTooth.map(([toothNumber, treatments], groupIndex) => (

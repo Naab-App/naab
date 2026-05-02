@@ -1704,6 +1704,12 @@
       "change": "Change",
       "noName": "No name set",
       "changeLogo": "Change logo",
+      "defaultBranchFilter": {
+        "label": "Default branch filter",
+        "description": "Choose which branch stock views should open with on this device.",
+        "placeholder": "Select branch",
+        "allBranches": "All branches"
+      },
       "logo": {
         "invalidType": "Unsupported file type. Allowed: {{types}}",
         "fileTooLarge": "Image is too large. Max size: {{size}} MB"

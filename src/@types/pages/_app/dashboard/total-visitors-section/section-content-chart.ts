@@ -1,4 +1,7 @@
 export interface ChartMouseEvent {
+  activeTooltipIndex?: number | string | null;
+  activeIndex?: number | string | null;
+  isTooltipActive?: boolean;
   activePayload?: Array<{
     payload: {
       originalDate?: string;

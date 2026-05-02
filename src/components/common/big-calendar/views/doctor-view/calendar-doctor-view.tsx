@@ -271,6 +271,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
       if (!dentistId) continue;
 
       const isVisible =
+        calendar.isZooming ||
         forcedEventIds.has(segment.id) ||
         eventIntersectsMinuteWindow(
           segment.startMinutes,
@@ -290,7 +291,12 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     }
 
     return result;
-  }, [doctorRenderSegments, forcedEventIds, visibleMinuteWindow]);
+  }, [
+    calendar.isZooming,
+    doctorRenderSegments,
+    forcedEventIds,
+    visibleMinuteWindow
+  ]);
 
   const previousVisibleSegmentsByDoctorIdRef = useRef<
     Map<string, CalendarEventRenderSegment[]>

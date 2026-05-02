@@ -137,17 +137,36 @@ export function SectionContentChart(props: SectionContentChartProps) {
   const updateTooltipFromChartEvent = useCallback(
     (event: ChartMouseEvent) => {
       const payload = event?.activePayload;
-      if (!payload?.length) {
+      const firstItem = payload?.[0]?.payload;
+      if (firstItem) {
+        showTooltipForPoint(firstItem);
+        return;
+      }
+
+      if (event?.isTooltipActive === false) {
         hideTooltip();
         return;
       }
 
-      const firstItem = payload[0]?.payload;
-      if (!firstItem) return;
+      const activeIndex = event?.activeTooltipIndex ?? event?.activeIndex;
+      const numericIndex =
+        typeof activeIndex === 'number'
+          ? activeIndex
+          : typeof activeIndex === 'string'
+            ? Number(activeIndex)
+            : Number.NaN;
+      const point =
+        Number.isInteger(numericIndex) && numericIndex >= 0
+          ? chartData[numericIndex]
+          : undefined;
+      if (!point) {
+        hideTooltip();
+        return;
+      }
 
-      showTooltipForPoint(firstItem);
+      showTooltipForPoint(point);
     },
-    [hideTooltip, showTooltipForPoint]
+    [chartData, hideTooltip, showTooltipForPoint]
   );
 
   const showTouchTooltip = useCallback(

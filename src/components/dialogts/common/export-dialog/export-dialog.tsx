@@ -34,8 +34,22 @@ export function ExportDialog(props: ExportDialogProps) {
       }}
       title={t('reports.exportDialog.title')}
       icon={FileArrowDownIcon}
-      hideFooter
       onEnterSubmit={props.exportDialog.handleSubmit}
+      footer={
+        <DialogFooter>
+          <DialogCancelButton layout="grow">
+            {t('common.cancel')}
+          </DialogCancelButton>
+          <Button
+            variant="primary"
+            layout="grow"
+            disabled={props.exportDialog.isSubmitting}
+            onClick={props.exportDialog.handleSubmit}
+          >
+            {t('reports.exportDialog.actions.start')}
+          </Button>
+        </DialogFooter>
+      }
     >
       <div className="grid gap-5 px-6">
         {!props.exportDialog.hideEntityTypeSelector && (
@@ -112,19 +126,6 @@ export function ExportDialog(props: ExportDialogProps) {
           </div>
         </div>
       </div>
-      <DialogFooter>
-        <DialogCancelButton layout="grow">
-          {t('common.cancel')}
-        </DialogCancelButton>
-        <Button
-          variant="primary"
-          layout="grow"
-          disabled={props.exportDialog.isSubmitting}
-          onClick={props.exportDialog.handleSubmit}
-        >
-          {t('reports.exportDialog.actions.start')}
-        </Button>
-      </DialogFooter>
     </DialogWrapper>
   );
 }

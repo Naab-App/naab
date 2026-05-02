@@ -1,8 +1,6 @@
 import type { paths } from '@/@types/generated/api';
 import type { ApiDomainQueryOptions } from '@/api/common/query-option-types';
 
-export type DentitionType = 'adult' | 'child';
-
 export type PatientDashboardStatus =
   | 'active'
   | 'followUp'
@@ -18,7 +16,6 @@ type PatientBaseResponse =
   paths['/api/v1/patients/{patientId}']['get']['responses']['200']['content']['application/json'] & {
     lastVisitAt?: string | null;
     lateVisitCount?: number;
-    dentitionType?: DentitionType;
     family?: PatientFamilySummary | null;
   };
 
@@ -39,9 +36,7 @@ export type PatientDentistsResponse =
 
 export type CreatePatientRequest = NonNullable<
   paths['/api/v1/patients']['post']['requestBody']
->['content']['application/json'] & {
-  dentitionType?: DentitionType;
-};
+>['content']['application/json'];
 export type CreatePatientResponse = PatientBaseResponse;
 
 type UpdatePatientRequestBase = NonNullable<
@@ -50,7 +45,6 @@ type UpdatePatientRequestBase = NonNullable<
 
 export type UpdatePatientRequest = UpdatePatientRequestBase & {
   isActive?: boolean;
-  dentitionType?: DentitionType;
 };
 export type UpdatePatientResponse = PatientBaseResponse;
 export type RestorePatientResponse = PatientBaseResponse;

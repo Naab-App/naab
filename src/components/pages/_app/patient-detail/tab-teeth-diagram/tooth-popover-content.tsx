@@ -1,6 +1,6 @@
 import { ToothPopoverTreatmentRow } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tooth-popover-treatment-row';
 import { FloatingListSlabLayer } from '@/components/ui/floating-list-slab';
-import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import {
   ToothPopoverHighlightContext,
@@ -15,7 +15,7 @@ interface ToothPopoverContentProps {
 }
 
 export function ToothPopoverContent(props: ToothPopoverContentProps) {
-  const { isAbove } = useBreakpoint();
+  const touchScreen = useTouchScreen();
   const toothPopoverContent = useToothPopoverContent({
     toothNumber: props.toothNumber,
     diagram: props.diagram,
@@ -40,7 +40,9 @@ export function ToothPopoverContent(props: ToothPopoverContentProps) {
           <FloatingListSlabLayer
             motionKey="popover-highlight"
             roundedClassName="rounded-lg"
-            show={!toothPopoverContent.isLocked && isAbove('2xl')}
+            show={
+              !toothPopoverContent.isLocked && !touchScreen.hasTouchCapability
+            }
             slab={toothPopoverContent.slab}
           />
           {toothPopoverContent.addedTreatments.map((treatment) => (

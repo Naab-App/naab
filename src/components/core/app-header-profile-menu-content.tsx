@@ -14,7 +14,7 @@ import {
   type FloatingSlabState,
   getFloatingSlabLayout
 } from '@/components/ui/floating-list-slab';
-import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 
 type ProfileMenuAction = 'settings' | 'switchClinic' | 'signOut';
@@ -41,8 +41,7 @@ export function AppHeaderProfileMenuContent(
   } = props;
   const { t } = useTranslation();
   const { isMobile, close } = useDynamicPopover();
-  const { isAbove } = useBreakpoint();
-  const isWideDesktop = isAbove('2xl');
+  const touchScreen = useTouchScreen();
   const [slab, setSlab] = useState<FloatingSlabState | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -78,6 +77,7 @@ export function AppHeaderProfileMenuContent(
   }, []);
 
   const inDrawer = useInDrawer();
+  const showSlabLayer = !inDrawer && !touchScreen.hasTouchCapability;
   const iconClassName = inDrawer ? 'size-5.5' : 'size-5';
   const profileMenuItems = [
     {
@@ -157,7 +157,7 @@ export function AppHeaderProfileMenuContent(
         <FloatingListSlabLayer
           motionKey="profile-menu-highlight"
           roundedClassName="rounded-lg"
-          show={!inDrawer && isWideDesktop}
+          show={showSlabLayer}
           slab={slab}
         />
         {profileMenuItems.map((item) => {
@@ -175,13 +175,13 @@ export function AppHeaderProfileMenuContent(
                 item.isDanger ? 'text-error' : 'text-text-primary',
                 !item.isDanger &&
                   slab?.itemKey === item.key &&
-                  !inDrawer &&
+                  showSlabLayer &&
                   'text-secondary-foreground',
                 inDrawer
                   ? cn('gap-3 px-4 py-2.5 text-sm', hoverClassName)
                   : cn(
                       'gap-2.5 px-3 py-2 text-sm',
-                      !isWideDesktop && hoverClassName
+                      !showSlabLayer && hoverClassName
                     )
               )}
               onClick={item.onClick}

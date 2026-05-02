@@ -382,6 +382,7 @@ export function warmReportsRouteData(
 
   return prefetchRouteQueries([
     createPrefetchTask(queryClient, authQueries.currentUser()),
+    createPrefetchTask(queryClient, branchQueries.collection()),
     createPrefetchTask(
       queryClient,
       reportQueries.list({

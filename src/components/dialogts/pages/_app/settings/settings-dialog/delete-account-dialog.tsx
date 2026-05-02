@@ -28,7 +28,27 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
       showCloseButton={!deleteAccountDialog.isDeleting}
       onConfirm={deleteAccountDialog.handleDelete}
       confirmDisabled={!deleteAccountDialog.canDelete}
-      hideFooter
+      footer={
+        <DialogFooter>
+          <DialogCancelButton
+            layout="grow"
+            disabled={deleteAccountDialog.isDeleting}
+          >
+            {t('settings.deleteAccount.cancelButton')}
+          </DialogCancelButton>
+          <Button
+            type="button"
+            variant="destructive"
+            layout="grow"
+            onClick={deleteAccountDialog.handleDelete}
+            disabled={!deleteAccountDialog.canDelete}
+            loading={deleteAccountDialog.isDeleting}
+            loadingProps={{ color: 'white' }}
+          >
+            {t('settings.deleteAccount.confirmButton')}
+          </Button>
+        </DialogFooter>
+      }
     >
       <div className="flex flex-col gap-3 px-6">
         <Label
@@ -50,25 +70,6 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
           }
         />
       </div>
-      <DialogFooter>
-        <DialogCancelButton
-          layout="grow"
-          disabled={deleteAccountDialog.isDeleting}
-        >
-          {t('settings.deleteAccount.cancelButton')}
-        </DialogCancelButton>
-        <Button
-          type="button"
-          variant="destructive"
-          layout="grow"
-          onClick={deleteAccountDialog.handleDelete}
-          disabled={!deleteAccountDialog.canDelete}
-          loading={deleteAccountDialog.isDeleting}
-          loadingProps={{ color: 'white' }}
-        >
-          {t('settings.deleteAccount.confirmButton')}
-        </Button>
-      </DialogFooter>
     </DialogWrapper>
   );
 }

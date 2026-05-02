@@ -14,8 +14,8 @@ import {
   type VariableDefinition,
   useVariableTextarea
 } from '@/hooks/common/variable-textarea';
-import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useFloatingListHighlight } from '@/hooks/common/floating-list-highlight';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 import { isDataInvalid } from '@/utils/common/data-invalid';
 
@@ -71,8 +71,8 @@ interface FloatingListProps {
 }
 
 function FloatingList(props: FloatingListProps) {
-  const { isAbove } = useBreakpoint();
-  const showSlabLayer = isAbove('2xl');
+  const touchScreen = useTouchScreen();
+  const showSlabLayer = !touchScreen.hasTouchCapability;
   const [listContainerElement, setListContainerElement] =
     React.useState<HTMLElement | null>(null);
 

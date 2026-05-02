@@ -67,7 +67,6 @@ export function createPatientFormSchema(
         originalPhone
       ),
       gender: z.enum(['male', 'female']).nullable().optional(),
-      dentitionType: z.enum(['adult', 'child']).nullable().optional(),
       dateOfBirthMonthDay: z.date().nullable().optional(),
       dateOfBirthYear: z
         .union([z.number().int().min(1800).max(9999), z.null()])

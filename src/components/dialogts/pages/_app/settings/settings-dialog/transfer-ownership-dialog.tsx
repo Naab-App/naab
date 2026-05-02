@@ -4,7 +4,8 @@ import { Form } from '@/components/common/form-wrapper';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
   DialogFooter,
-  DialogWrapper
+  DialogWrapper,
+  useDialogWrapperFormId
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -24,14 +25,15 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
+
 interface TransferOwnershipDialogProps {
   clinic: ClinicSettingsHook;
 }
 
-export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
+function TransferOwnershipDialogContent(props: TransferOwnershipDialogProps) {
   const { t } = useTranslation();
   const dialog = props.clinic.transferOwnershipDialog;
-  const isLoading = dialog.isSendingCode;
+  const formId = useDialogWrapperFormId();
 
   const renderSelectOwnerStep = () => (
     <div className="grid gap-5 px-6">
@@ -81,6 +83,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
     <Form
       key="password-form"
       form={dialog.passwordForm}
+      id={formId}
       onSubmit={dialog.onPasswordSubmit}
       className="flex flex-col gap-y-6"
     >
@@ -132,6 +135,31 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
           )}
         />
       </div>
+    </Form>
+  );
+
+  const renderContent = () => {
+    switch (dialog.step) {
+      case 'select':
+        return renderSelectOwnerStep();
+      case 'password':
+        return renderPasswordStep();
+      default:
+        return null;
+    }
+  };
+
+  return renderContent();
+}
+
+function TransferOwnershipDialogFooter(props: TransferOwnershipDialogProps) {
+  const { t } = useTranslation();
+  const dialog = props.clinic.transferOwnershipDialog;
+  const isLoading = dialog.isSendingCode;
+  const formId = useDialogWrapperFormId();
+
+  if (dialog.step === 'password') {
+    return (
       <DialogFooter>
         <Button
           type="button"
@@ -146,50 +174,42 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
           type="submit"
           variant="primary"
           layout="grow"
+          form={formId}
           disabled={isLoading}
           loading={isLoading}
         >
           {t('settings.clinic.transferOwnership.verifyButton')}
         </Button>
       </DialogFooter>
-    </Form>
-  );
+    );
+  }
 
-  const renderContent = () => {
-    switch (dialog.step) {
-      case 'select':
-        return (
-          <>
-            {renderSelectOwnerStep()}
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                layout="dialogActionDesktop"
-                onClick={dialog.handleClose}
-              >
-                {t('settings.clinic.transferOwnership.cancelButton')}
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                layout="grow"
-                disabled={
-                  !dialog.selectedOwnerId || dialog.eligibleOwners.length === 0
-                }
-                onClick={() => dialog.setStep('password')}
-              >
-                {t('settings.clinic.transferOwnership.continueButton')}
-              </Button>
-            </DialogFooter>
-          </>
-        );
-      case 'password':
-        return renderPasswordStep();
-      default:
-        return null;
-    }
-  };
+  return (
+    <DialogFooter>
+      <Button
+        type="button"
+        variant="outline"
+        layout="dialogActionDesktop"
+        onClick={dialog.handleClose}
+      >
+        {t('settings.clinic.transferOwnership.cancelButton')}
+      </Button>
+      <Button
+        type="button"
+        variant="primary"
+        layout="grow"
+        disabled={!dialog.selectedOwnerId || dialog.eligibleOwners.length === 0}
+        onClick={() => dialog.setStep('password')}
+      >
+        {t('settings.clinic.transferOwnership.continueButton')}
+      </Button>
+    </DialogFooter>
+  );
+}
+
+export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
+  const { t } = useTranslation();
+  const dialog = props.clinic.transferOwnershipDialog;
 
   return (
     <DialogWrapper
@@ -198,9 +218,9 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
       title={t('settings.clinic.transferOwnership.title')}
       icon={UserSwitchIcon}
       maxWidth="md:max-w-md"
-      hideFooter
+      footer={<TransferOwnershipDialogFooter clinic={props.clinic} />}
     >
-      {renderContent()}
+      <TransferOwnershipDialogContent clinic={props.clinic} />
     </DialogWrapper>
   );
 }

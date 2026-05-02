@@ -183,7 +183,6 @@ const cacheUtils = createCacheUtils<
     totalPaid: 0,
     totalUnpaid: 0,
     availableBalance: 0,
-    dentitionType: newPatient.dentitionType ?? 'adult',
     isActive: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()

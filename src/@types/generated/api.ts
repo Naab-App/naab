@@ -9591,8 +9591,6 @@ export interface paths {
                                     id: string;
                                     name: string;
                                 } | null;
-                                /** @enum {string} */
-                                dentitionType: "adult" | "child";
                                 organizationId: string;
                                 isActive: boolean;
                                 userId?: string | null;
@@ -9738,8 +9736,6 @@ export interface paths {
                         notes?: string | null;
                         /** Format: uuid */
                         primaryDentistId?: string | null;
-                        /** @enum {string} */
-                        dentitionType?: "adult" | "child";
                         isActive?: boolean;
                     };
                 };
@@ -9778,8 +9774,6 @@ export interface paths {
                                 id: string;
                                 name: string;
                             } | null;
-                            /** @enum {string} */
-                            dentitionType: "adult" | "child";
                             organizationId: string;
                             isActive: boolean;
                             userId?: string | null;
@@ -10106,8 +10100,6 @@ export interface paths {
                                 id: string;
                                 name: string;
                             } | null;
-                            /** @enum {string} */
-                            dentitionType: "adult" | "child";
                             organizationId: string;
                             isActive: boolean;
                             userId?: string | null;
@@ -10477,8 +10469,6 @@ export interface paths {
                         notes?: string | null;
                         /** Format: uuid */
                         primaryDentistId?: string | null;
-                        /** @enum {string} */
-                        dentitionType?: "adult" | "child";
                         isActive?: boolean;
                     };
                 };
@@ -10517,8 +10507,6 @@ export interface paths {
                                 id: string;
                                 name: string;
                             } | null;
-                            /** @enum {string} */
-                            dentitionType: "adult" | "child";
                             organizationId: string;
                             isActive: boolean;
                             userId?: string | null;
@@ -10782,8 +10770,6 @@ export interface paths {
                                 id: string;
                                 name: string;
                             } | null;
-                            /** @enum {string} */
-                            dentitionType: "adult" | "child";
                             organizationId: string;
                             isActive: boolean;
                             userId?: string | null;

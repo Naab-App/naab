@@ -118,8 +118,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
             ? new Date(2000, dob.getMonth(), dob.getDate())
             : null,
         dateOfBirthYear: dob != null ? dob.getFullYear() : null,
-        dateOfBirth: dob,
-        dentitionType: null
+        dateOfBirth: dob
       };
     }
 
@@ -129,8 +128,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       gender: null as 'male' | 'female' | null,
       dateOfBirthMonthDay: null,
       dateOfBirthYear: null,
-      dateOfBirth: null,
-      dentitionType: 'adult' as const
+      dateOfBirth: null
     };
   }, [
     fullPatient,
