@@ -31,7 +31,6 @@ export function SendSmsDialog() {
       onOpenChange={sendSms.handleOpenChange}
       title={title}
       icon={ChatCircleDotsIcon}
-      cancelLabel={t('sendSms.cancel')}
       confirmLabel={t('sendSms.send')}
       confirmVariant="primary"
       confirmDisabled={!sendSms.message.trim()}

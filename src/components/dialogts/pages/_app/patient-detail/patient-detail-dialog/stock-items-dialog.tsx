@@ -207,6 +207,7 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
           <Button
             type="button"
             variant="primary"
+            size="lgTall"
             layout="grow"
             onClick={handleSave}
           >
@@ -241,7 +242,7 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
                   </EmptyMedia>
                   <EmptyTitle>
                     {searchQuery
-                      ? t('stock.restockDialog.noProducts')
+                      ? t('common.dataTable.criteriaEmptyDescription')
                       : t('stock.restockDialog.emptyStateTitle')}
                   </EmptyTitle>
                 </EmptyHeader>
@@ -388,7 +389,9 @@ function ProductPickerAction(props: {
                     <CubeIcon className="size-5" weight="duotone" />
                   </EmptyMedia>
                   <EmptyTitle>
-                    {props.t('stock.restockDialog.noProducts')}
+                    {props.productPicker.searchQuery
+                      ? props.t('common.dataTable.criteriaEmptyDescription')
+                      : props.t('stock.restockDialog.noProducts')}
                   </EmptyTitle>
                 </EmptyHeader>
               </Empty>

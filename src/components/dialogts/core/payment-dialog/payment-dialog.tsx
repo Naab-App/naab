@@ -21,9 +21,7 @@ export function PaymentDialog(props: PaymentDialogProps) {
 
   return (
     <StepsDialog
-      key={props.paymentDialog.invoice?.id ?? 'payment-dialog'}
       defaultStep={props.paymentDialog.defaultStep}
-      disableAnimations={props.paymentDialog.source === 'sales'}
       open={props.paymentDialog.isOpen}
       onOpenChange={(open) => {
         if (!open) {

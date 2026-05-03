@@ -20,7 +20,10 @@ export function TotalVisitorsSection() {
           />
         }
       />
-      <SensitiveSection hideNumbers={totalVisitorsSection.sensitiveNumbers}>
+      <SensitiveSection
+        className="-mx-3 -my-2 px-3 py-2 md:-mx-5 md:px-5"
+        hideNumbers={totalVisitorsSection.sensitiveNumbers}
+      >
         <SectionContentChart sectionContent={sectionContent} />
       </SensitiveSection>
     </Card>

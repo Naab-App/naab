@@ -22,12 +22,13 @@ import type { SidebarVisitsHook } from '@/hooks/pages/_app/patient-detail/sideba
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import { formatCurrency } from '@/utils/common/currency';
 
+const loadDeleteConfirmationDialogModule = () =>
+  import('@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog');
+
 const LazyDeleteConfirmationDialog = lazy(() =>
-  import('@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog').then(
-    (module) => ({
-      default: module.DeleteConfirmationDialog
-    })
-  )
+  loadDeleteConfirmationDialogModule().then((module) => ({
+    default: module.DeleteConfirmationDialog
+  }))
 );
 
 interface SidebarVisitsProps {
@@ -174,12 +175,21 @@ export function SidebarVisits(props: SidebarVisitsProps) {
             </div>
           )}
         </div>
-        <DeferredLazyRender isOpen={!!pendingDeleteVisit} keepMountedAfterOpen>
+        <DeferredLazyRender
+          isOpen={!!pendingDeleteVisit}
+          keepMountedAfterOpen
+          preloadAfterIdle
+          preloadModule={loadDeleteConfirmationDialogModule}
+          warmMountAfterIdle
+        >
           {deleteDialog}
         </DeferredLazyRender>
         <DeferredLazyRender
           isOpen={!!pendingDeleteTreatmentPlan}
           keepMountedAfterOpen
+          preloadAfterIdle
+          preloadModule={loadDeleteConfirmationDialogModule}
+          warmMountAfterIdle
         >
           {treatmentPlanDeleteDialog}
         </DeferredLazyRender>
@@ -265,12 +275,21 @@ export function SidebarVisits(props: SidebarVisitsProps) {
           </div>
         </DrawerContent>
       </Drawer>
-      <DeferredLazyRender isOpen={!!pendingDeleteVisit} keepMountedAfterOpen>
+      <DeferredLazyRender
+        isOpen={!!pendingDeleteVisit}
+        keepMountedAfterOpen
+        preloadAfterIdle
+        preloadModule={loadDeleteConfirmationDialogModule}
+        warmMountAfterIdle
+      >
         {deleteDialog}
       </DeferredLazyRender>
       <DeferredLazyRender
         isOpen={!!pendingDeleteTreatmentPlan}
         keepMountedAfterOpen
+        preloadAfterIdle
+        preloadModule={loadDeleteConfirmationDialogModule}
+        warmMountAfterIdle
       >
         {treatmentPlanDeleteDialog}
       </DeferredLazyRender>

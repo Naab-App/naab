@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo } from 'react';
 import type { ReactNode } from 'react';
 import type {
   BigCalendarProps,
@@ -53,31 +53,11 @@ export const CalendarHeader = memo(function CalendarHeader(
   const hasSelection = props.selectedEventIds.size > 0;
   const canDelete = !!props.onEventsDelete;
   const showCountSection = props.showCountSection ?? true;
-  const [now, setNow] = useState(() => Date.now());
-  const upcomingAndOngoingCount = useMemo(
-    () =>
-      props.events.reduce((count, event) => {
-        const endDateTime = Date.parse(event.endDate);
-        if (!Number.isFinite(endDateTime)) {
-          return count;
-        }
-
-        return endDateTime > now ? count + 1 : count;
-      }, 0),
-    [props.events, now]
-  );
-  const countValue = props.countValue ?? upcomingAndOngoingCount;
-  const countLabel = props.countLabel ?? t('bigCalendar.upcomingVisits');
-
-  useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      setNow(Date.now());
-    }, 30000);
-
-    return () => {
-      window.clearInterval(intervalId);
-    };
-  }, []);
+  const countValue = props.countValue ?? props.events.length;
+  const defaultCountLabel = t('bigCalendar.visitsInView', {
+    count: countValue
+  });
+  const countLabel = props.countLabel ?? defaultCountLabel;
 
   return (
     <div

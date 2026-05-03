@@ -8,7 +8,6 @@ import {
   TrashIcon
 } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
-import { motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { BranchPickerPopover } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/branch-picker-popover';
 import { DentistPickerPopover } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/dentist-picker-popover';
@@ -39,36 +38,22 @@ const visitCardChipStaticClass = cn(
 const visitCardDateTextClass =
   "min-w-0 flex-1 whitespace-normal text-start font-['Tajawal',sans-serif] text-base font-normal leading-6 text-[#0A0A0A] [leading-trim:both] [text-edge:cap]";
 
-const VISIT_CARD_MORPH_DURATION_SECONDS = 0.38;
-
 export const sidebarVisitCardRootClass =
   'group relative w-full rounded-2xl border-solid bg-background-base text-start shadow-none';
-
-const VISIT_BODY_LAYOUT_TRANSITION = {
-  duration: VISIT_CARD_MORPH_DURATION_SECONDS,
-  ease: [0.16, 1, 0.3, 1] as const
-};
-
-const NO_MOTION_TRANSITION = { duration: 0 } as const;
-
-const VISIT_BODY_STYLE_TRANSITION = {
-  duration: VISIT_CARD_MORPH_DURATION_SECONDS,
-  ease: [0.16, 1, 0.3, 1] as const
-};
 
 const VISIT_BODY_STATIC_STYLE = {
   borderStyle: 'solid',
   borderColor: 'var(--border-default)'
 } as const;
 
-const STANDALONE_VISIT_BODY_ANIMATE = {
+const STANDALONE_VISIT_BODY_STYLE = {
   borderWidth: 0,
   paddingInline: 16,
   paddingTop: 16,
   paddingBottom: 0
 } as const;
 
-const NESTED_VISIT_BODY_ANIMATE = {
+const NESTED_VISIT_BODY_STYLE = {
   paddingInline: 10,
   paddingTop: 10,
   paddingBottom: 10
@@ -176,7 +161,6 @@ interface SidebarVisitCardHeaderProps {
   locale: string;
   notScheduledLabel: string;
   onDelete: () => void;
-  showSchedule: boolean;
   visit: VisitResponse;
 }
 
@@ -196,10 +180,6 @@ function SidebarVisitCardHeader(props: SidebarVisitCardHeaderProps) {
     />
   );
 
-  if (!props.showSchedule) {
-    return <div className="flex justify-end">{deleteButton}</div>;
-  }
-
   return (
     <div className="flex min-h-6 items-center justify-between gap-2">
       <VisitCardScheduleText
@@ -215,7 +195,6 @@ function SidebarVisitCardHeader(props: SidebarVisitCardHeaderProps) {
 interface SidebarVisitCardSummaryProps {
   dentists: TeethDiagramHook['dentistOptions'];
   branches: TeethDiagramHook['branchOptions'];
-  showVisitSummary: boolean;
   sidebarVisitCard: ReturnType<typeof useSidebarVisitCard>;
   t: TFunction;
   visit: VisitResponse;
@@ -251,20 +230,8 @@ function SidebarSummaryChip(props: SidebarSummaryChipProps) {
   );
 }
 
-function SidebarVisitCardSection(props: {
-  disabled: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <motion.div
-      layout={!props.disabled}
-      transition={
-        props.disabled ? NO_MOTION_TRANSITION : VISIT_BODY_LAYOUT_TRANSITION
-      }
-    >
-      {props.children}
-    </motion.div>
-  );
+function SidebarVisitCardSection(props: { children: React.ReactNode }) {
+  return <div>{props.children}</div>;
 }
 
 function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
@@ -290,20 +257,16 @@ function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
         t={props.t}
         triggerClassName={visitCardChipClass}
       />
-      {props.showVisitSummary ? (
-        <div className="contents">
-          <SidebarSummaryChip
-            icon={ToothIcon}
-            count={props.sidebarVisitCard.treatmentCount}
-            label={props.t('teethDiagram.treatmentsChipLabel')}
-          />
-          <SidebarSummaryChip
-            icon={FirstAidKitIcon}
-            count={props.sidebarVisitCard.stockItemCount}
-            label={props.t('teethDiagram.equipmentChipLabel')}
-          />
-        </div>
-      ) : null}
+      <SidebarSummaryChip
+        icon={ToothIcon}
+        count={props.sidebarVisitCard.treatmentCount}
+        label={props.t('teethDiagram.treatmentsChipLabel')}
+      />
+      <SidebarSummaryChip
+        icon={FirstAidKitIcon}
+        count={props.sidebarVisitCard.stockItemCount}
+        label={props.t('teethDiagram.equipmentChipLabel')}
+      />
     </div>
   );
 }
@@ -347,27 +310,16 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
   const showVisits = props.useVisits ?? true;
   const isNested = variant === 'nested';
   const layoutEnabled = !isNested;
-  const showSchedule = isNested || showVisits;
-  const showVisitSummary = isNested || showVisits;
-  const showAddVisitButton = layoutEnabled && showVisits && !!props.onAddVisit;
+  const showVisitHeader = isNested || showVisits;
+  const showAddVisitButton = layoutEnabled && !!props.onAddVisit;
   const showFooter = layoutEnabled;
   const cardDir = i18n.dir() as 'rtl' | 'ltr';
-  const visitBodyLayoutId = `visit-card-body-${visit.id}`;
-  const visitBodyAnimate = isNested
-    ? NESTED_VISIT_BODY_ANIMATE
-    : STANDALONE_VISIT_BODY_ANIMATE;
-  const systemReducedMotion = useReducedMotion();
-  const visitMorphTransition =
-    systemReducedMotion || isNested
-      ? NO_MOTION_TRANSITION
-      : {
-          ...VISIT_BODY_STYLE_TRANSITION,
-          layout: {
-            duration: VISIT_CARD_MORPH_DURATION_SECONDS,
-            ease: [0.16, 1, 0.3, 1] as const
-          }
-        };
-  const outerShellTransition = visitMorphTransition;
+  const visitBodyStyle = isNested
+    ? NESTED_VISIT_BODY_STYLE
+    : {
+        ...VISIT_BODY_STATIC_STYLE,
+        ...STANDALONE_VISIT_BODY_STYLE
+      };
   const { bindPress } = useMouseImmediatePress();
   const canHandleVisitCardImmediatePress = useCallback(
     (event: React.PointerEvent<Element>) => {
@@ -384,7 +336,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
     () => bindPress(() => props.onSelect(), canHandleVisitCardImmediatePress),
     [bindPress, props.onSelect, canHandleVisitCardImmediatePress]
   );
-  const outerShellAnimate =
+  const outerShellStyle =
     variant === 'standalone'
       ? {
           borderWidth: 1,
@@ -395,8 +347,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
       : undefined;
 
   return (
-    <motion.div
-      layout={layoutEnabled}
+    <div
       dir={cardDir}
       role="button"
       tabIndex={0}
@@ -410,15 +361,12 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
           props.onSelect();
         }
       }}
-      initial={false}
-      animate={outerShellAnimate}
-      transition={outerShellTransition}
+      style={outerShellStyle}
       className={cn(
         sidebarVisitCardRootClass,
         'cursor-pointer overflow-hidden',
         layoutEnabled && isSelected && 'ring-1 ring-primary/10',
-        props.isNotificationHighlighted &&
-          'bg-primary/10 transition-colors duration-300',
+        props.isNotificationHighlighted && 'animate-highlight-pulse',
         isNested && 'border border-border-default text-start',
         isNested &&
           isSelected &&
@@ -426,39 +374,33 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
       )}
     >
       <div className={cn('flex flex-col', layoutEnabled && 'gap-2')}>
-        <motion.div
-          layout={layoutEnabled}
-          layoutId={isNested ? undefined : visitBodyLayoutId}
-          initial={false}
-          animate={visitBodyAnimate}
-          transition={visitMorphTransition}
+        <div
           className={cn(
-            'flex flex-col gap-2 bg-background-base shadow-none transition-colors duration-300',
-            props.isNotificationHighlighted && 'bg-primary/10'
+            'flex flex-col gap-2 bg-background-base shadow-none transition-colors duration-300'
           )}
-          style={isNested ? undefined : VISIT_BODY_STATIC_STYLE}
+          style={visitBodyStyle}
         >
-          <SidebarVisitCardSection disabled={!layoutEnabled}>
-            <SidebarVisitCardHeader
-              deleteTooltip={props.t('common.delete')}
-              locale={props.locale}
-              notScheduledLabel={props.t('teethDiagram.notScheduled')}
-              onDelete={props.onDelete}
-              showSchedule={showSchedule}
-              visit={visit}
-            />
-          </SidebarVisitCardSection>
-          <SidebarVisitCardSection disabled={!layoutEnabled}>
+          {showVisitHeader ? (
+            <SidebarVisitCardSection>
+              <SidebarVisitCardHeader
+                deleteTooltip={props.t('common.delete')}
+                locale={props.locale}
+                notScheduledLabel={props.t('teethDiagram.notScheduled')}
+                onDelete={props.onDelete}
+                visit={visit}
+              />
+            </SidebarVisitCardSection>
+          ) : null}
+          <SidebarVisitCardSection>
             <SidebarVisitCardSummary
               dentists={props.dentists}
               branches={props.branches}
-              showVisitSummary={showVisitSummary}
               sidebarVisitCard={sidebarVisitCard}
               t={props.t}
               visit={visit}
             />
           </SidebarVisitCardSection>
-        </motion.div>
+        </div>
         {showAddVisitButton ? (
           <div className="px-4 pb-2">
             <SidebarGhostAction
@@ -484,6 +426,6 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
           onPayInvoice={sidebarVisitCard.handlePayInvoice}
         />
       ) : null}
-    </motion.div>
+    </div>
   );
 });

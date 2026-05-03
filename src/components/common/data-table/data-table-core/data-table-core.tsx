@@ -52,6 +52,7 @@ import {
   TableRow
 } from '@/components/ui/table';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
+import { usePermissions } from '@/hooks/common/permissions';
 import { cn } from '@/utils/common/cn';
 
 export type { DataTableCoreProps } from '@/@types/common/components/data-table/data-table-core';
@@ -68,22 +69,38 @@ const DATA_TABLE_SELECTION_CELL_CLASS = 'data-table-selection-cell';
 
 export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
   const mouseImmediatePress = useMouseImmediatePress();
+  const permissions = usePermissions();
   const table = props.dataTable.table;
   const tableContainerRef = useRef<HTMLDivElement | null>(null);
   const dataTableRowMenuDismissSuppression =
     useDataTableRowMenuDismissSuppression();
   const labels = useMemo(
     () =>
-      resolveDataTableEmptyState({
-        emptyTitle: props.labels?.emptyTitle ?? props.emptyTitle,
-        emptyDescription:
-          props.labels?.emptyDescription ?? props.emptyDescription,
-        emptyIcon: props.labels?.emptyIcon ?? props.emptyIcon
-      }),
+      resolveDataTableEmptyState(
+        {
+          emptyTitle: props.labels?.emptyTitle ?? props.emptyTitle,
+          emptyDescription:
+            props.labels?.emptyDescription ?? props.emptyDescription,
+          criteriaEmptyTitle:
+            props.labels?.criteriaEmptyTitle ?? props.criteriaEmptyTitle,
+          criteriaEmptyDescription:
+            props.labels?.criteriaEmptyDescription ??
+            props.criteriaEmptyDescription,
+          emptyIcon: props.labels?.emptyIcon ?? props.emptyIcon
+        },
+        {
+          isSourceEmpty: props.isSourceEmpty
+        }
+      ),
     [
+      props.criteriaEmptyDescription,
+      props.criteriaEmptyTitle,
       props.emptyDescription,
       props.emptyIcon,
       props.emptyTitle,
+      props.isSourceEmpty,
+      props.labels?.criteriaEmptyDescription,
+      props.labels?.criteriaEmptyTitle,
       props.labels?.emptyDescription,
       props.labels?.emptyIcon,
       props.labels?.emptyTitle
@@ -124,6 +141,8 @@ export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
   const rowModels = table.getRowModel().rows.map((row) =>
     buildRowRenderModel(row, {
       rowActions: props.rowActions,
+      permissionData: permissions.permissionsData,
+      isPermissionsReady: permissions.isPermissionsReady,
       filterCells,
       onRowClick: props.onRowClick,
       isRowClickable: props.isRowClickable,
@@ -375,6 +394,7 @@ export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
                 tabIndex={rowModel.isClickable ? 0 : undefined}
                 className={cn(
                   'min-h-[52px] h-13 border-b border-border-default/40 outline-none',
+                  '[&:has([data-row-actions-menu-trigger][data-popup-open])>td]:bg-secondary-hover/30',
                   rowModel.isClickable && 'cursor-pointer',
                   isHighlighted &&
                     (props.highlightedRowClassName ??

@@ -9,9 +9,13 @@ import { Sidebar } from '@/components/pages/_app/side-bar/sidebar';
 import { useDocumentTitle } from '@/hooks/core/document-title';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/utils/common/cn';
+import { guardProtectedAppRoute } from '@/utils/core/route-guards';
 
 export const Route = createFileRoute('/_app')({
   staleTime: STALE_TIME.DEFAULT,
+  beforeLoad: async () => {
+    await guardProtectedAppRoute();
+  },
   component: RouteComponent
 });
 

@@ -32,6 +32,7 @@ const LINK_CONFIGS = {
   clinicLinks: CLINIC_LINKS,
   settingsLinks: SETTINGS_LINKS
 };
+const SIDEBAR_TOOLTIP_DELAY_MS = 1000;
 const LazyMobileSidebarDrawer = lazy(() =>
   import('@/components/pages/_app/side-bar/mobile-sidebar-drawer').then(
     (module) => ({
@@ -123,6 +124,7 @@ export function Sidebar() {
               clinicTooltipHandle.close();
             }
           }}
+          openDelay={SIDEBAR_TOOLTIP_DELAY_MS}
           side={tooltipSide}
           sideOffset={8}
         >
@@ -146,6 +148,7 @@ export function Sidebar() {
               mainTooltipHandle.close();
             }
           }}
+          openDelay={SIDEBAR_TOOLTIP_DELAY_MS}
           side={tooltipSide}
           sideOffset={8}
         >

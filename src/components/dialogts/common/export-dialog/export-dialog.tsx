@@ -42,6 +42,7 @@ export function ExportDialog(props: ExportDialogProps) {
           </DialogCancelButton>
           <Button
             variant="primary"
+            size="lgTall"
             layout="grow"
             disabled={props.exportDialog.isSubmitting}
             onClick={props.exportDialog.handleSubmit}
@@ -94,7 +95,7 @@ export function ExportDialog(props: ExportDialogProps) {
                 <SelectItem value={props.exportDialog.allBranchesValue}>
                   {t('reports.exportDialog.branch.all')}
                 </SelectItem>
-                {props.exportDialog.branchesQuery.data.map((branch) => (
+                {(props.exportDialog.branchesQuery.data ?? []).map((branch) => (
                   <SelectItem key={branch.id} value={branch.id}>
                     {branch.name}
                   </SelectItem>

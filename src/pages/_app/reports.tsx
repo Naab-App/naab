@@ -29,8 +29,9 @@ export function ReportsPage() {
       <DeferredLazyRender
         isOpen={exportDialog.isOpen}
         keepMountedAfterOpen
-        preload
+        preloadAfterIdle
         preloadModule={loadExportDialogModule}
+        warmMountAfterIdle
       >
         <LazyExportDialog exportDialog={exportDialog} />
       </DeferredLazyRender>

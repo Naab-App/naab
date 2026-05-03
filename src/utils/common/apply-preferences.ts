@@ -71,7 +71,6 @@ export function applyThemeMode(_theme: ThemeMode) {
   });
 }
 
-
 export function stripLegacyDarkSchemeClasses(): void {
   if (typeof document === 'undefined') {
     return;
@@ -126,19 +125,6 @@ export function applyFontSize(size: FontSize) {
   }
 
   root.dataset.fontSize = size;
-}
-
-export function applyReduceMotion(reduce: boolean) {
-  const root = getDocumentRoot();
-  if (!root) {
-    return;
-  }
-
-  if (reduce) {
-    root.dataset.reduceMotion = 'true';
-  } else {
-    delete root.dataset.reduceMotion;
-  }
 }
 
 const FOREGROUND_LIGHT = '#ffffff';

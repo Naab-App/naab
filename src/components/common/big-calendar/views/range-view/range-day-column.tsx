@@ -315,6 +315,8 @@ export const RangeDayColumn = memo(function RangeDayColumn(
             <DraggableEventBadge
               event={segment.event}
               dragInstanceId={segment.dragInstanceId}
+              displayStartDate={segment.startDate}
+              displayEndDate={segment.endDate}
               isResizing={isBeingResized}
               resizeDeltaMinutes={isBeingResized ? props.resizeDeltaMinutes : 0}
               isResizingTop={isBeingResizedTop}

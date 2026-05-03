@@ -26,7 +26,6 @@ import {
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
-import { toast } from '@/components/ui/toast';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { useDialog } from '@/components/dialogts/ui/dialog';
@@ -35,6 +34,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
+  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle
@@ -46,6 +46,7 @@ import {
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
+import { toast } from '@/components/ui/toast';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDebounce } from '@/hooks/common/debounce';
@@ -344,8 +345,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       const nextHeadPatientId =
         !isMemberInCurrentFamily && updatedMemberIds.length === 1
           ? patient.id
-          : isMemberInCurrentFamily &&
-              freshFamily.headPatientId === patient.id
+          : isMemberInCurrentFamily && freshFamily.headPatientId === patient.id
             ? null
             : freshFamily.headPatientId;
 
@@ -525,9 +525,16 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
                                 </EmptyMedia>
                                 <EmptyTitle>
                                   {patientSearch.trim()
-                                    ? t('families.dialog.noPatientsFound')
+                                    ? t('common.dataTable.criteriaEmptyTitle')
                                     : t('families.dialog.noPatients')}
                                 </EmptyTitle>
+                                {patientSearch.trim() && (
+                                  <EmptyDescription>
+                                    {t(
+                                      'common.dataTable.criteriaEmptyDescription'
+                                    )}
+                                  </EmptyDescription>
+                                )}
                               </EmptyHeader>
                             </Empty>
                           </div>
@@ -629,10 +636,15 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
                     <UserCircleIcon className="size-5" weight="duotone" />
                   </EmptyMedia>
                   <EmptyTitle>
-                    {search
-                      ? t('families.dialog.noMembersFound')
+                    {search.trim()
+                      ? t('common.dataTable.criteriaEmptyTitle')
                       : t('families.dialog.noMembers')}
                   </EmptyTitle>
+                  {search.trim() && (
+                    <EmptyDescription>
+                      {t('common.dataTable.criteriaEmptyDescription')}
+                    </EmptyDescription>
+                  )}
                 </EmptyHeader>
               </Empty>
             </div>

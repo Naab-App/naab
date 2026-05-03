@@ -32,7 +32,6 @@ import {
   applyFontSize,
   applyPrimaryColor,
   applyPrimaryColorWithTransition,
-  applyReduceMotion,
   applyThemeMode
 } from '@/utils/common/apply-preferences';
 
@@ -52,7 +51,6 @@ function getAppearanceDefaults(
     sidebar: appearance.sidebar,
     hideNumbers: appearance.hideNumbers,
     openCommandPaletteOnType: appearance.openCommandPaletteOnType,
-    reduceMotion: appearance.reduceMotion,
     unsavedChangesBehaviour: appearance.unsavedChangesBehaviour,
     calendarZoom: appearance.calendarZoom,
     useVisits: appearance.useVisits,
@@ -344,15 +342,6 @@ export function useSettings() {
     [form, setAppearance]
   );
 
-  const handleReduceMotionChange = useCallback(
-    (reduceMotion: boolean) => {
-      form.setValue('reduceMotion', reduceMotion, { shouldDirty: true });
-      setAppearance({ reduceMotion });
-      applyReduceMotion(reduceMotion);
-    },
-    [form, setAppearance]
-  );
-
   const handleUnsavedChangesBehaviourChange = useCallback(
     (unsavedChangesBehaviour: UnsavedChangesBehaviour) => {
       form.setValue('unsavedChangesBehaviour', unsavedChangesBehaviour, {
@@ -421,7 +410,6 @@ export function useSettings() {
         applyThemeMode(values.theme);
         applyPrimaryColor(values.primaryColor, values.foregroundOverride);
         applyFontSize(values.fontSize);
-        applyReduceMotion(values.reduceMotion);
 
         const currentSidebarLastOpen =
           useUserPreferencesStore.getState().appearance.sidebarLastOpen;
@@ -460,7 +448,6 @@ export function useSettings() {
     );
     applyFontSize(savedAppearance.fontSize);
     applyThemeMode(savedAppearance.theme);
-    applyReduceMotion(savedAppearance.reduceMotion);
 
     const resolvedLanguage = resolveLanguagePreference(
       savedAppearance.language
@@ -553,7 +540,6 @@ export function useSettings() {
     handleSidebarChange,
     handleHideNumbersChange,
     handleOpenCommandPaletteOnTypeChange,
-    handleReduceMotionChange,
     handleUnsavedChangesBehaviourChange,
     handleCalendarZoomChange,
     handleUseVisitsChange,

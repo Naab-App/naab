@@ -4,6 +4,10 @@ import { scheduleSelectEndAfterControlledUpdate } from '@/utils/common/select-en
 
 export { OPEN_OVERLAY_FIRST_INPUT_SELECTOR } from '@/constants/common/open-overlay-autofocus';
 
+interface HandleOpenOverlayAutoFocusOptions {
+  ignoreCanAutoFocus?: boolean;
+}
+
 export function getFirstOpenOverlayTextField(
   container: HTMLElement
 ): HTMLElement | null {
@@ -27,9 +31,46 @@ function focusTextField(element: HTMLElement): void {
   scheduleSelectEndAfterControlledUpdate(element);
 }
 
+function isFocused(element: HTMLElement): boolean {
+  return element.ownerDocument.activeElement === element;
+}
+
+function hasFocusedElementInsideContainer(
+  container: HTMLElement,
+  element: HTMLElement
+): boolean {
+  const activeElement = element.ownerDocument.activeElement;
+
+  return (
+    activeElement !== null &&
+    activeElement !== container &&
+    activeElement !== element &&
+    container.contains(activeElement)
+  );
+}
+
+function scheduleFocusRetry(container: HTMLElement): void {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const retry = getFirstOpenOverlayTextField(container);
+
+      if (
+        !retry ||
+        isFocused(retry) ||
+        hasFocusedElementInsideContainer(container, retry)
+      ) {
+        return;
+      }
+
+      focusTextField(retry);
+    });
+  });
+}
+
 export function handleOpenOverlayAutoFocus(
   event: Event,
-  userOnOpenAutoFocus?: (event: Event) => void
+  userOnOpenAutoFocus?: (event: Event) => void,
+  options?: HandleOpenOverlayAutoFocusOptions
 ): void {
   userOnOpenAutoFocus?.(event);
 
@@ -42,7 +83,7 @@ export function handleOpenOverlayAutoFocus(
     return;
   }
 
-  if (!canAutoFocus()) {
+  if (!options?.ignoreCanAutoFocus && !canAutoFocus()) {
     event.preventDefault();
 
     return;
@@ -53,21 +94,11 @@ export function handleOpenOverlayAutoFocus(
   if (firstInput) {
     event.preventDefault();
     focusTextField(firstInput);
+    scheduleFocusRetry(content);
 
     return;
   }
 
   event.preventDefault();
-
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      const retry = getFirstOpenOverlayTextField(content);
-
-      if (!retry) {
-        return;
-      }
-
-      focusTextField(retry);
-    });
-  });
+  scheduleFocusRetry(content);
 }

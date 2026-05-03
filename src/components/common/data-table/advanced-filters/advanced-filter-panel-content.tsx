@@ -9,12 +9,14 @@ interface AdvancedFilterPanelContentProps {
 export function AdvancedFilterPanelContent(
   props: AdvancedFilterPanelContentProps
 ) {
-  const { close } = useDynamicPopover();
+  const { close, hideTemporarily, showTemporarilyHidden } = useDynamicPopover();
 
   return (
     <AdvancedFilterBuilder
       advancedFilters={props.advancedFilters}
       onClose={close}
+      onDialogOpen={hideTemporarily}
+      onDialogClose={showTemporarilyHidden}
     />
   );
 }

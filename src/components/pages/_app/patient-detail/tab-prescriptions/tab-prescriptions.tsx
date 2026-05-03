@@ -16,20 +16,15 @@ export function TabPrescriptions(props: TabPrescriptionsProps) {
         data={prescriptionsTable.data}
         isLoading={prescriptionsTable.isLoading}
         isFetching={prescriptionsTable.isFetching}
-        tabs={prescriptionsTable.tabs}
         action={prescriptionsTable.action}
         rowActions={prescriptionsTable.rowActions}
         labels={prescriptionsTable.labels}
-        advancedFilters={prescriptionsTable.advancedFilters}
-        tabFilter={prescriptionsTable.tabFilter}
-        onTabFilterChange={prescriptionsTable.handleTabFilterChange}
+        isSourceEmpty={prescriptionsTable.isSourceEmpty}
         onSearchChange={prescriptionsTable.onSearchChange}
         containerClassName="px-0"
         searchFields={['clinicalDiagnosis', 'dentistName', 'status']}
         initialSorting={[{ id: 'createdAt', desc: true }]}
-        savedFiltersFeature="prescriptions"
         serverSideSearch
-        manualTabFilter
       />
     </>
   );

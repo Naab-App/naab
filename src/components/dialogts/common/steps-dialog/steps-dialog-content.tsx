@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { motion } from 'motion/react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { StepsDialogContext } from '@/components/dialogts/common/steps-dialog/context';
 import { StepsDialogOverlay } from '@/components/dialogts/common/steps-dialog/steps-dialog-overlay';
@@ -9,7 +8,6 @@ import { StepsDialogPortal } from '@/components/dialogts/common/steps-dialog/ste
 import { DrawerContent } from '@/components/ui/drawer';
 import { FloatingLayerProvider } from '@/components/ui/floating-layer';
 import { useDirection } from '@/hooks/common/direction';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 import { handleOpenOverlayAutoFocus } from '@/utils/common/open-overlay-autofocus';
 
@@ -19,6 +17,16 @@ interface StepsDialogContentProps extends React.ComponentProps<
   showCloseButton?: boolean;
   maxWidth?: string;
   children: React.ReactNode;
+}
+
+function useFrozenChildren(children: React.ReactNode, open: boolean) {
+  const frozenRef = React.useRef<React.ReactNode>(children);
+
+  if (open) {
+    frozenRef.current = children;
+  }
+
+  return open ? children : frozenRef.current;
 }
 
 export function StepsDialogContent(props: StepsDialogContentProps) {
@@ -38,11 +46,9 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
   const disableAnimations = context?.disableAnimations ?? false;
   const presentation = context?.presentation ?? 'dialog';
   const direction = useDirection();
-  const reduceMotion = useUserPreferencesStore(
-    (s) => s.appearance.reduceMotion
-  );
   const [floatingLayerContainer, setFloatingLayerContainer] =
     React.useState<HTMLDivElement | null>(null);
+  const frozenChildren = useFrozenChildren(children, open);
 
   const handleOpenAutoFocus = React.useCallback(
     (event: Event) => {
@@ -56,23 +62,12 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
 
         return;
       }
-      handleOpenOverlayAutoFocus(event, onOpenAutoFocus);
+      handleOpenOverlayAutoFocus(event, onOpenAutoFocus, {
+        ignoreCanAutoFocus: true
+      });
     },
     [onOpenAutoFocus, presentation]
   );
-
-  const contentAnimation =
-    reduceMotion || disableAnimations
-      ? {
-          open: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
-          closed: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
-          transition: { duration: 0 }
-        }
-      : {
-          open: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
-          closed: { opacity: 0, scale: 0.95, x: '-50%', y: '-50%' },
-          transition: { duration: 0.15, ease: 'easeInOut' as const }
-        };
 
   if (presentation === 'drawer') {
     return (
@@ -89,7 +84,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
         style={style}
       >
         <FloatingLayerProvider container={floatingLayerContainer}>
-          {children}
+          {frozenChildren}
         </FloatingLayerProvider>
         <div
           ref={setFloatingLayerContainer}
@@ -101,25 +96,24 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
   }
 
   const dialogSheet = (
-    <motion.div
+    <div
       data-slot="steps-dialog-content"
-      layout={false}
       className={cn(
         'pointer-events-auto fixed flex min-h-0 w-full flex-col overflow-hidden border bg-background p-0 shadow-lg outline-none',
-        'inset-x-0 top-auto bottom-0 max-h-[95dvh] rounded-t-2xl',
-        'md:inset-auto md:top-[50%] md:left-[50%] md:max-h-[85dvh] md:rounded-3xl',
+        'inset-x-0 top-auto bottom-0 max-h-[95dvh] rounded-t-2xl md:inset-auto md:top-[50%] md:left-[50%] md:max-h-[85dvh] md:translate-x-[-50%] md:translate-y-[-50%] md:rounded-3xl',
+        !disableAnimations &&
+          'data-[state=open]:animate-[dialog-content-enter_220ms_cubic-bezier(0.16,1,0.3,1)_both]',
+        !disableAnimations &&
+          'data-[state=closed]:animate-[dialog-content-exit_150ms_cubic-bezier(0.4,0,1,1)_both]',
         maxWidth,
         className
       )}
       style={style}
-      initial={contentAnimation.closed}
-      animate={open ? contentAnimation.open : contentAnimation.closed}
-      transition={contentAnimation.transition}
     >
       <FloatingLayerProvider container={floatingLayerContainer}>
-        {children}
+        {frozenChildren}
       </FloatingLayerProvider>
-    </motion.div>
+    </div>
   );
 
   return (

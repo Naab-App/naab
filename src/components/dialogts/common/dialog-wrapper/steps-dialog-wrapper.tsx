@@ -92,7 +92,7 @@ export function StepsDialogStepWrapper(props: StepsDialogStepWrapperProps) {
           {showBackButton &&
             (backAsStepPrevious ? (
               <StepsDialogPrevious
-                className="relative flex items-center justify-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-border-default duration-200 bg-background-base py-2 px-4 text-sm h-9 min-w-18 flex-1"
+                className="relative flex items-center justify-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-border-default duration-200 bg-background-base py-2 px-4 text-sm h-10 min-w-18 flex-1"
                 disabled={isLoading}
                 onClick={props.onBack}
               >
@@ -102,6 +102,7 @@ export function StepsDialogStepWrapper(props: StepsDialogStepWrapperProps) {
               <Button
                 type="button"
                 variant="outline"
+                size="lgTall"
                 layout="dialogAction"
                 disabled={isLoading}
                 onClick={props.onBack}
@@ -111,7 +112,7 @@ export function StepsDialogStepWrapper(props: StepsDialogStepWrapperProps) {
             ))}
           {nextAsStepNext ? (
             <StepsDialogNext
-              className="relative flex items-center justify-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-primary duration-200 text-primary-foreground bg-primary focus-visible:bg-primary/70 py-2 px-4 text-sm h-9 min-w-18 flex-1"
+              className="relative flex items-center justify-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-primary duration-200 text-primary-foreground bg-primary focus-visible:bg-primary/70 py-2 px-4 text-sm h-10 min-w-18 flex-1"
               disabled={nextDisabled || isLoading}
               onClick={props.onNext}
             >
@@ -121,6 +122,7 @@ export function StepsDialogStepWrapper(props: StepsDialogStepWrapperProps) {
             <Button
               type="button"
               variant="primary"
+              size="lgTall"
               layout="dialogAction"
               disabled={nextDisabled || isLoading}
               onClick={props.onNext}

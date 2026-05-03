@@ -3,7 +3,6 @@ import type { HideNumbersState } from '@/@types/common/components/sensitive-sect
 import { EyeIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
 interface SensitiveSectionProps {
@@ -29,17 +28,9 @@ const SPRING_TRANSITION = {
   mass: 0.8
 };
 
-const INSTANT_TRANSITION = { duration: 0 };
-
 export function SensitiveSection(props: SensitiveSectionProps) {
   const { t } = useTranslation();
-  const reduceMotion = useUserPreferencesStore(
-    (s) => s.appearance.reduceMotion
-  );
-  const transition = reduceMotion ? INSTANT_TRANSITION : SPRING_TRANSITION;
-  const iconTransition = reduceMotion
-    ? INSTANT_TRANSITION
-    : { ...SPRING_TRANSITION, delay: 0.1 };
+  const iconTransition = { ...SPRING_TRANSITION, delay: 0.1 };
 
   if (!props.hideNumbers.hideByDefault) {
     return <div className={props.className}>{props.children}</div>;
@@ -56,7 +47,7 @@ export function SensitiveSection(props: SensitiveSectionProps) {
             initial="visible"
             animate="visible"
             exit="hidden"
-            transition={transition}
+            transition={SPRING_TRANSITION}
             onClick={props.hideNumbers.show}
           >
             <motion.div

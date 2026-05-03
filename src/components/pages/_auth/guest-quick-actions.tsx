@@ -7,21 +7,16 @@ import {
   useState,
   useSyncExternalStore
 } from 'react';
-import type {
-  PersistedGlobalSettings,
-  PersistedStore,
-  PersistedUserPreferences
-} from '@/@types/pages/_auth/guest-quick-actions';
 import {
   type Locale,
   SUPPORTED_LANGUAGES,
-  ensureLocaleLoaded,
-  getDirection,
   i18n,
+  resolveLanguagePreference,
   resolveLocale
 } from '@/integrations/i18n/config';
 import { TranslateIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
 const LANGUAGE_CHANGE_SUPPRESS_TOOLTIP_MS = 400;
@@ -43,64 +38,6 @@ function getLanguageSnapshot(): Locale {
   return resolveLocale(i18n.resolvedLanguage ?? i18n.language);
 }
 
-const GLOBAL_SETTINGS_STORAGE_KEY = 'global-settings';
-const USER_PREFERENCES_STORAGE_KEY = 'user-preferences';
-
-function updatePersistedState<TState>(
-  storageKey: string,
-  updater: (state: TState) => TState
-) {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  try {
-    const raw = window.localStorage.getItem(storageKey);
-    const persisted = raw
-      ? (JSON.parse(raw) as PersistedStore<TState>)
-      : { state: {} as TState };
-
-    window.localStorage.setItem(
-      storageKey,
-      JSON.stringify({
-        ...persisted,
-        state: updater((persisted.state ?? {}) as TState)
-      })
-    );
-  } catch {
-    void 0;
-  }
-}
-
-function persistGuestLanguage(language: Locale) {
-  const direction = getDirection(language);
-
-  updatePersistedState<PersistedGlobalSettings>(
-    GLOBAL_SETTINGS_STORAGE_KEY,
-    (state) => ({
-      ...state,
-      direction,
-      language
-    })
-  );
-
-  updatePersistedState<PersistedUserPreferences>(
-    USER_PREFERENCES_STORAGE_KEY,
-    (state) => ({
-      ...state,
-      appearance: {
-        ...state.appearance,
-        language,
-        languageDetected: true
-      },
-      dirtyFields: {
-        ...state.dirtyFields,
-        language: true
-      }
-    })
-  );
-}
-
 export function GuestQuickActions() {
   const { t } = useTranslation();
   const currentLanguage = useSyncExternalStore(
@@ -108,7 +45,16 @@ export function GuestQuickActions() {
     getLanguageSnapshot,
     getLanguageSnapshot
   );
-  const currentIndex = SUPPORTED_LANGUAGES.indexOf(currentLanguage);
+  const languagePreference = useUserPreferencesStore(
+    (store) => store.appearance.language
+  );
+  const setAppearance = useUserPreferencesStore((store) => store.setAppearance);
+  const setDirtyField = useUserPreferencesStore((store) => store.setDirtyField);
+  const preferredLanguage =
+    languagePreference === 'system'
+      ? currentLanguage
+      : resolveLanguagePreference(languagePreference);
+  const currentIndex = SUPPORTED_LANGUAGES.indexOf(preferredLanguage);
   const nextLanguage =
     SUPPORTED_LANGUAGES[(currentIndex + 1) % SUPPORTED_LANGUAGES.length];
   const [isLanguageChanging, setIsLanguageChanging] = useState(false);
@@ -173,19 +119,11 @@ export function GuestQuickActions() {
     };
   }, [isTooltipPinned]);
 
-  const handleToggleLanguage = useCallback(async () => {
+  const handleToggleLanguage = useCallback(() => {
     setIsLanguageChanging(true);
-    persistGuestLanguage(nextLanguage);
-    document.documentElement.dir = getDirection(nextLanguage);
-    document.documentElement.lang = nextLanguage;
-
-    try {
-      await ensureLocaleLoaded(nextLanguage);
-      await i18n.changeLanguage(nextLanguage);
-    } catch {
-      
-    }
-  }, [nextLanguage]);
+    setAppearance({ language: nextLanguage, languageDetected: true });
+    setDirtyField('language', true);
+  }, [nextLanguage, setAppearance, setDirtyField]);
 
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLButtonElement>) => {

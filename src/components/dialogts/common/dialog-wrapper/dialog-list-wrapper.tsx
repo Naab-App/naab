@@ -8,11 +8,7 @@ import {
   DialogWrapperActions,
   DialogWrapperHeader
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import {
-  Dialog,
-  DialogContent,
-  useDialog
-} from '@/components/dialogts/ui/dialog';
+import { Dialog, DialogContent } from '@/components/dialogts/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/utils/common/cn';
 
@@ -92,7 +88,6 @@ function DialogListContent<T extends { id: string }>(
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(
     null
   );
-  const { isMobile } = useDialog();
 
   const maxWidth = props.maxWidth ?? 'md:max-w-[480px]';
   const estimateSize = props.estimateSize ?? 56;
@@ -109,6 +104,8 @@ function DialogListContent<T extends { id: string }>(
 
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = props;
   const isFetching = props.isFetching ?? false;
+  const showLoadingOverlay =
+    !props.isLoading && (isFetching || props.isFetchingNextPage);
 
   useHotkey(
     'Enter',
@@ -170,11 +167,8 @@ function DialogListContent<T extends { id: string }>(
         icon={props.icon}
         titleExtra={props.titleExtra}
       />
-      <div className="shrink-0 px-4 flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2 px-4 pt-3 pb-2">
         <Input
-          {...(isMobile
-            ? { size: '3xl' as const, variant: 'ghost' as const }
-            : {})}
           className="flex-1 min-w-0"
           value={props.searchQuery}
           onChange={(e) => props.onSearchChange(e.target.value)}
@@ -182,38 +176,33 @@ function DialogListContent<T extends { id: string }>(
           prefixIcon={
             <MagnifyingGlassIcon className="size-5" weight="regular" />
           }
-          suffixIcon={
-            props.isFetching ? (
-              <LoadingSpinner
-                removePadding
-                className="size-4 text-text-tertiary"
-              />
-            ) : undefined
-          }
           autoFocus
         />
         {props.action}
       </div>
-      <div
-        ref={setScrollElement}
-        className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain max-h-[408px]"
-      >
-        {props.isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <LoadingSpinner removePadding className="size-5" />
-          </div>
-        ) : props.items.length === 0 ? (
-          props.emptyState ? (
-            <div className="flex items-center justify-center py-12 px-6">
-              {props.emptyState}
+      <div className="relative min-h-0 flex-1 max-h-[408px] overflow-hidden">
+        <div
+          ref={setScrollElement}
+          className={cn(
+            'h-full overflow-x-hidden overflow-y-auto overscroll-contain transition-opacity duration-150',
+            showLoadingOverlay && 'opacity-45'
+          )}
+        >
+          {props.isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <LoadingSpinner removePadding className="size-5" />
             </div>
+          ) : props.items.length === 0 ? (
+            props.emptyState ? (
+              <div className="flex items-center justify-center py-12 px-6">
+                {props.emptyState}
+              </div>
+            ) : (
+              <div className="py-12 text-center text-sm text-text-secondary">
+                {props.emptyMessage}
+              </div>
+            )
           ) : (
-            <div className="py-12 text-center text-sm text-text-secondary">
-              {props.emptyMessage}
-            </div>
-          )
-        ) : (
-          <>
             <div
               className="relative w-full"
               style={{ height: `${virtualizer.getTotalSize()}px` }}
@@ -254,12 +243,12 @@ function DialogListContent<T extends { id: string }>(
                 );
               })}
             </div>
-            {props.isFetchingNextPage && (
-              <div className="flex items-center justify-center gap-2 py-3 text-sm text-text-secondary">
-                <LoadingSpinner removePadding className="size-4" />
-              </div>
-            )}
-          </>
+          )}
+        </div>
+        {showLoadingOverlay && (
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+            <LoadingSpinner removePadding className="size-5 text-primary" />
+          </div>
         )}
       </div>
       {hasFooter && (

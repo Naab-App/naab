@@ -5,6 +5,11 @@ import type {
   ResolvedDataTableRowAction
 } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
+import {
+  type PermissionData,
+  canAccess,
+  canAccessRow
+} from '@/utils/core/permission-evaluator';
 
 function resolveActionFlag<TData>(
   value: boolean | ((row: TData) => boolean) | undefined,
@@ -40,7 +45,9 @@ export function renderActionIcon(
 
 export function resolveDataTableRowActions<TData>(
   row: TData,
-  rowActions?: DataTableRowActionsConfig<TData>
+  rowActions?: DataTableRowActionsConfig<TData>,
+  permissionData?: PermissionData | null,
+  isPermissionsReady = true
 ): ResolvedDataTableRowAction<TData>[] {
   if (!rowActions) {
     return [];
@@ -50,6 +57,19 @@ export function resolveDataTableRowActions<TData>(
 
   return actions
     .filter((action) => !resolveActionFlag(action.hidden, row))
+    .filter((action) => {
+      if (!action.permission && !action.rowPermission) {
+        return true;
+      }
+      if (!isPermissionsReady) {
+        return false;
+      }
+
+      return (
+        canAccess(permissionData, action.permission) &&
+        canAccessRow(permissionData, row, action.rowPermission)
+      );
+    })
     .map((action) => ({
       ...action,
       disabled: resolveActionFlag(action.disabled, row),

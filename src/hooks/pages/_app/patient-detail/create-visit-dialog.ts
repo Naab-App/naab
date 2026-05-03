@@ -15,6 +15,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
+import { useDefaultBranchId } from '@/hooks/common/default-branch';
 import { usePatientSummaryList } from '@/hooks/common/patient-summary-list';
 import type {
   CreateVisitDialogOpenOptions,
@@ -152,12 +153,7 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
     return dentistOptions.find((d) => d.userId === currentUserId) ?? null;
   }, [currentUserId, dentistOptions]);
 
-  const defaultBranchId = useMemo(() => {
-    if (!branchOptions.length) return undefined;
-    const mainBranch = branchOptions.find((branch) => branch.isMain);
-
-    return mainBranch?.id ?? branchOptions[0]?.id;
-  }, [branchOptions]);
+  const defaultBranchId = useDefaultBranchId(branchOptions);
 
   const form = useForm<CreateVisitDialogFormSchema>({
     defaultValues: getDefaultValues(

@@ -1,5 +1,4 @@
 import { lazy, useEffect, useState } from 'react';
-import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 import { CaretRightIcon, LightningIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +8,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import type { UpgradeReminderHook } from '@/hooks/pages/_app/side-bar/upgrade-reminder';
 import { cn } from '@/utils/common/cn';
+import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 
 const cardAnimationVariants = {
   hidden: { opacity: 0 },
@@ -21,12 +21,14 @@ const LazySparklesCore = lazy(() =>
     default: module.SparklesCore
   }))
 );
+
+const loadPricingDialogModule = () =>
+  import('@/components/dialogts/common/pricing-dialog/pricing-dialog');
+
 const LazyPricingDialog = lazy(() =>
-  import('@/components/dialogts/common/pricing-dialog/pricing-dialog').then(
-    (module) => ({
-      default: module.PricingDialog
-    })
-  )
+  loadPricingDialogModule().then((module) => ({
+    default: module.PricingDialog
+  }))
 );
 
 interface UpgradeReminderProps {
@@ -175,7 +177,13 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
           )}
         </AnimatePresence>
       )}
-      <DeferredLazyRender isOpen={pricingDialog.open} keepMountedAfterOpen>
+      <DeferredLazyRender
+        isOpen={pricingDialog.open}
+        keepMountedAfterOpen
+        preloadAfterIdle
+        preloadModule={loadPricingDialogModule}
+        warmMountAfterIdle
+      >
         <LazyPricingDialog pricingDialog={pricingDialog} />
       </DeferredLazyRender>
     </>

@@ -8,12 +8,12 @@ interface StaffDetailProps {
 
 export function StaffDetail(props: StaffDetailProps) {
   return (
-    <div className="flex flex-col h-full overflow-hidden">
-      <div className="flex-1 min-h-0 flex overflow-hidden">
-        <div className="hidden xl:block w-72 shrink-0 h-full">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <div className="hidden h-full w-72 shrink-0 xl:block">
           <StaffListPanel staffDetail={props.staffDetail} />
         </div>
-        <div className="flex-1 min-w-0 h-full">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <PermissionPanel staffDetail={props.staffDetail} />
         </div>
       </div>

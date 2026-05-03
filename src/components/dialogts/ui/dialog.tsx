@@ -6,7 +6,7 @@ import type {
 } from '@/@types/common/dialogts/ui/dialog';
 import { XIcon } from '@phosphor-icons/react';
 import { Presence } from '@radix-ui/react-presence';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
@@ -15,9 +15,13 @@ import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDialogSubmit } from '@/hooks/common/dialog-submit';
 import { useDialogToastLayerRegistration } from '@/hooks/common/dialog-toast-layer-registration';
 import { useDirection } from '@/hooks/common/direction';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
-import { handleOpenOverlayAutoFocus } from '@/utils/common/open-overlay-autofocus';
+import {
+  getFirstOpenOverlayTextField,
+  handleOpenOverlayAutoFocus
+} from '@/utils/common/open-overlay-autofocus';
+import { scheduleSelectEndAfterControlledUpdate } from '@/utils/common/select-end-of-input-value';
 
 const LOADING_ANIMATION = {
   initial: { opacity: 0 },
@@ -28,7 +32,7 @@ const LOADING_ANIMATION = {
 
 const INSTANT_TRANSITION = { duration: 0 } as const;
 
-const REDUCED_LOADING_ANIMATION = {
+const DISABLED_LOADING_ANIMATION = {
   initial: { opacity: 1 },
   animate: { opacity: 1 },
   exit: { opacity: 0 },
@@ -58,15 +62,6 @@ function hasOpenPortaledPopover(container?: ParentNode | null) {
       '[data-dms-floating-overlay], [data-slot="menu-positioner"]'
     ) !== null
   );
-}
-
-function useDialogReducedMotion() {
-  const systemReducedMotion = useReducedMotion();
-  const appReduceMotion = useUserPreferencesStore(
-    (s) => s.appearance.reduceMotion
-  );
-
-  return !!(appReduceMotion || systemReducedMotion);
 }
 
 function Dialog(
@@ -176,7 +171,6 @@ function DialogOverlay(props: React.ComponentProps<'div'>) {
   const dialog = React.useContext(DialogContext);
   const open = dialog?.open ?? false;
   const disableAnimations = dialog?.disableAnimations ?? false;
-  const dialogReducedMotion = useDialogReducedMotion();
 
   return (
     <Presence present={open}>
@@ -185,12 +179,10 @@ function DialogOverlay(props: React.ComponentProps<'div'>) {
         data-state={open ? 'open' : 'closed'}
         className={cn(
           'fixed inset-0 z-50 bg-black/40',
-          !dialogReducedMotion && 'backdrop-blur-[2px]',
-          !dialogReducedMotion &&
-            !disableAnimations &&
+          'backdrop-blur-[2px]',
+          !disableAnimations &&
             'data-[state=open]:animate-[dialog-overlay-enter_180ms_cubic-bezier(0.16,1,0.3,1)_both]',
-          !dialogReducedMotion &&
-            !disableAnimations &&
+          !disableAnimations &&
             'data-[state=closed]:animate-[dialog-overlay-exit_130ms_cubic-bezier(0.4,0,1,1)_both]',
           className
         )}
@@ -237,7 +229,6 @@ function DialogContent(
   const onClose = dialog?.onClose ?? (() => {});
   const { isMobile } = useBreakpoint();
   const direction = useDirection();
-  const dialogReducedMotion = useDialogReducedMotion();
   const frozenChildren = useFrozenChildren(children, open);
 
   React.useEffect(() => {
@@ -258,10 +249,9 @@ function DialogContent(
   const [floatingLayerContainer, setFloatingLayerContainer] =
     React.useState<HTMLDivElement | null>(null);
 
-  const loadingAnimation =
-    dialogReducedMotion || disableAnimations
-      ? REDUCED_LOADING_ANIMATION
-      : LOADING_ANIMATION;
+  const loadingAnimation = disableAnimations
+    ? DISABLED_LOADING_ANIMATION
+    : LOADING_ANIMATION;
 
   useDialogSubmit({
     open,
@@ -269,11 +259,63 @@ function DialogContent(
     isDisabled: dialog?.isEnterDisabled
   });
 
+  React.useEffect(() => {
+    if (!open) {
+      return;
+    }
+    if (isMobile && !canAutoFocus()) {
+      return;
+    }
+
+    let cancelled = false;
+    const frameIds: number[] = [];
+
+    const runAutoFocus = () => {
+      if (cancelled) {
+        return;
+      }
+      const content = contentDomRef.current;
+      if (!content || !content.isConnected) {
+        return;
+      }
+      const activeElement = content.ownerDocument.activeElement;
+      if (
+        activeElement instanceof HTMLElement &&
+        activeElement !== content &&
+        content.contains(activeElement) &&
+        activeElement.matches(
+          'input:not([type="hidden"]), textarea, [contenteditable="true"]'
+        )
+      ) {
+        return;
+      }
+      const firstInput = getFirstOpenOverlayTextField(content);
+      if (!firstInput) {
+        return;
+      }
+      firstInput.focus({ preventScroll: true });
+      scheduleSelectEndAfterControlledUpdate(firstInput);
+    };
+
+    const firstFrame = requestAnimationFrame(() => {
+      const secondFrame = requestAnimationFrame(runAutoFocus);
+      frameIds.push(secondFrame);
+    });
+    frameIds.push(firstFrame);
+
+    return () => {
+      cancelled = true;
+      frameIds.forEach((id) => cancelAnimationFrame(id));
+    };
+  }, [open, isMobile]);
+
   const handleOpenAutoFocus = React.useCallback(
     (event: Event) => {
-      handleOpenOverlayAutoFocus(event, onOpenAutoFocus);
+      handleOpenOverlayAutoFocus(event, onOpenAutoFocus, {
+        ignoreCanAutoFocus: !isMobile
+      });
     },
-    [onOpenAutoFocus]
+    [isMobile, onOpenAutoFocus]
   );
 
   const handleInteractOutside = React.useCallback(
@@ -334,6 +376,7 @@ function DialogContent(
       >
         <DrawerContent
           key={`${dialogId}-drawer-content`}
+          ref={contentDomRef}
           data-slot="dialog-content"
           data-dms-dialog-open="true"
           side="bottom"
@@ -355,7 +398,7 @@ function DialogContent(
               <motion.div
                 className={cn(
                   'absolute inset-0 z-10 flex items-center justify-center rounded-t-2xl bg-background/60',
-                  !dialogReducedMotion && 'backdrop-blur-sm'
+                  'backdrop-blur-sm'
                 )}
                 layout={false}
                 initial={loadingAnimation.initial}
@@ -389,11 +432,9 @@ function DialogContent(
         className={cn(
           'bg-background fixed z-50 flex min-h-0 w-full flex-col gap-6 overflow-x-hidden overflow-hidden border shadow-lg outline-none',
           'top-[50%] left-[50%] max-h-[85dvh] translate-x-[-50%] translate-y-[-50%] rounded-3xl',
-          !dialogReducedMotion &&
-            !disableAnimations &&
+          !disableAnimations &&
             'data-[state=open]:animate-[dialog-content-enter_220ms_cubic-bezier(0.16,1,0.3,1)_both]',
-          !dialogReducedMotion &&
-            !disableAnimations &&
+          !disableAnimations &&
             'data-[state=closed]:animate-[dialog-content-exit_150ms_cubic-bezier(0.4,0,1,1)_both]',
           className
         )}
@@ -423,7 +464,7 @@ function DialogContent(
             <motion.div
               className={cn(
                 'absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-background/60',
-                !dialogReducedMotion && 'backdrop-blur-sm'
+                'backdrop-blur-sm'
               )}
               layout={false}
               initial={loadingAnimation.initial}
@@ -549,7 +590,7 @@ function DialogCancelButton(
     <DialogPrimitive.Close
       data-slot="dialog-cancel-button"
       className={cn(
-        'flex full-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border duration-100 py-2 px-4 text-sm h-9',
+        'flex full-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border duration-100 py-2 px-4 text-sm h-10',
         (layout === 'dialogAction' || layout === 'grow') && 'min-w-18 flex-1',
         variant === 'outline' &&
           'bg-background-base border-border-default active:bg-background-elevated hover:bg-background-surface',

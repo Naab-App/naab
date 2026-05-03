@@ -1,4 +1,9 @@
-import { type MouseEvent, type PointerEvent, useCallback, useMemo } from 'react';
+import {
+  type MouseEvent,
+  type PointerEvent,
+  useCallback,
+  useMemo
+} from 'react';
 import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
@@ -87,6 +92,7 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
       action: salesTable.action ?? undefined,
       rowActions: salesTable.rowActions,
       labels: salesTable.labels,
+      isSourceEmpty: salesTable.isSourceEmpty,
       advancedFilters: salesTable.advancedFilters,
       onSearchChange: salesTable.onSearchChange,
       onRowClick: handleRowClick,
@@ -121,6 +127,7 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
       salesTable.handleTabFilterChange,
       salesTable.highlightedRowId,
       salesTable.isFetching,
+      salesTable.isSourceEmpty,
       salesTable.isLoading,
       salesTable.labels,
       salesTable.onSearchChange,

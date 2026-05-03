@@ -1,18 +1,18 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowAction,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { PatientListResponse } from '@/lib/convex/data/patients/types';
+import type {
+  CreatePatientResponse,
+  PatientListResponse
+} from '@/lib/convex/data/patients/types';
 import {
-  BellRingingIcon,
-  CalendarPlusIcon,
   ChatCircleDotsIcon,
   FileArrowUpIcon,
   PencilSimpleIcon,
-  PhoneIcon,
   PlusIcon,
   QrCodeIcon,
   StethoscopeIcon,
@@ -25,12 +25,24 @@ import { toast } from 'sonner';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
+import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
+import { prefetchImageSrc } from '@/hooks/common/cached-image-src';
+import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
+import { useUploadAttachmentsDialogUi } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useSendSmsDialog } from '@/stores/dialogs/selectors';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
-import { usePendingPatientDetailActionStore } from '@/stores/pending-patient-detail-action';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
+import {
+  DEFAULT_PATIENT_ACTIVITY_FILTER,
+  type PatientActivityFilter,
+  getPatientActivityFilter,
+  getPatientActivityReferenceTimestampMs
+} from '@/utils/common/patient-activity-filter';
+import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
+import { getPatientQrCodeUrl } from '@/utils/pages/patient-qr-code';
+import { shouldShowPatientCreatedHiddenByFiltersToast } from '@/utils/pages/patients-filter-visibility';
 
 export interface Patient {
   id: string;
@@ -46,22 +58,24 @@ export interface Patient {
   totalUnpaid: number;
   totalAmount: number;
   isActive: boolean;
+  activityFilter: PatientActivityFilter;
   gender: 'male' | 'female' | 'other' | null;
   dateOfBirth: string | null;
+  visitCount: number;
+  lastVisitAt: string | null;
   avatar: string | null;
   allergyIds: string[];
   linkCode: string | null;
   linkToken: string | null;
 }
 
-type PatientTabFilter = 'all' | 'active' | 'inactive';
-
 interface PatientsPropsHook {
   patientsData: PatientListResponse;
   isLoading?: boolean;
   isFetching?: boolean;
-  tabFilter: PatientTabFilter;
-  onTabFilterChange: (value: PatientTabFilter) => void;
+  tabFilter: PatientActivityFilter;
+  onTabFilterChange: (value: PatientActivityFilter) => void;
+  advancedFilters: AdvancedFiltersResultHook;
 }
 
 export type PatientsHook = ReturnType<typeof usePatients>;
@@ -69,20 +83,55 @@ export type PatientsHook = ReturnType<typeof usePatients>;
 export function usePatients(props: PatientsPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { tabFilter, onTabFilterChange } = props;
+  const [activityReferenceTimestamp] = useState(
+    getPatientActivityReferenceTimestampMs
+  );
 
   const [dialogPatient, setDialogPatient] = useState<Patient | null>(null);
   const [qrDialogPatient, setQrDialogPatient] = useState<Patient | null>(null);
   const [addToFamilyPatient, setAddToFamilyPatient] = useState<Patient | null>(
     null
   );
+  const [uploadDialogPatient, setUploadDialogPatient] =
+    useState<Patient | null>(null);
   const [addToFamilyOpenNonce, setAddToFamilyOpenNonce] = useState(0);
+  const prefetchedQrTokensRef = useRef<Set<string>>(new Set());
   const sendSmsDialog = useSendSmsDialog();
   const setPendingAddVisit = usePendingAddVisitStore(
     (state) => state.setPending
   );
-  const setPendingUpload = usePendingPatientDetailActionStore(
-    (state) => state.setPendingUpload
+  const handleShowAllPatients = useCallback(() => {
+    props.onTabFilterChange(DEFAULT_PATIENT_ACTIVITY_FILTER);
+    props.advancedFilters.clearAll();
+  }, [props.advancedFilters, props.onTabFilterChange]);
+  const handleCreateSuccess = useCallback(
+    (createdPatient: CreatePatientResponse) => {
+      if (
+        !shouldShowPatientCreatedHiddenByFiltersToast({
+          patient: createdPatient,
+          tabFilter: props.tabFilter,
+          referenceTimestamp: activityReferenceTimestamp,
+          advancedFilters: props.advancedFilters
+        })
+      ) {
+        return;
+      }
+
+      toast.info(t('patients.toasts.createdHiddenByFilters'), {
+        description: t('patients.toasts.createdHiddenByFiltersDescription'),
+        action: {
+          label: t('patients.toasts.showAllPatients'),
+          onClick: handleShowAllPatients
+        }
+      });
+    },
+    [
+      activityReferenceTimestamp,
+      handleShowAllPatients,
+      props.advancedFilters,
+      props.tabFilter,
+      t
+    ]
   );
   const patientDialog = usePatientDialog({
     patient: dialogPatient
@@ -97,7 +146,21 @@ export function usePatients(props: PatientsPropsHook) {
       : null,
     onSuccess: () => {
       setDialogPatient(null);
+    },
+    onCreateSuccess: handleCreateSuccess
+  });
+  const handleUploadDialogOpenChange = useCallback((open: boolean) => {
+    if (!open) {
+      setUploadDialogPatient(null);
     }
+  }, []);
+  const uploadAttachmentsDialog = useUploadAttachmentsDialog({
+    patientId: uploadDialogPatient?.id ?? '',
+    isOpen: !!uploadDialogPatient,
+    setOpen: handleUploadDialogOpenChange
+  });
+  const uploadAttachmentsDialogUi = useUploadAttachmentsDialogUi({
+    uploadAttachmentsDialog
   });
 
   const patientsDataItems = props.patientsData.data;
@@ -117,15 +180,54 @@ export function usePatients(props: PatientsPropsHook) {
         totalUnpaid: p.totalUnpaid,
         totalAmount: p.totalPaid + p.totalUnpaid,
         isActive: p.isActive,
+        activityFilter: getPatientActivityFilter({
+          visitCount: p.visitCount,
+          lastVisitAt: p.lastVisitAt,
+          referenceTimestamp: activityReferenceTimestamp
+        }),
         gender: p.gender,
         dateOfBirth: p.dateOfBirth,
+        visitCount: p.visitCount,
+        lastVisitAt: p.lastVisitAt,
         avatar: p.photoUrl,
         allergyIds: p.allergies.map((a) => a.allergyId),
         linkCode: p.linkCode ?? null,
         linkToken: p.linkToken ?? null
       })) ?? [],
-    [patientsDataItems]
+    [activityReferenceTimestamp, patientsDataItems]
   );
+
+  useEffect(() => {
+    const qrItems = data.flatMap((patient) => {
+      const linkToken = patient.linkToken?.trim();
+      const qrCodeUrl = getPatientQrCodeUrl(linkToken);
+
+      if (
+        !linkToken ||
+        !qrCodeUrl ||
+        prefetchedQrTokensRef.current.has(linkToken)
+      ) {
+        return [];
+      }
+
+      return [{ linkToken, qrCodeUrl }];
+    });
+
+    if (qrItems.length === 0) {
+      return undefined;
+    }
+
+    return scheduleAfterFirstPaint(() => {
+      for (const item of qrItems) {
+        if (prefetchedQrTokensRef.current.has(item.linkToken)) {
+          continue;
+        }
+
+        prefetchedQrTokensRef.current.add(item.linkToken);
+        void prefetchImageSrc(item.qrCodeUrl).catch(() => undefined);
+      }
+    });
+  }, [data]);
 
   const openPatientDialog = patientDialog.openDialog;
   const handleEdit = useCallback(
@@ -148,40 +250,20 @@ export function usePatients(props: PatientsPropsHook) {
     [navigate, setPendingAddVisit]
   );
 
-  const handlePhoneCall = useCallback(
-    (patient: Patient) => {
-      const patientPhoneRaw = patient.phone?.trim();
-      if (!patientPhoneRaw) {
-        return;
-      }
-
-      if (window.matchMedia('(pointer: coarse)').matches) {
-        window.location.href = `tel:${patientPhoneRaw}`;
-
-        return;
-      }
-
-      const patientPhone =
-        formatIsraelPalestinePhoneForLocalListDisplay(patientPhoneRaw);
-
-      void navigator.clipboard.writeText(patientPhone);
-      toast.success(t('patientDetail.phoneCopied'));
-    },
-    [t]
-  );
-
   const handleUploadFiles = useCallback(
     (patient: Patient) => {
-      setPendingUpload(patient.id);
-      navigate({
-        to: '/patients/$patientId',
-        params: { patientId: patient.id }
-      });
+      setUploadDialogPatient(patient);
     },
-    [navigate, setPendingUpload]
+    []
   );
 
   const handleOpenQrDialog = useCallback((patient: Patient) => {
+    const qrCodeUrl = getPatientQrCodeUrl(patient.linkToken);
+
+    if (qrCodeUrl) {
+      void prefetchImageSrc(qrCodeUrl).catch(() => undefined);
+    }
+
     setQrDialogPatient(patient);
   }, []);
 
@@ -207,16 +289,6 @@ export function usePatients(props: PatientsPropsHook) {
       });
     },
     [sendSmsDialog]
-  );
-
-  const handleSendVisitReminder = useCallback(
-    (patient: Patient) => {
-      handleOpenSendSmsDialog(
-        patient,
-        t('patientDetail.visitReminderTemplate')
-      );
-    },
-    [handleOpenSendSmsDialog, t]
   );
 
   const handleOpenAddToFamilyDialog = useCallback((patient: Patient) => {
@@ -351,10 +423,14 @@ export function usePatients(props: PatientsPropsHook) {
 
   const tabs = useMemo<DataTableTabsConfig<Patient>>(
     () => ({
-      field: 'isActive',
+      field: 'activityFilter',
       tabs: [
-        { label: t('patients.tabs.active'), value: 'active' },
-        { label: t('patients.tabs.inactive'), value: 'inactive' }
+        {
+          label: t('patients.tabs.recentlyVisited'),
+          value: 'recently_visited'
+        },
+        { label: t('patients.tabs.idle'), value: 'idle' },
+        { label: t('patients.tabs.noVisits'), value: 'no_visits' }
       ]
     }),
     [t]
@@ -396,21 +472,18 @@ export function usePatients(props: PatientsPropsHook) {
         const hasPhone = !!patient.phone?.trim();
         const actions: DataTableRowAction<Patient>[] = [
           {
+            key: 'edit',
+            label: t('patientDetail.edit'),
+            icon: PencilSimpleIcon,
+            onClick: handleEdit
+          },
+          {
             key: 'add-visit',
             label: t('patientDetail.addVisitAction'),
-            icon: CalendarPlusIcon,
+            icon: PlusIcon,
             onClick: handleAddVisit
           }
         ];
-
-        if (hasPhone) {
-          actions.push({
-            key: 'call',
-            label: t('patientDetail.callAction'),
-            icon: PhoneIcon,
-            onClick: handlePhoneCall
-          });
-        }
 
         actions.push({
           key: 'upload-files',
@@ -428,38 +501,22 @@ export function usePatients(props: PatientsPropsHook) {
           });
         }
 
-        actions.push(
-          {
-            key: 'edit',
-            label: t('patientDetail.edit'),
-            icon: PencilSimpleIcon,
-            onClick: handleEdit
-          },
-          {
-            key: 'family',
-            label: patient.familyId
-              ? t('families.dialog.editTitle')
-              : t('families.action.addToFamily'),
-            icon: UsersFourIcon,
-            onClick: handleOpenAddToFamilyDialog
-          }
-        );
+        actions.push({
+          key: 'family',
+          label: patient.familyId
+            ? t('families.dialog.editTitle')
+            : t('families.action.addToFamily'),
+          icon: UsersFourIcon,
+          onClick: handleOpenAddToFamilyDialog
+        });
 
         if (hasPhone) {
-          actions.push(
-            {
-              key: 'send-sms',
-              label: t('patientDetail.smsAction'),
-              icon: ChatCircleDotsIcon,
-              onClick: (row) => handleOpenSendSmsDialog(row)
-            },
-            {
-              key: 'send-visit-reminder',
-              label: t('patientDetail.sendVisitReminderAction'),
-              icon: BellRingingIcon,
-              onClick: handleSendVisitReminder
-            }
-          );
+          actions.push({
+            key: 'send-sms',
+            label: t('patientDetail.smsAction'),
+            icon: ChatCircleDotsIcon,
+            onClick: (row) => handleOpenSendSmsDialog(row)
+          });
         }
 
         return actions;
@@ -468,11 +525,9 @@ export function usePatients(props: PatientsPropsHook) {
     [
       handleAddVisit,
       handleEdit,
-      handlePhoneCall,
       handleOpenAddToFamilyDialog,
       handleOpenQrDialog,
       handleOpenSendSmsDialog,
-      handleSendVisitReminder,
       handleUploadFiles,
       t
     ]
@@ -510,10 +565,11 @@ export function usePatients(props: PatientsPropsHook) {
       openNonce: addToFamilyOpenNonce,
       closeDialog: handleCloseAddToFamilyDialog
     },
+    uploadAttachmentsDialogUi,
     isLoading: props.isLoading ?? false,
     isFetching: props.isFetching ?? false,
-    tabFilter,
-    handleTabFilterChange: onTabFilterChange,
+    tabFilter: props.tabFilter,
+    handleTabFilterChange: props.onTabFilterChange,
     handleRowClick
   };
 }

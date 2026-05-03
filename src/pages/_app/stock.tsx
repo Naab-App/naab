@@ -3,12 +3,13 @@ import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { StockTable } from '@/components/pages/_app/stock/stock-table';
 import { useStockPage } from '@/hooks/pages/_app/stock-page';
 
+const loadRestockDialogModule = () =>
+  import('@/components/dialogts/common/restock-dialog/restock-dialog');
+
 const LazyRestockDialog = lazy(() =>
-  import('@/components/dialogts/common/restock-dialog/restock-dialog').then(
-    (module) => ({
-      default: module.RestockDialog
-    })
-  )
+  loadRestockDialogModule().then((module) => ({
+    default: module.RestockDialog
+  }))
 );
 
 export function StockPage() {
@@ -17,7 +18,13 @@ export function StockPage() {
   return (
     <>
       <StockTable {...stockTablePage} />
-      <DeferredLazyRender isOpen={restockDialog.isOpen} keepMountedAfterOpen>
+      <DeferredLazyRender
+        isOpen={restockDialog.isOpen}
+        keepMountedAfterOpen
+        preloadAfterIdle
+        preloadModule={loadRestockDialogModule}
+        warmMountAfterIdle
+      >
         <LazyRestockDialog restockDialog={restockDialog} />
       </DeferredLazyRender>
     </>

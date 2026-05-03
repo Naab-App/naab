@@ -20,7 +20,10 @@ import {
   DynamicPopoverContent,
   DynamicPopoverPanel
 } from '@/components/ui/dynamic-popover';
-import { IconButton } from '@/components/ui/icon-button';
+import {
+  IconButton,
+  IconButtonTooltipGroup
+} from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
@@ -29,6 +32,7 @@ import type { ColumnSettingsResultHook } from '@/hooks/common/column-settings';
 import type { DataTableHook } from '@/hooks/common/data-table';
 import type { DataTablePageResult } from '@/hooks/common/data-table-page';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
+import { usePermissions } from '@/hooks/common/permissions';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 import { cn } from '@/utils/common/cn';
 
@@ -95,6 +99,7 @@ export function DataTableActionBar<TData>(
   const p = resolveDataTableActionBarProps(props);
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
+  const permissions = usePermissions();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSearchDrawerOpen, setIsSearchDrawerOpen] = useState(false);
   const [inputValue, setInputValue] = useState(p.dataTable.searchQuery);
@@ -235,6 +240,10 @@ export function DataTableActionBar<TData>(
   const searchOpenPress = mouseImmediatePress.bindPress((_event) =>
     handleSearchButtonClick()
   );
+  const shouldShowAction =
+    !p.action?.permission ||
+    (permissions.isPermissionsReady &&
+      permissions.canAccess(p.action.permission));
 
   return (
     <>
@@ -293,13 +302,21 @@ export function DataTableActionBar<TData>(
                 />
               )}
               {p.customFilter}
-              {p.advancedFilters && (
-                <AdvancedFilterTrigger advancedFilters={p.advancedFilters} />
+              {(p.advancedFilters || p.columnSettings) && (
+                <IconButtonTooltipGroup>
+                  {p.advancedFilters && (
+                    <AdvancedFilterTrigger
+                      advancedFilters={p.advancedFilters}
+                    />
+                  )}
+                  {p.columnSettings && (
+                    <ColumnSettingsPopover columnSettings={p.columnSettings} />
+                  )}
+                </IconButtonTooltipGroup>
               )}
-              {p.columnSettings && (
-                <ColumnSettingsPopover columnSettings={p.columnSettings} />
+              {p.action && shouldShowAction && (
+                <LimitedActionButton action={p.action} />
               )}
-              {p.action && <LimitedActionButton action={p.action} />}
               <DynamicPopoverContent align="end" sideOffset={8}>
                 {p.advancedFilters && (
                   <DynamicPopoverPanel

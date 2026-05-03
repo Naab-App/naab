@@ -7,6 +7,7 @@ interface MedicinesTableProps {
   medicines: MedicinesHook;
   advancedFilters: AdvancedFiltersResultHook;
   tableSort: TableSortHook;
+  isSourceEmpty?: boolean;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
 }
@@ -24,6 +25,7 @@ export function MedicinesTable(props: MedicinesTableProps) {
       action={props.medicines.action}
       rowActions={props.medicines.rowActions}
       labels={props.medicines.labels}
+      isSourceEmpty={props.isSourceEmpty}
       advancedFilters={props.advancedFilters}
       tabFilter={props.medicines.tabFilter}
       onTabFilterChange={props.medicines.handleTabFilterChange}

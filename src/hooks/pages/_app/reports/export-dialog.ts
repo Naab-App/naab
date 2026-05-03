@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   downloadExportFile,
   waitForExportJobCompletion
@@ -7,7 +7,8 @@ import type {
   CreateExportJobRequest,
   ExportDuration,
   ExportEntityType,
-  ExportFileFormat
+  ExportFileFormat,
+  ExportJobResponse
 } from '@/lib/convex/data/reports';
 import { hooks as reportsHooks } from '@/lib/convex/data/reports';
 import {
@@ -19,6 +20,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { CardSelectOption } from '@/components/common/card-select/card-select';
+import { useDefaultBranchScope } from '@/hooks/common/default-branch';
 
 function triggerBrowserDownload(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -48,6 +50,15 @@ const DURATION_OPTIONS: ExportDuration[] = [
   'last_year',
   'all_time'
 ];
+const EMPTY_EXPORT_ERROR_MESSAGE =
+  'No records match the selected export filters.';
+
+function isEmptyExportFailure(exportJob: ExportJobResponse): boolean {
+  return (
+    exportJob.status === 'failed' &&
+    exportJob.errorMessage === EMPTY_EXPORT_ERROR_MESSAGE
+  );
+}
 
 export function useExportDialog(params?: UseExportDialogParams) {
   const { t } = useTranslation();
@@ -59,10 +70,16 @@ export function useExportDialog(params?: UseExportDialogParams) {
   const [format, setFormat] = useState<ExportFileFormat>('csv');
   const [duration, setDuration] = useState<ExportDuration>('all_time');
   const [branchId, setBranchId] = useState(ALL_BRANCHES_VALUE);
+  const [hasUserSelectedBranch, setHasUserSelectedBranch] = useState(false);
 
   const branchesQuery = reportsHooks.useGetReportBranches({
     enabled: isOpen || (params?.preloadBranches ?? true)
   });
+  const branches = branchesQuery.data ?? [];
+  const defaultBranchScope = useDefaultBranchScope(
+    branches,
+    ALL_BRANCHES_VALUE
+  );
 
   const entityTypeOptions = useMemo<CardSelectOption<ExportEntityType>[]>(
     () => [
@@ -102,7 +119,8 @@ export function useExportDialog(params?: UseExportDialogParams) {
     setEntityType(params?.defaultEntityType ?? 'expenses');
     setFormat('csv');
     setDuration('all_time');
-    setBranchId(ALL_BRANCHES_VALUE);
+    setHasUserSelectedBranch(false);
+    setBranchId(defaultBranchScope);
   };
 
   const openDialog = () => {
@@ -115,6 +133,19 @@ export function useExportDialog(params?: UseExportDialogParams) {
       setIsOpen(false);
     }
   };
+
+  useEffect(() => {
+    if (
+      !isOpen ||
+      hasUserSelectedBranch ||
+      branchId !== ALL_BRANCHES_VALUE ||
+      defaultBranchScope === ALL_BRANCHES_VALUE
+    ) {
+      return;
+    }
+
+    setBranchId(defaultBranchScope);
+  }, [branchId, defaultBranchScope, hasUserSelectedBranch, isOpen]);
 
   const createExportJob = reportsHooks.useCreateExportJob();
 
@@ -174,7 +205,9 @@ export function useExportDialog(params?: UseExportDialogParams) {
       toast.error(t('reports.exportDialog.states.failed.title'), {
         id: toastId,
         duration: 4000,
-        description: t('reports.exportDialog.states.failed.description')
+        description: isEmptyExportFailure(finalJob)
+          ? t('reports.exportDialog.states.failed.emptyDescription')
+          : t('reports.exportDialog.states.failed.description')
       });
     } catch {
       toast.error(t('reports.exportDialog.submitFailed'), {
@@ -190,6 +223,11 @@ export function useExportDialog(params?: UseExportDialogParams) {
     setDuration(value as ExportDuration);
   };
 
+  const handleBranchChange = (value: string) => {
+    setHasUserSelectedBranch(true);
+    setBranchId(value);
+  };
+
   return {
     isOpen,
     openDialog,
@@ -201,7 +239,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
     duration,
     handleDurationChange,
     branchId,
-    setBranchId,
+    setBranchId: handleBranchChange,
     branchesQuery,
     entityTypeOptions,
     formatOptions,

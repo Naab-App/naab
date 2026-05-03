@@ -67,13 +67,13 @@ export function DateNavigator(props: DateNavigatorProps) {
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="cursor-pointer inline-flex min-w-32 items-center justify-center rounded-lg px-2 py-1 text-base md:text-lg font-medium text-text-primary transition-colors hover:bg-background-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-default"
+              className="cursor-pointer inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-base md:text-lg font-medium text-text-primary transition-colors hover:bg-background-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-default"
             >
               {currentRangeText}
             </button>
           </PopoverTrigger>
           <PopoverContent
-            className="z-[100] w-auto p-0"
+            className="z-[100] p-0 sm:w-[260px]"
             align="center"
             sideOffset={6}
           >
@@ -84,7 +84,7 @@ export function DateNavigator(props: DateNavigatorProps) {
           </PopoverContent>
         </Popover>
       ) : (
-        <span className="text-base md:text-lg font-medium text-text-primary min-w-32 text-center">
+        <span className="text-base md:text-lg font-medium text-text-primary px-3 py-1.5 text-center">
           {currentRangeText}
         </span>
       )}

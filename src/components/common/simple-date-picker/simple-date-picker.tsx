@@ -63,7 +63,11 @@ export function SimpleDatePicker(props: SimpleDatePickerProps) {
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="md:w-auto p-0" align="start" sideOffset={4}>
+      <PopoverContent
+        className="p-0 sm:w-[260px]"
+        align="start"
+        sideOffset={4}
+      >
         <div className="px-4 py-3 border-b border-border-default md:hidden">
           <h3 className="text-base font-semibold text-foreground">
             {props.label || t('common.filters.date.selectDate')}

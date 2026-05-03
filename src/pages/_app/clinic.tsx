@@ -5,12 +5,13 @@ import { ClinicTableSection } from '@/components/pages/_app/clinic/clinic-table-
 import { useClinicPage } from '@/hooks/pages/_app/clinic/clinic-page';
 import { useExpenseDetailDialog } from '@/hooks/pages/_app/clinic/expense-detail-dialog';
 
+const loadExpenseDetailDialogModule = () =>
+  import('@/components/dialogts/pages/_app/clinic/clinic-dialog/expense-detail-dialog');
+
 const LazyExpenseDetailDialog = lazy(() =>
-  import('@/components/dialogts/pages/_app/clinic/clinic-dialog/expense-detail-dialog').then(
-    (module) => ({
-      default: module.ExpenseDetailDialog
-    })
-  )
+  loadExpenseDetailDialogModule().then((module) => ({
+    default: module.ExpenseDetailDialog
+  }))
 );
 
 export function ClinicPage() {
@@ -29,6 +30,9 @@ export function ClinicPage() {
       <DeferredLazyRender
         isOpen={expenseDetailDialog.isOpen}
         keepMountedAfterOpen
+        preloadAfterIdle
+        preloadModule={loadExpenseDetailDialogModule}
+        warmMountAfterIdle
       >
         <LazyExpenseDetailDialog expenseDetailDialog={expenseDetailDialog} />
       </DeferredLazyRender>

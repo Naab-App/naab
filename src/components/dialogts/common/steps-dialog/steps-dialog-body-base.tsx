@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { StepsDialogContext } from '@/components/dialogts/common/steps-dialog/context';
 import { createStepsDialogSlideVariants } from '@/components/dialogts/common/steps-dialog/steps-dialog-slide-variants';
 import { useDirection } from '@/hooks/common/direction';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
 export interface StepsDialogBodyProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -25,9 +24,6 @@ export function StepsDialogBody(props: StepsDialogBodyProps) {
   const activeStep = context?.activeStep ?? 0;
   const stepDirection = context?.direction ?? 1;
   const slideVariants = createStepsDialogSlideVariants(isRtl);
-  const reduceMotion = useUserPreferencesStore(
-    (s) => s.appearance.reduceMotion
-  );
 
   return (
     <div
@@ -38,15 +34,11 @@ export function StepsDialogBody(props: StepsDialogBodyProps) {
         <motion.div
           key={activeStep}
           custom={stepDirection}
-          variants={reduceMotion ? undefined : slideVariants}
-          initial={reduceMotion ? false : 'enter'}
-          animate={reduceMotion ? { opacity: 1 } : 'center'}
-          exit={reduceMotion ? { opacity: 1 } : 'exit'}
-          transition={
-            reduceMotion
-              ? { duration: 0 }
-              : { duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }
-          }
+          variants={slideVariants}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
         >
           {childrenArray[activeStep]}
         </motion.div>

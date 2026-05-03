@@ -7,24 +7,13 @@ import {
   DialogStackContext,
   OVERLAY_ANIMATION
 } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-context';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
-
-const REDUCED_OVERLAY_ANIMATION = {
-  initial: { opacity: 1 },
-  animate: { opacity: 1 },
-  exit: { opacity: 1 },
-  transition: { duration: 0 }
-};
 
 export type DialogStackOverlayProps = Omit<HTMLMotionProps<'div'>, 'ref'>;
 
 export function DialogStackOverlay(props: DialogStackOverlayProps) {
   const { className, ...overlayProps } = props;
   const context = useContext(DialogStackContext);
-  const reduceMotion = useUserPreferencesStore(
-    (s) => s.appearance.reduceMotion
-  );
 
   if (!context) {
     throw new Error('DialogStackOverlay must be used within a DialogStack');
@@ -41,10 +30,6 @@ export function DialogStackOverlay(props: DialogStackOverlayProps) {
     context.setIsOpen(false);
   }, [context]);
 
-  const animation = reduceMotion
-    ? REDUCED_OVERLAY_ANIMATION
-    : OVERLAY_ANIMATION;
-
   return (
     <Portal.Root>
       <AnimatePresence>
@@ -53,14 +38,14 @@ export function DialogStackOverlay(props: DialogStackOverlayProps) {
             key={`${context.dialogId}-overlay`}
             className={cn(
               'pointer-events-auto fixed inset-0 z-50 bg-black/40',
-              !reduceMotion && 'backdrop-blur-[2px]',
+              'backdrop-blur-[2px]',
               className
             )}
             layout={false}
-            initial={animation.initial}
-            animate={animation.animate}
-            exit={animation.exit}
-            transition={animation.transition}
+            initial={OVERLAY_ANIMATION.initial}
+            animate={OVERLAY_ANIMATION.animate}
+            exit={OVERLAY_ANIMATION.exit}
+            transition={OVERLAY_ANIMATION.transition}
             onClick={handleClick}
             {...overlayProps}
           />

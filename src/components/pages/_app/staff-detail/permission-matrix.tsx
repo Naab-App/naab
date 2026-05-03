@@ -1,5 +1,4 @@
-import { PERMISSION_CATEGORIES } from '@/components/pages/_app/staff-detail/permission-constants';
-import { PermissionTable } from '@/components/pages/_app/staff-detail/permission-table';
+import { PermissionList } from '@/components/pages/_app/staff-detail/permission-list';
 import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail/staff-detail';
 
 interface PermissionMatrixProps {
@@ -7,17 +6,5 @@ interface PermissionMatrixProps {
 }
 
 export function PermissionMatrix(props: PermissionMatrixProps) {
-  const { staffDetail } = props;
-
-  return (
-    <div className="flex flex-col gap-6">
-      {PERMISSION_CATEGORIES.map((category) => (
-        <PermissionTable
-          key={category.key}
-          category={category}
-          staffDetail={staffDetail}
-        />
-      ))}
-    </div>
-  );
+  return <PermissionList staffDetail={props.staffDetail} />;
 }

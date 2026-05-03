@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import {
   type BulkRestockItem,
   type StockItemListItem,
@@ -6,6 +7,7 @@ import {
 } from '@/lib/convex/data/stock';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useDefaultBranchId } from '@/hooks/common/default-branch';
 
 interface RestockItem extends BulkRestockItem {
   name: string;
@@ -29,20 +31,30 @@ export function useRestockDialog() {
   const [recordExpense, setRecordExpense] = React.useState(true);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = React.useState(false);
 
+  const branchesQuery = branchesHooks.useGetBranches(
+    { limit: 100, isActive: true },
+    { enabled: isOpen }
+  );
+  const branches = React.useMemo(
+    () => branchesQuery.data?.data ?? [],
+    [branchesQuery.data?.data]
+  );
+  const defaultBranchId = useDefaultBranchId(branches);
+
   const bulkRestock = stockHooks.useBulkRestock();
 
   const handleOpen = React.useCallback(() => {
-    setSelectedBranchId('');
+    setSelectedBranchId(defaultBranchId ?? '');
     setItems(new Map());
     setNotes('');
     setRecordExpense(true);
     setHasAttemptedSubmit(false);
     setIsOpen(true);
-  }, []);
+  }, [defaultBranchId]);
 
   const handleOpenWithItem = React.useCallback(
     (item: MinimalStockItem, branchId?: string) => {
-      setSelectedBranchId(branchId ?? '');
+      setSelectedBranchId(branchId ?? defaultBranchId ?? '');
       setNotes('');
       setRecordExpense(true);
       setHasAttemptedSubmit(false);
@@ -61,8 +73,16 @@ export function useRestockDialog() {
       );
       setIsOpen(true);
     },
-    []
+    [defaultBranchId]
   );
+
+  React.useEffect(() => {
+    if (!isOpen || selectedBranchId || !defaultBranchId) {
+      return;
+    }
+
+    setSelectedBranchId(defaultBranchId);
+  }, [defaultBranchId, isOpen, selectedBranchId]);
 
   const handleClose = React.useCallback(() => {
     setIsOpen(false);

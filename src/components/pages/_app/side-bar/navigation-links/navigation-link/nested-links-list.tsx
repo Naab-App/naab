@@ -12,7 +12,6 @@ interface NestedLinksListProps {
   currentPathname: string;
   isSidebarOpen: boolean;
   isExpanded: boolean;
-  reduceMotion: boolean;
   shouldAnimate: boolean;
   onChildMouseDown: (
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -22,7 +21,6 @@ interface NestedLinksListProps {
 }
 
 interface NestedLinksListTransitionOptions {
-  reduceMotion: boolean;
   shouldAnimate: boolean;
 }
 
@@ -31,27 +29,28 @@ const ROW_MS = 400;
 const EDGE_MS = 300;
 const LABEL_TRANSITION_CLASS_NAME =
   'transition-[opacity,width,margin] duration-300';
+const GUTTER_TRANSITION = [
+  `margin-inline-start ${EDGE_MS}ms ${ROW_EASE}`,
+  `margin-top ${EDGE_MS}ms ${ROW_EASE}`
+].join(', ');
+const CONTENT_PAD_TRANSITION = `padding-inline-start ${EDGE_MS}ms ${ROW_EASE}`;
 
 export function resolveNestedLinksListTransitions(
   options: NestedLinksListTransitionOptions
 ) {
-  const isInstant = options.reduceMotion || !options.shouldAnimate;
+  const isInstant = !options.shouldAnimate;
 
   return {
     isInstant,
     rowTransition: isInstant
       ? 'none'
       : `grid-template-rows ${ROW_MS}ms ${ROW_EASE}`,
-    gutterTransition: isInstant
-      ? 'none'
-      : `margin-inline-start ${EDGE_MS}ms ${ROW_EASE}, margin-top ${EDGE_MS}ms ${ROW_EASE}`,
-    contentPadTransition: isInstant
-      ? 'none'
-      : `padding-inline-start ${EDGE_MS}ms ${ROW_EASE}`,
+    gutterTransition: GUTTER_TRANSITION,
+    contentPadTransition: CONTENT_PAD_TRANSITION,
     lineOpacityTransition: isInstant
       ? 'none'
       : `opacity ${EDGE_MS}ms ${ROW_EASE}`,
-    labelTransitionClassName: isInstant ? '' : LABEL_TRANSITION_CLASS_NAME
+    labelTransitionClassName: LABEL_TRANSITION_CLASS_NAME
   };
 }
 
@@ -61,7 +60,6 @@ export function NestedLinksList(props: NestedLinksListProps) {
   const edgeSpacingVisible = props.isSidebarOpen;
   const edgeVisible = expanded && edgeSpacingVisible;
   const transitions = resolveNestedLinksListTransitions({
-    reduceMotion: props.reduceMotion,
     shouldAnimate: props.shouldAnimate
   });
 

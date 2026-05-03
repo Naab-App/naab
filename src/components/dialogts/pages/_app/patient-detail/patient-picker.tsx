@@ -117,10 +117,7 @@ export function PatientPicker(props: PatientPickerProps) {
           ) : patientPicker.items.length === 0 ? (
             <div className="py-6 text-center text-sm text-text-secondary">
               {patientPicker.searchQuery
-                ? t(
-                    'patientDetail.createVisitDialog.patientPicker.noResults',
-                    'No patients found'
-                  )
+                ? t('common.dataTable.criteriaEmptyDescription')
                 : t(
                     'patientDetail.createVisitDialog.patientPicker.empty',
                     'No patients available'

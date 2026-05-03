@@ -11,9 +11,13 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
+  DASHBOARD_INFORMATION_RESOURCES,
+  DASHBOARD_INFORMATION_RESOURCE_KEY,
   MERGED_RESOURCE_KEY,
   PERMISSION_DEPENDENCY_ORDER,
-  RESOURCES_TO_MERGE
+  RESOURCES_TO_MERGE,
+  STAFF_PERMISSION_UI_GROUPS,
+  UI_PERMISSION_BACKEND_PERMISSION_NAMES
 } from '@/constants/pages/_app/staff-detail';
 
 function areStringSetsEqual(a: Set<string>, b: Set<string>) {
@@ -28,11 +32,39 @@ function areStringSetsEqual(a: Set<string>, b: Set<string>) {
 }
 
 function getDependencyResourceKey(resource: string) {
+  if (DASHBOARD_INFORMATION_RESOURCES.has(resource)) {
+    return DASHBOARD_INFORMATION_RESOURCE_KEY;
+  }
+
   if (RESOURCES_TO_MERGE.has(resource)) {
     return MERGED_RESOURCE_KEY;
   }
 
   return resource;
+}
+
+function mergeGroupsForDisplay(
+  groups: StaffPermissionGroup[],
+  resourcesToMerge: Set<string>,
+  displayResource: string
+): StaffPermissionGroup[] {
+  const mergedPermissions = groups
+    .filter((group) => resourcesToMerge.has(group.resource))
+    .flatMap((group) => group.permissions);
+  const displayGroups = groups.filter(
+    (group) => !resourcesToMerge.has(group.resource)
+  );
+
+  if (mergedPermissions.length === 0) {
+    return displayGroups;
+  }
+
+  displayGroups.push({
+    resource: displayResource,
+    permissions: mergedPermissions
+  });
+
+  return displayGroups;
 }
 
 function mergeStaffAndRolesForDisplay(
@@ -72,6 +104,46 @@ function mergeStaffAndRolesForDisplay(
   return displayGroups;
 }
 
+function getBackendPermissionNames(permissionName: string): readonly string[] {
+  return (
+    UI_PERMISSION_BACKEND_PERMISSION_NAMES[permissionName] ?? [permissionName]
+  );
+}
+
+function buildAvailableBackendPermissionNames(
+  groupedPermissions: StaffGroupedPermissionsResponse | null
+) {
+  const names = new Set<string>();
+
+  for (const group of groupedPermissions?.groups ?? []) {
+    for (const permission of group.permissions) {
+      names.add(permission.name);
+    }
+  }
+
+  return names;
+}
+
+function filterPermissionGroupsByAvailableBackendPermissions(
+  groups: StaffPermissionGroup[],
+  availableBackendPermissionNames: Set<string>
+): StaffPermissionGroup[] {
+  if (availableBackendPermissionNames.size === 0) {
+    return [];
+  }
+
+  return groups
+    .map((group) => ({
+      ...group,
+      permissions: group.permissions.filter((permission) =>
+        getBackendPermissionNames(permission.name).every((permissionName) =>
+          availableBackendPermissionNames.has(permissionName)
+        )
+      )
+    }))
+    .filter((group) => group.permissions.length > 0);
+}
+
 function buildPermissionActionsMap(groups: StaffPermissionGroup[]) {
   const permissionsByResource = new Map<string, Map<string, Set<string>>>();
 
@@ -84,7 +156,11 @@ function buildPermissionActionsMap(groups: StaffPermissionGroup[]) {
     for (const permission of group.permissions) {
       const actionPermissions =
         actionMap.get(permission.action) ?? new Set<string>();
-      actionPermissions.add(permission.name);
+      for (const backendPermissionName of getBackendPermissionNames(
+        permission.name
+      )) {
+        actionPermissions.add(backendPermissionName);
+      }
       actionMap.set(permission.action, actionPermissions);
     }
 
@@ -132,6 +208,7 @@ interface StaffDetailPropsHook {
   dentistsData: { data: DentistListItem[] } | null;
   groupedPermissions: StaffGroupedPermissionsResponse | null;
   memberPermissions: StaffMemberPermissionsResponse | null;
+  canEditPermissions: boolean;
   isLoading: boolean;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
@@ -205,27 +282,88 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
     return allMembers.find((m) => m.id === selectedMemberId) ?? null;
   }, [allMembers, selectedMemberId]);
 
-  const rawPermissionGroups: StaffPermissionGroup[] = useMemo(() => {
-    return props.groupedPermissions?.groups ?? [];
+  const availableBackendPermissionNames = useMemo(() => {
+    return buildAvailableBackendPermissionNames(props.groupedPermissions);
   }, [props.groupedPermissions]);
 
+  const rawPermissionGroups: StaffPermissionGroup[] = useMemo(() => {
+    return filterPermissionGroupsByAvailableBackendPermissions(
+      STAFF_PERMISSION_UI_GROUPS,
+      availableBackendPermissionNames
+    );
+  }, [availableBackendPermissionNames]);
+
   const permissionGroups: StaffPermissionGroup[] = useMemo(() => {
-    return mergeStaffAndRolesForDisplay(rawPermissionGroups);
+    return mergeStaffAndRolesForDisplay(
+      mergeGroupsForDisplay(
+        rawPermissionGroups,
+        DASHBOARD_INFORMATION_RESOURCES,
+        DASHBOARD_INFORMATION_RESOURCE_KEY
+      )
+    );
   }, [rawPermissionGroups]);
 
   const permissionActionsMap = useMemo(() => {
     return buildPermissionActionsMap(rawPermissionGroups);
   }, [rawPermissionGroups]);
 
-  const serverPermissions = useMemo(() => {
+  const serverPermissions = useMemo<Set<string>>(() => {
     const perms = props.memberPermissions?.permissions ?? [];
 
     return new Set(perms);
   }, [props.memberPermissions]);
 
+  const rolePermissions = useMemo<Set<string>>(() => {
+    const perms = props.memberPermissions?.rolePermissions ?? [];
+
+    return new Set(perms);
+  }, [props.memberPermissions]);
+
+  const serverOverrideEffects = useMemo(() => {
+    const effects = new Map<string, 'grant' | 'revoke'>();
+
+    for (const override of props.memberPermissions?.overrides ?? []) {
+      effects.set(override.permissionName, override.effect);
+    }
+
+    return effects;
+  }, [props.memberPermissions]);
+
   const enabledPermissions = useMemo(() => {
     return pendingPermissions ?? serverPermissions;
   }, [pendingPermissions, serverPermissions]);
+
+  const overrideEffects = useMemo(() => {
+    if (!pendingPermissions) {
+      return serverOverrideEffects;
+    }
+
+    const effects = new Map<string, 'grant' | 'revoke'>();
+    const permissionNames = new Set([
+      ...rolePermissions,
+      ...pendingPermissions,
+      ...serverPermissions,
+      ...serverOverrideEffects.keys()
+    ]);
+
+    for (const permissionName of permissionNames) {
+      const isRolePermission = rolePermissions.has(permissionName);
+      const isEnabled = pendingPermissions.has(permissionName);
+
+      if (isEnabled && !isRolePermission) {
+        effects.set(permissionName, 'grant');
+      } else if (!isEnabled && isRolePermission) {
+        effects.set(permissionName, 'revoke');
+      }
+    }
+
+    return effects;
+  }, [
+    pendingPermissions,
+    rolePermissions,
+    serverOverrideEffects,
+    serverPermissions
+  ]);
 
   const hasUnsavedChanges = useMemo(() => {
     if (!pendingPermissions) return false;
@@ -233,8 +371,9 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
     return !areStringSetsEqual(pendingPermissions, serverPermissions);
   }, [pendingPermissions, serverPermissions]);
 
-  const hasCustomPermissions =
-    props.memberPermissions?.hasCustomPermissions ?? false;
+  const hasCustomPermissions = pendingPermissions
+    ? overrideEffects.size > 0
+    : (props.memberPermissions?.hasCustomPermissions ?? false);
 
   useEffect(() => {
     setPendingPermissions(null);
@@ -259,9 +398,12 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
 
   const handleTogglePermission = useCallback(
     (_permissionId: string, permissionName: string) => {
+      if (!props.canEditPermissions) return;
+
       const currentPermissions = pendingPermissions
         ? new Set(pendingPermissions)
         : new Set(serverPermissions);
+      const backendPermissionNames = getBackendPermissionNames(permissionName);
 
       const [resource, action] = permissionName.split(':');
       const dependencyResource = resource
@@ -273,13 +415,23 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
       const actionPermissions = actionMap?.get(action);
 
       if (!actionMap || !actionPermissions) {
-        if (currentPermissions.has(permissionName)) {
-          currentPermissions.delete(permissionName);
+        const isEnabled = backendPermissionNames.every((backendName) =>
+          currentPermissions.has(backendName)
+        );
+
+        if (isEnabled) {
+          for (const backendName of backendPermissionNames) {
+            currentPermissions.delete(backendName);
+          }
         } else {
-          currentPermissions.add(permissionName);
+          for (const backendName of backendPermissionNames) {
+            currentPermissions.add(backendName);
+          }
         }
       } else {
-        const isActionEnabled = currentPermissions.has(permissionName);
+        const isActionEnabled = backendPermissionNames.every((backendName) =>
+          currentPermissions.has(backendName)
+        );
         const actionIndex = PERMISSION_DEPENDENCY_ORDER.findIndex(
           (orderedAction) => orderedAction === action
         );
@@ -321,11 +473,18 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
           : currentPermissions
       );
     },
-    [pendingPermissions, permissionActionsMap, serverPermissions]
+    [
+      pendingPermissions,
+      permissionActionsMap,
+      props.canEditPermissions,
+      serverPermissions
+    ]
   );
 
   const handleSaveChanges = useCallback(() => {
-    if (!pendingPermissions || !props.clinicId) return;
+    if (!pendingPermissions || !props.clinicId || !props.canEditPermissions) {
+      return;
+    }
 
     void (async () => {
       try {
@@ -343,6 +502,7 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
     })();
   }, [
     props.clinicId,
+    props.canEditPermissions,
     pendingPermissions,
     selectedMemberId,
     setMemberPermissions,
@@ -363,12 +523,15 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
     selectMember,
     permissionGroups,
     enabledPermissions,
+    rolePermissions,
+    overrideEffects,
+    getBackendPermissionNames,
     hasCustomPermissions,
     hasUnsavedChanges,
     handleTogglePermission,
     handleSaveChanges,
     handleDiscardChanges,
-    canEditPermissions: true,
+    canEditPermissions: props.canEditPermissions,
     isLoading: props.isLoading,
     isSaving
   };

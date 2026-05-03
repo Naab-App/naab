@@ -3,6 +3,7 @@ import type { ReportsTableHook } from '@/hooks/pages/_app/reports/reports-table'
 
 interface ReportsTableProps {
   reportsTable: ReportsTableHook;
+  isSourceEmpty?: boolean;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
 }
@@ -16,6 +17,7 @@ export function ReportsTable(props: ReportsTableProps) {
       action={props.reportsTable.action}
       rowActions={props.reportsTable.rowActions}
       labels={props.reportsTable.labels}
+      isSourceEmpty={props.isSourceEmpty}
       advancedFilters={props.reportsTable.advancedFilters}
       onSearchChange={props.reportsTable.onSearchChange}
       isFetching={props.reportsTable.isFetching}

@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { useDialogsStore } from '@/stores/dialogs/store';
+import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
 
 export function NavigateToVisitDialog() {
   const { t } = useTranslation();
@@ -38,6 +39,7 @@ export function NavigateToVisitDialog() {
     }
 
     close();
+    preparePatientVisitHighlight(displayEvent.visitId);
     navigate({
       to: '/patients/$patientId',
       params: {

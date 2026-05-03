@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import {
-  branchListPageQuery,
   type BranchSortBy,
-  type GetBranchesQueryParams
+  type GetBranchesQueryParams,
+  hooks as branchHooks,
+  branchListPageQuery
 } from '@/lib/convex/data/branches';
 import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -50,6 +51,10 @@ export function useBranchesPage() {
   });
   const tabFilter = toBranchTabFilter(tab);
   const filterFields = useMemo(() => getBranchFilterFields(t), [t]);
+  const branchCatalogQuery = branchHooks.useGetBranches({
+    includeInactive: true,
+    limit: 1
+  });
 
   const tablePage = useTablePageQuery({
     route: { to: '/branches' },
@@ -60,11 +65,15 @@ export function useBranchesPage() {
     feature: 'branches',
     columnSortMapping: BRANCHES_SORT_MAPPING,
     query: branchListPageQuery,
-    tabToParams: branchesTabToParams
+    tabToParams: branchesTabToParams,
+    sourceQueryParams: { includeInactive: true, limit: 1 }
   });
 
   const branches = useBranches({
     branchesData: tablePage.data,
+    isBranchCatalogEmpty:
+      branchCatalogQuery.data !== undefined &&
+      branchCatalogQuery.data.meta.total === 0,
     isLoading: tablePage.isLoading,
     isFetching: tablePage.isFetching,
     tabFilter,
@@ -87,6 +96,10 @@ export function useBranchesPage() {
     branches,
     advancedFilters: tablePage.advancedFilters,
     onSearchChange: tablePage.onSearchChange,
+    isSourceEmpty:
+      tablePage.isSourceEmpty ??
+      (branchCatalogQuery.data !== undefined &&
+        branchCatalogQuery.data.meta.total === 0),
     tableSort: tablePage.tableSort,
     highlightedRowId: highlight.highlightedRowId,
     onHighlightHandled: highlight.onHighlightHandled

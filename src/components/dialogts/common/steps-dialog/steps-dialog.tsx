@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import {
-  CONTENT_ANIMATION,
   type StepConfig,
   StepsDialogContext,
   type StepsDialogPresentation
@@ -19,8 +18,7 @@ interface StepsDialogProps extends React.ComponentProps<
   disableAnimations?: boolean;
 }
 
-const EXIT_ANIMATION_DURATION =
-  (CONTENT_ANIMATION.transition.duration ?? 0.2) * 1000;
+const CONTENT_EXIT_ANIMATION_DURATION = 150;
 
 export function StepsDialog(props: StepsDialogProps) {
   const {
@@ -47,6 +45,9 @@ export function StepsDialog(props: StepsDialogProps) {
   const presentation: StepsDialogPresentation = isMobile ? 'drawer' : 'dialog';
 
   const open = isControlled ? openProp : uncontrolledOpen;
+  const exitAnimationDuration = disableAnimations
+    ? 0
+    : CONTENT_EXIT_ANIMATION_DURATION;
 
   const [delayedRootOpen, setDelayedRootOpen] = React.useState(open ?? false);
   const [isClosing, setIsClosing] = React.useState(false);
@@ -73,10 +74,10 @@ export function StepsDialog(props: StepsDialogProps) {
           if (!isControlled) setUncontrolledOpen(false);
           onOpenChange?.(false);
           setActiveStep(defaultStep);
-        }, EXIT_ANIMATION_DURATION);
+        }, exitAnimationDuration);
       }
     },
-    [isControlled, onOpenChange, defaultStep]
+    [defaultStep, exitAnimationDuration, isControlled, onOpenChange]
   );
 
   const closeDialog = React.useCallback(() => {
@@ -95,11 +96,34 @@ export function StepsDialog(props: StepsDialogProps) {
     } else {
       const timer = setTimeout(() => {
         setDelayedRootOpen(false);
-      }, EXIT_ANIMATION_DURATION);
+      }, exitAnimationDuration);
 
       return () => clearTimeout(timer);
     }
-  }, [effectiveOpen]);
+  }, [effectiveOpen, exitAnimationDuration]);
+
+  React.useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    setIsClosing(false);
+    setActiveStep(defaultStep);
+    setDirection(1);
+  }, [defaultStep, open]);
+
+  React.useEffect(() => {
+    if (open) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setActiveStep(defaultStep);
+      setDirection(1);
+    }, exitAnimationDuration);
+
+    return () => clearTimeout(timer);
+  }, [defaultStep, exitAnimationDuration, open]);
 
   const goNext = React.useCallback(() => {
     setDirection(1);
@@ -208,7 +232,7 @@ export function StepsDialog(props: StepsDialogProps) {
       ) : (
         <DialogPrimitive.Root
           data-slot="steps-dialog"
-          open={rootOpen}
+          open={effectiveOpen}
           onOpenChange={handleOpenChange}
         >
           {children}

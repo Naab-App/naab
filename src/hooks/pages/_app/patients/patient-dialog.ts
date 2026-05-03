@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { expandIsraelPalestinePhoneForNationalInput } from '@/utils/common/normalize-israel-palestine-phone';
 import { hooks as allergiesHooks } from '@/lib/convex/data/allergies';
 import type { AllergyResponse } from '@/lib/convex/data/allergies/types';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
+import type { CreatePatientResponse } from '@/lib/convex/data/patients/types';
 import {
   getAppErrorMessage,
   handleAppError,
@@ -17,10 +17,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import {
-  formatDateOnlyToISO,
-  parseDateOnlyStringToLocalDate
-} from '@/utils/common/date-format';
+import { expandIsraelPalestinePhoneForNationalInput } from '@/utils/common/normalize-israel-palestine-phone';
 
 export type UsePatientDialogHook = ReturnType<typeof usePatientDialog>;
 
@@ -36,6 +33,7 @@ export interface PatientDialogPatientData {
 interface PatientDialogOptions {
   patient?: PatientDialogPatientData | null;
   onSuccess?: () => void;
+  onCreateSuccess?: (patient: CreatePatientResponse) => void;
 }
 
 export function usePatientDialog(options?: PatientDialogOptions) {
@@ -102,10 +100,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       const name = fullPatient?.fullName ?? patientName;
       const phoneRaw = fullPatient?.phone ?? patientPhone;
       const gender = fullPatient?.gender ?? patientGender;
-
-      const dob = parseDateOnlyStringToLocalDate(
-        fullPatient?.dateOfBirth ?? patientDateOfBirth
-      );
+      const dateOfBirth = fullPatient?.dateOfBirth ?? patientDateOfBirth ?? null;
 
       return {
         name,
@@ -113,12 +108,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
           ? expandIsraelPalestinePhoneForNationalInput(phoneRaw)
           : '',
         gender: gender === 'other' || gender === null ? null : gender,
-        dateOfBirthMonthDay:
-          dob != null
-            ? new Date(2000, dob.getMonth(), dob.getDate())
-            : null,
-        dateOfBirthYear: dob != null ? dob.getFullYear() : null,
-        dateOfBirth: dob
+        dateOfBirth
       };
     }
 
@@ -126,9 +116,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       name: '',
       phone: '',
       gender: null as 'male' | 'female' | null,
-      dateOfBirthMonthDay: null,
-      dateOfBirthYear: null,
-      dateOfBirth: null
+      dateOfBirth: null as string | null
     };
   }, [
     fullPatient,
@@ -180,6 +168,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const submitHandler = useCallback(
     async (values: PatientFormSchema) => {
       const fullName = values.name;
+      const dateOfBirth = values.dateOfBirth ?? null;
 
       if (!clinicId) {
         toast.error(getAppErrorMessage(new Error('No active clinic')));
@@ -198,9 +187,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
               fullName,
               phone: values.phone?.trim() || null,
               gender: values.gender ?? null,
-              dateOfBirth: values.dateOfBirth
-                ? formatDateOnlyToISO(values.dateOfBirth)
-                : null
+              dateOfBirth
             }
           });
           try {
@@ -227,9 +214,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
             fullName,
             ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
             ...(values.gender ? { gender: values.gender } : {}),
-            ...(values.dateOfBirth
-              ? { dateOfBirth: formatDateOnlyToISO(values.dateOfBirth) }
-              : {})
+            ...(dateOfBirth ? { dateOfBirth } : {})
           });
           if (allergyIdsToAssign.length > 0 && created.id) {
             try {
@@ -241,6 +226,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
               handleConvexError(assignError, { forceToast: true });
             }
           }
+          options?.onCreateSuccess?.(created);
         } catch (error) {
           toast.error(getAppErrorMessage(error));
         } finally {
@@ -264,8 +250,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
 
   const isSubmitting = isWorking;
 
-  const allergiesIsLoading =
-    isOpen && !!clinicId && allergiesList.isPending;
+  const allergiesIsLoading = isOpen && !!clinicId && allergiesList.isPending;
 
   return {
     isOpen,

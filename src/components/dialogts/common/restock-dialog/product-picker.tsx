@@ -81,7 +81,9 @@ export function ProductPicker(props: ProductPickerProps) {
             </div>
           ) : productPicker.filteredItems.length === 0 ? (
             <div className="py-6 text-center text-sm text-text-secondary">
-              {t('stock.restockDialog.noProducts')}
+              {productPicker.searchQuery
+                ? t('common.dataTable.criteriaEmptyDescription')
+                : t('stock.restockDialog.noProducts')}
             </div>
           ) : (
             <>

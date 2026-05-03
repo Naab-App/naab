@@ -3,12 +3,13 @@ import { BigCalendar } from '@/components/common/big-calendar/big-calendar';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { useReservationsCalendar } from '@/hooks/pages/_app/reservations/reservations-calendar';
 
+const loadDeleteVisitDialogModule = () =>
+  import('@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog');
+
 const LazyDeleteVisitDialog = lazy(() =>
-  import('@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog').then(
-    (module) => ({
-      default: module.DeleteVisitDialog
-    })
-  )
+  loadDeleteVisitDialogModule().then((module) => ({
+    default: module.DeleteVisitDialog
+  }))
 );
 
 export function ReservationsPage() {
@@ -45,12 +46,14 @@ export function ReservationsPage() {
         showViewSwitcher={false}
         showFullScreenButton={true}
         countValue={reservations.visitsInSelectedTimelineCount}
-        countLabel={reservations.countLabel}
         patientsCount={reservations.patientsCount}
       />
       <DeferredLazyRender
         isOpen={reservations.deleteVisitDialog.isOpen}
         keepMountedAfterOpen
+        preloadAfterIdle
+        preloadModule={loadDeleteVisitDialogModule}
+        warmMountAfterIdle
       >
         <LazyDeleteVisitDialog dialog={reservations.deleteVisitDialog} />
       </DeferredLazyRender>

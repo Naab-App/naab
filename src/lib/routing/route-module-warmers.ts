@@ -14,6 +14,29 @@ interface WarmupRouter {
   }) => Promise<unknown> | unknown;
 }
 
+type AppRoutePageModuleLoader = () => Promise<unknown>;
+
+const appRoutePageModuleLoaders = {
+  '/': () => import('@/pages/_app/dashboard'),
+  '/dashboard': () => import('@/pages/_app/dashboard'),
+  '/allergies': () => import('@/pages/_app/allergies'),
+  '/branches': () => import('@/pages/_app/branches'),
+  '/clinic': () => import('@/pages/_app/clinic'),
+  '/families': () => import('@/pages/_app/families'),
+  '/medicines': () => import('@/pages/_app/medicines'),
+  '/patients': () => import('@/pages/_app/patients'),
+  '/profile': () => import('@/pages/_app/profile'),
+  '/reports': () => import('@/pages/_app/reports'),
+  '/reservations': () => import('@/pages/_app/reservations'),
+  '/sales': () => import('@/pages/_app/sales'),
+  '/schedule': () => import('@/pages/_app/schedule'),
+  '/settings': () => import('@/pages/_app/settings'),
+  '/staff': () => import('@/pages/_app/staff'),
+  '/stock': () => import('@/pages/_app/stock'),
+  '/treasury': () => import('@/pages/_app/treasury'),
+  '/treatments': () => import('@/pages/_app/treatments')
+} as const satisfies Record<AppBackgroundRoutePath, AppRoutePageModuleLoader>;
+
 export interface RouteModuleWarmupOptions {
   paths?: readonly AppBackgroundRoutePath[];
   lcpTimeoutMs?: number;
@@ -101,6 +124,12 @@ export function waitForRouteModuleWarmupSlot(
   return waitForWarmupSlot(timeoutMs);
 }
 
+async function preloadAppRoutePageModule(path: AppBackgroundRoutePath) {
+  const loadPageModule = appRoutePageModuleLoaders[path];
+
+  await loadPageModule().catch(() => undefined);
+}
+
 export function createRouteModuleWarmupRunner() {
   let sessionRouteModuleSweepComplete = false;
   let sessionRouteModuleSweepRunning = false;
@@ -168,6 +197,7 @@ export function createRouteModuleWarmupRunner() {
             search
           })
         ).catch(() => undefined);
+        await preloadAppRoutePageModule(path);
       }
 
       sessionRouteModuleSweepComplete = true;

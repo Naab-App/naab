@@ -9,7 +9,6 @@ import { buttonVariants } from '@/components/ui/button';
 import { useDirection } from '@/hooks/common/direction';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useSidebarNavStore } from '@/stores/sidebar-nav';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 import { isRoutePathActive } from '@/utils/core/pathname';
 
@@ -28,9 +27,33 @@ interface NavigationLinkProps {
   onToggleExpand: () => void;
 }
 
+type NavigationLinkExpansionMode = 'toggle' | 'pathname';
+
+interface NavigationLinkAnimationOptions {
+  expansionMode: NavigationLinkExpansionMode;
+  pathnameFromSidebar: boolean;
+  shouldAnimateExpansion: boolean;
+  hasSidebarOpenChanged: boolean;
+}
+
+export function resolveNavigationLinkShouldAnimate(
+  options: NavigationLinkAnimationOptions
+) {
+  if (options.hasSidebarOpenChanged) {
+    return true;
+  }
+
+  if (options.expansionMode === 'pathname' && !options.pathnameFromSidebar) {
+    return false;
+  }
+
+  return options.shouldAnimateExpansion;
+}
+
 export function NavigationLink(props: NavigationLinkProps) {
   const navigate = useNavigate();
   const initiallyExpanded = useRef(props.isExpanded);
+  const previousSidebarOpen = useRef(props.sidebar.isOpen);
   const hasCollapsedOnce = useRef(false);
   const suppressParentPointerClickRef = useRef(false);
   const suppressChildPointerClickRef = useRef(false);
@@ -56,29 +79,26 @@ export function NavigationLink(props: NavigationLinkProps) {
   const pathnameFromSidebar = useSidebarNavStore(
     (s) => s.pathnameExpansionFromSidebar
   );
-  const effectiveShouldAnimate =
-    expansionMode === 'pathname' && !pathnameFromSidebar
-      ? false
-      : shouldAnimate;
-
-  const reduceMotion = useUserPreferencesStore(
-    (s) => s.appearance.reduceMotion
-  );
   const isSidebarOpen = props.sidebar.isOpen;
+  const hasSidebarOpenChanged = previousSidebarOpen.current !== isSidebarOpen;
+  previousSidebarOpen.current = isSidebarOpen;
+  const effectiveShouldAnimate = resolveNavigationLinkShouldAnimate({
+    expansionMode,
+    pathnameFromSidebar,
+    shouldAnimateExpansion: shouldAnimate,
+    hasSidebarOpenChanged
+  });
+
   const hasChildren = nestedLinks && nestedLinks.length > 0;
   const chevronEase = [0.4, 0, 0.2, 1] as const;
-  const chevronRotationTransition = reduceMotion
-    ? { duration: 0 }
-    : {
-        duration: !effectiveShouldAnimate ? 0 : 0.3,
-        ease: chevronEase
-      };
-  const chevronPresenceTransition = reduceMotion
-    ? { duration: 0 }
-    : {
-        duration: !effectiveShouldAnimate ? 0 : 0.3,
-        ease: chevronEase
-      };
+  const chevronRotationTransition = {
+    duration: !effectiveShouldAnimate ? 0 : 0.3,
+    ease: chevronEase
+  };
+  const chevronPresenceTransition = {
+    duration: !effectiveShouldAnimate ? 0 : 0.3,
+    ease: chevronEase
+  };
   const isActive = href ? isPathActive(currentPathname, href) : false;
   const isChildActive = hasChildren
     ? nestedLinks.some((child) => isPathActive(currentPathname, child.href))
@@ -249,7 +269,6 @@ export function NavigationLink(props: NavigationLinkProps) {
           currentPathname={currentPathname}
           isSidebarOpen={isSidebarOpen}
           isExpanded={props.isExpanded}
-          reduceMotion={reduceMotion}
           shouldAnimate={effectiveShouldAnimate}
           onChildMouseDown={handleChildMouseDown}
           onChildClick={handleChildClick}

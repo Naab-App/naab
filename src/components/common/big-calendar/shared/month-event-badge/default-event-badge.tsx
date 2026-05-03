@@ -2,6 +2,7 @@ import {
   type CSSProperties,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState
 } from 'react';
@@ -56,17 +57,14 @@ interface DefaultEventBadgeProps {
 export function DefaultEventBadge(props: DefaultEventBadgeProps) {
   const calendar = useCalendarContext();
   const isDragging = calendar.activeEventId !== null;
-  const isZooming = calendar.isZooming;
+  const pixelsPerHour = calendar.pixelsPerHour;
   const badgeRef = useRef<HTMLDivElement>(null);
   const [heightTier, setHeightTier] = useState<BadgeHeightTier>('large');
   const [badgeSize, setBadgeSize] = useState({ height: 0, width: 0 });
 
   const isDraggingRef = useRef(isDragging);
   const wasDraggingRef = useRef(isDragging);
-  const isZoomingRef = useRef(isZooming);
-  const wasZoomingRef = useRef(isZooming);
   isDraggingRef.current = isDragging;
-  isZoomingRef.current = isZooming;
 
   const measureTierFromRef = useCallback(() => {
     const element = badgeRef.current;
@@ -80,6 +78,11 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
     );
   }, []);
 
+  useLayoutEffect(() => {
+    if (isDragging) return;
+    measureTierFromRef();
+  }, [isDragging, measureTierFromRef, pixelsPerHour]);
+
   useEffect(() => {
     const element = badgeRef.current;
     if (!element) return;
@@ -88,7 +91,6 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
 
     const observer = new ResizeObserver(() => {
       if (isDraggingRef.current) return;
-      if (isZoomingRef.current) return;
       measureTierFromRef();
     });
     observer.observe(element);
@@ -102,13 +104,6 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
     }
     wasDraggingRef.current = isDragging;
   }, [isDragging, measureTierFromRef]);
-
-  useEffect(() => {
-    if (wasZoomingRef.current && !isZooming) {
-      measureTierFromRef();
-    }
-    wasZoomingRef.current = isZooming;
-  }, [isZooming, measureTierFromRef]);
 
   const layout = resolveBadgeLayout({
     height: badgeSize.height,

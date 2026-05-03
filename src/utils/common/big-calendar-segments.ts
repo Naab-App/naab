@@ -162,7 +162,7 @@ export function buildEventRenderSegments(
         startDate: clippedStart.toISOString(),
         endDate: clippedEnd.toISOString(),
         dayKey: dayWindow.dayKey,
-        doctorId: sourceEvent.dentistId,
+        doctorId: event.dentistId,
         startMinutes,
         endMinutes,
         isStartSegment: clippedStart.getTime() === eventStart.getTime(),

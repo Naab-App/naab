@@ -3,7 +3,9 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
+import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import type { DentistListItem } from '@/lib/convex/data/dentists/types';
+import { handleConvexError } from '@/lib/errors';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import type { StaffSearch } from '@/schemas/routes/_app/staff';
 import {
@@ -85,6 +87,7 @@ interface StaffPropsHook {
   tableSorting?: SortingState;
   tabFilter: StaffTabFilter;
   onTabFilterChange: (value: string) => void;
+  onActiveStaffClick?: (staff: StaffMember) => void;
 }
 
 function matchesStaffTabFilter(
@@ -97,6 +100,10 @@ function matchesStaffTabFilter(
       ? staff.role === 'dentist' || !!staff.dentistId
       : staff.role === tabFilter)
   );
+}
+
+function isStaffDentist(staff: StaffMember): boolean {
+  return staff.role === 'dentist' || !!staff.dentistId;
 }
 
 export type StaffHook = ReturnType<typeof useStaff>;
@@ -113,6 +120,9 @@ export function useStaff(props: StaffPropsHook) {
   const editDentistDialog = useEditDentistDialog();
   const deleteStaffDialog = useDeleteStaffDialog();
   const inviteMemberDialog = useInviteMemberDialog();
+  const promoteMember = dentistsHooks.usePromoteMember();
+  const promoteMemberFn = promoteMember.mutateAsync;
+  const isPromotingMember = promoteMember.isPending;
 
   const membersArray = Array.isArray(props.membersData)
     ? props.membersData
@@ -239,21 +249,46 @@ export function useStaff(props: StaffPropsHook) {
   const openEditDentistDialogFn = editDentistDialog.openDialog;
   const openEditDentistDialog = useCallback(
     (staff: StaffMember) => {
-      if (!staff.dentistId) {
+      if (staff.dentistId) {
+        const editData: EditDentistData = {
+          dentistId: staff.dentistId,
+          userId: staff.odataUserId,
+          name: staff.name ?? '',
+          email: staff.email ?? '',
+          image: staff.image ?? undefined,
+          commissionRate: staff.commissionRate ?? 0,
+          color: staff.color ?? '#4f46e5'
+        };
+        openEditDentistDialogFn(editData);
+
         return;
       }
-      const editData: EditDentistData = {
-        dentistId: staff.dentistId,
-        userId: staff.odataUserId,
-        name: staff.name ?? '',
-        email: staff.email ?? '',
-        image: staff.image ?? undefined,
-        commissionRate: staff.commissionRate ?? 0,
-        color: staff.color ?? '#4f46e5'
-      };
-      openEditDentistDialogFn(editData);
+
+      if (staff.role !== 'dentist' || isPromotingMember) {
+        return;
+      }
+
+      void (async () => {
+        try {
+          const dentist = await promoteMemberFn({
+            memberId: staff.memberId
+          });
+          const editData: EditDentistData = {
+            dentistId: dentist.id,
+            userId: dentist.userId,
+            name: dentist.user.name,
+            email: dentist.user.email,
+            image: dentist.user.image ?? undefined,
+            commissionRate: dentist.commissionRate ?? 0,
+            color: dentist.color ?? '#4f46e5'
+          };
+          openEditDentistDialogFn(editData);
+        } catch (error) {
+          handleConvexError(error);
+        }
+      })();
     },
-    [openEditDentistDialogFn]
+    [isPromotingMember, openEditDentistDialogFn, promoteMemberFn]
   );
 
   const columns = useMemo<ColumnDef<StaffMember>[]>(() => {
@@ -368,10 +403,9 @@ export function useStaff(props: StaffPropsHook) {
         meta: { align: 'center' },
         cell: (info: { row: { original: StaffMember } }) => {
           const staff = info.row.original;
-          const commissionRate =
-            staff.dentistId && staff.commissionRate != null
-              ? `${staff.commissionRate}%`
-              : '-';
+          const commissionRate = isStaffDentist(staff)
+            ? `${staff.commissionRate ?? 0}%`
+            : '-';
 
           return (
             <span className="text-text-secondary text-sm">
@@ -463,7 +497,7 @@ export function useStaff(props: StaffPropsHook) {
           role: staff.role,
           status: staff.status as StaffDeleteStatus
         });
-        const isDentist = !!staff.dentistId;
+        const isDentist = isStaffDentist(staff);
 
         return [
           ...(isDentist
@@ -495,12 +529,18 @@ export function useStaff(props: StaffPropsHook) {
 
   const handleRowClick = useCallback(
     (staff: StaffMember) => {
-      if (staff.dentistId) {
-        openEditDentistDialog(staff);
+      if (staff.status !== 'active') {
+        return;
       }
+
+      props.onActiveStaffClick?.(staff);
     },
-    [openEditDentistDialog]
+    [props.onActiveStaffClick]
   );
+
+  const isRowClickable = useCallback((staff: StaffMember) => {
+    return staff.status === 'active';
+  }, []);
 
   return {
     columns,
@@ -516,7 +556,11 @@ export function useStaff(props: StaffPropsHook) {
     tabFilter,
     handleTabFilterChange: onTabFilterChange,
     isLoading: props.isLoading ?? false,
-    isFetching: (props.isFetching ?? false) || inviteMemberDialog.isMutating,
-    onRowClick: handleRowClick
+    isFetching:
+      (props.isFetching ?? false) ||
+      inviteMemberDialog.isMutating ||
+      isPromotingMember,
+    onRowClick: handleRowClick,
+    isRowClickable
   };
 }

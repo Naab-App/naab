@@ -63,7 +63,6 @@ We are keeping the **layout** and **proportions**, swapping the **image** for `4
 4. **Subtle entry motion only** (per user's choice).
    - Wrap the inner stack in a single `motion.div` with a gentle fade + slight upward translate (~0.5s, `[0.22, 1, 0.36, 1]` easing — same easing curve already used in the project).
    - Image: small fade-in only (no float, no parallax).
-   - Honors `prefers-reduced-motion` automatically because `src/styles.css` already neutralises animations under that media query.
 5. **Typography & color use design tokens only.** No `font-mondwest`, no `font-af`, no `text-neutral-*`, no `var(--neutral-700)`. Use `text-text-primary` / `text-text-secondary` and the body font (Tajawal in RTL, Geist in LTR) inherited from `<body>`.
 6. **No ARIA in our JSX.** Per global rule §2.3.
 7. **`max-w-[500px]`** is allowed even though arbitrary values are usually avoided — it's the canonical container width from the reference and there is no `max-w-*` token that maps to it. This single arbitrary value is acceptable.
@@ -71,13 +70,13 @@ We are keeping the **layout** and **proportions**, swapping the **image** for `4
 
 ### Files touched
 
-| File                                                | Change      | Notes                                                                                                                                            |
-| --------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/components/core/not-found.tsx`                 | **Rewrite** | Drop floating-teeth background, glitch digits, hero tooth SVG, `MOLAR_PATH`, all related helpers. Keep the named `export function NotFound() {}` |
-| `src/@types/core/components/not-found.ts`           | **Delete**  | Defines `FloatingTooth` only — unused after rewrite.                                                                                             |
-| `src/assets/core/not-found/404stamp.webp`           | _no change_ | Already in repo (61 KB).                                                                                                                         |
-| `src/integrations/i18n/locales/{ar,en}.json`        | _no change_ | Existing keys are reused.                                                                                                                        |
-| `src/routes/__root.tsx`                             | _no change_ | Still imports and renders `<NotFound />` as `notFoundComponent`.                                                                                 |
+| File                                         | Change      | Notes                                                                                                                                            |
+| -------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/components/core/not-found.tsx`          | **Rewrite** | Drop floating-teeth background, glitch digits, hero tooth SVG, `MOLAR_PATH`, all related helpers. Keep the named `export function NotFound() {}` |
+| `src/@types/core/components/not-found.ts`    | **Delete**  | Defines `FloatingTooth` only — unused after rewrite.                                                                                             |
+| `src/assets/core/not-found/404stamp.webp`    | _no change_ | Already in repo (61 KB).                                                                                                                         |
+| `src/integrations/i18n/locales/{ar,en}.json` | _no change_ | Existing keys are reused.                                                                                                                        |
+| `src/routes/__root.tsx`                      | _no change_ | Still imports and renders `<NotFound />` as `notFoundComponent`.                                                                                 |
 
 ### Data flow & dependencies
 

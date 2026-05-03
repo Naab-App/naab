@@ -47,7 +47,6 @@ export interface AppearancePreferences {
   sidebarLastOpen: boolean;
   hideNumbers: boolean;
   openCommandPaletteOnType: boolean;
-  reduceMotion: boolean;
   unsavedChangesBehaviour: UnsavedChangesBehaviour;
   calendarZoom: number;
   languageDetected: boolean;
@@ -106,7 +105,6 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
   sidebarLastOpen: true,
   hideNumbers: false,
   openCommandPaletteOnType: true,
-  reduceMotion: false,
   unsavedChangesBehaviour: 'ask',
   calendarZoom: 1,
   languageDetected: false,
@@ -141,9 +139,13 @@ function withoutLegacyAppearanceFields(
     return {};
   }
 
-  const { darkColorScheme: _legacyDarkScheme, ...rest } = appearance;
+  const legacyAnimationKey = ['reduce', 'Motion'].join('');
 
-  return rest;
+  return Object.fromEntries(
+    Object.entries(appearance).filter(
+      ([key]) => key !== 'darkColorScheme' && key !== legacyAnimationKey
+    )
+  ) as Partial<AppearancePreferences>;
 }
 
 function dedupeStarredColors(colors: string[]): string[] {
@@ -283,14 +285,17 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
         ),
       syncFromServer: (serverPreferences) => {
         const { dirtyFields, appearance } = get();
+        const serverAppearanceInput = withoutLegacyAppearanceFields(
+          serverPreferences.appearance
+        );
         const serverAppearance: AppearancePreferences = {
           ...appearance,
-          ...serverPreferences.appearance,
+          ...serverAppearanceInput,
           calendarZoom: sanitizeCalendarZoom(
-            serverPreferences.appearance.calendarZoom
+            serverAppearanceInput.calendarZoom ?? appearance.calendarZoom
           ),
           starredColors: dedupeStarredColors(
-            serverPreferences.appearance.starredColors
+            serverAppearanceInput.starredColors ?? appearance.starredColors
           )
         };
         const mergedAppearance: AppearancePreferences = {

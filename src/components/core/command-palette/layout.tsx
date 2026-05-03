@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { FloatingLayerProvider } from '@/components/ui/floating-layer';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
@@ -17,8 +17,6 @@ import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
-const INSTANT_TRANSITION = { duration: 0 } as const;
-
 const OVERLAY_ANIMATION = {
   initial: { opacity: 0 },
   animate: { opacity: 1 },
@@ -26,25 +24,11 @@ const OVERLAY_ANIMATION = {
   transition: { duration: 0.15, ease: 'easeInOut' as const }
 };
 
-const REDUCED_OVERLAY_ANIMATION = {
-  initial: { opacity: 1 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 },
-  transition: INSTANT_TRANSITION
-};
-
 const CONTENT_ANIMATION = {
   initial: { opacity: 0, scale: 0.99 },
   animate: { opacity: 1, scale: 1 },
   exit: { opacity: 0, scale: 0.95 },
   transition: { duration: 0.15, ease: 'easeInOut' as const }
-};
-
-const REDUCED_CONTENT_ANIMATION = {
-  initial: { opacity: 1, scale: 1 },
-  animate: { opacity: 1, scale: 1 },
-  exit: { opacity: 0, scale: 1 },
-  transition: INSTANT_TRANSITION
 };
 
 const COMMAND_PALETTE_DIALOG_ID = 'command-palette';
@@ -118,15 +102,6 @@ function isKeyReservedInDom(key: string) {
   return false;
 }
 
-function usePaletteReducedMotion() {
-  const systemReducedMotion = useReducedMotion();
-  const appReduceMotion = useUserPreferencesStore(
-    (s) => s.appearance.reduceMotion
-  );
-
-  return !!(appReduceMotion || systemReducedMotion);
-}
-
 interface CommandPaletteLayoutProps extends PropsWithChildren {
   isDefaultRootView: boolean;
 }
@@ -141,7 +116,6 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
   const wasOpenRef = useRef(false);
   const baselineHeightRef = useRef<number | null>(null);
   const hasBaselineForSessionRef = useRef(false);
-  const paletteReducedMotion = usePaletteReducedMotion();
   const [lockedHeight, setLockedHeight] = useState<number | null>(null);
   const [floatingLayerContainer, setFloatingLayerContainer] =
     useState<HTMLDivElement | null>(null);
@@ -193,6 +167,7 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
       enabled: isOpen,
       preventDefault: true,
       stopPropagation: true,
+      requireReset: false,
       ignoreInputs: false,
       conflictBehavior: 'allow'
     }
@@ -342,14 +317,6 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
   }
   prevIsOpenForBackdropRef.current = isOpen;
 
-  const overlay = paletteReducedMotion
-    ? REDUCED_OVERLAY_ANIMATION
-    : OVERLAY_ANIMATION;
-
-  const overlayClassName = paletteReducedMotion
-    ? 'fixed inset-0 bg-black/40 pointer-events-auto'
-    : 'fixed inset-0 bg-black/40 backdrop-blur-[2px] pointer-events-auto';
-
   if (isMobile) {
     return (
       <Drawer
@@ -374,10 +341,6 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
     );
   }
 
-  const desktopContent = paletteReducedMotion
-    ? REDUCED_CONTENT_ANIMATION
-    : CONTENT_ANIMATION;
-
   return (
     <AnimatePresence>
       {isOpen && (
@@ -388,26 +351,26 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
             className="fixed inset-0 z-60 pointer-events-none"
           />
           <motion.div
-            className={overlayClassName}
+            className="fixed inset-0 bg-black/40 backdrop-blur-[2px] pointer-events-auto"
             onClick={() => {
               if (!allowBackdropCloseRef.current) {
                 return;
               }
               close();
             }}
-            initial={overlay.initial}
-            animate={overlay.animate}
-            exit={overlay.exit}
-            transition={overlay.transition}
+            initial={OVERLAY_ANIMATION.initial}
+            animate={OVERLAY_ANIMATION.animate}
+            exit={OVERLAY_ANIMATION.exit}
+            transition={OVERLAY_ANIMATION.transition}
           />
           <div className="fixed inset-0 flex items-center justify-center pointer-events-none">
             <motion.div
               className="bg-background-base flex w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-border-default shadow-2xl pointer-events-auto"
               data-dms-command-palette-root="true"
-              initial={desktopContent.initial}
-              animate={desktopContent.animate}
-              exit={desktopContent.exit}
-              transition={desktopContent.transition}
+              initial={CONTENT_ANIMATION.initial}
+              animate={CONTENT_ANIMATION.animate}
+              exit={CONTENT_ANIMATION.exit}
+              transition={CONTENT_ANIMATION.transition}
               style={
                 lockedHeight !== null
                   ? { height: lockedHeight, maxHeight: '600px' }

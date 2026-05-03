@@ -9,9 +9,9 @@ import type { TreatmentPlanListItem } from '@/lib/convex/data/treatment-plans';
 import { hooks as treatmentPlansHooks } from '@/lib/convex/data/treatment-plans';
 import type { VisitListFilters, VisitResponse } from '@/lib/convex/data/visits';
 import { getAppErrorMessage } from '@/lib/errors';
+import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { PATIENT_VISIT_NOTIFICATION_HIGHLIGHT_STORAGE_KEY } from '@/constants/core/notifications-popover';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDirection } from '@/hooks/common/direction';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
@@ -19,6 +19,11 @@ import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-d
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { parseNumeric } from '@/utils/common/currency';
+import {
+  clearPatientVisitHighlightId,
+  readPatientVisitHighlightId,
+  subscribeToPatientVisitHighlight
+} from '@/utils/core/patient-visit-highlight';
 
 export type VisitFilter = 'mine' | 'unpaid' | 'paid' | 'partial';
 
@@ -31,8 +36,6 @@ export type SidebarListItem =
       type: 'treatment-plan';
       plan: TreatmentPlanListItem;
       renderId: string;
-      shouldAnimateEntrance: boolean;
-      entranceShellMinHeightPx?: number;
       visits: VisitResponse[];
       totalPrice: number;
       invoiceId: string | null;
@@ -49,28 +52,7 @@ interface SidebarVisitsPropsHook {
 }
 
 const VISIT_NOTIFICATION_HIGHLIGHT_MS = 2200;
-
-function readVisitNotificationHighlightId(): string | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-
-  const value = window.sessionStorage.getItem(
-    PATIENT_VISIT_NOTIFICATION_HIGHLIGHT_STORAGE_KEY
-  );
-
-  return value && value.trim().length > 0 ? value : null;
-}
-
-function clearVisitNotificationHighlightId() {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  window.sessionStorage.removeItem(
-    PATIENT_VISIT_NOTIFICATION_HIGHLIGHT_STORAGE_KEY
-  );
-}
+const TREATMENT_PLAN_HIGHLIGHT_MS = 2200;
 
 interface PendingTreatmentPlanEntry {
   plan: TreatmentPlanListItem;
@@ -270,6 +252,39 @@ function replaceTreatmentPlanId(
   return next;
 }
 
+const collapsedTreatmentPlanIdsByPatientId = new Map<string, Set<string>>();
+
+function readCollapsedTreatmentPlanIds(patientId: string | null | undefined) {
+  if (!patientId) {
+    return new Set<string>();
+  }
+
+  return new Set(collapsedTreatmentPlanIdsByPatientId.get(patientId) ?? []);
+}
+
+function hasCollapsedTreatmentPlanIdsCache(
+  patientId: string | null | undefined
+) {
+  return !!patientId && collapsedTreatmentPlanIdsByPatientId.has(patientId);
+}
+
+function writeCollapsedTreatmentPlanIds(
+  patientId: string | null | undefined,
+  ids: Set<string>
+) {
+  if (!patientId) {
+    return;
+  }
+
+  if (ids.size === 0) {
+    collapsedTreatmentPlanIdsByPatientId.delete(patientId);
+
+    return;
+  }
+
+  collapsedTreatmentPlanIdsByPatientId.set(patientId, new Set(ids));
+}
+
 function getSidebarListItemTimestamp(item: SidebarListItem): number {
   if (item.type === 'visit') {
     return getVisitSortTimestamp(item.visit);
@@ -283,22 +298,28 @@ function getSidebarListItemTimestamp(item: SidebarListItem): number {
 export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const { t, i18n } = useTranslation();
   const { diagram, patientDetail, onFiltersChange } = props;
+  const treatmentPlanIdFromUrl = useSearch({
+    from: '/_app/patients_/$patientId',
+    select: (search) => search.treatmentPlanId ?? null
+  });
   const openDialog = useDialogsStore((state) => state.open);
   const { isMobile, isBelow } = useBreakpoint();
   const direction = useDirection();
   const useDrawerMode = isBelow('xl');
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
   const visitRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const treatmentPlanRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const visitHighlightTimeoutRef = useRef<number | null>(null);
-  const visitEntranceTimeoutIdsRef = useRef<Map<string, number>>(new Map());
-  const visitEntranceBaselineRef = useRef(false);
-  const knownVisitIdsForEntranceRef = useRef<Set<string>>(new Set());
+  const treatmentPlanHighlightTimeoutRef = useRef<number | null>(null);
   const creatingTreatmentPlanVisitIdsRef = useRef<Set<string>>(new Set());
   const treatmentPlanRenderIdByPlanIdRef = useRef<Map<string, string>>(
     new Map()
   );
   const previousSelectedVisitIdRef = useRef<string | null>(null);
   const previousSelectedTreatmentPlanIdRef = useRef<string | null>(null);
+  const skipNextTreatmentPlanAutoExpandRef = useRef(
+    hasCollapsedTreatmentPlanIdsCache(patientDetail.patientId)
+  );
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<VisitFilter>>(
     new Set()
@@ -306,7 +327,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const [isFilterChanging, setIsFilterChanging] = useState(false);
   const [collapsedTreatmentPlanIds, setCollapsedTreatmentPlanIds] = useState<
     Set<string>
-  >(new Set());
+  >(() => readCollapsedTreatmentPlanIds(patientDetail.patientId));
   const [creatingTreatmentPlanVisitIds, setCreatingTreatmentPlanVisitIds] =
     useState<Set<string>>(new Set());
   const [pendingTreatmentPlans, setPendingTreatmentPlans] = useState<
@@ -316,12 +337,14 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     useState<VisitResponse | null>(null);
   const [pendingDeleteTreatmentPlan, setPendingDeleteTreatmentPlan] =
     useState<PendingDeleteTreatmentPlan | null>(null);
-  const [visitEntranceIds, setVisitEntranceIds] = useState<Set<string>>(
-    () => new Set()
+  const [visitHighlightTargetId, setVisitHighlightTargetId] = useState(() =>
+    readPatientVisitHighlightId()
   );
-  const [visitHighlightTargetId, setVisitHighlightTargetId] = useState(
-    readVisitNotificationHighlightId
-  );
+  const [treatmentPlanHighlightTargetId, setTreatmentPlanHighlightTargetId] =
+    useState(() => treatmentPlanIdFromUrl);
+  const [highlightedTreatmentPlanId, setHighlightedTreatmentPlanId] = useState<
+    string | undefined
+  >();
   const [highlightedVisitId, setHighlightedVisitId] = useState<
     string | undefined
   >();
@@ -338,6 +361,17 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       enabled: !!patientDetail.patientId
     }
   );
+  const updateCollapsedTreatmentPlanIds = useCallback(
+    (updater: (prev: Set<string>) => Set<string>) => {
+      setCollapsedTreatmentPlanIds((prev) => {
+        const next = updater(prev);
+        writeCollapsedTreatmentPlanIds(patientDetail.patientId, next);
+
+        return next;
+      });
+    },
+    [patientDetail.patientId]
+  );
   const createTreatmentPlanMutation =
     treatmentPlansHooks.useCreateTreatmentPlan();
   const deleteTreatmentPlanMutation =
@@ -351,6 +385,14 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     });
 
   useEffect(() => {
+    skipNextTreatmentPlanAutoExpandRef.current =
+      hasCollapsedTreatmentPlanIdsCache(patientDetail.patientId);
+    setCollapsedTreatmentPlanIds(
+      readCollapsedTreatmentPlanIds(patientDetail.patientId)
+    );
+  }, [patientDetail.patientId]);
+
+  useEffect(() => {
     if (!diagram.isVisitsLoading && isFilterChanging) {
       setIsFilterChanging(false);
     }
@@ -362,49 +404,27 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
         window.clearTimeout(visitHighlightTimeoutRef.current);
         visitHighlightTimeoutRef.current = null;
       }
-      for (const id of visitEntranceTimeoutIdsRef.current.values()) {
-        window.clearTimeout(id);
+      if (treatmentPlanHighlightTimeoutRef.current !== null) {
+        window.clearTimeout(treatmentPlanHighlightTimeoutRef.current);
+        treatmentPlanHighlightTimeoutRef.current = null;
       }
-
-      visitEntranceTimeoutIdsRef.current.clear();
     };
   }, []);
 
-  const registerVisitEntrance = useCallback((visitId: string) => {
-    knownVisitIdsForEntranceRef.current.add(visitId);
-
-    setVisitEntranceIds((prev) => {
-      if (prev.has(visitId)) {
-        return prev;
-      }
-
-      const next = new Set(prev);
-      next.add(visitId);
-
-      return next;
-    });
-
-    const priorTimeout = visitEntranceTimeoutIdsRef.current.get(visitId);
-    if (priorTimeout !== undefined) {
-      window.clearTimeout(priorTimeout);
+  useEffect(() => {
+    const pendingVisitHighlightId = readPatientVisitHighlightId();
+    if (pendingVisitHighlightId) {
+      setVisitHighlightTargetId(pendingVisitHighlightId);
     }
 
-    const timeoutId = window.setTimeout(() => {
-      visitEntranceTimeoutIdsRef.current.delete(visitId);
-      setVisitEntranceIds((prev) => {
-        if (!prev.has(visitId)) {
-          return prev;
-        }
-
-        const next = new Set(prev);
-        next.delete(visitId);
-
-        return next;
-      });
-    }, 650);
-
-    visitEntranceTimeoutIdsRef.current.set(visitId, timeoutId);
+    return subscribeToPatientVisitHighlight(setVisitHighlightTargetId);
   }, []);
+
+  useEffect(() => {
+    if (treatmentPlanIdFromUrl) {
+      setTreatmentPlanHighlightTargetId(treatmentPlanIdFromUrl);
+    }
+  }, [treatmentPlanIdFromUrl]);
 
   const toggleFilter = useCallback(
     (filter: VisitFilter) => {
@@ -597,9 +617,6 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const handleCreateVisit = useCallback(
     (options?: { treatmentPlanId?: string | null }) => {
       const result = diagram.createVisit(options);
-      if (result?.tempId && !options?.treatmentPlanId) {
-        registerVisitEntrance(result.tempId);
-      }
 
       const scheduledAt = result?.scheduledAt ?? null;
 
@@ -616,7 +633,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
       return result;
     },
-    [activeFilters, diagram, registerVisitEntrance, showHiddenVisitToast]
+    [activeFilters, diagram, showHiddenVisitToast]
   );
 
   const handleCreateVisitInTreatmentPlan = useCallback(
@@ -707,7 +724,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
           createdPlan.id,
           treatmentPlanRenderId
         );
-        setCollapsedTreatmentPlanIds((prev) =>
+        updateCollapsedTreatmentPlanIds((prev) =>
           replaceTreatmentPlanId(prev, localTreatmentPlanId, createdPlan.id)
         );
 
@@ -724,7 +741,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
         setPendingTreatmentPlans((prev) =>
           prev.filter((entry) => entry.renderId !== treatmentPlanRenderId)
         );
-        setCollapsedTreatmentPlanIds((prev) => {
+        updateCollapsedTreatmentPlanIds((prev) => {
           if (!prev.has(localTreatmentPlanId)) {
             return prev;
           }
@@ -754,7 +771,8 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       diagram.visits,
       handleCreateVisitInTreatmentPlan,
       patientDetail.patientId,
-      t
+      t,
+      updateCollapsedTreatmentPlanIds
     ]
   );
 
@@ -804,46 +822,8 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   }, [diagram.visits]);
 
   useEffect(() => {
-    for (const id of visitEntranceTimeoutIdsRef.current.values()) {
-      window.clearTimeout(id);
-    }
-
-    visitEntranceTimeoutIdsRef.current.clear();
-    visitEntranceBaselineRef.current = false;
-    knownVisitIdsForEntranceRef.current = new Set();
-    setVisitEntranceIds(new Set<string>());
-
     treatmentPlanRenderIdByPlanIdRef.current.clear();
   }, [patientDetail.patientId]);
-
-  useEffect(() => {
-    const currentIds = new Set(sortedVisits.map((visit) => visit.id));
-
-    if (!visitEntranceBaselineRef.current) {
-      knownVisitIdsForEntranceRef.current = currentIds;
-      visitEntranceBaselineRef.current = true;
-
-      return;
-    }
-
-    const previous = knownVisitIdsForEntranceRef.current;
-    const brandNewTempVisits = sortedVisits.filter(
-      (visit) =>
-        !previous.has(visit.id) &&
-        visit.id.startsWith('temp-') &&
-        !visit.treatmentPlanId
-    );
-
-    knownVisitIdsForEntranceRef.current = currentIds;
-
-    if (brandNewTempVisits.length === 0) {
-      return;
-    }
-
-    brandNewTempVisits.forEach((visit) => {
-      registerVisitEntrance(visit.id);
-    });
-  }, [registerVisitEntrance, sortedVisits]);
 
   const sidebarListItems = useMemo<SidebarListItem[]>(() => {
     const treatmentPlanById = new Map(
@@ -898,8 +878,6 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
           type: 'treatment-plan' as const,
           plan: resolvedPlan,
           renderId,
-          shouldAnimateEntrance: false,
-          entranceShellMinHeightPx: undefined,
           visits: sortedPlanVisits,
           totalPrice: getTreatmentPlanSidebarTotalPrice(
             resolvedPlan,
@@ -933,7 +911,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
   const toggleTreatmentPlanCollapsed = useCallback(
     (treatmentPlanId: string) => {
-      setCollapsedTreatmentPlanIds((prev) => {
+      updateCollapsedTreatmentPlanIds((prev) => {
         const next = new Set(prev);
         if (next.has(treatmentPlanId)) {
           next.delete(treatmentPlanId);
@@ -944,7 +922,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
         return next;
       });
     },
-    []
+    [updateCollapsedTreatmentPlanIds]
   );
 
   useEffect(() => {
@@ -990,12 +968,18 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     previousSelectedVisitIdRef.current = diagram.selectedVisitId;
     previousSelectedTreatmentPlanIdRef.current = parentTreatmentPlanId;
 
+    if (skipNextTreatmentPlanAutoExpandRef.current) {
+      skipNextTreatmentPlanAutoExpandRef.current = false;
+
+      return;
+    }
+
     if (
       didSelectionContextChange &&
       parentTreatmentPlanId &&
       collapsedTreatmentPlanIds.has(parentTreatmentPlanId)
     ) {
-      setCollapsedTreatmentPlanIds((prev) => {
+      updateCollapsedTreatmentPlanIds((prev) => {
         const next = new Set(prev);
         next.delete(parentTreatmentPlanId);
 
@@ -1005,7 +989,58 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   }, [
     diagram.selectedVisitId,
     collapsedTreatmentPlanIds,
+    updateCollapsedTreatmentPlanIds,
     visitTreatmentPlanMap
+  ]);
+
+  useEffect(() => {
+    if (!treatmentPlanHighlightTargetId) {
+      return;
+    }
+
+    const targetPlanId = treatmentPlanHighlightTargetId;
+    const hasTargetPlan = sidebarListItems.some(
+      (item) => item.type === 'treatment-plan' && item.plan.id === targetPlanId
+    );
+
+    if (!hasTargetPlan) {
+      return;
+    }
+
+    if (collapsedTreatmentPlanIds.has(targetPlanId)) {
+      updateCollapsedTreatmentPlanIds((prev) => {
+        const next = new Set(prev);
+        next.delete(targetPlanId);
+
+        return next;
+      });
+    }
+
+    setHighlightedTreatmentPlanId(targetPlanId);
+    setTreatmentPlanHighlightTargetId(null);
+
+    window.requestAnimationFrame(() => {
+      treatmentPlanRefs.current.get(targetPlanId)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest'
+      });
+    });
+
+    if (treatmentPlanHighlightTimeoutRef.current !== null) {
+      window.clearTimeout(treatmentPlanHighlightTimeoutRef.current);
+    }
+
+    treatmentPlanHighlightTimeoutRef.current = window.setTimeout(() => {
+      setHighlightedTreatmentPlanId((current) =>
+        current === targetPlanId ? undefined : current
+      );
+      treatmentPlanHighlightTimeoutRef.current = null;
+    }, TREATMENT_PLAN_HIGHLIGHT_MS);
+  }, [
+    collapsedTreatmentPlanIds,
+    sidebarListItems,
+    treatmentPlanHighlightTargetId,
+    updateCollapsedTreatmentPlanIds
   ]);
 
   useEffect(() => {
@@ -1023,7 +1058,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     }
 
     setHighlightedVisitId(visitHighlightTargetId);
-    clearVisitNotificationHighlightId();
+    clearPatientVisitHighlightId();
     setVisitHighlightTargetId(null);
 
     if (visitHighlightTimeoutRef.current !== null) {
@@ -1068,6 +1103,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       creatingTreatmentPlanVisitIds.size > 0,
     useVisits,
     visitRefs,
+    treatmentPlanRefs,
     collapsedTreatmentPlanIds,
     toggleTreatmentPlanCollapsed,
     isTreatmentPlansLoading: treatmentPlansQuery.isLoading,
@@ -1085,6 +1121,6 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     canDeleteTreatmentPlan: true,
     canPayInvoice: true,
     highlightedVisitId,
-    visitEntranceIds
+    highlightedTreatmentPlanId
   };
 }

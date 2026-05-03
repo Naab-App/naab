@@ -18,6 +18,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import {
   Empty,
+  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle
@@ -36,6 +37,7 @@ export function SidebarCatalog(props: SidebarCatalogProps) {
   const { diagram } = props;
   const { t } = useTranslation();
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
+  const isCatalogEmpty = diagram.isTreatmentsCatalogEmpty;
 
   const defaultOpenSections = useMemo(() => {
     const sections: string[] = ['catalog'];
@@ -149,11 +151,27 @@ export function SidebarCatalog(props: SidebarCatalogProps) {
                               />
                             </EmptyMedia>
                             <EmptyTitle>
-                              {t(
-                                'teethDiagram.noTreatmentsFound',
-                                'No treatments found'
-                              )}
+                              {isCatalogEmpty
+                                ? t(
+                                    'teethDiagram.noTreatmentsFound',
+                                    'No treatments found'
+                                  )
+                                : t(
+                                    'teethDiagram.noTreatmentsCriteriaTitle',
+                                    'No matching treatments'
+                                  )}
                             </EmptyTitle>
+                            <EmptyDescription>
+                              {isCatalogEmpty
+                                ? t(
+                                    'teethDiagram.noTreatmentsInCatalogDescription',
+                                    'No treatments in your catalog yet.'
+                                  )
+                                : t(
+                                    'teethDiagram.noTreatmentsCriteriaDescription',
+                                    "Your criteria doesn't match what's currently in here."
+                                  )}
+                            </EmptyDescription>
                           </EmptyHeader>
                         </Empty>
                       </div>

@@ -6,6 +6,7 @@ import { CachedImage } from '@/components/common/cached-image';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/utils/common/cn';
+import { getPatientQrCodeUrl } from '@/utils/pages/patient-qr-code';
 
 const COPIED_FEEDBACK_DURATION = 1500;
 
@@ -21,6 +22,7 @@ export function PatientQrDialog(props: PatientQrDialogProps) {
   const { t } = useTranslation();
   const linkCode = props.linkCode;
   const onCopyLinkCode = props.onCopyLinkCode;
+  const qrCodeUrl = getPatientQrCodeUrl(props.linkToken);
   const [isCopied, setIsCopied] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -53,7 +55,7 @@ export function PatientQrDialog(props: PatientQrDialogProps) {
     }, COPIED_FEEDBACK_DURATION);
   }, [linkCode, onCopyLinkCode, t]);
 
-  if (!props.linkToken) {
+  if (!qrCodeUrl) {
     return null;
   }
 
@@ -69,7 +71,7 @@ export function PatientQrDialog(props: PatientQrDialogProps) {
       <div className="flex flex-col items-center gap-4 px-6 pb-6">
         <div className="bg-white p-4 rounded-xl">
           <CachedImage
-            src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(props.linkToken)}`}
+            src={qrCodeUrl}
             alt={t('patientDetail.linkCode.qrTitle')}
             className="size-52"
           />

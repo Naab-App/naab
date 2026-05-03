@@ -1,33 +1,51 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import type {
   GetPatientsQueryParams,
   PatientListResponse
 } from '@/lib/convex/data/patients/types';
-import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { decodeFiltersFromUrl } from '@/utils/common/filter-url';
 import {
   combineSerializedBackendFilters,
   serializeFilterForBackend
 } from '@/utils/common/filter-serializer';
-
-type PatientTabFilter = 'all' | 'active' | 'inactive';
+import { decodeFiltersFromUrl } from '@/utils/common/filter-url';
+import {
+  DEFAULT_PATIENT_ACTIVITY_FILTER,
+  PATIENT_ACTIVITY_FILTER_VALUES,
+  type PatientActivityFilter,
+  getPatientActivityReferenceTimestampMs
+} from '@/utils/common/patient-activity-filter';
 
 interface PatientsCriticalShellProps {
   onRequestFullExperience: () => void;
 }
 
-function patientTabToParams(tab: PatientTabFilter): GetPatientsQueryParams {
-  if (tab === 'active') {
-    return { isActive: true };
-  }
-  if (tab === 'inactive') {
-    return { isActive: false };
+function patientTabToParams(
+  tab: PatientActivityFilter
+): GetPatientsQueryParams {
+  if (tab !== DEFAULT_PATIENT_ACTIVITY_FILTER) {
+    return { activityFilter: tab, includeInactive: true };
   }
 
   return { includeInactive: true };
+}
+
+function getPatientTabLabel(t: TFunction, value: PatientActivityFilter) {
+  if (value === 'recently_visited') {
+    return t('patients.tabs.recentlyVisited');
+  }
+  if (value === 'idle') {
+    return t('patients.tabs.idle');
+  }
+  if (value === 'no_visits') {
+    return t('patients.tabs.noVisits');
+  }
+
+  return t('patients.tabs.all');
 }
 
 function serializedFilterFromUrl(filterParam?: string): string | undefined {
@@ -58,26 +76,30 @@ export function PatientsCriticalShell(props: PatientsCriticalShellProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { tab = 'all', filters } = useSearch({ from: '/_app/patients' });
-  const activeTab = tab as PatientTabFilter;
+  const activeTab = tab as PatientActivityFilter;
+  const [referenceTimestamp] = useState(getPatientActivityReferenceTimestampMs);
   const queryParams = useMemo<GetPatientsQueryParams>(() => {
-    const params = patientTabToParams(activeTab);
+    const params: GetPatientsQueryParams = {
+      ...patientTabToParams(activeTab),
+      referenceTimestamp
+    };
     const filter = combineSerializedBackendFilters([
       serializedFilterFromUrl(filters)
     ]);
 
     return filter ? { ...params, filter } : params;
-  }, [activeTab, filters]);
+  }, [activeTab, filters, referenceTimestamp]);
   const patientsQuery = useQuery(patientQueries.list(queryParams));
   const rows = getPatientsRows(patientsQuery.data);
   const isEmpty = !patientsQuery.isLoading && rows.length === 0;
 
-  const changeTab = (value: PatientTabFilter) => {
+  const changeTab = (value: PatientActivityFilter) => {
     props.onRequestFullExperience();
     void navigate({
       to: '/patients',
       search: (previous) => ({
         ...previous,
-        tab: value === 'all' ? undefined : value
+        tab: value === DEFAULT_PATIENT_ACTIVITY_FILTER ? undefined : value
       })
     });
   };
@@ -99,14 +121,9 @@ export function PatientsCriticalShell(props: PatientsCriticalShellProps) {
     <div className="flex h-full min-h-0 w-full flex-col overflow-hidden px-4 pb-4">
       <div className="shrink-0 border-b border-border-default">
         <div className="relative flex items-center gap-1 overflow-x-auto pt-2">
-          {(['all', 'active', 'inactive'] as const).map((value) => {
+          {PATIENT_ACTIVITY_FILTER_VALUES.map((value) => {
             const isActiveTab = activeTab === value;
-            const label =
-              value === 'all'
-                ? t('patients.tabs.all')
-                : value === 'active'
-                  ? t('patients.tabs.active')
-                  : t('patients.tabs.inactive');
+            const label = getPatientTabLabel(t, value);
 
             return (
               <button
@@ -175,7 +192,10 @@ export function PatientsCriticalShell(props: PatientsCriticalShellProps) {
                   </span>
                 </span>
               </span>
-              <span className="max-w-32 truncate text-sm text-text-primary" dir="ltr">
+              <span
+                className="max-w-32 truncate text-sm text-text-primary"
+                dir="ltr"
+              >
                 {patient.phone?.trim() || '-'}
               </span>
             </button>

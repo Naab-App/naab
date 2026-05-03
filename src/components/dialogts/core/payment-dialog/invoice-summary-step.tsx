@@ -1,7 +1,4 @@
-import {
-  ArrowsLeftRightIcon,
-  ReceiptIcon
-} from '@phosphor-icons/react';
+import { ArrowsLeftRightIcon, ReceiptIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { StepsDialogStep } from '@/components/dialogts/common/steps-dialog/steps-dialog-step';
@@ -32,9 +29,13 @@ export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
       nextLabel={t('sales.paymentDialog.payWithCash')}
       nextDisabled={
         props.paymentDialog.isInvoiceLoading ||
-        props.paymentDialog.isUpdatingBillingPatient
+        props.paymentDialog.isUpdatingBillingPatient ||
+        !props.paymentDialog.hasPayableAmount
       }
       onNext={() => {
+        if (!props.paymentDialog.hasPayableAmount) {
+          return false;
+        }
         props.paymentDialog.selectCashPayment();
 
         return undefined;
@@ -129,7 +130,7 @@ export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
           <div className="border-t border-t-border-dark/60 border-dashed my-0.5" />
           <div className="flex justify-between items-center">
             <span className="text-sm font-medium text-text-primary">
-              {t('sales.paymentDialog.cashStep.totalPayment')}
+              {t('sales.paymentDialog.totalRemaining')}
             </span>
             <span className="text-sm font-bold text-text-primary">
               {formatCurrency(props.paymentDialog.amountDue)}

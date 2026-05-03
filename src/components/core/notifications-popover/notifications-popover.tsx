@@ -26,6 +26,7 @@ import {
 } from '@/constants/core/notifications-popover';
 import { useDirection } from '@/hooks/common/direction';
 import { useOpenAssignedVisitNotification } from '@/hooks/core/open-assigned-visit-notification';
+import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
 
 const PATIENT_ACTION_URL_PATTERN = /^\/patients\/([^/?#]+)/;
 const STAFF_ACTION_URL_PATTERN = /^\/staff\/([^/?#]+)/;
@@ -125,6 +126,29 @@ function getPatientIdFromActionUrl(actionUrl: string | null): string | null {
   return actionUrl
     ? (PATIENT_ACTION_URL_PATTERN.exec(actionUrl)?.[1] ?? null)
     : null;
+}
+
+function getActionUrlSearchParam(
+  actionUrl: string | null,
+  key: string
+): string | null {
+  if (!actionUrl) {
+    return null;
+  }
+
+  const queryStart = actionUrl.indexOf('?');
+  if (queryStart === -1) {
+    return null;
+  }
+
+  const hashStart = actionUrl.indexOf('#', queryStart);
+  const query = actionUrl.slice(
+    queryStart + 1,
+    hashStart === -1 ? undefined : hashStart
+  );
+  const value = new URLSearchParams(query).get(key)?.trim();
+
+  return value && value.length > 0 ? value : null;
 }
 
 function resolveStaffNotificationTarget(
@@ -348,6 +372,20 @@ async function navigateToInternalActionUrl(
 ): Promise<boolean> {
   const patientMatch = PATIENT_ACTION_URL_PATTERN.exec(actionUrl);
   if (patientMatch?.[1]) {
+    const visitId = getActionUrlSearchParam(actionUrl, 'visitId');
+    if (visitId) {
+      preparePatientVisitHighlight(visitId);
+      await navigate({
+        to: '/patients/$patientId',
+        params: {
+          patientId: patientMatch[1]
+        },
+        search: { tab: 'teeth-diagram', visitId }
+      });
+
+      return true;
+    }
+
     await navigate({
       to: '/patients/$patientId',
       params: {
@@ -440,7 +478,7 @@ export function NotificationsContent() {
   const handleNotificationClick = useCallback(
     async (notification: NotificationResponse) => {
       if (!notification.isRead) {
-        await markNotificationAsRead(notification);
+        void markNotificationAsRead(notification);
       }
 
       if (!notification.actionUrl) {

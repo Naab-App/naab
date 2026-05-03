@@ -62,9 +62,7 @@ export function useClinicPage() {
   const { dentistColumns, transactionColumns, expenseColumns, tabs, labels } =
     useClinicTableUi();
 
-  const dentistSort = useTableSort<DentistSortBy>(
-    FINANCE_DENTIST_SORT_MAPPING
-  );
+  const dentistSort = useTableSort<DentistSortBy>(FINANCE_DENTIST_SORT_MAPPING);
   const transactionSort = useTableSort<TransactionSortBy>(
     FINANCE_TRANSACTION_SORT_MAPPING
   );
@@ -162,6 +160,8 @@ export function useClinicPage() {
   ]);
   const summaryQuery = clinic.useGetTreasurySummary(summaryQueryParams);
   const expensesQuery = clinic.useGetClinicExpenses(expenseQueryParams);
+  const sourceSummaryQuery = clinic.useGetTreasurySummary();
+  const sourceExpensesQuery = clinic.useGetClinicExpenses({ limit: 1 });
 
   const handleTabFilterChange = useCallback(
     (value: string) => {
@@ -185,6 +185,15 @@ export function useClinicPage() {
   const dentistsData = summaryQuery.data?.byDentist ?? [];
   const transactionsData = summaryQuery.data?.recentTransactions ?? [];
   const expensesData = expensesQuery.data?.data ?? [];
+  const isDentistSourceEmpty =
+    sourceSummaryQuery.data !== undefined &&
+    sourceSummaryQuery.data.byDentist.length === 0;
+  const isTransactionSourceEmpty =
+    sourceSummaryQuery.data !== undefined &&
+    sourceSummaryQuery.data.recentTransactions.length === 0;
+  const isExpenseSourceEmpty =
+    sourceExpensesQuery.data !== undefined &&
+    sourceExpensesQuery.data.meta.total === 0;
 
   const dentistDataTableProps = useMemo(
     (): DataTablePageProps<DentistEarning, unknown> =>
@@ -192,6 +201,7 @@ export function useClinicPage() {
         tableId: 'clinic-top-doctors',
         columns: dentistColumns,
         data: dentistsData,
+        isSourceEmpty: isDentistSourceEmpty,
         isLoading: summaryQuery.isLoading,
         isFetching: summaryQuery.isFetching,
         labels: labels.topDoctors,
@@ -203,6 +213,7 @@ export function useClinicPage() {
     [
       dentistColumns,
       dentistsData,
+      isDentistSourceEmpty,
       summaryQuery.isLoading,
       summaryQuery.isFetching,
       labels.topDoctors,
@@ -218,6 +229,7 @@ export function useClinicPage() {
         tableId: 'clinic-transactions',
         columns: transactionColumns,
         data: transactionsData,
+        isSourceEmpty: isTransactionSourceEmpty,
         isLoading: summaryQuery.isLoading,
         isFetching: summaryQuery.isFetching,
         labels: labels.transactions,
@@ -229,6 +241,7 @@ export function useClinicPage() {
     [
       transactionColumns,
       transactionsData,
+      isTransactionSourceEmpty,
       summaryQuery.isLoading,
       summaryQuery.isFetching,
       labels.transactions,
@@ -243,6 +256,7 @@ export function useClinicPage() {
       tableId: 'clinic-expenses',
       columns: expenseColumns,
       data: expensesData,
+      isSourceEmpty: isExpenseSourceEmpty,
       isLoading: expensesQuery.isLoading,
       isFetching: expensesQuery.isFetching,
       labels: labels.expenses,
@@ -254,6 +268,7 @@ export function useClinicPage() {
     [
       expenseColumns,
       expensesData,
+      isExpenseSourceEmpty,
       expensesQuery.isLoading,
       expensesQuery.isFetching,
       labels.expenses,

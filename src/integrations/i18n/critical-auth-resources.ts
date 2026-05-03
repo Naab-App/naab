@@ -212,7 +212,7 @@ export const criticalAppResources = {
   },
   ar: {
     meta: {
-      appTitle: 'نـاب',
+      appTitle: 'ناب',
       appDescription: 'نـاب - نظام متكامل لإدارة عيادات الأسنان والمراكز الطبية.'
     },
     common: {

@@ -9,6 +9,11 @@ import { type DataTableHook, useDataTable } from '@/hooks/common/data-table';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
 import { useDashboardListPatients } from '@/hooks/pages/_app/dashboard/use-dashboard-list-patients';
+import {
+  DEFAULT_PATIENT_ACTIVITY_FILTER,
+  type PatientActivityFilter,
+  type PatientActivityQueryFilter
+} from '@/utils/common/patient-activity-filter';
 
 const DASHBOARD_PATIENTS_SORT_MAPPING: ColumnSortMapping<DashboardPatientSortBy> =
   {
@@ -18,8 +23,6 @@ const DASHBOARD_PATIENTS_SORT_MAPPING: ColumnSortMapping<DashboardPatientSortBy>
   };
 
 export type PatientGender = 'male' | 'female' | 'other';
-
-export type FilterStatus = 'all' | 'active' | 'inactive';
 
 export interface PatientRow {
   id: string;
@@ -31,12 +34,16 @@ export interface PatientRow {
 export interface AllPatientsTableHook {
   dataTable: DataTableHook<PatientRow>;
   patients: PatientRow[];
-  filterStatusOptions: { value: 'active' | 'inactive'; label: string }[];
+  activityFilterOptions: {
+    value: PatientActivityQueryFilter;
+    label: string;
+  }[];
   searchTerm: string;
-  statusFilter: FilterStatus;
+  activityFilter: PatientActivityFilter;
   sorting: SortingState;
-  setStatusFilter: (value: FilterStatus) => void;
+  setActivityFilter: (value: PatientActivityFilter) => void;
   filtersAreActive: boolean;
+  isSourceEmpty?: boolean;
   handleResetFilters: () => void;
   handleSearchChange: (value: string) => void;
   handleSortingChange: (columnId: string) => void;
@@ -60,7 +67,7 @@ function shouldSkipAllPatientsLoadingState(): boolean {
 
 function getDashboardPatientsQueryStateKey(params: {
   search: string;
-  statusFilter: FilterStatus;
+  activityFilter: PatientActivityFilter;
   sortBy: DashboardPatientSortBy | undefined;
   sortOrder: 'asc' | 'desc' | undefined;
   pageIndex: number;
@@ -72,7 +79,9 @@ export function useAllPatientsTable(): AllPatientsTableHook {
   const { t } = useTranslation();
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
+  const [activityFilter, setActivityFilter] = useState<PatientActivityFilter>(
+    DEFAULT_PATIENT_ACTIVITY_FILTER
+  );
   const [skipLoadingState, setSkipLoadingState] = useState(
     shouldSkipAllPatientsLoadingState
   );
@@ -83,8 +92,14 @@ export function useAllPatientsTable(): AllPatientsTableHook {
   const tableSort = useTableSort(DASHBOARD_PATIENTS_SORT_MAPPING);
   const [resetKey, setResetKey] = useState(0);
 
-  const isActiveFilter =
-    statusFilter === 'all' ? undefined : statusFilter === 'active';
+  const normalizedSearchTerm = searchTerm.trim();
+  const queryActivityFilter =
+    activityFilter === DEFAULT_PATIENT_ACTIVITY_FILTER
+      ? undefined
+      : activityFilter;
+  const filtersAreActive =
+    normalizedSearchTerm.length > 0 ||
+    activityFilter !== DEFAULT_PATIENT_ACTIVITY_FILTER;
 
   const {
     rows: dentistPatientRows,
@@ -96,23 +111,35 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     goToPreviousPage: goToPreviousDentistPatientPage
   } = useDashboardListPatients({
     search: searchTerm,
-    isActive: isActiveFilter,
+    activityFilter: queryActivityFilter,
     sortBy: tableSort.sortParams.sortBy,
     sortOrder: tableSort.sortParams.sortOrder
   });
+  const {
+    totalCount: sourcePatientTotalCount,
+    isFetched: sourcePatientsFetched
+  } = useDashboardListPatients(
+    {
+      search: '',
+      activityFilter: undefined,
+      sortBy: undefined,
+      sortOrder: undefined
+    },
+    { enabled: filtersAreActive }
+  );
 
   const queryStateKey = useMemo(
     () =>
       getDashboardPatientsQueryStateKey({
         search: searchTerm.trim(),
-        statusFilter,
+        activityFilter,
         sortBy: tableSort.sortParams.sortBy,
         sortOrder: tableSort.sortParams.sortOrder,
         pageIndex: dentistPatientPageIndex
       }),
     [
       searchTerm,
-      statusFilter,
+      activityFilter,
       tableSort.sortParams.sortBy,
       tableSort.sortParams.sortOrder,
       dentistPatientPageIndex
@@ -163,15 +190,19 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     [isQueryStateTransitioning, queryPatients, settledPatients]
   );
 
-  const filterStatusOptions = useMemo(
+  const activityFilterOptions = useMemo(
     () => [
       {
-        value: 'active' as const,
-        label: t('dashboard.allCustomers.status.active')
+        value: 'recently_visited' as const,
+        label: t('dashboard.allCustomers.activity.recentlyVisited')
       },
       {
-        value: 'inactive' as const,
-        label: t('dashboard.allCustomers.status.inactive')
+        value: 'idle' as const,
+        label: t('dashboard.allCustomers.activity.idle')
+      },
+      {
+        value: 'no_visits' as const,
+        label: t('dashboard.allCustomers.activity.noVisits')
       }
     ],
     [t]
@@ -270,7 +301,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
 
   const handleResetFilters = useCallback(() => {
     setSearchTerm('');
-    setStatusFilter('all');
+    setActivityFilter(DEFAULT_PATIENT_ACTIVITY_FILTER);
     dataTable.setSearchQuery('');
     setResetKey((k) => k + 1);
   }, [dataTable]);
@@ -282,19 +313,22 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     [router]
   );
 
-  const normalizedSearchTerm = searchTerm.trim();
-  const filtersAreActive =
-    normalizedSearchTerm.length > 0 || statusFilter !== 'all';
+  const isSourceEmpty = filtersAreActive
+    ? sourcePatientsFetched
+      ? sourcePatientTotalCount === 0
+      : false
+    : dentistPatientTotalCount === 0;
 
   return {
     dataTable,
     patients: allPatients,
-    filterStatusOptions,
+    activityFilterOptions,
     searchTerm,
-    statusFilter,
+    activityFilter,
     sorting: tableSort.sorting,
-    setStatusFilter,
+    setActivityFilter,
     filtersAreActive,
+    isSourceEmpty,
     handleResetFilters,
     handleSearchChange,
     handleSortingChange,

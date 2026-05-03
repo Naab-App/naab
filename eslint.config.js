@@ -119,7 +119,7 @@ export default tseslint.config(
             {
               name: '@number-flow/react',
               message:
-                'Use @/components/ui/number-flow so app and system reduced-motion preferences are applied.'
+                'Use @/components/ui/number-flow so number animations stay consistent.'
             }
           ]
         }

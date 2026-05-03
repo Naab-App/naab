@@ -52,24 +52,31 @@ export function CalendarGrid(props: CalendarGridProps) {
     const selected = isSelected(day, monthOffset);
     const today = isToday(day, monthOffset);
     const baseClasses =
-      'size-10 flex items-center justify-center text-sm cursor-pointer transition-colors rounded-lg';
+      'aspect-square w-full flex items-center justify-center text-sm cursor-pointer rounded-md transition-colors tabular-nums select-none';
+
     if (selected) {
-      return cn(baseClasses, 'bg-primary text-primary-foreground font-medium');
+      return cn(
+        baseClasses,
+        'bg-primary text-primary-foreground font-semibold hover:bg-primary'
+      );
     }
     if (isOtherMonth) {
       return cn(
         baseClasses,
-        'text-text-tertiary/50 hover:bg-background-elevated'
+        'text-text-tertiary/50 font-normal hover:bg-background-elevated'
       );
     }
     if (today) {
       return cn(
         baseClasses,
-        'text-primary font-medium ring-1 ring-primary/50 hover:bg-background-elevated'
+        'text-primary font-semibold ring-1 ring-inset ring-primary/40 hover:bg-primary/10'
       );
     }
 
-    return cn(baseClasses, 'text-text-primary hover:bg-background-elevated');
+    return cn(
+      baseClasses,
+      'text-text-primary font-normal hover:bg-background-elevated'
+    );
   };
 
   const renderDayButton = (
@@ -90,17 +97,17 @@ export function CalendarGrid(props: CalendarGridProps) {
 
   return (
     <div className="flex flex-col">
-      <div className="grid grid-cols-7 gap-1 mb-2">
+      <div className="grid grid-cols-7">
         {WEEK_DAY_KEYS.map((dayKey) => (
           <div
             key={dayKey}
-            className="size-10 flex items-center justify-center text-xs font-medium text-text-tertiary"
+            className="flex h-7 items-center justify-center text-[11px] font-medium text-text-tertiary"
           >
             {t(`common.dateTimePicker.weekDays.${dayKey}`)}
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-7">
         {calendarDays.prevMonthTrailingDays.map((day) =>
           renderDayButton(day, -1, true, `prev-${day}`)
         )}

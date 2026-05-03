@@ -36,6 +36,7 @@ import {
   isVisitLate,
   mapVisitCalendarColor
 } from '@/utils/common/visit-status';
+import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
 
 const DOCTOR_COLORS = [
   '#4f46e5',
@@ -66,9 +67,7 @@ function generateDoctorColor(index: number): string {
   return DOCTOR_COLORS[index % DOCTOR_COLORS.length];
 }
 
-function readReservationsNotificationHighlight():
-  | ReservationsNotificationHighlightTarget
-  | null {
+function readReservationsNotificationHighlight(): ReservationsNotificationHighlightTarget | null {
   if (typeof window === 'undefined') {
     return null;
   }
@@ -130,7 +129,8 @@ function transformDentistToCalendarDoctor(
     name: dentist.user?.name ?? 'Unknown',
     avatar: dentist.user?.image ?? null,
     specialty: dentist.specialization ?? '',
-    color: dentist.color ?? generateDoctorColor(index)
+    color: dentist.color ?? generateDoctorColor(index),
+    isArchived: dentist.isArchived === true
   };
 }
 
@@ -194,7 +194,9 @@ const DEFAULT_WORKING_HOURS: WorkingHours = {
 
 export function useReservationsCalendar() {
   const { t } = useTranslation();
-  const initialHighlightTargetRef = useRef(readReservationsNotificationHighlight());
+  const initialHighlightTargetRef = useRef(
+    readReservationsNotificationHighlight()
+  );
   const storedCalendar = useUserPreferencesStore((state) => state.calendar);
   const [systemTimeZone, setSystemTimeZone] = useState(getSystemTimeZone);
   const clearPendingVisitCreateSelection = usePendingVisitCreateStore(
@@ -330,7 +332,8 @@ export function useReservationsCalendar() {
         name: visit.dentistName?.trim() || 'Unknown',
         avatar: null,
         specialty: '',
-        color: generateDoctorColor(doctorsMap.size)
+        color: generateDoctorColor(doctorsMap.size),
+        isArchived: visit.isDentistArchived === true
       });
     });
 
@@ -541,6 +544,7 @@ export function useReservationsCalendar() {
         return;
       }
 
+      preparePatientVisitHighlight(target.visitId);
       navigate({
         to: '/patients/$patientId',
         params: { patientId: target.patientId },
@@ -752,13 +756,6 @@ export function useReservationsCalendar() {
     }
   }, []);
 
-  const visitsInViewLabel =
-    visitsInSelectedTimelineCount === 1
-      ? t('bigCalendar.visitsInView_one')
-      : t('bigCalendar.visitsInView_other', {
-          count: visitsInSelectedTimelineCount
-        });
-
   return {
     events,
     highlightedEventIds,
@@ -792,7 +789,6 @@ export function useReservationsCalendar() {
       confirmDelete: deleteDialog.confirm
     },
     patientsCount,
-    visitsInSelectedTimelineCount,
-    countLabel: visitsInViewLabel
+    visitsInSelectedTimelineCount
   };
 }

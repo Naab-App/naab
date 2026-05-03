@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type { ColumnDef } from '@tanstack/react-table';
 import { deriveFilterFields } from '@/components/common/data-table/advanced-filters/derive-filter-fields';
@@ -10,6 +10,7 @@ import {
 
 export interface TableAdvancedFiltersResultHook<TData> {
   data: TData[];
+  advancedFilterData: ((data: TData[]) => TData[]) | undefined;
   advancedFilters: AdvancedFiltersResultHook | undefined;
 }
 
@@ -36,27 +37,27 @@ export function useTableAdvancedFilters<TData, TValue = unknown>(
     advancedFilters,
     (snapshot) => snapshot.appliedRoot
   );
+  const hasAppliedFilters =
+    isActive && appliedRoot.items.length > 0 && resolvedFilterFields.length > 0;
 
-  const filteredData = useMemo(() => {
-    if (
-      !isActive ||
-      appliedRoot.items.length === 0 ||
-      resolvedFilterFields.length === 0
-    ) {
-      return data;
-    }
+  const advancedFilterData = useCallback(
+    (nextData: TData[]) => {
+      if (!hasAppliedFilters) {
+        return nextData;
+      }
 
-    return advancedFilters.filterData(data);
-  }, [
-    isActive,
-    appliedRoot,
-    advancedFilters,
-    data,
-    resolvedFilterFields.length
-  ]);
+      return advancedFilters.filterData(nextData);
+    },
+    [advancedFilters, hasAppliedFilters]
+  );
+  const filteredData = useMemo(
+    () => advancedFilterData(data),
+    [advancedFilterData, data]
+  );
 
   return {
     data: filteredData,
+    advancedFilterData,
     advancedFilters:
       resolvedFilterFields.length > 0 ? advancedFilters : undefined
   };

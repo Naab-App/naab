@@ -19,6 +19,8 @@ export interface DataTablePageLabels {
   documentsKey?: string;
   emptyTitle?: string;
   emptyDescription?: string;
+  criteriaEmptyTitle?: string;
+  criteriaEmptyDescription?: string;
   emptyIcon?: ElementType;
   searchPlaceholder?: string;
 }
@@ -31,6 +33,7 @@ export interface DataTablePageProps<
   tableId?: string;
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
+  isSourceEmpty?: boolean;
   isFetching?: boolean;
   isLoading?: boolean;
   tabs?: DataTableTabsConfig<TData>;

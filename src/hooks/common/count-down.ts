@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { differenceInSeconds } from 'date-fns';
+import { differenceInMilliseconds } from 'date-fns';
 
 type SegmentLabel = 'Hours' | 'Minutes' | 'Seconds';
 
@@ -14,12 +14,12 @@ interface CountDownPropsHook {
 }
 
 const getSecondsLeft = (targetDate: Date) => {
-  const diff = differenceInSeconds(targetDate, new Date());
+  const diff = differenceInMilliseconds(targetDate, new Date());
   if (Number.isNaN(diff)) {
     return 0;
   }
 
-  return Math.max(0, diff);
+  return Math.max(0, Math.ceil(diff / 1000));
 };
 
 const getSegments = (totalSeconds: number): CountDownSegment[] => {

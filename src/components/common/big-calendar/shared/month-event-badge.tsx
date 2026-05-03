@@ -20,6 +20,8 @@ interface MonthEventBadgeProps {
   enableHoverState?: boolean;
   showDragHoverIndicator?: boolean;
   showFocusRing?: boolean;
+  displayStartDate?: string;
+  displayEndDate?: string;
   previewDeltaMinutes?: number;
   previewResizeDeltaMinutes?: number;
   previewResizeTopDeltaMinutes?: number;
@@ -37,8 +39,10 @@ export const MonthEventBadge = memo(function MonthEventBadge(
   const showFocusRing = props.showFocusRing ?? true;
   const enableHoverState = props.enableHoverState ?? true;
   const locale = i18n.language === 'ar' ? 'ar-EG' : 'en-US';
-  const originalStart = parseISO(props.event.startDate);
-  const originalEnd = parseISO(props.event.endDate);
+  const originalStart = parseISO(
+    props.displayStartDate ?? props.event.startDate
+  );
+  const originalEnd = parseISO(props.displayEndDate ?? props.event.endDate);
 
   const previewDelta = props.previewDeltaMinutes ?? 0;
   const previewResizeDelta = props.previewResizeDeltaMinutes ?? 0;
@@ -62,8 +66,8 @@ export const MonthEventBadge = memo(function MonthEventBadge(
     props.event
   );
   const derivedLate = useMemo(() => {
-    const baseStart = parseISO(props.event.startDate);
-    const baseEnd = parseISO(props.event.endDate);
+    const baseStart = parseISO(props.displayStartDate ?? props.event.startDate);
+    const baseEnd = parseISO(props.displayEndDate ?? props.event.endDate);
     const effectiveScheduledAt =
       previewDelta !== 0
         ? addMinutes(baseStart, previewDelta)
@@ -87,6 +91,8 @@ export const MonthEventBadge = memo(function MonthEventBadge(
   }, [
     props.event.startDate,
     props.event.endDate,
+    props.displayStartDate,
+    props.displayEndDate,
     previewDelta,
     previewResizeDelta,
     previewResizeTopDelta,

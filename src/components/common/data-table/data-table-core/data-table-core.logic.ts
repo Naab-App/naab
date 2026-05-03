@@ -22,6 +22,7 @@ import {
   shouldShowDataTableRowContextMenu
 } from '@/components/common/data-table/data-table-row-actions-cell/data-table-row-action-utils';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
+import type { PermissionData } from '@/utils/core/permission-evaluator';
 
 const ICON_ACTIONS_WIDTH = 70;
 const ACTIONS_WIDTH = 140;
@@ -187,10 +188,26 @@ function isInteractiveTarget(event: {
   return !!(interactive && event.currentTarget.contains(interactive));
 }
 
-export function resolveDataTableEmptyState(labels?: DataTableCoreLabels) {
+export function resolveDataTableEmptyState(
+  labels?: DataTableCoreLabels,
+  options?: { isSourceEmpty?: boolean }
+) {
+  const isSourceEmpty = options?.isSourceEmpty ?? true;
+  const title = isSourceEmpty
+    ? labels?.emptyTitle
+    : (labels?.criteriaEmptyTitle ?? labels?.emptyTitle);
+  const description = isSourceEmpty
+    ? labels?.emptyDescription
+    : (labels?.criteriaEmptyDescription ?? labels?.emptyDescription);
+
   return {
-    title: labels?.emptyTitle ?? 'No results found',
-    description: labels?.emptyDescription,
+    title:
+      title ?? (isSourceEmpty ? 'No results found' : 'No matching results'),
+    description:
+      description ??
+      (isSourceEmpty
+        ? undefined
+        : "Your criteria doesn't match what's currently in here."),
     icon: labels?.emptyIcon
   };
 }
@@ -226,6 +243,8 @@ export function buildRowRenderModel<TData>(
   row: Row<TData>,
   options: {
     rowActions?: DataTableRowActionsConfig<TData>;
+    permissionData?: PermissionData | null;
+    isPermissionsReady?: boolean;
     filterCells: (cells: Cell<TData, unknown>[]) => Cell<TData, unknown>[];
     onRowClick?: (row: TData) => void;
     isRowClickable?: (row: TData) => boolean;
@@ -236,7 +255,9 @@ export function buildRowRenderModel<TData>(
   const original = row.original;
   const rowActionItems = resolveDataTableRowActions(
     original,
-    options.rowActions
+    options.rowActions,
+    options.permissionData,
+    options.isPermissionsReady
   );
 
   return {

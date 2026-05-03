@@ -19,7 +19,7 @@ export function QuickActions(props: QuickActionsProps) {
 
   return (
     <div className="absolute top-3 start-3 z-20 flex gap-x-2">
-      <IconButtonTooltipGroup>
+      <IconButtonTooltipGroup side="bottom">
         {props.showSignOut && props.onSignOut && (
           <IconButton
             variant="lightDestructive"

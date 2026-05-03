@@ -3,7 +3,6 @@ import type { Container, SingleOrMultiple } from '@tsparticles/engine';
 import Particles, { initParticlesEngine } from '@tsparticles/react';
 import { loadSlim } from '@tsparticles/slim';
 import { motion, useAnimation } from 'motion/react';
-import { useReducedMotionPreference } from '@/hooks/common/reduced-motion';
 import { cn } from '@/utils/common/cn';
 
 let engineInitPromise: Promise<void> | null = null;
@@ -32,15 +31,7 @@ export const SparklesCore = memo(function SparklesCore(
 ) {
   const [init, setInit] = useState(false);
   const [particlesReady, setParticlesReady] = useState(false);
-  const reducedMotionPreference = useReducedMotionPreference();
   useEffect(() => {
-    if (reducedMotionPreference) {
-      setInit(false);
-      setParticlesReady(false);
-
-      return;
-    }
-
     let mounted = true;
     getEngineInitPromise().then(() => {
       if (mounted) {
@@ -51,13 +42,13 @@ export const SparklesCore = memo(function SparklesCore(
     return () => {
       mounted = false;
     };
-  }, [reducedMotionPreference]);
+  }, []);
   const controls = useAnimation();
   useEffect(() => {
-    if (particlesReady && !reducedMotionPreference) {
+    if (particlesReady) {
       controls.start({ opacity: 1, transition: { duration: 1 } });
     }
-  }, [particlesReady, reducedMotionPreference, controls]);
+  }, [particlesReady, controls]);
   const particlesLoaded = useCallback(
     async (container?: Container): Promise<void> => {
       if (container) {
@@ -302,15 +293,6 @@ export const SparklesCore = memo(function SparklesCore(
     props.speed
   ]);
   const generatedId = useId();
-  if (reducedMotionPreference) {
-    return (
-      <div
-        aria-hidden="true"
-        className={cn('h-full w-full', props.className)}
-        style={{ background: props.background }}
-      />
-    );
-  }
 
   return (
     <motion.div animate={controls} className={cn('opacity-0', props.className)}>

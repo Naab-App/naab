@@ -29,11 +29,6 @@ export function getPatientFilterFields(t: TFunction): FilterFieldDefinition[] {
       ]
     },
     {
-      id: 'isActive',
-      label: t('patients.columns.isActive'),
-      type: 'boolean'
-    },
-    {
       id: 'totalPaid',
       label: t('patients.columns.totalPaid'),
       type: 'number'

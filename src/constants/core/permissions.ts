@@ -3,8 +3,11 @@ import type { Permission } from '@/@types/generated/permissions';
 export type { Permission };
 
 export const PERMISSIONS = {
+  DASHBOARD_READ: 'dashboard:read',
+
   PATIENTS_CREATE: 'patients:create',
   PATIENTS_READ: 'patients:read',
+  PATIENTS_READ_ALL: 'patients:read_all',
   PATIENTS_UPDATE: 'patients:update',
   PATIENTS_DELETE: 'patients:delete',
 
@@ -33,12 +36,21 @@ export const PERMISSIONS = {
   TREATMENT_PLANS_UPDATE: 'treatment_plans:update',
   TREATMENT_PLANS_DELETE: 'treatment_plans:delete',
 
+  VISITS_TREATMENT_PLANS_READ: 'visits_treatment_plans:read',
+  VISITS_TREATMENT_PLANS_READ_ALL: 'visits_treatment_plans:read_all',
+  VISITS_TREATMENT_PLANS_CREATE_UPDATE_SELF:
+    'visits_treatment_plans:create_update_self',
+  VISITS_TREATMENT_PLANS_CREATE_UPDATE_OTHERS:
+    'visits_treatment_plans:create_update_others',
+
   INVOICES_CREATE: 'invoices:create',
   INVOICES_READ: 'invoices:read',
+  INVOICES_READ_ALL: 'invoices:read_all',
   INVOICES_UPDATE: 'invoices:update',
   INVOICES_DELETE: 'invoices:delete',
   INVOICES_ISSUE: 'invoices:issue',
   INVOICES_CANCEL: 'invoices:cancel',
+  INVOICES_REFUND: 'invoices:refund',
 
   PAYMENTS_CREATE: 'payments:create',
   PAYMENTS_READ: 'payments:read',
@@ -80,11 +92,28 @@ export const PERMISSIONS = {
   FAMILIES_READ: 'families:read',
   FAMILIES_UPDATE: 'families:update',
   FAMILIES_DELETE: 'families:delete',
+  FAMILIES_MANAGE_MEMBERS: 'families:manage_members',
 
   MEDICINES_CREATE: 'medicines:create',
   MEDICINES_READ: 'medicines:read',
   MEDICINES_UPDATE: 'medicines:update',
   MEDICINES_DELETE: 'medicines:delete',
 
-  STAFF_MANAGE: 'staff:manage'
+  PRESCRIPTIONS_READ: 'prescriptions:read',
+  PRESCRIPTIONS_CREATE: 'prescriptions:create',
+  PRESCRIPTIONS_ATTACH: 'prescriptions:attach',
+
+  REPORTS_READ: 'reports:read',
+  REPORTS_CREATE: 'reports:create',
+  REPORTS_DOWNLOAD: 'reports:download',
+
+  STAFF_CREATE: 'staff:create',
+  STAFF_UPDATE: 'staff:update',
+  STAFF_MANAGE: 'staff:manage',
+
+  STOCK_REFILL: 'stock:refill',
+
+  TREATMENTS_CREATE: 'treatments:create',
+  TREATMENTS_READ: 'treatments:read',
+  TREATMENTS_UPDATE: 'treatments:update'
 } as const satisfies Record<string, Permission>;

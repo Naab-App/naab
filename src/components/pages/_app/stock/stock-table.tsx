@@ -11,6 +11,7 @@ interface StockTableProps {
   advancedFilters: AdvancedFiltersResultHook;
   onSearchChange: (value: string) => void;
   tableSort: TableSortHook;
+  isSourceEmpty?: boolean;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
 }
@@ -27,6 +28,7 @@ export function StockTable(props: StockTableProps) {
       action={props.stock.action}
       rowActions={props.stock.rowActions}
       labels={props.stock.labels}
+      isSourceEmpty={props.isSourceEmpty}
       advancedFilters={props.advancedFilters}
       onSearchChange={props.onSearchChange}
       onRowClick={props.stock.handleRowClick}

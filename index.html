@@ -144,11 +144,6 @@
           return isFontSize(f) ? f : 'medium';
         }
 
-        function resolveReduceMotion() {
-          const prefs = readUserPreferences();
-          return Boolean(prefs?.reduceMotion);
-        }
-
         const language = resolveLanguage();
         const direction = language === 'ar' ? 'rtl' : 'ltr';
         const storedTheme = resolveTheme();
@@ -159,15 +154,12 @@
           storedTheme === 'dark' || (storedTheme === 'system' && prefersDark);
         const primaryColor = resolvePrimaryColor();
         const fontSize = resolveFontSize();
-        const reduceMotion = resolveReduceMotion();
 
         document.documentElement.lang = language;
         document.documentElement.dir = direction;
         document.documentElement.classList.toggle('dark', isDark);
         document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
         document.documentElement.dataset.fontSize = fontSize;
-        if (reduceMotion)
-          document.documentElement.dataset.reduceMotion = 'true';
 
         document.documentElement.style.setProperty('--primary', primaryColor);
         document.documentElement.style.setProperty(

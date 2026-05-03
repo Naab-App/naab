@@ -1,6 +1,5 @@
 import { ShieldCheckIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { CountDown } from '@/components/common/count-down';
 import { Form } from '@/components/common/form-wrapper';
 import { OtpInputField } from '@/components/common/otp-input-field';
 import {
@@ -17,6 +16,7 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { useOtpResendCooldownSeconds } from '@/hooks/common/otp-resend-cooldown-seconds';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
 
 interface TwoFactorDialogProps {
@@ -31,6 +31,9 @@ function TwoFactorDialogContent(props: TwoFactorDialogProps) {
     ? 'disableDialog'
     : 'enableDialog';
   const formId = useDialogWrapperFormId();
+  const resendCooldownSecondsRemaining = useOtpResendCooldownSeconds(
+    twoFactorDialog.resendAvailableAt
+  );
 
   if (twoFactorDialog.step === 'password') {
     return (
@@ -106,29 +109,33 @@ function TwoFactorDialogContent(props: TwoFactorDialogProps) {
             </FormItem>
           )}
         />
-        <div className="flex items-center justify-center text-sm text-text-tertiary">
-          {twoFactorDialog.isResendCooldownActive &&
-          twoFactorDialog.resendAvailableAt ? (
-            <span className="flex items-center gap-x-1">
-              {t('verifyOtp.pageFooter.resendIn')}
-              <CountDown
-                targetDate={twoFactorDialog.resendAvailableAt}
-                className="w-[35px]"
-              />
-            </span>
-          ) : (
-            <Button
-              type="button"
-              variant="link"
-              size="linkSm"
-              onClick={twoFactorDialog.onResend}
-              disabled={twoFactorDialog.isSendingCode}
-              loading={twoFactorDialog.isSendingCode}
-            >
+        <p className="flex h-6 items-center justify-center gap-x-1 text-center text-sm leading-6 text-text-tertiary">
+          <span className="inline-flex h-6 items-center leading-6">
+            {t('verifyOtp.pageFooter.resendPrompt')}
+          </span>
+          <Button
+            type="button"
+            variant="link"
+            size="linkSm"
+            className="inline-flex h-6 min-h-6 max-h-6 w-fit items-center justify-start rounded-lg p-0 text-start text-sm leading-6 font-medium text-text-primary opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 hover:no-underline focus-visible:no-underline focus-visible:outline-none"
+            onClick={twoFactorDialog.onResend}
+            disabled={
+              twoFactorDialog.isSendingCode ||
+              twoFactorDialog.isResendCooldownActive
+            }
+            loading={twoFactorDialog.isSendingCode}
+          >
+            <span className="inline-flex h-6 min-w-0 items-center gap-x-1 leading-6">
               {t('verifyOtp.pageFooter.resendButton')}
-            </Button>
-          )}
-        </div>
+              {twoFactorDialog.isResendCooldownActive &&
+                twoFactorDialog.resendAvailableAt && (
+                  <span className="inline-flex items-center gap-x-0.5">
+                    {`(${Math.max(1, resendCooldownSecondsRemaining)})`}
+                  </span>
+                )}
+            </span>
+          </Button>
+        </p>
       </div>
     </Form>
   );
@@ -154,6 +161,7 @@ function TwoFactorDialogFooter(props: TwoFactorDialogProps) {
         <Button
           type="button"
           variant="outline"
+          size="lgTall"
           layout="dialogActionDesktop"
           onClick={twoFactorDialog.handleClose}
           disabled={isLoading}
@@ -163,6 +171,7 @@ function TwoFactorDialogFooter(props: TwoFactorDialogProps) {
         <Button
           type="submit"
           variant={submitVariant}
+          size="lgTall"
           layout="dialogAction"
           form={formId}
           disabled={isLoading}
@@ -180,6 +189,7 @@ function TwoFactorDialogFooter(props: TwoFactorDialogProps) {
       <Button
         type="button"
         variant="outline"
+        size="lgTall"
         layout="dialogActionDesktop"
         onClick={twoFactorDialog.handleClose}
         disabled={twoFactorDialog.isVerifying}
@@ -189,6 +199,7 @@ function TwoFactorDialogFooter(props: TwoFactorDialogProps) {
       <Button
         type="submit"
         variant={submitVariant}
+        size="lgTall"
         layout="dialogAction"
         form={formId}
         disabled={!twoFactorDialog.isOtpComplete || twoFactorDialog.isVerifying}

@@ -34,7 +34,10 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
   const change = Math.max(0, cashAmount - amountDue);
 
   const handlePayClick = async () => {
-    if (props.paymentDialog.isInvoiceLoading) {
+    if (
+      props.paymentDialog.isInvoiceLoading ||
+      !props.paymentDialog.hasPayableAmount
+    ) {
       return false;
     }
 
@@ -56,6 +59,10 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
       showBackButton={false}
       hideFooter
       onNext={handlePayClick}
+      nextDisabled={
+        props.paymentDialog.isInvoiceLoading ||
+        !props.paymentDialog.hasPayableAmount
+      }
       footer={
         <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-subtle">
           <Button
@@ -65,7 +72,9 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
             className="flex-1 text-base font-medium"
             onClick={handlePayClick}
             disabled={
-              cashPaymentStep.isLoading || props.paymentDialog.isInvoiceLoading
+              cashPaymentStep.isLoading ||
+              props.paymentDialog.isInvoiceLoading ||
+              !props.paymentDialog.hasPayableAmount
             }
           >
             {t('sales.paymentDialog.cashStep.pay')}

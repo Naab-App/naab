@@ -24,12 +24,13 @@ import { cn } from '@/utils/common/cn';
 import { formatDateTime } from '@/utils/common/date-format';
 import { formatSessionReplayTime } from '@/utils/pages/session-replay/replay-time';
 
+const loadDialogWrapperModule = () =>
+  import('@/components/dialogts/common/dialog-wrapper/dialog-wrapper');
+
 const LazyDialogWrapper = lazy(() =>
-  import('@/components/dialogts/common/dialog-wrapper/dialog-wrapper').then(
-    (module) => ({
-      default: module.DialogWrapper
-    })
-  )
+  loadDialogWrapperModule().then((module) => ({
+    default: module.DialogWrapper
+  }))
 );
 
 function formatSpeedOptionValue(value: number): string {
@@ -168,6 +169,9 @@ function SessionReplayPlayerBarInner(props: {
       <DeferredLazyRender
         isOpen={!!playerBar.bugReport && playerBar.bugInfoOpen}
         keepMountedAfterOpen
+        preloadAfterIdle={!!playerBar.bugReport}
+        preloadModule={loadDialogWrapperModule}
+        warmMountAfterIdle={!!playerBar.bugReport}
       >
         {playerBar.bugReport ? (
           <LazyDialogWrapper

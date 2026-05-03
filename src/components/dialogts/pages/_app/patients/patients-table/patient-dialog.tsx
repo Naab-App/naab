@@ -1,13 +1,13 @@
 import { PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { PatientDateOfBirthInput } from '@/components/pages/_app/patients/patient-date-of-birth-input';
-import { LimitedButton } from '@/components/common/limited-button';
 import { GenderSelect } from '@/components/common/gender-select/gender-select';
+import { LimitedButton } from '@/components/common/limited-button';
 import { PhoneInput } from '@/components/common/phone-input';
 import {
   DialogWrapper,
   DialogWrapperForm
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
+import { AgeInput } from '@/components/pages/_app/patients/age-input';
 import { PatientAllergySelector } from '@/components/pages/_app/patients/patient-allergy-selector';
 import {
   FormControl,
@@ -19,6 +19,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { UsePatientDialogHook } from '@/hooks/pages/_app/patients/patient-dialog';
+
 interface PatientDialogProps {
   patientDialog: UsePatientDialogHook;
 }
@@ -49,14 +50,14 @@ export function PatientDialog(props: PatientDialogProps) {
       cancelLabel={t('common.cancel')}
       confirmType="submit"
       confirmDisabled={
-        dialog.isSubmitting ||
-        (!dialog.isEditMode && dialog.isLimitReached)
+        dialog.isSubmitting || (!dialog.isEditMode && dialog.isLimitReached)
       }
       renderConfirmButton={({ formId, disabled }) => (
         <LimitedButton
           form={formId}
           type="submit"
           variant="primary"
+          size="lgTall"
           layout="dialogAction"
           disabled={disabled}
           disabledReason={
@@ -126,17 +127,18 @@ export function PatientDialog(props: PatientDialogProps) {
           <FormField
             control={dialog.form.control}
             name="dateOfBirth"
-            render={({ fieldState }) => (
+            render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('patients.patientDialog.dateOfBirthLabel')}</FormLabel>
+                <FormLabel>
+                  {t('patients.patientDialog.dateOfBirthLabel')}
+                </FormLabel>
                 <FormControl>
-                  <PatientDateOfBirthInput
-                    patientForm={dialog.form}
-                    monthDayPlaceholder={t(
-                      'common.agePicker.monthDayPlaceholder'
-                    )}
-                    yearPlaceholder={t('common.agePicker.yearPlaceholder')}
-                    error={fieldState.invalid}
+                  <AgeInput
+                    name={field.name}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
                     disabled={dialog.isSubmitting}
                   />
                 </FormControl>

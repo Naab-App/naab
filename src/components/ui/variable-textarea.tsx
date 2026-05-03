@@ -3,19 +3,19 @@ import { createPortal } from 'react-dom';
 import { CaretRightIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { useTranslation } from 'react-i18next';
-import { TruncateText } from '@/components/common/truncate-text';
 import {
   FloatingListHighlightItem,
   FloatingListHighlightLayer
 } from '@/components/common/floating-list-highlight/floating-list-highlight';
+import { TruncateText } from '@/components/common/truncate-text';
+import { useFloatingListHighlight } from '@/hooks/common/floating-list-highlight';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import {
   type DropdownListItem,
   type FollowUpItem,
   type VariableDefinition,
   useVariableTextarea
 } from '@/hooks/common/variable-textarea';
-import { useFloatingListHighlight } from '@/hooks/common/floating-list-highlight';
-import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 import { isDataInvalid } from '@/utils/common/data-invalid';
 
@@ -166,7 +166,7 @@ function FloatingList(props: FloatingListProps) {
                         'relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-start text-sm transition-colors [&_svg]:text-inherit',
                         showSlabLayer &&
                           isEmphasizedRow &&
-                          'font-medium text-secondary-foreground',
+                          'text-secondary-foreground',
                         showSlabLayer &&
                           !isEmphasizedRow &&
                           'text-text-secondary',
@@ -317,10 +317,14 @@ function VariableTextarea(props: VariableTextareaProps) {
         {vt.dropdown.isOpen
           ? createPortal(
               <FloatingList
-                emptyText={t('variableTextarea.noResults')}
+                emptyText={
+                  vt.dropdown.query.trim() && props.variables.length > 0
+                    ? t('common.dataTable.criteriaEmptyDescription')
+                    : t('variableTextarea.noResults')
+                }
                 header={followUpHeader}
                 items={vt.dropdownItems}
-                motionKey="variable-textarea-dollar-dropdown"
+                motionKey="variable-textarea-at-dropdown"
                 navigationSource={vt.dropdownFloatingListNavigationSource}
                 onHover={vt.setDropdownSelectedIndex}
                 onSelect={vt.selectItem}

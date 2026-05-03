@@ -20,7 +20,7 @@ export function PermissionHeader(props: PermissionHeaderProps) {
 
   if (!selectedMember) {
     return (
-      <div className="p-6 border-b border-border-default">
+      <div className="border-b border-border-default px-3 py-4 md:px-6">
         <p className="text-text-tertiary text-sm">
           {t('staffPermissions.selectMember')}
         </p>
@@ -31,7 +31,7 @@ export function PermissionHeader(props: PermissionHeaderProps) {
   const isOwner = selectedMember.role === 'owner';
 
   return (
-    <div className="flex items-center justify-between gap-4 p-6 border-b border-border-default">
+    <div className="flex items-center justify-between gap-4 border-b border-border-default px-3 py-4 md:px-6">
       <div className="flex items-center gap-4 min-w-0">
         <UserAvatar
           name={selectedMember.name}
@@ -61,21 +61,23 @@ export function PermissionHeader(props: PermissionHeaderProps) {
         </div>
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        {staffDetail.hasUnsavedChanges && !isOwner && (
-          <Button
-            variant="ghost"
-            size="lgTall"
-            onClick={staffDetail.handleDiscardChanges}
-            disabled={staffDetail.isSaving}
-            className="md:px-4"
-          >
-            <ArrowCounterClockwiseIcon className="size-4 md:hidden" />
-            <span className="hidden md:inline">
-              {t('staffPermissions.discardChanges')}
-            </span>
-          </Button>
-        )}
-        {!isOwner && (
+        {staffDetail.hasUnsavedChanges &&
+          !isOwner &&
+          staffDetail.canEditPermissions && (
+            <Button
+              variant="ghost"
+              size="lgTall"
+              onClick={staffDetail.handleDiscardChanges}
+              disabled={staffDetail.isSaving}
+              className="md:px-4"
+            >
+              <ArrowCounterClockwiseIcon className="size-4 md:hidden" />
+              <span className="hidden md:inline">
+                {t('staffPermissions.discardChanges')}
+              </span>
+            </Button>
+          )}
+        {!isOwner && staffDetail.canEditPermissions && (
           <Button
             variant="primary"
             size="lgTall"

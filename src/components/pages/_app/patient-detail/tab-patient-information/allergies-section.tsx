@@ -10,13 +10,6 @@ interface AllergiesSectionProps {
 }
 
 export function AllergiesSection(props: AllergiesSectionProps) {
-  const dangerItems = props.items.filter(
-    (item) => item.dangerLevel === 'danger'
-  );
-  const normalItems = props.items.filter(
-    (item) => item.dangerLevel === 'normal'
-  );
-
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <InformationSection
@@ -28,43 +21,23 @@ export function AllergiesSection(props: AllergiesSectionProps) {
         }
         title={props.title}
       />
-      <div className="flex min-w-0 flex-col gap-3 overflow-hidden">
-        {dangerItems.length > 0 && (
-          <div className="flex min-w-0 flex-wrap gap-1.5 overflow-hidden">
-            {dangerItems.map((item) => (
-              <Badge
-                key={item.id}
-                variant="destructive"
-                className="max-w-full min-w-0 shrink"
-              >
-                <TruncateText
-                  as="span"
-                  className="max-w-[200px] sm:max-w-[280px] min-w-0"
-                >
-                  {item.name}
-                </TruncateText>
-              </Badge>
-            ))}
-          </div>
-        )}
-        {normalItems.length > 0 && (
-          <div className="flex min-w-0 flex-wrap gap-1.5 overflow-hidden">
-            {normalItems.map((item) => (
-              <Badge
-                key={item.id}
-                variant="secondary"
-                className="max-w-full min-w-0 shrink"
-              >
-                <TruncateText
-                  as="span"
-                  className="max-w-[200px] sm:max-w-[280px] min-w-0"
-                >
-                  {item.name}
-                </TruncateText>
-              </Badge>
-            ))}
-          </div>
-        )}
+      <div className="flex min-w-0 flex-wrap gap-1.5 overflow-hidden">
+        {props.items.map((item) => (
+          <Badge
+            key={item.id}
+            variant={
+              item.dangerLevel === 'danger' ? 'destructive' : 'secondary'
+            }
+            className="max-w-full min-w-0 shrink"
+          >
+            <TruncateText
+              as="span"
+              className="max-w-[200px] sm:max-w-[280px] min-w-0"
+            >
+              {item.name}
+            </TruncateText>
+          </Badge>
+        ))}
       </div>
     </section>
   );

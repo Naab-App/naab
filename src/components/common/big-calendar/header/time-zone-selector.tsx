@@ -43,7 +43,7 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
       <PopoverContent
         align="start"
         sideOffset={8}
-        className="flex max-h-(--radix-popover-content-available-height) flex-col overflow-hidden sm:w-[min(84rem,calc(100vw-1.5rem))] p-0"
+        className="flex max-h-(--radix-popover-content-available-height) w-[calc(100vw-1.5rem)] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden p-0 sm:w-[440px]"
         onKeyDown={timeZoneSelector.handleKeyDown}
       >
         <div className="shrink-0 border-b p-3">
@@ -76,10 +76,8 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
                     key={option.value}
                     type="button"
                     className={cn(
-                      'grid w-full items-center gap-2 rounded-sm px-3 py-2 text-start text-sm text-text-secondary transition-colors duration-150 hover:bg-secondary hover:text-secondary-foreground active:bg-secondary-active',
-                      timeZoneSelector.isArabic
-                        ? 'grid-cols-[7.25rem_minmax(0,1fr)]'
-                        : 'grid-cols-[7.25rem_minmax(0,1fr)_minmax(0,1fr)]',
+                      'grid w-full cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-start text-sm text-text-secondary transition-colors duration-150 hover:bg-secondary hover:text-secondary-foreground active:bg-secondary-active',
+                      'grid-cols-[7.25rem_minmax(0,1fr)]',
                       option.value === props.value &&
                         'font-medium text-text-primary'
                     )}
@@ -91,11 +89,6 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
                     <TruncateText className="text-inherit">
                       {option.longName}
                     </TruncateText>
-                    {!timeZoneSelector.isArabic && (
-                      <TruncateText className="text-inherit">
-                        {option.city}
-                      </TruncateText>
-                    )}
                   </button>
                 ))}
               </div>
@@ -155,7 +148,6 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
                             isHighlighted={
                               timeZoneSelector.highlightedIndex === optionIndex
                             }
-                            isArabic={timeZoneSelector.isArabic}
                             onSelect={timeZoneSelector.handleSelect}
                             style={{
                               height: `${virtualItem.size}px`,
@@ -169,7 +161,9 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
               </div>
             ) : (
               <div className="px-3 py-5 text-center text-sm text-text-tertiary">
-                {t('bigCalendar.timeZone.noResults')}
+                {timeZoneSelector.query.trim()
+                  ? t('common.dataTable.criteriaEmptyDescription')
+                  : t('bigCalendar.timeZone.noResults')}
               </div>
             )}
           </FloatingListHighlightLayer>

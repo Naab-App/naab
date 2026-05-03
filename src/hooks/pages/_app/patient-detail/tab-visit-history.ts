@@ -18,6 +18,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useDefaultBranchId } from '@/hooks/common/default-branch';
 import { useDeleteDialogState } from '@/hooks/common/delete-dialog-state';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
@@ -26,6 +27,7 @@ import {
   isVisitLate,
   mapVisitCalendarColor
 } from '@/utils/common/visit-status';
+import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
 
 const DOCTOR_COLORS = [
   '#4f46e5',
@@ -96,12 +98,7 @@ export function useTabVisitHistory(
     );
   }, [currentUserId, dentistOptions]);
 
-  const defaultBranchId = useMemo(() => {
-    if (!branchOptions.length) return null;
-    const mainBranch = branchOptions.find((branch) => branch.isMain);
-
-    return mainBranch?.id ?? branchOptions[0]?.id ?? null;
-  }, [branchOptions]);
+  const defaultBranchId = useDefaultBranchId(branchOptions) ?? null;
 
   const createVisitMutation = visitsHooks.useCreateVisit({
     onSuccess: () => {
@@ -424,6 +421,7 @@ export function useTabVisitHistory(
     (event: CalendarEvent) => {
       if (!event.visitId) return;
 
+      preparePatientVisitHighlight(event.visitId);
       navigate({
         to: '/patients/$patientId',
         params: { patientId },

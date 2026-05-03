@@ -26,21 +26,30 @@ const DEFAULT_TAB_FILTER: FamilyTabFilter = 'all';
 function familiesTabToParams(
   tab: FamilyTabFilter
 ): Partial<GetFamiliesQueryParams> {
-  if (tab === 'single') {
+  if (tab === 'outstanding') {
+    return {
+      filter: serializeBackendRuleFilter({
+        field: 'familyTotalUnpaid',
+        operator: 'gt',
+        value: 0
+      })
+    };
+  }
+  if (tab === 'upcoming') {
+    return {
+      filter: serializeBackendRuleFilter({
+        field: 'upcomingVisitCount',
+        operator: 'gt',
+        value: 0
+      })
+    };
+  }
+  if (tab === 'noMembers') {
     return {
       filter: serializeBackendRuleFilter({
         field: 'memberCount',
         operator: 'eq',
-        value: 1
-      })
-    };
-  }
-  if (tab === 'multiple') {
-    return {
-      filter: serializeBackendRuleFilter({
-        field: 'memberCount',
-        operator: 'gt',
-        value: 1
+        value: 0
       })
     };
   }
@@ -69,6 +78,11 @@ export function useFamiliesPage() {
       page: 1,
       limit: FAMILIES_CONVEX_MAX_LIMIT,
       sortOrder: 'asc'
+    },
+    sourceQueryParams: {
+      page: 1,
+      limit: 1,
+      sortOrder: 'asc'
     }
   });
 
@@ -84,6 +98,7 @@ export function useFamiliesPage() {
     families,
     advancedFilters: tablePage.advancedFilters,
     onSearchChange: tablePage.onSearchChange,
+    isSourceEmpty: tablePage.isSourceEmpty,
     tableSort: tablePage.tableSort
   };
 }

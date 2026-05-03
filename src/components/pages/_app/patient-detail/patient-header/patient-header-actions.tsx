@@ -1,6 +1,5 @@
 import type { PriorityActionKey } from '@/@types/pages/_app/patient-detail/patient-header/patient-header-actions';
 import {
-  BellRingingIcon,
   CalendarPlusIcon,
   ChatCircleDotsIcon,
   DotsThreeVerticalIcon,
@@ -129,6 +128,15 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
           }
         />
         <MenuPopup align="end" className="w-52">
+          {props.patientHeader.canEditPatient && (
+            <MenuItem
+              className="cursor-pointer"
+              onClick={props.patientHeader.editPatientDialog.openDialog}
+            >
+              <PencilSimpleIcon className="size-4" />
+              {t('patientDetail.edit')}
+            </MenuItem>
+          )}
           {overflowPriorityActionKeys.includes('addVisit') && (
             <MenuItem
               className="cursor-pointer"
@@ -167,15 +175,6 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
               {t('patientDetail.linkCode.qrTitle')}
             </MenuItem>
           )}
-          {props.patientHeader.canEditPatient && (
-            <MenuItem
-              className="cursor-pointer"
-              onClick={props.patientHeader.editPatientDialog.openDialog}
-            >
-              <PencilSimpleIcon className="size-4" />
-              {t('patientDetail.edit')}
-            </MenuItem>
-          )}
           {props.patientHeader.canManageFamily && (
             <MenuItem
               className="cursor-pointer"
@@ -194,15 +193,6 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
             >
               <ChatCircleDotsIcon className="size-4" />
               {t('patientDetail.smsAction')}
-            </MenuItem>
-          )}
-          {props.patientHeader.hasPhone && (
-            <MenuItem
-              className="cursor-pointer"
-              onClick={props.patientHeader.handleSendVisitReminder}
-            >
-              <BellRingingIcon className="size-4" />
-              {t('patientDetail.sendVisitReminderAction')}
             </MenuItem>
           )}
         </MenuPopup>

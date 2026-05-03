@@ -150,7 +150,7 @@ function MenuPopup(
         <MenuPrimitive.Positioner
           align={align}
           alignOffset={alignOffset}
-          className="z-50"
+          className="z-[70]"
           collisionPadding={collisionPadding}
           data-slot="menu-positioner"
           side={side}

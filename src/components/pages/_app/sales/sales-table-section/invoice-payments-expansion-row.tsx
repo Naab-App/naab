@@ -14,12 +14,13 @@ import { Label } from '@/components/ui/label';
 import { useInvoicePaymentsExpansionRow } from '@/hooks/pages/_app/sales/invoice-payments-expansion-row';
 import { formatCurrency } from '@/utils/common/currency';
 
+const loadDialogWrapperModule = () =>
+  import('@/components/dialogts/common/dialog-wrapper/dialog-wrapper');
+
 const LazyDialogWrapper = lazy(() =>
-  import('@/components/dialogts/common/dialog-wrapper/dialog-wrapper').then(
-    (module) => ({
-      default: module.DialogWrapper
-    })
-  )
+  loadDialogWrapperModule().then((module) => ({
+    default: module.DialogWrapper
+  }))
 );
 
 interface InvoicePaymentsExpansionRowProps {
@@ -60,6 +61,9 @@ export function InvoicePaymentsExpansionRow(
       <DeferredLazyRender
         isOpen={expansionRow.refundDialogOpen}
         keepMountedAfterOpen
+        preloadAfterIdle
+        preloadModule={loadDialogWrapperModule}
+        warmMountAfterIdle
       >
         <LazyDialogWrapper
           open={expansionRow.refundDialogOpen}
@@ -87,6 +91,9 @@ export function InvoicePaymentsExpansionRow(
       <DeferredLazyRender
         isOpen={expansionRow.updateDialogOpen}
         keepMountedAfterOpen
+        preloadAfterIdle
+        preloadModule={loadDialogWrapperModule}
+        warmMountAfterIdle
       >
         <LazyDialogWrapper
           open={expansionRow.updateDialogOpen}

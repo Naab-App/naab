@@ -37,27 +37,10 @@ function getOffsetTopWithinContainer(
   itemEl: HTMLElement,
   containerEl: HTMLElement
 ) {
-  let top = 0;
-  let currentEl: HTMLElement | null = itemEl;
+  const itemRect = itemEl.getBoundingClientRect();
+  const containerRect = containerEl.getBoundingClientRect();
 
-  while (currentEl && currentEl !== containerEl) {
-    top += currentEl.offsetTop;
-    const offsetParent = currentEl.offsetParent as HTMLElement | null;
-
-    if (
-      !offsetParent ||
-      (offsetParent !== containerEl && !containerEl.contains(offsetParent))
-    ) {
-      const itemRect = itemEl.getBoundingClientRect();
-      const containerRect = containerEl.getBoundingClientRect();
-
-      return itemRect.top - containerRect.top + containerEl.scrollTop;
-    }
-
-    currentEl = offsetParent;
-  }
-
-  return top;
+  return itemRect.top - containerRect.top + containerEl.scrollTop;
 }
 
 export function getFloatingSlabLayout(

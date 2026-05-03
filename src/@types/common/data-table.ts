@@ -1,4 +1,8 @@
 import type { ReactNode } from 'react';
+import type {
+  PermissionRequirement,
+  RowPermissionRequirement
+} from '@/@types/common/permissions';
 import type { Icon } from '@phosphor-icons/react';
 import type { ColumnDef, Table } from '@tanstack/react-table';
 
@@ -22,6 +26,7 @@ export interface DataTableAction {
   loading?: boolean;
   disabled?: boolean;
   disabledReason?: string;
+  permission?: PermissionRequirement;
 }
 
 export type DataTableInlineButtonVariant =
@@ -44,6 +49,8 @@ export interface DataTableRowAction<TData> {
   disabled?: boolean | ((row: TData) => boolean);
   disabledReason?: string;
   hidden?: boolean | ((row: TData) => boolean);
+  permission?: PermissionRequirement;
+  rowPermission?: RowPermissionRequirement<TData>;
   hideInInline?: boolean | ((row: TData) => boolean);
   hideInDropdown?: boolean | ((row: TData) => boolean);
   separatorBefore?: boolean;

@@ -5,6 +5,7 @@ import type {
   AddInvoicePaymentResponse,
   CreateInvoiceRequest,
   CreateInvoiceResponse,
+  DeleteInvoiceRequest,
   DeleteInvoicePaymentResponse,
   DeleteInvoiceResponse,
   GetInvoicesQueryParams,
@@ -93,12 +94,12 @@ export const hooks = {
   },
 
   useDeleteInvoice: (
-    options?: MutationCallbacks<DeleteInvoiceResponse, string, void>
+    options?: MutationCallbacks<DeleteInvoiceResponse, DeleteInvoiceRequest, void>
   ) => {
     const deleteInvoice = useConvexMutation(convexApi.invoices.remove);
 
     return useConvexMutationRequest({
-      mutation: (invoiceId: string) => deleteInvoice({ invoiceId }),
+      mutation: (body: DeleteInvoiceRequest) => deleteInvoice(body),
       ...options
     });
   },

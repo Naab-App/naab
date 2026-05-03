@@ -152,34 +152,16 @@ function createStyles(direction: 'ltr' | 'rtl') {
       flexShrink: 0
     },
     summarySection: {
+      marginTop: 32,
       width: '100%',
-      alignItems: 'center',
-      marginBottom: 24
+      alignItems: isRtl ? 'flex-start' : 'flex-end'
     },
     summaryTable: {
-      width: 360,
+      width: 280,
       borderTopWidth: 1,
       borderTopColor: '#000000',
+      paddingTop: 14,
       flexGrow: 0
-    },
-    summaryHeader: {
-      flexDirection: rowDirection,
-      alignItems: 'flex-start',
-      alignSelf: 'stretch',
-      flexGrow: 0,
-      borderBottomWidth: 1,
-      borderBottomColor: '#000000',
-      paddingTop: 7,
-      paddingBottom: 12,
-      marginBottom: 2
-    },
-    summaryTitle: {
-      fontSize: 10,
-      fontWeight: 700,
-      lineHeight: 1.15,
-      color: '#000000',
-      textAlign: 'center',
-      width: '100%'
     },
     summaryRow: {
       flexDirection: rowDirection,
@@ -187,12 +169,7 @@ function createStyles(direction: 'ltr' | 'rtl') {
       alignItems: 'center',
       flexWrap: 'nowrap',
       width: '100%',
-      paddingVertical: 8,
-      borderBottomWidth: 1,
-      borderBottomColor: '#cccccc'
-    },
-    summaryRowLast: {
-      borderBottomWidth: 0
+      paddingBottom: 12
     },
     summaryLabel: {
       fontSize: 10,
@@ -209,8 +186,34 @@ function createStyles(direction: 'ltr' | 'rtl') {
       flexShrink: 0,
       minWidth: 72
     },
+    totalRow: {
+      flexDirection: rowDirection,
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      width: '100%',
+      paddingTop: 12,
+      borderTopWidth: 2,
+      borderTopColor: '#000000'
+    },
+    totalLabel: {
+      fontSize: 12,
+      fontWeight: 700,
+      color: '#000000',
+      textAlign: textStart,
+      maxWidth: '58%',
+      ...(isRtl ? { marginLeft: 16 } : { marginRight: 16 }),
+      flexShrink: 1
+    },
+    totalValue: {
+      fontSize: 14,
+      fontWeight: 700,
+      color: '#000000',
+      textAlign: textEnd,
+      flexShrink: 0,
+      minWidth: 72
+    },
     notesSection: {
-      marginTop: 20,
+      marginBottom: 24,
       borderTopWidth: 1,
       borderTopColor: '#d4d4d8',
       paddingTop: 12
@@ -244,13 +247,17 @@ export function PaymentPDF(props: PaymentPDFProps) {
       key: 'amount-applied',
       label: data.labels.amountApplied,
       amount: data.amountApplied,
-      style: styles.summaryRow
+      rowStyle: styles.summaryRow,
+      labelStyle: styles.summaryLabel,
+      valueStyle: styles.summaryValue
     },
     {
       key: 'remaining-balance',
       label: data.labels.remainingBalanceAfterPayment,
       amount: data.remainingBalance,
-      style: [styles.summaryRow, styles.summaryRowLast]
+      rowStyle: styles.totalRow,
+      labelStyle: styles.totalLabel,
+      valueStyle: styles.totalValue
     }
   ];
 
@@ -311,29 +318,30 @@ export function PaymentPDF(props: PaymentPDFProps) {
             </Text>
           </View>
         </View>
-        <View style={styles.summarySection}>
-          <View style={styles.summaryTable}>
-            <View style={styles.summaryHeader}>
-              <Text style={styles.summaryTitle}>{data.labels.summary}</Text>
-            </View>
-            {summaryRows.map(({ key, label, amount, style }) => (
-              <View key={key} style={style}>
-                <Text style={styles.summaryLabel}>{label}</Text>
-                <InvoiceCurrencyText
-                  amount={amount}
-                  {...currencyProps}
-                  style={styles.summaryValue}
-                />
-              </View>
-            ))}
-          </View>
-        </View>
         {data.notes ? (
           <View style={styles.notesSection}>
             <Text style={styles.sectionLabel}>{data.labels.notes}</Text>
             <Text style={styles.notesText}>{data.notes}</Text>
           </View>
         ) : null}
+        <View style={styles.summarySection}>
+          <View style={styles.summaryTable}>
+            {summaryRows.map(
+              ({ key, label, amount, rowStyle, labelStyle, valueStyle }) => (
+                <View key={key} style={rowStyle}>
+                  <Text style={[labelStyle, styles.textDirection]}>
+                    {label}
+                  </Text>
+                  <InvoiceCurrencyText
+                    amount={amount}
+                    {...currencyProps}
+                    style={valueStyle}
+                  />
+                </View>
+              )
+            )}
+          </View>
+        </View>
       </Page>
     </Document>
   );

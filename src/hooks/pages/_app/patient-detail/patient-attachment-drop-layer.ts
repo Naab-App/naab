@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { usePermissions } from '@/hooks/common/permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useGlobalDropOverlay } from '@/hooks/pages/_app/patient-detail/global-drop-overlay';
@@ -13,9 +14,93 @@ export type PatientAttachmentDropLayerHook = ReturnType<
   typeof usePatientAttachmentDropLayer
 >;
 
+const PASTED_IMAGE_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
+  'image/apng': 'apng',
+  'image/avif': 'avif',
+  'image/bmp': 'bmp',
+  'image/gif': 'gif',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/svg+xml': 'svg',
+  'image/tiff': 'tif',
+  'image/webp': 'webp'
+};
+
+const PASTED_IMAGE_EXTENSIONS = new Set([
+  'apng',
+  'avif',
+  'bmp',
+  'dib',
+  'gif',
+  'heic',
+  'heif',
+  'ico',
+  'jfif',
+  'jpe',
+  'jpeg',
+  'jpg',
+  'pjp',
+  'pjpeg',
+  'png',
+  'svg',
+  'svgz',
+  'tif',
+  'tiff',
+  'webp'
+]);
+
+function getFileExtension(fileName: string): string {
+  const normalizedFileName = fileName.trim().toLowerCase();
+  const lastDotIndex = normalizedFileName.lastIndexOf('.');
+
+  return lastDotIndex < 0 ? '' : normalizedFileName.slice(lastDotIndex + 1);
+}
+
+function isClipboardImageFile(file: File): boolean {
+  const mimeType = file.type.trim().toLowerCase();
+
+  return (
+    mimeType.startsWith('image/') ||
+    PASTED_IMAGE_EXTENSIONS.has(getFileExtension(file.name))
+  );
+}
+
+function getClipboardImageFiles(
+  clipboardData: DataTransfer | null | undefined
+): File[] {
+  const itemFiles = Array.from(clipboardData?.items ?? [])
+    .filter((item) => item.kind === 'file')
+    .map((item) => item.getAsFile())
+    .filter((file): file is File => !!file && isClipboardImageFile(file));
+
+  if (itemFiles.length > 0) {
+    return itemFiles;
+  }
+
+  return Array.from(clipboardData?.files ?? []).filter(isClipboardImageFile);
+}
+
+function getPastedImageFileName(file: File, index: number): string {
+  const currentName = file.name.trim();
+  if (currentName) {
+    return currentName;
+  }
+
+  const contentType = file.type.trim().toLowerCase();
+  const extension = PASTED_IMAGE_EXTENSION_BY_MIME_TYPE[contentType] ?? 'png';
+  const timestamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
+  const suffix = index === 0 ? '' : `-${index + 1}`;
+
+  return `pasted-image-${timestamp}${suffix}.${extension}`;
+}
+
 export function usePatientAttachmentDropLayer(
   patientDetail: PatientDetailHook
 ) {
+  const { t } = useTranslation();
+  const patientId = patientDetail.patient?.id ?? '';
   const isUploadDialogOpen = patientDetail.isUploadDialogOpen;
   const setIsUploadDialogOpen = patientDetail.setIsUploadDialogOpen;
   const { isPermissionsReady } = usePermissions();
@@ -23,7 +108,7 @@ export function usePatientAttachmentDropLayer(
   const canUploadAttachments = isPermissionsReady;
 
   const uploadAttachmentsDialog = useUploadAttachmentsDialog({
-    patientId: patientDetail.patient?.id ?? '',
+    patientId,
     isOpen: isUploadDialogOpen,
     setOpen: setIsUploadDialogOpen,
     canUpload: canUploadAttachments
@@ -82,6 +167,49 @@ export function usePatientAttachmentDropLayer(
       uploadAttachmentsDialog.handleFilesSelect
     ]
   );
+
+  const handlePaste = useCallback(
+    (event: ClipboardEvent) => {
+      if (!patientId || !canUploadAttachments || isStorageFull) return;
+
+      const imageFiles = getClipboardImageFiles(event.clipboardData);
+      if (imageFiles.length === 0) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      void uploadAttachmentsDialog.handleFilesDirectUpload(imageFiles, {
+        loadingMessage: t('fileUpload.uploadingImage'),
+        successMessage: t('fileUpload.imageUploaded'),
+        errorMessage: t('fileUpload.imageUploadFailed'),
+        getFileName: getPastedImageFileName
+      });
+    },
+    [
+      canUploadAttachments,
+      isStorageFull,
+      patientId,
+      t,
+      uploadAttachmentsDialog.handleFilesDirectUpload
+    ]
+  );
+
+  useEffect(() => {
+    if (
+      !patientId ||
+      !canUploadAttachments ||
+      isStorageFull ||
+      typeof window === 'undefined'
+    ) {
+      return;
+    }
+
+    window.addEventListener('paste', handlePaste);
+
+    return () => {
+      window.removeEventListener('paste', handlePaste);
+    };
+  }, [canUploadAttachments, handlePaste, isStorageFull, patientId]);
 
   useEffect(() => {
     if (!isUploadDialogOpen || pendingDropFilesRef.current.length === 0) return;

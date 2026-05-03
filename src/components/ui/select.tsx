@@ -54,7 +54,9 @@ function useDesktopSelectOpen() {
 
 interface SelectHighlightContextValue {
   slabHighlight: FloatingSlabState | null;
-  setSlabHighlight: (state: FloatingSlabState | null) => void;
+  setSlabHighlight: React.Dispatch<
+    React.SetStateAction<FloatingSlabState | null>
+  >;
   containerRef: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -63,6 +65,19 @@ const SelectHighlightContext =
 
 function useSelectHighlight() {
   return useContext(SelectHighlightContext);
+}
+
+function getSelectSlabLayout(itemEl: HTMLElement, containerEl: HTMLElement) {
+  const layout = getFloatingSlabLayout(itemEl, containerEl);
+  const style = getComputedStyle(containerEl);
+  const padStart = parseFloat(style.paddingInlineStart) || 0;
+  const padEnd = parseFloat(style.paddingInlineEnd) || 0;
+
+  return {
+    ...layout,
+    insetInlineStart: padStart,
+    width: Math.max(0, containerEl.clientWidth - padStart - padEnd)
+  };
 }
 
 function useSelectItemHighlight(itemValue: string) {
@@ -76,7 +91,7 @@ function useSelectItemHighlight(itemValue: string) {
     if (!container) return;
 
     highlightContext.setSlabHighlight({
-      layout: getFloatingSlabLayout(itemRef.current, container),
+      layout: getSelectSlabLayout(itemRef.current, container),
       itemKey: String(itemValue)
     });
   }, [highlightContext, itemValue]);
@@ -284,7 +299,10 @@ function SelectValue(
     <SelectPrimitive.Value
       data-slot="select-value"
       placeholder={placeholder}
-      className={cn('min-w-0 flex-initial shrink text-start truncate', className)}
+      className={cn(
+        'min-w-0 flex-initial shrink text-start truncate',
+        className
+      )}
       {...valueProps}
     >
       {typeof children === 'string' ? (
@@ -414,6 +432,7 @@ function SelectContent(
     position = 'popper',
     align = 'center',
     collisionPadding = 16,
+    onKeyDown,
     onCloseAutoFocus,
     onAnimationEnd,
     ...contentProps
@@ -428,10 +447,31 @@ function SelectContent(
   );
   const containerRef = useRef<HTMLDivElement>(null);
   const preferCheckedOnOpenRef = useRef(false);
+  const pointerInsideViewportRef = useRef(false);
+  const keepPointerLeaveSlabRef = useRef(false);
+  const slabHighlightRef = useRef<FloatingSlabState | null>(null);
+
+  const updateSlabHighlight = useCallback(
+    (state: React.SetStateAction<FloatingSlabState | null>) => {
+      setSlabHighlight((currentSlabHighlight) => {
+        const nextSlabHighlight =
+          typeof state === 'function' ? state(currentSlabHighlight) : state;
+
+        slabHighlightRef.current = nextSlabHighlight;
+
+        return nextSlabHighlight;
+      });
+    },
+    []
+  );
 
   const contextValue = React.useMemo(
-    () => ({ slabHighlight, setSlabHighlight, containerRef }),
-    [slabHighlight]
+    () => ({
+      slabHighlight,
+      setSlabHighlight: updateSlabHighlight,
+      containerRef
+    }),
+    [slabHighlight, updateSlabHighlight]
   );
 
   const syncSlabFromViewport = useCallback(() => {
@@ -449,31 +489,41 @@ function SelectContent(
     const activeEl =
       preferCheckedOnOpenRef.current && checkedEl
         ? checkedEl
-        : highlightedEl ?? checkedEl;
+        : (highlightedEl ?? checkedEl);
+    const shouldKeepPointerLeaveSlab =
+      keepPointerLeaveSlabRef.current &&
+      !pointerInsideViewportRef.current &&
+      !preferCheckedOnOpenRef.current &&
+      slabHighlightRef.current != null &&
+      (!activeEl || (checkedEl && activeEl === checkedEl));
+    if (shouldKeepPointerLeaveSlab) {
+      return;
+    }
 
     if (!activeEl) {
-      setSlabHighlight(null);
+      updateSlabHighlight(null);
 
       return;
     }
 
     const itemValue = activeEl.getAttribute('data-select-item-value');
     if (itemValue == null) {
-      setSlabHighlight(null);
+      updateSlabHighlight(null);
 
       return;
     }
 
     const itemKey = String(itemValue);
-    const layout = getFloatingSlabLayout(activeEl, container);
+    const layout = getSelectSlabLayout(activeEl, container);
     preferCheckedOnOpenRef.current = false;
+    keepPointerLeaveSlabRef.current = false;
 
-    setSlabHighlight((currentSlabHighlight) => ({
+    updateSlabHighlight((currentSlabHighlight) => ({
       layout,
       itemKey,
       instantTransition: currentSlabHighlight == null
     }));
-  }, []);
+  }, [updateSlabHighlight]);
 
   useLayoutEffect(() => {
     if (mobileContext) {
@@ -482,11 +532,15 @@ function SelectContent(
 
     if (!desktopSelectOpen?.open) {
       preferCheckedOnOpenRef.current = false;
-      setSlabHighlight(null);
+      pointerInsideViewportRef.current = false;
+      keepPointerLeaveSlabRef.current = false;
+      updateSlabHighlight(null);
 
       return;
     }
 
+    pointerInsideViewportRef.current = false;
+    keepPointerLeaveSlabRef.current = false;
     preferCheckedOnOpenRef.current = true;
 
     let cancelled = false;
@@ -506,7 +560,6 @@ function SelectContent(
         });
       };
 
-      syncSlabFromViewport();
       requestAnimationFrame(queueSync);
 
       const mutationObserver = new MutationObserver(queueSync);
@@ -566,6 +619,14 @@ function SelectContent(
     [onCloseAutoFocus]
   );
 
+  const handleContentKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      keepPointerLeaveSlabRef.current = false;
+      onKeyDown?.(event);
+    },
+    [onKeyDown]
+  );
+
   const handleAnimationEnd = useCallback(
     (event: React.AnimationEvent<HTMLDivElement>) => {
       onAnimationEnd?.(event);
@@ -598,10 +659,11 @@ function SelectContent(
         <SelectPrimitive.Content
           data-slot="select-content"
           dir={direction}
+          onKeyDown={handleContentKeyDown}
           onCloseAutoFocus={handleCloseAutoFocus}
           onAnimationEnd={handleAnimationEnd}
           className={cn(
-            'bg-background-base text-popover-foreground relative z-50 max-h-(--radix-select-content-available-height) min-w-0 origin-(--radix-select-content-transform-origin) overflow-hidden rounded-lg border border-border-default shadow-md',
+            'bg-background-base text-popover-foreground relative z-[70] max-h-(--radix-select-content-available-height) min-w-0 origin-(--radix-select-content-transform-origin) overflow-hidden rounded-lg border border-border-default shadow-md',
             !suppressFloatingOverlayMotion &&
               'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
             position === 'popper' &&
@@ -620,12 +682,15 @@ function SelectContent(
             className={cn(
               'relative min-h-0 p-1',
               position === 'popper' &&
-                'h-(--radix-select-trigger-height) w-max min-w-(--radix-select-trigger-width) max-w-(--radix-select-content-available-width) overflow-x-hidden scroll-my-1'
+                'h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width) max-w-(--radix-select-content-available-width) overflow-x-hidden scroll-my-1'
             )}
+            onMouseEnter={() => {
+              pointerInsideViewportRef.current = true;
+              keepPointerLeaveSlabRef.current = false;
+            }}
             onMouseLeave={() => {
-              requestAnimationFrame(() => {
-                syncSlabFromViewport();
-              });
+              pointerInsideViewportRef.current = false;
+              keepPointerLeaveSlabRef.current = true;
             }}
           >
             <FloatingListSlabLayer
@@ -670,7 +735,6 @@ function SelectLabel(
 }
 
 type SelectItemProps = React.ComponentProps<typeof SelectPrimitive.Item> & {
-  
   itemLabel?: string;
 };
 

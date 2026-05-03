@@ -17,7 +17,13 @@ import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
 import { useAuthOAuthError } from '@/hooks/pages/_auth/auth-oauth-error';
 import { useGoogleLoginErrorHandler } from '@/hooks/pages/_auth/google-login-error-handler';
-import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
+import { queryClient } from '@/lib/convex/client';
+import { warmRouteDataForPath } from '@/lib/routing/app-route-data-warmers';
+import { getRouteType } from '@/constants/core/route-config';
+import {
+  type ConvexSetupEntryPath,
+  resolveConvexSetupEntryPath
+} from '@/utils/core/convex-setup-entry';
 
 export type SignInHook = ReturnType<typeof useSignIn>;
 
@@ -38,6 +44,18 @@ function readPrefilledEmailFromLocationState(state: unknown): string | null {
   const trimmedEmail = prefilledEmail.trim();
 
   return trimmedEmail.length > 0 ? trimmedEmail : null;
+}
+
+async function warmProtectedSetupEntryRoute(
+  target: ConvexSetupEntryPath | '/'
+): Promise<void> {
+  const routeType = getRouteType(target);
+
+  if (routeType !== 'protected') {
+    return;
+  }
+
+  await warmRouteDataForPath(queryClient, target, {}).catch(() => undefined);
 }
 
 export function useSignIn() {
@@ -121,6 +139,7 @@ export function useSignIn() {
       }
 
       const target = await resolveConvexSetupEntryPath();
+      await warmProtectedSetupEntryRoute(target);
       router.navigate({
         to: target,
         replace: true
@@ -155,6 +174,7 @@ export function useSignIn() {
         }
 
         const target = await resolveConvexSetupEntryPath();
+        await warmProtectedSetupEntryRoute(target);
         router.navigate({
           to: target,
           replace: true

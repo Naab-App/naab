@@ -11,7 +11,8 @@ const checkboxVariants = cva(
     variants: {
       size: {
         default: 'h-4 w-4',
-        lg: 'h-5 w-5 rounded'
+        lg: 'h-5 w-5 rounded',
+        xl: 'h-6 w-6 rounded-md'
       }
     },
     defaultVariants: {
@@ -24,7 +25,8 @@ const checkIconVariants = cva('', {
   variants: {
     size: {
       default: 'size-3.5',
-      lg: 'size-4'
+      lg: 'size-4',
+      xl: 'size-5'
     }
   },
   defaultVariants: {

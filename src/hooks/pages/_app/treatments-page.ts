@@ -50,7 +50,8 @@ export function useTreatmentsPage() {
     feature: 'treatments',
     columnSortMapping: COLUMN_SORT_MAPPING,
     query: treatmentListPageQuery,
-    tabToParams: treatmentsTabToParams
+    tabToParams: treatmentsTabToParams,
+    sourceQueryParams: { limit: 1 }
   });
 
   const treatments = useTreatments({
@@ -84,6 +85,7 @@ export function useTreatmentsPage() {
     treatments,
     advancedFilters: tablePage.advancedFilters,
     onSearchChange: tablePage.onSearchChange,
+    isSourceEmpty: tablePage.isSourceEmpty,
     highlightedRowId: highlight.highlightedRowId,
     onHighlightHandled: highlight.onHighlightHandled,
     tableSort: tablePage.tableSort

@@ -40,6 +40,8 @@ interface DraggableEventBadgeProps {
   event: CalendarEvent;
   dragInstanceId?: string;
   style?: CSSProperties;
+  displayStartDate?: string;
+  displayEndDate?: string;
   isResizing?: boolean;
   resizeDeltaMinutes?: number;
   isResizingTop?: boolean;
@@ -58,6 +60,8 @@ function areDraggableEventBadgePropsEqual(
   return (
     previous.event === next.event &&
     previous.style === next.style &&
+    (previous.displayStartDate ?? '') === (next.displayStartDate ?? '') &&
+    (previous.displayEndDate ?? '') === (next.displayEndDate ?? '') &&
     !!previous.isResizing === !!next.isResizing &&
     (previous.resizeDeltaMinutes ?? 0) === (next.resizeDeltaMinutes ?? 0) &&
     !!previous.isResizingTop === !!next.isResizingTop &&
@@ -329,12 +333,16 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
     [dragInstanceId, props.event.id, setMoveNodeRef]
   );
 
-  const previewResizeDeltaMinutes = isBeingResized
-    ? props.resizeDeltaMinutes
-    : undefined;
-  const previewResizeTopDeltaMinutes = isBeingResizedTop
-    ? props.resizeTopDeltaMinutes
-    : undefined;
+  const hasDisplayDatePreview =
+    props.displayStartDate !== undefined || props.displayEndDate !== undefined;
+  const previewResizeDeltaMinutes =
+    isBeingResized && !hasDisplayDatePreview
+      ? props.resizeDeltaMinutes
+      : undefined;
+  const previewResizeTopDeltaMinutes =
+    isBeingResizedTop && !hasDisplayDatePreview
+      ? props.resizeTopDeltaMinutes
+      : undefined;
 
   const resizeHandleHeight = `clamp(${MIN_RESIZE_HANDLE_HEIGHT_PX}px, calc((100% - ${MIN_DRAG_CENTER_ZONE_HEIGHT_PX}px) / 2), ${MAX_RESIZE_HANDLE_HEIGHT_PX}px)`;
 
@@ -381,6 +389,8 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
       >
         <MonthEventBadge
           event={props.event}
+          displayStartDate={props.displayStartDate}
+          displayEndDate={props.displayEndDate}
           showPersonBadge={view !== 'doctor'}
           enableHoverState={!touchScreen.hasTouchCapability}
           showDragHoverIndicator={false}

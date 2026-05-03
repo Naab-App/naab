@@ -42,7 +42,7 @@
     "loading": "Loading...",
     "noResults": "No results found",
     "save": "Save",
-    "saveChanges": "Save Changes",
+    "saveChanges": "Save changes",
     "cancel": "Cancel",
     "delete": "Delete",
     "remove": "Remove",
@@ -80,7 +80,8 @@
       },
       "cancel": "Cancel",
       "apply": "Apply",
-      "sessionDuration": "Session Duration",
+      "today": "Today",
+      "sessionDuration": "Session duration",
       "weekDays": {
         "su": "Su",
         "mo": "Mo",
@@ -106,15 +107,6 @@
         "3h": "3 hours"
       }
     },
-    "agePicker": {
-      "yearPlaceholder": "Year",
-      "monthDayPlaceholder": "Month / day",
-      "openMonthDayPicker": "Choose month and day",
-      "openYearPicker": "Choose year",
-      "yearRange": "Year",
-      "previousYearPage": "Previous years",
-      "nextYearPage": "Next years"
-    },
     "validation": {
       "numberExceededMax": "You have exceeded the maximum amount"
     },
@@ -125,6 +117,8 @@
       "entries_other": "entries",
       "showingEntries": "{{start}}–{{end}} of {{total}}",
       "searchPlaceholder": "Search...",
+      "criteriaEmptyTitle": "No matching results",
+      "criteriaEmptyDescription": "Your criteria doesn't match what's currently in here.",
       "searchPlaceholders": {
         "patients": "Search patients...",
         "treatments": "Search treatments...",
@@ -142,7 +136,7 @@
         "families": "Search families..."
       },
       "search": "Search",
-      "columnSettings": "Column Settings",
+      "columnSettings": "Column settings",
       "hideColumn": "Hide column",
       "showColumn": "Show column",
       "columnSearchPlaceholder": "Search columns...",
@@ -157,7 +151,7 @@
       "loadingMore": "Loading more data",
       "openRow": "Open row",
       "columns": {
-        "createdAt": "Created At"
+        "createdAt": "Created at"
       }
     },
     "advancedFilter": {
@@ -180,13 +174,13 @@
       "saveDialog": {
         "title": "Save Filter",
         "editTitle": "Rename Filter",
-        "nameLabel": "Filter Name",
+        "nameLabel": "Filter name",
         "namePlaceholder": "e.g. Active patients this month"
       },
       "save": "Save",
-      "saveChanges": "Save Changes",
+      "saveChanges": "Save changes",
       "removeFilter": "Remove filter",
-      "savedFilters": "Saved Filters",
+      "savedFilters": "Saved filters",
       "noSavedFilters": "No saved filters yet",
       "savedFiltersDescription": "Browse and apply your previously saved filter presets",
       "operators": {
@@ -232,7 +226,7 @@
         "description": "This clinic no longer has an active subscription. Subscribe now to restore access and continue working."
       }
     },
-    "unknownDoctor": "Unknown Doctor",
+    "unknownDoctor": "Unknown dentist",
     "deletePhotoDialog": {
       "title": "Delete Photo",
       "description": "Are you sure you want to delete this photo? This action cannot be undone.",
@@ -244,8 +238,8 @@
       "description": "You have unsaved changes. Are you sure you want to leave this page? Your changes will be lost.",
       "signOutDescription": "You have unsaved changes. Are you sure you want to sign out? Your changes will be lost.",
       "stayButton": "Stay",
-      "leaveButton": "Leave Anyway",
-      "discardAndSignOut": "Discard & Sign Out"
+      "leaveButton": "Leave anyway",
+      "discardAndSignOut": "Discard & sign out"
     },
     "filters": {
       "all": "All",
@@ -287,7 +281,7 @@
       "patients": "Patients",
       "staff": "Staff",
       "branches": "Branches",
-      "patientTabs": "Patient Tabs",
+      "patientTabs": "Patient tabs",
       "settings": "Settings",
       "sales": "Sales",
       "stock": "Stock",
@@ -313,8 +307,8 @@
       "medicines": "Medicines",
       "families": "Families"
     },
-    "empty": "No results found.",
-    "emptyDescription": "Try a different keyword or open another section.",
+    "empty": "No matching results.",
+    "emptyDescription": "Your criteria doesn't match what's currently in here.",
     "footer": {
       "navigate": "Navigate",
       "select": "Select",
@@ -354,7 +348,7 @@
   "header": {
     "profile": "Profile",
     "settings": "Settings",
-    "signOut": "Sign Out"
+    "signOut": "Sign out"
   },
   "dashboard": {
     "popularTreatments": {
@@ -397,10 +391,10 @@
       "quantity": "Qty: {{count}}",
       "legend": {
         "available": "Available",
-        "lowStock": "Low Stock",
+        "lowStock": "Low stock",
         "outOfStock": "Out of stock"
       },
-      "lowStockSection": "Low Stock",
+      "lowStockSection": "Low stock",
       "order": "Restock"
     },
     "patientMix": {
@@ -409,7 +403,7 @@
     "todayVisits": {
       "title": "My Visits Today",
       "subtitle": "Your upcoming visits for today",
-      "unknownDentist": "Unknown Dentist",
+      "unknownDentist": "Unknown dentist",
       "happeningNow": "happening now",
       "empty": {
         "title": "No visits scheduled",
@@ -434,13 +428,13 @@
       "title": "My Patients",
       "subtitle": "Patients you have registered",
       "filters": {
-        "statusPlaceholder": "All statuses",
-        "allStatuses": "All statuses"
+        "activityPlaceholder": "All patients",
+        "allPatients": "All patients"
       },
       "table": {
         "headers": {
-          "name": "Patient Name",
-          "phone": "Phone Number",
+          "name": "Patient name",
+          "phone": "Phone number",
           "gender": "Gender"
         },
         "emptyMessage": "No results match the current filters.",
@@ -457,9 +451,10 @@
         "previousAria": "Previous page",
         "nextAria": "Next page"
       },
-      "status": {
-        "active": "Active",
-        "inactive": "Inactive"
+      "activity": {
+        "recentlyVisited": "Recently visited",
+        "idle": "Idle patients",
+        "noVisits": "No visits yet"
       }
     }
   },
@@ -499,15 +494,15 @@
       "subtitle": "Create your account to continue."
     },
     "formContent": {
-      "firstNameLabel": "First Name",
-      "lastNameLabel": "Last Name",
+      "firstNameLabel": "First name",
+      "lastNameLabel": "Last name",
       "emailLabel": "Email",
       "passwordLabel": "Password",
-      "firstNamePlaceholder": "First Name",
-      "lastNamePlaceholder": "Last Name",
+      "firstNamePlaceholder": "First name",
+      "lastNamePlaceholder": "Last name",
       "emailPlaceholder": "Email",
       "passwordPlaceholder": "Password",
-      "submitButton": "Create Account",
+      "submitButton": "Create account",
       "separator": "OR",
       "googleButton": "Continue with Google",
       "googleLogoAlt": "Google logo"
@@ -546,7 +541,7 @@
     "formContent": {
       "emailLabel": "Email",
       "emailPlaceholder": "Enter your email",
-      "submitButton": "Send Reset Code"
+      "submitButton": "Send reset code"
     },
     "formFooter": {
       "backToSignIn": "Back to login"
@@ -588,11 +583,11 @@
       "subtitle": "Create a strong password for your account."
     },
     "formContent": {
-      "passwordLabel": "New Password",
+      "passwordLabel": "New password",
       "passwordPlaceholder": "Enter new password",
-      "confirmPasswordLabel": "Confirm Password",
+      "confirmPasswordLabel": "Confirm password",
       "confirmPasswordPlaceholder": "Confirm new password",
-      "submitButton": "Reset Password"
+      "submitButton": "Reset password"
     },
     "validation": {
       "passwordRequired": "Please enter a password",
@@ -651,14 +646,14 @@
     "noOwner": "No owner",
     "modal": {
       "title": "Select Clinic",
-      "switchButton": "Switch Clinic",
-      "createButton": "Create New Clinic",
+      "switchButton": "Switch clinic",
+      "createButton": "Create new clinic",
       "noAddress": "No address"
     }
   },
   "dentists": {
     "columns": {
-      "name": "Dentist Name"
+      "name": "Dentist name"
     },
     "deleteDialog": {
       "title": "Archive dentist?",
@@ -670,7 +665,7 @@
     },
     "editDentistDialog": {
       "title": "Edit Dentist",
-      "commissionRateLabel": "Commission Rate",
+      "commissionRateLabel": "Commission rate",
       "deleteButton": "Delete",
       "deleteConfirmTitle": "Remove Dentist",
       "deleteConfirmDescription": "Are you sure you want to remove {{name}} from your clinic?",
@@ -696,10 +691,10 @@
       "joinedAt": "Joined"
     },
     "rowActions": {
-      "editDentist": "Edit Dentist"
+      "editDentist": "Edit dentist"
     },
     "tabs": {
-      "all": "All Staff",
+      "all": "All staff",
       "owner": "Owners",
       "admin": "Admins",
       "dentist": "Dentists",
@@ -717,7 +712,7 @@
       "pending": "Pending"
     },
     "action": {
-      "inviteMember": "Invite Member"
+      "inviteMember": "Invite member"
     },
     "labels": {
       "entries_one": "staff member",
@@ -730,8 +725,8 @@
       "emptyDescription": "Invite team members to get started."
     },
     "defaults": {
-      "name": "Unnamed Member",
-      "pendingName": "Unknown User"
+      "name": "Unnamed member",
+      "pendingName": "Unknown user"
     },
     "editStaffDialog": {
       "title": "Edit Staff Member",
@@ -740,7 +735,6 @@
       "removeButton": "Remove",
       "removeConfirmTitle": "Remove Staff Member",
       "removeConfirmDescription": "Are you sure you want to remove {{name}} from your clinic?",
-      "removeWarning": "This action will remove the staff member from your clinic. They will lose access to all clinic data.",
       "updateSuccess": "Staff member updated successfully",
       "removeSuccess": "Staff member removed successfully",
       "cannotEditOwnerRole": "The owner role cannot be modified",
@@ -767,17 +761,17 @@
       "cancelInviteTitle": "Cancel Invitation",
       "cancelInviteDescription": "Are you sure you want to cancel the invitation sent to {{email}}?",
       "cancelInviteWarning": "This invitation will be deleted. The invitee has not joined the clinic yet.",
-      "cancelInviteButton": "Cancel Invitation"
+      "cancelInviteButton": "Cancel invitation"
     },
     "inviteMemberDialog": {
       "title": "Invite Member",
       "description": "Invite a team member to join your clinic.",
-      "emailLabel": "Email Address",
+      "emailLabel": "Email address",
       "emailPlaceholder": "Enter email address",
       "roleLabel": "Role",
       "rolePlaceholder": "Select a role",
       "cancelButton": "Cancel",
-      "inviteButton": "Send Invitation",
+      "inviteButton": "Send invitation",
       "invitationSent": "Invitation sent successfully",
       "validation": {
         "emailRequired": "Please enter an email address",
@@ -802,54 +796,77 @@
     "ownerHasAllPermissions": "The owner has full access to all permissions and cannot be modified.",
     "permissionsUpdated": "Permissions updated successfully",
     "permissionsUpdateError": "Failed to update permissions",
-    "saveChanges": "Save Changes",
+    "saveChanges": "Save changes",
     "discardChanges": "Discard",
+    "headerTierOne": "What this member can reach in the clinic",
+    "headerTierTwo": "View, add, or change records according to scope",
+    "headerTierThree": "Turn each access type on or off per area",
+    "table": {
+      "permissionColumn": "Permission"
+    },
     "resources": {
+      "dashboard_stock_availability": "Stock availability",
+      "dashboard_popular_treatments": "Popular treatments",
+      "dashboard_information": "Show dashboard information",
       "patients": "Patients",
-      "my_visits": "My Visits",
-      "other_visits": "Other Visits",
-      "dentists": "Dentists",
-      "branches": "Branches",
+      "families": "Families",
       "invoices": "Invoices",
-      "payments": "Payments",
-      "uploads": "Uploads",
-      "roles": "Roles",
+      "visits_treatment_plans": "Visits / Treatment plans",
+      "prescriptions": "Prescriptions",
+      "reports": "Reports",
       "staff": "Staff",
-      "staff_roles": "Staff & Roles",
-      "treasury": "Treasury",
-      "stock": "Stock"
+      "branches": "Branches",
+      "stock": "Stock",
+      "treatments": "Treatments",
+      "allergies": "Allergies",
+      "medicines": "Medicines",
+      "staff_roles": "Staff & roles"
     },
     "categories": {
-      "patientCare": "Patient Care",
-      "billing": "Billing",
-      "management": "Management"
+      "dashboard": "Dashboard",
+      "patients": "Patients",
+      "families": "Families",
+      "invoices": "Invoices",
+      "visitsTreatmentPlans": "Visits / Treatment plans",
+      "prescriptions": "Prescriptions",
+      "reports": "Reports",
+      "staff": "Staff",
+      "branches": "Branches",
+      "stock": "Stock",
+      "treatments": "Treatments",
+      "allergies": "Allergies",
+      "medicines": "Medicines"
     },
     "actions": {
       "read": "View",
+      "read_all": "View all",
       "create": "Create",
       "update": "Edit",
-      "delete": "Delete",
-      "issue": "Issue",
-      "cancel": "Cancel",
-      "manage": "Manage"
+      "manage_members": "Add/remove members",
+      "refund": "Refund",
+      "create_update_self": "Create/edit self",
+      "create_update_others": "Create/edit others",
+      "attach": "Attach",
+      "download": "Download",
+      "refill": "Refill"
     }
   },
   "patients": {
     "columns": {
-      "name": "Patient Name",
+      "name": "Patient name",
       "family": "Family",
       "phone": "Phone",
       "email": "Email",
-      "totalAmount": "Total Amount",
-      "totalPaid": "Total Paid",
+      "totalAmount": "Total amount",
+      "totalPaid": "Total paid",
       "totalUnpaid": "Unpaid",
-      "gender": "Gender",
-      "isActive": "Active Status"
+      "gender": "Gender"
     },
     "tabs": {
-      "all": "All Patients",
-      "active": "Active",
-      "inactive": "Inactive"
+      "all": "All patients",
+      "recentlyVisited": "Recently visited",
+      "idle": "Idle patients",
+      "noVisits": "No visits yet"
     },
     "gender": {
       "male": "Male",
@@ -857,7 +874,12 @@
       "other": "Other"
     },
     "action": {
-      "addPatient": "Add Patient"
+      "addPatient": "Add patient"
+    },
+    "toasts": {
+      "createdHiddenByFilters": "Patient added, but hidden by filters",
+      "createdHiddenByFiltersDescription": "The new patient does not match the current tab or advanced filters.",
+      "showAllPatients": "Show all patients"
     },
     "labels": {
       "entries_one": "patient",
@@ -885,16 +907,16 @@
       "phoneLabel": "Phone",
       "phonePlaceholder": "Enter phone number",
       "genderLabel": "Gender",
-      "dateOfBirthLabel": "Date of Birth",
-      "dateOfBirthPlaceholder": "Select date of birth",
+      "dateOfBirthLabel": "Date of birth",
+      "dateOfBirthDayPlaceholder": "DD",
+      "dateOfBirthMonthPlaceholder": "MM",
+      "dateOfBirthYearPlaceholder": "YYYY",
       "validation": {
         "nameRequired": "Please enter the patient name",
         "nameMin": "Patient name must be at least 3 characters",
         "nameMax": "Patient name must be at most 100 characters",
         "phoneInvalid": "Invalid phone number",
-        "dateOfBirthInvalid": "Please enter a valid date of birth",
-        "dateOfBirthIncomplete": "Enter both month and day and year, or leave date of birth empty",
-        "dateOfBirthFuture": "Date of birth cannot be in the future"
+        "dateOfBirthInvalid": "Please enter a valid date of birth"
       }
     }
   },
@@ -907,7 +929,7 @@
       "vendor": "Vendor",
       "quantity": "Quantity",
       "status": "Status",
-      "assetValue": "Asset Value",
+      "assetValue": "Asset value",
       "actions": ""
     },
     "actions": {
@@ -915,12 +937,12 @@
     },
     "tabs": {
       "all": "All",
-      "inStock": "In Stock",
-      "lowStock": "Low Stock",
-      "outOfStock": "Out of Stock"
+      "inStock": "In stock",
+      "lowStock": "Low stock",
+      "outOfStock": "Out of stock"
     },
     "action": {
-      "addStock": "Add Stock Item"
+      "addStock": "Add stock item"
     },
     "labels": {
       "entries_one": "item",
@@ -930,12 +952,14 @@
       "previous": "Previous",
       "next": "Next",
       "emptyMessage": "No stock items found.",
-      "emptyDescription": "Add your first stock item to get started."
+      "emptyDescription": "Add your first stock item to get started.",
+      "criteriaEmptyTitle": "No matching stock items",
+      "criteriaEmptyDescription": "Your criteria doesn't match what's currently in here."
     },
     "status": {
-      "in_stock": "In Stock",
-      "low_stock": "Low Stock",
-      "out_of_stock": "Out of Stock"
+      "in_stock": "In stock",
+      "low_stock": "Low stock",
+      "out_of_stock": "Out of stock"
     },
     "filters": {
       "selectBranch": "Select branch"
@@ -943,9 +967,9 @@
     "form": {
       "createTitle": "Add New Stock Item",
       "editTitle": "Edit Stock Item",
-      "productDetails": "Product Details",
+      "productDetails": "Product details",
       "productDetailsSubtitle": "Enter the details for this stock item.",
-      "name": "Product Name",
+      "name": "Product name",
       "namePlaceholder": "Enter product name",
       "category": "Category",
       "categoryPlaceholder": "Enter or select category",
@@ -957,11 +981,11 @@
       "descriptionPlaceholder": "Enter product description",
       "price": "Price",
       "pricePlaceholder": "Enter price",
-      "branchStockSimple": "Branch Stock",
-      "lowStockThreshold": "Low Stock Threshold",
+      "branchStockSimple": "Branch stock",
+      "lowStockThreshold": "Low stock threshold",
       "lowStockThresholdPlaceholder": "Enter low stock threshold",
       "quantityPlaceholder": "Enter quantity",
-      "productImage": "Product Image",
+      "productImage": "Product image",
       "uploadImage": "Upload product image",
       "clickToUpload": "Click to upload image",
       "dragAndDrop": "or drag and drop",
@@ -987,12 +1011,12 @@
       "title": "Restock Inventory",
       "selectBranch": "Select a branch",
       "products": "Products",
-      "addProduct": "Add Product",
-      "productName": "Product Name",
+      "addProduct": "Add product",
+      "productName": "Product name",
       "amount": "Amount",
       "notes": "Notes",
       "notesPlaceholder": "Add any notes about this restock...",
-      "confirm": "Confirm Restock",
+      "confirm": "Confirm restock",
       "cancel": "Cancel",
       "noProducts": "No products found",
       "emptyStateTitle": "No products selected",
@@ -1021,7 +1045,7 @@
     "route": {
       "title": "Something went wrong",
       "description": "We couldn't load this page. Please try again.",
-      "retry": "Try Again",
+      "retry": "Try again",
       "shareWhatsApp": "Share error on WhatsApp",
       "whatsappErrorReport": "I've got this error:\n\n{{error}}\n\n────────\nOperating system: {{os}}\nBrowser: {{browser}}\nDate and time: {{dateTime}}\nTime zone: {{timeZone}}\nPage: {{pageUrl}}\nScreen: {{screen}}\nViewport: {{viewport}}\nInterface language: {{uiLanguage}}\nBrowser languages: {{browserLanguages}}"
     },
@@ -1068,6 +1092,7 @@
       "INVITATION_NOT_FOUND": "Invitation was not found.",
       "CLINIC_SLUG_TAKEN": "This clinic URL is already taken. Please choose a different one.",
       "ROLE_NAME_TAKEN": "A role with this name already exists.",
+      "TREATMENT_NAME_TAKEN": "A treatment with this name already exists.",
       "ROLE_ASSIGNED_TO_MEMBERS": "This role cannot be deleted while it is still assigned to members.",
       "SUBSCRIPTION_TRIAL_ALREADY_USED": "This clinic has already used the trial for that plan.",
       "ALREADY_A_CLINIC_MEMBER": "This user is already a member of the clinic.",
@@ -1179,23 +1204,23 @@
   },
   "branches": {
     "columns": {
-      "name": "Branch Name",
+      "name": "Branch name",
       "phone": "Phone",
       "address": "Address",
-      "createdAt": "Created At",
+      "createdAt": "Created at",
       "status": "Status",
       "code": "Code",
       "email": "Email",
       "city": "City",
-      "isMain": "Main Branch"
+      "isMain": "Main branch"
     },
     "tabs": {
-      "all": "All Branches",
+      "all": "All branches",
       "active": "Active",
       "inactive": "Inactive"
     },
     "action": {
-      "addBranch": "Add Branch"
+      "addBranch": "Add branch"
     },
     "labels": {
       "entries_one": "branch",
@@ -1206,7 +1231,9 @@
       "previous": "Previous",
       "next": "Next",
       "emptyMessage": "No branches found.",
-      "emptyDescription": "Create a branch to get started."
+      "emptyDescription": "Create a branch to get started.",
+      "criteriaEmptyTitle": "No matching branches",
+      "criteriaEmptyDescription": "Your criteria doesn't match what's currently in here."
     },
     "status": {
       "active": "Active",
@@ -1215,7 +1242,7 @@
     "addBranchDialog": {
       "title": "Add New Branch",
       "editTitle": "Edit Branch",
-      "nameLabel": "Branch Name",
+      "nameLabel": "Branch name",
       "namePlaceholder": "Enter branch name",
       "phoneLabel": "Phone",
       "phonePlaceholder": "Enter phone number",
@@ -1253,10 +1280,10 @@
     "daysLabel": "Days",
     "viewByDays": "View by days",
     "viewByMonth": "View by month",
-    "viewByDoctor": "View by doctor",
-    "noDoctors": "No doctors available",
-    "noDoctorsDescription": "Add doctors to see their schedules",
-    "upcomingVisits": "Upcoming Visits",
+    "viewByDoctor": "View by dentist",
+    "noDoctors": "No dentists available",
+    "noDoctorsDescription": "Add dentists to see their schedules",
+    "upcomingVisits": "Upcoming visits",
     "visitsInView_one": "Visit in view",
     "visitsInView_other": "Visits in view",
     "deleteSelected": "Delete selected",
@@ -1270,8 +1297,8 @@
       "escapeHint": "to exit full screen"
     },
     "untitledVisit": "Visit",
-    "unknownPatient": "Unknown Patient",
-    "unknownDentist": "Unknown Dentist",
+    "unknownPatient": "Unknown patient",
+    "unknownDentist": "Unknown dentist",
     "late": "Overdue",
     "timeZone": {
       "selectorLabel": "Select timezone",
@@ -1282,42 +1309,40 @@
     "navigateToVisit": {
       "title": "View Visit",
       "description": "You will be redirected to this patient visit.",
-      "confirm": "Go to Visit"
+      "confirm": "Go to visit"
     },
     "deleteVisitDialog": {
       "title": "Delete Visit",
       "titleMultiple": "Delete {{count}} Visits",
       "description": "Are you sure you want to delete the visit for {{name}}? This action cannot be undone.",
       "descriptionMultiple": "Are you sure you want to delete {{count}} visits? This action cannot be undone.",
-      "confirmButton": "Delete Visit",
-      "confirmButtonMultiple": "Delete {{count}} Visits"
+      "confirmButton": "Delete visit",
+      "confirmButtonMultiple": "Delete {{count}} visits"
     },
     "eventActionsSheetTitle": "Visit actions",
     "eventActionsSheetDescription": "Quick actions for this calendar visit.",
     "eventActions": {
-      "viewPatient": "View Patient",
+      "viewPatient": "View patient",
       "patientArrived": "Patient arrived",
       "patientNotArrived": "Patient not arrived",
-      "payInvoice": "Pay Invoice",
-      "deleteVisit": "Delete Visit"
+      "payInvoice": "Pay invoice",
+      "deleteVisit": "Delete visit"
     }
   },
   "patientDetail": {
     "tabs": {
-      "patientInformation": "Patient Information",
-      "teethDiagram": "Teeth Diagram",
-      "visitHistory": "Visit History",
+      "patientInformation": "Patient information",
+      "teethDiagram": "Teeth diagram",
+      "visitHistory": "Visit history",
       "invoices": "Invoices",
       "prescriptions": "Prescriptions"
     },
-    "addVisitAction": "Add Visit",
+    "addVisitAction": "Add visit",
     "callAction": "Call",
     "smsAction": "Send SMS",
-    "sendVisitReminderAction": "Send Visit Reminder",
     "phoneCopied": "Phone number copied to clipboard",
-    "visitReminderTemplate": "Hello $patient_name, this is a friendly reminder about your upcoming visit at $clinic_name. Please arrive on time. Thank you.",
-    "uploadFilesAction": "Upload Files",
-    "edit": "Edit Patient",
+    "uploadFilesAction": "Upload files",
+    "edit": "Edit patient",
     "editPatientDialog": {
       "title": "Edit Patient"
     },
@@ -1342,7 +1367,7 @@
       "fileTooLarge": "Image is too large. Max size: {{size}} MB"
     },
     "badges": {
-      "oftenLate": "Often Late",
+      "oftenLate": "Often late",
       "cycleBadges": "View next badge"
     },
     "editNotesDialog": {
@@ -1390,7 +1415,7 @@
         "gender": "Gender",
         "phone": "Phone",
         "email": "Email",
-        "availableBalance": "Available Balance",
+        "availableBalance": "Available balance",
         "address": "Address",
         "city": "City",
         "state": "State",
@@ -1421,7 +1446,7 @@
         "image": "Image",
         "document": "Document",
         "xray": "X-Ray",
-        "labResult": "Lab Result",
+        "labResult": "Lab result",
         "other": "Other"
       },
       "deleteDialog": {
@@ -1460,7 +1485,7 @@
     },
     "prescriptions": {
       "title": "Prescriptions",
-      "addPrescription": "Add Prescription",
+      "addPrescription": "Add prescription",
       "noPrescriptions": "No prescriptions yet",
       "noPrescriptionsDescription": "Create a new prescription for the patient by clicking the button above.",
       "labels": {
@@ -1468,7 +1493,7 @@
         "entries_other": "prescriptions"
       },
       "columns": {
-        "clinicalDiagnosis": "Clinical Diagnosis",
+        "clinicalDiagnosis": "Clinical diagnosis",
         "medications": "Medications",
         "dentist": "Dentist",
         "status": "Status",
@@ -1484,10 +1509,10 @@
       "dialog": {
         "createTitle": "New Prescription",
         "editTitle": "Edit Prescription",
-        "clinicalDiagnosis": "Clinical Diagnosis",
+        "clinicalDiagnosis": "Clinical diagnosis",
         "clinicalDiagnosisPlaceholder": "Enter clinical diagnosis...",
         "medications": "Medications",
-        "drugName": "Drug Name",
+        "drugName": "Drug name",
         "drugNamePlaceholder": "e.g. Amoxicillin",
         "dosage": "Dosage",
         "dosagePlaceholder": "e.g. 500mg",
@@ -1497,7 +1522,7 @@
         "frequencyPlaceholder": "e.g. Twice daily",
         "duration": "Duration",
         "durationPlaceholder": "e.g. 7 days",
-        "specialInstructions": "Special Instructions",
+        "specialInstructions": "Special instructions",
         "specialInstructionsPlaceholder": "e.g. Take with food",
         "cancel": "Cancel",
         "validation": {
@@ -1517,9 +1542,8 @@
   },
   "medicinesPage": {
     "tabs": {
-      "all": "All Medicines",
-      "single": "Single Medicine",
-      "multiple": "Multiple Medicines"
+      "all": "All medicines",
+      "recently": "Added recently"
     },
     "columns": {
       "name": "Name",
@@ -1527,7 +1551,7 @@
       "date": "Date"
     },
     "action": {
-      "addMedicine": "Add Medicine"
+      "addMedicine": "Add medicine"
     },
     "labels": {
       "entries_one": "medicine",
@@ -1577,22 +1601,22 @@
       "daysLeft_other": "You have {{count}} days left.",
       "prompt": "Upgrade to continue",
       "choosePlan": "Choose a plan",
-      "trialExpired": "Trial Expired",
+      "trialExpired": "Trial expired",
       "trialExpiredPrompt": "Subscribe now to continue using all features.",
-      "noSubscription": "Get Started",
+      "noSubscription": "Get started",
       "getStarted": "Choose a plan to unlock all features.",
-      "canceledTitle": "Subscription Ending",
+      "canceledTitle": "Subscription ending",
       "canceledPrompt": "Your subscription will end soon. Renew to keep access."
     }
   },
   "pricingDialog": {
     "title": "Upgrade Your Practice",
-    "mostPopular": "Most Popular",
-    "choosePlan": "Choose Plan",
-    "upgradePlan": "Upgrade Plan",
-    "switchPlan": "Switch Plan",
-    "currentPlan": "Current Plan",
-    "trialPlan": "Trial Plan",
+    "mostPopular": "Most popular",
+    "choosePlan": "Choose plan",
+    "upgradePlan": "Upgrade plan",
+    "switchPlan": "Switch plan",
+    "currentPlan": "Current plan",
+    "trialPlan": "Trial plan",
     "monthly": "/month",
     "billedMonthly": "billed monthly",
     "plans": {
@@ -1601,13 +1625,13 @@
         "description": "Essential tools to manage your practice efficiently.",
         "billing": "Billed annually",
         "features": {
-          "branches": "1 Branch Management",
+          "branches": "1 branch management",
           "dentists": "Up to 3 Dentists",
-          "patients": "Up to 100 Patient Records",
-          "appointments": "Smart Visit System",
-          "basicReporting": "Basic Performance Reports",
+          "patients": "Up to 100 patient records",
+          "appointments": "Smart visit system",
+          "basicReporting": "Basic performance reports",
           "invoicing": "Invoicing & Payments",
-          "fileManagement": "Patient Files & X-rays"
+          "fileManagement": "Patient files & X-rays"
         }
       },
       "professional": {
@@ -1616,12 +1640,12 @@
         "billing": "Billed annually",
         "featuresHeader": "Includes Starter features, plus:",
         "features": {
-          "everythingInStarter": "All Starter Features",
+          "everythingInStarter": "All Starter features",
           "branches": "Up to 3 Branches",
           "dentists": "Up to 10 Dentists",
-          "patients": "Up to 1,000 Patient Records",
-          "advancedAnalytics": "Advanced Analytics Dashboard",
-          "smsReminders": "Automated SMS Reminders"
+          "patients": "Up to 1,000 patient records",
+          "advancedAnalytics": "Advanced analytics dashboard",
+          "smsReminders": "Automated SMS reminders"
         }
       },
       "enterprise": {
@@ -1630,12 +1654,12 @@
         "billing": "Billed annually",
         "featuresHeader": "Includes Professional features, plus:",
         "features": {
-          "everythingInProfessional": "All Professional Features",
-          "unlimitedBranches": "Unlimited Branches",
-          "unlimitedDentists": "Unlimited Dentists",
-          "unlimitedPatients": "Unlimited Patient Records",
-          "dedicatedSupport": "Dedicated Account Manager",
-          "customIntegrations": "Custom Integrations"
+          "everythingInProfessional": "All Professional features",
+          "unlimitedBranches": "Unlimited branches",
+          "unlimitedDentists": "Unlimited dentists",
+          "unlimitedPatients": "Unlimited patient records",
+          "dedicatedSupport": "Dedicated account manager",
+          "customIntegrations": "Custom integrations"
         }
       }
     }
@@ -1662,14 +1686,17 @@
       "checking": "Checking...",
       "statusSet": "Set",
       "statusNotSet": "Not set",
+      "description": "Manage the password used to sign in to your account.",
       "setAction": "Set password",
       "changeAction": "Change password",
       "cancelButton": "Cancel",
       "nextButton": "Next",
       "backButton": "Back",
-      "passwordLabel": "New Password",
+      "currentPasswordLabel": "Current password",
+      "currentPasswordPlaceholder": "Enter current password",
+      "passwordLabel": "New password",
       "passwordPlaceholder": "Enter new password",
-      "confirmPasswordLabel": "Confirm Password",
+      "confirmPasswordLabel": "Confirm password",
       "confirmPasswordPlaceholder": "Confirm new password",
       "setDialog": {
         "title": "Set Password",
@@ -1687,6 +1714,9 @@
         "passwordRequired": "Please enter a password",
         "passwordMin": "Password must be at least 8 characters",
         "passwordMax": "Password must be at most 128 characters",
+        "currentPasswordRequired": "Please enter your current password",
+        "currentPasswordInvalid": "Current password is incorrect",
+        "passwordMustBeNew": "New password must be different from your current password",
         "confirmPasswordRequired": "Please confirm your password",
         "passwordsMustMatch": "Passwords do not match"
       }
@@ -1705,8 +1735,8 @@
       "noName": "No name set",
       "changeLogo": "Change logo",
       "defaultBranchFilter": {
-        "label": "Default branch filter",
-        "description": "Choose which branch stock views should open with on this device.",
+        "label": "Default branch",
+        "description": "Choose the default branch for this device.",
         "placeholder": "Select branch",
         "allBranches": "All branches"
       },
@@ -1716,7 +1746,7 @@
       },
       "editNameDialog": {
         "title": "Edit Clinic Name",
-        "label": "Clinic Name",
+        "label": "Clinic name",
         "placeholder": "Enter clinic name",
         "cancelButton": "Cancel",
         "success": "Clinic name updated successfully",
@@ -1726,7 +1756,7 @@
         }
       },
       "transferOwnership": {
-        "label": "Transfer Ownership",
+        "label": "Transfer ownership",
         "description": "Transfer clinic ownership to another staff member",
         "action": "Transfer",
         "title": "Transfer Ownership",
@@ -1734,13 +1764,13 @@
         "selectPlaceholder": "Select new owner",
         "noEligibleOwners": "No eligible members in your clinic.",
         "passwordDescription": "Enter your password to confirm the ownership transfer.",
-        "passwordLabel": "Current Password",
+        "passwordLabel": "Current password",
         "passwordPlaceholder": "Enter your password",
         "passwordRequired": "Please enter your password",
         "backButton": "Back",
         "cancelButton": "Cancel",
         "continueButton": "Continue",
-        "verifyButton": "Transfer Ownership",
+        "verifyButton": "Transfer ownership",
         "success": "Ownership transferred successfully"
       }
     },
@@ -1770,7 +1800,7 @@
     },
     "editNameDialog": {
       "title": "Edit Name",
-      "nameLabel": "Full Name",
+      "nameLabel": "Full name",
       "namePlaceholder": "Enter your name",
       "cancelButton": "Cancel",
       "validation": {
@@ -1779,13 +1809,13 @@
       }
     },
     "deleteAccount": {
-      "label": "Delete Account",
+      "label": "Delete account",
       "description": "Permanently delete your account and all associated data",
       "action": "Delete",
       "title": "Delete Account",
       "confirmEmailPrompt": "To confirm, enter your email address:",
       "cancelButton": "Cancel",
-      "confirmButton": "Delete Account",
+      "confirmButton": "Delete account",
       "clinicWarning": {
         "title": "Delete Clinics"
       }
@@ -1855,12 +1885,6 @@
         "always": "Always",
         "responsive": "Tablet only"
       },
-      "reduceMotion": {
-        "title": "Animations",
-        "description": "Disable all animations, transitions, and motion effects",
-        "enabled": "Enabled",
-        "reduced": "Disabled"
-      },
       "unsavedChangesBehaviour": {
         "title": "Unsaved changes",
         "description": "Choose what happens when you leave a form with unsaved changes",
@@ -1888,7 +1912,7 @@
       "status": {
         "active": "Active",
         "trialing": "Trial",
-        "past_due": "Past Due",
+        "past_due": "Past due",
         "canceled": "Canceled",
         "inactive": "Inactive"
       },
@@ -1927,7 +1951,7 @@
           "invoice": "Invoice",
           "plan": "Plan",
           "status": "Status",
-          "renewalDate": "Renewal Date"
+          "renewalDate": "Renewal date"
         }
       }
     }
@@ -2166,10 +2190,10 @@
     "table": {
       "columns": {
         "invoiceNumber": "Invoice #",
-        "patientName": "Patient Name",
+        "patientName": "Patient name",
         "title": "Title",
         "createdAt": "Date",
-        "totalAmount": "Total Amount",
+        "totalAmount": "Total amount",
         "balance": "Balance",
         "status": "Status",
         "address": "Address"
@@ -2184,9 +2208,11 @@
         "cancelled": "Cancelled"
       },
       "actions": {
+        "viewRelatedVisit": "Go to related visit",
+        "viewRelatedTreatmentPlan": "Go to related treatment plan",
         "preview": "Preview invoice",
         "previewDisabledNoItems": "There are no treatments",
-        "togglePayments": "Show/Hide Payments",
+        "togglePayments": "Show/hide payments",
         "delete": "Delete"
       },
       "paymentHistory": {
@@ -2209,7 +2235,7 @@
         "updateAmountDialogCancel": "Cancel",
         "updateAmountDialogConfirm": "Update",
         "updateAmountSuccess": "Payment amount updated successfully",
-        "updateAmountLabel": "New Amount"
+        "updateAmountLabel": "New amount"
       },
       "status": {
         "draft": "Draft",
@@ -2233,22 +2259,26 @@
     },
     "deleteInvoiceDialog": {
       "title": "Delete Invoice",
-      "description": "Are you sure you want to delete invoice {{invoiceNumber}}? This action cannot be undone.",
+      "description": "Are you sure you want to delete invoice {{invoiceNumber}}?",
       "descriptionWithRefund": "Are you sure you want to delete invoice {{invoiceNumber}}? The paid amount of {{amount}} will be moved to the patient's balance.",
-      "cancelButton": "Keep Invoice",
-      "confirmButton": "Delete Invoice",
+      "descriptionWithPayments": "Are you sure you want to delete invoice {{invoiceNumber}}? This invoice has {{amount}} in payments. By default, that amount will not be moved to the patient's balance.",
+      "transferBalanceLabel": "Move {{amount}} to patient balance",
+      "transferBalanceDescription": "Move paid amount to patient balance.",
+      "cancelButton": "Keep invoice",
+      "confirmButton": "Delete invoice",
       "success": "Invoice deleted successfully."
     },
     "paymentDialog": {
       "invoiceNumber": "Invoice #",
       "billTo": "BILL TO",
-      "familyHeadBadge": "Family Head",
+      "familyHeadBadge": "Family head",
       "billDate": "BILL DATE",
       "subtotal": "Subtotal",
       "discount": "Discount",
       "total": "Total",
-      "payWithCash": "Pay with Cash",
-      "cashPayment": "Cash Payment",
+      "totalRemaining": "Total remaining",
+      "payWithCash": "Pay with cash",
+      "cashPayment": "Cash payment",
       "visits": {
         "title": "Visit"
       },
@@ -2259,16 +2289,16 @@
         "noTreatments": "No treatments"
       },
       "cashStep": {
-        "totalPayment": "Total Payment",
+        "totalPayment": "Total payment",
         "amountMustBeGreaterThanZero": "Amount must be greater than zero",
         "pay": "Pay"
       },
       "successStep": {
         "title": "Payment successfully",
         "datePrefix": "Date",
-        "paymentDetails": "Invoice Details",
+        "paymentDetails": "Invoice details",
         "amountPaid": "Amount paid",
-        "totalPaid": "Total Paid",
+        "totalPaid": "Total paid",
         "remaining": "Change",
         "printReceipt": "Preview receipt"
       }
@@ -2276,7 +2306,7 @@
     "paymentDetailsDialog": {
       "title": "Payment Completed",
       "datePrefix": "Date",
-      "paymentDetails": "Invoice Details",
+      "paymentDetails": "Invoice details",
       "billToFamilyHead": "Bill to family head",
       "billToPatient": "Bill to patient",
       "billingStatusPatient": "Patient",
@@ -2285,24 +2315,24 @@
     },
     "paymentPdf": {
       "patient": "Patient",
-      "paymentInformation": "Payment Information",
+      "paymentInformation": "Payment information",
       "invoiceNumber": "Invoice #",
-      "receiptNumber": "Receipt No.",
-      "paymentDate": "Payment Date",
+      "receiptNumber": "Receipt no.",
+      "paymentDate": "Payment date",
       "status": "Status",
-      "summary": "Payment Summary",
+      "summary": "Payment summary",
       "amountApplied": "Amount paid",
       "remainingBalanceAfterPayment": "Amount remaining after payment",
       "notes": "Notes",
-      "defaultClinicName": "Dental Clinic"
+      "defaultClinicName": "Dental clinic"
     },
     "invoicePdf": {
-      "issueDate": "Issue Date",
-      "billTo": "Bill To",
-      "familyHeadBadge": "Family Head",
-      "invoiceNo": "Invoice No.",
+      "issueDate": "Issue date",
+      "billTo": "Bill to",
+      "familyHeadBadge": "Family head",
+      "invoiceNo": "Invoice no.",
       "title": "Title",
-      "treatmentInformation": "Treatment Information",
+      "treatmentInformation": "Treatment information",
       "status": "Status",
       "treatment": "Treatment",
       "description": "Description",
@@ -2314,7 +2344,7 @@
       "total": "Total",
       "treatmentCount_one": "{{count}} treatment",
       "treatmentCount_other": "{{count}} treatments",
-      "defaultClinicName": "Dental Clinic"
+      "defaultClinicName": "Dental clinic"
     }
   },
   "reports": {
@@ -2330,14 +2360,14 @@
       "cancel": "Cancel"
     },
     "columns": {
-      "createdAt": "Created At",
+      "createdAt": "Created at",
       "entityType": "Type",
       "format": "Format",
       "branch": "Branch",
       "duration": "Duration",
-      "createdBy": "Created By",
+      "createdBy": "Created by",
       "status": "Status",
-      "fileSize": "File Size"
+      "fileSize": "File size"
     },
     "labels": {
       "entries_one": "export",
@@ -2397,7 +2427,7 @@
         "all": "All branches"
       },
       "actions": {
-        "start": "Start Export"
+        "start": "Start export"
       },
       "submitFailed": "Failed to start export job.",
       "states": {
@@ -2415,18 +2445,19 @@
         },
         "failed": {
           "title": "Export Failed",
-          "description": "Something went wrong while generating this export."
+          "description": "Something went wrong while generating this export.",
+          "emptyDescription": "No records match the selected filters, so no export file was created."
         }
       }
     }
   },
   "clinic": {
     "stats": {
-      "totalRevenue": "Total Revenue",
-      "clinicRevenue": "Clinic Revenue",
-      "dentistPayouts": "Dentist Payouts",
-      "totalExpenses": "Total Expenses",
-      "netClinicRevenue": "Net Clinic Revenue"
+      "totalRevenue": "Total revenue",
+      "clinicRevenue": "Clinic revenue",
+      "dentistPayouts": "Dentist payouts",
+      "totalExpenses": "Total expenses",
+      "netClinicRevenue": "Net clinic revenue"
     },
     "dentistEarnings": {
       "title": "Dentist Earnings"
@@ -2436,21 +2467,21 @@
     },
     "tables": {
       "tabs": {
-        "topDoctors": "Top Doctors",
+        "topDoctors": "Top dentists",
         "transactions": "Transactions",
         "expenses": "Expenses"
       },
       "topDoctors": {
         "columns": {
-          "name": "Doctor Name",
-          "rate": "Commission Rate",
+          "name": "Dentist name",
+          "rate": "Commission rate",
           "procedures": "Procedures",
           "earnings": "Earnings"
         },
-        "entriesLabel_one": "doctor",
-        "entriesLabel_other": "doctors",
-        "documentsLabel_one": "{{count}} doctor",
-        "documentsLabel_other": "{{count}} doctors",
+        "entriesLabel_one": "dentist",
+        "entriesLabel_other": "dentists",
+        "documentsLabel_one": "{{count}} dentist",
+        "documentsLabel_other": "{{count}} dentists",
         "empty": "No earnings data available",
         "emptyDescription": "Dentist earnings will appear here once payments are recorded."
       },
@@ -2458,8 +2489,8 @@
         "columns": {
           "invoice": "Invoice",
           "total": "Total",
-          "clinic": "Clinic Share",
-          "dentist": "Dentist Share",
+          "clinic": "Clinic share",
+          "dentist": "Dentist share",
           "date": "Date"
         },
         "entriesLabel_one": "transaction",
@@ -2482,17 +2513,17 @@
         "documentsLabel_other": "{{count}} expenses",
         "empty": "No expenses recorded",
         "emptyDescription": "Expenses will appear here once you record stock purchases.",
-        "categoryStockPurchase": "Stock Purchase",
+        "categoryStockPurchase": "Stock purchase",
         "categoryOther": "Other"
       }
     },
     "expenseDetail": {
       "title": "Expense Details",
       "noBranch": "No branch",
-      "items": "Purchased Items",
+      "items": "Purchased items",
       "itemName": "Item",
       "quantity": "Qty",
-      "unitPrice": "Unit Price",
+      "unitPrice": "Unit price",
       "totalPrice": "Total"
     }
   },
@@ -2501,7 +2532,7 @@
     "description": "Navigate faster using keyboard shortcuts",
     "hint": "Press to toggle this dialog",
     "button": {
-      "tooltip": "Keyboard Shortcuts"
+      "tooltip": "Keyboard shortcuts"
     },
     "groups": {
       "general": "General",
@@ -2591,10 +2622,10 @@
     "uploadingImage": "Uploading image...",
     "imageUploaded": "Image uploaded successfully",
     "imageUploadFailed": "Failed to upload image",
-    "clickToUpload": "Click to Upload",
+    "clickToUpload": "Click to upload",
     "clickToSelectFilesForUpload": "Tap to choose files to upload",
     "orDragDrop": "or drag and drop",
-    "maxFileSize": "Max. File size",
+    "maxFileSize": "Max. file size",
     "selectFiles": "Select files",
     "completed": "Completed"
   },
@@ -2605,7 +2636,7 @@
       "inactive": "Inactive"
     },
     "action": {
-      "addTreatment": "Add Treatment"
+      "addTreatment": "Add treatment"
     },
     "columns": {
       "name": "Name",
@@ -2614,7 +2645,7 @@
       "status": "Status",
       "code": "Code",
       "description": "Description",
-      "sortOrder": "Sort Order"
+      "sortOrder": "Sort order"
     },
     "status": {
       "active": "Active",
@@ -2634,7 +2665,7 @@
       "title": "Add Treatment",
       "editTitle": "Edit Treatment",
       "nameLabel": "Name",
-      "namePlaceholder": "e.g., Composite Filling",
+      "namePlaceholder": "e.g., Composite filling",
       "priceLabel": "Price",
       "pricePlaceholder": "e.g., 250",
       "colorLabel": "Color",
@@ -2666,24 +2697,24 @@
   },
   "breadcrumbs": {
     "patient": "Patient",
-    "newStock": "New Stock Item",
-    "editStock": "Edit Stock Item",
-    "staffMember": "Staff Member"
+    "newStock": "New stock item",
+    "editStock": "Edit stock item",
+    "staffMember": "Staff member"
   },
   "allergies": {
     "title": "Allergies",
     "tabs": {
       "all": "All",
-      "danger": "Danger",
+      "danger": "Dangerous",
       "normal": "Normal"
     },
     "columns": {
       "name": "Name",
       "description": "Description",
-      "dangerLevel": "Danger Level"
+      "dangerLevel": "Danger level"
     },
     "action": {
-      "addAllergy": "Add Allergy"
+      "addAllergy": "Add allergy"
     },
     "labels": {
       "entries_one": "allergy",
@@ -2696,14 +2727,14 @@
       "emptyDescription": "Add your first allergy to get started."
     },
     "dangerLevel": {
-      "danger": "Danger",
+      "danger": "Dangerous",
       "normal": "Normal"
     },
     "addAllergyDialog": {
       "title": "Add Allergy",
       "nameLabel": "Name",
       "namePlaceholder": "e.g. Penicillin",
-      "dangerLevelLabel": "Danger Level",
+      "dangerLevelLabel": "Danger level",
       "descriptionLabel": "Description",
       "descriptionPlaceholder": "Describe the allergy...",
       "cancelButton": "Cancel",
@@ -2730,7 +2761,7 @@
   },
   "patientAllergies": {
     "sectionTitle": "Allergies",
-    "hasAllergies": "Has Allergies",
+    "hasAllergies": "Has allergies",
     "comboboxPlaceholder": "Search allergies...",
     "comboboxEmpty": "No allergies",
     "comboboxNoSearchMatch": "No allergies match your search",
@@ -2761,6 +2792,8 @@
     "placeOnTooth": "Drop the treatment on a tooth",
     "attachMedicalEquipment": "Attach equipment",
     "noTreatmentsFound": "No treatments found",
+    "noTreatmentsCriteriaTitle": "No matching treatments",
+    "noTreatmentsCriteriaDescription": "Your criteria doesn't match what's currently in here.",
     "noTreatmentsInCatalogDescription": "No treatments in your catalog yet.",
     "noTreatmentsSearchDescription": "Try adjusting your search",
     "equipmentChipLabel": "Equipment",
@@ -2779,10 +2812,10 @@
       "draft": "Draft",
       "scheduled": "Scheduled",
       "confirmed": "Confirmed",
-      "in_progress": "In Progress",
+      "in_progress": "In progress",
       "completed": "Completed",
       "cancelled": "Cancelled",
-      "no_show": "No Show",
+      "no_show": "No show",
       "late": "Late"
     },
     "priceOverride": {
@@ -2791,15 +2824,15 @@
       "sessionPricePlaceholder": "Enter treatment price",
       "reset": "Reset to original price"
     },
-    "payInvoice": "Pay Invoice",
+    "payInvoice": "Pay invoice",
     "contextMenu": {
-      "goToCalendar": "Go to Patient Calendar",
-      "goToPatientInformation": "Go to Patient Information"
+      "goToCalendar": "Go to patient calendar",
+      "goToPatientInformation": "Go to patient information"
     },
     "deleteInvoiceDialog": {
       "title": "Delete Invoice",
       "description": "Are you sure you want to delete the invoice for {{name}}? This action cannot be undone.",
-      "confirmButton": "Delete Invoice"
+      "confirmButton": "Delete invoice"
     },
     "treatmentPlanCollapseToggle": "Expand or collapse treatment plan",
     "deleteTreatmentPlanDialog": {
@@ -2814,12 +2847,13 @@
     "noResults": "No variables found",
     "selectVisit": "Select a visit",
     "variables": {
-      "patientName": "Patient Name",
-      "clinicName": "Clinic Name",
-      "dentistName": "Dentist Name",
-      "visitDate": "Visit Date",
-      "currentDate": "Current Date",
-      "lastVisitDate": "Last Visit Date"
+      "patientName": "Patient name",
+      "clinicName": "Clinic name",
+      "dentistName": "Dentist name",
+      "visitDate": "Visit date",
+      "currentDate": "Current date",
+      "lastVisitDate": "Last visit date",
+      "nextVisitDate": "Next visit date"
     }
   },
   "sendSms": {
@@ -2827,7 +2861,7 @@
     "title": "Send SMS",
     "description": "Send a text message to the patient",
     "messagePlaceholder": "Type your message...",
-    "send": "Send Message",
+    "send": "Send message",
     "cancel": "Cancel",
     "noPhone": "This patient does not have a phone number.",
     "openedSmsApp": "Opening your SMS app"
@@ -2835,19 +2869,20 @@
   "families": {
     "title": "Families",
     "tabs": {
-      "all": "All Families",
-      "single": "Single Member",
-      "multiple": "Multiple Members"
+      "all": "All families",
+      "outstanding": "Outstanding dues",
+      "upcoming": "Upcoming appointments",
+      "noMembers": "No members"
     },
     "columns": {
       "name": "Name",
-      "headPatient": "Head of Family",
+      "headPatient": "Head of family",
       "memberCount": "Members"
     },
     "action": {
-      "addFamily": "Add Family",
-      "addToFamily": "Add to Family",
-      "setAsHead": "Set as Head"
+      "addFamily": "Add family",
+      "addToFamily": "Add to family",
+      "setAsHead": "Set as head"
     },
     "labels": {
       "entries_one": "family",
@@ -2872,6 +2907,7 @@
       "deleteTitle": "Delete Family",
       "deleteConfirm": "Are you sure you want to delete this family? Members will be unlinked but not deleted.",
       "detailsTitle": "Family Details",
+      "nameLabel": "Family name",
       "namePlaceholder": "Enter family name",
       "noMembers": "No members in this family yet.",
       "removeMember": "Remove member",
@@ -2954,7 +2990,7 @@
       "titlePlaceholder": "e.g. Bug: Patient form crashes on save",
       "descriptionField": "Description",
       "descriptionPlaceholder": "Describe the steps to reproduce the issue...",
-      "submit": "Submit Bug Report"
+      "submit": "Submit bug report"
     }
   }
 }

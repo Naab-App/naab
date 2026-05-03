@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CheckCircleIcon, TrashSimpleIcon, XIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { getAttachmentAppearance } from '@/components/pages/_app/patient-detail/tab-patient-information/attachment-file-appearance';
@@ -16,7 +16,6 @@ interface PendingUploadRowProps {
 
 export function PendingUploadRow(props: PendingUploadRowProps) {
   const { t } = useTranslation();
-  const reduceMotion = useReducedMotion();
   const isUploading = props.upload.status === 'uploading';
   const isAttached = props.upload.status === 'attached';
   const isError = props.upload.status === 'error';
@@ -27,9 +26,7 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
     fileName: props.upload.file.name
   });
 
-  const statusTransition = reduceMotion
-    ? { duration: 0 }
-    : { duration: 0.12, ease: 'easeInOut' as const };
+  const statusTransition = { duration: 0.12, ease: 'easeInOut' as const };
   const statusText = isUploading
     ? t('fileUpload.uploading')
     : isAttached
@@ -88,9 +85,9 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
                   isAttached && 'text-success font-medium',
                   isError && 'text-destructive'
                 )}
-                initial={{ opacity: reduceMotion ? 1 : 0 }}
+                initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: reduceMotion ? 1 : 0 }}
+                exit={{ opacity: 0 }}
                 transition={statusTransition}
               >
                 {isAttached && (

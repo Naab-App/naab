@@ -3,7 +3,6 @@ import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 type AvatarImageLoadingStatus = 'idle' | 'loading' | 'loaded' | 'error';
 
@@ -20,12 +19,7 @@ export function useClinicSwitcher() {
   );
   const [clinicImageLoadingStatus, setClinicImageLoadingStatus] =
     useState<AvatarImageLoadingStatus>('error');
-  const reduceMotion = useUserPreferencesStore(
-    (s) => s.appearance.reduceMotion
-  );
-  const iconTransition = reduceMotion
-    ? { duration: 0 }
-    : { duration: 0.3, ease: [0.4, 0, 0.2, 1] as const };
+  const iconTransition = { duration: 0.3, ease: [0.4, 0, 0.2, 1] as const };
 
   const handleSwitchClinic = () => {
     navigate({ to: '/select-clinic' });

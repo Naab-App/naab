@@ -12,7 +12,6 @@ import type {
   InvoiceStatus
 } from '@/lib/convex/data/invoices';
 import { hooks as invoiceHooks } from '@/lib/convex/data/invoices';
-import { downloadInvoice as previewInvoice } from '@/utils/pages/_app/sales/download-invoice';
 import {
   CalendarCheckIcon,
   CaretDownIcon,
@@ -40,6 +39,8 @@ import { useTableSort } from '@/hooks/common/sorting';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
+import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
+import { downloadInvoice as previewInvoice } from '@/utils/pages/_app/sales/download-invoice';
 
 const INVOICES_SORT_MAPPING: ColumnSortMapping<InvoiceSortBy> = {
   invoiceNumber: 'invoiceNumber',
@@ -192,6 +193,16 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
   const invoicesQuery = invoiceHooks.useGetInvoices(queryParams, {
     enabled: shouldFetch
   });
+  const sourceQueryParams = useMemo<GetInvoicesQueryParams>(
+    () => ({
+      ...(props?.patientId ? { patientId: props.patientId } : {}),
+      limit: 1
+    }),
+    [props?.patientId]
+  );
+  const sourceInvoicesQuery = invoiceHooks.useGetInvoices(sourceQueryParams, {
+    enabled: shouldFetch
+  });
   const listData = invoicesQuery.data;
 
   const toggleRowExpansion = useCallback((rowId: string) => {
@@ -247,15 +258,39 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
     [navigate]
   );
 
-  const handleNavigateToVisit = useCallback(
+  const handleNavigateToRelatedRecord = useCallback(
     (invoice: InvoiceListItem) => {
-      if (!invoice.patientId || !invoice.visitId) {
+      if (!invoice.patientId) {
         return;
       }
+
+      if (invoice.treatmentPlanId) {
+        navigate({
+          to: '/patients/$patientId',
+          params: { patientId: invoice.patientId },
+          search: {
+            tab: 'teeth-diagram',
+            visitId: undefined,
+            treatmentPlanId: invoice.treatmentPlanId
+          }
+        });
+
+        return;
+      }
+
+      if (!invoice.visitId) {
+        return;
+      }
+
+      preparePatientVisitHighlight(invoice.visitId);
       navigate({
         to: '/patients/$patientId',
         params: { patientId: invoice.patientId },
-        search: { tab: 'teeth-diagram', visitId: invoice.visitId }
+        search: {
+          tab: 'teeth-diagram',
+          visitId: invoice.visitId,
+          treatmentPlanId: undefined
+        }
       });
     },
     [navigate]
@@ -412,7 +447,10 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
       getActions: (invoice) => {
         const canDelete = !!onDeleteInvoice;
         const canOpenPatientDetails = !!invoice.patientId;
-        const canOpenVisit = !!(invoice.patientId && invoice.visitId);
+        const canOpenRelatedRecord = !!(
+          invoice.patientId &&
+          (invoice.visitId || invoice.treatmentPlanId)
+        );
         const canExpandRow = canExpand(invoice);
         const expanded = expandedRows.has(invoice.id);
         const hasSubTableItems = (invoice.payments?.length ?? 0) > 0;
@@ -420,14 +458,16 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
         const canPreviewInvoice = invoiceHasOrderItemsForPreview(invoice);
 
         return [
-          ...(canOpenVisit
+          ...(canOpenRelatedRecord
             ? [
                 {
-                  key: 'viewVisit',
-                  label: t('bigCalendar.navigateToVisit.confirm'),
+                  key: 'viewRelatedRecord',
+                  label: invoice.treatmentPlanId
+                    ? t('sales.table.actions.viewRelatedTreatmentPlan')
+                    : t('sales.table.actions.viewRelatedVisit'),
                   icon: CalendarCheckIcon,
                   hideInInline: true,
-                  onClick: () => handleNavigateToVisit(invoice)
+                  onClick: () => handleNavigateToRelatedRecord(invoice)
                 }
               ]
             : []),
@@ -500,7 +540,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
       expandedRows,
       handlePreview,
       handleNavigateToPatient,
-      handleNavigateToVisit,
+      handleNavigateToRelatedRecord,
       isMobile,
       onDeleteInvoice,
       t,
@@ -523,6 +563,9 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
     expandRow,
     isRowExpanded,
     canExpand,
+    isSourceEmpty:
+      sourceInvoicesQuery.data !== undefined &&
+      sourceInvoicesQuery.data.meta.total === 0,
     isLoading: invoicesQuery.isPending,
     isFetching: invoicesQuery.isFetching,
     isError: invoicesQuery.isError,

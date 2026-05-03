@@ -52,7 +52,9 @@ function clearStaffNotificationScrollTargetId() {
     return;
   }
 
-  window.sessionStorage.removeItem(STAFF_NOTIFICATION_SCROLL_TARGET_STORAGE_KEY);
+  window.sessionStorage.removeItem(
+    STAFF_NOTIFICATION_SCROLL_TARGET_STORAGE_KEY
+  );
 }
 
 function resolveStaffHighlightMemberId(
@@ -191,15 +193,16 @@ export function useStaffPage() {
     }
 
     return params;
-  }, [
-    search,
-    tableFilters.serializedFilter,
-    tableSort.sortParams,
-    tabFilter
-  ]);
+  }, [search, tableFilters.serializedFilter, tableSort.sortParams, tabFilter]);
   const memberRowsQuery = staffHooks.useGetStaffMembers(queryParams, {
     enabled: !!activeClinicId
   });
+  const sourceMemberRowsQuery = staffHooks.useGetStaffMembers(
+    {},
+    {
+      enabled: !!activeClinicId
+    }
+  );
   const memberRows = memberRowsQuery.data;
 
   const { members, pending, dentists } = useMemo(
@@ -234,6 +237,16 @@ export function useStaffPage() {
     [navigate]
   );
 
+  const handleActiveStaffClick = useCallback(
+    (staff: StaffMember) => {
+      navigate({
+        to: '/staff/$memberId',
+        params: { memberId: staff.memberId }
+      });
+    },
+    [navigate]
+  );
+
   const staff = useStaff({
     membersData: members,
     invitationsData: pending,
@@ -242,7 +255,8 @@ export function useStaffPage() {
     isFetching: !!activeClinicId && memberRowsQuery.isFetching,
     tableSorting: tableSort.sorting,
     tabFilter,
-    onTabFilterChange: handleTabFilterChange
+    onTabFilterChange: handleTabFilterChange,
+    onActiveStaffClick: handleActiveStaffClick
   });
   const staffHighlightTargetId = memberId ?? staffScrollTargetId;
   const highlightedRowId = useMemo(
@@ -286,6 +300,9 @@ export function useStaffPage() {
     staff,
     advancedFilters: tableFilters.advancedFilters,
     onSearchChange: setSearch,
+    isSourceEmpty:
+      sourceMemberRowsQuery.data !== undefined &&
+      sourceMemberRowsQuery.data.length === 0,
     highlightedRowId,
     onHighlightHandled: handleStaffHighlightHandled,
     tableSort

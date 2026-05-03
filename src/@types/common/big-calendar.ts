@@ -27,6 +27,7 @@ export interface CalendarDoctor {
   avatar: string | null;
   specialty: string;
   color: string;
+  isArchived?: boolean;
 }
 
 export type InvoiceStatus = 'pending' | 'partial' | 'paid';

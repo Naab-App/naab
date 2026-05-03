@@ -9,7 +9,6 @@ import {
 } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { toast } from '@/components/ui/toast';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
@@ -28,6 +27,7 @@ import {
 } from '@/components/ui/empty';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
+import { toast } from '@/components/ui/toast';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useDebounce } from '@/hooks/common/debounce';
 import { cn } from '@/utils/common/cn';
@@ -127,13 +127,13 @@ function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
                   <UsersFourIcon className="size-5" weight="duotone" />
                 </EmptyMedia>
                 <EmptyTitle>
-                  {props.search
-                    ? t('families.dialog.noFamiliesFound')
+                  {props.search.trim()
+                    ? t('common.dataTable.criteriaEmptyTitle')
                     : t('families.dialog.noFamilies')}
                 </EmptyTitle>
                 <EmptyDescription>
-                  {props.search
-                    ? t('families.dialog.noFamiliesFoundDescription')
+                  {props.search.trim()
+                    ? t('common.dataTable.criteriaEmptyDescription')
                     : t('families.dialog.noFamiliesDescription')}
                 </EmptyDescription>
               </EmptyHeader>
@@ -269,15 +269,28 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
 
     const selectedFamilyId = selectedFamily.id;
     const currentFamilyId = props.currentFamilyId ?? null;
+    const previousFamilyId =
+      currentFamilyId && currentFamilyId !== selectedFamilyId
+        ? currentFamilyId
+        : null;
 
     try {
       setIsSaving(true);
 
-      if (currentFamilyId && currentFamilyId !== selectedFamilyId) {
-        const currentFamilyDetail = await queryClient.fetchQuery(
-          api.families.queryOptions.detail(currentFamilyId)
-        );
+      const [currentFamilyDetail, familyDetail] = await Promise.all([
+        previousFamilyId
+          ? queryClient.fetchQuery(
+              api.families.queryOptions.detail(previousFamilyId)
+            )
+          : Promise.resolve(null),
+        queryClient.fetchQuery(api.families.queryOptions.detail(selectedFamilyId))
+      ]);
 
+      const memberUpdates: Array<
+        ReturnType<typeof manageMembersMutation.mutateAsync>
+      > = [];
+
+      if (previousFamilyId && currentFamilyDetail) {
         const remainingMemberIds = (currentFamilyDetail.members ?? [])
           .map((member) => member.id)
           .filter((memberId) => memberId !== props.patientId);
@@ -288,18 +301,16 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
             ? currentFamilyDetail.headPatientId
             : (remainingMemberIds[0] ?? null);
 
-        await manageMembersMutation.mutateAsync({
-          familyId: currentFamilyId,
-          body: {
-            memberPatientIds: remainingMemberIds,
-            headPatientId: nextHeadPatientId
-          }
-        });
+        memberUpdates.push(
+          manageMembersMutation.mutateAsync({
+            familyId: previousFamilyId,
+            body: {
+              memberPatientIds: remainingMemberIds,
+              headPatientId: nextHeadPatientId
+            }
+          })
+        );
       }
-
-      const familyDetail = await queryClient.fetchQuery(
-        api.families.queryOptions.detail(selectedFamilyId)
-      );
 
       const updatedMemberIds = Array.from(
         new Set([
@@ -312,13 +323,17 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
           ? props.patientId
           : familyDetail.headPatientId;
 
-      await manageMembersMutation.mutateAsync({
-        familyId: selectedFamilyId,
-        body: {
-          memberPatientIds: updatedMemberIds,
-          headPatientId: nextHeadPatientId
-        }
-      });
+      memberUpdates.push(
+        manageMembersMutation.mutateAsync({
+          familyId: selectedFamilyId,
+          body: {
+            memberPatientIds: updatedMemberIds,
+            headPatientId: nextHeadPatientId
+          }
+        })
+      );
+
+      await Promise.all(memberUpdates);
 
       toast.success(
         t(

@@ -4,7 +4,6 @@ import {
   DialogFooter,
   DialogWrapper,
   DialogWrapperForm,
-  useDialog,
   useDialogWrapperFormId
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
@@ -12,6 +11,7 @@ import {
   FormControl,
   FormField,
   FormItem,
+  FormLabel,
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -23,7 +23,6 @@ interface FamilyDialogProps {
 
 function FamilyDialogContent(props: FamilyDialogProps) {
   const { t } = useTranslation();
-  const { isMobile } = useDialog();
   const dialog = props.familyDialog;
 
   return (
@@ -32,19 +31,17 @@ function FamilyDialogContent(props: FamilyDialogProps) {
       onSubmit={dialog.onSubmit}
       className="flex flex-col gap-y-6"
     >
-      <div className={isMobile ? undefined : 'grid gap-5 px-6'}>
+      <div className="grid gap-5 px-6">
         <FormField
           control={dialog.form.control}
           name="name"
           render={({ field }) => (
             <FormItem>
+              <FormLabel required>{t('families.dialog.nameLabel')}</FormLabel>
               <FormControl>
                 <Input
                   autoComplete="off"
                   autoFocus
-                  {...(isMobile
-                    ? { size: '3xl' as const, variant: 'ghost' as const }
-                    : {})}
                   placeholder={t('families.dialog.namePlaceholder')}
                   {...field}
                 />
@@ -68,6 +65,7 @@ function FamilyDialogFooter(props: FamilyDialogProps) {
       <Button
         type="submit"
         variant="primary"
+        size="lgTall"
         layout="dialogAction"
         form={formId}
       >

@@ -105,7 +105,7 @@ export function useBilling() {
           id: planId,
           nameKey: PLAN_UI_META[planId].nameKey,
           descriptionKey: PLAN_UI_META[planId].descriptionKey,
-          price: amounts.annualPerMonth,
+          price: amounts.monthlyPerMonth,
           priceAnnual: amounts.annualPerMonth,
           isCurrent: planId === currentPlanId,
           actionLabelKey: getPlanActionLabelKey(planId, currentPlanId),
@@ -126,7 +126,7 @@ export function useBilling() {
         descriptionKey:
           PLAN_UI_META[planId]?.descriptionKey ??
           `settings.billing.plans.${planId}.description`,
-        price: amounts.annualPerMonth,
+        price: amounts.monthlyPerMonth,
         priceAnnual: amounts.annualPerMonth,
         isCurrent: planId === currentPlanId,
         actionLabelKey: getPlanActionLabelKey(planId, currentPlanId),
@@ -151,11 +151,12 @@ export function useBilling() {
     [currentPlanId]
   );
 
-  const { columns, data, action, labels } = useBillingHistoryTable({
-    t,
-    i18n,
-    subscriptionData
-  });
+  const { columns, data, action, labels, searchFields } =
+    useBillingHistoryTable({
+      t,
+      i18n,
+      subscriptionData
+    });
 
   return {
     plans,
@@ -164,6 +165,7 @@ export function useBilling() {
     data,
     action,
     labels,
+    searchFields,
     isLoading: subscriptionData.isLoading,
     subscriptionStatus: subscriptionData.status,
     isTrialing: subscriptionData.isTrialing,

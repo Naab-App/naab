@@ -39,6 +39,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
           <Button
             type="button"
             variant="destructive"
+            size="lgTall"
             layout="grow"
             onClick={deleteAccountDialog.handleDelete}
             disabled={!deleteAccountDialog.canDelete}

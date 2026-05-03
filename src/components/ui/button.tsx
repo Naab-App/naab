@@ -38,7 +38,7 @@ const buttonVariants = cva(
           'text-text-secondary hover:bg-background-elevated bg-background-surface border-border-default text-sm font-medium min-w-10 h-10',
         paginationActive:
           'text-primary bg-secondary hover:bg-secondary-hover border-primary/30 text-sm font-medium min-w-10 h-10',
-        
+
         input:
           'w-full justify-start border-border-default bg-background-base text-text-tertiary shadow-none font-normal transition-all duration-200 ease-out hover:border-border-dark active:bg-background-elevated focus-visible:border-border-dark focus-visible:ring-2 focus-visible:ring-border-default/25 cursor-pointer'
       },
@@ -50,7 +50,7 @@ const buttonVariants = cva(
         md: 'h-10 px-2',
         lg: 'py-2 px-4 text-sm h-9',
         lgTall: 'py-2 px-4 text-sm h-10',
-        
+
         lgp: 'py-2 px-4 text-sm h-11 font-medium',
         xl: 'py-2 px-4 text-sm h-11',
         '2xl': 'py-3 px-4 text-base h-12 font-medium',
@@ -103,7 +103,6 @@ const SPRING_TRANSITION = {
   damping: 25,
   mass: 0.8
 } as const;
-
 
 const PREFIX_ICON_SWAP_VARIANTS = {
   initial: { opacity: 0 },
@@ -167,7 +166,7 @@ export type ButtonProps = React.ComponentProps<'button'> &
     suffixIconProps?: Partial<IconProps>;
     loading?: boolean;
     loadingProps?: Partial<LoadingSpinnerProps>;
-    
+
     inputSidebarExpanded?: boolean;
   };
 
@@ -340,7 +339,7 @@ function Button(props: ButtonProps) {
             'truncate min-w-0',
             isInputVariant && 'flex-1 self-center px-3 text-start',
             inputSidebarCollapse &&
-              'transition-opacity duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:duration-0',
+              'transition-opacity duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]',
             inputSidebarCollapse &&
               (inputSidebarExpanded ? 'opacity-100' : 'opacity-0')
           )}

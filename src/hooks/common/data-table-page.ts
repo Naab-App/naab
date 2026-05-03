@@ -16,6 +16,7 @@ import type {
 } from '@/@types/common/data-table';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import type { ColumnDef, VisibilityState } from '@tanstack/react-table';
+import { useTranslation } from 'react-i18next';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { ColumnSettingsResultHook } from '@/hooks/common/column-settings';
@@ -87,6 +88,7 @@ export function useDataTablePage<
   TTab extends string = string
 >(props: DataTablePageProps<TData, TValue, TTab>): DataTablePageResult<TData> {
   const { isMobile } = useBreakpoint();
+  const { t } = useTranslation();
   const registerDataTablePage = usePageCapabilitiesStore(
     (state) => state.registerDataTablePage
   );
@@ -170,6 +172,18 @@ export function useDataTablePage<
     mobileScroll.displayData,
     isLoading
   );
+  const labels = useMemo(
+    () => ({
+      ...props.labels,
+      criteriaEmptyTitle:
+        props.labels?.criteriaEmptyTitle ??
+        t('common.dataTable.criteriaEmptyTitle'),
+      criteriaEmptyDescription:
+        props.labels?.criteriaEmptyDescription ??
+        t('common.dataTable.criteriaEmptyDescription')
+    }),
+    [props.labels, t]
+  );
   if (!isLoading) {
     hasSettledOnceRef.current = true;
   }
@@ -245,12 +259,15 @@ export function useDataTablePage<
   ]);
   const dataTable = useDataTable({
     columns: props.columns,
-    data: tableData,
+    data: displayedData,
     tabs: props.tabs,
     pageSize: mobileScroll.effectivePageSize,
     initialTabFilter: props.tabFilter,
     onVisibleRowsChange: props.onVisibleRowsChange,
     customFilterFn: props.customFilterFn,
+    advancedFilterData: hasExternalAdvancedFilters
+      ? undefined
+      : internalFilters.advancedFilterData,
     searchFields: props.searchFields,
     initialSorting: props.initialSorting,
     onSortingChange: props.onSortingChange,
@@ -624,9 +641,20 @@ export function useDataTablePage<
       : dataTable.tabFilter,
     handleTabChange
   };
+  const activeTabFilter =
+    (props.tabFilter as string | undefined) ?? dataTable.tabFilter;
+  const hasServerSideCriteria =
+    (props.serverSideSearch && dataTable.searchQuery.trim().length > 0) ||
+    ((props.manualTabFilter || props.serverSideTabs) &&
+      activeTabFilter !== 'all') ||
+    (hasExternalAdvancedFilters && (advancedFilters?.isActive ?? false));
+  const isSourceEmpty =
+    props.isSourceEmpty ??
+    (hasServerSideCriteria ? false : displayedData.length === 0);
   const coreProps: DataTableCoreProps<TData> = {
     dataTable,
-    labels: props.labels,
+    labels,
+    isSourceEmpty,
     rowActions: props.rowActions,
     onRowClick: props.onRowClick,
     isRowClickable: props.isRowClickable,
@@ -660,7 +688,7 @@ export function useDataTablePage<
     isLoading,
     isLoadingMore: mobileScroll.isLoadingMore,
     isMobile,
-    labels: props.labels,
+    labels,
     onSearchChange: props.onSearchChange,
     onTabPrefetch: props.onTabPrefetch ? handleTabPrefetch : undefined,
     scrollContainerRef,

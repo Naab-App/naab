@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { normalizeIsraelPalestinePhone } from '@/utils/common/normalize-israel-palestine-phone';
 import { CaretDownIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +19,7 @@ import { useDirection } from '@/hooks/common/direction';
 import { usePhoneInput } from '@/hooks/common/phone-input';
 import { cn } from '@/utils/common/cn';
 import { isDataInvalid } from '@/utils/common/data-invalid';
+import { normalizeIsraelPalestinePhone } from '@/utils/common/normalize-israel-palestine-phone';
 
 const phoneInputVariants = cva(
   'flex shrink-0 cursor-text items-center bg-background-base border placeholder:text-text-tertiary overflow-hidden transition-colors duration-150',
@@ -54,7 +54,7 @@ interface PhoneInputProps extends PhoneInputVariantProps {
   value?: string;
   onChange?: (value: string) => void;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
-  
+
   normalizeIlPsOnBlur?: boolean;
   defaultCountryCode?: string;
   placeholder?: string;
@@ -202,7 +202,11 @@ export function PhoneInput(props: PhoneInputProps) {
                   <EmptyMedia variant="icon">
                     <MagnifyingGlassIcon className="size-5" />
                   </EmptyMedia>
-                  <EmptyTitle>{t('phoneInput.noCountriesFound')}</EmptyTitle>
+                  <EmptyTitle>
+                    {phoneInput.searchQuery.trim()
+                      ? t('common.dataTable.criteriaEmptyDescription')
+                      : t('phoneInput.noCountriesFound')}
+                  </EmptyTitle>
                 </EmptyHeader>
               </Empty>
             </div>

@@ -1,13 +1,4 @@
-import {
-  type ChangeEvent,
-  type FormEvent,
-  type PointerEvent,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   OTP_RESEND_COOLDOWN_MS,
   clearOtpResendCooldown,
@@ -24,16 +15,12 @@ import {
   createVerifyOtpFormSchema
 } from '@/schemas/pages/_auth/verify-otp';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type UseHotkeyOptions, useHotkey } from '@tanstack/react-hotkeys';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-otp';
-import {
-  isOtpSlotReachable,
-  resolveOtpBackspaceChange
-} from '@/hooks/pages/_auth/verify-otp-keyboard';
+import { useOtpResendCooldownSeconds } from '@/hooks/common/otp-resend-cooldown-seconds';
 import { hapticTap } from '@/utils/common/haptics';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
 
@@ -43,40 +30,6 @@ const CONVEX_MODE_OVERRIDES = {
 const CONVEX_AUTH_INVALID_CODE_MESSAGE = 'Could not verify code';
 
 export type VerifyOtpHook = ReturnType<typeof useVerifyOtp>;
-
-interface ReplaceOtpDigitOptions {
-  otpSlots: string[];
-  digit: string;
-  index: number;
-  otpLength: number;
-}
-
-interface VerifyOtpKeyboardHotkeysProps {
-  enabled: boolean;
-  onDigit: (event: KeyboardEvent) => void;
-  onDeleteBackward: (event: KeyboardEvent) => void;
-  onMoveBackward: (event: KeyboardEvent) => void;
-  onMoveForward: (event: KeyboardEvent) => void;
-}
-
-function getOtpSlots(code: string, otpLength: number): string[] {
-  return Array.from({ length: otpLength }, (_, index) => code[index] ?? '');
-}
-
-function replaceOtpDigit(options: ReplaceOtpDigitOptions): string[] {
-  const nextSlots = options.otpSlots.slice(0, options.otpLength);
-  nextSlots[options.index] = options.digit;
-
-  return nextSlots;
-}
-
-function sanitizeOtpCode(value: string, otpLength: number): string {
-  return value.replace(/\D/g, '').slice(0, otpLength);
-}
-
-function isDigitKey(key: string): boolean {
-  return /^[0-9]$/.test(key);
-}
 
 function isConvexAuthInvalidVerificationCode(error: unknown): boolean {
   if (!error || typeof error !== 'object') {
@@ -88,72 +41,6 @@ function isConvexAuthInvalidVerificationCode(error: unknown): boolean {
     typeof message === 'string' &&
     message.includes(CONVEX_AUTH_INVALID_CODE_MESSAGE)
   );
-}
-
-function getOtpCode(otpSlots: string[]): string {
-  return otpSlots.join('');
-}
-
-function getFirstEmptyOtpIndex(otpSlots: string[]): number | null {
-  const emptyIndex = otpSlots.findIndex((slot) => !slot);
-
-  return emptyIndex === -1 ? null : emptyIndex;
-}
-
-function getNextActiveOtpIndex(options: {
-  currentIndex: number;
-  nextOtpSlots: string[];
-  otpLength: number;
-}): number {
-  const nextIndex = Math.min(options.currentIndex + 1, options.otpLength - 1);
-  const firstEmptyIndex = getFirstEmptyOtpIndex(options.nextOtpSlots);
-
-  if (
-    firstEmptyIndex !== null &&
-    options.currentIndex === options.otpLength - 1
-  ) {
-    return firstEmptyIndex;
-  }
-
-  return nextIndex;
-}
-
-function getResendCooldownSecondsRemaining(
-  resendAvailableAt: Date | null
-): number {
-  if (!resendAvailableAt) {
-    return 0;
-  }
-  const msRemaining = resendAvailableAt.getTime() - Date.now();
-
-  return Math.max(0, Math.ceil(msRemaining / 1000));
-}
-
-function useVerifyOtpKeyboardHotkeys(props: VerifyOtpKeyboardHotkeysProps) {
-  const options = useMemo<UseHotkeyOptions>(
-    () => ({
-      enabled: props.enabled,
-      ignoreInputs: false,
-      preventDefault: false,
-      stopPropagation: false,
-      conflictBehavior: 'allow'
-    }),
-    [props.enabled]
-  );
-
-  useHotkey('0', props.onDigit, options);
-  useHotkey('1', props.onDigit, options);
-  useHotkey('2', props.onDigit, options);
-  useHotkey('3', props.onDigit, options);
-  useHotkey('4', props.onDigit, options);
-  useHotkey('5', props.onDigit, options);
-  useHotkey('6', props.onDigit, options);
-  useHotkey('7', props.onDigit, options);
-  useHotkey('8', props.onDigit, options);
-  useHotkey('9', props.onDigit, options);
-  useHotkey('Backspace', props.onDeleteBackward, options);
-  useHotkey('ArrowLeft', props.onMoveBackward, options);
-  useHotkey('ArrowRight', props.onMoveForward, options);
 }
 
 export function useVerifyOtp() {
@@ -173,58 +60,26 @@ export function useVerifyOtp() {
   const [resendAvailableAt, setResendAvailableAt] = useState<Date | null>(() =>
     resolveInitialResendAvailableAt(type, email)
   );
-  const [resendCooldownSecondsRemaining, setResendCooldownSecondsRemaining] =
-    useState(() => getResendCooldownSecondsRemaining(resendAvailableAt));
+  const resendCooldownSecondsRemaining =
+    useOtpResendCooldownSeconds(resendAvailableAt);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const lastSubmittedOtpRef = useRef<string | null>(null);
-  const [activeOtpIndex, setActiveOtpIndex] = useState(0);
-  const [otpSlots, setOtpSlots] = useState(() =>
-    getOtpSlots(FORM_DEFAULT_VALUES.code, otpLength)
-  );
   const form = useForm<VerifyOtpFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
-  const code = getOtpCode(otpSlots);
-  const isOtpComplete = otpSlots.every((slot) => !!slot);
   const clearRejectedOtpCode = useCallback(() => {
-    lastSubmittedOtpRef.current = null;
     form.reset(FORM_DEFAULT_VALUES);
-    setOtpSlots(getOtpSlots(FORM_DEFAULT_VALUES.code, otpLength));
-    setActiveOtpIndex(0);
     window.requestAnimationFrame(() => {
       inputRef.current?.focus();
       inputRef.current?.setSelectionRange(0, 0);
     });
-  }, [form, otpLength]);
+  }, [form]);
 
-  useEffect(() => {
-    setActiveOtpIndex((currentIndex) => {
-      return Math.min(currentIndex, otpLength - 1);
-    });
-  }, [otpLength]);
   useEffect(() => {
     setResendAvailableAt(resolveInitialResendAvailableAt(type, email));
   }, [type, email]);
-  useEffect(() => {
-    const syncResendCooldownSeconds = () => {
-      setResendCooldownSecondsRemaining(
-        getResendCooldownSecondsRemaining(resendAvailableAt)
-      );
-    };
-
-    syncResendCooldownSeconds();
-    if (!resendAvailableAt) {
-      return;
-    }
-    const intervalId = window.setInterval(syncResendCooldownSeconds, 1000);
-
-    return () => {
-      window.clearInterval(intervalId);
-    };
-  }, [resendAvailableAt]);
   useEffect(() => {
     if (!resendAvailableAt) {
       return;
@@ -247,7 +102,7 @@ export function useVerifyOtp() {
     const timeoutId = window.setTimeout(() => {
       setResendAvailableAt(null);
       clearOtpResendCooldown(flow, emailForStorage);
-    }, msRemaining + 1000);
+    }, msRemaining);
 
     return () => {
       window.clearTimeout(timeoutId);
@@ -342,223 +197,6 @@ export function useVerifyOtp() {
     await verifyOtp(values.code);
   });
 
-  useEffect(() => {
-    if (!isOtpComplete) {
-      lastSubmittedOtpRef.current = null;
-
-      return;
-    }
-    if (isVerifying || lastSubmittedOtpRef.current === code) {
-      return;
-    }
-
-    lastSubmittedOtpRef.current = code;
-    void onSubmit();
-  }, [code, isOtpComplete, isVerifying, onSubmit]);
-
-  const setOtpSlotValues = useCallback(
-    (nextOtpSlots: string[]) => {
-      const nextSlots = Array.from(
-        { length: otpLength },
-        (_, index) => nextOtpSlots[index] ?? ''
-      );
-      const nextCode = getOtpCode(nextSlots);
-
-      form.clearErrors('code');
-      form.setValue('code', nextCode, {
-        shouldDirty: true,
-        shouldTouch: true,
-        shouldValidate: form.formState.isSubmitted
-      });
-      setOtpSlots(nextSlots);
-    },
-    [form, otpLength]
-  );
-  const onOtpInputChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const nextCode = sanitizeOtpCode(event.currentTarget.value, otpLength);
-      const nextSlots = getOtpSlots(nextCode, otpLength);
-      const firstEmptyIndex = getFirstEmptyOtpIndex(nextSlots);
-
-      setOtpSlotValues(nextSlots);
-      setActiveOtpIndex(firstEmptyIndex ?? otpLength - 1);
-    },
-    [otpLength, setOtpSlotValues]
-  );
-  const isOtpSlotIndexReachable = useCallback(
-    (index: number) =>
-      isOtpSlotReachable({
-        index,
-        otpLength
-      }),
-    [otpLength]
-  );
-  const handleOtpSlotClick = useCallback(
-    (index: number) => {
-      if (isVerifying || !isOtpSlotIndexReachable(index)) {
-        return;
-      }
-
-      setActiveOtpIndex(index);
-      inputRef.current?.focus();
-      inputRef.current?.setSelectionRange(index, index);
-    },
-    [isOtpSlotIndexReachable, isVerifying]
-  );
-  const handleOtpSlotPointerDown = useCallback(
-    (event: PointerEvent<HTMLButtonElement>, index: number) => {
-      event.preventDefault();
-      handleOtpSlotClick(index);
-    },
-    [handleOtpSlotClick]
-  );
-  const handleOtpInputBeforeInput = useCallback(
-    (event: FormEvent<HTMLInputElement>) => {
-      if (
-        isVerifying ||
-        typeof InputEvent === 'undefined' ||
-        !(event.nativeEvent instanceof InputEvent)
-      ) {
-        return;
-      }
-
-      if (event.nativeEvent.inputType === 'deleteContentBackward') {
-        const nextOtpChange = resolveOtpBackspaceChange({
-          otpSlots,
-          cursorIndex: activeOtpIndex,
-          otpLength
-        });
-
-        if (!nextOtpChange) {
-          return;
-        }
-
-        event.preventDefault();
-        setOtpSlotValues(nextOtpChange.otpSlots);
-        setActiveOtpIndex(nextOtpChange.cursorIndex);
-
-        return;
-      }
-
-      const digit = event.nativeEvent.data ?? '';
-
-      if (!isDigitKey(digit)) {
-        return;
-      }
-
-      event.preventDefault();
-
-      const nextOtpSlots = replaceOtpDigit({
-        otpSlots,
-        digit,
-        index: activeOtpIndex,
-        otpLength
-      });
-
-      setOtpSlotValues(nextOtpSlots);
-      setActiveOtpIndex(
-        getNextActiveOtpIndex({
-          currentIndex: activeOtpIndex,
-          nextOtpSlots,
-          otpLength
-        })
-      );
-    },
-    [activeOtpIndex, isVerifying, otpLength, otpSlots, setOtpSlotValues]
-  );
-  const handleOtpDigit = useCallback(
-    (event: KeyboardEvent) => {
-      if (event.isComposing || !isDigitKey(event.key)) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-
-      const nextOtpSlots = replaceOtpDigit({
-        otpSlots,
-        digit: event.key,
-        index: activeOtpIndex,
-        otpLength
-      });
-
-      setOtpSlotValues(nextOtpSlots);
-      setActiveOtpIndex(
-        getNextActiveOtpIndex({
-          currentIndex: activeOtpIndex,
-          nextOtpSlots,
-          otpLength
-        })
-      );
-    },
-    [activeOtpIndex, otpLength, otpSlots, setOtpSlotValues]
-  );
-  const handleOtpDeleteBackward = useCallback(
-    (event: KeyboardEvent) => {
-      if (event.isComposing) {
-        return;
-      }
-
-      const nextOtpChange = resolveOtpBackspaceChange({
-        otpSlots,
-        cursorIndex: activeOtpIndex,
-        otpLength
-      });
-
-      if (!nextOtpChange) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-      setOtpSlotValues(nextOtpChange.otpSlots);
-      setActiveOtpIndex(nextOtpChange.cursorIndex);
-    },
-    [activeOtpIndex, otpLength, otpSlots, setOtpSlotValues]
-  );
-  const handleOtpMoveBackward = useCallback(
-    (event: KeyboardEvent) => {
-      if (event.isComposing) {
-        return;
-      }
-
-      const previousIndex = activeOtpIndex - 1;
-      if (previousIndex < 0) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-      setActiveOtpIndex(previousIndex);
-    },
-    [activeOtpIndex]
-  );
-  const handleOtpMoveForward = useCallback(
-    (event: KeyboardEvent) => {
-      if (event.isComposing) {
-        return;
-      }
-
-      const nextIndex = activeOtpIndex + 1;
-      if (nextIndex >= otpLength) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-      setActiveOtpIndex(nextIndex);
-    },
-    [activeOtpIndex, otpLength]
-  );
-
-  useVerifyOtpKeyboardHotkeys({
-    enabled: !isVerifying,
-    onDigit: handleOtpDigit,
-    onDeleteBackward: handleOtpDeleteBackward,
-    onMoveBackward: handleOtpMoveBackward,
-    onMoveForward: handleOtpMoveForward
-  });
-
   const onResend = async () => {
     if (!email) {
       return;
@@ -599,16 +237,8 @@ export function useVerifyOtp() {
   return {
     form,
     onSubmit,
-    onOtpInputChange,
-    onOtpInputBeforeInput: handleOtpInputBeforeInput,
-    onOtpSlotClick: handleOtpSlotClick,
-    onOtpSlotPointerDown: handleOtpSlotPointerDown,
-    isOtpSlotReachable: isOtpSlotIndexReachable,
     inputRef,
     otpLength,
-    otpSlots,
-    activeOtpIndex,
-    isOtpComplete,
     isVerifying,
     isResending,
     onResend,

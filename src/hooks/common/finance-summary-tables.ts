@@ -47,6 +47,7 @@ interface BuildFinanceDataTablePropsOptions<TData> {
   tableId: string;
   columns: DataTablePageProps<TData, unknown>['columns'];
   data: TData[];
+  isSourceEmpty?: boolean;
   isLoading: boolean;
   isFetching: boolean;
   labels: NonNullable<DataTablePageProps<TData, unknown>['labels']>;
@@ -80,10 +81,7 @@ export const FINANCE_TRANSACTION_SORT_MAPPING: ColumnSortMapping<FinanceTransact
 export function buildFinanceSummaryQueryParams<
   TDentistSortBy extends string,
   TTransactionSortBy extends string,
-  TParams extends FinanceSummaryQueryParams<
-    TDentistSortBy,
-    TTransactionSortBy
-  >
+  TParams extends FinanceSummaryQueryParams<TDentistSortBy, TTransactionSortBy>
 >(
   options: BuildFinanceSummaryQueryParamsOptions<
     TDentistSortBy,
@@ -124,6 +122,7 @@ export function buildFinanceDataTableProps<TData>(
     tableId: options.tableId,
     columns: options.columns,
     data: options.data,
+    isSourceEmpty: options.isSourceEmpty,
     isLoading: options.isLoading,
     isFetching: options.isFetching,
     labels: options.labels,

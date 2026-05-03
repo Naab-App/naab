@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import type { FilterView } from '@/@types/common/components/data-table/advanced-filters/advanced-filter-builder';
 import { hooks as savedFiltersHooks } from '@/lib/convex/data/saved-filters';
 import {
@@ -67,6 +67,8 @@ function ViewSwitchIconButton(props: {
 interface AdvancedFilterBuilderProps {
   advancedFilters: AdvancedFiltersResultHook;
   onClose?: () => void;
+  onDialogOpen?: () => void;
+  onDialogClose?: () => void;
 }
 
 function FilterEmptyState(props: {
@@ -150,26 +152,42 @@ function FilterBuilderContent(
   const createMutation = savedFiltersHooks.useCreateSavedFilter({
     onSuccess: (data) => {
       props.advancedFilters.setSavedFilter({ id: data.id, name: data.name });
-      setSaveDialogOpen(false);
+      handleSaveDialogOpenChange(false);
     }
   });
 
   const updateMutation = savedFiltersHooks.useUpdateSavedFilter({
     onSuccess: (data) => {
       props.advancedFilters.setSavedFilter({ id: data.id, name: data.name });
-      setSaveDialogOpen(false);
+      handleSaveDialogOpenChange(false);
     }
   });
 
   const isSaving = createMutation.isPending || updateMutation.isPending;
   const canSave = feature && root.items.length > 0;
 
+  function handleSaveDialogOpenChange(open: boolean) {
+    setSaveDialogOpen(open);
+    if (open) {
+      props.onDialogOpen?.();
+
+      return;
+    }
+    props.onDialogClose?.();
+  }
+
+  function handleSaveDialogOpen() {
+    handleSaveDialogOpenChange(true);
+  }
+
   const handleSave = (name: string) => {
     if (!feature) return;
 
+    const savedFilterContext = props.advancedFilters.getSavedFilterContext();
     const filterData = {
       root: root,
-      serialized: serializeFilterForBackend(root)
+      serialized: serializeFilterForBackend(root),
+      ...(savedFilterContext ? { context: savedFilterContext } : {})
     };
 
     if (savedFilter) {
@@ -217,6 +235,16 @@ function FilterBuilderContent(
     };
   }, []);
 
+  useEffect(() => {
+    if (!saveDialogOpen) {
+      return;
+    }
+
+    return () => {
+      props.onDialogClose?.();
+    };
+  }, [props.onDialogClose, saveDialogOpen]);
+
   return (
     <form
       className="flex min-h-0 max-h-full flex-1 flex-col overflow-hidden"
@@ -253,7 +281,7 @@ function FilterBuilderContent(
                 variant="outline"
                 size="equal"
                 className="size-9 text-text-secondary"
-                onClick={() => setSaveDialogOpen(true)}
+                onClick={handleSaveDialogOpen}
                 icon={PencilSimpleIcon}
                 iconProps={{ className: 'size-4.5' }}
                 tooltip={t('common.advancedFilter.saveDialog.editTitle')}
@@ -264,7 +292,7 @@ function FilterBuilderContent(
                 variant="outline"
                 size="equal"
                 className="size-9 text-text-secondary"
-                onClick={() => setSaveDialogOpen(true)}
+                onClick={handleSaveDialogOpen}
                 icon={FloppyDiskIcon}
                 iconProps={{ className: 'size-4.5' }}
                 tooltip={t('common.advancedFilter.save')}
@@ -293,7 +321,7 @@ function FilterBuilderContent(
       </DrawerFooter>
       <SaveFilterDialog
         open={saveDialogOpen}
-        onOpenChange={setSaveDialogOpen}
+        onOpenChange={handleSaveDialogOpenChange}
         initialName={savedFilter?.name}
         isLoading={isSaving}
         onSave={handleSave}
@@ -349,6 +377,8 @@ export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
         <FilterBuilderContent
           advancedFilters={props.advancedFilters}
           onClose={props.onClose}
+          onDialogOpen={props.onDialogOpen}
+          onDialogClose={props.onDialogClose}
           onViewSaved={handleViewSaved}
         />
       )}

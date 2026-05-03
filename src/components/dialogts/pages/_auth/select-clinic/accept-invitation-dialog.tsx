@@ -1,6 +1,7 @@
 import { EnvelopeSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
+import { Button } from '@/components/ui/button';
 import type { SelectClinicHook } from '@/hooks/pages/_auth/select-clinic';
 
 interface AcceptInvitationDialogProps {
@@ -35,6 +36,18 @@ export function AcceptInvitationDialog(props: AcceptInvitationDialogProps) {
       confirmLabel={t('selectClinic.acceptInvitationDialog.confirmButton')}
       confirmVariant="primary"
       confirmDisabled={dialog.isAccepting}
+      renderConfirmButton={(ctx) => (
+        <Button
+          type="button"
+          variant="primary"
+          size="lgTall"
+          layout="grow"
+          onClick={dialog.confirm}
+          disabled={ctx.disabled}
+        >
+          {t('selectClinic.acceptInvitationDialog.confirmButton')}
+        </Button>
+      )}
     />
   );
 }

@@ -6,7 +6,6 @@ export * from '@/components/pages/_app/settings/tab-appearance/command-palette-o
 export * from '@/components/pages/_app/settings/tab-appearance/font-size-section';
 export * from '@/components/pages/_app/settings/tab-appearance/hide-numbers-section';
 export * from '@/components/pages/_app/settings/tab-appearance/language-section';
-export * from '@/components/pages/_app/settings/tab-appearance/reduce-motion-section';
 export * from '@/components/pages/_app/settings/tab-appearance/sidebar-section';
 export * from '@/components/pages/_app/settings/tab-appearance/tab-appearance';
 export * from '@/components/pages/_app/settings/tab-appearance/theme-mode-section';

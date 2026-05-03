@@ -323,6 +323,8 @@ export const DoctorColumn = memo(function DoctorColumn(
               <DraggableEventBadge
                 event={segment.event}
                 dragInstanceId={segment.dragInstanceId}
+                displayStartDate={segment.startDate}
+                displayEndDate={segment.endDate}
                 isResizing={isBeingResized}
                 resizeDeltaMinutes={
                   isBeingResized ? props.resizeDeltaMinutes : 0

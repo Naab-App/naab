@@ -8,7 +8,6 @@ import {
   TrashIcon,
   UserIcon
 } from '@phosphor-icons/react';
-import { LayoutGroup, motion } from 'motion/react';
 import { SidebarVisitCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card';
 import { SidebarTreatmentPlanCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/sidebar-treatment-plan-card';
 import { VisitCardShell } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/visit-card-shell';
@@ -44,6 +43,7 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
     handleGoToPatientInformation,
     useVisits,
     visitRefs,
+    treatmentPlanRefs,
     handleRequestDelete,
     handleRequestDeleteTreatmentPlan,
     canDeleteVisit,
@@ -54,7 +54,7 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
     createVisitInTreatmentPlan,
     canCreateTreatmentPlanFromVisit,
     isCreatingTreatmentPlanFromVisit,
-    visitEntranceIds
+    highlightedTreatmentPlanId
   } = props.sidebarVisits;
   const visitsListContent = useVisitsListContent(props);
 
@@ -63,11 +63,12 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
     variant: 'standalone' | 'nested'
   ) => {
     const visitRenderId = diagram.getVisitRenderId(visit.id);
-    const shouldEntranceAnimate = visitEntranceIds.has(visit.id);
     const stableVisitCardActions = visitsListContent.getVisitCardActions(
       visit.id
     );
     const stableStockItems = visitsListContent.getStableStockItems(visit.id);
+    const isNotificationHighlighted =
+      props.sidebarVisits.highlightedVisitId === visit.id;
 
     return (
       <div key={visitRenderId} className="w-full">
@@ -75,18 +76,14 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
           <ContextMenuTrigger asChild>
             <VisitCardShell
               visitId={visit.id}
-              visitRenderId={visitRenderId}
               variant={variant}
-              shouldAnimate={shouldEntranceAnimate}
-              shouldReduceMotion={visitsListContent.shouldReduceMotion}
+              allowOverflow={isNotificationHighlighted}
               visitRefs={visitRefs}
             >
               <SidebarVisitCard
                 visit={visit}
                 isSelected={diagram.selectedVisitId === visit.id}
-                isNotificationHighlighted={
-                  props.sidebarVisits.highlightedVisitId === visit.id
-                }
+                isNotificationHighlighted={isNotificationHighlighted}
                 isLocked={diagram.isVisitLocked(visit)}
                 onSelect={stableVisitCardActions.onSelect}
                 onDelete={stableVisitCardActions.onDelete}
@@ -152,101 +149,94 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
   return (
     <VisitCardPickersCoordinatorProvider>
       <div className="h-full space-y-1.5">
-        <LayoutGroup id="patient-detail-sidebar-visits">
-          <div
-            ref={visitsListContent.listContainerRef}
-            className="h-full space-y-1.5 overflow-y-auto px-2 pt-2 pb-2 hide-scrollbar"
-          >
-            {visitsListContent.isEmpty ? (
-              <div className="flex h-full items-center justify-center py-8">
-                <Empty>
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      {useVisits ? (
-                        <CalendarBlankIcon
-                          className="size-5"
-                          weight="duotone"
-                        />
-                      ) : (
-                        <ReceiptIcon className="size-5" weight="duotone" />
-                      )}
-                    </EmptyMedia>
-                    <EmptyTitle>
-                      {useVisits
-                        ? t('teethDiagram.noVisits')
-                        : t('teethDiagram.noInvoices')}
-                    </EmptyTitle>
-                    <EmptyDescription>
-                      {t(
-                        'teethDiagram.dropToCreate',
-                        'Drop a treatment on a tooth to start'
-                      )}
-                    </EmptyDescription>
-                  </EmptyHeader>
-                </Empty>
-              </div>
-            ) : null}
-            {sidebarListItems.map((item) => {
-              if (item.type === 'visit') {
-                return renderVisitCard(item.visit, 'standalone');
-              }
-
-              return (
-                <motion.div
-                  key={item.renderId}
-                  initial={false}
-                  transition={{ duration: 0 }}
-                  className="w-full"
-                >
-                  <SidebarTreatmentPlanCard
-                    title={item.plan.title}
-                    isCollapsed={collapsedTreatmentPlanIds.has(item.plan.id)}
-                    totalPrice={item.totalPrice}
-                    invoicePaidAmount={item.invoicePaidAmount}
-                    canPayInvoice={canPayInvoice}
-                    treatmentPlanId={item.plan.id}
-                    invoiceId={item.invoiceId}
-                    invoiceStatus={item.invoiceStatus}
-                    canDelete={
-                      canDeleteTreatmentPlan &&
-                      !item.plan.id.startsWith('local-treatment-plan-')
-                    }
-                    onRequestDelete={() => {
-                      handleRequestDeleteTreatmentPlan({
-                        planId: item.plan.id,
-                        title: item.plan.title,
-                        invoicePaidAmount: item.invoicePaidAmount,
-                        visitIds: item.visits.map((visit) => visit.id)
-                      });
-                    }}
-                    onToggleCollapse={() => {
-                      toggleTreatmentPlanCollapsed(item.plan.id);
-                    }}
-                    onCreateVisit={() => {
-                      createVisitInTreatmentPlan(item.plan.id);
-                    }}
-                    onPayInvoice={async () => {
-                      await handlePayTreatmentPlanInvoice(
-                        item.invoiceId,
-                        item.invoiceStatus,
-                        item.plan.id,
-                        item.visits
-                      );
-                    }}
-                    shouldAnimateEntrance={item.shouldAnimateEntrance}
-                    allowOverflow={item.shouldAnimateEntrance}
-                    entranceShellMinHeightPx={item.entranceShellMinHeightPx}
-                    t={t}
-                  >
-                    {item.visits.map((visit) =>
-                      renderVisitCard(visit, 'nested')
+        <div
+          ref={visitsListContent.listContainerRef}
+          className="h-full space-y-1.5 overflow-y-auto px-2 pt-2 pb-2 hide-scrollbar"
+        >
+          {visitsListContent.isEmpty ? (
+            <div className="flex h-full items-center justify-center py-8">
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    {useVisits ? (
+                      <CalendarBlankIcon className="size-5" weight="duotone" />
+                    ) : (
+                      <ReceiptIcon className="size-5" weight="duotone" />
                     )}
-                  </SidebarTreatmentPlanCard>
-                </motion.div>
-              );
-            })}
-          </div>
-        </LayoutGroup>
+                  </EmptyMedia>
+                  <EmptyTitle>
+                    {useVisits
+                      ? t('teethDiagram.noVisits')
+                      : t('teethDiagram.noInvoices')}
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    {t(
+                      'teethDiagram.dropToCreate',
+                      'Drop a treatment on a tooth to start'
+                    )}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            </div>
+          ) : null}
+          {sidebarListItems.map((item) => {
+            if (item.type === 'visit') {
+              return renderVisitCard(item.visit, 'standalone');
+            }
+
+            return (
+              <div key={item.renderId} className="w-full">
+                <SidebarTreatmentPlanCard
+                  title={item.plan.title}
+                  isCollapsed={collapsedTreatmentPlanIds.has(item.plan.id)}
+                  totalPrice={item.totalPrice}
+                  invoicePaidAmount={item.invoicePaidAmount}
+                  canPayInvoice={canPayInvoice}
+                  treatmentPlanId={item.plan.id}
+                  invoiceId={item.invoiceId}
+                  invoiceStatus={item.invoiceStatus}
+                  canDelete={
+                    canDeleteTreatmentPlan &&
+                    !item.plan.id.startsWith('local-treatment-plan-')
+                  }
+                  isHighlighted={highlightedTreatmentPlanId === item.plan.id}
+                  setCardRef={(element) => {
+                    if (element) {
+                      treatmentPlanRefs.current.set(item.plan.id, element);
+                    } else {
+                      treatmentPlanRefs.current.delete(item.plan.id);
+                    }
+                  }}
+                  onRequestDelete={() => {
+                    handleRequestDeleteTreatmentPlan({
+                      planId: item.plan.id,
+                      title: item.plan.title,
+                      invoicePaidAmount: item.invoicePaidAmount,
+                      visitIds: item.visits.map((visit) => visit.id)
+                    });
+                  }}
+                  onToggleCollapse={() => {
+                    toggleTreatmentPlanCollapsed(item.plan.id);
+                  }}
+                  onCreateVisit={() => {
+                    createVisitInTreatmentPlan(item.plan.id);
+                  }}
+                  onPayInvoice={async () => {
+                    await handlePayTreatmentPlanInvoice(
+                      item.invoiceId,
+                      item.invoiceStatus,
+                      item.plan.id,
+                      item.visits
+                    );
+                  }}
+                  t={t}
+                >
+                  {item.visits.map((visit) => renderVisitCard(visit, 'nested'))}
+                </SidebarTreatmentPlanCard>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </VisitCardPickersCoordinatorProvider>
   );
@@ -279,6 +269,7 @@ function areVisitsListContentPropsEqual(
       next.handleGoToPatientInformation &&
     previous.useVisits === next.useVisits &&
     previous.visitRefs === next.visitRefs &&
+    previous.treatmentPlanRefs === next.treatmentPlanRefs &&
     previous.handleRequestDelete === next.handleRequestDelete &&
     previous.handleRequestDeleteTreatmentPlan ===
       next.handleRequestDeleteTreatmentPlan &&
@@ -296,7 +287,7 @@ function areVisitsListContentPropsEqual(
     previous.isCreatingTreatmentPlanFromVisit ===
       next.isCreatingTreatmentPlanFromVisit &&
     previous.isTreatmentPlansLoading === next.isTreatmentPlansLoading &&
-    previous.visitEntranceIds === next.visitEntranceIds &&
+    previous.highlightedTreatmentPlanId === next.highlightedTreatmentPlanId &&
     previousProps.stockItemsMap === nextProps.stockItemsMap
   );
 }

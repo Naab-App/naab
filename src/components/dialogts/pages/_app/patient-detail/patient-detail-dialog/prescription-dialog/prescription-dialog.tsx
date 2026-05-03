@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { medicines as medicinesApi } from '@/lib/convex/data/medicines';
 import type {
   CreatePrescriptionRequest,
@@ -12,19 +12,19 @@ import {
 } from '@/schemas/pages/_app/patient-detail/prescription-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  CaretDownIcon,
-  CheckIcon,
   PencilSimpleIcon,
-  PrescriptionIcon
+  PrescriptionIcon,
+  XIcon
 } from '@phosphor-icons/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { TagCombobox } from '@/components/common/tag-combobox';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   DialogWrapper,
   DialogWrapperForm
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { TruncateText } from '@/components/common/truncate-text';
-import { Badge } from '@/components/ui/badge';
+import { badgeVariants } from '@/components/ui/badge';
 import {
   FormControl,
   FormField,
@@ -32,11 +32,6 @@ import {
   FormLabel,
   FormMessage
 } from '@/components/ui/form';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger
-} from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/utils/common/cn';
 
@@ -52,9 +47,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
   const { t } = useTranslation();
   const isEditMode = !!props.prescription;
   const medicationSuggestions = medicinesApi.useGetMedicationSuggestions();
-  const [isMedicationsPopoverOpen, setIsMedicationsPopoverOpen] =
-    useState(false);
-  const medicationOptionNames = useMemo(() => {
+  const medicationOptions = useMemo(() => {
     const optionSet = new Set<string>();
 
     for (const suggestion of medicationSuggestions.suggestions) {
@@ -67,7 +60,12 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
       }
     }
 
-    return Array.from(optionSet).sort((a, b) => a.localeCompare(b));
+    return Array.from(optionSet)
+      .sort((a, b) => a.localeCompare(b))
+      .map((drugName) => ({
+        id: drugName,
+        name: drugName
+      }));
   }, [medicationSuggestions.suggestions, props.prescription]);
 
   const form = useForm<PrescriptionFormValues>({
@@ -196,14 +194,12 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
       maxWidth="md:max-w-[570px]"
       bodyClassName="hide-scrollbar"
       cancelLabel={t('patientDetail.prescriptions.dialog.cancel')}
-      confirmLabel={
-        isEditMode ? t('common.saveChanges') : t('common.create')
-      }
+      confirmLabel={isEditMode ? t('common.saveChanges') : t('common.create')}
       confirmType="submit"
       isLoading={form.formState.isSubmitting}
       confirmDisabled={
         medicationSuggestions.isLoading ||
-        medicationOptionNames.length === 0 ||
+        medicationOptions.length === 0 ||
         form.formState.isSubmitting
       }
     >
@@ -241,111 +237,61 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
                   {t('patientDetail.prescriptions.dialog.medications')}
                 </FormLabel>
                 <FormControl>
-                  <Popover
-                    open={isMedicationsPopoverOpen}
-                    onOpenChange={setIsMedicationsPopoverOpen}
-                  >
-                    <PopoverTrigger asChild>
+                  <TagCombobox
+                    items={medicationOptions}
+                    selectedIds={field.value}
+                    onSelectedIdsChange={(nextValue) => {
+                      const resolvedValue =
+                        typeof nextValue === 'function'
+                          ? nextValue(field.value)
+                          : nextValue;
+
+                      field.onChange(resolvedValue);
+                      if (resolvedValue.length > 0) {
+                        form.clearErrors('drugNames');
+                      }
+                    }}
+                    getItemId={(medication) => medication.id}
+                    placeholder={t(
+                      'patientDetail.prescriptions.dialog.drugNamePlaceholder'
+                    )}
+                    emptyLabel={t('medicinesPage.drugCombobox.noResults')}
+                    noMatchLabel={t(
+                      'common.dataTable.criteriaEmptyDescription'
+                    )}
+                    disabled={
+                      medicationSuggestions.isLoading ||
+                      medicationOptions.length === 0
+                    }
+                    renderTag={(medication, ctx) => (
                       <button
                         type="button"
+                        disabled={medicationSuggestions.isLoading}
                         className={cn(
-                          'flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-border-default bg-background-base px-3 py-2 text-sm text-start transition-colors',
-                          'hover:border-border-dark focus-visible:outline-none focus-visible:ring-0.4',
-                          medicationSuggestions.isLoading ||
-                            medicationOptionNames.length === 0
-                            ? 'cursor-not-allowed opacity-50'
-                            : 'cursor-pointer'
+                          badgeVariants({ variant: 'secondary' }),
+                          'max-w-full min-w-0 shrink cursor-pointer gap-1',
+                          'transition-colors duration-150',
+                          'hover:bg-secondary-active active:bg-[color-mix(in_oklab,var(--secondary-active),black_5%)]',
+                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:ring-offset-1',
+                          medicationSuggestions.isLoading &&
+                            'pointer-events-none opacity-50'
                         )}
-                        disabled={
-                          medicationSuggestions.isLoading ||
-                          medicationOptionNames.length === 0
-                        }
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          ctx.onRemove();
+                        }}
+                        onPointerDown={(event) => event.stopPropagation()}
                       >
-                        {field.value.length > 0 ? (
-                          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-                            {field.value.map((drugName) => (
-                              <Badge
-                                key={drugName}
-                                variant="secondary"
-                                className="gap-1 pe-1.5 select-none"
-                              >
-                                {drugName}
-                              </Badge>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="text-text-tertiary">
-                            {t(
-                              'patientDetail.prescriptions.dialog.drugNamePlaceholder'
-                            )}
-                          </span>
-                        )}
-                        <CaretDownIcon
-                          size={14}
-                          weight="bold"
-                          className={cn(
-                            'shrink-0 text-text-tertiary transition-transform',
-                            isMedicationsPopoverOpen && 'rotate-180'
-                          )}
-                        />
+                        <TruncateText
+                          as="span"
+                          className="min-w-0 max-w-[120px] sm:max-w-[180px]"
+                        >
+                          {medication.name}
+                        </TruncateText>
+                        <XIcon className="size-3 shrink-0 opacity-90" />
                       </button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      className="flex max-h-(--radix-popover-content-available-height) w-72 flex-col overflow-hidden p-1.5"
-                      align="start"
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      <div
-                        onWheel={(event) => event.stopPropagation()}
-                        className="max-h-60 min-h-0 flex-1 overflow-x-hidden overflow-y-auto flex flex-col gap-0.5"
-                      >
-                        {medicationOptionNames.length === 0 ? (
-                          <p className="px-2 py-3 text-sm text-text-secondary text-center">
-                            {t('medicinesPage.drugCombobox.noResults')}
-                          </p>
-                        ) : (
-                          medicationOptionNames.map((optionName) => (
-                            <button
-                              key={optionName}
-                              type="button"
-                              className={cn(
-                                'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
-                                'hover:bg-background-surface',
-                                field.value.includes(optionName) &&
-                                  'bg-primary/5'
-                              )}
-                              onClick={() => {
-                                const nextValue = field.value.includes(
-                                  optionName
-                                )
-                                  ? field.value.filter(
-                                      (selectedName) =>
-                                        selectedName !== optionName
-                                    )
-                                  : [...field.value, optionName];
-
-                                field.onChange(nextValue);
-                                if (nextValue.length > 0) {
-                                  form.clearErrors('drugNames');
-                                }
-                              }}
-                            >
-                              <TruncateText className="min-w-0 flex-1 text-text-primary">
-                                {optionName}
-                              </TruncateText>
-                              {field.value.includes(optionName) && (
-                                <CheckIcon
-                                  size={16}
-                                  weight="bold"
-                                  className="ms-auto shrink-0 text-primary"
-                                />
-                              )}
-                            </button>
-                          ))
-                        )}
-                      </div>
-                    </PopoverContent>
-                  </Popover>
+                    )}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>

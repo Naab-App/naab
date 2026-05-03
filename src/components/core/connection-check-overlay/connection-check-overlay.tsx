@@ -61,7 +61,9 @@ export function ConnectionCheckOverlay() {
 
   return (
     <>
-      {connectionIssue === 'offline' && <OfflineModeBanner />}
+      <AnimatePresence>
+        {connectionIssue === 'offline' && <OfflineModeBanner />}
+      </AnimatePresence>
       <AnimatePresence>
         {blockingIssue && (
           <BlockingOverlayShell>

@@ -13,5 +13,6 @@ export const patientDetailSearchSchema = createSearchValidator({
     'prescriptions'
   ]),
   visitId: optionalStringSearchParam,
+  treatmentPlanId: optionalStringSearchParam,
   filters: optionalStringSearchParam
 });

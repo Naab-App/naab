@@ -234,8 +234,9 @@ export function useFamilies(props: FamiliesPropsHook) {
   const tabs: DataTableTabsConfig<FamilyRow> = {
     field: 'memberCount',
     tabs: [
-      { label: t('families.tabs.single'), value: 'single' },
-      { label: t('families.tabs.multiple'), value: 'multiple' }
+      { label: t('families.tabs.outstanding'), value: 'outstanding' },
+      { label: t('families.tabs.upcoming'), value: 'upcoming' },
+      { label: t('families.tabs.noMembers'), value: 'noMembers' }
     ]
   };
 

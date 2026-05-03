@@ -11,6 +11,7 @@ interface StaffTableProps {
   advancedFilters: AdvancedFiltersResultHook;
   onSearchChange: (value: string) => void;
   tableSort: TableSortHook;
+  isSourceEmpty?: boolean;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
 }
@@ -27,11 +28,13 @@ export function StaffTable(props: StaffTableProps) {
       action={props.staff.action}
       rowActions={props.staff.rowActions}
       labels={props.staff.labels}
+      isSourceEmpty={props.isSourceEmpty}
       tabFilter={props.staff.tabFilter}
       onTabFilterChange={props.staff.handleTabFilterChange}
       advancedFilters={props.advancedFilters}
       onSearchChange={props.onSearchChange}
       onRowClick={props.staff.onRowClick}
+      isRowClickable={props.staff.isRowClickable}
       highlightedRowId={props.highlightedRowId}
       highlightedRowClassName={STAFF_HIGHLIGHTED_ROW_CLASS_NAME}
       instantHighlightedRowEntry

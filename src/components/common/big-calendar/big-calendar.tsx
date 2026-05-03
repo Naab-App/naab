@@ -52,6 +52,7 @@ import {
   filterEventsByView
 } from '@/utils/common/big-calendar';
 import { cn } from '@/utils/common/cn';
+import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
 
 function BigCalendarComponent(props: BigCalendarProps) {
   const { t } = useTranslation();
@@ -217,7 +218,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
 
   const calendarHeaderProps = useMemo<CalendarHeaderProps>(
     () => ({
-      events: eventsWithOverrides,
+      events: filteredEventsWithOverrides,
       selectedEventIds: eventSelection.selectedEventIds,
       deleteSelectedEvents: eventSelection.deleteSelectedEvents,
       onEventsDelete: props.onEventsDelete,
@@ -254,7 +255,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       }
     }),
     [
-      eventsWithOverrides,
+      filteredEventsWithOverrides,
       eventSelection.selectedEventIds,
       eventSelection.deleteSelectedEvents,
       props.onEventsDelete,
@@ -280,8 +281,18 @@ function BigCalendarComponent(props: BigCalendarProps) {
     ]
   );
 
+  const prepareEventVisitHighlight = useCallback((event: CalendarEvent) => {
+    if (!event.patientId || !event.visitId) {
+      return;
+    }
+
+    preparePatientVisitHighlight(event.visitId);
+  }, []);
+
   const handleInternalEventPress = useCallback(
     (event: CalendarEvent) => {
+      prepareEventVisitHighlight(event);
+
       if (onEventPress) {
         onEventPress(event);
 
@@ -294,7 +305,15 @@ function BigCalendarComponent(props: BigCalendarProps) {
         search: { tab: 'teeth-diagram', visitId: event.visitId }
       });
     },
-    [navigate, onEventPress]
+    [navigate, onEventPress, prepareEventVisitHighlight]
+  );
+
+  const handleInternalShowDetails = useCallback(
+    (event: CalendarEvent) => {
+      prepareEventVisitHighlight(event);
+      props.onShowDetails?.(event);
+    },
+    [prepareEventVisitHighlight, props.onShowDetails]
   );
 
   const { handleCalendarZoomWheel, isZooming } = useCalendarZoom({
@@ -460,7 +479,9 @@ function BigCalendarComponent(props: BigCalendarProps) {
       onPatientArrivalChange: props.onPatientArrivalChange,
       onViewPatientPress: props.onViewPatientPress,
       onPayInvoicePress: props.onPayInvoicePress,
-      onShowDetails: props.onShowDetails,
+      onShowDetails: props.onShowDetails
+        ? handleInternalShowDetails
+        : undefined,
       onEventDrop: props.onEventDrop,
       onEventDoctorChange: props.onEventDoctorChange,
       onEventResize: props.onEventResize,
@@ -533,6 +554,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       props.onViewPatientPress,
       props.onPayInvoicePress,
       props.onShowDetails,
+      handleInternalShowDetails,
       props.onEventDrop,
       props.onEventDoctorChange,
       props.onEventResize,

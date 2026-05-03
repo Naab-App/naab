@@ -4,6 +4,7 @@ import type {
   DashboardQueryOptions,
   GetDashboardCashFlowQueryParams,
   GetDashboardPatientsQueryParams,
+  GetDashboardStockOverviewQueryParams,
   GetDashboardTodayVisitsQueryParams
 } from '@/lib/convex/data/dashboard/types';
 import { useQuery } from '@tanstack/react-query';
@@ -45,9 +46,12 @@ export const hooks = {
     };
   },
 
-  useGetDashboardStockOverview: (options?: DashboardQueryOptions) => {
+  useGetDashboardStockOverview: (
+    params?: GetDashboardStockOverviewQueryParams,
+    options?: DashboardQueryOptions
+  ) => {
     const query = useQuery({
-      ...dashboardQueries.stockOverview(undefined, options?.enabled)
+      ...dashboardQueries.stockOverview(params, options?.enabled)
     });
 
     return {

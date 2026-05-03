@@ -9,7 +9,6 @@ export * from '@/components/common/count-down';
 export * from '@/components/common/creatable-combobox';
 export * from '@/components/common/custom-tabs';
 export * from '@/components/common/data-table';
-export * from '@/components/common/age-picker/age-picker';
 export * from '@/components/common/date-picker';
 export * from '@/components/common/date-time-input';
 export * from '@/components/common/date-time-picker';

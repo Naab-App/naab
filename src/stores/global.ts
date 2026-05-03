@@ -10,7 +10,6 @@ import {
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { useAppearanceSync } from '@/hooks/core/appearance-sync';
-import { useLanguageSync } from '@/hooks/core/language-sync';
 import { usePwaShellBehavior } from '@/hooks/core/pwa-shell-behavior';
 import { useThemeSync } from '@/hooks/core/theme-sync';
 import { useTouchFocusReset } from '@/hooks/core/touch-focus-reset';
@@ -126,7 +125,6 @@ export const useGlobalStore = create<GlobalStore>()(
 export function GlobalInitializer() {
   useUserPreferencesSync();
   useThemeSync();
-  useLanguageSync();
   useAppearanceSync();
   useTouchFocusReset();
   usePwaShellBehavior();

@@ -23,7 +23,6 @@ type PopoverMode = 'popover' | 'drawer';
 type PopoverContentProps = React.ComponentProps<
   typeof PopoverPrimitive.Content
 > & {
-  
   nestedEnterAnimation?: boolean;
 };
 type PopoverOutsideInteractionEvent = Parameters<
@@ -315,12 +314,12 @@ function PopoverContent(props: PopoverContentProps) {
         className={
           nestedEnterAnimation
             ? cn(
-                'z-[60] w-max max-w-[calc(100vw-2rem)] origin-(--radix-popover-content-transform-origin) border-0 bg-transparent p-0 shadow-none rounded-none outline-hidden',
+                'z-[70] w-max max-w-[calc(100vw-2rem)] origin-(--radix-popover-content-transform-origin) border-0 bg-transparent p-0 shadow-none rounded-none outline-hidden',
                 surfaceMotionClassName
               )
             : cn(
                 defaultPopoverPanelClassName,
-                'z-[60] origin-(--radix-popover-content-transform-origin) outline-hidden',
+                'z-[70] origin-(--radix-popover-content-transform-origin) outline-hidden',
                 surfaceMotionClassName,
                 className
               )

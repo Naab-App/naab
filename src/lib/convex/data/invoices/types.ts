@@ -48,6 +48,9 @@ export type UpdateInvoiceBillingPatientResponse = FunctionReturnType<
 export type DeleteInvoiceResponse = FunctionReturnType<
   typeof api.invoices.remove
 >;
+export type DeleteInvoiceRequest = UnbrandConvexIds<
+  FunctionArgs<typeof api.invoices.remove>
+>;
 
 type CreatePaymentRequest = UnbrandConvexIds<
   FunctionArgs<typeof api.payments.create>

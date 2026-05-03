@@ -3,19 +3,21 @@ import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { MedicinesTable } from '@/components/pages/_app/medicines/medicines-table';
 import { useMedicinesPage } from '@/hooks/pages/_app/medicines-page';
 
+const loadMedicineDialogModule = () =>
+  import('@/components/dialogts/pages/_app/medicines/medicines-dialog/medicine-dialog');
+
+const loadDeleteMedicineDialogModule = () =>
+  import('@/components/dialogts/pages/_app/medicines/medicines-dialog/delete-medicine-dialog');
+
 const LazyMedicineDialog = lazy(() =>
-  import('@/components/dialogts/pages/_app/medicines/medicines-dialog/medicine-dialog').then(
-    (module) => ({
-      default: module.MedicineDialog
-    })
-  )
+  loadMedicineDialogModule().then((module) => ({
+    default: module.MedicineDialog
+  }))
 );
 const LazyDeleteMedicineDialog = lazy(() =>
-  import('@/components/dialogts/pages/_app/medicines/medicines-dialog/delete-medicine-dialog').then(
-    (module) => ({
-      default: module.DeleteMedicineDialog
-    })
-  )
+  loadDeleteMedicineDialogModule().then((module) => ({
+    default: module.DeleteMedicineDialog
+  }))
 );
 
 export function MedicinesPage() {
@@ -28,6 +30,9 @@ export function MedicinesPage() {
       <DeferredLazyRender
         isOpen={medicines.medicineDialog.isOpen}
         keepMountedAfterOpen
+        preloadAfterIdle
+        preloadModule={loadMedicineDialogModule}
+        warmMountAfterIdle
       >
         <LazyMedicineDialog
           isOpen={medicines.medicineDialog.isOpen}
@@ -38,6 +43,9 @@ export function MedicinesPage() {
       <DeferredLazyRender
         isOpen={medicines.deleteDialog.isOpen}
         keepMountedAfterOpen
+        preloadAfterIdle
+        preloadModule={loadDeleteMedicineDialogModule}
+        warmMountAfterIdle
       >
         <LazyDeleteMedicineDialog deleteDialog={medicines.deleteDialog} />
       </DeferredLazyRender>

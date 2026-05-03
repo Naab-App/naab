@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { SettingsDescriptionRow } from '@/components/pages/_app/settings/settings-row';
 import { ProfileAvatar } from '@/components/pages/_app/settings/tab-profile/profile-avatar';
 import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile-row';
 import { COPY_CONTROL_TRANSITION_CLASSNAME } from '@/constants/common/copy-control';
@@ -20,11 +21,6 @@ export function TabProfile(props: TabProfileProps) {
     : props.profile.hasPassword
       ? t('settings.password.changeAction')
       : t('settings.password.setAction');
-  const passwordStatus = props.profile.isPasswordStatusLoading
-    ? t('settings.password.checking')
-    : props.profile.hasPassword
-      ? t('settings.password.statusSet')
-      : t('settings.password.statusNotSet');
 
   return (
     <div className="flex flex-col">
@@ -85,9 +81,10 @@ export function TabProfile(props: TabProfileProps) {
           </span>
         }
       />
-      <ProfileRow
-        label={t('settings.password.label')}
-        value={passwordStatus}
+      <SettingsDescriptionRow
+        title={t('settings.password.label')}
+        description={t('settings.password.description')}
+        bordered
         action={{
           label: passwordActionLabel,
           onClick: props.profile.handleOpenPasswordDialog,
@@ -95,13 +92,10 @@ export function TabProfile(props: TabProfileProps) {
           variant: props.profile.hasPassword ? 'outline' : 'primary'
         }}
       />
-      <ProfileRow
-        label={t('settings.deleteAccount.label')}
-        value={
-          <span className="text-text-secondary text-sm">
-            {t('settings.deleteAccount.description')}
-          </span>
-        }
+      <SettingsDescriptionRow
+        title={t('settings.deleteAccount.label')}
+        description={t('settings.deleteAccount.description')}
+        bordered
         action={{
           label: t('settings.deleteAccount.action'),
           onClick: props.profile.handleDeleteAccount,

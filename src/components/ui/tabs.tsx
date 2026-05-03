@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
 import { motion } from 'motion/react';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 import { hapticTap } from '@/utils/common/haptics';
 import {
@@ -64,9 +63,6 @@ function TabsList(
     ...listProps
   } = props;
 
-  const reduceMotion = useUserPreferencesStore(
-    (state) => state.appearance.reduceMotion
-  );
   const listRef = React.useRef<HTMLDivElement>(null);
   const [indicatorPosition, setIndicatorPosition] =
     React.useState<IndicatorPosition | null>(null);
@@ -80,7 +76,7 @@ function TabsList(
     startY: number;
     tabElement: HTMLElement;
   } | null>(null);
-  const pressPreviewEnabled = animated && !reduceMotion;
+  const pressPreviewEnabled = animated;
 
   const clearScheduledPreviewCleanup = React.useCallback(() => {
     if (previewCleanupTimeoutRef.current === null) {

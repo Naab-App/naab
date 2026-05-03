@@ -28,6 +28,7 @@ import {
   isVisitPatientAttendanceToggleable,
   mapVisitCalendarColor
 } from '@/utils/common/visit-status';
+import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
 
 type ApiVisit = VisitListResponse['data'][number];
 
@@ -82,6 +83,7 @@ function convexTodayRowToVisitResponse(
     cancellationReason: null,
     totalPrice: row.totalPrice,
     dentistName: row.dentistName,
+    isDentistArchived: false,
     toothTreatments: [],
     stockItems: [],
     invoiceId: row.invoiceId,
@@ -271,6 +273,7 @@ export function useTodayVisitsSection() {
     (visit: TodayVisit) => {
       if (!visit.patientId) return;
 
+      preparePatientVisitHighlight(visit.id);
       navigate({
         to: '/patients/$patientId',
         params: { patientId: visit.patientId },

@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useDefaultBranchId } from '@/hooks/common/default-branch';
 
 export type StockFiltersHook = ReturnType<typeof useStockFilters>;
 
@@ -17,12 +18,7 @@ export function useStockFilters() {
     return branchesQuery.data?.data ?? [];
   }, [branchesQuery.data?.data]);
 
-  const defaultBranchId = useMemo(() => {
-    if (branches.length === 0) return undefined;
-    const mainBranch = branches.find((b) => b.isMain);
-
-    return mainBranch?.id ?? branches[0]?.id;
-  }, [branches]);
+  const defaultBranchId = useDefaultBranchId(branches);
 
   useEffect(() => {
     if (!branchId && defaultBranchId) {

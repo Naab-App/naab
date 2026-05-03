@@ -341,20 +341,13 @@ function guardConvexRoute(routePath: Route): void | Promise<void> {
   }
 }
 
-export function guardRoute(routePath: Route): void | Promise<void> {
-  if (!hasWaitlistAdminBypass()) {
-    if (routePath === '/waitlist' || routePath === '/iamadmin') {
-      return;
-    }
-
-    throw redirect({ to: '/waitlist', replace: true });
-  }
-
-  // Waitlist is only for users still behind the gate; bypass (e.g. /iamadmin or gate disabled) means no access.
-  if (routePath === '/waitlist') {
+export function guardWaitlistRoute(): void {
+  if (hasWaitlistAdminBypass()) {
     throw redirect({ to: '/', replace: true });
   }
+}
 
+export function guardAuthRoute(routePath: Route): void | Promise<void> {
   if (routePath === '/sign-in') {
     if (isClientLogoutInProgress()) {
       return;
@@ -368,4 +361,12 @@ export function guardRoute(routePath: Route): void | Promise<void> {
   }
 
   return guardConvexRoute(routePath);
+}
+
+export function guardProtectedAppRoute(): Promise<void> | void {
+  if (isClientLogoutInProgress()) {
+    return;
+  }
+
+  return guardConvexRoute('/');
 }

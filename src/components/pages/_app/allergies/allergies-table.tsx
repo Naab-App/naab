@@ -8,6 +8,7 @@ interface AllergiesTableProps {
   advancedFilters: AdvancedFiltersResultHook;
   onSearchChange: (value: string) => void;
   tableSort: TableSortHook;
+  isSourceEmpty?: boolean;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
 }
@@ -24,6 +25,7 @@ export function AllergiesTable(props: AllergiesTableProps) {
       action={props.allergies.action}
       rowActions={props.allergies.rowActions}
       labels={props.allergies.labels}
+      isSourceEmpty={props.isSourceEmpty}
       advancedFilters={props.advancedFilters}
       onSearchChange={props.onSearchChange}
       tabFilter={props.allergies.tabFilter}

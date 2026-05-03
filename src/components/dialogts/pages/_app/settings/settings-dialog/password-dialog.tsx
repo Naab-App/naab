@@ -1,6 +1,5 @@
-import { ArrowLeftIcon, LockKeyIcon } from '@phosphor-icons/react';
+import { LockKeyIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { CountDown } from '@/components/common/count-down';
 import { Form } from '@/components/common/form-wrapper';
 import { OtpInputField } from '@/components/common/otp-input-field';
 import { PasswordInput } from '@/components/common/password-input/password-input';
@@ -18,6 +17,7 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
+import { cn } from '@/utils/common/cn';
 
 interface PasswordDialogProps {
   profile: ProfileHook;
@@ -40,10 +40,18 @@ function PasswordDialogContent(props: PasswordDialogProps) {
         className="flex flex-col gap-y-6"
       >
         <div className="grid gap-5 px-6">
-          <p className="text-sm text-text-secondary text-center">
-            {t(`settings.password.${dialogKey}.codeSent`, {
-              email: profile.profileData.email
-            })}
+          <p
+            className={cn(
+              'min-h-5 text-center text-sm leading-5',
+              passwordDialog.otpErrorMessage
+                ? 'text-error'
+                : 'text-text-secondary'
+            )}
+          >
+            {passwordDialog.otpErrorMessage ??
+              t(`settings.password.${dialogKey}.codeSent`, {
+                email: profile.profileData.email
+              })}
           </p>
           <FormField
             control={passwordDialog.otpForm.control}
@@ -59,35 +67,42 @@ function PasswordDialogContent(props: PasswordDialogProps) {
                     onComplete={() => passwordDialog.onOtpSubmit()}
                     isVerifying={passwordDialog.isSubmittingPassword}
                     otpGroupWidth="sm"
+                    data-invalid={!!passwordDialog.otpErrorMessage}
                   />
                 </FormControl>
-                <FormMessage className="text-center" />
               </FormItem>
             )}
           />
-          <div className="flex items-center justify-center text-sm text-text-tertiary">
-            {passwordDialog.isResendCooldownActive &&
-            passwordDialog.resendAvailableAt ? (
-              <span className="flex items-center gap-x-1">
-                {t('verifyOtp.pageFooter.resendIn')}
-                <CountDown
-                  targetDate={passwordDialog.resendAvailableAt}
-                  className="w-9"
-                />
-              </span>
-            ) : (
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                onClick={passwordDialog.onResend}
-                disabled={passwordDialog.isSendingCode}
-                loading={passwordDialog.isSendingCode}
-              >
+          <p className="flex h-6 items-center justify-center gap-x-1 text-center text-sm leading-6 text-text-tertiary">
+            <span className="inline-flex h-6 items-center leading-6">
+              {t('verifyOtp.pageFooter.resendPrompt')}
+            </span>
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="inline-flex h-6 min-h-6 max-h-6 w-fit items-center justify-start rounded-lg p-0 text-start text-sm leading-6 font-medium text-text-primary opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 hover:no-underline focus-visible:no-underline focus-visible:outline-none"
+              onClick={passwordDialog.onResend}
+              disabled={
+                passwordDialog.isSendingCode ||
+                passwordDialog.isResendCooldownActive
+              }
+              loading={passwordDialog.isSendingCode}
+            >
+              <span className="inline-flex h-6 min-w-0 items-center gap-x-1 leading-6">
                 {t('verifyOtp.pageFooter.resendButton')}
-              </Button>
-            )}
-          </div>
+                {passwordDialog.isResendCooldownActive &&
+                  passwordDialog.resendAvailableAt && (
+                    <span className="inline-flex items-center gap-x-0.5">
+                      {`(${Math.max(
+                        1,
+                        passwordDialog.resendCooldownSecondsRemaining
+                      )})`}
+                    </span>
+                  )}
+              </span>
+            </Button>
+          </p>
         </div>
       </Form>
     );
@@ -102,6 +117,29 @@ function PasswordDialogContent(props: PasswordDialogProps) {
       className="flex flex-col gap-y-6"
     >
       <div className="grid gap-5 px-6">
+        {profile.hasPassword && (
+          <FormField
+            control={passwordDialog.passwordForm.control}
+            name="currentPassword"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel required>
+                  {t('settings.password.currentPasswordLabel')}
+                </FormLabel>
+                <FormControl>
+                  <PasswordInput
+                    {...field}
+                    placeholder={t(
+                      'settings.password.currentPasswordPlaceholder'
+                    )}
+                    autoComplete="current-password"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
         <FormField
           control={passwordDialog.passwordForm.control}
           name="password"
@@ -155,36 +193,12 @@ function PasswordDialogFooter(props: PasswordDialogProps) {
   const { t } = useTranslation();
   const { profile } = props;
   const passwordDialog = profile.passwordDialog;
-  const dialogKey = profile.hasPassword ? 'changeDialog' : 'setDialog';
   const formId = useDialogWrapperFormId();
   const isBusy =
     passwordDialog.isSendingCode || passwordDialog.isSubmittingPassword;
 
   if (passwordDialog.step === 'verify') {
-    return (
-      <DialogFooter>
-        <Button
-          type="button"
-          variant="outline"
-          layout="dialogActionDesktop"
-          onClick={passwordDialog.goBackToPassword}
-          disabled={isBusy}
-        >
-          <ArrowLeftIcon className="size-4 rtl:rotate-180" />
-          {t('settings.password.backButton')}
-        </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          layout="grow"
-          form={formId}
-          disabled={!passwordDialog.isOtpComplete || isBusy}
-          loading={passwordDialog.isSubmittingPassword}
-        >
-          {t(`settings.password.${dialogKey}.submitButton`)}
-        </Button>
-      </DialogFooter>
-    );
+    return null;
   }
 
   return (
@@ -192,6 +206,7 @@ function PasswordDialogFooter(props: PasswordDialogProps) {
       <Button
         type="button"
         variant="outline"
+        size="lgTall"
         layout="dialogActionDesktop"
         onClick={passwordDialog.handleClose}
         disabled={isBusy}
@@ -201,6 +216,7 @@ function PasswordDialogFooter(props: PasswordDialogProps) {
       <Button
         type="submit"
         variant="primary"
+        size="lgTall"
         layout="grow"
         form={formId}
         disabled={isBusy}

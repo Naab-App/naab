@@ -71,10 +71,17 @@ const INITIAL_TOOLBAR_FOLLOWUP: ToolbarFollowUpState = {
 };
 
 const VARIABLE_CHIP_SELECTOR = 'span[data-variable]';
-const VARIABLE_TOKEN_PATTERN = /\$([a-z_]+)(?::([^\s$]+))?/g;
+
+const VARIABLE_TRIGGER_CHAR = '@';
+
+/**
+ * Matches `@var` (current) and `$var` (legacy pasted / stored) plus optional `:metadata`.
+ */
+export const VARIABLE_TOKEN_PARSE_PATTERN =
+  /(?:@|\$)([a-z_]+)(?::([^\s@$]+))?/g;
 
 const CHIP_CLASSES =
-  'inline-flex items-center rounded-md border border-border-default bg-background-surface text-text-secondary px-1.5 py-0.5 text-xs font-medium mx-0.5 select-none cursor-default whitespace-nowrap align-middle leading-normal data-[selected=true]:border-primary';
+  'inline-flex items-center rounded-md border border-border-default bg-background-surface text-text-secondary px-1.5 py-0.5 text-xs font-medium mx-0.5 cursor-default whitespace-nowrap align-middle leading-normal data-[selected=true]:border-primary';
 
 function createChipNode(
   variableId: string,
@@ -106,7 +113,7 @@ function serializeNodes(nodes: NodeListOf<ChildNode>): string {
       } else if (node instanceof HTMLSpanElement && node.dataset.variable) {
         const vid = node.dataset.variable;
         const meta = node.dataset.metadata;
-        result += meta ? `$${vid}:${meta}` : `$${vid}`;
+        result += meta ? `@${vid}:${meta}` : `@${vid}`;
       } else if (node instanceof HTMLDivElement) {
         if (!isFirstBlock && result.length > 0 && !result.endsWith('\n')) {
           result += '\n';
@@ -148,7 +155,10 @@ function buildEditorContent(
   variableMap: Map<string, VariableDefinition>
 ): DocumentFragment {
   const fragment = document.createDocumentFragment();
-  const regex = new RegExp(VARIABLE_TOKEN_PATTERN);
+  const regex = new RegExp(
+    VARIABLE_TOKEN_PARSE_PATTERN.source,
+    VARIABLE_TOKEN_PARSE_PATTERN.flags
+  );
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
@@ -186,7 +196,7 @@ function buildEditorContent(
   return fragment;
 }
 
-function findDollarTrigger(
+function findVariableTrigger(
   editor: HTMLDivElement,
   options: { allowSingleSpaces?: boolean } = {}
 ): TriggerInfo | null {
@@ -203,11 +213,16 @@ function findDollarTrigger(
   const text = node.textContent ?? '';
   const offset = range.startOffset;
   const beforeCursor = text.slice(0, offset);
-  const dollarIndex = beforeCursor.lastIndexOf('$');
+  const triggerIndex = beforeCursor.lastIndexOf(VARIABLE_TRIGGER_CHAR);
 
-  if (dollarIndex === -1) return null;
+  if (triggerIndex === -1) return null;
 
-  const query = beforeCursor.slice(dollarIndex + 1).replace(/\u200B/g, '');
+  const charBefore = triggerIndex === 0 ? null : text[triggerIndex - 1];
+  if (charBefore !== null && !/\s/u.test(charBefore)) {
+    return null;
+  }
+
+  const query = beforeCursor.slice(triggerIndex + 1).replace(/\u200B/g, '');
   if (options.allowSingleSpaces) {
     if (/[\t\n\r]/.test(query) || / {2,}/.test(query)) return null;
   } else if (/\s/.test(query)) {
@@ -217,7 +232,7 @@ function findDollarTrigger(
   return {
     query,
     triggerNode: node as Text,
-    triggerOffset: dollarIndex,
+    triggerOffset: triggerIndex,
     cursorOffset: offset
   };
 }
@@ -376,10 +391,8 @@ function insertChipAtCaret(
     selection.rangeCount === 0 ||
     !editor.contains(selection.anchorNode)
   ) {
-    const anchor = document.createTextNode('\u200B');
     editor.appendChild(chip);
-    editor.appendChild(anchor);
-    placeCaretAfter(anchor);
+    placeCaretAfter(chip);
 
     return;
   }
@@ -387,13 +400,8 @@ function insertChipAtCaret(
   const range = selection.getRangeAt(0);
   if (!range.collapsed) range.deleteContents();
 
-  const frag = document.createDocumentFragment();
-  frag.appendChild(chip);
-  const anchor = document.createTextNode('\u200B');
-  frag.appendChild(anchor);
-
-  range.insertNode(frag);
-  placeCaretAfter(anchor);
+  range.insertNode(chip);
+  placeCaretAfter(chip);
 }
 
 function insertFragmentAtCaret(
@@ -401,16 +409,23 @@ function insertFragmentAtCaret(
   fragment: DocumentFragment
 ): void {
   const selection = window.getSelection();
-  const anchor = document.createTextNode('\u200B');
-  fragment.appendChild(anchor);
+  const insertedNodes = Array.from(fragment.childNodes);
+
+  if (insertedNodes.length === 0) {
+    return;
+  }
+
+  const lastInserted = insertedNodes[insertedNodes.length - 1];
 
   if (
     !selection ||
     selection.rangeCount === 0 ||
     !editor.contains(selection.anchorNode)
   ) {
-    editor.appendChild(fragment);
-    placeCaretAfter(anchor);
+    for (const node of insertedNodes) {
+      editor.appendChild(node);
+    }
+    placeCaretAfter(lastInserted);
 
     return;
   }
@@ -418,7 +433,7 @@ function insertFragmentAtCaret(
   const range = selection.getRangeAt(0);
   if (!range.collapsed) range.deleteContents();
   range.insertNode(fragment);
-  placeCaretAfter(anchor);
+  placeCaretAfter(lastInserted);
 }
 
 function doesRangeIntersectNode(range: Range, node: Node): boolean {
@@ -736,7 +751,7 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
 
     if (dropdown.mode === 'followUp') return;
 
-    const trigger = findDollarTrigger(editor, {
+    const trigger = findVariableTrigger(editor, {
       allowSingleSpaces: dropdown.isOpen
     });
     if (trigger) {

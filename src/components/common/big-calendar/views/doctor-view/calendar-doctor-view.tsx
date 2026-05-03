@@ -170,6 +170,20 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
 
   const previewDoctorViewEvents = useMemo(() => {
     if (
+      dnd.dragType === 'move' &&
+      dnd.activeEvent !== null &&
+      dnd.movePreview.dragOverDoctorId !== null
+    ) {
+      const targetDoctorId = dnd.movePreview.dragOverDoctorId;
+
+      return doctorViewEvents.map((event) => {
+        if (event.id !== dnd.activeEvent?.id) return event;
+
+        return { ...event, dentistId: targetDoctorId };
+      });
+    }
+
+    if (
       dnd.dragType === 'resize' &&
       dnd.resizingEventId !== null &&
       dnd.resizeDeltaMinutes !== 0
@@ -200,7 +214,9 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     return doctorViewEvents;
   }, [
     doctorViewEvents,
+    dnd.activeEvent,
     dnd.dragType,
+    dnd.movePreview.dragOverDoctorId,
     dnd.resizeDeltaMinutes,
     dnd.resizeTopDeltaMinutes,
     dnd.resizingEventId,

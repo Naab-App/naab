@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { CaretRightIcon, TrashIcon } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
-import { motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import {
   SidebarCardFooter,
@@ -9,33 +8,8 @@ import {
   sidebarVisitCardRootClass
 } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card';
 import { IconButton } from '@/components/ui/icon-button';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 import { parseNumeric } from '@/utils/common/currency';
-
-const INSTANT_TRANSITION = { duration: 0 } as const;
-const TREATMENT_PLAN_CARD_MORPH_DURATION_SECONDS = 0.38;
-
-const CHEVRON_TRANSITION = {
-  duration: 0.22,
-  ease: [0.22, 1, 0.36, 1] as const
-};
-
-const CARD_LAYOUT_TRANSITION = {
-  duration: TREATMENT_PLAN_CARD_MORPH_DURATION_SECONDS,
-  ease: [0.16, 1, 0.3, 1] as const
-};
-
-const HEADER_ENTRANCE_TRANSITION = {
-  duration: 0.38,
-  ease: [0.16, 1, 0.3, 1] as const
-};
-
-const FOOTER_ENTRANCE_TRANSITION = {
-  duration: 0.35,
-  delay: 0.06,
-  ease: [0.16, 1, 0.3, 1] as const
-};
 
 const PANEL_TRANSITION_MS = 380;
 const PANEL_TRANSITION_EASING = 'cubic-bezier(0.16, 1, 0.3, 1)';
@@ -56,20 +30,14 @@ interface SidebarTreatmentPlanCardProps {
   onRequestDelete?: () => void;
   canDelete?: boolean;
   deleteTooltip?: string;
-  shouldAnimateEntrance?: boolean;
-  allowOverflow?: boolean;
-  entranceShellMinHeightPx?: number;
+  isHighlighted?: boolean;
+  setCardRef?: (element: HTMLDivElement | null) => void;
   t: TFunction;
 }
 
 export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
   const { i18n } = useTranslation();
   const cardDir = i18n.dir() as 'rtl' | 'ltr';
-  const systemReducedMotion = useReducedMotion();
-  const appReduceMotion = useUserPreferencesStore(
-    (s) => s.appearance.reduceMotion
-  );
-  const shouldReduceMotion = appReduceMotion || systemReducedMotion;
   const canResolveInvoiceForPay = !!props.invoiceId;
   const canPayTreatmentPlanFooter =
     props.canPayInvoice &&
@@ -81,46 +49,22 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
       ? 180
       : 0
     : 90;
-  const chevronTransition = shouldReduceMotion
-    ? INSTANT_TRANSITION
-    : CHEVRON_TRANSITION;
-  const panelGridStyle = shouldReduceMotion
-    ? undefined
-    : {
-        transition: `grid-template-rows ${PANEL_TRANSITION_MS}ms ${PANEL_TRANSITION_EASING}`
-      };
-  const shouldAnimateHeader = !!(
-    props.shouldAnimateEntrance && !shouldReduceMotion
-  );
-  const shouldAllowOverflow = !!(
-    (props.allowOverflow && !props.isCollapsed) ||
-    (props.shouldAnimateEntrance && !props.isCollapsed)
-  );
-  const shellMinHeightStyle =
-    props.entranceShellMinHeightPx != null
-      ? ({ minHeight: props.entranceShellMinHeightPx } as const)
-      : undefined;
+  const panelGridStyle = {
+    transition: `grid-template-rows ${PANEL_TRANSITION_MS}ms ${PANEL_TRANSITION_EASING}`
+  };
 
   return (
-    <motion.div
-      initial={false}
-      transition={CARD_LAYOUT_TRANSITION}
+    <div
+      ref={props.setCardRef}
       dir={cardDir}
-      style={shellMinHeightStyle}
       className={cn(
         sidebarVisitCardRootClass,
-        shouldAllowOverflow ? 'overflow-visible' : 'overflow-hidden',
-        'rounded-2xl hover:border-border-dark/35'
+        'overflow-hidden',
+        'rounded-2xl transition-colors duration-300 hover:border-border-dark/35',
+        props.isHighlighted && 'animate-highlight-pulse'
       )}
     >
-      <motion.div
-        initial={shouldAnimateHeader ? { opacity: 0, y: -10 } : false}
-        animate={{ opacity: 1, y: 0 }}
-        transition={
-          shouldAnimateHeader ? HEADER_ENTRANCE_TRANSITION : INSTANT_TRANSITION
-        }
-        className="relative flex w-full items-center gap-1 px-4 pt-4 pb-3"
-      >
+      <div className="relative flex w-full items-center gap-1 px-4 pt-4 pb-3">
         <span className="pointer-events-none min-w-0 flex-1 text-start">
           <span className="block text-base font-medium leading-6 text-text-primary">
             {props.title}
@@ -141,25 +85,23 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
           />
         ) : null}
         <span className="pointer-events-none flex shrink-0 text-text-secondary">
-          <motion.span
-            initial={false}
-            animate={{ rotate: chevronRotation }}
-            transition={chevronTransition}
+          <span
+            style={{
+              transform: `rotate(${chevronRotation}deg)`
+            }}
           >
             <CaretRightIcon className="size-5" weight="bold" />
-          </motion.span>
+          </span>
         </span>
         <button
           type="button"
           className="absolute inset-0 z-[1] cursor-pointer rounded-t-2xl"
           onClick={props.onToggleCollapse}
         />
-      </motion.div>
+      </div>
       <div
         className={cn(
-          shouldAllowOverflow
-            ? 'grid overflow-visible'
-            : 'grid overflow-hidden',
+          'grid overflow-hidden',
           props.isCollapsed ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'
         )}
         style={panelGridStyle}
@@ -179,13 +121,7 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
           </div>
         </div>
       </div>
-      <motion.div
-        initial={shouldAnimateHeader ? { opacity: 0, y: 12 } : false}
-        animate={{ opacity: 1, y: 0 }}
-        transition={
-          shouldAnimateHeader ? FOOTER_ENTRANCE_TRANSITION : INSTANT_TRANSITION
-        }
-      >
+      <div>
         <SidebarCardFooter
           totalPrice={props.totalPrice}
           invoiceId={props.invoiceId}
@@ -197,7 +133,7 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
             void props.onPayInvoice?.();
           }}
         />
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }

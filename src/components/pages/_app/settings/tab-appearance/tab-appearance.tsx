@@ -6,8 +6,7 @@ import {
   EyeSlashIcon,
   KeyboardIcon,
   ProhibitIcon,
-  ReceiptIcon,
-  SparkleIcon
+  ReceiptIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Form } from '@/components/common/form-wrapper';
@@ -39,14 +38,6 @@ const BOOLEAN_APPEARANCE_SECTIONS = {
     options: [
       { value: 'enabled', Icon: KeyboardIcon },
       { value: 'disabled', Icon: ProhibitIcon }
-    ]
-  },
-  reduceMotion: {
-    keyPrefix: 'settings.appearance.reduceMotion',
-    trueValue: 'reduced',
-    options: [
-      { value: 'enabled', Icon: SparkleIcon },
-      { value: 'reduced', Icon: ProhibitIcon }
     ]
   },
   useVisits: {
@@ -136,11 +127,6 @@ export function TabAppearance(props: TabAppearanceProps) {
               BOOLEAN_APPEARANCE_SECTIONS.commandPaletteOnType,
               settings.formState.openCommandPaletteOnType,
               settings.handleOpenCommandPaletteOnTypeChange
-            )}
-            {renderBooleanSection(
-              BOOLEAN_APPEARANCE_SECTIONS.reduceMotion,
-              settings.formState.reduceMotion,
-              settings.handleReduceMotionChange
             )}
             <CalendarZoomSection
               value={settings.formState.calendarZoom}

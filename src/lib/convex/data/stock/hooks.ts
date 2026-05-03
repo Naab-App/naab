@@ -22,8 +22,34 @@ import {
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
 import { castConvexArgs } from '@/lib/convex/ids';
-import { useQuery } from '@tanstack/react-query';
-import type { FunctionArgs } from 'convex/server';
+import {
+  type QueryClient,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
+import { type FunctionArgs, getFunctionName } from 'convex/server';
+
+const STOCK_QUERY_NAMES = new Set([
+  getFunctionName(convexApi.stockItems.listPageForActiveClinic),
+  getFunctionName(convexApi.stockItems.getForActiveClinic),
+  getFunctionName(convexApi.stockItems.getBranchStocksForActiveClinic),
+  getFunctionName(convexApi.stockItems.listCategoriesForActiveClinic),
+  getFunctionName(convexApi.stockItems.listVendorsForActiveClinic)
+]);
+
+export function isStockConvexQueryKey(queryKey: readonly unknown[]): boolean {
+  return (
+    queryKey[0] === 'convexQuery' &&
+    typeof queryKey[1] === 'string' &&
+    STOCK_QUERY_NAMES.has(queryKey[1])
+  );
+}
+
+function invalidateStockConvexQueries(queryClient: QueryClient): Promise<void> {
+  return queryClient.invalidateQueries({
+    predicate: (query) => isStockConvexQueryKey(query.queryKey)
+  });
+}
 
 export const hooks = {
   useGetStockItems: (
@@ -106,6 +132,7 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const createStockItem = useConvexMutation(
       convexApi.stockItems.createForActiveClinic
     );
@@ -117,7 +144,11 @@ export const hooks = {
             FunctionArgs<typeof convexApi.stockItems.createForActiveClinic>
           >(body)
         ),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateStockConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -128,6 +159,7 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const updateStockItem = useConvexMutation(
       convexApi.stockItems.updateForActiveClinic
     );
@@ -142,20 +174,29 @@ export const hooks = {
             ...body
           })
         ),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateStockConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
   useDeleteStockItem: (
     options?: MutationCallbacks<DeleteStockItemResponse, string, void>
   ) => {
+    const queryClient = useQueryClient();
     const deleteStockItem = useConvexMutation(
       convexApi.stockItems.removeForActiveClinic
     );
 
     return useConvexMutationRequest({
       mutation: (stockItemId: string) => deleteStockItem({ stockItemId }),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateStockConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -166,6 +207,7 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const addBranchStock = useConvexMutation(
       convexApi.stockItems.addBranchStockForActiveClinic
     );
@@ -176,7 +218,11 @@ export const hooks = {
           stockItemId,
           ...body
         }),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateStockConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -187,6 +233,7 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const updateBranchStock = useConvexMutation(
       convexApi.stockItems.updateBranchStockForActiveClinic
     );
@@ -198,20 +245,29 @@ export const hooks = {
           branchId,
           ...body
         }),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateStockConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
   useBulkRestock: (
     options?: MutationCallbacks<BulkRestockResponse, BulkRestockRequest, void>
   ) => {
+    const queryClient = useQueryClient();
     const bulkRestock = useConvexMutation(
       convexApi.stockItems.bulkRestockForActiveClinic
     );
 
     return useConvexMutationRequest({
       mutation: (body: BulkRestockRequest) => bulkRestock(body),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateStockConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   }
 };

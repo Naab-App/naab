@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { SettingsDescriptionRow } from '@/components/pages/_app/settings/settings-row';
 import { ClinicLogo } from '@/components/pages/_app/settings/tab-clinic/clinic-logo';
 import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile-row';
 import {
@@ -34,13 +35,10 @@ export function TabClinic(props: TabClinicProps) {
         }
       />
       {isOwner && (
-        <ProfileRow
-          label={t('settings.clinic.transferOwnership.label')}
-          value={
-            <span className="text-text-secondary text-sm">
-              {t('settings.clinic.transferOwnership.description')}
-            </span>
-          }
+        <SettingsDescriptionRow
+          title={t('settings.clinic.transferOwnership.label')}
+          description={t('settings.clinic.transferOwnership.description')}
+          bordered
           action={{
             label: t('settings.clinic.transferOwnership.action'),
             onClick: props.clinic.handleTransferOwnership,
@@ -50,15 +48,11 @@ export function TabClinic(props: TabClinicProps) {
           }}
         />
       )}
-      <div className="flex min-w-0 items-center justify-between gap-3 py-3 md:py-4 border-b border-border-default last:border-b-0 overflow-hidden">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden">
-          <span className="shrink-0 text-xs md:text-sm text-text-secondary">
-            {t('settings.clinic.defaultBranchFilter.label')}
-          </span>
-          <span className="text-sm md:text-base text-text-primary">
-            {t('settings.clinic.defaultBranchFilter.description')}
-          </span>
-        </div>
+      <SettingsDescriptionRow
+        title={t('settings.clinic.defaultBranchFilter.label')}
+        description={t('settings.clinic.defaultBranchFilter.description')}
+        bordered
+      >
         <Select
           value={props.clinic.stockBranchScope}
           onValueChange={props.clinic.setStockBranchScope}
@@ -79,7 +73,7 @@ export function TabClinic(props: TabClinicProps) {
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </SettingsDescriptionRow>
     </div>
   );
 }

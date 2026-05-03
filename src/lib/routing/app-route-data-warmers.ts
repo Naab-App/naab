@@ -3,6 +3,7 @@ import { queries as authQueries } from '@/lib/convex/data/auth/queries';
 import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
 import { queries as clinicPageQueries } from '@/lib/convex/data/clinic/queries';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
+import { getCashFlowReferenceTimestampMs } from '@/lib/convex/data/dashboard';
 import { queries as dashboardQueries } from '@/lib/convex/data/dashboard/queries';
 import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
 import { queries as familyQueries } from '@/lib/convex/data/families/queries';
@@ -16,23 +17,31 @@ import {
 } from '@/lib/convex/data/sales-stats/queries';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
-import { queries as treatmentQueries } from '@/lib/convex/data/treatments/queries';
 import { queries as treasuryQueries } from '@/lib/convex/data/treasury/queries';
+import { queries as treatmentQueries } from '@/lib/convex/data/treatments/queries';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
-import { DEFAULT_PERIOD } from '@/constants/pages/_app/dashboard';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { decodeFiltersFromUrl } from '@/utils/common/filter-url';
-import {
-  combineSerializedBackendFilters,
-  serializeBackendRuleFilter,
-  serializeFilterForBackend
-} from '@/utils/common/filter-serializer';
 import type { FileRouteTypes } from '@/routeTree.gen';
 import type {
   FetchQueryOptions,
   QueryClient,
   QueryKey
 } from '@tanstack/react-query';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { DEFAULT_PERIOD } from '@/constants/pages/_app/dashboard';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
+import {
+  combineSerializedBackendFilters,
+  serializeBackendRuleFilter,
+  serializeFilterForBackend
+} from '@/utils/common/filter-serializer';
+import { decodeFiltersFromUrl } from '@/utils/common/filter-url';
+import {
+  DEFAULT_PATIENT_ACTIVITY_FILTER,
+  PATIENT_ACTIVITY_FILTER_VALUES,
+  type PatientActivityFilter,
+  getPatientActivityReferenceTimestampMs
+} from '@/utils/common/patient-activity-filter';
+import { hasPermission } from '@/utils/core/permission-evaluator';
 
 type PrefetchTask = () => Promise<unknown>;
 
@@ -41,8 +50,7 @@ interface FilteredTabSearch<TTab extends string> {
   filters?: string;
 }
 
-type PatientTabFilter = 'all' | 'active' | 'inactive';
-type FamilyTabFilter = 'all' | 'single' | 'multiple';
+type FamilyTabFilter = 'all' | 'outstanding' | 'upcoming' | 'noMembers';
 type InvoiceTabFilter = 'all' | 'pending' | 'partial' | 'paid';
 type ReportTabFilter = 'all' | 'payments' | 'invoices' | 'expenses';
 type ClinicTabFilter = 'top-doctors' | 'transactions' | 'expenses';
@@ -50,7 +58,7 @@ type BranchTabFilter = 'all' | 'active' | 'inactive';
 type StockTabFilter = 'all' | 'in_stock' | 'low_stock' | 'out_of_stock';
 type TreatmentTabFilter = 'all' | 'active' | 'inactive';
 type AllergyTabFilter = 'all' | 'danger' | 'normal';
-type MedicineTabFilter = 'all' | 'single' | 'multiple';
+type MedicineTabFilter = 'all' | 'recently';
 
 interface StockSearch extends FilteredTabSearch<StockTabFilter> {
   branchId?: string;
@@ -63,7 +71,8 @@ interface ReservationsSearch {
 const FAMILIES_CONVEX_MAX_LIMIT = 100;
 const DASHBOARD_PATIENTS_PAGE_SIZE = 10;
 
-export type AppBackgroundRoutePath = (typeof APP_BACKGROUND_ROUTE_DATA_WARM_PATHS)[number];
+export type AppBackgroundRoutePath =
+  (typeof APP_BACKGROUND_ROUTE_DATA_WARM_PATHS)[number];
 
 export const APP_BACKGROUND_ROUTE_DATA_WARM_PATHS = [
   '/',
@@ -86,12 +95,7 @@ export const APP_BACKGROUND_ROUTE_DATA_WARM_PATHS = [
   '/treatments'
 ] as const satisfies readonly FileRouteTypes['fullPaths'][];
 
-function prefetchQuery<
-  TQueryFnData,
-  TError,
-  TData,
-  TQueryKey extends QueryKey
->(
+function prefetchQuery<TQueryFnData, TError, TData, TQueryKey extends QueryKey>(
   queryClient: QueryClient,
   options: FetchQueryOptions<TQueryFnData, TError, TData, TQueryKey>
 ): Promise<unknown> {
@@ -134,12 +138,6 @@ function getDateRangeAroundToday(): { start: string; end: string } {
   return { start: start.toISOString(), end: end.toISOString() };
 }
 
-function getCashFlowReferenceTimestampMs(): number {
-  const now = new Date();
-
-  return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0);
-}
-
 function getTodayVisitsReferenceTimestampMs(
   nowMs: number,
   timezoneOffsetMinutes: number
@@ -161,26 +159,36 @@ function getTodayVisitsReferenceTimestampMs(
   );
 }
 
-function patientTabToParams(tab: PatientTabFilter | undefined) {
-  if (tab === 'active') return { isActive: true };
-  if (tab === 'inactive') return { isActive: false };
+function patientTabToParams(tab: PatientActivityFilter | undefined) {
+  if (tab && tab !== DEFAULT_PATIENT_ACTIVITY_FILTER) {
+    return { includeInactive: true, activityFilter: tab };
+  }
 
-  return {};
+  return { includeInactive: true };
 }
 
-function familyTabToFilter(tab: FamilyTabFilter | undefined): string | undefined {
-  if (tab === 'single') {
+function familyTabToFilter(
+  tab: FamilyTabFilter | undefined
+): string | undefined {
+  if (tab === 'outstanding') {
+    return serializeBackendRuleFilter({
+      field: 'familyTotalUnpaid',
+      operator: 'gt',
+      value: 0
+    });
+  }
+  if (tab === 'upcoming') {
+    return serializeBackendRuleFilter({
+      field: 'upcomingVisitCount',
+      operator: 'gt',
+      value: 0
+    });
+  }
+  if (tab === 'noMembers') {
     return serializeBackendRuleFilter({
       field: 'memberCount',
       operator: 'eq',
-      value: 1
-    });
-  }
-  if (tab === 'multiple') {
-    return serializeBackendRuleFilter({
-      field: 'memberCount',
-      operator: 'gt',
-      value: 1
+      value: 0
     });
   }
 
@@ -244,9 +252,18 @@ async function resolveStockBranchId(
   return mainBranch?.id ?? rows[0]?.id;
 }
 
-export function warmDashboardRouteData(queryClient: QueryClient): Promise<void> {
+export async function warmDashboardRouteData(
+  queryClient: QueryClient
+): Promise<void> {
   const now = Date.now();
   const timezoneOffsetMinutes = new Date(now).getTimezoneOffset();
+  const staffContext = await queryClient
+    .fetchQuery(staffQueries.context(undefined, true))
+    .catch(() => undefined);
+  const canReadDashboardInformation = hasPermission(
+    staffContext,
+    PERMISSIONS.DASHBOARD_READ
+  );
   const shouldPreloadTodayVisits =
     useUserPreferencesStore.getState().appearance.useVisits;
   const tasks: PrefetchTask[] = [
@@ -258,8 +275,6 @@ export function warmDashboardRouteData(queryClient: QueryClient): Promise<void> 
         referenceTimestamp: getCashFlowReferenceTimestampMs()
       })
     ),
-    createPrefetchTask(queryClient, dashboardQueries.stockOverview()),
-    createPrefetchTask(queryClient, dashboardQueries.popularTreatments()),
     createPrefetchTask(
       queryClient,
       dashboardQueries.patients({
@@ -273,6 +288,13 @@ export function warmDashboardRouteData(queryClient: QueryClient): Promise<void> 
       })
     )
   ];
+
+  if (canReadDashboardInformation) {
+    tasks.push(
+      createPrefetchTask(queryClient, dashboardQueries.stockOverview()),
+      createPrefetchTask(queryClient, dashboardQueries.popularTreatments())
+    );
+  }
 
   if (shouldPreloadTodayVisits) {
     tasks.push(
@@ -289,12 +311,12 @@ export function warmDashboardRouteData(queryClient: QueryClient): Promise<void> 
     );
   }
 
-  return prefetchRouteQueries(tasks);
+  await prefetchRouteQueries(tasks);
 }
 
 export function warmPatientsRouteData(
   queryClient: QueryClient,
-  search: FilteredTabSearch<PatientTabFilter>
+  search: FilteredTabSearch<PatientActivityFilter>
 ): Promise<void> {
   const filter = serializedFilterFromUrl(search.filters);
 
@@ -303,6 +325,7 @@ export function warmPatientsRouteData(
       queryClient,
       patientQueries.list({
         ...patientTabToParams(search.tab),
+        referenceTimestamp: getPatientActivityReferenceTimestampMs(),
         ...(filter ? { filter } : {})
       })
     )
@@ -347,7 +370,10 @@ export function warmReservationsRouteData(
         ...(search.dentistId ? { mustInclude: search.dentistId } : {})
       })
     ),
-    createPrefetchTask(queryClient, patientQueries.list({ page: 1, limit: 500 }))
+    createPrefetchTask(
+      queryClient,
+      patientQueries.list({ page: 1, limit: 500 })
+    )
   ]);
 }
 
@@ -377,7 +403,8 @@ export function warmReportsRouteData(
   queryClient: QueryClient,
   search: FilteredTabSearch<ReportTabFilter>
 ): Promise<void> {
-  const entityType = search.tab && search.tab !== 'all' ? search.tab : undefined;
+  const entityType =
+    search.tab && search.tab !== 'all' ? search.tab : undefined;
   const filter = serializedFilterFromUrl(search.filters);
 
   return prefetchRouteQueries([
@@ -566,7 +593,15 @@ export function warmStaffMemberDetailRouteData(
   memberId: string
 ): Promise<void> {
   return prefetchRouteQueries([
-    createPrefetchTask(queryClient, staffQueries.memberPermissions(memberId, true))
+    createPrefetchTask(queryClient, staffQueries.context(undefined, true)),
+    createPrefetchTask(
+      queryClient,
+      staffQueries.permissionGroups(undefined, true)
+    ),
+    createPrefetchTask(
+      queryClient,
+      staffQueries.memberPermissions(memberId, true)
+    )
   ]);
 }
 
@@ -579,9 +614,10 @@ export function warmStockEditRouteData(
   ]);
 }
 
-function parseTab<
-  T extends string
->(search: Record<string, unknown>, allowed: readonly T[]): T | undefined {
+function parseTab<T extends string>(
+  search: Record<string, unknown>,
+  allowed: readonly T[]
+): T | undefined {
   const raw = search.tab;
   if (typeof raw !== 'string') {
     return undefined;
@@ -634,7 +670,9 @@ export async function warmRouteDataForPath(
   search: Record<string, unknown>
 ): Promise<void> {
   const path =
-    pathname !== '/' && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+    pathname !== '/' && pathname.endsWith('/')
+      ? pathname.slice(0, -1)
+      : pathname;
 
   const patientDetailMatch = path.match(/^\/patients\/([^/]+)$/);
   if (patientDetailMatch?.[1]) {
@@ -664,7 +702,7 @@ export async function warmRouteDataForPath(
 
       return;
     case '/patients': {
-      const tab = parseTab(search, ['all', 'active', 'inactive'] as const);
+      const tab = parseTab(search, PATIENT_ACTIVITY_FILTER_VALUES);
 
       await warmPatientsRouteData(queryClient, {
         tab,
@@ -776,7 +814,12 @@ export async function warmRouteDataForPath(
       return;
     }
     case '/families': {
-      const tab = parseTab(search, ['all', 'single', 'multiple'] as const);
+      const tab = parseTab(search, [
+        'all',
+        'outstanding',
+        'upcoming',
+        'noMembers'
+      ] as const);
 
       await warmFamiliesRouteData(queryClient, {
         tab,
@@ -786,7 +829,7 @@ export async function warmRouteDataForPath(
       return;
     }
     case '/medicines': {
-      const tab = parseTab(search, ['all', 'single', 'multiple'] as const);
+      const tab = parseTab(search, ['all', 'recently'] as const);
 
       await warmMedicinesRouteData(queryClient, {
         tab,

@@ -16,12 +16,13 @@ import { useTabTeethDiagram } from '@/hooks/pages/_app/patient-detail/tab-teeth-
 import { useTabVisitHistory } from '@/hooks/pages/_app/patient-detail/tab-visit-history';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
+const loadPatientDetailDialogsModule = () =>
+  import('@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/patient-detail-dialogs');
+
 const LazyPatientDetailDialogs = lazy(() =>
-  import('@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/patient-detail-dialogs').then(
-    (module) => ({
-      default: module.PatientDetailDialogs
-    })
-  )
+  loadPatientDetailDialogsModule().then((module) => ({
+    default: module.PatientDetailDialogs
+  }))
 );
 
 export function PatientDetailPage() {
@@ -115,6 +116,9 @@ export function PatientDetailPage() {
       <DeferredLazyRender
         isOpen={isPatientDetailDialogOpen}
         keepMountedAfterOpen
+        preloadAfterIdle
+        preloadModule={loadPatientDetailDialogsModule}
+        warmMountAfterIdle
       >
         <LazyPatientDetailDialogs
           patientDetail={patientDetail}

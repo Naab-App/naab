@@ -57,7 +57,7 @@ interface DataTablePropsHook<TData, TValue> {
   serverSideSearch?: boolean;
 
   columnSortMapping?: ColumnSortMapping;
-  
+  advancedFilterData?: (data: TData[]) => TData[];
   clientSortedColumnIds?: string[];
   columnVisibility?: VisibilityState;
   columnOrder?: string[];
@@ -81,6 +81,62 @@ export function resolvePaginationStateUpdate(
   return next;
 }
 
+interface ClientFilteredDataOptions<TData> {
+  data: TData[];
+  tabs?: DataTableTabsConfig<TData>;
+  tabFilter: string;
+  skipClientTabFilter: boolean;
+  customFilterFn?: (item: TData, filterValue: string) => boolean;
+  advancedFilterData?: (data: TData[]) => TData[];
+  searchFields?: (keyof TData)[];
+  searchQuery: string;
+  skipClientSearch: boolean;
+}
+
+export function resolveClientFilteredData<TData>(
+  options: ClientFilteredDataOptions<TData>
+): TData[] {
+  let result = options.data;
+
+  if (!options.skipClientTabFilter && options.tabFilter !== 'all') {
+    if (options.customFilterFn) {
+      const customFilterFn = options.customFilterFn;
+      result = result.filter((row) =>
+        customFilterFn(row, options.tabFilter)
+      );
+    } else if (options.tabs) {
+      const tabs = options.tabs;
+      result = result.filter(
+        (row) => String(row[tabs.field]) === options.tabFilter
+      );
+    }
+  }
+
+  if (options.advancedFilterData) {
+    result = options.advancedFilterData(result);
+  }
+
+  if (
+    !options.skipClientSearch &&
+    options.searchQuery &&
+    options.searchFields &&
+    options.searchFields.length > 0
+  ) {
+    const searchFields = options.searchFields;
+    const lowerQuery = options.searchQuery.toLowerCase();
+    result = result.filter((row) =>
+      searchFields.some((field) => {
+        const value = row[field];
+        if (value == null) return false;
+
+        return String(value).toLowerCase().includes(lowerQuery);
+      })
+    );
+  }
+
+  return result;
+}
+
 export function useDataTable<TData, TValue = unknown>(
   props: DataTablePropsHook<TData, TValue>
 ) {
@@ -101,6 +157,7 @@ export function useDataTable<TData, TValue = unknown>(
     manualTabFilter = false,
     serverSideSearch = false,
     columnSortMapping,
+    advancedFilterData,
     clientSortedColumnIds,
     columnVisibility,
     columnOrder
@@ -161,41 +218,23 @@ export function useDataTable<TData, TValue = unknown>(
       return data;
     }
 
-    let result = data;
-
-    if (!skipClientTabFilter && tabFilter !== 'all') {
-      if (customFilterFn) {
-        result = result.filter((row) => customFilterFn(row, tabFilter));
-      } else if (tabs) {
-        result = result.filter(
-          (row) => String(row[tabs.field as keyof TData]) === tabFilter
-        );
-      }
-    }
-
-    if (
-      !skipClientSearch &&
-      searchQuery &&
-      searchFields &&
-      searchFields.length > 0
-    ) {
-      const lowerQuery = searchQuery.toLowerCase();
-      result = result.filter((row) =>
-        searchFields.some((field) => {
-          const value = row[field];
-          if (value == null) return false;
-
-          return String(value).toLowerCase().includes(lowerQuery);
-        })
-      );
-    }
-
-    return result;
+    return resolveClientFilteredData({
+      data,
+      tabs,
+      tabFilter,
+      skipClientTabFilter,
+      customFilterFn,
+      advancedFilterData,
+      searchFields,
+      searchQuery,
+      skipClientSearch
+    });
   }, [
     data,
     tabs,
     tabFilter,
     customFilterFn,
+    advancedFilterData,
     searchQuery,
     searchFields,
     isServerPaginated,

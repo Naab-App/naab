@@ -1,26 +1,40 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import {
   OTP_RESEND_COOLDOWN_MS,
   clearOtpResendCooldown,
   persistOtpResendNotBefore,
   readPersistedOtpResendNotBefore
 } from '@/lib/auth/otp-resend-cooldown';
-import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
-import { syncFreshAuthSession } from '@/lib/convex/auth-session';
-import { auth as authHooks } from '@/lib/convex/data/auth';
-import { getAppError, handleAppError, handleFormAppError } from '@/lib/errors';
+import { api as convexApi } from '@/lib/convex/api';
+import { useMutation } from '@/lib/convex/hooks';
+import {
+  getAppError,
+  getAppErrorMessage,
+  handleAppError,
+  handleFormAppError
+} from '@/lib/errors';
 import type { PasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
 import { createPasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
 import {
   EMAIL_OTP_LENGTH,
-  type VerifyOtpFormSchema,
-  createVerifyOtpFormSchema
+  type VerifyOtpFormSchema
 } from '@/schemas/pages/_auth/verify-otp';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useAction } from 'convex/react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
+import { useOtpResendCooldownSeconds } from '@/hooks/common/otp-resend-cooldown-seconds';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import { hapticTap } from '@/utils/common/haptics';
 
 const SETTINGS_PASSWORD_OTP_FLOW = 'settings-password-change' as const;
 
@@ -37,6 +51,7 @@ function isOtpStepError(error: unknown) {
   const message = appError.message.toUpperCase();
 
   return (
+    code === 'INVALID_VERIFICATION_CODE' ||
     code === 'OTP_INVALID' ||
     code === 'OTP_EXPIRED' ||
     code === 'INVALID_OTP' ||
@@ -51,42 +66,53 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
   const { t } = useTranslation();
   const email = props.email;
   const hasPassword = props.hasPassword;
-  const { signIn } = authHooks.useAuthActions();
+  const requestPasswordChangeOtp = useAction(
+    convexApi.users.requestPasswordChangeOtp
+  );
+  const confirmPasswordChange = useMutation(
+    convexApi.users.confirmPasswordChange
+  );
   const dialogOpenState = useDialogOpenState();
   const [step, setStep] = useState<PasswordDialogStep>('password');
   const [isSendingCode, setIsSendingCode] = useState(false);
   const [isSubmittingPassword, setIsSubmittingPassword] = useState(false);
   const [resendAvailableAt, setResendAvailableAt] = useState<Date | null>(null);
+  const [otpErrorMessage, setOtpErrorMessage] = useState<string | null>(null);
   const pendingPasswordRef = useRef<string | null>(null);
+  const currentPasswordRef = useRef<string>('');
   const otpInputRef = useRef<HTMLInputElement | null>(null);
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
 
-  const otpFormSchema = useMemo(
-    () => createVerifyOtpFormSchema(t, EMAIL_OTP_LENGTH),
-    [t]
-  );
   const passwordFormSchema = useMemo(
-    () => createPasswordDialogFormSchema(t),
-    [t]
+    () => createPasswordDialogFormSchema(t, hasPassword),
+    [hasPassword, t]
   );
 
   const otpForm = useForm<VerifyOtpFormSchema>({
-    defaultValues: { code: '' },
-    resolver: zodResolver(otpFormSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
+    defaultValues: { code: '' }
   });
   const passwordForm = useForm<PasswordDialogFormSchema>({
-    defaultValues: { password: '', confirmPassword: '' },
+    defaultValues: { currentPassword: '', password: '', confirmPassword: '' },
     resolver: zodResolver(passwordFormSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
 
   const code = useWatch({ control: otpForm.control, name: 'code' }) ?? '';
+  const resendCooldownSecondsRemaining =
+    useOtpResendCooldownSeconds(resendAvailableAt);
   const isOtpComplete = code.length === EMAIL_OTP_LENGTH;
   const isBusy = isSendingCode || isSubmittingPassword;
   const isResendCooldownActive = !!resendAvailableAt;
+
+  useEffect(() => {
+    if (!otpErrorMessage || code.length === 0) {
+      return;
+    }
+
+    setOtpErrorMessage(null);
+    otpForm.clearErrors('code');
+  }, [code.length, otpErrorMessage, otpForm]);
 
   const sendOtp = useCallback(async () => {
     if (!email) {
@@ -94,9 +120,8 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
     }
     setIsSendingCode(true);
     try {
-      await signIn('password', {
-        email,
-        flow: 'reset'
+      await requestPasswordChangeOtp({
+        currentPassword: currentPasswordRef.current
       });
       const nextAvailableAt = Date.now() + OTP_RESEND_COOLDOWN_MS;
       setResendAvailableAt(new Date(nextAvailableAt));
@@ -105,16 +130,31 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
         email,
         nextAvailableAt
       );
+      setOtpErrorMessage(null);
 
       return true;
     } catch (error) {
+      const appError = getAppError(error);
+      const code = appError.getCode();
+      if (
+        hasPassword &&
+        (code === 'INVALID_CREDENTIALS' || code === 'PASSWORD_REQUIRED')
+      ) {
+        passwordForm.setError('currentPassword', {
+          type: 'manual',
+          message: t('settings.password.validation.currentPasswordInvalid')
+        });
+
+        return false;
+      }
+
       handleAppError(error);
 
       return false;
     } finally {
       setIsSendingCode(false);
     }
-  }, [email]);
+  }, [email, hasPassword, passwordForm, requestPasswordChangeOtp, t]);
 
   useEffect(() => {
     if (!dialogOpenState.isOpen) {
@@ -123,7 +163,12 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
 
     setStep('password');
     otpForm.reset({ code: '' });
-    passwordForm.reset({ password: '', confirmPassword: '' });
+    setOtpErrorMessage(null);
+    passwordForm.reset({
+      currentPassword: '',
+      password: '',
+      confirmPassword: ''
+    });
     const notBefore = readPersistedOtpResendNotBefore(
       SETTINGS_PASSWORD_OTP_FLOW,
       email
@@ -137,6 +182,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
       setResendAvailableAt(null);
     }
     pendingPasswordRef.current = null;
+    currentPasswordRef.current = '';
     setIsSendingCode(false);
     setIsSubmittingPassword(false);
   }, [dialogOpenState.isOpen, otpForm, passwordForm, email]);
@@ -155,7 +201,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
     const timeoutId = window.setTimeout(() => {
       setResendAvailableAt(null);
       clearOtpResendCooldown(SETTINGS_PASSWORD_OTP_FLOW, email);
-    }, msRemaining + 1000);
+    }, msRemaining);
 
     return () => {
       window.clearTimeout(timeoutId);
@@ -184,6 +230,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
     if (notBefore !== null && notBefore > Date.now()) {
       setResendAvailableAt(new Date(notBefore));
       otpForm.reset({ code: '' });
+      setOtpErrorMessage(null);
       setStep('verify');
 
       return;
@@ -191,13 +238,30 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
     const sent = await sendOtp();
     if (sent) {
       otpForm.reset({ code: '' });
+      setOtpErrorMessage(null);
       setStep('verify');
     }
   }, [sendOtp, otpForm, email]);
 
   const onPasswordSubmit = passwordForm.handleSubmit(async (values) => {
-    pendingPasswordRef.current = values.password;
-    await proceedToOtpStep();
+    setIsSendingCode(true);
+    try {
+      pendingPasswordRef.current = values.password;
+      currentPasswordRef.current = values.currentPassword ?? '';
+      await proceedToOtpStep();
+    } catch (error) {
+      if (hasPassword) {
+        passwordForm.setError('currentPassword', {
+          type: 'manual',
+          message: t('settings.password.validation.currentPasswordInvalid')
+        });
+
+        return;
+      }
+      handleFormAppError(error, passwordForm);
+    } finally {
+      setIsSendingCode(false);
+    }
   });
 
   const goBackToPassword = useCallback(() => {
@@ -205,6 +269,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
       return;
     }
     otpForm.reset({ code: '' });
+    setOtpErrorMessage(null);
     setStep('password');
   }, [isBusy, otpForm]);
 
@@ -216,22 +281,10 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
       }
       setIsSubmittingPassword(true);
       try {
-        const result = await signIn('password', {
-          flow: 'reset-verification',
-          email,
+        await confirmPasswordChange({
           code: otp,
           newPassword: pendingPassword
         });
-        if (!result.signingIn) {
-          handleFormAppError(
-            new Error('Password update did not complete'),
-            passwordForm
-          );
-          setStep('password');
-          pendingPasswordRef.current = null;
-
-          return;
-        }
         toast.success(
           t(
             hasPassword
@@ -239,17 +292,16 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
               : 'settings.password.setDialog.success'
           )
         );
-        await syncFreshAuthSession();
         clearOtpResendCooldown(SETTINGS_PASSWORD_OTP_FLOW, email);
         setResendAvailableAt(null);
         dialogOpenState.closeDialog();
       } catch (error) {
         if (isOtpStepError(error)) {
-          otpForm.setValue('code', '');
-          handleFormAppError(error, otpForm, {
-            code: 'code',
-            otp: 'code'
-          });
+          const message = getAppErrorMessage(error);
+          hapticTap('medium');
+          otpForm.clearErrors('code');
+          otpForm.reset({ code: '' });
+          setOtpErrorMessage(message);
 
           return;
         }
@@ -266,14 +318,28 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
       hasPassword,
       otpForm,
       passwordForm,
-      signIn,
+      confirmPasswordChange,
       t
     ]
   );
 
-  const onOtpSubmit = otpForm.handleSubmit(async (values) => {
-    await submitWithOtp(values.code);
-  });
+  const onOtpSubmit = useCallback(
+    async (event?: FormEvent) => {
+      event?.preventDefault();
+      const code = otpForm.getValues('code') ?? '';
+      if (code.length !== EMAIL_OTP_LENGTH) {
+        hapticTap('medium');
+        otpForm.clearErrors('code');
+        otpForm.reset({ code: '' });
+        setOtpErrorMessage(t('verifyOtp.validation.codeLength'));
+
+        return;
+      }
+
+      await submitWithOtp(code);
+    },
+    [otpForm, submitWithOtp, t]
+  );
 
   const onResend = useCallback(async () => {
     await sendOtp();
@@ -291,6 +357,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
     step,
     otpForm,
     passwordForm,
+    otpErrorMessage,
     otpInputRef,
     passwordInputRef,
     isSendingCode,
@@ -299,6 +366,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
     otpLength: EMAIL_OTP_LENGTH,
     isResendCooldownActive,
     resendAvailableAt,
+    resendCooldownSecondsRemaining,
     onOtpSubmit,
     onPasswordSubmit,
     onResend,

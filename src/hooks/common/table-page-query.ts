@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import { convexQueryOptions } from '@/lib/convex/query-options';
 import type { FileRouteTypes } from '@/routeTree.gen';
@@ -54,6 +54,14 @@ function coerceToPaginatedListResponse<TItem>(
   };
 }
 
+export function resolveSavedFilterTabContext<TTab extends string>(
+  context: Record<string, unknown> | undefined
+): TTab | undefined {
+  const tabFilter = context?.tabFilter;
+
+  return typeof tabFilter === 'string' ? (tabFilter as TTab) : undefined;
+}
+
 interface UseTablePageQueryConfig<
   TQueryParams extends Record<string, unknown>,
   TItem,
@@ -70,6 +78,7 @@ interface UseTablePageQueryConfig<
   query: TablePageQueryFn<TQueryParams, TItem>;
   tabToParams: (tab: TTab) => Partial<TQueryParams>;
   extraParams?: Partial<TQueryParams>;
+  sourceQueryParams?: TQueryParams;
   enabled?: boolean;
 }
 
@@ -87,6 +96,7 @@ export interface TablePageQueryResultHook<
   advancedFilters: AdvancedFiltersResultHook;
   onSearchChange: (value: string) => void;
   tableSort: TableSortHook;
+  isSourceEmpty?: boolean;
 }
 
 export function useTablePageQuery<
@@ -107,12 +117,29 @@ export function useTablePageQuery<
   });
 
   const { onFiltersChange } = useUrlFilterSync({ to: config.route.to });
+  const savedFilterContext = useMemo(
+    () => ({ tabFilter: urlTab.tabFilter }),
+    [urlTab.tabFilter]
+  );
+  const handleSavedFilterContextLoad = useCallback(
+    (context: Record<string, unknown>) => {
+      const nextTab = resolveSavedFilterTabContext<TTab>(context);
+      if (!nextTab || nextTab === urlTab.tabFilter) {
+        return;
+      }
+
+      urlTab.onTabFilterChange(nextTab);
+    },
+    [urlTab.onTabFilterChange, urlTab.tabFilter]
+  );
 
   const tableFilters = useServerAdvancedFilters({
     fields: config.filterFields,
     feature: config.feature,
     initialFilterParam: config.currentFilters,
-    onFiltersChange
+    onFiltersChange,
+    savedFilterContext,
+    onSavedFilterContextLoad: handleSavedFilterContextLoad
   });
 
   const queryParams = useMemo(() => {
@@ -167,9 +194,21 @@ export function useTablePageQuery<
   const query = useQuery({
     ...queryOptions
   });
+  const sourceQueryOptions = convexQueryOptions(
+    queryFn,
+    isEnabled && config.sourceQueryParams !== undefined
+      ? config.sourceQueryParams
+      : 'skip'
+  );
+  const sourceQuery = useQuery({
+    ...sourceQueryOptions
+  });
   const rawData = query.data;
   const isLoading = isEnabled && query.isPending;
   const normalizedRaw = coerceToPaginatedListResponse<TItem>(rawData);
+  const normalizedSource = coerceToPaginatedListResponse<TItem>(
+    sourceQuery.data
+  );
   const data = useResolvedPaginatedQueryData<TItem>(
     normalizedRaw,
     isLoading,
@@ -185,6 +224,10 @@ export function useTablePageQuery<
     onTabFilterChange: urlTab.onTabFilterChange,
     advancedFilters: tableFilters.advancedFilters,
     onSearchChange: setSearch,
-    tableSort
+    tableSort,
+    isSourceEmpty:
+      normalizedSource === undefined
+        ? undefined
+        : normalizedSource.meta.total === 0
   };
 }

@@ -1,10 +1,11 @@
 import type { VerifyOtpFormSchema } from '@/schemas/pages/_auth/verify-otp';
 import { Trans, useTranslation } from 'react-i18next';
 import { Form } from '@/components/common/form-wrapper';
+import { OtpInputField } from '@/components/common/otp-input-field';
 import { AuthPageHeader } from '@/components/pages/_auth/auth-page-header';
 import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
 import { AuthVerificationFooter } from '@/components/pages/_auth/auth-verification-footer';
-import { KeyboardOtpInput } from '@/components/pages/_auth/verify-otp';
+import { FormControl, FormField, FormItem } from '@/components/ui/form';
 import { useVerifyOtp } from '@/hooks/pages/_auth/verify-otp';
 
 export function VerifyOtpPage() {
@@ -41,7 +42,25 @@ export function VerifyOtpPage() {
         onSubmit={verifyOtp.onSubmit}
         className="flex flex-col gap-y-6"
       >
-        <KeyboardOtpInput verifyOtp={verifyOtp} />
+        <FormField
+          control={verifyOtp.form.control}
+          name="code"
+          render={({ field: { ref, ...field } }) => (
+            <FormItem className="w-full items-center px-1 py-1">
+              <FormControl>
+                <OtpInputField
+                  field={field}
+                  fieldRef={ref}
+                  inputRef={verifyOtp.inputRef}
+                  otpLength={verifyOtp.otpLength}
+                  onComplete={verifyOtp.onSubmit}
+                  isVerifying={verifyOtp.isVerifying}
+                  size="xl"
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
         <AuthVerificationFooter
           resendPrompt={t('verifyOtp.pageFooter.resendPrompt')}
           resendLabel={t('verifyOtp.pageFooter.resendButton')}

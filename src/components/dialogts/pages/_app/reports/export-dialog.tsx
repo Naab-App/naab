@@ -38,6 +38,7 @@ export function ExportDialog(props: ExportDialogProps) {
           </DialogCancelButton>
           <Button
             variant="primary"
+            size="lgTall"
             layout="dialogAction"
             onClick={props.exportDialog.handleSubmit}
           >

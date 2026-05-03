@@ -7,9 +7,9 @@ export type { SubscriptionPlanDisplayAmounts } from '@/@types/common/utils/subsc
 
 const ILS_AMOUNTS: Record<SubscriptionPlanId, SubscriptionPlanDisplayAmounts> =
   {
-    starter: { annualPerMonth: 299, monthlyPerMonth: 349 },
-    professional: { annualPerMonth: 599, monthlyPerMonth: 649 },
-    enterprise: { annualPerMonth: 1249, monthlyPerMonth: 1499 }
+    starter: { annualPerMonth: 80, monthlyPerMonth: 100 },
+    professional: { annualPerMonth: 130, monthlyPerMonth: 150 },
+    enterprise: { annualPerMonth: 230, monthlyPerMonth: 250 }
   };
 
 export function getSubscriptionPlanDisplayAmounts(

@@ -5,6 +5,7 @@ import {
   hooks as dashboardHooks,
   getCashFlowReferenceTimestampMs
 } from '@/lib/convex/data/dashboard';
+import type { PatientActivityQueryFilter } from '@/utils/common/patient-activity-filter';
 
 const DASHBOARD_PATIENTS_PAGE_SIZE = 10;
 
@@ -19,7 +20,7 @@ function normalizeDashboardPatientsSort(
     'fullName',
     'phone',
     'gender',
-    'isActive',
+    'lastVisitAt',
     'createdAt'
   ];
   const nextBy: DashboardPatientSortBy =
@@ -39,7 +40,7 @@ function resolveDashboardQueryEnabled(enabled: unknown) {
 export function useDashboardListPatients(
   filters: {
     search: string;
-    isActive?: boolean;
+    activityFilter?: PatientActivityQueryFilter;
     sortBy: DashboardPatientSortBy | undefined;
     sortOrder: 'asc' | 'desc' | undefined;
   },
@@ -54,11 +55,11 @@ export function useDashboardListPatients(
     () =>
       JSON.stringify({
         search: filters.search,
-        isActive: filters.isActive,
+        activityFilter: filters.activityFilter,
         sortBy: filters.sortBy,
         sortOrder: filters.sortOrder
       }),
-    [filters.search, filters.isActive, filters.sortBy, filters.sortOrder]
+    [filters.search, filters.activityFilter, filters.sortBy, filters.sortOrder]
   );
   const prevFilterKeyRef = useRef(filterKey);
 
@@ -94,7 +95,7 @@ export function useDashboardListPatients(
 
   const listArgs = {
     search: filters.search.trim() || undefined,
-    isActive: filters.isActive,
+    activityFilter: filters.activityFilter,
     sortBy: convexSortBy,
     sortOrder: convexSortOrder,
     referenceTimestamp,
@@ -131,6 +132,7 @@ export function useDashboardListPatients(
   const totalCount = live?.totalCount ?? 0;
   const isDone = live?.isDone ?? true;
   const isLoading = patientsQuery.isPending;
+  const isFetched = patientsQuery.isFetched;
 
   const goToNextPage = useCallback(() => {
     if (!live || live.isDone || !live.continueCursor) {
@@ -162,6 +164,7 @@ export function useDashboardListPatients(
     pageIndex,
     pageSize: DASHBOARD_PATIENTS_PAGE_SIZE,
     isLoading,
+    isFetched,
     goToNextPage,
     goToPreviousPage,
     canGoNext,

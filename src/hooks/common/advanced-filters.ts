@@ -19,6 +19,8 @@ interface AdvancedFiltersPropsHook {
   feature?: string;
   initialRoot?: FilterGroup;
   onApply?: (serializedFilter: string | undefined) => void;
+  savedFilterContext?: Record<string, unknown>;
+  onSavedFilterContextLoad?: (context: Record<string, unknown>) => void;
 }
 
 interface SavedFilterRef {
@@ -26,12 +28,15 @@ interface SavedFilterRef {
   name: string;
 }
 
+export type SavedFilterActivationSource = 'manual' | 'tab';
+
 interface AdvancedFiltersState {
   draftRoot: FilterGroup;
   appliedRoot: FilterGroup;
   isActive: boolean;
   fields: FilterFieldDefinition[];
   savedFilter: SavedFilterRef | null;
+  savedFilterSource: SavedFilterActivationSource | null;
 }
 
 export interface AdvancedFiltersSnapshot {
@@ -43,6 +48,7 @@ export interface AdvancedFiltersSnapshot {
   serializedFilter: string | undefined;
   fields: FilterFieldDefinition[];
   savedFilter: SavedFilterRef | null;
+  savedFilterSource: SavedFilterActivationSource | null;
   feature: string | undefined;
 }
 
@@ -57,6 +63,7 @@ export interface AdvancedFiltersResultHook {
   readonly fields: FilterFieldDefinition[];
   readonly feature: string | undefined;
   readonly savedFilter: SavedFilterRef | null;
+  readonly savedFilterSource: SavedFilterActivationSource | null;
   initialize: () => void;
   addRule: (groupId: string) => void;
   addGroup: (parentGroupId: string) => void;
@@ -67,8 +74,17 @@ export interface AdvancedFiltersResultHook {
   updateGroupConnector: (groupId: string, connector: FilterConnector) => void;
   clearAll: () => void;
   apply: () => void;
-  setSavedFilter: (saved: SavedFilterRef | null) => void;
-  loadFilter: (root: FilterGroup, saved: SavedFilterRef) => void;
+  setSavedFilter: (
+    saved: SavedFilterRef | null,
+    source?: SavedFilterActivationSource
+  ) => void;
+  loadFilter: (
+    root: FilterGroup,
+    saved: SavedFilterRef,
+    context?: Record<string, unknown>,
+    source?: SavedFilterActivationSource
+  ) => void;
+  getSavedFilterContext: () => Record<string, unknown> | undefined;
   filterData: <TData>(data: TData[]) => TData[];
   subscribe: (listener: StoreListener) => () => void;
   getSnapshot: () => AdvancedFiltersSnapshot;
@@ -395,6 +411,7 @@ function createSnapshot(
       : undefined,
     fields: state.fields,
     savedFilter: state.savedFilter,
+    savedFilterSource: state.savedFilterSource,
     feature
   };
 }
@@ -404,6 +421,10 @@ function createAdvancedFiltersController(
   featureName: string | undefined,
   getOnApply: () =>
     | ((serializedFilter: string | undefined) => void)
+    | undefined,
+  getSavedFilterContext: () => Record<string, unknown> | undefined,
+  getOnSavedFilterContextLoad: () =>
+    | ((context: Record<string, unknown>) => void)
     | undefined,
   initialRoot?: FilterGroup
 ): AdvancedFiltersController {
@@ -420,7 +441,8 @@ function createAdvancedFiltersController(
       : createRootGroup(),
     isActive: initialSerializedFilter !== undefined,
     fields: initialFields,
-    savedFilter: null
+    savedFilter: null,
+    savedFilterSource: null
   };
 
   const notify = () => {
@@ -480,6 +502,9 @@ function createAdvancedFiltersController(
     },
     get savedFilter() {
       return state.savedFilter;
+    },
+    get savedFilterSource() {
+      return state.savedFilterSource;
     },
     initialize() {
       setState((previousState) => {
@@ -577,17 +602,27 @@ function createAdvancedFiltersController(
         draftRoot: createRootGroup(),
         appliedRoot: createRootGroup(),
         isActive: false,
-        savedFilter: null
+        savedFilter: null,
+        savedFilterSource: null
       }));
       getOnApply()?.(undefined);
     },
-    setSavedFilter(saved: SavedFilterRef | null) {
+    setSavedFilter(
+      saved: SavedFilterRef | null,
+      source: SavedFilterActivationSource = 'manual'
+    ) {
       setState((previousState) => ({
         ...previousState,
-        savedFilter: saved
+        savedFilter: saved,
+        savedFilterSource: saved ? source : null
       }));
     },
-    loadFilter(root: FilterGroup, saved: SavedFilterRef) {
+    loadFilter(
+      root: FilterGroup,
+      saved: SavedFilterRef,
+      context?: Record<string, unknown>,
+      source: SavedFilterActivationSource = 'manual'
+    ) {
       const nextAppliedRoot = cloneRootGroup(root);
       const serializedFilter = serializeFilterForBackend(nextAppliedRoot);
       const isActive = serializedFilter !== undefined;
@@ -597,9 +632,16 @@ function createAdvancedFiltersController(
         draftRoot: root,
         appliedRoot: nextAppliedRoot,
         isActive,
-        savedFilter: saved
+        savedFilter: saved,
+        savedFilterSource: source
       }));
       getOnApply()?.(serializedFilter);
+      if (context) {
+        getOnSavedFilterContextLoad()?.(context);
+      }
+    },
+    getSavedFilterContext() {
+      return getSavedFilterContext();
     },
     apply() {
       const nextAppliedRoot = cloneRootGroup(state.draftRoot);
@@ -651,6 +693,10 @@ export function useAdvancedFilters(
 ): AdvancedFiltersResultHook {
   const onApplyRef = useRef(props.onApply);
   onApplyRef.current = props.onApply;
+  const savedFilterContextRef = useRef(props.savedFilterContext);
+  savedFilterContextRef.current = props.savedFilterContext;
+  const onSavedFilterContextLoadRef = useRef(props.onSavedFilterContextLoad);
+  onSavedFilterContextLoadRef.current = props.onSavedFilterContextLoad;
 
   const controllerRef = useRef<AdvancedFiltersController | undefined>(
     undefined
@@ -660,6 +706,8 @@ export function useAdvancedFilters(
       props.fields,
       props.feature,
       () => onApplyRef.current,
+      () => savedFilterContextRef.current,
+      () => onSavedFilterContextLoadRef.current,
       props.initialRoot
     );
   }
@@ -679,5 +727,17 @@ export function useAdvancedFiltersSelector<TSelected>(
     advancedFilters.subscribe,
     () => selector(advancedFilters.getSnapshot()),
     () => selector(advancedFilters.getSnapshot())
+  );
+}
+
+export function useOptionalAdvancedFiltersSelector<TSelected>(
+  advancedFilters: AdvancedFiltersResultHook | undefined,
+  selector: (snapshot: AdvancedFiltersSnapshot) => TSelected,
+  fallback: TSelected
+): TSelected {
+  return useSyncExternalStore(
+    advancedFilters?.subscribe ?? (() => () => undefined),
+    () => (advancedFilters ? selector(advancedFilters.getSnapshot()) : fallback),
+    () => (advancedFilters ? selector(advancedFilters.getSnapshot()) : fallback)
   );
 }

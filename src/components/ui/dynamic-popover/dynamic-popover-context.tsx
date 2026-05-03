@@ -9,16 +9,19 @@ interface TriggerEntry {
   index: number;
 }
 
-interface DynamicPopoverState {
+export interface DynamicPopoverState {
   activePanel: PanelId | null;
   previousPanel: PanelId | null;
   direction: number;
+  isTemporarilyHidden: boolean;
 }
 
-type DynamicPopoverAction =
+export type DynamicPopoverAction =
   | { type: 'OPEN'; panelId: PanelId; direction: number }
   | { type: 'CLOSE' }
-  | { type: 'TOGGLE'; panelId: PanelId; direction: number };
+  | { type: 'TOGGLE'; panelId: PanelId; direction: number }
+  | { type: 'HIDE_TEMPORARILY' }
+  | { type: 'SHOW_TEMPORARILY_HIDDEN' };
 
 export interface DynamicPopoverContextValue {
   state: DynamicPopoverState;
@@ -26,6 +29,8 @@ export interface DynamicPopoverContextValue {
   open: (panelId: PanelId) => void;
   close: () => void;
   toggle: (panelId: PanelId) => void;
+  hideTemporarily: () => void;
+  showTemporarilyHidden: () => void;
   registerTrigger: (
     panelId: PanelId,
     ref: React.RefObject<HTMLElement | null>,
@@ -47,7 +52,13 @@ export function useDynamicPopover() {
   return context;
 }
 
-function reducer(
+export function resolveDynamicPopoverIsLayerVisible(
+  state: DynamicPopoverState
+): boolean {
+  return state.activePanel !== null && !state.isTemporarilyHidden;
+}
+
+export function resolveDynamicPopoverState(
   state: DynamicPopoverState,
   action: DynamicPopoverAction
 ): DynamicPopoverState {
@@ -56,27 +67,41 @@ function reducer(
       return {
         activePanel: action.panelId,
         previousPanel: state.activePanel,
-        direction: action.direction
+        direction: action.direction,
+        isTemporarilyHidden: false
       };
     case 'CLOSE':
       return {
         activePanel: null,
         previousPanel: state.activePanel,
-        direction: state.direction
+        direction: state.direction,
+        isTemporarilyHidden: false
       };
     case 'TOGGLE':
       if (state.activePanel === action.panelId) {
         return {
           activePanel: null,
           previousPanel: state.activePanel,
-          direction: state.direction
+          direction: state.direction,
+          isTemporarilyHidden: false
         };
       }
 
       return {
         activePanel: action.panelId,
         previousPanel: state.activePanel,
-        direction: action.direction
+        direction: action.direction,
+        isTemporarilyHidden: false
+      };
+    case 'HIDE_TEMPORARILY':
+      return {
+        ...state,
+        isTemporarilyHidden: state.activePanel !== null
+      };
+    case 'SHOW_TEMPORARILY_HIDDEN':
+      return {
+        ...state,
+        isTemporarilyHidden: false
       };
     default:
       return state;
@@ -108,10 +133,11 @@ export function DynamicPopover(props: DynamicPopoverProps) {
   const textDirection = useDirection();
   const isRTL = textDirection === 'rtl';
 
-  const [state, dispatch] = React.useReducer(reducer, {
+  const [state, dispatch] = React.useReducer(resolveDynamicPopoverState, {
     activePanel: null,
     previousPanel: null,
-    direction: 0
+    direction: 0,
+    isTemporarilyHidden: false
   });
 
   const triggersRef = React.useRef<Map<PanelId, TriggerEntry>>(new Map());
@@ -152,6 +178,14 @@ export function DynamicPopover(props: DynamicPopoverProps) {
     [open, close]
   );
 
+  const hideTemporarily = React.useCallback(() => {
+    dispatch({ type: 'HIDE_TEMPORARILY' });
+  }, []);
+
+  const showTemporarilyHidden = React.useCallback(() => {
+    dispatch({ type: 'SHOW_TEMPORARILY_HIDDEN' });
+  }, []);
+
   const registerTrigger = React.useCallback(
     (
       panelId: PanelId,
@@ -174,11 +208,23 @@ export function DynamicPopover(props: DynamicPopoverProps) {
       open,
       close,
       toggle,
+      hideTemporarily,
+      showTemporarilyHidden,
       registerTrigger,
       unregisterTrigger,
       isMobile
     }),
-    [state, open, close, toggle, registerTrigger, unregisterTrigger, isMobile]
+    [
+      state,
+      open,
+      close,
+      toggle,
+      hideTemporarily,
+      showTemporarilyHidden,
+      registerTrigger,
+      unregisterTrigger,
+      isMobile
+    ]
   );
 
   return (

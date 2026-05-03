@@ -34,6 +34,7 @@ export interface StockItem {
 
 interface StockPropsHook {
   stockData: StockItemListResponse;
+  isStockCatalogEmpty: boolean;
   isLoading?: boolean;
   isFetching?: boolean;
   onRestockClick?: (item: StockItem) => void;
@@ -196,8 +197,12 @@ export function useStock(props: StockPropsHook) {
     entriesKey: 'stock.labels.entries',
     documentsKey: 'stock.labels.documents',
     entriesIcon: PackageIcon,
-    emptyTitle: t('stock.labels.emptyMessage'),
-    emptyDescription: t('stock.labels.emptyDescription'),
+    emptyTitle: props.isStockCatalogEmpty
+      ? t('stock.labels.emptyMessage')
+      : t('stock.labels.criteriaEmptyTitle'),
+    emptyDescription: props.isStockCatalogEmpty
+      ? t('stock.labels.emptyDescription')
+      : t('stock.labels.criteriaEmptyDescription'),
     emptyIcon: PackageIcon,
     searchPlaceholder: t('common.dataTable.searchPlaceholders.stockItems')
   };

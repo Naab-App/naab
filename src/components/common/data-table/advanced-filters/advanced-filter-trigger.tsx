@@ -149,12 +149,14 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
 }
 
 export function AdvancedFilterPanelContent(props: AdvancedFilterTriggerProps) {
-  const { close } = useDynamicPopover();
+  const { close, hideTemporarily, showTemporarilyHidden } = useDynamicPopover();
 
   return (
     <AdvancedFilterBuilder
       advancedFilters={props.advancedFilters}
       onClose={close}
+      onDialogOpen={hideTemporarily}
+      onDialogClose={showTemporarilyHidden}
     />
   );
 }

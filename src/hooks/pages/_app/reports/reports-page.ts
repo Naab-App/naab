@@ -1,9 +1,10 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { auth as authHooks } from '@/lib/convex/data/auth';
 import type {
   ExportEntityType,
   GetExportJobsQueryParams
 } from '@/lib/convex/data/reports';
-import { auth as authHooks } from '@/lib/convex/data/auth';
+import { hooks as reportsHooks } from '@/lib/convex/data/reports';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { getReportFilterFields } from '@/constants/pages/_app/reports/filter-fields';
@@ -14,7 +15,6 @@ import {
   type ReportsTabFilter,
   useReportsTable
 } from '@/hooks/pages/_app/reports/reports-table';
-import { hooks as reportsHooks } from '@/lib/convex/data/reports';
 
 interface ReportsPagePropsHook {
   onOpenExportDialog: () => void;
@@ -60,6 +60,7 @@ export function useReportsPage(props: ReportsPagePropsHook) {
   }, [deferredSearch, tableFilters.serializedFilter, tabFilter]);
 
   const exportsQuery = reportsHooks.useGetExportJobs(exportsQueryParams);
+  const exportsSourceQuery = reportsHooks.useGetExportJobs({ limit: 1 });
 
   const handleTabFilterChange = useCallback(
     (value: ReportsTabFilter) => {
@@ -95,6 +96,8 @@ export function useReportsPage(props: ReportsPagePropsHook) {
 
   return {
     reportsTable,
+    isSourceEmpty:
+      exportsSourceQuery.isFetched && exportsSourceQuery.data.meta.total === 0,
     highlightedRowId: highlightId,
     onHighlightHandled: handleHighlightHandled
   };

@@ -26,6 +26,7 @@ export const DoctorHeaderRow = memo(function DoctorHeaderRow(
       {props.doctors.map((doctor, doctorIndex) => {
         const doctorEvents = props.eventsByDoctorId.get(doctor.id);
         const hasNoVisits = !doctorEvents || doctorEvents.length === 0;
+        const isArchived = doctor.isArchived === true;
         const isLastColumn = doctorIndex === props.doctors.length - 1;
         const offsetMultiplier = props.isRtl ? -1 : 1;
         const columnOffset = doctorIndex * props.columnWidth * offsetMultiplier;
@@ -36,7 +37,11 @@ export const DoctorHeaderRow = memo(function DoctorHeaderRow(
             className={cn(
               'absolute flex items-center top-0 h-14 px-3 py-2',
               !isLastColumn && 'border-e',
-              hasNoVisits ? 'bg-muted/50' : 'bg-background-surface/50'
+              hasNoVisits
+                ? 'bg-muted/50'
+                : isArchived
+                  ? 'bg-muted/30'
+                  : 'bg-background-surface/50'
             )}
             style={{
               width: `${props.columnWidth}px`,

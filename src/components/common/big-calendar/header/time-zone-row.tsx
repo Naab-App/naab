@@ -10,7 +10,6 @@ interface TimeZoneRowProps extends Omit<
   option: TimeZoneOption;
   isSelected: boolean;
   isHighlighted: boolean;
-  isArabic: boolean;
   onSelect: (timeZone: string) => void;
   style: React.CSSProperties;
 }
@@ -20,17 +19,12 @@ export function TimeZoneRow(props: TimeZoneRowProps) {
     option,
     isSelected,
     isHighlighted,
-    isArabic,
     onSelect,
     style,
     className,
     onClick,
     ...buttonProps
   } = props;
-  const isActive = isSelected || isHighlighted;
-  const rowClassName = isArabic
-    ? 'absolute start-0 top-0 z-10 grid w-full grid-cols-[7.25rem_minmax(0,1fr)] items-center gap-2 rounded-sm bg-transparent px-3 py-2 text-start text-sm text-text-secondary outline-hidden transition-[color] duration-200'
-    : 'absolute start-0 top-0 z-10 grid w-full grid-cols-[7.25rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded-sm bg-transparent px-3 py-2 text-start text-sm text-text-secondary outline-hidden transition-[color] duration-200';
 
   return (
     <button
@@ -38,7 +32,7 @@ export function TimeZoneRow(props: TimeZoneRowProps) {
       type="button"
       style={style}
       className={cn(
-        rowClassName,
+        'absolute start-0 top-0 z-10 grid w-full cursor-pointer grid-cols-[7.25rem_minmax(0,1fr)] items-center gap-2 rounded-sm bg-transparent px-3 py-2 text-start text-sm text-text-secondary outline-hidden transition-[color] duration-200',
         isSelected && 'font-medium text-text-primary',
         isHighlighted && 'text-secondary-foreground',
         isSelected && isHighlighted && 'text-secondary-foreground',
@@ -52,30 +46,10 @@ export function TimeZoneRow(props: TimeZoneRowProps) {
         }
       }}
     >
-      {isArabic ? (
-        <>
-          <span className="shrink-0 text-sm text-inherit tabular-nums">
-            {option.offsetLabel}
-          </span>
-          <TruncateText className="text-inherit">
-            {option.longName}
-          </TruncateText>
-        </>
-      ) : (
-        <>
-          <span className="shrink-0 text-sm text-inherit tabular-nums">
-            {option.offsetLabel}
-          </span>
-          <TruncateText className="text-inherit">
-            {option.longName}
-          </TruncateText>
-          <TruncateText
-            className={cn('text-inherit', !isActive && 'opacity-80')}
-          >
-            {option.city}
-          </TruncateText>
-        </>
-      )}
+      <span className="shrink-0 text-sm text-inherit tabular-nums">
+        {option.offsetLabel}
+      </span>
+      <TruncateText className="text-inherit">{option.longName}</TruncateText>
     </button>
   );
 }

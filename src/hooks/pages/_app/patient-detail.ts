@@ -12,7 +12,6 @@ import { toast } from 'sonner';
 import { useHasConnectionIssue } from '@/hooks/core/online-status';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useDialogsStore } from '@/stores/dialogs/store';
-import { usePendingPatientDetailActionStore } from '@/stores/pending-patient-detail-action';
 
 export type PatientDetailTab =
   | 'patient-information'
@@ -104,9 +103,6 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
   const [isEditNotesOpen, setIsEditNotesOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
-  const consumePendingUpload = usePendingPatientDetailActionStore(
-    (state) => state.consumePendingUpload
-  );
 
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
 
@@ -252,16 +248,6 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
   useEffect(() => {
     setIsFullScreen(false);
   }, []);
-
-  useEffect(() => {
-    if (!isPatientReady) {
-      return;
-    }
-
-    if (consumePendingUpload(patientId)) {
-      setIsUploadDialogOpen(true);
-    }
-  }, [consumePendingUpload, isPatientReady, patientId]);
 
   const handleSetActiveTab = useCallback(
     (nextTab: PatientDetailTab) => {

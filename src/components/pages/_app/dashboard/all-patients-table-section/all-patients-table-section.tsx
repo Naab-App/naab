@@ -25,6 +25,7 @@ import {
   useAllPatientsTable
 } from '@/hooks/pages/_app/dashboard/all-patients-table';
 import { cn } from '@/utils/common/cn';
+import type { PatientActivityFilter } from '@/utils/common/patient-activity-filter';
 
 export function AllPatientsTableSection() {
   const { t } = useTranslation();
@@ -53,10 +54,10 @@ export function AllPatientsTableSection() {
           hideEntries
           customFilter={
             <Select
-              value={allPatientsTable.statusFilter}
+              value={allPatientsTable.activityFilter}
               onValueChange={(value) => {
-                allPatientsTable.setStatusFilter(
-                  value as 'all' | 'active' | 'inactive'
+                allPatientsTable.setActivityFilter(
+                  value as PatientActivityFilter
                 );
               }}
             >
@@ -68,7 +69,7 @@ export function AllPatientsTableSection() {
                 <SelectTrigger className="w-auto min-w-45 shrink-0">
                   <SelectValue
                     placeholder={t(
-                      'dashboard.allCustomers.filters.statusPlaceholder'
+                      'dashboard.allCustomers.filters.activityPlaceholder'
                     )}
                   />
                 </SelectTrigger>
@@ -78,9 +79,9 @@ export function AllPatientsTableSection() {
                 className="w-full"
               >
                 <SelectItem value="all">
-                  {t('dashboard.allCustomers.filters.allStatuses')}
+                  {t('dashboard.allCustomers.filters.allPatients')}
                 </SelectItem>
-                {allPatientsTable.filterStatusOptions.map((option) => (
+                {allPatientsTable.activityFilterOptions.map((option) => (
                   <SelectItem
                     key={option.value}
                     value={option.value}
@@ -111,8 +112,13 @@ export function AllPatientsTableSection() {
                 emptyDescription: t(
                   'dashboard.allCustomers.table.emptyDescription'
                 ),
+                criteriaEmptyTitle: t('common.dataTable.criteriaEmptyTitle'),
+                criteriaEmptyDescription: t(
+                  'common.dataTable.criteriaEmptyDescription'
+                ),
                 emptyIcon: UsersIcon
               }}
+              isSourceEmpty={allPatientsTable.isSourceEmpty}
               onRowClick={handlePatientRowClick}
             />
           </div>

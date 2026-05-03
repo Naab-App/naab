@@ -10,6 +10,17 @@ import {
 } from '@/integrations/i18n/config';
 import { useGlobalStore } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
+import { normalizePathname } from '@/utils/core/pathname';
+
+function shouldDeferRuntimeLanguageChange(pathname?: string): boolean {
+  if (typeof window === 'undefined' && !pathname) {
+    return false;
+  }
+
+  const currentPathname = pathname ?? window.location.pathname;
+
+  return normalizePathname(currentPathname) === '/sign-in';
+}
 
 function applyLanguageChange(language: Locale) {
   void ensureLocaleLoaded(language)
@@ -17,7 +28,12 @@ function applyLanguageChange(language: Locale) {
     .catch(() => undefined);
 }
 
-export function useLanguageSync() {
+function applyDocumentLanguage(language: Locale): void {
+  document.documentElement.dir = getDirection(language);
+  document.documentElement.lang = language;
+}
+
+export function useLanguageSync(currentPathname?: string) {
   const syncLanguage = useGlobalStore((store) => store.syncLanguage);
   const languagePreference = useUserPreferencesStore(
     (store) => store.appearance.language
@@ -26,6 +42,8 @@ export function useLanguageSync() {
     (store) => store.appearance.languageDetected
   );
   const setAppearance = useUserPreferencesStore((store) => store.setAppearance);
+  const deferRuntimeLanguageChange =
+    shouldDeferRuntimeLanguageChange(currentPathname);
 
   useLayoutEffect(() => {
     if (ENFORCE_ENGLISH_ONLY) {
@@ -60,15 +78,22 @@ export function useLanguageSync() {
     const detected = resolveLanguagePreference('system');
     setAppearance({ language: detected, languageDetected: true });
 
+    if (deferRuntimeLanguageChange) {
+      return;
+    }
+
     if (detected !== i18n.language) {
       applyLanguageChange(detected);
-      document.documentElement.dir = getDirection(detected);
-      document.documentElement.lang = detected;
+      applyDocumentLanguage(detected);
     }
-  }, [languageDetected, setAppearance]);
+  }, [deferRuntimeLanguageChange, languageDetected, setAppearance]);
 
   useLayoutEffect(() => {
     if (ENFORCE_ENGLISH_ONLY) {
+      return;
+    }
+
+    if (deferRuntimeLanguageChange) {
       return;
     }
 
@@ -76,8 +101,7 @@ export function useLanguageSync() {
       const resolved = resolveLanguagePreference(languagePreference);
       if (resolved !== i18n.language) {
         applyLanguageChange(resolved);
-        document.documentElement.dir = getDirection(resolved);
-        document.documentElement.lang = resolved;
+        applyDocumentLanguage(resolved);
       }
 
       return;
@@ -87,8 +111,7 @@ export function useLanguageSync() {
       const resolved = resolveLanguagePreference('system');
       if (resolved !== i18n.language) {
         applyLanguageChange(resolved);
-        document.documentElement.dir = getDirection(resolved);
-        document.documentElement.lang = resolved;
+        applyDocumentLanguage(resolved);
       }
     };
 
@@ -99,5 +122,5 @@ export function useLanguageSync() {
     return () => {
       window.removeEventListener('languagechange', applySystemLanguage);
     };
-  }, [languagePreference]);
+  }, [deferRuntimeLanguageChange, languagePreference]);
 }

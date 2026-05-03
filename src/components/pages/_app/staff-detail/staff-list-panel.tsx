@@ -44,7 +44,9 @@ export function StaffListPanel(props: StaffListPanelProps) {
           })}
           {staffDetail.filteredMembers.length === 0 && (
             <div className="py-8 text-center text-text-tertiary text-sm">
-              {t('common.noResults')}
+              {staffDetail.searchQuery.trim() && staffDetail.allMembers.length
+                ? t('common.dataTable.criteriaEmptyDescription')
+                : t('common.noResults')}
             </div>
           )}
         </div>

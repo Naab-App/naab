@@ -109,10 +109,7 @@ export function CreateVisitDialog(props: CreateVisitDialogProps) {
       )}
       emptyMessage={
         createVisitDialog.patientList.searchQuery
-          ? t(
-              'patientDetail.createVisitDialog.patientPicker.noResults',
-              'No patients found'
-            )
+          ? t('common.dataTable.criteriaEmptyDescription')
           : t(
               'patientDetail.createVisitDialog.patientPicker.empty',
               'No patients available'

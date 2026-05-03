@@ -129,13 +129,13 @@ function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
                   <UsersFourIcon className="size-5" weight="duotone" />
                 </EmptyMedia>
                 <EmptyTitle>
-                  {props.search
-                    ? t('families.dialog.noFamiliesFound')
+                  {props.search.trim()
+                    ? t('common.dataTable.criteriaEmptyTitle')
                     : t('families.dialog.noFamilies')}
                 </EmptyTitle>
                 <EmptyDescription>
-                  {props.search
-                    ? t('families.dialog.noFamiliesFoundDescription')
+                  {props.search.trim()
+                    ? t('common.dataTable.criteriaEmptyDescription')
                     : t('families.dialog.noFamiliesDescription')}
                 </EmptyDescription>
               </EmptyHeader>
@@ -274,12 +274,25 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
 
     const selectedFamilyId = selectedFamily.id;
     const currentFamilyId = props.currentFamilyId ?? null;
+    const previousFamilyId =
+      currentFamilyId && currentFamilyId !== selectedFamilyId
+        ? currentFamilyId
+        : null;
 
     try {
       setIsSaving(true);
 
-      if (currentFamilyId && currentFamilyId !== selectedFamilyId) {
-        const currentFamilyDetail = await getFamily(currentFamilyId);
+      const [currentFamilyDetail, familyDetail] = await Promise.all([
+        previousFamilyId
+          ? getFamily(previousFamilyId)
+          : Promise.resolve(null),
+        getFamily(selectedFamilyId)
+      ]);
+
+      const memberUpdates: Array<ReturnType<typeof manageMembers.mutateAsync>> =
+        [];
+
+      if (previousFamilyId && currentFamilyDetail) {
         const remainingMemberIds = (currentFamilyDetail.members ?? [])
           .map((member) => member.id)
           .filter((memberId) => memberId !== props.patientId);
@@ -289,16 +302,17 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
             ? currentFamilyDetail.headPatientId
             : (remainingMemberIds[0] ?? null);
 
-        await manageMembers.mutateAsync({
-          familyId: currentFamilyId,
-          body: {
-            memberPatientIds: remainingMemberIds,
-            headPatientId: nextHeadPatientId
-          }
-        });
+        memberUpdates.push(
+          manageMembers.mutateAsync({
+            familyId: previousFamilyId,
+            body: {
+              memberPatientIds: remainingMemberIds,
+              headPatientId: nextHeadPatientId
+            }
+          })
+        );
       }
 
-      const familyDetail = await getFamily(selectedFamilyId);
       const updatedMemberIds = Array.from(
         new Set([
           props.patientId,
@@ -310,13 +324,17 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
           ? props.patientId
           : familyDetail.headPatientId;
 
-      await manageMembers.mutateAsync({
-        familyId: selectedFamilyId,
-        body: {
-          memberPatientIds: updatedMemberIds,
-          headPatientId: nextHeadPatientId
-        }
-      });
+      memberUpdates.push(
+        manageMembers.mutateAsync({
+          familyId: selectedFamilyId,
+          body: {
+            memberPatientIds: updatedMemberIds,
+            headPatientId: nextHeadPatientId
+          }
+        })
+      );
+
+      await Promise.all(memberUpdates);
 
       toast.success(
         t(

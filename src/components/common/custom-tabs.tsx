@@ -4,7 +4,6 @@ import { motion } from 'motion/react';
 import { TruncateText } from '@/components/common/truncate-text';
 import { useTabIndicator } from '@/hooks/common/custom-tabs';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
 export type { Tab } from '@/@types/common/components/custom-tabs';
@@ -20,7 +19,7 @@ interface TabsProps {
   tabMinWidth?: number;
   tabMaxWidth?: number;
   noNegativeMargin?: boolean;
-  
+
   inlineBleedClassName?: string;
 }
 
@@ -31,9 +30,6 @@ const INDICATOR_TRANSITION = {
 };
 
 export function Tabs(props: TabsProps) {
-  const reduceMotion = useUserPreferencesStore(
-    (state) => state.appearance.reduceMotion
-  );
   const showAllTab = props.showAllTab ?? false;
   const allTabs: Tab[] = showAllTab
     ? [{ label: props.allLabel || 'All', value: 'all' }, ...props.tabs]
@@ -46,7 +42,7 @@ export function Tabs(props: TabsProps) {
     activeTab: props.activeTab,
     containerRef,
     scrollContainerRef,
-    pressPreviewEnabled: !reduceMotion
+    pressPreviewEnabled: true
   });
   const mouseImmediatePress = useMouseImmediatePress();
 
@@ -115,7 +111,7 @@ export function Tabs(props: TabsProps) {
                 width: tabIndicator.indicatorStyle.width
               }}
               transition={
-                tabIndicator.shouldAnimate && !reduceMotion
+                tabIndicator.shouldAnimate
                   ? INDICATOR_TRANSITION
                   : { duration: 0 }
               }

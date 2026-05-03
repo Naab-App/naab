@@ -8,7 +8,7 @@ import {
   SidebarTreatmentsDnd,
   type SidebarTreatmentsDndDiagram
 } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-treatments-dnd';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import {
   formatVisitScheduleLabel,
   useSidebarVisitCard
@@ -77,70 +77,43 @@ function TeethDiagramWorkspaceDateToolbar(
     useVisits: props.useVisits
   });
 
-  const useVisits = props.useVisits ?? true;
-
   const visitDateLabel = formatVisitScheduleLabel({
     visit: props.visit,
     locale: props.locale,
     notScheduledLabel: props.notScheduledLabel,
-    includeDuration: useVisits
+    includeDuration: true
   });
 
   return (
     <>
       <div className="flex w-full shrink-0 items-center">
-        {useVisits ? (
-          <Button
-            ref={card.datePickerTriggerRef}
-            type="button"
-            variant="outline"
-            size="sm"
-            prefixIcon={CalendarIcon}
-            prefixIconProps={{ className: 'size-4', weight: 'duotone' }}
-            className={cn(
-              WORKSPACE_OUTLINE_CONTROL_CLASS,
-              'w-fit max-w-fit shrink-0'
-            )}
-            onClick={() => card.setIsDatePickerOpen(true)}
-          >
-            <span className="min-w-0 truncate text-start" dir="auto">
-              {visitDateLabel}
-            </span>
-          </Button>
-        ) : (
-          <div
-            className={cn(
-              buttonVariants({ variant: 'outline', size: 'sm' }),
-              WORKSPACE_OUTLINE_CONTROL_CLASS,
-              'w-fit max-w-fit shrink-0 cursor-default'
-            )}
-          >
-            <span className="relative flex size-5 shrink-0 items-center justify-center">
-              <CalendarIcon
-                className="size-4 shrink-0 text-text-primary"
-                weight="duotone"
-              />
-            </span>
-            <span
-              className="min-w-0 truncate text-start text-text-primary"
-              dir="auto"
-            >
-              {visitDateLabel}
-            </span>
-          </div>
-        )}
+        <Button
+          ref={card.datePickerTriggerRef}
+          type="button"
+          variant="outline"
+          size="sm"
+          prefixIcon={CalendarIcon}
+          prefixIconProps={{ className: 'size-4', weight: 'duotone' }}
+          className={cn(
+            WORKSPACE_OUTLINE_CONTROL_CLASS,
+            'w-fit max-w-fit shrink-0'
+          )}
+          onClick={() => card.setIsDatePickerOpen(true)}
+        >
+          <span className="min-w-0 truncate text-start" dir="auto">
+            {visitDateLabel}
+          </span>
+        </Button>
       </div>
-      {useVisits ? (
-        <DateTimePicker
-          open={card.isDatePickerOpen}
-          onOpenChange={card.setIsDatePickerOpen}
-          value={card.dateValue}
-          onChange={card.handleDateChange}
-          duration={card.duration}
-          onDurationChange={card.handleDurationChange}
-          triggerRef={card.datePickerTriggerRef}
-        />
-      ) : null}
+      <DateTimePicker
+        open={card.isDatePickerOpen}
+        onOpenChange={card.setIsDatePickerOpen}
+        value={card.dateValue}
+        onChange={card.handleDateChange}
+        duration={card.duration}
+        onDurationChange={card.handleDurationChange}
+        triggerRef={card.datePickerTriggerRef}
+      />
     </>
   );
 }
@@ -167,54 +140,28 @@ const MemoizedTeethDiagramWorkspaceDateToolbar = memo(
 );
 
 interface UnselectedVisitDateToolbarProps {
-  useVisits?: boolean;
   notScheduledLabel: string;
 }
 
 function UnselectedVisitDateToolbar(props: UnselectedVisitDateToolbarProps) {
-  const useVisits = props.useVisits ?? true;
-
   return (
     <div className="flex w-full shrink-0 items-center">
-      {useVisits ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          prefixIcon={CalendarIcon}
-          prefixIconProps={{ className: 'size-4', weight: 'duotone' }}
-          className={cn(
-            WORKSPACE_OUTLINE_CONTROL_CLASS,
-            'w-fit max-w-fit shrink-0'
-          )}
-          disabled
-        >
-          <span className="min-w-0 truncate text-start" dir="auto">
-            {props.notScheduledLabel}
-          </span>
-        </Button>
-      ) : (
-        <div
-          className={cn(
-            buttonVariants({ variant: 'outline', size: 'sm' }),
-            WORKSPACE_OUTLINE_CONTROL_CLASS,
-            'w-fit max-w-fit shrink-0 cursor-default opacity-60'
-          )}
-        >
-          <span className="relative flex size-5 shrink-0 items-center justify-center">
-            <CalendarIcon
-              className="size-4 shrink-0 text-text-primary"
-              weight="duotone"
-            />
-          </span>
-          <span
-            className="min-w-0 truncate text-start text-text-primary"
-            dir="auto"
-          >
-            {props.notScheduledLabel}
-          </span>
-        </div>
-      )}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        prefixIcon={CalendarIcon}
+        prefixIconProps={{ className: 'size-4', weight: 'duotone' }}
+        className={cn(
+          WORKSPACE_OUTLINE_CONTROL_CLASS,
+          'w-fit max-w-fit shrink-0'
+        )}
+        disabled
+      >
+        <span className="min-w-0 truncate text-start" dir="auto">
+          {props.notScheduledLabel}
+        </span>
+      </Button>
     </div>
   );
 }
@@ -393,6 +340,7 @@ export function TeethDiagramWorkspace(props: TeethDiagramWorkspaceProps) {
       catalogSearch: props.diagram.catalogSearch,
       setCatalogSearch: props.diagram.setCatalogSearch,
       treatmentsCatalog: props.diagram.treatmentsCatalog,
+      isTreatmentsCatalogEmpty: props.diagram.isTreatmentsCatalogEmpty,
       filteredCatalog: props.diagram.filteredCatalog,
       isCatalogFiltering: props.diagram.isCatalogFiltering,
       priceOverridesKey,
@@ -406,6 +354,7 @@ export function TeethDiagramWorkspace(props: TeethDiagramWorkspaceProps) {
     props.diagram.catalogSearch,
     props.diagram.setCatalogSearch,
     props.diagram.treatmentsCatalog,
+    props.diagram.isTreatmentsCatalogEmpty,
     props.diagram.filteredCatalog,
     props.diagram.isCatalogFiltering,
     priceOverridesKey,
@@ -447,28 +396,29 @@ export function TeethDiagramWorkspace(props: TeethDiagramWorkspaceProps) {
     >
       <div className="flex min-h-0 min-w-0 flex-1 gap-4">
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background-default hide-scrollbar">
-          {selectedVisit ? (
-            <MemoizedTeethDiagramWorkspaceDateToolbar
-              visit={selectedVisit}
-              dentists={toolbarDentists}
-              branches={toolbarBranches}
-              onUpdateVisit={onUpdateVisit}
-              locale={locale}
-              useVisits={useVisits}
-              notScheduledLabel={notScheduledLabel}
-              stockItems={stockItems}
-            />
-          ) : (
-            <UnselectedVisitDateToolbar
-              useVisits={useVisits}
-              notScheduledLabel={notScheduledLabel}
-            />
-          )}
+          {useVisits ? (
+            selectedVisit ? (
+              <MemoizedTeethDiagramWorkspaceDateToolbar
+                visit={selectedVisit}
+                dentists={toolbarDentists}
+                branches={toolbarBranches}
+                onUpdateVisit={onUpdateVisit}
+                locale={locale}
+                useVisits={useVisits}
+                notScheduledLabel={notScheduledLabel}
+                stockItems={stockItems}
+              />
+            ) : (
+              <UnselectedVisitDateToolbar
+                notScheduledLabel={notScheduledLabel}
+              />
+            )
+          ) : null}
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center overflow-auto">
             {props.children}
           </div>
         </div>
-        <div className="flex min-h-0 min-w-0 shrink-0 basis-[272px] flex-col overflow-hidden">
+        <div className="flex min-h-0 min-w-0 shrink-0 basis-[274px] flex-col overflow-hidden">
           <div className="w-full shrink-0">{visitActions}</div>
           <div className="mt-4 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             <SidebarTreatmentsDnd

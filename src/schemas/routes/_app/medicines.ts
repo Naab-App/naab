@@ -5,7 +5,7 @@ import {
 } from '@/schemas/common/search-params';
 
 export const medicinesSearchSchema = createSearchValidator({
-  tab: optionalEnumSearchParam(['all', 'single', 'multiple']),
+  tab: optionalEnumSearchParam(['all', 'recently']),
   filters: optionalStringSearchParam,
   editId: optionalStringSearchParam,
   highlightId: optionalStringSearchParam

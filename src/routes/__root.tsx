@@ -1,4 +1,3 @@
-import type { FileRouteTypes } from '@/routeTree.gen';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   Outlet,
@@ -8,7 +7,7 @@ import {
 import { ConnectionCheckOverlay } from '@/components/core/connection-check-overlay/connection-check-overlay';
 import { Layout } from '@/components/core/layout';
 import { NotFound } from '@/components/core/not-found';
-import { guardRoute } from '@/utils/core/route-guards';
+import { useLanguageSync } from '@/hooks/core/language-sync';
 import { isAppRouteMatch } from '@/utils/core/route-match';
 
 interface RouterContext {
@@ -16,9 +15,13 @@ interface RouterContext {
 }
 
 function RootShell() {
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname
+  });
   const isAppRoute = useRouterState({
     select: (state) => state.matches.some((m) => isAppRouteMatch(m.routeId))
   });
+  useLanguageSync(pathname);
 
   return (
     <>
@@ -30,17 +33,6 @@ function RootShell() {
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  beforeLoad: async ({ matches }) => {
-    const targetRoute = matches[matches.length - 1];
-    const routePath = (targetRoute?.fullPath ??
-      '/') as FileRouteTypes['fullPaths'];
-
-    const guardResult = guardRoute(routePath);
-
-    if (guardResult instanceof Promise) {
-      await guardResult;
-    }
-  },
   component: () => <RootShell />,
   notFoundComponent: () => <NotFound />
 });

@@ -25,6 +25,7 @@ export function StepsDialogNext(props: StepsDialogNextProps) {
   return (
     <Button
       type="button"
+      size="lgTall"
       onClick={handleClick}
       disabled={props.disabled}
       className={props.className}

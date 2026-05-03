@@ -329,13 +329,12 @@ export function useSectionContent(props: SectionContentPropsHook) {
       };
     });
 
-    return isRTL ? [...data].reverse() : data;
+    return data;
   }, [
     cashFlowData?.data,
     period,
     dailyDateFormatter,
-    monthlyDateFormatter,
-    isRTL
+    monthlyDateFormatter
   ]);
 
   const yAxisScale = useMemo(() => {

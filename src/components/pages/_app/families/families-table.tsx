@@ -8,6 +8,7 @@ interface FamiliesTableProps {
   advancedFilters: AdvancedFiltersResultHook;
   onSearchChange: (value: string) => void;
   tableSort: TableSortHook;
+  isSourceEmpty?: boolean;
 }
 
 export function FamiliesTable(props: FamiliesTableProps) {
@@ -22,6 +23,7 @@ export function FamiliesTable(props: FamiliesTableProps) {
       action={props.families.action}
       rowActions={props.families.rowActions}
       labels={props.families.labels}
+      isSourceEmpty={props.isSourceEmpty}
       advancedFilters={props.advancedFilters}
       onSearchChange={props.onSearchChange}
       tabFilter={props.families.tabFilter}

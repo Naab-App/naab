@@ -11,8 +11,56 @@ interface CreatePatientFormSchemaOptions {
   originalPhone?: string | null;
 }
 
+const ISO_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MAX_AGE_YEARS = 150;
+
 const normalizePhone = (value: string | null | undefined) =>
   value?.trim() ?? '';
+
+function isValidIsoBirthDate(value: string): boolean {
+  const match = ISO_DATE_REGEX.exec(value);
+  if (!match) return false;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+
+  if (month < 1 || month > 12) return false;
+  if (day < 1 || day > 31) return false;
+
+  const date = new Date(year, month - 1, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return false;
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (date > today) return false;
+
+  const minDate = new Date(today);
+  minDate.setFullYear(minDate.getFullYear() - MAX_AGE_YEARS);
+  if (date < minDate) return false;
+
+  return true;
+}
+
+function buildPatientDateOfBirthSchema(invalidMessage: string) {
+  return z
+    .string()
+    .nullable()
+    .refine(
+      (value) => {
+        if (value === null) return true;
+
+        return isValidIsoBirthDate(value);
+      },
+      { message: invalidMessage }
+    );
+}
 
 function buildPatientPhoneSchema(
   invalidMessage: string,
@@ -49,101 +97,27 @@ export function createPatientFormSchema(
     'patients.patientDialog.validation.phoneInvalid'
   );
 
-  return z
-    .object({
-      name: z
-        .string({
-          message: t('patients.patientDialog.validation.nameRequired')
-        })
-        .trim()
-        .min(1, {
-          message: t('patients.patientDialog.validation.nameRequired')
-        })
-        .min(3, { message: t('patients.patientDialog.validation.nameMin') })
-        .max(100, { message: t('patients.patientDialog.validation.nameMax') }),
-      phone: buildPatientPhoneSchema(
-        phoneInvalidMessage,
-        allowUnchangedLegacyPhone,
-        originalPhone
-      ),
-      gender: z.enum(['male', 'female']).nullable().optional(),
-      dateOfBirthMonthDay: z.date().nullable().optional(),
-      dateOfBirthYear: z
-        .union([z.number().int().min(1800).max(9999), z.null()])
-        .optional(),
-      dateOfBirth: z.date().nullable().optional()
-    })
-    .superRefine((data, ctx) => {
-      const calendar = (d: Date) =>
-        new Date(d.getFullYear(), d.getMonth(), d.getDate());
-
-      const monthDay = data.dateOfBirthMonthDay ?? null;
-      const yearPart = data.dateOfBirthYear ?? null;
-      const hasMonthDay = monthDay != null;
-      const hasYear = yearPart != null;
-
-      if (hasMonthDay !== hasYear) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t('patients.patientDialog.validation.dateOfBirthIncomplete'),
-          path: ['dateOfBirth']
-        });
-
-        return;
-      }
-
-      if (!hasMonthDay && !hasYear) {
-        if (data.dateOfBirth != null) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t('patients.patientDialog.validation.dateOfBirthInvalid'),
-            path: ['dateOfBirth']
-          });
-        }
-
-        return;
-      }
-
-      const md = monthDay!;
-      const yr = yearPart!;
-
-      const dob = new Date(yr, md.getMonth(), md.getDate());
-
-      if (data.dateOfBirth) {
-        const a = calendar(dob);
-        const b = calendar(data.dateOfBirth);
-        if (a.getTime() !== b.getTime()) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t('patients.patientDialog.validation.dateOfBirthInvalid'),
-            path: ['dateOfBirth']
-          });
-
-          return;
-        }
-      }
-      const dobDay = calendar(dob);
-      const today = calendar(new Date());
-      if (dobDay > today) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t('patients.patientDialog.validation.dateOfBirthFuture'),
-          path: ['dateOfBirth']
-        });
-
-        return;
-      }
-
-      const min = new Date(today);
-      min.setFullYear(min.getFullYear() - 150);
-      if (dobDay < calendar(min)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t('patients.patientDialog.validation.dateOfBirthInvalid'),
-          path: ['dateOfBirth']
-        });
-      }
-    });
+  return z.object({
+    name: z
+      .string({
+        message: t('patients.patientDialog.validation.nameRequired')
+      })
+      .trim()
+      .min(1, {
+        message: t('patients.patientDialog.validation.nameRequired')
+      })
+      .min(3, { message: t('patients.patientDialog.validation.nameMin') })
+      .max(100, { message: t('patients.patientDialog.validation.nameMax') }),
+    phone: buildPatientPhoneSchema(
+      phoneInvalidMessage,
+      allowUnchangedLegacyPhone,
+      originalPhone
+    ),
+    gender: z.enum(['male', 'female']).nullable().optional(),
+    dateOfBirth: buildPatientDateOfBirthSchema(
+      t('patients.patientDialog.validation.dateOfBirthInvalid')
+    )
+  });
 }
 
 export type PatientFormSchema = z.infer<

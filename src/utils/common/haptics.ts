@@ -1,8 +1,6 @@
 import type { HapticTapIntensity } from '@/@types/common/utils/haptics';
-import { isReducedMotionActive } from '@/utils/common/reduced-motion';
 
 export type { HapticTapIntensity } from '@/@types/common/utils/haptics';
-
 
 const TAP_PULSE_MS: Record<HapticTapIntensity, number> = {
   light: 6,
@@ -19,9 +17,8 @@ function vibrateSupported(): boolean {
 }
 
 function allowVibrate(): boolean {
-  return vibrateSupported() && !isReducedMotionActive();
+  return vibrateSupported();
 }
-
 
 function primeVibrator(): void {
   if (!vibrateSupported()) {
@@ -30,9 +27,7 @@ function primeVibrator(): void {
 
   try {
     navigator.vibrate(0);
-  } catch {
-    
-  }
+  } catch {}
 }
 
 function vibrate(pattern: number | number[]): void {
@@ -47,7 +42,6 @@ function vibrate(pattern: number | number[]): void {
 export function hapticTap(intensity: HapticTapIntensity = 'light'): void {
   vibrate(TAP_PULSE_MS[intensity]);
 }
-
 
 export function hapticFromPointerEvent(
   event: Readonly<
@@ -65,11 +59,9 @@ export function hapticFromPointerEvent(
   hapticTap('light');
 }
 
-
 export function hapticDragPick(): void {
   vibrate(DRAG_PICK_MS);
 }
-
 
 export function hapticCommit(): void {
   vibrate(COMMIT_PATTERN);

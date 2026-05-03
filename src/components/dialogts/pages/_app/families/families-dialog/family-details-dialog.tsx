@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import type { FamilyCandidatePatient } from '@/@types/pages/_app/families/family-details-dialog';
-import { api as convexApi } from '@/lib/convex/api';
 import { getFamily } from '@/lib/convex/client-functions';
 import { hooks as familiesHooks } from '@/lib/convex/data/families';
-import type { FamilyMember, FamilyResponse } from '@/lib/convex/data/families';
+import type { FamilyMember } from '@/lib/convex/data/families';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
-import {
-  type PatientResponse,
-  toPatientRequestArgs
-} from '@/lib/convex/data/patients';
 import { handleAppError, handleConvexError } from '@/lib/errors';
 import {
   CheckIcon,
@@ -22,9 +24,13 @@ import {
   XIcon
 } from '@phosphor-icons/react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useConvex } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { resolveRetainedFamilyHeadPatientId } from './family-member-head';
+import {
+  FloatingListHighlightItem,
+  FloatingListHighlightLayer
+} from '@/components/common/floating-list-highlight';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
@@ -32,10 +38,10 @@ import {
   useDialog
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { UserAvatar } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
+  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle
@@ -49,6 +55,7 @@ import {
 } from '@/components/ui/popover';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useDebounce } from '@/hooks/common/debounce';
+import { useDropdownListNavigation } from '@/hooks/common/dropdown-list-navigation';
 import { cn } from '@/utils/common/cn';
 
 interface FamilyDetailsDialogProps {
@@ -58,20 +65,25 @@ interface FamilyDetailsDialogProps {
 }
 
 const PICKER_PAGE_SIZE = 100;
+const MEMBER_HEIGHT_ANIMATION_MS = 300;
 
-function getPatientFamilyId(patient: PatientResponse): string | null {
-  const patientWithFamilyId = patient as PatientResponse & {
-    familyId?: string | null;
-  };
+interface PatientFamilyReference {
+  familyId?: string | null;
+  family?: { id?: string | null } | null;
+}
 
-  return patientWithFamilyId.familyId ?? patient.family?.id ?? null;
+function getPatientFamilyId(patient: PatientFamilyReference): string | null {
+  return patient.familyId ?? patient.family?.id ?? null;
 }
 
 function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
   const { t } = useTranslation();
-  const convex = useConvex();
   const { isMobile } = useDialog();
   const contentRef = useRef<HTMLDivElement>(null);
+  const patientSearchInputRef = useRef<HTMLInputElement>(null);
+  const memberHeightAnimationTimeoutRef = useRef<ReturnType<
+    typeof setTimeout
+  > | null>(null);
   const [contentHeight, setContentHeight] = useState<number | undefined>(
     undefined
   );
@@ -90,14 +102,26 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
   });
   const manageMembers = familiesHooks.useManageFamilyMembers();
   const [isMemberMutating, setIsMemberMutating] = useState(false);
-  const [patientFamilyMap, setPatientFamilyMap] = useState<
-    Record<string, string | null>
-  >({});
+  const [isMemberHeightAnimating, setIsMemberHeightAnimating] = useState(false);
+  const [optimisticHeadPatientId, setOptimisticHeadPatientId] = useState<
+    string | null | undefined
+  >(undefined);
 
   const isFamilyQueryLoading =
     !!props.familyId && props.isOpen && familyQuery.isLoading;
+  const isHeightTransitionEnabled = props.isOpen && isMemberHeightAnimating;
   const family = familyQuery.data;
   const members = family?.members ?? [];
+  const displayedMembers = useMemo(() => {
+    if (optimisticHeadPatientId === undefined) {
+      return members;
+    }
+
+    return members.map((member) => ({
+      ...member,
+      isHead: member.id === optimisticHeadPatientId
+    }));
+  }, [members, optimisticHeadPatientId]);
   const memberIds = useMemo(
     () => new Set(members.map((member) => String(member.id))),
     [members]
@@ -105,12 +129,12 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
 
   const normalizedSearch = search.trim().toLowerCase();
   const filteredMembers = normalizedSearch
-    ? members.filter((member) =>
+    ? displayedMembers.filter((member) =>
         member.fullName.toLowerCase().includes(normalizedSearch)
       )
-    : members;
+    : displayedMembers;
 
-  const patientsQuery = patientsHooks.useGetPatientsSummary(
+  const patientsQuery = patientsHooks.useGetPatients(
     {
       search: debouncedPatientSearch,
       page: 1,
@@ -130,9 +154,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
     count: patientItems.length,
     getScrollElement: () => pickerScrollElement,
     estimateSize: () => 52,
-    overscan: 5,
-    paddingStart: 4,
-    paddingEnd: 4
+    overscan: 5
   });
 
   const isPatientPickerSearching = patientSearch !== debouncedPatientSearch;
@@ -143,44 +165,23 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
     patientsQuery.isFetching ||
     isPatientPickerSearching;
 
-  useEffect(() => {
-    if (!isAddPopoverOpen || patientItems.length === 0) {
-      setPatientFamilyMap({});
-
+  const clearMemberHeightAnimationTimeout = useCallback(() => {
+    if (memberHeightAnimationTimeoutRef.current === null) {
       return;
     }
 
-    let cancelled = false;
-    void (async () => {
-      const results = await Promise.all(
-        patientItems.map(async (item) => {
-          try {
-            const detail = (await convex.query(convexApi.patients.get, {
-              ...toPatientRequestArgs(item.id)
-            })) as PatientResponse;
-
-            return [item.id, getPatientFamilyId(detail)] as const;
-          } catch {
-            return [item.id, null] as const;
-          }
-        })
-      );
-      if (!cancelled) {
-        setPatientFamilyMap(Object.fromEntries(results));
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [convex, isAddPopoverOpen, patientItems]);
+    clearTimeout(memberHeightAnimationTimeoutRef.current);
+    memberHeightAnimationTimeoutRef.current = null;
+  }, []);
 
   const updateFamilyMembers = useCallback(
     async (
       familyId: string,
       memberPatientIds: string[],
       headPatientId: string | null
-    ) => {
+    ): Promise<boolean> => {
+      clearMemberHeightAnimationTimeout();
+      setIsMemberHeightAnimating(true);
       setIsMemberMutating(true);
 
       try {
@@ -192,35 +193,33 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
           }
         });
         toast.success(t('families.toast.memberUpdated'));
+        return true;
       } catch (error) {
         handleConvexError(error, {
           onUnknown: (unknown) => handleAppError(unknown)
         });
+        return false;
       } finally {
         setIsMemberMutating(false);
+        memberHeightAnimationTimeoutRef.current = setTimeout(() => {
+          setIsMemberHeightAnimating(false);
+          memberHeightAnimationTimeoutRef.current = null;
+        }, MEMBER_HEIGHT_ANIMATION_MS);
       }
     },
-    [manageMembers, t]
+    [clearMemberHeightAnimationTimeout, manageMembers, t]
   );
 
   const handleRemoveMember = async (memberId: string) => {
     if (!props.familyId || isMemberMutating) return;
 
-    let freshFamily: FamilyResponse;
-    try {
-      freshFamily = await getFamily(props.familyId);
-    } catch (error) {
-      handleAppError(error);
-
-      return;
-    }
-
-    const freshMembers = freshFamily.members ?? [];
-    const updatedMemberIds = freshMembers
+    const updatedMemberIds = members
       .filter((m) => m.id !== memberId)
       .map((m) => m.id);
-    const newHeadPatientId =
-      freshFamily.headPatientId === memberId ? null : freshFamily.headPatientId;
+    const newHeadPatientId = resolveRetainedFamilyHeadPatientId(
+      updatedMemberIds,
+      family?.headPatientId ?? null
+    );
 
     await updateFamilyMembers(
       props.familyId,
@@ -231,22 +230,20 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
 
   const handleSetAsHead = async (memberId: string) => {
     if (!props.familyId || isMemberMutating) return;
+    if (!members.some((member) => member.id === memberId)) return;
 
-    let freshFamily: FamilyResponse;
-    try {
-      freshFamily = await getFamily(props.familyId);
-    } catch (error) {
-      handleAppError(error);
+    const previousHeadPatientId = family?.headPatientId ?? null;
+    setOptimisticHeadPatientId(memberId);
 
-      return;
-    }
-
-    const freshMembers = freshFamily.members ?? [];
-    await updateFamilyMembers(
+    const didUpdate = await updateFamilyMembers(
       props.familyId,
-      freshMembers.map((m) => m.id),
+      members.map((member) => member.id),
       memberId
     );
+
+    if (!didUpdate) {
+      setOptimisticHeadPatientId(previousHeadPatientId);
+    }
   };
 
   const handleToggleMember = useCallback(
@@ -254,34 +251,10 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       if (!props.familyId || isMemberMutating) return;
 
       const currentFamilyId = props.familyId;
-
-      let freshFamily: FamilyResponse;
-      try {
-        freshFamily = await getFamily(currentFamilyId);
-      } catch (error) {
-        handleAppError(error);
-
-        return;
-      }
-
-      const freshMembers = freshFamily.members ?? [];
-      const freshMemberIds = new Set(freshMembers.map((m) => String(m.id)));
+      const freshMemberIds = new Set(members.map((m) => String(m.id)));
       const isMemberInCurrentFamily = freshMemberIds.has(String(patient.id));
 
-      let patientFamilyId = patientFamilyMap[patient.id];
-
-      if (patientFamilyId === undefined) {
-        try {
-          const patientDetail = (await convex.query(convexApi.patients.get, {
-            ...toPatientRequestArgs(patient.id)
-          })) as PatientResponse;
-          patientFamilyId = getPatientFamilyId(patientDetail);
-        } catch (error) {
-          handleAppError(error);
-
-          return;
-        }
-      }
+      const patientFamilyId = getPatientFamilyId(patient);
 
       const isMemberInOtherFamily =
         !!patientFamilyId && patientFamilyId !== currentFamilyId;
@@ -312,16 +285,19 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       }
 
       const updatedMemberIds = isMemberInCurrentFamily
-        ? freshMembers
+        ? members
             .filter((member) => member.id !== patient.id)
             .map((member) => member.id)
-        : [patient.id, ...freshMembers.map((member) => member.id)];
+        : [patient.id, ...members.map((member) => member.id)];
       const nextHeadPatientId =
         !isMemberInCurrentFamily && updatedMemberIds.length === 1
           ? patient.id
-          : isMemberInCurrentFamily && freshFamily.headPatientId === patient.id
-            ? null
-            : freshFamily.headPatientId;
+          : isMemberInCurrentFamily
+            ? resolveRetainedFamilyHeadPatientId(
+                updatedMemberIds,
+                family?.headPatientId ?? null
+              )
+            : (family?.headPatientId ?? null);
 
       await updateFamilyMembers(
         currentFamilyId,
@@ -330,9 +306,9 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       );
     },
     [
-      convex,
+      family?.headPatientId,
       isMemberMutating,
-      patientFamilyMap,
+      members,
       props.familyId,
       updateFamilyMembers
     ]
@@ -345,6 +321,35 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
     }
   }, []);
 
+  const handlePatientPickerSelect = useCallback(
+    (patient: FamilyCandidatePatient) => {
+      void handleToggleMember(patient);
+    },
+    [handleToggleMember]
+  );
+
+  const handlePatientPickerNavigationClose = useCallback(() => {
+    handleAddPopoverOpenChange(false);
+    patientSearchInputRef.current?.blur();
+  }, [handleAddPopoverOpenChange]);
+
+  const patientPickerNavigation =
+    useDropdownListNavigation<FamilyCandidatePatient>({
+      isOpen: isAddPopoverOpen,
+      items: patientItems,
+      getItemKey: (item) => item.id,
+      listContainerElement: pickerScrollElement,
+      resetKey: debouncedPatientSearch,
+      stopPropagationOnSelect: true,
+      onSelect: handlePatientPickerSelect,
+      onClose: handlePatientPickerNavigationClose,
+      onScrollToItem: (_item, index, reason) => {
+        patientVirtualizer.scrollToIndex(index, {
+          align: reason === 'initial' ? 'center' : 'auto'
+        });
+      }
+    });
+
   useEffect(() => {
     if (props.isOpen) {
       return;
@@ -353,9 +358,26 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
     setSearch('');
     setPatientSearch('');
     setIsAddPopoverOpen(false);
-  }, [props.isOpen]);
+    setIsMemberHeightAnimating(false);
+    setOptimisticHeadPatientId(undefined);
+    clearMemberHeightAnimationTimeout();
+  }, [clearMemberHeightAnimationTimeout, props.isOpen]);
 
   useEffect(() => {
+    return () => clearMemberHeightAnimationTimeout();
+  }, [clearMemberHeightAnimationTimeout]);
+
+  useEffect(() => {
+    if (optimisticHeadPatientId === undefined) {
+      return;
+    }
+
+    if ((family?.headPatientId ?? null) === optimisticHeadPatientId) {
+      setOptimisticHeadPatientId(undefined);
+    }
+  }, [family?.headPatientId, optimisticHeadPatientId]);
+
+  useLayoutEffect(() => {
     const element = contentRef.current;
     if (!element) {
       return;
@@ -408,7 +430,10 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
 
   return (
     <div
-      className="overflow-hidden transition-[height] duration-300 ease-out"
+      className={cn(
+        'overflow-hidden',
+        isHeightTransitionEnabled && 'transition-[height] duration-300 ease-out'
+      )}
       style={
         contentHeight !== undefined ? { height: contentHeight } : undefined
       }
@@ -439,6 +464,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
                   align="end"
                   sideOffset={8}
                   className="flex max-h-(--radix-popover-content-available-height) w-80 flex-col overflow-hidden p-0"
+                  onKeyDown={patientPickerNavigation.handleKeyDown}
                 >
                   <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5">
                     <MagnifyingGlassIcon
@@ -446,9 +472,11 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
                       weight="regular"
                     />
                     <input
+                      ref={patientSearchInputRef}
                       type="text"
                       value={patientSearch}
                       onChange={(event) => setPatientSearch(event.target.value)}
+                      onKeyDown={patientPickerNavigation.handleKeyDown}
                       placeholder={`${t('families.dialog.searchPatientsPlaceholder')}\u2026`}
                       autoComplete="off"
                       spellCheck={false}
@@ -462,98 +490,130 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
                   <div
                     ref={setPickerScrollElement}
                     onWheel={(event) => event.stopPropagation()}
-                    className="max-h-64 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain"
+                    className="relative isolate max-h-64 min-h-0 flex-1 scroll-py-1 overflow-x-hidden overflow-y-auto overscroll-contain p-1"
                   >
-                    {isPatientPickerLoading ? (
-                      <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
-                        <SpinnerIcon className="size-4 animate-spin" />
-                        <span>{t('common.loading')}</span>
-                      </div>
-                    ) : patientItems.length === 0 ? (
-                      <div className="flex items-center justify-center py-6">
-                        <Empty>
-                          <EmptyHeader>
-                            <EmptyMedia variant="icon">
-                              <UserCircleIcon
-                                className="size-5"
-                                weight="duotone"
-                              />
-                            </EmptyMedia>
-                            <EmptyTitle>
-                              {patientSearch.trim()
-                                ? t('families.dialog.noPatientsFound')
-                                : t('families.dialog.noPatients')}
-                            </EmptyTitle>
-                          </EmptyHeader>
-                        </Empty>
-                      </div>
-                    ) : (
-                      <div
-                        className="relative w-full"
-                        style={{
-                          height: `${patientVirtualizer.getTotalSize()}px`
-                        }}
-                      >
-                        {patientVirtualizer
-                          .getVirtualItems()
-                          .map((virtualItem) => {
-                            const item = patientItems[virtualItem.index];
-                            if (!item) return null;
-
-                            const patientFamilyId = patientFamilyMap[item.id];
-                            const isAddedToCurrentFamily = memberIds.has(
-                              item.id
-                            );
-                            const isAdded =
-                              isAddedToCurrentFamily ||
-                              (!!patientFamilyId &&
-                                patientFamilyId !== props.familyId);
-                            const isDisabled = isMemberMutating;
-
-                            return (
-                              <button
-                                key={item.id}
-                                type="button"
-                                onClick={() => handleToggleMember(item)}
-                                disabled={isDisabled}
-                                style={{
-                                  height: `${virtualItem.size}px`,
-                                  transform: `translateY(${virtualItem.start}px)`
-                                }}
-                                className={cn(
-                                  'absolute inset-x-1 top-0 flex items-center gap-3 rounded-lg px-3 py-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
-                                  isDisabled
-                                    ? 'cursor-not-allowed opacity-60'
-                                    : 'cursor-pointer hover:bg-secondary/40'
-                                )}
-                              >
-                                <UserAvatar
-                                  name={item.fullName}
-                                  imageUrl={item.photoUrl}
-                                  size="sm"
-                                  className="shrink-0"
+                    <FloatingListHighlightLayer
+                      motionKey="family-details-patient-picker-highlight"
+                      roundedClassName="rounded-lg"
+                      slab={patientPickerNavigation.slabHighlight}
+                    >
+                      {isPatientPickerLoading ? (
+                        <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
+                          <SpinnerIcon className="size-4 animate-spin" />
+                          <span>{t('common.loading')}</span>
+                        </div>
+                      ) : patientItems.length === 0 ? (
+                        <div className="flex items-center justify-center py-6">
+                          <Empty>
+                            <EmptyHeader>
+                              <EmptyMedia variant="icon">
+                                <UserCircleIcon
+                                  className="size-5"
+                                  weight="duotone"
                                 />
-                                <TruncateText className="min-w-0 flex-1 text-sm font-medium text-text-primary">
-                                  {item.fullName}
-                                </TruncateText>
-                                {isAdded && (
-                                  <CheckIcon
-                                    className="ms-auto size-4 shrink-0 text-primary"
-                                    weight="bold"
-                                  />
-                                )}
-                              </button>
-                            );
-                          })}
-                      </div>
-                    )}
+                              </EmptyMedia>
+                              <EmptyTitle>
+                                {patientSearch.trim()
+                                  ? t('common.dataTable.criteriaEmptyTitle')
+                                  : t('families.dialog.noPatients')}
+                              </EmptyTitle>
+                              {patientSearch.trim() && (
+                                <EmptyDescription>
+                                  {t(
+                                    'common.dataTable.criteriaEmptyDescription'
+                                  )}
+                                </EmptyDescription>
+                              )}
+                            </EmptyHeader>
+                          </Empty>
+                        </div>
+                      ) : (
+                        <div
+                          className="relative w-full"
+                          style={{
+                            height: `${patientVirtualizer.getTotalSize()}px`
+                          }}
+                        >
+                          {patientVirtualizer
+                            .getVirtualItems()
+                            .map((virtualItem) => {
+                              const item = patientItems[virtualItem.index];
+                              if (!item) return null;
+
+                              const patientFamilyId = getPatientFamilyId(item);
+                              const isAddedToCurrentFamily = memberIds.has(
+                                item.id
+                              );
+                              const isAdded =
+                                isAddedToCurrentFamily ||
+                                (!!patientFamilyId &&
+                                  patientFamilyId !== props.familyId);
+                              const isDisabled = isMemberMutating;
+
+                              return (
+                                <FloatingListHighlightItem
+                                  key={item.id}
+                                  asChild
+                                  itemKey={item.id}
+                                  onRequestHighlight={() => {
+                                    patientPickerNavigation.requestHighlightForIndex(
+                                      virtualItem.index
+                                    );
+                                  }}
+                                >
+                                  {({ isHighlighted }) => (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleMember(item)}
+                                      disabled={isDisabled}
+                                      style={{
+                                        height: `${virtualItem.size}px`,
+                                        transform: `translateY(${virtualItem.start}px)`
+                                      }}
+                                      className={cn(
+                                        'absolute start-0 top-0 z-10 flex w-full items-center gap-3 rounded-lg bg-transparent px-3 py-2 text-start text-text-primary outline-hidden transition-[color] duration-200 active:bg-secondary-active active:text-secondary-foreground',
+                                        isHighlighted &&
+                                          'text-secondary-foreground',
+                                        isDisabled
+                                          ? 'cursor-not-allowed opacity-60'
+                                          : 'cursor-pointer'
+                                      )}
+                                    >
+                                      <UserAvatar
+                                        name={item.fullName}
+                                        imageUrl={item.photoUrl}
+                                        size="sm"
+                                        className="shrink-0"
+                                      />
+                                      <TruncateText className="min-w-0 flex-1 text-sm font-medium text-inherit">
+                                        {item.fullName}
+                                      </TruncateText>
+                                      {isAdded && (
+                                        <CheckIcon
+                                          className={cn(
+                                            'ms-auto size-4 shrink-0',
+                                            isHighlighted
+                                              ? 'text-current'
+                                              : 'text-primary'
+                                          )}
+                                          weight="bold"
+                                        />
+                                      )}
+                                    </button>
+                                  )}
+                                </FloatingListHighlightItem>
+                              );
+                            })}
+                        </div>
+                      )}
+                    </FloatingListHighlightLayer>
                   </div>
                 </PopoverContent>
               </Popover>
             </div>
           </div>
         )}
-        <div className="overflow-hidden px-4 pb-6">
+        <div className="overflow-hidden px-4">
           {isFamilyQueryLoading ? (
             <div className="flex items-center justify-center">
               <LoadingSpinner color="primary" size="xs" removePadding />
@@ -566,16 +626,21 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
                     <UserCircleIcon className="size-5" weight="duotone" />
                   </EmptyMedia>
                   <EmptyTitle>
-                    {search
-                      ? t('families.dialog.noMembersFound')
+                    {search.trim()
+                      ? t('common.dataTable.criteriaEmptyTitle')
                       : t('families.dialog.noMembers')}
                   </EmptyTitle>
+                  {search.trim() && (
+                    <EmptyDescription>
+                      {t('common.dataTable.criteriaEmptyDescription')}
+                    </EmptyDescription>
+                  )}
                 </EmptyHeader>
               </Empty>
             </div>
           ) : (
             <div
-              className="max-h-64 overflow-x-hidden overflow-y-auto overscroll-contain"
+              className="max-h-64 overflow-x-hidden overflow-y-auto overscroll-contain pb-6 hide-scrollbar"
               onWheel={(e) => e.stopPropagation()}
             >
               {filteredMembers.map((member, index) => (
@@ -615,6 +680,7 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
       icon={UsersFourIcon}
       hideFooter
       maxWidth="md:max-w-[500px]"
+      bodyClassName="py-0 pt-6"
     >
       <FamilyDetailsDialogContent
         isOpen={props.isOpen}
@@ -638,7 +704,7 @@ function MemberRow(props: MemberRowProps) {
   return (
     <div
       className={cn(
-        'flex w-full items-center gap-3 rounded-xl border border-border-default bg-background-base p-3 transition-colors hover:bg-background-surface',
+        'flex w-full items-center gap-3 rounded-xl border border-border-default bg-background-base px-3 py-4 transition-colors hover:bg-background-surface',
         !props.isFirst && 'mt-3'
       )}
     >
@@ -655,13 +721,17 @@ function MemberRow(props: MemberRowProps) {
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {props.member.isHead && (
-          <Badge
-            variant="outline"
-            className="border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400 shrink-0"
-            icon={<CrownIcon weight="fill" className="text-amber-500" />}
-          >
-            {t('families.dialog.head')}
-          </Badge>
+          <IconButton
+            type="button"
+            variant="ghost"
+            size="equal"
+            icon={CrownIcon}
+            iconProps={{ className: 'size-4', weight: 'fill' }}
+            tooltip={t('families.dialog.head')}
+            aria-label={t('families.dialog.head')}
+            aria-pressed="true"
+            className="size-8 border-amber-200/70 bg-amber-50 text-amber-600 hover:bg-amber-50 hover:text-amber-600 active:bg-amber-100 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-400 dark:hover:bg-amber-950/30 dark:active:bg-amber-950/45"
+          />
         )}
         {!props.member.isHead && (
           <IconButton

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import {
   type GetStockItemsQueryParams,
   type StockSortBy,
+  hooks as stockHooks,
   stockListPageQuery
 } from '@/lib/convex/data/stock';
 import { useSearch } from '@tanstack/react-router';
@@ -47,6 +48,7 @@ export function useStockPage() {
   const filterFields = useMemo(() => getStockFilterFields(t), [t]);
   const restockDialog = useRestockDialog();
   const stockFilters = useStockFilters();
+  const stockCatalogQuery = stockHooks.useGetStockItems({ limit: 1 });
 
   const tablePage = useTablePageQuery({
     route: { to: '/stock' },
@@ -58,6 +60,7 @@ export function useStockPage() {
     columnSortMapping: COLUMN_SORT_MAPPING,
     query: stockListPageQuery,
     tabToParams: stockTabToParams,
+    sourceQueryParams: { limit: 1 },
     extraParams: stockFilters.selectedBranchId
       ? { branchId: stockFilters.selectedBranchId }
       : undefined
@@ -65,6 +68,9 @@ export function useStockPage() {
 
   const stock = useStock({
     stockData: tablePage.data,
+    isStockCatalogEmpty:
+      stockCatalogQuery.data !== undefined &&
+      stockCatalogQuery.data.meta.total === 0,
     isLoading: tablePage.isLoading,
     isFetching: tablePage.isFetching,
     onRestockClick: (item) =>
@@ -87,6 +93,10 @@ export function useStockPage() {
     stockFilters,
     advancedFilters: tablePage.advancedFilters,
     onSearchChange: tablePage.onSearchChange,
+    isSourceEmpty:
+      tablePage.isSourceEmpty ??
+      (stockCatalogQuery.data !== undefined &&
+        stockCatalogQuery.data.meta.total === 0),
     tableSort: tablePage.tableSort,
     highlightedRowId: highlight.highlightedRowId,
     onHighlightHandled: highlight.onHighlightHandled,

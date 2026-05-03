@@ -8,6 +8,7 @@ interface BranchesTableProps {
   advancedFilters: AdvancedFiltersResultHook;
   onSearchChange: (value: string) => void;
   tableSort: TableSortHook;
+  isSourceEmpty?: boolean;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
 }
@@ -23,6 +24,7 @@ export function BranchesTable(props: BranchesTableProps) {
       tabs={props.branches.tabs}
       action={props.branches.action}
       labels={props.branches.labels}
+      isSourceEmpty={props.isSourceEmpty}
       advancedFilters={props.advancedFilters}
       onSearchChange={props.onSearchChange}
       tabFilter={props.branches.tabFilter}

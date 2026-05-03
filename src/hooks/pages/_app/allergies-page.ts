@@ -44,6 +44,10 @@ export function useAllergiesPage() {
   const filterFields = useMemo(() => getAllergyFilterFields(t), [t]);
 
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
+  const activeClinicParams =
+    activeClinic !== undefined && activeClinic !== null
+      ? { clinicId: activeClinic.id }
+      : undefined;
 
   const tablePage = useTablePageQuery({
     route: { to: '/allergies' },
@@ -55,10 +59,8 @@ export function useAllergiesPage() {
     columnSortMapping: COLUMN_SORT_MAPPING,
     query: allergyListQuery,
     tabToParams: allergiesTabToParams,
-    extraParams:
-      activeClinic !== undefined && activeClinic !== null
-        ? { clinicId: activeClinic.id }
-        : undefined,
+    extraParams: activeClinicParams,
+    sourceQueryParams: activeClinicParams as GetAllergiesQueryParams,
     enabled: activeClinic !== undefined && activeClinic !== null
   });
 
@@ -93,6 +95,7 @@ export function useAllergiesPage() {
     allergies,
     advancedFilters: tablePage.advancedFilters,
     onSearchChange: tablePage.onSearchChange,
+    isSourceEmpty: tablePage.isSourceEmpty,
     highlightedRowId: highlight.highlightedRowId,
     onHighlightHandled: highlight.onHighlightHandled,
     tableSort: tablePage.tableSort

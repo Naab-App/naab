@@ -64,6 +64,18 @@ export function getCashFlowXAxisStroke() {
   } as const;
 }
 
+export function shouldReverseCashFlowXAxis(isRTL: boolean) {
+  return !isRTL;
+}
+
+export function getCashFlowDataIndexFromVisualIndex(
+  visualIndex: number,
+  dataLength: number,
+  isXAxisReversed: boolean
+) {
+  return isXAxisReversed ? dataLength - 1 - visualIndex : visualIndex;
+}
+
 function getNiceStep(value: number) {
   if (!Number.isFinite(value) || value <= 0) {
     return 1;

@@ -1,16 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableAction,
-  DataTableRowActionsConfig,
-  DataTableTabsConfig
+  DataTableRowActionsConfig
 } from '@/@types/common/data-table';
-import type {
-  PrescriptionResponse,
-  PrescriptionStatus
-} from '@/lib/convex/data/prescriptions';
+import type { PrescriptionResponse } from '@/lib/convex/data/prescriptions';
 import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
 import { handleAppError } from '@/lib/errors';
-import { downloadPrescription as previewPrescription } from '@/utils/pages/_app/patient-detail/download-prescription';
 import {
   EyeIcon,
   NotepadIcon,
@@ -24,26 +19,13 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { PatientPrescriptionsPageResult } from '@/hooks/pages/_app/patient-detail/patient-prescriptions-page';
+import { downloadPrescription as previewPrescription } from '@/utils/pages/_app/patient-detail/download-prescription';
 
 interface PrescriptionsTablePropsHook extends Pick<
   PatientPrescriptionsPageResult,
-  | 'data'
-  | 'advancedFilters'
-  | 'tabFilter'
-  | 'onTabFilterChange'
-  | 'onSearchChange'
-  | 'isLoading'
-  | 'isFetching'
+  'data' | 'onSearchChange' | 'isSourceEmpty' | 'isLoading' | 'isFetching'
 > {
   patientDetail: PatientDetailHook;
-}
-
-function normalizeTabFilter(value: string): 'all' | PrescriptionStatus {
-  if (value === 'active' || value === 'cancelled') {
-    return value;
-  }
-
-  return 'all';
 }
 
 const prescriptionStatusBadgeVariants: Partial<
@@ -56,22 +38,7 @@ const prescriptionStatusBadgeVariants: Partial<
 
 export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
   const { t } = useTranslation();
-  const {
-    data,
-    advancedFilters,
-    tabFilter,
-    onTabFilterChange,
-    onSearchChange,
-    isLoading,
-    isFetching
-  } = props;
-
-  const handleTabFilterChange = useCallback(
-    (value: string) => {
-      onTabFilterChange(normalizeTabFilter(value));
-    },
-    [onTabFilterChange]
-  );
+  const { data, onSearchChange, isLoading, isFetching } = props;
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPrescription, setEditingPrescription] =
@@ -240,23 +207,6 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
     [t, openCreateDialog]
   );
 
-  const tabs: DataTableTabsConfig<PrescriptionResponse> = useMemo(
-    () => ({
-      field: 'status',
-      tabs: [
-        {
-          label: t('patientDetail.prescriptions.status.active'),
-          value: 'active'
-        },
-        {
-          label: t('patientDetail.prescriptions.status.cancelled'),
-          value: 'cancelled'
-        }
-      ]
-    }),
-    [t]
-  );
-
   const labels = useMemo(
     () => ({
       allTabLabel: t('common.filters.all'),
@@ -275,13 +225,10 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
   return {
     data,
     columns,
-    tabs,
     rowActions,
     action,
     labels,
-    advancedFilters,
-    tabFilter,
-    handleTabFilterChange,
+    isSourceEmpty: props.isSourceEmpty,
     onSearchChange,
     isLoading,
     isFetching,

@@ -4,6 +4,7 @@ import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import { useParams } from '@tanstack/react-router';
 import { StaffDetail } from '@/components/pages/_app/staff-detail/staff-detail';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { useStaffDetail } from '@/hooks/pages/_app/staff-detail/staff-detail';
 
 export function StaffDetailPage() {
@@ -24,13 +25,20 @@ export function StaffDetailPage() {
   const groupedPermissionsQuery = staffHooks.useGetStaffPermissionGroups({
     enabled: !!clinicId
   });
+  const staffContextQuery = staffHooks.useGetStaffContext({
+    enabled: !!clinicId
+  });
   const memberPermissionsQuery = staffHooks.useGetStaffMemberPermissions(
     memberId,
     { enabled: !!clinicId }
   );
   const memberRows = memberRowsQuery.data;
   const groupedPermissions = groupedPermissionsQuery.data;
+  const staffContext = staffContextQuery.data;
   const memberPermissions = memberPermissionsQuery.data;
+  const canEditPermissions =
+    staffContext?.isOwner === true ||
+    staffContext?.permissions.includes(PERMISSIONS.ROLES_UPDATE) === true;
 
   const staffDetail = useStaffDetail({
     clinicId,
@@ -59,9 +67,11 @@ export function StaffDetailPage() {
       : null,
     groupedPermissions: groupedPermissions ?? null,
     memberPermissions: memberPermissions ?? null,
+    canEditPermissions,
     isLoading:
       (!!clinicId && memberRowsQuery.isPending) ||
       (!!clinicId && groupedPermissionsQuery.isPending) ||
+      (!!clinicId && staffContextQuery.isPending) ||
       (!!clinicId && memberPermissionsQuery.isPending),
     searchQuery,
     setSearchQuery

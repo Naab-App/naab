@@ -8,7 +8,6 @@ import {
 } from '@/components/dialogts/common/steps-dialog/context';
 import { createStepsDialogSlideVariants } from '@/components/dialogts/common/steps-dialog/steps-dialog-slide-variants';
 import { useDirection } from '@/hooks/common/direction';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
 interface StepsDialogBodyProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -32,9 +31,6 @@ export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
   const activeStep = context?.activeStep ?? 0;
   const stepDirection = context?.direction ?? 1;
   const slideVariants = createStepsDialogSlideVariants(isRtl);
-  const reduceMotion = useUserPreferencesStore(
-    (s) => s.appearance.reduceMotion
-  );
 
   const measureHeight = React.useCallback(() => {
     if (!measureRef.current) {
@@ -71,7 +67,6 @@ export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
     };
   }, [measureHeight, isAnimating]);
 
-  const instantTransition = { duration: 0 };
   const defaultTransition = {
     duration: 0.3,
     ease: [0.25, 0.1, 0.25, 1] as const
@@ -86,7 +81,7 @@ export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
         props.className
       )}
       animate={{ height }}
-      transition={reduceMotion ? instantTransition : defaultTransition}
+      transition={defaultTransition}
     >
       <AnimatePresence
         mode="popLayout"
@@ -102,11 +97,11 @@ export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
           ref={measureRef}
           className="grid min-h-0 w-full max-h-[95dvh] grid-rows-[auto_minmax(0,1fr)_auto] md:max-h-[85dvh]"
           custom={stepDirection}
-          variants={reduceMotion ? undefined : slideVariants}
-          initial={reduceMotion ? false : 'enter'}
-          animate={reduceMotion ? { opacity: 1 } : 'center'}
-          exit={reduceMotion ? { opacity: 1 } : 'exit'}
-          transition={reduceMotion ? instantTransition : defaultTransition}
+          variants={slideVariants}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={defaultTransition}
           onAnimationStart={() => setIsAnimating(true)}
           onAnimationComplete={() => {
             setIsAnimating(false);

@@ -7,12 +7,13 @@ import { SessionReplayPlayerBar } from '@/components/pages/session-replay/sessio
 import { useSessionReplay } from '@/hooks/pages/session-replay/session-replay';
 import '@/pages/session-replay/session-replay-rrweb-overrides.css';
 
+const loadSessionReplayAddBookmarkDialogModule = () =>
+  import('@/components/dialogts/pages/session-replay/session-replay-dialog/session-replay-add-bookmark-dialog');
+
 const LazySessionReplayAddBookmarkDialog = lazy(() =>
-  import('@/components/dialogts/pages/session-replay/session-replay-dialog/session-replay-add-bookmark-dialog').then(
-    (module) => ({
-      default: module.SessionReplayAddBookmarkDialog
-    })
-  )
+  loadSessionReplayAddBookmarkDialogModule().then((module) => ({
+    default: module.SessionReplayAddBookmarkDialog
+  }))
 );
 
 export function SessionReplayPage() {
@@ -73,6 +74,9 @@ export function SessionReplayPage() {
       <DeferredLazyRender
         isOpen={sessionReplay.bookmarkDialogOpen}
         keepMountedAfterOpen
+        preloadAfterIdle
+        preloadModule={loadSessionReplayAddBookmarkDialogModule}
+        warmMountAfterIdle
       >
         <LazySessionReplayAddBookmarkDialog
           open={sessionReplay.bookmarkDialogOpen}

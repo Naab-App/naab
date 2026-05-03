@@ -162,7 +162,7 @@ export function usePaymentDialog() {
     body: AddInvoicePaymentRequest;
     result: PaymentResult;
   } => {
-    if (isInvoiceLoading) {
+    if (isInvoiceLoading || !hasPayableAmount) {
       return null;
     }
 
@@ -339,6 +339,7 @@ export function usePaymentDialog() {
       )
     : 0;
   const amountDue = invoiceSnapshot?.status === 'paid' ? 0 : remainingAmount;
+  const hasPayableAmount = amountDue > 0;
   const totalPaidAmount = Math.min(
     total,
     paidAmount + (paymentResult?.amountPaid ?? 0)
@@ -578,6 +579,7 @@ export function usePaymentDialog() {
     paidAmount,
     totalPaidAmount,
     amountDue,
+    hasPayableAmount,
     paymentMethod,
     cashAmount,
     cashAmountReplaceSessionId,

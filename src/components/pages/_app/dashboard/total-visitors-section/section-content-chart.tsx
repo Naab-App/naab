@@ -3,7 +3,8 @@ import {
   type TouchEvent,
   useCallback,
   useMemo,
-  useRef
+  useRef,
+  useState
 } from 'react';
 import type { ChartMouseEvent } from '@/@types/pages/_app/dashboard/total-visitors-section/section-content-chart';
 import { AnimatePresence, motion } from 'motion/react';
@@ -19,9 +20,11 @@ import {
   getCashFlowAxisLayoutDirection,
   getCashFlowAxisRailDirection,
   getCashFlowAxisRailFlexDirection,
+  getCashFlowDataIndexFromVisualIndex,
   getCashFlowGuideLineClassName,
   getCashFlowXAxisPadding,
-  getCashFlowXAxisStroke
+  getCashFlowXAxisStroke,
+  shouldReverseCashFlowXAxis
 } from '@/components/pages/_app/dashboard/total-visitors-section/chart-axis';
 import {
   LoadingChartLine,
@@ -87,15 +90,19 @@ export function SectionContentChart(props: SectionContentChartProps) {
   const profitValueRef = useRef<HTMLSpanElement>(null);
   const chartTouchAreaRef = useRef<HTMLDivElement>(null);
   const rafIdRef = useRef(0);
+  const [isActiveDotVisible, setIsActiveDotVisible] = useState(false);
+  const isXAxisReversed = shouldReverseCashFlowXAxis(isRTL);
 
   const hideTooltip = useCallback(() => {
     cancelAnimationFrame(rafIdRef.current);
+    setIsActiveDotVisible(false);
     if (tooltipRef.current) tooltipRef.current.style.opacity = '0';
   }, []);
 
   const showTooltipForPoint = useCallback(
     (point: ChartTooltipPoint) => {
       cancelAnimationFrame(rafIdRef.current);
+      setIsActiveDotVisible(true);
       rafIdRef.current = requestAnimationFrame(() => {
         const el = tooltipRef.current;
         if (!el) return;
@@ -127,7 +134,6 @@ export function SectionContentChart(props: SectionContentChartProps) {
     },
     [
       formatCurrency,
-      hideTooltip,
       mousePosition,
       tooltipDailyDateFormatter,
       tooltipMonthlyDateFormatter
@@ -190,9 +196,11 @@ export function SectionContentChart(props: SectionContentChartProps) {
         Math.max(0, (clientX - rect.left) / rect.width)
       );
       const visualIndex = Math.round(ratio * (chartData.length - 1));
-      const dataIndex = isRTL
-        ? chartData.length - 1 - visualIndex
-        : visualIndex;
+      const dataIndex = getCashFlowDataIndexFromVisualIndex(
+        visualIndex,
+        chartData.length,
+        isXAxisReversed
+      );
       const item = chartData[dataIndex];
       if (!item) {
         hideTooltip();
@@ -201,7 +209,13 @@ export function SectionContentChart(props: SectionContentChartProps) {
 
       showTooltipForPoint(item);
     },
-    [chartData, hideTooltip, isRTL, mousePosition, showTooltipForPoint]
+    [
+      chartData,
+      hideTooltip,
+      isXAxisReversed,
+      mousePosition,
+      showTooltipForPoint
+    ]
   );
 
   const handleChartMouseMove = useCallback(
@@ -413,7 +427,7 @@ export function SectionContentChart(props: SectionContentChartProps) {
                     tickMargin={4}
                     tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }}
                     tickFormatter={formatXAxisTick}
-                    reversed={isRTL}
+                    reversed={isXAxisReversed}
                     ticks={
                       xAxisTicks.length > 0 && chartData.length > 0
                         ? xAxisTicks
@@ -435,6 +449,7 @@ export function SectionContentChart(props: SectionContentChartProps) {
                     stroke="var(--color-profit)"
                     strokeWidth={2}
                     fill={`url(#${PROFIT_GRADIENT_ID})`}
+                    activeDot={isActiveDotVisible}
                     isAnimationActive={false}
                     hide={isLoading}
                   />

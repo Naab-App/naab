@@ -3,9 +3,11 @@ import { createPortal } from 'react-dom';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { AnimatePresence, motion } from 'motion/react';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
-import { useDynamicPopover } from '@/components/ui/dynamic-popover/dynamic-popover-context';
+import {
+  resolveDynamicPopoverIsLayerVisible,
+  useDynamicPopover
+} from '@/components/ui/dynamic-popover/dynamic-popover-context';
 import { useDirection } from '@/hooks/common/direction';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
 type PanelId = string;
@@ -92,12 +94,6 @@ const CONTENT_VARIANTS = {
   })
 };
 
-const REDUCED_MOTION_VARIANTS = {
-  initial: { opacity: 1, x: 0, filter: 'blur(0px)' },
-  animate: { opacity: 1, x: 0, filter: 'blur(0px)' },
-  exit: { opacity: 1, x: 0, filter: 'blur(0px)' }
-};
-
 const CONTENT_TRANSITION = {
   duration: 0.2,
   ease: [0.4, 0, 0.2, 1] as [number, number, number, number]
@@ -179,7 +175,7 @@ interface PanelAnimationItem {
   direction: number;
   className?: string;
   children: React.ReactNode;
-  phase: 'active' | 'exiting';
+  phase: 'active' | 'exiting' | 'measuring';
 }
 
 interface DesktopContentInternalProps {
@@ -192,9 +188,6 @@ function DynamicPopoverDesktopContent(
   const { state, triggersRef, close } = useDynamicPopover();
   const textDirection = useDirection();
   const isRTL = textDirection === 'rtl';
-  const reduceMotion = useUserPreferencesStore(
-    (s) => s.appearance.reduceMotion
-  );
   const containerRef = React.useRef<HTMLDivElement>(null);
   const activePanelRef = React.useRef<HTMLDivElement | null>(null);
   const activePanelIdRef = React.useRef<PanelId | null>(null);
@@ -220,7 +213,7 @@ function DynamicPopoverDesktopContent(
 
   const align = internalProps.props.align ?? 'end';
   const sideOffset = internalProps.props.sideOffset ?? 0;
-  const isOpen = state.activePanel !== null;
+  const isOpen = resolveDynamicPopoverIsLayerVisible(state);
   const panels = extractPanels(internalProps.props.children);
   const activePanelElement = panels.find(
     (p) => p.props.panelId === state.activePanel
@@ -297,6 +290,23 @@ function DynamicPopoverDesktopContent(
       }
 
       return nextLayout;
+    });
+    setPanelAnimationItems((previousItems) => {
+      let didPromoteMeasuringItem = false;
+      const nextItems = previousItems.map((item) => {
+        if (item.phase !== 'measuring' || item.panelId !== activePanel) {
+          return item;
+        }
+
+        didPromoteMeasuringItem = true;
+
+        return {
+          ...item,
+          phase: 'active' as const
+        };
+      });
+
+      return didPromoteMeasuringItem ? nextItems : previousItems;
     });
     if (!isLayoutReady) {
       setIsLayoutReady(true);
@@ -379,6 +389,10 @@ function DynamicPopoverDesktopContent(
       }
 
       panelAnimationSequenceRef.current += 1;
+      const shouldMeasureBeforeEnter =
+        state.previousPanel !== null &&
+        state.previousPanel !== currentPanel &&
+        !panelLayoutCacheRef.current.has(currentPanel);
 
       return [
         ...exitingItems,
@@ -388,11 +402,13 @@ function DynamicPopoverDesktopContent(
           direction: state.direction,
           className: currentPanelElement.props.className,
           children: currentPanelElement.props.children,
-          phase: 'active' as const
+          phase: shouldMeasureBeforeEnter
+            ? ('measuring' as const)
+            : ('active' as const)
         }
       ];
     });
-  }, [state.activePanel, state.direction]);
+  }, [state.activePanel, state.direction, state.previousPanel]);
 
   const handlePanelAnimationComplete = React.useCallback(
     (item: PanelAnimationItem) => {
@@ -491,7 +507,7 @@ function DynamicPopoverDesktopContent(
       close();
     },
     {
-      enabled: !!state.activePanel,
+      enabled: resolveDynamicPopoverIsLayerVisible(state),
       preventDefault: true,
       ignoreInputs: false,
       conflictBehavior: 'allow'
@@ -541,12 +557,22 @@ function DynamicPopoverDesktopContent(
   const cachedActiveLayout = state.activePanel
     ? panelLayoutCacheRef.current.get(state.activePanel)
     : null;
+  const cachedPreviousLayout = state.previousPanel
+    ? panelLayoutCacheRef.current.get(state.previousPanel)
+    : null;
+  const fallbackActiveLayout =
+    state.activePanel &&
+    state.previousPanel !== null &&
+    state.previousPanel !== state.activePanel &&
+    cachedPreviousLayout
+      ? { panelId: state.activePanel, ...cachedPreviousLayout }
+      : null;
   const activeLayout =
     measuredLayout?.panelId === state.activePanel
       ? measuredLayout
       : state.activePanel && cachedActiveLayout
         ? { panelId: state.activePanel, ...cachedActiveLayout }
-        : null;
+        : fallbackActiveLayout;
   const layoutLeft = activeLayout?.left ?? 0;
   const layoutTop = activeLayout?.top ?? 0;
   const shouldAnimateSize =
@@ -554,7 +580,6 @@ function DynamicPopoverDesktopContent(
     activeLayout !== null &&
     activeLayout.panelId === state.activePanel;
   const shouldAnimateContainerLayout =
-    !reduceMotion &&
     shouldAnimateSize &&
     hasCompletedInitialPlacement.current &&
     state.previousPanel !== null &&
@@ -575,13 +600,13 @@ function DynamicPopoverDesktopContent(
             internalProps.props.className
           )}
           initial={{
-            opacity: reduceMotion ? 1 : 0,
-            y: reduceMotion ? 0 : ENTER_Y_OFFSET,
+            opacity: 0,
+            y: ENTER_Y_OFFSET,
             left: layoutLeft,
             top: layoutTop
           }}
           animate={{
-            opacity: isLayoutReady ? 1 : 0,
+            opacity: isLayoutReady && !state.isTemporarilyHidden ? 1 : 0,
             y: isLayoutReady ? 0 : ENTER_Y_OFFSET,
             left: layoutLeft,
             top: layoutTop,
@@ -590,16 +615,12 @@ function DynamicPopoverDesktopContent(
               : {})
           }}
           exit={{
-            opacity: reduceMotion ? 1 : 0,
+            opacity: 0,
             y: 0
           }}
           transition={{
-            opacity: reduceMotion
-              ? INSTANT_TRANSITION
-              : { duration: 0.18, ease: CONTENT_TRANSITION.ease },
-            y: reduceMotion
-              ? INSTANT_TRANSITION
-              : { duration: 0.18, ease: CONTENT_TRANSITION.ease },
+            opacity: { duration: 0.18, ease: CONTENT_TRANSITION.ease },
+            y: { duration: 0.18, ease: CONTENT_TRANSITION.ease },
             left: containerLayoutTransitionConfig,
             top: containerLayoutTransitionConfig,
             width: containerLayoutTransitionConfig,
@@ -607,7 +628,7 @@ function DynamicPopoverDesktopContent(
           }}
           style={{
             ...(!shouldAnimateSize ? { width: 'auto', height: 'auto' } : {}),
-            ...(!isLayoutReady
+            ...(!isLayoutReady || state.isTemporarilyHidden
               ? { pointerEvents: 'none' as const }
               : { pointerEvents: 'auto' })
           }}
@@ -615,10 +636,11 @@ function DynamicPopoverDesktopContent(
           <div className="relative">
             {panelAnimationItems.map((item) => {
               const isActiveItem =
-                item.phase === 'active' && item.panelId === state.activePanel;
+                item.phase !== 'exiting' && item.panelId === state.activePanel;
               const panelElementForItem = isActiveItem
                 ? activePanelElement
                 : null;
+              const shouldMeasureItem = item.phase === 'measuring';
 
               return (
                 <motion.div
@@ -627,15 +649,20 @@ function DynamicPopoverDesktopContent(
                   custom={item.direction}
                   className={cn(
                     panelElementForItem?.props.className ?? item.className,
-                    item.phase === 'exiting' && 'absolute inset-x-0 top-0'
+                    item.phase === 'exiting' && 'absolute inset-x-0 top-0',
+                    shouldMeasureItem && 'pointer-events-none'
                   )}
-                  variants={
-                    reduceMotion ? REDUCED_MOTION_VARIANTS : CONTENT_VARIANTS
-                  }
+                  variants={CONTENT_VARIANTS}
                   initial={item.phase === 'active' ? 'initial' : false}
-                  animate={item.phase === 'active' ? 'animate' : 'exit'}
+                  animate={
+                    item.phase === 'exiting'
+                      ? 'exit'
+                      : shouldMeasureItem
+                        ? 'initial'
+                        : 'animate'
+                  }
                   transition={
-                    reduceMotion ? INSTANT_TRANSITION : CONTENT_TRANSITION
+                    shouldMeasureItem ? INSTANT_TRANSITION : CONTENT_TRANSITION
                   }
                   onAnimationComplete={() => handlePanelAnimationComplete(item)}
                 >
@@ -698,7 +725,10 @@ function DynamicPopoverMobileContent(
         side="bottom"
         fitContent
         showCloseButton={false}
-        className="w-full max-w-none p-0"
+        className={cn(
+          'w-full max-w-none p-0',
+          state.isTemporarilyHidden && 'pointer-events-none opacity-0'
+        )}
       >
         {panelElementToRender?.props.children}
       </DrawerContent>

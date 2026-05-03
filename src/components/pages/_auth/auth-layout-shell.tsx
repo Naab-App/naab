@@ -79,18 +79,12 @@ function AuthShaderBackground() {
     <div
       aria-hidden="true"
       className={cn(
-        'absolute inset-0 z-0 pointer-events-none opacity-0 transition-opacity duration-1000 ease-out motion-reduce:transition-none',
+        'absolute inset-0 z-0 pointer-events-none opacity-0 transition-opacity duration-1000 ease-out',
         isVisible && 'opacity-100'
       )}
     >
-      <div
-        className={shaderLayerClassName}
-        style={backgroundStyle}
-      />
-      <div
-        className={shaderLayerClassName}
-        style={backgroundStyle}
-      />
+      <div className={shaderLayerClassName} style={backgroundStyle} />
+      <div className={shaderLayerClassName} style={backgroundStyle} />
       <div
         className={cn(shaderLayerClassName, 'scale-y-[-1] opacity-60')}
         style={backgroundStyle}

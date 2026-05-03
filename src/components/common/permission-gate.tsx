@@ -1,42 +1,30 @@
 import type { ReactNode } from 'react';
+import type { PermissionRequirement } from '@/@types/common/permissions';
 import type { Permission } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
-import {
-  hasAllPermission,
-  hasAnyPermission,
-  hasPermission
-} from '@/utils/core/permission-evaluator';
 
 interface PermissionGateProps {
   permission?: Permission;
   anyOf?: Permission[];
   allOf?: Permission[];
+  requirement?: PermissionRequirement;
   fallback?: ReactNode;
+  loadingFallback?: ReactNode;
   children: ReactNode;
 }
 
 const emptyPermissions: Permission[] = [];
 
 export function PermissionGate(props: PermissionGateProps) {
-  const { permissionsData, isPermissionsReady } = usePermissions();
+  const permissions = usePermissions();
 
-  if (!isPermissionsReady) {
-    return props.fallback ?? null;
+  if (!permissions.isPermissionsReady) {
+    return props.loadingFallback ?? props.fallback ?? null;
   }
 
-  const isAllowed = (() => {
-    if (props.permission) {
-      return hasPermission(permissionsData, props.permission);
-    }
-    if (props.anyOf && props.anyOf.length > 0) {
-      return hasAnyPermission(permissionsData, props.anyOf);
-    }
-    if (props.allOf && props.allOf.length > 0) {
-      return hasAllPermission(permissionsData, props.allOf);
-    }
-
-    return true;
-  })();
+  const isAllowed = permissions.canAccess(
+    props.requirement ?? getPermissionRequirement(props)
+  );
 
   if (!isAllowed) {
     return props.fallback ?? null;
@@ -49,30 +37,44 @@ interface UsePermissionGateOptions {
   permission?: Permission;
   anyOf?: Permission[];
   allOf?: Permission[];
+  requirement?: PermissionRequirement;
   allowWhileLoading?: boolean;
 }
 
 export function usePermissionGate(options: UsePermissionGateOptions): boolean {
-  const { permissionsData, isPermissionsReady } = usePermissions();
+  const permissions = usePermissions();
 
-  if (!isPermissionsReady && !options.allowWhileLoading) {
+  if (!permissions.isPermissionsReady && !options.allowWhileLoading) {
     return false;
   }
-
-  if (options.permission) {
-    return hasPermission(permissionsData, options.permission);
-  }
-  if (options.anyOf && options.anyOf.length > 0) {
-    return hasAnyPermission(permissionsData, options.anyOf);
-  }
-  if (options.allOf && options.allOf.length > 0) {
-    return hasAllPermission(permissionsData, options.allOf);
+  if (!permissions.isPermissionsReady && options.allowWhileLoading) {
+    return true;
   }
 
-  return true;
+  return permissions.canAccess(
+    options.requirement ?? getPermissionRequirement(options)
+  );
 }
 
 export const allowWhileLoadingPermissions = {
   allowWhileLoading: true,
   anyOf: emptyPermissions
 } as const;
+
+function getPermissionRequirement(options: {
+  permission?: Permission;
+  anyOf?: readonly Permission[];
+  allOf?: readonly Permission[];
+}): PermissionRequirement | undefined {
+  if (options.permission) {
+    return { permission: options.permission };
+  }
+  if (options.anyOf && options.anyOf.length > 0) {
+    return { anyOf: options.anyOf };
+  }
+  if (options.allOf && options.allOf.length > 0) {
+    return { allOf: options.allOf };
+  }
+
+  return undefined;
+}

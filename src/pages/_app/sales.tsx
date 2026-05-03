@@ -9,17 +9,18 @@ import { useSalesTableSection } from '@/hooks/pages/_app/sales/sales-table-secti
 const loadExportDialogModule = () =>
   import('@/components/dialogts/common/export-dialog/export-dialog');
 
+const loadDeleteInvoiceDialogModule = () =>
+  import('@/components/dialogts/common/delete-invoice-dialog/delete-invoice-dialog');
+
 const LazyExportDialog = lazy(() =>
   loadExportDialogModule().then((module) => ({
     default: module.ExportDialog
   }))
 );
 const LazyDeleteInvoiceDialog = lazy(() =>
-  import('@/components/dialogts/common/delete-invoice-dialog/delete-invoice-dialog').then(
-    (module) => ({
-      default: module.DeleteInvoiceDialog
-    })
-  )
+  loadDeleteInvoiceDialogModule().then((module) => ({
+    default: module.DeleteInvoiceDialog
+  }))
 );
 
 export function SalesPage() {
@@ -42,14 +43,18 @@ export function SalesPage() {
       <DeferredLazyRender
         isOpen={exportDialog.isOpen}
         keepMountedAfterOpen
-        preload
+        preloadAfterIdle
         preloadModule={loadExportDialogModule}
+        warmMountAfterIdle
       >
         <LazyExportDialog exportDialog={exportDialog} />
       </DeferredLazyRender>
       <DeferredLazyRender
         isOpen={salesTableSection.deleteInvoiceDialog.isOpen}
         keepMountedAfterOpen
+        preloadAfterIdle
+        preloadModule={loadDeleteInvoiceDialogModule}
+        warmMountAfterIdle
       >
         <LazyDeleteInvoiceDialog
           deleteInvoiceDialog={salesTableSection.deleteInvoiceDialog}

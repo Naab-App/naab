@@ -5,7 +5,12 @@ import {
 } from '@/schemas/common/search-params';
 
 export const familiesSearchSchema = createSearchValidator({
-  tab: optionalEnumSearchParam(['all', 'single', 'multiple']),
+  tab: optionalEnumSearchParam([
+    'all',
+    'outstanding',
+    'upcoming',
+    'noMembers'
+  ]),
   filters: optionalStringSearchParam
 });
 

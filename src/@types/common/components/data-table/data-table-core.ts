@@ -11,6 +11,8 @@ import type { DataTableHook } from '@/hooks/common/data-table';
 export interface DataTableCoreLabels {
   emptyTitle?: string;
   emptyDescription?: string;
+  criteriaEmptyTitle?: string;
+  criteriaEmptyDescription?: string;
   emptyIcon?: ElementType;
 }
 
@@ -21,8 +23,11 @@ export interface DataTableCoreProps<TData> {
   headerRowClassName?: string;
   headerCellClassName?: string;
   labels?: DataTableCoreLabels;
+  isSourceEmpty?: boolean;
   emptyTitle?: string;
   emptyDescription?: string;
+  criteriaEmptyTitle?: string;
+  criteriaEmptyDescription?: string;
   emptyIcon?: ElementType;
   onRowClick?: (row: TData) => void;
   isRowClickable?: (row: TData) => boolean;

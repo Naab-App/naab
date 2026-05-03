@@ -25,6 +25,8 @@ import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar
 import { useSendSmsDialog } from '@/stores/dialogs/selectors';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
+import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
+import { getPatientQrCodeUrl } from '@/utils/pages/patient-qr-code';
 
 type ContactAction = 'call' | 'email' | null;
 
@@ -166,22 +168,6 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     });
   };
 
-  const handleSendVisitReminder = () => {
-    if (!hasPhone || !patient) {
-      return;
-    }
-
-    const reminderMessage = t('patientDetail.visitReminderTemplate');
-
-    sendSmsDialog.open({
-      patientId: props.patientDetail.patientId,
-      patientName: patient.name,
-      patientPhone,
-      patientPhoneRaw,
-      defaultMessage: reminderMessage
-    });
-  };
-
   const setPendingAddVisit = usePendingAddVisitStore(
     (state) => state.setPending
   );
@@ -196,7 +182,15 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
   const openUploadDialog = useCallback(() => {
     props.patientDetail.setIsUploadDialogOpen(true);
   }, [props.patientDetail]);
-  const openQrDialog = () => setIsQrDialogOpen(true);
+  const openQrDialog = () => {
+    const qrCodeUrl = getPatientQrCodeUrl(patient?.linkToken);
+
+    if (qrCodeUrl) {
+      void prefetchImageSrc(qrCodeUrl).catch(() => undefined);
+    }
+
+    setIsQrDialogOpen(true);
+  };
   const openAddToFamilyDialog = () => {
     setAddToFamilyOpenNonce((n) => n + 1);
     setIsAddToFamilyOpen(true);
@@ -231,11 +225,29 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     if (!linkToken || prefetchedQrTokenRef.current === linkToken) {
       return;
     }
-    const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(linkToken)}`;
+    const qrCodeUrl = getPatientQrCodeUrl(linkToken);
 
-    void prefetchImageSrc(qrCodeUrl);
+    if (!qrCodeUrl) {
+      return;
+    }
+
+    void prefetchImageSrc(qrCodeUrl).catch(() => undefined);
     prefetchedQrTokenRef.current = linkToken;
   }, [props.patientDetail.patientId, patient?.linkToken]);
+
+  useEffect(() => {
+    const linkToken = patient?.linkToken?.trim();
+    const qrCodeUrl = getPatientQrCodeUrl(linkToken);
+
+    if (!linkToken || !qrCodeUrl) {
+      return undefined;
+    }
+
+    return scheduleAfterFirstPaint(() => {
+      prefetchedQrTokenRef.current = linkToken;
+      void prefetchImageSrc(qrCodeUrl).catch(() => undefined);
+    });
+  }, [patient?.linkToken]);
 
   const handleQrDialogOpenChange = (open: boolean) => {
     setIsQrDialogOpen(open);
@@ -291,7 +303,6 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     handleOpenCreateVisit,
     handleContactAction,
     handleOpenSendSmsDialog,
-    handleSendVisitReminder,
     handleCopyLinkCode,
     handleRegenerateLink,
     isAddToFamilyOpen,

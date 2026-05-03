@@ -93,6 +93,7 @@ export function useMedicinesPage() {
     sortOrder: tableSort.sortParams.sortOrder,
     tab: tabFilter === 'all' ? undefined : tabFilter
   });
+  const medicinesCatalogQuery = medicinesApi.useGetMedicines();
 
   const handleSearchChange = useCallback((value: string) => {
     setSearch(value);
@@ -144,6 +145,9 @@ export function useMedicinesPage() {
   return {
     medicines,
     advancedFilters: tableFilters.advancedFilters,
+    isSourceEmpty:
+      medicinesCatalogQuery.data !== undefined &&
+      medicinesCatalogQuery.medicines.length === 0,
     highlightedRowId: highlightId,
     onHighlightHandled: handleHighlightHandled,
     tableSort

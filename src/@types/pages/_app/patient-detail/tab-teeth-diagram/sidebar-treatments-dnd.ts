@@ -11,6 +11,7 @@ export interface SidebarTreatmentsDndDiagram {
   catalogSearch: string;
   setCatalogSearch: (value: string) => void;
   treatmentsCatalog: SidebarTreatmentCatalogItem[];
+  isTreatmentsCatalogEmpty: boolean;
   filteredCatalog: SidebarTreatmentCatalogItem[];
   isCatalogFiltering: boolean;
   priceOverridesKey: string;

@@ -1,4 +1,3 @@
-import type { FilterGroup } from '@/@types/common/advanced-filters';
 import { hooks as savedFiltersHooks } from '@/lib/convex/data/saved-filters';
 import type { SavedFilterResponse } from '@/lib/convex/data/saved-filters';
 import {
@@ -17,6 +16,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import { cn } from '@/utils/common/cn';
+import { resolveSavedFilterData } from '@/utils/common/saved-filter-data';
 
 interface SavedFiltersListProps {
   advancedFilters: AdvancedFiltersResultHook;
@@ -66,13 +66,18 @@ export function SavedFiltersList(props: SavedFiltersListProps) {
   );
 
   const handleSelectFilter = (filter: SavedFilterResponse) => {
-    const filterData = filter.filterData as { root?: FilterGroup };
+    const filterData = resolveSavedFilterData(filter.filterData);
     if (!filterData.root) return;
 
-    props.advancedFilters.loadFilter(filterData.root, {
-      id: filter.id,
-      name: filter.name
-    });
+    props.advancedFilters.loadFilter(
+      filterData.root,
+      {
+        id: filter.id,
+        name: filter.name
+      },
+      filterData.context,
+      'manual'
+    );
     props.onFilterLoaded?.();
   };
 

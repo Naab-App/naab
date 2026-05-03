@@ -15,6 +15,8 @@ export interface ServerAdvancedFilterPropsHook {
   feature?: string;
   initialFilterParam?: string;
   onFiltersChange?: (encoded: string | undefined) => void;
+  savedFilterContext?: Record<string, unknown>;
+  onSavedFilterContextLoad?: (context: Record<string, unknown>) => void;
 }
 
 export interface ServerAdvancedFilterResultHook {
@@ -52,7 +54,9 @@ export function useServerAdvancedFilters(
     fields: props.fields,
     feature: props.feature,
     initialRoot,
-    onApply: handleApply
+    onApply: handleApply,
+    savedFilterContext: props.savedFilterContext,
+    onSavedFilterContextLoad: props.onSavedFilterContextLoad
   });
 
   const prevEncodedRef = useRef<string | undefined>(props.initialFilterParam);

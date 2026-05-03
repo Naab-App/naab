@@ -31,10 +31,6 @@ export function DeleteStaffDialog(props: DeleteStaffDialogProps) {
         name: staffName
       });
 
-  const warning = isPending
-    ? t('staff.deleteStaffDialog.cancelInviteWarning')
-    : t('staff.editStaffDialog.removeWarning');
-
   const confirmLabel = isPending
     ? t('staff.deleteStaffDialog.cancelInviteButton')
     : t('staff.editStaffDialog.removeButton');
@@ -50,9 +46,13 @@ export function DeleteStaffDialog(props: DeleteStaffDialogProps) {
       confirmLabel={confirmLabel}
       onConfirm={props.deleteStaffDialog.confirmDelete}
     >
-      <div className="px-6 -mt-3">
-        <p className="text-sm text-text-secondary">{warning}</p>
-      </div>
+      {isPending && (
+        <div className="px-6 -mt-3">
+          <p className="text-sm text-text-secondary">
+            {t('staff.deleteStaffDialog.cancelInviteWarning')}
+          </p>
+        </div>
+      )}
     </DeleteConfirmationDialog>
   );
 }

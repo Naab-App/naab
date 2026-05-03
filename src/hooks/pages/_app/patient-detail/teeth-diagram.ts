@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSession } from '@/lib/convex/data/auth';
+import { hooks as branchesHooks } from '@/lib/convex/data/branches';
+import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
+import { hooks as treatmentsHooks } from '@/lib/convex/data/treatments';
 import type {
   AddToothTreatmentRequest,
   CreateVisitRequest,
@@ -7,13 +11,10 @@ import type {
   VisitResponse,
   VisitStockItemResponse
 } from '@/lib/convex/data/visits';
-import { hooks as branchesHooks } from '@/lib/convex/data/branches';
-import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
-import { hooks as treatmentsHooks } from '@/lib/convex/data/treatments';
 import {
-  hooks as visitsHooks,
   type BatchSyncDentistContext,
-  type BatchSyncRequest
+  type BatchSyncRequest,
+  hooks as visitsHooks
 } from '@/lib/convex/data/visits';
 import { useSearch } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
@@ -22,8 +23,8 @@ import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { BALANCE_SYSTEM_ENABLED } from '@/constants/core/feature-flags';
 import { useDebounce } from '@/hooks/common/debounce';
+import { useDefaultBranchId } from '@/hooks/common/default-branch';
 import { usePermissions } from '@/hooks/common/permissions';
-import { useSession } from '@/lib/convex/data/auth';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
@@ -110,9 +111,31 @@ const EMPTY_PENDING: PendingChanges = {
 
 const DEFAULT_CREATED_VISIT_DURATION_MINUTES = 15;
 const NEW_VISIT_AUTO_SAVE_DELAY_MS = 220;
+const locallyCreatedVisitIdsByPatientId = new Map<string, Set<string>>();
 
 function generateTempId(): string {
   return `temp-${crypto.randomUUID()}`;
+}
+
+function markVisitCreatedLocally(patientId: string, visitId: string) {
+  const currentIds = locallyCreatedVisitIdsByPatientId.get(patientId);
+  if (currentIds) {
+    currentIds.add(visitId);
+
+    return;
+  }
+
+  locallyCreatedVisitIdsByPatientId.set(patientId, new Set([visitId]));
+}
+
+function wasVisitCreatedLocally(patientId: string, visitId: string | null) {
+  return (
+    !!visitId && locallyCreatedVisitIdsByPatientId.get(patientId)?.has(visitId)
+  );
+}
+
+function getInitialVisitIdFromUrl(patientId: string, visitId: string | null) {
+  return wasVisitCreatedLocally(patientId, visitId) ? null : visitId;
 }
 
 interface TreatmentCatalogItem {
@@ -438,6 +461,7 @@ function areVisitsEqual(left: VisitResponse, right: VisitResponse): boolean {
     (left.cancellationReason ?? null) === (right.cancellationReason ?? null) &&
     left.totalPrice === right.totalPrice &&
     (left.dentistName ?? null) === (right.dentistName ?? null) &&
+    left.isDentistArchived === right.isDentistArchived &&
     (left.invoiceId ?? null) === (right.invoiceId ?? null) &&
     (left.invoiceStatus ?? null) === (right.invoiceStatus ?? null) &&
     parseNumeric(left.invoicePaidAmount) ===
@@ -564,13 +588,33 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     select: (s) => s.visitId
   });
   const normalizedVisitIdFromUrl = visitIdFromUrl ?? null;
+  const initialVisitIdFromUrl = getInitialVisitIdFromUrl(
+    patientId,
+    normalizedVisitIdFromUrl
+  );
+  const initialVisitIdFromUrlRef = useRef<string | null>(
+    initialVisitIdFromUrl
+  );
+  const initializedPatientIdRef = useRef(patientId);
 
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(
-    normalizedVisitIdFromUrl
+    () => initialVisitIdFromUrlRef.current
   );
   const [selectedToothNumber, setSelectedToothNumber] = useState<number | null>(
     null
   );
+
+  useEffect(() => {
+    if (initializedPatientIdRef.current === patientId) {
+      return;
+    }
+
+    initializedPatientIdRef.current = patientId;
+    initialVisitIdFromUrlRef.current = initialVisitIdFromUrl;
+    setSelectedVisitId(initialVisitIdFromUrl);
+    setSelectedToothNumber(null);
+  }, [initialVisitIdFromUrl, patientId]);
+
   const [catalogSearch, setCatalogSearch] = useState('');
   const debouncedCatalogSearch = useDebounce(
     catalogSearch,
@@ -593,9 +637,6 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const previousVisitsRef = useRef<VisitResponse[] | null>(null);
   const previousPriceOverridesRef = useRef<Map<string, number> | null>(null);
   const previousToothTreatmentMapRef = useRef<ToothTreatmentMap | null>(null);
-  const previousNormalizedVisitIdFromUrlRef = useRef<string | null>(
-    normalizedVisitIdFromUrl
-  );
 
   const sessionQuery = useSession();
   const permissions = usePermissions();
@@ -630,10 +671,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     );
   }, [currentUserId, dentistOptions]);
 
-  const defaultBranchId = useMemo(
-    () => branchOptions[0]?.id ?? null,
-    [branchOptions]
-  );
+  const defaultBranchId = useDefaultBranchId(branchOptions) ?? null;
 
   const consumePendingAddVisit = usePendingAddVisitStore(
     (state) => state.consumePending
@@ -658,15 +696,33 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     [allVisitsQuery.data]
   );
   const toothHistoryQuery = visitsHooks.useGetToothHistory(patientId);
-  const treatmentsSummaryQuery = treatmentsHooks.useGetTreatmentsSummary(
+  const debouncedCatalogSearchValue = debouncedCatalogSearch.trim();
+  const hasDebouncedCatalogSearch = debouncedCatalogSearchValue.length > 0;
+  const allTreatmentsCatalogQuery = treatmentsHooks.useGetTreatmentsSummary(
+    undefined,
     {
-      isActive: true,
-      search: debouncedCatalogSearch.trim() || undefined
+      staleWhileRevalidate: true
+    }
+  );
+  const treatmentsCatalogQuery = treatmentsHooks.useGetTreatmentsSummary(
+    {
+      isActive: true
     },
     {
       staleWhileRevalidate: true
     }
   );
+  const filteredTreatmentsCatalogQuery =
+    treatmentsHooks.useGetTreatmentsSummary(
+      {
+        isActive: true,
+        search: debouncedCatalogSearchValue
+      },
+      {
+        enabled: hasDebouncedCatalogSearch,
+        staleWhileRevalidate: true
+      }
+    );
 
   const serverVisits = useMemo(
     () => visitsQuery.data?.data ?? [],
@@ -674,8 +730,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   );
 
   const treatmentsCatalog = useMemo<TreatmentCatalogItem[]>(() => {
-    return treatmentsSummaryQuery.data?.data ?? [];
-  }, [treatmentsSummaryQuery.data]);
+    return treatmentsCatalogQuery.data?.data ?? [];
+  }, [treatmentsCatalogQuery.data]);
+  const isTreatmentsCatalogEmpty =
+    (allTreatmentsCatalogQuery.data?.data.length ??
+      treatmentsCatalog.length) === 0;
 
   const treatmentsCatalogMap = useMemo(
     () => new Map(treatmentsCatalog.map((t) => [t.id, t])),
@@ -916,6 +975,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         cancellationReason: null,
         totalPrice: treatmentsTotal,
         dentistName: dentist?.user.name ?? null,
+        isDentistArchived: dentist?.isArchived === true,
         toothTreatments: pendingTreatments,
         stockItems: pendingStockItems,
         invoiceId: null,
@@ -949,79 +1009,27 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   ]);
 
   useEffect(() => {
-    const urlSearchChanged =
-      previousNormalizedVisitIdFromUrlRef.current !== normalizedVisitIdFromUrl;
-    previousNormalizedVisitIdFromUrlRef.current = normalizedVisitIdFromUrl;
-
-    if (selectedVisitId?.startsWith('temp-')) {
+    if (!selectedVisitId || selectedVisitId.startsWith('temp-')) {
       return;
     }
 
-    if (normalizedVisitIdFromUrl === selectedVisitId) {
-      if (selectedVisitId) {
-        const id = selectedVisitId;
-        const idNotTemp = !id.startsWith('temp-');
-        const selectionInvalid =
-          pendingChanges.deleteVisitIds.includes(id) ||
-          (idNotTemp &&
-            !visits.some((visit) => visit.id === id) &&
-            !visitsQuery.isLoading);
+    const selectionInvalid =
+      pendingChanges.deleteVisitIds.includes(selectedVisitId) ||
+      (!visits.some((visit) => visit.id === selectedVisitId) &&
+        !visitsQuery.isLoading);
 
-        if (selectionInvalid) {
-          const nextId = pickFallbackVisitWhenCurrentMissing(
-            id,
-            visits,
-            allPatientVisits
-          );
-          setSelectedVisitId(nextId);
-          setSelectedToothNumber(null);
-        }
-      }
-
+    if (!selectionInvalid) {
       return;
     }
 
-    if (
-      !normalizedVisitIdFromUrl &&
-      selectedVisitId &&
-      visits.some((visit) => visit.id === selectedVisitId)
-    ) {
-      return;
-    }
-
-    const bothResolvedIdsPresentInVisits =
-      normalizedVisitIdFromUrl !== null &&
-      selectedVisitId !== null &&
-      !normalizedVisitIdFromUrl.startsWith('temp-') &&
-      !selectedVisitId.startsWith('temp-') &&
-      visits.some((visit) => visit.id === normalizedVisitIdFromUrl) &&
-      visits.some((visit) => visit.id === selectedVisitId);
-
-    if (bothResolvedIdsPresentInVisits && !urlSearchChanged) {
-      return;
-    }
-
-    if (normalizedVisitIdFromUrl) {
-      const isPendingDelete = pendingChanges.deleteVisitIds.includes(
-        normalizedVisitIdFromUrl
-      );
-      const urlIdNotTemp = !normalizedVisitIdFromUrl.startsWith('temp-');
-      const urlMissingFromVisits = !visits.some(
-        (visit) => visit.id === normalizedVisitIdFromUrl
-      );
-      const treatUrlAsStale =
-        isPendingDelete ||
-        (urlIdNotTemp && urlMissingFromVisits && !visitsQuery.isLoading);
-
-      if (treatUrlAsStale) {
-        return;
-      }
-    }
-
-    setSelectedVisitId(normalizedVisitIdFromUrl);
+    const nextId = pickFallbackVisitWhenCurrentMissing(
+      selectedVisitId,
+      visits,
+      allPatientVisits
+    );
+    setSelectedVisitId(nextId);
     setSelectedToothNumber(null);
   }, [
-    normalizedVisitIdFromUrl,
     selectedVisitId,
     visits,
     allPatientVisits,
@@ -1035,8 +1043,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     }
 
     if (
-      normalizedVisitIdFromUrl &&
-      visits.some((visit) => visit.id === normalizedVisitIdFromUrl)
+      initialVisitIdFromUrlRef.current &&
+      visits.some((visit) => visit.id === initialVisitIdFromUrlRef.current)
     ) {
       return;
     }
@@ -1048,7 +1056,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     if (firstVisit) {
       setSelectedVisitId(firstVisit.id);
     }
-  }, [visits, selectedVisitId, normalizedVisitIdFromUrl]);
+  }, [visits, selectedVisitId]);
 
   const selectedVisit = useMemo(
     () => visits.find((v) => v.id === selectedVisitId) ?? null,
@@ -1090,11 +1098,23 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     [toothHistoryQuery.data]
   );
 
-  const filteredCatalog = treatmentsCatalog;
+  const filteredCatalog = useMemo<TreatmentCatalogItem[]>(() => {
+    if (!hasDebouncedCatalogSearch) {
+      return treatmentsCatalog;
+    }
+
+    return filteredTreatmentsCatalogQuery.data?.data ?? [];
+  }, [
+    filteredTreatmentsCatalogQuery.data,
+    hasDebouncedCatalogSearch,
+    treatmentsCatalog
+  ]);
 
   const isCatalogFiltering =
     catalogSearch !== debouncedCatalogSearch ||
-    treatmentsSummaryQuery.isLoading;
+    allTreatmentsCatalogQuery.isLoading ||
+    treatmentsCatalogQuery.isLoading ||
+    (hasDebouncedCatalogSearch && filteredTreatmentsCatalogQuery.isLoading);
 
   const filteredToothHistory = useMemo(() => {
     if (!selectedToothNumber) return toothHistory;
@@ -1164,6 +1184,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         if (realId) {
           const renderId =
             visitRenderIdsRef.current.get(pv.tempId) ?? pv.tempId;
+          markVisitCreatedLocally(patientId, realId);
           tempIdMapRef.current.set(pv.tempId, realId);
           visitRenderIdsRef.current.delete(pv.tempId);
           visitRenderIdsRef.current.set(realId, renderId);
@@ -1910,6 +1931,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     patientId,
     patient: patientDetail.patient,
     visitIdFromUrl,
+    initialVisitIdFromUrl: initialVisitIdFromUrlRef.current,
 
     visits,
     allPatientVisits,
@@ -1930,6 +1952,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     toothTreatmentMap,
 
     treatmentsCatalog,
+    isTreatmentsCatalogEmpty,
     filteredCatalog,
     catalogSearch,
     setCatalogSearch,

@@ -15,12 +15,13 @@ import {
   Tooltip,
   TooltipCreateHandle,
   TooltipPopup,
+  TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import { cn } from '@/utils/common/cn';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
-const TOUCH_TOOLTIP_HOLD_MS = 1000;
+const ICON_BUTTON_TOOLTIP_DELAY_MS = 1000;
 
 const iconButtonVariants = cva(
   'relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent outline-none cursor-pointer transition-all duration-100 overflow-hidden focus-visible:ring-0.4',
@@ -215,7 +216,7 @@ function IconButton(props: IconButtonProps) {
             touchTooltipHoldTimerRef.current = null;
             openedByTouchLongPressRef.current = true;
             activeTooltipHandle.open(tooltipTriggerId);
-          }, TOUCH_TOOLTIP_HOLD_MS);
+          }, ICON_BUTTON_TOOLTIP_DELAY_MS);
         }
         onPointerDown?.(event);
         if (event.defaultPrevented || disabled || loading) {
@@ -268,21 +269,24 @@ function IconButton(props: IconButtonProps) {
         disabled={disabled || loading}
         id={tooltipTriggerId}
         label={tooltip}
+        openDelay={ICON_BUTTON_TOOLTIP_DELAY_MS}
         render={button}
       />
     );
   }
 
   return (
-    <Tooltip handle={tooltipHandle}>
-      <TooltipTrigger
-        delay={0}
-        handle={tooltipHandle}
-        id={tooltipTriggerId}
-        render={button}
-      />
-      <TooltipPopup {...tooltipContentProps}>{tooltip}</TooltipPopup>
-    </Tooltip>
+    <TooltipProvider delay={ICON_BUTTON_TOOLTIP_DELAY_MS} timeout={0}>
+      <Tooltip handle={tooltipHandle}>
+        <TooltipTrigger
+          delay={ICON_BUTTON_TOOLTIP_DELAY_MS}
+          handle={tooltipHandle}
+          id={tooltipTriggerId}
+          render={button}
+        />
+        <TooltipPopup {...tooltipContentProps}>{tooltip}</TooltipPopup>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 
@@ -292,6 +296,7 @@ function IconButtonTooltipGroup(props: IconButtonTooltipGroupProps) {
       {...props}
       align={props.align ?? 'start'}
       motionAxis={props.motionAxis ?? 'horizontal'}
+      openDelay={props.openDelay ?? ICON_BUTTON_TOOLTIP_DELAY_MS}
       side={props.side ?? 'top'}
       sideOffset={props.sideOffset ?? 8}
     />

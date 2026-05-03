@@ -78,13 +78,7 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
         confirmLabel={t('staff.editStaffDialog.removeButton')}
         confirmVariant="destructive"
         onConfirm={editStaffDialog.handleRemove}
-      >
-        <div className="px-6 py-4">
-          <p className="text-sm text-text-secondary">
-            {t('staff.editStaffDialog.removeWarning')}
-          </p>
-        </div>
-      </DeleteConfirmationDialog>
+      />
     );
   }
 

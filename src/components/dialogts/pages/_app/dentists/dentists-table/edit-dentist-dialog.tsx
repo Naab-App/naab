@@ -105,18 +105,24 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
         onSubmit={editDentistDialog.onSubmit}
       >
         <div className="grid gap-5 px-6">
-          <div className="flex items-center gap-3 p-3 bg-background-surface rounded-lg border border-border-subtle">
+          <div className="flex min-w-0 items-center gap-3 overflow-hidden rounded-lg border border-border-subtle bg-background-surface p-3">
             <UserAvatar
               name={editDentistDialog.selectedDentist?.name ?? ''}
               imageUrl={editDentistDialog.selectedDentist?.image}
               size="lg"
               style={{ backgroundColor: selectedColor }}
             />
-            <div className="flex-1 min-w-0">
-              <TruncateText as="p" className="font-medium text-text-primary">
+            <div className="min-w-0 flex-1">
+              <TruncateText
+                as="p"
+                className="w-full max-w-full font-medium text-text-primary"
+              >
                 {editDentistDialog.selectedDentist?.name}
               </TruncateText>
-              <TruncateText as="p" className="text-sm text-text-secondary">
+              <TruncateText
+                as="p"
+                className="w-full max-w-full text-sm text-text-secondary"
+              >
                 {editDentistDialog.selectedDentist?.email}
               </TruncateText>
             </div>

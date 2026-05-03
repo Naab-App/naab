@@ -16,7 +16,7 @@ interface TimeZoneHighlightItem {
   flatIndex: number;
 }
 
-const HEADER_HEIGHT = 32;
+const HEADER_HEIGHT = 1;
 const OPTION_HEIGHT = 40;
 const MAX_RECENT = 3;
 const RECENT_STORAGE_KEY = 'naab:recent-time-zones';

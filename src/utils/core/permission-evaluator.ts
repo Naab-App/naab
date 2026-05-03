@@ -1,6 +1,10 @@
+import type {
+  PermissionRequirement,
+  RowPermissionRequirement
+} from '@/@types/common/permissions';
 import type { Permission } from '@/constants/core/permissions';
 
-interface PermissionData {
+export interface PermissionData {
   permissions?: readonly string[];
   isOwner?: boolean;
 }
@@ -39,4 +43,35 @@ export function hasAllPermission(
   permissions: readonly Permission[]
 ): boolean {
   return permissions.every((permission) => hasPermission(data, permission));
+}
+
+export function canAccess(
+  data: PermissionData | null | undefined,
+  requirement: PermissionRequirement | null | undefined
+): boolean {
+  if (!requirement) {
+    return true;
+  }
+  if ('permission' in requirement) {
+    return hasPermission(data, requirement.permission);
+  }
+  if ('anyOf' in requirement) {
+    return hasAnyPermission(data, requirement.anyOf);
+  }
+  if ('allOf' in requirement) {
+    return hasAllPermission(data, requirement.allOf);
+  }
+
+  return true;
+}
+
+export function canAccessRow<TData>(
+  data: PermissionData | null | undefined,
+  row: TData,
+  requirement: RowPermissionRequirement<TData> | null | undefined
+): boolean {
+  const resolvedRequirement =
+    typeof requirement === 'function' ? requirement(row) : requirement;
+
+  return canAccess(data, resolvedRequirement);
 }

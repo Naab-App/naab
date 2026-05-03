@@ -11,14 +11,15 @@ import {
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { usePermissions } from '@/hooks/common/permissions';
-import type { VariableDefinition } from '@/hooks/common/variable-textarea';
+import {
+  VARIABLE_TOKEN_PARSE_PATTERN,
+  type VariableDefinition
+} from '@/hooks/common/variable-textarea';
 import { useSendSmsDialog as useSendSmsDialogStore } from '@/stores/dialogs/selectors';
 import type {
   SendSmsDialogPayload,
   SendSmsDialogRecipient
 } from '@/stores/dialogs/store';
-
-const SMS_VARIABLE_PATTERN = /\$([a-z_]+)(?::([^\s$]+))?/g;
 
 type SmsVisit = Pick<VisitListItem, 'id' | 'scheduledAt'>;
 
@@ -131,7 +132,10 @@ function resolveSmsMessage(
     getUpcomingVisit(options.visits) ?? getLastVisit(options.visits);
 
   return message.replace(
-    SMS_VARIABLE_PATTERN,
+    new RegExp(
+      VARIABLE_TOKEN_PARSE_PATTERN.source,
+      VARIABLE_TOKEN_PARSE_PATTERN.flags
+    ),
     (_token, variableId, metadata) => {
       switch (variableId) {
         case 'patient_name':
@@ -151,6 +155,8 @@ function resolveSmsMessage(
         }
         case 'last_visit_date':
           return formatVisitDate(getLastVisit(options.visits)?.scheduledAt);
+        case 'next_visit_date':
+          return formatVisitDate(getUpcomingVisit(options.visits)?.scheduledAt);
         default:
           return '';
       }
@@ -226,6 +232,14 @@ export function useSendSmsDialog() {
       {
         id: 'last_visit_date',
         label: t('variableTextarea.variables.lastVisitDate'),
+        icon: React.createElement(CalendarIcon, {
+          size: 14,
+          weight: 'duotone'
+        })
+      },
+      {
+        id: 'next_visit_date',
+        label: t('variableTextarea.variables.nextVisitDate'),
         icon: React.createElement(CalendarIcon, {
           size: 14,
           weight: 'duotone'

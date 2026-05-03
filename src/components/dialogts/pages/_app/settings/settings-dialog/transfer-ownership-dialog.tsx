@@ -164,6 +164,7 @@ function TransferOwnershipDialogFooter(props: TransferOwnershipDialogProps) {
         <Button
           type="button"
           variant="outline"
+          size="lgTall"
           layout="dialogActionDesktop"
           onClick={() => dialog.setStep('select')}
           disabled={isLoading}
@@ -173,6 +174,7 @@ function TransferOwnershipDialogFooter(props: TransferOwnershipDialogProps) {
         <Button
           type="submit"
           variant="primary"
+          size="lgTall"
           layout="grow"
           form={formId}
           disabled={isLoading}
@@ -189,6 +191,7 @@ function TransferOwnershipDialogFooter(props: TransferOwnershipDialogProps) {
       <Button
         type="button"
         variant="outline"
+        size="lgTall"
         layout="dialogActionDesktop"
         onClick={dialog.handleClose}
       >
@@ -197,6 +200,7 @@ function TransferOwnershipDialogFooter(props: TransferOwnershipDialogProps) {
       <Button
         type="button"
         variant="primary"
+        size="lgTall"
         layout="grow"
         disabled={!dialog.selectedOwnerId || dialog.eligibleOwners.length === 0}
         onClick={() => dialog.setStep('password')}

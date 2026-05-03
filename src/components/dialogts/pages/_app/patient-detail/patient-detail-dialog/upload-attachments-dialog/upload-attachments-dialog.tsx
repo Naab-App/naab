@@ -1,4 +1,5 @@
 import {
+  type TransitionEvent,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -14,7 +15,6 @@ import { UploadIllustration } from '@/components/pages/_app/patient-detail/tab-p
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
 import type { UploadAttachmentsDialogUiHook } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 import { formatLocalizedFileSize } from '@/utils/common/file-size';
 
@@ -51,14 +51,12 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
     triggerFileInput
   } = ui;
 
-  const appReduceMotion = useUserPreferencesStore(
-    (store) => store.appearance.reduceMotion
-  );
-
   const listMeasureRef = useRef<HTMLDivElement>(null);
   const [listHeightPx, setListHeightPx] = useState<number | undefined>(
     undefined
   );
+  const [shouldKeepPendingListMounted, setShouldKeepPendingListMounted] =
+    useState(false);
 
   const pendingListLayoutKey = useMemo(
     () =>
@@ -83,27 +81,46 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
   }, []);
 
   useEffect(() => {
-    if (!isOpen || !hasFiles || appReduceMotion) {
+    if (!isOpen) {
+      setShouldKeepPendingListMounted(false);
       setListHeightPx(undefined);
+
+      return;
     }
-  }, [isOpen, hasFiles, appReduceMotion]);
+
+    if (hasFiles) {
+      setShouldKeepPendingListMounted(true);
+    }
+  }, [isOpen, hasFiles]);
+
+  const shouldRenderPendingList = hasFiles || shouldKeepPendingListMounted;
+
+  const handlePendingListTransitionEnd = useCallback(
+    (event: TransitionEvent<HTMLDivElement>) => {
+      if (
+        event.target !== event.currentTarget ||
+        event.propertyName !== 'grid-template-rows' ||
+        hasFiles
+      ) {
+        return;
+      }
+
+      setShouldKeepPendingListMounted(false);
+      setListHeightPx(undefined);
+    },
+    [hasFiles]
+  );
 
   useLayoutEffect(() => {
-    if (!isOpen || !hasFiles || appReduceMotion) {
+    if (!isOpen || !hasFiles) {
       return;
     }
 
     syncListHeightFromContent();
-  }, [
-    isOpen,
-    hasFiles,
-    appReduceMotion,
-    pendingListLayoutKey,
-    syncListHeightFromContent
-  ]);
+  }, [isOpen, hasFiles, pendingListLayoutKey, syncListHeightFromContent]);
 
   useLayoutEffect(() => {
-    if (!isOpen || !hasFiles || appReduceMotion) {
+    if (!isOpen || !hasFiles) {
       return;
     }
 
@@ -119,7 +136,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
     observer.observe(el);
 
     return () => observer.disconnect();
-  }, [isOpen, hasFiles, appReduceMotion, syncListHeightFromContent]);
+  }, [isOpen, hasFiles, syncListHeightFromContent]);
 
   return (
     <DialogWrapper
@@ -240,21 +257,20 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
           className={cn(
             'grid h-fit w-full overflow-hidden',
             hasFiles ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
-            !appReduceMotion &&
-              'motion-reduce:transition-none transition-[grid-template-rows] duration-[380ms] [transition-timing-function:cubic-bezier(0.16,1,0.3,1)]'
+            'transition-[grid-template-rows] duration-[380ms] [transition-timing-function:cubic-bezier(0.16,1,0.3,1)]'
           )}
+          onTransitionEnd={handlePendingListTransitionEnd}
         >
           <div className="min-h-0 min-w-0 w-full self-start overflow-hidden">
-            {hasFiles ? (
+            {shouldRenderPendingList ? (
               <div className="mt-4 px-6">
                 <div
                   className={cn(
                     'overflow-hidden',
-                    !appReduceMotion &&
-                      'motion-reduce:transition-none transition-[height] duration-[380ms] [transition-timing-function:cubic-bezier(0.16,1,0.3,1)]'
+                    'transition-[height] duration-[380ms] [transition-timing-function:cubic-bezier(0.16,1,0.3,1)]'
                   )}
                   style={
-                    appReduceMotion || listHeightPx === undefined
+                    listHeightPx === undefined
                       ? undefined
                       : { height: listHeightPx }
                   }

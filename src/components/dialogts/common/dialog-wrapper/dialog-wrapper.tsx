@@ -115,7 +115,7 @@ interface DialogWrapperCancelButtonProps extends ComponentProps<'button'> {
 }
 
 interface DialogWrapperActionsProps {
-  cancelLabel: ReactNode;
+  cancelLabel?: ReactNode;
   confirmLabel?: ReactNode;
   isLoading?: boolean;
   onConfirm?: () => void;
@@ -218,6 +218,7 @@ export function DialogWrapperActions(props: DialogWrapperActionsProps) {
     <Button
       type={confirmType}
       variant={confirmVariant}
+      size="lgTall"
       layout="grow"
       form={confirmType === 'submit' ? props.confirmFormId : undefined}
       onClick={confirmType === 'button' ? props.onConfirm : undefined}
@@ -230,9 +231,11 @@ export function DialogWrapperActions(props: DialogWrapperActionsProps) {
 
   return (
     <DialogFooter className={props.footerClassName}>
-      <DialogCancelButton layout="grow" disabled={props.isLoading}>
-        {props.cancelLabel}
-      </DialogCancelButton>
+      {props.cancelLabel != null && props.cancelLabel !== '' ? (
+        <DialogCancelButton layout="grow" disabled={props.isLoading}>
+          {props.cancelLabel}
+        </DialogCancelButton>
+      ) : null}
       {confirmControl}
     </DialogFooter>
   );
@@ -250,7 +253,6 @@ function DialogWrapperContent(
     props.confirmLabel !== undefined;
   const hasDefaultFooter =
     !props.hideFooter &&
-    props.cancelLabel &&
     hasConfirmAction &&
     (confirmType === 'submit' ||
       props.onConfirm !== undefined ||

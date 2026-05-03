@@ -204,10 +204,9 @@ export function useMedicines(props: MedicinesPropsHook) {
 
   const tabs: DataTableTabsConfig<MedicineRow> = useMemo(
     () => ({
-      field: 'medicationCount',
+      field: 'createdAt',
       tabs: [
-        { label: t('medicinesPage.tabs.single'), value: 'single' },
-        { label: t('medicinesPage.tabs.multiple'), value: 'multiple' }
+        { label: t('medicinesPage.tabs.recently'), value: 'recently' }
       ]
     }),
     [t]

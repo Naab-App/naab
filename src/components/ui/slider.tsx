@@ -28,7 +28,7 @@ const Slider = forwardRef<
     <SliderPrimitive.Root
       ref={ref}
       className={cn(
-        'group relative flex min-h-10 w-full cursor-pointer touch-none select-none items-center data-[disabled]:cursor-not-allowed data-[orientation=vertical]:min-h-0 data-[orientation=vertical]:min-w-10',
+        'group relative flex min-h-10 w-full cursor-pointer px-3 touch-none select-none items-center data-[disabled]:cursor-not-allowed data-[orientation=vertical]:min-h-0 data-[orientation=vertical]:min-w-10',
         '[&>span:has([role=slider])]:z-20',
         !disablePositionTransition &&
           '[&>span:has([role=slider])]:transition-[left,right,top,bottom] [&>span:has([role=slider])]:duration-200 [&>span:has([role=slider])]:ease-out',

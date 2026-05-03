@@ -41,9 +41,15 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
   const { t } = useTranslation();
   const standaloneTreatmentDialog = props.standaloneTreatmentDialog;
 
-  const isCatalogEmpty = diagram.treatmentsCatalog.length === 0;
+  const isCatalogEmpty = diagram.isTreatmentsCatalogEmpty;
   const isFilteredCatalogEmpty = diagram.filteredCatalog.length === 0;
   const isFigmaPanel = layout === 'figma-panel';
+  const emptyTitle = isCatalogEmpty
+    ? t('teethDiagram.noTreatmentsFound')
+    : t('teethDiagram.noTreatmentsCriteriaTitle');
+  const emptyDescription = isCatalogEmpty
+    ? t('teethDiagram.noTreatmentsInCatalogDescription')
+    : t('teethDiagram.noTreatmentsCriteriaDescription');
 
   const catalogSearchAndList = (
     <>
@@ -208,12 +214,8 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
                   <EmptyMedia variant="icon">
                     <PillIcon className="size-5" weight="duotone" />
                   </EmptyMedia>
-                  <EmptyTitle>{t('teethDiagram.noTreatmentsFound')}</EmptyTitle>
-                  <EmptyDescription>
-                    {isCatalogEmpty
-                      ? t('teethDiagram.noTreatmentsInCatalogDescription')
-                      : t('teethDiagram.noTreatmentsSearchDescription')}
-                  </EmptyDescription>
+                  <EmptyTitle>{emptyTitle}</EmptyTitle>
+                  <EmptyDescription>{emptyDescription}</EmptyDescription>
                 </EmptyHeader>
               </Empty>
             </div>
@@ -255,6 +257,8 @@ function areSidebarTreatmentsDndPropsEqual(
       nextProps.diagram.filteredCatalog &&
     previousProps.diagram.treatmentsCatalog ===
       nextProps.diagram.treatmentsCatalog &&
+    previousProps.diagram.isTreatmentsCatalogEmpty ===
+      nextProps.diagram.isTreatmentsCatalogEmpty &&
     previousProps.diagram.isCatalogFiltering ===
       nextProps.diagram.isCatalogFiltering &&
     previousProps.diagram.priceOverridesKey ===

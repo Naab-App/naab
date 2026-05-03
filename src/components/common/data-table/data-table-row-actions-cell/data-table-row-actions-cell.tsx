@@ -43,12 +43,14 @@ export function DataTableRowActionsCell<TData>(
     return (
       <Menu>
         <MenuTrigger
+          data-row-actions-menu-trigger=""
           render={
             <IconButton
               variant="ghost"
               size="iconMd"
               icon={DotsThreeVerticalIcon}
               iconProps={{ className: 'size-5' }}
+              className="data-popup-open:bg-secondary data-popup-open:text-secondary-foreground"
               tooltip={false}
             />
           }

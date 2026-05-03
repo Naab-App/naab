@@ -32,8 +32,7 @@ export function CalendarDragOverlay() {
               dragOverlay.previewHeight ?? dragOverlay.baseHeight,
               MIN_BADGE_HEIGHT_PX
             ),
-            minHeight: MIN_BADGE_HEIGHT_PX,
-            boxShadow: '0 8px 16px rgba(0, 0, 0, 0.12)'
+            minHeight: MIN_BADGE_HEIGHT_PX
           }}
         >
           <MonthEventBadge event={dragOverlay.event} />

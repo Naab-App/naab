@@ -8,6 +8,7 @@ interface TreatmentsTableProps {
   advancedFilters: AdvancedFiltersResultHook;
   onSearchChange: (value: string) => void;
   tableSort: TableSortHook;
+  isSourceEmpty?: boolean;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
 }
@@ -24,6 +25,7 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
       action={props.treatments.action}
       rowActions={props.treatments.rowActions}
       labels={props.treatments.labels}
+      isSourceEmpty={props.isSourceEmpty}
       advancedFilters={props.advancedFilters}
       onSearchChange={props.onSearchChange}
       tabFilter={props.treatments.tabFilter}

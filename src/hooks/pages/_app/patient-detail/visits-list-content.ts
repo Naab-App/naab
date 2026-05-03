@@ -4,9 +4,7 @@ import type {
   VisitsListContentProps
 } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/visits-list-content';
 import type { VisitResponse } from '@/lib/convex/data/visits';
-import { useReducedMotion } from 'motion/react';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 const VISIT_SCROLL_TOP_OFFSET_PX = 12;
 const VISIT_SCROLL_BOTTOM_OFFSET_PX = 112;
@@ -67,11 +65,6 @@ export function useVisitsListContent(props: VisitsListContentProps) {
     collapsedTreatmentPlanIds
   } = props.sidebarVisits;
 
-  const systemReduceMotion = useReducedMotion();
-  const appReduceMotion = useUserPreferencesStore(
-    (s) => s.appearance.reduceMotion
-  );
-  const shouldReduceMotion = !!(appReduceMotion || systemReduceMotion);
   const listContainerRef = useRef<HTMLDivElement | null>(null);
   const visitById = useMemo(() => {
     const nextVisitById = new Map<string, VisitResponse>();
@@ -278,7 +271,6 @@ export function useVisitsListContent(props: VisitsListContentProps) {
     getStableStockItems,
     getVisitCardActions,
     isEmpty,
-    listContainerRef,
-    shouldReduceMotion
+    listContainerRef
   };
 }

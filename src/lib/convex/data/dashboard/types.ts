@@ -65,6 +65,9 @@ export type DashboardPatientRow = DashboardPatientListResponse['page'][number];
 export type GetDashboardCashFlowQueryParams = UnbrandConvexIds<
   FunctionArgs<typeof api.dashboard.getCashFlow>
 >;
+export type GetDashboardStockOverviewQueryParams = UnbrandConvexIds<
+  FunctionArgs<typeof api.dashboard.getStockOverviewForActiveClinic>
+>;
 export type CashFlowPeriod = NonNullable<
   GetDashboardCashFlowQueryParams['period']
 >;

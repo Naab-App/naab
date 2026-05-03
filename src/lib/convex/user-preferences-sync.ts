@@ -81,7 +81,6 @@ export function buildAppearancePreferencesUpdate(
     sidebarLastOpen: appearance.sidebarLastOpen,
     hideNumbers: appearance.hideNumbers,
     openCommandPaletteOnType: appearance.openCommandPaletteOnType,
-    reduceMotion: appearance.reduceMotion,
     unsavedChangesBehaviour: appearance.unsavedChangesBehaviour,
     calendarZoom: appearance.calendarZoom,
     useVisits: appearance.useVisits,

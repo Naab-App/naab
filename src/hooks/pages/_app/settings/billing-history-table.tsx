@@ -25,6 +25,12 @@ export interface SubscriptionInfo {
   status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'inactive';
 }
 
+export const BILLING_HISTORY_SEARCH_FIELDS = [
+  'plan',
+  'status',
+  'periodEnd'
+] satisfies (keyof SubscriptionInfo)[];
+
 interface BillingHistoryTablePropsHook {
   t: TFunction;
   i18n: I18nLike;
@@ -146,6 +152,7 @@ export function useBillingHistoryTable(props: BillingHistoryTablePropsHook) {
     columns,
     data,
     action: undefined,
-    labels
+    labels,
+    searchFields: BILLING_HISTORY_SEARCH_FIELDS
   };
 }

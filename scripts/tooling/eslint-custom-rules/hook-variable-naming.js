@@ -46,7 +46,6 @@ const SKIP_HOOKS = new Set([
   'useRouterState',
   'useMatchRoute',
   'useBlocker',
-  'useReducedMotion',
   'useCalendarContext',
   'useDirection',
   'useComboboxHighlight',

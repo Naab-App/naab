@@ -33,6 +33,7 @@ export interface Branch {
 
 interface BranchesPropsHook {
   branchesData: BranchListResponse;
+  isBranchCatalogEmpty: boolean;
   isLoading?: boolean;
   isFetching?: boolean;
   tabFilter: BranchTabFilter;
@@ -183,12 +184,16 @@ export function useBranches(props: BranchesPropsHook) {
       entriesKey: 'branches.labels.entries',
       documentsKey: 'branches.labels.documents',
       entriesIcon: BuildingsIcon,
-      emptyTitle: t('branches.labels.emptyMessage'),
-      emptyDescription: t('branches.labels.emptyDescription'),
+      emptyTitle: props.isBranchCatalogEmpty
+        ? t('branches.labels.emptyMessage')
+        : t('branches.labels.criteriaEmptyTitle'),
+      emptyDescription: props.isBranchCatalogEmpty
+        ? t('branches.labels.emptyDescription')
+        : t('branches.labels.criteriaEmptyDescription'),
       emptyIcon: BuildingsIcon,
       searchPlaceholder: t('common.dataTable.searchPlaceholders.branches')
     }),
-    [t]
+    [props.isBranchCatalogEmpty, t]
   );
 
   const handleRowClick = useCallback(

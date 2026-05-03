@@ -5,7 +5,6 @@ import ExternalNumberFlow, {
   useIsSupported
 } from '@number-flow/react';
 import type { NumberFlowElement, NumberFlowProps } from '@number-flow/react';
-import { useReducedMotionPreference } from '@/hooks/common/reduced-motion';
 
 export type {
   Format,
@@ -18,15 +17,8 @@ export { NumberFlowGroup, useIsSupported };
 export const NumberFlow = forwardRef<NumberFlowElement, NumberFlowProps>(
   function NumberFlow(props, ref) {
     const { animated = true, ...rest } = props;
-    const reducedMotionPreference = useReducedMotionPreference();
 
-    return (
-      <ExternalNumberFlow
-        ref={ref}
-        animated={animated && !reducedMotionPreference}
-        {...rest}
-      />
-    );
+    return <ExternalNumberFlow ref={ref} animated={animated} {...rest} />;
   }
 );
 
@@ -35,8 +27,5 @@ NumberFlow.displayName = 'NumberFlow';
 export function useCanAnimate(
   options?: Parameters<typeof useExternalCanAnimate>[0]
 ): boolean {
-  const canAnimate = useExternalCanAnimate(options);
-  const reducedMotionPreference = useReducedMotionPreference();
-
-  return canAnimate && !reducedMotionPreference;
+  return useExternalCanAnimate(options);
 }

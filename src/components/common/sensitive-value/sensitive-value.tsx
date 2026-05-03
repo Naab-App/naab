@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import type { HideNumbersState } from '@/@types/common/components/sensitive-section/sensitive-section.types';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { useSensitiveNumbers } from '@/hooks/common/sensitive-numbers';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 interface SensitiveValueProps {
   value: ReactNode;
@@ -20,7 +19,6 @@ const SWAP_TRANSITION = {
   mass: 0.5
 };
 
-const INSTANT_TRANSITION = { duration: 0 };
 const VEIL_TRANSITION = {
   duration: 0.28,
   ease: [0.22, 1, 0.36, 1] as const
@@ -51,49 +49,15 @@ const VEIL_VARIANTS = {
   revealed: { opacity: 0, x: '18%', scaleX: 0.84 }
 };
 
-const REDUCED_VALUE_VARIANTS = {
-  revealed: { opacity: 1 },
-  obscured: { opacity: 0 }
-};
-
-const REDUCED_MASK_VARIANTS = {
-  obscured: { opacity: 1 },
-  revealed: { opacity: 0 }
-};
-
-const REDUCED_VEIL_VARIANTS = {
-  obscured: { opacity: 0.2 },
-  revealed: { opacity: 0 }
-};
-
 export function SensitiveValue(props: SensitiveValueProps) {
   const sensitiveNumbers = useSensitiveNumbers();
   const hideNumbers = props.hideNumbers ?? sensitiveNumbers;
   const Tag = props.as ?? 'span';
-  const systemReducedMotion = useReducedMotion();
-  const appReduceMotion = useUserPreferencesStore(
-    (s) => s.appearance.reduceMotion
-  );
-  const shouldReduceMotion = appReduceMotion || systemReducedMotion;
   const phase = hideNumbers.isHidden ? 'obscured' : 'revealed';
 
   if (!hideNumbers.hideByDefault) {
     return <Tag className={props.className}>{props.value}</Tag>;
   }
-
-  const transition = shouldReduceMotion ? INSTANT_TRANSITION : SWAP_TRANSITION;
-  const veilTransition = shouldReduceMotion
-    ? INSTANT_TRANSITION
-    : VEIL_TRANSITION;
-  const valueVariants = shouldReduceMotion
-    ? REDUCED_VALUE_VARIANTS
-    : VALUE_VARIANTS;
-  const maskVariants = shouldReduceMotion
-    ? REDUCED_MASK_VARIANTS
-    : MASK_VARIANTS;
-  const veilVariants = shouldReduceMotion
-    ? REDUCED_VEIL_VARIANTS
-    : VEIL_VARIANTS;
 
   return (
     <Tag className={props.className}>
@@ -102,28 +66,28 @@ export function SensitiveValue(props: SensitiveValueProps) {
           className={`relative z-0 col-start-1 row-start-1 [grid-area:stack] inline-block whitespace-pre${
             hideNumbers.isHidden ? ' select-none' : ''
           }`}
-          variants={valueVariants}
+          variants={VALUE_VARIANTS}
           initial={false}
           animate={phase}
-          transition={transition}
+          transition={SWAP_TRANSITION}
         >
           {props.value}
         </motion.span>
         <motion.span
           className="pointer-events-none relative z-10 col-start-1 row-start-1 [grid-area:stack] inline-block select-none whitespace-pre tracking-[0.12em]"
-          variants={maskVariants}
+          variants={MASK_VARIANTS}
           initial={false}
           animate={phase}
-          transition={transition}
+          transition={SWAP_TRANSITION}
         >
           {STATIC_MASK}
         </motion.span>
         <motion.span
           className="pointer-events-none relative z-20 col-start-1 row-start-1 [grid-area:stack] block min-h-[1em] rounded-[0.3em]"
-          variants={veilVariants}
+          variants={VEIL_VARIANTS}
           initial={false}
           animate={phase}
-          transition={veilTransition}
+          transition={VEIL_TRANSITION}
         />
       </span>
     </Tag>

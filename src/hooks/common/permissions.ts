@@ -1,5 +1,18 @@
+import { useCallback } from 'react';
+import type {
+  PermissionRequirement,
+  RowPermissionRequirement
+} from '@/@types/common/permissions';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
+import type { Permission } from '@/constants/core/permissions';
+import {
+  canAccess as canAccessPermissionRequirement,
+  canAccessRow as canAccessRowPermissionRequirement,
+  hasAllPermission,
+  hasAnyPermission,
+  hasPermission
+} from '@/utils/core/permission-evaluator';
 
 export function usePermissions() {
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
@@ -25,6 +38,32 @@ export function usePermissions() {
     activeClinic !== undefined &&
     activeClinic !== null &&
     permissionsData !== undefined;
+  const can = useCallback(
+    (permission: Permission) => hasPermission(permissionsData, permission),
+    [permissionsData]
+  );
+  const canAny = useCallback(
+    (permissions: readonly Permission[]) =>
+      hasAnyPermission(permissionsData, permissions),
+    [permissionsData]
+  );
+  const canAll = useCallback(
+    (permissions: readonly Permission[]) =>
+      hasAllPermission(permissionsData, permissions),
+    [permissionsData]
+  );
+  const canAccess = useCallback(
+    (requirement: PermissionRequirement | null | undefined) =>
+      canAccessPermissionRequirement(permissionsData, requirement),
+    [permissionsData]
+  );
+  const canAccessRow = useCallback(
+    <TData>(
+      row: TData,
+      requirement: RowPermissionRequirement<TData> | null | undefined
+    ) => canAccessRowPermissionRequirement(permissionsData, row, requirement),
+    [permissionsData]
+  );
 
   return {
     permissionsData,
@@ -33,6 +72,14 @@ export function usePermissions() {
     dentistId,
     isDentist,
     commissionRate,
-    isPermissionsReady
+    isPermissionsReady,
+    can,
+    canAny,
+    canAll,
+    canAccess,
+    canAccessRow,
+    hasPermission: can,
+    hasAnyPermission: canAny,
+    hasAllPermission: canAll
   };
 }

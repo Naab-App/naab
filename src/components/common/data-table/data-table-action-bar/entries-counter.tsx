@@ -16,32 +16,85 @@ interface EntriesCounterProps {
   entriesKey: string;
   entriesIcon?: Icon;
   isLoading?: boolean;
-  
+
   isFetching?: boolean;
+}
+
+interface StableTotalRows {
+  totalRows: number;
+  hasValue: boolean;
+}
+
+export function shouldCaptureStableTotalRows(options: {
+  totalRows: number;
+  isLoading?: boolean;
+  isFetching?: boolean;
+}): boolean {
+  return options.totalRows > 0 || !options.isLoading;
+}
+
+export function resolveDisplayedTotalRows(options: {
+  totalRows: number;
+  isLoading?: boolean;
+  stableTotalRows: StableTotalRows;
+}): number {
+  if (
+    options.isLoading &&
+    options.totalRows === 0 &&
+    options.stableTotalRows.hasValue
+  ) {
+    return options.stableTotalRows.totalRows;
+  }
+
+  return options.totalRows;
 }
 
 export function EntriesCounter(props: EntriesCounterProps) {
   const { i18n, t } = useTranslation();
   const EntriesIcon = props.entriesIcon;
-  const [stableTotalRows, setStableTotalRows] = useState(props.totalRows);
+  const [stableTotalRows, setStableTotalRows] = useState<StableTotalRows>(
+    () => ({
+      totalRows: props.totalRows,
+      hasValue: shouldCaptureStableTotalRows({
+        totalRows: props.totalRows,
+        isLoading: props.isLoading,
+        isFetching: props.isFetching
+      })
+    })
+  );
 
   useEffect(() => {
-    const isSettledForSnapshot = !props.isLoading && !props.isFetching;
-    if (isSettledForSnapshot) {
-      setStableTotalRows(props.totalRows);
+    if (
+      !shouldCaptureStableTotalRows({
+        totalRows: props.totalRows,
+        isLoading: props.isLoading,
+        isFetching: props.isFetching
+      })
+    ) {
+      return;
     }
+
+    setStableTotalRows((current) => {
+      if (current.hasValue && current.totalRows === props.totalRows) {
+        return current;
+      }
+
+      return { totalRows: props.totalRows, hasValue: true };
+    });
   }, [props.isFetching, props.isLoading, props.totalRows]);
 
-  const displayedTotalRows =
-    props.isLoading && props.totalRows === 0
-      ? stableTotalRows
-      : props.totalRows;
+  const displayedTotalRows = resolveDisplayedTotalRows({
+    totalRows: props.totalRows,
+    isLoading: props.isLoading,
+    stableTotalRows
+  });
   const shouldShowTooltip = displayedTotalRows > MAX_HEADER_ROWS_DISPLAY;
   const displayedTotal = shouldShowTooltip
     ? `+${MAX_HEADER_ROWS_DISPLAY}`
     : String(displayedTotalRows);
   const tooltipLabel = displayedTotalRows.toLocaleString(i18n.language);
-  const shouldShowSkeleton = props.isLoading && displayedTotalRows === 0;
+  const shouldShowSkeleton =
+    props.isLoading && props.totalRows === 0 && !stableTotalRows.hasValue;
 
   const totalElement = shouldShowSkeleton ? (
     <Skeleton className="h-7 md:h-8 w-[8.86px] shrink-0" />

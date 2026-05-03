@@ -13,20 +13,9 @@ import {
   StepsDialogContext
 } from '@/components/dialogts/common/steps-dialog/context';
 import { Button } from '@/components/ui/button';
-import {
-  DrawerClose,
-  DrawerTitle
-} from '@/components/ui/drawer';
+import { DrawerClose, DrawerTitle } from '@/components/ui/drawer';
 import { useDialogSubmit } from '@/hooks/common/dialog-submit';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
-
-const REDUCED_LOADING_ANIMATION = {
-  initial: { opacity: 1 },
-  animate: { opacity: 1 },
-  exit: { opacity: 1 },
-  transition: { duration: 0 }
-};
 
 interface StepsDialogStepProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
@@ -62,10 +51,7 @@ function StepsDialogTitle(props: {
   }
 
   return (
-    <DialogPrimitive.Title
-      data-slot="steps-dialog-title"
-      className={className}
-    >
+    <DialogPrimitive.Title data-slot="steps-dialog-title" className={className}>
       <TruncateText className="min-w-0">{props.children}</TruncateText>
     </DialogPrimitive.Title>
   );
@@ -85,10 +71,7 @@ function StepsDialogCloseButton(props: { presentation: 'dialog' | 'drawer' }) {
   }
 
   return (
-    <DialogPrimitive.Close
-      data-slot="steps-dialog-close"
-      className={className}
-    >
+    <DialogPrimitive.Close data-slot="steps-dialog-close" className={className}>
       <XIcon className="size-5" />
       <span className="sr-only">Close</span>
     </DialogPrimitive.Close>
@@ -98,9 +81,6 @@ function StepsDialogCloseButton(props: { presentation: 'dialog' | 'drawer' }) {
 export function StepsDialogStep(props: StepsDialogStepProps) {
   const context = React.useContext(StepsDialogContext);
   const stepIndex = React.useContext(StepIndexContext);
-  const reduceMotion = useUserPreferencesStore(
-    (s) => s.appearance.reduceMotion
-  );
 
   const registerStepConfig = context?.registerStepConfig;
   const unregisterStepConfig = context?.unregisterStepConfig;
@@ -221,10 +201,6 @@ export function StepsDialogStep(props: StepsDialogStepProps) {
     )
   );
 
-  const loadingAnimation = reduceMotion
-    ? REDUCED_LOADING_ANIMATION
-    : LOADING_ANIMATION;
-
   return (
     <>
       <div className="flex min-w-0 shrink-0 flex-row items-center gap-2 border-b border-border-subtle bg-background-base px-6 pt-0 pb-3 md:bg-background-surface md:pt-4">
@@ -238,15 +214,15 @@ export function StepsDialogStep(props: StepsDialogStepProps) {
           )}
           onClick={handleBack}
         >
-          <AnimatePresence mode="popLayout">
+          <AnimatePresence mode="popLayout" initial={false}>
             {shouldShowIcon && (
               <motion.div
                 key={`icon-${IconComponent.displayName || IconComponent.name || 'default'}`}
                 className="absolute inset-0 flex items-center justify-center"
-                initial={{ scale: 0.7, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.7, opacity: 0 }}
-                transition={{ duration: 0.2, ease: 'easeInOut' }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.12, ease: 'easeInOut' }}
               >
                 <IconComponent size={24} weight={iconWeight} />
               </motion.div>
@@ -255,10 +231,10 @@ export function StepsDialogStep(props: StepsDialogStepProps) {
               <motion.div
                 key="back"
                 className="absolute inset-0 flex items-center justify-center"
-                initial={{ scale: 0.7, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.7, opacity: 0 }}
-                transition={{ duration: 0.2, ease: 'easeInOut' }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.12, ease: 'easeInOut' }}
               >
                 <ArrowLeftIcon
                   size={24}
@@ -292,13 +268,13 @@ export function StepsDialogStep(props: StepsDialogStepProps) {
             className={cn(
               'absolute inset-0 z-20 flex items-center justify-center bg-background/60',
               presentation === 'dialog' ? 'rounded-3xl' : 'rounded-t-2xl',
-              !reduceMotion && 'backdrop-blur-sm'
+              'backdrop-blur-sm'
             )}
             layout={false}
-            initial={loadingAnimation.initial}
-            animate={loadingAnimation.animate}
-            exit={loadingAnimation.exit}
-            transition={loadingAnimation.transition}
+            initial={LOADING_ANIMATION.initial}
+            animate={LOADING_ANIMATION.animate}
+            exit={LOADING_ANIMATION.exit}
+            transition={LOADING_ANIMATION.transition}
           >
             <LoadingSpinner color="primary" size="sm" removePadding />
             <span className="sr-only">Loading</span>
