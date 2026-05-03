@@ -2,16 +2,17 @@ import type { Dispatch, SetStateAction } from 'react';
 import { DeleteInvoiceDialog } from '@/components/dialogts/common/delete-invoice-dialog/delete-invoice-dialog';
 import { DeleteVisitDialog } from '@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog';
 import { SendSmsDialog } from '@/components/dialogts/common/send-sms-dialog/send-sms-dialog';
+import { DeletePatientDialog } from '@/components/dialogts/pages/_app/patient-detail/delete-patient-dialog';
 import { AddToFamilyDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/add-to-family-dialog';
 import { BulkDeleteAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/bulk-delete-attachments-dialog';
 import { DeleteAttachmentDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/delete-attachment-dialog';
-import { DeletePatientDialog } from '@/components/dialogts/pages/_app/patient-detail/delete-patient-dialog';
 import { EditNotesDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/edit-notes-dialog';
 import { ImagePreviewDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/image-preview-dialog';
 import { PatientHeaderQrDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/patient-header-qr-dialog';
 import { DeletePrescriptionDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/prescription-dialog/delete-prescription-dialog';
 import { PrescriptionDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/prescription-dialog/prescription-dialog';
 import { PriceOverrideDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/price-override-dialog';
+import { RefundBalanceDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/refund-balance-dialog';
 import { StockItemsDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/stock-items-dialog';
 import { UploadAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/upload-attachments-dialog/upload-attachments-dialog';
 import { PatientDialog } from '@/components/dialogts/pages/_app/patients/patients-dialog/patient-dialog';
@@ -59,6 +60,9 @@ export function PatientDetailDialogs(props: PatientDetailDialogsProps) {
         }
       />
       <PatientDialog patientDialog={props.patientDetail.editPatientDialog} />
+      <RefundBalanceDialog
+        refundBalanceDialog={props.patientInformationPage.refundBalanceDialog}
+      />
       <DeletePatientDialog patientHeader={props.patientHeader} />
       <EditNotesDialog patientHeader={props.patientHeader} />
       <SendSmsDialog />

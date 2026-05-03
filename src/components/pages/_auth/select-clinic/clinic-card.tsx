@@ -39,18 +39,18 @@ export function ClinicCard(props: ClinicCardProps) {
             />
           </AvatarFallback>
         </Avatar>
-        <div className="flex flex-col gap-y-1 min-w-0">
-          <div className="flex items-center gap-x-2 min-w-0 overflow-hidden">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-y-1 overflow-hidden">
+          <div className="flex min-w-0 items-center gap-x-2 overflow-hidden">
             <TruncateText
               as="p"
-              className="!max-w-[140px] text-text-primary text-sm font-medium"
+              className="w-fit min-w-0 max-w-64 text-start text-sm font-medium text-text-primary"
             >
               {props.name}
             </TruncateText>
           </div>
           <TruncateText
             as="p"
-            className="text-text-secondary text-xs max-w-[220px] text-start"
+            className="w-fit min-w-0 max-w-64 text-start text-xs text-text-secondary"
           >
             {props.role
               ? t('selectClinic.invitations.roleLabel', {

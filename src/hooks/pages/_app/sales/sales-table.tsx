@@ -33,9 +33,13 @@ import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { getInvoiceFilterFields } from '@/constants/pages/_app/sales/filter-fields';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useSingleBranchMode } from '@/hooks/common/default-branch';
+import { useInvoicePermissions } from '@/hooks/common/invoice-permissions';
+import { usePermissions } from '@/hooks/common/permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
+import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
@@ -46,7 +50,7 @@ const INVOICES_SORT_MAPPING: ColumnSortMapping<InvoiceSortBy> = {
   invoiceNumber: 'invoiceNumber',
   patient: 'patientName',
   dentist: 'dentistName',
-  address: 'address',
+  branchName: 'branchName',
   createdAt: 'createdAt',
   totalAmount: 'totalAmount',
   balance: 'balance',
@@ -151,6 +155,10 @@ interface InvoicesTablePropsHook {
 export function useInvoicesTable(props?: InvoicesTablePropsHook) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const { isSingleBranchMode } = useSingleBranchMode();
+  const permissions = usePermissions();
+  const invoicePermissions = useInvoicePermissions();
+  const clinical = useVisitsTreatmentPlansPermissions();
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
   const { isMobile } = useBreakpoint();
@@ -264,6 +272,11 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
         return;
       }
 
+      if (!(permissions.isPermissionsReady && clinical.canView)) {
+        handleNavigateToPatient(invoice);
+
+        return;
+      }
       if (invoice.treatmentPlanId) {
         navigate({
           to: '/patients/$patientId',
@@ -293,7 +306,12 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
         }
       });
     },
-    [navigate]
+    [
+      clinical.canView,
+      handleNavigateToPatient,
+      navigate,
+      permissions.isPermissionsReady
+    ]
   );
 
   const columns: ColumnDef<InvoiceListItem>[] = [
@@ -348,20 +366,24 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
         </TruncateText>
       )
     },
-    {
-      accessorKey: 'address',
-      header: t('sales.table.columns.address'),
-      cell: (info) => {
-        const invoice = info.row.original;
-        const address = invoice.patient?.address;
+    ...(!isSingleBranchMode
+      ? [
+          {
+            accessorKey: 'branchName',
+            header: t('sales.table.columns.branch'),
+            cell: (info) => {
+              const invoice = info.row.original;
+              const branchName = invoice.branchName?.trim();
 
-        return (
-          <TruncateText className="text-text-secondary block max-w-48">
-            {address || '-'}
-          </TruncateText>
-        );
-      }
-    },
+              return (
+                <TruncateText className="text-text-secondary block max-w-48">
+                  {branchName || '-'}
+                </TruncateText>
+              );
+            }
+          } satisfies ColumnDef<InvoiceListItem>
+        ]
+      : []),
     {
       accessorKey: 'createdAt',
       header: t('sales.table.columns.createdAt'),
@@ -445,12 +467,15 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
       enableRowContextMenu: !isMobile,
       actionsColumnWidth: 132,
       getActions: (invoice) => {
-        const canDelete = !!onDeleteInvoice;
+        const canDelete =
+          !!onDeleteInvoice &&
+          invoicePermissions.canDeleteForDentist(invoice.dentistId);
         const canOpenPatientDetails = !!invoice.patientId;
-        const canOpenRelatedRecord = !!(
-          invoice.patientId &&
-          (invoice.visitId || invoice.treatmentPlanId)
-        );
+        const canOpenRelatedRecord =
+          permissions.isPermissionsReady &&
+          clinical.canView &&
+          !!invoice.patientId &&
+          !!(invoice.visitId || invoice.treatmentPlanId);
         const canExpandRow = canExpand(invoice);
         const expanded = expandedRows.has(invoice.id);
         const hasSubTableItems = (invoice.payments?.length ?? 0) > 0;
@@ -482,6 +507,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
             disabledReason: canPreviewInvoice
               ? undefined
               : t('sales.table.actions.previewDisabledNoItems'),
+            hideInDropdown: !canPreviewInvoice,
             onClick: () => {
               if (!canPreviewInvoice) {
                 return;
@@ -541,8 +567,11 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
       handlePreview,
       handleNavigateToPatient,
       handleNavigateToRelatedRecord,
+      clinical.canView,
+      invoicePermissions,
       isMobile,
       onDeleteInvoice,
+      permissions.isPermissionsReady,
       t,
       toggleRowExpansion
     ]

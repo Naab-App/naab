@@ -64,8 +64,7 @@ export const hooks = {
     );
 
     return useConvexMutationRequest({
-      mutation: ({ clientTempId: _clientTempId, ...body }) =>
-        createTreatmentPlan(body),
+      mutation: (body) => createTreatmentPlan(body),
       ...options
     });
   },

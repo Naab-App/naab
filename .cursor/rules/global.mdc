@@ -102,6 +102,13 @@ alwaysApply: true
 3. **Third-party** libraries (Radix, `input-otp`, etc.) may still emit ARIA in the DOM from `node_modules` — that is not something we add or spread from our code.
 4. **Exception**: Only if a specific integration truly requires an attribute in *our* source for the app to work (extremely rare). Default is always “no ARIA in first-party code.”
 
+### 2.4 No frontend automated tests (STRICT)
+
+1. **Do not add** unit tests, integration tests, E2E tests, snapshots, storybook “tests”, or any `*.test.*` / `*.spec.*` files under this frontend repo.
+2. **Do not add** test runners or frameworks (Vitest, Jest, Playwright, Cypress, Testing Library test suites, `bun:test` modules colocated with app code, etc.) or wire them into `package.json` / CI for the FE.
+3. **Do not suggest** writing tests when implementing or reviewing FE work—rely on `tsc`, ESLint, Prettier, existing `bun run check`, and manual verification instead.
+4. If a task explicitly asks for tests, push back once with this project policy; only add tests if the user overrides after that.
+
 ---
 
 ## 3. File Organization
@@ -523,6 +530,7 @@ import { Button } from '@/components/ui/button';
 - [ ] i18n keys added for new text
 - [ ] RTL-safe (start/end, not left/right)
 - [ ] No new `aria-*` in first-party code (see §2.3)
+- [ ] No new automated tests or `*.test.*` / `*.spec.*` files (see §2.4)
 - [ ] Hook extracted if component has logic
 - [ ] No destructured props in function signature
 - [ ] Named exports only

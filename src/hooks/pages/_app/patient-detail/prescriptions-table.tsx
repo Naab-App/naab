@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig
@@ -9,6 +9,7 @@ import { handleAppError } from '@/lib/errors';
 import {
   EyeIcon,
   NotepadIcon,
+  PencilSimpleIcon,
   PlusIcon,
   TrashIcon
 } from '@phosphor-icons/react';
@@ -17,8 +18,14 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common/permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { PatientPrescriptionsPageResult } from '@/hooks/pages/_app/patient-detail/patient-prescriptions-page';
+import {
+  getPrescriptionDialogPermission,
+  getPrescriptionEditPermission
+} from '@/hooks/pages/_app/patient-detail/prescription-permissions';
 import { downloadPrescription as previewPrescription } from '@/utils/pages/_app/patient-detail/download-prescription';
 
 interface PrescriptionsTablePropsHook extends Pick<
@@ -39,6 +46,13 @@ const prescriptionStatusBadgeVariants: Partial<
 export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
   const { t } = useTranslation();
   const { data, onSearchChange, isLoading, isFetching } = props;
+  const permissions = usePermissions();
+  const canCreatePrescriptions =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.PRESCRIPTIONS_CREATE);
+  const canEditPrescriptions =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.PRESCRIPTIONS_UPDATE);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPrescription, setEditingPrescription] =
@@ -46,6 +60,11 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
   const [deleteTarget, setDeleteTarget] = useState<PrescriptionResponse | null>(
     null
   );
+  const permissionCloseToastShownRef = useRef(false);
+  const isEditDialog = !!editingPrescription;
+  const hasDialogPermission = isEditDialog
+    ? canEditPrescriptions
+    : canCreatePrescriptions;
 
   const deleteMutation = prescriptionsHooks.useDeletePrescription({
     onSuccess: () => {
@@ -58,14 +77,57 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
   });
 
   const openCreateDialog = useCallback(() => {
+    if (permissions.isPermissionsReady && !canCreatePrescriptions) {
+      toast.error(t('patientDetail.prescriptions.dialog.permissionLostToast'));
+
+      return;
+    }
+
     setEditingPrescription(null);
     setDialogOpen(true);
-  }, []);
+  }, [canCreatePrescriptions, permissions.isPermissionsReady, t]);
+
+  const openEditDialog = useCallback(
+    (prescription: PrescriptionResponse) => {
+      if (permissions.isPermissionsReady && !canEditPrescriptions) {
+        toast.error(t('patientDetail.prescriptions.dialog.permissionLostToast'));
+
+        return;
+      }
+
+      setEditingPrescription(prescription);
+      setDialogOpen(true);
+    },
+    [canEditPrescriptions, permissions.isPermissionsReady, t]
+  );
 
   const closeDialog = useCallback(() => {
     setDialogOpen(false);
     setEditingPrescription(null);
   }, []);
+
+  useEffect(() => {
+    if (!dialogOpen) {
+      permissionCloseToastShownRef.current = false;
+
+      return;
+    }
+    if (!permissions.isPermissionsReady) {
+      return;
+    }
+    if (hasDialogPermission) {
+      permissionCloseToastShownRef.current = false;
+
+      return;
+    }
+
+    setDialogOpen(false);
+    setEditingPrescription(null);
+    if (!permissionCloseToastShownRef.current) {
+      permissionCloseToastShownRef.current = true;
+      toast.error(t('patientDetail.prescriptions.dialog.permissionLostToast'));
+    }
+  }, [dialogOpen, hasDialogPermission, permissions.isPermissionsReady, t]);
 
   const openDeleteDialog = useCallback((prescription: PrescriptionResponse) => {
     setDeleteTarget(prescription);
@@ -180,6 +242,13 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
       actionsColumnWidth: 120,
       getActions: (row: PrescriptionResponse): RowAction[] => [
         {
+          key: 'edit',
+          label: t('common.edit'),
+          icon: PencilSimpleIcon,
+          permission: getPrescriptionEditPermission(),
+          onClick: () => openEditDialog(row)
+        },
+        {
           key: 'preview',
           label: t('patientDetail.prescriptions.previewPdf'),
           icon: EyeIcon,
@@ -196,13 +265,14 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
         }
       ]
     } satisfies DataTableRowActionsConfig<PrescriptionResponse>;
-  }, [t, openDeleteDialog, handlePreview]);
+  }, [t, openEditDialog, openDeleteDialog, handlePreview]);
 
   const action = useMemo<DataTableAction>(
     () => ({
       label: t('patientDetail.prescriptions.addPrescription'),
       onClick: openCreateDialog,
-      icon: PlusIcon
+      icon: PlusIcon,
+      permission: getPrescriptionDialogPermission('create')
     }),
     [t, openCreateDialog]
   );
@@ -235,6 +305,7 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
     dialogOpen,
     editingPrescription,
     openCreateDialog,
+    openEditDialog,
     closeDialog,
     deleteTarget,
     closeDeleteDialog,

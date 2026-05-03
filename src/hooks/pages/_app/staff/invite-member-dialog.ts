@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { type ConvexClinicRole, api as convexApi } from '@/lib/convex/api';
 import { useQuery } from '@/lib/convex/hooks';
 import { auth as authHooks } from '@/lib/convex/data/auth';
@@ -15,12 +15,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common/permissions';
 
 export interface InvitableRoleOption {
   id: string;
-  
   name: string;
-  
   isSystem: boolean;
 }
 
@@ -31,7 +31,6 @@ export type UseInviteMemberDialogHook = ReturnType<
 const INVITABLE_ROLE_ORDER = new Map<string, number>(
   INVITABLE_STAFF_ROLES.map((role, index) => [role, index])
 );
-
 
 function buildInvitableRoleOptions(
   roles: ConvexClinicRole[] | undefined
@@ -65,19 +64,26 @@ function buildInvitableRoleOptions(
 
 export function useInviteMemberDialog() {
   const { t } = useTranslation();
+  const permissions = usePermissions();
   const [isOpen, setIsOpen] = useState(false);
   const [isSuccessClosing, setIsSuccessClosing] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
   const currentUser = authHooks.useGetCurrentUser().data;
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
   const inviteMember = staffHooks.useInviteStaffMember();
-  const roles = useQuery(
-    convexApi.roles.listForClinic,
-    !activeClinic?.id ? 'skip' : {}
-  );
   const userEmail = currentUser?.email ?? undefined;
 
   const activeClinicId = activeClinic?.id ?? null;
+  const canInviteStaff =
+    permissions.isPermissionsReady &&
+    permissions.hasAllPermission([
+      PERMISSIONS.STAFF_INVITE,
+      PERMISSIONS.ROLES_READ
+    ]);
+  const roles = useQuery(
+    convexApi.roles.listForClinic,
+    !activeClinic?.id || !canInviteStaff ? 'skip' : {}
+  );
 
   const invitableRoles = useMemo(
     () => buildInvitableRoleOptions(roles),
@@ -107,17 +113,49 @@ export function useInviteMemberDialog() {
 
   const resetForm = form.reset;
   const openDialog = useCallback(() => {
+    if (!canInviteStaff) {
+      if (permissions.isPermissionsReady) {
+        toast.error(t('errors.permissionDenied'));
+      }
+
+      return;
+    }
+
     resetForm({ email: '', roleId: defaultRoleId });
     setIsSuccessClosing(false);
     setIsOpen(true);
-  }, [defaultRoleId, resetForm]);
+  }, [
+    canInviteStaff,
+    defaultRoleId,
+    permissions.isPermissionsReady,
+    resetForm,
+    t
+  ]);
 
   const closeDialog = () => {
     setIsOpen(false);
     setIsSuccessClosing(false);
   };
 
+  useEffect(() => {
+    if (!isOpen || !permissions.isPermissionsReady || canInviteStaff) {
+      return;
+    }
+
+    setIsOpen(false);
+    setIsSuccessClosing(false);
+    toast.error(t('errors.permissionDenied'));
+  }, [canInviteStaff, isOpen, permissions.isPermissionsReady, t]);
+
   const onSubmit = form.handleSubmit(async (values) => {
+    if (!canInviteStaff) {
+      setIsOpen(false);
+      setIsSuccessClosing(false);
+      toast.error(t('errors.permissionDenied'));
+
+      return;
+    }
+
     if (!activeClinicId) {
       toast.error(t('errors.noOrganizationSelected'));
 

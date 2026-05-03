@@ -112,16 +112,16 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
               size="lg"
               style={{ backgroundColor: selectedColor }}
             />
-            <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
               <TruncateText
                 as="p"
-                className="w-full max-w-full font-medium text-text-primary"
+                className="w-fit min-w-0 max-w-80 text-start font-medium text-text-primary"
               >
                 {editDentistDialog.selectedDentist?.name}
               </TruncateText>
               <TruncateText
                 as="p"
-                className="w-full max-w-full text-sm text-text-secondary"
+                className="w-fit min-w-0 max-w-80 text-start text-sm text-text-secondary"
               >
                 {editDentistDialog.selectedDentist?.email}
               </TruncateText>

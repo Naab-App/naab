@@ -7,7 +7,6 @@ import { addMinutes, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
-import { CalendarDragOverlay } from '@/components/common/big-calendar/calendar-drag-overlay';
 import { HorizontalScrollHints } from '@/components/common/big-calendar/shared/horizontal-scroll-hints';
 import {
   useColumnOverflow,
@@ -528,7 +527,6 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
                 selectedDayIndex={selectedDayIndex}
                 selectedDayWindow={selectedDayWindow}
                 timelineDays={timelineDays}
-                timeColumnWidth={TIME_COLUMN_WIDTH}
                 workingHours={calendar.workingHours}
                 disableDragDrop={calendar.disableDragDrop}
                 segmentsByDoctorId={segmentsByDoctorId}
@@ -554,7 +552,6 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
                 }
               />
             </div>
-            <CalendarDragOverlay />
           </div>
           <ScrollBar orientation="horizontal" />
           <ScrollBar orientation="vertical" />

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { hooks as treatmentsHooks } from '@/lib/convex/data/treatments';
 import { handleConvexError } from '@/lib/errors';
 import {
@@ -10,7 +10,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
+import { usePermissions } from '@/hooks/common/permissions';
 import type {
   TreatmentRow,
   TreatmentsHook
@@ -32,7 +34,15 @@ function getFormValuesFromTreatment(
 
 export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'] {
   const { t } = useTranslation();
+  const permissions = usePermissions();
+  const canCreateTreatments =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.TREATMENTS_CREATE);
+  const canUpdateTreatments =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.TREATMENTS_UPDATE);
   const dialogOpenState = useDialogOpenState();
+  const { isOpen, openDialog, closeDialog } = dialogOpenState;
   const [selectedTreatment, setSelectedTreatment] =
     useState<TreatmentRow | null>(null);
 
@@ -49,21 +59,65 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
   const updateMutation = treatmentsHooks.useUpdateTreatment();
 
   const openCreateDialog = useCallback(() => {
+    if (permissions.isPermissionsReady && !canCreateTreatments) {
+      toast.error(t('treatments.toasts.createPermissionDenied'));
+
+      return;
+    }
+
     setSelectedTreatment(null);
     form.reset(getTreatmentCreateFormDefaults());
-    dialogOpenState.openDialog();
-  }, [dialogOpenState.openDialog, form]);
+    openDialog();
+  }, [
+    canCreateTreatments,
+    form,
+    openDialog,
+    permissions.isPermissionsReady,
+    t
+  ]);
 
   const openEditDialog = useCallback(
     (treatment: TreatmentRow) => {
+      if (permissions.isPermissionsReady && !canUpdateTreatments) {
+        toast.error(t('treatments.toasts.updatePermissionDenied'));
+
+        return;
+      }
+
       setSelectedTreatment(treatment);
       form.reset(getFormValuesFromTreatment(treatment));
-      dialogOpenState.openDialog();
+      openDialog();
     },
-    [dialogOpenState.openDialog, form]
+    [canUpdateTreatments, form, openDialog, permissions.isPermissionsReady, t]
   );
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen || !permissions.isPermissionsReady) {
+      return;
+    }
+
+    if (selectedTreatment === null && !canCreateTreatments) {
+      closeDialog();
+      toast.error(t('treatments.toasts.createPermissionRevoked'));
+
+      return;
+    }
+
+    if (selectedTreatment !== null && !canUpdateTreatments) {
+      closeDialog();
+      toast.error(t('treatments.toasts.updatePermissionRevoked'));
+    }
+  }, [
+    canCreateTreatments,
+    canUpdateTreatments,
+    closeDialog,
+    isOpen,
+    permissions.isPermissionsReady,
+    selectedTreatment,
+    t
+  ]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     const payload = {
@@ -85,7 +139,7 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
         await createMutation.mutateAsync(payload);
         toast.success(t('treatments.toasts.createSuccess'));
       }
-      dialogOpenState.closeDialog();
+      closeDialog();
     } catch (error) {
       handleConvexError(error, { form });
     } finally {
@@ -94,14 +148,16 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
   });
 
   return {
-    isOpen: dialogOpenState.isOpen,
+    isOpen,
     isEditMode: selectedTreatment !== null,
     isSubmitting,
+    canCreateTreatments,
+    canUpdateTreatments,
     selectedTreatment,
     form,
     openCreateDialog,
     openEditDialog,
-    closeDialog: dialogOpenState.closeDialog,
+    closeDialog,
     onSubmit
   };
 }

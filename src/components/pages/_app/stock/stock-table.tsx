@@ -1,5 +1,6 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import { StockBranchFilter } from '@/components/pages/_app/stock/stock-branch-filter/stock-branch-filter';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import type { TableSortHook } from '@/hooks/common/sorting';
 import type { StockHook } from '@/hooks/pages/_app/stock';
@@ -26,12 +27,14 @@ export function StockTable(props: StockTableProps) {
       isFetching={props.stock.isFetching}
       tabs={props.stock.tabs}
       action={props.stock.action}
+      actionPermission={{ permission: PERMISSIONS.STOCK_CREATE }}
       rowActions={props.stock.rowActions}
       labels={props.stock.labels}
       isSourceEmpty={props.isSourceEmpty}
       advancedFilters={props.advancedFilters}
       onSearchChange={props.onSearchChange}
       onRowClick={props.stock.handleRowClick}
+      isRowClickable={() => props.stock.canUpdateStock}
       highlightedRowId={props.highlightedRowId}
       onHighlightHandled={props.onHighlightHandled}
       searchResetToken={props.highlightedRowId}
@@ -42,10 +45,12 @@ export function StockTable(props: StockTableProps) {
       onSortingChange={props.tableSort.onSortingChange}
       manualTabFilter
       customFilter={
-        <StockBranchFilter
-          stockFilters={props.stockFilters}
-          disabled={props.stock.isFetching}
-        />
+        props.stockFilters.isSingleBranchMode ? null : (
+          <StockBranchFilter
+            stockFilters={props.stockFilters}
+            disabled={props.stock.isFetching}
+          />
+        )
       }
     />
   );

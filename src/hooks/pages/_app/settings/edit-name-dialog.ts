@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
+import { applySettingsUpdateToCurrentUserCache } from '@/lib/convex/cache-updates';
 import { useMutation } from '@/lib/convex/hooks';
 import { handleAppError } from '@/lib/errors';
 import {
@@ -7,14 +8,10 @@ import {
   createEditNameFormSchema
 } from '@/schemas/pages/_app/settings/edit-name-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
-import {
-  optimisticallyUpdateCurrentUserName,
-  restoreCurrentUserNameCache
-} from '@/hooks/pages/_app/settings/edit-name-dialog-cache';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface EditNameDialogOptions {
@@ -64,16 +61,11 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
 
   const onSubmit = form.handleSubmit((values) => {
     handleClose();
-    const previousCurrentUser = optimisticallyUpdateCurrentUserName(
-      queryClient,
-      values.name
-    );
     void (async () => {
       try {
-        await updateUser({ name: values.name });
-        dialogOpenState.closeDialog();
+        const updated = await updateUser({ name: values.name });
+        applySettingsUpdateToCurrentUserCache(queryClient, updated);
       } catch (error) {
-        restoreCurrentUserNameCache(queryClient, previousCurrentUser);
         handleAppError(error);
       }
     })();

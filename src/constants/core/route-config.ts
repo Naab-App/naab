@@ -3,6 +3,9 @@ import type {
   RouteConfig,
   RouteType
 } from '@/@types/core/constants/route-config';
+import { INVOICES_VIEW_REQUIREMENT } from '@/constants/core/invoice-requirements';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT } from '@/constants/core/visits-treatment-plans-requirements';
 
 export type {
   Route,
@@ -12,23 +15,56 @@ export type {
 
 export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   '/': { type: 'protected' },
-  '/allergies': { type: 'protected' },
-  '/branches': { type: 'protected' },
+  '/allergies': {
+    type: 'protected',
+    permission: { permission: PERMISSIONS.ALLERGIES_READ }
+  },
+  '/branches': {
+    type: 'protected',
+    permission: { permission: PERMISSIONS.BRANCHES_READ }
+  },
   '/clinic': { type: 'protected' },
   '/dashboard': { type: 'protected' },
-  '/families': { type: 'protected' },
+  '/families': {
+    type: 'protected',
+    permission: { permission: PERMISSIONS.FAMILIES_READ }
+  },
   '/patients': { type: 'protected' },
-  '/medicines': { type: 'protected' },
+  '/medicines': {
+    type: 'protected',
+    permission: { permission: PERMISSIONS.MEDICINES_READ }
+  },
   '/profile': { type: 'protected' },
-  '/reports': { type: 'protected' },
-  '/reservations': { type: 'protected' },
-  '/sales': { type: 'protected' },
-  '/schedule': { type: 'protected' },
+  '/reports': {
+    type: 'protected',
+    permission: { permission: PERMISSIONS.REPORTS_READ }
+  },
+  '/reservations': {
+    type: 'protected',
+    permission: VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT
+  },
+  '/sales': {
+    type: 'protected',
+    permission: INVOICES_VIEW_REQUIREMENT
+  },
+  '/schedule': {
+    type: 'protected',
+    permission: VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT
+  },
   '/settings': { type: 'protected' },
-  '/staff': { type: 'protected' },
-  '/stock': { type: 'protected' },
+  '/staff': {
+    type: 'protected',
+    permission: { permission: PERMISSIONS.STAFF_READ }
+  },
+  '/stock': {
+    type: 'protected',
+    permission: { permission: PERMISSIONS.STOCK_READ }
+  },
   '/treasury': { type: 'protected' },
-  '/treatments': { type: 'protected' },
+  '/treatments': {
+    type: 'protected',
+    permission: { permission: PERMISSIONS.TREATMENTS_READ }
+  },
   '/create-clinic': { type: 'setup' },
   '/forgot-password': { type: 'guest' },
   '/oauth-callback': { type: 'guest' },
@@ -42,9 +78,19 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   '/iamadmin': { type: 'public' },
   '/session-replay/$sessionReplayId': { type: 'public' },
   '/patients/$patientId': { type: 'protected' },
-  '/staff/$memberId': { type: 'protected' },
-  '/stock/new': { type: 'protected' },
-  '/stock/$stockId/edit': { type: 'protected' }
+  '/staff/$memberId': {
+    type: 'protected',
+    permission: { allOf: [PERMISSIONS.STAFF_READ, PERMISSIONS.ROLES_UPDATE] }
+  },
+  '/stock/new': {
+    type: 'protected',
+    permission: { allOf: [PERMISSIONS.STOCK_READ, PERMISSIONS.STOCK_CREATE] },
+    permissionRedirectTo: '/stock'
+  },
+  '/stock/$stockId/edit': {
+    type: 'protected',
+    permission: { allOf: [PERMISSIONS.STOCK_READ, PERMISSIONS.STOCK_UPDATE] }
+  }
 };
 
 function matchPatternToPathname(pattern: string, pathname: string): boolean {
@@ -76,4 +122,12 @@ export function getRouteConfig(path: string): RouteConfig {
 
 export function getRouteType(path: string): RouteType {
   return getRouteConfig(path).type;
+}
+
+export function getRoutePermission(path: string) {
+  return getRouteConfig(path).permission;
+}
+
+export function getRoutePermissionRedirectPath(path: string) {
+  return getRouteConfig(path).permissionRedirectTo;
 }

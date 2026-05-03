@@ -16,6 +16,9 @@ import { useTranslation } from 'react-i18next';
 import { ProductImage } from '@/components/common/product-image';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common/permissions';
+import { canUseStockRestockAction } from '@/hooks/pages/_app/stock/stock-form-permissions';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
 export type StockStatusTab = 'all' | StockStatus;
@@ -48,6 +51,15 @@ export function useStock(props: StockPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { tabFilter, onTabFilterChange: handleTabFilterChange } = props;
+  const permissions = usePermissions();
+  const canUpdateStock =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.STOCK_UPDATE);
+  const canRefillStock = canUseStockRestockAction({
+    isPermissionsReady: permissions.isPermissionsReady,
+    hasStockUpdatePermission: canUpdateStock,
+    hasStockRefillPermission: permissions.hasPermission(PERMISSIONS.STOCK_REFILL)
+  });
 
   const onRestockClick = props.onRestockClick;
 
@@ -170,11 +182,15 @@ export function useStock(props: StockPropsHook) {
         </span>
       )
     },
-    {
-      id: 'actions',
-      header: t('stock.columns.actions'),
-      meta: { align: 'center' as const }
-    }
+    ...(canRefillStock
+      ? [
+          {
+            id: 'actions',
+            header: t('stock.columns.actions'),
+            meta: { align: 'center' as const }
+          }
+        ]
+      : [])
   ];
 
   const tabs: DataTableTabsConfig<StockItem> = {
@@ -216,6 +232,9 @@ export function useStock(props: StockPropsHook) {
         {
           key: 'restock',
           label: t('stock.actions.restock'),
+          permission: {
+            anyOf: [PERMISSIONS.STOCK_UPDATE, PERMISSIONS.STOCK_REFILL]
+          },
           inlineButtonVariant: 'primary',
           inlineButtonSize: 'sm',
           onClick: () => onRestockClick?.(item)
@@ -226,6 +245,10 @@ export function useStock(props: StockPropsHook) {
   );
 
   const handleRowClick = (item: StockItem) => {
+    if (!canUpdateStock) {
+      return;
+    }
+
     navigate({ to: '/stock/$stockId/edit', params: { stockId: item.id } });
   };
 
@@ -238,6 +261,7 @@ export function useStock(props: StockPropsHook) {
     labels,
     isLoading: props.isLoading ?? false,
     isFetching: props.isFetching ?? false,
+    canUpdateStock,
     tabFilter,
     handleTabFilterChange,
     handleRowClick

@@ -151,6 +151,7 @@ function SessionReplayPlayerBarInner(props: {
                   side="top"
                   align="center"
                   position="popper"
+                  matchTriggerWidth={false}
                   className="z-60"
                 >
                   {playerBar.speedOptions.map((option) => (

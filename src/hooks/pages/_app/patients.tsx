@@ -25,8 +25,11 @@ import { toast } from 'sonner';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import { prefetchImageSrc } from '@/hooks/common/cached-image-src';
+import { usePermissions } from '@/hooks/common/permissions';
+import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 import { useUploadAttachmentsDialogUi } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
@@ -67,6 +70,7 @@ export interface Patient {
   allergyIds: string[];
   linkCode: string | null;
   linkToken: string | null;
+  primaryDentistId: string | null;
 }
 
 interface PatientsPropsHook {
@@ -83,6 +87,12 @@ export type PatientsHook = ReturnType<typeof usePatients>;
 export function usePatients(props: PatientsPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const permissions = usePermissions();
+  const clinical = useVisitsTreatmentPlansPermissions();
+  const canManageFamilyMembers =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.FAMILIES_MANAGE_MEMBERS);
+  const addToFamilyPermissionToastShownRef = useRef(false);
   const [activityReferenceTimestamp] = useState(
     getPatientActivityReferenceTimestampMs
   );
@@ -192,7 +202,9 @@ export function usePatients(props: PatientsPropsHook) {
         avatar: p.photoUrl,
         allergyIds: p.allergies.map((a) => a.allergyId),
         linkCode: p.linkCode ?? null,
-        linkToken: p.linkToken ?? null
+        linkToken: p.linkToken ?? null,
+        primaryDentistId:
+          (p as { primaryDentistId?: string | null }).primaryDentistId ?? null
       })) ?? [],
     [activityReferenceTimestamp, patientsDataItems]
   );
@@ -299,6 +311,31 @@ export function usePatients(props: PatientsPropsHook) {
   const handleCloseAddToFamilyDialog = useCallback(() => {
     setAddToFamilyPatient(null);
   }, []);
+
+  useEffect(() => {
+    if (!addToFamilyPatient) {
+      addToFamilyPermissionToastShownRef.current = false;
+      return;
+    }
+    if (!permissions.isPermissionsReady) {
+      return;
+    }
+    if (canManageFamilyMembers) {
+      addToFamilyPermissionToastShownRef.current = false;
+      return;
+    }
+    handleCloseAddToFamilyDialog();
+    if (!addToFamilyPermissionToastShownRef.current) {
+      addToFamilyPermissionToastShownRef.current = true;
+      toast.error(t('families.dialog.permissionLostToast'));
+    }
+  }, [
+    addToFamilyPatient,
+    canManageFamilyMembers,
+    handleCloseAddToFamilyDialog,
+    permissions.isPermissionsReady,
+    t
+  ]);
 
   const columns: ColumnDef<Patient>[] = useMemo(() => {
     const baseColumns: ColumnDef<Patient>[] = [
@@ -469,6 +506,13 @@ export function usePatients(props: PatientsPropsHook) {
       menuWidthClassName: 'w-52',
       enableRowContextMenu: true,
       getActions: (patient) => {
+        const preferredDentistId =
+          patient.primaryDentistId ?? permissions.dentistId ?? null;
+        const canRowAddVisit =
+          permissions.isPermissionsReady &&
+          clinical.canView &&
+          !!preferredDentistId &&
+          clinical.canCreateEditForDentist(preferredDentistId);
         const hasPhone = !!patient.phone?.trim();
         const actions: DataTableRowAction<Patient>[] = [
           {
@@ -476,14 +520,17 @@ export function usePatients(props: PatientsPropsHook) {
             label: t('patientDetail.edit'),
             icon: PencilSimpleIcon,
             onClick: handleEdit
-          },
-          {
+          }
+        ];
+
+        if (canRowAddVisit) {
+          actions.push({
             key: 'add-visit',
             label: t('patientDetail.addVisitAction'),
             icon: PlusIcon,
             onClick: handleAddVisit
-          }
-        ];
+          });
+        }
 
         actions.push({
           key: 'upload-files',
@@ -523,12 +570,16 @@ export function usePatients(props: PatientsPropsHook) {
       }
     }),
     [
+      canManageFamilyMembers,
+      clinical,
       handleAddVisit,
       handleEdit,
       handleOpenAddToFamilyDialog,
       handleOpenQrDialog,
       handleOpenSendSmsDialog,
       handleUploadFiles,
+      permissions.dentistId,
+      permissions.isPermissionsReady,
       t
     ]
   );

@@ -42,6 +42,7 @@ import {
   getPatientActivityReferenceTimestampMs
 } from '@/utils/common/patient-activity-filter';
 import { hasPermission } from '@/utils/core/permission-evaluator';
+import { canWarmRouteDataForPath } from '@/utils/core/route-permission-gates';
 
 type PrefetchTask = () => Promise<unknown>;
 
@@ -673,6 +674,10 @@ export async function warmRouteDataForPath(
     pathname !== '/' && pathname.endsWith('/')
       ? pathname.slice(0, -1)
       : pathname;
+
+  if (!(await canWarmRouteDataForPath(queryClient, path))) {
+    return;
+  }
 
   const patientDetailMatch = path.match(/^\/patients\/([^/]+)$/);
   if (patientDetailMatch?.[1]) {

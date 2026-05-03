@@ -78,6 +78,12 @@ export interface DialogWrapperProps {
   contentClassName?: string;
   bodyClassName?: string;
   footerClassName?: string;
+  /**
+   * When true, `isLoading` also shows the full-dialog body overlay (e.g. while
+   * async details load with no default confirm row). Otherwise `isLoading` only
+   * affects the footer (confirm loading state, disabled cancel, Enter guard).
+   */
+  showContentLoadingOverlay?: boolean;
   children?: ReactNode;
   footer?: ReactNode;
   footerHint?: ReactNode;
@@ -258,13 +264,14 @@ function DialogWrapperContent(
       props.onConfirm !== undefined ||
       props.renderConfirmButton !== undefined);
 
+  const showContentOverlay = props.showContentLoadingOverlay === true;
   return (
     <DialogContent
       className={cn(
         `${maxWidth} grid grid-rows-[auto_minmax(0,1fr)_auto] gap-0 p-0`,
         props.contentClassName
       )}
-      isLoading={props.isLoading}
+      isLoading={!!(showContentOverlay && props.isLoading)}
       showCloseButton={showCloseButton}
       showDragHandle={props.showDragHandle}
     >

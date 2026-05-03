@@ -4,6 +4,7 @@ import { addMinutes } from 'date-fns';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useVisitCardPickersCoordinator } from '@/hooks/pages/_app/patient-detail/visit-card-pickers-coordinator';
+import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import {
   formatDayMonth,
   formatDurationHumanReadable,
@@ -118,7 +119,9 @@ interface SidebarVisitCardPropsHook {
 export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
   const { visit, dentists, branches, stockItems, onUpdateVisit, onPayInvoice } =
     props;
+  const clinical = useVisitsTreatmentPlansPermissions();
 
+  const canMutateAssignments = clinical.canMutateVisitForDentist(visit.dentistId);
   const visitCardPickersCoordinator = useVisitCardPickersCoordinator();
 
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
@@ -230,6 +233,7 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
 
   const handleDateChange = useCallback(
     (date: Date | null) => {
+      if (!canMutateAssignments) return;
       if (!date) {
         pendingScheduledAtRef.current = null;
         onUpdateVisit(visit.id, {
@@ -248,11 +252,12 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
         endTime: endDate.toISOString()
       });
     },
-    [duration, onUpdateVisit, visit.id]
+    [canMutateAssignments, duration, onUpdateVisit, visit.id]
   );
 
   const handleDurationChange = useCallback(
     (minutes: number) => {
+      if (!canMutateAssignments) return;
       const nextDuration = Number.isFinite(minutes)
         ? Math.max(1, Math.round(minutes))
         : DEFAULT_DURATION_MINUTES;
@@ -267,19 +272,27 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
         });
       }
     },
-    [dateValue, onUpdateVisit, visit.id]
+    [canMutateAssignments, dateValue, onUpdateVisit, visit.id]
   );
 
   const handleDentistSelect = useCallback(
     (dentistId: string) => {
+      if (!canMutateAssignments || !clinical.canChangeAssignedDentist) return;
+      if (!clinical.canMutateVisitForDentist(dentistId)) return;
       onUpdateVisit(visit.id, { dentistId });
       setIsDentistPopoverOpen(false);
     },
-    [onUpdateVisit, visit.id]
+    [
+      clinical,
+      canMutateAssignments,
+      onUpdateVisit,
+      visit.id
+    ]
   );
 
   const handleBranchSelect = useCallback(
     (branchId: string) => {
+      if (!canMutateAssignments) return;
       if (branchId === visit.branchId) {
         setIsBranchPopoverOpen(false);
 
@@ -288,7 +301,12 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
       onUpdateVisit(visit.id, { branchId });
       setIsBranchPopoverOpen(false);
     },
-    [onUpdateVisit, visit.branchId, visit.id]
+    [
+      canMutateAssignments,
+      onUpdateVisit,
+      visit.branchId,
+      visit.id
+    ]
   );
 
   const handlePayInvoice = useCallback(
@@ -329,6 +347,9 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
     handleDurationChange,
     handleDentistSelect,
     handleBranchSelect,
-    handlePayInvoice
+    handlePayInvoice,
+    branchPickerInteractionDisabled: !canMutateAssignments,
+    dentistPickerInteractionDisabled:
+      !canMutateAssignments || !clinical.canChangeAssignedDentist
   };
 }

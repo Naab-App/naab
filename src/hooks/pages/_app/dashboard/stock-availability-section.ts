@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { hooks as branchHooks } from '@/lib/convex/data/branches';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import {
   type DashboardStockOverviewCriticalItem,
@@ -9,8 +8,12 @@ import {
 } from '@/lib/convex/data/dashboard';
 import { useTranslation } from 'react-i18next';
 import type { LowStockBranchItem } from '@/components/pages/_app/dashboard/stock-availability-section/stock-item';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { STOCK_COLORS } from '@/constants/pages/_app/dashboard';
+import { useSingleBranchMode } from '@/hooks/common/default-branch';
+import { usePermissions } from '@/hooks/common/permissions';
 import { useRestockDialog } from '@/hooks/pages/_app/stock/restock-dialog';
+import { canUseStockRestockAction } from '@/hooks/pages/_app/stock/stock-form-permissions';
 import {
   ALL_BRANCH_STOCK_SCOPE_VALUE,
   useStockBranchScopeStore
@@ -51,32 +54,42 @@ export function useStockAvailabilitySection(
   const isEnabled = options.enabled ?? true;
   const { t } = useTranslation();
   const restockDialog = useRestockDialog();
+  const permissions = usePermissions();
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const activeClinicQuery = clinicHooks.useGetActiveClinicSelection();
   const activeClinicData = activeClinicQuery.data;
   const activeClinicId = activeClinicData?.id ?? '';
+  const branchMode = useSingleBranchMode({ enabled: isEnabled });
   const stockBranchScope = useStockBranchScopeStore((state) =>
     activeClinicId
       ? (state.scopesByClinicId[activeClinicId] ?? ALL_BRANCH_STOCK_SCOPE_VALUE)
       : ALL_BRANCH_STOCK_SCOPE_VALUE
   );
+  const effectiveStockBranchScope =
+    branchMode.singleBranch?.id ?? stockBranchScope;
+  const isSingleBranchResolving =
+    branchMode.isSingleBranchMode && !branchMode.singleBranch;
   const shouldScopeToBranch =
     activeClinicId.length > 0 &&
-    stockBranchScope !== ALL_BRANCH_STOCK_SCOPE_VALUE;
-  const branchesQuery = branchHooks.useGetBranchCollection(
-    activeClinicId ? { clinicId: activeClinicId } : undefined,
-    { enabled: isEnabled && shouldScopeToBranch }
-  );
+    (effectiveStockBranchScope !== ALL_BRANCH_STOCK_SCOPE_VALUE ||
+      isSingleBranchResolving);
   const isBranchScopeLoading =
-    isEnabled && shouldScopeToBranch && branchesQuery.data === undefined;
+    isEnabled &&
+    shouldScopeToBranch &&
+    (isSingleBranchResolving || branchMode.branchesQuery.data === undefined);
   const isSelectedBranchAvailable =
     shouldScopeToBranch &&
-    (branchesQuery.data ?? []).some((branch) => branch.id === stockBranchScope);
+    !isSingleBranchResolving &&
+    branchMode.branches.some(
+      (branch) => branch.id === effectiveStockBranchScope
+    );
   const stockOverviewParams = useMemo(
     (): GetDashboardStockOverviewQueryParams | undefined =>
-      isSelectedBranchAvailable ? { branchId: stockBranchScope } : undefined,
-    [isSelectedBranchAvailable, stockBranchScope]
+      isSelectedBranchAvailable
+        ? { branchId: effectiveStockBranchScope }
+        : undefined,
+    [effectiveStockBranchScope, isSelectedBranchAvailable]
   );
 
   useEffect(() => {
@@ -136,16 +149,27 @@ export function useStockAvailabilitySection(
     }
   ];
 
-  const handleRestock = (item: LowStockBranchItem) => {
-    restockDialog.handleOpenWithItem(
-      {
-        id: item.stockItemId,
-        name: item.stockItemName,
-        assetValue: item.assetValue
-      },
-      item.branchId
-    );
-  };
+  const canUseStockControls = canUseStockRestockAction({
+    isPermissionsReady: permissions.isPermissionsReady,
+    hasStockUpdatePermission: permissions.hasPermission(
+      PERMISSIONS.STOCK_UPDATE
+    ),
+    hasStockRefillPermission: permissions.hasPermission(
+      PERMISSIONS.STOCK_REFILL
+    )
+  });
+  const handleRestock = canUseStockControls
+    ? (item: LowStockBranchItem) => {
+        restockDialog.handleOpenWithItem(
+          {
+            id: item.stockItemId,
+            name: item.stockItemName,
+            assetValue: item.assetValue
+          },
+          item.branchId
+        );
+      }
+    : undefined;
 
   return {
     restockDialog,
@@ -159,7 +183,8 @@ export function useStockAvailabilitySection(
           isBranchScopeLoading ||
           stockOverviewQuery.isPending),
       isFetching:
-        isEnabled && (branchesQuery.isFetching || stockOverviewQuery.isFetching)
+        isEnabled &&
+        (branchMode.branchesQuery.isFetching || stockOverviewQuery.isFetching)
     },
     criticalItems,
     branches,

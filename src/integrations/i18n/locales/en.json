@@ -715,10 +715,10 @@
       "inviteMember": "Invite member"
     },
     "labels": {
-      "entries_one": "staff member",
-      "entries_other": "staff members",
-      "documents_one": "{{count}} staff member",
-      "documents_other": "{{count}} staff members",
+      "entries_one": "staff",
+      "entries_other": "staff",
+      "documents_one": "{{count}} staff",
+      "documents_other": "{{count}} staff",
       "previous": "Previous",
       "next": "Next",
       "emptyMessage": "No staff members found.",
@@ -841,12 +841,13 @@
       "read": "View",
       "read_all": "View all",
       "create": "Create",
+      "createEdit": "Create / edit",
       "update": "Edit",
       "manage_members": "Add/remove members",
       "refund": "Refund",
       "create_update_self": "Create/edit self",
       "create_update_others": "Create/edit others",
-      "attach": "Attach",
+      "clinicalCreateEdit": "Create / edit visits & plans",
       "download": "Download",
       "refill": "Refill"
     }
@@ -1176,6 +1177,8 @@
       "INVOICE_ALREADY_CANCELLED": "This invoice has already been cancelled.",
       "INVOICE_NOT_ISSUED": "This invoice has not been issued yet.",
       "PAYMENT_EXCEEDS_REMAINING": "Payment amount exceeds the remaining balance.",
+      "INVALID_PAYMENT_AMOUNT": "Enter a valid payment amount.",
+      "BALANCE_WOULD_GO_NEGATIVE": "Amount exceeds the available patient balance.",
       "WEAK_PASSWORD": "Password is too weak. Please use a stronger password.",
       "INVALID_EMAIL": "Invalid email address.",
       "ACCOUNT_SUSPENDED": "Account suspended. Please contact support.",
@@ -1249,6 +1252,7 @@
       "addressLabel": "Address",
       "addressPlaceholder": "Enter address",
       "cancelButton": "Cancel",
+      "permissionLostToast": "You don't have permission to access this form anymore.",
       "validation": {
         "nameRequired": "Please enter the branch name",
         "nameMin": "Branch name must be at least 2 characters",
@@ -1381,6 +1385,21 @@
         "notesMax": "Notes must be at most 500 characters"
       }
     },
+    "refundBalanceDialog": {
+      "button": "Refund",
+      "title": "Refund balance",
+      "description": "Enter an amount up to {{amount}}.",
+      "amountLabel": "Refund amount",
+      "amountPlaceholder": "0.00",
+      "availableBalance": "Available balance: {{amount}}",
+      "confirmButton": "Refund",
+      "success": "Refunded {{amount}} from the patient balance.",
+      "validation": {
+        "required": "Enter a valid amount",
+        "positive": "Amount must be greater than 0",
+        "max": "Amount must be less than or equal to the available balance"
+      }
+    },
     "createVisitDialog": {
       "title": "New Visit",
       "editTitle": "Edit Visit",
@@ -1392,6 +1411,7 @@
       "noPatientsToast": "You currently do not have any patients.",
       "noPermissionToast": "You don't have permission to create visits.",
       "noBranchesToast": "No active branches available. Please add a branch first.",
+      "permissionLostToast": "You no longer have permission for this visit dialog.",
       "cancelButton": "Cancel",
       "validation": {
         "patientRequired": "Patient is required",
@@ -1525,6 +1545,7 @@
         "specialInstructions": "Special instructions",
         "specialInstructionsPlaceholder": "e.g. Take with food",
         "cancel": "Cancel",
+        "permissionLostToast": "You don't have permission to access this form anymore.",
         "validation": {
           "atLeastOneMedication": "At least one medication is required"
         }
@@ -2196,7 +2217,8 @@
         "totalAmount": "Total amount",
         "balance": "Balance",
         "status": "Status",
-        "address": "Address"
+        "address": "Address",
+        "branch": "Branch"
       },
       "tabs": {
         "all": "All",
@@ -2429,6 +2451,7 @@
       "actions": {
         "start": "Start export"
       },
+      "permissionLostToast": "You don't have permission to access this export form anymore.",
       "submitFailed": "Failed to start export job.",
       "states": {
         "pending": {
@@ -2446,7 +2469,7 @@
         "failed": {
           "title": "Export Failed",
           "description": "Something went wrong while generating this export.",
-          "emptyDescription": "No records match the selected filters, so no export file was created."
+          "emptyDescription": "No matching records to export."
         }
       }
     }
@@ -2685,7 +2708,11 @@
     },
     "toasts": {
       "createSuccess": "Treatment created successfully",
-      "updateSuccess": "Treatment updated successfully"
+      "updateSuccess": "Treatment updated successfully",
+      "createPermissionDenied": "You don't have permission to create treatments.",
+      "updatePermissionDenied": "You don't have permission to edit treatments.",
+      "createPermissionRevoked": "You don't have permission to create treatments anymore.",
+      "updatePermissionRevoked": "You don't have permission to edit treatments anymore."
     }
   },
   "schedulePage": {
@@ -2864,7 +2891,9 @@
     "send": "Send message",
     "cancel": "Cancel",
     "noPhone": "This patient does not have a phone number.",
-    "openedSmsApp": "Opening your SMS app"
+    "openedSmsApp": "Opening your SMS app",
+    "sending": "Sending message...",
+    "sentSuccess": "Message sent successfully"
   },
   "families": {
     "title": "Families",
@@ -2926,6 +2955,7 @@
       "searchPatientsPlaceholder": "Search patients",
       "noPatients": "No patients available",
       "noPatientsFound": "No patients found",
+      "permissionLostToast": "You don't have permission to access this form anymore.",
       "validation": {
         "nameRequired": "Please enter the family name",
         "nameMax": "Family name must be at most 100 characters"

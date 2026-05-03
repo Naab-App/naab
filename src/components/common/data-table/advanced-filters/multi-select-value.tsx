@@ -76,8 +76,7 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
   );
 
   const displayText = selectedLabels.join(', ');
-  const shouldAutoFocus =
-    !!props.isFirstValueFocusTarget && canAutoFocus();
+  const shouldAutoFocus = !!props.isFirstValueFocusTarget && canAutoFocus();
 
   if (options.length === 0) {
     return null;
@@ -103,12 +102,15 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
           <TruncateText>{displayText}</TruncateText>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-56 p-1.5">
-        <div className="flex flex-col gap-0.5">
+      <PopoverContent
+        align="start"
+        className="w-(--radix-popover-trigger-width) max-w-(--radix-popover-trigger-width) min-w-0 overflow-x-hidden p-1.5"
+      >
+        <div className="flex min-w-0 flex-col gap-0.5">
           {options.map((option) => (
             <button
               key={option.value}
-              className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm hover:bg-background-elevated transition-colors cursor-pointer text-start"
+              className="flex w-full min-w-0 items-center gap-2.5 overflow-hidden px-2.5 py-2 rounded-lg text-sm hover:bg-background-elevated transition-colors cursor-pointer text-start"
               onClick={() => handleToggle(option.value)}
             >
               <Checkbox

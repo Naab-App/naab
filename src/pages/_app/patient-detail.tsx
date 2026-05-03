@@ -60,6 +60,7 @@ export function PatientDetailPage() {
     patientHeader.isDeletePatientOpen ||
     patientHeader.isQrDialogOpen ||
     patientHeader.isAddToFamilyOpen ||
+    patientInformationPage.refundBalanceDialog.isOpen ||
     isSendSmsDialogOpen ||
     patientInformationPage.attachmentsSection.imageDialogOpen ||
     patientInformationPage.attachmentsSection.bulkDeleteDialogOpen ||

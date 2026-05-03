@@ -103,7 +103,7 @@ export function RangeDropOverlayLayer(props: RangeDropOverlayLayerProps) {
 
   return (
     <div
-      className="pointer-events-none absolute inset-0 grid"
+      className="pointer-events-none absolute inset-0 grid overflow-hidden"
       style={props.gridStyle}
     >
       {props.rangeDayWindows.map((dayWindow) => {

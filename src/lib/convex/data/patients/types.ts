@@ -35,6 +35,13 @@ export type UpdatePatientResponse = FunctionReturnType<
 export type RestorePatientResponse = FunctionReturnType<
   typeof api.patients.restore
 >;
+export type RefundPatientBalanceRequest = Omit<
+  UnbrandConvexIds<FunctionArgs<typeof api.patients.refundBalance>>,
+  'patientId'
+>;
+export type RefundPatientBalanceResponse = FunctionReturnType<
+  typeof api.patients.refundBalance
+>;
 export type RegenerateLinkResponse = FunctionReturnType<
   typeof api.patients.regenerateLink
 >;

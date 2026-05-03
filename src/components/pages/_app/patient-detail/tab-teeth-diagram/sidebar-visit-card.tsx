@@ -86,6 +86,7 @@ interface SidebarCardFooterProps {
   totalPrice: number | string;
   invoiceId?: string | null;
   invoicePaidAmount?: number | string | null;
+  canViewInvoiceAmount?: boolean;
   canPay: boolean;
   payLabel: string;
   onPayInvoice?: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -104,10 +105,14 @@ export function SidebarCardFooter(props: SidebarCardFooterProps) {
         <span translate="no" className="text-text-primary">
           {formatCurrency(total)}
         </span>
-        <span className="font-normal text-text-secondary">/</span>
-        <span translate="no" className="text-success">
-          {formatCurrencyAmountOnly(paid)}
-        </span>
+        {props.canViewInvoiceAmount !== false ? (
+          <>
+            <span className="font-normal text-text-secondary">/</span>
+            <span translate="no" className="text-success">
+              {formatCurrencyAmountOnly(paid)}
+            </span>
+          </>
+        ) : null}
       </div>
       <Button
         type="button"
@@ -154,6 +159,10 @@ export function SidebarGhostAction(props: SidebarGhostActionProps) {
       </span>
     </Button>
   );
+}
+
+function SidebarGhostActionPlaceholder() {
+  return <div aria-hidden="true" className="h-0" />;
 }
 
 interface SidebarVisitCardHeaderProps {
@@ -235,18 +244,25 @@ function SidebarVisitCardSection(props: { children: React.ReactNode }) {
 }
 
 function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
+  const isSingleBranchMode = props.branches.length === 1;
+
   return (
     <div className="grid grid-cols-2 gap-1">
-      <BranchPickerPopover
-        visit={props.visit}
-        branches={props.branches}
-        currentBranch={props.sidebarVisitCard.currentBranch}
-        isOpen={props.sidebarVisitCard.isBranchPopoverOpen}
-        onOpenChange={props.sidebarVisitCard.setIsBranchPopoverOpen}
-        onSelect={props.sidebarVisitCard.handleBranchSelect}
-        t={props.t}
-        triggerClassName={visitCardChipClass}
-      />
+      {!isSingleBranchMode && (
+        <BranchPickerPopover
+          visit={props.visit}
+          branches={props.branches}
+          currentBranch={props.sidebarVisitCard.currentBranch}
+          isOpen={props.sidebarVisitCard.isBranchPopoverOpen}
+          onOpenChange={props.sidebarVisitCard.setIsBranchPopoverOpen}
+          onSelect={props.sidebarVisitCard.handleBranchSelect}
+          t={props.t}
+          triggerClassName={visitCardChipClass}
+          interactionDisabled={
+            props.sidebarVisitCard.branchPickerInteractionDisabled
+          }
+        />
+      )}
       <DentistPickerPopover
         visit={props.visit}
         dentists={props.dentists}
@@ -255,7 +271,13 @@ function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
         onOpenChange={props.sidebarVisitCard.setIsDentistPopoverOpen}
         onSelect={props.sidebarVisitCard.handleDentistSelect}
         t={props.t}
-        triggerClassName={visitCardChipClass}
+        triggerClassName={cn(
+          visitCardChipClass,
+          isSingleBranchMode && 'col-span-2'
+        )}
+        interactionDisabled={
+          props.sidebarVisitCard.dentistPickerInteractionDisabled
+        }
       />
       <SidebarSummaryChip
         icon={ToothIcon}
@@ -279,6 +301,7 @@ interface SidebarVisitCardProps {
   onDelete: () => void;
   onPayInvoice?: () => Promise<void>;
   hasPaymentPermission?: boolean;
+  canViewInvoice?: boolean;
   onUpdateVisit: TeethDiagramHook['updateVisit'];
   stockItems: VisitStockItem[];
   dentists: TeethDiagramHook['dentistOptions'];
@@ -288,6 +311,7 @@ interface SidebarVisitCardProps {
   useVisits?: boolean;
   variant?: 'standalone' | 'nested';
   onAddVisit?: () => void;
+  reserveAddVisitSlot?: boolean;
   isAddVisitDisabled?: boolean;
   isNotificationHighlighted?: boolean;
 }
@@ -312,7 +336,10 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
   const layoutEnabled = !isNested;
   const showVisitHeader = isNested || showVisits;
   const showAddVisitButton = layoutEnabled && !!props.onAddVisit;
+  const showAddVisitSlot =
+    layoutEnabled && (showAddVisitButton || props.reserveAddVisitSlot);
   const showFooter = layoutEnabled;
+  const canViewInvoice = props.canViewInvoice ?? true;
   const cardDir = i18n.dir() as 'rtl' | 'ltr';
   const visitBodyStyle = isNested
     ? NESTED_VISIT_BODY_STYLE
@@ -411,6 +438,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
               }}
             />
           </div>
+        ) : showAddVisitSlot ? (
+          <SidebarGhostActionPlaceholder />
         ) : null}
       </div>
       {showFooter ? (
@@ -418,8 +447,10 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
           totalPrice={visit.totalPrice}
           invoiceId={visit.invoiceId}
           invoicePaidAmount={visit.invoicePaidAmount}
+          canViewInvoiceAmount={canViewInvoice}
           canPay={
             sidebarVisitCard.canPayInvoice &&
+            canViewInvoice &&
             (props.hasPaymentPermission ?? true)
           }
           payLabel={props.t('teethDiagram.payInvoice')}

@@ -1,5 +1,6 @@
 import { BuildingsIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   Select,
   SelectContent,
@@ -34,8 +35,14 @@ export function StockBranchFilter(props: StockBranchFilterProps) {
         </SelectTrigger>
         <SelectContent align="end">
           {props.stockFilters.branches.map((branch) => (
-            <SelectItem key={branch.id} value={branch.id}>
-              {branch.name}
+            <SelectItem
+              key={branch.id}
+              value={branch.id}
+              itemLabel={branch.name}
+            >
+              <TruncateText className="w-fit min-w-0 max-w-56 text-start">
+                {branch.name}
+              </TruncateText>
             </SelectItem>
           ))}
         </SelectContent>
@@ -53,12 +60,17 @@ export function StockBranchFilter(props: StockBranchFilterProps) {
         disabled={props.disabled}
         className="min-w-40 max-w-[200px] [&>span:first-child]:min-w-0"
       >
-        <SelectValue placeholder={t('stock.filters.selectBranch')} />
+        <SelectValue
+          placeholder={t('stock.filters.selectBranch')}
+          className="w-fit min-w-0 max-w-40"
+        />
       </SelectTrigger>
       <SelectContent align="end">
         {props.stockFilters.branches.map((branch) => (
-          <SelectItem key={branch.id} value={branch.id}>
-            {branch.name}
+          <SelectItem key={branch.id} value={branch.id} itemLabel={branch.name}>
+            <TruncateText className="w-fit min-w-0 max-w-56 text-start">
+              {branch.name}
+            </TruncateText>
           </SelectItem>
         ))}
       </SelectContent>

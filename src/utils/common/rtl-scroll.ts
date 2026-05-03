@@ -25,13 +25,9 @@ function detectRtlScrollBehavior(): RtlScrollBehavior {
   if (scrollContainer.scrollLeft > 0) {
     rtlScrollBehaviorCache = 'default';
   } else {
-    // Firefox uses a negative scrollLeft range; nudging past 0 snaps back to 0.
-    // All current Chromium, WebKit, and Edge UAs with direction:rtl that accept a
-    // positive nudge use the same 0..max left coordinate as LTR; only the legacy
-    // "reverse" mapping is wrong (it breaks normalized scroll, hints, and arrow clicks).
     scrollContainer.scrollLeft = 1;
     rtlScrollBehaviorCache =
-      scrollContainer.scrollLeft === 0 ? 'negative' : 'default';
+      scrollContainer.scrollLeft === 0 ? 'negative' : 'reverse';
   }
 
   document.body.removeChild(scrollContainer);
@@ -43,6 +39,36 @@ export function getMaxScrollLeft(container: HTMLElement): number {
   return Math.max(0, container.scrollWidth - container.clientWidth);
 }
 
+export function normalizeRtlScrollLeft(
+  rawScrollLeft: number,
+  maxScrollLeft: number,
+  rtlBehavior: RtlScrollBehavior
+): number {
+  switch (rtlBehavior) {
+    case 'negative':
+      return rawScrollLeft + maxScrollLeft;
+    case 'reverse':
+      return maxScrollLeft - rawScrollLeft;
+    default:
+      return rawScrollLeft;
+  }
+}
+
+export function getRawRtlScrollLeft(
+  normalizedScrollLeft: number,
+  maxScrollLeft: number,
+  rtlBehavior: RtlScrollBehavior
+): number {
+  switch (rtlBehavior) {
+    case 'negative':
+      return normalizedScrollLeft - maxScrollLeft;
+    case 'reverse':
+      return maxScrollLeft - normalizedScrollLeft;
+    default:
+      return normalizedScrollLeft;
+  }
+}
+
 export function getNormalizedScrollLeft(container: HTMLElement): number {
   const maxScrollLeft = getMaxScrollLeft(container);
   if (maxScrollLeft <= SCROLL_EDGE_EPSILON) return 0;
@@ -51,10 +77,11 @@ export function getNormalizedScrollLeft(container: HTMLElement): number {
   if (direction !== 'rtl') return container.scrollLeft;
 
   const rtlBehavior = detectRtlScrollBehavior();
-  if (rtlBehavior === 'negative') {
-    return container.scrollLeft + maxScrollLeft;
-  }
-  return container.scrollLeft;
+  return normalizeRtlScrollLeft(
+    container.scrollLeft,
+    maxScrollLeft,
+    rtlBehavior
+  );
 }
 
 export function getRawScrollLeft(
@@ -70,10 +97,7 @@ export function getRawScrollLeft(
   if (direction !== 'rtl') return clampedScrollLeft;
 
   const rtlBehavior = detectRtlScrollBehavior();
-  if (rtlBehavior === 'negative') {
-    return clampedScrollLeft - maxScrollLeft;
-  }
-  return clampedScrollLeft;
+  return getRawRtlScrollLeft(clampedScrollLeft, maxScrollLeft, rtlBehavior);
 }
 
 export { SCROLL_EDGE_EPSILON };

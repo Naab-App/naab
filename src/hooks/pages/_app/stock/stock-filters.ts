@@ -50,6 +50,8 @@ export function useStockFilters() {
   return {
     branches,
     selectedBranchId: branchId ?? defaultBranchId,
+    isSingleBranchMode:
+      (branchesQuery.data?.meta.total ?? branches.length) === 1,
     handleBranchChange
   };
 }

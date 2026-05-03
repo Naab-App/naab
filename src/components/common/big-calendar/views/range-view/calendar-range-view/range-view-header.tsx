@@ -16,7 +16,7 @@ interface RangeViewHeaderProps {
 export function RangeViewHeader(props: RangeViewHeaderProps) {
   return (
     <div>
-      <div className="relative z-20 flex border-b border-border/80">
+      <div className="relative z-20 flex border-b border-border/80 bg-background">
         <div className="min-w-[60px] w-12 md:w-18 shrink-0">
           <TimeZoneSelector
             value={props.timeZone}

@@ -61,6 +61,11 @@ export function canAccess(
   if ('allOf' in requirement) {
     return hasAllPermission(data, requirement.allOf);
   }
+  if ('satisfyAnyGroup' in requirement) {
+    return requirement.satisfyAnyGroup.some((group) =>
+      hasAllPermission(data, group)
+    );
+  }
 
   return true;
 }

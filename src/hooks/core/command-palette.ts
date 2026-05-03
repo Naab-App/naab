@@ -37,6 +37,8 @@ import {
 } from '@/constants/core/command-palette';
 import { useDebounce } from '@/hooks/common/debounce';
 import { useDirection } from '@/hooks/common/direction';
+import { usePermissions } from '@/hooks/common/permissions';
+import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import {
   type EntityActionType,
   useEntityActions
@@ -174,6 +176,8 @@ export function useCommandPalette() {
   );
 
   const close = useCallback(() => closeDialog('commandPalette'), [closeDialog]);
+  const palettePermissions = usePermissions();
+  const clinicalPalette = useVisitsTreatmentPlansPermissions();
 
   const prefetchUnifiedEntitySearch = useCallback(
     (params: CommandPaletteUnifiedEntitySearchQueryParams) => {
@@ -735,6 +739,9 @@ export function useCommandPalette() {
 
     return buildPatientTabsItems({
       patientId: currentLevel.patientId,
+      clinicalTabsAllowed: palettePermissions.isPermissionsReady
+        ? clinicalPalette.canView
+        : undefined,
       onSelectTab: (tab) => {
         close();
         router.navigate({
@@ -744,41 +751,51 @@ export function useCommandPalette() {
         });
       }
     });
-  }, [currentLevel, close, router]);
+  }, [clinicalPalette.canView, currentLevel, close, palettePermissions.isPermissionsReady, router]);
 
   const augmentedRootGroups = useMemo<CommandPaletteGroup[]>(() => {
     return COMMAND_PALETTE_GROUPS.map((group) => {
-      const filteredItems = group.items.map((item) => {
-        const itemWithPrefetch = withItemPrefetch(
-          item,
-          getNavigationItemUnifiedSearchPrefetchParams(item)
-        );
+      const filteredItems = group.items
+        .filter((item) => {
+          if (!item.permissionRequirement) {
+            return true;
+          }
+          return (
+            palettePermissions.isPermissionsReady &&
+            palettePermissions.canAccess(item.permissionRequirement)
+          );
+        })
+        .map((item) => {
+          const itemWithPrefetch = withItemPrefetch(
+            item,
+            getNavigationItemUnifiedSearchPrefetchParams(item)
+          );
 
-        if (item.id === 'navigation.patients') {
-          return { ...itemWithPrefetch, onOpenSubLevel: openPatientsLevel };
-        }
-        if (item.id === 'navigation.settings') {
-          return { ...itemWithPrefetch, onOpenSubLevel: openSettingsLevel };
-        }
-        if (item.id === 'navigation.sales') {
-          return { ...itemWithPrefetch, onOpenSubLevel: openSalesLevel };
-        }
-        if (item.id === 'navigation.staff') {
-          return { ...itemWithPrefetch, onOpenSubLevel: openStaffLevel };
-        }
+          if (item.id === 'navigation.patients') {
+            return { ...itemWithPrefetch, onOpenSubLevel: openPatientsLevel };
+          }
+          if (item.id === 'navigation.settings') {
+            return { ...itemWithPrefetch, onOpenSubLevel: openSettingsLevel };
+          }
+          if (item.id === 'navigation.sales') {
+            return { ...itemWithPrefetch, onOpenSubLevel: openSalesLevel };
+          }
+          if (item.id === 'navigation.staff') {
+            return { ...itemWithPrefetch, onOpenSubLevel: openStaffLevel };
+          }
 
-        const entityNavItem = ENTITY_LIST_NAV_ITEMS.find(
-          (n) => n.id === item.id
-        );
-        if (entityNavItem) {
-          return {
-            ...itemWithPrefetch,
-            onOpenSubLevel: () => openEntityListLevel(entityNavItem.entityType)
-          };
-        }
+          const entityNavItem = ENTITY_LIST_NAV_ITEMS.find(
+            (n) => n.id === item.id
+          );
+          if (entityNavItem) {
+            return {
+              ...itemWithPrefetch,
+              onOpenSubLevel: () => openEntityListLevel(entityNavItem.entityType)
+            };
+          }
 
-        return itemWithPrefetch;
-      });
+          return itemWithPrefetch;
+        });
 
       const sortedItems = filteredItems.sort((a, b) => {
         const aIsDashboard = a.id === 'navigation.dashboard';
@@ -802,6 +819,8 @@ export function useCommandPalette() {
     openSettingsLevel,
     openStaffLevel,
     openEntityListLevel,
+    palettePermissions.canAccess,
+    palettePermissions.isPermissionsReady,
     withItemPrefetch
   ]);
 

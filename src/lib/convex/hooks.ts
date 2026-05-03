@@ -43,13 +43,6 @@ export interface ReactMutationLoose<
   (
     args: UnbrandConvexIds<FunctionArgs<Mutation>>
   ): Promise<FunctionReturnType<Mutation>>;
-  withOptimisticUpdate(
-    optimistic: import('convex/react').ReactMutation<Mutation>['withOptimisticUpdate'] extends (
-      o: infer O
-    ) => unknown
-      ? O
-      : never
-  ): ReactMutationLoose<Mutation>;
 }
 
 function wrapMutation<M extends FunctionReference<'mutation'>>(
@@ -57,14 +50,6 @@ function wrapMutation<M extends FunctionReference<'mutation'>>(
 ): ReactMutationLoose<M> {
   const wrapped = (args: UnbrandConvexIds<FunctionArgs<M>>) =>
     m(args as FunctionArgs<M>);
-
-  Object.assign(wrapped, {
-    withOptimisticUpdate: (
-      optimistic: Parameters<
-        import('convex/react').ReactMutation<M>['withOptimisticUpdate']
-      >[0]
-    ) => wrapMutation(m.withOptimisticUpdate(optimistic))
-  });
 
   return wrapped as ReactMutationLoose<M>;
 }

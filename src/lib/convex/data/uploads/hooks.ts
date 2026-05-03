@@ -1,4 +1,8 @@
 import { api as convexApi } from '@/lib/convex/api';
+import {
+  applyCurrentUserImageToCache,
+  syncClinicLogoUploadToCache
+} from '@/lib/convex/cache-updates';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { queries as uploadQueries } from '@/lib/convex/data/uploads/queries';
 import type {
@@ -28,7 +32,7 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export const hooks = {
   useUploadConfig: (options?: UploadsQueryOptions) => {
@@ -99,6 +103,7 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const saveCurrentUserAvatar = useConvexMutation(
       convexApi.uploads.saveCurrentUserAvatar
     );
@@ -106,7 +111,14 @@ export const hooks = {
     return useConvexMutationRequest({
       mutation: (body: SaveCurrentUserAvatarRequest) =>
         saveCurrentUserAvatar(body),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        applyCurrentUserImageToCache(
+          queryClient,
+          data.imageUrl === null ? undefined : data.imageUrl
+        );
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -117,6 +129,7 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const removeCurrentUserAvatar = useConvexMutation(
       convexApi.uploads.removeCurrentUserAvatar
     );
@@ -124,7 +137,14 @@ export const hooks = {
     return useConvexMutationRequest({
       mutation: (body: RemoveCurrentUserAvatarRequest) =>
         removeCurrentUserAvatar(body),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        applyCurrentUserImageToCache(
+          queryClient,
+          data.imageUrl === null ? undefined : data.imageUrl
+        );
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -135,11 +155,16 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const saveClinicLogo = useConvexMutation(convexApi.uploads.saveClinicLogo);
 
     return useConvexMutationRequest({
       mutation: (body: SaveClinicLogoRequest) => saveClinicLogo(body),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await syncClinicLogoUploadToCache(queryClient, data.logoUrl);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -150,13 +175,21 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const removeClinicLogo = useConvexMutation(
       convexApi.uploads.removeClinicLogo
     );
 
     return useConvexMutationRequest({
       mutation: (body: RemoveClinicLogoRequest) => removeClinicLogo(body),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await syncClinicLogoUploadToCache(
+          queryClient,
+          data.logoUrl === null ? null : data.logoUrl
+        );
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 

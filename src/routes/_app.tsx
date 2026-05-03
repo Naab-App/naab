@@ -7,6 +7,7 @@ import {
 import { AppHeader } from '@/components/core/app-header';
 import { Sidebar } from '@/components/pages/_app/side-bar/sidebar';
 import { useDocumentTitle } from '@/hooks/core/document-title';
+import { useRoutePermissionRedirect } from '@/hooks/core/route-permission-redirect';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/utils/common/cn';
 import { guardProtectedAppRoute } from '@/utils/core/route-guards';
@@ -22,6 +23,7 @@ export const Route = createFileRoute('/_app')({
 function RouteComponent() {
   useDocumentTitle();
   const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
+  const routePermissionRedirect = useRoutePermissionRedirect();
   const shellScrollClass = useRouterState({
     select: (s) =>
       s.location.pathname === '/'
@@ -29,7 +31,7 @@ function RouteComponent() {
         : 'overflow-x-hidden overflow-y-auto'
   });
 
-  if (isLoggingOut) {
+  if (isLoggingOut || routePermissionRedirect.isDenied) {
     return (
       <main className="flex overflow-y-hidden h-dvh items-center justify-center">
         <div className="h-1 w-32 rounded-full bg-muted animate-pulse" />

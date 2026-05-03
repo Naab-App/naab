@@ -461,7 +461,11 @@ export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
                   return (
                     <TableCell
                       key={cell.id}
-                      className={cn(CELL_BASE_CLASSES, alignClasses.text)}
+                      className={cn(
+                        CELL_BASE_CLASSES,
+                        alignClasses.text,
+                        cell.column.id === 'actions' && 'px-1 py-1'
+                      )}
                       style={{ width, minWidth, maxWidth }}
                     >
                       {cellContent}

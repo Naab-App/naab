@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   type InvoiceListItem,
   type InvoicePersonSummary,
@@ -30,12 +30,6 @@ export function usePaymentDetailsDialog() {
   const [isOpen, setIsOpen] = useState(false);
   const [invoice, setInvoice] = useState<InvoiceListItem | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
-  const [optimisticInvoiceId, setOptimisticInvoiceId] = useState<string | null>(
-    null
-  );
-  const [optimisticBillingPatientId, setOptimisticBillingPatientId] = useState<
-    string | null
-  >(null);
 
   const queryClient = useQueryClient();
   const updateInvoiceBillingPatient =
@@ -46,14 +40,8 @@ export function usePaymentDetailsDialog() {
   const invoicePatient: InvoiceParty | null = invoiceSnapshot?.patient ?? null;
   const familyHeadPatient: InvoiceParty | null =
     invoiceSnapshot?.familyHeadPatient ?? null;
-  const fetchedBillingPatient: InvoiceParty | null =
+  const billingPatient: InvoiceParty | null =
     invoiceSnapshot?.billingPatient ?? invoicePatient;
-  const optimisticBillingPatient =
-    invoiceSnapshot?.id === optimisticInvoiceId
-      ? ([invoicePatient, familyHeadPatient].find(
-          (patient) => patient?.id === optimisticBillingPatientId
-        ) ?? fetchedBillingPatient)
-      : fetchedBillingPatient;
   const canToggleBillingPatient = !!(
     invoiceSnapshot?.id &&
     invoicePatient?.id &&
@@ -61,8 +49,7 @@ export function usePaymentDetailsDialog() {
     familyHeadPatient.id !== invoicePatient.id
   );
   const isBillingToFamilyHead = !!(
-    canToggleBillingPatient &&
-    optimisticBillingPatient?.id === familyHeadPatient?.id
+    canToggleBillingPatient && billingPatient?.id === familyHeadPatient?.id
   );
 
   const subtotal = invoiceSnapshot
@@ -93,31 +80,6 @@ export function usePaymentDetailsDialog() {
       ? new Date(invoiceSnapshot.updatedAt)
       : new Date();
 
-  useEffect(() => {
-    setOptimisticInvoiceId(null);
-    setOptimisticBillingPatientId(null);
-  }, [invoice?.id]);
-
-  useEffect(() => {
-    if (
-      !invoiceSnapshot ||
-      invoiceSnapshot.id !== optimisticInvoiceId ||
-      !optimisticBillingPatientId
-    ) {
-      return;
-    }
-
-    if (fetchedBillingPatient?.id === optimisticBillingPatientId) {
-      setOptimisticInvoiceId(null);
-      setOptimisticBillingPatientId(null);
-    }
-  }, [
-    fetchedBillingPatient?.id,
-    invoiceSnapshot,
-    optimisticBillingPatientId,
-    optimisticInvoiceId
-  ]);
-
   const openDialog = useCallback((invoiceData: InvoiceListItem) => {
     setInvoice(invoiceData);
     setIsOpen(true);
@@ -138,13 +100,6 @@ export function usePaymentDetailsDialog() {
       return;
     }
 
-    const nextBillingPatient = isBillingToFamilyHead
-      ? invoicePatient
-      : familyHeadPatient;
-
-    setOptimisticInvoiceId(invoiceSnapshot.id);
-    setOptimisticBillingPatientId(nextBillingPatient.id);
-
     try {
       const updatedInvoice = await updateInvoiceBillingPatient.mutateAsync({
         invoiceId: invoiceSnapshot.id,
@@ -157,11 +112,7 @@ export function usePaymentDetailsDialog() {
         updatedInvoice
       );
       setInvoice(updatedInvoice as InvoiceListItem);
-      setOptimisticInvoiceId(null);
-      setOptimisticBillingPatientId(null);
     } catch (error) {
-      setOptimisticInvoiceId(null);
-      setOptimisticBillingPatientId(null);
       toast.error(getAppErrorMessage(error));
     }
   }, [
@@ -193,9 +144,9 @@ export function usePaymentDetailsDialog() {
     isOpen,
     invoice: invoiceSnapshot,
     invoicePatient,
-    billingPatient: optimisticBillingPatient,
+    billingPatient,
     familyHeadPatient,
-    billToName: optimisticBillingPatient?.fullName ?? '-',
+    billToName: billingPatient?.fullName ?? '-',
     canToggleBillingPatient,
     isBillingToFamilyHead,
     subtotal,

@@ -3,17 +3,15 @@ import { useSession } from '@/lib/convex/data/auth';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as treatmentsHooks } from '@/lib/convex/data/treatments';
-import type {
-  AddToothTreatmentRequest,
-  CreateVisitRequest,
-  UpdateVisitRequest,
-  VisitListFilters,
-  VisitResponse,
-  VisitStockItemResponse
-} from '@/lib/convex/data/visits';
 import {
+  type AddToothTreatmentRequest,
   type BatchSyncDentistContext,
   type BatchSyncRequest,
+  type CreateVisitRequest,
+  type UpdateVisitRequest,
+  type VisitListFilters,
+  type VisitResponse,
+  type VisitStockItemResponse,
   hooks as visitsHooks
 } from '@/lib/convex/data/visits';
 import { useSearch } from '@tanstack/react-router';
@@ -25,6 +23,7 @@ import { BALANCE_SYSTEM_ENABLED } from '@/constants/core/feature-flags';
 import { useDebounce } from '@/hooks/common/debounce';
 import { useDefaultBranchId } from '@/hooks/common/default-branch';
 import { usePermissions } from '@/hooks/common/permissions';
+import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
@@ -592,9 +591,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     patientId,
     normalizedVisitIdFromUrl
   );
-  const initialVisitIdFromUrlRef = useRef<string | null>(
-    initialVisitIdFromUrl
-  );
+  const initialVisitIdFromUrlRef = useRef<string | null>(initialVisitIdFromUrl);
   const initializedPatientIdRef = useRef(patientId);
 
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(
@@ -640,6 +637,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const sessionQuery = useSession();
   const permissions = usePermissions();
+  const clinical = useVisitsTreatmentPlansPermissions();
   const currentUserId = sessionQuery.data?.user?.id;
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
@@ -1274,6 +1272,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       if (!targetVisitId) {
         const draftVisit = visits.find((v) => v.status === 'draft');
         if (draftVisit) {
+          if (!clinical.canMutateVisitForDentist(draftVisit.dentistId)) {
+            return;
+          }
           targetVisitId = draftVisit.id;
           targetVisit = draftVisit;
           setSelectedVisitId(draftVisit.id);
@@ -1288,6 +1289,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         const branchId = defaultBranchId;
         const dentistId = defaultDentistId;
         if (!branchId || !dentistId) return;
+        if (!clinical.canCreateEditForDentist(dentistId)) return;
 
         const newVisitTempId = generateTempId();
         visitRenderIdsRef.current.set(newVisitTempId, newVisitTempId);
@@ -1330,6 +1332,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         return;
       }
 
+      if (targetVisit && !clinical.canMutateVisitForDentist(targetVisit.dentistId)) {
+        return;
+      }
+
       const hasExistingAssignment = targetVisit?.toothTreatments.some(
         (tt) => tt.toothNumber === toothNumber && tt.treatmentId === treatmentId
       );
@@ -1364,6 +1370,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       });
     },
     [
+      clinical,
       selectedVisitId,
       visits,
       patientId,
@@ -1515,13 +1522,38 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const handleUpdateVisit = useCallback(
     (visitId: string, body: Partial<UpdateVisitRequest>) => {
+      const visitRow = visits.find((v) => v.id === visitId);
+      if (visitRow) {
+        if (!clinical.canMutateVisitForDentist(visitRow.dentistId)) {
+          return;
+        }
+
+        const nextDentistId =
+          typeof body.dentistId === 'string' ? body.dentistId : visitRow.dentistId;
+
+        if (body.dentistId !== undefined && body.dentistId !== visitRow.dentistId) {
+          if (!clinical.canChangeAssignedDentist) {
+            return;
+          }
+
+          if (!clinical.canMutateVisitForDentist(nextDentistId)) {
+            return;
+          }
+        }
+      }
+
       applyVisitUpdate(visitId, body);
     },
-    [applyVisitUpdate]
+    [applyVisitUpdate, clinical, visits]
   );
 
   const handleDeleteVisit = useCallback(
     (visitId: string) => {
+      const visitRow = visits.find((v) => v.id === visitId);
+      if (visitRow && !clinical.canDeleteVisitForDentist(visitRow.dentistId)) {
+        return;
+      }
+
       if (selectedVisitId === visitId) {
         const sortedVisits = [...visits].sort((a, b) => {
           return getVisitSortTimestamp(a) - getVisitSortTimestamp(b);
@@ -1569,7 +1601,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         return next;
       });
     },
-    [selectedVisitId, visits]
+    [
+      clinical,
+      selectedVisitId,
+      visits
+    ]
   );
 
   const handleCreateVisit = useCallback(
@@ -1577,6 +1613,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       const branchId = defaultBranchId;
       const dentistId = defaultDentistId;
       if (!branchId || !dentistId) return;
+      if (!clinical.canView || !clinical.canCreateEditForDentist(dentistId)) return;
 
       const tempId = generateTempId();
       visitRenderIdsRef.current.set(tempId, tempId);
@@ -1615,7 +1652,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
       return { tempId, scheduledAt, endTime };
     },
-    [patientId, defaultBranchId, defaultDentistId, useVisits]
+    [patientId, clinical, defaultBranchId, defaultDentistId, useVisits]
   );
 
   useEffect(() => {
@@ -1977,6 +2014,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
     dentistOptions,
     defaultDentistId,
+    defaultBranchId,
     branchOptions,
     setVisitFilters,
 

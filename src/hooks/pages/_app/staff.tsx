@@ -21,6 +21,8 @@ import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common/permissions';
 import {
   type EditDentistData,
   useEditDentistDialog
@@ -106,13 +108,23 @@ function isStaffDentist(staff: StaffMember): boolean {
   return staff.role === 'dentist' || !!staff.dentistId;
 }
 
+function canOpenOwnerDentistDialog(staff: StaffMember): boolean {
+  return (
+    staff.status === 'active' && staff.role === 'owner' && !!staff.dentistId
+  );
+}
+
 export type StaffHook = ReturnType<typeof useStaff>;
 
 export function useStaff(props: StaffPropsHook) {
   const { t, i18n } = useTranslation();
   const { tabFilter, onTabFilterChange } = props;
+  const permissions = usePermissions();
   const locale = i18n.language as 'ar' | 'en';
   const dateLocale = locale === 'ar' ? ar : enUS;
+  const canEditStaffPermissions =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.ROLES_UPDATE);
 
   const editStaffDialog = useEditStaffDialog({
     dentistsData: props.dentistsData ?? null
@@ -533,14 +545,35 @@ export function useStaff(props: StaffPropsHook) {
         return;
       }
 
+      if (canOpenOwnerDentistDialog(staff)) {
+        openEditDentistDialog(staff);
+
+        return;
+      }
+
+      if (staff.role === 'owner' || !canEditStaffPermissions) {
+        return;
+      }
+
       props.onActiveStaffClick?.(staff);
     },
-    [props.onActiveStaffClick]
+    [canEditStaffPermissions, openEditDentistDialog, props.onActiveStaffClick]
   );
 
-  const isRowClickable = useCallback((staff: StaffMember) => {
-    return staff.status === 'active';
-  }, []);
+  const isRowClickable = useCallback(
+    (staff: StaffMember) => {
+      if (staff.status !== 'active') {
+        return false;
+      }
+
+      if (canOpenOwnerDentistDialog(staff)) {
+        return true;
+      }
+
+      return staff.role !== 'owner' && canEditStaffPermissions;
+    },
+    [canEditStaffPermissions]
+  );
 
   return {
     columns,
@@ -560,6 +593,7 @@ export function useStaff(props: StaffPropsHook) {
       (props.isFetching ?? false) ||
       inviteMemberDialog.isMutating ||
       isPromotingMember,
+    canEditStaffPermissions,
     onRowClick: handleRowClick,
     isRowClickable
   };

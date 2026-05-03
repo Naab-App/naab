@@ -1,4 +1,5 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import type { TableSortHook } from '@/hooks/common/sorting';
 import type { TreatmentsHook } from '@/hooks/pages/_app/treatments';
@@ -23,6 +24,7 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
       isFetching={props.treatments.isFetching}
       tabs={props.treatments.tabs}
       action={props.treatments.action}
+      actionPermission={{ permission: PERMISSIONS.TREATMENTS_CREATE }}
       rowActions={props.treatments.rowActions}
       labels={props.treatments.labels}
       isSourceEmpty={props.isSourceEmpty}
@@ -31,6 +33,7 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
       tabFilter={props.treatments.tabFilter}
       onTabFilterChange={props.treatments.handleTabFilterChange}
       onRowClick={props.treatments.handleRowClick}
+      isRowClickable={() => props.treatments.canUpdateTreatments}
       highlightedRowId={props.highlightedRowId}
       onHighlightHandled={props.onHighlightHandled}
       searchResetToken={props.highlightedRowId}

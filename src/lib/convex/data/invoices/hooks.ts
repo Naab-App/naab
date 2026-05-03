@@ -1,4 +1,8 @@
 import { api as convexApi } from '@/lib/convex/api';
+import {
+  invalidateInvoiceConvexQueries,
+  invalidateVisitConvexQueries
+} from '@/lib/convex/cache-updates';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import type {
   AddInvoicePaymentRequest,
@@ -20,7 +24,7 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 function parseAmount(value: number | string) {
   const parsed =
@@ -85,22 +89,32 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const createInvoice = useConvexMutation(convexApi.invoices.create);
 
     return useConvexMutationRequest({
       mutation: (body: CreateInvoiceRequest) => createInvoice(body),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateInvoiceConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
   useDeleteInvoice: (
     options?: MutationCallbacks<DeleteInvoiceResponse, DeleteInvoiceRequest, void>
   ) => {
+    const queryClient = useQueryClient();
     const deleteInvoice = useConvexMutation(convexApi.invoices.remove);
 
     return useConvexMutationRequest({
       mutation: (body: DeleteInvoiceRequest) => deleteInvoice(body),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateInvoiceConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -111,6 +125,7 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const updateBillingPatient = useConvexMutation(
       convexApi.invoices.updateBillingPatient
     );
@@ -121,7 +136,11 @@ export const hooks = {
           invoiceId,
           billingPatientId: body.billingPatientId
         }),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateInvoiceConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -132,6 +151,7 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const createPayment = useConvexMutation(convexApi.payments.create);
 
     return useConvexMutationRequest({
@@ -151,7 +171,12 @@ export const hooks = {
             : undefined
         });
       },
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateInvoiceConvexQueries(queryClient);
+        await invalidateVisitConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -162,6 +187,7 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const updatePayment = useConvexMutation(convexApi.payments.update);
 
     return useConvexMutationRequest({
@@ -171,18 +197,29 @@ export const hooks = {
           amount: parseAmount(body.amount)
         });
       },
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateInvoiceConvexQueries(queryClient);
+        await invalidateVisitConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
   useDeleteInvoicePayment: (
     options?: MutationCallbacks<DeleteInvoicePaymentResponse, string, void>
   ) => {
+    const queryClient = useQueryClient();
     const deletePayment = useConvexMutation(convexApi.payments.remove);
 
     return useConvexMutationRequest({
       mutation: (paymentId: string) => deletePayment({ paymentId }),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateInvoiceConvexQueries(queryClient);
+        await invalidateVisitConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   }
 };

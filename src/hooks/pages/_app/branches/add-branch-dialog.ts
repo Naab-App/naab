@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type BranchListResponse,
   hooks as branchesHooks
@@ -14,10 +14,20 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
+import {
+  ALL_BRANCH_STOCK_SCOPE_VALUE,
+  useStockBranchScopeStore
+} from '@/stores/stock-branch-scope';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/utils/common/normalize-israel-palestine-phone';
 
 export type BranchToEdit = BranchListResponse['data'][number];
 export type UseAddBranchDialogHook = ReturnType<typeof useAddBranchDialog>;
+
+interface UseAddBranchDialogOptions {
+  isPermissionsReady: boolean;
+  canCreateBranches: boolean;
+  canUpdateBranches: boolean;
+}
 
 function toOptionalTrimmedValue(value: string | undefined): string | undefined {
   const trimmedValue = value?.trim();
@@ -28,14 +38,18 @@ function toOptionalTrimmedValue(value: string | undefined): string | undefined {
   return trimmedValue;
 }
 
-export function useAddBranchDialog() {
+export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
   const { t } = useTranslation();
 
   const dialogOpenState = useDialogOpenState();
   const [editingBranch, setEditingBranch] = useState<BranchToEdit | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const permissionCloseToastShownRef = useRef(false);
 
   const isEditMode = !!editingBranch;
+  const hasRequiredPermission = isEditMode
+    ? options.canUpdateBranches
+    : options.canCreateBranches;
 
   const formSchema = useMemo(() => createAddBranchFormSchema(t), [t]);
   const form = useForm<AddBranchDialogFormSchema>({
@@ -53,6 +67,9 @@ export function useAddBranchDialog() {
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
   const createBranchMutation = branchesHooks.useCreateBranch();
   const updateBranchMutation = branchesHooks.useUpdateBranch();
+  const setStockBranchScope = useStockBranchScopeStore(
+    (state) => state.setStockBranchScope
+  );
 
   const openDialog = useCallback(
     (branch?: BranchToEdit) => {
@@ -79,6 +96,34 @@ export function useAddBranchDialog() {
     },
     [dialogOpenState.openDialog, form]
   );
+
+  useEffect(() => {
+    if (!dialogOpenState.isOpen) {
+      permissionCloseToastShownRef.current = false;
+
+      return;
+    }
+    if (!options.isPermissionsReady) {
+      return;
+    }
+    if (hasRequiredPermission) {
+      permissionCloseToastShownRef.current = false;
+
+      return;
+    }
+
+    dialogOpenState.closeDialog();
+    if (!permissionCloseToastShownRef.current) {
+      permissionCloseToastShownRef.current = true;
+      toast.error(t('branches.addBranchDialog.permissionLostToast'));
+    }
+  }, [
+    dialogOpenState.closeDialog,
+    dialogOpenState.isOpen,
+    hasRequiredPermission,
+    options.isPermissionsReady,
+    t
+  ]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     const phone = toOptionalTrimmedValue(values.phone);
@@ -107,6 +152,9 @@ export function useAddBranchDialog() {
           ...(address ? { address } : {}),
           isActive: values.isActive
         });
+        if (activeClinic?.id) {
+          setStockBranchScope(activeClinic.id, ALL_BRANCH_STOCK_SCOPE_VALUE);
+        }
         toast.success(t('toast.success.branchCreated'));
       }
 

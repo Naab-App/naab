@@ -8,7 +8,7 @@ import {
 
 interface LowStockListProps {
   items: LowStockBranchItem[];
-  onRestock: (item: LowStockBranchItem) => void;
+  onRestock?: (item: LowStockBranchItem) => void;
   showQuantity: boolean;
   branches?: BranchLookup[];
 }

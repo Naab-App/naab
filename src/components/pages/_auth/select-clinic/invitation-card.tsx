@@ -68,18 +68,21 @@ export function InvitationCard(props: InvitationCardProps) {
                 />
               </AvatarFallback>
             </Avatar>
-            <div className="flex flex-col gap-y-1 min-w-0">
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-y-1 overflow-hidden">
               <TruncateText
                 as="p"
-                className="text-text-primary !max-w-[140px] text-sm font-medium"
+                className="w-fit min-w-0 max-w-64 text-start text-sm font-medium text-text-primary"
               >
                 {props.item.name}
               </TruncateText>
-              <p className="text-text-secondary text-xs max-w-[220px] text-start truncate">
+              <TruncateText
+                as="p"
+                className="w-fit min-w-0 max-w-64 text-start text-xs text-text-secondary"
+              >
                 {t('selectClinic.invitations.roleLabel', {
                   role: t(`staff.roles.${props.item.role}`)
                 })}
-              </p>
+              </TruncateText>
             </div>
           </div>
           <div className="flex items-center shrink-0">

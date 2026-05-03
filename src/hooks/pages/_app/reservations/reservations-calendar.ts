@@ -23,6 +23,7 @@ import { toast } from 'sonner';
 import { RESERVATIONS_NOTIFICATION_HIGHLIGHT_STORAGE_KEY } from '@/constants/core/notifications-popover';
 import { useDeleteDialogState } from '@/hooks/common/delete-dialog-state';
 import { usePermissions } from '@/hooks/common/permissions';
+import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import { openCreateVisitWithValidation } from '@/stores/dialogs/selectors';
 import {
   type CreateVisitDialogOpenOptions,
@@ -233,28 +234,13 @@ export function useReservationsCalendar() {
       toast.error(getAppErrorMessage(error));
     }
   });
-  const { role, dentistId: currentUserDentistId } = usePermissions();
-  const isDentistRole = role.toLowerCase() === 'dentist';
-
-  const canInteractWithDentist = useCallback(
-    (targetDentistId?: string | null) => {
-      if (!isDentistRole) {
-        return true;
-      }
-      if (!currentUserDentistId || !targetDentistId) {
-        return false;
-      }
-
-      return targetDentistId === currentUserDentistId;
-    },
-    [currentUserDentistId, isDentistRole]
-  );
-
+  const { dentistId: currentUserDentistId } = usePermissions();
+  const clinical = useVisitsTreatmentPlansPermissions();
   const canCreateVisitForDentist = useCallback(
     (targetDentistId: string) => {
-      return canInteractWithDentist(targetDentistId);
+      return clinical.canCreateEditForDentist(targetDentistId);
     },
-    [canInteractWithDentist]
+    [clinical]
   );
 
   const baseDate = startOfDay(selectedDate);
@@ -338,25 +324,30 @@ export function useReservationsCalendar() {
     });
 
     const allDoctors = Array.from(doctorsMap.values());
+    const scopedDoctors =
+      clinical.canViewOwnScope && !clinical.canViewAllScope && currentUserDentistId
+        ? allDoctors.filter((d) => d.id === currentUserDentistId)
+        : allDoctors;
+
     if (!selectedDentistId) {
-      return allDoctors;
+      return scopedDoctors;
     }
 
-    const selectedIndex = allDoctors.findIndex(
+    const selectedIndex = scopedDoctors.findIndex(
       (doctor) => doctor.id === selectedDentistId
     );
     if (selectedIndex === -1) {
-      return allDoctors;
+      return scopedDoctors;
     }
 
-    const selectedDoctor = allDoctors[selectedIndex];
+    const selectedDoctor = scopedDoctors[selectedIndex];
 
     return [
       selectedDoctor,
-      ...allDoctors.slice(0, selectedIndex),
-      ...allDoctors.slice(selectedIndex + 1)
+      ...scopedDoctors.slice(0, selectedIndex),
+      ...scopedDoctors.slice(selectedIndex + 1)
     ];
-  }, [selectedDentistId, dentistsData, visitsData]);
+  }, [clinical, currentUserDentistId, selectedDentistId, dentistsData, visitsData]);
 
   const resolvedCalendarTimeZone =
     storedCalendar.timeZoneMode === 'manual'
@@ -366,12 +357,25 @@ export function useReservationsCalendar() {
   const events = useMemo(() => {
     if (!visitsData) return [];
 
-    return visitsData.data.map((visit) => {
-      const isReadOnly = !canInteractWithDentist(visit.dentistId);
+    const scopeOwnOnly =
+      clinical.canViewOwnScope && !clinical.canViewAllScope && currentUserDentistId;
+
+    const visitRows = scopeOwnOnly
+      ? visitsData.data.filter((v) => v.dentistId === currentUserDentistId)
+      : visitsData.data;
+
+    return visitRows.map((visit) => {
+      const isReadOnly = !clinical.canMutateVisitForDentist(visit.dentistId);
 
       return transformVisitToCalendarEvent(visit, isReadOnly);
     });
-  }, [canInteractWithDentist, visitsData]);
+  }, [
+    clinical,
+    clinical.canViewAllScope,
+    clinical.canViewOwnScope,
+    currentUserDentistId,
+    visitsData
+  ]);
 
   useEffect(() => {
     if (!reservationHighlightTarget) {
@@ -497,13 +501,22 @@ export function useReservationsCalendar() {
       if (event.isReadOnly) {
         return null;
       }
-      if (!canInteractWithDentist(event.dentistId)) {
+      if (!clinical.canMutateVisitForDentist(event.dentistId)) {
         return null;
       }
+      const isReassigning = targetDentistIds.some(
+        (targetDentistId) =>
+          targetDentistId && targetDentistId !== event.dentistId
+      );
+      if (isReassigning && !clinical.canChangeAssignedDentist) {
+        return null;
+      }
+
       if (
         targetDentistIds.some(
           (targetDentistId) =>
-            !targetDentistId || !canInteractWithDentist(targetDentistId)
+            !!targetDentistId &&
+            !clinical.canMutateVisitForDentist(targetDentistId)
         )
       ) {
         return null;
@@ -514,7 +527,24 @@ export function useReservationsCalendar() {
 
       return String(event.visitId);
     },
-    [canInteractWithDentist]
+    [clinical]
+  );
+
+  const getDeletableVisitId = useCallback(
+    (event: CalendarEvent) => {
+      if (event.isReadOnly) {
+        return null;
+      }
+      if (!clinical.canDeleteVisitForDentist(event.dentistId)) {
+        return null;
+      }
+      if (!event.visitId || !event.patientId) {
+        return null;
+      }
+
+      return String(event.visitId);
+    },
+    [clinical]
   );
 
   const updateVisit = useCallback(
@@ -662,9 +692,9 @@ export function useReservationsCalendar() {
   );
 
   const executeDeleteVisits = useCallback(
-    (events: CalendarEvent[]) => {
-      events.forEach((event) => {
-        const visitId = getMutableVisitId(event);
+    (eventsList: CalendarEvent[]) => {
+      eventsList.forEach((event) => {
+        const visitId = getDeletableVisitId(event);
         if (!visitId || !event.patientId) return;
 
         deleteVisitMutation.mutate({
@@ -673,7 +703,7 @@ export function useReservationsCalendar() {
         });
       });
     },
-    [deleteVisitMutation, getMutableVisitId]
+    [deleteVisitMutation, getDeletableVisitId]
   );
 
   const deleteDialog = useDeleteDialogState(executeDeleteVisits);
@@ -681,12 +711,12 @@ export function useReservationsCalendar() {
   const handleEventsDelete = useCallback(
     (eventsToDelete: CalendarEvent[]) => {
       const deletableEvents = eventsToDelete.filter(
-        (event) => getMutableVisitId(event) !== null
+        (event) => getDeletableVisitId(event) !== null
       );
 
       deleteDialog.open(deletableEvents);
     },
-    [deleteDialog.open, getMutableVisitId]
+    [deleteDialog.open, getDeletableVisitId]
   );
 
   const handlePatientArrivalChange = useCallback(
@@ -778,7 +808,7 @@ export function useReservationsCalendar() {
     handlePayInvoicePress: handlePayInvoicePress,
     handleEventDrop: handleEventDrop,
     handleEventResize: handleEventResize,
-    handleEventDoctorChange: !isDentistRole
+    handleEventDoctorChange: clinical.canChangeAssignedDentist
       ? handleEventDoctorChange
       : undefined,
     handleEventsDelete: handleEventsDelete,

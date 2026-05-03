@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table';
+import { TruncateText } from '@/components/common/truncate-text';
 
 interface RestockTableProps {
   items: RestockItem[];
@@ -74,8 +75,10 @@ export function RestockTable(props: RestockTableProps) {
             {hasItems ? (
               props.items.map((item) => (
                 <TableRow key={item.stockItemId} className="flex w-full">
-                  <TableCell className="flex-1 max-w-none flex items-center">
-                    <span className="font-medium">{item.name}</span>
+                  <TableCell className="flex min-w-0 flex-1 items-center">
+                    <TruncateText className="w-fit min-w-0 max-w-64 text-start font-medium">
+                      {item.name}
+                    </TruncateText>
                   </TableCell>
                   <TableCell className="w-32 flex items-center">
                     <div className="flex justify-center w-full">

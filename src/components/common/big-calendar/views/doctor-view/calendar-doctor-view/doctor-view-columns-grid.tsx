@@ -27,7 +27,6 @@ interface DoctorViewColumnsGridProps {
   selectedDayIndex: number;
   selectedDayWindow: CalendarDayWindow | null;
   timelineDays: Date[];
-  timeColumnWidth: number;
   workingHours: WorkingHours;
   disableDragDrop?: boolean;
   segmentsByDoctorId: Map<string, CalendarEventRenderSegment[]>;
@@ -63,7 +62,7 @@ export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
 
   return (
     <div
-      className="relative shrink-0"
+      className="relative shrink-0 overflow-hidden"
       style={{
         width: `${props.totalColumnsWidth}px`,
         height: `${props.totalRowsHeight}px`
@@ -74,8 +73,6 @@ export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
         lastVisibleHour={visibleHoursEndExclusive}
         days={props.timelineDays}
         timeZone={props.selectedTimeZone}
-        markerStickyOffsetPx={props.timeColumnWidth}
-        lineStickyOffsetPx={props.timeColumnWidth}
       />
       {props.doctors.map((doctor, doctorIndex) => {
         const doctorId = doctor.id;

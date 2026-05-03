@@ -151,7 +151,7 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
 
   return (
     <div
-      className="pointer-events-none absolute top-0"
+      className="pointer-events-none absolute top-0 overflow-hidden"
       style={{
         width: `${props.columnWidth}px`,
         transform: `translateX(${columnOffset}px)`,

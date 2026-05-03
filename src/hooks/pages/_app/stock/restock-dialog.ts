@@ -7,7 +7,10 @@ import {
 } from '@/lib/convex/data/stock';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDefaultBranchId } from '@/hooks/common/default-branch';
+import { usePermissions } from '@/hooks/common/permissions';
+import { canUseStockRestockAction } from '@/hooks/pages/_app/stock/stock-form-permissions';
 
 interface RestockItem extends BulkRestockItem {
   name: string;
@@ -24,6 +27,7 @@ export type RestockDialogHook = ReturnType<typeof useRestockDialog>;
 
 export function useRestockDialog() {
   const { t } = useTranslation();
+  const permissions = usePermissions();
   const [isOpen, setIsOpen] = React.useState(false);
   const [selectedBranchId, setSelectedBranchId] = React.useState<string>('');
   const [items, setItems] = React.useState<Map<string, RestockItem>>(new Map());
@@ -42,18 +46,37 @@ export function useRestockDialog() {
   const defaultBranchId = useDefaultBranchId(branches);
 
   const bulkRestock = stockHooks.useBulkRestock();
+  const canRefillStock = canUseStockRestockAction({
+    isPermissionsReady: permissions.isPermissionsReady,
+    hasStockUpdatePermission: permissions.hasPermission(
+      PERMISSIONS.STOCK_UPDATE
+    ),
+    hasStockRefillPermission: permissions.hasPermission(PERMISSIONS.STOCK_REFILL)
+  });
 
   const handleOpen = React.useCallback(() => {
+    if (!canRefillStock) {
+      toast.error(t('errors.permissionDenied'));
+
+      return;
+    }
+
     setSelectedBranchId(defaultBranchId ?? '');
     setItems(new Map());
     setNotes('');
     setRecordExpense(true);
     setHasAttemptedSubmit(false);
     setIsOpen(true);
-  }, [defaultBranchId]);
+  }, [canRefillStock, defaultBranchId, t]);
 
   const handleOpenWithItem = React.useCallback(
     (item: MinimalStockItem, branchId?: string) => {
+      if (!canRefillStock) {
+        toast.error(t('errors.permissionDenied'));
+
+        return;
+      }
+
       setSelectedBranchId(branchId ?? defaultBranchId ?? '');
       setNotes('');
       setRecordExpense(true);
@@ -73,8 +96,17 @@ export function useRestockDialog() {
       );
       setIsOpen(true);
     },
-    [defaultBranchId]
+    [canRefillStock, defaultBranchId, t]
   );
+
+  React.useEffect(() => {
+    if (!isOpen || !permissions.isPermissionsReady || canRefillStock) {
+      return;
+    }
+
+    setIsOpen(false);
+    toast.error(t('errors.permissionDenied'));
+  }, [canRefillStock, isOpen, permissions.isPermissionsReady, t]);
 
   React.useEffect(() => {
     if (!isOpen || selectedBranchId || !defaultBranchId) {
@@ -187,6 +219,7 @@ export function useRestockDialog() {
 
   return {
     isOpen,
+    canRefillStock,
     selectedBranchId,
     items: itemsArray,
     itemsMap: items,

@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/drawer';
 import type { SidebarVisitsHook } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
+import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 
 const loadDeleteConfirmationDialogModule = () =>
@@ -204,33 +205,31 @@ export function SidebarVisits(props: SidebarVisitsProps) {
         onOpenChange={setIsMobileSidebarOpen}
         direction={direction === 'rtl' ? 'right' : 'left'}
       >
-        <div
-          className="flex self-stretch items-end ps-3 pt-3"
-          style={{
-            paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))'
-          }}
-        >
-          <DrawerTrigger asChild>
-            <Button
-              type="button"
-              variant="primary"
-              size="equal"
-              roundness="full"
-              className="size-14 shrink-0 rounded-3xl shadow-sm transition-transform duration-200 active:scale-95"
-            >
-              {useVisits ? (
-                <CalendarBlankIcon className="size-6.5" weight="duotone" />
-              ) : (
-                <ReceiptIcon className="size-6.5" weight="duotone" />
-              )}
-              <span className="sr-only">
-                {useVisits
-                  ? t('patientDetail.tabs.visitHistory')
-                  : t('patientDetail.tabs.invoices')}
-              </span>
-            </Button>
-          </DrawerTrigger>
-        </div>
+        <DrawerTrigger asChild>
+          <Button
+            type="button"
+            variant="primary"
+            size="equal"
+            roundness="full"
+            className={cn(
+              'fixed z-40 size-14 shrink-0 rounded-3xl shadow-sm transition-transform duration-200 active:scale-95',
+              'bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]',
+              'ltr:end-[calc(0.75rem+env(safe-area-inset-end,0px))]',
+              'rtl:start-[calc(0.75rem+env(safe-area-inset-start,0px))]'
+            )}
+          >
+            {useVisits ? (
+              <CalendarBlankIcon className="size-6.5" weight="duotone" />
+            ) : (
+              <ReceiptIcon className="size-6.5" weight="duotone" />
+            )}
+            <span className="sr-only">
+              {useVisits
+                ? t('patientDetail.tabs.visitHistory')
+                : t('patientDetail.tabs.invoices')}
+            </span>
+          </Button>
+        </DrawerTrigger>
         <DrawerContent
           side={direction === 'rtl' ? 'right' : 'left'}
           showCloseButton={false}

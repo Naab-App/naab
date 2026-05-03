@@ -1,11 +1,15 @@
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import { useTranslation } from 'react-i18next';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useAttachmentsSection } from '@/hooks/pages/_app/patient-detail/attachments-section';
 import type { PatientAttachmentDropLayerHook } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
 import { usePatientAttachments } from '@/hooks/pages/_app/patient-detail/patient-attachments';
+import {
+  type RefundBalanceDialogHook,
+  useRefundBalanceDialog
+} from '@/hooks/pages/_app/patient-detail/refund-balance-dialog';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDateTime } from '@/utils/common/date-format';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 
 type BadgeVariant =
   | 'default'
@@ -23,11 +27,17 @@ export interface TabPatientInformationItem {
   isMonospace?: boolean;
   isPlaceholder?: boolean;
   badgeVariant?: BadgeVariant;
+  action?: {
+    label: string;
+    onClick: () => void;
+    disabled?: boolean;
+  };
   wide?: boolean;
 }
 
 interface TabPatientInformationOptions {
   patientDetail: PatientDetailHook;
+  refundBalanceDialog: RefundBalanceDialogHook;
 }
 
 export function useTabPatientInformation(
@@ -105,7 +115,15 @@ export function useTabPatientInformation(
             ? 'destructive'
             : Number(patient.availableBalance ?? 0) > 0
               ? 'success'
-              : 'default') as BadgeVariant
+              : 'default') as BadgeVariant,
+          action:
+            Number(patient.availableBalance ?? 0) > 0 &&
+            options.refundBalanceDialog.canRefund
+              ? {
+                  label: t('patientDetail.refundBalanceDialog.button'),
+                  onClick: options.refundBalanceDialog.openDialog
+                }
+              : undefined
         }
       ]
     : [];
@@ -229,8 +247,13 @@ export function useTabPatientInformationPage(
     openUploadDialog
   } = attachmentDropLayer;
 
+  const refundBalanceDialog = useRefundBalanceDialog({
+    patientId: options.patientDetail.patientId,
+    availableBalance: options.patientDetail.patient?.availableBalance ?? 0
+  });
   const tabPatientInformation = useTabPatientInformation({
-    patientDetail: options.patientDetail
+    patientDetail: options.patientDetail,
+    refundBalanceDialog
   });
   const patientAttachments = usePatientAttachments({
     patientDetail: options.patientDetail,
@@ -240,9 +263,9 @@ export function useTabPatientInformationPage(
     patientAttachments,
     patientId: options.patientDetail.patient?.id
   });
-
   return {
     ...tabPatientInformation,
+    refundBalanceDialog,
     isUploadDialogOpen: options.patientDetail.isUploadDialogOpen,
     canViewAttachments,
     canUploadAttachments,

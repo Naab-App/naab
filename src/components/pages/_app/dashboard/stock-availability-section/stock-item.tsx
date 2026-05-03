@@ -10,16 +10,17 @@ export type { LowStockBranchItem } from '@/@types/pages/_app/dashboard/stock-ava
 
 interface StockItemProps {
   item: LowStockBranchItem;
-  onRestock: (item: LowStockBranchItem) => void;
+  onRestock?: (item: LowStockBranchItem) => void;
   showQuantity: boolean;
   branches?: BranchLookup[];
 }
 
 export function StockItem(props: StockItemProps) {
   const { t } = useTranslation();
+  const canRestock = !!props.onRestock;
 
   const handleRestock = useCallback(() => {
-    props.onRestock(props.item);
+    props.onRestock?.(props.item);
   }, [props.onRestock, props.item]);
 
   const displayBranchName =
@@ -27,12 +28,8 @@ export function StockItem(props: StockItemProps) {
     props.branches?.find((b) => b.id === props.item.branchId)?.name ||
     '';
 
-  return (
-    <button
-      type="button"
-      className="group flex w-full cursor-pointer items-center justify-between rounded-lg bg-background-surface px-3 py-2 text-start outline-none transition-colors hover:bg-background-table-header focus-visible:ring-0.4 focus-visible:ring-border-default/50"
-      onClick={handleRestock}
-    >
+  const content = (
+    <>
       <div className="flex min-w-0 flex-1 flex-col gap-y-0.5 overflow-hidden">
         <TruncateText className="w-fit max-w-full text-text-primary text-sm font-medium">
           {props.item.stockItemName}
@@ -51,10 +48,30 @@ export function StockItem(props: StockItemProps) {
             })}
           </span>
         )}
-        <span className="rounded-lg bg-secondary px-4 py-1.5 text-sm font-medium text-primary transition-colors group-hover:bg-secondary-hover">
-          {t('dashboard.stockAvailability.order')}
-        </span>
+        {canRestock && (
+          <span className="rounded-lg bg-secondary px-4 py-1.5 text-sm font-medium text-primary transition-colors group-hover:bg-secondary-hover">
+            {t('dashboard.stockAvailability.order')}
+          </span>
+        )}
       </div>
+    </>
+  );
+
+  if (!canRestock) {
+    return (
+      <div className="flex w-full items-center justify-between gap-x-3 rounded-lg bg-background-surface px-3 py-2 text-start">
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      className="group flex w-full cursor-pointer items-center justify-between gap-x-3 rounded-lg bg-background-surface px-3 py-2 text-start outline-none transition-colors hover:bg-background-table-header focus-visible:ring-0.4 focus-visible:ring-border-default/50"
+      onClick={handleRestock}
+    >
+      {content}
     </button>
   );
 }

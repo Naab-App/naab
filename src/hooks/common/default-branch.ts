@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { hooks as branchHooks } from '@/lib/convex/data/branches';
+import type { BranchCollectionItem } from '@/lib/convex/data/branches/types';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import {
   ALL_BRANCH_STOCK_SCOPE_VALUE,
@@ -8,6 +10,12 @@ import {
 interface DefaultBranchOption {
   id: string;
   isMain?: boolean | null;
+}
+
+export function getSingleBranchModeBranch<T extends DefaultBranchOption>(
+  branches: readonly T[]
+): T | undefined {
+  return branches.length === 1 ? branches[0] : undefined;
 }
 
 function resolveFallbackBranchId(
@@ -47,12 +55,15 @@ export function useDefaultBranchId(
 ): string | undefined {
   const stockBranchScope = useStockBranchScopePreference();
 
-  return useMemo(
-    () =>
+  return useMemo(() => {
+    const singleBranch = getSingleBranchModeBranch(branches);
+
+    return (
+      singleBranch?.id ??
       resolveStoredBranchId(branches, stockBranchScope) ??
-      resolveFallbackBranchId(branches),
-    [branches, stockBranchScope]
-  );
+      resolveFallbackBranchId(branches)
+    );
+  }, [branches, stockBranchScope]);
 }
 
 export function useDefaultBranchScope(
@@ -62,8 +73,36 @@ export function useDefaultBranchScope(
   const stockBranchScope = useStockBranchScopePreference();
 
   return useMemo(() => {
+    const singleBranch = getSingleBranchModeBranch(branches);
+
+    if (singleBranch) {
+      return singleBranch.id;
+    }
+
     const storedBranchId = resolveStoredBranchId(branches, stockBranchScope);
 
     return storedBranchId ?? allBranchesValue;
   }, [allBranchesValue, branches, stockBranchScope]);
+}
+
+export function useSingleBranchMode(options?: { enabled?: boolean }) {
+  const activeClinicData = clinicHooks.useGetActiveClinicSelection().data;
+  const activeClinicId = activeClinicData?.id ?? '';
+  const isEnabled = !!activeClinicId && (options?.enabled ?? true);
+  const branchesQuery = branchHooks.useGetBranchCollection(
+    isEnabled ? { clinicId: activeClinicId } : undefined,
+    { enabled: isEnabled }
+  );
+  const branches = branchesQuery.data ?? [];
+  const singleBranch =
+    getSingleBranchModeBranch<BranchCollectionItem>(branches);
+  const isSingleBranchMode =
+    !!singleBranch || activeClinicData?.branchesCount === 1;
+
+  return {
+    branches,
+    branchesQuery,
+    singleBranch,
+    isSingleBranchMode
+  };
 }

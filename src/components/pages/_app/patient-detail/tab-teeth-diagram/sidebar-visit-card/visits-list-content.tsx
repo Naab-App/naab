@@ -48,7 +48,10 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
     handleRequestDeleteTreatmentPlan,
     canDeleteVisit,
     canDeleteTreatmentPlan,
-    canPayInvoice,
+    canViewInvoiceForVisit,
+    canViewInvoiceForTreatmentPlan,
+    canPayInvoiceForVisit,
+    canPayInvoiceForTreatmentPlan,
     collapsedTreatmentPlanIds,
     toggleTreatmentPlanCollapsed,
     createVisitInTreatmentPlan,
@@ -69,6 +72,7 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
     const stableStockItems = visitsListContent.getStableStockItems(visit.id);
     const isNotificationHighlighted =
       props.sidebarVisits.highlightedVisitId === visit.id;
+    const canViewInvoice = canViewInvoiceForVisit(visit);
 
     return (
       <div key={visitRenderId} className="w-full">
@@ -88,6 +92,7 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                 onSelect={stableVisitCardActions.onSelect}
                 onDelete={stableVisitCardActions.onDelete}
                 onPayInvoice={stableVisitCardActions.onPayInvoice}
+                canViewInvoice={canViewInvoice}
                 onUpdateVisit={diagram.updateVisit}
                 stockItems={stableStockItems}
                 dentists={diagram.dentistOptions}
@@ -101,6 +106,7 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                     ? stableVisitCardActions.onAddVisit
                     : undefined
                 }
+                reserveAddVisitSlot={variant === 'standalone' && useVisits}
                 isAddVisitDisabled={isCreatingTreatmentPlanFromVisit(visit.id)}
               />
             </VisitCardShell>
@@ -120,7 +126,7 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
             >
               {t('teethDiagram.contextMenu.goToPatientInformation')}
             </ContextMenuItem>
-            {canPayInvoice && canPayVisitInvoice(visit) ? (
+            {canPayInvoiceForVisit(visit) && canPayVisitInvoice(visit) ? (
               <ContextMenuItem
                 icon={<ReceiptIcon weight="duotone" />}
                 onSelect={() => handlePayInvoice(visit)}
@@ -191,7 +197,8 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                   isCollapsed={collapsedTreatmentPlanIds.has(item.plan.id)}
                   totalPrice={item.totalPrice}
                   invoicePaidAmount={item.invoicePaidAmount}
-                  canPayInvoice={canPayInvoice}
+                  canViewInvoice={canViewInvoiceForTreatmentPlan(item)}
+                  canPayInvoice={canPayInvoiceForTreatmentPlan(item)}
                   treatmentPlanId={item.plan.id}
                   invoiceId={item.invoiceId}
                   invoiceStatus={item.invoiceStatus}
@@ -211,7 +218,9 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                     handleRequestDeleteTreatmentPlan({
                       planId: item.plan.id,
                       title: item.plan.title,
-                      invoicePaidAmount: item.invoicePaidAmount,
+                      invoicePaidAmount: canViewInvoiceForTreatmentPlan(item)
+                        ? item.invoicePaidAmount
+                        : 0,
                       visitIds: item.visits.map((visit) => visit.id)
                     });
                   }}
@@ -275,7 +284,11 @@ function areVisitsListContentPropsEqual(
       next.handleRequestDeleteTreatmentPlan &&
     previous.canDeleteVisit === next.canDeleteVisit &&
     previous.canDeleteTreatmentPlan === next.canDeleteTreatmentPlan &&
-    previous.canPayInvoice === next.canPayInvoice &&
+    previous.canViewInvoiceForVisit === next.canViewInvoiceForVisit &&
+    previous.canViewInvoiceForTreatmentPlan ===
+      next.canViewInvoiceForTreatmentPlan &&
+    previous.canPayInvoiceForVisit === next.canPayInvoiceForVisit &&
+    previous.canPayInvoiceForTreatmentPlan === next.canPayInvoiceForTreatmentPlan &&
     previous.collapsedTreatmentPlanIds === next.collapsedTreatmentPlanIds &&
     previous.toggleTreatmentPlanCollapsed ===
       next.toggleTreatmentPlanCollapsed &&

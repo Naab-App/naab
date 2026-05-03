@@ -48,7 +48,7 @@ interface RangeViewGridBodyProps {
 export function RangeViewGridBody(props: RangeViewGridBodyProps) {
   return (
     <div
-      className="relative flex-1 border-s"
+      className="relative flex-1 overflow-hidden border-s"
       style={{ height: `${props.totalRowsHeight}px` }}
     >
       <div

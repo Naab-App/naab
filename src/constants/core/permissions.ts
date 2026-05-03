@@ -31,6 +31,16 @@ export const PERMISSIONS = {
   OTHER_VISITS_UPDATE: 'other_visits:update',
   OTHER_VISITS_DELETE: 'other_visits:delete',
 
+  MY_TREATMENT_PLANS_CREATE: 'my_treatment_plans:create',
+  MY_TREATMENT_PLANS_READ: 'my_treatment_plans:read',
+  MY_TREATMENT_PLANS_UPDATE: 'my_treatment_plans:update',
+  MY_TREATMENT_PLANS_DELETE: 'my_treatment_plans:delete',
+
+  OTHER_TREATMENT_PLANS_CREATE: 'other_treatment_plans:create',
+  OTHER_TREATMENT_PLANS_READ: 'other_treatment_plans:read',
+  OTHER_TREATMENT_PLANS_UPDATE: 'other_treatment_plans:update',
+  OTHER_TREATMENT_PLANS_DELETE: 'other_treatment_plans:delete',
+
   TREATMENT_PLANS_CREATE: 'treatment_plans:create',
   TREATMENT_PLANS_READ: 'treatment_plans:read',
   TREATMENT_PLANS_UPDATE: 'treatment_plans:update',
@@ -43,6 +53,12 @@ export const PERMISSIONS = {
   VISITS_TREATMENT_PLANS_CREATE_UPDATE_OTHERS:
     'visits_treatment_plans:create_update_others',
 
+  MY_INVOICES_READ: 'my_invoices:read',
+  MY_INVOICES_UPDATE: 'my_invoices:update',
+  MY_INVOICES_DELETE: 'my_invoices:delete',
+  OTHER_INVOICES_READ: 'other_invoices:read',
+  OTHER_INVOICES_UPDATE: 'other_invoices:update',
+  OTHER_INVOICES_DELETE: 'other_invoices:delete',
   INVOICES_CREATE: 'invoices:create',
   INVOICES_READ: 'invoices:read',
   INVOICES_READ_ALL: 'invoices:read_all',
@@ -66,6 +82,7 @@ export const PERMISSIONS = {
   ROLES_DELETE: 'roles:delete',
 
   STAFF_READ: 'staff:read',
+  STAFF_INVITE: 'staff:invite',
   TREASURY_READ: 'treasury:read',
 
   STOCK_CREATE: 'stock:create',
@@ -99,15 +116,18 @@ export const PERMISSIONS = {
   MEDICINES_UPDATE: 'medicines:update',
   MEDICINES_DELETE: 'medicines:delete',
 
+  MY_PRESCRIPTIONS_READ: 'my_prescriptions:read',
+  MY_PRESCRIPTIONS_CREATE: 'my_prescriptions:create',
+  MY_PRESCRIPTIONS_UPDATE: 'my_prescriptions:update',
+  OTHER_PRESCRIPTIONS_READ: 'other_prescriptions:read',
   PRESCRIPTIONS_READ: 'prescriptions:read',
-  PRESCRIPTIONS_CREATE: 'prescriptions:create',
-  PRESCRIPTIONS_ATTACH: 'prescriptions:attach',
+  PRESCRIPTIONS_CREATE: 'my_prescriptions:create',
+  PRESCRIPTIONS_UPDATE: 'my_prescriptions:update',
 
-  REPORTS_READ: 'reports:read',
-  REPORTS_CREATE: 'reports:create',
-  REPORTS_DOWNLOAD: 'reports:download',
+  REPORTS_READ: 'exports:read',
+  REPORTS_CREATE: 'exports:create',
 
-  STAFF_CREATE: 'staff:create',
+  STAFF_CREATE: 'staff:invite',
   STAFF_UPDATE: 'staff:update',
   STAFF_MANAGE: 'staff:manage',
 

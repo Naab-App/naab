@@ -1,4 +1,5 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import type { TableSortHook } from '@/hooks/common/sorting';
 import type { MedicinesHook } from '@/hooks/pages/_app/medicines';
@@ -23,6 +24,7 @@ export function MedicinesTable(props: MedicinesTableProps) {
       isFetching={props.medicines.isFetching}
       tabs={props.medicines.tabs}
       action={props.medicines.action}
+      actionPermission={{ permission: PERMISSIONS.MEDICINES_CREATE }}
       rowActions={props.medicines.rowActions}
       labels={props.medicines.labels}
       isSourceEmpty={props.isSourceEmpty}

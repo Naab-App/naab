@@ -16,10 +16,7 @@ export type CreateTreatmentPlanRequest = UnbrandConvexIds<
 export type CreateTreatmentPlanResponse = UnbrandConvexIds<
   FunctionReturnType<typeof api.treatmentPlans.create>
 >;
-export type CreateTreatmentPlanMutationVariables =
-  CreateTreatmentPlanRequest & {
-    clientTempId?: string;
-  };
+export type CreateTreatmentPlanMutationVariables = CreateTreatmentPlanRequest;
 
 export type UpdateTreatmentPlanRequest = Omit<
   UnbrandConvexIds<FunctionArgs<typeof api.treatmentPlans.update>>,

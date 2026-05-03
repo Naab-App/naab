@@ -4,6 +4,7 @@ import type { InvoiceListItem, InvoiceStatus } from '@/lib/convex/data/invoices'
 import { FileArrowDownIcon } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import {
   DEFAULT_SALES_TAB_FILTER,
@@ -99,7 +100,8 @@ export function useSalesPage(props?: SalesPagePropsHook) {
     ? {
         label: t('reports.actions.export'),
         icon: FileArrowDownIcon,
-        onClick: props.onOpenExportDialog
+        onClick: props.onOpenExportDialog,
+        permission: { permission: PERMISSIONS.REPORTS_CREATE }
       }
     : null;
 

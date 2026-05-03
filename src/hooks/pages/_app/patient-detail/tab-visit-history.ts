@@ -20,6 +20,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDefaultBranchId } from '@/hooks/common/default-branch';
 import { useDeleteDialogState } from '@/hooks/common/delete-dialog-state';
+import { usePermissions } from '@/hooks/common/permissions';
+import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
@@ -67,6 +69,8 @@ export function useTabVisitHistory(
   const storedPreferences = useUserPreferencesStore((state) => state.calendar);
   const sessionQuery = useSession();
   const currentUserId = sessionQuery.data?.user?.id;
+  const permissions = usePermissions();
+  const clinical = useVisitsTreatmentPlansPermissions();
 
   const dentistsSummaryQuery = dentistsHooks.useGetDentistsSummary({
     page: 1,
@@ -165,7 +169,12 @@ export function useTabVisitHistory(
       });
     });
 
-    const visits = visitsQuery.data?.data ?? [];
+    const rawVisits = visitsQuery.data?.data ?? [];
+    const scopeOwnOnly =
+      clinical.canViewOwnScope && !clinical.canViewAllScope && permissions.dentistId;
+    const visits = scopeOwnOnly
+      ? rawVisits.filter((v) => v.dentistId === permissions.dentistId)
+      : rawVisits;
 
     visits.forEach((visit) => {
       if (doctorsMap.has(visit.dentistId)) return;
@@ -232,7 +241,7 @@ export function useTabVisitHistory(
           status: visit.status,
           invoiceId: visit.invoiceId ?? null,
           invoiceStatus: visit.invoiceStatus ?? null,
-          isReadOnly: false,
+          isReadOnly: !clinical.canMutateVisitForDentist(visit.dentistId),
           readOnlyReasons: [],
           isLate: late,
           lateByMinutes: visit.lateByMinutes ?? null,
@@ -241,13 +250,25 @@ export function useTabVisitHistory(
       });
 
     return {
-      doctors: Array.from(doctorsMap.values()),
-      users: Array.from(usersMap.values()),
+      doctors:
+        scopeOwnOnly && permissions.dentistId
+          ? Array.from(doctorsMap.values()).filter(
+              (d) => d.id === permissions.dentistId
+            )
+          : Array.from(doctorsMap.values()),
+      users:
+        scopeOwnOnly && permissions.dentistId
+          ? Array.from(usersMap.values()).filter(
+              (u) => u.id === permissions.dentistId
+            )
+          : Array.from(usersMap.values()),
       events: visitEvents
     };
   }, [
+    clinical,
     fallbackPatientName,
     patientDentistsQuery.data,
+    permissions.dentistId,
     visitsQuery.data,
     dentistOptions,
     t
@@ -320,6 +341,14 @@ export function useTabVisitHistory(
     ) => {
       if (event.isReadOnly) return;
       if (!event.visitId || !event.patientId) return;
+      if (!clinical.canMutateVisitForDentist(event.dentistId)) return;
+      if (!clinical.canMutateVisitForDentist(newDoctorId)) return;
+      if (
+        newDoctorId !== event.dentistId &&
+        !clinical.canChangeAssignedDentist
+      ) {
+        return;
+      }
 
       const toDoctor = doctors.find((doctor) => doctor.id === newDoctorId);
       if (!toDoctor) return;
@@ -334,7 +363,7 @@ export function useTabVisitHistory(
         patientId: event.patientId
       });
     },
-    [doctors, updateVisitMutation, t]
+    [clinical, doctors, updateVisitMutation, t]
   );
 
   const createVisitFromSlot = useCallback(
@@ -342,6 +371,7 @@ export function useTabVisitHistory(
       const branchId = defaultBranchId;
       const resolvedDentistId = doctorId ?? defaultDentistId;
       if (!branchId || !resolvedDentistId) return;
+      if (!clinical.canCreateEditForDentist(resolvedDentistId)) return;
 
       const requestedStart = new Date(date);
       const requestedEnd = addMinutes(
@@ -357,7 +387,13 @@ export function useTabVisitHistory(
         endTime: requestedEnd.toISOString()
       });
     },
-    [patientId, defaultBranchId, defaultDentistId, createVisitMutation]
+    [
+      clinical,
+      patientId,
+      defaultBranchId,
+      defaultDentistId,
+      createVisitMutation
+    ]
   );
 
   const handleTimeSlotPress = useCallback(
@@ -379,6 +415,7 @@ export function useTabVisitHistory(
       const branchId = defaultBranchId;
       const resolvedDentistId = doctorId ?? defaultDentistId;
       if (!branchId || !resolvedDentistId) return;
+      if (!clinical.canCreateEditForDentist(resolvedDentistId)) return;
 
       setPendingVisitCreateSelection({
         startDate: startDate.toISOString(),
@@ -395,6 +432,7 @@ export function useTabVisitHistory(
       });
     },
     [
+      clinical,
       createVisitMutation,
       defaultBranchId,
       defaultDentistId,
@@ -435,6 +473,7 @@ export function useTabVisitHistory(
     (event: CalendarEvent, patientArrived: boolean) => {
       if (event.isReadOnly) return;
       if (!event.visitId || !event.patientId) return;
+      if (!clinical.canMutateVisitForDentist(event.dentistId)) return;
 
       updateVisitMutation.mutate(
         {
@@ -455,7 +494,7 @@ export function useTabVisitHistory(
         }
       );
     },
-    [t, updateVisitMutation]
+    [clinical, t, updateVisitMutation]
   );
 
   const executeDeleteVisits = useCallback(
@@ -463,13 +502,15 @@ export function useTabVisitHistory(
       events.forEach((event) => {
         if (!event.visitId || !event.patientId) return;
 
+        if (!clinical.canDeleteVisitForDentist(event.dentistId)) return;
+
         deleteVisitMutation.mutate({
           visitId: String(event.visitId),
           patientId: event.patientId
         });
       });
     },
-    [deleteVisitMutation]
+    [clinical, deleteVisitMutation]
   );
 
   const deleteDialog = useDeleteDialogState(executeDeleteVisits);
@@ -479,12 +520,16 @@ export function useTabVisitHistory(
       const deletableEvents = eventsToDelete.filter((event) => {
         if (event.isReadOnly) return false;
 
-        return !!(event.visitId && event.patientId);
+        return (
+          !!event.visitId &&
+          !!event.patientId &&
+          clinical.canDeleteVisitForDentist(event.dentistId)
+        );
       });
 
       deleteDialog.open(deletableEvents);
     },
-    [deleteDialog.open]
+    [clinical, deleteDialog.open]
   );
 
   const handlePayInvoicePress = useCallback(

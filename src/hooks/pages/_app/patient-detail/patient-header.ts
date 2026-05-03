@@ -17,12 +17,15 @@ import { handleAppError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import type { BadgeStackItem } from '@/hooks/common/badge-stack';
 import { useBadgeStack } from '@/hooks/common/badge-stack';
 import { prefetchImageSrc } from '@/hooks/common/cached-image-src';
+import { usePermissions } from '@/hooks/common/permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
 import { useSendSmsDialog } from '@/stores/dialogs/selectors';
+import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
@@ -99,6 +102,22 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
   const patientEmail = patient?.email?.trim() ?? '';
   const hasPhone = !!patientPhoneRaw;
   const hasEmail = !!patientEmail;
+  const permissions = usePermissions();
+  const clinical = useVisitsTreatmentPlansPermissions();
+
+  const canManageFamily =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.FAMILIES_MANAGE_MEMBERS);
+  const manageFamilyPermissionToastShownRef = useRef(false);
+
+  const preferredDentistIdForVisitCreation =
+    patient?.primaryDentistId ?? permissions.dentistId ?? null;
+
+  const canCreateVisit =
+    permissions.isPermissionsReady &&
+    clinical.canView &&
+    !!preferredDentistIdForVisitCreation &&
+    clinical.canCreateEditForDentist(preferredDentistIdForVisitCreation);
   const contactAction: ContactAction = hasPhone
     ? 'call'
     : hasEmail
@@ -271,6 +290,31 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     })();
   };
 
+  useEffect(() => {
+    if (!isAddToFamilyOpen) {
+      manageFamilyPermissionToastShownRef.current = false;
+      return;
+    }
+    if (!permissions.isPermissionsReady) {
+      return;
+    }
+    if (canManageFamily) {
+      manageFamilyPermissionToastShownRef.current = false;
+      return;
+    }
+    closeAddToFamilyDialog();
+    if (!manageFamilyPermissionToastShownRef.current) {
+      manageFamilyPermissionToastShownRef.current = true;
+      toast.error(t('families.dialog.permissionLostToast'));
+    }
+  }, [
+    canManageFamily,
+    closeAddToFamilyDialog,
+    isAddToFamilyOpen,
+    permissions.isPermissionsReady,
+    t
+  ]);
+
   return {
     patient,
     patientDetail: props.patientDetail,
@@ -278,11 +322,11 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     avatarUpload,
     regenerateLinkMutation,
     editPatientDialog,
-    canCreateVisit: true,
+    canCreateVisit,
     canEditPatient: true,
     canDeletePatient: true,
     canUploadAttachments: true,
-    canManageFamily: true,
+    canManageFamily,
     showActionsMenu: true,
     contactAction,
     patientPhone,

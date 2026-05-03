@@ -17,6 +17,9 @@ import {
   UsersIcon,
   WarningDiamondIcon
 } from '@phosphor-icons/react';
+import { INVOICES_VIEW_REQUIREMENT } from '@/constants/core/invoice-requirements';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT } from '@/constants/core/visits-treatment-plans-requirements';
 
 export type {
   CommandPaletteGroup,
@@ -120,14 +123,16 @@ export const COMMAND_PALETTE_GROUPS: CommandPaletteGroup[] = [
         labelKey: 'commandPalette.items.reservations',
         icon: CalendarCheckIcon,
         keywordsKey: 'commandPalette.keywords.reservations',
-        to: '/reservations'
+        to: '/reservations',
+        permissionRequirement: VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT
       },
       {
         id: 'navigation.sales',
         labelKey: 'commandPalette.items.sales',
         icon: ChartLineUpIcon,
         keywordsKey: 'commandPalette.keywords.sales',
-        to: '/sales'
+        to: '/sales',
+        permissionRequirement: INVOICES_VIEW_REQUIREMENT
       },
       {
         id: 'navigation.reports',
@@ -162,7 +167,8 @@ export const COMMAND_PALETTE_GROUPS: CommandPaletteGroup[] = [
         labelKey: 'commandPalette.items.allergies',
         icon: WarningDiamondIcon,
         keywordsKey: 'commandPalette.keywords.allergies',
-        to: '/allergies'
+        to: '/allergies',
+        permissionRequirement: { permission: PERMISSIONS.ALLERGIES_READ }
       },
       {
         id: 'navigation.clinic',

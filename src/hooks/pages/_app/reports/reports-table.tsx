@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DataTableAction,
-  DataTableInlineButtonVariant,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
@@ -14,7 +13,6 @@ import {
 import {
   CheckCircleIcon,
   ClockIcon,
-  DownloadSimpleIcon,
   FileArrowDownIcon,
   ProhibitIcon,
   WarningCircleIcon
@@ -25,12 +23,21 @@ import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import {
-  COPY_CONTROL_TRANSITION_CLASSNAME,
-  COPY_FEEDBACK_MS
-} from '@/constants/common/copy-control';
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
+import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
+import { useSingleBranchMode } from '@/hooks/common/default-branch';
+import { createReportsRowActions } from '@/hooks/pages/_app/reports/reports-row-actions';
 import { formatDate } from '@/utils/common/date-format';
 import { formatLocalizedFileSize } from '@/utils/common/file-size';
+import {
+  getExportFailureReason,
+  showExportFailureToast
+} from '@/utils/pages/_app/reports/export-failure';
 
 export const DEFAULT_TAB_FILTER = 'all' as const;
 
@@ -64,6 +71,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
   const { t, i18n } = useTranslation();
   const tabFilter = props.tabFilter;
   const currentUserId = props.currentUserId;
+  const { isSingleBranchMode } = useSingleBranchMode();
 
   const [downloadingExportId, setDownloadingExportId] = useState<string | null>(
     null
@@ -74,6 +82,10 @@ export function useReportsTable(props: ReportsTablePropsHook) {
   const downloadSuccessTimeoutRef = useRef<ReturnType<
     typeof setTimeout
   > | null>(null);
+  const exportJobStatusRef = useRef<Map<string, ExportJobResponse['status']>>(
+    new Map()
+  );
+  const hasSeenExportJobsRef = useRef(false);
   const [cancellingExportId, setCancellingExportId] = useState<string | null>(
     null
   );
@@ -86,6 +98,36 @@ export function useReportsTable(props: ReportsTablePropsHook) {
       }
     };
   }, []);
+
+  useEffect(() => {
+    const trackedStatuses = exportJobStatusRef.current;
+    const visibleExportJobIds = new Set<string>();
+
+    props.exportJobs.forEach((exportJob) => {
+      visibleExportJobIds.add(exportJob.id);
+      const previousStatus = trackedStatuses.get(exportJob.id);
+
+      if (
+        hasSeenExportJobsRef.current &&
+        currentUserId !== null &&
+        exportJob.createdByUserId === currentUserId &&
+        previousStatus !== undefined &&
+        previousStatus !== 'failed' &&
+        exportJob.status === 'failed'
+      ) {
+        showExportFailureToast(exportJob, t);
+      }
+
+      trackedStatuses.set(exportJob.id, exportJob.status);
+    });
+
+    for (const exportJobId of trackedStatuses.keys()) {
+      if (!visibleExportJobIds.has(exportJobId)) {
+        trackedStatuses.delete(exportJobId);
+      }
+    }
+    hasSeenExportJobsRef.current = true;
+  }, [currentUserId, props.exportJobs, t]);
 
   const handleDownloadExport = useCallback(
     async (exportJob: ExportJobResponse) => {
@@ -146,16 +188,21 @@ export function useReportsTable(props: ReportsTablePropsHook) {
       meta: { align: 'center' },
       cell: (info) => t(`reports.format.${info.getValue<string>()}`)
     },
-    {
-      accessorKey: 'branchName',
-      header: t('reports.columns.branch'),
-      meta: { align: 'center' },
-      cell: (info) => (
-        <TruncateText className="text-text-primary">
-          {info.getValue<string | null>() ?? t('reports.values.allBranches')}
-        </TruncateText>
-      )
-    },
+    ...(!isSingleBranchMode
+      ? [
+          {
+            accessorKey: 'branchName',
+            header: t('reports.columns.branch'),
+            meta: { align: 'center' },
+            cell: (info) => (
+              <TruncateText className="text-text-primary">
+                {info.getValue<string | null>() ??
+                  t('reports.values.allBranches')}
+              </TruncateText>
+            )
+          } satisfies ColumnDef<ExportJobResponse>
+        ]
+      : []),
     {
       accessorKey: 'duration',
       header: t('reports.columns.duration'),
@@ -177,6 +224,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
       header: t('reports.columns.status'),
       meta: { align: 'center' },
       cell: (info) => {
+        const exportJob = info.row.original;
         const status = info.getValue<ExportJobResponse['status']>();
         const icon =
           status === 'completed' ? (
@@ -196,17 +244,34 @@ export function useReportsTable(props: ReportsTablePropsHook) {
               : status === 'cancelled'
                 ? 'secondary'
                 : 'warning';
-
-        return (
-          <Badge variant={variant} icon={icon}>
+        const badge = (
+          <Badge
+            variant={variant}
+            icon={icon}
+            className={status === 'failed' ? 'cursor-help' : undefined}
+          >
             {t(`reports.status.${status}`)}
           </Badge>
+        );
+
+        if (status !== 'failed') {
+          return badge;
+        }
+
+        return (
+          <Tooltip>
+            <TooltipTrigger render={badge} />
+            <TooltipContent variant="error" className="max-w-72">
+              {getExportFailureReason(exportJob, t)}
+            </TooltipContent>
+          </Tooltip>
         );
       }
     },
     {
       accessorKey: 'fileSizeBytes',
       header: t('reports.columns.fileSize'),
+      size: 96,
       meta: { align: 'center' },
       cell: (info) =>
         formatLocalizedFileSize(info.getValue<number | null>(), t, {
@@ -238,7 +303,8 @@ export function useReportsTable(props: ReportsTablePropsHook) {
   const action: DataTableAction = {
     label: t('reports.actions.export'),
     icon: FileArrowDownIcon,
-    onClick: props.onOpenExportDialog
+    onClick: props.onOpenExportDialog,
+    permission: { permission: PERMISSIONS.REPORTS_CREATE }
   };
 
   const labels = {
@@ -259,53 +325,21 @@ export function useReportsTable(props: ReportsTablePropsHook) {
         inlineStyle: 'icon',
         enableRowContextMenu: true,
         actionsColumnWidth: 108,
-        getActions: (exportJob) => {
-          const canCancel =
-            exportJob.createdByUserId === currentUserId &&
-            (exportJob.status === 'pending' ||
-              exportJob.status === 'processing');
-          const canDownload = exportJob.status === 'completed';
-          const isDownloading = downloadingExportId === exportJob.id;
-          const downloadInlineVariant:
-            | DataTableInlineButtonVariant
-            | undefined =
-            downloadSuccessExportId === exportJob.id ? 'success' : undefined;
-
-          return [
-            ...(canDownload
-              ? [
-                  {
-                    key: 'download',
-                    label: t('reports.actions.download'),
-                    icon: DownloadSimpleIcon,
-                    disabled: isDownloading,
-                    inlineButtonVariant: downloadInlineVariant,
-                    inlineButtonClassName:
-                      downloadInlineVariant === 'success'
-                        ? COPY_CONTROL_TRANSITION_CLASSNAME
-                        : undefined,
-                    onClick: () => {
-                      void handleDownloadExport(exportJob);
-                    }
-                  }
-                ]
-              : []),
-            ...(canCancel
-              ? [
-                  {
-                    key: 'cancel',
-                    label: t('reports.actions.cancel'),
-                    icon: ProhibitIcon,
-                    destructive: true,
-                    disabled: cancellingExportId !== null,
-                    onClick: () => {
-                      void handleCancelExport(exportJob);
-                    }
-                  }
-                ]
-              : [])
-          ];
-        }
+        getActions: (exportJob) =>
+          createReportsRowActions({
+            exportJob,
+            currentUserId,
+            downloadingExportId,
+            downloadSuccessExportId,
+            cancellingExportId,
+            onDownload: (row) => {
+              void handleDownloadExport(row);
+            },
+            onCancel: (row) => {
+              void handleCancelExport(row);
+            },
+            t
+          })
       }),
       [
         cancellingExportId,

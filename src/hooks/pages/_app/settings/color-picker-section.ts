@@ -9,6 +9,11 @@ import {
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COLOR_OPTIONS } from '@/constants/pages/_app/settings';
+import {
+  getStarClickAction,
+  isSameColor,
+  normalizeColor
+} from '@/hooks/pages/_app/settings/color-picker-section.logic';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import type {
   ColorTransitionCoords,
@@ -46,10 +51,6 @@ function getButtonCenterCoords(
     y: rect.top + rect.height / 2
   };
 }
-
-const normalizeColor = (color: string) => color.toLowerCase();
-const isSameColor = (first: string, second: string) =>
-  normalizeColor(first) === normalizeColor(second);
 
 const isStarredColor = (color: string, starredColors: string[]) =>
   starredColors.some((value) => isSameColor(value, color));
@@ -503,10 +504,16 @@ export function useColorPickerSection(props: ColorPickerSectionPropsHook) {
   }, [props.value, isOpen, isCustomColorLimitReached, t]);
 
   const handleStarClick = useCallback(() => {
-    if (editingStarredColor) {
-      updateStarredColor(editingStarredColor, localColor);
-      setEditingStarredColor(localColor);
-      setActiveAnchorKey(`starred-${localColor}`);
+    const action = getStarClickAction({
+      editingStarredColor,
+      isCurrentColorStarred,
+      localColor
+    });
+
+    if (action.type === 'update-edited-starred-color') {
+      updateStarredColor(action.previousColor, action.nextColor);
+      setEditingStarredColor(action.nextColor);
+      setActiveAnchorKey(`starred-${action.nextColor}`);
 
       return;
     }
@@ -516,8 +523,15 @@ export function useColorPickerSection(props: ColorPickerSectionPropsHook) {
       previous.filter((tempColor) => !isSameColor(tempColor.color, localColor))
     );
     editingTempColorRef.current = null;
-    setActiveAnchorKey(`starred-${localColor}`);
-  }, [localColor, editingStarredColor, toggleStarredColor, updateStarredColor]);
+    setEditingStarredColor(action.nextEditingStarredColor);
+    setActiveAnchorKey(action.nextActiveAnchorKey);
+  }, [
+    localColor,
+    editingStarredColor,
+    isCurrentColorStarred,
+    toggleStarredColor,
+    updateStarredColor
+  ]);
 
   const handleCustomColorClick = useCallback(
     (

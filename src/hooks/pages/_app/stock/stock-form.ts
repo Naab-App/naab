@@ -17,6 +17,9 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common/permissions';
+import { canManageBranchStocks } from '@/hooks/pages/_app/stock/stock-form-permissions';
 import { parseNumeric } from '@/utils/common/currency';
 
 interface StockFormImagePropsHook {
@@ -108,8 +111,19 @@ export function useStockFormPage(
 ): StockFormPageHook {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const branchesQuery = branchesHooks.useGetBranches();
-  const branches = branchesQuery.data?.data ?? [];
+  const permissions = usePermissions();
+  const canManageBranchStock = canManageBranchStocks({
+    mode: props.mode,
+    isPermissionsReady: permissions.isPermissionsReady,
+    hasStockUpdatePermission: permissions.hasPermission(
+      PERMISSIONS.STOCK_UPDATE
+    ),
+    hasStockRefillPermission: permissions.hasPermission(PERMISSIONS.STOCK_REFILL)
+  });
+  const branchesQuery = branchesHooks.useGetBranches(undefined, {
+    enabled: canManageBranchStock
+  });
+  const branches = canManageBranchStock ? (branchesQuery.data?.data ?? []) : [];
 
   const createStockItem = stockHooks.useCreateStockItem();
   const updateStockItem = stockHooks.useUpdateStockItem();
@@ -235,36 +249,38 @@ export function useStockFormPage(
           body: basePayload
         });
 
-        const branchStockMutations: Promise<unknown>[] = [];
-        for (const branchStock of data.branchStocks) {
-          const existing = existingBranchStocks.find(
-            (bs) => bs.branchId === branchStock.branchId
-          );
-          const newQuantity = branchStock.quantity ?? 0;
+        if (canManageBranchStock) {
+          const branchStockMutations: Promise<unknown>[] = [];
+          for (const branchStock of data.branchStocks) {
+            const existing = existingBranchStocks.find(
+              (bs) => bs.branchId === branchStock.branchId
+            );
+            const newQuantity = branchStock.quantity ?? 0;
 
-          if (existing) {
-            if (existing.quantity !== newQuantity) {
+            if (existing) {
+              if (existing.quantity !== newQuantity) {
+                branchStockMutations.push(
+                  updateBranchStock.mutateAsync({
+                    stockItemId: props.stockItem.id,
+                    branchId: branchStock.branchId,
+                    body: { quantity: newQuantity }
+                  })
+                );
+              }
+            } else if (newQuantity > 0) {
               branchStockMutations.push(
-                updateBranchStock.mutateAsync({
+                addBranchStock.mutateAsync({
                   stockItemId: props.stockItem.id,
-                  branchId: branchStock.branchId,
-                  body: { quantity: newQuantity }
+                  body: {
+                    branchId: branchStock.branchId,
+                    quantity: newQuantity
+                  }
                 })
               );
             }
-          } else if (newQuantity > 0) {
-            branchStockMutations.push(
-              addBranchStock.mutateAsync({
-                stockItemId: props.stockItem.id,
-                body: {
-                  branchId: branchStock.branchId,
-                  quantity: newQuantity
-                }
-              })
-            );
           }
+          await Promise.all(branchStockMutations);
         }
-        await Promise.all(branchStockMutations);
 
         toast.success(t('stock.form.updateSuccess'));
         navigate({ to: '/stock' });

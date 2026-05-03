@@ -9,7 +9,16 @@ import { useHotkey } from '@tanstack/react-hotkeys';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { INVOICES_VIEW_REQUIREMENT } from '@/constants/core/invoice-requirements';
+import { usePermissions } from '@/hooks/common/permissions';
+import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import { useHasConnectionIssue } from '@/hooks/core/online-status';
+import {
+  DEFAULT_PATIENT_DETAIL_TAB,
+  PRESCRIPTIONS_VIEW_REQUIREMENT,
+  canAccessPatientDetailTab,
+  resolvePatientDetailTabAfterPermissionChange
+} from '@/hooks/pages/_app/patient-detail/patient-detail-permissions';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
@@ -19,8 +28,6 @@ export type PatientDetailTab =
   | 'visit-history'
   | 'invoices'
   | 'prescriptions';
-
-const DEFAULT_PATIENT_TAB: PatientDetailTab = 'patient-information';
 
 export interface PatientData {
   id: string;
@@ -98,7 +105,29 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
   });
   const patientId = routeParams.patientId as Id<'patients'>;
   const normalizedTab = tab === 'visit-history' ? 'visit-history' : tab;
-  const activeTab = normalizedTab ?? DEFAULT_PATIENT_TAB;
+  const requestedActiveTab = normalizedTab ?? DEFAULT_PATIENT_DETAIL_TAB;
+  const permissions = usePermissions();
+  const clinical = useVisitsTreatmentPlansPermissions();
+  const canViewInvoices =
+    permissions.isPermissionsReady &&
+    permissions.canAccess(INVOICES_VIEW_REQUIREMENT);
+  const canViewPrescriptions =
+    permissions.isPermissionsReady &&
+    permissions.canAccess(PRESCRIPTIONS_VIEW_REQUIREMENT);
+  const patientDetailAccessFlags = useMemo(
+    () => ({
+      canViewInvoices,
+      canViewPrescriptions,
+      canViewClinical: clinical.canView
+    }),
+    [canViewInvoices, clinical.canView, canViewPrescriptions]
+  );
+  const activeTab = permissions.isPermissionsReady
+    ? resolvePatientDetailTabAfterPermissionChange(
+        requestedActiveTab,
+        patientDetailAccessFlags
+      )
+    : requestedActiveTab;
 
   const [isEditNotesOpen, setIsEditNotesOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -249,9 +278,41 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
     setIsFullScreen(false);
   }, []);
 
+  useEffect(() => {
+    if (!permissions.isPermissionsReady || requestedActiveTab === activeTab) {
+      return;
+    }
+
+    toast.error(t('errors.permissionDenied'));
+    navigate({
+      to: '/patients/$patientId',
+      params: { patientId },
+      search: (prev) => ({
+        ...prev,
+        tab: undefined
+      }),
+      replace: true
+    });
+  }, [
+    activeTab,
+    navigate,
+    patientId,
+    permissions.isPermissionsReady,
+    requestedActiveTab,
+    t
+  ]);
+
   const handleSetActiveTab = useCallback(
     (nextTab: PatientDetailTab) => {
       if (!patientId || nextTab === activeTab) {
+        return;
+      }
+      if (
+        permissions.isPermissionsReady &&
+        !canAccessPatientDetailTab(nextTab, patientDetailAccessFlags)
+      ) {
+        toast.error(t('errors.permissionDenied'));
+
         return;
       }
       setIsFullScreen(false);
@@ -260,11 +321,18 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
         params: { patientId },
         search: (prev) => ({
           ...prev,
-          tab: nextTab === DEFAULT_PATIENT_TAB ? undefined : nextTab
+          tab: nextTab === DEFAULT_PATIENT_DETAIL_TAB ? undefined : nextTab
         })
       });
     },
-    [activeTab, navigate, patientId]
+    [
+      activeTab,
+      navigate,
+      patientDetailAccessFlags,
+      patientId,
+      permissions.isPermissionsReady,
+      t
+    ]
   );
 
   return {
@@ -272,6 +340,8 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
     patient,
     isPatientReady,
     activeTab,
+    canViewPrescriptions,
+    tabAccessRights: patientDetailAccessFlags,
     setActiveTab: handleSetActiveTab,
     isEditNotesOpen,
     openEditNotesDialog,

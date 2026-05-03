@@ -78,31 +78,35 @@ export function ExportDialog(props: ExportDialogProps) {
           />
         </div>
         <div className="flex flex-col gap-5 sm:flex-row">
-          <div className="flex-1 grid gap-2">
-            <Label className="text-sm font-medium">
-              {t('reports.exportDialog.fields.branch')}
-            </Label>
-            <Select
-              value={props.exportDialog.branchId}
-              onValueChange={props.exportDialog.setBranchId}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue
-                  placeholder={t('reports.exportDialog.placeholders.branch')}
-                />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={props.exportDialog.allBranchesValue}>
-                  {t('reports.exportDialog.branch.all')}
-                </SelectItem>
-                {(props.exportDialog.branchesQuery.data ?? []).map((branch) => (
-                  <SelectItem key={branch.id} value={branch.id}>
-                    {branch.name}
+          {!props.exportDialog.isSingleBranchMode && (
+            <div className="flex-1 grid gap-2">
+              <Label className="text-sm font-medium">
+                {t('reports.exportDialog.fields.branch')}
+              </Label>
+              <Select
+                value={props.exportDialog.branchId}
+                onValueChange={props.exportDialog.setBranchId}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue
+                    placeholder={t('reports.exportDialog.placeholders.branch')}
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={props.exportDialog.allBranchesValue}>
+                    {t('reports.exportDialog.branch.all')}
                   </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+                  {(props.exportDialog.branchesQuery.data ?? []).map(
+                    (branch) => (
+                      <SelectItem key={branch.id} value={branch.id}>
+                        {branch.name}
+                      </SelectItem>
+                    )
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="flex-1 grid gap-2">
             <Label className="text-sm font-medium">
               {t('reports.exportDialog.fields.duration')}

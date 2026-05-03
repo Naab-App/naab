@@ -185,6 +185,15 @@ export default defineConfig(({ mode }) => {
             const normalizedId = id.replaceAll('\\', '/');
 
             if (
+              normalizedId.includes('/node_modules/react/') ||
+              normalizedId.includes('/node_modules/react-dom/') ||
+              normalizedId.includes('/node_modules/scheduler/') ||
+              normalizedId.includes('/node_modules/use-sync-external-store/')
+            ) {
+              return 'vendor-react';
+            }
+
+            if (
               normalizedId.includes('/node_modules/@tanstack/react-router/') ||
               normalizedId.includes('/node_modules/@tanstack/react-table/')
             ) {

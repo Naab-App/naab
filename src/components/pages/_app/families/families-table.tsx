@@ -1,4 +1,5 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import type { TableSortHook } from '@/hooks/common/sorting';
 import type { FamiliesHook } from '@/hooks/pages/_app/families';
@@ -21,6 +22,7 @@ export function FamiliesTable(props: FamiliesTableProps) {
       isFetching={props.families.isFetching}
       tabs={props.families.tabs}
       action={props.families.action}
+      actionPermission={{ permission: PERMISSIONS.FAMILIES_CREATE }}
       rowActions={props.families.rowActions}
       labels={props.families.labels}
       isSourceEmpty={props.isSourceEmpty}
@@ -30,6 +32,7 @@ export function FamiliesTable(props: FamiliesTableProps) {
       onTabFilterChange={props.families.handleTabFilterChange}
       onRowClick={props.families.handleRowClick}
       onRowHover={props.families.handleRowHover}
+      isRowClickable={() => props.families.canReadFamilies}
       columnSortMapping={props.tableSort.columnSortMapping}
       onSortingChange={props.tableSort.onSortingChange}
       manualTabFilter

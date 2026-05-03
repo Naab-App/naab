@@ -6,11 +6,11 @@ export const ACTION_ORDER = [
   'read_all',
   'create',
   'update',
+  'delete',
   'manage_members',
   'refund',
   'create_update_self',
   'create_update_others',
-  'attach',
   'download',
   'refill'
 ] as const;
@@ -27,8 +27,8 @@ export const STAFF_PERMISSION_ACTION_BUCKET: Record<
   download: 'view',
   create: 'create',
   create_update_self: 'create',
-  attach: 'create',
   update: 'edit',
+  delete: 'edit',
   manage_members: 'edit',
   refund: 'edit',
   create_update_others: 'edit',
@@ -41,18 +41,18 @@ export const STAFF_PERMISSION_BUCKET_ORDER: readonly StaffPermissionBucket[] = [
   'edit'
 ];
 
-export const PERMISSION_SECTION_COLUMN_COUNT = 4;
+export const PERMISSION_SECTION_COLUMN_COUNT = 3;
 
 export const STAFF_PERMISSION_ACTION_SECTION: Record<string, string> = {
   read: 'view',
   read_all: 'view_all',
   create: 'create',
   update: 'edit',
+  delete: 'edit',
   manage_members: 'manage_members',
   refund: 'refund',
-  create_update_self: 'create_update_self',
-  create_update_others: 'create_update_others',
-  attach: 'attach',
+  create_update_self: 'clinical_create_edit',
+  create_update_others: 'clinical_create_edit',
   download: 'download',
   refill: 'refill'
 };
@@ -61,12 +61,11 @@ export const STAFF_PERMISSION_SECTION_TITLE_ACTION: Record<string, string> = {
   view: 'read',
   view_all: 'read_all',
   create: 'create',
+  create_edit: 'createEdit',
   edit: 'update',
   manage_members: 'manage_members',
   refund: 'refund',
-  create_update_self: 'create_update_self',
-  create_update_others: 'create_update_others',
-  attach: 'attach',
+  clinical_create_edit: 'clinicalCreateEdit',
   download: 'download',
   refill: 'refill'
 };
@@ -77,9 +76,7 @@ export const STAFF_PERMISSION_SECTION_ORDER = [
   'edit',
   'manage_members',
   'refund',
-  'create_update_self',
-  'create_update_others',
-  'attach',
+  'clinical_create_edit',
   'download',
   'refill',
   'view_all'
@@ -132,11 +129,6 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
     resources: ['visits_treatment_plans']
   },
   {
-    key: 'prescriptions',
-    labelKey: 'staffPermissions.categories.prescriptions',
-    resources: ['prescriptions']
-  },
-  {
     key: 'reports',
     labelKey: 'staffPermissions.categories.reports',
     resources: ['reports']
@@ -165,6 +157,11 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
     key: 'medicines',
     labelKey: 'staffPermissions.categories.medicines',
     resources: ['medicines']
+  },
+  {
+    key: 'prescriptions',
+    labelKey: 'staffPermissions.categories.prescriptions',
+    resources: ['prescriptions']
   }
 ];
 
@@ -197,29 +194,27 @@ export const DISPLAY_PERMISSION_RESOURCE_KEYS: readonly string[] = (() => {
 
 export const HIDDEN_PERMISSIONS: readonly string[] = [];
 
-export const PERMISSION_DEPENDENCY_ORDER = [
-  'read',
-  'create',
-  'update',
-  'delete',
-  'manage'
-] as const;
-
 export const UI_PERMISSION_BACKEND_PERMISSION_NAMES: Record<
   string,
   readonly string[]
 > = {
   'dashboard:read': ['dashboard:read'],
   'patients:read': ['patients:read'],
-  'patients:read_all': ['patients:read'],
+  'patients:read_all': ['patients:read_all'],
   'patients:create': ['patients:create'],
   'patients:update': ['patients:update'],
   'families:read': ['families:read'],
+  'families:create': ['families:create'],
   'families:update': ['families:update'],
-  'families:manage_members': ['families:update'],
+  'families:manage_members': ['families:manage_members'],
   'invoices:read': ['my_invoices:read'],
   'invoices:read_all': ['other_invoices:read'],
-  'invoices:refund': ['payments:create'],
+  'invoices:refund': [
+    'my_invoices:update',
+    'my_invoices:delete',
+    'other_invoices:update',
+    'other_invoices:delete'
+  ],
   'visits_treatment_plans:read': ['my_visits:read', 'my_treatment_plans:read'],
   'visits_treatment_plans:read_all': [
     'other_visits:read',
@@ -239,25 +234,25 @@ export const UI_PERMISSION_BACKEND_PERMISSION_NAMES: Record<
   ],
   'prescriptions:read': ['my_prescriptions:read', 'other_prescriptions:read'],
   'prescriptions:create': ['my_prescriptions:create'],
-  'prescriptions:attach': ['my_prescriptions:issue'],
+  'prescriptions:update': ['my_prescriptions:update'],
   'reports:read': ['exports:read'],
   'reports:create': ['exports:create'],
-  'reports:download': ['exports:read'],
   'staff:read': ['staff:read', 'roles:read'],
-  'staff:create': ['staff:invite', 'roles:create'],
+  'staff:create': ['staff:invite', 'roles:read'],
   'staff:update': ['staff:manage', 'roles:update'],
   'branches:read': ['branches:read'],
   'branches:create': ['branches:create'],
   'stock:read': ['stock:read'],
   'stock:create': ['stock:create'],
   'stock:update': ['stock:update'],
-  'stock:refill': ['stock:update'],
+  'stock:refill': ['stock:refill'],
   'treatments:read': ['treatments:read'],
   'treatments:create': ['treatments:create'],
   'treatments:update': ['treatments:update'],
   'allergies:read': ['allergies:read'],
   'allergies:create': ['allergies:create'],
   'allergies:update': ['allergies:update'],
+  'allergies:delete': ['allergies:delete'],
   'medicines:read': ['medicines:read'],
   'medicines:create': ['medicines:create'],
   'medicines:update': ['medicines:update']
@@ -286,7 +281,7 @@ function group(resource: string, actions: string[]): StaffPermissionGroup {
 export const STAFF_PERMISSION_UI_GROUPS: StaffPermissionGroup[] = [
   group('dashboard', ['read']),
   group('patients', ['read', 'read_all', 'create', 'update']),
-  group('families', ['read', 'update', 'manage_members']),
+  group('families', ['read', 'create', 'update', 'manage_members']),
   group('invoices', ['read', 'read_all', 'refund']),
   group('visits_treatment_plans', [
     'read',
@@ -294,12 +289,12 @@ export const STAFF_PERMISSION_UI_GROUPS: StaffPermissionGroup[] = [
     'create_update_self',
     'create_update_others'
   ]),
-  group('prescriptions', ['read', 'create', 'attach']),
-  group('reports', ['read', 'create', 'download']),
+  group('prescriptions', ['read', 'create', 'update']),
+  group('reports', ['read', 'create']),
   group('staff', ['read', 'create', 'update']),
   group('branches', ['read', 'create']),
   group('stock', ['read', 'create', 'update', 'refill']),
   group('treatments', ['read', 'create', 'update']),
-  group('allergies', ['read', 'create', 'update']),
+  group('allergies', ['read', 'create', 'update', 'delete']),
   group('medicines', ['read', 'create', 'update'])
 ];

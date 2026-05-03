@@ -13,8 +13,10 @@ import {
   UsersIcon,
   WarningDiamondIcon
 } from '@phosphor-icons/react';
+import { INVOICES_VIEW_REQUIREMENT } from '@/constants/core/invoice-requirements';
+import { VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT } from '@/constants/core/visits-treatment-plans-requirements';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import type { NavigationLinkConfig } from '@/hooks/pages/_app/side-bar/navigation-links';
-
 export const PATIENT_LINKS: NavigationLinkConfig[] = [
   {
     icon: HouseIcon,
@@ -29,24 +31,28 @@ export const PATIENT_LINKS: NavigationLinkConfig[] = [
       {
         icon: UsersFourIcon,
         labelKey: 'commandPalette.items.families',
-        href: '/families'
+        href: '/families',
+        permission: { permission: PERMISSIONS.FAMILIES_READ }
       }
     ]
   },
   {
     icon: CalendarCheckIcon,
     labelKey: 'commandPalette.items.reservations',
-    href: '/reservations'
+    href: '/reservations',
+    permission: VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT
   },
   {
     icon: ChartLineUpIcon,
     labelKey: 'commandPalette.items.sales',
-    href: '/sales'
+    href: '/sales',
+    permission: INVOICES_VIEW_REQUIREMENT
   },
   {
     icon: FileArrowDownIcon,
     labelKey: 'commandPalette.items.reports',
-    href: '/reports'
+    href: '/reports',
+    permission: { permission: PERMISSIONS.REPORTS_READ }
   }
 ];
 
@@ -59,32 +65,38 @@ export const CLINIC_LINKS: NavigationLinkConfig[] = [
       {
         icon: IdentificationBadgeIcon,
         labelKey: 'commandPalette.items.staff',
-        href: '/staff'
+        href: '/staff',
+        permission: { permission: PERMISSIONS.STAFF_READ }
       },
       {
         icon: BuildingsIcon,
         labelKey: 'commandPalette.items.branches',
-        href: '/branches'
+        href: '/branches',
+        permission: { permission: PERMISSIONS.BRANCHES_READ }
       },
       {
         icon: PackageIcon,
         labelKey: 'commandPalette.items.stock',
-        href: '/stock'
+        href: '/stock',
+        permission: { permission: PERMISSIONS.STOCK_READ }
       },
       {
         icon: PillIcon,
         labelKey: 'commandPalette.items.treatments',
-        href: '/treatments'
+        href: '/treatments',
+        permission: { permission: PERMISSIONS.TREATMENTS_READ }
       },
       {
         icon: WarningDiamondIcon,
         labelKey: 'commandPalette.items.allergies',
-        href: '/allergies'
+        href: '/allergies',
+        permission: { permission: PERMISSIONS.ALLERGIES_READ }
       },
       {
         icon: PillIcon,
         labelKey: 'commandPalette.items.medicines',
-        href: '/medicines'
+        href: '/medicines',
+        permission: { permission: PERMISSIONS.MEDICINES_READ }
       }
     ]
   }

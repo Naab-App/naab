@@ -54,8 +54,10 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDebounce } from '@/hooks/common/debounce';
 import { useDropdownListNavigation } from '@/hooks/common/dropdown-list-navigation';
+import { usePermissions } from '@/hooks/common/permissions';
 import { cn } from '@/utils/common/cn';
 
 interface FamilyDetailsDialogProps {
@@ -79,6 +81,10 @@ function getPatientFamilyId(patient: PatientFamilyReference): string | null {
 function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
   const { t } = useTranslation();
   const { isMobile } = useDialog();
+  const permissions = usePermissions();
+  const canManageMembers =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.FAMILIES_MANAGE_MEMBERS);
   const contentRef = useRef<HTMLDivElement>(null);
   const patientSearchInputRef = useRef<HTMLInputElement>(null);
   const memberHeightAnimationTimeoutRef = useRef<ReturnType<
@@ -103,25 +109,12 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
   const manageMembers = familiesHooks.useManageFamilyMembers();
   const [isMemberMutating, setIsMemberMutating] = useState(false);
   const [isMemberHeightAnimating, setIsMemberHeightAnimating] = useState(false);
-  const [optimisticHeadPatientId, setOptimisticHeadPatientId] = useState<
-    string | null | undefined
-  >(undefined);
 
   const isFamilyQueryLoading =
     !!props.familyId && props.isOpen && familyQuery.isLoading;
   const isHeightTransitionEnabled = props.isOpen && isMemberHeightAnimating;
   const family = familyQuery.data;
   const members = family?.members ?? [];
-  const displayedMembers = useMemo(() => {
-    if (optimisticHeadPatientId === undefined) {
-      return members;
-    }
-
-    return members.map((member) => ({
-      ...member,
-      isHead: member.id === optimisticHeadPatientId
-    }));
-  }, [members, optimisticHeadPatientId]);
   const memberIds = useMemo(
     () => new Set(members.map((member) => String(member.id))),
     [members]
@@ -129,10 +122,10 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
 
   const normalizedSearch = search.trim().toLowerCase();
   const filteredMembers = normalizedSearch
-    ? displayedMembers.filter((member) =>
+    ? members.filter((member) =>
         member.fullName.toLowerCase().includes(normalizedSearch)
       )
-    : displayedMembers;
+    : members;
 
   const patientsQuery = patientsHooks.useGetPatients(
     {
@@ -141,7 +134,11 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       limit: PICKER_PAGE_SIZE
     },
     {
-      enabled: props.isOpen && !!props.familyId && isAddPopoverOpen
+      enabled:
+        props.isOpen &&
+        !!props.familyId &&
+        isAddPopoverOpen &&
+        canManageMembers
     }
   );
 
@@ -193,11 +190,13 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
           }
         });
         toast.success(t('families.toast.memberUpdated'));
+
         return true;
       } catch (error) {
         handleConvexError(error, {
           onUnknown: (unknown) => handleAppError(unknown)
         });
+
         return false;
       } finally {
         setIsMemberMutating(false);
@@ -211,7 +210,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
   );
 
   const handleRemoveMember = async (memberId: string) => {
-    if (!props.familyId || isMemberMutating) return;
+    if (!canManageMembers || !props.familyId || isMemberMutating) return;
 
     const updatedMemberIds = members
       .filter((m) => m.id !== memberId)
@@ -229,26 +228,19 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
   };
 
   const handleSetAsHead = async (memberId: string) => {
-    if (!props.familyId || isMemberMutating) return;
+    if (!canManageMembers || !props.familyId || isMemberMutating) return;
     if (!members.some((member) => member.id === memberId)) return;
 
-    const previousHeadPatientId = family?.headPatientId ?? null;
-    setOptimisticHeadPatientId(memberId);
-
-    const didUpdate = await updateFamilyMembers(
+    await updateFamilyMembers(
       props.familyId,
       members.map((member) => member.id),
       memberId
     );
-
-    if (!didUpdate) {
-      setOptimisticHeadPatientId(previousHeadPatientId);
-    }
   };
 
   const handleToggleMember = useCallback(
     async (patient: FamilyCandidatePatient) => {
-      if (!props.familyId || isMemberMutating) return;
+      if (!canManageMembers || !props.familyId || isMemberMutating) return;
 
       const currentFamilyId = props.familyId;
       const freshMemberIds = new Set(members.map((m) => String(m.id)));
@@ -306,6 +298,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       );
     },
     [
+      canManageMembers,
       family?.headPatientId,
       isMemberMutating,
       members,
@@ -359,23 +352,12 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
     setPatientSearch('');
     setIsAddPopoverOpen(false);
     setIsMemberHeightAnimating(false);
-    setOptimisticHeadPatientId(undefined);
     clearMemberHeightAnimationTimeout();
   }, [clearMemberHeightAnimationTimeout, props.isOpen]);
 
   useEffect(() => {
     return () => clearMemberHeightAnimationTimeout();
   }, [clearMemberHeightAnimationTimeout]);
-
-  useEffect(() => {
-    if (optimisticHeadPatientId === undefined) {
-      return;
-    }
-
-    if ((family?.headPatientId ?? null) === optimisticHeadPatientId) {
-      setOptimisticHeadPatientId(undefined);
-    }
-  }, [family?.headPatientId, optimisticHeadPatientId]);
 
   useLayoutEffect(() => {
     const element = contentRef.current;
@@ -445,6 +427,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
           <div className="shrink-0 px-4">
             <div className="flex items-center gap-2">
               {searchInput}
+              {canManageMembers ? (
               <Popover
                 open={isAddPopoverOpen}
                 onOpenChange={handleAddPopoverOpenChange}
@@ -610,6 +593,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
                   </div>
                 </PopoverContent>
               </Popover>
+              ) : null}
             </div>
           </div>
         )}
@@ -647,6 +631,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
                 <MemberRow
                   key={member.id}
                   member={member}
+                  canManageMembers={canManageMembers}
                   isFirst={index === 0}
                   onRemove={() => handleRemoveMember(member.id)}
                   onSetAsHead={() => handleSetAsHead(member.id)}
@@ -693,6 +678,7 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
 
 interface MemberRowProps {
   member: FamilyMember;
+  canManageMembers: boolean;
   isFirst: boolean;
   onRemove: () => void;
   onSetAsHead: () => void;
@@ -727,13 +713,13 @@ function MemberRow(props: MemberRowProps) {
             size="equal"
             icon={CrownIcon}
             iconProps={{ className: 'size-4', weight: 'fill' }}
-            tooltip={t('families.dialog.head')}
+            tooltip={false}
             aria-label={t('families.dialog.head')}
-            aria-pressed="true"
-            className="size-8 border-amber-200/70 bg-amber-50 text-amber-600 hover:bg-amber-50 hover:text-amber-600 active:bg-amber-100 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-400 dark:hover:bg-amber-950/30 dark:active:bg-amber-950/45"
+            disabled
+            className="size-8 cursor-default border-amber-200/70 bg-amber-50 text-amber-600 opacity-100 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-400"
           />
         )}
-        {!props.member.isHead && (
+        {!props.member.isHead && props.canManageMembers && (
           <IconButton
             variant="ghost"
             size="equal"
@@ -744,6 +730,7 @@ function MemberRow(props: MemberRowProps) {
             className="size-8 text-text-tertiary hover:text-amber-600"
           />
         )}
+        {props.canManageMembers ? (
         <IconButton
           variant="ghost"
           size="equal"
@@ -753,6 +740,7 @@ function MemberRow(props: MemberRowProps) {
           onClick={props.onRemove}
           className="size-8 text-text-tertiary hover:text-destructive hover:bg-destructive/10 active:bg-destructive/15"
         />
+        ) : null}
       </div>
     </div>
   );

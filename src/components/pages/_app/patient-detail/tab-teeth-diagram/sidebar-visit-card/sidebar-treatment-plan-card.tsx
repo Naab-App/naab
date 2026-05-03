@@ -20,6 +20,7 @@ interface SidebarTreatmentPlanCardProps {
   isCollapsed: boolean;
   totalPrice: number | string;
   invoicePaidAmount?: number;
+  canViewInvoice: boolean;
   canPayInvoice: boolean;
   treatmentPlanId: string;
   invoiceId: string | null;
@@ -60,7 +61,7 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
       className={cn(
         sidebarVisitCardRootClass,
         'overflow-hidden',
-        'rounded-2xl transition-colors duration-300 hover:border-border-dark/35',
+        'border border-border-default rounded-2xl transition-colors duration-300 hover:border-border-dark/35',
         props.isHighlighted && 'animate-highlight-pulse'
       )}
     >
@@ -126,6 +127,7 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
           totalPrice={props.totalPrice}
           invoiceId={props.invoiceId}
           invoicePaidAmount={props.invoicePaidAmount}
+          canViewInvoiceAmount={props.canViewInvoice}
           canPay={canPayTreatmentPlanFooter}
           payLabel={props.t('teethDiagram.payInvoice')}
           onPayInvoice={(event) => {

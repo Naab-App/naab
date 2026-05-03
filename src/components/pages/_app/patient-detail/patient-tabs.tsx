@@ -10,6 +10,7 @@ import type {
   PatientDetailHook,
   PatientDetailTab
 } from '@/hooks/pages/_app/patient-detail';
+import { canAccessPatientDetailTab } from '@/hooks/pages/_app/patient-detail/patient-detail-permissions';
 import type { PatientInvoicesPageHook } from '@/hooks/pages/_app/patient-detail/patient-invoices-page';
 import type { PrescriptionsTableHook } from '@/hooks/pages/_app/patient-detail/prescriptions-table';
 import type { StandaloneTreatmentDialogHook } from '@/hooks/pages/_app/patient-detail/standalone-treatment-dialog';
@@ -53,28 +54,45 @@ export function PatientTabs(props: PatientTabsProps) {
         value: 'prescriptions'
       }
     ];
+
+    const access = props.patientDetail.tabAccessRights;
+    let filteredTabs = allTabs.filter((tab) =>
+      canAccessPatientDetailTab(tab.value as PatientDetailTab, access)
+    );
+
     if (!useVisits) {
-      return allTabs.filter((tab) => tab.value !== 'visit-history');
+      filteredTabs = filteredTabs.filter(
+        (tab) => tab.value !== 'visit-history'
+      );
     }
 
-    return allTabs;
-  }, [t, useVisits]);
+    return filteredTabs;
+  }, [props.patientDetail.tabAccessRights, t, useVisits]);
+
+  const canShowClinicalPanels =
+    useVisits && props.patientDetail.tabAccessRights.canViewClinical;
+  const shouldShowTabSelector =
+    tabs.length !== 1 || tabs[0]?.value !== 'patient-information';
+
   const handleTabChange = (value: string) => {
     props.patientDetail.setActiveTab(value as PatientDetailTab);
   };
   const patientInformationTab = (
     <TabPatientInformation page={props.patientInformationPage} />
   );
+
   const tabContentByValue: Record<PatientDetailTab, ReactNode> = {
     'patient-information': patientInformationTab,
-    'teeth-diagram': (
+    'teeth-diagram': canShowClinicalPanels ? (
       <TabTeethDiagram
         tabTeethDiagram={props.tabTeethDiagram}
         standaloneTreatmentDialog={props.standaloneTreatmentDialog}
         onOpenStockDialog={props.onOpenStockDialog}
       />
+    ) : (
+      patientInformationTab
     ),
-    'visit-history': useVisits ? (
+    'visit-history': canShowClinicalPanels ? (
       <TabVisitHistory
         patientDetail={props.patientDetail}
         tabVisitHistory={props.tabVisitHistory}
@@ -96,13 +114,15 @@ export function PatientTabs(props: PatientTabsProps) {
           : 'flex flex-col h-full overflow-hidden px-4'
       }
     >
-      <Tabs
-        tabs={tabs}
-        activeTab={props.patientDetail.activeTab}
-        onTabChange={handleTabChange}
-        showAllTab={false}
-        noNegativeMargin={isTeethDiagram}
-      />
+      {shouldShowTabSelector && (
+        <Tabs
+          tabs={tabs}
+          activeTab={props.patientDetail.activeTab}
+          onTabChange={handleTabChange}
+          showAllTab={false}
+          noNegativeMargin={isTeethDiagram}
+        />
+      )}
       <div className="flex flex-col flex-1 min-h-0">
         {tabContentByValue[props.patientDetail.activeTab] ??
           patientInformationTab}

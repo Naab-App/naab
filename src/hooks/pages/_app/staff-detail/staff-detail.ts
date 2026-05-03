@@ -14,11 +14,13 @@ import {
   DASHBOARD_INFORMATION_RESOURCES,
   DASHBOARD_INFORMATION_RESOURCE_KEY,
   MERGED_RESOURCE_KEY,
-  PERMISSION_DEPENDENCY_ORDER,
   RESOURCES_TO_MERGE,
-  STAFF_PERMISSION_UI_GROUPS,
-  UI_PERMISSION_BACKEND_PERMISSION_NAMES
+  STAFF_PERMISSION_UI_GROUPS
 } from '@/constants/pages/_app/staff-detail';
+import {
+  applyStaffPermissionToggle,
+  getStaffBackendPermissionNames
+} from '@/hooks/pages/_app/staff-detail/permission-toggle';
 
 function areStringSetsEqual(a: Set<string>, b: Set<string>) {
   if (a === b) return true;
@@ -29,18 +31,6 @@ function areStringSetsEqual(a: Set<string>, b: Set<string>) {
   }
 
   return true;
-}
-
-function getDependencyResourceKey(resource: string) {
-  if (DASHBOARD_INFORMATION_RESOURCES.has(resource)) {
-    return DASHBOARD_INFORMATION_RESOURCE_KEY;
-  }
-
-  if (RESOURCES_TO_MERGE.has(resource)) {
-    return MERGED_RESOURCE_KEY;
-  }
-
-  return resource;
 }
 
 function mergeGroupsForDisplay(
@@ -104,12 +94,6 @@ function mergeStaffAndRolesForDisplay(
   return displayGroups;
 }
 
-function getBackendPermissionNames(permissionName: string): readonly string[] {
-  return (
-    UI_PERMISSION_BACKEND_PERMISSION_NAMES[permissionName] ?? [permissionName]
-  );
-}
-
 function buildAvailableBackendPermissionNames(
   groupedPermissions: StaffGroupedPermissionsResponse | null
 ) {
@@ -136,56 +120,12 @@ function filterPermissionGroupsByAvailableBackendPermissions(
     .map((group) => ({
       ...group,
       permissions: group.permissions.filter((permission) =>
-        getBackendPermissionNames(permission.name).every((permissionName) =>
-          availableBackendPermissionNames.has(permissionName)
+        getStaffBackendPermissionNames(permission.name).every(
+          (permissionName) => availableBackendPermissionNames.has(permissionName)
         )
       )
     }))
     .filter((group) => group.permissions.length > 0);
-}
-
-function buildPermissionActionsMap(groups: StaffPermissionGroup[]) {
-  const permissionsByResource = new Map<string, Map<string, Set<string>>>();
-
-  for (const group of groups) {
-    const dependencyResource = getDependencyResourceKey(group.resource);
-    const actionMap =
-      permissionsByResource.get(dependencyResource) ??
-      new Map<string, Set<string>>();
-
-    for (const permission of group.permissions) {
-      const actionPermissions =
-        actionMap.get(permission.action) ?? new Set<string>();
-      for (const backendPermissionName of getBackendPermissionNames(
-        permission.name
-      )) {
-        actionPermissions.add(backendPermissionName);
-      }
-      actionMap.set(permission.action, actionPermissions);
-    }
-
-    permissionsByResource.set(dependencyResource, actionMap);
-  }
-
-  return permissionsByResource;
-}
-
-function setActionPermissions(
-  permissions: Set<string>,
-  actionPermissions: Set<string> | undefined,
-  enabled: boolean
-) {
-  if (!actionPermissions) {
-    return;
-  }
-
-  for (const actionPermission of actionPermissions) {
-    if (enabled) {
-      permissions.add(actionPermission);
-    } else {
-      permissions.delete(actionPermission);
-    }
-  }
 }
 
 interface UseMembersData {
@@ -303,10 +243,6 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
     );
   }, [rawPermissionGroups]);
 
-  const permissionActionsMap = useMemo(() => {
-    return buildPermissionActionsMap(rawPermissionGroups);
-  }, [rawPermissionGroups]);
-
   const serverPermissions = useMemo<Set<string>>(() => {
     const perms = props.memberPermissions?.permissions ?? [];
 
@@ -403,80 +339,22 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
       const currentPermissions = pendingPermissions
         ? new Set(pendingPermissions)
         : new Set(serverPermissions);
-      const backendPermissionNames = getBackendPermissionNames(permissionName);
-
-      const [resource, action] = permissionName.split(':');
-      const dependencyResource = resource
-        ? getDependencyResourceKey(resource)
-        : undefined;
-      const actionMap = dependencyResource
-        ? permissionActionsMap.get(dependencyResource)
-        : undefined;
-      const actionPermissions = actionMap?.get(action);
-
-      if (!actionMap || !actionPermissions) {
-        const isEnabled = backendPermissionNames.every((backendName) =>
-          currentPermissions.has(backendName)
-        );
-
-        if (isEnabled) {
-          for (const backendName of backendPermissionNames) {
-            currentPermissions.delete(backendName);
-          }
-        } else {
-          for (const backendName of backendPermissionNames) {
-            currentPermissions.add(backendName);
-          }
-        }
-      } else {
-        const isActionEnabled = backendPermissionNames.every((backendName) =>
-          currentPermissions.has(backendName)
-        );
-        const actionIndex = PERMISSION_DEPENDENCY_ORDER.findIndex(
-          (orderedAction) => orderedAction === action
-        );
-
-        if (isActionEnabled) {
-          if (actionIndex === -1) {
-            setActionPermissions(currentPermissions, actionPermissions, false);
-          } else {
-            for (
-              let index = actionIndex;
-              index < PERMISSION_DEPENDENCY_ORDER.length;
-              index++
-            ) {
-              setActionPermissions(
-                currentPermissions,
-                actionMap.get(PERMISSION_DEPENDENCY_ORDER[index]),
-                false
-              );
-            }
-          }
-        } else {
-          if (actionIndex === -1) {
-            setActionPermissions(currentPermissions, actionPermissions, true);
-          } else {
-            for (let index = 0; index <= actionIndex; index++) {
-              setActionPermissions(
-                currentPermissions,
-                actionMap.get(PERMISSION_DEPENDENCY_ORDER[index]),
-                true
-              );
-            }
-          }
-        }
-      }
+      const nextPermissions = applyStaffPermissionToggle({
+        currentPermissions,
+        permissionGroups: rawPermissionGroups,
+        permissionName
+      });
 
       setPendingPermissions(
-        areStringSetsEqual(currentPermissions, serverPermissions)
+        areStringSetsEqual(nextPermissions, serverPermissions)
           ? null
-          : currentPermissions
+          : nextPermissions
       );
     },
     [
       pendingPermissions,
-      permissionActionsMap,
       props.canEditPermissions,
+      rawPermissionGroups,
       serverPermissions
     ]
   );
@@ -525,7 +403,7 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
     enabledPermissions,
     rolePermissions,
     overrideEffects,
-    getBackendPermissionNames,
+    getBackendPermissionNames: getStaffBackendPermissionNames,
     hasCustomPermissions,
     hasUnsavedChanges,
     handleTogglePermission,

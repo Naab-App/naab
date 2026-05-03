@@ -1,3 +1,4 @@
+import type { PermissionRequirement } from '@/@types/common/permissions';
 import type { FileRouteTypes } from '@/routeTree.gen';
 import type { Icon } from '@phosphor-icons/react';
 import type { EntityActionType } from '@/hooks/core/entity-actions';
@@ -17,6 +18,7 @@ export interface CommandPaletteItem {
   onOpenSubLevel?: () => void;
   onPrefetch?: () => void;
   closeOnSelect?: boolean;
+  permissionRequirement?: PermissionRequirement;
 }
 
 export interface CommandPaletteGroup {

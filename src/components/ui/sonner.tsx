@@ -40,6 +40,8 @@ const DEFAULT_TOASTER_Z_INDEX = 45;
 
 const DIALOG_TOASTER_Z_INDEX = 70;
 
+type TextDirection = 'ltr' | 'rtl';
+
 const INTERACTIVE_TOAST_ELEMENT_SELECTOR = [
   'button',
   'a[href]',
@@ -141,6 +143,17 @@ const TOAST_STYLE = {
   fontFamily: 'inherit',
   zIndex: DEFAULT_TOASTER_Z_INDEX
 } as React.CSSProperties;
+
+export function resolveDefaultToastPosition(
+  direction: TextDirection,
+  isCompactViewport: boolean
+): NonNullable<ToasterProps['position']> {
+  if (isCompactViewport) {
+    return 'bottom-center';
+  }
+
+  return direction === 'rtl' ? 'bottom-right' : 'bottom-left';
+}
 
 function withDialogToasterId<T extends { toasterId?: string } | undefined>(
   data: T
@@ -336,7 +349,10 @@ export function Toaster(props: ToasterProps) {
   const breakpoint = useBreakpoint();
   const { toasts } = useSonner();
 
-  const position = breakpoint.isBelow('xl') ? 'bottom-center' : 'bottom-right';
+  const position = resolveDefaultToastPosition(
+    direction,
+    breakpoint.isBelow('xl')
+  );
   const resolvedPosition = props.position ?? position;
 
   const visibleToasts = React.useMemo(() => {

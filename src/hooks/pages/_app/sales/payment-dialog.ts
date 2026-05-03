@@ -91,12 +91,6 @@ export function usePaymentDialog() {
   );
   const [isPaymentMutationPending, setIsPaymentMutationPending] =
     useState(false);
-  const [optimisticInvoiceId, setOptimisticInvoiceId] = useState<string | null>(
-    null
-  );
-  const [optimisticBillingPatientId, setOptimisticBillingPatientId] = useState<
-    string | null
-  >(null);
 
   const queryClient = useQueryClient();
   const addInvoicePayment = invoiceHooks.useAddInvoicePayment();
@@ -153,8 +147,6 @@ export function usePaymentDialog() {
     setCashAmountReplaceSessionId(0);
     setIsPaymentComplete(shouldOpenOnSuccessStep);
     setPaymentResult(null);
-    setOptimisticInvoiceId(null);
-    setOptimisticBillingPatientId(null);
   }, [invoice, isOpen]);
 
   const buildPaymentPayload = (): null | {
@@ -456,14 +448,8 @@ export function usePaymentDialog() {
   const invoicePatient: InvoiceParty | null = invoice?.patient ?? null;
   const familyHeadPatient: InvoiceParty | null =
     invoiceSnapshot?.familyHeadPatient ?? null;
-  const fetchedBillingPatient: InvoiceParty | null =
-    invoice?.billingPatient ?? invoicePatient;
   const billingPatient: InvoiceParty | null =
-    invoiceSnapshot?.id === optimisticInvoiceId
-      ? ([invoicePatient, familyHeadPatient].find(
-          (patient) => patient?.id === optimisticBillingPatientId
-        ) ?? fetchedBillingPatient)
-      : fetchedBillingPatient;
+    invoice?.billingPatient ?? invoicePatient;
   const canToggleBillingPatient = !!(
     invoiceSnapshot?.id &&
     invoicePatient?.id &&
@@ -473,26 +459,6 @@ export function usePaymentDialog() {
   const isBillingToFamilyHead = !!(
     canToggleBillingPatient && billingPatient?.id === familyHeadPatient?.id
   );
-
-  useEffect(() => {
-    if (
-      !invoiceSnapshot ||
-      invoiceSnapshot.id !== optimisticInvoiceId ||
-      !optimisticBillingPatientId
-    ) {
-      return;
-    }
-
-    if (fetchedBillingPatient?.id === optimisticBillingPatientId) {
-      setOptimisticInvoiceId(null);
-      setOptimisticBillingPatientId(null);
-    }
-  }, [
-    fetchedBillingPatient?.id,
-    invoiceSnapshot,
-    optimisticBillingPatientId,
-    optimisticInvoiceId
-  ]);
 
   const handleToggleBillingPatient = useCallback(async () => {
     if (
@@ -509,10 +475,6 @@ export function usePaymentDialog() {
       ? invoicePatient
       : familyHeadPatient;
 
-    setSelectedPatientId(nextBillingPatient.id);
-    setOptimisticInvoiceId(invoiceSnapshot.id);
-    setOptimisticBillingPatientId(nextBillingPatient.id);
-
     try {
       const updatedInvoice = await updateInvoiceBillingPatient.mutateAsync({
         invoiceId: invoiceSnapshot.id,
@@ -520,6 +482,7 @@ export function usePaymentDialog() {
           billingPatientId: isBillingToFamilyHead ? invoicePatient.id : null
         }
       });
+      setSelectedPatientId(nextBillingPatient.id);
       queryClient.setQueryData(
         invoiceQueries.detail(invoiceSnapshot.id).queryKey,
         updatedInvoice
@@ -530,16 +493,10 @@ export function usePaymentDialog() {
         source,
         visitDetails
       });
-      setOptimisticInvoiceId(null);
-      setOptimisticBillingPatientId(null);
     } catch (error) {
-      setOptimisticInvoiceId(null);
-      setOptimisticBillingPatientId(null);
-      setSelectedPatientId(billingPatient?.id ?? invoicePatient.id);
       toast.error(getAppErrorMessage(error));
     }
   }, [
-    billingPatient?.id,
     canToggleBillingPatient,
     familyHeadPatient,
     invoicePatient,

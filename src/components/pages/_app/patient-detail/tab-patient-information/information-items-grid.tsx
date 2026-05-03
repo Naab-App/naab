@@ -2,6 +2,7 @@ import { type PointerEvent as ReactPointerEvent, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
+import { Button } from '@/components/ui/button';
 import type { TabPatientInformationItem } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
 import { cn } from '@/utils/common/cn';
 
@@ -104,6 +105,30 @@ export function InformationItemsGrid(props: InformationItemsGridProps) {
               >
                 {item.value}
               </TruncateText>
+            ) : item.action ? (
+              <div
+                className={cn(
+                  'flex min-w-0 items-baseline gap-2',
+                  props.alignAvailableToEnd ? 'justify-end' : 'justify-start'
+                )}
+              >
+                <TruncateText
+                  as="span"
+                  className={`text-sm min-w-0 ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
+                >
+                  {item.value}
+                </TruncateText>
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto shrink-0 p-0 text-sm font-medium text-primary"
+                  onClick={item.action.onClick}
+                  disabled={item.action.disabled}
+                >
+                  {item.action.label}
+                </Button>
+              </div>
             ) : (
               <TruncateText
                 as="span"

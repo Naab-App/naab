@@ -32,13 +32,58 @@ export function BranchSelector(props: BranchSelectorProps) {
     setIsOpen(false);
   };
 
+  if (props.branches.length === 1) {
+    return (
+      <div
+        className={cn(
+          'flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-xl border px-4 py-3 text-start',
+          props.hasError ? 'border-error' : 'border-border-default'
+        )}
+      >
+        <div
+          className={cn(
+            'size-10 rounded-lg flex items-center justify-center shrink-0',
+            props.hasError ? 'bg-error/10' : 'bg-secondary'
+          )}
+        >
+          <BuildingsIcon
+            className="size-5 text-text-secondary"
+            weight="duotone"
+          />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
+          {selectedBranch ? (
+            <>
+              <TruncateText
+                as="p"
+                className="w-fit min-w-0 max-w-80 text-start text-sm font-medium text-text-primary"
+              >
+                {selectedBranch.name}
+              </TruncateText>
+              <TruncateText
+                as="p"
+                className="w-fit min-w-0 max-w-80 text-start text-xs text-text-tertiary"
+              >
+                {selectedBranch.address || t('switchClinic.modal.noAddress')}
+              </TruncateText>
+            </>
+          ) : (
+            <p className="text-sm text-text-tertiary">
+              {t('stock.restockDialog.selectBranch')}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
           className={cn(
-            'flex items-center gap-3 border rounded-xl px-4 py-3 w-full text-start cursor-pointer transition-colors hover:bg-secondary/30',
+            'flex w-full min-w-0 cursor-pointer items-center gap-3 overflow-hidden rounded-xl border px-4 py-3 text-start transition-colors hover:bg-secondary/30',
             props.hasError ? 'border-error' : 'border-border-default'
           )}
         >
@@ -53,16 +98,19 @@ export function BranchSelector(props: BranchSelectorProps) {
               weight="duotone"
             />
           </div>
-          <div className="flex-1 min-w-0">
+          <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
             {selectedBranch ? (
               <>
                 <TruncateText
                   as="p"
-                  className="text-sm font-medium text-text-primary"
+                  className="w-fit min-w-0 max-w-80 text-start text-sm font-medium text-text-primary"
                 >
                   {selectedBranch.name}
                 </TruncateText>
-                <TruncateText as="p" className="text-xs text-text-tertiary">
+                <TruncateText
+                  as="p"
+                  className="w-fit min-w-0 max-w-80 text-start text-xs text-text-tertiary"
+                >
                   {selectedBranch.address || t('switchClinic.modal.noAddress')}
                 </TruncateText>
               </>
@@ -93,7 +141,7 @@ export function BranchSelector(props: BranchSelectorProps) {
                 type="button"
                 onClick={() => handleSelect(branch.id)}
                 className={cn(
-                  'flex items-center cursor-pointer gap-3 px-3 py-2.5 rounded-lg transition-colors text-start',
+                  'flex w-full min-w-0 cursor-pointer items-center gap-3 overflow-hidden rounded-lg px-3 py-2.5 text-start transition-colors',
                   isSelected ? 'bg-secondary/40' : 'hover:bg-secondary/40'
                 )}
               >
@@ -103,14 +151,17 @@ export function BranchSelector(props: BranchSelectorProps) {
                     weight="duotone"
                   />
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
                   <TruncateText
                     as="p"
-                    className="text-sm font-medium text-text-primary"
+                    className="w-fit min-w-0 max-w-44 text-start text-sm font-medium text-text-primary"
                   >
                     {branch.name}
                   </TruncateText>
-                  <TruncateText as="p" className="text-xs text-text-tertiary">
+                  <TruncateText
+                    as="p"
+                    className="w-fit min-w-0 max-w-44 text-start text-xs text-text-tertiary"
+                  >
                     {branch.address || t('switchClinic.modal.noAddress')}
                   </TruncateText>
                 </div>

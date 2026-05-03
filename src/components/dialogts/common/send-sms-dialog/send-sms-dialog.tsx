@@ -33,7 +33,7 @@ export function SendSmsDialog() {
       icon={ChatCircleDotsIcon}
       confirmLabel={t('sendSms.send')}
       confirmVariant="primary"
-      confirmDisabled={!sendSms.message.trim()}
+      confirmDisabled={!sendSms.message.trim() || sendSms.isSending}
       onConfirm={sendSms.handleSend}
       maxWidth="md:max-w-[560px]"
     >

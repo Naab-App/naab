@@ -856,12 +856,13 @@
       "read": "عرض",
       "read_all": "عرض الكل",
       "create": "إنشاء",
+      "createEdit": "إنشاء / تعديل",
       "update": "تعديل",
       "manage_members": "إضافة/إزالة أعضاء",
       "refund": "استرداد",
       "create_update_self": "إنشاء/تعديل لنفسه",
       "create_update_others": "إنشاء/تعديل للآخرين",
-      "attach": "إرفاق",
+      "clinicalCreateEdit": "إنشاء وتعديل الزيارات وخطط العلاج",
       "download": "تنزيل",
       "refill": "إعادة تعبئة"
     }
@@ -1207,6 +1208,8 @@
       "INVOICE_ALREADY_CANCELLED": "تم إلغاء هذه الفاتورة بالفعل.",
       "INVOICE_NOT_ISSUED": "لم يتم إصدار هذه الفاتورة بعد.",
       "PAYMENT_EXCEEDS_REMAINING": "مبلغ الدفع يتجاوز الرصيد المتبقي.",
+      "INVALID_PAYMENT_AMOUNT": "أدخل مبلغ دفع صحيحاً.",
+      "BALANCE_WOULD_GO_NEGATIVE": "المبلغ يتجاوز رصيد المريض المتاح.",
       "WEAK_PASSWORD": "كلمة المرور ضعيفة جداً. يرجى استخدام كلمة مرور أقوى.",
       "INVALID_EMAIL": "عنوان البريد الإلكتروني غير صالح.",
       "ACCOUNT_SUSPENDED": "الحساب معلق. يرجى التواصل مع الدعم.",
@@ -1288,6 +1291,7 @@
       "addressLabel": "العنوان",
       "addressPlaceholder": "أدخل العنوان",
       "cancelButton": "إلغاء",
+      "permissionLostToast": "لم تعد لديك صلاحية الوصول إلى هذا النموذج.",
       "validation": {
         "nameRequired": "الرجاء إدخال اسم الفرع",
         "nameMin": "يجب أن يكون اسم الفرع حرفين على الأقل",
@@ -1428,6 +1432,21 @@
         "notesMax": "يجب ألا تتجاوز الملاحظات 500 حرف"
       }
     },
+    "refundBalanceDialog": {
+      "button": "رد مبلغ",
+      "title": "رد الرصيد",
+      "description": "أدخل مبلغاً لا يتجاوز {{amount}}.",
+      "amountLabel": "مبلغ الرد",
+      "amountPlaceholder": "0.00",
+      "availableBalance": "الرصيد المتاح: {{amount}}",
+      "confirmButton": "رد المبلغ",
+      "success": "تم رد {{amount}} من رصيد المريض.",
+      "validation": {
+        "required": "أدخل مبلغاً صحيحاً",
+        "positive": "يجب أن يكون المبلغ أكبر من 0",
+        "max": "يجب أن يكون المبلغ أقل من الرصيد المتاح أو مساوياً له"
+      }
+    },
     "createVisitDialog": {
       "title": "زيارة جديدة",
       "editTitle": "تعديل الزيارة",
@@ -1439,6 +1458,7 @@
       "noPatientsToast": "لا يوجد لديك أي مرضى حاليًا.",
       "noPermissionToast": "ليس لديك صلاحية لإنشاء الزيارات.",
       "noBranchesToast": "لا توجد فروع نشطة. يرجى إضافة فرع أولاً.",
+      "permissionLostToast": "لم يعد لديك صلاحية لهذا النموذج.",
       "cancelButton": "إلغاء",
       "validation": {
         "patientRequired": "المريض مطلوب",
@@ -1580,6 +1600,7 @@
         "specialInstructions": "تعليمات خاصة",
         "specialInstructionsPlaceholder": "أدخل التعليمات الخاصة",
         "cancel": "إلغاء",
+        "permissionLostToast": "لم تعد لديك صلاحية الوصول إلى هذا النموذج.",
         "validation": {
           "atLeastOneMedication": "يجب إضافة دواء واحد على الأقل"
         }
@@ -2275,7 +2296,8 @@
         "totalAmount": "المبلغ الإجمالي",
         "balance": "الرصيد المتبقي",
         "status": "الحالة",
-        "address": "العنوان"
+        "address": "العنوان",
+        "branch": "الفرع"
       },
       "tabs": {
         "all": "الكل",
@@ -2528,6 +2550,7 @@
       "actions": {
         "start": "بدء التصدير"
       },
+      "permissionLostToast": "لم تعد لديك صلاحية الوصول إلى نموذج التصدير.",
       "submitFailed": "فشل بدء عملية التصدير.",
       "states": {
         "pending": {
@@ -2545,7 +2568,7 @@
         "failed": {
           "title": "فشل التصدير",
           "description": "حدث خطأ أثناء إنشاء ملف التصدير.",
-          "emptyDescription": "لا توجد سجلات تطابق عوامل التصفية المحددة، لذلك لم يتم إنشاء ملف تصدير."
+          "emptyDescription": "لا توجد سجلات مطابقة للتصدير."
         }
       }
     }
@@ -2820,7 +2843,11 @@
     },
     "toasts": {
       "createSuccess": "تم إنشاء العلاج بنجاح",
-      "updateSuccess": "تم تحديث العلاج بنجاح"
+      "updateSuccess": "تم تحديث العلاج بنجاح",
+      "createPermissionDenied": "ليس لديك صلاحية لإنشاء العلاجات.",
+      "updatePermissionDenied": "ليس لديك صلاحية لتعديل العلاجات.",
+      "createPermissionRevoked": "لم تعد لديك صلاحية لإنشاء العلاجات.",
+      "updatePermissionRevoked": "لم تعد لديك صلاحية لتعديل العلاجات."
     }
   },
   "schedulePage": {
@@ -3007,7 +3034,9 @@
     "send": "إرسال الرسالة",
     "cancel": "إلغاء",
     "noPhone": "لا يوجد رقم هاتف لهذا المريض.",
-    "openedSmsApp": "جاري فتح تطبيق الرسائل"
+    "openedSmsApp": "جاري فتح تطبيق الرسائل",
+    "sending": "جاري إرسال الرسالة...",
+    "sentSuccess": "تم إرسال الرسالة بنجاح"
   },
   "families": {
     "title": "العائلات",
@@ -3080,6 +3109,7 @@
       "searchPatientsPlaceholder": "ابحث عن المرضى",
       "noPatients": "لا يوجد مرضى بعد",
       "noPatientsFound": "لم يتم العثور على مرضى",
+      "permissionLostToast": "لم تعد لديك صلاحية الوصول إلى هذا النموذج.",
       "validation": {
         "nameRequired": "الرجاء إدخال اسم العائلة",
         "nameMax": "يجب ألا يتجاوز اسم العائلة 100 حرف"

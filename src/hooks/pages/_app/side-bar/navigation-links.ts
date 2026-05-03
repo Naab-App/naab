@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useMemo } from 'react';
+import type { PermissionRequirement } from '@/@types/common/permissions';
 import type { FileRouteTypes } from '@/routeTree.gen';
 import type { Icon } from '@phosphor-icons/react';
 import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/navigation-link';
+import { usePermissions } from '@/hooks/common/permissions';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useSidebarNavStore } from '@/stores/sidebar-nav';
+import {
+  type PermissionData,
+  canAccess
+} from '@/utils/core/permission-evaluator';
 
 type Route = FileRouteTypes['fullPaths'];
 
@@ -13,12 +19,14 @@ export interface NavigationLinkChild {
   icon: Icon;
   labelKey: string;
   href: Route;
+  permission?: PermissionRequirement;
 }
 
 export interface NavigationLinkConfig {
   icon: Icon;
   labelKey: string;
   href?: Route;
+  permission?: PermissionRequirement;
   children?: NavigationLinkChild[];
 }
 
@@ -58,6 +66,50 @@ function findActiveGroupKey(
   }
 
   return null;
+}
+
+function canAccessNavigationItem(
+  data: PermissionData | null | undefined,
+  isPermissionsReady: boolean,
+  permission: PermissionRequirement | undefined
+): boolean {
+  if (!permission) {
+    return true;
+  }
+
+  return isPermissionsReady && canAccess(data, permission);
+}
+
+export function filterNavigationLinksByPermission(
+  links: NavigationLinkConfig[],
+  data: PermissionData | null | undefined,
+  isPermissionsReady: boolean
+): NavigationLinkConfig[] {
+  return links.flatMap((link) => {
+    const filteredChildren = link.children?.filter((child) =>
+      canAccessNavigationItem(data, isPermissionsReady, child.permission)
+    );
+    const canAccessLink = canAccessNavigationItem(
+      data,
+      isPermissionsReady,
+      link.permission
+    );
+
+    if (
+      !canAccessLink &&
+      (!filteredChildren || filteredChildren.length === 0)
+    ) {
+      return [];
+    }
+
+    return [
+      {
+        ...link,
+        href: canAccessLink ? link.href : undefined,
+        children: filteredChildren?.length ? filteredChildren : undefined
+      }
+    ];
+  });
 }
 
 export type NavigationLinksHook = ReturnType<typeof useNavigationLinks>;
@@ -134,6 +186,7 @@ export function useSidebarNavPathnameSync(props: NavigationLinksPropsHook) {
 
 export function useNavigationLinks(props: NavigationLinksPropsHook) {
   const { t } = useTranslation();
+  const permissions = usePermissions();
   const currentPathname = useRouterState({
     select: (state) => state.location.pathname
   });
@@ -177,11 +230,29 @@ export function useNavigationLinks(props: NavigationLinksPropsHook) {
 
   const filterLinks = useMemo(
     () => ({
-      patient: props.patientLinks,
-      clinic: props.clinicLinks,
-      settings: props.settingsLinks
+      patient: filterNavigationLinksByPermission(
+        props.patientLinks,
+        permissions.permissionsData,
+        permissions.isPermissionsReady
+      ),
+      clinic: filterNavigationLinksByPermission(
+        props.clinicLinks,
+        permissions.permissionsData,
+        permissions.isPermissionsReady
+      ),
+      settings: filterNavigationLinksByPermission(
+        props.settingsLinks,
+        permissions.permissionsData,
+        permissions.isPermissionsReady
+      )
     }),
-    [props.patientLinks, props.clinicLinks, props.settingsLinks]
+    [
+      permissions.isPermissionsReady,
+      permissions.permissionsData,
+      props.patientLinks,
+      props.clinicLinks,
+      props.settingsLinks
+    ]
   );
 
   return {

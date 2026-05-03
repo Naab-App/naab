@@ -6,6 +6,7 @@ import type {
   DataTableSelectionConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
+import type { PermissionRequirement } from '@/@types/common/permissions';
 import type { Icon } from '@phosphor-icons/react';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
@@ -38,6 +39,7 @@ export interface DataTablePageProps<
   isLoading?: boolean;
   tabs?: DataTableTabsConfig<TData>;
   action?: DataTableAction;
+  actionPermission?: PermissionRequirement;
   selection?: DataTableSelectionConfig<TData>;
   rowActions?: DataTableRowActionsConfig<TData>;
   pageSize?: number;

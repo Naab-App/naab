@@ -74,10 +74,7 @@ export function AllPatientsTableSection() {
                   />
                 </SelectTrigger>
               )}
-              <SelectContent
-                align={isMobile ? 'end' : undefined}
-                className="w-full"
-              >
+              <SelectContent align={isMobile ? 'end' : undefined}>
                 <SelectItem value="all">
                   {t('dashboard.allCustomers.filters.allPatients')}
                 </SelectItem>

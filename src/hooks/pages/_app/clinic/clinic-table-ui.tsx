@@ -13,6 +13,7 @@ import {
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
+import { useSingleBranchMode } from '@/hooks/common/default-branch';
 import { useDentistEarningsColumns } from '@/hooks/common/table-columns/dentist-earnings-columns';
 import { useRecentTransactionsColumns } from '@/hooks/common/table-columns/recent-transactions-columns';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
@@ -48,6 +49,7 @@ export interface ClinicTableLabelsMap {
 
 export function useClinicTableUi() {
   const { t, i18n } = useTranslation();
+  const { isSingleBranchMode } = useSingleBranchMode();
 
   const dentistColumns = useDentistEarningsColumns({
     translationPrefix: 'clinic.tables.topDoctors',
@@ -74,7 +76,7 @@ export function useClinicTableUi() {
               <TruncateText className="font-medium text-text-primary">
                 {t(categoryKey)}
               </TruncateText>
-              {expense.branchName && (
+              {!isSingleBranchMode && expense.branchName && (
                 <TruncateText className="text-xs text-text-secondary">
                   {expense.branchName}
                 </TruncateText>
@@ -116,7 +118,7 @@ export function useClinicTableUi() {
         )
       }
     ],
-    [i18n.language, t]
+    [i18n.language, isSingleBranchMode, t]
   );
 
   const tabs = useMemo<

@@ -48,32 +48,36 @@ export function TabClinic(props: TabClinicProps) {
           }}
         />
       )}
-      <SettingsDescriptionRow
-        title={t('settings.clinic.defaultBranchFilter.label')}
-        description={t('settings.clinic.defaultBranchFilter.description')}
-        bordered
-      >
-        <Select
-          value={props.clinic.stockBranchScope}
-          onValueChange={props.clinic.setStockBranchScope}
+      {!props.clinic.isSingleBranchMode && (
+        <SettingsDescriptionRow
+          title={t('settings.clinic.defaultBranchFilter.label')}
+          description={t('settings.clinic.defaultBranchFilter.description')}
+          bordered
         >
-          <SelectTrigger className="w-32 md:w-40">
-            <SelectValue
-              placeholder={t('settings.clinic.defaultBranchFilter.placeholder')}
-            />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={props.clinic.allBranchStockScopeValue}>
-              {t('settings.clinic.defaultBranchFilter.allBranches')}
-            </SelectItem>
-            {props.clinic.branchStockScopeBranches.map((branch) => (
-              <SelectItem key={branch.id} value={branch.id}>
-                {branch.name}
+          <Select
+            value={props.clinic.stockBranchScope}
+            onValueChange={props.clinic.setStockBranchScope}
+          >
+            <SelectTrigger className="w-32 md:w-40">
+              <SelectValue
+                placeholder={t(
+                  'settings.clinic.defaultBranchFilter.placeholder'
+                )}
+              />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={props.clinic.allBranchStockScopeValue}>
+                {t('settings.clinic.defaultBranchFilter.allBranches')}
               </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </SettingsDescriptionRow>
+              {props.clinic.branchStockScopeBranches.map((branch) => (
+                <SelectItem key={branch.id} value={branch.id}>
+                  {branch.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SettingsDescriptionRow>
+      )}
     </div>
   );
 }

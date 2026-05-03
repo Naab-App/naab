@@ -30,12 +30,13 @@ export const DoctorHeaderRow = memo(function DoctorHeaderRow(
         const isLastColumn = doctorIndex === props.doctors.length - 1;
         const offsetMultiplier = props.isRtl ? -1 : 1;
         const columnOffset = doctorIndex * props.columnWidth * offsetMultiplier;
+        const textMaxWidth = Math.max(0, props.columnWidth - 64);
 
         return (
           <div
             key={doctor.id}
             className={cn(
-              'absolute flex items-center top-0 h-14 px-3 py-2',
+              'absolute top-0 flex h-14 items-center overflow-hidden px-3 py-2',
               !isLastColumn && 'border-e',
               hasNoVisits
                 ? 'bg-muted/50'
@@ -50,7 +51,7 @@ export const DoctorHeaderRow = memo(function DoctorHeaderRow(
           >
             <div
               className={cn(
-                'flex min-w-0 items-center gap-2 overflow-hidden',
+                'flex w-full min-w-0 items-center gap-2 overflow-hidden',
                 hasNoVisits && 'opacity-50 grayscale'
               )}
             >
@@ -61,16 +62,18 @@ export const DoctorHeaderRow = memo(function DoctorHeaderRow(
                 className="shrink-0"
                 style={{ backgroundColor: doctor.color }}
               />
-              <div className="min-w-0 flex-1 overflow-hidden">
+              <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
                 <TruncateText
                   as="p"
-                  className="min-w-0 text-sm font-medium text-text-primary"
+                  className="w-fit min-w-0 text-start text-sm font-medium text-text-primary"
+                  style={{ maxWidth: `${textMaxWidth}px` }}
                 >
                   {doctor.name}
                 </TruncateText>
                 <TruncateText
                   as="p"
-                  className="min-w-0 text-xs text-text-secondary"
+                  className="w-fit min-w-0 text-start text-xs text-text-secondary"
+                  style={{ maxWidth: `${textMaxWidth}px` }}
                 >
                   {doctor.specialty}
                 </TruncateText>

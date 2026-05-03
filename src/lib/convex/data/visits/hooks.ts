@@ -1,9 +1,10 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { syncVisitInvoices } from '@/lib/convex/client-functions';
 import {
-  type MutationCallbacks,
-  withMutationCallbacks
-} from '@/lib/convex/data/mutation-callbacks';
+  invalidateInvoiceConvexQueries,
+  invalidateVisitConvexQueries
+} from '@/lib/convex/cache-updates';
+import { syncVisitInvoices } from '@/lib/convex/client-functions';
+import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
 import type {
   AddToothTreatmentRequest,
@@ -34,7 +35,7 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 function parseOptionalTimestamp(value: string | null | undefined) {
   if (value === undefined) {
@@ -162,12 +163,17 @@ export const hooks = {
   useCreateVisit: (
     options?: MutationCallbacks<CreateVisitResponse, CreateVisitRequest, void>
   ) => {
+    const queryClient = useQueryClient();
     const createVisit = useConvexMutation(convexApi.visits.create);
 
     return useConvexMutationRequest({
       mutation: (body: CreateVisitRequest) =>
         createVisit(toCreateVisitArgs(body)),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateVisitConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -178,12 +184,17 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const updateVisit = useConvexMutation(convexApi.visits.update);
 
     return useConvexMutationRequest({
       mutation: ({ visitId, body }: UpdateVisitMutationVariables) =>
         updateVisit(toUpdateVisitArgs(visitId, body)),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateVisitConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -194,12 +205,17 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const deleteVisit = useConvexMutation(convexApi.visits.remove);
 
     return useConvexMutationRequest({
       mutation: ({ visitId }: { visitId: string; patientId: string }) =>
         deleteVisit({ visitId }),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateVisitConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -209,6 +225,7 @@ export const hooks = {
       { visitId: string; body: AddToothTreatmentRequest; patientId: string }
     >
   ) => {
+    const queryClient = useQueryClient();
     const addToothTreatment = useConvexMutation(
       convexApi.visits.addToothTreatment
     );
@@ -220,7 +237,11 @@ export const hooks = {
           ...body,
           priceOverride: body.priceOverride ?? undefined
         }),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateVisitConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -235,6 +256,7 @@ export const hooks = {
       }
     >
   ) => {
+    const queryClient = useQueryClient();
     const updateToothTreatment = useConvexMutation(
       convexApi.visits.updateToothTreatment
     );
@@ -245,7 +267,11 @@ export const hooks = {
           visitToothTreatmentId: toothTreatmentId,
           ...body
         }),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateVisitConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -255,6 +281,7 @@ export const hooks = {
       { visitId: string; toothTreatmentId: string; patientId: string }
     >
   ) => {
+    const queryClient = useQueryClient();
     const removeToothTreatment = useConvexMutation(
       convexApi.visits.removeToothTreatment
     );
@@ -262,7 +289,11 @@ export const hooks = {
     return useConvexMutationRequest({
       mutation: ({ toothTreatmentId }) =>
         removeToothTreatment({ visitToothTreatmentId: toothTreatmentId }),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateVisitConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -271,7 +302,19 @@ export const hooks = {
       SyncVisitInvoicesResponse,
       SyncVisitInvoicesRequest
     >
-  ) => useAsyncRequest(withMutationCallbacks(syncVisitInvoices, options)),
+  ) => {
+    const queryClient = useQueryClient();
+
+    return useAsyncRequest({
+      request: syncVisitInvoices,
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateVisitConvexQueries(queryClient);
+        await invalidateInvoiceConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
+    });
+  },
 
   useBatchSyncVisits: (
     options?: MutationCallbacks<
@@ -280,6 +323,7 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const batchSyncVisits = useConvexMutation(convexApi.visits.batchSync);
 
     return useConvexMutationRequest({
@@ -290,7 +334,11 @@ export const hooks = {
       }: BatchSyncRequest & {
         dentistContext?: BatchSyncDentistContext | null;
       }) => batchSyncVisits(request as Parameters<typeof batchSyncVisits>[0]),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateVisitConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   }
 };

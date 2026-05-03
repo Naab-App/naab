@@ -348,6 +348,11 @@ export function buildPatientTabsItems(params: {
   patientId: string;
   onSelectTab: (tab: PatientDetailTab) => void;
   onPrefetchTab?: (tab: PatientDetailTab) => void;
+  /**
+   * When false, omits teeth-diagram and visit-history.
+   * When undefined, includes all tabs (permissions not loaded).
+   */
+  clinicalTabsAllowed?: boolean;
 }): CommandPaletteItem[] {
   const tabs: Array<{
     tab: PatientDetailTab;
@@ -376,7 +381,15 @@ export function buildPatientTabsItems(params: {
     }
   ];
 
-  return tabs.map((tabItem) => ({
+  const visibleTabs =
+    params.clinicalTabsAllowed === false
+      ? tabs.filter(
+          (row) =>
+            row.tab !== 'teeth-diagram' && row.tab !== 'visit-history'
+        )
+      : tabs;
+
+  return visibleTabs.map((tabItem) => ({
     id: `patientTabs.${params.patientId}.${tabItem.tab}`,
     labelKey: tabItem.labelKey,
     icon: tabItem.icon,

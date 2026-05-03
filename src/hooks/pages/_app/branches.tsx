@@ -15,6 +15,8 @@ import { useTranslation } from 'react-i18next';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common/permissions';
 import { useAddBranchDialog } from '@/hooks/pages/_app/branches/add-branch-dialog';
 import { formatDate } from '@/utils/common/date-format';
 
@@ -57,8 +59,19 @@ export type BranchesHook = ReturnType<typeof useBranches>;
 export function useBranches(props: BranchesPropsHook) {
   const { t, i18n } = useTranslation();
   const { tabFilter, onTabFilterChange: handleTabFilterChange } = props;
+  const permissions = usePermissions();
+  const canCreateBranches =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.BRANCHES_CREATE);
+  const canUpdateBranches =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.BRANCHES_UPDATE);
 
-  const addBranchDialog = useAddBranchDialog();
+  const addBranchDialog = useAddBranchDialog({
+    isPermissionsReady: permissions.isPermissionsReady,
+    canCreateBranches,
+    canUpdateBranches
+  });
 
   const rawBranches = useMemo(
     () => props.branchesData.data ?? [],
@@ -198,12 +211,16 @@ export function useBranches(props: BranchesPropsHook) {
 
   const handleRowClick = useCallback(
     (branch: Branch) => {
+      if (!canUpdateBranches) {
+        return;
+      }
+
       const originalBranch = originalBranchesMap.get(branch.id);
       if (originalBranch) {
         addBranchDialog.openDialog(originalBranch);
       }
     },
-    [addBranchDialog, originalBranchesMap]
+    [addBranchDialog, canUpdateBranches, originalBranchesMap]
   );
 
   return {
@@ -215,6 +232,7 @@ export function useBranches(props: BranchesPropsHook) {
     addBranchDialog,
     isLoading: props.isLoading ?? false,
     isFetching: props.isFetching ?? false,
+    canUpdateBranches,
     tabFilter,
     handleTabFilterChange,
     handleRowClick

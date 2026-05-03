@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api as convexApi } from '@/lib/convex/api';
+import { syncClinicProfileMutationToCache } from '@/lib/convex/cache-updates';
 import { clinicFunctions } from '@/lib/convex/client-functions';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
@@ -31,7 +33,6 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import { useQuery } from '@tanstack/react-query';
 
 function resolveEnabled(enabled: unknown) {
   return enabled !== false;
@@ -154,13 +155,18 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const updateClinic = useConvexMutation(
       convexApi.settings.updateClinicProfile
     );
 
     return useConvexMutationRequest({
       mutation: ({ clinicId, body }) => updateClinic({ clinicId, ...body }),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await syncClinicProfileMutationToCache(queryClient, data);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 

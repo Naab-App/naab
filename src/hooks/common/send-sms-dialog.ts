@@ -95,16 +95,7 @@ function normalizeSmsPhone(phone: string): string {
   return `${trimmed.startsWith('+') ? '+' : ''}${digits}`;
 }
 
-function getSmsBodySeparator(userAgent: string): '?' | '&' {
-  return /\b(iPad|iPhone|iPod)\b/i.test(userAgent) ? '&' : '?';
-}
-
-function createSmsHref(phone: string, message: string): string {
-  const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-  const separator = getSmsBodySeparator(userAgent);
-
-  return `sms:${phone}${separator}body=${encodeURIComponent(message)}`;
-}
+const MOCK_SMS_SEND_MS = 1600;
 
 function getSmsRecipients(
   payload: SendSmsDialogPayload | undefined
@@ -169,6 +160,7 @@ export function useSendSmsDialog() {
   const dialog = useSendSmsDialogStore();
   const permissions = usePermissions();
   const [message, setMessage] = React.useState('');
+  const [isSending, setIsSending] = React.useState(false);
   const appliedDefaultRef = React.useRef<string | null>(null);
 
   const defaultMessage = dialog.payload?.defaultMessage;
@@ -252,6 +244,7 @@ export function useSendSmsDialog() {
   const handleClose = React.useCallback(() => {
     dialog.close();
     setMessage('');
+    setIsSending(false);
   }, [dialog]);
 
   const handleOpenChange = React.useCallback(
@@ -259,12 +252,17 @@ export function useSendSmsDialog() {
       if (!open) {
         dialog.close();
         setMessage('');
+        setIsSending(false);
       }
     },
     [dialog]
   );
 
   const handleSend = React.useCallback(() => {
+    if (isSending) {
+      return;
+    }
+
     const payload = dialog.payload;
     if (!payload) {
       return;
@@ -300,15 +298,27 @@ export function useSendSmsDialog() {
       return;
     }
 
-    window.location.href = createSmsHref(phones.join(','), resolvedMessage);
-    toast.success(t('sendSms.openedSmsApp', 'Opening your SMS app'));
+    setIsSending(true);
+    const toastId = toast.defaultLayer.loading(
+      t('sendSms.sending', 'Sending message...'),
+      { duration: Number.POSITIVE_INFINITY }
+    );
     dialog.close();
     setMessage('');
+
+    window.setTimeout(() => {
+      toast.defaultLayer.success(
+        t('sendSms.sentSuccess', 'Message sent successfully'),
+        { id: toastId, duration: 4000 }
+      );
+      setIsSending(false);
+    }, MOCK_SMS_SEND_MS);
   }, [
     activeClinicQuery.data?.name,
     currentDentistQuery.data?.user?.name,
     dialog,
     isBulk,
+    isSending,
     message,
     t,
     visits
@@ -319,6 +329,7 @@ export function useSendSmsDialog() {
     payload: dialog.payload,
     recipients,
     isBulk,
+    isSending,
     message,
     setMessage,
     variables,

@@ -184,6 +184,17 @@ export function useDataTablePage<
     }),
     [props.labels, t]
   );
+  const action = useMemo(() => {
+    if (!props.action || !props.actionPermission) {
+      return props.action;
+    }
+
+    return {
+      ...props.action,
+      permission: props.action.permission ?? props.actionPermission
+    };
+  }, [props.action, props.actionPermission]);
+
   if (!isLoading) {
     hasSettledOnceRef.current = true;
   }
@@ -677,7 +688,7 @@ export function useDataTablePage<
   };
 
   return {
-    action: props.action,
+    action,
     advancedFilters,
     columnSettings: props.tableId ? columnSettings : undefined,
     containerClassName: props.containerClassName,

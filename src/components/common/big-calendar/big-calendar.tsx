@@ -15,6 +15,7 @@ import { UsersIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import { canAutoScrollCalendarElement } from '@/components/common/big-calendar/calendar-auto-scroll';
 import { CalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { CalendarDragOverlay } from '@/components/common/big-calendar/calendar-drag-overlay';
 import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
@@ -157,6 +158,10 @@ function BigCalendarComponent(props: BigCalendarProps) {
   }, []);
 
   useDragScroll(dragHandlers.isDraggingEvent, rootRef);
+
+  const canAutoScrollElement = useCallback((element: Element) => {
+    return canAutoScrollCalendarElement(element, rootRef.current);
+  }, []);
 
   const eventsWithOverrides = useMemo(() => {
     if (
@@ -600,16 +605,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
         acceleration: 10,
         interval: 5,
         threshold: { x: 0.15, y: 0.2 },
-        canScroll(element) {
-          if (
-            element === document.documentElement ||
-            element === document.body
-          ) {
-            return false;
-          }
-
-          return true;
-        }
+        canScroll: canAutoScrollElement
       }}
       onDragStart={dragHandlers.handleDragStart}
       onDragEnd={dragHandlers.handleDragEnd}
@@ -664,10 +660,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
               </>
             )}
           </div>
-          {(calendarState.view !== 'doctor' ||
-            (calendarState.doctors?.length ?? 0) === 0) && (
-            <CalendarDragOverlay />
-          )}
+          <CalendarDragOverlay />
           <DragMoveMonitor
             onPreviewDeltaChange={dragHandlers.handlePreviewDeltaChange}
             calculateSnappedMinutes={dragHandlers.calculateSnappedMinutes}

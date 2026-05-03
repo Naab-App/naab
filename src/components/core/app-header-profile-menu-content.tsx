@@ -137,13 +137,13 @@ export function AppHeaderProfileMenuContent(
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <TruncateText
             as="p"
-            className="w-fit min-w-0 text-start text-base font-medium text-text-primary"
+            className="w-fit min-w-0 max-w-48 text-start text-base font-medium text-text-primary"
           >
             {userName}
           </TruncateText>
           <TruncateText
             as="p"
-            className="w-fit min-w-0 text-start text-sm text-text-tertiary"
+            className="w-fit min-w-0 max-w-48 text-start text-sm text-text-tertiary"
           >
             {userEmail}
           </TruncateText>

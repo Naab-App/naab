@@ -1,4 +1,5 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import type { TableSortHook } from '@/hooks/common/sorting';
 import type { StaffHook } from '@/hooks/pages/_app/staff';
@@ -26,6 +27,9 @@ export function StaffTable(props: StaffTableProps) {
       isFetching={props.staff.isFetching}
       tabs={props.staff.tabs}
       action={props.staff.action}
+      actionPermission={{
+        allOf: [PERMISSIONS.STAFF_INVITE, PERMISSIONS.ROLES_READ]
+      }}
       rowActions={props.staff.rowActions}
       labels={props.staff.labels}
       isSourceEmpty={props.isSourceEmpty}

@@ -1,4 +1,5 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import type { TableSortHook } from '@/hooks/common/sorting';
 import type { BranchesHook } from '@/hooks/pages/_app/branches';
@@ -23,6 +24,7 @@ export function BranchesTable(props: BranchesTableProps) {
       isFetching={props.branches.isFetching}
       tabs={props.branches.tabs}
       action={props.branches.action}
+      actionPermission={{ permission: PERMISSIONS.BRANCHES_CREATE }}
       labels={props.branches.labels}
       isSourceEmpty={props.isSourceEmpty}
       advancedFilters={props.advancedFilters}
@@ -30,6 +32,7 @@ export function BranchesTable(props: BranchesTableProps) {
       tabFilter={props.branches.tabFilter}
       onTabFilterChange={props.branches.handleTabFilterChange}
       onRowClick={props.branches.handleRowClick}
+      isRowClickable={() => props.branches.canUpdateBranches}
       highlightedRowId={props.highlightedRowId}
       onHighlightHandled={props.onHighlightHandled}
       searchResetToken={props.highlightedRowId}

@@ -1,1 +1,1 @@
-export type RtlScrollBehavior = 'negative' | 'default';
+export type RtlScrollBehavior = 'negative' | 'reverse' | 'default';

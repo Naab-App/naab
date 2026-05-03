@@ -8,9 +8,9 @@ import {
   useState
 } from 'react';
 import type { TruncateTextElement } from '@/@types/common/components/truncate-text';
-import { isLtrOnlyText } from '@/utils/common/text-direction';
 import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
+import { getTextDirection } from '@/utils/common/text-direction';
 
 type TruncateTextProps<T extends TruncateTextElement = 'span'> = Omit<
   ComponentPropsWithoutRef<T>,
@@ -62,10 +62,10 @@ export function TruncateText<T extends TruncateTextElement = 'span'>(
   }, [checkTruncation]);
 
   const dir = useMemo(() => {
-    if (documentDir === 'ltr') return undefined;
     if (typeof props.children !== 'string') return undefined;
+    const textDir = getTextDirection(props.children);
 
-    return isLtrOnlyText(props.children) ? 'ltr' : undefined;
+    return textDir === documentDir ? undefined : textDir;
   }, [props.children, documentDir]);
 
   const mergedTitle =
@@ -84,6 +84,7 @@ export function TruncateText<T extends TruncateTextElement = 'span'>(
       className={cn(
         'block min-w-0 w-fit max-w-fit truncate',
         dir === 'ltr' && 'truncate-ltr',
+        dir === 'rtl' && 'truncate-rtl',
         props.className
       )}
     >

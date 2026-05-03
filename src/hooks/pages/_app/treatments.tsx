@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -28,6 +28,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common/permissions';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { getTreatmentCreateFormDefaults } from '@/utils/pages/_app/treatments/treatment-create-defaults';
 
@@ -54,6 +56,8 @@ interface TreatmentDialogState {
   isOpen: boolean;
   isEditMode: boolean;
   isSubmitting: boolean;
+  canCreateTreatments: boolean;
+  canUpdateTreatments: boolean;
   selectedTreatment: TreatmentRow | null;
   form: UseFormReturn<TreatmentFormInputSchema, unknown, TreatmentFormSchema>;
   openCreateDialog: () => void;
@@ -78,6 +82,16 @@ function getFormValuesFromTreatment(
 
 export function useTreatments(props: TreatmentsPropsHook) {
   const { t } = useTranslation();
+  const permissions = usePermissions();
+  const canReadTreatments =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.TREATMENTS_READ);
+  const canCreateTreatments =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.TREATMENTS_CREATE);
+  const canUpdateTreatments =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.TREATMENTS_UPDATE);
 
   const data: TreatmentRow[] =
     props.treatmentsData.data?.map((treatment) => ({
@@ -107,23 +121,66 @@ export function useTreatments(props: TreatmentsPropsHook) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const openCreateDialog = useCallback(() => {
+    if (permissions.isPermissionsReady && !canCreateTreatments) {
+      toast.error(t('treatments.toasts.createPermissionDenied'));
+
+      return;
+    }
+
     setSelectedTreatment(null);
     form.reset(getTreatmentCreateFormDefaults());
     setIsDialogOpen(true);
-  }, [form]);
+  }, [canCreateTreatments, form, permissions.isPermissionsReady, t]);
 
   const openEditDialog = useCallback(
     (treatment: TreatmentRow) => {
+      if (permissions.isPermissionsReady && !canUpdateTreatments) {
+        toast.error(t('treatments.toasts.updatePermissionDenied'));
+
+        return;
+      }
+
       setSelectedTreatment(treatment);
       form.reset(getFormValuesFromTreatment(treatment));
       setIsDialogOpen(true);
     },
-    [form]
+    [canUpdateTreatments, form, permissions.isPermissionsReady, t]
   );
 
   const closeDialog = useCallback(() => {
     setIsDialogOpen(false);
   }, []);
+
+  useEffect(() => {
+    if (
+      !isDialogOpen ||
+      !permissions.isPermissionsReady ||
+      !canReadTreatments
+    ) {
+      return;
+    }
+
+    if (selectedTreatment === null && !canCreateTreatments) {
+      closeDialog();
+      toast.error(t('treatments.toasts.createPermissionRevoked'));
+
+      return;
+    }
+
+    if (selectedTreatment !== null && !canUpdateTreatments) {
+      closeDialog();
+      toast.error(t('treatments.toasts.updatePermissionRevoked'));
+    }
+  }, [
+    canCreateTreatments,
+    canReadTreatments,
+    canUpdateTreatments,
+    closeDialog,
+    isDialogOpen,
+    permissions.isPermissionsReady,
+    selectedTreatment,
+    t
+  ]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     const payload = {
@@ -221,7 +278,9 @@ export function useTreatments(props: TreatmentsPropsHook) {
     meta: { align: 'end' }
   };
 
-  const columns: ColumnDef<TreatmentRow>[] = [...baseColumns, actionsColumn];
+  const columns: ColumnDef<TreatmentRow>[] = canUpdateTreatments
+    ? [...baseColumns, actionsColumn]
+    : baseColumns;
 
   const tabs: DataTableTabsConfig<TreatmentRow> = {
     field: 'status',
@@ -237,22 +296,27 @@ export function useTreatments(props: TreatmentsPropsHook) {
     onClick: openCreateDialog
   };
 
-  const rowActions: DataTableRowActionsConfig<TreatmentRow> = useMemo(
-    () => ({
-      mode: 'menu',
-      enableRowContextMenu: true,
-      menuWidthClassName: 'w-44',
-      getActions: (treatment) => [
-        {
-          key: 'edit',
-          label: t('common.edit'),
-          icon: PencilSimpleIcon,
-          onClick: () => openEditDialog(treatment)
-        }
-      ]
-    }),
-    [openEditDialog, t]
-  );
+  const rowActions: DataTableRowActionsConfig<TreatmentRow> | undefined =
+    useMemo(
+      () =>
+        canUpdateTreatments
+          ? {
+              mode: 'menu',
+              enableRowContextMenu: true,
+              menuWidthClassName: 'w-44',
+              getActions: (treatment) => [
+                {
+                  key: 'edit',
+                  label: t('common.edit'),
+                  icon: PencilSimpleIcon,
+                  permission: { permission: PERMISSIONS.TREATMENTS_UPDATE },
+                  onClick: () => openEditDialog(treatment)
+                }
+              ]
+            }
+          : undefined,
+      [canUpdateTreatments, openEditDialog, t]
+    );
 
   const labels = {
     allTabLabel: t('treatments.tabs.all'),
@@ -269,6 +333,8 @@ export function useTreatments(props: TreatmentsPropsHook) {
     isOpen: isDialogOpen,
     isEditMode: selectedTreatment !== null,
     isSubmitting,
+    canCreateTreatments,
+    canUpdateTreatments,
     selectedTreatment,
     form,
     openCreateDialog,
@@ -286,6 +352,8 @@ export function useTreatments(props: TreatmentsPropsHook) {
     labels,
     isLoading: props.isLoading ?? false,
     isFetching: props.isFetching ?? false,
+    canCreateTreatments,
+    canUpdateTreatments,
     tabFilter: props.tabFilter,
     handleTabFilterChange: props.onTabFilterChange,
     handleRowClick: openEditDialog,

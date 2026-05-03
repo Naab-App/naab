@@ -79,7 +79,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
             }
             className={cn('min-w-0 flex-1', isFigmaPanel && 'rounded-lg')}
           />
-          {isFigmaPanel ? (
+          {isFigmaPanel && standaloneTreatmentDialog.canCreateTreatments ? (
             <button
               type="button"
               className={cn(
@@ -161,6 +161,19 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
             );
 
             if (isProvisionalTreatment) {
+              return (
+                <div
+                  key={treatment.id}
+                  className={
+                    isFigmaPanel ? 'w-full min-w-0 shrink-0' : undefined
+                  }
+                >
+                  {card}
+                </div>
+              );
+            }
+
+            if (!standaloneTreatmentDialog.canUpdateTreatments) {
               return (
                 <div
                   key={treatment.id}

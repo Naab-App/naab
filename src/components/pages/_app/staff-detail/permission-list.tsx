@@ -3,6 +3,7 @@ import type {
   StaffPermissionGroup,
   StaffPermissionItem
 } from '@/lib/convex/data/staff';
+import { CheckIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import {
   ACTION_ORDER,
@@ -13,7 +14,6 @@ import {
   STAFF_PERMISSION_SECTION_ORDER,
   STAFF_PERMISSION_SECTION_TITLE_ACTION
 } from '@/components/pages/_app/staff-detail/permission-constants';
-import { Checkbox } from '@/components/ui/checkbox';
 import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail/staff-detail';
 import { cn } from '@/utils/common/cn';
 
@@ -37,7 +37,7 @@ interface PermissionRowModel {
 }
 
 const permissionMatrixGridClass =
-  'grid min-w-[700px] grid-cols-[minmax(12rem,1.05fr)_repeat(4,minmax(7rem,1fr))]';
+  'grid min-w-[560px] grid-cols-[minmax(12rem,1.05fr)_repeat(3,minmax(7rem,1fr))]';
 const STANDARD_ACCESS_SECTION_IDS = ['view', 'create', 'edit'] as const;
 
 function getOrderedActionsForGroup(group: StaffPermissionGroup): string[] {
@@ -100,9 +100,82 @@ function buildStandardAccessSections(
   return [
     sectionMap.get('view') ?? createEmptySectionWithTitle('view'),
     sectionMap.get('create') ?? createEmptySectionWithTitle('create'),
-    sectionMap.get('edit') ?? createEmptySectionWithTitle('edit'),
-    createEmptySection()
+    sectionMap.get('edit') ?? createEmptySectionWithTitle('edit')
   ];
+}
+
+function mergePermissionSections(
+  sectionId: string,
+  titleAction: string,
+  sections: PermissionSection[]
+): PermissionSection {
+  return {
+    id: sectionId,
+    titleAction,
+    actions: sections.flatMap((section) => section.actions)
+  };
+}
+
+function getSectionById(sections: PermissionSection[], sectionId: string) {
+  return sections.find((section) => section.id === sectionId) ?? null;
+}
+
+function fillPermissionSections(sections: PermissionSection[]) {
+  const filledSections = sections.slice(0, PERMISSION_SECTION_COLUMN_COUNT);
+
+  while (filledSections.length < PERMISSION_SECTION_COLUMN_COUNT) {
+    filledSections.push(createEmptySection());
+  }
+
+  return filledSections;
+}
+
+function buildSectionsWithViewAll(
+  orderedSections: PermissionSection[],
+  viewAllSection: PermissionSection
+): PermissionSection[] {
+  const viewSection = getSectionById(orderedSections, 'view');
+  const createSection = getSectionById(orderedSections, 'create');
+  const editSection = getSectionById(orderedSections, 'edit');
+  const middleSections = orderedSections.filter(
+    (section) => section.id !== 'view' && section.id !== 'view_all'
+  );
+  const middleSection =
+    createSection && editSection
+      ? mergePermissionSections('create_edit', 'createEdit', middleSections)
+      : middleSections.length > 1
+        ? mergePermissionSections(
+            middleSections[0].id ?? 'edit',
+            middleSections[0].titleAction ?? 'update',
+            middleSections
+          )
+      : middleSections[0] ?? createEmptySection();
+
+  return fillPermissionSections([
+    viewSection ?? createEmptySection(),
+    middleSection,
+    viewAllSection
+  ]);
+}
+
+function buildSectionsWithoutViewAll(
+  orderedSections: PermissionSection[]
+): PermissionSection[] {
+  const viewSection = getSectionById(orderedSections, 'view');
+  const createSection = getSectionById(orderedSections, 'create');
+  const editSections = orderedSections.filter(
+    (section) => section.id !== 'view' && section.id !== 'create'
+  );
+  const editSection =
+    editSections.length > 1
+      ? mergePermissionSections('edit', 'update', editSections)
+      : editSections[0] ?? createEmptySection();
+
+  return fillPermissionSections([
+    viewSection ?? createEmptySection(),
+    createSection ?? createEmptySection(),
+    editSection
+  ]);
 }
 
 function buildSectionsForGroup(
@@ -135,38 +208,26 @@ function buildSectionsForGroup(
       const section = sectionMap.get(sectionId);
       if (!section) return [];
       sectionMap.delete(sectionId);
+
       return [section];
     }),
     ...[...sectionMap.values()].sort((left, right) =>
       String(left.id).localeCompare(String(right.id))
     )
   ];
-  const trailingViewAllIndex = orderedSections.findIndex(
+  const viewAllIndex = orderedSections.findIndex(
     (section) => section.id === 'view_all'
   );
-  const trailingViewAll =
-    trailingViewAllIndex === -1
+  const viewAllSection =
+    viewAllIndex === -1
       ? null
-      : orderedSections.splice(trailingViewAllIndex, 1)[0];
-  const sections = orderedSections.slice(
-    0,
-    trailingViewAll
-      ? PERMISSION_SECTION_COLUMN_COUNT - 1
-      : PERMISSION_SECTION_COLUMN_COUNT
-  );
+      : orderedSections.splice(viewAllIndex, 1)[0];
 
-  while (
-    sections.length <
-    PERMISSION_SECTION_COLUMN_COUNT - (trailingViewAll ? 1 : 0)
-  ) {
-    sections.push(createEmptySection());
+  if (viewAllSection) {
+    return buildSectionsWithViewAll(orderedSections, viewAllSection);
   }
 
-  if (trailingViewAll) {
-    sections.push(trailingViewAll);
-  }
-
-  return sections;
+  return buildSectionsWithoutViewAll(orderedSections);
 }
 
 function getSectionSignature(sections: PermissionSection[]) {
@@ -177,8 +238,7 @@ function isStandardAccessGroup(sections: PermissionSection[]) {
   return (
     sections[0]?.id === 'view' &&
     sections[1]?.id === 'create' &&
-    sections[2]?.id === 'edit' &&
-    sections[3]?.id === null
+    sections[2]?.id === 'edit'
   );
 }
 
@@ -233,8 +293,6 @@ interface PermissionActionToggleProps {
   group: StaffPermissionGroup;
   action: string;
   enabledPermissions: Set<string>;
-  rolePermissions: Set<string>;
-  overrideEffects: Map<string, 'grant' | 'revoke'>;
   disabled: boolean;
   onTogglePermission: UseStaffDetailHook['handleTogglePermission'];
   getBackendPermissionNames: UseStaffDetailHook['getBackendPermissionNames'];
@@ -250,33 +308,13 @@ function PermissionActionToggle(props: PermissionActionToggleProps) {
       ])
     )
   ];
-  const overrideEffect = backendPermissionNames.some(
-    (permissionName) => props.overrideEffects.get(permissionName) === 'grant'
-  )
-    ? 'grant'
-    : backendPermissionNames.some(
-          (permissionName) =>
-            props.overrideEffects.get(permissionName) === 'revoke'
-        )
-      ? 'revoke'
-      : null;
-  const hasRoleBaseline = backendPermissionNames.some((permissionName) =>
-    props.rolePermissions.has(permissionName)
-  );
   const isEnabled =
     backendPermissionNames.length > 0 &&
     backendPermissionNames.every((permissionName) =>
       props.enabledPermissions.has(permissionName)
     );
-  const hasEnabledPermission = backendPermissionNames.some((permissionName) =>
-    props.enabledPermissions.has(permissionName)
-  );
-  const checked = isEnabled
-    ? true
-    : hasEnabledPermission
-      ? 'indeterminate'
-      : false;
   const isInteractive = permission !== null && !props.disabled;
+  const StateIcon = isEnabled ? CheckIcon : XIcon;
 
   const handleToggle = () => {
     if (!isInteractive) return;
@@ -288,11 +326,14 @@ function PermissionActionToggle(props: PermissionActionToggleProps) {
       tabIndex={isInteractive ? 0 : -1}
       className={cn(
         'flex min-h-14 flex-1 w-full items-center justify-center transition-colors',
+        permission !== null && isEnabled && 'bg-primary/5 text-primary',
+        permission !== null &&
+          !isEnabled &&
+          'bg-destructive/4 text-destructive',
         isInteractive &&
-          'cursor-pointer hover:bg-background-surface focus-visible:bg-background-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35',
-        hasRoleBaseline && !overrideEffect && 'bg-background-surface/45',
-        overrideEffect === 'grant' && 'bg-success/8',
-        overrideEffect === 'revoke' && 'bg-destructive/8',
+          (isEnabled
+            ? 'cursor-pointer hover:bg-primary/10 focus-visible:bg-primary/10 focus-visible:outline-none'
+            : 'cursor-pointer hover:bg-destructive/7 focus-visible:bg-destructive/7 focus-visible:outline-none'),
         !isInteractive && 'cursor-not-allowed opacity-60'
       )}
       onClick={handleToggle}
@@ -303,16 +344,9 @@ function PermissionActionToggle(props: PermissionActionToggleProps) {
       }}
     >
       {permission !== null ? (
-        <Checkbox
-          checked={checked}
-          disabled={props.disabled}
-          size="xl"
-          tabIndex={-1}
-          className={cn(
-            'pointer-events-none',
-            overrideEffect === 'grant' && 'ring-2 ring-success/35',
-            overrideEffect === 'revoke' && 'ring-2 ring-destructive/35'
-          )}
+        <StateIcon
+          className="pointer-events-none size-8 opacity-65"
+          weight="bold"
         />
       ) : (
         <span className="text-sm text-text-tertiary">-</span>
@@ -325,8 +359,6 @@ interface PermissionSectionCellProps {
   group: StaffPermissionGroup;
   section: PermissionSection;
   enabledPermissions: Set<string>;
-  rolePermissions: Set<string>;
-  overrideEffects: Map<string, 'grant' | 'revoke'>;
   disabled: boolean;
   onTogglePermission: UseStaffDetailHook['handleTogglePermission'];
   getBackendPermissionNames: UseStaffDetailHook['getBackendPermissionNames'];
@@ -349,8 +381,6 @@ function PermissionSectionCell(props: PermissionSectionCellProps) {
           group={props.group}
           action={action}
           enabledPermissions={props.enabledPermissions}
-          rolePermissions={props.rolePermissions}
-          overrideEffects={props.overrideEffects}
           disabled={props.disabled}
           onTogglePermission={props.onTogglePermission}
           getBackendPermissionNames={props.getBackendPermissionNames}
@@ -407,8 +437,6 @@ export function PermissionList(props: PermissionListProps) {
     props.staffDetail.selectedMember?.role === 'owner' ||
     !props.staffDetail.canEditPermissions;
   const enabledPermissions = props.staffDetail.enabledPermissions;
-  const rolePermissions = props.staffDetail.rolePermissions;
-  const overrideEffects = props.staffDetail.overrideEffects;
   const onTogglePermission = props.staffDetail.handleTogglePermission;
   const getBackendPermissionNames = props.staffDetail.getBackendPermissionNames;
 
@@ -463,8 +491,6 @@ export function PermissionList(props: PermissionListProps) {
                     group={row.group}
                     section={section}
                     enabledPermissions={enabledPermissions}
-                    rolePermissions={rolePermissions}
-                    overrideEffects={overrideEffects}
                     disabled={disabled}
                     onTogglePermission={onTogglePermission}
                     getBackendPermissionNames={getBackendPermissionNames}
