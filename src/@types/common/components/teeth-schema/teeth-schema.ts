@@ -1,11 +1,8 @@
-export interface LabelOffset {
-  x: number;
-  y: number;
-}
-
 export interface ToothConfig {
   tooth: number;
+  x: number;
+  y: number;
   size: number;
-  className: string;
-  labelOffset: LabelOffset;
+  labelX: number;
+  labelY: number;
 }

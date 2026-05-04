@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { clinic } from '@/lib/convex/data/clinic';
-import type { TreasurySummaryResponse } from '@/lib/convex/data/clinic';
+import type { ClinicFinancialSummaryResponse } from '@/lib/convex/data/clinic';
 import {
   BankIcon,
   ChartLineUpIcon,
@@ -21,8 +21,10 @@ interface ClinicStatCard {
 interface ClinicCardDefinition {
   titleKey: string;
   icon: typeof BankIcon;
-  getRawValue: (summary: TreasurySummaryResponse) => string | number;
-  getVariant?: (summary: TreasurySummaryResponse) => ClinicStatCard['variant'];
+  getRawValue: (summary: ClinicFinancialSummaryResponse) => string | number;
+  getVariant?: (
+    summary: ClinicFinancialSummaryResponse
+  ) => ClinicStatCard['variant'];
 }
 
 const CARD_DEFINITIONS: ClinicCardDefinition[] = [
@@ -57,7 +59,7 @@ const CARD_DEFINITIONS: ClinicCardDefinition[] = [
 ];
 
 function buildClinicCards(
-  summary: TreasurySummaryResponse,
+  summary: ClinicFinancialSummaryResponse,
   t: (key: string) => string
 ): ClinicStatCard[] {
   return CARD_DEFINITIONS.map((definition) => {
@@ -70,9 +72,15 @@ function buildClinicCards(
   });
 }
 
-export function useClinic() {
+interface UseClinicOptions {
+  enabled?: boolean;
+}
+
+export function useClinic(options?: UseClinicOptions) {
   const { t } = useTranslation();
-  const summaryQuery = clinic.useGetTreasurySummary();
+  const summaryQuery = clinic.useGetFinancialSummary(undefined, {
+    enabled: options?.enabled
+  });
   const summary = summaryQuery.data;
   const isLoading = summaryQuery.isPending;
 

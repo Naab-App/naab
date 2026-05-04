@@ -37,12 +37,20 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
           onDragCancel={tabTeethDiagram.handleDragCancel}
         >
           <div className="flex flex-1 min-h-0">
-            <SidebarVisits
-              sidebarVisits={tabTeethDiagram.sidebarVisits}
-              stockItemsMap={tabTeethDiagram.stockItemsMap}
-            />
+            {!tabTeethDiagram.sidebarVisits.useDrawerMode ? (
+              <SidebarVisits
+                sidebarVisits={tabTeethDiagram.sidebarVisits}
+                stockItemsMap={tabTeethDiagram.stockItemsMap}
+              />
+            ) : null}
             {tabTeethDiagram.isMobile ? (
-              <div className="flex h-[calc(100vh-111px)] min-w-0 flex-1 flex-col items-center justify-center overflow-scroll bg-background-default hide-scrollbar [@media(min-height:700px)]:justify-center">
+              <div className="relative flex h-[calc(100vh-111px)] min-w-0 flex-1 flex-col items-center justify-center overflow-hidden bg-background-default hide-scrollbar [@media(min-height:700px)]:justify-center">
+                {tabTeethDiagram.sidebarVisits.useDrawerMode ? (
+                  <SidebarVisits
+                    sidebarVisits={tabTeethDiagram.sidebarVisits}
+                    stockItemsMap={tabTeethDiagram.stockItemsMap}
+                  />
+                ) : null}
                 <CenterPanel
                   diagram={tabTeethDiagram.diagram}
                   isDragActive={tabTeethDiagram.activeTreatment !== null}

@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react';
 import { useDroppable } from '@dnd-kit/core';
-import type { ToothConfig } from '@/components/common/teeth-schema/teeth-schema';
 import { cn } from '@/utils/common/cn';
 
 interface DroppableToothWrapperProps {
   toothNumber: number;
-  config: ToothConfig;
   isDragActive: boolean;
   isDropDisabled?: boolean;
   children: ReactNode;
@@ -27,8 +25,7 @@ export function DroppableToothWrapper(props: DroppableToothWrapperProps) {
     <div
       ref={setNodeRef}
       className={cn(
-        'relative',
-        props.config.className,
+        'relative w-full',
         '[&_svg]:transition-[filter,opacity] [&_svg]:duration-150',
         isDragDisabled &&
           '[&_svg]:opacity-70 [&_svg]:brightness-95 [&_svg]:saturate-75',

@@ -212,10 +212,8 @@ export function SidebarVisits(props: SidebarVisitsProps) {
             size="equal"
             roundness="full"
             className={cn(
-              'fixed z-40 size-14 shrink-0 rounded-3xl shadow-sm transition-transform duration-200 active:scale-95',
-              'bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]',
-              'ltr:end-[calc(0.75rem+env(safe-area-inset-end,0px))]',
-              'rtl:start-[calc(0.75rem+env(safe-area-inset-start,0px))]'
+              'absolute z-40 size-14 shrink-0 rounded-3xl shadow-sm transition-transform duration-200 active:scale-95',
+              'bottom-4 ltr:end-3 rtl:start-3'
             )}
           >
             {useVisits ? (

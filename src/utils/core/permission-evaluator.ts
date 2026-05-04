@@ -2,7 +2,7 @@ import type {
   PermissionRequirement,
   RowPermissionRequirement
 } from '@/@types/common/permissions';
-import type { Permission } from '@/constants/core/permissions';
+import { PERMISSIONS, type Permission } from '@/constants/core/permissions';
 
 export interface PermissionData {
   permissions?: readonly string[];
@@ -13,6 +13,16 @@ const OWNER_PERMISSION = '*';
 
 function resolvePermissions(data: PermissionData | null | undefined) {
   return new Set(data?.permissions ?? []);
+}
+
+function hasImpliedPermission(
+  permissions: ReadonlySet<string>,
+  permission: Permission
+): boolean {
+  return (
+    permission === PERMISSIONS.PATIENTS_READ &&
+    permissions.has(PERMISSIONS.PATIENTS_READ_ALL)
+  );
 }
 
 export function hasPermission(
@@ -28,7 +38,11 @@ export function hasPermission(
 
   const permissions = resolvePermissions(data);
 
-  return permissions.has(OWNER_PERMISSION) || permissions.has(permission);
+  return (
+    permissions.has(OWNER_PERMISSION) ||
+    permissions.has(permission) ||
+    hasImpliedPermission(permissions, permission)
+  );
 }
 
 export function hasAnyPermission(

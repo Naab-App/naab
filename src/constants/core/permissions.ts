@@ -5,6 +5,10 @@ export type { Permission };
 export const PERMISSIONS = {
   DASHBOARD_READ: 'dashboard:read',
 
+  CLINIC_READ: 'clinic:read',
+  CLINIC_DENTIST_INFORMATION: 'clinic:dentist_information',
+  CLINIC_FINANCIALS: 'clinic:financials',
+
   PATIENTS_CREATE: 'patients:create',
   PATIENTS_READ: 'patients:read',
   PATIENTS_READ_ALL: 'patients:read_all',

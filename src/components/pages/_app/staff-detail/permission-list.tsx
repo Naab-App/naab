@@ -7,6 +7,7 @@ import { CheckIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import {
   ACTION_ORDER,
+  CLINIC_RESOURCE_KEY,
   DISPLAY_PERMISSION_RESOURCE_KEYS,
   HIDDEN_PERMISSIONS,
   PERMISSION_SECTION_COLUMN_COUNT,
@@ -39,6 +40,11 @@ interface PermissionRowModel {
 const permissionMatrixGridClass =
   'grid min-w-[560px] grid-cols-[minmax(12rem,1.05fr)_repeat(3,minmax(7rem,1fr))]';
 const STANDARD_ACCESS_SECTION_IDS = ['view', 'create', 'edit'] as const;
+const CLINIC_SECTION_IDS = [
+  'view',
+  'dentist_information',
+  'financials'
+] as const;
 
 function getOrderedActionsForGroup(group: StaffPermissionGroup): string[] {
   const actionsSet = new Set<string>();
@@ -94,6 +100,16 @@ function isStandardAccessSectionMap(
   );
 }
 
+function isClinicSectionMap(sectionMap: Map<string, PermissionSection>) {
+  if (!sectionMap.has('view')) {
+    return false;
+  }
+
+  return [...sectionMap.keys()].every((sectionId) =>
+    (CLINIC_SECTION_IDS as readonly string[]).includes(sectionId)
+  );
+}
+
 function buildStandardAccessSections(
   sectionMap: Map<string, PermissionSection>
 ): PermissionSection[] {
@@ -102,6 +118,15 @@ function buildStandardAccessSections(
     sectionMap.get('create') ?? createEmptySectionWithTitle('create'),
     sectionMap.get('edit') ?? createEmptySectionWithTitle('edit')
   ];
+}
+
+function buildClinicSections(
+  sectionMap: Map<string, PermissionSection>
+): PermissionSection[] {
+  return CLINIC_SECTION_IDS.map(
+    (sectionId) =>
+      sectionMap.get(sectionId) ?? createEmptySectionWithTitle(sectionId)
+  );
 }
 
 function mergePermissionSections(
@@ -201,6 +226,12 @@ function buildSectionsForGroup(
 
   if (isStandardAccessSectionMap(sectionMap)) {
     return buildStandardAccessSections(sectionMap);
+  }
+  if (
+    group.resource === CLINIC_RESOURCE_KEY &&
+    isClinicSectionMap(sectionMap)
+  ) {
+    return buildClinicSections(sectionMap);
   }
 
   const orderedSections = [
@@ -338,7 +369,7 @@ function PermissionActionToggle(props: PermissionActionToggleProps) {
       )}
       onClick={handleToggle}
       onKeyDown={(event) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
+        if (event.key !== ' ') return;
         event.preventDefault();
         handleToggle();
       }}

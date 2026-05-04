@@ -1,18 +1,19 @@
 import { queries as clinicQueries } from '@/lib/convex/data/clinic/queries';
 import type {
   ClinicQueryOptions,
-  GetClinicExpensesQueryParams,
-  GetTreasurySummaryQueryParams
+  GetClinicDentistInformationQueryParams,
+  GetClinicFinancialExpensesQueryParams,
+  GetClinicFinancialSummaryQueryParams
 } from '@/lib/convex/data/clinic/types';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 export const hooks = {
-  useGetTreasurySummary: (
-    params?: GetTreasurySummaryQueryParams,
+  useGetDentistInformation: (
+    params?: GetClinicDentistInformationQueryParams,
     options?: ClinicQueryOptions
   ) => {
     const query = useQuery({
-      ...clinicQueries.summary(params, options?.enabled),
+      ...clinicQueries.dentistInformation(params, options?.enabled),
       placeholderData: keepPreviousData
     });
 
@@ -22,12 +23,27 @@ export const hooks = {
     };
   },
 
-  useGetClinicExpenses: (
-    params?: GetClinicExpensesQueryParams,
+  useGetFinancialSummary: (
+    params?: GetClinicFinancialSummaryQueryParams,
     options?: ClinicQueryOptions
   ) => {
     const query = useQuery({
-      ...clinicQueries.expenses(params, options?.enabled),
+      ...clinicQueries.financialSummary(params, options?.enabled),
+      placeholderData: keepPreviousData
+    });
+
+    return {
+      ...query,
+      isPending: (options?.enabled ?? true) && query.isPending
+    };
+  },
+
+  useGetFinancialExpenses: (
+    params?: GetClinicFinancialExpensesQueryParams,
+    options?: ClinicQueryOptions
+  ) => {
+    const query = useQuery({
+      ...clinicQueries.financialExpenses(params, options?.enabled),
       placeholderData: keepPreviousData
     });
 
@@ -39,5 +55,6 @@ export const hooks = {
 };
 
 export const clinic = hooks;
-export const useGetTreasurySummary = hooks.useGetTreasurySummary;
-export const useGetClinicExpenses = hooks.useGetClinicExpenses;
+export const useGetDentistInformation = hooks.useGetDentistInformation;
+export const useGetFinancialSummary = hooks.useGetFinancialSummary;
+export const useGetFinancialExpenses = hooks.useGetFinancialExpenses;

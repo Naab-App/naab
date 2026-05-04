@@ -1,4 +1,4 @@
-import { STALE_TIME } from '@/api/common/constants';
+import { STALE_TIME } from '@/lib/convex/query-timing';
 import { salesSearchSchema } from '@/schemas/routes/_app/sales';
 import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { assertRoutePermission } from '@/utils/core/route-permission-gates';

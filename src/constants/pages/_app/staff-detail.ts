@@ -3,6 +3,8 @@ import type { StaffPermissionGroup } from '@/lib/convex/data/staff';
 
 export const ACTION_ORDER = [
   'read',
+  'dentist_information',
+  'financials',
   'read_all',
   'create',
   'update',
@@ -23,6 +25,8 @@ export const STAFF_PERMISSION_ACTION_BUCKET: Record<
   StaffPermissionBucket
 > = {
   read: 'view',
+  dentist_information: 'view',
+  financials: 'view',
   read_all: 'view',
   download: 'view',
   create: 'create',
@@ -45,6 +49,8 @@ export const PERMISSION_SECTION_COLUMN_COUNT = 3;
 
 export const STAFF_PERMISSION_ACTION_SECTION: Record<string, string> = {
   read: 'view',
+  dentist_information: 'dentist_information',
+  financials: 'financials',
   read_all: 'view_all',
   create: 'create',
   update: 'edit',
@@ -59,6 +65,8 @@ export const STAFF_PERMISSION_ACTION_SECTION: Record<string, string> = {
 
 export const STAFF_PERMISSION_SECTION_TITLE_ACTION: Record<string, string> = {
   view: 'read',
+  dentist_information: 'dentistInformation',
+  financials: 'financials',
   view_all: 'read_all',
   create: 'create',
   create_edit: 'createEdit',
@@ -72,6 +80,8 @@ export const STAFF_PERMISSION_SECTION_TITLE_ACTION: Record<string, string> = {
 
 export const STAFF_PERMISSION_SECTION_ORDER = [
   'view',
+  'dentist_information',
+  'financials',
   'create',
   'edit',
   'manage_members',
@@ -94,6 +104,7 @@ export type PermissionGridHeaderTierKey =
 
 export const MERGED_RESOURCE_KEY = 'staff_roles';
 export const RESOURCES_TO_MERGE = new Set(['staff', 'roles']);
+export const CLINIC_RESOURCE_KEY = 'clinic';
 export const DASHBOARD_INFORMATION_RESOURCE_KEY = 'dashboard_information';
 export const DASHBOARD_INFORMATION_RESOURCES = new Set(['dashboard']);
 
@@ -102,6 +113,11 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
     key: 'dashboard',
     labelKey: 'staffPermissions.categories.dashboard',
     resources: [DASHBOARD_INFORMATION_RESOURCE_KEY]
+  },
+  {
+    key: 'clinic',
+    labelKey: 'staffPermissions.categories.clinic',
+    resources: [CLINIC_RESOURCE_KEY]
   },
   {
     key: 'patients',
@@ -199,6 +215,9 @@ export const UI_PERMISSION_BACKEND_PERMISSION_NAMES: Record<
   readonly string[]
 > = {
   'dashboard:read': ['dashboard:read'],
+  'clinic:read': ['clinic:read'],
+  'clinic:dentist_information': ['clinic:dentist_information'],
+  'clinic:financials': ['clinic:financials'],
   'patients:read': ['patients:read'],
   'patients:read_all': ['patients:read_all'],
   'patients:create': ['patients:create'],
@@ -280,6 +299,7 @@ function group(resource: string, actions: string[]): StaffPermissionGroup {
 
 export const STAFF_PERMISSION_UI_GROUPS: StaffPermissionGroup[] = [
   group('dashboard', ['read']),
+  group('clinic', ['read', 'dentist_information', 'financials']),
   group('patients', ['read', 'read_all', 'create', 'update']),
   group('families', ['read', 'create', 'update', 'manage_members']),
   group('invoices', ['read', 'read_all', 'refund']),

@@ -3,6 +3,7 @@ import { SendSmsDialog } from '@/components/dialogts/common/send-sms-dialog/send
 import { AddToFamilyDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/add-to-family-dialog';
 import { UploadAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/upload-attachments-dialog/upload-attachments-dialog';
 import { PatientQrDialog } from '@/components/dialogts/pages/_app/patient-qr-dialog';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import type { PatientsPageResultHook } from '@/hooks/pages/_app/patients-page';
 
 export function PatientsTable(props: PatientsPageResultHook) {
@@ -16,6 +17,7 @@ export function PatientsTable(props: PatientsPageResultHook) {
         isFetching={props.patients.isFetching}
         tabs={props.patients.tabs}
         action={props.patients.action ?? undefined}
+        actionPermission={{ permission: PERMISSIONS.PATIENTS_CREATE }}
         rowActions={props.patients.rowActions}
         labels={props.patients.labels}
         isSourceEmpty={props.isSourceEmpty}

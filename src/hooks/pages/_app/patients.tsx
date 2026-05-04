@@ -89,6 +89,12 @@ export function usePatients(props: PatientsPropsHook) {
   const navigate = useNavigate();
   const permissions = usePermissions();
   const clinical = useVisitsTreatmentPlansPermissions();
+  const canCreatePatients =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.PATIENTS_CREATE);
+  const canUploadAttachments =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.UPLOADS_CREATE);
   const canManageFamilyMembers =
     permissions.isPermissionsReady &&
     permissions.hasPermission(PERMISSIONS.FAMILIES_MANAGE_MEMBERS);
@@ -167,7 +173,8 @@ export function usePatients(props: PatientsPropsHook) {
   const uploadAttachmentsDialog = useUploadAttachmentsDialog({
     patientId: uploadDialogPatient?.id ?? '',
     isOpen: !!uploadDialogPatient,
-    setOpen: handleUploadDialogOpenChange
+    setOpen: handleUploadDialogOpenChange,
+    canUpload: canUploadAttachments
   });
   const uploadAttachmentsDialogUi = useUploadAttachmentsDialogUi({
     uploadAttachmentsDialog
@@ -262,12 +269,9 @@ export function usePatients(props: PatientsPropsHook) {
     [navigate, setPendingAddVisit]
   );
 
-  const handleUploadFiles = useCallback(
-    (patient: Patient) => {
-      setUploadDialogPatient(patient);
-    },
-    []
-  );
+  const handleUploadFiles = useCallback((patient: Patient) => {
+    setUploadDialogPatient(patient);
+  }, []);
 
   const handleOpenQrDialog = useCallback((patient: Patient) => {
     const qrCodeUrl = getPatientQrCodeUrl(patient.linkToken);
@@ -474,9 +478,15 @@ export function usePatients(props: PatientsPropsHook) {
   );
 
   const openAddDialog = useCallback(() => {
+    if (permissions.isPermissionsReady && !canCreatePatients) {
+      toast.error(t('errors.permissionDenied'));
+
+      return;
+    }
+
     setDialogPatient(null);
     openPatientDialog();
-  }, [openPatientDialog]);
+  }, [canCreatePatients, openPatientDialog, permissions.isPermissionsReady, t]);
   const action = useMemo<DataTableAction>(
     () => ({
       label: t('patients.action.addPatient'),
@@ -519,6 +529,7 @@ export function usePatients(props: PatientsPropsHook) {
             key: 'edit',
             label: t('patientDetail.edit'),
             icon: PencilSimpleIcon,
+            permission: { permission: PERMISSIONS.PATIENTS_UPDATE },
             onClick: handleEdit
           }
         ];
@@ -536,6 +547,7 @@ export function usePatients(props: PatientsPropsHook) {
           key: 'upload-files',
           label: t('patientDetail.uploadFilesAction'),
           icon: FileArrowUpIcon,
+          permission: { permission: PERMISSIONS.UPLOADS_CREATE },
           onClick: handleUploadFiles
         });
 
@@ -554,6 +566,7 @@ export function usePatients(props: PatientsPropsHook) {
             ? t('families.dialog.editTitle')
             : t('families.action.addToFamily'),
           icon: UsersFourIcon,
+          permission: { permission: PERMISSIONS.FAMILIES_MANAGE_MEMBERS },
           onClick: handleOpenAddToFamilyDialog
         });
 

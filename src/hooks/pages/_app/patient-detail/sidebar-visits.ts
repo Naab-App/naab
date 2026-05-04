@@ -58,6 +58,7 @@ interface SidebarVisitsPropsHook {
 const VISIT_NOTIFICATION_HIGHLIGHT_MS = 2200;
 const TREATMENT_PLAN_HIGHLIGHT_MS = 2200;
 const CREATED_TREATMENT_PLAN_VISIT_DURATION_MS = 15 * 60 * 1000;
+const VISITS_DRAWER_MODE_MAX_WIDTH_PX = 1450;
 
 export interface PendingDeleteTreatmentPlan {
   planId: string;
@@ -289,9 +290,9 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const permissions = usePermissions();
   const invoicePermissions = useInvoicePermissions();
   const clinical = useVisitsTreatmentPlansPermissions();
-  const { isMobile, isBelow } = useBreakpoint();
+  const { isMobile, width } = useBreakpoint();
   const direction = useDirection();
-  const useDrawerMode = isBelow('xl');
+  const useDrawerMode = width < VISITS_DRAWER_MODE_MAX_WIDTH_PX;
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
   const visitRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const treatmentPlanRefs = useRef<Map<string, HTMLDivElement>>(new Map());

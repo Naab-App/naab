@@ -46,7 +46,7 @@ Before writing code, determine:
 - **Icon** from `@phosphor-icons/react` that matches the entity semantically
 - **Tab filters** (usually `all`, `active`, `inactive`)
 - **Permissions** from `@/constants/core/permissions`
-- **API module** from `@/api`
+- **Convex data module** from `@/lib/convex/data/{entity}`
 
 Icon examples from existing tables for reference:
 - Patients: `StethoscopeIcon`, Stock: `PackageIcon`, Branches: `BuildingsIcon`
@@ -258,7 +258,7 @@ The page handles all server-side state: pagination, search, sorting, API calls.
 
 ```typescript
 import { PageLayout } from '@/components/common/page-layout';
-import { createEmptyPaginatedResponse } from '@/api/common';
+import { createEmptyPaginatedResponse } from '@/hooks/common/resolved-paginated-query-data';
 import { buildQueryParams, getSortingParams, usePermissions } from '@/hooks/common';
 
 export function {Entity}Page() {
@@ -292,7 +292,7 @@ File: `src/routes/_app/{entity}.tsx`
 
 ```typescript
 import { createFileRoute } from '@tanstack/react-router';
-import { api } from '@/api';
+import { queries as {entity}Queries } from '@/lib/convex/data/{entity}';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { {Entity}Page } from '@/pages/_app/{entity}';
 import { {entity}SearchSchema } from '@/schemas/routes/_app/{entity}';
@@ -301,7 +301,7 @@ import { withRouteErrorHandling } from '@/utils/common';
 export const Route = createFileRoute('/_app/{entity}')({
   loader: withRouteErrorHandling(async () => {
     await queryClient.ensureQueryData(
-      api.{entity}.queryOptions.list({ page: 1, limit: 10 })
+      {entity}Queries.list({ page: 1, limit: 10 })
     );
   }),
   component: {Entity}Page,

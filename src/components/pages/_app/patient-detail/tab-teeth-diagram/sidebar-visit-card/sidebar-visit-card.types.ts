@@ -1,5 +1,5 @@
-import type { StockItemListItem } from '@/api/stock/types';
-import type { VisitResponse } from '@/api/visits/types';
+import type { StockItemListItem } from '@/lib/convex/data/stock';
+import type { VisitResponse } from '@/lib/convex/data/visits';
 import type { TFunction } from 'i18next';
 import type { SidebarVisitCardHook } from '@/hooks/pages/_app/patient-detail/sidebar-visit-card';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';

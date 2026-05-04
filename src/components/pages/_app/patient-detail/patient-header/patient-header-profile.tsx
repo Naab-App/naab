@@ -25,7 +25,9 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
   const avatarFileInputId = useId();
   const patient = props.patientHeader.patient;
   const badgeStack = props.patientHeader.badgeStack;
+  const canEditPatient = props.patientHeader.canEditPatient;
   const isAvatarPickDisabled =
+    !canEditPatient ||
     props.patientHeader.avatarUpload.isDeleting ||
     props.patientHeader.avatarUpload.isUploading;
 
@@ -72,7 +74,7 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
               initialsClassName="text-xl md:text-2xl font-semibold text-primary"
               actionLabel={t('patientDetail.avatar.changePhoto')}
               accept={props.patientHeader.avatarUpload.accept}
-              disabled={props.patientHeader.avatarUpload.isDeleting}
+              disabled={isAvatarPickDisabled}
               isUploading={props.patientHeader.avatarUpload.isUploading}
               isDeleting={props.patientHeader.avatarUpload.isDeleting}
               onValidate={props.patientHeader.avatarUpload.validateFile}
@@ -151,7 +153,7 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
           as="h1"
           className="min-w-0 max-w-fitl cursor-text text-lg font-semibold text-text-primary md:text-xl"
           onMouseDown={
-            props.patientHeader.canEditPatient
+            canEditPatient
               ? (e) => {
                   if (e.button !== 0) return;
                   if (e.detail > 1) e.preventDefault();
@@ -165,15 +167,20 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
           {patient.name}
         </TruncateText>
         <motion.div
-          className="inline-flex max-w-full min-w-0 cursor-pointer items-start gap-2 self-start text-xs md:text-sm text-text-secondary bg-background-surface border border-border-default rounded-lg px-2 md:px-3 py-1 md:py-1.5"
+          className={cn(
+            'inline-flex max-w-full min-w-0 items-start gap-2 self-start text-xs md:text-sm text-text-secondary bg-background-surface border border-border-default rounded-lg px-2 md:px-3 py-1 md:py-1.5',
+            canEditPatient ? 'cursor-pointer' : 'cursor-default'
+          )}
           initial="idle"
           animate={
-            !isMobile && props.patientHeader.patientDetail.isEditNotesOpen
+            canEditPatient &&
+            !isMobile &&
+            props.patientHeader.patientDetail.isEditNotesOpen
               ? 'hover'
               : 'idle'
           }
-          whileHover={isMobile ? undefined : 'hover'}
-          whileTap={isMobile ? undefined : 'tap'}
+          whileHover={!canEditPatient || isMobile ? undefined : 'hover'}
+          whileTap={!canEditPatient || isMobile ? undefined : 'tap'}
           variants={
             isMobile
               ? undefined
@@ -184,11 +191,15 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
                 }
           }
           transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-          onClick={props.patientHeader.patientDetail.openEditNotesDialog}
+          onClick={
+            canEditPatient
+              ? props.patientHeader.patientDetail.openEditNotesDialog
+              : undefined
+          }
         >
           <motion.div className="relative mt-0.5 size-4 shrink-0 overflow-hidden">
             {isMobile ? (
-              patient.notes ? (
+              canEditPatient && patient.notes ? (
                 <PencilSimpleIcon className="size-4 text-primary" />
               ) : (
                 <NoteIcon className="size-4 text-text-tertiary" />

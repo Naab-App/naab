@@ -62,18 +62,6 @@ async function globFiles(pattern: string): Promise<string[]> {
   return files;
 }
 
-async function globDirs(pattern: string): Promise<string[]> {
-  const glob = new Bun.Glob(pattern);
-  const dirs = new Set<string>();
-  for await (const path of glob.scan({ cwd: '.', onlyFiles: true })) {
-    if (!shouldIgnore(path)) {
-      dirs.add(dirname(path));
-    }
-  }
-
-  return [...dirs];
-}
-
 async function checkKebabCaseFilenames() {
   const files = await globFiles('src/**/*.{ts,tsx}');
   const kebabPattern = /^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z]+)*\.(ts|tsx)$/;
@@ -135,40 +123,6 @@ async function checkIndexFiles() {
           dir,
           `Folder has ${count} files but no index.ts barrel export`,
           'warn'
-        );
-      }
-    }
-  }
-}
-
-async function checkApiDomainCompleteness() {
-  const apiDirs = await globDirs('src/api/*/*.ts');
-  const domainDirs = new Set<string>();
-
-  for (const dir of apiDirs) {
-    if (dir.startsWith('src/api/') || dir.startsWith('src\\api\\')) {
-      const parts = dir.replace(/\\/g, '/').split('/');
-      if (parts.length >= 3) {
-        domainDirs.add(parts.slice(0, 3).join('/'));
-      }
-    }
-  }
-
-  const requiredFiles = ['index.ts', 'hooks.ts', 'requests.ts'];
-  const SKIP_DOMAINS = new Set(['common']);
-
-  for (const domainDir of domainDirs) {
-    const domainName = basename(domainDir);
-    if (SKIP_DOMAINS.has(domainName)) continue;
-
-    for (const requiredFile of requiredFiles) {
-      const filePath = join(domainDir, requiredFile);
-      const exists = await Bun.file(filePath).exists();
-      if (!exists) {
-        report(
-          'api-domain-completeness',
-          domainDir,
-          `Missing required file "${requiredFile}" in API domain "${domainName}"`
         );
       }
     }
@@ -321,7 +275,6 @@ const start = performance.now();
 await Promise.all([
   checkKebabCaseFilenames(),
   checkIndexFiles(),
-  checkApiDomainCompleteness(),
   checkDeepImports(),
   checkLazyRoutes(),
   checkArbitraryTailwindValues()

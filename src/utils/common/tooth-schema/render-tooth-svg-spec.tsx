@@ -29,7 +29,7 @@ export function renderToothSvgSpec(
   return (
     <svg
       width={size}
-      height="100%"
+      height={size}
       viewBox={spec.viewBox}
       version="1.1"
       xmlns="http://www.w3.org/2000/svg"

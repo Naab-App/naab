@@ -2,32 +2,41 @@ import type { UnbrandConvexIds } from '@/lib/convex/ids';
 import type { api } from '@convex-be/_generated/api';
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 
-export type TreasurySummaryResponse = FunctionReturnType<
-  typeof api.treasury.getSummary
+export type ClinicDentistInformationResponse = FunctionReturnType<
+  typeof api.clinicOverview.getDentistInformation
 >;
-export type DentistEarning = TreasurySummaryResponse['byDentist'][number];
+export type ClinicFinancialSummaryResponse = FunctionReturnType<
+  typeof api.clinicOverview.getFinancialSummary
+>;
+export type DentistEarning =
+  ClinicDentistInformationResponse['byDentist'][number];
 export type RecentTransaction =
-  TreasurySummaryResponse['recentTransactions'][number];
+  ClinicFinancialSummaryResponse['recentTransactions'][number];
 
-export type GetTreasurySummaryQueryParams = UnbrandConvexIds<
-  FunctionArgs<typeof api.treasury.getSummary>
+export type GetClinicDentistInformationQueryParams = UnbrandConvexIds<
+  FunctionArgs<typeof api.clinicOverview.getDentistInformation>
+>;
+export type GetClinicFinancialSummaryQueryParams = UnbrandConvexIds<
+  FunctionArgs<typeof api.clinicOverview.getFinancialSummary>
 >;
 export type DentistSortBy = NonNullable<
-  GetTreasurySummaryQueryParams['dentistSortBy']
+  GetClinicDentistInformationQueryParams['dentistSortBy']
 >;
 export type TransactionSortBy = NonNullable<
-  GetTreasurySummaryQueryParams['transactionSortBy']
+  GetClinicFinancialSummaryQueryParams['transactionSortBy']
 >;
 
 export type ExpenseListResponse = FunctionReturnType<
-  typeof api.expenses.listDetailedPage
+  typeof api.clinicOverview.listFinancialExpenses
 >;
 export type Expense = ExpenseListResponse['data'][number];
 
-export type GetClinicExpensesQueryParams = UnbrandConvexIds<
-  FunctionArgs<typeof api.expenses.listDetailedPage>
+export type GetClinicFinancialExpensesQueryParams = UnbrandConvexIds<
+  FunctionArgs<typeof api.clinicOverview.listFinancialExpenses>
 >;
-export type ExpenseSortBy = NonNullable<GetClinicExpensesQueryParams['sortBy']>;
+export type ExpenseSortBy = NonNullable<
+  GetClinicFinancialExpensesQueryParams['sortBy']
+>;
 
 export interface ClinicQueryOptions {
   enabled?: boolean;

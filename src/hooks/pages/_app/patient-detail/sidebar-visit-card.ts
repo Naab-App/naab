@@ -348,8 +348,11 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
     handleDentistSelect,
     handleBranchSelect,
     handlePayInvoice,
+    showDentistPicker: clinical.canViewAllScope,
     branchPickerInteractionDisabled: !canMutateAssignments,
     dentistPickerInteractionDisabled:
       !canMutateAssignments || !clinical.canChangeAssignedDentist
   };
 }
+
+export type SidebarVisitCardHook = ReturnType<typeof useSidebarVisitCard>;

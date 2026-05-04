@@ -1,12 +1,12 @@
+import { clinic } from '@/lib/convex/data/clinic';
 import { DentistEarningsTable } from '@/components/common/dentist-earnings-table';
-import { useClinic } from '@/hooks/pages/_app/clinic/clinic';
 
 export function ClinicDentistTable() {
-  const clinic = useClinic();
+  const dentistInformationQuery = clinic.useGetDentistInformation();
 
   return (
     <DentistEarningsTable
-      dentists={clinic.summary?.byDentist ?? []}
+      dentists={dentistInformationQuery.data?.byDentist ?? []}
       translationPrefix="clinic.dentistEarnings"
     />
   );

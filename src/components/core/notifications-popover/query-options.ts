@@ -1,4 +1,4 @@
-import { notificationsListQueryOptions } from '@/api/notifications/query-options';
+import { queries as notificationQueries } from '@/lib/convex/data/notifications';
 import { NotificationsContent } from '@/components/core/notifications-popover/notifications-popover';
 
 const NOTIFICATIONS_POPOVER_LIST_PARAMS = {
@@ -8,7 +8,7 @@ const NOTIFICATIONS_POPOVER_LIST_PARAMS = {
 const loadNotificationsPopover = async () => ({ NotificationsContent });
 
 export const queryOptions = {
-  list: () => notificationsListQueryOptions(NOTIFICATIONS_POPOVER_LIST_PARAMS),
+  list: () => notificationQueries.list(NOTIFICATIONS_POPOVER_LIST_PARAMS),
   listParams: NOTIFICATIONS_POPOVER_LIST_PARAMS,
   lazy: loadNotificationsPopover
 } as const;

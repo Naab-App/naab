@@ -8,6 +8,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common/permissions';
 import { selectEndOfInputValue } from '@/utils/common/select-end-of-input-value';
 
 interface EditNotesDialogOptions {
@@ -19,7 +21,11 @@ interface EditNotesDialogOptions {
 
 export function useEditNotesDialog(options: EditNotesDialogOptions) {
   const { t } = useTranslation();
+  const permissions = usePermissions();
   const notesInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const canUpdatePatient =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.PATIENTS_UPDATE);
 
   const formSchema = useMemo(() => createEditNotesFormSchema(t), [t]);
 
@@ -75,6 +81,12 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
   };
 
   const onSubmit = form.handleSubmit((values) => {
+    if (permissions.isPermissionsReady && !canUpdatePatient) {
+      options.onClose();
+      toast.error(t('errors.permissionDenied'));
+
+      return;
+    }
     if (values.notes === options.currentNotes) {
       options.onClose();
 

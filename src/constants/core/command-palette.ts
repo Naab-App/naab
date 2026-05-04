@@ -175,7 +175,8 @@ export const COMMAND_PALETTE_GROUPS: CommandPaletteGroup[] = [
         labelKey: 'commandPalette.items.clinic',
         icon: StethoscopeIcon,
         keywordsKey: 'commandPalette.keywords.clinic',
-        to: '/clinic'
+        to: '/clinic',
+        permissionRequirement: { permission: PERMISSIONS.CLINIC_READ }
       },
       {
         id: 'navigation.settings',

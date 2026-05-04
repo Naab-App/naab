@@ -1,6 +1,9 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import type { ToothTreatmentResponse, VisitResponse } from '@/api/visits/types';
+import type {
+  ToothTreatmentResponse,
+  VisitResponse
+} from '@/lib/convex/data/visits';
 import { XCircleIcon } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import { motion } from 'motion/react';

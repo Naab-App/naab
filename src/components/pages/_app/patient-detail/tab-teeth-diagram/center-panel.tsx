@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react';
 import { memo, useCallback, useRef } from 'react';
-import {
-  TeethSchema,
-  type ToothConfig
-} from '@/components/common/teeth-schema/teeth-schema';
+import { TeethSchema } from '@/components/common/teeth-schema/teeth-schema';
 import { DroppableToothWrapper } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/droppable-tooth-wrapper';
 import { MobileToothTreatmentsContent } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/mobile-tooth-treatments-content';
 import { ToothPopoverContent } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tooth-popover-content';
@@ -42,7 +39,7 @@ function CenterPanelComponent(props: CenterPanelProps) {
   isToothDropDisabledRef.current = isToothDropDisabled;
 
   const renderToothWrapper = useCallback(
-    (toothNumber: number, toothElement: ReactNode, config: ToothConfig) => {
+    (toothNumber: number, toothElement: ReactNode) => {
       const hasTreatments = toothHasTreatments(toothNumber);
       const canOpenToothSheet = isMobile || hasTreatments;
       const isPopoverOpen = openPopoverTooth === toothNumber;
@@ -52,7 +49,6 @@ function CenterPanelComponent(props: CenterPanelProps) {
         <DroppableToothWrapper
           key={toothNumber}
           toothNumber={toothNumber}
-          config={config}
           isDragActive={isDragActive}
           isDropDisabled={
             isToothDropDisabledRef.current?.(toothNumber) ?? false
@@ -68,7 +64,7 @@ function CenterPanelComponent(props: CenterPanelProps) {
               }
             >
               <PopoverTrigger asChild>
-                <div className="relative h-fit w-fit">{toothElement}</div>
+                <div className="relative w-full">{toothElement}</div>
               </PopoverTrigger>
               <PopoverContent
                 sideOffset={8}

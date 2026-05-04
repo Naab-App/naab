@@ -27,7 +27,7 @@ export function useRoutePermissionRedirect() {
       return;
     }
 
-    toast.error(t('errors.permissionDenied'));
+    toast.error(t('errors.pageAccessRevoked'));
     void router.navigate({
       to: resolveDeniedRouteRedirectPath(
         permissions.permissionsData,

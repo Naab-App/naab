@@ -10,6 +10,7 @@ import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { INVOICES_VIEW_REQUIREMENT } from '@/constants/core/invoice-requirements';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import { useHasConnectionIssue } from '@/hooks/core/online-status';
@@ -114,6 +115,12 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
   const canViewPrescriptions =
     permissions.isPermissionsReady &&
     permissions.canAccess(PRESCRIPTIONS_VIEW_REQUIREMENT);
+  const canUpdatePatient =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.PATIENTS_UPDATE);
+  const canDeletePatient =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.PATIENTS_DELETE);
   const patientDetailAccessFlags = useMemo(
     () => ({
       canViewInvoices,
@@ -152,6 +159,11 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
     if (!patientId) {
       return;
     }
+    if (permissions.isPermissionsReady && !canDeletePatient) {
+      toast.error(t('errors.permissionDenied'));
+
+      return;
+    }
     try {
       await deletePatientMutation.mutateAsync(patientId);
       toast.success(t('patientDetail.deleteSuccess'));
@@ -159,7 +171,14 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
     } catch {
       toast.error(t('errors.default'));
     }
-  }, [deletePatientMutation, navigate, patientId, t]);
+  }, [
+    canDeletePatient,
+    deletePatientMutation,
+    navigate,
+    patientId,
+    permissions.isPermissionsReady,
+    t
+  ]);
 
   const patientData = patientRecordQuery.data ?? props.patientData ?? null;
   const isPatientReady = !!patientData;
@@ -260,6 +279,7 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
     {
       enabled:
         !hasConnectionIssue &&
+        canUpdatePatient &&
         !isCommandPaletteOpen &&
         !isKeyboardShortcutsOpen,
       preventDefault: true,
@@ -267,7 +287,15 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
     }
   );
 
-  const openEditNotesDialog = useCallback(() => setIsEditNotesOpen(true), []);
+  const openEditNotesDialog = useCallback(() => {
+    if (permissions.isPermissionsReady && !canUpdatePatient) {
+      toast.error(t('errors.permissionDenied'));
+
+      return;
+    }
+
+    setIsEditNotesOpen(true);
+  }, [canUpdatePatient, permissions.isPermissionsReady, t]);
   const closeEditNotesDialog = useCallback(() => setIsEditNotesOpen(false), []);
   const toggleFullScreen = useCallback(
     () => setIsFullScreen((prev) => !prev),
@@ -277,6 +305,23 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
   useEffect(() => {
     setIsFullScreen(false);
   }, []);
+
+  useEffect(() => {
+    if (
+      isEditNotesOpen &&
+      permissions.isPermissionsReady &&
+      !canUpdatePatient
+    ) {
+      closeEditNotesDialog();
+      toast.error(t('patients.patientDialog.editPermissionLostToast'));
+    }
+  }, [
+    canUpdatePatient,
+    closeEditNotesDialog,
+    isEditNotesOpen,
+    permissions.isPermissionsReady,
+    t
+  ]);
 
   useEffect(() => {
     if (!permissions.isPermissionsReady || requestedActiveTab === activeTab) {
@@ -341,6 +386,8 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
     isPatientReady,
     activeTab,
     canViewPrescriptions,
+    canUpdatePatient,
+    canDeletePatient,
     tabAccessRights: patientDetailAccessFlags,
     setActiveTab: handleSetActiveTab,
     isEditNotesOpen,

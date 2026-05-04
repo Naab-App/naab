@@ -1,4 +1,3 @@
-import { GC_TIME } from '@/api/common/constants';
 import { queries as dashboardQueries } from '@/lib/convex/data/dashboard/queries';
 import type {
   DashboardQueryOptions,
@@ -7,6 +6,7 @@ import type {
   GetDashboardStockOverviewQueryParams,
   GetDashboardTodayVisitsQueryParams
 } from '@/lib/convex/data/dashboard/types';
+import { GC_TIME } from '@/lib/convex/query-timing';
 import { useQuery } from '@tanstack/react-query';
 
 export const hooks = {

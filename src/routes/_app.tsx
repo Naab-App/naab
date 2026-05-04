@@ -1,4 +1,4 @@
-import { STALE_TIME } from '@/api/common/constants';
+import { STALE_TIME } from '@/lib/convex/query-timing';
 import {
   Outlet,
   createFileRoute,

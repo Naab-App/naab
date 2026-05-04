@@ -261,12 +261,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 
-import { api } from '@/api';
-import { createEmptyPaginatedResponse } from '@/api/common';
-import type { Get{Entities}QueryParams } from '@/api/{entity}';
+import {
+  hooks as {entity}Api,
+  queries as {entity}Queries,
+  type Get{Entities}QueryParams
+} from '@/lib/convex/data/{entity}';
 import { PageLayout } from '@/components/common/page-layout';
 import { {Entity}Table } from '@/components/pages/_app/{entity}';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import { createEmptyPaginatedResponse } from '@/hooks/common/resolved-paginated-query-data';
 import {
   buildQueryParams,
   getSortingParams,
@@ -322,7 +325,7 @@ export function {Entity}Page() {
   );
 
   const queryParams = buildQueryParamsFn(tab, page);
-  const query = api.{entity}.hooks.useGet{Entities}(
+  const query = {entity}Api.useGet{Entities}(
     buildQueryParams(queryParams),
     { enabled: canRead }
   );
@@ -351,7 +354,7 @@ export function {Entity}Page() {
     async (value: NonNullable<{Entity}Search['tab']>) => {
       if (!canRead) return;
       await queryClient.ensureQueryData(
-        api.{entity}.queryOptions.list(
+        {entity}Queries.list(
           buildQueryParams(buildQueryParamsFn(value, 1))
         )
       );

@@ -1,4 +1,4 @@
-import type { RecentTransaction } from '@/api/treasury/types';
+import type { RecentTransaction } from '@/lib/convex/data/treasury';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {

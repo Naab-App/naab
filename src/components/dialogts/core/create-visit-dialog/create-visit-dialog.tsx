@@ -44,74 +44,69 @@ function PatientListItem(props: {
 
 export function CreateVisitDialog(props: CreateVisitDialogProps) {
   const { t } = useTranslation();
-  const { createVisitDialog } = props;
 
   const title = t(
-    createVisitDialog.isEditMode
+    props.createVisitDialog.isEditMode
       ? 'patientDetail.createVisitDialog.editTitle'
       : 'patientDetail.createVisitDialog.title',
-    createVisitDialog.isEditMode ? 'Edit Visit' : 'New Visit'
+    props.createVisitDialog.isEditMode ? 'Edit Visit' : 'New Visit'
   );
   const cancelLabel = t(
     'patientDetail.createVisitDialog.cancelButton',
     'Cancel'
   );
-  const submitLabel = createVisitDialog.isEditMode
+  const submitLabel = props.createVisitDialog.isEditMode
     ? t('common.saveChanges')
     : t('common.create');
 
-  if (createVisitDialog.isPatientContext) {
+  if (props.createVisitDialog.isPatientContext) {
     return (
       <DialogWrapper
-        open={createVisitDialog.isOpen}
+        open={props.createVisitDialog.isOpen}
         onOpenChange={(open) => {
-          if (!open) createVisitDialog.closeDialog();
+          if (!open) props.createVisitDialog.closeDialog();
         }}
         title={title}
         icon={CalendarPlusIcon}
         cancelLabel={cancelLabel}
         confirmLabel={submitLabel}
-        onConfirm={() => createVisitDialog.onSubmit?.()}
+        onConfirm={() => props.createVisitDialog.onSubmit?.()}
         confirmDisabled={
-          createVisitDialog.isSubmitting || !createVisitDialog.canModifyVisit
+          props.createVisitDialog.isSubmitting ||
+          !props.createVisitDialog.canModifyVisit
         }
-        isLoading={createVisitDialog.isSubmitting}
+        isLoading={props.createVisitDialog.isSubmitting}
       />
     );
   }
 
-  const handlePatientSelect = (patient: { id: string }) => {
-    createVisitDialog.form.setValue('patientId', patient.id, {
-      shouldValidate: true
-    });
-    createVisitDialog.onSubmit?.();
-  };
-
   return (
     <DialogListWrapper
-      open={createVisitDialog.isOpen}
+      open={props.createVisitDialog.isOpen}
       onOpenChange={(open) => {
-        if (!open) createVisitDialog.closeDialog();
+        if (!open) props.createVisitDialog.closeDialog();
       }}
       selectFirstItemOnEnter
       title={title}
       icon={CalendarPlusIcon}
-      items={createVisitDialog.patientList.items}
+      items={props.createVisitDialog.patientList.items}
       renderItem={PatientListItem}
-      onItemSelect={handlePatientSelect}
-      isLoading={createVisitDialog.patientList.isLoading}
-      isFetching={createVisitDialog.patientList.isFetching}
-      isFetchingNextPage={createVisitDialog.patientList.isFetchingNextPage}
-      hasNextPage={createVisitDialog.patientList.hasNextPage}
-      fetchNextPage={createVisitDialog.patientList.fetchNextPage}
-      searchQuery={createVisitDialog.patientList.searchQuery}
-      onSearchChange={createVisitDialog.patientList.setSearchQuery}
+      onItemSelect={props.createVisitDialog.selectPatientAndSubmit}
+      isLoading={props.createVisitDialog.patientList.isLoading}
+      isFetching={props.createVisitDialog.patientList.isFetching}
+      isFetchingNextPage={
+        props.createVisitDialog.patientList.isFetchingNextPage
+      }
+      hasNextPage={props.createVisitDialog.patientList.hasNextPage}
+      fetchNextPage={props.createVisitDialog.patientList.fetchNextPage}
+      searchQuery={props.createVisitDialog.patientList.searchQuery}
+      onSearchChange={props.createVisitDialog.patientList.setSearchQuery}
       searchPlaceholder={t(
         'patientDetail.createVisitDialog.patientPicker.searchPlaceholder',
         'Search patients...'
       )}
       emptyMessage={
-        createVisitDialog.patientList.searchQuery
+        props.createVisitDialog.patientList.searchQuery
           ? t('common.dataTable.criteriaEmptyDescription')
           : t(
               'patientDetail.createVisitDialog.patientPicker.empty',

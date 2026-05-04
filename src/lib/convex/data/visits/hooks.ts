@@ -5,6 +5,11 @@ import {
 } from '@/lib/convex/cache-updates';
 import { syncVisitInvoices } from '@/lib/convex/client-functions';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import {
+  removeVisitFromCache,
+  syncVisitResponseToCache,
+  syncVisitResponsesToCache
+} from '@/lib/convex/data/visits/cache-updates';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
 import type {
   AddToothTreatmentRequest,
@@ -35,7 +40,11 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
 
 function parseOptionalTimestamp(value: string | null | undefined) {
   if (value === undefined) {
@@ -96,6 +105,15 @@ function toUpdateVisitArgs(visitId: string, body: UpdateVisitRequest) {
     endTime: parseOptionalTimestamp(endTime),
     patientArrivedAt: parseOptionalTimestamp(patientArrivedAt)
   };
+}
+
+function refreshVisitQueriesInBackground(queryClient: QueryClient) {
+  void invalidateVisitConvexQueries(queryClient);
+}
+
+function refreshVisitAndInvoiceQueriesInBackground(queryClient: QueryClient) {
+  void invalidateVisitConvexQueries(queryClient);
+  void invalidateInvoiceConvexQueries(queryClient);
 }
 
 export const hooks = {
@@ -171,7 +189,8 @@ export const hooks = {
         createVisit(toCreateVisitArgs(body)),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateVisitConvexQueries(queryClient);
+        syncVisitResponseToCache(queryClient, data.visit);
+        refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -192,7 +211,8 @@ export const hooks = {
         updateVisit(toUpdateVisitArgs(visitId, body)),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateVisitConvexQueries(queryClient);
+        syncVisitResponseToCache(queryClient, data.visit);
+        refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -213,7 +233,8 @@ export const hooks = {
         deleteVisit({ visitId }),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateVisitConvexQueries(queryClient);
+        removeVisitFromCache(queryClient, data.visitId);
+        refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -239,7 +260,8 @@ export const hooks = {
         }),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateVisitConvexQueries(queryClient);
+        syncVisitResponseToCache(queryClient, data.visit);
+        refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -269,7 +291,8 @@ export const hooks = {
         }),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateVisitConvexQueries(queryClient);
+        syncVisitResponseToCache(queryClient, data.visit);
+        refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -291,7 +314,8 @@ export const hooks = {
         removeToothTreatment({ visitToothTreatmentId: toothTreatmentId }),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateVisitConvexQueries(queryClient);
+        syncVisitResponseToCache(queryClient, data.visit);
+        refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -309,8 +333,8 @@ export const hooks = {
       request: syncVisitInvoices,
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateVisitConvexQueries(queryClient);
-        await invalidateInvoiceConvexQueries(queryClient);
+        syncVisitResponsesToCache(queryClient, data.data);
+        refreshVisitAndInvoiceQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -336,7 +360,8 @@ export const hooks = {
       }) => batchSyncVisits(request as Parameters<typeof batchSyncVisits>[0]),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateVisitConvexQueries(queryClient);
+        syncVisitResponsesToCache(queryClient, data.data);
+        refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });

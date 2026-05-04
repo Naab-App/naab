@@ -1,5 +1,6 @@
 import type { StaffPermissionGroup } from '@/lib/convex/data/staff';
 import {
+  CLINIC_RESOURCE_KEY,
   DASHBOARD_INFORMATION_RESOURCES,
   DASHBOARD_INFORMATION_RESOURCE_KEY,
   MERGED_RESOURCE_KEY,
@@ -194,6 +195,18 @@ export function applyStaffPermissionToggle(
 
   if (
     !isActionEnabled &&
+    dependencyResource === CLINIC_RESOURCE_KEY &&
+    action !== 'read'
+  ) {
+    enableResourceView(
+      currentPermissions,
+      permissionsByResource,
+      CLINIC_RESOURCE_KEY
+    );
+  }
+
+  if (
+    !isActionEnabled &&
     actionCascadeRank !== null &&
     dependencyResource &&
     BRANCH_VIEW_DEPENDENCY_RESOURCES.has(dependencyResource)
@@ -212,6 +225,13 @@ export function applyStaffPermissionToggle(
   }
 
   if (isActionEnabled && actionBucket === 'view') {
+    if (dependencyResource === CLINIC_RESOURCE_KEY && action === 'read') {
+      setResourcePermissions(
+        currentPermissions,
+        permissionsByResource.get(CLINIC_RESOURCE_KEY),
+        false
+      );
+    }
     if (dependencyResource === 'medicines') {
       setResourcePermissions(
         currentPermissions,

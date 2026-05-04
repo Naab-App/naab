@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hooks as allergiesHooks } from '@/lib/convex/data/allergies';
 import type { AllergyResponse } from '@/lib/convex/data/allergies/types';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
@@ -17,6 +17,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common/permissions';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/utils/common/normalize-israel-palestine-phone';
 
 export type UsePatientDialogHook = ReturnType<typeof usePatientDialog>;
@@ -38,6 +40,7 @@ interface PatientDialogOptions {
 
 export function usePatientDialog(options?: PatientDialogOptions) {
   const { t } = useTranslation();
+  const permissions = usePermissions();
   const patient = options?.patient ?? null;
   const patientId = patient?.patientId ?? null;
   const patientName = patient?.patientName ?? '';
@@ -46,6 +49,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const patientDateOfBirth = patient?.patientDateOfBirth ?? null;
   const [isOpen, setIsOpen] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
+  const permissionCloseToastShownRef = useRef(false);
 
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
   const clinicId = activeClinic?.id;
@@ -57,6 +61,15 @@ export function usePatientDialog(options?: PatientDialogOptions) {
 
   const [selectedAllergyIds, setSelectedAllergyIds] = useState<string[]>([]);
   const isEditMode = !!patientId;
+  const canCreatePatients =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.PATIENTS_CREATE);
+  const canUpdatePatients =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.PATIENTS_UPDATE);
+  const hasRequiredPermission = isEditMode
+    ? canUpdatePatients
+    : canCreatePatients;
 
   const allergiesList = allergiesHooks.useGetAllergies(undefined, {
     enabled: isOpen && !!clinicId
@@ -100,7 +113,8 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       const name = fullPatient?.fullName ?? patientName;
       const phoneRaw = fullPatient?.phone ?? patientPhone;
       const gender = fullPatient?.gender ?? patientGender;
-      const dateOfBirth = fullPatient?.dateOfBirth ?? patientDateOfBirth ?? null;
+      const dateOfBirth =
+        fullPatient?.dateOfBirth ?? patientDateOfBirth ?? null;
 
       return {
         name,
@@ -165,6 +179,41 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     setIsOpen(false);
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) {
+      permissionCloseToastShownRef.current = false;
+
+      return;
+    }
+    if (!permissions.isPermissionsReady) {
+      return;
+    }
+    if (hasRequiredPermission) {
+      permissionCloseToastShownRef.current = false;
+
+      return;
+    }
+
+    closeDialog();
+    if (!permissionCloseToastShownRef.current) {
+      permissionCloseToastShownRef.current = true;
+      toast.error(
+        t(
+          isEditMode
+            ? 'patients.patientDialog.editPermissionLostToast'
+            : 'patients.patientDialog.createPermissionLostToast'
+        )
+      );
+    }
+  }, [
+    closeDialog,
+    hasRequiredPermission,
+    isEditMode,
+    isOpen,
+    permissions.isPermissionsReady,
+    t
+  ]);
+
   const submitHandler = useCallback(
     async (values: PatientFormSchema) => {
       const fullName = values.name;
@@ -172,6 +221,12 @@ export function usePatientDialog(options?: PatientDialogOptions) {
 
       if (!clinicId) {
         toast.error(getAppErrorMessage(new Error('No active clinic')));
+
+        return;
+      }
+
+      if (permissions.isPermissionsReady && !hasRequiredPermission) {
+        toast.error(t('errors.permissionDenied'));
 
         return;
       }
@@ -238,10 +293,13 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       assignAllergiesMutation,
       clinicId,
       createPatientMutation,
+      hasRequiredPermission,
       isEditMode,
       options,
       patientId,
+      permissions.isPermissionsReady,
       selectedAllergyIds,
+      t,
       updatePatientMutation
     ]
   );

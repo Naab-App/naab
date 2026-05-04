@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useGlobalDropOverlay } from '@/hooks/pages/_app/patient-detail/global-drop-overlay';
@@ -103,9 +104,13 @@ export function usePatientAttachmentDropLayer(
   const patientId = patientDetail.patient?.id ?? '';
   const isUploadDialogOpen = patientDetail.isUploadDialogOpen;
   const setIsUploadDialogOpen = patientDetail.setIsUploadDialogOpen;
-  const { isPermissionsReady } = usePermissions();
-  const canViewAttachments = isPermissionsReady;
-  const canUploadAttachments = isPermissionsReady;
+  const permissions = usePermissions();
+  const canViewAttachments =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.UPLOADS_READ);
+  const canUploadAttachments =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.UPLOADS_CREATE);
 
   const uploadAttachmentsDialog = useUploadAttachmentsDialog({
     patientId,

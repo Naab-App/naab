@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import type { RefundBalanceDialogHook } from '@/hooks/pages/_app/patient-detail/refund-balance-dialog';
-import { formatCurrency, getCurrencySymbol } from '@/utils/common/currency';
+import { getCurrencySymbol } from '@/utils/common/currency';
 
 interface RefundBalanceDialogProps {
   refundBalanceDialog: RefundBalanceDialogHook;
@@ -28,9 +28,6 @@ export function RefundBalanceDialog(props: RefundBalanceDialogProps) {
       open={refundBalanceDialog.isOpen}
       onOpenChange={refundBalanceDialog.handleOpenChange}
       title={t('patientDetail.refundBalanceDialog.title')}
-      description={t('patientDetail.refundBalanceDialog.description', {
-        amount: formatCurrency(refundBalanceDialog.availableBalance)
-      })}
       icon={CurrencyDollarIcon}
       cancelLabel={t('common.cancel')}
       confirmLabel={t('patientDetail.refundBalanceDialog.confirmButton')}
@@ -75,11 +72,6 @@ export function RefundBalanceDialog(props: RefundBalanceDialogProps) {
                     }}
                   />
                 </FormControl>
-                <p className="text-xs text-text-tertiary">
-                  {t('patientDetail.refundBalanceDialog.availableBalance', {
-                    amount: formatCurrency(refundBalanceDialog.availableBalance)
-                  })}
-                </p>
                 <FormMessage />
               </FormItem>
             )}

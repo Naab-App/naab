@@ -60,6 +60,7 @@ export const criticalAuthResources = {
           'No organization selected. Please select a clinic.'
       },
       permissionDenied: "You don't have permission to access this page.",
+      pageAccessRevoked: 'You no longer have access to this page.',
       default: 'An error occurred. Please try again.'
     }
   },
@@ -122,6 +123,7 @@ export const criticalAuthResources = {
         NO_ACTIVE_ORGANIZATION: 'لم يتم اختيار منظمة. يرجى اختيار عيادة.'
       },
       permissionDenied: 'ليس لديك صلاحية الوصول إلى هذه الصفحة.',
+      pageAccessRevoked: 'لم تعد تملك صلاحية الوصول إلى هذه الصفحة.',
       default: 'حدث خطأ. يرجى المحاولة مرة أخرى.'
     }
   }
@@ -207,13 +209,15 @@ export const criticalAppResources = {
           'No organization selected. Please select a clinic.'
       },
       permissionDenied: "You don't have permission to access this page.",
+      pageAccessRevoked: 'You no longer have access to this page.',
       default: 'An error occurred. Please try again.'
     }
   },
   ar: {
     meta: {
       appTitle: 'ناب',
-      appDescription: 'نـاب - نظام متكامل لإدارة عيادات الأسنان والمراكز الطبية.'
+      appDescription:
+        'نـاب - نظام متكامل لإدارة عيادات الأسنان والمراكز الطبية.'
     },
     common: {
       loading: 'جارٍ التحميل...',
@@ -291,6 +295,7 @@ export const criticalAppResources = {
         NO_ACTIVE_ORGANIZATION: 'لم يتم اختيار منظمة. يرجى اختيار عيادة.'
       },
       permissionDenied: 'ليس لديك صلاحية الوصول إلى هذه الصفحة.',
+      pageAccessRevoked: 'لم تعد تملك صلاحية الوصول إلى هذه الصفحة.',
       default: 'حدث خطأ. يرجى المحاولة مرة أخرى.'
     }
   }

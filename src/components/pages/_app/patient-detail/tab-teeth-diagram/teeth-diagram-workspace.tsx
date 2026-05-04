@@ -8,6 +8,7 @@ import {
   SidebarTreatmentsDnd,
   type SidebarTreatmentsDndDiagram
 } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-treatments-dnd';
+import { SidebarVisits } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visits';
 import { Button } from '@/components/ui/button';
 import {
   formatVisitScheduleLabel,
@@ -33,10 +34,7 @@ const EMPTY_STOCK_ITEMS: VisitStockItem[] = [];
 
 interface TeethDiagramWorkspaceProps {
   diagram: TeethDiagramHook;
-  sidebarVisits: Pick<
-    SidebarVisitsHook,
-    't' | 'locale' | 'handleRequestDelete' | 'canDeleteVisit' | 'useVisits'
-  >;
+  sidebarVisits: SidebarVisitsHook;
   stockItemsMap: Record<string, VisitStockItem[]>;
   onSelectStockItem: (
     visitId: string,
@@ -414,7 +412,13 @@ export function TeethDiagramWorkspace(props: TeethDiagramWorkspaceProps) {
               />
             )
           ) : null}
-          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center overflow-auto">
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center overflow-hidden">
+            {props.sidebarVisits.useDrawerMode ? (
+              <SidebarVisits
+                sidebarVisits={props.sidebarVisits}
+                stockItemsMap={props.stockItemsMap}
+              />
+            ) : null}
             {props.children}
           </div>
         </div>

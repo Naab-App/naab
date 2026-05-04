@@ -57,70 +57,72 @@ const INTERACTIVE_TOAST_ELEMENT_SELECTOR = [
   '[data-close-button]'
 ].join(', ');
 
-const TOAST_ICONS = {
-  success: (
-    <span key="toast-success" className={`${WRAPPER_BASE} bg-primary/10`}>
-      <motion.span
-        className="flex items-center justify-center"
-        initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={ICON_MOTION}
+function createToastIcons(): NonNullable<ToasterProps['icons']> {
+  return {
+    success: (
+      <span key="toast-success" className={`${WRAPPER_BASE} bg-primary/10`}>
+        <motion.span
+          className="flex items-center justify-center"
+          initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={ICON_MOTION}
+        >
+          <CheckCircleIcon className="size-4.5 text-primary" weight="duotone" />
+        </motion.span>
+      </span>
+    ),
+    error: (
+      <span
+        key="toast-error"
+        className={`${WRAPPER_BASE} bg-error/10 self-start`}
       >
-        <CheckCircleIcon className="size-4.5 text-primary" weight="duotone" />
-      </motion.span>
-    </span>
-  ),
-  error: (
-    <span
-      key="toast-error"
-      className={`${WRAPPER_BASE} bg-error/10 self-start`}
-    >
-      <motion.span
-        className="flex items-center justify-center"
-        initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={ICON_MOTION}
+        <motion.span
+          className="flex items-center justify-center"
+          initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={ICON_MOTION}
+        >
+          <XCircleIcon className="size-4.5 text-error" weight="duotone" />
+        </motion.span>
+      </span>
+    ),
+    warning: (
+      <span key="toast-warning" className={`${WRAPPER_BASE} bg-warning/10`}>
+        <motion.span
+          className="flex items-center justify-center"
+          initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={ICON_MOTION}
+        >
+          <WarningIcon className="size-4.5 text-warning" weight="duotone" />
+        </motion.span>
+      </span>
+    ),
+    info: (
+      <span key="toast-info" className={`${WRAPPER_BASE} bg-primary/10`}>
+        <motion.span
+          className="flex items-center justify-center"
+          initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={ICON_MOTION}
+        >
+          <InfoIcon className="size-4.5 text-primary" weight="duotone" />
+        </motion.span>
+      </span>
+    ),
+    loading: (
+      <span
+        key="toast-loading"
+        className={`sonner-loading-icon-slot ${WRAPPER_BASE} bg-primary/10`}
       >
-        <XCircleIcon className="size-4.5 text-error" weight="duotone" />
-      </motion.span>
-    </span>
-  ),
-  warning: (
-    <span key="toast-warning" className={`${WRAPPER_BASE} bg-warning/10`}>
-      <motion.span
-        className="flex items-center justify-center"
-        initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={ICON_MOTION}
-      >
-        <WarningIcon className="size-4.5 text-warning" weight="duotone" />
-      </motion.span>
-    </span>
-  ),
-  info: (
-    <span key="toast-info" className={`${WRAPPER_BASE} bg-primary/10`}>
-      <motion.span
-        className="flex items-center justify-center"
-        initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={ICON_MOTION}
-      >
-        <InfoIcon className="size-4.5 text-primary" weight="duotone" />
-      </motion.span>
-    </span>
-  ),
-  loading: (
-    <span
-      key="toast-loading"
-      className={`sonner-loading-icon-slot ${WRAPPER_BASE} bg-primary/10`}
-    >
-      <CircleNotchIcon
-        className="size-4.5 animate-spin text-primary"
-        weight="bold"
-      />
-    </span>
-  )
-};
+        <CircleNotchIcon
+          className="size-4.5 animate-spin text-primary"
+          weight="bold"
+        />
+      </span>
+    )
+  };
+}
 
 const TOAST_CLASS_NAMES = {
   toast:
@@ -348,6 +350,7 @@ export function Toaster(props: ToasterProps) {
   const direction = useDirection();
   const breakpoint = useBreakpoint();
   const { toasts } = useSonner();
+  const toastIcons = React.useMemo(createToastIcons, []);
 
   const position = resolveDefaultToastPosition(
     direction,
@@ -427,7 +430,7 @@ export function Toaster(props: ToasterProps) {
       theme={theme as ToasterProps['theme']}
       dir={direction}
       position={position}
-      icons={TOAST_ICONS}
+      icons={toastIcons}
       toastOptions={{ classNames: TOAST_CLASS_NAMES }}
       style={{
         ...TOAST_STYLE,

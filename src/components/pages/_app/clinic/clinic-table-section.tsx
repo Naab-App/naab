@@ -4,6 +4,7 @@ import { DataTableTabsSection } from '@/components/common/data-table/data-table-
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { useClinicPage } from '@/hooks/pages/_app/clinic/clinic-page';
 import type { ExpenseDetailDialogHook } from '@/hooks/pages/_app/clinic/expense-detail-dialog';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils/common/cn';
 
 interface ClinicTableSectionProps {
@@ -12,6 +13,7 @@ interface ClinicTableSectionProps {
 }
 
 export function ClinicTableSection(props: ClinicTableSectionProps) {
+  const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
 
   const handleExpenseRowClick = (expense: Expense) => {
@@ -19,6 +21,25 @@ export function ClinicTableSection(props: ClinicTableSectionProps) {
   };
 
   const tableContainerClassName = cn('pt-0', !isMobile && 'pb-4');
+
+  if (!props.clinicPage.isPermissionsReady) {
+    return null;
+  }
+
+  if (!props.clinicPage.hasVisibleTabs) {
+    return (
+      <div className="flex min-h-0 flex-1 items-center justify-center px-6 py-12">
+        <div className="flex max-w-md flex-col items-center gap-2 text-center">
+          <h2 className="text-lg font-semibold text-text-primary">
+            {t('clinic.noSections.title')}
+          </h2>
+          <p className="text-sm text-text-secondary">
+            {t('clinic.noSections.description')}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <DataTableTabsSection

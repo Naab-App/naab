@@ -23,13 +23,19 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
     type: 'protected',
     permission: { permission: PERMISSIONS.BRANCHES_READ }
   },
-  '/clinic': { type: 'protected' },
+  '/clinic': {
+    type: 'protected',
+    permission: { permission: PERMISSIONS.CLINIC_READ }
+  },
   '/dashboard': { type: 'protected' },
   '/families': {
     type: 'protected',
     permission: { permission: PERMISSIONS.FAMILIES_READ }
   },
-  '/patients': { type: 'protected' },
+  '/patients': {
+    type: 'protected',
+    permission: { permission: PERMISSIONS.PATIENTS_READ }
+  },
   '/medicines': {
     type: 'protected',
     permission: { permission: PERMISSIONS.MEDICINES_READ }
@@ -77,7 +83,10 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   '/waitlist': { type: 'public' },
   '/iamadmin': { type: 'public' },
   '/session-replay/$sessionReplayId': { type: 'public' },
-  '/patients/$patientId': { type: 'protected' },
+  '/patients/$patientId': {
+    type: 'protected',
+    permission: { permission: PERMISSIONS.PATIENTS_READ }
+  },
   '/staff/$memberId': {
     type: 'protected',
     permission: { allOf: [PERMISSIONS.STAFF_READ, PERMISSIONS.ROLES_UPDATE] }

@@ -14,9 +14,10 @@ import {
   WarningDiamondIcon
 } from '@phosphor-icons/react';
 import { INVOICES_VIEW_REQUIREMENT } from '@/constants/core/invoice-requirements';
-import { VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT } from '@/constants/core/visits-treatment-plans-requirements';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import { VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT } from '@/constants/core/visits-treatment-plans-requirements';
 import type { NavigationLinkConfig } from '@/hooks/pages/_app/side-bar/navigation-links';
+
 export const PATIENT_LINKS: NavigationLinkConfig[] = [
   {
     icon: HouseIcon,
@@ -27,6 +28,7 @@ export const PATIENT_LINKS: NavigationLinkConfig[] = [
     icon: UsersIcon,
     labelKey: 'commandPalette.items.patients',
     href: '/patients',
+    permission: { permission: PERMISSIONS.PATIENTS_READ },
     children: [
       {
         icon: UsersFourIcon,
@@ -61,6 +63,7 @@ export const CLINIC_LINKS: NavigationLinkConfig[] = [
     icon: StethoscopeIcon,
     labelKey: 'commandPalette.items.clinic',
     href: '/clinic',
+    permission: { permission: PERMISSIONS.CLINIC_READ },
     children: [
       {
         icon: IdentificationBadgeIcon,

@@ -7,6 +7,7 @@ import type {
   StaffPermissionItem
 } from '@/lib/convex/data/staff';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -21,6 +22,7 @@ import {
   applyStaffPermissionToggle,
   getStaffBackendPermissionNames
 } from '@/hooks/pages/_app/staff-detail/permission-toggle';
+import { useDialogsStore } from '@/stores/dialogs/store';
 
 function areStringSetsEqual(a: Set<string>, b: Set<string>) {
   if (a === b) return true;
@@ -128,6 +130,20 @@ function filterPermissionGroupsByAvailableBackendPermissions(
     .filter((group) => group.permissions.length > 0);
 }
 
+function getKeyboardEventTarget(event: KeyboardEvent): HTMLElement | null {
+  if (event.target instanceof HTMLElement) {
+    return event.target;
+  }
+
+  return document.activeElement instanceof HTMLElement
+    ? document.activeElement
+    : null;
+}
+
+function shouldDeferEnterSaveToFocusedElement(target: HTMLElement | null) {
+  return !!target?.closest('button, a[href]');
+}
+
 interface UseMembersData {
   id: string;
   userId: string;
@@ -170,6 +186,9 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { searchQuery, setSearchQuery } = props;
+  const hasOpenDialogs = useDialogsStore(
+    (state) => state.openDialogs.size > 0 || state.registeredDialogs.size > 0
+  );
   const [pendingPermissions, setPendingPermissions] =
     useState<Set<string> | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -310,6 +329,13 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
   const hasCustomPermissions = pendingPermissions
     ? overrideEffects.size > 0
     : (props.memberPermissions?.hasCustomPermissions ?? false);
+  const canSaveChanges =
+    !!pendingPermissions &&
+    !!props.clinicId &&
+    props.canEditPermissions &&
+    hasUnsavedChanges &&
+    !isSaving &&
+    selectedMember?.role !== 'owner';
 
   useEffect(() => {
     setPendingPermissions(null);
@@ -360,7 +386,7 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
   );
 
   const handleSaveChanges = useCallback(() => {
-    if (!pendingPermissions || !props.clinicId || !props.canEditPermissions) {
+    if (!pendingPermissions || !canSaveChanges) {
       return;
     }
 
@@ -379,13 +405,35 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
       }
     })();
   }, [
-    props.clinicId,
-    props.canEditPermissions,
+    canSaveChanges,
     pendingPermissions,
     selectedMemberId,
     setMemberPermissions,
     t
   ]);
+
+  useHotkey(
+    'Enter',
+    (event: KeyboardEvent) => {
+      if (event.isComposing || event.repeat || event.defaultPrevented) {
+        return;
+      }
+      if (shouldDeferEnterSaveToFocusedElement(getKeyboardEventTarget(event))) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      handleSaveChanges();
+    },
+    {
+      enabled: canSaveChanges && !hasOpenDialogs,
+      ignoreInputs: true,
+      preventDefault: false,
+      stopPropagation: false,
+      conflictBehavior: 'allow'
+    }
+  );
 
   const handleDiscardChanges = useCallback(() => {
     setPendingPermissions(null);
@@ -406,6 +454,7 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
     getBackendPermissionNames: getStaffBackendPermissionNames,
     hasCustomPermissions,
     hasUnsavedChanges,
+    canSaveChanges,
     handleTogglePermission,
     handleSaveChanges,
     handleDiscardChanges,

@@ -30,9 +30,15 @@ import {
 const visitCardChipClass =
   'flex min-h-0 items-center border-0 bg-visit-card-chip-fill px-2 py-2.5 shadow-none rounded-xl';
 
+const visitCardTallChipClass =
+  'flex min-h-0 items-center border-0 bg-visit-card-chip-fill px-2 py-3 shadow-none rounded-xl';
+
+const visitCardChipStaticContentClass =
+  'pointer-events-none min-w-0 w-full gap-1 text-start text-sm leading-4 text-text-primary';
+
 const visitCardChipStaticClass = cn(
   visitCardChipClass,
-  'pointer-events-none min-w-0 w-full gap-1 text-start text-sm leading-4 text-text-primary'
+  visitCardChipStaticContentClass
 );
 
 const visitCardDateTextClass =
@@ -213,13 +219,19 @@ interface SidebarSummaryChipProps {
   icon: typeof ToothIcon | typeof FirstAidKitIcon;
   count: number;
   label: string;
+  isTall?: boolean;
 }
 
 function SidebarSummaryChip(props: SidebarSummaryChipProps) {
   const Icon = props.icon;
 
   return (
-    <div className={visitCardChipStaticClass}>
+    <div
+      className={cn(
+        props.isTall ? visitCardTallChipClass : visitCardChipStaticClass,
+        props.isTall && visitCardChipStaticContentClass
+      )}
+    >
       <Icon
         size={16}
         weight="duotone"
@@ -245,6 +257,8 @@ function SidebarVisitCardSection(props: { children: React.ReactNode }) {
 
 function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
   const isSingleBranchMode = props.branches.length === 1;
+  const showDentistPicker = props.sidebarVisitCard.showDentistPicker;
+  const useTallSummaryChips = !showDentistPicker;
 
   return (
     <div className="grid grid-cols-2 gap-1">
@@ -257,37 +271,44 @@ function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
           onOpenChange={props.sidebarVisitCard.setIsBranchPopoverOpen}
           onSelect={props.sidebarVisitCard.handleBranchSelect}
           t={props.t}
-          triggerClassName={visitCardChipClass}
+          triggerClassName={cn(
+            visitCardChipClass,
+            !showDentistPicker && 'col-span-2'
+          )}
           interactionDisabled={
             props.sidebarVisitCard.branchPickerInteractionDisabled
           }
         />
       )}
-      <DentistPickerPopover
-        visit={props.visit}
-        dentists={props.dentists}
-        currentDentist={props.sidebarVisitCard.currentDentist}
-        isOpen={props.sidebarVisitCard.isDentistPopoverOpen}
-        onOpenChange={props.sidebarVisitCard.setIsDentistPopoverOpen}
-        onSelect={props.sidebarVisitCard.handleDentistSelect}
-        t={props.t}
-        triggerClassName={cn(
-          visitCardChipClass,
-          isSingleBranchMode && 'col-span-2'
-        )}
-        interactionDisabled={
-          props.sidebarVisitCard.dentistPickerInteractionDisabled
-        }
-      />
+      {showDentistPicker ? (
+        <DentistPickerPopover
+          visit={props.visit}
+          dentists={props.dentists}
+          currentDentist={props.sidebarVisitCard.currentDentist}
+          isOpen={props.sidebarVisitCard.isDentistPopoverOpen}
+          onOpenChange={props.sidebarVisitCard.setIsDentistPopoverOpen}
+          onSelect={props.sidebarVisitCard.handleDentistSelect}
+          t={props.t}
+          triggerClassName={cn(
+            visitCardChipClass,
+            isSingleBranchMode && 'col-span-2'
+          )}
+          interactionDisabled={
+            props.sidebarVisitCard.dentistPickerInteractionDisabled
+          }
+        />
+      ) : null}
       <SidebarSummaryChip
         icon={ToothIcon}
         count={props.sidebarVisitCard.treatmentCount}
         label={props.t('teethDiagram.treatmentsChipLabel')}
+        isTall={useTallSummaryChips}
       />
       <SidebarSummaryChip
         icon={FirstAidKitIcon}
         count={props.sidebarVisitCard.stockItemCount}
         label={props.t('teethDiagram.equipmentChipLabel')}
+        isTall={useTallSummaryChips}
       />
     </div>
   );

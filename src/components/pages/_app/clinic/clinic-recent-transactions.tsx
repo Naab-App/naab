@@ -6,7 +6,7 @@ export function ClinicRecentTransactions() {
 
   return (
     <RecentTransactionsCard
-      transactions={clinic.summary.recentTransactions}
+      transactions={clinic.summary?.recentTransactions ?? []}
       translationPrefix="clinic.recentTransactions"
     />
   );

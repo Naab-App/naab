@@ -808,6 +808,7 @@
       "dashboard_stock_availability": "Stock availability",
       "dashboard_popular_treatments": "Popular treatments",
       "dashboard_information": "Show dashboard information",
+      "clinic": "Clinic",
       "patients": "Patients",
       "families": "Families",
       "invoices": "Invoices",
@@ -824,6 +825,7 @@
     },
     "categories": {
       "dashboard": "Dashboard",
+      "clinic": "Clinic",
       "patients": "Patients",
       "families": "Families",
       "invoices": "Invoices",
@@ -839,6 +841,8 @@
     },
     "actions": {
       "read": "View",
+      "dentistInformation": "Dentist information",
+      "financials": "Financials",
       "read_all": "View all",
       "create": "Create",
       "createEdit": "Create / edit",
@@ -903,6 +907,8 @@
     "patientDialog": {
       "title": "Add New Patient",
       "editTitle": "Edit Patient",
+      "createPermissionLostToast": "You no longer have permission to add patients.",
+      "editPermissionLostToast": "You no longer have permission to edit patients.",
       "nameLabel": "Name",
       "namePlaceholder": "Enter patient name",
       "phoneLabel": "Phone",
@@ -1041,6 +1047,7 @@
   "errors": {
     "default": "An error occurred. Please try again.",
     "permissionDenied": "You don't have permission to access this page.",
+    "pageAccessRevoked": "You no longer have access to this page.",
     "validationError": "Validation error. Please check your input.",
     "noOrganizationSelected": "No organization selected",
     "route": {
@@ -1388,10 +1395,8 @@
     "refundBalanceDialog": {
       "button": "Refund",
       "title": "Refund balance",
-      "description": "Enter an amount up to {{amount}}.",
       "amountLabel": "Refund amount",
       "amountPlaceholder": "0.00",
-      "availableBalance": "Available balance: {{amount}}",
       "confirmButton": "Refund",
       "success": "Refunded {{amount}} from the patient balance.",
       "validation": {
@@ -2475,6 +2480,10 @@
     }
   },
   "clinic": {
+    "noSections": {
+      "title": "No clinic sections available",
+      "description": "Ask an admin to enable dentist information or financials for this role."
+    },
     "stats": {
       "totalRevenue": "Total revenue",
       "clinicRevenue": "Clinic revenue",

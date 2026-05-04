@@ -22,10 +22,10 @@ import type { BadgeStackItem } from '@/hooks/common/badge-stack';
 import { useBadgeStack } from '@/hooks/common/badge-stack';
 import { prefetchImageSrc } from '@/hooks/common/cached-image-src';
 import { usePermissions } from '@/hooks/common/permissions';
+import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
 import { useSendSmsDialog } from '@/stores/dialogs/selectors';
-import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
@@ -108,6 +108,9 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
   const canManageFamily =
     permissions.isPermissionsReady &&
     permissions.hasPermission(PERMISSIONS.FAMILIES_MANAGE_MEMBERS);
+  const canUploadAttachments =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.UPLOADS_CREATE);
   const manageFamilyPermissionToastShownRef = useRef(false);
 
   const preferredDentistIdForVisitCreation =
@@ -199,8 +202,19 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
   const openDeletePatientDialog = () => setIsDeletePatientOpen(true);
   const closeDeletePatientDialog = () => setIsDeletePatientOpen(false);
   const openUploadDialog = useCallback(() => {
+    if (permissions.isPermissionsReady && !canUploadAttachments) {
+      toast.error(t('errors.permissionDenied'));
+
+      return;
+    }
+
     props.patientDetail.setIsUploadDialogOpen(true);
-  }, [props.patientDetail]);
+  }, [
+    canUploadAttachments,
+    permissions.isPermissionsReady,
+    props.patientDetail,
+    t
+  ]);
   const openQrDialog = () => {
     const qrCodeUrl = getPatientQrCodeUrl(patient?.linkToken);
 
@@ -323,9 +337,9 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     regenerateLinkMutation,
     editPatientDialog,
     canCreateVisit,
-    canEditPatient: true,
-    canDeletePatient: true,
-    canUploadAttachments: true,
+    canEditPatient: props.patientDetail.canUpdatePatient,
+    canDeletePatient: props.patientDetail.canDeletePatient,
+    canUploadAttachments,
     canManageFamily,
     showActionsMenu: true,
     contactAction,

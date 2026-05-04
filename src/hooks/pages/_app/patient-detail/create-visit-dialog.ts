@@ -34,6 +34,10 @@ interface CreateVisitDialogPropsHook {
   isPatientContext?: boolean;
 }
 
+interface CreateVisitDialogPatientListItem {
+  id: string;
+}
+
 const buildDateTime = (dateValue: string, timeValue: string) => {
   const [year, month, day] = dateValue.split('-').map(Number);
   const [hour, minute] = timeValue.split(':').map(Number);
@@ -313,6 +317,15 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
     closeFn('createVisit');
   };
 
+  const runAfterDialogCloses = useCallback(
+    (mutation: () => void) => {
+      clearPendingVisitCreateSelection();
+      closeFn('createVisit');
+      window.setTimeout(mutation, 0);
+    },
+    [clearPendingVisitCreateSelection, closeFn]
+  );
+
   const onSubmit = form.handleSubmit((values) => {
     if (!values.patientId) {
       toast.error(
@@ -342,34 +355,46 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
       if (!clinical.canMutateVisitForDentist(values.dentistId)) {
         return;
       }
-      closeFn('createVisit');
 
-      updateVisitMutation.mutate({
-        visitId: editData.id,
-        patientId: values.patientId,
-        body: {
-          dentistId: values.dentistId,
-          title: values.title || null,
-          notes: values.notes || null,
-          scheduledAt: startDate.toISOString(),
-          endTime: endDate.toISOString()
-        }
+      runAfterDialogCloses(() => {
+        updateVisitMutation.mutate({
+          visitId: editData.id,
+          patientId: values.patientId,
+          body: {
+            dentistId: values.dentistId,
+            title: values.title || null,
+            notes: values.notes || null,
+            scheduledAt: startDate.toISOString(),
+            endTime: endDate.toISOString()
+          }
+        });
       });
 
       return;
     }
 
-    closeFn('createVisit');
-    createVisitMutation.mutate({
-      patientId: values.patientId,
-      dentistId: values.dentistId,
-      branchId: values.branchId,
-      title: values.title || null,
-      notes: values.notes || null,
-      scheduledAt: startDate.toISOString(),
-      endTime: endDate.toISOString()
+    runAfterDialogCloses(() => {
+      createVisitMutation.mutate({
+        patientId: values.patientId,
+        dentistId: values.dentistId,
+        branchId: values.branchId,
+        title: values.title || null,
+        notes: values.notes || null,
+        scheduledAt: startDate.toISOString(),
+        endTime: endDate.toISOString()
+      });
     });
   });
+
+  const selectPatientAndSubmit = useCallback(
+    (patient: CreateVisitDialogPatientListItem) => {
+      form.setValue('patientId', patient.id, {
+        shouldValidate: true
+      });
+      void onSubmit();
+    },
+    [form, onSubmit]
+  );
 
   const canCreateVisit = useMemo(
     () =>
@@ -404,6 +429,7 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
     closeDialog,
     form,
     onSubmit,
+    selectPatientAndSubmit,
     seedPatient,
     dentists: dentistOptions,
     branches: branchOptions,

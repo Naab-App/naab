@@ -42,7 +42,10 @@ import {
   getPatientActivityReferenceTimestampMs
 } from '@/utils/common/patient-activity-filter';
 import { hasPermission } from '@/utils/core/permission-evaluator';
-import { canWarmRouteDataForPath } from '@/utils/core/route-permission-gates';
+import {
+  canWarmRouteDataForPath,
+  fetchRoutePermissionData
+} from '@/utils/core/route-permission-gates';
 
 type PrefetchTask = () => Promise<unknown>;
 
@@ -421,28 +424,55 @@ export function warmReportsRouteData(
   ]);
 }
 
-export function warmClinicRouteData(
+export async function warmClinicRouteData(
   queryClient: QueryClient,
   search: FilteredTabSearch<ClinicTabFilter>
 ): Promise<void> {
   const tab = search.tab ?? 'top-doctors';
   const filter = serializedFilterFromUrl(search.filters);
+  const permissionData = await fetchRoutePermissionData(queryClient).catch(
+    () => undefined
+  );
+  const canViewDentistInformation = hasPermission(
+    permissionData,
+    PERMISSIONS.CLINIC_DENTIST_INFORMATION
+  );
+  const canViewFinancials = hasPermission(
+    permissionData,
+    PERMISSIONS.CLINIC_FINANCIALS
+  );
+  const tasks: PrefetchTask[] = [];
 
-  return prefetchRouteQueries([
-    createPrefetchTask(
-      queryClient,
-      clinicPageQueries.summary(
-        tab === 'expenses' || !filter ? undefined : { filter }
+  if (canViewDentistInformation) {
+    tasks.push(
+      createPrefetchTask(
+        queryClient,
+        clinicPageQueries.dentistInformation(
+          tab === 'top-doctors' && filter ? { filter } : undefined
+        )
       )
-    ),
-    createPrefetchTask(
-      queryClient,
-      clinicPageQueries.expenses({
+    );
+  }
+
+  if (canViewFinancials) {
+    tasks.push(
+      createPrefetchTask(
+        queryClient,
+        clinicPageQueries.financialSummary(
+          tab === 'transactions' && filter ? { filter } : undefined
+        )
+      ),
+      createPrefetchTask(
+        queryClient,
+        clinicPageQueries.financialExpenses({
         limit: 50,
         ...(tab === 'expenses' && filter ? { filter } : {})
-      })
-    )
-  ]);
+        })
+      )
+    );
+  }
+
+  await prefetchRouteQueries(tasks);
 }
 
 export function warmStaffRouteData(queryClient: QueryClient): Promise<void> {

@@ -25,6 +25,7 @@ interface ToothSchemaProps {
 export const ToothSchema = forwardRef<HTMLDivElement, ToothSchemaProps>(
   function toothSchemaComponent(props, ref) {
     const size = props.config.size ?? 30;
+    const usesFluidSize = typeof size === 'string';
     const hasHoverEffect = props.hasHoverEffect ?? true;
     const colors = getToothColors(
       props.status,
@@ -57,7 +58,8 @@ export const ToothSchema = forwardRef<HTMLDivElement, ToothSchemaProps>(
         data-tooth={props.config.tooth}
         data-has-hover={hasHoverEffect}
         className={cn(
-          'relative h-fit w-fit rounded-xl transition-transform duration-150 focus-visible:outline-none',
+          'relative rounded-xl transition-transform duration-150 focus-visible:outline-none',
+          usesFluidSize ? 'aspect-square h-full w-full' : 'h-fit w-fit',
           hasHoverEffect && 'cursor-pointer hover:scale-110',
           props.isSelected && 'scale-110',
           props.config.className

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
 import { clinic } from '@/lib/convex/data/clinic';
 import type {
@@ -6,8 +6,9 @@ import type {
   DentistSortBy,
   Expense,
   ExpenseSortBy,
-  GetClinicExpensesQueryParams,
-  GetTreasurySummaryQueryParams,
+  GetClinicDentistInformationQueryParams,
+  GetClinicFinancialExpensesQueryParams,
+  GetClinicFinancialSummaryQueryParams,
   RecentTransaction,
   TransactionSortBy
 } from '@/lib/convex/data/clinic';
@@ -18,14 +19,15 @@ import {
   getClinicExpenseFilterFields,
   getClinicTransactionFilterFields
 } from '@/constants/pages/_app/clinic/filter-fields';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import {
   FINANCE_DENTIST_SORT_MAPPING,
   FINANCE_TRANSACTION_SORT_MAPPING,
-  buildFinanceDataTableProps,
-  buildFinanceSummaryQueryParams
+  buildFinanceDataTableProps
 } from '@/hooks/common/finance-summary-tables';
+import { usePermissions } from '@/hooks/common/permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
-import type { ColumnSortMapping } from '@/hooks/common/sorting';
+import type { ColumnSortMapping, TableSortParams } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import { useClinicTableUi } from '@/hooks/pages/_app/clinic/clinic-table-ui';
@@ -53,14 +55,103 @@ function toClinicTabFilter(value: string | undefined): ClinicTabFilter {
   return DEFAULT_TAB_FILTER;
 }
 
+function getClinicTabSearchValue(tabFilter: ClinicTabFilter) {
+  return tabFilter === DEFAULT_TAB_FILTER ? undefined : tabFilter;
+}
+
+function isFinancialTab(tabFilter: ClinicTabFilter): boolean {
+  return tabFilter === 'transactions' || tabFilter === 'expenses';
+}
+
+function getFirstAllowedTabFilter(
+  visibleTabFilters: readonly ClinicTabFilter[]
+): ClinicTabFilter | null {
+  return visibleTabFilters[0] ?? null;
+}
+
+function buildDentistInformationQueryParams(options: {
+  dentistSearch: string;
+  dentistFilter?: string;
+  dentistSortParams: TableSortParams<DentistSortBy>;
+}): GetClinicDentistInformationQueryParams | undefined {
+  const params: GetClinicDentistInformationQueryParams = {};
+
+  if (options.dentistSearch) {
+    params.search = options.dentistSearch;
+  }
+  if (options.dentistFilter) {
+    params.filter = options.dentistFilter;
+  }
+  if (options.dentistSortParams.sortBy) {
+    params.dentistSortBy = options.dentistSortParams.sortBy;
+    params.dentistSortOrder = options.dentistSortParams.sortOrder;
+  }
+
+  return Object.keys(params).length > 0 ? params : undefined;
+}
+
+function buildFinancialSummaryQueryParams(options: {
+  transactionSearch: string;
+  transactionFilter?: string;
+  transactionSortParams: TableSortParams<TransactionSortBy>;
+}): GetClinicFinancialSummaryQueryParams | undefined {
+  const params: GetClinicFinancialSummaryQueryParams = {};
+
+  if (options.transactionSearch) {
+    params.search = options.transactionSearch;
+  }
+  if (options.transactionFilter) {
+    params.filter = options.transactionFilter;
+  }
+  if (options.transactionSortParams.sortBy) {
+    params.transactionSortBy = options.transactionSortParams.sortBy;
+    params.transactionSortOrder = options.transactionSortParams.sortOrder;
+  }
+
+  return Object.keys(params).length > 0 ? params : undefined;
+}
+
 export function useClinicPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { tab, filters } = useSearch({ from: '/_app/clinic' });
-  const tabFilter = toClinicTabFilter(tab);
+  const requestedTabFilter = toClinicTabFilter(tab);
+  const permissions = usePermissions();
+  const canViewDentistInformation =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.CLINIC_DENTIST_INFORMATION);
+  const canViewFinancials =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.CLINIC_FINANCIALS);
 
   const { dentistColumns, transactionColumns, expenseColumns, tabs, labels } =
     useClinicTableUi();
+  const visibleTabFilters = useMemo(
+    () =>
+      TAB_FILTERS.filter((clinicTabFilter) => {
+        if (clinicTabFilter === 'top-doctors') {
+          return canViewDentistInformation;
+        }
+
+        return isFinancialTab(clinicTabFilter) && canViewFinancials;
+      }),
+    [canViewDentistInformation, canViewFinancials]
+  );
+  const firstAllowedTabFilter = getFirstAllowedTabFilter(visibleTabFilters);
+  const tabFilter =
+    firstAllowedTabFilter &&
+    visibleTabFilters.includes(requestedTabFilter)
+      ? requestedTabFilter
+      : (firstAllowedTabFilter ?? requestedTabFilter);
+  const visibleTabs = useMemo(
+    () => ({
+      ...tabs,
+      tabs: tabs.tabs.filter((clinicTab) =>
+        visibleTabFilters.includes(clinicTab.value as ClinicTabFilter)
+      )
+    }),
+    [tabs, visibleTabFilters]
+  );
 
   const dentistSort = useTableSort<DentistSortBy>(FINANCE_DENTIST_SORT_MAPPING);
   const transactionSort = useTableSort<TransactionSortBy>(
@@ -89,6 +180,31 @@ export function useClinicPage() {
     to: '/clinic'
   });
 
+  useEffect(() => {
+    if (!permissions.isPermissionsReady || !firstAllowedTabFilter) {
+      return;
+    }
+    if (requestedTabFilter === tabFilter) {
+      return;
+    }
+
+    void navigate({
+      to: '/clinic',
+      replace: true,
+      search: (previousSearch) => ({
+        ...previousSearch,
+        tab: getClinicTabSearchValue(firstAllowedTabFilter),
+        filters: undefined
+      })
+    });
+  }, [
+    firstAllowedTabFilter,
+    navigate,
+    permissions.isPermissionsReady,
+    requestedTabFilter,
+    tabFilter
+  ]);
+
   const dentistFilterParam = tabFilter === 'top-doctors' ? filters : undefined;
   const transactionFilterParam =
     tabFilter === 'transactions' ? filters : undefined;
@@ -115,32 +231,32 @@ export function useClinicPage() {
     onFiltersChange: tabFilter === 'expenses' ? handleFiltersChange : undefined
   });
 
-  const summaryQueryParams = useMemo(() => {
-    return buildFinanceSummaryQueryParams<
-      DentistSortBy,
-      TransactionSortBy,
-      GetTreasurySummaryQueryParams
-    >({
-      isDentistTabActive: tabFilter === 'top-doctors',
-      dentistSearch,
+  const dentistInformationQueryParams = useMemo(
+    () =>
+      buildDentistInformationQueryParams({
+        dentistSearch,
+        dentistFilter: dentistTableFilters.serializedFilter,
+        dentistSortParams: dentistSort.sortParams
+      }),
+    [dentistSearch, dentistTableFilters.serializedFilter, dentistSort.sortParams]
+  );
+
+  const financialSummaryQueryParams = useMemo(
+    () =>
+      buildFinancialSummaryQueryParams({
+        transactionSearch,
+        transactionFilter: transactionTableFilters.serializedFilter,
+        transactionSortParams: transactionSort.sortParams
+      }),
+    [
       transactionSearch,
-      dentistFilter: dentistTableFilters.serializedFilter,
-      transactionFilter: transactionTableFilters.serializedFilter,
-      dentistSortParams: dentistSort.sortParams,
-      transactionSortParams: transactionSort.sortParams
-    });
-  }, [
-    tabFilter,
-    dentistSearch,
-    transactionSearch,
-    dentistTableFilters.serializedFilter,
-    transactionTableFilters.serializedFilter,
-    dentistSort.sortParams,
-    transactionSort.sortParams
-  ]);
+      transactionTableFilters.serializedFilter,
+      transactionSort.sortParams
+    ]
+  );
 
   const expenseQueryParams = useMemo(() => {
-    const params: GetClinicExpensesQueryParams = { limit: 50 };
+    const params: GetClinicFinancialExpensesQueryParams = { limit: 50 };
     if (expenseSearch) {
       params.search = expenseSearch;
     }
@@ -158,15 +274,41 @@ export function useClinicPage() {
     expenseTableFilters.serializedFilter,
     expenseSort.sortParams
   ]);
-  const summaryQuery = clinic.useGetTreasurySummary(summaryQueryParams);
-  const expensesQuery = clinic.useGetClinicExpenses(expenseQueryParams);
-  const sourceSummaryQuery = clinic.useGetTreasurySummary();
-  const sourceExpensesQuery = clinic.useGetClinicExpenses({ limit: 1 });
+  const dentistInformationQuery = clinic.useGetDentistInformation(
+    dentistInformationQueryParams,
+    {
+      enabled: canViewDentistInformation && tabFilter === 'top-doctors'
+    }
+  );
+  const financialSummaryQuery = clinic.useGetFinancialSummary(
+    financialSummaryQueryParams,
+    {
+      enabled: canViewFinancials && tabFilter === 'transactions'
+    }
+  );
+  const expensesQuery = clinic.useGetFinancialExpenses(expenseQueryParams, {
+    enabled: canViewFinancials && tabFilter === 'expenses'
+  });
+  const sourceDentistInformationQuery = clinic.useGetDentistInformation(
+    undefined,
+    {
+      enabled: canViewDentistInformation
+    }
+  );
+  const sourceFinancialSummaryQuery = clinic.useGetFinancialSummary(undefined, {
+    enabled: canViewFinancials
+  });
+  const sourceExpensesQuery = clinic.useGetFinancialExpenses(
+    { limit: 1 },
+    {
+      enabled: canViewFinancials
+    }
+  );
 
   const handleTabFilterChange = useCallback(
     (value: string) => {
       const nextTab = toClinicTabFilter(value);
-      if (nextTab === tabFilter) {
+      if (nextTab === tabFilter || !visibleTabFilters.includes(nextTab)) {
         return;
       }
 
@@ -174,23 +316,23 @@ export function useClinicPage() {
         to: '/clinic',
         search: (previousSearch) => ({
           ...previousSearch,
-          tab: nextTab === DEFAULT_TAB_FILTER ? undefined : nextTab,
+          tab: getClinicTabSearchValue(nextTab),
           filters: undefined
         })
       });
     },
-    [navigate, tabFilter]
+    [navigate, tabFilter, visibleTabFilters]
   );
 
-  const dentistsData = summaryQuery.data?.byDentist ?? [];
-  const transactionsData = summaryQuery.data?.recentTransactions ?? [];
+  const dentistsData = dentistInformationQuery.data?.byDentist ?? [];
+  const transactionsData = financialSummaryQuery.data?.recentTransactions ?? [];
   const expensesData = expensesQuery.data?.data ?? [];
   const isDentistSourceEmpty =
-    sourceSummaryQuery.data !== undefined &&
-    sourceSummaryQuery.data.byDentist.length === 0;
+    sourceDentistInformationQuery.data !== undefined &&
+    sourceDentistInformationQuery.data.byDentist.length === 0;
   const isTransactionSourceEmpty =
-    sourceSummaryQuery.data !== undefined &&
-    sourceSummaryQuery.data.recentTransactions.length === 0;
+    sourceFinancialSummaryQuery.data !== undefined &&
+    sourceFinancialSummaryQuery.data.recentTransactions.length === 0;
   const isExpenseSourceEmpty =
     sourceExpensesQuery.data !== undefined &&
     sourceExpensesQuery.data.meta.total === 0;
@@ -202,8 +344,8 @@ export function useClinicPage() {
         columns: dentistColumns,
         data: dentistsData,
         isSourceEmpty: isDentistSourceEmpty,
-        isLoading: summaryQuery.isLoading,
-        isFetching: summaryQuery.isFetching,
+        isLoading: dentistInformationQuery.isLoading,
+        isFetching: dentistInformationQuery.isFetching,
         labels: labels.topDoctors,
         advancedFilters: dentistTableFilters.advancedFilters,
         onSearchChange: setDentistSearch,
@@ -214,8 +356,8 @@ export function useClinicPage() {
       dentistColumns,
       dentistsData,
       isDentistSourceEmpty,
-      summaryQuery.isLoading,
-      summaryQuery.isFetching,
+      dentistInformationQuery.isLoading,
+      dentistInformationQuery.isFetching,
       labels.topDoctors,
       dentistTableFilters.advancedFilters,
       setDentistSearch,
@@ -230,8 +372,8 @@ export function useClinicPage() {
         columns: transactionColumns,
         data: transactionsData,
         isSourceEmpty: isTransactionSourceEmpty,
-        isLoading: summaryQuery.isLoading,
-        isFetching: summaryQuery.isFetching,
+        isLoading: financialSummaryQuery.isLoading,
+        isFetching: financialSummaryQuery.isFetching,
         labels: labels.transactions,
         advancedFilters: transactionTableFilters.advancedFilters,
         onSearchChange: setTransactionSearch,
@@ -242,8 +384,8 @@ export function useClinicPage() {
       transactionColumns,
       transactionsData,
       isTransactionSourceEmpty,
-      summaryQuery.isLoading,
-      summaryQuery.isFetching,
+      financialSummaryQuery.isLoading,
+      financialSummaryQuery.isFetching,
       labels.transactions,
       transactionTableFilters.advancedFilters,
       setTransactionSearch,
@@ -279,8 +421,12 @@ export function useClinicPage() {
   );
 
   return {
+    isPermissionsReady: permissions.isPermissionsReady,
+    canViewDentistInformation,
+    canViewFinancials,
+    hasVisibleTabs: visibleTabs.tabs.length > 0,
     tabFilter,
-    tabs,
+    tabs: visibleTabs,
     labels,
     handleTabFilterChange,
     dentistColumns,
@@ -298,8 +444,10 @@ export function useClinicPage() {
     onTransactionSearchChange: setTransactionSearch,
     expenseAdvancedFilters: expenseTableFilters.advancedFilters,
     onExpenseSearchChange: setExpenseSearch,
-    summaryIsLoading: summaryQuery.isLoading,
-    summaryIsFetching: summaryQuery.isFetching,
+    dentistInformationIsLoading: dentistInformationQuery.isLoading,
+    dentistInformationIsFetching: dentistInformationQuery.isFetching,
+    financialSummaryIsLoading: financialSummaryQuery.isLoading,
+    financialSummaryIsFetching: financialSummaryQuery.isFetching,
     expensesIsLoading: expensesQuery.isLoading,
     expensesIsFetching: expensesQuery.isFetching,
     dentistDataTableProps,
