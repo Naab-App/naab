@@ -262,7 +262,8 @@ function moveToastToDefaultLayer(currentToast: ToastT) {
     classNames: currentToast.classNames,
     descriptionClassName: currentToast.descriptionClassName,
     position: currentToast.position,
-    testId: currentToast.testId
+    testId: currentToast.testId,
+    toasterId: undefined
   };
 
   switch (currentToast.type) {
@@ -350,7 +351,7 @@ export function Toaster(props: ToasterProps) {
   const direction = useDirection();
   const breakpoint = useBreakpoint();
   const { toasts } = useSonner();
-  const toastIcons = React.useMemo(createToastIcons, []);
+  const toastIcons = React.useMemo(() => createToastIcons(), []);
 
   const position = resolveDefaultToastPosition(
     direction,

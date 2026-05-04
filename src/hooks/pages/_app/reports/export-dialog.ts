@@ -11,6 +11,7 @@ import type {
 } from '@/lib/convex/data/reports';
 import { hooks as reportsHooks } from '@/lib/convex/data/reports';
 import {
+  CoinsIcon,
   FileTextIcon,
   FileXlsIcon,
   ReceiptIcon,
@@ -95,6 +96,11 @@ export function useExportDialog(params?: UseExportDialogParams) {
         value: 'invoices',
         label: t('reports.entityType.invoices'),
         icon: ReceiptIcon
+      },
+      {
+        value: 'payments',
+        label: t('reports.entityType.payments'),
+        icon: CoinsIcon
       }
     ],
     [t]
@@ -204,7 +210,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
     };
     setIsSubmitting(true);
     setIsOpen(false);
-    const toastId = toast.loading(
+    const toastId = toast.defaultLayer.loading(
       t('reports.exportDialog.states.pending.title'),
       {
         duration: Number.POSITIVE_INFINITY
@@ -216,41 +222,50 @@ export function useExportDialog(params?: UseExportDialogParams) {
       const finalJob = await waitForExportJobCompletion(exportJob.id);
 
       if (finalJob.status === 'completed') {
-        toast.success(t('reports.exportDialog.states.finished.title'), {
-          id: toastId,
-          duration: 8000,
-          action: {
-            label: t('common.download'),
-            onClick: () => {
-              void downloadExportFile(finalJob.id)
-                .then((file) =>
-                  triggerBrowserDownload(file.blob, file.fileName)
-                )
-                .catch(() => toast.error(t('reports.toast.downloadFailed')));
+        toast.defaultLayer.success(
+          t('reports.exportDialog.states.finished.title'),
+          {
+            id: toastId,
+            duration: 8000,
+            action: {
+              label: t('common.download'),
+              onClick: () => {
+                void downloadExportFile(finalJob.id)
+                  .then((file) =>
+                    triggerBrowserDownload(file.blob, file.fileName)
+                  )
+                  .catch(() =>
+                    toast.defaultLayer.error(t('reports.toast.downloadFailed'))
+                  );
+              }
             }
           }
-        });
+        );
 
         return;
       }
 
       if (finalJob.status === 'cancelled') {
-        toast.error(t('reports.exportDialog.states.cancelled.title'), {
-          id: toastId,
-          duration: 4000,
-          description: t('reports.exportDialog.states.cancelled.description')
-        });
+        toast.defaultLayer.error(
+          t('reports.exportDialog.states.cancelled.title'),
+          {
+            id: toastId,
+            duration: 4000,
+            description: t('reports.exportDialog.states.cancelled.description')
+          }
+        );
 
         return;
       }
 
-      toast.dismiss(toastId);
+      toast.defaultLayer.dismiss(toastId);
       showExportFailureToast(finalJob, t, {
         duration: 4000,
-        suppressDuplicate: false
+        suppressDuplicate: false,
+        useDefaultLayer: true
       });
     } catch {
-      toast.error(t('reports.exportDialog.submitFailed'), {
+      toast.defaultLayer.error(t('reports.exportDialog.submitFailed'), {
         id: toastId,
         duration: 4000
       });

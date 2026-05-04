@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import type { Medicine } from '@/lib/convex/data/medicines';
 import { medicines as medicinesApi } from '@/lib/convex/data/medicines';
-import { handleConvexError } from '@/lib/errors';
-import { ERROR_CODES } from '@/lib/errors';
+import { handleConvexError, ERROR_CODES } from '@/lib/errors';
+
 import {
   type MedicineFormValues,
   createMedicineFormSchema
@@ -123,9 +123,7 @@ export function MedicineDialog(props: MedicineDialogProps) {
       icon={PillIcon}
       maxWidth="md:max-w-[500px]"
       cancelLabel={t('patientDetail.prescriptions.dialog.cancel')}
-      confirmLabel={
-        isEditMode ? t('common.save') : t('common.create')
-      }
+      confirmLabel={isEditMode ? t('common.save') : t('common.create')}
       confirmType="submit"
       isLoading={form.formState.isSubmitting}
       confirmDisabled={form.formState.isSubmitting}

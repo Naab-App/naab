@@ -207,6 +207,7 @@ function DialogContent(
     showCloseButton?: boolean;
     showDragHandle?: boolean;
     isLoading?: boolean;
+    allowContentOverflow?: boolean;
   }
 ) {
   const {
@@ -215,6 +216,7 @@ function DialogContent(
     showCloseButton = true,
     showDragHandle,
     isLoading = false,
+    allowContentOverflow = false,
     style,
     onOpenAutoFocus,
     onCloseAutoFocus,
@@ -416,6 +418,98 @@ function DialogContent(
     );
   }
 
+  const desktopContentPositionClassName =
+    'fixed z-50 min-h-0 w-full outline-none top-[50%] left-[50%] max-h-[85dvh] translate-x-[-50%] translate-y-[-50%]';
+  const desktopContentAnimationClassName = cn(
+    !disableAnimations &&
+      'data-[state=open]:animate-[dialog-content-enter_220ms_cubic-bezier(0.16,1,0.3,1)_both]',
+    !disableAnimations &&
+      'data-[state=closed]:animate-[dialog-content-exit_150ms_cubic-bezier(0.4,0,1,1)_both]'
+  );
+  const desktopContentSurfaceClassName =
+    'bg-background flex min-h-0 w-full flex-col gap-6 overflow-x-hidden overflow-hidden border shadow-lg rounded-3xl';
+  const desktopFloatingLayer = (
+    <div
+      ref={setFloatingLayerContainer}
+      data-slot="dialog-floating-layer"
+      className="pointer-events-none fixed inset-0 z-60"
+    />
+  );
+  const desktopContentChildren = (
+    <>
+      {frozenChildren}
+      {showCloseButton && (
+        <DialogPrimitive.Close
+          type="button"
+          data-slot="dialog-close"
+          className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 z-30 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+        >
+          <XIcon className="size-5" />
+          <span className="sr-only">Close</span>
+        </DialogPrimitive.Close>
+      )}
+      <AnimatePresence>
+        {isLoading && (
+          <motion.div
+            className={cn(
+              'absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-background/60',
+              'backdrop-blur-sm'
+            )}
+            layout={false}
+            initial={loadingAnimation.initial}
+            animate={loadingAnimation.animate}
+            exit={loadingAnimation.exit}
+            transition={loadingAnimation.transition}
+          >
+            <LoadingSpinner color="primary" size="sm" removePadding />
+            <span className="sr-only">Loading</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+
+  if (allowContentOverflow) {
+    return (
+      <DialogPortal>
+        <DialogOverlay />
+        <DialogPrimitive.Content
+          ref={contentDomRef}
+          data-slot="dialog-content"
+          data-dialog-id={dialogId || undefined}
+          data-dms-dialog-open={open ? 'true' : undefined}
+          dir={direction}
+          onOpenAutoFocus={handleOpenAutoFocus}
+          onCloseAutoFocus={handleCloseAutoFocus}
+          onInteractOutside={handleInteractOutside}
+          onPointerDownOutside={handlePointerDownOutside}
+          className={cn(
+            desktopContentPositionClassName,
+            'overflow-visible',
+            desktopContentAnimationClassName,
+            className
+          )}
+          style={style}
+          {...contentProps}
+        >
+          {desktopFloatingLayer}
+          <FloatingLayerProvider container={floatingLayerContainer}>
+            <div
+              data-slot="dialog-content-shell"
+              className={cn(
+                desktopContentSurfaceClassName,
+                'relative max-h-[85dvh]',
+                className
+              )}
+            >
+              {desktopContentChildren}
+            </div>
+          </FloatingLayerProvider>
+        </DialogPrimitive.Content>
+      </DialogPortal>
+    );
+  }
+
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -430,12 +524,9 @@ function DialogContent(
         onInteractOutside={handleInteractOutside}
         onPointerDownOutside={handlePointerDownOutside}
         className={cn(
-          'bg-background fixed z-50 flex min-h-0 w-full flex-col gap-6 overflow-x-hidden overflow-hidden border shadow-lg outline-none',
-          'top-[50%] left-[50%] max-h-[85dvh] translate-x-[-50%] translate-y-[-50%] rounded-3xl',
-          !disableAnimations &&
-            'data-[state=open]:animate-[dialog-content-enter_220ms_cubic-bezier(0.16,1,0.3,1)_both]',
-          !disableAnimations &&
-            'data-[state=closed]:animate-[dialog-content-exit_150ms_cubic-bezier(0.4,0,1,1)_both]',
+          desktopContentSurfaceClassName,
+          desktopContentPositionClassName,
+          desktopContentAnimationClassName,
           className
         )}
         style={style}
@@ -447,36 +538,8 @@ function DialogContent(
           className="pointer-events-none fixed inset-0 z-60"
         />
         <FloatingLayerProvider container={floatingLayerContainer}>
-          {frozenChildren}
+          {desktopContentChildren}
         </FloatingLayerProvider>
-        {showCloseButton && (
-          <DialogPrimitive.Close
-            type="button"
-            data-slot="dialog-close"
-            className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 z-30 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-          >
-            <XIcon className="size-5" />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
-        )}
-        <AnimatePresence>
-          {isLoading && (
-            <motion.div
-              className={cn(
-                'absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-background/60',
-                'backdrop-blur-sm'
-              )}
-              layout={false}
-              initial={loadingAnimation.initial}
-              animate={loadingAnimation.animate}
-              exit={loadingAnimation.exit}
-              transition={loadingAnimation.transition}
-            >
-              <LoadingSpinner color="primary" size="sm" removePadding />
-              <span className="sr-only">Loading</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </DialogPrimitive.Content>
     </DialogPortal>
   );

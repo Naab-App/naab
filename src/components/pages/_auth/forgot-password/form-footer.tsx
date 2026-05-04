@@ -7,7 +7,10 @@ export function FormFooter() {
   return (
     <div className="flex flex-col gap-y-8">
       <p className="flex h-6 items-center justify-center text-center text-sm leading-6 text-text-tertiary">
-        <Link to="/sign-in" className="text-text-primary font-medium opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none">
+        <Link
+          to="/sign-in"
+          className="text-text-primary font-medium opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none"
+        >
           {t('forgotPassword.formFooter.backToSignIn')}
         </Link>
       </p>

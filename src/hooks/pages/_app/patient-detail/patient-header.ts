@@ -22,6 +22,7 @@ import type { BadgeStackItem } from '@/hooks/common/badge-stack';
 import { useBadgeStack } from '@/hooks/common/badge-stack';
 import { prefetchImageSrc } from '@/hooks/common/cached-image-src';
 import { usePermissions } from '@/hooks/common/permissions';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
@@ -44,7 +45,6 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
   const [isDeletePatientOpen, setIsDeletePatientOpen] = useState(false);
   const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
   const [isAddToFamilyOpen, setIsAddToFamilyOpen] = useState(false);
-  const [addToFamilyOpenNonce, setAddToFamilyOpenNonce] = useState(0);
   const [isPhoneCopied, setIsPhoneCopied] = useState(false);
   const prefetchedQrTokenRef = useRef<string | null>(null);
   const phoneCallPointerTypeRef = useRef<string | null>(null);
@@ -62,6 +62,7 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
   const isOftenLate = lateVisits >= 3;
 
   const regenerateLinkMutation = patientsHooks.useRegenerateLink();
+  const updatePatientMutation = patientsHooks.useUpdatePatient();
 
   const badgeItems = useMemo((): BadgeStackItem[] => {
     const items: BadgeStackItem[] = [];
@@ -102,8 +103,12 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
   const patientEmail = patient?.email?.trim() ?? '';
   const hasPhone = !!patientPhoneRaw;
   const hasEmail = !!patientEmail;
+  const touchScreen = useTouchScreen();
   const permissions = usePermissions();
-  const clinical = useVisitsTreatmentPlansPermissions();
+  const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
+  const phoneActionLabel = touchScreen.hasTouchCapability
+    ? t('patientDetail.callAction')
+    : t('patientDetail.copyNumberAction');
 
   const canManageFamily =
     permissions.isPermissionsReady &&
@@ -118,9 +123,11 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
 
   const canCreateVisit =
     permissions.isPermissionsReady &&
-    clinical.canView &&
+    visitsTreatmentPlansPermissions.canView &&
     !!preferredDentistIdForVisitCreation &&
-    clinical.canCreateEditForDentist(preferredDentistIdForVisitCreation);
+    visitsTreatmentPlansPermissions.canCreateEditForDentist(
+      preferredDentistIdForVisitCreation
+    );
   const contactAction: ContactAction = hasPhone
     ? 'call'
     : hasEmail
@@ -224,10 +231,7 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
 
     setIsQrDialogOpen(true);
   };
-  const openAddToFamilyDialog = () => {
-    setAddToFamilyOpenNonce((n) => n + 1);
-    setIsAddToFamilyOpen(true);
-  };
+  const openAddToFamilyDialog = () => setIsAddToFamilyOpen(true);
   const closeAddToFamilyDialog = () => setIsAddToFamilyOpen(false);
   const canAddToFamily = !patient?.familyId;
 
@@ -304,9 +308,46 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     })();
   };
 
+  const handleToggleDentitionDefault = useCallback(() => {
+    if (!patient) {
+      return;
+    }
+    if (!props.patientDetail.canUpdatePatient) {
+      toast.error(t('errors.permissionDenied'));
+
+      return;
+    }
+
+    const nextIsChild = !patient.isChild;
+    void (async () => {
+      try {
+        await updatePatientMutation.mutateAsync({
+          patientId: props.patientDetail.patientId,
+          body: { isChild: nextIsChild }
+        });
+        toast.success(
+          t(
+            nextIsChild
+              ? 'patientDetail.dentitionDefault.updatedToChild'
+              : 'patientDetail.dentitionDefault.updatedToAdult'
+          )
+        );
+      } catch (error) {
+        handleAppError(error);
+      }
+    })();
+  }, [
+    patient,
+    props.patientDetail.canUpdatePatient,
+    props.patientDetail.patientId,
+    t,
+    updatePatientMutation
+  ]);
+
   useEffect(() => {
     if (!isAddToFamilyOpen) {
       manageFamilyPermissionToastShownRef.current = false;
+
       return;
     }
     if (!permissions.isPermissionsReady) {
@@ -314,6 +355,7 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     }
     if (canManageFamily) {
       manageFamilyPermissionToastShownRef.current = false;
+
       return;
     }
     closeAddToFamilyDialog();
@@ -335,6 +377,7 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     badgeStack,
     avatarUpload,
     regenerateLinkMutation,
+    updatePatientMutation,
     editPatientDialog,
     canCreateVisit,
     canEditPatient: props.patientDetail.canUpdatePatient,
@@ -345,6 +388,7 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     contactAction,
     patientPhone,
     patientEmail,
+    phoneActionLabel,
     hasPhone,
     isPhoneCopied,
     handlePhoneCallPointerDown,
@@ -363,8 +407,8 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     handleOpenSendSmsDialog,
     handleCopyLinkCode,
     handleRegenerateLink,
+    handleToggleDentitionDefault,
     isAddToFamilyOpen,
-    addToFamilyOpenNonce,
     canAddToFamily,
     openAddToFamilyDialog,
     closeAddToFamilyDialog

@@ -28,14 +28,14 @@ function resolveFallbackBranchId(
 
 function resolveStoredBranchId(
   branches: readonly DefaultBranchOption[],
-  stockBranchScope: string
+  stockBranchScopePreference: string
 ): string | undefined {
-  if (stockBranchScope === ALL_BRANCH_STOCK_SCOPE_VALUE) {
+  if (stockBranchScopePreference === ALL_BRANCH_STOCK_SCOPE_VALUE) {
     return undefined;
   }
 
-  return branches.some((branch) => branch.id === stockBranchScope)
-    ? stockBranchScope
+  return branches.some((branch) => branch.id === stockBranchScopePreference)
+    ? stockBranchScopePreference
     : undefined;
 }
 
@@ -53,24 +53,24 @@ function useStockBranchScopePreference() {
 export function useDefaultBranchId(
   branches: readonly DefaultBranchOption[]
 ): string | undefined {
-  const stockBranchScope = useStockBranchScopePreference();
+  const stockBranchScopePreference = useStockBranchScopePreference();
 
   return useMemo(() => {
     const singleBranch = getSingleBranchModeBranch(branches);
 
     return (
       singleBranch?.id ??
-      resolveStoredBranchId(branches, stockBranchScope) ??
+      resolveStoredBranchId(branches, stockBranchScopePreference) ??
       resolveFallbackBranchId(branches)
     );
-  }, [branches, stockBranchScope]);
+  }, [branches, stockBranchScopePreference]);
 }
 
 export function useDefaultBranchScope(
   branches: readonly DefaultBranchOption[],
   allBranchesValue: string = ALL_BRANCH_STOCK_SCOPE_VALUE
 ): string {
-  const stockBranchScope = useStockBranchScopePreference();
+  const stockBranchScopePreference = useStockBranchScopePreference();
 
   return useMemo(() => {
     const singleBranch = getSingleBranchModeBranch(branches);
@@ -79,10 +79,13 @@ export function useDefaultBranchScope(
       return singleBranch.id;
     }
 
-    const storedBranchId = resolveStoredBranchId(branches, stockBranchScope);
+    const storedBranchId = resolveStoredBranchId(
+      branches,
+      stockBranchScopePreference
+    );
 
     return storedBranchId ?? allBranchesValue;
-  }, [allBranchesValue, branches, stockBranchScope]);
+  }, [allBranchesValue, branches, stockBranchScopePreference]);
 }
 
 export function useSingleBranchMode(options?: { enabled?: boolean }) {

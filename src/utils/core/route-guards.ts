@@ -1,5 +1,4 @@
 import type { SessionProperties } from '@/@types/core/utils/route-guards';
-import { i18n } from '@/integrations/i18n/config';
 import {
   fetchFreshConvexAuthSession,
   getCachedConvexAuthSession,
@@ -9,7 +8,6 @@ import {
 import { convexClient } from '@/lib/convex/client';
 import { clinicFunctions } from '@/lib/convex/client-functions';
 import { redirect } from '@tanstack/react-router';
-import { toast } from 'sonner';
 import { type Route, getRouteType } from '@/constants/core/route-config';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
 import { hasWaitlistAdminBypass } from '@/utils/core/waitlist-admin-bypass';
@@ -141,6 +139,7 @@ function toSessionUser(
     name: string;
     email: string;
     emailVerified: boolean;
+    isSuperAdmin?: boolean;
   } | null
 ): SessionProperties['user'] {
   return user
@@ -148,7 +147,8 @@ function toSessionUser(
         id: user.id,
         name: user.name,
         email: user.email,
-        emailVerified: user.emailVerified
+        emailVerified: user.emailVerified,
+        isSuperAdmin: user.isSuperAdmin === true
       }
     : undefined;
 }
@@ -268,7 +268,6 @@ function assertSuperAdminAccess(session: SessionProperties): void {
   assertAuthenticated(session);
 
   if (!readIsSuperAdmin(session.user)) {
-    toast.error(i18n.t('admin.replays.accessDenied'));
     throw redirect({ to: '/', replace: true });
   }
 }
@@ -328,7 +327,7 @@ function guardConvexRoute(routePath: Route): void | Promise<void> {
       return fetchConvexSessionProperties().then(assertAuthenticated);
     }
     case 'superAdmin':
-      return getConvexRouteSession().then(assertSuperAdminAccess);
+      return fetchConvexSessionProperties().then(assertSuperAdminAccess);
     case 'protected':
       return (async () => {
         const session = await getConvexRouteSession();
@@ -369,4 +368,12 @@ export function guardProtectedAppRoute(): Promise<void> | void {
   }
 
   return guardConvexRoute('/');
+}
+
+export function guardSuperAdminRoute(routePath: Route): Promise<void> | void {
+  if (isClientLogoutInProgress()) {
+    return;
+  }
+
+  return guardConvexRoute(routePath);
 }

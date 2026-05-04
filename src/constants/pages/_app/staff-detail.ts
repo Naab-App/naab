@@ -218,7 +218,7 @@ export const UI_PERMISSION_BACKEND_PERMISSION_NAMES: Record<
   'clinic:read': ['clinic:read'],
   'clinic:dentist_information': ['clinic:dentist_information'],
   'clinic:financials': ['clinic:financials'],
-  'patients:read': ['patients:read'],
+  'patients:read': ['patients:read', 'patients:read_all'],
   'patients:read_all': ['patients:read_all'],
   'patients:create': ['patients:create'],
   'patients:update': ['patients:update'],
@@ -300,7 +300,7 @@ function group(resource: string, actions: string[]): StaffPermissionGroup {
 export const STAFF_PERMISSION_UI_GROUPS: StaffPermissionGroup[] = [
   group('dashboard', ['read']),
   group('clinic', ['read', 'dentist_information', 'financials']),
-  group('patients', ['read', 'read_all', 'create', 'update']),
+  group('patients', ['read', 'create', 'update']),
   group('families', ['read', 'create', 'update', 'manage_members']),
   group('invoices', ['read', 'read_all', 'refund']),
   group('visits_treatment_plans', [

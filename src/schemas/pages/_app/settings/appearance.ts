@@ -14,6 +14,7 @@ export function createAppearanceFormSchema(t: TFunction) {
     language: z.enum(['en', 'ar', 'system']),
     sidebar: z.enum(['open', 'closed', 'remember']),
     hideNumbers: z.boolean(),
+    hideToothNumbers: z.boolean(),
     openCommandPaletteOnType: z.boolean(),
     unsavedChangesBehaviour: z.enum(['ask', 'discard']),
     calendarZoom: z

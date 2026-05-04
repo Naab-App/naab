@@ -17,6 +17,7 @@ export const queries = {
 
 export const toClinicDentistInformationRequestArgs =
   queries.dentistInformation.args;
-export const toClinicFinancialSummaryRequestArgs = queries.financialSummary.args;
+export const toClinicFinancialSummaryRequestArgs =
+  queries.financialSummary.args;
 export const toClinicFinancialExpensesRequestArgs =
   queries.financialExpenses.args;

@@ -135,10 +135,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
     },
     {
       enabled:
-        props.isOpen &&
-        !!props.familyId &&
-        isAddPopoverOpen &&
-        canManageMembers
+        props.isOpen && !!props.familyId && isAddPopoverOpen && canManageMembers
     }
   );
 
@@ -428,171 +425,174 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
             <div className="flex items-center gap-2">
               {searchInput}
               {canManageMembers ? (
-              <Popover
-                open={isAddPopoverOpen}
-                onOpenChange={handleAddPopoverOpenChange}
-              >
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="lgTall"
-                    className="shrink-0 gap-1.5"
-                  >
-                    <PlusIcon className="size-4" weight="bold" />
-                    {t('families.dialog.addMember')}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  align="end"
-                  sideOffset={8}
-                  className="flex max-h-(--radix-popover-content-available-height) w-80 flex-col overflow-hidden p-0"
-                  onKeyDown={patientPickerNavigation.handleKeyDown}
+                <Popover
+                  open={isAddPopoverOpen}
+                  onOpenChange={handleAddPopoverOpenChange}
                 >
-                  <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5">
-                    <MagnifyingGlassIcon
-                      className="size-4 text-text-tertiary"
-                      weight="regular"
-                    />
-                    <input
-                      ref={patientSearchInputRef}
-                      type="text"
-                      value={patientSearch}
-                      onChange={(event) => setPatientSearch(event.target.value)}
-                      onKeyDown={patientPickerNavigation.handleKeyDown}
-                      placeholder={`${t('families.dialog.searchPatientsPlaceholder')}\u2026`}
-                      autoComplete="off"
-                      spellCheck={false}
-                      autoFocus={isAddPopoverOpen}
-                      className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
-                    />
-                    {isPatientPickerFetching && (
-                      <SpinnerIcon className="size-4 shrink-0 animate-spin text-text-tertiary" />
-                    )}
-                  </div>
-                  <div
-                    ref={setPickerScrollElement}
-                    onWheel={(event) => event.stopPropagation()}
-                    className="relative isolate max-h-64 min-h-0 flex-1 scroll-py-1 overflow-x-hidden overflow-y-auto overscroll-contain p-1"
-                  >
-                    <FloatingListHighlightLayer
-                      motionKey="family-details-patient-picker-highlight"
-                      roundedClassName="rounded-lg"
-                      slab={patientPickerNavigation.slabHighlight}
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lgTall"
+                      className="shrink-0 gap-1.5"
                     >
-                      {isPatientPickerLoading ? (
-                        <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
-                          <SpinnerIcon className="size-4 animate-spin" />
-                          <span>{t('common.loading')}</span>
-                        </div>
-                      ) : patientItems.length === 0 ? (
-                        <div className="flex items-center justify-center py-6">
-                          <Empty>
-                            <EmptyHeader>
-                              <EmptyMedia variant="icon">
-                                <UserCircleIcon
-                                  className="size-5"
-                                  weight="duotone"
-                                />
-                              </EmptyMedia>
-                              <EmptyTitle>
-                                {patientSearch.trim()
-                                  ? t('common.dataTable.criteriaEmptyTitle')
-                                  : t('families.dialog.noPatients')}
-                              </EmptyTitle>
-                              {patientSearch.trim() && (
-                                <EmptyDescription>
-                                  {t(
-                                    'common.dataTable.criteriaEmptyDescription'
-                                  )}
-                                </EmptyDescription>
-                              )}
-                            </EmptyHeader>
-                          </Empty>
-                        </div>
-                      ) : (
-                        <div
-                          className="relative w-full"
-                          style={{
-                            height: `${patientVirtualizer.getTotalSize()}px`
-                          }}
-                        >
-                          {patientVirtualizer
-                            .getVirtualItems()
-                            .map((virtualItem) => {
-                              const item = patientItems[virtualItem.index];
-                              if (!item) return null;
-
-                              const patientFamilyId = getPatientFamilyId(item);
-                              const isAddedToCurrentFamily = memberIds.has(
-                                item.id
-                              );
-                              const isAdded =
-                                isAddedToCurrentFamily ||
-                                (!!patientFamilyId &&
-                                  patientFamilyId !== props.familyId);
-                              const isDisabled = isMemberMutating;
-
-                              return (
-                                <FloatingListHighlightItem
-                                  key={item.id}
-                                  asChild
-                                  itemKey={item.id}
-                                  onRequestHighlight={() => {
-                                    patientPickerNavigation.requestHighlightForIndex(
-                                      virtualItem.index
-                                    );
-                                  }}
-                                >
-                                  {({ isHighlighted }) => (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleToggleMember(item)}
-                                      disabled={isDisabled}
-                                      style={{
-                                        height: `${virtualItem.size}px`,
-                                        transform: `translateY(${virtualItem.start}px)`
-                                      }}
-                                      className={cn(
-                                        'absolute start-0 top-0 z-10 flex w-full items-center gap-3 rounded-lg bg-transparent px-3 py-2 text-start text-text-primary outline-hidden transition-[color] duration-200 active:bg-secondary-active active:text-secondary-foreground',
-                                        isHighlighted &&
-                                          'text-secondary-foreground',
-                                        isDisabled
-                                          ? 'cursor-not-allowed opacity-60'
-                                          : 'cursor-pointer'
-                                      )}
-                                    >
-                                      <UserAvatar
-                                        name={item.fullName}
-                                        imageUrl={item.photoUrl}
-                                        size="sm"
-                                        className="shrink-0"
-                                      />
-                                      <TruncateText className="min-w-0 flex-1 text-sm font-medium text-inherit">
-                                        {item.fullName}
-                                      </TruncateText>
-                                      {isAdded && (
-                                        <CheckIcon
-                                          className={cn(
-                                            'ms-auto size-4 shrink-0',
-                                            isHighlighted
-                                              ? 'text-current'
-                                              : 'text-primary'
-                                          )}
-                                          weight="bold"
-                                        />
-                                      )}
-                                    </button>
-                                  )}
-                                </FloatingListHighlightItem>
-                              );
-                            })}
-                        </div>
+                      <PlusIcon className="size-4" weight="bold" />
+                      {t('families.dialog.addMember')}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    align="end"
+                    sideOffset={8}
+                    className="flex max-h-(--radix-popover-content-available-height) w-80 flex-col overflow-hidden p-0"
+                    onKeyDown={patientPickerNavigation.handleKeyDown}
+                  >
+                    <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5">
+                      <MagnifyingGlassIcon
+                        className="size-4 text-text-tertiary"
+                        weight="regular"
+                      />
+                      <input
+                        ref={patientSearchInputRef}
+                        type="text"
+                        value={patientSearch}
+                        onChange={(event) =>
+                          setPatientSearch(event.target.value)
+                        }
+                        onKeyDown={patientPickerNavigation.handleKeyDown}
+                        placeholder={`${t('families.dialog.searchPatientsPlaceholder')}\u2026`}
+                        autoComplete="off"
+                        spellCheck={false}
+                        autoFocus={isAddPopoverOpen}
+                        className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
+                      />
+                      {isPatientPickerFetching && (
+                        <SpinnerIcon className="size-4 shrink-0 animate-spin text-text-tertiary" />
                       )}
-                    </FloatingListHighlightLayer>
-                  </div>
-                </PopoverContent>
-              </Popover>
+                    </div>
+                    <div
+                      ref={setPickerScrollElement}
+                      onWheel={(event) => event.stopPropagation()}
+                      className="relative isolate max-h-64 min-h-0 flex-1 scroll-py-1 overflow-x-hidden overflow-y-auto overscroll-contain p-1"
+                    >
+                      <FloatingListHighlightLayer
+                        motionKey="family-details-patient-picker-highlight"
+                        roundedClassName="rounded-lg"
+                        slab={patientPickerNavigation.slabHighlight}
+                      >
+                        {isPatientPickerLoading ? (
+                          <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
+                            <SpinnerIcon className="size-4 animate-spin" />
+                            <span>{t('common.loading')}</span>
+                          </div>
+                        ) : patientItems.length === 0 ? (
+                          <div className="flex items-center justify-center py-6">
+                            <Empty>
+                              <EmptyHeader>
+                                <EmptyMedia variant="icon">
+                                  <UserCircleIcon
+                                    className="size-5"
+                                    weight="duotone"
+                                  />
+                                </EmptyMedia>
+                                <EmptyTitle>
+                                  {patientSearch.trim()
+                                    ? t('common.dataTable.criteriaEmptyTitle')
+                                    : t('families.dialog.noPatients')}
+                                </EmptyTitle>
+                                {patientSearch.trim() && (
+                                  <EmptyDescription>
+                                    {t(
+                                      'common.dataTable.criteriaEmptyDescription'
+                                    )}
+                                  </EmptyDescription>
+                                )}
+                              </EmptyHeader>
+                            </Empty>
+                          </div>
+                        ) : (
+                          <div
+                            className="relative w-full"
+                            style={{
+                              height: `${patientVirtualizer.getTotalSize()}px`
+                            }}
+                          >
+                            {patientVirtualizer
+                              .getVirtualItems()
+                              .map((virtualItem) => {
+                                const item = patientItems[virtualItem.index];
+                                if (!item) return null;
+
+                                const patientFamilyId =
+                                  getPatientFamilyId(item);
+                                const isAddedToCurrentFamily = memberIds.has(
+                                  item.id
+                                );
+                                const isAdded =
+                                  isAddedToCurrentFamily ||
+                                  (!!patientFamilyId &&
+                                    patientFamilyId !== props.familyId);
+                                const isDisabled = isMemberMutating;
+
+                                return (
+                                  <FloatingListHighlightItem
+                                    key={item.id}
+                                    asChild
+                                    itemKey={item.id}
+                                    onRequestHighlight={() => {
+                                      patientPickerNavigation.requestHighlightForIndex(
+                                        virtualItem.index
+                                      );
+                                    }}
+                                  >
+                                    {({ isHighlighted }) => (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleToggleMember(item)}
+                                        disabled={isDisabled}
+                                        style={{
+                                          height: `${virtualItem.size}px`,
+                                          transform: `translateY(${virtualItem.start}px)`
+                                        }}
+                                        className={cn(
+                                          'absolute start-0 top-0 z-10 flex w-full items-center gap-3 rounded-lg bg-transparent px-3 py-2 text-start text-text-primary outline-hidden transition-[color] duration-200 active:bg-secondary-active active:text-secondary-foreground',
+                                          isHighlighted &&
+                                            'text-secondary-foreground',
+                                          isDisabled
+                                            ? 'cursor-not-allowed opacity-60'
+                                            : 'cursor-pointer'
+                                        )}
+                                      >
+                                        <UserAvatar
+                                          name={item.fullName}
+                                          imageUrl={item.photoUrl}
+                                          size="sm"
+                                          className="shrink-0"
+                                        />
+                                        <TruncateText className="min-w-0 flex-1 text-sm font-medium text-inherit">
+                                          {item.fullName}
+                                        </TruncateText>
+                                        {isAdded && (
+                                          <CheckIcon
+                                            className={cn(
+                                              'ms-auto size-4 shrink-0',
+                                              isHighlighted
+                                                ? 'text-current'
+                                                : 'text-primary'
+                                            )}
+                                            weight="bold"
+                                          />
+                                        )}
+                                      </button>
+                                    )}
+                                  </FloatingListHighlightItem>
+                                );
+                              })}
+                          </div>
+                        )}
+                      </FloatingListHighlightLayer>
+                    </div>
+                  </PopoverContent>
+                </Popover>
               ) : null}
             </div>
           </div>
@@ -731,15 +731,15 @@ function MemberRow(props: MemberRowProps) {
           />
         )}
         {props.canManageMembers ? (
-        <IconButton
-          variant="ghost"
-          size="equal"
-          icon={TrashIcon}
-          iconProps={{ className: 'size-4', weight: 'regular' }}
-          tooltip={t('families.dialog.removeMember')}
-          onClick={props.onRemove}
-          className="size-8 text-text-tertiary hover:text-destructive hover:bg-destructive/10 active:bg-destructive/15"
-        />
+          <IconButton
+            variant="ghost"
+            size="equal"
+            icon={TrashIcon}
+            iconProps={{ className: 'size-4', weight: 'regular' }}
+            tooltip={t('families.dialog.removeMember')}
+            onClick={props.onRemove}
+            className="size-8 text-text-tertiary hover:text-destructive hover:bg-destructive/10 active:bg-destructive/15"
+          />
         ) : null}
       </div>
     </div>

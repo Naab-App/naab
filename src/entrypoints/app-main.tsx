@@ -1,4 +1,6 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+// sort-imports-ignore
+import { scan } from 'react-scan';
+import { Suspense, createElement, lazy, useEffect, useState } from 'react';
 import {
   ensureLocaleLoaded,
   getBootstrapLocale,
@@ -13,6 +15,7 @@ import {
   hasStoredConvexAuthCredentials,
   queryClient
 } from '@/lib/convex/client';
+import { GC_TIME } from '@/lib/convex/query-timing';
 import { isPermissionError } from '@/lib/errors';
 import {
   createGlobalInteractiveBackgroundModuleWarmupLoaders,
@@ -24,7 +27,6 @@ import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
 import { RootProviders } from '@/components/core/root-providers';
-import { RoutePending } from '@/components/core/route-pending';
 import { RouteWarmupCoordinator } from '@/components/core/route-warmup-coordinator';
 import { getRouteType } from '@/constants/core/route-config';
 import { isInvalidActiveOrganizationError } from '@/utils/common/active-organization-error';
@@ -34,6 +36,8 @@ import { isConnectionWarmupAllowed } from '@/utils/core/connection-warmup';
 import { normalizePathname } from '@/utils/core/pathname';
 import { isAppRouteMatch } from '@/utils/core/route-match';
 import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
+
+initializeReactScanInDev();
 
 const LazyNavigationProgress = lazy(() =>
   import('@/components/core/navigation-progress').then((m) => ({
@@ -93,7 +97,9 @@ async function warmNotificationPopoverData(): Promise<void> {
     limit: NOTIFICATIONS_POPOVER_LIMIT
   });
 
-  await queryClient.prefetchQuery(queryOptions).catch(() => undefined);
+  await queryClient
+    .prefetchQuery({ ...queryOptions, gcTime: GC_TIME.SHORT })
+    .catch(() => undefined);
 }
 
 function showErrorToast(messageKey: string): void {
@@ -216,11 +222,11 @@ function registerAssetPreloadRecovery() {
 
 function initializeReactScanInDev() {
   if (import.meta.env.DEV) {
-    void import('react-scan')
-      .then(({ scan }) => {
-        scan({ enabled: true });
-      })
-      .catch(() => undefined);
+    scan({
+      enabled: true,
+      showToolbar: true,
+      trackUnnecessaryRenders: true
+    });
   }
 }
 
@@ -239,15 +245,16 @@ const router = createRouter({
   defaultStructuralSharing: true,
   defaultPreload: false,
   defaultStaleTime: 1000 * 60 * 5,
-  defaultPendingMs: 0,
+  defaultPendingMs: Number.POSITIVE_INFINITY,
   defaultPendingMinMs: 0,
-  defaultPendingComponent: RoutePending,
+  defaultPendingComponent: () => null,
   defaultViewTransition: false,
-  defaultErrorComponent: (props) => (
-    <Suspense fallback={null}>
-      <LazyRouteErrorFallback {...props} />
-    </Suspense>
-  ),
+  defaultErrorComponent: (props) =>
+    createElement(
+      Suspense,
+      { fallback: null },
+      createElement(LazyRouteErrorFallback, props)
+    ),
   defaultOnCatch: (error) => {
     if (isInvalidActiveOrganizationError(error)) {
       showErrorToast('errors.codes.NO_ACTIVE_ORGANIZATION');
@@ -261,7 +268,6 @@ const router = createRouter({
     }
 
     if (isPermissionError(error)) {
-      showErrorToast('errors.permissionDenied');
       void router.navigate({ to: '/', replace: true });
 
       return;
@@ -601,10 +607,10 @@ function DeferredNavigationProgress() {
     return null;
   }
 
-  return (
-    <Suspense fallback={null}>
-      <LazyNavigationProgress router={router} />
-    </Suspense>
+  return createElement(
+    Suspense,
+    { fallback: null },
+    createElement(LazyNavigationProgress, { router })
   );
 }
 
@@ -616,17 +622,18 @@ function mountApp() {
 
   rootElement.innerHTML = '';
   ReactDOM.createRoot(rootElement).render(
-    <RootProviders>
-      <RouteWarmupCoordinator router={router} />
-      <DeferredNavigationProgress />
-      <RouterProvider router={router} />
-    </RootProviders>
+    createElement(
+      RootProviders,
+      null,
+      createElement(RouteWarmupCoordinator, { router }),
+      createElement(DeferredNavigationProgress),
+      createElement(RouterProvider, { router })
+    )
   );
 }
 
 export async function initApp() {
   registerAssetPreloadRecovery();
-  initializeReactScanInDev();
   preloadInitialAuthPage();
   await preloadInitialLocaleForRoute().catch(() => undefined);
   applyInitialDocumentLocale();

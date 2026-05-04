@@ -46,7 +46,9 @@ export interface VisitsTreatmentPlansPermissionState {
   canViewAllScope: boolean;
   canCreateEditOwn: boolean;
   canCreateEditAll: boolean;
-  canCreateEditForDentist: (recordDentistId: string | null | undefined) => boolean;
+  canCreateEditForDentist: (
+    recordDentistId: string | null | undefined
+  ) => boolean;
   /** Visit + tooth/stock edits for a visit assigned to this dentist */
   canMutateVisitForDentist: (
     recordDentistId: string | null | undefined
@@ -94,21 +96,36 @@ export function buildVisitsTreatmentPlansPermissionState(
   const canCreateEditAll = hasAllPermission(data, OTHER_CREATE_EDIT_BUNDLE);
 
   const canVisitUpdateOwn = hasPermission(data, PERMISSIONS.MY_VISITS_UPDATE);
-  const canVisitUpdateOther = hasPermission(data, PERMISSIONS.OTHER_VISITS_UPDATE);
+  const canVisitUpdateOther = hasPermission(
+    data,
+    PERMISSIONS.OTHER_VISITS_UPDATE
+  );
   const canVisitDeleteOwn = hasPermission(data, PERMISSIONS.MY_VISITS_DELETE);
-  const canVisitDeleteOther = hasPermission(data, PERMISSIONS.OTHER_VISITS_DELETE);
+  const canVisitDeleteOther = hasPermission(
+    data,
+    PERMISSIONS.OTHER_VISITS_DELETE
+  );
 
-  const canPlanUpdateOwn = hasPermission(data, PERMISSIONS.MY_TREATMENT_PLANS_UPDATE);
+  const canPlanUpdateOwn = hasPermission(
+    data,
+    PERMISSIONS.MY_TREATMENT_PLANS_UPDATE
+  );
   const canPlanUpdateOther = hasPermission(
     data,
     PERMISSIONS.OTHER_TREATMENT_PLANS_UPDATE
   );
-  const canPlanDeleteOwn = hasPermission(data, PERMISSIONS.MY_TREATMENT_PLANS_DELETE);
+  const canPlanDeleteOwn = hasPermission(
+    data,
+    PERMISSIONS.MY_TREATMENT_PLANS_DELETE
+  );
   const canPlanDeleteOther = hasPermission(
     data,
     PERMISSIONS.OTHER_TREATMENT_PLANS_DELETE
   );
-  const canPlanCreateOwn = hasPermission(data, PERMISSIONS.MY_TREATMENT_PLANS_CREATE);
+  const canPlanCreateOwn = hasPermission(
+    data,
+    PERMISSIONS.MY_TREATMENT_PLANS_CREATE
+  );
   const canPlanCreateOther = hasPermission(
     data,
     PERMISSIONS.OTHER_TREATMENT_PLANS_CREATE

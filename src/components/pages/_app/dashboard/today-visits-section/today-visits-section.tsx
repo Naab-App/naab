@@ -29,7 +29,7 @@ export function TodayVisitsSection(props: TodayVisitsSectionProps) {
   const { t } = useTranslation();
 
   return (
-    <Card gap="dashboard" className="max-h-97 flex-1 w-full">
+    <Card gap="dashboard" className="max-h-97 flex-1 w-full min-w-80">
       <CardHeader className="flex flex-col gap-y-0">
         <CardTitle>{t('dashboard.todayVisits.title')}</CardTitle>
         <CardDescription className="hidden md:block">

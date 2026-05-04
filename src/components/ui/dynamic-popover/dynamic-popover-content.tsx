@@ -515,7 +515,7 @@ function DynamicPopoverDesktopContent(
   );
 
   React.useEffect(() => {
-    if (!state.activePanel) return;
+    if (!isOpen) return;
 
     const handlePointerDown = (e: PointerEvent) => {
       for (const node of e.composedPath()) {
@@ -552,7 +552,7 @@ function DynamicPopoverDesktopContent(
       clearTimeout(timer);
       document.removeEventListener('pointerdown', handlePointerDown);
     };
-  }, [state.activePanel, close, triggersRef]);
+  }, [isOpen, close, triggersRef]);
 
   const cachedActiveLayout = state.activePanel
     ? panelLayoutCacheRef.current.get(state.activePanel)

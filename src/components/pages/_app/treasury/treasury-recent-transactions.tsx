@@ -6,7 +6,7 @@ export function TreasuryRecentTransactions() {
 
   return (
     <RecentTransactionsCard
-      transactions={treasury.summary.recentTransactions}
+      transactions={treasury.summary?.recentTransactions ?? []}
       translationPrefix="treasury.recentTransactions"
     />
   );

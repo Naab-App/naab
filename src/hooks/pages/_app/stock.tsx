@@ -58,7 +58,9 @@ export function useStock(props: StockPropsHook) {
   const canRefillStock = canUseStockRestockAction({
     isPermissionsReady: permissions.isPermissionsReady,
     hasStockUpdatePermission: canUpdateStock,
-    hasStockRefillPermission: permissions.hasPermission(PERMISSIONS.STOCK_REFILL)
+    hasStockRefillPermission: permissions.hasPermission(
+      PERMISSIONS.STOCK_REFILL
+    )
   });
 
   const onRestockClick = props.onRestockClick;
@@ -71,7 +73,7 @@ export function useStock(props: StockPropsHook) {
       imageUrl: item.imageUrl,
       sku: item.sku,
       vendor: item.vendor,
-      quantity: item.totalQuantity,
+      quantity: item.quantity,
       status: item.status,
       assetValue: item.assetValue
     })) ?? [];

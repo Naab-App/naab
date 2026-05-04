@@ -62,8 +62,7 @@ export class AppError extends Error {
         readString(data?.code) ??
         readString(errorRecord.data) ??
         readString(errorRecord.code),
-      details:
-        readDetails(data?.details) ?? readDetails(errorRecord.details),
+      details: readDetails(data?.details) ?? readDetails(errorRecord.details),
       message: readString(data?.message) ?? readString(errorRecord.message)
     });
   }

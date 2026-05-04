@@ -23,6 +23,7 @@ import {
   hooks as invoiceHooks
 } from '@/lib/convex/data/invoices';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
+import { GC_TIME } from '@/lib/convex/query-timing';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -176,13 +177,16 @@ export function useCommandPalette() {
   );
 
   const close = useCallback(() => closeDialog('commandPalette'), [closeDialog]);
-  const palettePermissions = usePermissions();
-  const clinicalPalette = useVisitsTreatmentPlansPermissions();
+  const permissions = usePermissions();
+  const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
 
   const prefetchUnifiedEntitySearch = useCallback(
     (params: CommandPaletteUnifiedEntitySearchQueryParams) => {
       void queryClient
-        .prefetchQuery(commandPaletteQueries.unifiedEntitySearch(params))
+        .prefetchQuery({
+          ...commandPaletteQueries.unifiedEntitySearch(params),
+          gcTime: GC_TIME.SHORT
+        })
         .catch(() => undefined);
     },
     [queryClient]
@@ -190,7 +194,10 @@ export function useCommandPalette() {
 
   const prefetchSalesInvoices = useCallback(() => {
     void queryClient
-      .prefetchQuery(invoiceQueries.list({ limit: DRILLDOWN_SEARCH_LIMIT }))
+      .prefetchQuery({
+        ...invoiceQueries.list({ limit: DRILLDOWN_SEARCH_LIMIT }),
+        gcTime: GC_TIME.SHORT
+      })
       .catch(() => undefined);
   }, [queryClient]);
 
@@ -739,8 +746,8 @@ export function useCommandPalette() {
 
     return buildPatientTabsItems({
       patientId: currentLevel.patientId,
-      clinicalTabsAllowed: palettePermissions.isPermissionsReady
-        ? clinicalPalette.canView
+      clinicalTabsAllowed: permissions.isPermissionsReady
+        ? visitsTreatmentPlansPermissions.canView
         : undefined,
       onSelectTab: (tab) => {
         close();
@@ -751,7 +758,13 @@ export function useCommandPalette() {
         });
       }
     });
-  }, [clinicalPalette.canView, currentLevel, close, palettePermissions.isPermissionsReady, router]);
+  }, [
+    visitsTreatmentPlansPermissions.canView,
+    currentLevel,
+    close,
+    permissions.isPermissionsReady,
+    router
+  ]);
 
   const augmentedRootGroups = useMemo<CommandPaletteGroup[]>(() => {
     return COMMAND_PALETTE_GROUPS.map((group) => {
@@ -760,9 +773,10 @@ export function useCommandPalette() {
           if (!item.permissionRequirement) {
             return true;
           }
+
           return (
-            palettePermissions.isPermissionsReady &&
-            palettePermissions.canAccess(item.permissionRequirement)
+            permissions.isPermissionsReady &&
+            permissions.canAccess(item.permissionRequirement)
           );
         })
         .map((item) => {
@@ -790,7 +804,8 @@ export function useCommandPalette() {
           if (entityNavItem) {
             return {
               ...itemWithPrefetch,
-              onOpenSubLevel: () => openEntityListLevel(entityNavItem.entityType)
+              onOpenSubLevel: () =>
+                openEntityListLevel(entityNavItem.entityType)
             };
           }
 
@@ -819,8 +834,8 @@ export function useCommandPalette() {
     openSettingsLevel,
     openStaffLevel,
     openEntityListLevel,
-    palettePermissions.canAccess,
-    palettePermissions.isPermissionsReady,
+    permissions.canAccess,
+    permissions.isPermissionsReady,
     withItemPrefetch
   ]);
 

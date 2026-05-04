@@ -40,12 +40,12 @@ interface SectionContentChartProps {
   sectionContent: SectionContentHook;
 }
 
-type ChartTooltipPoint = {
+interface ChartTooltipPoint {
   originalDate?: string;
   isMonthly?: boolean;
   label?: string;
   profit?: number | string;
-};
+}
 
 const PROFIT_GRADIENT_ID = 'profitGradient';
 const CHART_AXIS_RAIL_HEIGHT_CLASSNAME = 'h-[200px] md:h-[280px]';
@@ -146,11 +146,13 @@ export function SectionContentChart(props: SectionContentChartProps) {
       const firstItem = payload?.[0]?.payload;
       if (firstItem) {
         showTooltipForPoint(firstItem);
+
         return;
       }
 
       if (event?.isTooltipActive === false) {
         hideTooltip();
+
         return;
       }
 
@@ -167,6 +169,7 @@ export function SectionContentChart(props: SectionContentChartProps) {
           : undefined;
       if (!point) {
         hideTooltip();
+
         return;
       }
 
@@ -182,12 +185,14 @@ export function SectionContentChart(props: SectionContentChartProps) {
       const chartEl = chartTouchAreaRef.current;
       if (!chartEl || chartData.length === 0) {
         hideTooltip();
+
         return;
       }
 
       const rect = chartEl.getBoundingClientRect();
       if (rect.width <= 0) {
         hideTooltip();
+
         return;
       }
 
@@ -204,6 +209,7 @@ export function SectionContentChart(props: SectionContentChartProps) {
       const item = chartData[dataIndex];
       if (!item) {
         hideTooltip();
+
         return;
       }
 
@@ -222,6 +228,7 @@ export function SectionContentChart(props: SectionContentChartProps) {
     (event: ChartMouseEvent) => {
       if (!shouldHandleMouseTooltipMove()) {
         hideTooltip();
+
         return;
       }
 

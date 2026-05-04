@@ -124,6 +124,7 @@ function createToast(routeToDialogLayer: boolean): SonnerToast {
     void loadSonnerToast().then((sonnerToast) => {
       sonnerToast.dismiss(id);
     });
+
     return id ?? '';
   }) as SonnerToast['dismiss'];
   toastFn.getHistory = () => [];

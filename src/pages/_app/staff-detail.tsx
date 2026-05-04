@@ -13,7 +13,8 @@ export function StaffDetailPage() {
   });
   const memberId = memberIdParam;
   const [searchQuery, setSearchQuery] = useState('');
-  const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
+  const activeClinicQuery = clinicHooks.useGetActiveClinicSelection();
+  const activeClinic = activeClinicQuery.data;
   const clinicId = activeClinic?.id ?? null;
   const memberRowsQuery = staffHooks.useGetStaffMembers(undefined, {
     enabled: !!clinicId
@@ -69,6 +70,7 @@ export function StaffDetailPage() {
     memberPermissions: memberPermissions ?? null,
     canEditPermissions,
     isLoading:
+      activeClinicQuery.isPending ||
       (!!clinicId && memberRowsQuery.isPending) ||
       (!!clinicId && groupedPermissionsQuery.isPending) ||
       (!!clinicId && staffContextQuery.isPending) ||

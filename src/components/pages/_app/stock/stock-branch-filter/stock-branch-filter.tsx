@@ -33,14 +33,14 @@ export function StockBranchFilter(props: StockBranchFilterProps) {
         >
           <BuildingsIcon className="size-4" weight="bold" />
         </SelectTrigger>
-        <SelectContent align="end">
+        <SelectContent align="end" className="max-w-[200px]">
           {props.stockFilters.branches.map((branch) => (
             <SelectItem
               key={branch.id}
               value={branch.id}
               itemLabel={branch.name}
             >
-              <TruncateText className="w-fit min-w-0 max-w-56 text-start">
+              <TruncateText className="w-fit max-w-full text-start">
                 {branch.name}
               </TruncateText>
             </SelectItem>
@@ -58,17 +58,17 @@ export function StockBranchFilter(props: StockBranchFilterProps) {
     >
       <SelectTrigger
         disabled={props.disabled}
-        className="min-w-40 max-w-[200px] [&>span:first-child]:min-w-0"
+        className="min-w-40 max-w-[200px] [&>span:first-child]:min-w-0 [&>span:first-child]:flex-1"
       >
         <SelectValue
           placeholder={t('stock.filters.selectBranch')}
-          className="w-fit min-w-0 max-w-40"
+          className="w-fit max-w-full"
         />
       </SelectTrigger>
-      <SelectContent align="end">
+      <SelectContent align="end" className="max-w-[200px]">
         {props.stockFilters.branches.map((branch) => (
           <SelectItem key={branch.id} value={branch.id} itemLabel={branch.name}>
-            <TruncateText className="w-fit min-w-0 max-w-56 text-start">
+            <TruncateText className="w-fit max-w-full text-start">
               {branch.name}
             </TruncateText>
           </SelectItem>

@@ -9,7 +9,8 @@ export function getReportFilterFields(t: TFunction): FilterFieldDefinition[] {
       type: 'enum',
       options: [
         { label: t('reports.entityType.expenses'), value: 'expenses' },
-        { label: t('reports.entityType.invoices'), value: 'invoices' }
+        { label: t('reports.entityType.invoices'), value: 'invoices' },
+        { label: t('reports.entityType.payments'), value: 'payments' }
       ]
     },
     {

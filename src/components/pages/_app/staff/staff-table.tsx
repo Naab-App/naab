@@ -38,6 +38,7 @@ export function StaffTable(props: StaffTableProps) {
       advancedFilters={props.advancedFilters}
       onSearchChange={props.onSearchChange}
       onRowClick={props.staff.onRowClick}
+      onRowHover={props.staff.onRowHover}
       isRowClickable={props.staff.isRowClickable}
       highlightedRowId={props.highlightedRowId}
       highlightedRowClassName={STAFF_HIGHLIGHTED_ROW_CLASS_NAME}

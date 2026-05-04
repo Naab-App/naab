@@ -77,6 +77,7 @@ export function getNormalizedScrollLeft(container: HTMLElement): number {
   if (direction !== 'rtl') return container.scrollLeft;
 
   const rtlBehavior = detectRtlScrollBehavior();
+
   return normalizeRtlScrollLeft(
     container.scrollLeft,
     maxScrollLeft,
@@ -97,6 +98,7 @@ export function getRawScrollLeft(
   if (direction !== 'rtl') return clampedScrollLeft;
 
   const rtlBehavior = detectRtlScrollBehavior();
+
   return getRawRtlScrollLeft(clampedScrollLeft, maxScrollLeft, rtlBehavior);
 }
 

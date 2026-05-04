@@ -64,7 +64,7 @@ export function SimpleDatePicker(props: SimpleDatePickerProps) {
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className="p-0 sm:w-[260px]"
+        className="p-0 duration-100 sm:w-[260px]"
         align="start"
         sideOffset={4}
       >

@@ -40,8 +40,7 @@ function EnumSingleSelectValue(props: EnumSingleSelectValueProps) {
   const resolvedOption =
     props.options.find((option) => option.value === String(props.value)) ??
     props.options[0];
-  const shouldAutoFocus =
-    !!props.isFirstValueFocusTarget && canAutoFocus();
+  const shouldAutoFocus = !!props.isFirstValueFocusTarget && canAutoFocus();
 
   useLayoutEffect(() => {
     if (resolvedOption.value !== String(props.value)) {
@@ -82,8 +81,7 @@ export function ValueInput(props: ValueInputProps) {
   const { t } = useTranslation();
   const isMultiSelect =
     props.operator === 'isAnyOf' || props.operator === 'isNoneOf';
-  const shouldAutoFocus =
-    !!props.isFirstValueFocusTarget && canAutoFocus();
+  const shouldAutoFocus = !!props.isFirstValueFocusTarget && canAutoFocus();
   const firstValueMark = shouldAutoFocus
     ? ({ 'data-advanced-filter-first-value': '' } as const)
     : {};

@@ -90,6 +90,7 @@ interface StaffPropsHook {
   tabFilter: StaffTabFilter;
   onTabFilterChange: (value: string) => void;
   onActiveStaffClick?: (staff: StaffMember) => void;
+  onActiveStaffHover?: (staff: StaffMember) => void;
 }
 
 function matchesStaffTabFilter(
@@ -560,6 +561,25 @@ export function useStaff(props: StaffPropsHook) {
     [canEditStaffPermissions, openEditDentistDialog, props.onActiveStaffClick]
   );
 
+  const handleRowHover = useCallback(
+    (staff: StaffMember) => {
+      if (staff.status !== 'active') {
+        return;
+      }
+
+      if (canOpenOwnerDentistDialog(staff)) {
+        return;
+      }
+
+      if (staff.role === 'owner' || !canEditStaffPermissions) {
+        return;
+      }
+
+      props.onActiveStaffHover?.(staff);
+    },
+    [canEditStaffPermissions, props.onActiveStaffHover]
+  );
+
   const isRowClickable = useCallback(
     (staff: StaffMember) => {
       if (staff.status !== 'active') {
@@ -595,6 +615,7 @@ export function useStaff(props: StaffPropsHook) {
       isPromotingMember,
     canEditStaffPermissions,
     onRowClick: handleRowClick,
+    onRowHover: handleRowHover,
     isRowClickable
   };
 }

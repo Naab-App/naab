@@ -33,7 +33,7 @@ interface TransferOwnershipDialogProps {
 function TransferOwnershipDialogContent(props: TransferOwnershipDialogProps) {
   const { t } = useTranslation();
   const dialog = props.clinic.transferOwnershipDialog;
-  const formId = useDialogWrapperFormId();
+  const dialogWrapperFormId = useDialogWrapperFormId();
 
   const renderSelectOwnerStep = () => (
     <div className="grid gap-5 px-6">
@@ -83,7 +83,7 @@ function TransferOwnershipDialogContent(props: TransferOwnershipDialogProps) {
     <Form
       key="password-form"
       form={dialog.passwordForm}
-      id={formId}
+      id={dialogWrapperFormId}
       onSubmit={dialog.onPasswordSubmit}
       className="flex flex-col gap-y-6"
     >
@@ -156,7 +156,7 @@ function TransferOwnershipDialogFooter(props: TransferOwnershipDialogProps) {
   const { t } = useTranslation();
   const dialog = props.clinic.transferOwnershipDialog;
   const isLoading = dialog.isSendingCode;
-  const formId = useDialogWrapperFormId();
+  const dialogWrapperFormId = useDialogWrapperFormId();
 
   if (dialog.step === 'password') {
     return (
@@ -176,7 +176,7 @@ function TransferOwnershipDialogFooter(props: TransferOwnershipDialogProps) {
           variant="primary"
           size="lgTall"
           layout="grow"
-          form={formId}
+          form={dialogWrapperFormId}
           disabled={isLoading}
           loading={isLoading}
         >

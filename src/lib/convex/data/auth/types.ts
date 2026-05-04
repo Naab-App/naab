@@ -23,6 +23,7 @@ export interface ConvexAuthSessionUser {
   name: string;
   email: string;
   emailVerified: boolean;
+  isSuperAdmin: boolean;
 }
 
 export interface ConvexAuthSession {
@@ -37,7 +38,6 @@ export interface SessionResponse {
     };
     user: ConvexAuthSessionUser & {
       image?: string | null;
-      isSuperAdmin?: boolean;
     };
   } | null;
   error: unknown;

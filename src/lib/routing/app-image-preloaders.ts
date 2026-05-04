@@ -4,6 +4,7 @@ import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
+import { GC_TIME } from '@/lib/convex/query-timing';
 import type {
   FetchQueryOptions,
   QueryClient,
@@ -19,7 +20,12 @@ function prefetchImageQuery<
   queryClient: QueryClient,
   options: FetchQueryOptions<TQueryFnData, TError, TData, TQueryKey>
 ): Promise<unknown> {
-  return queryClient.prefetchQuery(options).catch(() => undefined);
+  return queryClient
+    .prefetchQuery({
+      ...options,
+      gcTime: Math.min(options.gcTime ?? GC_TIME.SHORT, GC_TIME.SHORT)
+    })
+    .catch(() => undefined);
 }
 
 export async function warmAppImageQueries(

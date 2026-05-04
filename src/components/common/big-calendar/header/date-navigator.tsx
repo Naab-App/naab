@@ -73,7 +73,7 @@ export function DateNavigator(props: DateNavigatorProps) {
             </button>
           </PopoverTrigger>
           <PopoverContent
-            className="z-[100] p-0 sm:w-[260px]"
+            className="z-[100] p-0 duration-100 sm:w-[260px]"
             align="center"
             sideOffset={6}
           >

@@ -17,24 +17,26 @@ export type {
 } from '@/@types/pages/_app/sales/payment-pdf/payment-pdf';
 export { registerTajawalFonts as registerPaymentFonts };
 
-const MAX_CLINIC_NAME_LENGTH = 30;
+const MAX_CLINIC_NAME_LENGTH = 25;
 const CLINIC_LOGO_SIZE = 56;
 const FALLBACK_VALUE = '-';
 
 function createStyles(direction: 'ltr' | 'rtl') {
   const isRtl = direction === 'rtl';
-  const rowDirection = isRtl ? 'row-reverse' : 'row';
-  const textStart = isRtl ? 'right' : 'left';
-  const textEnd = isRtl ? 'left' : 'right';
+  const rowDirection = isRtl ? ('row-reverse' as const) : ('row' as const);
+  const textStart = isRtl ? ('right' as const) : ('left' as const);
+  const textEnd = isRtl ? ('left' as const) : ('right' as const);
+  const flexStart = isRtl ? ('flex-end' as const) : ('flex-start' as const);
+  const flexEnd = isRtl ? ('flex-start' as const) : ('flex-end' as const);
   const sectionBorder = isRtl
     ? {
         borderRightWidth: 1,
-        borderRightColor: '#d4d4d8',
+        borderRightColor: '#cccccc',
         paddingRight: 16
       }
     : {
         borderLeftWidth: 1,
-        borderLeftColor: '#d4d4d8',
+        borderLeftColor: '#cccccc',
         paddingLeft: 16
       };
 
@@ -57,19 +59,20 @@ function createStyles(direction: 'ltr' | 'rtl') {
     },
     headerStart: {
       flex: 1,
-      alignItems: isRtl ? 'flex-end' : 'flex-start'
+      alignItems: flexStart
     },
     headerCenter: {
       alignItems: 'center',
       paddingHorizontal: 16,
-      maxWidth: 220
+      maxWidth: 200,
+      overflow: 'hidden'
     },
     headerEnd: {
       flex: 1,
-      alignItems: isRtl ? 'flex-start' : 'flex-end'
+      alignItems: flexEnd
     },
     clinicName: {
-      fontSize: 15,
+      fontSize: 16,
       fontWeight: 700,
       textAlign: 'center',
       color: '#111111'
@@ -87,7 +90,6 @@ function createStyles(direction: 'ltr' | 'rtl') {
     },
     headerValue: {
       fontSize: 11,
-      fontWeight: 500,
       color: '#111111',
       textAlign: textStart,
       marginTop: 2
@@ -100,19 +102,11 @@ function createStyles(direction: 'ltr' | 'rtl') {
     infoSection: {
       flexDirection: rowDirection,
       justifyContent: 'space-between',
-      alignItems: 'stretch',
       marginBottom: 24
     },
     infoColumn: {
-      flex: 1,
-      minWidth: 0,
-      justifyContent: 'flex-start',
-      paddingLeft: isRtl ? 0 : 16,
-      paddingRight: isRtl ? 16 : 0
-    },
-    infoColumnFirst: {
-      paddingLeft: 0,
-      paddingRight: 0
+      width: '32%',
+      ...(isRtl ? { paddingRight: 16 } : { paddingLeft: 16 })
     },
     infoColumnBorder: sectionBorder,
     sectionLabel: {
@@ -126,42 +120,41 @@ function createStyles(direction: 'ltr' | 'rtl') {
       fontSize: 9,
       color: '#333333',
       textAlign: textStart,
-      marginBottom: 4
+      marginBottom: 2
     },
     textStrong: {
       fontSize: 10,
       fontWeight: 500,
       color: '#111111',
       textAlign: textStart,
-      marginBottom: 4
+      marginBottom: 2
     },
     textStrongInline: {
-      fontSize: 10,
-      fontWeight: 500,
-      color: '#111111',
+      fontSize: 9,
+      color: '#333333',
       marginBottom: 0
     },
     infoInvoiceNumberRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      flexWrap: 'wrap',
       width: '100%'
     },
+    invoiceNumberText: {
+      width: '100%',
+      textAlign: textStart,
+      flexShrink: 1
+    },
     invoiceNumberValue: {
-      direction: 'ltr',
-      flexShrink: 0
+      direction: 'ltr'
     },
     summarySection: {
       marginTop: 32,
       width: '100%',
-      alignItems: isRtl ? 'flex-start' : 'flex-end'
+      alignItems: 'flex-end'
     },
     summaryTable: {
       width: 280,
       borderTopWidth: 1,
       borderTopColor: '#000000',
-      paddingTop: 14,
-      flexGrow: 0
+      paddingTop: 14
     },
     summaryRow: {
       flexDirection: rowDirection,
@@ -235,12 +228,13 @@ export function PaymentPDF(props: PaymentPDFProps) {
   const { data } = props;
   const isRtl = data.direction === 'rtl';
   const styles = createStyles(data.direction);
+  const td = styles.textDirection;
   const clinicName = truncatePdfText(data.clinicName, MAX_CLINIC_NAME_LENGTH);
   const currencyProps = {
     language: data.language,
     isRtl,
     rtlClusterJustify: 'start' as const,
-    textDirection: styles.textDirection
+    textDirection: td
   };
   const summaryRows = [
     {
@@ -266,20 +260,25 @@ export function PaymentPDF(props: PaymentPDFProps) {
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <View style={styles.headerStart}>
-            <Text style={styles.headerLabel}>{data.labels.receiptNumber}</Text>
-            <Text style={styles.headerValue}>
+            <Text style={[styles.headerLabel, td]}>
+              {data.labels.receiptNumber}
+            </Text>
+            <Text style={[styles.headerValue, td]}>
               {data.receiptNumber || FALLBACK_VALUE}
             </Text>
           </View>
           <View style={styles.headerCenter}>
             {data.clinicLogo ? (
               <Image src={data.clinicLogo} style={styles.logoImage} />
-            ) : null}
-            <Text style={styles.clinicName}>{clinicName}</Text>
+            ) : (
+              <Text style={[styles.clinicName, td]}>{clinicName}</Text>
+            )}
           </View>
           <View style={styles.headerEnd}>
-            <Text style={styles.headerLabel}>{data.labels.paymentDate}</Text>
-            <Text style={styles.headerValue}>
+            <Text style={[styles.headerLabel, td]}>
+              {data.labels.paymentDate}
+            </Text>
+            <Text style={[styles.headerValue, td]}>
               {formatDateTimeSpaceSeparatedDayFirst(
                 data.language,
                 data.paymentDate
@@ -289,39 +288,39 @@ export function PaymentPDF(props: PaymentPDFProps) {
         </View>
         <View style={styles.divider} />
         <View style={styles.infoSection}>
-          <View style={[styles.infoColumn, styles.infoColumnFirst]}>
-            <Text style={styles.sectionLabel}>{data.labels.patient}</Text>
-            <Text style={styles.textStrong}>
+          <View style={styles.infoColumn}>
+            <Text style={[styles.sectionLabel, td]}>{data.labels.patient}</Text>
+            <Text style={[styles.textStrong, td]}>
               {data.patientName || FALLBACK_VALUE}
             </Text>
           </View>
           <View style={[styles.infoColumn, styles.infoColumnBorder]}>
-            <Text style={styles.sectionLabel}>
+            <Text style={[styles.sectionLabel, td]}>
               {data.labels.paymentInformation}
             </Text>
-            <View style={[styles.infoInvoiceNumberRow, styles.textDirection]}>
-              <Text style={styles.textStrongInline}>
+            <View style={[styles.infoInvoiceNumberRow, td]}>
+              <Text
+                style={[styles.textStrongInline, styles.invoiceNumberText, td]}
+              >
                 {data.labels.invoiceNumber}
                 {': '}
-              </Text>
-              <Text
-                style={[styles.textStrongInline, styles.invoiceNumberValue]}
-              >
-                {data.invoiceNumber || FALLBACK_VALUE}
+                <Text style={styles.invoiceNumberValue}>
+                  {data.invoiceNumber || FALLBACK_VALUE}
+                </Text>
               </Text>
             </View>
           </View>
           <View style={[styles.infoColumn, styles.infoColumnBorder]}>
-            <Text style={styles.sectionLabel}>{data.labels.status}</Text>
-            <Text style={styles.textStrong}>
+            <Text style={[styles.sectionLabel, td]}>{data.labels.status}</Text>
+            <Text style={[styles.textStrong, td]}>
               {data.invoiceStatusLabel || FALLBACK_VALUE}
             </Text>
           </View>
         </View>
         {data.notes ? (
           <View style={styles.notesSection}>
-            <Text style={styles.sectionLabel}>{data.labels.notes}</Text>
-            <Text style={styles.notesText}>{data.notes}</Text>
+            <Text style={[styles.sectionLabel, td]}>{data.labels.notes}</Text>
+            <Text style={[styles.notesText, td]}>{data.notes}</Text>
           </View>
         ) : null}
         <View style={styles.summarySection}>

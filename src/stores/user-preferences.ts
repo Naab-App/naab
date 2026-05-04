@@ -46,6 +46,8 @@ export interface AppearancePreferences {
   sidebar: SidebarPreference;
   sidebarLastOpen: boolean;
   hideNumbers: boolean;
+  /** Local-only (not synced to Convex). Hides tooth FDI labels on diagrams. */
+  hideToothNumbers: boolean;
   openCommandPaletteOnType: boolean;
   unsavedChangesBehaviour: UnsavedChangesBehaviour;
   calendarZoom: number;
@@ -59,10 +61,16 @@ export interface DirtyAppearanceFields {
   language: boolean;
 }
 
+/** Appearance fields synced from Convex (not persisted on server locally-only fields omitted). */
+export type SyncedAppearancePreferences = Omit<
+  AppearancePreferences,
+  'languageDetected' | 'hideToothNumbers'
+>;
+
 export interface ServerUserPreferences {
   id: string | null;
   userId: string;
-  appearance: Omit<AppearancePreferences, 'languageDetected'>;
+  appearance: SyncedAppearancePreferences;
   calendar: CalendarPreferences;
   tablePreferences: TablePreferences;
   createdAt: number | null;
@@ -104,6 +112,7 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
   sidebar: 'open',
   sidebarLastOpen: true,
   hideNumbers: false,
+  hideToothNumbers: false,
   openCommandPaletteOnType: true,
   unsavedChangesBehaviour: 'ask',
   calendarZoom: 1,

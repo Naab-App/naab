@@ -35,7 +35,7 @@ function getDeleteStaffRestriction(
 
 export function useDeleteStaffDialog() {
   const { t } = useTranslation();
-  const deleteStaffDialog = useEntityDialogState<DeleteStaffData>();
+  const entityDialogState = useEntityDialogState<DeleteStaffData>();
   const deleteInFlightRef = useRef(false);
   const currentUser = authHooks.useGetCurrentUser().data;
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
@@ -67,18 +67,18 @@ export function useDeleteStaffDialog() {
       if (restriction !== null) {
         return;
       }
-      deleteStaffDialog.open(staff);
+      entityDialogState.open(staff);
     },
-    [currentUserId, currentUserRole, deleteStaffDialog.open, t]
+    [currentUserId, currentUserRole, entityDialogState.open, t]
   );
   const confirmDelete = useCallback(() => {
-    const selectedStaff = deleteStaffDialog.item;
+    const selectedStaff = entityDialogState.item;
     if (deleteInFlightRef.current || !selectedStaff || !activeClinic?.id) {
       return;
     }
 
     deleteInFlightRef.current = true;
-    deleteStaffDialog.close();
+    entityDialogState.close();
 
     void (async () => {
       try {
@@ -97,18 +97,18 @@ export function useDeleteStaffDialog() {
   }, [
     activeClinic?.id,
     cancelInvite,
-    deleteStaffDialog.close,
-    deleteStaffDialog.item,
+    entityDialogState.close,
+    entityDialogState.item,
     removeMember,
     t
   ]);
 
   return {
-    isOpen: deleteStaffDialog.isOpen,
-    selectedStaff: deleteStaffDialog.item,
+    isOpen: entityDialogState.isOpen,
+    selectedStaff: entityDialogState.item,
     currentUserId,
     openDialog,
-    closeDialog: deleteStaffDialog.close,
+    closeDialog: entityDialogState.close,
     confirmDelete,
     canDeleteStaff
   };

@@ -101,9 +101,7 @@ export function resolveClientFilteredData<TData>(
   if (!options.skipClientTabFilter && options.tabFilter !== 'all') {
     if (options.customFilterFn) {
       const customFilterFn = options.customFilterFn;
-      result = result.filter((row) =>
-        customFilterFn(row, options.tabFilter)
-      );
+      result = result.filter((row) => customFilterFn(row, options.tabFilter));
     } else if (options.tabs) {
       const tabs = options.tabs;
       result = result.filter(
@@ -255,7 +253,9 @@ export function useDataTable<TData, TValue = unknown>(
     [onSortingChangeProp]
   );
   const handlePaginationChange = useCallback(
-    (updater: PaginationState | ((old: PaginationState) => PaginationState)) => {
+    (
+      updater: PaginationState | ((old: PaginationState) => PaginationState)
+    ) => {
       setPagination((prev) => {
         return resolvePaginationStateUpdate(prev, updater);
       });

@@ -54,6 +54,15 @@ export async function openCreateVisitWithValidation(
     return false;
   }
 
+  useDialogsStore.getState().open('createVisit', options);
+
+  const closeCreateVisitIfCurrentPayload = () => {
+    const dialogsStore = useDialogsStore.getState();
+    if (dialogsStore.getData('createVisit') === options) {
+      dialogsStore.close('createVisit');
+    }
+  };
+
   let hasPatients = false;
   try {
     const patients = await convexClient.query(
@@ -69,6 +78,7 @@ export async function openCreateVisitWithValidation(
   }
 
   if (!hasPatients) {
+    closeCreateVisitIfCurrentPayload();
     toast.error(
       t(
         'patientDetail.createVisitDialog.noPatientsToast',
@@ -89,6 +99,7 @@ export async function openCreateVisitWithValidation(
   }
 
   if (!hasBranches) {
+    closeCreateVisitIfCurrentPayload();
     toast.error(
       t(
         'patientDetail.createVisitDialog.noBranchesToast',
@@ -98,8 +109,6 @@ export async function openCreateVisitWithValidation(
 
     return false;
   }
-
-  useDialogsStore.getState().open('createVisit', options);
 
   return true;
 }

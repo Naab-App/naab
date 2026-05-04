@@ -330,12 +330,7 @@ export function useSectionContent(props: SectionContentPropsHook) {
     });
 
     return data;
-  }, [
-    cashFlowData?.data,
-    period,
-    dailyDateFormatter,
-    monthlyDateFormatter
-  ]);
+  }, [cashFlowData?.data, period, dailyDateFormatter, monthlyDateFormatter]);
 
   const yAxisScale = useMemo(() => {
     const maxValue = chartData.reduce((highest, item) => {

@@ -29,7 +29,6 @@ function createAuroraOrbs(palette: {
   const { P, PL, PD } = palette;
 
   return [
-    
     {
       anchor: { cx: 0.3, cy: 0.25 },
       gradientCenter: { gx: 45, gy: 40 },

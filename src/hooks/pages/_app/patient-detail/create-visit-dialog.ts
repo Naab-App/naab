@@ -36,6 +36,7 @@ interface CreateVisitDialogPropsHook {
 
 interface CreateVisitDialogPatientListItem {
   id: string;
+  fullName?: string;
 }
 
 const buildDateTime = (dateValue: string, timeValue: string) => {
@@ -127,7 +128,7 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
   const isEditMode = extras?.isEditMode ?? false;
 
   const permissions = usePermissions();
-  const clinical = useVisitsTreatmentPlansPermissions();
+  const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
   const permissionCloseToastShownRef = useRef(false);
 
   const openDialog = (payload?: CreateVisitDialogOpenOptions) =>
@@ -181,6 +182,26 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
     control: form.control,
     name: 'dentistId'
   });
+  const isFormDirty = form.formState.isDirty;
+  const permissionDentistId = useMemo(() => {
+    if (isEditMode && editData) {
+      return editData.dentistId;
+    }
+    if (isFormDirty) {
+      return dentistIdWatch || null;
+    }
+
+    return (
+      dentistIdWatch || openOptions?.dentistId || currentUserDentist?.id || null
+    );
+  }, [
+    currentUserDentist?.id,
+    dentistIdWatch,
+    editData,
+    isEditMode,
+    isFormDirty,
+    openOptions?.dentistId
+  ]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -205,18 +226,25 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
     if (!permissions.isPermissionsReady) {
       return true;
     }
-    if (!clinical.canView) {
+    if (!visitsTreatmentPlansPermissions.canView) {
       return false;
     }
 
     if (isEditMode && editData) {
-      return clinical.canMutateVisitForDentist(editData.dentistId);
+      return visitsTreatmentPlansPermissions.canMutateVisitForDentist(
+        editData.dentistId
+      );
+    }
+    if (!permissionDentistId) {
+      return true;
     }
 
-    return !!dentistIdWatch && clinical.canCreateEditForDentist(dentistIdWatch);
+    return visitsTreatmentPlansPermissions.canCreateEditForDentist(
+      permissionDentistId
+    );
   }, [
-    clinical,
-    dentistIdWatch,
+    visitsTreatmentPlansPermissions,
+    permissionDentistId,
     editData,
     isEditMode,
     permissions.isPermissionsReady
@@ -348,11 +376,15 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
     if (isEditMode && editData) {
       if (
         values.dentistId !== editData.dentistId &&
-        !clinical.canChangeAssignedDentist
+        !visitsTreatmentPlansPermissions.canChangeAssignedDentist
       ) {
         return;
       }
-      if (!clinical.canMutateVisitForDentist(values.dentistId)) {
+      if (
+        !visitsTreatmentPlansPermissions.canMutateVisitForDentist(
+          values.dentistId
+        )
+      ) {
         return;
       }
 
@@ -373,12 +405,18 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
       return;
     }
 
+    const createTitle =
+      values.title?.trim() ||
+      openOptions?.patient?.fullName?.trim() ||
+      props.defaultPatient?.fullName?.trim() ||
+      null;
+
     runAfterDialogCloses(() => {
       createVisitMutation.mutate({
         patientId: values.patientId,
         dentistId: values.dentistId,
         branchId: values.branchId,
-        title: values.title || null,
+        title: createTitle,
         notes: values.notes || null,
         scheduledAt: startDate.toISOString(),
         endTime: endDate.toISOString()
@@ -391,6 +429,9 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
       form.setValue('patientId', patient.id, {
         shouldValidate: true
       });
+      if (!form.getValues('title')?.trim() && patient.fullName?.trim()) {
+        form.setValue('title', patient.fullName.trim());
+      }
       void onSubmit();
     },
     [form, onSubmit]
@@ -399,21 +440,31 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
   const canCreateVisit = useMemo(
     () =>
       permissions.isPermissionsReady &&
-      clinical.canView &&
-      clinical.canCreateEditForDentist(dentistIdWatch || null),
-    [clinical, dentistIdWatch, permissions.isPermissionsReady]
+      visitsTreatmentPlansPermissions.canView &&
+      visitsTreatmentPlansPermissions.canCreateEditForDentist(
+        permissionDentistId
+      ),
+    [
+      visitsTreatmentPlansPermissions,
+      permissionDentistId,
+      permissions.isPermissionsReady
+    ]
   );
 
   const canModifyVisit = useMemo(
     () =>
       permissions.isPermissionsReady &&
-      clinical.canView &&
+      visitsTreatmentPlansPermissions.canView &&
       (isEditMode && editData
-        ? clinical.canMutateVisitForDentist(editData.dentistId)
-        : clinical.canCreateEditForDentist(dentistIdWatch || null)),
+        ? visitsTreatmentPlansPermissions.canMutateVisitForDentist(
+            editData.dentistId
+          )
+        : visitsTreatmentPlansPermissions.canCreateEditForDentist(
+            permissionDentistId
+          )),
     [
-      clinical,
-      dentistIdWatch,
+      visitsTreatmentPlansPermissions,
+      permissionDentistId,
       editData,
       isEditMode,
       permissions.isPermissionsReady

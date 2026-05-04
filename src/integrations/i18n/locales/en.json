@@ -133,7 +133,8 @@
         "expenses": "Search expenses...",
         "subscriptions": "Search subscriptions...",
         "prescriptions": "Search medicines...",
-        "families": "Search families..."
+        "families": "Search families...",
+        "adminUsers": "Search users..."
       },
       "search": "Search",
       "columnSettings": "Column settings",
@@ -150,6 +151,11 @@
       "hiddenFromTable": "Hidden from table",
       "loadingMore": "Loading more data",
       "openRow": "Open row",
+      "pageJump": {
+        "title": "Go to table page",
+        "placeholder": "Page 1-{{count}}",
+        "validation": "Enter a page between 1 and {{count}}"
+      },
       "columns": {
         "createdAt": "Created at"
       }
@@ -305,7 +311,9 @@
       "treatments": "Treatments",
       "allergies": "Allergies",
       "medicines": "Medicines",
-      "families": "Families"
+      "families": "Families",
+      "superAdmin": "Super Admin",
+      "adminUsers": "Users"
     },
     "empty": "No matching results.",
     "emptyDescription": "Your criteria doesn't match what's currently in here.",
@@ -744,7 +752,8 @@
         "admin": "Admin",
         "dentist": "Dentist",
         "receptionist": "Receptionist",
-        "member": "Member"
+        "member": "Member",
+        "superAdmin": "Super Admin"
       },
       "validation": {
         "roleRequired": "Please select a role"
@@ -786,6 +795,100 @@
         "receptionist": "Can manage visits, patients, and invoices without admin access.",
         "member": "Basic clinic member access without administrative permissions."
       }
+    }
+  },
+  "adminUsers": {
+    "columns": {
+      "name": "User",
+      "email": "Email",
+      "role": "Role",
+      "clinics": "Clinics",
+      "joinedAt": "Joined",
+      "lastSeenAt": "Last used",
+      "archivedAt": "Archived"
+    },
+    "tabs": {
+      "all": "All users",
+      "old": "Old users",
+      "new": "New users"
+    },
+    "roles": {
+      "user": "User",
+      "superAdmin": "Super Admin"
+    },
+    "status": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "plans": {
+      "STARTER": "Starter",
+      "PROFESSIONAL": "Professional",
+      "ENTERPRISE": "Enterprise",
+      "none": "No plan"
+    },
+    "subscriptionStatus": {
+      "active": "Active",
+      "trialing": "Trial",
+      "past_due": "Past due",
+      "canceled": "Canceled",
+      "incomplete": "Incomplete",
+      "incomplete_expired": "Expired",
+      "unpaid": "Unpaid",
+      "paused": "Paused",
+      "none": "No subscription"
+    },
+    "rowActions": {
+      "viewDetails": "View details",
+      "impersonate": "Log in as user",
+      "managePlans": "Manage clinic plans",
+      "extendTrial": "Extend trial period",
+      "endTrial": "End trial period",
+      "logOutUser": "Log out user"
+    },
+    "labels": {
+      "entries_one": "user",
+      "entries_other": "users",
+      "documents_one": "{{count}} user",
+      "documents_other": "{{count}} users",
+      "previous": "Previous",
+      "next": "Next",
+      "emptyMessage": "No users found.",
+      "emptyDescription": "Try adjusting your search or filters to find what you're looking for."
+    },
+    "ownedClinicCount_one": "{{count}} owned",
+    "ownedClinicCount_other": "{{count}} owned",
+    "managePlanDialog": {
+      "title": "Manage clinic plans",
+      "searchPlaceholder": "Search clinics...",
+      "noClinics": "No clinics yet",
+      "noClinicsDescription": "This user is not a member of any clinic.",
+      "planPlaceholder": "Select a plan",
+      "saved_one": "Plan updated successfully",
+      "saved_other": "{{count}} plans updated successfully"
+    },
+    "impersonateDialog": {
+      "title": "Log in as user",
+      "description": "Choose which clinic to open as {{name}}.",
+      "clinicPlaceholder": "Select clinic",
+      "noClinics": "This user is not a member of any clinic.",
+      "confirm": "Log in as user",
+      "saved": "Impersonation started",
+      "sessionPreserveError": "Unable to preserve the current admin session.",
+      "startError": "Unable to start impersonation."
+    },
+    "extendTrialDialog": {
+      "title": "Extend trial period",
+      "daysPlaceholder": "Days to add",
+      "confirm": "Extend trial",
+      "saved_one": "Added {{count}} day to the trial period",
+      "saved_other": "Added {{count}} days to the trial period"
+    },
+    "endTrial": {
+      "saved": "Trial period ended"
+    },
+    "logOutUser": {
+      "saved": "User has been logged out and blocked from signing in.",
+      "alreadyLoggedOut": "This user is already logged out."
     }
   },
   "staffPermissions": {
@@ -1081,6 +1184,7 @@
       "NEW_PASSWORD_REQUIRED": "Please choose a new password.",
       "EMAIL_NOT_VERIFIED": "Please verify your email before continuing.",
       "ACCOUNT_ALREADY_EXISTS": "An account with this email already exists.",
+      "ACCOUNT_DISABLED": "This account has been disabled.",
       "GOOGLE_ID_TOKEN_REQUIRED": "Google login did not return a valid token. Please try again.",
       "INVALID_GOOGLE_CREDENTIAL": "Google login failed. Please try again.",
       "INSUFFICIENT_PERMISSIONS": "You don't have permission to perform this action.",
@@ -1102,7 +1206,8 @@
       "ROLE_NAME_TAKEN": "A role with this name already exists.",
       "TREATMENT_NAME_TAKEN": "A treatment with this name already exists.",
       "ROLE_ASSIGNED_TO_MEMBERS": "This role cannot be deleted while it is still assigned to members.",
-      "SUBSCRIPTION_TRIAL_ALREADY_USED": "This clinic has already used the trial for that plan.",
+      "SUBSCRIPTION_TRIAL_ALREADY_USED": "This account has already used its free trial.",
+      "SUBSCRIPTION_TRIAL_NOT_ACTIVE": "This account is not currently in an active free trial.",
       "ALREADY_A_CLINIC_MEMBER": "This user is already a member of the clinic.",
       "ALREADY_INVITED_TO_CLINIC": "This user already has a pending invitation to the clinic.",
       "INVITATION_NOT_PENDING": "This invitation is no longer pending.",
@@ -1126,6 +1231,7 @@
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "An account with this email already exists. Please use a different email address.",
       "EMAIL_ALREADY_EXISTS": "An account with this email already exists.",
       "INVALID_CREDENTIALS": "Invalid email or password. Please try again.",
+      "ACCOUNT_DISABLED": "This account has been disabled.",
       "USER_NOT_FOUND": "User not found.",
       "EMAIL_NOT_VERIFIED": "Please verify your email before continuing.",
       "SESSION_EXPIRED": "Your session has expired. Please log in again.",
@@ -1185,6 +1291,7 @@
       "INVOICE_NOT_ISSUED": "This invoice has not been issued yet.",
       "PAYMENT_EXCEEDS_REMAINING": "Payment amount exceeds the remaining balance.",
       "INVALID_PAYMENT_AMOUNT": "Enter a valid payment amount.",
+      "INVALID_TOOTH_NUMBER": "This tooth does not belong to the selected visit's tooth mode.",
       "BALANCE_WOULD_GO_NEGATIVE": "Amount exceeds the available patient balance.",
       "WEAK_PASSWORD": "Password is too weak. Please use a stronger password.",
       "INVALID_EMAIL": "Invalid email address.",
@@ -1325,7 +1432,7 @@
     "deleteVisitDialog": {
       "title": "Delete Visit",
       "titleMultiple": "Delete {{count}} Visits",
-      "description": "Are you sure you want to delete the visit for {{name}}? This action cannot be undone.",
+      "description": "Are you sure you want to delete this visit? This action cannot be undone.",
       "descriptionMultiple": "Are you sure you want to delete {{count}} visits? This action cannot be undone.",
       "confirmButton": "Delete visit",
       "confirmButtonMultiple": "Delete {{count}} visits"
@@ -1350,10 +1457,17 @@
     },
     "addVisitAction": "Add visit",
     "callAction": "Call",
+    "copyNumberAction": "Copy number",
     "smsAction": "Send SMS",
     "phoneCopied": "Phone number copied to clipboard",
     "uploadFilesAction": "Upload files",
     "edit": "Edit patient",
+    "dentitionDefault": {
+      "switchToChild": "Child teeth",
+      "switchToAdult": "Adult teeth",
+      "updatedToChild": "New visits for this patient will use child teeth.",
+      "updatedToAdult": "New visits for this patient will use adult teeth."
+    },
     "editPatientDialog": {
       "title": "Edit Patient"
     },
@@ -1621,6 +1735,13 @@
       "placeholder": "Search anything..",
       "ariaLabel": "Open command palette"
     },
+    "superAdminModeSwitch": {
+      "action": "Switch to Super Admin mode",
+      "returnAction": "Return to Super Admin"
+    },
+    "userModeSwitch": {
+      "action": "Switch to User mode"
+    },
     "upgradeReminder": {
       "title": "Trial version",
       "daysLeft_one": "You have {{count}} day left.",
@@ -1817,7 +1938,8 @@
         "admin": "Admin",
         "dentist": "Dentist",
         "receptionist": "Receptionist",
-        "member": "Member"
+        "member": "Member",
+        "superAdmin": "Super Admin"
       },
       "avatar": {
         "invalidType": "Unsupported file type. Allowed: {{types}}",
@@ -1891,6 +2013,12 @@
         "title": "Hide sensitive numbers",
         "description": "Mask financial and statistical values by default",
         "visible": "Visible",
+        "hidden": "Hidden"
+      },
+      "toothNumbers": {
+        "title": "Tooth diagram numbers",
+        "description": "Show or hide tooth numbers around the jaw diagram",
+        "visible": "Shown",
         "hidden": "Hidden"
       },
       "commandPaletteOnType": {
@@ -2262,7 +2390,16 @@
         "updateAmountDialogCancel": "Cancel",
         "updateAmountDialogConfirm": "Update",
         "updateAmountSuccess": "Payment amount updated successfully",
-        "updateAmountLabel": "New amount"
+        "updateAmountLabel": "New amount",
+        "methods": {
+          "cash": "Cash",
+          "credit_card": "Credit card",
+          "bank_transfer": "Bank transfer",
+          "credit": "Patient credit"
+        }
+      },
+      "toasts": {
+        "noTreatmentsNoPayment": "No treatments or payment needed."
       },
       "status": {
         "draft": "Draft",
@@ -2304,6 +2441,8 @@
       "discount": "Discount",
       "total": "Total",
       "totalRemaining": "Total remaining",
+      "usePatientBalance": "Use credits",
+      "creditUsed": "Credit used",
       "payWithCash": "Pay with cash",
       "cashPayment": "Cash payment",
       "visits": {
@@ -2379,7 +2518,8 @@
     "tabs": {
       "all": "All",
       "expenses": "Expenses",
-      "invoices": "Invoices"
+      "invoices": "Invoices",
+      "payments": "Payments"
     },
     "actions": {
       "export": "Export",
@@ -2473,8 +2613,8 @@
         },
         "failed": {
           "title": "Export Failed",
-          "description": "Something went wrong while generating this export.",
-          "emptyDescription": "No matching records to export."
+          "description": "No fields were available to export.",
+          "emptyDescription": "No fields were available to export."
         }
       }
     }
@@ -2579,6 +2719,8 @@
       "addPatient": "Add new patient",
       "switchClinic": "Switch clinic",
       "focusTableSearch": "Focus table search",
+      "openPageSizeSelector": "Open page size selector",
+      "goToTablePage": "Go to table page",
       "recordSession": "Record session"
     }
   },
@@ -2897,6 +3039,7 @@
     "title": "Send SMS",
     "description": "Send a text message to the patient",
     "messagePlaceholder": "Type your message...",
+    "preview": "Hold to preview",
     "send": "Send message",
     "cancel": "Cancel",
     "noPhone": "This patient does not have a phone number.",

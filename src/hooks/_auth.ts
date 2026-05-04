@@ -7,9 +7,8 @@ import { useGlobalStore } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 export function useAuth() {
-  
   const setAppearance = useUserPreferencesStore((store) => store.setAppearance);
-  
+
   const setDirtyField = useUserPreferencesStore((store) => store.setDirtyField);
   const language = useGlobalStore((store) => store.language);
   const setLanguage = useGlobalStore((store) => store.setLanguage);
@@ -26,13 +25,7 @@ export function useAuth() {
     setDirtyField('language', true);
   };
 
-  
-  
-  
-  
-
   return {
     toggleLanguage
-    
   };
 }

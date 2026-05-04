@@ -224,7 +224,6 @@ export function useReportsTable(props: ReportsTablePropsHook) {
       header: t('reports.columns.status'),
       meta: { align: 'center' },
       cell: (info) => {
-        const exportJob = info.row.original;
         const status = info.getValue<ExportJobResponse['status']>();
         const icon =
           status === 'completed' ? (
@@ -262,7 +261,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
           <Tooltip>
             <TooltipTrigger render={badge} />
             <TooltipContent variant="error" className="max-w-72">
-              {getExportFailureReason(exportJob, t)}
+              {getExportFailureReason(t)}
             </TooltipContent>
           </Tooltip>
         );
@@ -296,7 +295,8 @@ export function useReportsTable(props: ReportsTablePropsHook) {
     field: 'entityType',
     tabs: [
       { label: t('reports.tabs.expenses'), value: 'expenses' },
-      { label: t('reports.tabs.invoices'), value: 'invoices' }
+      { label: t('reports.tabs.invoices'), value: 'invoices' },
+      { label: t('reports.tabs.payments'), value: 'payments' }
     ]
   };
 

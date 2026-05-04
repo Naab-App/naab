@@ -50,6 +50,7 @@ function getAppearanceDefaults(
     language: appearance.language,
     sidebar: appearance.sidebar,
     hideNumbers: appearance.hideNumbers,
+    hideToothNumbers: appearance.hideToothNumbers,
     openCommandPaletteOnType: appearance.openCommandPaletteOnType,
     unsavedChangesBehaviour: appearance.unsavedChangesBehaviour,
     calendarZoom: appearance.calendarZoom,
@@ -332,6 +333,16 @@ export function useSettings() {
     [form, setAppearance]
   );
 
+  const handleHideToothNumbersChange = useCallback(
+    (hideToothNumbers: boolean) => {
+      form.setValue('hideToothNumbers', hideToothNumbers, {
+        shouldDirty: true
+      });
+      setAppearance({ hideToothNumbers });
+    },
+    [form, setAppearance]
+  );
+
   const handleOpenCommandPaletteOnTypeChange = useCallback(
     (openCommandPaletteOnType: boolean) => {
       form.setValue('openCommandPaletteOnType', openCommandPaletteOnType, {
@@ -539,6 +550,7 @@ export function useSettings() {
     handleLanguageChange,
     handleSidebarChange,
     handleHideNumbersChange,
+    handleHideToothNumbersChange,
     handleOpenCommandPaletteOnTypeChange,
     handleUnsavedChangesBehaviourChange,
     handleCalendarZoomChange,

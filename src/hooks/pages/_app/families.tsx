@@ -188,6 +188,7 @@ export function useFamilies(props: FamiliesPropsHook) {
   useEffect(() => {
     if (!isDialogOpen) {
       familyFormPermissionToastShownRef.current = false;
+
       return;
     }
     if (!permissions.isPermissionsReady) {
@@ -197,6 +198,7 @@ export function useFamilies(props: FamiliesPropsHook) {
     const allowed = isEditMode ? canUpdateFamilies : canCreateFamilies;
     if (allowed) {
       familyFormPermissionToastShownRef.current = false;
+
       return;
     }
     closeDialog();
@@ -238,12 +240,14 @@ export function useFamilies(props: FamiliesPropsHook) {
   useEffect(() => {
     if (!isDeleteOpen) {
       deletePermissionToastShownRef.current = false;
+
       return;
     }
     if (!permissions.isPermissionsReady || canDeleteFamilies) {
       if (canDeleteFamilies) {
         deletePermissionToastShownRef.current = false;
       }
+
       return;
     }
     closeDeleteDialog();
@@ -274,12 +278,14 @@ export function useFamilies(props: FamiliesPropsHook) {
   useEffect(() => {
     if (!isDetailsOpen) {
       detailsPermissionToastShownRef.current = false;
+
       return;
     }
     if (!permissions.isPermissionsReady || canReadFamilies) {
       if (canReadFamilies) {
         detailsPermissionToastShownRef.current = false;
       }
+
       return;
     }
     closeDetailsDialog();
@@ -311,6 +317,7 @@ export function useFamilies(props: FamiliesPropsHook) {
         header: t('families.columns.headPatient'),
         cell: (info) => {
           const name = info.getValue<string | null>();
+
           return (
             <TruncateText className="text-text-secondary">
               {name || '\u2014'}
@@ -339,6 +346,7 @@ export function useFamilies(props: FamiliesPropsHook) {
       header: '',
       meta: { actionsWidth: 48, align: 'end' }
     };
+
     return [...baseColumns, actionsColumn];
   }, [baseColumns, canUpdateFamilies]);
 
@@ -364,6 +372,7 @@ export function useFamilies(props: FamiliesPropsHook) {
     if (!canUpdateFamilies) {
       return undefined;
     }
+
     return {
       mode: 'menu' as const,
       enableRowContextMenu: true,

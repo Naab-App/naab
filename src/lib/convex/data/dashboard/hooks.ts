@@ -6,7 +6,6 @@ import type {
   GetDashboardStockOverviewQueryParams,
   GetDashboardTodayVisitsQueryParams
 } from '@/lib/convex/data/dashboard/types';
-import { GC_TIME } from '@/lib/convex/query-timing';
 import { useQuery } from '@tanstack/react-query';
 
 export const hooks = {
@@ -65,8 +64,7 @@ export const hooks = {
     options?: DashboardQueryOptions
   ) => {
     const query = useQuery({
-      ...dashboardQueries.todayVisits(params, options?.enabled),
-      gcTime: GC_TIME.LONG
+      ...dashboardQueries.todayVisits(params, options?.enabled)
     });
 
     return {

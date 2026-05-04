@@ -193,12 +193,12 @@
     </script>
 
     <!-- Favicon & Icons -->
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Crect width='1024' height='1024' rx='180' fill='%23001A3F'/%3E%3Cg transform='translate(144 308)' fill='%234990E2'%3E%3Cpath d='M735.174 361.934V407.17L508.979 260.142H192.28L0 67.8616V22.6261L226.211 169.654H542.91L735.174 361.934Z'/%3E%3Cpath d='M350.63 282.768H384.561L294.073 361.935L429.796 384.561L407.17 407.17H124.419'/%3E%3Cpath d='M124.419 90.4878L11.3047 19.4757L33.9309 0L101.793 56.557L124.419 90.4878Z'/%3E%3C/g%3E%3C/svg%3E"
+    />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="mask-icon" href="/favicon.svg" color="#001A3F" />
 
     <!-- Theme & PWA -->
     <meta name="mobile-web-app-capable" content="yes" />
@@ -398,6 +398,11 @@
   </head>
   <body>
     <div id="app"></div>
+    <script type="module">
+      if (import.meta.env.DEV) {
+        await import('/src/entrypoints/react-scan-install-hook.ts');
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

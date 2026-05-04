@@ -130,7 +130,8 @@
         "expenses": "ابحث عن المصروفات",
         "subscriptions": "ابحث عن الاشتراكات",
         "prescriptions": "ابحث عن الأدوية",
-        "families": "ابحث عن العائلات"
+        "families": "ابحث عن العائلات",
+        "adminUsers": "ابحث عن المستخدمين"
       },
       "search": "بحث",
       "columnSettings": "إعدادات الأعمدة",
@@ -151,6 +152,11 @@
       "hiddenFromTable": "مخفي من الجدول",
       "loadingMore": "جارٍ تحميل المزيد",
       "openRow": "فتح الصف",
+      "pageJump": {
+        "title": "الانتقال إلى صفحة في الجدول",
+        "placeholder": "صفحة من 1 إلى {{count}}",
+        "validation": "أدخل رقم صفحة بين 1 و{{count}}"
+      },
       "columns": {
         "createdAt": "تاريخ الإنشاء"
       }
@@ -317,7 +323,9 @@
       "treatments": "العلاجات",
       "allergies": "الحساسيات",
       "medicines": "الأدوية",
-      "families": "العائلات"
+      "families": "العائلات",
+      "superAdmin": "المسؤول",
+      "adminUsers": "المستخدمون"
     },
     "empty": "لا توجد نتائج مطابقة.",
     "emptyDescription": "معاييرك لا تطابق ما هو موجود هنا حاليًا.",
@@ -759,7 +767,8 @@
         "admin": "مشرف",
         "dentist": "طبيب",
         "receptionist": "موظف استقبال",
-        "member": "عضو"
+        "member": "عضو",
+        "superAdmin": "المسؤول"
       },
       "validation": {
         "roleRequired": "يرجى اختيار دور"
@@ -801,6 +810,120 @@
         "receptionist": "يستطيع إدارة الزيارات والمرضى والفواتير دون صلاحيات إدارية.",
         "member": "صلاحيات أساسية لعضو العيادة دون صلاحيات إدارية."
       }
+    }
+  },
+  "adminUsers": {
+    "columns": {
+      "name": "المستخدم",
+      "email": "البريد الإلكتروني",
+      "role": "الدور",
+      "clinics": "العيادات",
+      "joinedAt": "تاريخ الانضمام",
+      "lastSeenAt": "آخر تسجيل دخول",
+      "archivedAt": "تاريخ الأرشفة"
+    },
+    "tabs": {
+      "all": "جميع المستخدمين",
+      "old": "المستخدمون القدامى",
+      "new": "المستخدمون الجدد"
+    },
+    "roles": {
+      "user": "مستخدم",
+      "superAdmin": "مسؤول"
+    },
+    "status": {
+      "active": "نشط",
+      "archived": "مؤرشف"
+    },
+    "plans": {
+      "STARTER": "الأساسية",
+      "PROFESSIONAL": "المتقدمة",
+      "ENTERPRISE": "المؤسسات",
+      "none": "لا توجد خطة"
+    },
+    "subscriptionStatus": {
+      "active": "نشط",
+      "trialing": "تجريبي",
+      "past_due": "متأخر",
+      "canceled": "ملغي",
+      "incomplete": "غير مكتمل",
+      "incomplete_expired": "منتهي",
+      "unpaid": "غير مدفوع",
+      "paused": "متوقف",
+      "none": "لا يوجد اشتراك"
+    },
+    "rowActions": {
+      "viewDetails": "عرض التفاصيل",
+      "impersonate": "الدخول كمستخدم",
+      "managePlans": "إدارة باقات العيادات",
+      "extendTrial": "تمديد الفترة التجريبية",
+      "endTrial": "إنهاء الفترة التجريبية",
+      "logOutUser": "طرد المستخدم"
+    },
+    "labels": {
+      "entries_zero": "مستخدم",
+      "entries_one": "مستخدم",
+      "entries_two": "مستخدمان",
+      "entries_few": "مستخدمين",
+      "entries_many": "مستخدم",
+      "entries_other": "مستخدم",
+      "documents_zero": "{{count}} مستخدمين",
+      "documents_one": "{{count}} مستخدم",
+      "documents_two": "{{count}} مستخدمين",
+      "documents_few": "{{count}} مستخدمين",
+      "documents_many": "{{count}} مستخدم",
+      "documents_other": "{{count}} مستخدم",
+      "previous": "السابق",
+      "next": "التالي",
+      "emptyMessage": "لم يتم العثور على مستخدمين.",
+      "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه."
+    },
+    "ownedClinicCount_zero": "لا يملك عيادات",
+    "ownedClinicCount_one": "يملك عيادة واحدة",
+    "ownedClinicCount_two": "يملك عيادتين",
+    "ownedClinicCount_few": "يملك {{count}} عيادات",
+    "ownedClinicCount_many": "يملك {{count}} عيادة",
+    "ownedClinicCount_other": "يملك {{count}} عيادة",
+    "managePlanDialog": {
+      "title": "إدارة باقات العيادات",
+      "searchPlaceholder": "ابحث عن عيادة...",
+      "noClinics": "لا توجد عيادات",
+      "noClinicsDescription": "هذا المستخدم ليس عضوًا في أي عيادة.",
+      "planPlaceholder": "اختر باقة",
+      "saved_zero": "لم يتم تحديث أي باقة",
+      "saved_one": "تم تحديث الباقة بنجاح",
+      "saved_two": "تم تحديث باقتين بنجاح",
+      "saved_few": "تم تحديث {{count}} باقات بنجاح",
+      "saved_many": "تم تحديث {{count}} باقة بنجاح",
+      "saved_other": "تم تحديث {{count}} باقة بنجاح"
+    },
+    "impersonateDialog": {
+      "title": "الدخول كمستخدم",
+      "description": "اختر العيادة التي تريد فتحها باسم {{name}}.",
+      "clinicPlaceholder": "اختر العيادة",
+      "noClinics": "هذا المستخدم ليس عضوًا في أي عيادة.",
+      "confirm": "الدخول كمستخدم",
+      "saved": "تم بدء الدخول كمستخدم",
+      "sessionPreserveError": "تعذر حفظ جلسة المسؤول الحالية.",
+      "startError": "تعذر بدء الدخول كمستخدم."
+    },
+    "extendTrialDialog": {
+      "title": "تمديد الفترة التجريبية",
+      "daysPlaceholder": "عدد الأيام المراد إضافتها",
+      "confirm": "تمديد الفترة",
+      "saved_zero": "لم تتم إضافة أي أيام للفترة التجريبية",
+      "saved_one": "تمت إضافة يوم واحد للفترة التجريبية",
+      "saved_two": "تمت إضافة يومين للفترة التجريبية",
+      "saved_few": "تمت إضافة {{count}} أيام للفترة التجريبية",
+      "saved_many": "تمت إضافة {{count}} يومًا للفترة التجريبية",
+      "saved_other": "تمت إضافة {{count}} يوم للفترة التجريبية"
+    },
+    "endTrial": {
+      "saved": "تم إنهاء الفترة التجريبية"
+    },
+    "logOutUser": {
+      "saved": "تم طرد المستخدم ومنعه من تسجيل الدخول.",
+      "alreadyLoggedOut": "تم طرد هذا المستخدم بالفعل."
     }
   },
   "staffPermissions": {
@@ -1112,6 +1235,7 @@
       "NEW_PASSWORD_REQUIRED": "يرجى اختيار كلمة مرور جديدة.",
       "EMAIL_NOT_VERIFIED": "يرجى التحقق من بريدك الإلكتروني قبل المتابعة.",
       "ACCOUNT_ALREADY_EXISTS": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
+      "ACCOUNT_DISABLED": "تم تعطيل هذا الحساب.",
       "GOOGLE_ID_TOKEN_REQUIRED": "لم يرجع تسجيل الدخول عبر Google رمزاً صالحاً. يرجى المحاولة مرة أخرى.",
       "INVALID_GOOGLE_CREDENTIAL": "فشل تسجيل الدخول عبر Google. يرجى المحاولة مرة أخرى.",
       "INSUFFICIENT_PERMISSIONS": "ليس لديك الصلاحية لتنفيذ هذا الإجراء.",
@@ -1133,7 +1257,8 @@
       "ROLE_NAME_TAKEN": "يوجد دور بهذا الاسم بالفعل.",
       "TREATMENT_NAME_TAKEN": "يوجد علاج بهذا الاسم بالفعل.",
       "ROLE_ASSIGNED_TO_MEMBERS": "لا يمكن حذف هذا الدور لأنه لا يزال مُعيناً لبعض الأعضاء.",
-      "SUBSCRIPTION_TRIAL_ALREADY_USED": "استخدمت هذه العيادة بالفعل الفترة التجريبية لهذه الخطة.",
+      "SUBSCRIPTION_TRIAL_ALREADY_USED": "استخدم هذا الحساب الفترة التجريبية المجانية بالفعل.",
+      "SUBSCRIPTION_TRIAL_NOT_ACTIVE": "هذا الحساب ليس ضمن فترة تجريبية مجانية نشطة حالياً.",
       "ALREADY_A_CLINIC_MEMBER": "هذا المستخدم عضو بالفعل في العيادة.",
       "ALREADY_INVITED_TO_CLINIC": "لدى هذا المستخدم دعوة معلقة للعيادة بالفعل.",
       "INVITATION_NOT_PENDING": "لم تعد هذه الدعوة معلقة.",
@@ -1157,6 +1282,7 @@
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
       "EMAIL_ALREADY_EXISTS": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
       "INVALID_CREDENTIALS": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+      "ACCOUNT_DISABLED": "تم تعطيل هذا الحساب.",
       "USER_NOT_FOUND": "المستخدم غير موجود.",
       "EMAIL_NOT_VERIFIED": "يرجى تأكيد بريدك الإلكتروني قبل المتابعة.",
       "SESSION_EXPIRED": "انتهت صلاحية جلستك. يرجى تسجيل الدخول مرة أخرى.",
@@ -1216,6 +1342,7 @@
       "INVOICE_NOT_ISSUED": "لم يتم إصدار هذه الفاتورة بعد.",
       "PAYMENT_EXCEEDS_REMAINING": "مبلغ الدفع يتجاوز الرصيد المتبقي.",
       "INVALID_PAYMENT_AMOUNT": "أدخل مبلغ دفع صحيحاً.",
+      "INVALID_TOOTH_NUMBER": "هذا السن لا يتبع نمط الأسنان المحدد لهذه الزيارة.",
       "BALANCE_WOULD_GO_NEGATIVE": "المبلغ يتجاوز رصيد المريض المتاح.",
       "WEAK_PASSWORD": "كلمة المرور ضعيفة جداً. يرجى استخدام كلمة مرور أقوى.",
       "INVALID_EMAIL": "عنوان البريد الإلكتروني غير صالح.",
@@ -1372,7 +1499,7 @@
     "deleteVisitDialog": {
       "title": "حذف الزيارة",
       "titleMultiple": "حذف {{count}} زيارات",
-      "description": "هل أنت متأكد من حذف زيارة {{name}}؟ لا يمكن التراجع عن هذا الإجراء.",
+      "description": "هل أنت متأكد من حذف هذه الزيارة؟ لا يمكن التراجع عن هذا الإجراء.",
       "descriptionMultiple": "هل أنت متأكد من حذف {{count}} زيارة؟ لا يمكن التراجع عن هذا الإجراء.",
       "confirmButton": "حذف الزيارة",
       "confirmButtonMultiple": "حذف {{count}} زيارات"
@@ -1397,10 +1524,17 @@
     },
     "addVisitAction": "إضافة زيارة",
     "callAction": "اتصال",
+    "copyNumberAction": "نسخ الرقم",
     "smsAction": "إرسال رسالة نصية",
     "phoneCopied": "تم نسخ رقم الهاتف",
     "uploadFilesAction": "رفع ملفات",
     "edit": "تعديل المريض",
+    "dentitionDefault": {
+      "switchToChild": "استخدام الأسنان اللبنية",
+      "switchToAdult": "استخدام الأسنان الدائمة",
+      "updatedToChild": "ستستخدم الزيارات الجديدة لهذا المريض الأسنان اللبنية.",
+      "updatedToAdult": "ستستخدم الزيارات الجديدة لهذا المريض الأسنان الدائمة."
+    },
     "editPatientDialog": {
       "title": "تعديل المريض"
     },
@@ -1684,6 +1818,13 @@
       "placeholder": "ابحث عن أي شيء..",
       "ariaLabel": "فتح لوحة الأوامر"
     },
+    "superAdminModeSwitch": {
+      "action": "التبديل إلى وضع المسؤول",
+      "returnAction": "العودة إلى المسؤول"
+    },
+    "userModeSwitch": {
+      "action": "التبديل إلى وضع المستخدم"
+    },
     "upgradeReminder": {
       "title": "النسخة التجريبية",
       "daysLeft_zero": "لديك {{count}} يوم متبقٍ.",
@@ -1884,7 +2025,8 @@
         "admin": "مدير العيادة",
         "dentist": "طبيب الأسنان",
         "receptionist": "موظف استقبال",
-        "member": "عضو"
+        "member": "عضو",
+        "superAdmin": "المسؤول"
       },
       "avatar": {
         "invalidType": "نوع الملف غير مدعوم. الأنواع المسموحة: {{types}}",
@@ -1957,6 +2099,12 @@
       "hideNumbers": {
         "title": "إخفاء الأرقام الحساسة",
         "description": "إخفاء القيم المالية والإحصائية بشكل افتراضي",
+        "visible": "ظاهرة",
+        "hidden": "مخفية"
+      },
+      "toothNumbers": {
+        "title": "أرقام مخطط الأسنان",
+        "description": "إظهار أو إخفاء أرقام الأسنان حول مخطط الفك",
         "visible": "ظاهرة",
         "hidden": "مخفية"
       },
@@ -2341,7 +2489,16 @@
         "updateAmountDialogCancel": "إلغاء",
         "updateAmountDialogConfirm": "تحديث",
         "updateAmountSuccess": "تم تعديل مبلغ الدفعة بنجاح",
-        "updateAmountLabel": "المبلغ الجديد"
+        "updateAmountLabel": "المبلغ الجديد",
+        "methods": {
+          "cash": "نقداً",
+          "credit_card": "بطاقة ائتمان",
+          "bank_transfer": "تحويل بنكي",
+          "credit": "رصيد المريض"
+        }
+      },
+      "toasts": {
+        "noTreatmentsNoPayment": "لا توجد علاجات أو دفعة مطلوبة."
       },
       "status": {
         "draft": "مسودة",
@@ -2391,6 +2548,8 @@
       "discount": "الخصم",
       "total": "الإجمالي",
       "totalRemaining": "إجمالي المتبقي",
+      "usePatientBalance": "استخدم الرصيد",
+      "creditUsed": "الرصيد المستخدم",
       "payWithCash": "تسديد الفاتورة",
       "cashPayment": "الدفع نقداً",
       "visits": {
@@ -2470,7 +2629,8 @@
     "tabs": {
       "all": "الكل",
       "invoices": "الفواتير",
-      "expenses": "المصروفات"
+      "expenses": "المصروفات",
+      "payments": "المدفوعات"
     },
     "actions": {
       "export": "تصدير",
@@ -2572,8 +2732,8 @@
         },
         "failed": {
           "title": "فشل التصدير",
-          "description": "حدث خطأ أثناء إنشاء ملف التصدير.",
-          "emptyDescription": "لا توجد سجلات مطابقة للتصدير."
+          "description": "لا توجد حقول متاحة للتصدير.",
+          "emptyDescription": "لا توجد حقول متاحة للتصدير."
         }
       }
     }
@@ -2702,6 +2862,8 @@
       "addPatient": "إضافة مريض جديد",
       "switchClinic": "تبديل العيادة",
       "focusTableSearch": "التركيز على بحث الجدول",
+      "openPageSizeSelector": "فتح محدد حجم الصفحة",
+      "goToTablePage": "الانتقال إلى صفحة في الجدول",
       "recordSession": "تسجيل الجلسة"
     }
   },
@@ -3040,6 +3202,7 @@
     "title": "إرسال رسالة نصية",
     "description": "إرسال رسالة نصية إلى المريض",
     "messagePlaceholder": "أدخل رسالتك",
+    "preview": "اضغط مطولاً للمعاينة",
     "send": "إرسال الرسالة",
     "cancel": "إلغاء",
     "noPhone": "لا يوجد رقم هاتف لهذا المريض.",

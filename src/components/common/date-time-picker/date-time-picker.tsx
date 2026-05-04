@@ -85,11 +85,14 @@ export function DateTimePicker(props: DateTimePickerProps) {
       setShouldAnimate(false);
       setConflictError(null);
       setIsChecking(false);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setShouldAnimate(true);
-        });
+
+      const animationFrameId = window.requestAnimationFrame(() => {
+        setShouldAnimate(true);
       });
+
+      return () => {
+        window.cancelAnimationFrame(animationFrameId);
+      };
     }
   }, [open]);
 

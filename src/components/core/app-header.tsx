@@ -28,17 +28,27 @@ import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { cn } from '@/utils/common/cn';
 
-export function AppHeader() {
+interface AppHeaderProps {
+  showNotifications?: boolean;
+  showSwitchClinic?: boolean;
+  userRoleOverride?: string;
+}
+
+export function AppHeader(props?: AppHeaderProps) {
   const breadcrumbs = useBreadcrumbs();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [activePanelId, setActivePanelId] = useState<string | null>(null);
   const session = useSession();
   const permissions = usePermissions();
+  const showNotifications = props?.showNotifications ?? true;
+  const showSwitchClinic = props?.showSwitchClinic ?? true;
   const user = session.data?.user;
-  const memberRole = permissions.role;
+  const memberRole = props?.userRoleOverride ?? permissions.role;
   const isMemberRoleLoading =
-    !permissions.isPermissionsReady && memberRole.length === 0;
+    !props?.userRoleOverride &&
+    !permissions.isPermissionsReady &&
+    memberRole.length === 0;
   const requestAction = useUnsavedChangesStore((state) => state.requestAction);
 
   const handleSettings = useCallback(() => {
@@ -97,7 +107,7 @@ export function AppHeader() {
 
             return (
               <div
-                key={item.href}
+                key={`${item.href}-${index}`}
                 className={cn(
                   'flex items-center gap-x-1',
                   isLastSegment ? 'min-w-0 flex-1' : 'shrink-0'
@@ -165,10 +175,23 @@ export function AppHeader() {
             orientation="vertical"
             containerClassName="self-stretch md:hidden"
           />
-          <AppHeaderNotificationsTrigger
-            isOpen={activePanelId === 'notifications'}
-          />
-          <Separator orientation="vertical" containerClassName="self-stretch" />
+          {showNotifications && (
+            <>
+              <AppHeaderNotificationsTrigger
+                isOpen={activePanelId === 'notifications'}
+              />
+              <Separator
+                orientation="vertical"
+                containerClassName="self-stretch"
+              />
+            </>
+          )}
+          {!showNotifications && (
+            <Separator
+              orientation="vertical"
+              containerClassName="hidden self-stretch md:block"
+            />
+          )}
           <AppHeaderProfileTrigger
             userName={userName}
             userImage={userImage}
@@ -176,14 +199,16 @@ export function AppHeader() {
             isUserRoleLoading={isMemberRoleLoading}
           />
           <DynamicPopoverContent align="end" sideOffset={0}>
-            <DynamicPopoverPanel
-              panelId="notifications"
-              className="md:w-[350px]"
-            >
-              {activePanelId === 'notifications' ? (
-                <NotificationsContent />
-              ) : null}
-            </DynamicPopoverPanel>
+            {showNotifications && (
+              <DynamicPopoverPanel
+                panelId="notifications"
+                className="md:w-[350px]"
+              >
+                {activePanelId === 'notifications' ? (
+                  <NotificationsContent />
+                ) : null}
+              </DynamicPopoverPanel>
+            )}
             <DynamicPopoverPanel
               panelId="profile"
               className="w-72 min-w-72 max-w-72"
@@ -194,7 +219,9 @@ export function AppHeader() {
                   userEmail={userEmail}
                   userImage={userImage}
                   onSettings={handleSettings}
-                  onSwitchClinic={handleSwitchClinic}
+                  onSwitchClinic={
+                    showSwitchClinic ? handleSwitchClinic : undefined
+                  }
                   onSignOut={handleSignOut}
                 />
               ) : null}

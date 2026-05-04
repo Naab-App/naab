@@ -1,4 +1,1 @@
-export {
-  BALANCE_SYSTEM_ENABLED,
-  ENFORCE_ENGLISH_ONLY
-} from '@/constants/core/feature-flags';
+export { ENFORCE_ENGLISH_ONLY } from '@/constants/core/feature-flags';

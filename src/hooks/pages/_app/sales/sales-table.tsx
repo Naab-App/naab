@@ -158,7 +158,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
   const { isSingleBranchMode } = useSingleBranchMode();
   const permissions = usePermissions();
   const invoicePermissions = useInvoicePermissions();
-  const clinical = useVisitsTreatmentPlansPermissions();
+  const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
   const { isMobile } = useBreakpoint();
@@ -272,7 +272,12 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
         return;
       }
 
-      if (!(permissions.isPermissionsReady && clinical.canView)) {
+      if (
+        !(
+          permissions.isPermissionsReady &&
+          visitsTreatmentPlansPermissions.canView
+        )
+      ) {
         handleNavigateToPatient(invoice);
 
         return;
@@ -307,7 +312,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
       });
     },
     [
-      clinical.canView,
+      visitsTreatmentPlansPermissions.canView,
       handleNavigateToPatient,
       navigate,
       permissions.isPermissionsReady
@@ -473,7 +478,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
         const canOpenPatientDetails = !!invoice.patientId;
         const canOpenRelatedRecord =
           permissions.isPermissionsReady &&
-          clinical.canView &&
+          visitsTreatmentPlansPermissions.canView &&
           !!invoice.patientId &&
           !!(invoice.visitId || invoice.treatmentPlanId);
         const canExpandRow = canExpand(invoice);
@@ -567,7 +572,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
       handlePreview,
       handleNavigateToPatient,
       handleNavigateToRelatedRecord,
-      clinical.canView,
+      visitsTreatmentPlansPermissions.canView,
       invoicePermissions,
       isMobile,
       onDeleteInvoice,

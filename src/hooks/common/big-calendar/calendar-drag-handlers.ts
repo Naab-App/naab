@@ -90,7 +90,6 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
     height: 0,
     width: 0
   });
-  const [previewDeltaMinutes, setPreviewDeltaMinutes] = useState(0);
   const [isDraggingEvent, setIsDraggingEvent] = useState(false);
   const [isEventInteractionActive, setIsEventInteractionActive] =
     useState(false);
@@ -243,7 +242,6 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
           height: measuredHeight,
           width: measuredWidth
         });
-        setPreviewDeltaMinutes(0);
       }
     },
     [props.headerRef]
@@ -267,7 +265,6 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
         setActiveEvent(null);
         clearActiveEventIdImmediately();
         setTargetDoctorId(null);
-        setPreviewDeltaMinutes(0);
 
         return;
       }
@@ -408,7 +405,6 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
         setActiveEvent(null);
         clearActiveEventIdNextFrame();
         setTargetDoctorId(null);
-        setPreviewDeltaMinutes(0);
         activeMoveLaneSnapshotRef.current = null;
         setDraggedOverlayPreviewWidth(null);
         setDraggedOverlayPreviewHeight(null);
@@ -526,15 +522,10 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
     setActiveEvent(null);
     clearActiveEventIdImmediately();
     setTargetDoctorId(null);
-    setPreviewDeltaMinutes(0);
     activeMoveLaneSnapshotRef.current = null;
     setDraggedOverlayPreviewWidth(null);
     setDraggedOverlayPreviewHeight(null);
   }, [clearActiveEventIdImmediately, setTargetDoctorId]);
-
-  const handlePreviewDeltaChange = useCallback((delta: number) => {
-    setPreviewDeltaMinutes(delta);
-  }, []);
 
   const applyPendingOverrides = useCallback(
     (event: CalendarEvent): CalendarEvent => {
@@ -705,7 +696,6 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
       activeEvent: resolvedActiveEvent,
       activeEventId,
       draggedOverlaySize,
-      previewDeltaMinutes,
       isDraggingEvent,
       isEventInteractionActive,
       pendingMoves,
@@ -721,7 +711,6 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
       handleDragStart,
       handleDragEnd,
       handleDragCancel,
-      handlePreviewDeltaChange,
       calculateSnappedMinutes,
       applyPendingOverrides
     }),
@@ -729,7 +718,6 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
       resolvedActiveEvent,
       activeEventId,
       draggedOverlaySize,
-      previewDeltaMinutes,
       isDraggingEvent,
       isEventInteractionActive,
       pendingMoves,
@@ -743,7 +731,6 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
       handleDragStart,
       handleDragEnd,
       handleDragCancel,
-      handlePreviewDeltaChange,
       calculateSnappedMinutes,
       applyPendingOverrides
     ]

@@ -32,6 +32,14 @@ const BOOLEAN_APPEARANCE_SECTIONS = {
       { value: 'hidden', Icon: EyeSlashIcon }
     ]
   },
+  hideToothNumbers: {
+    keyPrefix: 'settings.appearance.toothNumbers',
+    trueValue: 'hidden',
+    options: [
+      { value: 'visible', Icon: EyeIcon },
+      { value: 'hidden', Icon: EyeSlashIcon }
+    ]
+  },
   commandPaletteOnType: {
     keyPrefix: 'settings.appearance.commandPaletteOnType',
     trueValue: 'enabled',
@@ -122,6 +130,11 @@ export function TabAppearance(props: TabAppearanceProps) {
               BOOLEAN_APPEARANCE_SECTIONS.hideNumbers,
               settings.formState.hideNumbers,
               settings.handleHideNumbersChange
+            )}
+            {renderBooleanSection(
+              BOOLEAN_APPEARANCE_SECTIONS.hideToothNumbers,
+              settings.formState.hideToothNumbers,
+              settings.handleHideToothNumbersChange
             )}
             {renderBooleanSection(
               BOOLEAN_APPEARANCE_SECTIONS.commandPaletteOnType,

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { queries as savedFilterQueries } from '@/lib/convex/data/saved-filters';
+import { GC_TIME } from '@/lib/convex/query-timing';
 import { FunnelIcon } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -53,7 +54,10 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
     }
 
     void queryClient
-      .prefetchQuery(savedFilterQueries.list({ feature }))
+      .prefetchQuery({
+        ...savedFilterQueries.list({ feature }),
+        gcTime: GC_TIME.SHORT
+      })
       .catch(() => undefined);
   }, [feature, queryClient]);
 

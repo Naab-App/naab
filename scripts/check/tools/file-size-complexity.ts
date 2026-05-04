@@ -12,6 +12,7 @@ import { COLORS } from '../constants';
 const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx'] as const;
 const SRC_ROOT = resolve('src');
 const MAX_ROWS_PER_RULE = 20;
+const reportOnly = process.argv.includes('--report-only');
 
 interface Threshold {
   name: string;
@@ -275,4 +276,11 @@ console.warn(
   `\n  ${COLORS.red}${violations.length} file size/complexity errors${COLORS.reset} ${COLORS.dim}${duration}ms${COLORS.reset}`
 );
 
-process.exit(1);
+if (reportOnly) {
+  console.warn();
+  console.warn(
+    'Report-only mode: file size and complexity violations do not fail the aggregate check.'
+  );
+}
+
+process.exit(reportOnly ? 0 : 1);

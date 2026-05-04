@@ -118,7 +118,9 @@ export function useStockFormPage(
     hasStockUpdatePermission: permissions.hasPermission(
       PERMISSIONS.STOCK_UPDATE
     ),
-    hasStockRefillPermission: permissions.hasPermission(PERMISSIONS.STOCK_REFILL)
+    hasStockRefillPermission: permissions.hasPermission(
+      PERMISSIONS.STOCK_REFILL
+    )
   });
   const branchesQuery = branchesHooks.useGetBranches(undefined, {
     enabled: canManageBranchStock

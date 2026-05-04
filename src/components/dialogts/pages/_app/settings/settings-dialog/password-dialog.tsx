@@ -28,13 +28,13 @@ function PasswordDialogContent(props: PasswordDialogProps) {
   const { profile } = props;
   const passwordDialog = profile.passwordDialog;
   const dialogKey = profile.hasPassword ? 'changeDialog' : 'setDialog';
-  const formId = useDialogWrapperFormId();
+  const dialogWrapperFormId = useDialogWrapperFormId();
 
   if (passwordDialog.step === 'verify') {
     return (
       <Form
         key="otp-form"
-        id={formId}
+        id={dialogWrapperFormId}
         form={passwordDialog.otpForm}
         onSubmit={passwordDialog.onOtpSubmit}
         className="flex flex-col gap-y-6"
@@ -111,7 +111,7 @@ function PasswordDialogContent(props: PasswordDialogProps) {
   return (
     <Form
       key="password-form"
-      id={formId}
+      id={dialogWrapperFormId}
       form={passwordDialog.passwordForm}
       onSubmit={passwordDialog.onPasswordSubmit}
       className="flex flex-col gap-y-6"
@@ -193,7 +193,7 @@ function PasswordDialogFooter(props: PasswordDialogProps) {
   const { t } = useTranslation();
   const { profile } = props;
   const passwordDialog = profile.passwordDialog;
-  const formId = useDialogWrapperFormId();
+  const dialogWrapperFormId = useDialogWrapperFormId();
   const isBusy =
     passwordDialog.isSendingCode || passwordDialog.isSubmittingPassword;
 
@@ -218,7 +218,7 @@ function PasswordDialogFooter(props: PasswordDialogProps) {
         variant="primary"
         size="lgTall"
         layout="grow"
-        form={formId}
+        form={dialogWrapperFormId}
         disabled={isBusy}
         loading={passwordDialog.isSendingCode}
       >

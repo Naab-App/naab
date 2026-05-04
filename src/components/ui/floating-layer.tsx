@@ -16,3 +16,7 @@ export function FloatingLayerProvider(props: FloatingLayerProviderProps) {
     </FloatingLayerContainerContext.Provider>
   );
 }
+
+export function useFloatingLayerContainer() {
+  return React.useContext(FloatingLayerContainerContext);
+}

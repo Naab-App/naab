@@ -119,9 +119,10 @@ interface SidebarVisitCardPropsHook {
 export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
   const { visit, dentists, branches, stockItems, onUpdateVisit, onPayInvoice } =
     props;
-  const clinical = useVisitsTreatmentPlansPermissions();
+  const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
 
-  const canMutateAssignments = clinical.canMutateVisitForDentist(visit.dentistId);
+  const canMutateAssignments =
+    visitsTreatmentPlansPermissions.canMutateVisitForDentist(visit.dentistId);
   const visitCardPickersCoordinator = useVisitCardPickersCoordinator();
 
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
@@ -277,13 +278,18 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
 
   const handleDentistSelect = useCallback(
     (dentistId: string) => {
-      if (!canMutateAssignments || !clinical.canChangeAssignedDentist) return;
-      if (!clinical.canMutateVisitForDentist(dentistId)) return;
+      if (
+        !canMutateAssignments ||
+        !visitsTreatmentPlansPermissions.canChangeAssignedDentist
+      )
+        return;
+      if (!visitsTreatmentPlansPermissions.canMutateVisitForDentist(dentistId))
+        return;
       onUpdateVisit(visit.id, { dentistId });
       setIsDentistPopoverOpen(false);
     },
     [
-      clinical,
+      visitsTreatmentPlansPermissions,
       canMutateAssignments,
       onUpdateVisit,
       visit.id
@@ -301,12 +307,7 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
       onUpdateVisit(visit.id, { branchId });
       setIsBranchPopoverOpen(false);
     },
-    [
-      canMutateAssignments,
-      onUpdateVisit,
-      visit.branchId,
-      visit.id
-    ]
+    [canMutateAssignments, onUpdateVisit, visit.branchId, visit.id]
   );
 
   const handlePayInvoice = useCallback(
@@ -348,10 +349,11 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
     handleDentistSelect,
     handleBranchSelect,
     handlePayInvoice,
-    showDentistPicker: clinical.canViewAllScope,
+    showDentistPicker: visitsTreatmentPlansPermissions.canViewAllScope,
     branchPickerInteractionDisabled: !canMutateAssignments,
     dentistPickerInteractionDisabled:
-      !canMutateAssignments || !clinical.canChangeAssignedDentist
+      !canMutateAssignments ||
+      !visitsTreatmentPlansPermissions.canChangeAssignedDentist
   };
 }
 

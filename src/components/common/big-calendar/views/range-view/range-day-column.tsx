@@ -1,6 +1,5 @@
 import { memo, useCallback, useMemo } from 'react';
 import type { CalendarEvent, WorkingHours } from '@/@types/common/big-calendar';
-import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import {
   getPersistedDragToCreatePreviewStyle,
@@ -138,7 +137,6 @@ interface RangeTimeSlotGridProps {
 const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
   props: RangeTimeSlotGridProps
 ) {
-  const calendar = useCalendarContext();
   const { pixelsPerHour, firstHour } = props;
   const { canCreate, onTimeSlotClick, onTimeSlotRangeSelect, day } = props;
   const showHalfHourDivider = pixelsPerHour > DEFAULT_PIXELS_PER_HOUR * 0.3;
@@ -158,41 +156,37 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
     [onTimeSlotRangeSelect, day]
   );
 
-  const { containerRef, previewStyle, handleMouseDown, handleSlotClick } =
+  const { containerRef, previewRef, handleMouseDown, handleSlotClick } =
     useDragToCreate({
       canCreate: canCreate && !!onTimeSlotRangeSelect,
       firstHour,
       pixelsPerHour,
       onRangeSelect: handleRangeSelect,
-      onClick: handleClick,
-      setEscapeCancelAction: calendar.setEscapeCancelAction
+      onClick: handleClick
     });
-  const pendingVisitCreateSelection = usePendingVisitCreateStore(
-    (state) => state.selection
-  );
-  const persistedPreviewStyle = useMemo(
-    () =>
-      getPersistedDragToCreatePreviewStyle({
-        selection: pendingVisitCreateSelection,
-        dayKey: props.dayKey,
-        firstHour,
-        pixelsPerHour,
-        timeZone: props.timeZone
-      }),
-    [
+  const persistedPreviewStyleKey = usePendingVisitCreateStore((state) => {
+    const style = getPersistedDragToCreatePreviewStyle({
+      selection: state.selection,
+      dayKey: props.dayKey,
       firstHour,
-      pendingVisitCreateSelection,
       pixelsPerHour,
-      props.dayKey,
-      props.timeZone
-    ]
-  );
-  const activePreviewStyle = previewStyle ?? persistedPreviewStyle;
+      timeZone: props.timeZone
+    });
+
+    return style ? `${style.top}|${style.height}` : null;
+  });
+  const persistedPreviewStyle = useMemo(() => {
+    if (!persistedPreviewStyleKey) return null;
+    const [top, height] = persistedPreviewStyleKey.split('|');
+    if (!top || !height) return null;
+
+    return { top, height };
+  }, [persistedPreviewStyleKey]);
 
   return (
     <div
       ref={containerRef}
-      className="absolute inset-0"
+      className="absolute inset-0 [&[data-drag-to-create-active=true]_[data-drag-to-create-persisted-preview]]:hidden"
       onMouseDown={handleMouseDown}
     >
       {props.hours.map((hour, hourIndex) => {
@@ -238,12 +232,17 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
           </div>
         );
       })}
-      {activePreviewStyle && (
+      {persistedPreviewStyle && (
         <div
+          data-drag-to-create-persisted-preview
           className="pointer-events-none absolute inset-x-1 z-20 rounded-md bg-(--primary)/15 border-2 border-(--primary)/40 transition-[top,height] duration-75 ease-out"
-          style={activePreviewStyle}
+          style={persistedPreviewStyle}
         />
       )}
+      <div
+        ref={previewRef}
+        className="pointer-events-none absolute inset-x-1 z-20 hidden rounded-md bg-(--primary)/15 border-2 border-(--primary)/40"
+      />
     </div>
   );
 });
@@ -253,7 +252,7 @@ export const RangeDayColumn = memo(function RangeDayColumn(
 ) {
   const overlapLayout = useMemo(
     () =>
-      calculateOverlapLayout(props.visibleSegments, {
+      calculateOverlapLayout(props.allSegments, {
         orderOverrides: props.sessionOverlapOrderByEventId,
         forcedLane:
           props.forcedLaneSelection?.laneIndex !== null &&
@@ -265,7 +264,7 @@ export const RangeDayColumn = memo(function RangeDayColumn(
             : null
       }),
     [
-      props.visibleSegments,
+      props.allSegments,
       props.sessionOverlapOrderByEventId,
       props.forcedLaneSelection?.eventId,
       props.forcedLaneSelection?.laneIndex

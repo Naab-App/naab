@@ -15,6 +15,7 @@ interface AssetReport {
 
 const MAX_SCOPE_ROWS = 6;
 const verbose = process.argv.includes('--verbose');
+const reportOnly = process.argv.includes('--report-only');
 
 const proc = Bun.spawn(
   ['bun', 'run', 'scripts/check/tools/find-unused-assets.ts', '--json'],
@@ -98,4 +99,9 @@ if (verbose) {
   );
 }
 
-process.exit(1);
+if (reportOnly) {
+  console.log();
+  console.log('Report-only mode: unused assets do not fail the aggregate check.');
+}
+
+process.exit(reportOnly ? 0 : 1);

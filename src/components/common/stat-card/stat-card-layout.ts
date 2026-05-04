@@ -29,7 +29,10 @@ const STAT_CARD_TEXT_COLUMN_MIN_BY_PRESET_PX: Record<
 };
 
 function getStatCardMinWidthPx(preset: StatCardSizingPreset): number {
-  return STAT_CARD_ROW_CHROME_MOBILE_PX + STAT_CARD_TEXT_COLUMN_MIN_BY_PRESET_PX[preset];
+  return (
+    STAT_CARD_ROW_CHROME_MOBILE_PX +
+    STAT_CARD_TEXT_COLUMN_MIN_BY_PRESET_PX[preset]
+  );
 }
 
 /**

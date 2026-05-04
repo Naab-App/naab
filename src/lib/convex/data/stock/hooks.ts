@@ -1,5 +1,10 @@
 import { api as convexApi } from '@/lib/convex/api';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import {
+  removeStockItemFromCache,
+  syncBranchStockToCache,
+  syncStockItemToCache
+} from '@/lib/convex/data/stock/cache-updates';
 import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
 import type {
   AddBranchStockRequest,
@@ -49,6 +54,10 @@ function invalidateStockConvexQueries(queryClient: QueryClient): Promise<void> {
   return queryClient.invalidateQueries({
     predicate: (query) => isStockConvexQueryKey(query.queryKey)
   });
+}
+
+function refreshStockQueriesInBackground(queryClient: QueryClient) {
+  void invalidateStockConvexQueries(queryClient);
 }
 
 export const hooks = {
@@ -146,7 +155,8 @@ export const hooks = {
         ),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateStockConvexQueries(queryClient);
+        syncStockItemToCache(queryClient, data);
+        refreshStockQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -176,7 +186,8 @@ export const hooks = {
         ),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateStockConvexQueries(queryClient);
+        syncStockItemToCache(queryClient, data);
+        refreshStockQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -194,7 +205,8 @@ export const hooks = {
       mutation: (stockItemId: string) => deleteStockItem({ stockItemId }),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateStockConvexQueries(queryClient);
+        removeStockItemFromCache(queryClient, data.stockItemId);
+        refreshStockQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -220,7 +232,8 @@ export const hooks = {
         }),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateStockConvexQueries(queryClient);
+        syncBranchStockToCache(queryClient, variables.stockItemId, data);
+        refreshStockQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -247,7 +260,8 @@ export const hooks = {
         }),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateStockConvexQueries(queryClient);
+        syncBranchStockToCache(queryClient, variables.stockItemId, data);
+        refreshStockQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });

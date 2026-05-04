@@ -5,8 +5,7 @@ import {
 } from '@/lib/auth/reset-password-context';
 import { clearConvexAuthSession } from '@/lib/convex/auth-session';
 import { auth as authHooks } from '@/lib/convex/data/auth';
-import { handleConvexError } from '@/lib/errors';
-import { ERROR_CODES } from '@/lib/errors';
+import { handleConvexError, ERROR_CODES } from '@/lib/errors';
 import {
   type SetNewPasswordFormSchema,
   createSetNewPasswordFormSchema

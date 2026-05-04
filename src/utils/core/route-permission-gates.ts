@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { redirect } from '@tanstack/react-router';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
+import { GC_TIME } from '@/lib/convex/query-timing';
 import type { Route } from '@/constants/core/route-config';
 import {
   getRoutePermission,
@@ -35,7 +36,8 @@ export async function fetchRoutePermissionData(
 ): Promise<PermissionData | undefined> {
   return await queryClient.fetchQuery({
     ...staffQueries.context(undefined, true),
-    staleTime: 0
+    staleTime: 0,
+    gcTime: GC_TIME.SHORT
   });
 }
 
@@ -55,12 +57,6 @@ export async function assertRoutePermission(
     return;
   }
 
-  const [{ i18n }, { toast }] = await Promise.all([
-    import('@/integrations/i18n/config'),
-    import('sonner')
-  ]);
-
-  toast.error(i18n.t('errors.permissionDenied'));
   throw redirect({
     to: resolveDeniedRouteRedirectPath(permissionData, pathname),
     replace: true

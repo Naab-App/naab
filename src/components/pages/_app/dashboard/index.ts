@@ -1,5 +1,4 @@
 export * from '@/components/pages/_app/dashboard/all-patients-table-section/all-patients-table-section';
-export * from '@/components/pages/_app/dashboard/customer-breakdown-section/customer-breakdown-section';
 export * from '@/components/pages/_app/dashboard/greeting-section';
 export * from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-cards-section';
 export * from '@/components/pages/_app/dashboard/popular-treatments-section/popular-treatments-section';

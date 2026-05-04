@@ -7,6 +7,7 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail/staff-detail';
 
 interface PermissionHeaderProps {
@@ -19,6 +20,18 @@ export function PermissionHeader(props: PermissionHeaderProps) {
   const selectedMember = staffDetail.selectedMember;
 
   if (!selectedMember) {
+    if (staffDetail.isLoading) {
+      return (
+        <div className="flex items-center gap-4 border-b border-border-default px-3 py-4 md:px-6">
+          <Skeleton className="size-12 rounded-full" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton className="h-5 w-44 max-w-full" />
+            <Skeleton className="h-4 w-64 max-w-full" />
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="border-b border-border-default px-3 py-4 md:px-6">
         <p className="text-text-tertiary text-sm">

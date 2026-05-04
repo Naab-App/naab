@@ -1,6 +1,10 @@
 import { flushSync } from 'react-dom';
 import { api as convexApi } from '@/lib/convex/api';
-import { convexClient, requireConvexClient } from '@/lib/convex/client';
+import {
+  convexClient,
+  queryClient,
+  requireConvexClient
+} from '@/lib/convex/client';
 import { getRegisteredConvexSignOutAction } from '@/lib/convex/data/auth/hooks';
 import { toCurrentUserRequestArgs } from '@/lib/convex/data/auth/queries';
 import { clearOfflineQueryCache } from '@/lib/offline/query-cache-persistence';
@@ -21,7 +25,7 @@ const LEGACY_QUERY_CACHE_STORAGE_KEYS = [
   'dms-query-cache-v2'
 ] as const;
 const OFFLINE_AUTH_SESSION_STORAGE_KEY = 'naab:offline-auth-session:v1';
-const OFFLINE_AUTH_SESSION_VERSION = 1;
+const OFFLINE_AUTH_SESSION_VERSION = 2;
 const OFFLINE_AUTH_SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 7;
 const BETTER_AUTH_SESSION_COOKIE_NAMES = [
   'better-auth.session_data',
@@ -157,6 +161,8 @@ export function isClientLogoutInProgress(): boolean {
 }
 
 export function clearPersistedQueryCache(): void {
+  queryClient.clear();
+
   try {
     if (typeof window !== 'undefined') {
       for (const cacheKey of LEGACY_QUERY_CACHE_STORAGE_KEYS) {
@@ -241,7 +247,8 @@ function buildConvexAuthSession(user: CurrentUserResponse): ConvexAuthSession {
       id: user._id,
       name: user.name ?? '',
       email: user.email ?? '',
-      emailVerified: !!user.emailVerificationTime
+      emailVerified: !!user.emailVerificationTime,
+      isSuperAdmin: user.isSuperAdmin === true
     }
   };
 }

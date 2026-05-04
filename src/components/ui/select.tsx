@@ -21,6 +21,7 @@ import { useSuppressFloatingOverlayMotion } from '@/components/ui/popover';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDirection } from '@/hooks/common/direction';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
+import { useDialogsStore } from '@/stores/dialogs/store';
 import { cn } from '@/utils/common/cn';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
@@ -109,6 +110,9 @@ const SELECT_LABEL_CLASS_NAME = 'text-muted-foreground px-2 py-1.5 text-xs';
 const SELECT_SEPARATOR_CLASS_NAME =
   'bg-border pointer-events-none -mx-1 my-1 h-px';
 
+const SELECT_ITEM_TEXT_CLASS_NAME =
+  'block min-w-0 flex-1 truncate whitespace-nowrap text-start [&>*]:min-w-0 [&>*]:max-w-full [&>*]:truncate';
+
 const SELECT_CONTENT_MATCH_TRIGGER_WIDTH_CLASS =
   'w-(--radix-select-trigger-width) max-w-[min(var(--radix-select-trigger-width),var(--radix-select-content-available-width))]';
 
@@ -131,6 +135,18 @@ function renderSelectTriggerContent(children: React.ReactNode) {
   );
 }
 
+function renderSelectItemText(children: React.ReactNode) {
+  if (typeof children === 'string' || typeof children === 'number') {
+    return (
+      <TruncateText className="w-fit max-w-full text-start">
+        {children}
+      </TruncateText>
+    );
+  }
+
+  return children;
+}
+
 function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
   const {
     children,
@@ -149,6 +165,10 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
   const itemLabelsRef = useRef<Map<string, string>>(new Map());
   const pendingValueRef = useRef<string | undefined>(value);
   const [desktopOpen, setDesktopOpen] = useState(false);
+  const openDialogLayerCount = useDialogsStore(
+    (state) => state.openDialogs.size + state.registeredDialogs.size
+  );
+  const previousOpenDialogLayerCountRef = useRef(openDialogLayerCount);
 
   React.useEffect(() => {
     pendingValueRef.current = value;
@@ -216,6 +236,38 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
     },
     [controlledOpen, handleDesktopOpenChange, onOpenChange]
   );
+
+  React.useEffect(() => {
+    const previousOpenDialogLayerCount =
+      previousOpenDialogLayerCountRef.current;
+    previousOpenDialogLayerCountRef.current = openDialogLayerCount;
+
+    if (
+      openDialogLayerCount === 0 ||
+      openDialogLayerCount <= previousOpenDialogLayerCount
+    ) {
+      return;
+    }
+
+    if (isMobile) {
+      if (mobileOpen) {
+        handleSetOpen(false);
+      }
+
+      return;
+    }
+
+    if (desktopOpenValue) {
+      handleDesktopOpenChange(false);
+    }
+  }, [
+    desktopOpenValue,
+    handleDesktopOpenChange,
+    handleSetOpen,
+    isMobile,
+    mobileOpen,
+    openDialogLayerCount
+  ]);
 
   if (isMobile) {
     return (
@@ -805,7 +857,7 @@ function SelectItem(props: SelectItemProps) {
         disabled={disabled}
         dir={direction}
         className={cn(
-          'relative flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-lg ps-3 pe-2 py-3 text-base outline-hidden select-none transition-colors [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:text-inherit',
+          'relative flex min-h-12 w-full min-w-0 cursor-pointer items-center justify-between gap-2 overflow-hidden whitespace-nowrap rounded-lg ps-3 pe-2 py-3 text-base outline-hidden select-none transition-colors [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:text-inherit',
           isSelected
             ? 'bg-secondary text-secondary-foreground'
             : 'text-text-secondary hover:bg-background-muted hover:text-text-primary',
@@ -827,7 +879,9 @@ function SelectItem(props: SelectItemProps) {
           mobileContext.onValueChange?.(value, labelText);
         }}
       >
-        <span className="min-w-0 flex-1 text-start truncate">{children}</span>
+        <span className={SELECT_ITEM_TEXT_CLASS_NAME}>
+          {renderSelectItemText(children)}
+        </span>
         <span className="flex size-5 shrink-0 items-center justify-center">
           {isSelected && <CheckIcon className="size-5" weight="bold" />}
         </span>
@@ -843,7 +897,7 @@ function SelectItem(props: SelectItemProps) {
       disabled={disabled}
       value={value}
       className={cn(
-        "relative z-10 flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-sm ps-2 pe-2 py-1.5 text-sm text-text-secondary outline-hidden select-none transition-colors duration-200 data-[state=checked]:font-medium data-[state=checked]:text-text-primary data-[highlighted]:text-secondary-foreground data-[state=checked]:data-[highlighted]:text-secondary-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-inherit [&_svg:not([class*='size-'])]:size-4",
+        "relative z-10 flex min-h-8 w-full min-w-0 cursor-pointer items-center justify-between gap-2 overflow-hidden whitespace-nowrap rounded-sm ps-2 pe-2 py-1.5 text-sm text-text-secondary outline-hidden select-none transition-colors duration-200 data-[state=checked]:font-medium data-[state=checked]:text-text-primary data-[highlighted]:text-secondary-foreground data-[state=checked]:data-[highlighted]:text-secondary-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-inherit [&_svg:not([class*='size-'])]:size-4",
         touchScreen.hasTouchCapability && 'data-[highlighted]:bg-secondary',
         isUnderSlab &&
           'text-secondary-foreground data-[state=checked]:text-secondary-foreground',
@@ -861,8 +915,11 @@ function SelectItem(props: SelectItemProps) {
       {...itemProps}
       dir={direction}
     >
-      <SelectPrimitive.ItemText className="min-w-0 flex-1 truncate text-start [&>*]:max-w-full [&>*]:min-w-0">
-        {children}
+      <SelectPrimitive.ItemText
+        data-slot="select-item-text"
+        className={SELECT_ITEM_TEXT_CLASS_NAME}
+      >
+        {renderSelectItemText(children)}
       </SelectPrimitive.ItemText>
       <span className="flex size-3.5 shrink-0 items-center justify-center">
         <SelectPrimitive.ItemIndicator>

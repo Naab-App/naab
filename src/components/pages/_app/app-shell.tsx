@@ -22,7 +22,6 @@ function useDeferredAppChrome() {
     const showChrome = () => setIsReady(true);
     const cancelSchedule = scheduleAfterFirstPaint(
       showChrome,
-      5000,
       FULL_APP_CHROME_DELAY_MS
     );
     const pointerOptions: AddEventListenerOptions = {
@@ -49,7 +48,7 @@ function useDeferredAppChrome() {
 
 export function AppShell() {
   const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
-  const isChromeReady = useDeferredAppChrome();
+  const deferredAppChrome = useDeferredAppChrome();
 
   if (isLoggingOut) {
     return (
@@ -59,7 +58,7 @@ export function AppShell() {
     );
   }
 
-  if (isChromeReady) {
+  if (deferredAppChrome) {
     return (
       <Suspense fallback={<Outlet />}>
         <LazyAppShellChrome>

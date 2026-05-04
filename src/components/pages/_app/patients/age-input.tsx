@@ -62,9 +62,7 @@ export const AgeInput = React.forwardRef<HTMLInputElement, AgeInputProps>(
           inputMode="numeric"
           autoComplete="off"
           maxLength={2}
-          placeholder={t(
-            'patients.patientDialog.dateOfBirthDayPlaceholder'
-          )}
+          placeholder={t('patients.patientDialog.dateOfBirthDayPlaceholder')}
           className={segmentInputClassName}
         />
         <span className="select-none text-text-tertiary">/</span>
@@ -78,9 +76,7 @@ export const AgeInput = React.forwardRef<HTMLInputElement, AgeInputProps>(
           inputMode="numeric"
           autoComplete="off"
           maxLength={2}
-          placeholder={t(
-            'patients.patientDialog.dateOfBirthMonthPlaceholder'
-          )}
+          placeholder={t('patients.patientDialog.dateOfBirthMonthPlaceholder')}
           className={segmentInputClassName}
         />
         <span className="select-none text-text-tertiary">/</span>
@@ -94,9 +90,7 @@ export const AgeInput = React.forwardRef<HTMLInputElement, AgeInputProps>(
           inputMode="numeric"
           autoComplete="off"
           maxLength={4}
-          placeholder={t(
-            'patients.patientDialog.dateOfBirthYearPlaceholder'
-          )}
+          placeholder={t('patients.patientDialog.dateOfBirthYearPlaceholder')}
           className={segmentInputClassName}
         />
       </div>

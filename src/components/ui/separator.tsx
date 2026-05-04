@@ -30,10 +30,7 @@ function Separator(props: SeparatorProps) {
   if (text && orientation === 'horizontal') {
     return (
       <div
-        className={cn(
-          'flex h-6 w-full items-center gap-3',
-          containerClassName
-        )}
+        className={cn('flex h-6 w-full items-center gap-3', containerClassName)}
       >
         <SeparatorPrimitive.Root
           data-slot="separator-root"

@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { StrictMode, createElement } from 'react';
 import {
   ensureLocaleLoaded,
   getBootstrapLocale,
@@ -8,6 +8,7 @@ import {
 import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
 import { convexDeploymentUrl, queryClient } from '@/lib/convex/client';
 import { queries as notificationQueries } from '@/lib/convex/data/notifications/queries';
+import { GC_TIME } from '@/lib/convex/query-timing';
 import { isPermissionError } from '@/lib/errors';
 import {
   restoreOfflineQueryCache,
@@ -46,6 +47,7 @@ import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
 const assetReloadParamKey = '__asset_reload';
 const assetReloadStorageKeyPrefix = 'naab:asset-reload-retry:';
 const assetReloadBuildToken = import.meta.env.VITE_BUILD_HASH || 'dev';
+const reactScanOptionsStorageKey = 'react-scan-options';
 const dynamicImportFailurePattern =
   /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
 const globalInteractiveBackgroundModuleWarmupLoaders =
@@ -79,7 +81,9 @@ async function warmNotificationPopoverData(): Promise<void> {
     limit: NOTIFICATIONS_POPOVER_LIMIT
   });
 
-  await queryClient.prefetchQuery(queryOptions).catch(() => undefined);
+  await queryClient
+    .prefetchQuery({ ...queryOptions, gcTime: GC_TIME.SHORT })
+    .catch(() => undefined);
 }
 
 function getAssetReloadAttemptKey(pathname: string) {
@@ -202,13 +206,49 @@ function registerAssetPreloadRecovery() {
   });
 }
 
-function initializeReactScanInDev() {
+function enablePersistedReactScanOptionsInDev() {
+  if (!import.meta.env.DEV || typeof window === 'undefined') {
+    return;
+  }
+
+  try {
+    const storedOptions = window.localStorage.getItem(
+      reactScanOptionsStorageKey
+    );
+    const parsedOptions: unknown = storedOptions
+      ? JSON.parse(storedOptions)
+      : {};
+    const nextOptions =
+      parsedOptions && typeof parsedOptions === 'object'
+        ? {
+            ...(parsedOptions as Record<string, unknown>),
+            enabled: true,
+            showToolbar: true
+          }
+        : {
+            enabled: true,
+            showToolbar: true
+          };
+
+    window.localStorage.setItem(
+      reactScanOptionsStorageKey,
+      JSON.stringify(nextOptions)
+    );
+  } catch {
+    void 0;
+  }
+}
+
+async function initializeReactScanInDev() {
   if (import.meta.env.DEV) {
-    void import('react-scan')
-      .then(({ scan }) => {
-        scan({ enabled: true });
-      })
-      .catch(() => undefined);
+    enablePersistedReactScanOptionsInDev();
+
+    const { scan } = await import('react-scan');
+
+    scan({
+      enabled: true,
+      showToolbar: true
+    });
   }
 }
 
@@ -243,7 +283,6 @@ const router = createRouter({
     }
 
     if (isPermissionError(error)) {
-      toast.error(i18n.t('errors.permissionDenied'));
       void router.navigate({ to: '/', replace: true });
 
       return;
@@ -329,19 +368,22 @@ function mountApp() {
 
   rootElement.innerHTML = '';
   ReactDOM.createRoot(rootElement).render(
-    <StrictMode>
-      <RootProviders>
-        <NavigationProgress router={router} />
-        <RouteWarmupCoordinator router={router} />
-        <RouterProvider router={router} />
-      </RootProviders>
-    </StrictMode>
+    createElement(
+      StrictMode,
+      null,
+      createElement(
+        RootProviders,
+        null,
+        createElement(NavigationProgress, { router }),
+        createElement(RouteWarmupCoordinator, { router }),
+        createElement(RouterProvider, { router })
+      )
+    )
   );
 }
 
 async function initApp() {
   registerAssetPreloadRecovery();
-  initializeReactScanInDev();
   await restoreOfflineQueryCache(queryClient).catch(() => undefined);
   preloadInitialAuthPage();
   await preloadInitialLocale().catch(() => undefined);
@@ -353,4 +395,7 @@ async function initApp() {
   scheduleNonCriticalStartupTasks();
 }
 
-void initApp();
+void (async () => {
+  await initializeReactScanInDev();
+  await initApp();
+})();

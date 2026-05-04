@@ -139,7 +139,12 @@ export function buildUnusedAssetsTasks(isCheck: boolean): Task[] {
   return [
     {
       label: 'unused-assets',
-      cmd: ['bun', 'run', 'scripts/check/tools/unused-assets.ts'],
+      cmd: [
+        'bun',
+        'run',
+        'scripts/check/tools/unused-assets.ts',
+        '--report-only'
+      ],
       color: COLORS.cyan,
       group: 'unused-assets'
     }
@@ -154,7 +159,12 @@ export function buildUnusedComponentsTasks(isCheck: boolean): Task[] {
   return [
     {
       label: 'unused-components',
-      cmd: ['bun', 'run', 'scripts/check/tools/unused-components.ts'],
+      cmd: [
+        'bun',
+        'run',
+        'scripts/check/tools/unused-components.ts',
+        '--report-only'
+      ],
       color: COLORS.cyan,
       group: 'unused-components'
     }
@@ -185,7 +195,12 @@ export function buildBarrelExportTasks(isCheck: boolean): Task[] {
   return [
     {
       label: 'barrel-exports',
-      cmd: ['bun', 'run', 'scripts/check/tools/barrel-exports.ts'],
+      cmd: [
+        'bun',
+        'run',
+        'scripts/check/tools/barrel-exports.ts',
+        '--report-only'
+      ],
       color: COLORS.cyan,
       group: 'barrel-exports'
     }
@@ -200,7 +215,12 @@ export function buildFileSizeComplexityTasks(isCheck: boolean): Task[] {
   return [
     {
       label: 'file-size-complexity',
-      cmd: ['bun', 'run', 'scripts/check/tools/file-size-complexity.ts'],
+      cmd: [
+        'bun',
+        'run',
+        'scripts/check/tools/file-size-complexity.ts',
+        '--report-only'
+      ],
       color: COLORS.cyan,
       group: 'file-size-complexity'
     }

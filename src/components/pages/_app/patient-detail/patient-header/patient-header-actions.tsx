@@ -6,7 +6,6 @@ import {
   FileArrowUpIcon,
   PencilSimpleIcon,
   PhoneIcon,
-  QrCodeIcon,
   UsersFourIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -32,13 +31,6 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
     return null;
   }
 
-  const hasLinkToken = !!patient.linkToken;
-  const handleActionsMenuOpenChange = (open: boolean) => {
-    if (!open || !hasLinkToken) {
-      return;
-    }
-    void props.patientHeader.prefetchQrDialog();
-  };
   const priorityActionKeys: PriorityActionKey[] = [];
   if (props.patientHeader.canCreateVisit) {
     priorityActionKeys.push('addVisit');
@@ -94,7 +86,7 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
             }
           >
             <span className="hidden sm:inline">
-              {t('patientDetail.callAction')}
+              {props.patientHeader.phoneActionLabel}
             </span>
           </TooltipTrigger>
           <TooltipPopup>
@@ -115,7 +107,7 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
           </span>
         </Button>
       )}
-      <Menu onOpenChange={handleActionsMenuOpenChange}>
+      <Menu>
         <MenuTrigger
           render={
             <IconButton
@@ -154,7 +146,7 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
               onClick={props.patientHeader.handlePhoneCallClick}
             >
               <PhoneIcon className="size-4" />
-              {t('patientDetail.callAction')}
+              {props.patientHeader.phoneActionLabel}
             </MenuItem>
           )}
           {overflowPriorityActionKeys.includes('uploadFiles') && (
@@ -164,15 +156,6 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
             >
               <FileArrowUpIcon className="size-4" />
               {t('patientDetail.uploadFilesAction')}
-            </MenuItem>
-          )}
-          {hasLinkToken && (
-            <MenuItem
-              className="cursor-pointer"
-              onClick={props.patientHeader.openQrDialog}
-            >
-              <QrCodeIcon className="size-4" />
-              {t('patientDetail.linkCode.qrTitle')}
             </MenuItem>
           )}
           {props.patientHeader.canManageFamily && (

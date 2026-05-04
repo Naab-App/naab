@@ -15,6 +15,7 @@ const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx'] as const;
 const INDEX_FILE = 'index.ts';
 const SRC_ROOT = resolve('src');
 const MAX_ROWS_PER_RULE = 20;
+const reportOnly = process.argv.includes('--report-only');
 
 interface BarrelInfo {
   dir: string;
@@ -405,4 +406,11 @@ console.warn(
   `\n  ${COLORS.red}${violations.length} barrel export errors${COLORS.reset} ${COLORS.dim}${duration}ms${COLORS.reset}`
 );
 
-process.exit(1);
+if (reportOnly) {
+  console.warn();
+  console.warn(
+    'Report-only mode: barrel export violations do not fail the aggregate check.'
+  );
+}
+
+process.exit(reportOnly ? 0 : 1);

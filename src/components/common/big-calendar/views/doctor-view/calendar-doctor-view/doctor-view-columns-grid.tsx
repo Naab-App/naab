@@ -4,7 +4,6 @@ import type {
   CalendarEvent,
   WorkingHours
 } from '@/@types/common/big-calendar';
-import { CalendarTimeline } from '@/components/common/big-calendar/shared/calendar-timeline';
 import { DoctorColumn } from '@/components/common/big-calendar/views/doctor-view/doctor-column';
 import { ActiveDropOverlayLayer } from '@/components/common/big-calendar/views/doctor-view/doctor-drop-overlay';
 import type {
@@ -17,7 +16,6 @@ const EMPTY_SEGMENTS: CalendarEventRenderSegment[] = [];
 interface DoctorViewColumnsGridProps {
   doctors: CalendarDoctor[];
   hours: number[];
-  visibleHoursEndExclusive?: number;
   totalRowsHeight: number;
   totalColumnsWidth: number;
   columnWidth: number;
@@ -26,7 +24,6 @@ interface DoctorViewColumnsGridProps {
   selectedTimeZone: string;
   selectedDayIndex: number;
   selectedDayWindow: CalendarDayWindow | null;
-  timelineDays: Date[];
   workingHours: WorkingHours;
   disableDragDrop?: boolean;
   segmentsByDoctorId: Map<string, CalendarEventRenderSegment[]>;
@@ -57,8 +54,6 @@ interface DoctorViewColumnsGridProps {
 
 export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
   const earliestEventHour = props.hours[0] ?? 0;
-  const visibleHoursEndExclusive =
-    props.visibleHoursEndExclusive ?? props.hours.at(-1)! + 1;
 
   return (
     <div
@@ -68,12 +63,6 @@ export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
         height: `${props.totalRowsHeight}px`
       }}
     >
-      <CalendarTimeline
-        firstVisibleHour={earliestEventHour}
-        lastVisibleHour={visibleHoursEndExclusive}
-        days={props.timelineDays}
-        timeZone={props.selectedTimeZone}
-      />
       {props.doctors.map((doctor, doctorIndex) => {
         const doctorId = doctor.id;
         const allDoctorSegments =

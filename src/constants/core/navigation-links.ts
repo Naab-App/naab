@@ -8,6 +8,7 @@ import {
   IdentificationBadgeIcon,
   PackageIcon,
   PillIcon,
+  ShieldCheckIcon,
   StethoscopeIcon,
   UsersFourIcon,
   UsersIcon,
@@ -17,6 +18,14 @@ import { INVOICES_VIEW_REQUIREMENT } from '@/constants/core/invoice-requirements
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT } from '@/constants/core/visits-treatment-plans-requirements';
 import type { NavigationLinkConfig } from '@/hooks/pages/_app/side-bar/navigation-links';
+
+export const ADMIN_LINKS: NavigationLinkConfig[] = [
+  {
+    icon: ShieldCheckIcon,
+    labelKey: 'commandPalette.items.adminUsers',
+    href: '/users'
+  }
+];
 
 export const PATIENT_LINKS: NavigationLinkConfig[] = [
   {

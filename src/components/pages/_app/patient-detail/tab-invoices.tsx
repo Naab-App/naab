@@ -20,7 +20,6 @@ export function TabInvoices(props: TabInvoicesProps) {
     <InvoicePaymentsExpansionRow
       payments={invoice.payments}
       colSpan={colSpan}
-      invoiceId={invoice.id}
       invoice={invoice}
     />
   );

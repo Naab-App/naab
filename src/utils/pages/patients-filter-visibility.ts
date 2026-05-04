@@ -10,16 +10,18 @@ interface PatientFilterVisibilityPatient {
   lastVisitAt: string | null;
 }
 
-interface PatientFilterVisibilityParams<TPatient extends PatientFilterVisibilityPatient> {
+interface PatientFilterVisibilityParams<
+  TPatient extends PatientFilterVisibilityPatient
+> {
   patient: TPatient;
   tabFilter: PatientActivityFilter;
   referenceTimestamp: number;
   advancedFilters?: Pick<AdvancedFiltersResultHook, 'filterData' | 'isActive'>;
 }
 
-function patientMatchesTabFilter<TPatient extends PatientFilterVisibilityPatient>(
-  params: PatientFilterVisibilityParams<TPatient>
-): boolean {
+function patientMatchesTabFilter<
+  TPatient extends PatientFilterVisibilityPatient
+>(params: PatientFilterVisibilityParams<TPatient>): boolean {
   if (params.tabFilter === DEFAULT_PATIENT_ACTIVITY_FILTER) {
     return true;
   }

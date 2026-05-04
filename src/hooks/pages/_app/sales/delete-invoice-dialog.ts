@@ -14,18 +14,18 @@ export type UseDeleteInvoiceDialogHook = ReturnType<
 
 export function useDeleteInvoiceDialog() {
   const { t } = useTranslation();
-  const dialogState = useEntityDialogState<InvoiceListItem>();
+  const entityDialogState = useEntityDialogState<InvoiceListItem>();
   const deleteInvoice = invoiceHooks.useDeleteInvoice();
   const [transferPaidAmountToBalance, setTransferPaidAmountToBalance] =
     useState(false);
-  const invoice = dialogState.item;
+  const invoice = entityDialogState.item;
   const openDialog = (nextInvoice: InvoiceListItem) => {
     setTransferPaidAmountToBalance(false);
-    dialogState.open(nextInvoice);
+    entityDialogState.open(nextInvoice);
   };
   const closeDialog = () => {
     setTransferPaidAmountToBalance(false);
-    dialogState.close();
+    entityDialogState.close();
   };
   const confirmDelete = () => {
     if (!invoice) {
@@ -49,7 +49,7 @@ export function useDeleteInvoiceDialog() {
   };
 
   return {
-    isOpen: dialogState.isOpen,
+    isOpen: entityDialogState.isOpen,
     invoice,
     canDelete: !!invoice,
     transferPaidAmountToBalance,

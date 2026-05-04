@@ -42,6 +42,8 @@ interface VariableTextareaProps extends EditorVariantProps {
   onChange: (value: string) => void;
   variables: VariableDefinition[];
   placeholder?: string;
+  previewValue?: string;
+  topEndAdornment?: React.ReactNode;
   disabled?: boolean;
   autoFocus?: boolean;
   className?: string;
@@ -292,7 +294,7 @@ function VariableTextarea(props: VariableTextareaProps) {
       <div className="relative">
         <div
           ref={vt.editorRef}
-          contentEditable={!props.disabled}
+          contentEditable={!props.disabled && props.previewValue === undefined}
           suppressContentEditableWarning
           role="textbox"
           data-slot="variable-textarea"
@@ -309,8 +311,30 @@ function VariableTextarea(props: VariableTextareaProps) {
           onPaste={vt.handlePaste}
           onBlur={vt.handleBlur}
         />
-        {vt.isEmpty && props.placeholder ? (
-          <span className="pointer-events-none absolute inset-0 px-3 py-2 text-sm leading-[23.6px] text-text-tertiary">
+        {props.previewValue !== undefined ? (
+          <div
+            data-slot="variable-textarea-preview"
+            className={cn(
+              editorVariants({ variant: resolvedVariant }),
+              props.className,
+              'pointer-events-none absolute inset-0 z-10'
+            )}
+          >
+            {props.previewValue}
+          </div>
+        ) : null}
+        {props.topEndAdornment ? (
+          <div className="absolute top-2 end-2 z-20">
+            {props.topEndAdornment}
+          </div>
+        ) : null}
+        {vt.isEmpty && props.placeholder && props.previewValue === undefined ? (
+          <span
+            className={cn(
+              'pointer-events-none absolute inset-0 px-3 py-2 text-sm leading-[23.6px] text-text-tertiary',
+              props.topEndAdornment && 'pe-12'
+            )}
+          >
             {props.placeholder}
           </span>
         ) : null}

@@ -50,8 +50,12 @@ export const criticalAuthResources = {
           'Login is temporarily unavailable. Please try again later.',
         default: 'Login failed. Please try again.'
       },
+      convex: {
+        ACCOUNT_DISABLED: 'This account has been disabled.'
+      },
       codes: {
         INVALID_CREDENTIALS: 'Invalid email or password. Please try again.',
+        ACCOUNT_DISABLED: 'This account has been disabled.',
         INVALID_EMAIL_OR_PASSWORD:
           'Invalid email or password. Please try again.',
         INVALID_PASSWORD: 'Invalid password. Please try again.',
@@ -114,8 +118,12 @@ export const criticalAuthResources = {
           'تسجيل الدخول غير متاح مؤقتاً. يرجى المحاولة لاحقاً.',
         default: 'فشل تسجيل الدخول. يرجى المحاولة مرة أخرى.'
       },
+      convex: {
+        ACCOUNT_DISABLED: 'تم تعطيل هذا الحساب.'
+      },
       codes: {
         INVALID_CREDENTIALS: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+        ACCOUNT_DISABLED: 'تم تعطيل هذا الحساب.',
         INVALID_EMAIL_OR_PASSWORD:
           'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
         INVALID_PASSWORD: 'كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.',

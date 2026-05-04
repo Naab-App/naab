@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
+import type { FilterGroup } from '@/@types/common/advanced-filters';
 import type { FilterView } from '@/@types/common/components/data-table/advanced-filters/advanced-filter-builder';
 import { hooks as savedFiltersHooks } from '@/lib/convex/data/saved-filters';
 import {
@@ -25,8 +26,8 @@ import {
   type AdvancedFiltersResultHook,
   useAdvancedFiltersSelector
 } from '@/hooks/common/advanced-filters';
-import { cn } from '@/utils/common/cn';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import { cn } from '@/utils/common/cn';
 import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
 
 function ViewSwitchIconButton(props: {
@@ -71,10 +72,23 @@ interface AdvancedFilterBuilderProps {
   onDialogClose?: () => void;
 }
 
+function buildSavedFilterData(
+  advancedFilters: AdvancedFiltersResultHook,
+  root: FilterGroup
+) {
+  const savedFilterContext = advancedFilters.getSavedFilterContext();
+
+  return {
+    root,
+    serialized: serializeFilterForBackend(root),
+    ...(savedFilterContext ? { context: savedFilterContext } : {})
+  };
+}
+
 function FilterEmptyState(props: {
   onAddRule: () => void;
   onViewSaved: () => void;
-  hasFeature: boolean;
+  hasSavedFilters: boolean;
 }) {
   const { t } = useTranslation();
 
@@ -101,7 +115,7 @@ function FilterEmptyState(props: {
           {t('common.advancedFilter.emptyState.add')}
         </div>
       </button>
-      {props.hasFeature && (
+      {props.hasSavedFilters && (
         <button
           type="button"
           onClick={props.onViewSaved}
@@ -128,7 +142,10 @@ function FilterEmptyState(props: {
 }
 
 function FilterBuilderContent(
-  props: AdvancedFilterBuilderProps & { onViewSaved: () => void }
+  props: AdvancedFilterBuilderProps & {
+    hasSavedFilters: boolean;
+    onViewSaved: () => void;
+  }
 ) {
   const { t } = useTranslation();
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
@@ -144,6 +161,10 @@ function FilterBuilderContent(
     props.advancedFilters,
     (snapshot) => snapshot.savedFilter
   );
+  const savedFilterSource = useAdvancedFiltersSelector(
+    props.advancedFilters,
+    (snapshot) => snapshot.savedFilterSource
+  );
   const feature = useAdvancedFiltersSelector(
     props.advancedFilters,
     (snapshot) => snapshot.feature
@@ -152,14 +173,15 @@ function FilterBuilderContent(
   const createMutation = savedFiltersHooks.useCreateSavedFilter({
     onSuccess: (data) => {
       props.advancedFilters.setSavedFilter({ id: data.id, name: data.name });
-      handleSaveDialogOpenChange(false);
     }
   });
 
   const updateMutation = savedFiltersHooks.useUpdateSavedFilter({
     onSuccess: (data) => {
-      props.advancedFilters.setSavedFilter({ id: data.id, name: data.name });
-      handleSaveDialogOpenChange(false);
+      props.advancedFilters.setSavedFilter(
+        { id: data.id, name: data.name },
+        savedFilterSource ?? 'manual'
+      );
     }
   });
 
@@ -183,26 +205,46 @@ function FilterBuilderContent(
   const handleSave = (name: string) => {
     if (!feature) return;
 
-    const savedFilterContext = props.advancedFilters.getSavedFilterContext();
-    const filterData = {
-      root: root,
-      serialized: serializeFilterForBackend(root),
-      ...(savedFilterContext ? { context: savedFilterContext } : {})
-    };
+    const filterData = buildSavedFilterData(props.advancedFilters, root);
 
     if (savedFilter) {
-      updateMutation.mutate({
-        filterId: savedFilter.id,
-        body: { name, filterData }
-      });
+      updateMutation.mutate(
+        {
+          filterId: savedFilter.id,
+          body: { name, filterData }
+        },
+        {
+          onSuccess: () => handleSaveDialogOpenChange(false)
+        }
+      );
     } else {
-      createMutation.mutate({ name, feature, filterData });
+      createMutation.mutate(
+        { name, feature, filterData },
+        {
+          onSuccess: () => handleSaveDialogOpenChange(false)
+        }
+      );
     }
   };
 
   const handleApplyAndClose = () => {
     if (hasPendingChanges) {
       props.advancedFilters.apply();
+    }
+    if (hasPendingChanges && savedFilter && feature && canSave) {
+      updateMutation.mutate(
+        {
+          filterId: savedFilter.id,
+          body: {
+            filterData: buildSavedFilterData(props.advancedFilters, root)
+          }
+        },
+        {
+          onSuccess: () => props.onClose?.()
+        }
+      );
+
+      return;
     }
     props.onClose?.();
   };
@@ -298,7 +340,7 @@ function FilterBuilderContent(
                 tooltip={t('common.advancedFilter.save')}
               />
             ))}
-          {feature && (
+          {feature && props.hasSavedFilters && (
             <ViewSwitchIconButton
               variant="outline"
               size="equal"
@@ -339,7 +381,16 @@ export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
     props.advancedFilters,
     (snapshot) => snapshot.feature
   );
+  const savedFilter = useAdvancedFiltersSelector(
+    props.advancedFilters,
+    (snapshot) => snapshot.savedFilter
+  );
+  const savedFiltersQuery = savedFiltersHooks.useGetSavedFilters(
+    feature ? { feature } : undefined
+  );
   const isEmpty = root.items.length === 0;
+  const hasSavedFilters =
+    !!feature && (!!savedFilter || (savedFiltersQuery.data?.length ?? 0) > 0);
   const [forcedView, setForcedView] = useState<FilterView | null>(null);
 
   const activeView: FilterView = forcedView ?? (isEmpty ? 'empty' : 'builder');
@@ -370,12 +421,13 @@ export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
         <FilterEmptyState
           onAddRule={handleViewBuilder}
           onViewSaved={handleViewSaved}
-          hasFeature={!!feature}
+          hasSavedFilters={hasSavedFilters}
         />
       )}
       {activeView === 'builder' && (
         <FilterBuilderContent
           advancedFilters={props.advancedFilters}
+          hasSavedFilters={hasSavedFilters}
           onClose={props.onClose}
           onDialogOpen={props.onDialogOpen}
           onDialogClose={props.onDialogClose}

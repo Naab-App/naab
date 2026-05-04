@@ -30,7 +30,9 @@ export function BulkDeleteAttachmentsDialog(
       isLoading={props.patientAttachments.isBulkDeleting}
       showCloseButton={!props.patientAttachments.isBulkDeleting}
       cancelLabel={t('patientDetail.attachments.bulkDeleteDialog.cancelButton')}
-      confirmLabel={t('patientDetail.attachments.bulkDeleteDialog.confirmButton')}
+      confirmLabel={t(
+        'patientDetail.attachments.bulkDeleteDialog.confirmButton'
+      )}
       onConfirm={props.attachmentsSection.confirmBulkDelete}
     />
   );

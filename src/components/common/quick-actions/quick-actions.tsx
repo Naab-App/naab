@@ -1,6 +1,8 @@
+import { useCallback, useState } from 'react';
 import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
 import { SignOutIcon, TranslateIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { createDynamicTooltipHandle } from '@/components/common/dynamic-tooltip';
 import {
   IconButton,
   IconButtonTooltipGroup
@@ -16,10 +18,16 @@ interface QuickActionsProps {
 export function QuickActions(props: QuickActionsProps) {
   const { t } = useTranslation();
   const { toggleLanguage } = useAuth();
+  const [tooltipHandle] = useState(createDynamicTooltipHandle);
+
+  const handleToggleLanguage = useCallback(() => {
+    tooltipHandle.close();
+    toggleLanguage();
+  }, [toggleLanguage, tooltipHandle]);
 
   return (
     <div className="absolute top-3 start-3 z-20 flex gap-x-2">
-      <IconButtonTooltipGroup side="bottom">
+      <IconButtonTooltipGroup handle={tooltipHandle} side="bottom">
         {props.showSignOut && props.onSignOut && (
           <IconButton
             variant="lightDestructive"
@@ -37,7 +45,7 @@ export function QuickActions(props: QuickActionsProps) {
           <IconButton
             variant="ghost"
             size="equal"
-            onClick={toggleLanguage}
+            onClick={handleToggleLanguage}
             icon={TranslateIcon}
             iconProps={{ weight: 'regular' }}
             tooltip={t('common.tooltips.changeLanguage')}

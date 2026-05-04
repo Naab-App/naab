@@ -10,20 +10,24 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { useCenterPanel } from '@/hooks/pages/_app/patient-detail/center-panel';
+import type { TreatmentDragStore } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram-drag-store';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { cn } from '@/utils/common/cn';
 
 interface CenterPanelProps {
   diagram: TeethDiagramHook;
-  isDragActive: boolean;
-  isToothDropDisabled?: (toothNumber: number) => boolean;
+  treatmentDragStore: TreatmentDragStore;
+  getIsTreatmentDropDisabled: (
+    toothNumber: number,
+    treatmentId: string
+  ) => boolean;
+  showNumbers?: boolean;
 }
 
 function CenterPanelComponent(props: CenterPanelProps) {
-  const { diagram, isDragActive, isToothDropDisabled } = props;
+  const { diagram } = props;
   const centerPanel = useCenterPanel({ diagram });
   const diagramRef = useRef(diagram);
-  const isToothDropDisabledRef = useRef(isToothDropDisabled);
   const {
     closePopover,
     handlePopoverOpenChange,
@@ -36,7 +40,6 @@ function CenterPanelComponent(props: CenterPanelProps) {
   } = centerPanel;
 
   diagramRef.current = diagram;
-  isToothDropDisabledRef.current = isToothDropDisabled;
 
   const renderToothWrapper = useCallback(
     (toothNumber: number, toothElement: ReactNode) => {
@@ -49,14 +52,10 @@ function CenterPanelComponent(props: CenterPanelProps) {
         <DroppableToothWrapper
           key={toothNumber}
           toothNumber={toothNumber}
-          isDragActive={isDragActive}
-          isDropDisabled={
-            isToothDropDisabledRef.current?.(toothNumber) ?? false
-          }
+          treatmentDragStore={props.treatmentDragStore}
+          getIsTreatmentDropDisabled={props.getIsTreatmentDropDisabled}
         >
-          {isDragActive ? (
-            toothElement
-          ) : canOpenToothSheet ? (
+          {canOpenToothSheet ? (
             <Popover
               open={isPopoverOpen}
               onOpenChange={(isOpen) =>
@@ -97,8 +96,9 @@ function CenterPanelComponent(props: CenterPanelProps) {
     },
     [
       closePopover,
+      props.getIsTreatmentDropDisabled,
+      props.treatmentDragStore,
       handlePopoverOpenChange,
-      isDragActive,
       isMobile,
       openPopoverTooth,
       toothHasTreatments,
@@ -107,14 +107,16 @@ function CenterPanelComponent(props: CenterPanelProps) {
   );
 
   return (
-    <div className="relative flex h-full flex-col items-center justify-center overflow-auto p-4 hide-scrollbar">
+    <div className="relative flex h-full w-full min-h-0 min-w-0 flex-col items-center justify-center overflow-auto p-4 hide-scrollbar">
       <TeethSchema
         selectedTooth={openPopoverTooth}
         onToothSelect={diagram.selectTooth}
         teethData={teethData}
         treatmentCatalogMap={treatmentCatalogMap}
+        dentition={diagram.activeDentition}
         getToothHasHoverEffect={toothHasTreatments}
         renderToothWrapper={renderToothWrapper}
+        showNumbers={props.showNumbers ?? true}
       />
     </div>
   );
@@ -125,11 +127,15 @@ function areCenterPanelPropsEqual(
   nextProps: CenterPanelProps
 ): boolean {
   return (
-    previousProps.isDragActive === nextProps.isDragActive &&
-    previousProps.isToothDropDisabled === nextProps.isToothDropDisabled &&
+    previousProps.showNumbers === nextProps.showNumbers &&
+    previousProps.treatmentDragStore === nextProps.treatmentDragStore &&
+    previousProps.getIsTreatmentDropDisabled ===
+      nextProps.getIsTreatmentDropDisabled &&
     previousProps.diagram.selectedToothNumber ===
       nextProps.diagram.selectedToothNumber &&
     previousProps.diagram.selectTooth === nextProps.diagram.selectTooth &&
+    previousProps.diagram.activeDentition ===
+      nextProps.diagram.activeDentition &&
     previousProps.diagram.toothTreatmentMap ===
       nextProps.diagram.toothTreatmentMap &&
     previousProps.diagram.treatmentsCatalog ===

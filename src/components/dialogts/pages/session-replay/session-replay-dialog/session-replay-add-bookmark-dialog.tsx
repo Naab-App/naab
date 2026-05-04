@@ -24,7 +24,7 @@ function SessionReplayAddBookmarkFormFields(props: {
   isSubmitting: boolean;
   onSubmit: SessionReplayAddBookmarkDialogProps['onSubmit'];
 }) {
-  const formId = useDialogWrapperFormId();
+  const dialogWrapperFormId = useDialogWrapperFormId();
   const { t } = useTranslation();
 
   const handleSubmit = (event: FormEvent) => {
@@ -38,7 +38,7 @@ function SessionReplayAddBookmarkFormFields(props: {
 
   return (
     <form
-      id={formId}
+      id={dialogWrapperFormId}
       onSubmit={handleSubmit}
       className="flex flex-col gap-6"
     >

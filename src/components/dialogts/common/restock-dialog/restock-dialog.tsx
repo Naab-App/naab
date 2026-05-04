@@ -40,6 +40,7 @@ export function RestockDialog(props: RestockDialogProps) {
       title={t('stock.restockDialog.title')}
       icon={PackageIcon}
       maxWidth="md:max-w-[500px]"
+      allowContentOverflow
       cancelLabel={t('stock.restockDialog.cancel')}
       confirmLabel={t('stock.restockDialog.confirm')}
       onConfirm={restockDialog.handleSubmit}
@@ -61,6 +62,7 @@ export function RestockDialog(props: RestockDialogProps) {
           <div className="border border-border-default rounded-xl overflow-hidden">
             <RestockTable
               items={restockDialog.items}
+              contentMinHeight={restockDialog.tableContentMinHeight}
               onUpdateQuantity={restockDialog.updateQuantity}
             />
           </div>

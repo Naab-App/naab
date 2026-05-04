@@ -49,6 +49,27 @@ export type RestoreSubscriptionResponse = FunctionReturnType<
   typeof api.subscriptions.restore
 >;
 
+export type AdminActivateClinicPlanRequest = UnbrandConvexIds<
+  FunctionArgs<typeof api.subscriptions.adminActivatePlan>
+>;
+export type AdminActivateClinicPlanResponse = FunctionReturnType<
+  typeof api.subscriptions.adminActivatePlan
+>;
+
+export type AdminExtendUserTrialRequest = UnbrandConvexIds<
+  FunctionArgs<typeof api.subscriptions.adminExtendUserTrial>
+>;
+export type AdminExtendUserTrialResponse = FunctionReturnType<
+  typeof api.subscriptions.adminExtendUserTrial
+>;
+
+export type AdminEndUserTrialRequest = UnbrandConvexIds<
+  FunctionArgs<typeof api.subscriptions.adminEndUserTrial>
+>;
+export type AdminEndUserTrialResponse = FunctionReturnType<
+  typeof api.subscriptions.adminEndUserTrial
+>;
+
 export interface SubscriptionsQueryOptions {
   enabled?: boolean;
 }

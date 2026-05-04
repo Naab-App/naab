@@ -3,7 +3,6 @@ import { IS_WAITLIST_ROUTE_GATE_DISABLED } from '@/constants/core/waitlist-admin
 const WAITLIST_ADMIN_STORAGE_KEY = 'admin';
 const WAITLIST_ADMIN_STORAGE_VALUE = 'admin';
 
-
 export { IS_WAITLIST_ROUTE_GATE_DISABLED } from '@/constants/core/waitlist-admin-bypass';
 
 export function enableWaitlistAdminBypass(): void {
@@ -20,7 +19,6 @@ export function enableWaitlistAdminBypass(): void {
     void 0;
   }
 }
-
 
 export function hasWaitlistAdminBypass(): boolean {
   if (IS_WAITLIST_ROUTE_GATE_DISABLED) {

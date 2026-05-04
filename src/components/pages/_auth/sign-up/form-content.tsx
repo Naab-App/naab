@@ -35,9 +35,7 @@ export function FormContent(props: FormContentProps) {
             name="firstName"
             render={({ field }) => (
               <FormItem className="flex-1">
-                <FormLabel>
-                  {t('signUp.formContent.firstNameLabel')}
-                </FormLabel>
+                <FormLabel>{t('signUp.formContent.firstNameLabel')}</FormLabel>
                 <FormControl>
                   <Input
                     id="firstName"
@@ -57,9 +55,7 @@ export function FormContent(props: FormContentProps) {
             name="lastName"
             render={({ field }) => (
               <FormItem className="flex-1">
-                <FormLabel>
-                  {t('signUp.formContent.lastNameLabel')}
-                </FormLabel>
+                <FormLabel>{t('signUp.formContent.lastNameLabel')}</FormLabel>
                 <FormControl>
                   <Input
                     id="lastName"
@@ -79,9 +75,7 @@ export function FormContent(props: FormContentProps) {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>
-                {t('signUp.formContent.emailLabel')}
-              </FormLabel>
+              <FormLabel>{t('signUp.formContent.emailLabel')}</FormLabel>
               <FormControl>
                 <Input
                   id="email"
@@ -102,9 +96,7 @@ export function FormContent(props: FormContentProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>
-                {t('signUp.formContent.passwordLabel')}
-              </FormLabel>
+              <FormLabel>{t('signUp.formContent.passwordLabel')}</FormLabel>
               <FormControl>
                 <PasswordInputWithStrength
                   id="password"

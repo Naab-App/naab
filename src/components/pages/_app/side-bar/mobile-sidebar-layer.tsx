@@ -10,7 +10,9 @@ import {
   useNavigationLinks,
   useSidebarNavPathnameSync
 } from '@/hooks/pages/_app/side-bar/navigation-links';
+import { useSuperAdminModeSwitch } from '@/hooks/pages/_app/side-bar/super-admin-mode-switch';
 import { useUpgradeReminder } from '@/hooks/pages/_app/side-bar/upgrade-reminder';
+import { useUserModeSwitch } from '@/hooks/pages/_app/side-bar/user-mode-switch';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 
 const LINK_CONFIGS = {
@@ -60,6 +62,14 @@ export function MobileSidebarLayer(props: MobileSidebarLayerProps) {
   const upgradeReminder = useUpgradeReminder({
     sidebar: mobileSidebar
   });
+  const superAdminModeSwitch = useSuperAdminModeSwitch({
+    sidebar: mobileSidebar,
+    onNavigate: props.sidebar.closeMobile
+  });
+  const userModeSwitch = useUserModeSwitch({
+    sidebar: mobileSidebar,
+    onNavigate: props.sidebar.closeMobile
+  });
   const clinicSwitcher = useClinicSwitcher();
 
   return (
@@ -73,6 +83,8 @@ export function MobileSidebarLayer(props: MobileSidebarLayerProps) {
         navigationLinks={navigationLinks}
         tooltipSide={tooltipSide}
         upgradeReminder={upgradeReminder}
+        superAdminModeSwitch={superAdminModeSwitch}
+        userModeSwitch={userModeSwitch}
         clinicSwitcher={clinicSwitcher}
       />
     </DeferredLazyRender>

@@ -737,7 +737,8 @@ export function useOptionalAdvancedFiltersSelector<TSelected>(
 ): TSelected {
   return useSyncExternalStore(
     advancedFilters?.subscribe ?? (() => () => undefined),
-    () => (advancedFilters ? selector(advancedFilters.getSnapshot()) : fallback),
+    () =>
+      advancedFilters ? selector(advancedFilters.getSnapshot()) : fallback,
     () => (advancedFilters ? selector(advancedFilters.getSnapshot()) : fallback)
   );
 }

@@ -13,8 +13,6 @@ export function DeleteVisitDialog(props: DeleteVisitDialogProps) {
   const dialog = props.dialog;
   const visitsCount = dialog.events.length;
   const isBulkDelete = visitsCount > 1;
-  const patientName =
-    dialog.events[0]?.patientName?.trim() || t('bigCalendar.unknownPatient');
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
@@ -38,9 +36,7 @@ export function DeleteVisitDialog(props: DeleteVisitDialogProps) {
           ? t('bigCalendar.deleteVisitDialog.descriptionMultiple', {
               count: visitsCount
             })
-          : t('bigCalendar.deleteVisitDialog.description', {
-              name: patientName
-            })
+          : t('bigCalendar.deleteVisitDialog.description')
       }
       isLoading={false}
       showCloseButton
