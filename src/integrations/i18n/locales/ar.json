@@ -202,7 +202,8 @@
         "title": "حفظ الفلتر",
         "editTitle": "إعادة تسمية الفلتر",
         "nameLabel": "اسم الفلتر",
-        "namePlaceholder": "أدخل اسم الفلتر"
+        "namePlaceholder": "أدخل اسم الفلتر",
+        "nameMaxLength": "يجب ألا يتجاوز اسم الفلتر {{max}} حرفاً."
       },
       "save": "حفظ",
       "saveChanges": "حفظ التغييرات",
@@ -818,6 +819,7 @@
       "email": "البريد الإلكتروني",
       "role": "الدور",
       "clinics": "العيادات",
+      "plan": "الباقة",
       "joinedAt": "تاريخ الانضمام",
       "lastSeenAt": "آخر تسجيل دخول",
       "archivedAt": "تاريخ الأرشفة"
@@ -890,6 +892,7 @@
       "noClinics": "لا توجد عيادات",
       "noClinicsDescription": "هذا المستخدم ليس عضوًا في أي عيادة.",
       "planPlaceholder": "اختر باقة",
+      "removeFreeTrial": "إنهاء الفترة التجريبية عند الحفظ",
       "saved_zero": "لم يتم تحديث أي باقة",
       "saved_one": "تم تحديث الباقة بنجاح",
       "saved_two": "تم تحديث باقتين بنجاح",
@@ -1266,6 +1269,7 @@
       "ROLE_NAME_LENGTH_INVALID": "يجب أن يتكون اسم الدور من 2 إلى 50 حرفاً.",
       "ROLE_DESCRIPTION_TOO_LONG": "وصف الدور طويل جداً.",
       "ROLE_DOES_NOT_BELONG_TO_CLINIC": "الدور المحدد لا ينتمي إلى هذه العيادة.",
+      "SAVED_FILTER_NAME_LENGTH_INVALID": "يجب ألا يزيد اسم الفلتر عن 20 حرفاً.",
       "INTERNAL": "حدث خطأ ما من جانبنا. يرجى المحاولة لاحقاً.",
       "EMAIL_DELIVERY_FAILED": "فشل إرسال البريد الإلكتروني. يرجى المحاولة لاحقاً."
     },

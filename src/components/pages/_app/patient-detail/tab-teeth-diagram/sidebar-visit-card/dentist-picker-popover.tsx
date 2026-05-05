@@ -1,21 +1,9 @@
-import { type PointerEvent, useCallback, useRef, useState } from 'react';
 import type { VisitResponse } from '@/lib/convex/data/visits';
 import { CheckIcon, UserIcon } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
-import {
-  FloatingListSlabLayer,
-  type FloatingSlabState,
-  getFloatingSlabLayout,
-  isSlabOverItem
-} from '@/components/ui/floating-list-slab';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger
-} from '@/components/ui/popover';
-import { useTouchScreen } from '@/hooks/common/touch-screen';
+import { Combobox } from '@/components/ui/combobox';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { cn } from '@/utils/common/cn';
 
@@ -35,24 +23,8 @@ interface DentistPickerPopoverProps {
 }
 
 export function DentistPickerPopover(props: DentistPickerPopoverProps) {
-  const touchScreen = useTouchScreen();
-  const listRef = useRef<HTMLDivElement>(null);
-  const [slab, setSlab] = useState<FloatingSlabState | null>(null);
-
-  const handleOptionHighlight = useCallback(
-    (event: PointerEvent<HTMLButtonElement>, dentistId: string) => {
-      if (!listRef.current) return;
-
-      setSlab({
-        layout: getFloatingSlabLayout(event.currentTarget, listRef.current),
-        itemKey: dentistId
-      });
-    },
-    []
-  );
-
   return (
-    <Popover
+    <Combobox
       open={props.isOpen}
       onOpenChange={(open) => {
         if (props.interactionDisabled && open) {
@@ -60,8 +32,19 @@ export function DentistPickerPopover(props: DentistPickerPopoverProps) {
         }
         props.onOpenChange(open);
       }}
-    >
-      <PopoverTrigger asChild>
+      disabled={props.interactionDisabled}
+      items={props.dentists}
+      value={props.visit.dentistId}
+      onValueChange={props.onSelect}
+      getItemValue={(dentist) => dentist.id}
+      getItemLabel={(dentist) => dentist.user.name}
+      matchTriggerWidth
+      align={props.contentAlign ?? 'start'}
+      contentClassName={cn('overflow-x-hidden', props.contentClassName)}
+      itemClassName="rounded-lg px-2.5 py-2 gap-2.5"
+      motionKey="visit-dentist-picker-highlight"
+      stopPropagation
+      renderTrigger={() => (
         <button
           type="button"
           disabled={props.interactionDisabled}
@@ -98,70 +81,26 @@ export function DentistPickerPopover(props: DentistPickerPopoverProps) {
               props.t('common.unknownDoctor')}
           </TruncateText>
         </button>
-      </PopoverTrigger>
-      <PopoverContent
-        align={props.contentAlign ?? 'start'}
-        className={cn(
-          'w-(--radix-popover-trigger-width) max-w-(--radix-popover-trigger-width) min-w-0 overflow-x-hidden p-1.5',
-          props.contentClassName
-        )}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div
-          ref={listRef}
-          className="relative isolate flex min-w-0 flex-col gap-0.5"
-          onMouseLeave={() => setSlab(null)}
-        >
-          <FloatingListSlabLayer
-            motionKey="visit-dentist-picker-highlight"
-            roundedClassName="rounded-lg"
-            show={!touchScreen.hasTouchCapability}
-            slab={slab}
+      )}
+      renderOption={(dentist, ctx) => (
+        <>
+          <UserAvatar
+            name={dentist.user.name}
+            imageUrl={dentist.user.image}
+            size="sm"
           />
-          {props.dentists.map((dentist) => {
-            const isSelected = dentist.id === props.visit.dentistId;
-            const isUnderSlab = isSlabOverItem(slab, dentist.id);
-
-            return (
-              <button
-                key={dentist.id}
-                type="button"
-                className={cn(
-                  'relative z-10 flex w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-lg px-2.5 py-2 text-start transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
-                  isSelected && !isUnderSlab && 'bg-primary/5'
-                )}
-                onPointerEnter={(event) =>
-                  handleOptionHighlight(event, dentist.id)
-                }
-                onPointerMove={(event) =>
-                  handleOptionHighlight(event, dentist.id)
-                }
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  props.onSelect(dentist.id);
-                }}
-              >
-                <UserAvatar
-                  name={dentist.user.name}
-                  imageUrl={dentist.user.image}
-                  size="sm"
-                />
-                <TruncateText className="w-fit min-w-0 max-w-full text-start text-sm font-medium text-text-primary">
-                  {dentist.user.name}
-                </TruncateText>
-                {isSelected && (
-                  <CheckIcon
-                    size={16}
-                    weight="bold"
-                    className="text-primary shrink-0 ms-auto"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </PopoverContent>
-    </Popover>
+          <TruncateText className="w-fit min-w-0 max-w-full text-start text-sm font-medium text-text-primary">
+            {dentist.user.name}
+          </TruncateText>
+          {ctx.selected && (
+            <CheckIcon
+              size={16}
+              weight="bold"
+              className="text-primary shrink-0 ms-auto"
+            />
+          )}
+        </>
+      )}
+    />
   );
 }

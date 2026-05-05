@@ -4,7 +4,6 @@ import {
   hooks as stockHooks
 } from '@/lib/convex/data/stock';
 import { useDebouncer } from '@tanstack/react-pacer';
-import { useVirtualizer } from '@tanstack/react-virtual';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 
 interface ProductPickerPropsHook {
@@ -15,18 +14,12 @@ interface ProductPickerPropsHook {
   excludeOutOfStock?: boolean;
 }
 
-const SCROLL_THRESHOLD = 0.8;
 const PAGE_SIZE = 250;
 
 export function useProductPicker(props: ProductPickerPropsHook) {
   const [isOpen, setIsOpen] = React.useState(false);
   const [inputValue, setInputValue] = React.useState('');
   const [debouncedSearch, setDebouncedSearch] = React.useState('');
-  const [scrollElement, setScrollElement] =
-    React.useState<HTMLDivElement | null>(null);
-  const [highlightedIndex, setHighlightedIndex] = React.useState(0);
-
-  const searchInputRef = React.useRef<HTMLInputElement>(null);
 
   const searchDebouncer = useDebouncer(
     (value: string) => {
@@ -35,6 +28,7 @@ export function useProductPicker(props: ProductPickerPropsHook) {
     { wait: SEARCH_INPUT_DEBOUNCE_MS },
     () => null
   );
+
   const listParams = React.useMemo(
     () => ({
       page: 1,
@@ -49,10 +43,6 @@ export function useProductPicker(props: ProductPickerPropsHook) {
     enabled: isOpen && !!props.branchId
   });
 
-  const fetchNextPage = React.useCallback(async () => undefined, []);
-  const hasNextPage = false;
-  const isFetchingNextPage = false;
-
   const filteredItems = React.useMemo(() => {
     const rows = stockListQuery.data?.data ?? [];
     if (!props.excludeOutOfStock) {
@@ -61,35 +51,6 @@ export function useProductPicker(props: ProductPickerPropsHook) {
 
     return rows.filter((item) => Math.floor(Number(item.quantity ?? 0)) > 0);
   }, [props.excludeOutOfStock, stockListQuery.data?.data]);
-
-  const virtualizer = useVirtualizer({
-    count: filteredItems.length,
-    getScrollElement: () => scrollElement,
-    estimateSize: () => 52,
-    overscan: 5,
-    paddingStart: 4,
-    paddingEnd: 4
-  });
-
-  const handleScroll = React.useCallback(() => {
-    if (!scrollElement) return;
-    if (!hasNextPage || isFetchingNextPage) return;
-
-    const { scrollTop, scrollHeight, clientHeight } = scrollElement;
-    const scrollPercentage = (scrollTop + clientHeight) / scrollHeight;
-
-    if (scrollPercentage > SCROLL_THRESHOLD) {
-      void fetchNextPage();
-    }
-  }, [scrollElement, hasNextPage, isFetchingNextPage, fetchNextPage]);
-
-  React.useEffect(() => {
-    if (!scrollElement) return;
-
-    scrollElement.addEventListener('scroll', handleScroll);
-
-    return () => scrollElement.removeEventListener('scroll', handleScroll);
-  }, [scrollElement, handleScroll]);
 
   const handleSelect = React.useCallback(
     (item: StockItemListItem) => {
@@ -102,37 +63,6 @@ export function useProductPicker(props: ProductPickerPropsHook) {
     [props]
   );
 
-  const handleKeyDown = React.useCallback(
-    (e: React.KeyboardEvent) => {
-      if (!isOpen) return;
-
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setHighlightedIndex((prev) => {
-          const next = Math.min(prev + 1, filteredItems.length - 1);
-          virtualizer.scrollToIndex(next);
-
-          return next;
-        });
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setHighlightedIndex((prev) => {
-          const next = Math.max(prev - 1, 0);
-          virtualizer.scrollToIndex(next);
-
-          return next;
-        });
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        const item = filteredItems[highlightedIndex];
-        if (item) {
-          handleSelect(item);
-        }
-      }
-    },
-    [isOpen, filteredItems, highlightedIndex, handleSelect, virtualizer]
-  );
-
   const handleOpenChange = React.useCallback(
     (open: boolean) => {
       setIsOpen(open);
@@ -140,7 +70,6 @@ export function useProductPicker(props: ProductPickerPropsHook) {
         setInputValue('');
         setDebouncedSearch('');
         searchDebouncer.cancel();
-        setHighlightedIndex(0);
       }
     },
     [searchDebouncer]
@@ -150,22 +79,9 @@ export function useProductPicker(props: ProductPickerPropsHook) {
     (value: string) => {
       setInputValue(value);
       searchDebouncer.maybeExecute(value);
-      setHighlightedIndex(0);
     },
     [searchDebouncer]
   );
-
-  React.useEffect(() => {
-    setHighlightedIndex(0);
-  }, []);
-
-  React.useEffect(() => {
-    if (isOpen && searchInputRef.current) {
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 0);
-    }
-  }, [isOpen]);
 
   const isSearching = inputValue !== debouncedSearch;
   const listLoading = !!(isOpen && props.branchId) && stockListQuery.isPending;
@@ -174,20 +90,12 @@ export function useProductPicker(props: ProductPickerPropsHook) {
     isOpen,
     searchQuery: inputValue,
     filteredItems,
-    virtualizer,
     isLoading: listLoading && filteredItems.length === 0,
     isFetching: listLoading || isSearching,
-    isFetchingNextPage,
-    hasNextPage,
-    fetchNextPage,
     selectedIds: props.selectedIds,
-    setScrollElement,
-    searchInputRef,
     setSearchQuery,
     handleSelect,
-    handleOpenChange,
-    highlightedIndex,
-    handleKeyDown
+    handleOpenChange
   };
 }
 

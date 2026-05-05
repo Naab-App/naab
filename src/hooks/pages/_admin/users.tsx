@@ -20,6 +20,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { formatDate } from '@/utils/common/date-format';
 
 type AdminUserStatus = 'active' | 'archived';
@@ -49,6 +50,10 @@ export interface AdminUser {
   currentClinicName: string | null;
   subscription: AdminUserListItem['subscription'];
 }
+
+type AdminUserSubscriptionStatus =
+  | NonNullable<AdminUser['subscription']>['status']
+  | 'none';
 
 interface AdminUsersPropsHook {
   adminUsersData: AdminUserListResponse;
@@ -80,7 +85,39 @@ function resolveAdminUserAgeGroup(
 }
 
 function isActiveFreeTrial(subscription: AdminUser['subscription']): boolean {
-  return subscription?.status === 'trialing' && !subscription.isTrialExpired;
+  if (subscription?.status !== 'trialing' || subscription.isTrialExpired) {
+    return false;
+  }
+
+  if (!subscription.trialEnd) {
+    return false;
+  }
+
+  const trialEndTimestamp = new Date(subscription.trialEnd).getTime();
+
+  return Number.isFinite(trialEndTimestamp) && trialEndTimestamp > Date.now();
+}
+
+function resolveUserStatusVariant(
+  status: AdminUserStatus
+): BadgeProps['variant'] {
+  return status === 'active' ? 'success' : 'destructive';
+}
+
+function resolveSubscriptionStatusVariant(
+  status: AdminUserSubscriptionStatus
+): BadgeProps['variant'] {
+  if (status === 'active') {
+    return 'success';
+  }
+  if (status === 'trialing') {
+    return 'warning';
+  }
+  if (status === 'past_due') {
+    return 'destructive';
+  }
+
+  return 'outline';
 }
 
 export function useAdminUsers(props: AdminUsersPropsHook) {
@@ -129,11 +166,16 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
           return (
             <div className="flex items-center gap-3">
               <UserAvatar name={user.name} imageUrl={user.image} size="md" />
-              <div className="flex min-w-0 flex-col">
-                <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <TruncateText className="w-fit font-medium text-text-primary">
                     {user.name}
                   </TruncateText>
+                  {user.isSuperAdmin && (
+                    <Badge size="sm" variant="purple">
+                      {t('adminUsers.roles.superAdmin')}
+                    </Badge>
+                  )}
                 </div>
                 <TruncateText className="text-sm text-text-secondary">
                   {user.email ?? '-'}
@@ -146,11 +188,68 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
       {
         accessorKey: 'currentClinicName',
         header: t('adminUsers.columns.clinics'),
-        cell: (info) => (
-          <span className="text-sm text-text-primary">
-            {info.row.original.joinedClinicsCount}
-          </span>
-        )
+        cell: (info) => {
+          const user = info.row.original;
+
+          return (
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="text-sm font-medium text-text-primary">
+                {user.joinedClinicsCount}
+              </span>
+              {user.currentClinicName && (
+                <TruncateText className="max-w-36 text-xs text-text-secondary">
+                  {user.currentClinicName}
+                </TruncateText>
+              )}
+              {user.ownedClinicsCount > 0 && (
+                <span className="text-xs text-text-tertiary">
+                  {t('adminUsers.ownedClinicCount', {
+                    count: user.ownedClinicsCount
+                  })}
+                </span>
+              )}
+            </div>
+          );
+        }
+      },
+      {
+        accessorKey: 'subscription',
+        header: t('adminUsers.columns.plan'),
+        meta: { align: 'center' },
+        cell: (info) => {
+          const subscription = info.row.original.subscription;
+          const plan = subscription?.plan ?? 'none';
+          const status = (subscription?.status ??
+            'none') as AdminUserSubscriptionStatus;
+
+          return (
+            <div className="flex min-w-0 flex-col items-center gap-1">
+              <Badge
+                size="sm"
+                variant={resolveSubscriptionStatusVariant(status)}
+              >
+                {t(`adminUsers.plans.${plan}`)}
+              </Badge>
+              <span className="text-xs text-text-tertiary">
+                {t(`adminUsers.subscriptionStatus.${status}`)}
+              </span>
+            </div>
+          );
+        }
+      },
+      {
+        accessorKey: 'status',
+        header: t('adminUsers.columns.status'),
+        meta: { align: 'center' },
+        cell: (info) => {
+          const status = info.getValue<AdminUserStatus>();
+
+          return (
+            <Badge size="sm" variant={resolveUserStatusVariant(status)}>
+              {t(`adminUsers.status.${status}`)}
+            </Badge>
+          );
+        }
       },
       {
         accessorKey: 'joinedAt',

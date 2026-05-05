@@ -71,6 +71,11 @@ interface InvoicePaymentPatch {
   paidByPatientId: string;
 }
 
+interface ConfirmedPaymentCacheUpdate {
+  invoiceId: string;
+  delta: number;
+}
+
 export interface OptimisticInvoicePaymentSnapshot {
   optimisticPaymentIds: string[];
   rollback: () => void;
@@ -219,9 +224,19 @@ function applyPaymentTotals<TInvoice extends InvoiceWithPayments>(
   invoice: TInvoice,
   amount: number
 ): TInvoice {
+  return applyPaymentDeltaToInvoiceTotals(invoice, amount);
+}
+
+function applyPaymentDeltaToInvoiceTotals<TInvoice extends InvoiceWithPayments>(
+  invoice: TInvoice,
+  delta: number
+): TInvoice {
   const totalAmount = parseAmount(invoice.totalAmount) ?? 0;
   const currentPaidAmount = parseAmount(invoice.paidAmount) ?? 0;
-  const paidAmount = Math.min(totalAmount, currentPaidAmount + amount);
+  const paidAmount = Math.min(
+    totalAmount,
+    Math.max(0, currentPaidAmount + delta)
+  );
   const balance = Math.max(0, totalAmount - paidAmount);
 
   return {
@@ -302,6 +317,83 @@ function replaceOptimisticPaymentIdsInInvoice<
         payments
       }
     : invoice;
+}
+
+function renumberPayments<TPayment extends InvoicePayment>(
+  payments: TPayment[]
+): TPayment[] {
+  const total = payments.length;
+
+  return payments.map((payment, index) => ({
+    ...payment,
+    paymentNumber: total - index
+  }));
+}
+
+function applyConfirmedPaymentAmountToInvoice<
+  TInvoice extends InvoiceWithPayments
+>(
+  invoice: TInvoice,
+  paymentId: string,
+  amount: number
+): { invoice: TInvoice; delta: number } | null {
+  const payment = invoice.payments.find((item) => item.id === paymentId);
+  if (!payment) {
+    return null;
+  }
+
+  const previousAmount = parseAmount(payment.amount);
+  if (previousAmount === null) {
+    return null;
+  }
+
+  const delta = amount - previousAmount;
+  const withTotals = applyPaymentDeltaToInvoiceTotals(invoice, delta);
+
+  return {
+    invoice: {
+      ...withTotals,
+      payments: invoice.payments.map((item) =>
+        item.id === paymentId
+          ? {
+              ...item,
+              amount: toAmountString(amount)
+            }
+          : item
+      )
+    },
+    delta
+  };
+}
+
+function applyConfirmedPaymentDeletionToInvoice<
+  TInvoice extends InvoiceWithPayments
+>(
+  invoice: TInvoice,
+  paymentId: string
+): { invoice: TInvoice; delta: number } | null {
+  const payment = invoice.payments.find((item) => item.id === paymentId);
+  if (!payment) {
+    return null;
+  }
+
+  const amount = parseAmount(payment.amount);
+  if (amount === null) {
+    return null;
+  }
+
+  const delta = -amount;
+  const withTotals = applyPaymentDeltaToInvoiceTotals(invoice, delta);
+
+  return {
+    invoice: {
+      ...withTotals,
+      payments: renumberPayments(
+        invoice.payments.filter((item) => item.id !== paymentId)
+      )
+    },
+    delta
+  };
 }
 
 function updateMetaTotal(meta: unknown, delta: number): unknown {
@@ -390,10 +482,99 @@ function replaceOptimisticIdsInInvoiceList(
   return didChange ? { ...previous, data } : previous;
 }
 
-function applyPaymentToVisit<
+function applyConfirmedPaymentAmountToInvoiceList(
+  previous: InvoiceListResponse | undefined,
+  paymentId: string,
+  amount: number,
+  args: unknown,
+  onUpdate: (update: ConfirmedPaymentCacheUpdate) => void
+): InvoiceListResponse | undefined {
+  if (!previous) {
+    return previous;
+  }
+
+  let didChange = false;
+  let removedCount = 0;
+  const data = previous.data.flatMap((invoice) => {
+    const result = applyConfirmedPaymentAmountToInvoice(
+      invoice,
+      paymentId,
+      amount
+    );
+    if (!result) {
+      return [invoice];
+    }
+
+    didChange = true;
+    onUpdate({ invoiceId: invoice.id, delta: result.delta });
+
+    if (!matchesInvoiceListStatus(result.invoice, args)) {
+      removedCount += 1;
+
+      return [];
+    }
+
+    return [result.invoice];
+  });
+
+  return didChange
+    ? {
+        ...previous,
+        data,
+        meta: updateMetaTotal(
+          previous.meta,
+          -removedCount
+        ) as InvoiceListResponse['meta']
+      }
+    : previous;
+}
+
+function applyConfirmedPaymentDeletionToInvoiceList(
+  previous: InvoiceListResponse | undefined,
+  paymentId: string,
+  args: unknown,
+  onUpdate: (update: ConfirmedPaymentCacheUpdate) => void
+): InvoiceListResponse | undefined {
+  if (!previous) {
+    return previous;
+  }
+
+  let didChange = false;
+  let removedCount = 0;
+  const data = previous.data.flatMap((invoice) => {
+    const result = applyConfirmedPaymentDeletionToInvoice(invoice, paymentId);
+    if (!result) {
+      return [invoice];
+    }
+
+    didChange = true;
+    onUpdate({ invoiceId: invoice.id, delta: result.delta });
+
+    if (!matchesInvoiceListStatus(result.invoice, args)) {
+      removedCount += 1;
+
+      return [];
+    }
+
+    return [result.invoice];
+  });
+
+  return didChange
+    ? {
+        ...previous,
+        data,
+        meta: updateMetaTotal(
+          previous.meta,
+          -removedCount
+        ) as InvoiceListResponse['meta']
+      }
+    : previous;
+}
+
+function applyPaymentDeltaToVisit<
   TVisit extends VisitResponse | DashboardTodayVisit
->(visit: TVisit, patch: InvoicePaymentPatch): TVisit {
-  if (visit.invoiceId !== patch.invoiceId) {
+>(visit: TVisit, invoiceId: string, delta: number): TVisit {
+  if (visit.invoiceId !== invoiceId) {
     return visit;
   }
 
@@ -401,7 +582,7 @@ function applyPaymentToVisit<
   const currentPaidAmount = parseAmount(visit.invoicePaidAmount ?? 0) ?? 0;
   const paidAmount = Math.min(
     totalAmount,
-    currentPaidAmount + getTotalPaymentAmount(patch.entries)
+    Math.max(0, currentPaidAmount + delta)
   );
 
   return {
@@ -409,6 +590,16 @@ function applyPaymentToVisit<
     invoicePaidAmount: paidAmount,
     invoiceStatus: getInvoiceStatus(totalAmount, paidAmount)
   };
+}
+
+function applyPaymentToVisit<
+  TVisit extends VisitResponse | DashboardTodayVisit
+>(visit: TVisit, patch: InvoicePaymentPatch): TVisit {
+  return applyPaymentDeltaToVisit(
+    visit,
+    patch.invoiceId,
+    getTotalPaymentAmount(patch.entries)
+  );
 }
 
 function matchesVisitListInvoiceFilters(
@@ -491,7 +682,17 @@ function applyPaymentToDashboardTodayVisits(
 function applyPaymentToTreatmentPlanInvoice<
   TPlan extends TreatmentPlanListItem | TreatmentPlanResponse
 >(plan: TPlan, patch: InvoicePaymentPatch): TPlan {
-  if (!plan.invoice || plan.invoice.id !== patch.invoiceId) {
+  return applyPaymentDeltaToTreatmentPlanInvoice(
+    plan,
+    patch.invoiceId,
+    getTotalPaymentAmount(patch.entries)
+  );
+}
+
+function applyPaymentDeltaToTreatmentPlanInvoice<
+  TPlan extends TreatmentPlanListItem | TreatmentPlanResponse
+>(plan: TPlan, invoiceId: string, delta: number): TPlan {
+  if (!plan.invoice || plan.invoice.id !== invoiceId) {
     return plan;
   }
 
@@ -499,7 +700,7 @@ function applyPaymentToTreatmentPlanInvoice<
   const currentPaidAmount = parseAmount(plan.invoice.paidAmount) ?? 0;
   const paidAmount = Math.min(
     totalAmount,
-    currentPaidAmount + getTotalPaymentAmount(patch.entries)
+    Math.max(0, currentPaidAmount + delta)
   );
   const balance = Math.max(0, totalAmount - paidAmount);
 
@@ -683,6 +884,190 @@ function updateTreatmentPlanCaches(
   }
 }
 
+function updateVisitCachesWithPaymentDelta(
+  queryClient: QueryClient,
+  snapshots: QueryCacheSnapshot[],
+  update: ConfirmedPaymentCacheUpdate
+): void {
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(query.queryKey, VISIT_LIST_QUERY_NAME) ||
+      isConvexQueryKeyForFunctionName(
+        query.queryKey,
+        VISIT_DETAIL_QUERY_NAME
+      ) ||
+      isConvexQueryKeyForFunctionName(
+        query.queryKey,
+        DASHBOARD_TODAY_VISITS_QUERY_NAME
+      )
+  });
+
+  for (const query of queries) {
+    if (
+      isConvexQueryKeyForFunctionName(query.queryKey, VISIT_LIST_QUERY_NAME)
+    ) {
+      const args = isRecord(query.queryKey[2])
+        ? (query.queryKey[2] as GetVisitsQueryParams)
+        : {};
+      setQueryDataWithSnapshot<VisitListResponse>(
+        queryClient,
+        snapshots,
+        query.queryKey,
+        (previous) => {
+          if (!previous) {
+            return previous;
+          }
+
+          let didChange = false;
+          let removedCount = 0;
+          const data = previous.data.flatMap((visit) => {
+            const next = applyPaymentDeltaToVisit(
+              visit,
+              update.invoiceId,
+              update.delta
+            );
+            if (next === visit) {
+              return [visit];
+            }
+
+            didChange = true;
+            if (!matchesVisitListInvoiceFilters(next, args)) {
+              removedCount += 1;
+
+              return [];
+            }
+
+            return [next];
+          });
+
+          return didChange
+            ? {
+                ...previous,
+                data,
+                meta: updateMetaTotal(
+                  previous.meta,
+                  -removedCount
+                ) as VisitListResponse['meta']
+              }
+            : previous;
+        }
+      );
+      continue;
+    }
+
+    if (
+      isConvexQueryKeyForFunctionName(query.queryKey, VISIT_DETAIL_QUERY_NAME)
+    ) {
+      setQueryDataWithSnapshot<VisitResponse>(
+        queryClient,
+        snapshots,
+        query.queryKey,
+        (previous) =>
+          previous
+            ? applyPaymentDeltaToVisit(previous, update.invoiceId, update.delta)
+            : previous
+      );
+      continue;
+    }
+
+    setQueryDataWithSnapshot<DashboardTodayVisitsResponse>(
+      queryClient,
+      snapshots,
+      query.queryKey,
+      (previous) => {
+        if (!previous) {
+          return previous;
+        }
+
+        let didChange = false;
+        const data = previous.map((visit) => {
+          const next = applyPaymentDeltaToVisit(
+            visit,
+            update.invoiceId,
+            update.delta
+          );
+          if (next !== visit) {
+            didChange = true;
+          }
+
+          return next;
+        });
+
+        return didChange ? data : previous;
+      }
+    );
+  }
+}
+
+function updateTreatmentPlanCachesWithPaymentDelta(
+  queryClient: QueryClient,
+  snapshots: QueryCacheSnapshot[],
+  update: ConfirmedPaymentCacheUpdate
+): void {
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(
+        query.queryKey,
+        TREATMENT_PLAN_LIST_QUERY_NAME
+      ) ||
+      isConvexQueryKeyForFunctionName(
+        query.queryKey,
+        TREATMENT_PLAN_DETAIL_QUERY_NAME
+      )
+  });
+
+  for (const query of queries) {
+    if (
+      isConvexQueryKeyForFunctionName(
+        query.queryKey,
+        TREATMENT_PLAN_LIST_QUERY_NAME
+      )
+    ) {
+      setQueryDataWithSnapshot<TreatmentPlansListResponse>(
+        queryClient,
+        snapshots,
+        query.queryKey,
+        (previous) => {
+          if (!previous) {
+            return previous;
+          }
+
+          let didChange = false;
+          const data = previous.data.map((plan) => {
+            const next = applyPaymentDeltaToTreatmentPlanInvoice(
+              plan,
+              update.invoiceId,
+              update.delta
+            );
+            if (next !== plan) {
+              didChange = true;
+            }
+
+            return next;
+          });
+
+          return didChange ? { ...previous, data } : previous;
+        }
+      );
+      continue;
+    }
+
+    setQueryDataWithSnapshot<TreatmentPlanResponse>(
+      queryClient,
+      snapshots,
+      query.queryKey,
+      (previous) =>
+        previous
+          ? applyPaymentDeltaToTreatmentPlanInvoice(
+              previous,
+              update.invoiceId,
+              update.delta
+            )
+          : previous
+    );
+  }
+}
+
 function toSinglePaymentPatch(
   invoiceId: string,
   body: AddInvoicePaymentRequest
@@ -777,6 +1162,158 @@ export function applyOptimisticInvoicePayment(
       }
     }
   };
+}
+
+export function applyConfirmedInvoicePaymentAmount(
+  queryClient: QueryClient,
+  paymentId: string,
+  amount: number | string
+): void {
+  const parsedAmount = parseAmount(amount);
+  if (parsedAmount === null || parsedAmount <= 0) {
+    return;
+  }
+
+  let confirmedUpdate: ConfirmedPaymentCacheUpdate | null = null;
+  const captureUpdate = (update: ConfirmedPaymentCacheUpdate) => {
+    confirmedUpdate ??= update;
+  };
+  const snapshots: QueryCacheSnapshot[] = [];
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(
+        query.queryKey,
+        INVOICE_LIST_QUERY_NAME
+      ) ||
+      isConvexQueryKeyForFunctionName(query.queryKey, INVOICE_DETAIL_QUERY_NAME)
+  });
+
+  for (const query of queries) {
+    if (
+      isConvexQueryKeyForFunctionName(query.queryKey, INVOICE_DETAIL_QUERY_NAME)
+    ) {
+      setQueryDataWithSnapshot<InvoiceResponse>(
+        queryClient,
+        snapshots,
+        query.queryKey,
+        (previous) => {
+          if (!previous) {
+            return previous;
+          }
+
+          const result = applyConfirmedPaymentAmountToInvoice(
+            previous,
+            paymentId,
+            parsedAmount
+          );
+          if (!result) {
+            return previous;
+          }
+
+          captureUpdate({ invoiceId: previous.id, delta: result.delta });
+
+          return result.invoice;
+        }
+      );
+      continue;
+    }
+
+    const args = query.queryKey[2];
+    setQueryDataWithSnapshot<InvoiceListResponse>(
+      queryClient,
+      snapshots,
+      query.queryKey,
+      (previous) =>
+        applyConfirmedPaymentAmountToInvoiceList(
+          previous,
+          paymentId,
+          parsedAmount,
+          args,
+          captureUpdate
+        )
+    );
+  }
+
+  if (confirmedUpdate) {
+    updateVisitCachesWithPaymentDelta(queryClient, snapshots, confirmedUpdate);
+    updateTreatmentPlanCachesWithPaymentDelta(
+      queryClient,
+      snapshots,
+      confirmedUpdate
+    );
+  }
+}
+
+export function applyConfirmedInvoicePaymentDeletion(
+  queryClient: QueryClient,
+  paymentId: string
+): void {
+  let confirmedUpdate: ConfirmedPaymentCacheUpdate | null = null;
+  const captureUpdate = (update: ConfirmedPaymentCacheUpdate) => {
+    confirmedUpdate ??= update;
+  };
+  const snapshots: QueryCacheSnapshot[] = [];
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(
+        query.queryKey,
+        INVOICE_LIST_QUERY_NAME
+      ) ||
+      isConvexQueryKeyForFunctionName(query.queryKey, INVOICE_DETAIL_QUERY_NAME)
+  });
+
+  for (const query of queries) {
+    if (
+      isConvexQueryKeyForFunctionName(query.queryKey, INVOICE_DETAIL_QUERY_NAME)
+    ) {
+      setQueryDataWithSnapshot<InvoiceResponse>(
+        queryClient,
+        snapshots,
+        query.queryKey,
+        (previous) => {
+          if (!previous) {
+            return previous;
+          }
+
+          const result = applyConfirmedPaymentDeletionToInvoice(
+            previous,
+            paymentId
+          );
+          if (!result) {
+            return previous;
+          }
+
+          captureUpdate({ invoiceId: previous.id, delta: result.delta });
+
+          return result.invoice;
+        }
+      );
+      continue;
+    }
+
+    const args = query.queryKey[2];
+    setQueryDataWithSnapshot<InvoiceListResponse>(
+      queryClient,
+      snapshots,
+      query.queryKey,
+      (previous) =>
+        applyConfirmedPaymentDeletionToInvoiceList(
+          previous,
+          paymentId,
+          args,
+          captureUpdate
+        )
+    );
+  }
+
+  if (confirmedUpdate) {
+    updateVisitCachesWithPaymentDelta(queryClient, snapshots, confirmedUpdate);
+    updateTreatmentPlanCachesWithPaymentDelta(
+      queryClient,
+      snapshots,
+      confirmedUpdate
+    );
+  }
 }
 
 export function replaceOptimisticInvoicePaymentIds(

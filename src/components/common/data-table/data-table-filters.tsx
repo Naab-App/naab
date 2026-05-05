@@ -25,6 +25,8 @@ import type { DataTableHook } from '@/hooks/common/data-table';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { cn } from '@/utils/common/cn';
 
+const DESKTOP_FILTER_MAX_WIDTH_CLASS_NAME = 'min-w-0 max-w-[250px]';
+
 interface DataTableFiltersProps<TData> {
   dataTable: DataTableHook<TData>;
   config: DataTableFiltersConfig;
@@ -223,7 +225,12 @@ export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
           value={dropdownValues[filter.field] || 'all'}
           onValueChange={(value) => handleDropdownChange(filter.field, value)}
         >
-          <SelectTrigger className="h-9 w-auto min-w-32 gap-2">
+          <SelectTrigger
+            className={cn(
+              'h-9 w-auto min-w-32 gap-2',
+              DESKTOP_FILTER_MAX_WIDTH_CLASS_NAME
+            )}
+          >
             <SelectValue placeholder={filter.label} />
           </SelectTrigger>
           <SelectContent>
@@ -237,20 +244,22 @@ export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
         </Select>
       ))}
       {dateRangeFilters?.map((filter) => (
-        <CompactDateRangePicker
-          key={filter.field}
-          label={filter.label}
-          value={dateRanges[filter.field] || { from: null, to: null }}
-          onChange={(range) => handleDateRangeChange(filter.field, range)}
-        />
+        <div key={filter.field} className={DESKTOP_FILTER_MAX_WIDTH_CLASS_NAME}>
+          <CompactDateRangePicker
+            label={filter.label}
+            value={dateRanges[filter.field] || { from: null, to: null }}
+            onChange={(range) => handleDateRangeChange(filter.field, range)}
+          />
+        </div>
       ))}
       {dateFilters?.map((filter) => (
-        <SimpleDatePicker
-          key={filter.field}
-          label={filter.label}
-          value={dates[filter.field] || null}
-          onChange={(date) => handleDateChange(filter.field, date)}
-        />
+        <div key={filter.field} className={DESKTOP_FILTER_MAX_WIDTH_CLASS_NAME}>
+          <SimpleDatePicker
+            label={filter.label}
+            value={dates[filter.field] || null}
+            onChange={(date) => handleDateChange(filter.field, date)}
+          />
+        </div>
       ))}
     </div>
   );

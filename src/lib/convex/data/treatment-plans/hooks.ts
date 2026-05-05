@@ -1,5 +1,13 @@
 import { api as convexApi } from '@/lib/convex/api';
+import {
+  invalidateTreatmentPlanConvexQueries,
+  invalidateVisitConvexQueries
+} from '@/lib/convex/cache-updates';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import {
+  applyOptimisticTreatmentPlanCreate,
+  replaceOptimisticTreatmentPlanCreate
+} from '@/lib/convex/data/treatment-plans/optimistics';
 import { queries as treatmentPlanQueries } from '@/lib/convex/data/treatment-plans/queries';
 import type {
   CreateTreatmentPlanMutationVariables,
@@ -16,7 +24,19 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import { useQuery } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
+
+function refreshTreatmentPlanQueriesInBackground(queryClient: QueryClient) {
+  void invalidateTreatmentPlanConvexQueries(queryClient);
+}
+
+function refreshVisitQueriesInBackground(queryClient: QueryClient) {
+  void invalidateVisitConvexQueries(queryClient);
+}
 
 export const hooks = {
   useGetTreatmentPlans: (
@@ -59,13 +79,41 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const createTreatmentPlan = useConvexMutation(
       convexApi.treatmentPlans.create
     );
 
     return useConvexMutationRequest({
-      mutation: (body) => createTreatmentPlan(body),
-      ...options
+      mutation: async (body) => {
+        const optimisticTreatmentPlan = applyOptimisticTreatmentPlanCreate(
+          queryClient,
+          body
+        );
+
+        try {
+          const data = await createTreatmentPlan(body);
+          replaceOptimisticTreatmentPlanCreate(
+            queryClient,
+            optimisticTreatmentPlan,
+            data
+          );
+
+          return data;
+        } catch (error) {
+          optimisticTreatmentPlan.rollback();
+          refreshTreatmentPlanQueriesInBackground(queryClient);
+          refreshVisitQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        refreshTreatmentPlanQueriesInBackground(queryClient);
+        refreshVisitQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 

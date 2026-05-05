@@ -16,6 +16,8 @@ import {
   DialogWrapper,
   useDialog
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Empty,
   EmptyDescription,
@@ -74,6 +76,40 @@ function resolveRoleLabel(
   return role;
 }
 
+function isActiveFreeTrial(
+  subscription: AdminUserClinicListItem['subscription']
+): boolean {
+  if (subscription?.status !== 'trialing' || subscription.isTrialExpired) {
+    return false;
+  }
+
+  if (!subscription.trialEnd) {
+    return false;
+  }
+
+  const trialEndTimestamp = new Date(subscription.trialEnd).getTime();
+
+  return Number.isFinite(trialEndTimestamp) && trialEndTimestamp > Date.now();
+}
+
+function resolveSubscriptionStatusVariant(
+  status:
+    | NonNullable<AdminUserClinicListItem['subscription']>['status']
+    | undefined
+): BadgeProps['variant'] {
+  if (status === 'active') {
+    return 'success';
+  }
+  if (status === 'trialing') {
+    return 'warning';
+  }
+  if (status === 'past_due') {
+    return 'destructive';
+  }
+
+  return 'outline';
+}
+
 interface ManageClinicPlanDialogContentProps {
   search: string;
   onSearchChange: (value: string) => void;
@@ -81,7 +117,9 @@ interface ManageClinicPlanDialogContentProps {
   isLoading: boolean;
   isProcessing: boolean;
   pendingPlans: Record<string, PlanOption>;
+  pendingFreeTrialRemovals: Record<string, boolean>;
   onPlanChange: (clinicId: string, plan: PlanOption) => void;
+  onFreeTrialRemovalChange: (clinicId: string, shouldRemove: boolean) => void;
   isDirty: (clinic: AdminUserClinicListItem) => boolean;
 }
 
@@ -167,6 +205,9 @@ function ManageClinicPlanDialogContent(
           const selectedPlan =
             pendingPlan ?? (clinic.subscription?.plan as PlanOption | null);
           const dirty = props.isDirty(clinic);
+          const activeFreeTrial = isActiveFreeTrial(clinic.subscription);
+          const canRemoveFreeTrial = dirty && activeFreeTrial;
+          const subscriptionStatus = clinic.subscription?.status ?? 'none';
 
           return (
             <div
@@ -185,11 +226,48 @@ function ManageClinicPlanDialogContent(
               </span>
               <div className="flex min-w-0 flex-1 basis-0 flex-col gap-0.5 overflow-hidden">
                 <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] [&>*]:min-w-0">
-                  <TruncateText className="w-auto min-w-0 text-sm font-medium text-text-primary">{clinic.name}</TruncateText>
+                  <TruncateText className="w-auto min-w-0 text-sm font-medium text-text-primary">
+                    {clinic.name}
+                  </TruncateText>
                 </div>
-                <span className="text-xs text-text-tertiary">
-                  {resolveRoleLabel(t, clinic.role, clinic.isOwner)}
-                </span>
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-text-tertiary">
+                    {resolveRoleLabel(t, clinic.role, clinic.isOwner)}
+                  </span>
+                  <Badge
+                    size="sm"
+                    variant={resolveSubscriptionStatusVariant(
+                      clinic.subscription?.status
+                    )}
+                  >
+                    {t(`adminUsers.subscriptionStatus.${subscriptionStatus}`)}
+                  </Badge>
+                </div>
+                {canRemoveFreeTrial && (
+                  <label
+                    className={cn(
+                      'mt-2 flex w-fit max-w-full cursor-pointer items-start gap-2 rounded-lg border border-warning/30 bg-warning-bg/50 px-2.5 py-2 text-start',
+                      props.isProcessing && 'cursor-not-allowed opacity-70'
+                    )}
+                  >
+                    <Checkbox
+                      checked={
+                        props.pendingFreeTrialRemovals[clinic.id] === true
+                      }
+                      disabled={props.isProcessing}
+                      className="mt-0.5"
+                      onCheckedChange={(checked) =>
+                        props.onFreeTrialRemovalChange(
+                          clinic.id,
+                          checked === true
+                        )
+                      }
+                    />
+                    <span className="min-w-0 text-xs font-medium leading-5 text-warning">
+                      {t('adminUsers.managePlanDialog.removeFreeTrial')}
+                    </span>
+                  </label>
+                )}
               </div>
               <Select
                 value={selectedPlan ?? ''}
@@ -238,6 +316,9 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
   const [pendingPlans, setPendingPlans] = useState<Record<string, PlanOption>>(
     {}
   );
+  const [pendingFreeTrialRemovals, setPendingFreeTrialRemovals] = useState<
+    Record<string, boolean>
+  >({});
   const [isSaving, setIsSaving] = useState(false);
 
   const debouncedSearch = useDebounce(search, SEARCH_INPUT_DEBOUNCE_MS);
@@ -271,7 +352,6 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
 
   const dirtyClinics = useMemo(
     () => allClinics.filter(isClinicDirty),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [allClinics, pendingPlans]
   );
 
@@ -283,6 +363,7 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
     }
 
     setPendingPlans({});
+    setPendingFreeTrialRemovals({});
     setSearch('');
   }, [props.isOpen, props.user.id]);
 
@@ -304,10 +385,36 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
 
       return changed ? next : prev;
     });
+    setPendingFreeTrialRemovals((prev) => {
+      const validIds = new Set<string>(
+        allClinics.map((clinic) => clinic.id as string)
+      );
+      let changed = false;
+      const next: Record<string, boolean> = {};
+      for (const [clinicId, shouldRemove] of Object.entries(prev)) {
+        if (validIds.has(clinicId)) {
+          next[clinicId] = shouldRemove;
+        } else {
+          changed = true;
+        }
+      }
+
+      return changed ? next : prev;
+    });
   }, [allClinics, isClinicsListLoading]);
 
   const handlePlanChange = (clinicId: string, plan: PlanOption) => {
     setPendingPlans((prev) => ({ ...prev, [clinicId]: plan }));
+  };
+
+  const handleFreeTrialRemovalChange = (
+    clinicId: string,
+    shouldRemove: boolean
+  ) => {
+    setPendingFreeTrialRemovals((prev) => ({
+      ...prev,
+      [clinicId]: shouldRemove
+    }));
   };
 
   const handleSave = async () => {
@@ -319,7 +426,10 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
         dirtyClinics.map((clinic) =>
           adminActivatePlan.mutateAsync({
             clinicId: clinic.id,
-            plan: pendingPlans[clinic.id]
+            plan: pendingPlans[clinic.id],
+            endFreeTrial:
+              isActiveFreeTrial(clinic.subscription) &&
+              pendingFreeTrialRemovals[clinic.id] === true
           })
         )
       );
@@ -330,6 +440,7 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
       props.onClose();
       setSearch('');
       setPendingPlans({});
+      setPendingFreeTrialRemovals({});
     } catch (error) {
       handleAppError(error);
     } finally {
@@ -342,6 +453,7 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
       props.onClose();
       setSearch('');
       setPendingPlans({});
+      setPendingFreeTrialRemovals({});
     }
   };
 
@@ -364,7 +476,9 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
         isLoading={isClinicsListLoading}
         isProcessing={isProcessing}
         pendingPlans={pendingPlans}
+        pendingFreeTrialRemovals={pendingFreeTrialRemovals}
         onPlanChange={handlePlanChange}
+        onFreeTrialRemovalChange={handleFreeTrialRemovalChange}
         isDirty={isClinicDirty}
       />
     </DialogWrapper>

@@ -216,7 +216,7 @@ function DialogContent(
     showCloseButton = true,
     showDragHandle,
     isLoading = false,
-    allowContentOverflow = false,
+    allowContentOverflow = true,
     style,
     onOpenAutoFocus,
     onCloseAutoFocus,
@@ -485,9 +485,9 @@ function DialogContent(
           onPointerDownOutside={handlePointerDownOutside}
           className={cn(
             desktopContentPositionClassName,
-            'overflow-visible',
             desktopContentAnimationClassName,
-            className
+            className,
+            'overflow-visible'
           )}
           style={style}
           {...contentProps}

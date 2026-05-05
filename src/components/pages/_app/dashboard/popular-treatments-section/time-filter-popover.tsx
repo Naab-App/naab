@@ -1,14 +1,7 @@
-import { useState } from 'react';
 import { FunnelIcon } from '@phosphor-icons/react';
-import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger
-} from '@/components/ui/popover';
-import { cn } from '@/utils/common/cn';
+import { Combobox } from '@/components/ui/combobox';
 
 type TimePeriod = 'day' | 'week' | 'month' | 'lifetime';
 
@@ -29,16 +22,21 @@ const PERIOD_OPTIONS: Array<{ value: TimePeriod; labelKey: string }> = [
 
 export function TimeFilterPopover(props: TimeFilterPopoverProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-
-  const handleSelect = (value: TimePeriod) => {
-    props.onPeriodChange(value);
-    setOpen(false);
-  };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <Combobox
+      items={PERIOD_OPTIONS}
+      value={props.period}
+      onValueChange={(value) => props.onPeriodChange(value as TimePeriod)}
+      getItemValue={(option) => option.value}
+      getItemLabel={(option) => t(option.labelKey)}
+      align="end"
+      matchTriggerWidth={false}
+      contentClassName="w-44"
+      listClassName="p-1.5"
+      itemClassName="rounded-md px-3 py-2"
+      motionKey="time-filter-highlight"
+      renderTrigger={() => (
         <Button
           variant="ghost"
           size="equal"
@@ -46,41 +44,10 @@ export function TimeFilterPopover(props: TimeFilterPopoverProps) {
         >
           <FunnelIcon className="size-4" weight="bold" />
         </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-44 p-1.5">
-        <div className="flex flex-col gap-y-0.5">
-          {PERIOD_OPTIONS.map((option) => {
-            const isSelected = props.period === option.value;
-
-            return (
-              <button
-                key={option.value}
-                type="button"
-                className={cn(
-                  'relative flex items-center rounded-md px-3 py-2 text-sm w-full text-start',
-                  isSelected
-                    ? 'text-primary font-medium'
-                    : 'text-text-secondary hover:bg-background-muted'
-                )}
-                onClick={() => handleSelect(option.value)}
-              >
-                {isSelected && (
-                  <motion.div
-                    layoutId="time-filter-indicator"
-                    className="absolute inset-0 rounded-md bg-primary/10"
-                    transition={{
-                      type: 'spring',
-                      bounce: 0.15,
-                      duration: 0.35
-                    }}
-                  />
-                )}
-                <span className="relative z-10">{t(option.labelKey)}</span>
-              </button>
-            );
-          })}
-        </div>
-      </PopoverContent>
-    </Popover>
+      )}
+      renderOption={(option) => (
+        <span className="relative z-10">{t(option.labelKey)}</span>
+      )}
+    />
   );
 }

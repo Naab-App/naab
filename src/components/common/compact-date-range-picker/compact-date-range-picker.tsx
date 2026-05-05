@@ -112,15 +112,15 @@ export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
             hasValue ? 'text-text-primary' : 'text-text-tertiary'
           )}
         >
-          <CalendarIcon className="size-4" />
-          <span className="text-sm">{displayText}</span>
+          <CalendarIcon className="size-4 shrink-0" />
+          <span className="min-w-0 truncate text-sm">{displayText}</span>
           {hasValue && (
             <span
               role="button"
               tabIndex={0}
               onClick={handleClear}
               onKeyDown={(e) => e.key === 'Enter' && handleClear(e)}
-              className="ms-1 rounded-full hover:bg-background-elevated p-0.5"
+              className="ms-1 shrink-0 rounded-full hover:bg-background-elevated p-0.5"
             >
               <XIcon className="size-3" weight="bold" />
             </span>

@@ -8,6 +8,8 @@ import {
   syncInvoiceToCache
 } from '@/lib/convex/data/invoices/cache-updates';
 import {
+  applyConfirmedInvoicePaymentAmount,
+  applyConfirmedInvoicePaymentDeletion,
   applyOptimisticInvoicePayment,
   replaceOptimisticInvoicePaymentIds
 } from '@/lib/convex/data/invoices/optimistics';
@@ -229,8 +231,8 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateInvoiceConvexQueries(queryClient);
-        await invalidateVisitConvexQueries(queryClient);
+        refreshInvoiceQueriesInBackground(queryClient);
+        refreshVisitQueriesInBackground(queryClient);
         refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
@@ -293,8 +295,8 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateInvoiceConvexQueries(queryClient);
-        await invalidateVisitConvexQueries(queryClient);
+        refreshInvoiceQueriesInBackground(queryClient);
+        refreshVisitQueriesInBackground(queryClient);
         refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
@@ -320,8 +322,13 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateInvoiceConvexQueries(queryClient);
-        await invalidateVisitConvexQueries(queryClient);
+        applyConfirmedInvoicePaymentAmount(
+          queryClient,
+          data.paymentId,
+          variables.body.amount
+        );
+        refreshInvoiceQueriesInBackground(queryClient);
+        refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -337,8 +344,9 @@ export const hooks = {
       mutation: (paymentId: string) => deletePayment({ paymentId }),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateInvoiceConvexQueries(queryClient);
-        await invalidateVisitConvexQueries(queryClient);
+        applyConfirmedInvoicePaymentDeletion(queryClient, data.paymentId);
+        refreshInvoiceQueriesInBackground(queryClient);
+        refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });

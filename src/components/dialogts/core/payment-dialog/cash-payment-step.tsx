@@ -97,8 +97,7 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
             props.paymentDialog.cashAmountReplaceSessionId
           }
         />
-        {props.paymentDialog.canUsePatientBalance ||
-        props.paymentDialog.isPatientBalanceEnabled ? (
+        {props.paymentDialog.showUseCreditsControl ? (
           <div className="mt-3 flex justify-center">
             <Button
               type="button"
@@ -134,8 +133,7 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
               {formatCurrency(amountDue)}
             </span>
           </div>
-          {props.paymentDialog.canUsePatientBalance ||
-          props.paymentDialog.isPatientBalanceEnabled ? (
+          {props.paymentDialog.showUseCreditsControl ? (
             <div className="flex justify-between items-center">
               <span className="text-md text-text-secondary">
                 {t('sales.paymentDialog.creditUsed')}

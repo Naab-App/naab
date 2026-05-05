@@ -181,7 +181,8 @@
         "title": "Save Filter",
         "editTitle": "Rename Filter",
         "nameLabel": "Filter name",
-        "namePlaceholder": "e.g. Active patients this month"
+        "namePlaceholder": "e.g. Active patients this month",
+        "nameMaxLength": "Filter name must be at most {{max}} characters."
       },
       "save": "Save",
       "saveChanges": "Save changes",
@@ -803,6 +804,7 @@
       "email": "Email",
       "role": "Role",
       "clinics": "Clinics",
+      "plan": "Plan",
       "joinedAt": "Joined",
       "lastSeenAt": "Last used",
       "archivedAt": "Archived"
@@ -863,6 +865,7 @@
       "noClinics": "No clinics yet",
       "noClinicsDescription": "This user is not a member of any clinic.",
       "planPlaceholder": "Select a plan",
+      "removeFreeTrial": "End this free trial when saving",
       "saved_one": "Plan updated successfully",
       "saved_other": "{{count}} plans updated successfully"
     },
@@ -1215,6 +1218,7 @@
       "ROLE_NAME_LENGTH_INVALID": "Role name must be between 2 and 50 characters.",
       "ROLE_DESCRIPTION_TOO_LONG": "Role description is too long.",
       "ROLE_DOES_NOT_BELONG_TO_CLINIC": "The selected role does not belong to this clinic.",
+      "SAVED_FILTER_NAME_LENGTH_INVALID": "Filter name must be at most 20 characters.",
       "INTERNAL": "Something went wrong on our end. Please try again later.",
       "EMAIL_DELIVERY_FAILED": "Failed to send email. Please try again later."
     },

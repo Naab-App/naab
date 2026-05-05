@@ -5,8 +5,7 @@ import { hooks as stockHooks } from '@/lib/convex/data/stock';
 import {
   CheckIcon,
   CubeIcon,
-  MagnifyingGlassIcon,
-  SpinnerIcon
+  MagnifyingGlassIcon
 } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import { ProductImage } from '@/components/common/product-image/product-image';
@@ -18,6 +17,7 @@ import {
   DialogWrapper
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
 import {
   Empty,
   EmptyHeader,
@@ -25,14 +25,8 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger
-} from '@/components/ui/popover';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import { useProductPicker } from '@/hooks/pages/_app/stock/product-picker';
-import { cn } from '@/utils/common/cn';
 
 interface StockItemsDialogProps {
   open: boolean;
@@ -339,11 +333,41 @@ function ProductPickerAction(props: {
   t: TFunction;
 }) {
   return (
-    <Popover
+    <Combobox
       open={props.productPicker.isOpen}
       onOpenChange={props.productPicker.handleOpenChange}
-    >
-      <PopoverTrigger asChild>
+      items={props.productPicker.filteredItems}
+      selectedValues={props.productPicker.selectedIds}
+      onItemSelect={props.productPicker.handleSelect}
+      closeOnSelect={false}
+      getItemValue={(item) => item.id}
+      getItemLabel={(item) => item.name}
+      getItemDisabled={(item) => {
+        if (props.productPicker.selectedIds.has(item.id)) {
+          return false;
+        }
+
+        return Math.max(0, Math.floor(Number(item.quantity ?? 0))) < 1;
+      }}
+      filterItems={false}
+      isLoading={props.productPicker.isLoading}
+      loadingLabel={props.t('common.loading')}
+      emptyLabel={props.t('stock.restockDialog.noProducts')}
+      noResultsLabel={props.t('common.dataTable.criteriaEmptyDescription')}
+      align="end"
+      sideOffset={8}
+      matchTriggerWidth={false}
+      contentClassName="w-80"
+      listClassName="max-h-64"
+      motionKey="stock-items-product-picker-highlight"
+      search={{
+        value: props.productPicker.searchQuery,
+        onValueChange: props.productPicker.setSearchQuery,
+        placeholder: `${props.t('stock.restockDialog.searchPlaceholder')}\u2026`,
+        isLoading: props.productPicker.isFetching,
+        autoFocus: true
+      }}
+      renderTrigger={() => (
         <Button
           type="button"
           variant="outline"
@@ -352,133 +376,55 @@ function ProductPickerAction(props: {
         >
           {props.t('common.add')}
         </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        sideOffset={8}
-        className="flex max-h-(--radix-popover-content-available-height) w-80 flex-col overflow-hidden p-0"
-      >
-        <div className="flex shrink-0 items-center gap-2 border-b border-border-default px-3 py-2.5">
-          <MagnifyingGlassIcon
-            className="size-4 text-text-tertiary"
-            weight="regular"
-          />
-          <input
-            ref={props.productPicker.searchInputRef}
-            type="text"
-            autoComplete="off"
-            spellCheck={false}
-            value={props.productPicker.searchQuery}
-            onChange={(event) =>
-              props.productPicker.setSearchQuery(event.target.value)
-            }
-            onKeyDown={props.productPicker.handleKeyDown}
-            placeholder={`${props.t('stock.restockDialog.searchPlaceholder')}\u2026`}
-            className="flex-1 bg-transparent text-sm text-text-primary outline-none focus-visible:ring-0 placeholder:text-text-tertiary"
-          />
+      )}
+      renderEmpty={() => (
+        <div className="flex items-center justify-center py-6">
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <CubeIcon className="size-5" weight="duotone" />
+              </EmptyMedia>
+              <EmptyTitle>
+                {props.productPicker.searchQuery
+                  ? props.t('common.dataTable.criteriaEmptyDescription')
+                  : props.t('stock.restockDialog.noProducts')}
+              </EmptyTitle>
+            </EmptyHeader>
+          </Empty>
         </div>
-        <div
-          ref={props.productPicker.setScrollElement}
-          onWheel={(e) => e.stopPropagation()}
-          className="max-h-64 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain"
-        >
-          {props.productPicker.isLoading ? (
-            <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
-              <span>{props.t('common.loading')}</span>
-            </div>
-          ) : props.productPicker.filteredItems.length === 0 ? (
-            <div className="flex items-center justify-center py-6">
-              <Empty>
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <CubeIcon className="size-5" weight="duotone" />
-                  </EmptyMedia>
-                  <EmptyTitle>
-                    {props.productPicker.searchQuery
-                      ? props.t('common.dataTable.criteriaEmptyDescription')
-                      : props.t('stock.restockDialog.noProducts')}
-                  </EmptyTitle>
-                </EmptyHeader>
-              </Empty>
-            </div>
-          ) : (
-            <>
-              <div
-                className="relative w-full"
-                style={{
-                  height: `${props.productPicker.virtualizer.getTotalSize()}px`
-                }}
-              >
-                {props.productPicker.virtualizer
-                  .getVirtualItems()
-                  .map((virtualItem) => {
-                    const item =
-                      props.productPicker.filteredItems[virtualItem.index];
-                    if (!item) return null;
-                    const isSelected = props.productPicker.selectedIds.has(
-                      item.id
-                    );
-                    const availableQuantity = Math.max(
-                      0,
-                      Math.floor(Number(item.quantity ?? 0))
-                    );
-                    const canToggleSelection =
-                      isSelected || availableQuantity > 0;
+      )}
+      renderOption={(item, ctx) => {
+        const isSelected = props.productPicker.selectedIds.has(item.id);
+        const availableQuantity = Math.max(
+          0,
+          Math.floor(Number(item.quantity ?? 0))
+        );
+        const canToggleSelection = isSelected || availableQuantity > 0;
 
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => props.productPicker.handleSelect(item)}
-                        disabled={!canToggleSelection}
-                        style={{
-                          height: `${virtualItem.size}px`,
-                          transform: `translateY(${virtualItem.start}px)`
-                        }}
-                        className={cn(
-                          'absolute inset-x-1 top-0 flex items-center gap-3 rounded-lg px-3 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
-                          canToggleSelection
-                            ? 'cursor-pointer hover:bg-secondary/40'
-                            : 'cursor-not-allowed opacity-60'
-                        )}
-                      >
-                        <ProductImage
-                          name={item.name}
-                          imageUrl={item.imageUrl}
-                          size="md"
-                        />
-                        <TruncateText
-                          as="p"
-                          className="min-w-0 flex-1 text-start text-sm font-medium text-text-primary"
-                        >
-                          {item.name}
-                        </TruncateText>
-                        {!canToggleSelection ? (
-                          <span className="ms-auto text-xs text-text-tertiary">
-                            {props.t('stock.status.out_of_stock')}
-                          </span>
-                        ) : (
-                          isSelected && (
-                            <CheckIcon
-                              className="size-4 shrink-0 text-primary ms-auto"
-                              weight="bold"
-                            />
-                          )
-                        )}
-                      </button>
-                    );
-                  })}
-              </div>
-              {props.productPicker.isFetchingNextPage && (
-                <div className="flex items-center justify-center gap-2 py-3 text-sm text-text-secondary">
-                  <SpinnerIcon className="size-4 animate-spin" />
-                  <span>{props.t('common.loading')}</span>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
+        return (
+          <>
+            <ProductImage name={item.name} imageUrl={item.imageUrl} size="md" />
+            <TruncateText
+              as="p"
+              className="min-w-0 flex-1 text-start text-sm font-medium text-text-primary"
+            >
+              {item.name}
+            </TruncateText>
+            {!canToggleSelection ? (
+              <span className="ms-auto text-xs text-text-tertiary">
+                {props.t('stock.status.out_of_stock')}
+              </span>
+            ) : (
+              ctx.selected && (
+                <CheckIcon
+                  className="size-4 shrink-0 text-primary ms-auto"
+                  weight="bold"
+                />
+              )
+            )}
+          </>
+        );
+      }}
+    />
   );
 }

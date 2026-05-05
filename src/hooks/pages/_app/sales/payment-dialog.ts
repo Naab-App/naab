@@ -45,6 +45,19 @@ type InvoiceParty =
   | InvoicePersonSummary
   | NonNullable<InvoiceListItem['patient']>;
 
+function getInvoiceUpdatedAtTime(invoice: Pick<InvoiceListItem, 'updatedAt'>) {
+  const time = Date.parse(invoice.updatedAt);
+
+  return Number.isFinite(time) ? time : 0;
+}
+
+function isInvoiceAtLeastAsFresh(
+  candidate: InvoiceListItem,
+  current: InvoiceListItem
+) {
+  return getInvoiceUpdatedAtTime(candidate) >= getInvoiceUpdatedAtTime(current);
+}
+
 function isPrintablePayment(payment: {
   sourceType?: string;
   isReadOnly?: boolean;
@@ -71,7 +84,7 @@ export function usePaymentDialog() {
   const isOpen = useDialogsStore((state) => state.isOpen('payment'));
   const paymentData = useDialogsStore((state) => state.getData('payment'));
   const extras = useDialogsStore((state) => state.getExtras('payment'));
-  const invoice = paymentData?.invoice ?? null;
+  const paymentDataInvoice = paymentData?.invoice ?? null;
   const defaultStep = extras?.defaultStep ?? 0;
   const source = extras?.source ?? 'sales';
   const visitDetails = extras?.visitDetails ?? null;
@@ -98,6 +111,13 @@ export function usePaymentDialog() {
   const addInvoiceSplitPayment = invoiceHooks.useAddInvoiceSplitPayment();
   const updateInvoiceBillingPatient =
     invoiceHooks.useUpdateInvoiceBillingPatient();
+  const mutationInvoice = updateInvoiceBillingPatient.data;
+  const invoice =
+    paymentDataInvoice &&
+    mutationInvoice?.id === paymentDataInvoice.id &&
+    isInvoiceAtLeastAsFresh(mutationInvoice, paymentDataInvoice)
+      ? mutationInvoice
+      : paymentDataInvoice;
   const invoiceSnapshot = invoice;
   const isInvoiceLoading = false;
 
@@ -128,6 +148,56 @@ export function usePaymentDialog() {
     closeDialog();
     openFn('visitDetails', visitDetails as VisitDetails);
   };
+
+  const syncCurrentPaymentInvoice = useCallback(
+    (updatedInvoice: InvoiceListItem) => {
+      if (paymentDataInvoice?.id !== updatedInvoice.id) {
+        return;
+      }
+
+      queryClient.setQueryData(
+        invoiceQueries.detail(updatedInvoice.id).queryKey,
+        updatedInvoice
+      );
+      openFn('payment', {
+        invoice: updatedInvoice,
+        defaultStep,
+        source,
+        visitDetails
+      });
+    },
+    [
+      defaultStep,
+      openFn,
+      paymentDataInvoice?.id,
+      queryClient,
+      source,
+      visitDetails
+    ]
+  );
+
+  useEffect(() => {
+    if (
+      !mutationInvoice ||
+      !paymentDataInvoice ||
+      mutationInvoice === paymentDataInvoice ||
+      mutationInvoice.id !== paymentDataInvoice.id ||
+      !isInvoiceAtLeastAsFresh(mutationInvoice, paymentDataInvoice)
+    ) {
+      return;
+    }
+
+    syncCurrentPaymentInvoice(mutationInvoice);
+  }, [mutationInvoice, paymentDataInvoice, syncCurrentPaymentInvoice]);
+
+  useEffect(() => {
+    if (!isOpen || !invoice) {
+      return;
+    }
+    const payerId = invoice.billingPatient?.id ?? invoice.patientId;
+    setSelectedPatientId(payerId);
+    setIsPatientBalanceEnabled(false);
+  }, [isOpen, invoice?.billingPatient?.id, invoice?.patientId]);
 
   useEffect(() => {
     if (!isOpen || !invoice) {
@@ -399,6 +469,9 @@ export function usePaymentDialog() {
     !updateInvoiceBillingPatient.isPending &&
     hasPayableAmount &&
     patientBalancePaymentAmount > 0;
+  const showUseCreditsControl =
+    canUsePatientBalance ||
+    (isPatientBalanceEnabled && patientBalancePaymentAmount > 0);
 
   const selectCashPayment = useCallback(() => {
     const amount = amountDue.toFixed(2);
@@ -551,16 +624,7 @@ export function usePaymentDialog() {
         }
       });
       setSelectedPatientId(nextBillingPatient.id);
-      queryClient.setQueryData(
-        invoiceQueries.detail(invoiceSnapshot.id).queryKey,
-        updatedInvoice
-      );
-      openFn('payment', {
-        invoice: updatedInvoice as InvoiceListItem,
-        defaultStep,
-        source,
-        visitDetails
-      });
+      syncCurrentPaymentInvoice(updatedInvoice);
     } catch (error) {
       toast.error(getAppErrorMessage(error));
     }
@@ -571,9 +635,8 @@ export function usePaymentDialog() {
     invoiceSnapshot,
     isBillingToFamilyHead,
     defaultStep,
-    openFn,
-    queryClient,
     source,
+    syncCurrentPaymentInvoice,
     updateInvoiceBillingPatient,
     visitDetails
   ]);
@@ -611,6 +674,7 @@ export function usePaymentDialog() {
     payerAvailableBalance,
     patientBalancePaymentAmount,
     canUsePatientBalance,
+    showUseCreditsControl,
     isPatientBalanceEnabled,
     paymentMethod,
     cashAmount,

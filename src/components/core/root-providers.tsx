@@ -11,6 +11,7 @@ import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { RootErrorBoundary } from '@/components/core/root-error-boundary';
 import { DialogLayerToaster, Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { useDialogSubmitHotkey } from '@/hooks/core/dialog-submit-hotkey';
 import { GlobalInitializer } from '@/stores/global';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { THEME_STORAGE_KEY } from '@/utils/common/theme-storage';
@@ -40,6 +41,12 @@ interface RootProvidersProps {
   children: ReactNode;
 }
 
+function GlobalDialogSubmitHotkey() {
+  useDialogSubmitHotkey();
+
+  return null;
+}
+
 export function RootProviders(props: RootProvidersProps) {
   const isSignOutConfirmationOpen = useUnsavedChangesStore(
     (state) => state.isConfirmDialogOpen
@@ -58,6 +65,7 @@ export function RootProviders(props: RootProvidersProps) {
           <I18nProvider>
             <ConvexRootProvider>
               <QueryClientProvider client={queryClient}>
+                <GlobalDialogSubmitHotkey />
                 <ConvexAuthActionRegistrar />
                 <GlobalInitializer />
                 <Toaster />

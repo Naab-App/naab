@@ -221,6 +221,20 @@ export function invalidateVisitConvexQueries(
   );
 }
 
+const TREATMENT_PLAN_CONVEX_QUERY_NAMES = new Set([
+  getFunctionName(convexApi.treatmentPlans.listDetailed),
+  getFunctionName(convexApi.treatmentPlans.getDetailed)
+]);
+
+export function invalidateTreatmentPlanConvexQueries(
+  queryClient: QueryClient
+): Promise<void> {
+  return invalidateConvexQueriesForFunctionNames(
+    queryClient,
+    TREATMENT_PLAN_CONVEX_QUERY_NAMES
+  );
+}
+
 const INVOICE_CONVEX_QUERY_NAMES = new Set([
   getFunctionName(convexApi.invoices.listDetailedPage),
   getFunctionName(convexApi.invoices.getDetailed)

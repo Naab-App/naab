@@ -46,8 +46,10 @@ export function SimpleDatePicker(props: SimpleDatePickerProps) {
             props.value ? 'text-text-primary' : 'text-text-tertiary'
           )}
         >
-          <CalendarIcon className="size-4" />
-          <span className="text-sm flex-1 text-start">{displayText}</span>
+          <CalendarIcon className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1 truncate text-start text-sm">
+            {displayText}
+          </span>
           {props.value && (
             <span
               role="button"
@@ -56,7 +58,7 @@ export function SimpleDatePicker(props: SimpleDatePickerProps) {
               onKeyDown={(e) =>
                 e.key === 'Enter' && simpleDatePicker.handleClear(e)
               }
-              className="ms-1 rounded-full hover:bg-background-elevated p-0.5"
+              className="ms-1 shrink-0 rounded-full hover:bg-background-elevated p-0.5"
             >
               <XIcon className="size-3" weight="bold" />
             </span>

@@ -3,12 +3,7 @@ import { getFamily } from '@/lib/convex/client-functions';
 import { hooks as familiesHooks } from '@/lib/convex/data/families';
 import type { FamilyListItem } from '@/lib/convex/data/families/types';
 import { handleAppError } from '@/lib/errors';
-import {
-  CheckIcon,
-  MagnifyingGlassIcon,
-  UsersFourIcon,
-  XIcon
-} from '@phosphor-icons/react';
+import { CheckIcon, UsersFourIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
@@ -22,6 +17,7 @@ import {
   AvatarFallback,
   getInitialsFromName
 } from '@/components/ui/avatar';
+import { Combobox } from '@/components/ui/combobox';
 import {
   Empty,
   EmptyDescription,
@@ -29,8 +25,6 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { IconButton } from '@/components/ui/icon-button';
-import { Input } from '@/components/ui/input';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useDebounce } from '@/hooks/common/debounce';
 import { cn } from '@/utils/common/cn';
@@ -55,53 +49,47 @@ interface AddToFamilyDialogContentProps {
 function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
   const { t } = useTranslation();
   const { isMobile } = useDialog();
-  const searchInput = (
-    <Input
-      {...(isMobile ? { size: '3xl' as const, variant: 'ghost' as const } : {})}
-      className="min-w-0"
-      value={props.search}
-      onChange={(e) => props.onSearchChange(e.target.value)}
-      placeholder={t('families.dialog.searchPlaceholder')}
-      prefixIcon={
-        <MagnifyingGlassIcon
-          className={isMobile ? 'size-5' : 'size-4.5'}
-          weight="regular"
-        />
-      }
-      suffixIcon={
-        props.search ? (
-          <IconButton
-            variant="ghost"
-            size={isMobile ? 'iconSm' : 'iconXs'}
-            icon={XIcon}
-            iconProps={{
-              className: isMobile
-                ? 'size-4 text-text-tertiary'
-                : 'size-3.5 text-text-tertiary',
-              weight: 'bold'
-            }}
-            tooltip={t('common.tooltips.clear')}
-            onClick={() => props.onSearchChange('')}
-          />
-        ) : undefined
-      }
-    />
-  );
 
   return (
     <div className="flex flex-col gap-y-3">
-      {isMobile ? (
-        searchInput
-      ) : (
-        <div className="shrink-0 px-4">{searchInput}</div>
-      )}
-      <div className="overflow-hidden px-4 pb-0">
-        {props.isLoading ? (
+      <Combobox
+        mode="inline"
+        items={props.families}
+        selectedValues={props.selectedId ? [props.selectedId] : []}
+        onItemSelect={props.onSelect}
+        closeOnSelect={false}
+        getItemValue={(family) => family.id}
+        getItemLabel={(family) => family.name}
+        getItemSearchValue={(family) =>
+          `${family.name} ${family.headPatientName ?? ''}`
+        }
+        getItemDisabled={() => props.isProcessing}
+        filterItems={false}
+        isLoading={props.isLoading}
+        className="min-h-0"
+        panelClassName="gap-y-3"
+        listClassName="max-h-64 overflow-x-hidden overflow-y-auto overscroll-contain p-0 px-4 pb-0 pt-0 flex flex-col gap-3"
+        itemClassName="rounded-xl border border-border-default bg-background-base px-3 py-3 gap-3 text-start transition-[border-color,background-color,box-shadow,color] data-[selected=true]:border-primary/50 data-[selected=true]:bg-secondary/35 data-[selected=true]:ring-1 data-[selected=true]:ring-primary/15"
+        motionKey="add-to-family-highlight"
+        search={{
+          value: props.search,
+          onValueChange: props.onSearchChange,
+          placeholder: t('families.dialog.searchPlaceholder'),
+          autoFocus: false,
+          showClearButton: true,
+          clearLabel: t('common.tooltips.clear'),
+          containerClassName: cn(
+            'rounded-lg border border-border-default bg-background-base',
+            isMobile ? 'mx-0' : 'mx-4'
+          )
+        }}
+        renderLoading={() => (
           <div className="flex items-center justify-center py-8">
             <LoadingSpinner color="primary" size="xs" removePadding />
           </div>
-        ) : props.families.length === 0 ? (
-          <div className="flex items-center justify-center py-8">
+        )}
+        renderEmpty={() => (
+          <div className="flex items-center justify-center py-8 px-4">
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
@@ -120,74 +108,47 @@ function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
               </EmptyHeader>
             </Empty>
           </div>
-        ) : (
-          <div
-            className="max-h-64 overflow-x-hidden overflow-y-auto overscroll-contain"
-            onWheel={(e) => e.stopPropagation()}
-          >
-            {props.families.map((family, index) => {
-              const isSelected = props.selectedId === family.id;
-
-              return (
-                <button
-                  key={family.id}
-                  type="button"
-                  disabled={props.isProcessing}
-                  onClick={() => props.onSelect(family)}
-                  className={cn(
-                    'flex w-full items-center gap-3 rounded-xl border border-border-default bg-background-base px-3 py-3 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
-                    index > 0 && 'mt-3',
-                    isSelected
-                      ? 'border-primary/50 bg-secondary/35 ring-1 ring-primary/15'
-                      : 'hover:bg-background-surface',
-                    props.isProcessing
-                      ? 'cursor-not-allowed opacity-60'
-                      : 'cursor-pointer'
-                  )}
-                >
-                  <Avatar size="md" className="shrink-0">
-                    <AvatarFallback
-                      size="md"
-                      colorClassName="text-white"
-                      style={{ backgroundColor: family.color }}
-                    >
-                      {getInitialsFromName(family.name)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <TruncateText className="w-full text-sm font-medium text-text-primary">
-                      {family.name}
-                    </TruncateText>
-                    {family.headPatientName && (
-                      <TruncateText className="w-full text-xs text-text-tertiary">
-                        {family.headPatientName}
-                      </TruncateText>
-                    )}
-                  </div>
-                  <span
-                    className={cn(
-                      'flex size-7 shrink-0 items-center justify-center rounded-lg border transition-all',
-                      isSelected
-                        ? 'border-primary/25 bg-primary/10 text-primary'
-                        : 'border-border-default bg-background-surface text-text-tertiary/40'
-                    )}
-                  >
-                    <CheckIcon
-                      className={cn(
-                        'size-4 transition-all',
-                        isSelected
-                          ? 'scale-100 opacity-100'
-                          : 'scale-75 opacity-0'
-                      )}
-                      weight="bold"
-                    />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
         )}
-      </div>
+        renderOption={(family, ctx) => (
+          <>
+            <Avatar size="md" className="shrink-0">
+              <AvatarFallback
+                size="md"
+                colorClassName="text-white"
+                style={{ backgroundColor: family.color }}
+              >
+                {getInitialsFromName(family.name)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <TruncateText className="w-full text-sm font-medium text-text-primary">
+                {family.name}
+              </TruncateText>
+              {family.headPatientName && (
+                <TruncateText className="w-full text-xs text-text-tertiary">
+                  {family.headPatientName}
+                </TruncateText>
+              )}
+            </div>
+            <span
+              className={cn(
+                'flex size-7 shrink-0 items-center justify-center rounded-lg border transition-all',
+                ctx.selected
+                  ? 'border-primary/25 bg-primary/10 text-primary'
+                  : 'border-border-default bg-background-surface text-text-tertiary/40'
+              )}
+            >
+              <CheckIcon
+                className={cn(
+                  'size-4 transition-all',
+                  ctx.selected ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
+                )}
+                weight="bold"
+              />
+            </span>
+          </>
+        )}
+      />
     </div>
   );
 }

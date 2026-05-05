@@ -1,11 +1,7 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo } from 'react';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger
-} from '@/components/ui/popover';
+import { Combobox } from '@/components/ui/combobox';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
@@ -20,8 +16,6 @@ interface MultiSelectValueProps {
 }
 
 export function MultiSelectValue(props: MultiSelectValueProps) {
-  const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const options = props.options;
   const value = props.value;
   const onChange = props.onChange;
@@ -83,10 +77,20 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <Combobox
+      items={options}
+      selectedValues={baseSelection}
+      onItemSelect={(option) => handleToggle(option.value)}
+      closeOnSelect={false}
+      getItemValue={(option) => option.value}
+      getItemLabel={(option) => option.label}
+      matchTriggerWidth
+      contentClassName="overflow-x-hidden"
+      listClassName="p-1.5"
+      itemClassName="rounded-lg px-2.5 py-2 gap-2.5"
+      motionKey="advanced-filter-multi-select-highlight"
+      renderTrigger={() => (
         <button
-          ref={triggerRef}
           type="button"
           data-exclusive-overlay-key={props.exclusiveOverlayKey}
           className={cn(
@@ -101,29 +105,18 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
         >
           <TruncateText>{displayText}</TruncateText>
         </button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="w-(--radix-popover-trigger-width) max-w-(--radix-popover-trigger-width) min-w-0 overflow-x-hidden p-1.5"
-      >
-        <div className="flex min-w-0 flex-col gap-0.5">
-          {options.map((option) => (
-            <button
-              key={option.value}
-              className="flex w-full min-w-0 items-center gap-2.5 overflow-hidden px-2.5 py-2 rounded-lg text-sm hover:bg-background-elevated transition-colors cursor-pointer text-start"
-              onClick={() => handleToggle(option.value)}
-            >
-              <Checkbox
-                checked={baseSelection.includes(option.value)}
-                className="pointer-events-none"
-              />
-              <TruncateText className="text-text-primary">
-                {option.label}
-              </TruncateText>
-            </button>
-          ))}
-        </div>
-      </PopoverContent>
-    </Popover>
+      )}
+      renderOption={(option) => (
+        <>
+          <Checkbox
+            checked={baseSelection.includes(option.value)}
+            className="pointer-events-none"
+          />
+          <TruncateText className="text-text-primary">
+            {option.label}
+          </TruncateText>
+        </>
+      )}
+    />
   );
 }
