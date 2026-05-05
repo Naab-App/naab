@@ -438,9 +438,8 @@ export function getDashboardTodayVisitCacheSnapshots(
       continue;
     }
 
-    const list = queryClient.getQueryData<DashboardTodayVisitsResponse>(
-      queryKey
-    );
+    const list =
+      queryClient.getQueryData<DashboardTodayVisitsResponse>(queryKey);
     const index = list?.findIndex((item) => item.id === visitId) ?? -1;
     if (list && index !== -1) {
       snapshots.push({

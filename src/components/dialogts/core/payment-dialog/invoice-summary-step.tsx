@@ -1,7 +1,4 @@
-import {
-  ArrowsLeftRightIcon,
-  ReceiptIcon
-} from '@phosphor-icons/react';
+import { ArrowsLeftRightIcon, ReceiptIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { StepsDialogStep } from '@/components/dialogts/common/steps-dialog/steps-dialog-step';

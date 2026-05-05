@@ -1,7 +1,7 @@
 import type { ComponentProps, FormEventHandler, ReactNode } from 'react';
 import * as React from 'react';
-import type { FieldValues, UseFormReturn } from 'react-hook-form';
 import type { Icon } from '@phosphor-icons/react';
+import type { FieldValues, UseFormReturn } from 'react-hook-form';
 import { Form as FormWrapperForm } from '@/components/common/form-wrapper';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
@@ -257,8 +257,7 @@ function DialogWrapperContent(
   const showHeader = props.showHeader ?? true;
   const confirmType = props.confirmType ?? 'button';
   const hasConfirmAction =
-    props.renderConfirmButton !== undefined ||
-    props.confirmLabel !== undefined;
+    props.renderConfirmButton !== undefined || props.confirmLabel !== undefined;
   const hasDefaultFooter =
     !props.hideFooter &&
     hasConfirmAction &&

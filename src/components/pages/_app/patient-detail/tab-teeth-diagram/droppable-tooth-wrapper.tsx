@@ -52,10 +52,7 @@ function DroppableToothTarget(props: DroppableToothTargetProps) {
   }, [isOver, props.isDropDisabled, props.rootRef]);
 
   return (
-    <div
-      ref={setNodeRef}
-      className="pointer-events-none absolute inset-0"
-    />
+    <div ref={setNodeRef} className="pointer-events-none absolute inset-0" />
   );
 }
 

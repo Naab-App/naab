@@ -41,7 +41,8 @@ function shouldShowPaymentTime(payments: Array<{ receivedAt: string }>) {
   }
 
   return payments.every(
-    (payment) => getPaymentMinuteKey(payment.receivedAt) === firstPaymentMinuteKey
+    (payment) =>
+      getPaymentMinuteKey(payment.receivedAt) === firstPaymentMinuteKey
   );
 }
 

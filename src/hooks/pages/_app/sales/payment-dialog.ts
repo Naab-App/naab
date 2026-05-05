@@ -79,8 +79,7 @@ export function usePaymentDialog() {
   const [notes, setNotes] = useState<string>('');
   const [showDetails, setShowDetails] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(null);
-  const [isPatientBalanceEnabled, setIsPatientBalanceEnabled] =
-    useState(false);
+  const [isPatientBalanceEnabled, setIsPatientBalanceEnabled] = useState(false);
   const [cashAmount, setCashAmount] = useState<string>('');
   const [cashAmountReplaceSessionId, setCashAmountReplaceSessionId] =
     useState(0);

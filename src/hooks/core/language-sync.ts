@@ -18,8 +18,7 @@ function shouldDeferRuntimeLanguageChange(resolvedPathname?: string): boolean {
     return false;
   }
 
-  const pathnameForDeferCheck =
-    resolvedPathname ?? window.location.pathname;
+  const pathnameForDeferCheck = resolvedPathname ?? window.location.pathname;
 
   return normalizePathname(pathnameForDeferCheck) === '/sign-in';
 }
