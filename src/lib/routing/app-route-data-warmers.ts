@@ -29,6 +29,7 @@ import type {
 } from '@tanstack/react-query';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { DEFAULT_PERIOD } from '@/constants/pages/_app/dashboard';
+import { ALL_BRANCH_STOCK_SCOPE_VALUE } from '@/stores/stock-branch-scope';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   combineSerializedBackendFilters,
@@ -252,6 +253,10 @@ async function resolveStockBranchId(
   queryClient: QueryClient,
   branchId?: string
 ): Promise<string | undefined> {
+  if (branchId === ALL_BRANCH_STOCK_SCOPE_VALUE) {
+    return undefined;
+  }
+
   if (branchId) {
     return branchId;
   }
@@ -618,11 +623,8 @@ export function warmScheduleRouteData(queryClient: QueryClient): Promise<void> {
   ]);
 }
 
-export function warmStockNewRouteData(queryClient: QueryClient): Promise<void> {
-  return prefetchRouteQueries([
-    createPrefetchTask(queryClient, stockQueries.categories()),
-    createPrefetchTask(queryClient, stockQueries.vendors())
-  ]);
+export function warmStockNewRouteData(_queryClient: QueryClient): Promise<void> {
+  return Promise.resolve();
 }
 
 export function warmPatientDetailRouteData(

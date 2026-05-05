@@ -12,6 +12,7 @@ import {
   getDefaultValueForField,
   isNoValueOperator
 } from '@/utils/common/advanced-filter-defaults';
+import { createClientId } from '@/utils/common/client-id';
 import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
 
 interface AdvancedFiltersPropsHook {
@@ -97,7 +98,7 @@ interface AdvancedFiltersController extends AdvancedFiltersResultHook {
 }
 
 function createId(): string {
-  return crypto.randomUUID();
+  return createClientId();
 }
 
 function createEmptyRule(fields: FilterFieldDefinition[]): FilterRule {

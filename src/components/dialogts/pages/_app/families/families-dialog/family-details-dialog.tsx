@@ -665,6 +665,7 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
       icon={UsersFourIcon}
       hideFooter
       maxWidth="md:max-w-[500px]"
+      allowContentOverflow
       bodyClassName="py-0 pt-6"
     >
       <FamilyDetailsDialogContent

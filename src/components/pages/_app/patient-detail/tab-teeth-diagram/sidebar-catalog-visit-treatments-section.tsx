@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { ListBulletsIcon, TrashIcon } from '@phosphor-icons/react';
 import { TruncateText } from '@/components/common/truncate-text';
 import { SidebarCatalogInlinePrice } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-catalog-inline-price';
@@ -15,6 +15,27 @@ import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-d
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { formatCurrency } from '@/utils/common/currency';
 
+function toothTreatmentRecencyMs(value?: string | null): number {
+  if (!value) return 0;
+
+  const parsed = new Date(value).getTime();
+
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function compareToothTreatmentsNewestFirst(
+  a: { createdAt: string; updatedAt: string },
+  b: { createdAt: string; updatedAt: string }
+): number {
+  const createdDiff =
+    toothTreatmentRecencyMs(b.createdAt) - toothTreatmentRecencyMs(a.createdAt);
+  if (createdDiff !== 0) return createdDiff;
+
+  return (
+    toothTreatmentRecencyMs(b.updatedAt) - toothTreatmentRecencyMs(a.updatedAt)
+  );
+}
+
 interface SidebarCatalogVisitTreatmentsSectionProps {
   diagram: TeethDiagramHook;
   t: ReturnType<typeof import('react-i18next').useTranslation>['t'];
@@ -27,11 +48,17 @@ export const SidebarCatalogVisitTreatmentsSection = memo(
     const visit = props.diagram.selectedVisit;
     const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
+    const sortedToothTreatments = useMemo(() => {
+      if (!visit) return [];
+
+      return [...visit.toothTreatments].sort(compareToothTreatmentsNewestFirst);
+    }, [visit]);
+
     if (!visit) return null;
 
     return (
       <div className="space-y-2">
-        {visit.toothTreatments.length === 0 ? (
+        {sortedToothTreatments.length === 0 ? (
           <div className="flex items-center justify-center py-6">
             <Empty>
               <EmptyHeader>
@@ -52,7 +79,7 @@ export const SidebarCatalogVisitTreatmentsSection = memo(
             </Empty>
           </div>
         ) : (
-          visit.toothTreatments.map((toothTreatment) => (
+          sortedToothTreatments.map((toothTreatment) => (
             <div
               key={toothTreatment.id}
               className="group flex items-center gap-2.5 rounded-lg border border-border-default/50 px-3 py-2 bg-background-default hover:border-border-default transition-colors duration-100"
@@ -96,7 +123,7 @@ export const SidebarCatalogVisitTreatmentsSection = memo(
             </div>
           ))
         )}
-        {visit.toothTreatments.length > 0 && (
+        {sortedToothTreatments.length > 0 && (
           <>
             <Separator />
             <div className="flex items-center justify-between px-1">

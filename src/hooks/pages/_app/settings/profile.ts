@@ -8,6 +8,7 @@ import { useUserAvatarUpload } from '@/hooks/pages/_app/settings/avatar-upload';
 import { useDeleteAccountDialog } from '@/hooks/pages/_app/settings/delete-account-dialog';
 import { useEditNameDialog } from '@/hooks/pages/_app/settings/edit-name-dialog';
 import { usePasswordDialog } from '@/hooks/pages/_app/settings/password-dialog';
+import { writeClipboardText } from '@/utils/common/clipboard';
 
 export type ProfileHook = ReturnType<typeof useProfile>;
 
@@ -70,29 +71,33 @@ export function useProfile() {
 
   const handleCopyId = useCallback(() => {
     if (profileData.id) {
-      navigator.clipboard.writeText(profileData.id);
-      toast.success(t('settings.profile.idCopied'));
-      setIsIdCopied(true);
-      if (copyIdTimeoutRef.current) {
-        clearTimeout(copyIdTimeoutRef.current);
-      }
-      copyIdTimeoutRef.current = setTimeout(() => {
-        setIsIdCopied(false);
-      }, COPY_FEEDBACK_MS);
+      void writeClipboardText(profileData.id).then((didCopy) => {
+        if (!didCopy) return;
+        toast.success(t('settings.profile.idCopied'));
+        setIsIdCopied(true);
+        if (copyIdTimeoutRef.current) {
+          clearTimeout(copyIdTimeoutRef.current);
+        }
+        copyIdTimeoutRef.current = setTimeout(() => {
+          setIsIdCopied(false);
+        }, COPY_FEEDBACK_MS);
+      });
     }
   }, [profileData.id, t]);
 
   const handleCopyEmail = useCallback(() => {
     if (profileData.email) {
-      navigator.clipboard.writeText(profileData.email);
-      toast.success(t('settings.profile.emailCopied'));
-      setIsEmailCopied(true);
-      if (copyEmailTimeoutRef.current) {
-        clearTimeout(copyEmailTimeoutRef.current);
-      }
-      copyEmailTimeoutRef.current = setTimeout(() => {
-        setIsEmailCopied(false);
-      }, COPY_FEEDBACK_MS);
+      void writeClipboardText(profileData.email).then((didCopy) => {
+        if (!didCopy) return;
+        toast.success(t('settings.profile.emailCopied'));
+        setIsEmailCopied(true);
+        if (copyEmailTimeoutRef.current) {
+          clearTimeout(copyEmailTimeoutRef.current);
+        }
+        copyEmailTimeoutRef.current = setTimeout(() => {
+          setIsEmailCopied(false);
+        }, COPY_FEEDBACK_MS);
+      });
     }
   }, [profileData.email, t]);
 

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { CachedImage } from '@/components/common/cached-image';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
+import { writeClipboardText } from '@/utils/common/clipboard';
 import { cn } from '@/utils/common/cn';
 import { getPatientQrCodeUrl } from '@/utils/pages/patient-qr-code';
 
@@ -42,8 +43,11 @@ export function PatientQrDialog(props: PatientQrDialogProps) {
     if (onCopyLinkCode) {
       onCopyLinkCode();
     } else {
-      void navigator.clipboard.writeText(linkCode);
-      toast.success(t('patientDetail.linkCode.copied'));
+      void writeClipboardText(linkCode).then((didCopy) => {
+        if (didCopy) {
+          toast.success(t('patientDetail.linkCode.copied'));
+        }
+      });
     }
 
     setIsCopied(true);

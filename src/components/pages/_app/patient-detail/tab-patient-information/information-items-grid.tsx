@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
 import type { TabPatientInformationItem } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
+import { writeClipboardText } from '@/utils/common/clipboard';
 import { cn } from '@/utils/common/cn';
 
 interface InformationItemsGridProps {
@@ -38,8 +39,11 @@ function ContactPhoneValue(props: { dialRaw: string; displayValue: string }) {
       return;
     }
 
-    void navigator.clipboard.writeText(props.dialRaw);
-    toast.success(t('patientDetail.phoneCopied'));
+    void writeClipboardText(props.dialRaw).then((didCopy) => {
+      if (didCopy) {
+        toast.success(t('patientDetail.phoneCopied'));
+      }
+    });
   };
 
   return (
@@ -114,15 +118,15 @@ export function InformationItemsGrid(props: InformationItemsGridProps) {
               ) : item.action ? (
                 <div
                   className={cn(
-                    'flex min-w-0 items-baseline gap-2',
-                    props.alignAvailableToEnd ? 'justify-end' : 'justify-start'
+                    'flex min-w-0 w-fit max-w-fit items-baseline gap-2',
+                    props.alignAvailableToEnd ? 'self-end' : 'self-start'
                   )}
                 >
                   <TruncateText
                     as="span"
                     className={cn(
                       itemValueClassName,
-                      'flex-1',
+                      'w-fit max-w-fit',
                       item.isPlaceholder
                         ? 'text-text-tertiary'
                         : 'text-text-primary'

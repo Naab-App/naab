@@ -138,7 +138,7 @@ function renderSelectTriggerContent(children: React.ReactNode) {
 function renderSelectItemText(children: React.ReactNode) {
   if (typeof children === 'string' || typeof children === 'number') {
     return (
-      <TruncateText className="w-fit max-w-full text-start">
+      <TruncateText className="w-fit max-w-fit text-start">
         {children}
       </TruncateText>
     );

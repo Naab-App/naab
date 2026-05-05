@@ -34,12 +34,18 @@ interface PendingUpdateAmount {
 }
 
 function mapInvoicePaymentToRecord(payment: InvoicePayment): PaymentRecord {
+  const paidByPatientName =
+    typeof payment.paidByPatientName === 'string'
+      ? payment.paidByPatientName.trim()
+      : '';
   return {
     id: payment.id,
     amount: parseNumeric(payment.amount),
     paymentDate: payment.receivedAt,
     paymentMethod: payment.paymentMethod,
     receiptNumber: getInvoicePaymentReceiptNumber(payment),
+    paidByPatientName:
+      paidByPatientName.length > 0 ? paidByPatientName : '-',
     isReadOnly: !isPrintableInvoicePayment(payment)
   };
 }

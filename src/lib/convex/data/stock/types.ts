@@ -17,13 +17,6 @@ export type BranchStockListResponse = FunctionReturnType<
 >;
 export type BranchStockResponse = BranchStockListResponse['data'][number];
 
-export type CategoriesResponse = FunctionReturnType<
-  typeof api.stockItems.listCategoriesForActiveClinic
->;
-export type VendorsResponse = FunctionReturnType<
-  typeof api.stockItems.listVendorsForActiveClinic
->;
-
 export type GenerateStockUploadUrlResponse = FunctionReturnType<
   typeof api.stockItems.generateUploadUrlForActiveClinic
 >;

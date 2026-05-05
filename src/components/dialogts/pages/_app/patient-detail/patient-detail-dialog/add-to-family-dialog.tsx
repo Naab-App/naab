@@ -340,6 +340,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       title={t('families.dialog.addToFamilyTitle')}
       icon={UsersFourIcon}
       maxWidth="md:max-w-[500px]"
+      allowContentOverflow
       cancelLabel={t('common.cancel')}
       confirmLabel={t('common.saveChanges')}
       onConfirm={handleSave}

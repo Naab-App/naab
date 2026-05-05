@@ -28,6 +28,7 @@ import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { areArraysEqual } from '@/utils/common/arrays';
+import { createClientId } from '@/utils/common/client-id';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
 export function isVisitEditLocked(_visit: VisitResponse | null): boolean {
@@ -113,7 +114,7 @@ const NEW_VISIT_AUTO_SAVE_DELAY_MS = 220;
 const locallyCreatedVisitIdsByPatientId = new Map<string, Set<string>>();
 
 function generateTempId(): string {
-  return `temp-${crypto.randomUUID()}`;
+  return `temp-${createClientId()}`;
 }
 
 function markVisitCreatedLocally(patientId: string, visitId: string) {
@@ -145,6 +146,8 @@ interface TreatmentCatalogItem {
   code?: string | null;
   isActive?: boolean;
   sortOrder?: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 type ToothTreatmentMap = Record<
@@ -173,6 +176,21 @@ function parseIsoTimestamp(value?: string | null): number {
   const parsed = new Date(value).getTime();
 
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function compareTreatmentCatalogNewestFirst(
+  a: TreatmentCatalogItem,
+  b: TreatmentCatalogItem
+): number {
+  const createdDiff =
+    parseIsoTimestamp(b.createdAt) - parseIsoTimestamp(a.createdAt);
+  if (createdDiff !== 0) return createdDiff;
+
+  const updatedDiff =
+    parseIsoTimestamp(b.updatedAt) - parseIsoTimestamp(a.updatedAt);
+  if (updatedDiff !== 0) return updatedDiff;
+
+  return a.name.localeCompare(b.name);
 }
 
 function compareToothTreatmentAssignmentOrder(
@@ -690,7 +708,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   );
 
   const treatmentsCatalog = useMemo<TreatmentCatalogItem[]>(() => {
-    return treatmentsCatalogQuery.data?.data ?? [];
+    const data = treatmentsCatalogQuery.data?.data ?? [];
+
+    return [...data].sort(compareTreatmentCatalogNewestFirst);
   }, [treatmentsCatalogQuery.data]);
   const isTreatmentsCatalogEmpty =
     (allTreatmentsCatalogQuery.data?.data.length ??
@@ -1067,7 +1087,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       return treatmentsCatalog;
     }
 
-    return filteredTreatmentsCatalogQuery.data?.data ?? [];
+    const data = filteredTreatmentsCatalogQuery.data?.data ?? [];
+
+    return [...data].sort(compareTreatmentCatalogNewestFirst);
   }, [
     filteredTreatmentsCatalogQuery.data,
     hasDebouncedCatalogSearch,

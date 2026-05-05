@@ -1072,7 +1072,8 @@
       "out_of_stock": "Out of stock"
     },
     "filters": {
-      "selectBranch": "Select branch"
+      "selectBranch": "Select branch",
+      "allBranches": "All branches"
     },
     "form": {
       "createTitle": "Add New Stock Item",
@@ -2373,6 +2374,7 @@
       "paymentHistory": {
         "title": "Payment History",
         "date": "Date",
+        "paidBy": "Paid by",
         "amount": "Amount",
         "method": "Method",
         "receipt": "Payment #",
@@ -3126,6 +3128,7 @@
         "title": "Report",
         "description": "Description",
         "loadingReplay": "Loading replay...",
+        "noRecording": "No session recording is attached to this report.",
         "replayError": "Unable to load this replay."
       },
       "player": {
@@ -3162,11 +3165,11 @@
     "recording": "REC",
     "stop": "Stop",
     "toast": {
-      "submitted": "Bug report submitted successfully",
-      "openReplay": "Open replay"
+      "submitted": "Bug report submitted successfully"
     },
     "dialog": {
-      "title": "Submit Bug Report",
+      "titleWithReplay": "Submit bug report",
+      "titleNoReplay": "Submit bug report (no recording)",
       "description": "Enter details and submit the replay to the backend.",
       "titleField": "Title",
       "titlePlaceholder": "e.g. Bug: Patient form crashes on save",

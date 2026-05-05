@@ -8,6 +8,7 @@ import {
   COPY_CONTROL_TRANSITION_CLASSNAME,
   COPY_FEEDBACK_MS
 } from '@/constants/common/copy-control';
+import { writeClipboardText } from '@/utils/common/clipboard';
 import { cn } from '@/utils/common/cn';
 
 interface CopyableTextProps {
@@ -32,7 +33,8 @@ export function CopyableText(props: CopyableTextProps) {
   const handleCopy = useCallback(
     async (e: React.MouseEvent) => {
       e.stopPropagation();
-      await navigator.clipboard.writeText(props.value);
+      const didCopy = await writeClipboardText(props.value);
+      if (!didCopy) return;
       toast.success(t('toast.success.copied'));
       setIsCopied(true);
       if (timeoutRef.current) {

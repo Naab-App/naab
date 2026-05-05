@@ -7,6 +7,7 @@ import type {
   CompactGroup,
   CompactItem
 } from '@/@types/common/utils/filter-url';
+import { createClientId } from '@/utils/common/client-id';
 
 function compactItem(item: FilterItem): CompactItem {
   return item.type === 'rule'
@@ -17,14 +18,14 @@ function compactItem(item: FilterItem): CompactItem {
 function expandItem(compact: CompactItem): FilterItem {
   return compact.t === 'r'
     ? ({
-        id: crypto.randomUUID(),
+        id: createClientId(),
         type: 'rule',
         field: compact.f,
         operator: compact.o,
         value: compact.v
       } satisfies FilterRule)
     : ({
-        id: crypto.randomUUID(),
+        id: createClientId(),
         type: 'group',
         connector: compact.c,
         items: compact.i.map(expandItem)

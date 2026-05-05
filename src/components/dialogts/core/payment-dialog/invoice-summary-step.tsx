@@ -49,7 +49,7 @@ export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
     >
       <div className="flex flex-col gap-4 px-6 py-4">
         <div className="flex items-start justify-between gap-4 pb-3 border-b border-border-subtle">
-          <div className="min-w-0 flex-1 overflow-hidden">
+          <div className="min-w-0 flex-1 basis-0 overflow-hidden">
             <div className="mb-0.5 flex flex-wrap items-baseline gap-x-0 gap-y-1">
               <p className="text-xs text-text-secondary">
                 {t('sales.paymentDialog.billTo')}
@@ -74,13 +74,8 @@ export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
                 </Button>
               ) : null}
             </div>
-            <div className="min-w-0">
-              <TruncateText
-                as="p"
-                className="w-fit max-w-full text-text-primary text-sm font-medium"
-              >
-                {props.billToName}
-              </TruncateText>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] [&>*]:min-w-0">
+              <TruncateText as="p" className="w-auto min-w-0 text-text-primary text-sm font-medium">{props.billToName}</TruncateText>
             </div>
           </div>
           <div className="shrink-0 text-end">

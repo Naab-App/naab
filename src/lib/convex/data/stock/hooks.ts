@@ -37,9 +37,7 @@ import { type FunctionArgs, getFunctionName } from 'convex/server';
 const STOCK_QUERY_NAMES = new Set([
   getFunctionName(convexApi.stockItems.listPageForActiveClinic),
   getFunctionName(convexApi.stockItems.getForActiveClinic),
-  getFunctionName(convexApi.stockItems.getBranchStocksForActiveClinic),
-  getFunctionName(convexApi.stockItems.listCategoriesForActiveClinic),
-  getFunctionName(convexApi.stockItems.listVendorsForActiveClinic)
+  getFunctionName(convexApi.stockItems.getBranchStocksForActiveClinic)
 ]);
 
 export function isStockConvexQueryKey(queryKey: readonly unknown[]): boolean {
@@ -96,28 +94,6 @@ export const hooks = {
     return {
       ...query,
       isPending: isEnabled && query.isPending
-    };
-  },
-
-  useGetStockCategories: (options?: StockQueryOptions) => {
-    const query = useQuery({
-      ...stockQueries.categories(undefined, options?.enabled)
-    });
-
-    return {
-      ...query,
-      isPending: (options?.enabled ?? true) && query.isPending
-    };
-  },
-
-  useGetStockVendors: (options?: StockQueryOptions) => {
-    const query = useQuery({
-      ...stockQueries.vendors(undefined, options?.enabled)
-    });
-
-    return {
-      ...query,
-      isPending: (options?.enabled ?? true) && query.isPending
     };
   },
 

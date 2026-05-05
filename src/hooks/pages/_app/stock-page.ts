@@ -17,9 +17,6 @@ import { useStockFilters } from '@/hooks/pages/_app/stock/stock-filters';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<StockSortBy> = {
   name: 'name',
-  category: 'category',
-  sku: 'sku',
-  vendor: 'vendor',
   quantity: 'quantity',
   assetValue: 'assetValue',
   status: 'quantity'
@@ -61,8 +58,8 @@ export function useStockPage() {
     query: stockListPageQuery,
     tabToParams: stockTabToParams,
     sourceQueryParams: { limit: 1 },
-    extraParams: stockFilters.selectedBranchId
-      ? { branchId: stockFilters.selectedBranchId }
+    extraParams: stockFilters.branchIdForConvexList
+      ? { branchId: stockFilters.branchIdForConvexList }
       : undefined
   });
 
@@ -80,7 +77,7 @@ export function useStockPage() {
           name: item.name,
           assetValue: Number(item.assetValue) || 0
         },
-        stockFilters.selectedBranchId
+        stockFilters.restockTargetBranchId
       ),
     tabFilter,
     onTabFilterChange: tablePage.onTabFilterChange

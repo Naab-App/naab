@@ -19,7 +19,7 @@ export function OfflineModeBanner() {
       transition={BANNER_TRANSITION}
       className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-3"
     >
-      <div className="pointer-events-auto flex w-fit max-w-full items-center gap-3 overflow-hidden rounded-2xl border border-border-default bg-popover/95 px-3 py-2.5 text-popover-foreground shadow-xl ring-1 ring-primary/10 backdrop-blur-md">
+      <div className="pointer-events-auto flex w-fit max-w-fit items-center gap-3 overflow-hidden rounded-2xl border border-border-default bg-popover/95 px-3 py-2.5 text-popover-foreground shadow-xl ring-1 ring-primary/10 backdrop-blur-md">
         <span className="relative flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <span className="absolute size-full animate-ping rounded-xl bg-primary/20" />
           <WifiSlashIcon className="relative size-5" weight="duotone" />

@@ -17,6 +17,14 @@ import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 
+function toothTreatmentRecencyMs(value?: string | null): number {
+  if (!value) return 0;
+
+  const parsed = new Date(value).getTime();
+
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 interface VisitTreatmentRowProps {
   treatment: ToothTreatmentResponse;
   isLocked: boolean;
@@ -146,7 +154,23 @@ export function VisitTreatmentsPopoverContent(
       }
     }
 
-    return Array.from(groups.entries()).sort(([left], [right]) => left - right);
+    return Array.from(groups.entries())
+      .sort(([left], [right]) => left - right)
+      .map(([toothNumber, treatments]) => {
+        const sorted = [...treatments].sort((a, b) => {
+          const createdDiff =
+            toothTreatmentRecencyMs(b.createdAt) -
+            toothTreatmentRecencyMs(a.createdAt);
+          if (createdDiff !== 0) return createdDiff;
+
+          return (
+            toothTreatmentRecencyMs(b.updatedAt) -
+            toothTreatmentRecencyMs(a.updatedAt)
+          );
+        });
+
+        return [toothNumber, sorted] as const;
+      });
   }, [props.visit.toothTreatments]);
 
   if (props.visit.toothTreatments.length === 0) {

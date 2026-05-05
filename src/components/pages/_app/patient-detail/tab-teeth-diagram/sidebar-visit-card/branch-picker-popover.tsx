@@ -98,7 +98,7 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
           />
           <TruncateText
             as="p"
-            className="min-w-0 flex-1 w-fit max-w-full text-start text-sm leading-4 font-medium text-text-primary"
+            className="min-w-0 flex-1 w-fit max-w-fit text-start text-sm leading-4 font-medium text-text-primary"
           >
             {props.currentBranch?.name ?? props.t('stock.filters.selectBranch')}
           </TruncateText>

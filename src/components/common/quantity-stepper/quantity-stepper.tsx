@@ -219,6 +219,7 @@ function QuantityStepper(props: QuantityStepperProps) {
     onChange,
     longPressDelayMs = 300,
     longPressIntervalMs = 100,
+    dir = 'ltr',
     ...divProps
   } = props;
 
@@ -338,6 +339,7 @@ function QuantityStepper(props: QuantityStepperProps) {
   return (
     <div
       className={cn(quantityStepperVariants({ size }), className)}
+      dir={dir}
       {...divProps}
     >
       <button

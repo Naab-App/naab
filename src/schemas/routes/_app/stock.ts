@@ -1,8 +1,8 @@
 import {
   createSearchValidator,
   optionalEnumSearchParam,
-  optionalStringSearchParam,
-  optionalUuidSearchParam
+  optionalStockPageBranchIdSearchParam,
+  optionalStringSearchParam
 } from '@/schemas/common/search-params';
 
 export const stockSearchSchema = createSearchValidator({
@@ -12,9 +12,7 @@ export const stockSearchSchema = createSearchValidator({
     'low_stock',
     'out_of_stock'
   ]),
-  category: optionalStringSearchParam,
-  vendor: optionalStringSearchParam,
-  branchId: optionalUuidSearchParam,
+  branchId: optionalStockPageBranchIdSearchParam,
   filters: optionalStringSearchParam,
   highlightId: optionalStringSearchParam
 });

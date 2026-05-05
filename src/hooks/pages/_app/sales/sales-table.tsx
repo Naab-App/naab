@@ -91,6 +91,7 @@ export interface PaymentRecord {
   paymentDate: string;
   paymentMethod: PaymentMethodType;
   receiptNumber: string;
+  paidByPatientName: string;
   isReadOnly?: boolean;
 }
 
@@ -352,7 +353,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
         const patientName = getPatientFullName(invoice.patient);
 
         return (
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 max-w-48 items-center gap-3">
             <UserAvatar name={patientName} size="md" />
             <TruncateText className="font-medium text-secondary-foreground">
               {patientName}

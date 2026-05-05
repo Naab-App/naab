@@ -7,10 +7,12 @@ interface SessionRecordingState {
   status: RecordingStatus;
   startedAt: number | null;
   stopFn: (() => void) | null;
+  pendingReplay: boolean;
 
   beginRecording: () => void;
   attachStopFn: (stopFn: () => void) => void;
   stopRecording: () => void;
+  openSubmitDialogWithoutRecording: () => void;
   addEvent: (event: eventWithTime) => void;
   getEventsSnapshot: () => eventWithTime[];
   reset: () => void;
@@ -23,13 +25,15 @@ export const useSessionRecordingStore = create<SessionRecordingState>()(
     status: 'idle',
     startedAt: null,
     stopFn: null,
+    pendingReplay: false,
 
     beginRecording: () => {
       recordingEvents = [];
       set({
         status: 'recording',
         startedAt: Date.now(),
-        stopFn: null
+        stopFn: null,
+        pendingReplay: false
       });
     },
 
@@ -38,7 +42,17 @@ export const useSessionRecordingStore = create<SessionRecordingState>()(
     stopRecording: () => {
       const { stopFn } = get();
       stopFn?.();
-      set({ status: 'submitting', stopFn: null });
+      set({ status: 'submitting', stopFn: null, pendingReplay: true });
+    },
+
+    openSubmitDialogWithoutRecording: () => {
+      recordingEvents = [];
+      set({
+        status: 'submitting',
+        startedAt: null,
+        stopFn: null,
+        pendingReplay: false
+      });
     },
 
     addEvent: (event) => {
@@ -52,7 +66,8 @@ export const useSessionRecordingStore = create<SessionRecordingState>()(
       set({
         status: 'idle',
         startedAt: null,
-        stopFn: null
+        stopFn: null,
+        pendingReplay: false
       });
     }
   })

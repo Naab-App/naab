@@ -98,6 +98,7 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
           name: item.name,
           imageUrl: item.imageUrl,
           quantity: 1,
+          maxQuantity: availableQuantity,
           assetValue: item.assetValue
         }
       ];
@@ -298,9 +299,13 @@ function StockItemDraftRow(props: StockItemDraftRowProps) {
 
     return Math.max(0, Math.floor(Number(branchStock.quantity)));
   }, [branchStocksQuery.data?.data, branchId]);
+  const fallbackMaxQuantity =
+    item.maxQuantity === undefined
+      ? Math.max(item.quantity, reservedQuantity)
+      : Math.max(item.maxQuantity, reservedQuantity);
   const maxQuantity = branchStocksQuery.data
-    ? Math.max(0, availableQuantity + reservedQuantity)
-    : Math.max(item.quantity, reservedQuantity);
+    ? Math.max(0, availableQuantity + reservedQuantity, fallbackMaxQuantity)
+    : fallbackMaxQuantity;
 
   useEffect(() => {
     if (!branchStocksQuery.data) {
@@ -323,7 +328,7 @@ function StockItemDraftRow(props: StockItemDraftRowProps) {
         min={0}
         max={maxQuantity}
         onChange={(quantity) => onChange(item.id, quantity)}
-        className="shrink-0"
+        className="me-auto shrink-0"
       />
     </div>
   );

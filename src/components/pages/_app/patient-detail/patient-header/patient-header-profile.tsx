@@ -148,10 +148,11 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
             />
           )}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1 items-stretch">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 items-stretch overflow-hidden">
         <TruncateText
           as="h1"
-          className="min-w-0 max-w-fitl cursor-text text-lg font-semibold text-text-primary md:text-xl"
+          style={{ maxWidth: '100%' }}
+          className="min-w-0 w-fit max-w-fit cursor-text text-lg font-semibold text-text-primary md:text-xl"
           onMouseDown={
             canEditPatient
               ? (e) => {

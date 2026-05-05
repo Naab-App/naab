@@ -149,11 +149,41 @@ function getInvoiceCommissionRate(invoice: InvoiceWithPayments): number | null {
   return typeof commissionRate === 'number' ? commissionRate : null;
 }
 
+function getPayerDisplayNameFromInvoice(
+  invoice: InvoiceWithPayments,
+  paidByPatientId: string
+): string {
+  if (invoice.patientId === paidByPatientId) {
+    const name = invoice.patient?.fullName?.trim();
+    if (name) {
+      return name;
+    }
+  }
+  const billingPatient = invoice.billingPatient;
+  if (billingPatient?.id === paidByPatientId) {
+    const name = billingPatient.fullName?.trim();
+    if (name) {
+      return name;
+    }
+  }
+  const familyHeadPatient = invoice.familyHeadPatient;
+  if (familyHeadPatient?.id === paidByPatientId) {
+    const name = familyHeadPatient.fullName?.trim();
+    if (name) {
+      return name;
+    }
+  }
+
+  return '-';
+}
+
 function buildOptimisticPayment(
   invoice: InvoiceWithPayments,
   entry: PaymentEntryInput,
   paymentNumber: number,
-  nowIso: string
+  nowIso: string,
+  paidByPatientId: string,
+  paidByPatientName: string
 ): InvoicePayment {
   const commissionRate = getInvoiceCommissionRate(invoice);
 
@@ -161,6 +191,8 @@ function buildOptimisticPayment(
     id: entry.optimisticPaymentId as InvoicePayment['id'],
     invoiceId: invoice.id,
     patientId: invoice.patientId,
+    paidByPatientId: paidByPatientId as InvoicePayment['paidByPatientId'],
+    paidByPatientName,
     organizationId: invoice.organizationId,
     paymentNumber,
     amount: toAmountString(entry.amount),
@@ -214,12 +246,18 @@ function applyPaymentToInvoice<TInvoice extends InvoiceWithPayments>(
     getTotalPaymentAmount(patch.entries)
   );
   const existingPaymentCount = invoice.payments.length;
+  const paidByPatientName = getPayerDisplayNameFromInvoice(
+    invoice,
+    patch.paidByPatientId
+  );
   const optimisticPayments = patch.entries.map((entry, index) =>
     buildOptimisticPayment(
       invoice,
       entry,
       existingPaymentCount + patch.entries.length - index,
-      nowIso
+      nowIso,
+      patch.paidByPatientId,
+      paidByPatientName
     )
   );
 

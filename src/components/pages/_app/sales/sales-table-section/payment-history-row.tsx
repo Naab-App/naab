@@ -5,6 +5,7 @@ import {
   PencilSimpleIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { IconButton } from '@/components/ui/icon-button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import type {
@@ -99,7 +100,7 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
       !payment.isReadOnly &&
       (!!props.onRefund || !!props.onUpdateAmount || !!props.onPreviewReceipt)
   );
-  const baseColumnsCount = 4 + (hasActions ? 1 : 0);
+  const baseColumnsCount = 5 + (hasActions ? 1 : 0);
   const fillerColSpan = Math.max(1, props.colSpan - baseColumnsCount);
 
   return (
@@ -110,6 +111,9 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
         </TableCell>
         <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
           {t('sales.table.paymentHistory.date')}
+        </TableCell>
+        <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium max-w-48 min-w-0 overflow-hidden">
+          {t('sales.table.paymentHistory.paidBy')}
         </TableCell>
         <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
           {t('sales.table.paymentHistory.amount')}
@@ -165,6 +169,9 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
             </TableCell>
             <TableCell className="text-[15px] py-3 text-text-primary">
               {formatDateTime(i18n.language, payment.paymentDate)}
+            </TableCell>
+            <TableCell className="text-[15px] py-3 text-text-primary max-w-48 min-w-0 overflow-hidden">
+              <TruncateText className="w-auto min-w-0 max-w-48">{payment.paidByPatientName}</TruncateText>
             </TableCell>
             <TableCell className="text-[15px] py-3 text-text-primary font-medium">
               {formatCurrency(payment.amount)}

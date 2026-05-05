@@ -34,6 +34,14 @@ export function SessionReplayPage() {
         </p>
       </div>
     );
+  } else if (sessionReplay.status.hasNoReplayAttachment) {
+    content = (
+      <div className="flex min-h-0 flex-1 items-center justify-center p-6">
+        <p className="text-sm text-white/70">
+          {t('admin.replays.detail.noRecording')}
+        </p>
+      </div>
+    );
   } else if (sessionReplay.status.hasReplayError) {
     content = (
       <div className="flex min-h-0 flex-1 items-center justify-center p-6">

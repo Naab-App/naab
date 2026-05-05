@@ -43,9 +43,13 @@ export function useSessionRecording() {
   const session = useSession();
   const status = useSessionRecordingStore((s) => s.status);
   const startedAt = useSessionRecordingStore((s) => s.startedAt);
+  const pendingReplay = useSessionRecordingStore((s) => s.pendingReplay);
   const beginRecording = useSessionRecordingStore((s) => s.beginRecording);
   const attachStopFn = useSessionRecordingStore((s) => s.attachStopFn);
   const stopRecording = useSessionRecordingStore((s) => s.stopRecording);
+  const openSubmitDialogWithoutRecording = useSessionRecordingStore(
+    (s) => s.openSubmitDialogWithoutRecording
+  );
   const reset = useSessionRecordingStore((s) => s.reset);
   const [elapsed, setElapsed] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -104,7 +108,7 @@ export function useSessionRecording() {
       if (status === 'submitting') {
         return;
       }
-      if (!event.ctrlKey || event.code !== 'KeyB') {
+      if (!(event.ctrlKey || event.metaKey) || event.code !== 'KeyB') {
         return;
       }
       if (event.repeat) {
@@ -117,6 +121,17 @@ export function useSessionRecording() {
         return;
       }
 
+      if (event.shiftKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (status === 'recording') {
+          return;
+        }
+        openSubmitDialogWithoutRecording();
+
+        return;
+      }
+
       event.preventDefault();
       event.stopPropagation();
       toggleRecording();
@@ -125,7 +140,7 @@ export function useSessionRecording() {
     window.addEventListener('keydown', onKeyDown, true);
 
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [status, toggleRecording]);
+  }, [openSubmitDialogWithoutRecording, status, toggleRecording]);
 
   const submitRecording = useCallback(
     (title: string, description: string) => {
@@ -141,6 +156,45 @@ export function useSessionRecording() {
 
       submitInFlightRef.current = true;
       setIsSubmitting(true);
+
+      const pendingReplay =
+        useSessionRecordingStore.getState().pendingReplay;
+
+      if (!pendingReplay) {
+        void (async () => {
+          try {
+            const client = requireConvexClient();
+            const recordedAt = new Date().toISOString();
+            await client.mutation(
+              convexApi.bugReports.create,
+              castConvexArgs<FunctionArgs<typeof convexApi.bugReports.create>>(
+                {
+                  clinicId: organizationId,
+                  title,
+                  description: description.length > 0 ? description : null,
+                  currentUrl: window.location.href,
+                  userAgent: navigator.userAgent,
+                  recordedAt,
+                  durationMs: 0,
+                  eventCount: 0
+                }
+              )
+            );
+
+            reset();
+            toast.defaultLayer.success(t('sessionRecording.toast.submitted'), {
+              duration: 8000
+            });
+          } catch (error) {
+            handleConvexError(error, { forceToast: true });
+          } finally {
+            submitInFlightRef.current = false;
+            setIsSubmitting(false);
+          }
+        })();
+
+        return;
+      }
 
       const state = useSessionRecordingStore.getState();
       const events = state.getEventsSnapshot();
@@ -179,7 +233,7 @@ export function useSessionRecording() {
             replayFile,
             BUG_REPORT_REPLAY_CONTENT_TYPE
           );
-          const data = await client.mutation(
+          await client.mutation(
             convexApi.bugReports.create,
             castConvexArgs<FunctionArgs<typeof convexApi.bugReports.create>>({
               clinicId: organizationId,
@@ -196,16 +250,9 @@ export function useSessionRecording() {
             })
           );
 
-          const replayPageUrl = `${window.location.origin}/session-replay/${data.id}`;
           reset();
           toast.defaultLayer.success(t('sessionRecording.toast.submitted'), {
-            duration: 8000,
-            action: {
-              label: t('sessionRecording.toast.openReplay'),
-              onClick: () => {
-                window.open(replayPageUrl, '_blank', 'noopener,noreferrer');
-              }
-            }
+            duration: 8000
           });
         } catch (error) {
           handleConvexError(error, { forceToast: true });
@@ -226,6 +273,7 @@ export function useSessionRecording() {
     toggleRecording,
     stopRecording,
     submitRecording,
-    reset
+    reset,
+    pendingReplay
   };
 }

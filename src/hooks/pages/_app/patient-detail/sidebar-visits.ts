@@ -868,15 +868,18 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     const treatmentPlanItems = Array.from(groupedVisits.entries()).map(
       ([planId, visits]) => {
         const sortedPlanVisits = [...visits].sort(
-          (a, b) => getVisitSortTimestamp(a) - getVisitSortTimestamp(b)
+          (a, b) => getVisitSortTimestamp(b) - getVisitSortTimestamp(a)
         );
+        const fallbackSeedVisit =
+          sortedPlanVisits[sortedPlanVisits.length - 1] ??
+          sortedPlanVisits[0];
         const renderId =
           treatmentPlanRenderIdByPlanIdRef.current.get(planId) ?? planId;
         const resolvedPlan =
           treatmentPlanById.get(planId) ??
           createFallbackTreatmentPlan(
             planId,
-            sortedPlanVisits[0],
+            fallbackSeedVisit,
             t('teethDiagram.fallbackTreatmentPlanTitle', 'Treatment plan')
           );
 

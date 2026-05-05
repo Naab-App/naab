@@ -123,8 +123,6 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
               to: '/stock',
               search: {
                 tab: undefined,
-                category: undefined,
-                vendor: undefined,
                 filters: undefined,
                 branchId,
                 highlightId: item.id

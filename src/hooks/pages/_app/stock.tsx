@@ -26,10 +26,7 @@ export type StockStatusTab = 'all' | StockStatus;
 export interface StockItem {
   id: string;
   name: string;
-  category: string | null;
   imageUrl: string | null;
-  sku: string | null;
-  vendor: string | null;
   quantity: number;
   status: StockStatus;
   assetValue: string;
@@ -69,10 +66,7 @@ export function useStock(props: StockPropsHook) {
     props.stockData.data?.map((item: StockItemListItem) => ({
       id: item.id,
       name: item.name,
-      category: item.category,
       imageUrl: item.imageUrl,
-      sku: item.sku,
-      vendor: item.vendor,
       quantity: item.quantity,
       status: item.status,
       assetValue: item.assetValue
@@ -116,45 +110,6 @@ export function useStock(props: StockPropsHook) {
               {item.name}
             </TruncateText>
           </div>
-        );
-      }
-    },
-    {
-      accessorKey: 'category',
-      header: t('stock.columns.category'),
-      cell: (info) => {
-        const category = info.getValue<string | null>();
-
-        return (
-          <TruncateText className="text-text-primary">
-            {category?.trim() ? category : '-'}
-          </TruncateText>
-        );
-      }
-    },
-    {
-      accessorKey: 'sku',
-      header: t('stock.columns.sku'),
-      cell: (info) => {
-        const sku = info.getValue<string | null>();
-
-        return (
-          <TruncateText className="text-text-primary">
-            {sku?.trim() ? sku : '-'}
-          </TruncateText>
-        );
-      }
-    },
-    {
-      accessorKey: 'vendor',
-      header: t('stock.columns.vendor'),
-      cell: (info) => {
-        const vendor = info.getValue<string | null>();
-
-        return (
-          <TruncateText className="text-text-primary">
-            {vendor?.trim() ? vendor : '-'}
-          </TruncateText>
         );
       }
     },

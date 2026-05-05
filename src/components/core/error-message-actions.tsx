@@ -12,6 +12,7 @@ import {
   IconButton,
   IconButtonTooltipGroup
 } from '@/components/ui/icon-button';
+import { writeClipboardText } from '@/utils/common/clipboard';
 import { buildClientEnvironmentSummary } from '@/utils/common/client-environment-summary';
 import { openWhatsAppWithText } from '@/utils/common/whatsapp';
 
@@ -39,7 +40,8 @@ export function ErrorMessageActions(props: ErrorMessageActionsProps) {
       event.preventDefault();
       event.stopPropagation();
       try {
-        await navigator.clipboard.writeText(props.message);
+        const didCopy = await writeClipboardText(props.message);
+        if (!didCopy) return;
         toast.success(t('toast.success.copied'));
         setIsCopied(true);
         if (timeoutRef.current) {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { VideoCameraIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 interface SessionRecordingDialogProps {
   open: boolean;
   isLoading: boolean;
+  dialogTitle?: string;
   onOpenChange: (open: boolean) => void;
   onSubmit: (title: string, description: string) => void;
 }
@@ -16,6 +17,14 @@ export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+
+  useEffect(() => {
+    if (!props.open) {
+      setTitle('');
+      setDescription('');
+    }
+  }, [props.open]);
+
   const handleConfirm = () => {
     if (!title.trim()) return;
 
@@ -25,10 +34,6 @@ export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
   };
 
   const handleOpenChange = (open: boolean) => {
-    if (!open) {
-      setTitle('');
-      setDescription('');
-    }
     props.onOpenChange(open);
   };
 
@@ -36,7 +41,9 @@ export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
     <DialogWrapper
       open={props.open}
       onOpenChange={handleOpenChange}
-      title={t('sessionRecording.dialog.title')}
+      title={
+        props.dialogTitle ?? t('sessionRecording.dialog.titleWithReplay')
+      }
       icon={VideoCameraIcon}
       isLoading={props.isLoading}
       cancelLabel={t('common.cancel')}

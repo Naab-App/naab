@@ -142,6 +142,7 @@ export interface SessionReplayHook {
   replayBookmarks: ConvexReplayBookmark[];
   sessionReplayId: string;
   status: {
+    hasNoReplayAttachment: boolean;
     hasPlayerBar: boolean;
     hasReplayError: boolean;
     isInvalidSessionReplayId: boolean;
@@ -170,6 +171,11 @@ export function useSessionReplay(): SessionReplayHook {
     isValidSessionReplayId ? { bugReportId: sessionReplayId } : 'skip'
   );
   const replayUrl = replayUrlData?.url;
+  const hasNoReplayAttachment = !!(
+    isValidSessionReplayId &&
+    replayUrlData !== undefined &&
+    replayUrl === null
+  );
 
   const bugReport = useQuery(
     convexApi.bugReports.get,
@@ -195,7 +201,8 @@ export function useSessionReplay(): SessionReplayHook {
   const shouldFetchReplayJson = !!(
     isValidSessionReplayId &&
     replayUrlData !== undefined &&
-    replayUrl
+    typeof replayUrl === 'string' &&
+    replayUrl.length > 0
   );
 
   useEffect(() => {
@@ -279,11 +286,13 @@ export function useSessionReplay(): SessionReplayHook {
 
   const isLoadingReplay = !!(
     isValidSessionReplayId &&
+    !hasNoReplayAttachment &&
     (replayUrlData === undefined || isReplayJsonLoading)
   );
 
   const hasReplayError = !!(
     isValidSessionReplayId &&
+    !hasNoReplayAttachment &&
     !isLoadingReplay &&
     (replayJsonError || !preparedReplayEvents?.length)
   );
@@ -552,6 +561,7 @@ export function useSessionReplay(): SessionReplayHook {
     replayBookmarks: replayBookmarksData?.bookmarks ?? [],
     sessionReplayId,
     status: {
+      hasNoReplayAttachment,
       hasPlayerBar,
       hasReplayError,
       isInvalidSessionReplayId: !isValidSessionReplayId,

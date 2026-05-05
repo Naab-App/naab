@@ -28,6 +28,7 @@ import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
 import { useSendSmsDialog } from '@/stores/dialogs/selectors';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
+import { writeClipboardText } from '@/utils/common/clipboard';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 import { getPatientQrCodeUrl } from '@/utils/pages/patient-qr-code';
@@ -167,15 +168,17 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
       return;
     }
 
-    void navigator.clipboard.writeText(patientPhone);
-    toast.success(t('patientDetail.phoneCopied'));
-    setIsPhoneCopied(true);
-    if (phoneCopiedTimeoutRef.current) {
-      clearTimeout(phoneCopiedTimeoutRef.current);
-    }
-    phoneCopiedTimeoutRef.current = setTimeout(() => {
-      setIsPhoneCopied(false);
-    }, COPY_FEEDBACK_MS);
+    void writeClipboardText(patientPhone).then((didCopy) => {
+      if (!didCopy) return;
+      toast.success(t('patientDetail.phoneCopied'));
+      setIsPhoneCopied(true);
+      if (phoneCopiedTimeoutRef.current) {
+        clearTimeout(phoneCopiedTimeoutRef.current);
+      }
+      phoneCopiedTimeoutRef.current = setTimeout(() => {
+        setIsPhoneCopied(false);
+      }, COPY_FEEDBACK_MS);
+    });
   };
 
   const handleContactAction = () => {
@@ -292,8 +295,11 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
 
   const handleCopyLinkCode = () => {
     if (patient?.linkCode) {
-      navigator.clipboard.writeText(patient.linkCode);
-      toast.success(t('patientDetail.linkCode.copied'));
+      void writeClipboardText(patient.linkCode).then((didCopy) => {
+        if (didCopy) {
+          toast.success(t('patientDetail.linkCode.copied'));
+        }
+      });
     }
   };
 

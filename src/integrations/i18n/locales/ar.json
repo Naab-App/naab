@@ -1123,7 +1123,8 @@
       "out_of_stock": "غير متوفر"
     },
     "filters": {
-      "selectBranch": "اختر فرعاً"
+      "selectBranch": "اختر فرعاً",
+      "allBranches": "جميع الفروع"
     },
     "form": {
       "createTitle": "إضافة صنف جديد",
@@ -2472,6 +2473,7 @@
       "paymentHistory": {
         "title": "سجل المدفوعات",
         "date": "التاريخ",
+        "paidBy": "دفع بواسطة",
         "amount": "المبلغ",
         "method": "طريقة الدفع",
         "receipt": "رقم الدفعة",
@@ -3300,6 +3302,7 @@
         "title": "التقرير",
         "description": "الوصف",
         "loadingReplay": "جارٍ تحميل التسجيل...",
+        "noRecording": "لا يوجد تسجيل جلسة مرفق بهذا البلاغ.",
         "replayError": "تعذر تحميل هذا التسجيل."
       },
       "player": {
@@ -3336,11 +3339,11 @@
     "recording": "تسجيل",
     "stop": "إيقاف",
     "toast": {
-      "submitted": "تم إرسال بلاغ الخطأ بنجاح",
-      "openReplay": "فتح التسجيل"
+      "submitted": "تم إرسال بلاغ الخطأ بنجاح"
     },
     "dialog": {
-      "title": "إرسال بلاغ خطأ",
+      "titleWithReplay": "إرسال بلاغ خطأ",
+      "titleNoReplay": "إرسال بلاغ خطأ (بدون تسجيل)",
       "description": "أدخل التفاصيل وأرسل التسجيل إلى الخادم.",
       "titleField": "العنوان",
       "titlePlaceholder": "مثال: نموذج المريض يتعطل عند الحفظ",

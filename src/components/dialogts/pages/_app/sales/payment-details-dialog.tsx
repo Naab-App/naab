@@ -1,12 +1,7 @@
-import {
-  ArrowsLeftRightIcon,
-  PrinterIcon,
-  ReceiptIcon
-} from '@phosphor-icons/react';
+import { PrinterIcon, ReceiptIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { PaymentSuccessIcon } from '@/assets/common/payment-success-icon';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
-import { TruncateText } from '@/components/common/truncate-text';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
 import type { UsePaymentDetailsDialogHook } from '@/hooks/pages/_app/sales/payment-details-dialog';
@@ -24,11 +19,6 @@ export function PaymentDetailsDialog(props: PaymentDetailsDialogProps) {
     props.paymentDetailsDialog.invoice?.invoiceNumber
   );
   const dialogTitle = `${t('sales.paymentDialog.invoiceNumber')} ${invoiceNumber}`;
-  const billingTargetStatusLabel = props.paymentDetailsDialog
-    .isBillingToFamilyHead
-    ? t('sales.paymentDetailsDialog.billingStatusFamilyHead')
-    : t('sales.paymentDetailsDialog.billingStatusPatient');
-
   return (
     <DialogWrapper
       open={props.paymentDetailsDialog.isOpen}
@@ -89,40 +79,6 @@ export function PaymentDetailsDialog(props: PaymentDetailsDialogProps) {
             {t('sales.paymentDetailsDialog.paymentDetails')}
           </p>
           <div className="flex flex-col gap-2">
-            <div className="flex justify-between items-start gap-3">
-              <div className="flex shrink-0 flex-wrap items-baseline gap-x-0 gap-y-1">
-                <span className="text-sm text-text-secondary">
-                  {t('sales.paymentDialog.billTo')}
-                </span>
-                {props.paymentDetailsDialog.canToggleBillingPatient ? (
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    className="text-xs font-medium text-primary min-h-0 ps-1 pe-0 py-0"
-                    loading={
-                      props.paymentDetailsDialog.isUpdatingBillingPatient
-                    }
-                    suffixIcon={ArrowsLeftRightIcon}
-                    suffixIconProps={{
-                      className: 'size-3.5 shrink-0',
-                      weight: 'regular'
-                    }}
-                    onClick={() => {
-                      void props.paymentDetailsDialog.handleToggleBillingPatient();
-                    }}
-                  >
-                    {billingTargetStatusLabel}
-                  </Button>
-                ) : null}
-              </div>
-              <TruncateText
-                as="p"
-                className="min-w-0 max-w-fit text-sm font-medium text-text-primary text-end"
-              >
-                {props.paymentDetailsDialog.billToName}
-              </TruncateText>
-            </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-text-secondary">
                 {t('sales.paymentDialog.subtotal')}

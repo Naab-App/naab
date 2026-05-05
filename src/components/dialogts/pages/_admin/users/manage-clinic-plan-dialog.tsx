@@ -183,10 +183,10 @@ function ManageClinicPlanDialogContent(
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <BuildingsIcon className="size-4.5" weight="duotone" />
               </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden">
-                <TruncateText className="w-fit max-w-fit text-sm font-medium text-text-primary">
-                  {clinic.name}
-                </TruncateText>
+              <div className="flex min-w-0 flex-1 basis-0 flex-col gap-0.5 overflow-hidden">
+                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] [&>*]:min-w-0">
+                  <TruncateText className="w-auto min-w-0 text-sm font-medium text-text-primary">{clinic.name}</TruncateText>
+                </div>
                 <span className="text-xs text-text-tertiary">
                   {resolveRoleLabel(t, clinic.role, clinic.isOwner)}
                 </span>

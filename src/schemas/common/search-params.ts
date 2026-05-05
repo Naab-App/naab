@@ -1,3 +1,5 @@
+import { ALL_BRANCH_STOCK_SCOPE_VALUE } from '@/stores/stock-branch-scope';
+
 type SearchParamParser<T> = (value: unknown) => T;
 type SearchValidatorShape = Record<string, SearchParamParser<unknown>>;
 type ParserValue<T> = T extends SearchParamParser<infer Value> ? Value : never;
@@ -64,6 +66,23 @@ export const optionalUuidSearchParam: SearchParamParser<string | undefined> = (
   }
   if (!uuidPattern.test(parsedValue)) {
     throw new Error('Invalid UUID search parameter');
+  }
+
+  return parsedValue;
+};
+
+export const optionalStockPageBranchIdSearchParam: SearchParamParser<
+  string | undefined
+> = (value) => {
+  const parsedValue = getSearchString(value);
+  if (parsedValue === undefined) {
+    return undefined;
+  }
+  if (parsedValue === ALL_BRANCH_STOCK_SCOPE_VALUE) {
+    return parsedValue;
+  }
+  if (!uuidPattern.test(parsedValue)) {
+    throw new Error('Invalid stock branch search parameter');
   }
 
   return parsedValue;

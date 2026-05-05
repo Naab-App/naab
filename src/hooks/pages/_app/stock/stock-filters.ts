@@ -1,15 +1,28 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useDefaultBranchId } from '@/hooks/common/default-branch';
+import {
+  getPreferredBranchIdForStockActions,
+  useDefaultBranchScope
+} from '@/hooks/common/default-branch';
+import {
+  ALL_BRANCH_STOCK_SCOPE_VALUE,
+  useStockBranchScopeStore
+} from '@/stores/stock-branch-scope';
 
 export type StockFiltersHook = ReturnType<typeof useStockFilters>;
 
 export function useStockFilters() {
   const navigate = useNavigate();
-  const { branchId, category, tab, vendor } = useSearch({
+  const { branchId } = useSearch({
     from: '/_app/stock'
   });
+  const activeClinicData = clinicHooks.useGetActiveClinicSelection().data;
+  const activeClinicId = activeClinicData?.id ?? '';
+  const setStockBranchScope = useStockBranchScopeStore(
+    (state) => state.setStockBranchScope
+  );
   const branchesQuery = branchesHooks.useGetBranches({
     isActive: true
   });
@@ -18,38 +31,62 @@ export function useStockFilters() {
     return branchesQuery.data?.data ?? [];
   }, [branchesQuery.data?.data]);
 
-  const defaultBranchId = useDefaultBranchId(branches);
+  const defaultBranchScope = useDefaultBranchScope(branches);
+
+  const branchScopeForSelect = branchId ?? defaultBranchScope;
+
+  const branchIdForConvexList = useMemo(() => {
+    if (branchScopeForSelect === ALL_BRANCH_STOCK_SCOPE_VALUE) {
+      return undefined;
+    }
+
+    return branchScopeForSelect;
+  }, [branchScopeForSelect]);
+
+  const restockTargetBranchId = useMemo(() => {
+    if (branchScopeForSelect === ALL_BRANCH_STOCK_SCOPE_VALUE) {
+      return getPreferredBranchIdForStockActions(branches) ?? '';
+    }
+
+    return branchScopeForSelect;
+  }, [branchScopeForSelect, branches]);
 
   useEffect(() => {
-    if (!branchId && defaultBranchId) {
+    if (!branchId && branches.length > 0) {
       navigate({
+        from: '/stock',
         to: '/stock',
-        search: {
-          tab,
-          category,
-          vendor,
-          branchId: defaultBranchId
-        },
+        search: (prev) => ({
+          ...prev,
+          branchId: defaultBranchScope
+        }),
         replace: true
       });
     }
-  }, [branchId, category, defaultBranchId, navigate, tab, vendor]);
+  }, [branchId, branches.length, defaultBranchScope, navigate]);
 
-  const handleBranchChange = (value: string) => {
-    navigate({
-      to: '/stock',
-      search: {
-        tab,
-        category,
-        vendor,
-        branchId: value
+  const handleBranchChange = useCallback(
+    (value: string) => {
+      if (activeClinicId) {
+        setStockBranchScope(activeClinicId, value);
       }
-    });
-  };
+      navigate({
+        from: '/stock',
+        to: '/stock',
+        search: (prev) => ({
+          ...prev,
+          branchId: value
+        })
+      });
+    },
+    [activeClinicId, navigate, setStockBranchScope]
+  );
 
   return {
     branches,
-    selectedBranchId: branchId ?? defaultBranchId,
+    branchScopeForSelect,
+    branchIdForConvexList,
+    restockTargetBranchId,
     isSingleBranchMode:
       (branchesQuery.data?.meta.total ?? branches.length) === 1,
     handleBranchChange

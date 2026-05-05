@@ -9,21 +9,6 @@ export function getStockFilterFields(t: TFunction): FilterFieldDefinition[] {
       type: 'string'
     },
     {
-      id: 'category',
-      label: t('stock.columns.category'),
-      type: 'string'
-    },
-    {
-      id: 'sku',
-      label: t('stock.columns.sku'),
-      type: 'string'
-    },
-    {
-      id: 'vendor',
-      label: t('stock.columns.vendor'),
-      type: 'string'
-    },
-    {
       id: 'assetValue',
       label: t('stock.columns.assetValue'),
       type: 'number'
