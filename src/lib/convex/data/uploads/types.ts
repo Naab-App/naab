@@ -14,12 +14,12 @@ export type GenerateUploadUrlResponse = FunctionReturnType<
 >;
 export type UploadCategory = GenerateUploadUrlRequest['category'];
 
-export type PresignedUploadInput = GenerateUploadUrlRequest & {
+export type ConvexUploadUrlInput = GenerateUploadUrlRequest & {
   fileName?: string;
   contentType?: string;
   entityId?: string;
 };
-export type PresignedUploadResult = GenerateUploadUrlResponse;
+export type ConvexUploadUrlResult = GenerateUploadUrlResponse;
 
 export type DeleteFileInput = UnbrandConvexIds<
   FunctionArgs<typeof api.uploads.deleteFile>

@@ -6,12 +6,12 @@ import {
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { queries as uploadQueries } from '@/lib/convex/data/uploads/queries';
 import type {
+  ConvexUploadUrlInput,
+  ConvexUploadUrlResult,
   DeleteFileInput,
   DeleteFileResponse,
   GenerateUploadUrlRequest,
   GenerateUploadUrlResponse,
-  PresignedUploadInput,
-  PresignedUploadResult,
   RemoveClinicLogoRequest,
   RemoveClinicLogoResponse,
   RemoveCurrentUserAvatarRequest,
@@ -50,11 +50,11 @@ export const hooks = {
     };
   },
 
-  usePresignedUploadUrl: (
+  useConvexUploadUrl: (
     options?: AsyncRequestListenerOptions<
-      PresignedUploadResult,
+      ConvexUploadUrlResult,
       Error,
-      PresignedUploadInput
+      ConvexUploadUrlInput
     >
   ) => {
     const generateUploadUrl = useConvexMutation(
@@ -62,7 +62,7 @@ export const hooks = {
     );
 
     return useConvexMutationRequest({
-      mutation: (body: PresignedUploadInput) =>
+      mutation: (body: ConvexUploadUrlInput) =>
         generateUploadUrl({ category: body.category }),
       ...options
     });

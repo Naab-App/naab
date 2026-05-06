@@ -9,10 +9,37 @@ import { compression } from 'vite-plugin-compression2';
 import { VitePWA } from 'vite-plugin-pwa';
 import { appAssetsManifestPlugin } from './scripts/build/app-assets-manifest';
 
+function originFromEnvUrl(value: string | undefined): string | null {
+  if (!value?.trim()) {
+    return null;
+  }
+
+  try {
+    return new URL(value).origin;
+  } catch {
+    return null;
+  }
+}
+
+function createRemoteImageMatcher(origins: readonly string[]) {
+  const originList = JSON.stringify([...new Set(origins)].sort());
+
+  return new Function(
+    '{ request, url }',
+    `return request.destination === 'image' && ${originList}.includes(url.origin);`
+  ) as (context: { request: Request; url: URL }) => boolean;
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const isAnalyzeEnabled = env.VITE_ANALYZE === 'true';
   const isPreviewBuild = mode === 'preview';
+  const remoteImageOrigins = [
+    originFromEnvUrl(env.VITE_CONVEX_URL),
+    originFromEnvUrl(env.VITE_CONVEX_SITE_URL),
+    'https://api.qrserver.com',
+    'https://purecatamphetamine.github.io'
+  ].filter((origin): origin is string => origin !== null);
   const buildHashSource =
     env.VITE_BUILD_HASH ||
     env.GITHUB_SHA ||
@@ -98,13 +125,7 @@ export default defineConfig(({ mode }) => {
               }
             },
             {
-              urlPattern: ({ request, url }) =>
-                request.destination === 'image' &&
-                [
-                  'naap-s3.s3.eu-north-1.amazonaws.com',
-                  'api.qrserver.com',
-                  'purecatamphetamine.github.io'
-                ].includes(url.hostname),
+              urlPattern: createRemoteImageMatcher(remoteImageOrigins),
               handler: 'StaleWhileRevalidate',
               options: {
                 cacheName: 'remote-image-cache',
@@ -147,7 +168,7 @@ export default defineConfig(({ mode }) => {
         {
           find: '@convex-be',
           replacement: fileURLToPath(
-            new URL('../naab-be-convex/convex', import.meta.url)
+            new URL('../naab-be/convex', import.meta.url)
           )
         },
         {

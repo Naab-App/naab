@@ -4,7 +4,7 @@
 
 ### Overview
 
-Naab is a dental clinic management SPA (React 19 + Vite 7 + TypeScript). This is a **frontend-only** repository; the backend (`naab-be`) is a separate project. See `.cursor/rules/global.mdc` for all coding conventions.
+Naab is a dental clinic management SPA (React 19 + Vite 8 + TypeScript). This is a **frontend-only** repository; the backend (`naab-be-convex`) is a separate Convex project. See `.cursor/rules/global.mdc` for all coding conventions.
 
 ### Quick Reference
 
@@ -24,38 +24,45 @@ Naab is a dental clinic management SPA (React 19 + Vite 7 + TypeScript). This is
 Create a `.env` file in the project root with:
 
 ```
-VITE_API_BASE_URL=http://localhost:5050
+VITE_CONVEX_URL=http://127.0.0.1:3210
+VITE_CONVEX_SITE_URL=http://127.0.0.1:3211
 VITE_WHATSAPP_NUMBER=+1234567890
 VITE_GOOGLE_OAUTH_CLIENT_ID=placeholder-client-id
+VITE_ENABLE_GOOGLE_OAUTH=true
 ```
 
 **Optional:**
 
-- `VITE_BUILD_HASH` — injected at build time for cache-busting and asset reload recovery (derived from env/git when unset; see [`vite.config.ts`](vite.config.ts)).
+- `VITE_BUILD_HASH` - injected at build time for cache-busting and asset reload recovery (derived from env/git when unset; see [`vite.config.ts`](vite.config.ts)).
 
-No `.env.example` is committed. Without `VITE_API_BASE_URL` pointing to a running backend, the app shows "Server Unavailable" on the sign-in page — this is expected behavior, not a build/config error.
+No `.env.example` is committed. The app talks to Convex directly through `VITE_CONVEX_URL`; there is no legacy REST `VITE_API_BASE_URL` and no S3 upload endpoint. File uploads use Convex `_storage` via backend mutations.
 
-### Local Backend (`naab-be`)
+### Local Backend (`naab-be-convex`)
 
-The backend repo (`Naab-App/naab-be`) runs on **port 5050** (Hono + Bun) with PostgreSQL on port 15432 via Docker Compose.
+The backend repo (`Naab-App/naab-be-convex`) runs a self-hosted Convex stack:
+
+- Convex backend on `http://127.0.0.1:3210`
+- Convex HTTP actions/site on `http://127.0.0.1:3211`
+- Dashboard on `http://127.0.0.1:6791`
+- Postgres on host port `5433`
 
 #### Cloning (SSH deploy key required)
 
-The Cursor Cloud VM's git config rewrites all SSH URLs to HTTPS with the workspace access token, which only covers `naab-fe`. To clone `naab-be` you **must** bypass those rewrite rules:
+The Cursor Cloud VM's git config rewrites all SSH URLs to HTTPS with the workspace access token, which only covers `naab-fe`. To clone `naab-be-convex` you **must** bypass those rewrite rules:
 
 ```bash
-# 1. Generate an SSH key (if not already present) and ask user to add it as a deploy key on naab-be
+# 1. Generate an SSH key (if not already present) and ask user to add it as a deploy key on naab-be-convex
 ssh-keygen -t ed25519 -C "cursor-cloud-agent" -f ~/.ssh/id_ed25519 -N ""
-cat ~/.ssh/id_ed25519.pub  # user adds this to GitHub → naab-be → Settings → Deploy keys
+cat ~/.ssh/id_ed25519.pub  # user adds this to GitHub -> naab-be-convex -> Settings -> Deploy keys
 
 # 2. Clone, bypassing global git URL rewrite rules
 ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null \
   GIT_SSH_COMMAND="ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no" \
-  git clone git@github.com:Naab-App/naab-be.git /workspace/naab-be
+  git clone git@github.com:Naab-App/naab-be-convex.git /workspace/naab-be-convex
 
 # 3. Configure SSH for future git ops inside the cloned repo
-cd /workspace/naab-be
+cd /workspace/naab-be-convex
 git config core.sshCommand "ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no"
 ```
 
@@ -88,61 +95,47 @@ sleep 3
 
 ```bash
 # 1. Install dependencies
-cd /workspace/naab-be && bun install
+cd /workspace/naab-be-convex && bun install
 
-# 2. Create .env (minimal working config — no external services needed for basic dev)
-cat > /workspace/naab-be/.env << 'EOF'
-NODE_ENV=development
-PORT=5050
-HOST=localhost
-CORS_ORIGIN=http://localhost:3000
-DATABASE_URL=postgresql://dms_user:dms_password@127.0.0.1:15432/dms_db
-LOG_LEVEL=info
-BETTER_AUTH_SECRET=cursor-cloud-dev-secret-key-32chars!!
-BETTER_AUTH_URL=http://localhost:5050
-EXPORTS_DIR=./storage/exports
-EOF
+# 2. Create .env from the Convex example and fill in secrets
+cp .env.example .env
 
-# 3. Start PostgreSQL
-cd /workspace/naab-be && sudo docker compose up -d
+# 3. Start the self-hosted Convex stack
+bun run selfhost:up
 
-# 4. Push DB schema (non-interactive)
-npx drizzle-kit push --force
+# 4. Generate the self-hosted admin key, put it in .env, then sync function env
+bun run selfhost:admin-key
+bun run env:sync
 
-# 5. Start backend (hot-reload)
+# 5. Start Convex dev/codegen
 bun run dev
 ```
 
 #### Backend `.env` key values
 
-| Variable             | Value                                                       | Notes                                     |
-| -------------------- | ----------------------------------------------------------- | ----------------------------------------- |
-| `PORT`               | `5050`                                                      | Must match frontend's `VITE_API_BASE_URL` |
-| `CORS_ORIGIN`        | `http://localhost:3000`                                     | Frontend dev server URL                   |
-| `DATABASE_URL`       | `postgresql://dms_user:dms_password@127.0.0.1:15432/dms_db` | Matches docker-compose.yml                |
-| `BETTER_AUTH_SECRET` | Any 32+ char string                                         | Not production — any value works          |
-| `BETTER_AUTH_URL`    | `http://localhost:5050`                                     | Backend's own URL                         |
+| Variable | Value | Notes |
+| --- | --- | --- |
+| `POSTGRES_URL` | `postgresql://convex:PASSWORD@postgres:5432` | Convex backend container connects to Postgres |
+| `CONVEX_CLOUD_ORIGIN` | `http://127.0.0.1:3210` | Frontend `VITE_CONVEX_URL` should match this |
+| `CONVEX_SITE_ORIGIN` / `CONVEX_SITE_URL` | `http://127.0.0.1:3211` | Frontend `VITE_CONVEX_SITE_URL` should match this |
+| `INSTANCE_SECRET` | 64 hex chars | Self-hosted Convex instance secret |
+| `CONVEX_SELF_HOSTED_URL` | `http://127.0.0.1:3210` | CLI/deployment only |
+| `CONVEX_SELF_HOSTED_ADMIN_KEY` | generated by `bun run selfhost:admin-key` | CLI/deployment only |
 
-AWS SES, Stripe, Google OAuth, S3 are all optional and gracefully degrade.
+AWS SES is used only for transactional email. File uploads, exports, bug-report replays, avatars, clinic logos, patient photos, and stock images use Convex `_storage`; S3/object storage is not part of the current stack.
 
 #### Test account creation
 
-After creating a user via sign-up, email verification must be bypassed manually (no real email is sent without AWS SES credentials):
-
-```sql
-sudo docker exec dms-postgres psql -U dms_user -d dms_db -c "UPDATE \"user\" SET email_verified = true WHERE email = 'YOUR_EMAIL';"
-```
-
-After verification, navigate to `/sign-in` — the session from registration may still be active so the user may be auto-redirected to onboarding/dashboard.
+Email verification is handled by Convex functions and SES. Without valid `AWS_SES_*` values synced to the Convex deployment, sign-up flows that send email will return the configured Convex error rather than using the old Postgres/SQL bypass path.
 
 ### Known Issue
 
-The pre-push hook (`bun run check` → `bun run build`) may fail on `prettier` due to pre-existing formatting drift in some files. If this blocks your push, either run `bun run format` first to fix formatting, or use `git push --no-verify` if you have not touched those files.
+The pre-push hook (`bun run check` -> `bun run build`) may fail on `prettier` due to pre-existing formatting drift in some files. If this blocks your push, either run `bun run format` first to fix formatting, or use `git push --no-verify` if you have not touched those files.
 
 ### Key Caveats
 
 - The package manager is **bun** (not npm/pnpm/yarn). The lockfile is `bun.lock`.
-- The Vite config sets `server.port: 5173` but `bun run dev` overrides it to port **3000** via the CLI flag.
+- The Vite dev server runs on port **3000** by default (`VITE_DEV_PORT` can override it).
 - The pre-push hook (`.husky/pre-push`) runs `bun run check` then `bun run build`. Both must pass before pushing.
 - There are no automated test suites (no test framework configured). Validation relies on `tsc`, `eslint`, and `prettier`.
 - TanStack Router uses file-based routing in `src/routes/`. Running the dev server auto-generates `src/routeTree.gen.ts`.

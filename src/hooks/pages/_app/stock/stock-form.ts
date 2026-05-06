@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 import { canManageBranchStocks } from '@/hooks/pages/_app/stock/stock-form-permissions';
+import { uploadFileToConvexStorage } from '@/lib/convex/storage';
 import { parseNumeric } from '@/utils/common/currency';
 
 interface StockFormImagePropsHook {
@@ -40,25 +41,16 @@ export function useStockFormImage(props: StockFormImagePropsHook) {
     setIsUploading(true);
     try {
       const { uploadUrl } = await generateUploadUrl.mutateAsync(undefined);
-      const uploadResponse = await fetch(uploadUrl, {
-        method: 'POST',
-        headers: file.type ? { 'Content-Type': file.type } : undefined,
-        body: file
-      });
-      if (!uploadResponse.ok) {
-        throw new Error('Stock image upload failed');
-      }
-      const uploadResult = (await uploadResponse.json()) as {
-        storageId?: string;
-      };
-      if (!uploadResult.storageId) {
-        throw new Error('Stock image upload did not return a storage id');
-      }
+      const storageId = await uploadFileToConvexStorage(
+        uploadUrl,
+        file,
+        file.type
+      );
       const previewUrl = URL.createObjectURL(file);
 
       props.onImageChange({
         imageUrl: previewUrl,
-        imageStorageId: uploadResult.storageId
+        imageStorageId: storageId
       });
     } catch (error) {
       console.error('Upload failed:', error);
