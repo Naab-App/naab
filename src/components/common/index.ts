@@ -6,7 +6,6 @@ export * from '@/components/common/cached-image';
 export * from '@/components/common/compact-date-range-picker';
 export * from '@/components/common/copyable-text';
 export * from '@/components/common/count-down';
-export * from '@/components/common/creatable-combobox';
 export * from '@/components/common/custom-tabs';
 export * from '@/components/common/data-table';
 export * from '@/components/common/date-picker';

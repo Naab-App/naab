@@ -229,16 +229,19 @@ export function useAllergies(props: AllergiesPropsHook) {
     }
   });
 
-  const handleDelete = useCallback((allergy: AllergyRow) => {
-    if (permissions.isPermissionsReady && !canDeleteAllergies) {
-      toast.error(t('errors.permissionDenied'));
+  const handleDelete = useCallback(
+    (allergy: AllergyRow) => {
+      if (permissions.isPermissionsReady && !canDeleteAllergies) {
+        toast.error(t('errors.permissionDenied'));
 
-      return;
-    }
+        return;
+      }
 
-    setDeleteTarget(allergy);
-    setIsDeleteOpen(true);
-  }, [canDeleteAllergies, permissions.isPermissionsReady, t]);
+      setDeleteTarget(allergy);
+      setIsDeleteOpen(true);
+    },
+    [canDeleteAllergies, permissions.isPermissionsReady, t]
+  );
 
   const closeDeleteDialog = useCallback(() => {
     setIsDeleteOpen(false);
@@ -388,12 +391,7 @@ export function useAllergies(props: AllergiesPropsHook) {
           }
         ]
       };
-    }, [
-      canUseAllergyRowActions,
-      handleDelete,
-      openEditDialog,
-      t
-    ]);
+    }, [canUseAllergyRowActions, handleDelete, openEditDialog, t]);
 
   const labels = {
     allTabLabel: t('allergies.tabs.all'),

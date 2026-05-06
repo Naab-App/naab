@@ -37,6 +37,7 @@ export function ProductPicker(props: ProductPickerProps) {
     >
       <PopoverTrigger asChild>
         <Button
+          type="button"
           variant="primary"
           size="sm"
           disabled={!restockDialog.selectedBranchId}
@@ -55,6 +56,10 @@ export function ProductPicker(props: ProductPickerProps) {
             weight="regular"
           />
           <input
+            ref={productPicker.searchInputRef}
+            type="text"
+            autoComplete="off"
+            spellCheck={false}
             value={productPicker.searchQuery}
             onChange={(e) => productPicker.setSearchQuery(e.target.value)}
             onKeyDown={productPicker.handleKeyDown}

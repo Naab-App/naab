@@ -71,6 +71,7 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
     type: 'protected',
     permission: { permission: PERMISSIONS.TREATMENTS_READ }
   },
+  '/users': { type: 'superAdmin' },
   '/create-clinic': { type: 'setup' },
   '/forgot-password': { type: 'guest' },
   '/oauth-callback': { type: 'guest' },

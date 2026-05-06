@@ -11,6 +11,8 @@ interface InformationItemsGridProps {
   alignAvailableToEnd?: boolean;
 }
 
+const itemValueClassName = 'max-w-full text-sm min-w-0';
+
 function ContactPhoneValue(props: { dialRaw: string; displayValue: string }) {
   const { t } = useTranslation();
   const pointerTypeRef = useRef<string | null>(null);
@@ -46,7 +48,8 @@ function ContactPhoneValue(props: { dialRaw: string; displayValue: string }) {
       type="button"
       dir="ltr"
       className={cn(
-        'text-sm text-primary hover:underline min-w-0 max-w-fitl',
+        itemValueClassName,
+        'text-primary hover:underline',
         'font-inherit bg-transparent border-0 p-0 cursor-pointer'
       )}
       onPointerDown={handlePointerDown}
@@ -60,86 +63,101 @@ function ContactPhoneValue(props: { dialRaw: string; displayValue: string }) {
 
 export function InformationItemsGrid(props: InformationItemsGridProps) {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-4">
-      {props.items.map((item) => {
-        const textAlignClass =
-          props.alignAvailableToEnd && !item.isPlaceholder
-            ? 'text-end'
-            : 'text-start';
+    <div className="@container">
+      <div className="grid grid-cols-1 @[360px]:grid-cols-2 @[760px]:grid-cols-4 gap-x-6 gap-y-4">
+        {props.items.map((item) => {
+          const textAlignClass =
+            props.alignAvailableToEnd && !item.isPlaceholder
+              ? 'text-end'
+              : 'text-start';
 
-        return (
-          <div
-            key={item.label}
-            className={cn(
-              'flex min-w-0 flex-col gap-1 overflow-hidden',
-              item.wide && 'col-span-2 lg:col-span-3',
-              textAlignClass
-            )}
-          >
-            <span className="shrink-0 text-xs font-medium text-text-secondary text-start">
-              {item.label}
-            </span>
-            {item.phoneDialRaw && !item.isPlaceholder ? (
-              <ContactPhoneValue
-                dialRaw={item.phoneDialRaw}
-                displayValue={item.value}
-              />
-            ) : item.href ? (
-              <TruncateText
-                as="a"
-                href={item.href}
-                dir="ltr"
-                target={
-                  item.href.startsWith('http://') ||
-                  item.href.startsWith('https://')
-                    ? '_blank'
-                    : undefined
-                }
-                rel={
-                  item.href.startsWith('http://') ||
-                  item.href.startsWith('https://')
-                    ? 'noreferrer'
-                    : undefined
-                }
-                className="text-sm text-primary hover:underline min-w-0 max-w-fitl"
-              >
-                {item.value}
-              </TruncateText>
-            ) : item.action ? (
-              <div
-                className={cn(
-                  'flex min-w-0 items-baseline gap-2',
-                  props.alignAvailableToEnd ? 'justify-end' : 'justify-start'
-                )}
-              >
+          return (
+            <div
+              key={item.label}
+              className={cn(
+                'flex min-w-0 flex-col gap-1 overflow-hidden',
+                textAlignClass
+              )}
+            >
+              <span className="shrink-0 text-xs font-medium text-text-secondary text-start">
+                {item.label}
+              </span>
+              {item.phoneDialRaw && !item.isPlaceholder ? (
+                <ContactPhoneValue
+                  dialRaw={item.phoneDialRaw}
+                  displayValue={item.value}
+                />
+              ) : item.href ? (
                 <TruncateText
-                  as="span"
-                  className={`text-sm min-w-0 ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
+                  as="a"
+                  href={item.href}
+                  dir="ltr"
+                  target={
+                    item.href.startsWith('http://') ||
+                    item.href.startsWith('https://')
+                      ? '_blank'
+                      : undefined
+                  }
+                  rel={
+                    item.href.startsWith('http://') ||
+                    item.href.startsWith('https://')
+                      ? 'noreferrer'
+                      : undefined
+                  }
+                  className={cn(
+                    itemValueClassName,
+                    'text-primary hover:underline'
+                  )}
                 >
                   {item.value}
                 </TruncateText>
-                <Button
-                  type="button"
-                  variant="link"
-                  size="sm"
-                  className="h-auto shrink-0 p-0 text-sm font-medium text-primary"
-                  onClick={item.action.onClick}
-                  disabled={item.action.disabled}
+              ) : item.action ? (
+                <div
+                  className={cn(
+                    'flex min-w-0 items-baseline gap-2',
+                    props.alignAvailableToEnd ? 'justify-end' : 'justify-start'
+                  )}
                 >
-                  {item.action.label}
-                </Button>
-              </div>
-            ) : (
-              <TruncateText
-                as="span"
-                className={`text-sm min-w-0 ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
-              >
-                {item.value}
-              </TruncateText>
-            )}
-          </div>
-        );
-      })}
+                  <TruncateText
+                    as="span"
+                    className={cn(
+                      itemValueClassName,
+                      'flex-1',
+                      item.isPlaceholder
+                        ? 'text-text-tertiary'
+                        : 'text-text-primary'
+                    )}
+                  >
+                    {item.value}
+                  </TruncateText>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto shrink-0 p-0 text-sm font-medium text-primary"
+                    onClick={item.action.onClick}
+                    disabled={item.action.disabled}
+                  >
+                    {item.action.label}
+                  </Button>
+                </div>
+              ) : (
+                <TruncateText
+                  as="span"
+                  className={cn(
+                    itemValueClassName,
+                    item.isPlaceholder
+                      ? 'text-text-tertiary'
+                      : 'text-text-primary'
+                  )}
+                >
+                  {item.value}
+                </TruncateText>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

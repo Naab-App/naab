@@ -38,6 +38,7 @@ export interface PatientData {
   dateOfBirth?: string | null;
   age?: number | null;
   gender?: 'male' | 'female' | 'other' | null;
+  isChild: boolean;
   email?: string | null;
   phone?: string | null;
   address?: string | null;
@@ -72,6 +73,7 @@ const EMPTY_PATIENT: PatientData = {
   dateOfBirth: null,
   age: null,
   gender: null,
+  isChild: false,
   email: null,
   phone: null,
   address: null,
@@ -108,7 +110,7 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
   const normalizedTab = tab === 'visit-history' ? 'visit-history' : tab;
   const requestedActiveTab = normalizedTab ?? DEFAULT_PATIENT_DETAIL_TAB;
   const permissions = usePermissions();
-  const clinical = useVisitsTreatmentPlansPermissions();
+  const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
   const canViewInvoices =
     permissions.isPermissionsReady &&
     permissions.canAccess(INVOICES_VIEW_REQUIREMENT);
@@ -125,9 +127,13 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
     () => ({
       canViewInvoices,
       canViewPrescriptions,
-      canViewClinical: clinical.canView
+      canViewClinical: visitsTreatmentPlansPermissions.canView
     }),
-    [canViewInvoices, clinical.canView, canViewPrescriptions]
+    [
+      canViewInvoices,
+      visitsTreatmentPlansPermissions.canView,
+      canViewPrescriptions
+    ]
   );
   const activeTab = permissions.isPermissionsReady
     ? resolvePatientDetailTabAfterPermissionChange(
@@ -195,6 +201,7 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
             dateOfBirth: patientData.dateOfBirth ?? null,
             age: patientData.age ?? null,
             gender: patientData.gender ?? null,
+            isChild: patientData.isChild ?? false,
             phone: patientData.phone ?? null,
             email: patientData.email ?? null,
             address: patientData.address ?? null,

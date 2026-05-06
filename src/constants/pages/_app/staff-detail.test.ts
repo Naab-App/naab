@@ -169,7 +169,8 @@ describe('staff detail permission dependency toggles', () => {
 
     expect([...permissions].sort()).toEqual([
       'patients:create',
-      'patients:read'
+      'patients:read',
+      'patients:read_all'
     ]);
   });
 
@@ -179,6 +180,7 @@ describe('staff detail permission dependency toggles', () => {
     expect([...permissions].sort()).toEqual([
       'patients:create',
       'patients:read',
+      'patients:read_all',
       'patients:update'
     ]);
   });
@@ -208,7 +210,7 @@ describe('staff detail permission dependency toggles', () => {
     expect([...permissions].sort()).toEqual([]);
   });
 
-  test('removing create removes edit and view all but leaves view', () => {
+  test('removing patient create removes edit but leaves view access', () => {
     const permissions = permissionsAfterToggle(
       [
         'patients:read',
@@ -219,10 +221,13 @@ describe('staff detail permission dependency toggles', () => {
       'patients:create'
     );
 
-    expect([...permissions].sort()).toEqual(['patients:read']);
+    expect([...permissions].sort()).toEqual([
+      'patients:read',
+      'patients:read_all'
+    ]);
   });
 
-  test('removing edit removes view all but leaves view and create', () => {
+  test('removing patient edit leaves view and create access', () => {
     const permissions = permissionsAfterToggle(
       [
         'patients:read',
@@ -235,7 +240,8 @@ describe('staff detail permission dependency toggles', () => {
 
     expect([...permissions].sort()).toEqual([
       'patients:create',
-      'patients:read'
+      'patients:read',
+      'patients:read_all'
     ]);
   });
 

@@ -95,6 +95,12 @@ export function useDataTablePage<
   const unregisterDataTablePage = usePageCapabilitiesStore(
     (state) => state.unregisterDataTablePage
   );
+  const setDataTablePageJumpTarget = usePageCapabilitiesStore(
+    (state) => state.setDataTablePageJumpTarget
+  );
+  const clearDataTablePageJumpTarget = usePageCapabilitiesStore(
+    (state) => state.clearDataTablePageJumpTarget
+  );
   const hasConnectionIssue = useHasConnectionIssue();
   const isCommandPaletteOpen = useDialogsStore((state) =>
     state.isOpen('commandPalette')
@@ -143,13 +149,30 @@ export function useDataTablePage<
   );
 
   useHotkey(
-    'Mod+/',
+    { key: ',', ctrl: true },
     () => {
       const dialogsStore = useDialogsStore.getState();
       if (dialogsStore.hasOpenDialogs()) {
         dialogsStore.closeAll();
       }
       usePageCapabilitiesStore.getState().dataTableTogglePageSizeSelector?.();
+    },
+    {
+      enabled: areTableShortcutsEnabled,
+      preventDefault: true,
+      ignoreInputs: true,
+      conflictBehavior: 'replace'
+    }
+  );
+
+  useHotkey(
+    { key: 'M', ctrl: true },
+    () => {
+      const dialogsStore = useDialogsStore.getState();
+      if (dialogsStore.hasOpenDialogs()) {
+        dialogsStore.closeAll();
+      }
+      usePageCapabilitiesStore.getState().openDataTablePageJumpDialog();
     },
     {
       enabled: areTableShortcutsEnabled,
@@ -293,6 +316,7 @@ export function useDataTablePage<
   const {
     currentPage,
     goToPage,
+    pageCount,
     pageSize,
     setPageSize: setDataTablePageSize,
     setSearchQuery,
@@ -505,6 +529,18 @@ export function useDataTablePage<
     dataTable.pageSize,
     mobileScroll.effectivePageSize
   ]);
+
+  useEffect(() => {
+    setDataTablePageJumpTarget({
+      currentPage,
+      pageCount,
+      goToPage
+    });
+  }, [currentPage, goToPage, pageCount, setDataTablePageJumpTarget]);
+
+  useEffect(() => {
+    return clearDataTablePageJumpTarget;
+  }, [clearDataTablePageJumpTarget]);
 
   const handleTabChange = useCallback(
     (value: string) => {

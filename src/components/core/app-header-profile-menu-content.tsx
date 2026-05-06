@@ -19,12 +19,21 @@ import { cn } from '@/utils/common/cn';
 
 type ProfileMenuAction = 'settings' | 'switchClinic' | 'signOut';
 
+interface ProfileMenuItem {
+  key: ProfileMenuAction;
+  label: string;
+  Icon: typeof GearIcon;
+  iconWeight?: 'duotone';
+  onClick: () => void;
+  isDanger: boolean;
+}
+
 interface AppHeaderProfileMenuContentProps {
   userName: string;
   userEmail: string;
   userImage: string | null;
   onSettings: () => void;
-  onSwitchClinic: () => void;
+  onSwitchClinic?: () => void;
   onSignOut: () => void;
 }
 
@@ -52,7 +61,7 @@ export function AppHeaderProfileMenuContent(
 
   const handleSwitchClinic = useCallback(() => {
     close();
-    onSwitchClinic();
+    onSwitchClinic?.();
   }, [close, onSwitchClinic]);
 
   const handleSignOut = useCallback(() => {
@@ -79,7 +88,17 @@ export function AppHeaderProfileMenuContent(
   const inDrawer = useInDrawer();
   const showSlabLayer = !inDrawer && !touchScreen.hasTouchCapability;
   const iconClassName = inDrawer ? 'size-5.5' : 'size-5';
-  const profileMenuItems = [
+  const switchClinicMenuItem: ProfileMenuItem | null = onSwitchClinic
+    ? {
+        key: 'switchClinic',
+        label: t('switchClinic.modal.title'),
+        Icon: BuildingOfficeIcon,
+        iconWeight: 'duotone',
+        onClick: handleSwitchClinic,
+        isDanger: false
+      }
+    : null;
+  const profileMenuItems: ProfileMenuItem[] = [
     {
       key: 'settings',
       label: t('header.settings'),
@@ -88,14 +107,7 @@ export function AppHeaderProfileMenuContent(
       onClick: handleSettings,
       isDanger: false
     },
-    {
-      key: 'switchClinic',
-      label: t('switchClinic.modal.title'),
-      Icon: BuildingOfficeIcon,
-      iconWeight: 'duotone' as const,
-      onClick: handleSwitchClinic,
-      isDanger: false
-    },
+    ...(switchClinicMenuItem ? [switchClinicMenuItem] : []),
     {
       key: 'signOut',
       label: t('header.signOut'),
@@ -104,14 +116,7 @@ export function AppHeaderProfileMenuContent(
       onClick: handleSignOut,
       isDanger: true
     }
-  ] satisfies Array<{
-    key: ProfileMenuAction;
-    label: string;
-    Icon: typeof GearIcon;
-    iconWeight?: 'duotone';
-    onClick: () => void;
-    isDanger: boolean;
-  }>;
+  ];
 
   return (
     <div className="bg-linear-to-b from-background-overlay via-background-overlay to-background-surface/50">

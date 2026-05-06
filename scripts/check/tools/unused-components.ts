@@ -14,6 +14,7 @@ interface ComponentReport {
 
 const MAX_REFERENCE_ROWS = 10;
 const verbose = process.argv.includes('--verbose');
+const reportOnly = process.argv.includes('--report-only');
 
 const proc = Bun.spawn(
   ['bun', 'run', 'scripts/check/tools/find-unused-components.ts', '--json'],
@@ -99,4 +100,11 @@ if (verbose) {
   );
 }
 
-process.exit(1);
+if (reportOnly) {
+  console.log();
+  console.log(
+    'Report-only mode: unreachable components do not fail the aggregate check.'
+  );
+}
+
+process.exit(reportOnly ? 0 : 1);

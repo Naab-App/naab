@@ -15,13 +15,9 @@ function setCaretToLogicalEnd(element: HTMLTextAreaElement | HTMLInputElement) {
   } catch {
     try {
       element.setSelectionRange(length, length);
-    } catch {
-      
-    }
+    } catch {}
   }
 }
-
-
 
 export function selectEndOfInputValue(element: HTMLElement) {
   if (element instanceof HTMLInputElement) {
@@ -32,9 +28,7 @@ export function selectEndOfInputValue(element: HTMLElement) {
     if (element.hasAttribute('data-autofocus-select-all')) {
       try {
         element.select();
-      } catch {
-        
-      }
+      } catch {}
 
       return;
     }
@@ -48,8 +42,6 @@ export function selectEndOfInputValue(element: HTMLElement) {
     setCaretToLogicalEnd(element);
   }
 }
-
-
 
 export function scheduleSelectEndAfterControlledUpdate(
   element: HTMLElement

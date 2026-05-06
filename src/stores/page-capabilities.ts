@@ -1,11 +1,19 @@
 import { create } from 'zustand';
 
+interface DataTablePageJumpTarget {
+  currentPage: number;
+  pageCount: number;
+  goToPage: (page: number) => void;
+}
+
 interface PageCapabilitiesState {
   bigCalendarMountCount: number;
   dataTableMountCount: number;
   teethDiagramMountCount: number;
   dataTableFocusSearch: (() => void) | null;
   dataTableTogglePageSizeSelector: (() => void) | null;
+  dataTablePageJumpTarget: DataTablePageJumpTarget | null;
+  isDataTablePageJumpDialogOpen: boolean;
   registerBigCalendarPage: () => void;
   unregisterBigCalendarPage: () => void;
   registerDataTablePage: () => void;
@@ -16,6 +24,10 @@ interface PageCapabilitiesState {
   clearDataTableFocusSearch: () => void;
   setDataTableTogglePageSizeSelector: (fn: () => void) => void;
   clearDataTableTogglePageSizeSelector: () => void;
+  setDataTablePageJumpTarget: (target: DataTablePageJumpTarget) => void;
+  clearDataTablePageJumpTarget: () => void;
+  openDataTablePageJumpDialog: () => void;
+  closeDataTablePageJumpDialog: () => void;
 }
 
 export const usePageCapabilitiesStore = create<PageCapabilitiesState>()(
@@ -25,6 +37,8 @@ export const usePageCapabilitiesStore = create<PageCapabilitiesState>()(
     teethDiagramMountCount: 0,
     dataTableFocusSearch: null,
     dataTableTogglePageSizeSelector: null,
+    dataTablePageJumpTarget: null,
+    isDataTablePageJumpDialogOpen: false,
     registerBigCalendarPage: () =>
       set((state) => ({
         bigCalendarMountCount: state.bigCalendarMountCount + 1
@@ -82,6 +96,33 @@ export const usePageCapabilitiesStore = create<PageCapabilitiesState>()(
         state.dataTableTogglePageSizeSelector === null
           ? state
           : { dataTableTogglePageSizeSelector: null }
+      ),
+    setDataTablePageJumpTarget: (target) =>
+      set((state) =>
+        state.dataTablePageJumpTarget === target
+          ? state
+          : { dataTablePageJumpTarget: target }
+      ),
+    clearDataTablePageJumpTarget: () =>
+      set((state) =>
+        state.dataTablePageJumpTarget === null
+          ? state
+          : {
+              dataTablePageJumpTarget: null,
+              isDataTablePageJumpDialogOpen: false
+            }
+      ),
+    openDataTablePageJumpDialog: () =>
+      set((state) =>
+        state.dataTablePageJumpTarget && !state.isDataTablePageJumpDialogOpen
+          ? { isDataTablePageJumpDialogOpen: true }
+          : state
+      ),
+    closeDataTablePageJumpDialog: () =>
+      set((state) =>
+        state.isDataTablePageJumpDialogOpen
+          ? { isDataTablePageJumpDialogOpen: false }
+          : state
       )
   })
 );

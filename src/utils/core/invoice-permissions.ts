@@ -19,12 +19,8 @@ export interface InvoicePermissionState {
   canView: boolean;
   canViewOwnScope: boolean;
   canViewAllScope: boolean;
-  canDeleteForDentist: (
-    recordDentistId: string | null | undefined
-  ) => boolean;
-  canRefundForDentist: (
-    recordDentistId: string | null | undefined
-  ) => boolean;
+  canDeleteForDentist: (recordDentistId: string | null | undefined) => boolean;
+  canRefundForDentist: (recordDentistId: string | null | undefined) => boolean;
   canViewForDentist: (recordDentistId: string | null | undefined) => boolean;
 }
 
@@ -51,10 +47,7 @@ export function buildInvoicePermissionState(
     data,
     PERMISSIONS.OTHER_INVOICES_DELETE
   );
-  const canRefundOwnScope = hasPermission(
-    data,
-    PERMISSIONS.MY_INVOICES_UPDATE
-  );
+  const canRefundOwnScope = hasPermission(data, PERMISSIONS.MY_INVOICES_UPDATE);
   const canRefundAllScope = hasPermission(
     data,
     PERMISSIONS.OTHER_INVOICES_UPDATE
@@ -80,9 +73,17 @@ export function buildInvoicePermissionState(
     canViewOwnScope,
     canViewAllScope,
     canDeleteForDentist: (recordDentistId) =>
-      resolveScopedAccess(recordDentistId, canDeleteOwnScope, canDeleteAllScope),
+      resolveScopedAccess(
+        recordDentistId,
+        canDeleteOwnScope,
+        canDeleteAllScope
+      ),
     canRefundForDentist: (recordDentistId) =>
-      resolveScopedAccess(recordDentistId, canRefundOwnScope, canRefundAllScope),
+      resolveScopedAccess(
+        recordDentistId,
+        canRefundOwnScope,
+        canRefundAllScope
+      ),
     canViewForDentist: (recordDentistId) =>
       resolveScopedAccess(recordDentistId, canViewOwnScope, canViewAllScope)
   };

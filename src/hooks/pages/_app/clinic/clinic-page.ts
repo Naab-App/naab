@@ -27,7 +27,10 @@ import {
 } from '@/hooks/common/finance-summary-tables';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
-import type { ColumnSortMapping, TableSortParams } from '@/hooks/common/sorting';
+import type {
+  ColumnSortMapping,
+  TableSortParams
+} from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import { useClinicTableUi } from '@/hooks/pages/_app/clinic/clinic-table-ui';
@@ -139,8 +142,7 @@ export function useClinicPage() {
   );
   const firstAllowedTabFilter = getFirstAllowedTabFilter(visibleTabFilters);
   const tabFilter =
-    firstAllowedTabFilter &&
-    visibleTabFilters.includes(requestedTabFilter)
+    firstAllowedTabFilter && visibleTabFilters.includes(requestedTabFilter)
       ? requestedTabFilter
       : (firstAllowedTabFilter ?? requestedTabFilter);
   const visibleTabs = useMemo(
@@ -238,7 +240,11 @@ export function useClinicPage() {
         dentistFilter: dentistTableFilters.serializedFilter,
         dentistSortParams: dentistSort.sortParams
       }),
-    [dentistSearch, dentistTableFilters.serializedFilter, dentistSort.sortParams]
+    [
+      dentistSearch,
+      dentistTableFilters.serializedFilter,
+      dentistSort.sortParams
+    ]
   );
 
   const financialSummaryQueryParams = useMemo(

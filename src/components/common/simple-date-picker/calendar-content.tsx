@@ -25,8 +25,7 @@ export function CalendarContent(props: CalendarContentProps) {
   const isViewingTodayMonth =
     today.getFullYear() === month.getFullYear() &&
     today.getMonth() === month.getMonth();
-  const isTodaySelected =
-    selectedDate?.toDateString() === today.toDateString();
+  const isTodaySelected = selectedDate?.toDateString() === today.toDateString();
 
   const goToPrevMonth = () => {
     simpleDatePicker.setMonth(

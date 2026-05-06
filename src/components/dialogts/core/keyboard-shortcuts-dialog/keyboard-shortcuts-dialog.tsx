@@ -58,6 +58,14 @@ const TABLE_SHORTCUT_GROUP: ShortcutGroup = {
     {
       labelKey: 'keyboardShortcuts.shortcuts.focusTableSearch',
       keys: ['ctrl', 'F']
+    },
+    {
+      labelKey: 'keyboardShortcuts.shortcuts.openPageSizeSelector',
+      keys: ['ctrl', ',']
+    },
+    {
+      labelKey: 'keyboardShortcuts.shortcuts.goToTablePage',
+      keys: ['ctrl', 'M']
     }
   ]
 };
@@ -97,8 +105,6 @@ export function KeyboardShortcutsDialog() {
   });
   const areGlobalShortcutsEnabled =
     !isAuthRoute && !hasConnectionIssue && !isCommandPaletteOpen;
-  const isKeyboardShortcutsDialogHotkeyEnabled =
-    areGlobalShortcutsEnabled && !isPatientDetailPage;
   const visibleGroups = useMemo(() => {
     const groups = [...SHORTCUT_GROUPS];
     if (isTablePage) groups.push(TABLE_SHORTCUT_GROUP);
@@ -114,21 +120,13 @@ export function KeyboardShortcutsDialog() {
     useDialogsStore.getState().close('keyboardShortcuts');
   }, [isAuthRoute]);
 
-  useEffect(() => {
-    if (!isPatientDetailPage) {
-      return;
-    }
-
-    useDialogsStore.getState().close('keyboardShortcuts');
-  }, [isPatientDetailPage]);
-
   useHotkey(
     { key: '/', ctrl: true },
     () => {
       useDialogsStore.getState().toggle('keyboardShortcuts');
     },
     {
-      enabled: isKeyboardShortcutsDialogHotkeyEnabled,
+      enabled: areGlobalShortcutsEnabled,
       preventDefault: true,
       ignoreInputs: true
     }
@@ -147,28 +145,6 @@ export function KeyboardShortcutsDialog() {
     }
   );
 
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-
   useHotkey(
     { key: 'P', ctrl: true },
     () => {
@@ -182,7 +158,7 @@ export function KeyboardShortcutsDialog() {
     }
   );
 
-  if (isAuthRoute || isPatientDetailPage) {
+  if (isAuthRoute) {
     return null;
   }
 
@@ -191,6 +167,7 @@ export function KeyboardShortcutsDialog() {
       {!isTablePage &&
         !isBigCalendarPage &&
         !isTeethDiagramPage &&
+        !isPatientDetailPage &&
         !isAppearanceSettingsTab && (
           <IconButton
             variant="outline"

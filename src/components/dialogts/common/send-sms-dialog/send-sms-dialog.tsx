@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ChatCircleDotsIcon } from '@phosphor-icons/react';
+import { ChatCircleDotsIcon, EyeIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
+import { IconButton } from '@/components/ui/icon-button';
 import { VariableTextarea } from '@/components/ui/variable-textarea';
 import { useSendSmsDialog } from '@/hooks/common/send-sms-dialog';
 
@@ -50,8 +51,28 @@ export function SendSmsDialog() {
           value={sendSms.message}
           onChange={sendSms.setMessage}
           variables={sendSms.variables}
+          previewValue={
+            sendSms.isPreviewing ? sendSms.previewMessage : undefined
+          }
+          topEndAdornment={
+            <IconButton
+              type="button"
+              icon={EyeIcon}
+              iconProps={{ className: 'size-5', weight: 'duotone' }}
+              variant={sendSms.isPreviewing ? 'secondary' : 'default'}
+              size="iconMd"
+              disabled={sendSms.isPreviewDisabled}
+              title={t('sendSms.preview')}
+              onPointerDown={sendSms.handlePreviewPointerDown}
+              onPointerUp={sendSms.stopPreview}
+              onPointerCancel={sendSms.stopPreview}
+              onPointerLeave={sendSms.stopPreview}
+              onKeyDown={sendSms.handlePreviewKeyDown}
+              onKeyUp={sendSms.handlePreviewKeyUp}
+            />
+          }
           placeholder={t('sendSms.messagePlaceholder')}
-          className="min-h-40"
+          className="min-h-40 pe-12"
         />
       </div>
     </DialogWrapper>

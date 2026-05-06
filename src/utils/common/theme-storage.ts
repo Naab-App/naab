@@ -54,7 +54,5 @@ export function persistThemeMode(theme: ThemeMode): void {
 
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
-  } catch {
-    
-  }
+  } catch {}
 }

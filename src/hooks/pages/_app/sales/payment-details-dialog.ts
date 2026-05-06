@@ -11,11 +11,38 @@ import { toast } from 'sonner';
 import { parseNumeric } from '@/utils/common/currency';
 import { previewPaymentReceipt } from '@/utils/pages/sales';
 
-function isPrintablePayment(payment: {
-  sourceType?: string;
-  isReadOnly?: boolean;
-}) {
-  return !payment.isReadOnly && payment.sourceType !== 'patient_balance';
+function getPaymentMinuteKey(receivedAt: string) {
+  const date = new Date(receivedAt);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  return [
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+    date.getHours(),
+    date.getMinutes()
+  ].join(':');
+}
+
+function shouldShowPaymentTime(payments: Array<{ receivedAt: string }>) {
+  if (payments.length === 0) {
+    return false;
+  }
+
+  if (payments.length === 1) {
+    return true;
+  }
+
+  const firstPaymentMinuteKey = getPaymentMinuteKey(payments[0].receivedAt);
+  if (!firstPaymentMinuteKey) {
+    return false;
+  }
+
+  return payments.every(
+    (payment) => getPaymentMinuteKey(payment.receivedAt) === firstPaymentMinuteKey
+  );
 }
 
 export type UsePaymentDetailsDialogHook = ReturnType<
@@ -61,7 +88,7 @@ export function usePaymentDetailsDialog() {
     ? parseNumeric(invoiceSnapshot.paidAmount)
     : 0;
 
-  const payments = invoiceSnapshot?.payments?.filter(isPrintablePayment) ?? [];
+  const payments = invoiceSnapshot?.payments ?? [];
   const latestPayment = payments.reduce<null | { receivedAt: string }>(
     (latest, current) => {
       if (!latest) return current;
@@ -79,6 +106,7 @@ export function usePaymentDetailsDialog() {
     : invoiceSnapshot
       ? new Date(invoiceSnapshot.updatedAt)
       : new Date();
+  const showPaidAtTime = shouldShowPaymentTime(payments);
 
   const openDialog = useCallback((invoiceData: InvoiceListItem) => {
     setInvoice(invoiceData);
@@ -154,6 +182,7 @@ export function usePaymentDetailsDialog() {
     total,
     paidAmount,
     paidAt,
+    showPaidAtTime,
     isPrinting,
     isLoading: invoiceDetailPending,
     isUpdatingBillingPatient: updateInvoiceBillingPatient.isPending,

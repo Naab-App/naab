@@ -12,6 +12,8 @@ import { cn } from '@/utils/common/cn';
 
 export type { ToothConfig } from '@/@types/common/components/teeth-schema/teeth-schema';
 
+export type DentitionMode = 'adult' | 'child';
+
 interface TeethSchemaProps {
   selectedTooth?: number | null;
   onToothSelect?: (toothNumber: number) => void;
@@ -22,6 +24,9 @@ interface TeethSchemaProps {
 
   orientation?: 'vertical' | 'horizontal';
   showNumbers?: boolean;
+
+  /** `"adult"` (default): permanent 11–48. `"child"`: primary 51–85 with adult SVG shapes. */
+  dentition?: DentitionMode;
 
   getToothHasHoverEffect?: (toothNumber: number) => boolean;
 
@@ -37,12 +42,16 @@ const TEETH_DIAGRAM_SIZE = {
   height: 580
 } as const;
 
-const TEETH_DIAGRAM_STAGE_STYLE = {
-  aspectRatio: `${TEETH_DIAGRAM_SIZE.width} / ${TEETH_DIAGRAM_SIZE.height}`
+const TEETH_DIAGRAM_VERTICAL_FIT_STYLE = {
+  aspectRatio: `${TEETH_DIAGRAM_SIZE.width} / ${TEETH_DIAGRAM_SIZE.height}`,
+  width: `min(100cqw, calc(100cqh * ${TEETH_DIAGRAM_SIZE.width} / ${TEETH_DIAGRAM_SIZE.height}))`,
+  height: `min(100cqh, calc(100cqw * ${TEETH_DIAGRAM_SIZE.height} / ${TEETH_DIAGRAM_SIZE.width}))`
 } as const satisfies CSSProperties;
 
-const TEETH_DIAGRAM_HORIZONTAL_STAGE_STYLE = {
-  aspectRatio: `${TEETH_DIAGRAM_SIZE.height} / ${TEETH_DIAGRAM_SIZE.width}`
+const TEETH_DIAGRAM_HORIZONTAL_FIT_STYLE = {
+  aspectRatio: `${TEETH_DIAGRAM_SIZE.height} / ${TEETH_DIAGRAM_SIZE.width}`,
+  width: `min(100cqw, calc(100cqh * ${TEETH_DIAGRAM_SIZE.height} / ${TEETH_DIAGRAM_SIZE.width}))`,
+  height: `min(100cqh, calc(100cqw * ${TEETH_DIAGRAM_SIZE.width} / ${TEETH_DIAGRAM_SIZE.height}))`
 } as const satisfies CSSProperties;
 
 const TEETH_DIAGRAM_HORIZONTAL_LAYER_STYLE = {
@@ -50,7 +59,7 @@ const TEETH_DIAGRAM_HORIZONTAL_LAYER_STYLE = {
   height: `${(TEETH_DIAGRAM_SIZE.height / TEETH_DIAGRAM_SIZE.width) * 100}%`
 } as const satisfies CSSProperties;
 
-const TEETH_CONFIG: ToothConfig[] = [
+const ADULT_TEETH_CONFIG: ToothConfig[] = [
   {
     tooth: 11,
     x: 165.5,
@@ -312,6 +321,113 @@ const TEETH_CONFIG: ToothConfig[] = [
   }
 ];
 
+const PRIMARY_TO_PERMANENT_FOR_SVG: Record<number, number> = {
+  51: 11,
+  52: 12,
+  53: 13,
+  54: 14,
+  55: 16,
+  61: 21,
+  62: 22,
+  63: 23,
+  64: 24,
+  65: 26,
+  71: 31,
+  72: 32,
+  73: 33,
+  74: 34,
+  75: 36,
+  81: 41,
+  82: 42,
+  83: 43,
+  84: 44,
+  85: 46
+};
+
+const CHILD_PRIMARY_ORDER = [
+  51, 52, 53, 54, 55, 61, 62, 63, 64, 65, 81, 82, 83, 84, 85, 71, 72, 73, 74, 75
+] as const;
+
+const CHILD_TOOTH_LAYOUT_OVERRIDES: Partial<
+  Record<number, Partial<Omit<ToothConfig, 'tooth' | 'renderTooth'>>>
+> = {
+  55: {
+    x: 90,
+    y: 155,
+    size: 43,
+    labelX: 48,
+    labelY: 143
+  },
+  65: {
+    x: 275,
+    y: 155,
+    size: 43,
+    labelX: 317,
+    labelY: 143
+  },
+  85: {
+    x: 90,
+    y: 444,
+    size: 43,
+    labelX: 48,
+    labelY: 449
+  },
+  75: {
+    x: 275,
+    y: 444,
+    size: 43,
+    labelX: 317,
+    labelY: 449
+  }
+};
+
+const CHILD_JAW_GAP_OFFSET = 108;
+
+function getChildJawYOffset(toothNumber: number): number {
+  return toothNumber < 70 ? CHILD_JAW_GAP_OFFSET : -CHILD_JAW_GAP_OFFSET;
+}
+
+function pickAdultLayout(
+  adult: ToothConfig[],
+  permanentTooth: number
+): ToothConfig {
+  const found = adult.find((c) => c.tooth === permanentTooth);
+  if (!found) {
+    throw new Error(
+      `TeethSchema: missing adult layout for tooth ${permanentTooth}`
+    );
+  }
+
+  return found;
+}
+
+function buildChildTeethConfig(adult: ToothConfig[]): ToothConfig[] {
+  return CHILD_PRIMARY_ORDER.map((primary) => {
+    const permanent = PRIMARY_TO_PERMANENT_FOR_SVG[primary];
+    const base = pickAdultLayout(adult, permanent);
+    const override = CHILD_TOOTH_LAYOUT_OVERRIDES[primary] ?? {};
+    const layout = {
+      x: base.x,
+      y: base.y,
+      size: base.size,
+      labelX: base.labelX,
+      labelY: base.labelY,
+      ...override
+    };
+
+    return {
+      tooth: primary,
+      renderTooth: permanent,
+      ...layout,
+      y: layout.y + getChildJawYOffset(primary),
+      labelY: layout.labelY + getChildJawYOffset(primary)
+    };
+  });
+}
+
+const CHILD_TEETH_CONFIG: ToothConfig[] =
+  buildChildTeethConfig(ADULT_TEETH_CONFIG);
+
 function toStageXPercent(value: number): string {
   return `${(value / TEETH_DIAGRAM_SIZE.width) * 100}%`;
 }
@@ -378,6 +494,9 @@ function TeethSchemaComponent(props: TeethSchemaProps) {
   const orientation = orientationProp ?? 'vertical';
   const isHorizontal = orientation === 'horizontal';
   const showNumbers = showNumbersProp ?? true;
+  const dentition = props.dentition ?? 'adult';
+  const teethConfig =
+    dentition === 'child' ? CHILD_TEETH_CONFIG : ADULT_TEETH_CONFIG;
 
   const getStatus = (toothNumber: number): ToothStatus => {
     if (teethData?.[toothNumber]) {
@@ -389,98 +508,107 @@ function TeethSchemaComponent(props: TeethSchemaProps) {
 
   return (
     <div
-      className={cn(
-        'relative flex max-w-full items-center justify-center select-none',
-        isHorizontal ? 'w-145' : 'w-90'
-      )}
-      style={
-        isHorizontal
-          ? TEETH_DIAGRAM_HORIZONTAL_STAGE_STYLE
-          : TEETH_DIAGRAM_STAGE_STYLE
-      }
+      className="relative flex size-full min-h-0 min-w-0 items-center justify-center select-none"
+      style={{ containerType: 'size' }}
     >
       <div
-        className={cn(
-          'absolute',
-          isHorizontal &&
-            'start-1/2 top-1/2 origin-center -translate-x-1/2 -translate-y-1/2 rotate-90',
-          !isHorizontal && 'inset-0'
-        )}
-        dir="ltr"
-        style={isHorizontal ? TEETH_DIAGRAM_HORIZONTAL_LAYER_STYLE : undefined}
+        className="relative shrink-0"
+        style={
+          isHorizontal
+            ? TEETH_DIAGRAM_HORIZONTAL_FIT_STYLE
+            : TEETH_DIAGRAM_VERTICAL_FIT_STYLE
+        }
       >
-        {TEETH_CONFIG.map((config) => {
-          const toothNumber = config.tooth;
-          const toothData = teethData?.[toothNumber];
-          const customColors = resolveToothPaletteFromTreatments(
-            toothData,
-            treatmentCatalogMap
-          );
-          const isSelected = selectedTooth === toothNumber;
-          const hasHoverEffect = getToothHasHoverEffect
-            ? getToothHasHoverEffect(toothNumber)
-            : true;
+        <div
+          className={cn(
+            'absolute',
+            isHorizontal &&
+              'start-1/2 top-1/2 origin-center -translate-x-1/2 -translate-y-1/2 rotate-90',
+            !isHorizontal && 'inset-0'
+          )}
+          dir="ltr"
+          style={
+            isHorizontal ? TEETH_DIAGRAM_HORIZONTAL_LAYER_STYLE : undefined
+          }
+        >
+          {teethConfig.map((config) => {
+            const toothNumber = config.tooth;
+            const toothData = teethData?.[toothNumber];
+            const customColors = resolveToothPaletteFromTreatments(
+              toothData,
+              treatmentCatalogMap
+            );
+            const isSelected = selectedTooth === toothNumber;
+            const hasHoverEffect = getToothHasHoverEffect
+              ? getToothHasHoverEffect(toothNumber)
+              : true;
 
-          const numberLabel = showNumbers ? (
-            <ToothNumberLabel
-              config={config}
-              isSelected={isSelected}
-              hasHoverEffect={hasHoverEffect}
-            />
-          ) : null;
-
-          const toothElement = (
-            <div
-              className={cn(
-                'relative aspect-square w-full',
-                hasHoverEffect && 'group'
-              )}
-            >
-              <ToothSchema
-                config={{ tooth: config.tooth, size: '100%' }}
-                status={getStatus(toothNumber)}
-                customColors={customColors}
+            const numberLabel = showNumbers ? (
+              <ToothNumberLabel
+                config={config}
                 isSelected={isSelected}
                 hasHoverEffect={hasHoverEffect}
-                onClick={onToothSelect}
               />
-              {numberLabel}
-            </div>
-          );
+            ) : null;
 
-          if (renderToothWrapper) {
+            const toothElement = (
+              <div
+                className={cn(
+                  'relative aspect-square w-full',
+                  hasHoverEffect && 'group'
+                )}
+              >
+                <ToothSchema
+                  config={{
+                    tooth: config.tooth,
+                    renderTooth: config.renderTooth,
+                    size: '100%'
+                  }}
+                  status={getStatus(toothNumber)}
+                  customColors={customColors}
+                  isSelected={isSelected}
+                  hasHoverEffect={hasHoverEffect}
+                  onClick={onToothSelect}
+                />
+                {numberLabel}
+              </div>
+            );
+
+            if (renderToothWrapper) {
+              return (
+                <div
+                  key={toothNumber}
+                  className="absolute"
+                  style={getToothPlacementStyle(config)}
+                >
+                  {renderToothWrapper(toothNumber, toothElement, config)}
+                </div>
+              );
+            }
+
             return (
               <div
                 key={toothNumber}
                 className="absolute"
                 style={getToothPlacementStyle(config)}
               >
-                {renderToothWrapper(toothNumber, toothElement, config)}
+                {toothElement}
               </div>
             );
-          }
-
-          return (
-            <div
-              key={toothNumber}
-              className="absolute"
-              style={getToothPlacementStyle(config)}
-            >
-              {toothElement}
-            </div>
-          );
-        })}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute start-1/2 top-1/2 h-[82%] w-px -translate-x-1/2 -translate-y-1/2 bg-gradient-to-b from-transparent via-border/35 to-transparent" />
-          <div className="absolute start-1/2 top-1/2 h-px w-[82%] -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-transparent via-border/35 to-transparent" />
-          <div className="absolute start-1/2 top-1/2 h-40 w-px -translate-x-1/2 -translate-y-1/2 bg-gradient-to-b from-transparent via-border/80 to-transparent" />
-          <div className="absolute start-1/2 top-1/2 h-px w-40 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-transparent via-border/80 to-transparent" />
+          })}
+          <div className="absolute inset-0 pointer-events-none overflow-hidden">
+            <div className="absolute start-1/2 top-1/2 h-[82%] w-px -translate-x-1/2 -translate-y-1/2 bg-gradient-to-b from-transparent via-border/35 to-transparent" />
+            <div className="absolute start-1/2 top-1/2 h-px w-[82%] -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-transparent via-border/35 to-transparent" />
+            <div className="absolute start-1/2 top-1/2 h-40 w-px -translate-x-1/2 -translate-y-1/2 bg-gradient-to-b from-transparent via-border/80 to-transparent" />
+            <div className="absolute start-1/2 top-1/2 h-px w-40 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-transparent via-border/80 to-transparent" />
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
+/** FDI teeth diagram. Default `dentition` is adult (32 permanent). Use `dentition="child"` for 20 primary teeth (51–85) with adult SVG shapes. */
 export const TeethSchema = memo(TeethSchemaComponent);
 
 TeethSchema.displayName = 'TeethSchema';

@@ -4,6 +4,7 @@ import { addDays, addMinutes, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
+import { CalendarTimeline } from '@/components/common/big-calendar/shared/calendar-timeline';
 import { useColumnOverflow } from '@/components/common/big-calendar/shared/overflow-indicators';
 import { VerticalScrollHints } from '@/components/common/big-calendar/shared/vertical-scroll-hints';
 import { RangeViewCompactNotice } from '@/components/common/big-calendar/views/range-view/calendar-range-view/range-view-compact-notice';
@@ -491,7 +492,10 @@ function CalendarRangeViewInner() {
         <div className="relative flex-1 min-h-0">
           <ScrollArea ref={scrollAreaRef} className="h-full" type="always">
             <div className="flex flex-col">
-              <div className="flex overflow-hidden" data-calendar-zoom-content>
+              <div
+                className="relative flex overflow-hidden [--calendar-time-gutter-width:60px] md:[--calendar-time-gutter-width:72px]"
+                data-calendar-zoom-content
+              >
                 <RangeViewTimeGutter
                   hours={hours}
                   pixelsPerHour={pixelsPerHour}
@@ -531,6 +535,14 @@ function CalendarRangeViewInner() {
                       ? handleTimeSlotRangeSelect
                       : undefined
                   }
+                />
+                <CalendarTimeline
+                  firstVisibleHour={earliestEventHour}
+                  lastVisibleHour={latestEventHour}
+                  days={rangeTimelineDays}
+                  timeZone={selectedTimeZone}
+                  markerStickyOffsetPx="var(--calendar-time-gutter-width)"
+                  lineStickyOffsetPx="var(--calendar-time-gutter-width)"
                 />
               </div>
             </div>

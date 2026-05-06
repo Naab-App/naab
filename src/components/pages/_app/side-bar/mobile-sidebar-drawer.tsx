@@ -3,11 +3,15 @@ import { DynamicTooltipProvider } from '@/components/common/dynamic-tooltip';
 import { ClinicSwitcher } from '@/components/pages/_app/side-bar/clinic-switcher';
 import { NavigationLinks } from '@/components/pages/_app/side-bar/navigation-links/navigation-links';
 import { SideBarHeader } from '@/components/pages/_app/side-bar/sidebar-header';
+import { SuperAdminModeSwitch } from '@/components/pages/_app/side-bar/super-admin-mode-switch';
 import { UpgradeReminder } from '@/components/pages/_app/side-bar/upgrade-reminder';
+import { UserModeSwitch } from '@/components/pages/_app/side-bar/user-mode-switch';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import type { ClinicSwitcherHook } from '@/hooks/pages/_app/side-bar/clinic-switcher';
 import type { NavigationLinksHook } from '@/hooks/pages/_app/side-bar/navigation-links';
+import type { SuperAdminModeSwitchHook } from '@/hooks/pages/_app/side-bar/super-admin-mode-switch';
 import type { UpgradeReminderHook } from '@/hooks/pages/_app/side-bar/upgrade-reminder';
+import type { UserModeSwitchHook } from '@/hooks/pages/_app/side-bar/user-mode-switch';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 
 interface MobileSidebarDrawerProps {
@@ -19,7 +23,13 @@ interface MobileSidebarDrawerProps {
   navigationLinks: NavigationLinksHook;
   tooltipSide: DynamicTooltipPositionSide;
   upgradeReminder: UpgradeReminderHook;
+  superAdminModeSwitch: SuperAdminModeSwitchHook;
+  userModeSwitch: UserModeSwitchHook;
   clinicSwitcher: ClinicSwitcherHook;
+  showClinicSwitcher?: boolean;
+  showSuperAdminModeSwitch?: boolean;
+  showUserModeSwitch?: boolean;
+  showUpgradeReminder?: boolean;
 }
 
 export function MobileSidebarDrawer(props: MobileSidebarDrawerProps) {
@@ -51,15 +61,28 @@ export function MobileSidebarDrawer(props: MobileSidebarDrawerProps) {
                   onNavigate={props.onClose}
                 />
               </div>
-              <UpgradeReminder upgradeReminder={props.upgradeReminder} />
+              {(props.showSuperAdminModeSwitch ?? true) && (
+                <SuperAdminModeSwitch
+                  superAdminModeSwitch={props.superAdminModeSwitch}
+                />
+              )}
+              {props.showUserModeSwitch && (
+                <UserModeSwitch userModeSwitch={props.userModeSwitch} />
+              )}
+              {(props.showUpgradeReminder ?? true) &&
+                props.superAdminModeSwitch.shouldShowUpgradeReminder && (
+                  <UpgradeReminder upgradeReminder={props.upgradeReminder} />
+                )}
             </div>
           </DynamicTooltipProvider>
-          <DynamicTooltipProvider side={props.tooltipSide} sideOffset={8}>
-            <ClinicSwitcher
-              sidebar={props.mobileSidebar}
-              clinicSwitcher={props.clinicSwitcher}
-            />
-          </DynamicTooltipProvider>
+          {(props.showClinicSwitcher ?? true) && (
+            <DynamicTooltipProvider side={props.tooltipSide} sideOffset={8}>
+              <ClinicSwitcher
+                sidebar={props.mobileSidebar}
+                clinicSwitcher={props.clinicSwitcher}
+              />
+            </DynamicTooltipProvider>
+          )}
         </DrawerContent>
       </Drawer>
     </div>

@@ -12,7 +12,10 @@ import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
-import { hooks as visitsHooks } from '@/lib/convex/data/visits';
+import {
+  isOptimisticVisit,
+  hooks as visitsHooks
+} from '@/lib/convex/data/visits';
 import { getAppErrorMessage, handleAppError } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
@@ -60,9 +63,6 @@ export function useTabVisitHistory(
   const clearPendingVisitCreateSelection = usePendingVisitCreateStore(
     (state) => state.clearSelection
   );
-  const pendingVisitCreateSelection = usePendingVisitCreateStore(
-    (state) => state.selection
-  );
   const setPendingVisitCreateSelection = usePendingVisitCreateStore(
     (state) => state.setSelection
   );
@@ -70,7 +70,7 @@ export function useTabVisitHistory(
   const sessionQuery = useSession();
   const currentUserId = sessionQuery.data?.user?.id;
   const permissions = usePermissions();
-  const clinical = useVisitsTreatmentPlansPermissions();
+  const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
 
   const dentistsSummaryQuery = dentistsHooks.useGetDentistsSummary({
     page: 1,
@@ -171,7 +171,9 @@ export function useTabVisitHistory(
 
     const rawVisits = visitsQuery.data?.data ?? [];
     const scopeOwnOnly =
-      clinical.canViewOwnScope && !clinical.canViewAllScope && permissions.dentistId;
+      visitsTreatmentPlansPermissions.canViewOwnScope &&
+      !visitsTreatmentPlansPermissions.canViewAllScope &&
+      permissions.dentistId;
     const visits = scopeOwnOnly
       ? rawVisits.filter((v) => v.dentistId === permissions.dentistId)
       : rawVisits;
@@ -210,6 +212,7 @@ export function useTabVisitHistory(
     const visitEvents: CalendarEvent[] = visits
       .filter((visit) => !!visit.scheduledAt)
       .map((visit) => {
+        const isOptimistic = isOptimisticVisit(visit);
         const user = usersMap.get(visit.dentistId) ?? fallbackUser;
         const startDate = visit.scheduledAt as string;
         const endDate =
@@ -237,11 +240,15 @@ export function useTabVisitHistory(
           user,
           patientId: visit.patientId,
           dentistId: visit.dentistId,
-          visitId: visit.id,
+          visitId: isOptimistic ? null : visit.id,
           status: visit.status,
           invoiceId: visit.invoiceId ?? null,
           invoiceStatus: visit.invoiceStatus ?? null,
-          isReadOnly: !clinical.canMutateVisitForDentist(visit.dentistId),
+          isReadOnly:
+            isOptimistic ||
+            !visitsTreatmentPlansPermissions.canMutateVisitForDentist(
+              visit.dentistId
+            ),
           readOnlyReasons: [],
           isLate: late,
           lateByMinutes: visit.lateByMinutes ?? null,
@@ -265,7 +272,7 @@ export function useTabVisitHistory(
       events: visitEvents
     };
   }, [
-    clinical,
+    visitsTreatmentPlansPermissions,
     fallbackPatientName,
     patientDentistsQuery.data,
     permissions.dentistId,
@@ -275,28 +282,36 @@ export function useTabVisitHistory(
   ]);
 
   useEffect(() => {
-    if (!pendingVisitCreateSelection) {
-      return;
-    }
-
-    const hasMatchingEvent = events.some((event) => {
-      if (
-        pendingVisitCreateSelection.dentistId &&
-        event.dentistId !== pendingVisitCreateSelection.dentistId
-      ) {
-        return false;
+    const clearMatchedSelection = () => {
+      const pendingVisitCreateSelection =
+        usePendingVisitCreateStore.getState().selection;
+      if (!pendingVisitCreateSelection) {
+        return;
       }
 
-      return (
-        event.startDate === pendingVisitCreateSelection.startDate &&
-        event.endDate === pendingVisitCreateSelection.endDate
-      );
-    });
+      const hasMatchingEvent = events.some((event) => {
+        if (
+          pendingVisitCreateSelection.dentistId &&
+          event.dentistId !== pendingVisitCreateSelection.dentistId
+        ) {
+          return false;
+        }
 
-    if (hasMatchingEvent) {
-      clearPendingVisitCreateSelection();
-    }
-  }, [clearPendingVisitCreateSelection, events, pendingVisitCreateSelection]);
+        return (
+          event.startDate === pendingVisitCreateSelection.startDate &&
+          event.endDate === pendingVisitCreateSelection.endDate
+        );
+      });
+
+      if (hasMatchingEvent) {
+        clearPendingVisitCreateSelection();
+      }
+    };
+
+    clearMatchedSelection();
+
+    return usePendingVisitCreateStore.subscribe(clearMatchedSelection);
+  }, [clearPendingVisitCreateSelection, events]);
 
   const handleEventDrop = useCallback(
     (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
@@ -341,11 +356,19 @@ export function useTabVisitHistory(
     ) => {
       if (event.isReadOnly) return;
       if (!event.visitId || !event.patientId) return;
-      if (!clinical.canMutateVisitForDentist(event.dentistId)) return;
-      if (!clinical.canMutateVisitForDentist(newDoctorId)) return;
+      if (
+        !visitsTreatmentPlansPermissions.canMutateVisitForDentist(
+          event.dentistId
+        )
+      )
+        return;
+      if (
+        !visitsTreatmentPlansPermissions.canMutateVisitForDentist(newDoctorId)
+      )
+        return;
       if (
         newDoctorId !== event.dentistId &&
-        !clinical.canChangeAssignedDentist
+        !visitsTreatmentPlansPermissions.canChangeAssignedDentist
       ) {
         return;
       }
@@ -363,7 +386,7 @@ export function useTabVisitHistory(
         patientId: event.patientId
       });
     },
-    [clinical, doctors, updateVisitMutation, t]
+    [visitsTreatmentPlansPermissions, doctors, updateVisitMutation, t]
   );
 
   const createVisitFromSlot = useCallback(
@@ -371,7 +394,12 @@ export function useTabVisitHistory(
       const branchId = defaultBranchId;
       const resolvedDentistId = doctorId ?? defaultDentistId;
       if (!branchId || !resolvedDentistId) return;
-      if (!clinical.canCreateEditForDentist(resolvedDentistId)) return;
+      if (
+        !visitsTreatmentPlansPermissions.canCreateEditForDentist(
+          resolvedDentistId
+        )
+      )
+        return;
 
       const requestedStart = new Date(date);
       const requestedEnd = addMinutes(
@@ -388,7 +416,7 @@ export function useTabVisitHistory(
       });
     },
     [
-      clinical,
+      visitsTreatmentPlansPermissions,
       patientId,
       defaultBranchId,
       defaultDentistId,
@@ -415,7 +443,12 @@ export function useTabVisitHistory(
       const branchId = defaultBranchId;
       const resolvedDentistId = doctorId ?? defaultDentistId;
       if (!branchId || !resolvedDentistId) return;
-      if (!clinical.canCreateEditForDentist(resolvedDentistId)) return;
+      if (
+        !visitsTreatmentPlansPermissions.canCreateEditForDentist(
+          resolvedDentistId
+        )
+      )
+        return;
 
       setPendingVisitCreateSelection({
         startDate: startDate.toISOString(),
@@ -432,7 +465,7 @@ export function useTabVisitHistory(
       });
     },
     [
-      clinical,
+      visitsTreatmentPlansPermissions,
       createVisitMutation,
       defaultBranchId,
       defaultDentistId,
@@ -473,7 +506,12 @@ export function useTabVisitHistory(
     (event: CalendarEvent, patientArrived: boolean) => {
       if (event.isReadOnly) return;
       if (!event.visitId || !event.patientId) return;
-      if (!clinical.canMutateVisitForDentist(event.dentistId)) return;
+      if (
+        !visitsTreatmentPlansPermissions.canMutateVisitForDentist(
+          event.dentistId
+        )
+      )
+        return;
 
       updateVisitMutation.mutate(
         {
@@ -494,7 +532,7 @@ export function useTabVisitHistory(
         }
       );
     },
-    [clinical, t, updateVisitMutation]
+    [visitsTreatmentPlansPermissions, t, updateVisitMutation]
   );
 
   const executeDeleteVisits = useCallback(
@@ -502,7 +540,12 @@ export function useTabVisitHistory(
       events.forEach((event) => {
         if (!event.visitId || !event.patientId) return;
 
-        if (!clinical.canDeleteVisitForDentist(event.dentistId)) return;
+        if (
+          !visitsTreatmentPlansPermissions.canDeleteVisitForDentist(
+            event.dentistId
+          )
+        )
+          return;
 
         deleteVisitMutation.mutate({
           visitId: String(event.visitId),
@@ -510,7 +553,7 @@ export function useTabVisitHistory(
         });
       });
     },
-    [clinical, deleteVisitMutation]
+    [visitsTreatmentPlansPermissions, deleteVisitMutation]
   );
 
   const deleteDialog = useDeleteDialogState(executeDeleteVisits);
@@ -523,13 +566,15 @@ export function useTabVisitHistory(
         return (
           !!event.visitId &&
           !!event.patientId &&
-          clinical.canDeleteVisitForDentist(event.dentistId)
+          visitsTreatmentPlansPermissions.canDeleteVisitForDentist(
+            event.dentistId
+          )
         );
       });
 
       deleteDialog.open(deletableEvents);
     },
-    [clinical, deleteDialog.open]
+    [visitsTreatmentPlansPermissions, deleteDialog.open]
   );
 
   const handlePayInvoicePress = useCallback(

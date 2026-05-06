@@ -8,19 +8,19 @@ import {
 } from '@/components/ui/dynamic-popover/dynamic-popover-content';
 
 const LazyAdvancedFilterPanelContent = lazy(() =>
-  import(
-    '@/components/common/data-table/advanced-filters/advanced-filter-panel-content'
-  ).then((module) => ({
-    default: module.AdvancedFilterPanelContent
-  }))
+  import('@/components/common/data-table/advanced-filters/advanced-filter-panel-content').then(
+    (module) => ({
+      default: module.AdvancedFilterPanelContent
+    })
+  )
 );
 
 const LazyColumnSettingsPopoverContent = lazy(() =>
-  import(
-    '@/components/common/data-table/column-settings-popover/column-settings-popover-content'
-  ).then((module) => ({
-    default: module.ColumnSettingsPopoverContent
-  }))
+  import('@/components/common/data-table/column-settings-popover/column-settings-popover-content').then(
+    (module) => ({
+      default: module.ColumnSettingsPopoverContent
+    })
+  )
 );
 
 interface DataTableActionPopoverContentProps {

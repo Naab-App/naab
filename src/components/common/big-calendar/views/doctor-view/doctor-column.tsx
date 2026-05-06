@@ -4,7 +4,6 @@ import type {
   CalendarEvent,
   WorkingHours
 } from '@/@types/common/big-calendar';
-import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import {
   getPersistedDragToCreatePreviewStyle,
@@ -114,7 +113,6 @@ interface TimeSlotGridProps {
 }
 
 const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
-  const calendar = useCalendarContext();
   const {
     canCreateInThisColumn,
     onTimeSlotClick,
@@ -139,43 +137,38 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
     [onTimeSlotRangeSelect, doctorId]
   );
 
-  const { containerRef, previewStyle, handleMouseDown, handleSlotClick } =
+  const { containerRef, previewRef, handleMouseDown, handleSlotClick } =
     useDragToCreate({
       canCreate: canCreateInThisColumn && !!onTimeSlotRangeSelect,
       firstHour,
       pixelsPerHour: props.pixelsPerHour,
       onRangeSelect: handleRangeSelect,
-      onClick: handleClick,
-      setEscapeCancelAction: calendar.setEscapeCancelAction
+      onClick: handleClick
     });
-  const pendingVisitCreateSelection = usePendingVisitCreateStore(
-    (state) => state.selection
-  );
-  const persistedPreviewStyle = useMemo(
-    () =>
-      getPersistedDragToCreatePreviewStyle({
-        selection: pendingVisitCreateSelection,
-        dayKey: props.selectedDayKey,
-        firstHour,
-        pixelsPerHour: props.pixelsPerHour,
-        timeZone: props.timeZone,
-        doctorId
-      }),
-    [
-      doctorId,
+  const persistedPreviewStyleKey = usePendingVisitCreateStore((state) => {
+    const style = getPersistedDragToCreatePreviewStyle({
+      selection: state.selection,
+      dayKey: props.selectedDayKey,
       firstHour,
-      pendingVisitCreateSelection,
-      props.pixelsPerHour,
-      props.selectedDayKey,
-      props.timeZone
-    ]
-  );
-  const activePreviewStyle = previewStyle ?? persistedPreviewStyle;
+      pixelsPerHour: props.pixelsPerHour,
+      timeZone: props.timeZone,
+      doctorId
+    });
+
+    return style ? `${style.top}|${style.height}` : null;
+  });
+  const persistedPreviewStyle = useMemo(() => {
+    if (!persistedPreviewStyleKey) return null;
+    const [top, height] = persistedPreviewStyleKey.split('|');
+    if (!top || !height) return null;
+
+    return { top, height };
+  }, [persistedPreviewStyleKey]);
 
   return (
     <div
       ref={containerRef}
-      className="absolute inset-0"
+      className="absolute inset-0 [&[data-drag-to-create-active=true]_[data-drag-to-create-persisted-preview]]:hidden"
       onMouseDown={handleMouseDown}
     >
       {props.hours.map((hour, hourIndex) => {
@@ -223,12 +216,17 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
           </div>
         );
       })}
-      {activePreviewStyle && (
+      {persistedPreviewStyle && (
         <div
+          data-drag-to-create-persisted-preview
           className="pointer-events-none absolute inset-x-1 z-20 rounded-md bg-(--primary)/15 border-2 border-(--primary)/40 transition-[top,height] duration-75 ease-out"
-          style={activePreviewStyle}
+          style={persistedPreviewStyle}
         />
       )}
+      <div
+        ref={previewRef}
+        className="pointer-events-none absolute inset-x-1 z-20 hidden rounded-md bg-(--primary)/15 border-2 border-(--primary)/40"
+      />
     </div>
   );
 });
@@ -240,7 +238,7 @@ export const DoctorColumn = memo(function DoctorColumn(
 
   const overlapLayout = useMemo(
     () =>
-      calculateOverlapLayout(props.visibleSegments, {
+      calculateOverlapLayout(props.allSegments, {
         orderOverrides: props.sessionOverlapOrderByEventId,
         forcedLane:
           props.forcedLaneSelection?.laneIndex !== null &&
@@ -252,7 +250,7 @@ export const DoctorColumn = memo(function DoctorColumn(
             : null
       }),
     [
-      props.visibleSegments,
+      props.allSegments,
       props.sessionOverlapOrderByEventId,
       props.forcedLaneSelection?.eventId,
       props.forcedLaneSelection?.laneIndex

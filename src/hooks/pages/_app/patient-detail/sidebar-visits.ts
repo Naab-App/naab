@@ -289,7 +289,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const openDialog = useDialogsStore((state) => state.open);
   const permissions = usePermissions();
   const invoicePermissions = useInvoicePermissions();
-  const clinical = useVisitsTreatmentPlansPermissions();
+  const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
   const { isMobile, width } = useBreakpoint();
   const direction = useDirection();
   const useDrawerMode = width < VISITS_DRAWER_MODE_MAX_WIDTH_PX;
@@ -583,7 +583,12 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
       await handlePayInvoiceById(resolvedInvoiceId, resolvedStatus);
     },
-    [canViewInvoiceForVisits, handlePayInvoiceById, showInvoicePermissionDeniedToast, t]
+    [
+      canViewInvoiceForVisits,
+      handlePayInvoiceById,
+      showInvoicePermissionDeniedToast,
+      t
+    ]
   );
 
   const prefetchInvoice = useCallback(
@@ -613,7 +618,11 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
       await handlePayInvoiceById(visit.invoiceId, visit.invoiceStatus);
     },
-    [canViewInvoiceForVisit, handlePayInvoiceById, showInvoicePermissionDeniedToast]
+    [
+      canViewInvoiceForVisit,
+      handlePayInvoiceById,
+      showInvoicePermissionDeniedToast
+    ]
   );
 
   const clearAllFilters = useCallback(() => {
@@ -738,6 +747,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
           baseVisitId: visitId,
           additionalVisit: {
             branchId,
+            dentition: baseVisit.dentition,
             ...additionalVisitSchedule
           }
         });
@@ -1073,13 +1083,17 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const preferredCreateDentistId = diagram.defaultDentistId;
   const canCreateVisit =
     permissions.isPermissionsReady &&
-    clinical.canView &&
+    visitsTreatmentPlansPermissions.canView &&
     !!preferredCreateDentistId &&
-    clinical.canCreateEditForDentist(preferredCreateDentistId);
+    visitsTreatmentPlansPermissions.canCreateEditForDentist(
+      preferredCreateDentistId
+    );
   const deleteTargetVisit = diagram.selectedVisit;
   const canDeleteVisit =
     !!deleteTargetVisit &&
-    clinical.canDeleteVisitForDentist(deleteTargetVisit.dentistId);
+    visitsTreatmentPlansPermissions.canDeleteVisitForDentist(
+      deleteTargetVisit.dentistId
+    );
   const canViewInvoiceForTreatmentPlan = useCallback(
     (item: Extract<SidebarListItem, { type: 'treatment-plan' }>): boolean =>
       item.canViewInvoice,
@@ -1140,7 +1154,9 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     canCreateVisit,
     canCreateTreatmentPlanFromVisit: canCreateVisit,
     canDeleteVisit,
-    canDeleteTreatmentPlan: clinical.canCreateEditAll || clinical.canCreateEditOwn,
+    canDeleteTreatmentPlan:
+      visitsTreatmentPlansPermissions.canCreateEditAll ||
+      visitsTreatmentPlansPermissions.canCreateEditOwn,
     canViewInvoiceForVisit,
     canViewInvoiceForTreatmentPlan,
     canPayInvoiceForVisit,

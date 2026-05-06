@@ -278,19 +278,12 @@ export function useMedicines(props: MedicinesPropsHook) {
           }
         ]
       };
-    }, [
-      canUseMedicineRowActions,
-      handleDelete,
-      openMedicineDialogEdit,
-      t
-    ]);
+    }, [canUseMedicineRowActions, handleDelete, openMedicineDialogEdit, t]);
 
   const tabs: DataTableTabsConfig<MedicineRow> = useMemo(
     () => ({
       field: 'createdAt',
-      tabs: [
-        { label: t('medicinesPage.tabs.recently'), value: 'recently' }
-      ]
+      tabs: [{ label: t('medicinesPage.tabs.recently'), value: 'recently' }]
     }),
     [t]
   );

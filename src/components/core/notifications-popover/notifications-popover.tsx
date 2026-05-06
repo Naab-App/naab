@@ -110,8 +110,7 @@ function getNotificationMetadataStringArray(
   }
 
   return value.filter(
-    (item): item is string =>
-      typeof item === 'string' && item.trim().length > 0
+    (item): item is string => typeof item === 'string' && item.trim().length > 0
   );
 }
 
@@ -119,7 +118,9 @@ function getNotificationTargetId(
   notification: NotificationResponse,
   key: string
 ): string | null {
-  return getNotificationMetadataString(notification, key) ?? notification.entityId;
+  return (
+    getNotificationMetadataString(notification, key) ?? notification.entityId
+  );
 }
 
 function getPatientIdFromActionUrl(actionUrl: string | null): string | null {
@@ -178,7 +179,10 @@ function resolveReservationsNotificationTarget(
 ): ReservationsNotificationTarget {
   return {
     visitIds: getNotificationMetadataStringArray(notification, 'visitIds'),
-    scheduledAt: getNotificationMetadataNumber(notification, 'primaryScheduledAt')
+    scheduledAt: getNotificationMetadataNumber(
+      notification,
+      'primaryScheduledAt'
+    )
   };
 }
 

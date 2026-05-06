@@ -13,8 +13,12 @@ interface CalendarTimelineProps {
   lastVisibleHour: number;
   days?: Date[];
   timeZone?: string;
-  markerStickyOffsetPx?: number;
-  lineStickyOffsetPx?: number;
+  markerStickyOffsetPx?: number | string;
+  lineStickyOffsetPx?: number | string;
+}
+
+function getOffsetCssValue(offset: number | string) {
+  return typeof offset === 'number' ? `${offset}px` : offset;
 }
 
 export const CalendarTimeline = memo(function CalendarTimeline(
@@ -49,35 +53,33 @@ export const CalendarTimeline = memo(function CalendarTimeline(
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 flex"
+      className="pointer-events-none absolute inset-x-0"
       style={{ top: `${getCurrentTimePosition()}%` }}
     >
       <div
-        className="sticky start-0 z-[16] flex w-0 shrink-0 self-stretch"
+        className="sticky start-0 z-[16] flex w-0 shrink-0"
         style={
           props.markerStickyOffsetPx !== undefined
-            ? { insetInlineStart: `${props.markerStickyOffsetPx}px` }
+            ? {
+                insetInlineStart: getOffsetCssValue(props.markerStickyOffsetPx)
+              }
             : undefined
         }
       >
-        <div className="absolute start-0 top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary rtl:translate-x-1/2" />
-        <div className="absolute end-full top-1/2 me-2 -translate-y-1/2 whitespace-nowrap rounded bg-primary px-1.5 py-0.5 text-xs font-medium text-[var(--text-inverted)]">
+        <div className="pointer-events-none absolute start-0 top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary rtl:translate-x-1/2" />
+        <div className="pointer-events-none absolute end-full top-1/2 me-2 -translate-y-1/2 whitespace-nowrap rounded bg-primary px-1.5 py-0.5 text-xs font-medium text-[var(--text-inverted)]">
           {formatCurrentTime()}
         </div>
       </div>
       <div
-        className={cn(
-          'grid min-w-0 flex-1 z-[11]',
-          props.lineStickyOffsetPx !== undefined && 'sticky shrink-0'
-        )}
+        className="pointer-events-none absolute top-0 z-[11] grid h-0 min-w-0"
         style={{
           gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))`,
-          ...(props.lineStickyOffsetPx !== undefined
-            ? {
-                insetInlineStart: `${props.lineStickyOffsetPx}px`,
-                width: `calc(100% - ${props.lineStickyOffsetPx}px)`
-              }
-            : {})
+          insetInlineStart:
+            props.lineStickyOffsetPx !== undefined
+              ? getOffsetCssValue(props.lineStickyOffsetPx)
+              : 0,
+          insetInlineEnd: 0
         }}
       >
         {days.map((day) => {
@@ -88,7 +90,7 @@ export const CalendarTimeline = memo(function CalendarTimeline(
             <div
               key={day.toISOString()}
               className={cn(
-                'h-0',
+                'pointer-events-none h-0',
                 isTodayCell
                   ? 'border-t-2 border-[color:var(--primary)]'
                   : 'border-t border-[color:var(--primary)] opacity-40'

@@ -11,6 +11,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { useAppearanceSync } from '@/hooks/core/appearance-sync';
 import { usePwaShellBehavior } from '@/hooks/core/pwa-shell-behavior';
+import { useRemoteSessionRevocation } from '@/hooks/core/remote-session-revocation';
 import { useThemeSync } from '@/hooks/core/theme-sync';
 import { useTouchFocusReset } from '@/hooks/core/touch-focus-reset';
 import { useUserPreferencesSync } from '@/hooks/core/user-preferences-sync';
@@ -128,6 +129,7 @@ export function GlobalInitializer() {
   useAppearanceSync();
   useTouchFocusReset();
   usePwaShellBehavior();
+  useRemoteSessionRevocation();
 
   return null;
 }

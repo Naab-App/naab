@@ -32,7 +32,6 @@ export interface TabPatientInformationItem {
     onClick: () => void;
     disabled?: boolean;
   };
-  wide?: boolean;
 }
 
 interface TabPatientInformationOptions {
@@ -90,8 +89,7 @@ export function useTabPatientInformation(
         {
           label: t('patientDetail.patientInformation.fields.fullName'),
           value: getTextValue(patient.name).value,
-          isPlaceholder: getTextValue(patient.name).isPlaceholder,
-          wide: true
+          isPlaceholder: getTextValue(patient.name).isPlaceholder
         },
         {
           label: t('patientDetail.patientInformation.fields.gender'),
@@ -263,6 +261,7 @@ export function useTabPatientInformationPage(
     patientAttachments,
     patientId: options.patientDetail.patient?.id
   });
+
   return {
     ...tabPatientInformation,
     refundBalanceDialog,

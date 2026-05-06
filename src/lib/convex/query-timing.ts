@@ -7,7 +7,7 @@ export const STALE_TIME = {
 } as const;
 
 export const GC_TIME = {
-  DEFAULT: 1000 * 60 * 30,
-  SHORT: 1000 * 60 * 5,
-  LONG: 1000 * 60 * 60
+  DEFAULT: Infinity,
+  SHORT: 1000 * 2,
+  LONG: 1000 * 30
 } as const;

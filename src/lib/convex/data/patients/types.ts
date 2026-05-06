@@ -32,6 +32,9 @@ export type UpdatePatientRequest = Omit<
 export type UpdatePatientResponse = FunctionReturnType<
   typeof api.patients.update
 >;
+export type DeletePatientResponse = FunctionReturnType<
+  typeof api.patients.remove
+>;
 export type RestorePatientResponse = FunctionReturnType<
   typeof api.patients.restore
 >;

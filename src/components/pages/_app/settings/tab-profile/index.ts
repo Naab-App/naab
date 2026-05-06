@@ -3,4 +3,3 @@ export * from '@/components/dialogts/pages/_app/settings/tab-profile/password-di
 export * from '@/components/pages/_app/settings/tab-profile/profile-avatar';
 export * from '@/components/pages/_app/settings/tab-profile/profile-row';
 export * from '@/components/pages/_app/settings/tab-profile/tab-profile';
-export * from '@/components/dialogts/pages/_app/settings/tab-profile/two-factor-dialog';

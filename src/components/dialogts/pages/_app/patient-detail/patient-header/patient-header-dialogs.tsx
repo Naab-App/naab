@@ -26,7 +26,6 @@ export function PatientHeaderDialogs(props: PatientHeaderDialogsProps) {
       )}
       <AddToFamilyDialog
         isOpen={props.patientHeader.isAddToFamilyOpen}
-        openNonce={props.patientHeader.addToFamilyOpenNonce}
         patientId={props.patientHeader.patientDetail.patientId}
         currentFamilyId={patient.familyId ?? null}
         onClose={props.patientHeader.closeAddToFamilyDialog}

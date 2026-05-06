@@ -14,7 +14,6 @@ import {
   FileArrowUpIcon,
   PencilSimpleIcon,
   PlusIcon,
-  QrCodeIcon,
   StethoscopeIcon,
   UsersFourIcon
 } from '@phosphor-icons/react';
@@ -27,7 +26,6 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
-import { prefetchImageSrc } from '@/hooks/common/cached-image-src';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
@@ -43,8 +41,6 @@ import {
   getPatientActivityFilter,
   getPatientActivityReferenceTimestampMs
 } from '@/utils/common/patient-activity-filter';
-import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
-import { getPatientQrCodeUrl } from '@/utils/pages/patient-qr-code';
 import { shouldShowPatientCreatedHiddenByFiltersToast } from '@/utils/pages/patients-filter-visibility';
 
 export interface Patient {
@@ -88,7 +84,7 @@ export function usePatients(props: PatientsPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const permissions = usePermissions();
-  const clinical = useVisitsTreatmentPlansPermissions();
+  const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
   const canCreatePatients =
     permissions.isPermissionsReady &&
     permissions.hasPermission(PERMISSIONS.PATIENTS_CREATE);
@@ -104,14 +100,11 @@ export function usePatients(props: PatientsPropsHook) {
   );
 
   const [dialogPatient, setDialogPatient] = useState<Patient | null>(null);
-  const [qrDialogPatient, setQrDialogPatient] = useState<Patient | null>(null);
   const [addToFamilyPatient, setAddToFamilyPatient] = useState<Patient | null>(
     null
   );
   const [uploadDialogPatient, setUploadDialogPatient] =
     useState<Patient | null>(null);
-  const [addToFamilyOpenNonce, setAddToFamilyOpenNonce] = useState(0);
-  const prefetchedQrTokensRef = useRef<Set<string>>(new Set());
   const sendSmsDialog = useSendSmsDialog();
   const setPendingAddVisit = usePendingAddVisitStore(
     (state) => state.setPending
@@ -216,38 +209,6 @@ export function usePatients(props: PatientsPropsHook) {
     [activityReferenceTimestamp, patientsDataItems]
   );
 
-  useEffect(() => {
-    const qrItems = data.flatMap((patient) => {
-      const linkToken = patient.linkToken?.trim();
-      const qrCodeUrl = getPatientQrCodeUrl(linkToken);
-
-      if (
-        !linkToken ||
-        !qrCodeUrl ||
-        prefetchedQrTokensRef.current.has(linkToken)
-      ) {
-        return [];
-      }
-
-      return [{ linkToken, qrCodeUrl }];
-    });
-
-    if (qrItems.length === 0) {
-      return undefined;
-    }
-
-    return scheduleAfterFirstPaint(() => {
-      for (const item of qrItems) {
-        if (prefetchedQrTokensRef.current.has(item.linkToken)) {
-          continue;
-        }
-
-        prefetchedQrTokensRef.current.add(item.linkToken);
-        void prefetchImageSrc(item.qrCodeUrl).catch(() => undefined);
-      }
-    });
-  }, [data]);
-
   const openPatientDialog = patientDialog.openDialog;
   const handleEdit = useCallback(
     (patient: Patient) => {
@@ -273,22 +234,6 @@ export function usePatients(props: PatientsPropsHook) {
     setUploadDialogPatient(patient);
   }, []);
 
-  const handleOpenQrDialog = useCallback((patient: Patient) => {
-    const qrCodeUrl = getPatientQrCodeUrl(patient.linkToken);
-
-    if (qrCodeUrl) {
-      void prefetchImageSrc(qrCodeUrl).catch(() => undefined);
-    }
-
-    setQrDialogPatient(patient);
-  }, []);
-
-  const handleQrDialogOpenChange = useCallback((open: boolean) => {
-    if (!open) {
-      setQrDialogPatient(null);
-    }
-  }, []);
-
   const handleOpenSendSmsDialog = useCallback(
     (patient: Patient, defaultMessage?: string) => {
       const patientPhoneRaw = patient.phone?.trim() ?? '';
@@ -309,7 +254,6 @@ export function usePatients(props: PatientsPropsHook) {
 
   const handleOpenAddToFamilyDialog = useCallback((patient: Patient) => {
     setAddToFamilyPatient(patient);
-    setAddToFamilyOpenNonce((nonce) => nonce + 1);
   }, []);
 
   const handleCloseAddToFamilyDialog = useCallback(() => {
@@ -319,6 +263,7 @@ export function usePatients(props: PatientsPropsHook) {
   useEffect(() => {
     if (!addToFamilyPatient) {
       addToFamilyPermissionToastShownRef.current = false;
+
       return;
     }
     if (!permissions.isPermissionsReady) {
@@ -326,6 +271,7 @@ export function usePatients(props: PatientsPropsHook) {
     }
     if (canManageFamilyMembers) {
       addToFamilyPermissionToastShownRef.current = false;
+
       return;
     }
     handleCloseAddToFamilyDialog();
@@ -520,9 +466,11 @@ export function usePatients(props: PatientsPropsHook) {
           patient.primaryDentistId ?? permissions.dentistId ?? null;
         const canRowAddVisit =
           permissions.isPermissionsReady &&
-          clinical.canView &&
+          visitsTreatmentPlansPermissions.canView &&
           !!preferredDentistId &&
-          clinical.canCreateEditForDentist(preferredDentistId);
+          visitsTreatmentPlansPermissions.canCreateEditForDentist(
+            preferredDentistId
+          );
         const hasPhone = !!patient.phone?.trim();
         const actions: DataTableRowAction<Patient>[] = [
           {
@@ -551,15 +499,6 @@ export function usePatients(props: PatientsPropsHook) {
           onClick: handleUploadFiles
         });
 
-        if (patient.linkToken) {
-          actions.push({
-            key: 'qr',
-            label: t('patientDetail.linkCode.qrTitle'),
-            icon: QrCodeIcon,
-            onClick: handleOpenQrDialog
-          });
-        }
-
         actions.push({
           key: 'family',
           label: patient.familyId
@@ -584,11 +523,10 @@ export function usePatients(props: PatientsPropsHook) {
     }),
     [
       canManageFamilyMembers,
-      clinical,
+      visitsTreatmentPlansPermissions,
       handleAddVisit,
       handleEdit,
       handleOpenAddToFamilyDialog,
-      handleOpenQrDialog,
       handleOpenSendSmsDialog,
       handleUploadFiles,
       permissions.dentistId,
@@ -618,15 +556,9 @@ export function usePatients(props: PatientsPropsHook) {
     rowActions,
     labels,
     patientDialog,
-    qrDialog: {
-      patient: qrDialogPatient,
-      isOpen: !!qrDialogPatient,
-      handleOpenChange: handleQrDialogOpenChange
-    },
     addToFamilyDialog: {
       patient: addToFamilyPatient,
       isOpen: !!addToFamilyPatient,
-      openNonce: addToFamilyOpenNonce,
       closeDialog: handleCloseAddToFamilyDialog
     },
     uploadAttachmentsDialogUi,

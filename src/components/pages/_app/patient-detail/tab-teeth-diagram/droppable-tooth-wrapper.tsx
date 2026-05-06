@@ -1,42 +1,90 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useDroppable } from '@dnd-kit/core';
+import {
+  type TreatmentDragStore,
+  useTreatmentDropDisabledSnapshot
+} from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram-drag-store';
 import { cn } from '@/utils/common/cn';
 
 interface DroppableToothWrapperProps {
   toothNumber: number;
-  isDragActive: boolean;
-  isDropDisabled?: boolean;
+  treatmentDragStore: TreatmentDragStore;
+  getIsTreatmentDropDisabled: (
+    toothNumber: number,
+    treatmentId: string
+  ) => boolean;
   children: ReactNode;
 }
 
-export function DroppableToothWrapper(props: DroppableToothWrapperProps) {
-  const { setNodeRef, isOver, active } = useDroppable({
+interface DroppableToothTargetProps {
+  toothNumber: number;
+  isDropDisabled: boolean;
+  rootRef: RefObject<HTMLDivElement | null>;
+}
+
+function DroppableToothTarget(props: DroppableToothTargetProps) {
+  const { setNodeRef, isOver } = useDroppable({
     id: `tooth-${props.toothNumber}`,
     data: { toothNumber: props.toothNumber, canDrop: !props.isDropDisabled },
-    disabled: props.isDragActive && props.isDropDisabled
+    disabled: props.isDropDisabled
   });
 
-  const isDraggingTreatment = active?.data?.current?.type === 'treatment';
-  const isDragHover = props.isDragActive && isDraggingTreatment && isOver;
-  const isDragDisabled =
-    props.isDragActive && isDraggingTreatment && props.isDropDisabled;
+  useLayoutEffect(() => {
+    const root = props.rootRef.current;
+    if (!root) {
+      return;
+    }
+
+    if (isOver && !props.isDropDisabled) {
+      root.dataset.dragOver = 'true';
+
+      return () => {
+        delete root.dataset.dragOver;
+      };
+    }
+
+    delete root.dataset.dragOver;
+
+    return () => {
+      delete root.dataset.dragOver;
+    };
+  }, [isOver, props.isDropDisabled, props.rootRef]);
 
   return (
     <div
       ref={setNodeRef}
+      className="pointer-events-none absolute inset-0"
+    />
+  );
+}
+
+export function DroppableToothWrapper(props: DroppableToothWrapperProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const isDropDisabled = useTreatmentDropDisabledSnapshot(
+    props.treatmentDragStore,
+    props.toothNumber,
+    props.getIsTreatmentDropDisabled
+  );
+
+  return (
+    <div
+      ref={rootRef}
       className={cn(
         'relative w-full',
         '[&_svg]:transition-[filter,opacity] [&_svg]:duration-150',
-        isDragDisabled &&
+        isDropDisabled &&
           '[&_svg]:opacity-70 [&_svg]:brightness-95 [&_svg]:saturate-75',
-        isDragHover &&
-          cn(
-            'z-10 [&_svg]:brightness-95 [&_svg]:saturate-125',
-            !isDragDisabled && '[&_[data-tooth-number-label]]:!text-primary'
-          )
+        'data-[drag-over=true]:z-10 data-[drag-over=true]:[&_svg]:brightness-95 data-[drag-over=true]:[&_svg]:saturate-125',
+        'data-[drag-over=true]:[&_[data-tooth-number-label]]:!text-primary'
       )}
     >
       {props.children}
+      <DroppableToothTarget
+        toothNumber={props.toothNumber}
+        isDropDisabled={isDropDisabled}
+        rootRef={rootRef}
+      />
     </div>
   );
 }

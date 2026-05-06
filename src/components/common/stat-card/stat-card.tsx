@@ -62,7 +62,9 @@ export function StatCard(props: StatCardProps) {
   return (
     <Card
       style={
-        layoutSizing !== null ? { minWidth: layoutSizing.minWidthPx } : undefined
+        layoutSizing !== null
+          ? { minWidth: layoutSizing.minWidthPx }
+          : undefined
       }
       className={cn(
         'group border snap-start transition-transform duration-300 p-3 md:p-4',

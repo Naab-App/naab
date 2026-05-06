@@ -3,14 +3,24 @@ import {
   invalidateInvoiceConvexQueries,
   invalidateVisitConvexQueries
 } from '@/lib/convex/cache-updates';
+import {
+  removeInvoiceFromCache,
+  syncInvoiceToCache
+} from '@/lib/convex/data/invoices/cache-updates';
+import {
+  applyOptimisticInvoicePayment,
+  replaceOptimisticInvoicePaymentIds
+} from '@/lib/convex/data/invoices/optimistics';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import type {
   AddInvoicePaymentRequest,
   AddInvoicePaymentResponse,
+  AddInvoiceSplitPaymentRequest,
+  AddInvoiceSplitPaymentResponse,
   CreateInvoiceRequest,
   CreateInvoiceResponse,
-  DeleteInvoiceRequest,
   DeleteInvoicePaymentResponse,
+  DeleteInvoiceRequest,
   DeleteInvoiceResponse,
   GetInvoicesQueryParams,
   InvoicesQueryOptions,
@@ -20,11 +30,16 @@ import type {
   UpdateInvoicePaymentResponse
 } from '@/lib/convex/data/invoices/types';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import { isPatientConvexQueryKey } from '@/lib/convex/data/patients/hooks';
 import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
 
 function parseAmount(value: number | string) {
   const parsed =
@@ -53,6 +68,20 @@ function mapPaymentMethod(
     default:
       return 'cash';
   }
+}
+
+function refreshInvoiceQueriesInBackground(queryClient: QueryClient) {
+  void invalidateInvoiceConvexQueries(queryClient);
+}
+
+function refreshVisitQueriesInBackground(queryClient: QueryClient) {
+  void invalidateVisitConvexQueries(queryClient);
+}
+
+function refreshPatientQueriesInBackground(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({
+    predicate: (query) => isPatientConvexQueryKey(query.queryKey)
+  });
 }
 
 export const hooks = {
@@ -103,7 +132,11 @@ export const hooks = {
   },
 
   useDeleteInvoice: (
-    options?: MutationCallbacks<DeleteInvoiceResponse, DeleteInvoiceRequest, void>
+    options?: MutationCallbacks<
+      DeleteInvoiceResponse,
+      DeleteInvoiceRequest,
+      void
+    >
   ) => {
     const queryClient = useQueryClient();
     const deleteInvoice = useConvexMutation(convexApi.invoices.remove);
@@ -112,7 +145,8 @@ export const hooks = {
       mutation: (body: DeleteInvoiceRequest) => deleteInvoice(body),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateInvoiceConvexQueries(queryClient);
+        removeInvoiceFromCache(queryClient, data.invoiceId);
+        refreshInvoiceQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -138,7 +172,8 @@ export const hooks = {
         }),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateInvoiceConvexQueries(queryClient);
+        syncInvoiceToCache(queryClient, data);
+        refreshInvoiceQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -160,21 +195,107 @@ export const hooks = {
           throw new Error('No payment patient selected');
         }
 
-        return await createPayment({
+        const amount = parseAmount(body.amount);
+        const optimisticPayment = applyOptimisticInvoicePayment(
+          queryClient,
           invoiceId,
-          paidByPatientId: body.paidByPatientId,
-          amount: parseAmount(body.amount),
-          method: mapPaymentMethod(body.paymentMethod),
-          notes: body.notes,
-          paidAt: body.receivedAt
-            ? new Date(body.receivedAt).getTime()
-            : undefined
-        });
+          body
+        );
+
+        try {
+          const data = await createPayment({
+            invoiceId,
+            paidByPatientId: body.paidByPatientId,
+            amount,
+            method: mapPaymentMethod(body.paymentMethod),
+            notes: body.notes,
+            paidAt: body.receivedAt
+              ? new Date(body.receivedAt).getTime()
+              : undefined
+          });
+          replaceOptimisticInvoicePaymentIds(queryClient, optimisticPayment, [
+            data.paymentId
+          ]);
+
+          return data;
+        } catch (error) {
+          optimisticPayment.rollback();
+          refreshInvoiceQueriesInBackground(queryClient);
+          refreshVisitQueriesInBackground(queryClient);
+          refreshPatientQueriesInBackground(queryClient);
+
+          throw error;
+        }
       },
       ...options,
       onSuccess: async (data, variables, context) => {
         await invalidateInvoiceConvexQueries(queryClient);
         await invalidateVisitConvexQueries(queryClient);
+        refreshPatientQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
+    });
+  },
+
+  useAddInvoiceSplitPayment: (
+    options?: MutationCallbacks<
+      AddInvoiceSplitPaymentResponse,
+      { invoiceId: string; body: AddInvoiceSplitPaymentRequest },
+      void
+    >
+  ) => {
+    const queryClient = useQueryClient();
+    const createSplitPayment = useConvexMutation(
+      convexApi.payments.createSplit
+    );
+
+    return useConvexMutationRequest({
+      mutation: async ({ invoiceId, body }) => {
+        if (!body.paidByPatientId) {
+          throw new Error('No payment patient selected');
+        }
+
+        const entries = body.entries.map((entry) => ({
+          amount: parseAmount(entry.amount),
+          method: mapPaymentMethod(entry.paymentMethod),
+          notes: entry.notes,
+          paidAt: entry.receivedAt
+            ? new Date(entry.receivedAt).getTime()
+            : undefined
+        }));
+        const optimisticPayment = applyOptimisticInvoicePayment(
+          queryClient,
+          invoiceId,
+          body
+        );
+
+        try {
+          const data = await createSplitPayment({
+            invoiceId,
+            paidByPatientId: body.paidByPatientId,
+            entries
+          });
+          replaceOptimisticInvoicePaymentIds(
+            queryClient,
+            optimisticPayment,
+            data.paymentIds
+          );
+
+          return data;
+        } catch (error) {
+          optimisticPayment.rollback();
+          refreshInvoiceQueriesInBackground(queryClient);
+          refreshVisitQueriesInBackground(queryClient);
+          refreshPatientQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateInvoiceConvexQueries(queryClient);
+        await invalidateVisitConvexQueries(queryClient);
+        refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });

@@ -288,7 +288,8 @@ function areVisitsListContentPropsEqual(
     previous.canViewInvoiceForTreatmentPlan ===
       next.canViewInvoiceForTreatmentPlan &&
     previous.canPayInvoiceForVisit === next.canPayInvoiceForVisit &&
-    previous.canPayInvoiceForTreatmentPlan === next.canPayInvoiceForTreatmentPlan &&
+    previous.canPayInvoiceForTreatmentPlan ===
+      next.canPayInvoiceForTreatmentPlan &&
     previous.collapsedTreatmentPlanIds === next.collapsedTreatmentPlanIds &&
     previous.toggleTreatmentPlanCollapsed ===
       next.toggleTreatmentPlanCollapsed &&

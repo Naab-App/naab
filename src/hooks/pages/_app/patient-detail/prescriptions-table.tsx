@@ -90,7 +90,9 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
   const openEditDialog = useCallback(
     (prescription: PrescriptionResponse) => {
       if (permissions.isPermissionsReady && !canEditPrescriptions) {
-        toast.error(t('patientDetail.prescriptions.dialog.permissionLostToast'));
+        toast.error(
+          t('patientDetail.prescriptions.dialog.permissionLostToast')
+        );
 
         return;
       }

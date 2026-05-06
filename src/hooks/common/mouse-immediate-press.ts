@@ -8,7 +8,6 @@ export type MouseImmediatePressEvent<T extends Element = Element> =
   | PointerEvent<T>
   | MouseEvent<T>;
 
-
 export function useMouseImmediatePress() {
   const touchScreen = useTouchScreen();
   const skipNextClickRef = useRef(false);
@@ -55,10 +54,7 @@ export function useMouseImmediatePress() {
         skipNextClickRef.current = true;
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
-        } catch {
-          
-          
-        }
+        } catch {}
         onPress(event);
       };
 
@@ -94,8 +90,7 @@ export function useMouseImmediatePress() {
         if (skipNextClickRef.current) {
           skipNextClickRef.current = false;
           clearPointerUpCleanup();
-          
-          
+
           event.preventDefault();
           event.stopPropagation();
 

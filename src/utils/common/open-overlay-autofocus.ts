@@ -21,6 +21,7 @@ export function getFirstOpenOverlayTextField(
       if (candidate.matches('[contenteditable="true"]')) {
         return true;
       }
+
       return candidate.tabIndex >= 0;
     }) ?? null
   );

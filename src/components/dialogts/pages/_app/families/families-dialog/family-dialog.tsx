@@ -57,12 +57,18 @@ function FamilyDialogContent(props: FamilyDialogProps) {
 
 function FamilyDialogFooter(props: FamilyDialogProps) {
   const { t } = useTranslation();
-  const formId = useDialogWrapperFormId();
+  const dialogWrapperFormId = useDialogWrapperFormId();
   const dialog = props.familyDialog;
 
   return (
     <DialogFooter>
-      <Button type="submit" variant="primary" size="lgTall" layout="grow" form={formId}>
+      <Button
+        type="submit"
+        variant="primary"
+        size="lgTall"
+        layout="grow"
+        form={dialogWrapperFormId}
+      >
         {dialog.isEditMode ? t('common.saveChanges') : t('common.create')}
       </Button>
     </DialogFooter>

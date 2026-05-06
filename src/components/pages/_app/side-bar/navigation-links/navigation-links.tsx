@@ -10,6 +10,7 @@ import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 export {
+  ADMIN_LINKS,
   CLINIC_LINKS,
   PATIENT_LINKS,
   SETTINGS_LINKS

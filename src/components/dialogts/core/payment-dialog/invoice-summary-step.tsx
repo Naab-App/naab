@@ -1,4 +1,7 @@
-import { ArrowsLeftRightIcon, ReceiptIcon } from '@phosphor-icons/react';
+import {
+  ArrowsLeftRightIcon,
+  ReceiptIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { StepsDialogStep } from '@/components/dialogts/common/steps-dialog/steps-dialog-step';
@@ -77,7 +80,7 @@ export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
             <div className="min-w-0">
               <TruncateText
                 as="p"
-                className="w-full max-w-full text-text-primary text-sm font-medium"
+                className="w-fit max-w-full text-text-primary text-sm font-medium"
               >
                 {props.billToName}
               </TruncateText>

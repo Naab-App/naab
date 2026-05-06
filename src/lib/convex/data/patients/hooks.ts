@@ -1,11 +1,17 @@
 import { api as convexApi } from '@/lib/convex/api';
+import {
+  removeEntityFromConvexListQueries,
+  syncEntityInConvexListQueries
+} from '@/lib/convex/cache-updates';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import type {
   CreatePatientRequest,
   CreatePatientResponse,
+  DeletePatientResponse,
   GetPatientsQueryParams,
   GetPatientsSummaryQueryParams,
+  PatientResponse,
   PatientsQueryOptions,
   RefundPatientBalanceRequest,
   RefundPatientBalanceResponse,
@@ -30,6 +36,7 @@ const PATIENT_QUERY_NAMES = new Set([
   getFunctionName(convexApi.patients.get),
   getFunctionName(convexApi.patients.getSummary)
 ]);
+const PATIENT_LIST_QUERY_NAME = getFunctionName(convexApi.patients.list);
 
 export function isPatientConvexQueryKey(queryKey: readonly unknown[]): boolean {
   return (
@@ -45,6 +52,34 @@ function invalidatePatientConvexQueries(
   return queryClient.invalidateQueries({
     predicate: (query) => isPatientConvexQueryKey(query.queryKey)
   });
+}
+
+function refreshPatientQueriesInBackground(queryClient: QueryClient) {
+  void invalidatePatientConvexQueries(queryClient);
+}
+
+function syncPatientToCache(
+  queryClient: QueryClient,
+  patient: PatientResponse
+) {
+  queryClient.setQueryData(patientQueries.detail(patient.id).queryKey, patient);
+  syncEntityInConvexListQueries<PatientResponse>(
+    queryClient,
+    PATIENT_LIST_QUERY_NAME,
+    patient
+  );
+}
+
+function removePatientFromCache(queryClient: QueryClient, patientId: string) {
+  queryClient.removeQueries({
+    queryKey: patientQueries.detail(patientId).queryKey,
+    exact: true
+  });
+  removeEntityFromConvexListQueries<PatientResponse>(
+    queryClient,
+    PATIENT_LIST_QUERY_NAME,
+    patientId
+  );
 }
 
 export const hooks = {
@@ -110,11 +145,17 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const createPatient = useConvexMutation(convexApi.patients.create);
 
     return useConvexMutationRequest({
       mutation: (body: CreatePatientRequest) => createPatient(body),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncPatientToCache(queryClient, data);
+        refreshPatientQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -125,6 +166,7 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const updatePatient = useConvexMutation(convexApi.patients.update);
 
     return useConvexMutationRequest({
@@ -133,29 +175,46 @@ export const hooks = {
           patientId,
           ...body
         }),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncPatientToCache(queryClient, data);
+        refreshPatientQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
-  useDeletePatient: (options?: MutationCallbacks<void, string, void>) => {
+  useDeletePatient: (
+    options?: MutationCallbacks<DeletePatientResponse, string, void>
+  ) => {
+    const queryClient = useQueryClient();
     const deletePatient = useConvexMutation(convexApi.patients.remove);
 
     return useConvexMutationRequest({
-      mutation: async (patientId: string) => {
-        await deletePatient({ patientId });
-      },
-      ...options
+      mutation: (patientId: string) => deletePatient({ patientId }),
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        removePatientFromCache(queryClient, data.patientId);
+        refreshPatientQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
   useRestorePatient: (
     options?: MutationCallbacks<RestorePatientResponse, string, void>
   ) => {
+    const queryClient = useQueryClient();
     const restorePatient = useConvexMutation(convexApi.patients.restore);
 
     return useConvexMutationRequest({
       mutation: (patientId: string) => restorePatient({ patientId }),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncPatientToCache(queryClient, data);
+        refreshPatientQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -179,7 +238,8 @@ export const hooks = {
         }),
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidatePatientConvexQueries(queryClient);
+        syncPatientToCache(queryClient, data);
+        refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });

@@ -161,11 +161,11 @@ function getPlanActionLabelKey(
 
 export function usePricingDialog(initialOpen = false): PricingDialogHook {
   const [open, setOpen] = useState(initialOpen);
-  const subscriptionData = useSubscription();
-  const currentPlanId = toPricingPlanId(subscriptionData.plan);
-  const isTrialing = subscriptionData.isTrialing;
-  const trialDaysRemaining = subscriptionData.trialDaysRemaining;
-  const isLoading = subscriptionData.isLoading;
+  const subscription = useSubscription();
+  const currentPlanId = toPricingPlanId(subscription.plan);
+  const isTrialing = subscription.isTrialing;
+  const trialDaysRemaining = subscription.trialDaysRemaining;
+  const isLoading = subscription.isLoading;
 
   const handlePlanAction = useCallback(
     (planId: PricingPlanId) => {

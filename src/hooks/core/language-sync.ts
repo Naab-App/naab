@@ -12,14 +12,16 @@ import { useGlobalStore } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { normalizePathname } from '@/utils/core/pathname';
 
-function shouldDeferRuntimeLanguageChange(pathname?: string): boolean {
-  if (typeof window === 'undefined' && !pathname) {
+/** Uses the resolved (loaded) route path so pending navigations do not flip language off `/sign-in` early. */
+function shouldDeferRuntimeLanguageChange(resolvedPathname?: string): boolean {
+  if (typeof window === 'undefined' && !resolvedPathname) {
     return false;
   }
 
-  const currentPathname = pathname ?? window.location.pathname;
+  const pathnameForDeferCheck =
+    resolvedPathname ?? window.location.pathname;
 
-  return normalizePathname(currentPathname) === '/sign-in';
+  return normalizePathname(pathnameForDeferCheck) === '/sign-in';
 }
 
 function applyLanguageChange(language: Locale) {
@@ -33,7 +35,7 @@ function applyDocumentLanguage(language: Locale): void {
   document.documentElement.lang = language;
 }
 
-export function useLanguageSync(currentPathname?: string) {
+export function useLanguageSync(resolvedPathname?: string) {
   const syncLanguage = useGlobalStore((store) => store.syncLanguage);
   const languagePreference = useUserPreferencesStore(
     (store) => store.appearance.language
@@ -43,7 +45,7 @@ export function useLanguageSync(currentPathname?: string) {
   );
   const setAppearance = useUserPreferencesStore((store) => store.setAppearance);
   const deferRuntimeLanguageChange =
-    shouldDeferRuntimeLanguageChange(currentPathname);
+    shouldDeferRuntimeLanguageChange(resolvedPathname);
 
   useLayoutEffect(() => {
     if (ENFORCE_ENGLISH_ONLY) {

@@ -174,7 +174,7 @@ function buildSectionsWithViewAll(
             middleSections[0].titleAction ?? 'update',
             middleSections
           )
-      : middleSections[0] ?? createEmptySection();
+        : (middleSections[0] ?? createEmptySection());
 
   return fillPermissionSections([
     viewSection ?? createEmptySection(),
@@ -194,7 +194,7 @@ function buildSectionsWithoutViewAll(
   const editSection =
     editSections.length > 1
       ? mergePermissionSections('edit', 'update', editSections)
-      : editSections[0] ?? createEmptySection();
+      : (editSections[0] ?? createEmptySection());
 
   return fillPermissionSections([
     viewSection ?? createEmptySection(),
@@ -250,9 +250,7 @@ function buildSectionsForGroup(
     (section) => section.id === 'view_all'
   );
   const viewAllSection =
-    viewAllIndex === -1
-      ? null
-      : orderedSections.splice(viewAllIndex, 1)[0];
+    viewAllIndex === -1 ? null : orderedSections.splice(viewAllIndex, 1)[0];
 
   if (viewAllSection) {
     return buildSectionsWithViewAll(orderedSections, viewAllSection);

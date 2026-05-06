@@ -1,8 +1,15 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/cache-updates';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { queries as subscriptionQueries } from '@/lib/convex/data/subscriptions/queries';
 import type {
   ActiveSubscriptionInfoResponse,
+  AdminActivateClinicPlanRequest,
+  AdminActivateClinicPlanResponse,
+  AdminEndUserTrialRequest,
+  AdminEndUserTrialResponse,
+  AdminExtendUserTrialRequest,
+  AdminExtendUserTrialResponse,
   CancelSubscriptionRequest,
   CancelSubscriptionResponse,
   ChangeSubscriptionPlanRequest,
@@ -19,7 +26,14 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { getFunctionName } from 'convex/server';
+
+const ADMIN_PLAN_INVALIDATION_QUERY_NAMES = new Set([
+  getFunctionName(convexApi.adminUsers.list),
+  getFunctionName(convexApi.adminUsers.get),
+  getFunctionName(convexApi.adminUsers.listClinicsForUser)
+]);
 
 export const hooks = {
   useGetActiveSubscription: (options?: SubscriptionsQueryOptions) => {
@@ -125,6 +139,83 @@ export const hooks = {
     return useConvexMutationRequest({
       mutation: (body: RestoreSubscriptionRequest) => restoreSubscription(body),
       ...options
+    });
+  },
+
+  useAdminActivateClinicPlan: (
+    options?: MutationCallbacks<
+      AdminActivateClinicPlanResponse,
+      AdminActivateClinicPlanRequest,
+      void
+    >
+  ) => {
+    const queryClient = useQueryClient();
+    const adminActivatePlan = useConvexMutation(
+      convexApi.subscriptions.adminActivatePlan
+    );
+
+    return useConvexMutationRequest({
+      mutation: (body: AdminActivateClinicPlanRequest) =>
+        adminActivatePlan(body),
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateConvexQueriesForFunctionNames(
+          queryClient,
+          ADMIN_PLAN_INVALIDATION_QUERY_NAMES
+        );
+        await options?.onSuccess?.(data, variables, context);
+      }
+    });
+  },
+
+  useAdminExtendUserTrial: (
+    options?: MutationCallbacks<
+      AdminExtendUserTrialResponse,
+      AdminExtendUserTrialRequest,
+      void
+    >
+  ) => {
+    const queryClient = useQueryClient();
+    const adminExtendUserTrial = useConvexMutation(
+      convexApi.subscriptions.adminExtendUserTrial
+    );
+
+    return useConvexMutationRequest({
+      mutation: (body: AdminExtendUserTrialRequest) =>
+        adminExtendUserTrial(body),
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateConvexQueriesForFunctionNames(
+          queryClient,
+          ADMIN_PLAN_INVALIDATION_QUERY_NAMES
+        );
+        await options?.onSuccess?.(data, variables, context);
+      }
+    });
+  },
+
+  useAdminEndUserTrial: (
+    options?: MutationCallbacks<
+      AdminEndUserTrialResponse,
+      AdminEndUserTrialRequest,
+      void
+    >
+  ) => {
+    const queryClient = useQueryClient();
+    const adminEndUserTrial = useConvexMutation(
+      convexApi.subscriptions.adminEndUserTrial
+    );
+
+    return useConvexMutationRequest({
+      mutation: (body: AdminEndUserTrialRequest) => adminEndUserTrial(body),
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateConvexQueriesForFunctionNames(
+          queryClient,
+          ADMIN_PLAN_INVALIDATION_QUERY_NAMES
+        );
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   }
 };

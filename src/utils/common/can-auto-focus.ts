@@ -1,4 +1,3 @@
-
 export function canAutoFocus(): boolean {
   if (
     typeof window === 'undefined' ||

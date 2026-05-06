@@ -123,7 +123,8 @@ function filterPermissionGroupsByAvailableBackendPermissions(
       ...group,
       permissions: group.permissions.filter((permission) =>
         getStaffBackendPermissionNames(permission.name).every(
-          (permissionName) => availableBackendPermissionNames.has(permissionName)
+          (permissionName) =>
+            availableBackendPermissionNames.has(permissionName)
         )
       )
     }))

@@ -70,6 +70,28 @@ export type AddInvoicePaymentResponse = FunctionReturnType<
   typeof api.payments.create
 >;
 
+type CreateSplitPaymentRequest = UnbrandConvexIds<
+  FunctionArgs<typeof api.payments.createSplit>
+>;
+
+export interface AddInvoiceSplitPaymentRequest
+  extends Omit<
+    CreateSplitPaymentRequest,
+    'clinicId' | 'invoiceId' | 'paidByPatientId' | 'entries'
+  > {
+  paidByPatientId?: string;
+  entries: Array<{
+    amount: number | string;
+    paymentMethod: CreatePaymentRequest['method'] | 'credit_card';
+    notes?: string;
+    receivedAt?: string;
+  }>;
+}
+
+export type AddInvoiceSplitPaymentResponse = FunctionReturnType<
+  typeof api.payments.createSplit
+>;
+
 export interface UpdateInvoicePaymentRequest {
   amount: number | string;
 }

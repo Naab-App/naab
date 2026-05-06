@@ -44,8 +44,7 @@ export function useProfile() {
           account.providerId === 'credential'
       )
     : true;
-  const isPasswordStatusLoading =
-    !!currentUser && listAccountsQuery.isPending;
+  const isPasswordStatusLoading = !!currentUser && listAccountsQuery.isPending;
   const avatarUpload = useUserAvatarUpload({
     userId: profileData.id
   });

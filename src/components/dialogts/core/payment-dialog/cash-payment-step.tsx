@@ -1,4 +1,4 @@
-import { ReceiptIcon } from '@phosphor-icons/react';
+import { ReceiptIcon, WalletIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { VirtualNumberInput } from '@/components/common/virtual-number-input';
 import { useStepsDialog } from '@/components/dialogts/common/steps-dialog/context';
@@ -29,9 +29,8 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
     paymentDialog: props.paymentDialog
   });
 
-  const cashAmount = parseFloat(props.paymentDialog.cashAmount) || 0;
-  const amountDue = props.paymentDialog.amountDue;
-  const change = Math.max(0, cashAmount - amountDue);
+  const amountDue = props.paymentDialog.directPaymentAmountDue;
+  const change = props.paymentDialog.paymentChangeAmount;
 
   const handlePayClick = async () => {
     if (
@@ -49,6 +48,9 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
     goNext();
 
     return false;
+  };
+  const handleUsePatientBalanceClick = () => {
+    props.paymentDialog.togglePatientBalanceUsage();
   };
 
   return (
@@ -95,6 +97,34 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
             props.paymentDialog.cashAmountReplaceSessionId
           }
         />
+        {props.paymentDialog.canUsePatientBalance ||
+        props.paymentDialog.isPatientBalanceEnabled ? (
+          <div className="mt-3 flex justify-center">
+            <Button
+              type="button"
+              variant={
+                props.paymentDialog.isPatientBalanceEnabled
+                  ? 'success'
+                  : 'outline'
+              }
+              size="sm"
+              roundness="full"
+              className={
+                props.paymentDialog.isPatientBalanceEnabled
+                  ? 'h-10 px-4 text-sm font-medium shadow-none'
+                  : 'h-10 px-4 text-sm font-medium text-success shadow-none'
+              }
+              prefixIcon={WalletIcon}
+              prefixIconProps={{
+                className: 'size-4 shrink-0',
+                weight: 'duotone'
+              }}
+              onClick={handleUsePatientBalanceClick}
+            >
+              {t('sales.paymentDialog.usePatientBalance')}
+            </Button>
+          </div>
+        ) : null}
         <div className="flex flex-col gap-2 mt-6 pt-4 border-t border-border-subtle">
           <div className="flex justify-between items-center">
             <span className="text-md text-text-secondary">
@@ -104,6 +134,17 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
               {formatCurrency(amountDue)}
             </span>
           </div>
+          {props.paymentDialog.canUsePatientBalance ||
+          props.paymentDialog.isPatientBalanceEnabled ? (
+            <div className="flex justify-between items-center">
+              <span className="text-md text-text-secondary">
+                {t('sales.paymentDialog.creditUsed')}
+              </span>
+              <span className="text-md font-medium text-text-primary">
+                {formatCurrency(props.paymentDialog.usedPatientBalanceAmount)}
+              </span>
+            </div>
+          ) : null}
           <div className="flex justify-between items-center">
             <span className="text-md text-text-secondary">
               {t('sales.paymentDialog.successStep.remaining')}

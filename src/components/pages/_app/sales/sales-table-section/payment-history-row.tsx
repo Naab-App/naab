@@ -170,7 +170,14 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
               {formatCurrency(payment.amount)}
             </TableCell>
             <TableCell className="text-[15px] py-3">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-secondary/50 text-secondary-foreground text-xs font-medium">
+              <span
+                className={cn(
+                  'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium',
+                  payment.isReadOnly
+                    ? 'bg-success/10 text-success'
+                    : 'bg-secondary/50 text-secondary-foreground'
+                )}
+              >
                 {getPaymentMethodLabel(payment.paymentMethod)}
               </span>
             </TableCell>

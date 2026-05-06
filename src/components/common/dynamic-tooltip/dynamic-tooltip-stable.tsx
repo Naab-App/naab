@@ -23,7 +23,11 @@ import type {
   DynamicTooltipMotionAxis
 } from '@/@types/common/components/dynamic-tooltip/dynamic-tooltip';
 import { type VariantProps, cva } from 'class-variance-authority';
-import { AnimatePresence, motion, type TargetAndTransition } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  type TargetAndTransition
+} from 'motion/react';
 import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
 
@@ -33,7 +37,13 @@ export type {
   DynamicTooltipPayload
 } from '@/@types/common/components/dynamic-tooltip/dynamic-tooltip';
 
-type TooltipSide = 'top' | 'bottom' | 'left' | 'right' | 'inline-start' | 'inline-end';
+type TooltipSide =
+  | 'top'
+  | 'bottom'
+  | 'left'
+  | 'right'
+  | 'inline-start'
+  | 'inline-end';
 type TooltipAlign = 'start' | 'center' | 'end';
 type DynamicTooltipTextMotionDirection = 'forward' | 'backward';
 type DynamicTooltipWidthAnchor = 'left' | 'right' | 'center';
@@ -81,7 +91,10 @@ interface DynamicTooltipContextValue {
   isOpen: boolean;
   activeTriggerId: string | null;
   openDelay: number;
-  registerTrigger: (triggerId: string, registration: TriggerRegistration) => void;
+  registerTrigger: (
+    triggerId: string,
+    registration: TriggerRegistration
+  ) => void;
   unregisterTrigger: (triggerId: string, element: HTMLElement | null) => void;
   activateTrigger: (triggerId: string) => void;
   closeTooltip: () => void;
@@ -159,7 +172,10 @@ const TEXT_MOTION_VARIANTS = {
   })
 } as const;
 
-type TextMotionCustom = { axis: 'x' | 'y'; offset: number };
+interface TextMotionCustom {
+  axis: 'x' | 'y';
+  offset: number;
+}
 
 const tooltipPopupVariants = cva(
   'fixed z-[70] flex origin-(--transform-origin) overflow-hidden text-balance rounded-md border bg-clip-padding text-xs shadow-black/5 shadow-md transition-[scale,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-clip-border dark:before:shadow-[0_-1px_--theme(--color-white/8%)]',
@@ -233,7 +249,10 @@ function isInternalDynamicTooltipHandle(
   return 'setController' in handle;
 }
 
-function getPhysicalSide(side: TooltipSide, isRtl: boolean): Exclude<TooltipSide, 'inline-start' | 'inline-end'> {
+function getPhysicalSide(
+  side: TooltipSide,
+  isRtl: boolean
+): Exclude<TooltipSide, 'inline-start' | 'inline-end'> {
   if (side === 'inline-start') {
     return isRtl ? 'right' : 'left';
   }
@@ -297,15 +316,13 @@ function isElementTarget(target: EventTarget | null): target is Element {
   return target instanceof Element;
 }
 
-function getAnchorAlignedX(
-  props: {
-    rect: DOMRect;
-    width: number;
-    align: TooltipAlign;
-    isRtl: boolean;
-    collisionPadding: number;
-  }
-): Pick<TooltipLayout, 'left' | 'right'> {
+function getAnchorAlignedX(props: {
+  rect: DOMRect;
+  width: number;
+  align: TooltipAlign;
+  isRtl: boolean;
+  collisionPadding: number;
+}): Pick<TooltipLayout, 'left' | 'right'> {
   const viewportWidth = window.innerWidth;
   const minEdge = props.collisionPadding;
   const maxLeft = viewportWidth - props.collisionPadding - props.width;
@@ -352,7 +369,11 @@ function getAnchorAlignedY(props: {
   }
 
   if (props.align === 'end') {
-    return clamp(props.rect.bottom - props.height, props.collisionPadding, maxTop);
+    return clamp(
+      props.rect.bottom - props.height,
+      props.collisionPadding,
+      maxTop
+    );
   }
 
   return clamp(
@@ -371,10 +392,8 @@ function getTooltipLayout(props: {
   isRtl: boolean;
 }): TooltipLayout {
   const physicalSide = getPhysicalSide(props.side, props.isRtl);
-  const width =
-    props.activeTriggerInfo.width + TOOLTIP_HORIZONTAL_CHROME_PX;
-  const height =
-    props.activeTriggerInfo.height + TOOLTIP_VERTICAL_CHROME_PX;
+  const width = props.activeTriggerInfo.width + TOOLTIP_HORIZONTAL_CHROME_PX;
+  const height = props.activeTriggerInfo.height + TOOLTIP_VERTICAL_CHROME_PX;
   const rect = props.activeTriggerInfo.rect;
   const maxTop = window.innerHeight - props.collisionPadding - height;
 
@@ -508,7 +527,9 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
   const collisionPadding = props.collisionPadding ?? DEFAULT_COLLISION_PADDING;
   const motionAxis = resolveMotionAxis(props.motionAxis, side);
   const widthAnchor = resolveWidthAnchor(side, align, isRtl);
-  const triggerRegistryRef = useRef<Map<string, TriggerRegistration>>(new Map());
+  const triggerRegistryRef = useRef<Map<string, TriggerRegistration>>(
+    new Map()
+  );
   const popupRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const previousTriggerCenterRef = useRef<{ x: number; y: number } | null>(
@@ -529,7 +550,9 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
   // would then see itself as still being the active trigger and close the
   // tooltip on the very same commit that opened it.
   const isOpenRef = useRef(isOpen);
-  const activeTriggerInfoRef = useRef<ActiveTriggerInfo | null>(activeTriggerInfo);
+  const activeTriggerInfoRef = useRef<ActiveTriggerInfo | null>(
+    activeTriggerInfo
+  );
   const onOpenChangeRef = useRef(props.onOpenChange);
   const disabledRef = useRef(props.disabled);
   const isRtlRef = useRef(isRtl);
@@ -680,23 +703,26 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
     [closeTooltip]
   );
 
-  const containsInteractiveTarget = useCallback((target: EventTarget | null) => {
-    if (!isElementTarget(target)) {
-      return false;
-    }
+  const containsInteractiveTarget = useCallback(
+    (target: EventTarget | null) => {
+      if (!isElementTarget(target)) {
+        return false;
+      }
 
-    if (popupRef.current?.contains(target)) {
-      return true;
-    }
-
-    for (const registration of triggerRegistryRef.current.values()) {
-      if (registration.element.contains(target)) {
+      if (popupRef.current?.contains(target)) {
         return true;
       }
-    }
 
-    return false;
-  }, []);
+      for (const registration of triggerRegistryRef.current.values()) {
+        if (registration.element.contains(target)) {
+          return true;
+        }
+      }
+
+      return false;
+    },
+    []
+  );
 
   const controller = useMemo<DynamicTooltipController>(
     () => ({
@@ -916,7 +942,7 @@ function getElementProps(
 }
 
 export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
-  const dynamicTooltip = useDynamicTooltipContext();
+  const dynamicTooltipContext = useDynamicTooltipContext();
   // The provider keeps these methods stable across renders. Destructuring them
   // here means our useCallback / useLayoutEffect hooks below see stable
   // identities.
@@ -927,7 +953,7 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
     registerTrigger,
     scheduleClose,
     unregisterTrigger
-  } = dynamicTooltip;
+  } = dynamicTooltipContext;
   const generatedTriggerId = useId().replace(/:/g, '');
   const triggerId = props.id ?? generatedTriggerId;
   const triggerElementRef = useRef<HTMLElement | null>(null);
@@ -937,7 +963,7 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
     width: undefined,
     height: undefined
   });
-  const openDelay = props.openDelay ?? dynamicTooltip.openDelay;
+  const openDelay = props.openDelay ?? dynamicTooltipContext.openDelay;
 
   const clearOpenTimer = useCallback(() => {
     if (openTimerRef.current != null) {
@@ -1021,6 +1047,7 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
   useLayoutEffect(() => {
     if (props.disabled) {
       clearOpenTimer();
+
       return;
     }
 
@@ -1058,8 +1085,9 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
   const activateTriggerWithDelay = useCallback(() => {
     clearOpenTimer();
 
-    if (dynamicTooltip.isOpen || openDelay <= 0) {
+    if (dynamicTooltipContext.isOpen || openDelay <= 0) {
       activateTrigger(triggerId);
+
       return;
     }
 
@@ -1070,7 +1098,7 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
   }, [
     activateTrigger,
     clearOpenTimer,
-    dynamicTooltip.isOpen,
+    dynamicTooltipContext.isOpen,
     openDelay,
     triggerId
   ]);

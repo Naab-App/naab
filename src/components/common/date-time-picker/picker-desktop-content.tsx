@@ -68,7 +68,7 @@ export function PickerDesktopContent(props: PickerDesktopContentProps) {
       <div
         data-dms-floating-overlay=""
         data-state={props.open && props.shouldAnimate ? 'open' : 'closed'}
-        className="fixed inset-0 bg-black/20 backdrop-blur-[1px] transition-opacity duration-150 pointer-events-auto data-[state=open]:opacity-100 data-[state=closed]:opacity-0"
+        className="fixed inset-0 bg-black/20 backdrop-blur-[1px] transition-opacity duration-100 pointer-events-auto data-[state=open]:opacity-100 data-[state=closed]:opacity-0"
         style={{ zIndex: 60 }}
         onClick={props.handleBackdropClick}
       />
@@ -80,7 +80,7 @@ export function PickerDesktopContent(props: PickerDesktopContentProps) {
         style={{ ...positionStyle, zIndex: 61 }}
         className={cn(
           'fixed bg-background-base rounded-xl shadow-xl border-2 border-border-dark overflow-hidden w-fit pointer-events-auto',
-          'transition-all duration-150 data-[state=open]:opacity-100 data-[state=open]:translate-y-0 data-[state=closed]:opacity-0 data-[state=closed]:translate-y-2',
+          'transition-all duration-100 data-[state=open]:opacity-100 data-[state=open]:translate-y-0 data-[state=closed]:opacity-0 data-[state=closed]:translate-y-1',
           props.className
         )}
         onClick={(e) => e.stopPropagation()}

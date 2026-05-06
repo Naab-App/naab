@@ -20,6 +20,7 @@ import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
 import { queries as treasuryQueries } from '@/lib/convex/data/treasury/queries';
 import { queries as treatmentQueries } from '@/lib/convex/data/treatments/queries';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
+import { GC_TIME } from '@/lib/convex/query-timing';
 import type { FileRouteTypes } from '@/routeTree.gen';
 import type {
   FetchQueryOptions,
@@ -103,7 +104,12 @@ function prefetchQuery<TQueryFnData, TError, TData, TQueryKey extends QueryKey>(
   queryClient: QueryClient,
   options: FetchQueryOptions<TQueryFnData, TError, TData, TQueryKey>
 ): Promise<unknown> {
-  return queryClient.prefetchQuery(options).catch(() => undefined);
+  return queryClient
+    .prefetchQuery({
+      ...options,
+      gcTime: Math.min(options.gcTime ?? GC_TIME.SHORT, GC_TIME.SHORT)
+    })
+    .catch(() => undefined);
 }
 
 function createPrefetchTask<
@@ -233,7 +239,10 @@ async function fetchActiveClinicId(
   queryClient: QueryClient
 ): Promise<string | null> {
   const activeClinic = await queryClient
-    .fetchQuery(clinicQueries.active())
+    .fetchQuery({
+      ...clinicQueries.active(),
+      gcTime: GC_TIME.SHORT
+    })
     .catch(() => null);
 
   return activeClinic?.id ?? null;
@@ -248,7 +257,10 @@ async function resolveStockBranchId(
   }
 
   const branches = await queryClient
-    .fetchQuery(branchQueries.list({ isActive: true }))
+    .fetchQuery({
+      ...branchQueries.list({ isActive: true }),
+      gcTime: GC_TIME.SHORT
+    })
     .catch(() => undefined);
   const rows = branches?.data ?? [];
   const mainBranch = rows.find((branch) => branch.isMain);
@@ -262,7 +274,10 @@ export async function warmDashboardRouteData(
   const now = Date.now();
   const timezoneOffsetMinutes = new Date(now).getTimezoneOffset();
   const staffContext = await queryClient
-    .fetchQuery(staffQueries.context(undefined, true))
+    .fetchQuery({
+      ...staffQueries.context(undefined, true),
+      gcTime: GC_TIME.SHORT
+    })
     .catch(() => undefined);
   const canReadDashboardInformation = hasPermission(
     staffContext,
@@ -465,8 +480,8 @@ export async function warmClinicRouteData(
       createPrefetchTask(
         queryClient,
         clinicPageQueries.financialExpenses({
-        limit: 50,
-        ...(tab === 'expenses' && filter ? { filter } : {})
+          limit: 50,
+          ...(tab === 'expenses' && filter ? { filter } : {})
         })
       )
     );
@@ -624,6 +639,12 @@ export function warmStaffMemberDetailRouteData(
   memberId: string
 ): Promise<void> {
   return prefetchRouteQueries([
+    createPrefetchTask(queryClient, clinicQueries.active()),
+    createPrefetchTask(queryClient, staffQueries.list()),
+    createPrefetchTask(
+      queryClient,
+      dentistQueries.list({ page: 1, limit: 100 })
+    ),
     createPrefetchTask(queryClient, staffQueries.context(undefined, true)),
     createPrefetchTask(
       queryClient,

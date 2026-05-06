@@ -53,6 +53,7 @@ type BreadcrumbLabelKey =
   | 'commandPalette.items.medicines'
   | 'commandPalette.items.stock'
   | 'commandPalette.items.families'
+  | 'commandPalette.items.adminUsers'
   | 'breadcrumbs.patient'
   | 'breadcrumbs.newStock'
   | 'breadcrumbs.editStock'
@@ -124,6 +125,10 @@ const ROUTE_METADATA: Record<
   },
   '/families': {
     labelKey: 'commandPalette.items.families',
+    icon: UsersIcon
+  },
+  '/users': {
+    labelKey: 'commandPalette.items.adminUsers',
     icon: UsersIcon
   }
 };

@@ -6,11 +6,17 @@ import {
 import { syncVisitInvoices } from '@/lib/convex/client-functions';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
+  getDashboardTodayVisitCacheSnapshots,
+  getVisitFromCache,
+  removeDashboardTodayVisitFromCache,
   removeVisitFromCache,
+  replaceOptimisticVisitInCache,
+  restoreDashboardTodayVisitCacheSnapshots,
   syncVisitResponseToCache,
   syncVisitResponsesToCache
 } from '@/lib/convex/data/visits/cache-updates';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
+import { OPTIMISTIC_VISIT_ID_PREFIX } from '@/lib/convex/data/visits/types';
 import type {
   AddToothTreatmentRequest,
   AddToothTreatmentResponse,
@@ -84,6 +90,51 @@ function toCreateVisitArgs(body: CreateVisitRequest) {
     treatmentPlanId: treatmentPlanId ?? undefined,
     scheduledAt: parseOptionalTimestamp(scheduledAt),
     endTime: parseOptionalTimestamp(endTime)
+  };
+}
+
+let optimisticVisitSequence = 0;
+
+function createOptimisticVisitId() {
+  optimisticVisitSequence += 1;
+
+  return `${OPTIMISTIC_VISIT_ID_PREFIX}${Date.now()}:${optimisticVisitSequence}`;
+}
+
+function buildOptimisticVisit(body: CreateVisitRequest): VisitResponse {
+  const nowIso = new Date().toISOString();
+  const scheduledAt = body.scheduledAt ?? null;
+
+  return {
+    id: createOptimisticVisitId(),
+    patientId: body.patientId,
+    dentistId: body.dentistId,
+    branchId: body.branchId,
+    treatmentPlanId: body.treatmentPlanId ?? null,
+    organizationId: '',
+    title: body.title ?? null,
+    notes: body.notes ?? null,
+    treatmentPriceOverrides: body.treatmentPriceOverrides ?? {},
+    dentition: body.dentition ?? 'adult',
+    status: scheduledAt ? 'scheduled' : 'draft',
+    scheduledAt,
+    endTime: body.endTime ?? null,
+    checkedInAt: null,
+    completedAt: null,
+    patientArrivedAt: null,
+    lateByMinutes: null,
+    cancellationReason: null,
+    totalPrice: 0,
+    dentistName: '',
+    isDentistArchived: false,
+    toothTreatments: [],
+    stockItems: [],
+    invoiceId: null,
+    invoiceStatus: null,
+    invoicePaidAmount: null,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    isOptimistic: true
   };
 }
 
@@ -185,8 +236,26 @@ export const hooks = {
     const createVisit = useConvexMutation(convexApi.visits.create);
 
     return useConvexMutationRequest({
-      mutation: (body: CreateVisitRequest) =>
-        createVisit(toCreateVisitArgs(body)),
+      mutation: async (body: CreateVisitRequest) => {
+        const optimisticVisit = buildOptimisticVisit(body);
+        syncVisitResponseToCache(queryClient, optimisticVisit);
+
+        try {
+          const data = await createVisit(toCreateVisitArgs(body));
+          replaceOptimisticVisitInCache(
+            queryClient,
+            optimisticVisit.id,
+            data.visit
+          );
+
+          return data;
+        } catch (error) {
+          removeVisitFromCache(queryClient, optimisticVisit.id);
+          refreshVisitQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
         syncVisitResponseToCache(queryClient, data.visit);
@@ -229,11 +298,38 @@ export const hooks = {
     const deleteVisit = useConvexMutation(convexApi.visits.remove);
 
     return useConvexMutationRequest({
-      mutation: ({ visitId }: { visitId: string; patientId: string }) =>
-        deleteVisit({ visitId }),
+      mutation: async ({ visitId }: { visitId: string; patientId: string }) => {
+        const cachedVisit = getVisitFromCache(queryClient, visitId);
+        const cachedDashboardTodayVisits = getDashboardTodayVisitCacheSnapshots(
+          queryClient,
+          visitId
+        );
+        removeVisitFromCache(queryClient, visitId);
+        removeDashboardTodayVisitFromCache(queryClient, visitId);
+
+        try {
+          return await deleteVisit({ visitId });
+        } catch (error) {
+          if (cachedVisit) {
+            syncVisitResponseToCache(queryClient, cachedVisit);
+          }
+          if (cachedDashboardTodayVisits.length > 0) {
+            restoreDashboardTodayVisitCacheSnapshots(
+              queryClient,
+              cachedDashboardTodayVisits
+            );
+          }
+          if (!cachedVisit && cachedDashboardTodayVisits.length === 0) {
+            refreshVisitQueriesInBackground(queryClient);
+          }
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
         removeVisitFromCache(queryClient, data.visitId);
+        removeDashboardTodayVisitFromCache(queryClient, data.visitId);
         refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }

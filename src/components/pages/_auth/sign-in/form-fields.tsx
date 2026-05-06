@@ -18,11 +18,8 @@ interface FormFieldsProps {
 
 export function FormFields(props: FormFieldsProps) {
   const { t } = useTranslation();
-  const isLoading =
-    props.signIn.isEmailLoading ||
-    props.signIn.isGoogleLoading ||
-    props.signIn.isFacebookLoading;
-  const hasInvitationEmail = !!props.signIn.invitation?.email;
+  const isLoading = props.signIn.isEmailLoading || props.signIn.isGoogleLoading;
+  const hasPrefilledEmail = props.signIn.shouldAutoFocusPassword;
 
   return (
     <div className="flex flex-col gap-y-3">
@@ -39,10 +36,10 @@ export function FormFields(props: FormFieldsProps) {
                 size="lg"
                 placeholder={t('signIn.formContent.emailPlaceholder')}
                 autoComplete="email"
-                autoFocus={!hasInvitationEmail}
+                autoFocus={!hasPrefilledEmail}
                 disabled={isLoading}
-                readOnly={hasInvitationEmail}
-                className={cn(hasInvitationEmail && 'bg-muted')}
+                readOnly={hasPrefilledEmail}
+                className={cn(hasPrefilledEmail && 'bg-muted')}
                 {...field}
               />
             </FormControl>
@@ -55,15 +52,13 @@ export function FormFields(props: FormFieldsProps) {
         name="password"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>
-              {t('signIn.formContent.passwordLabel')}
-            </FormLabel>
+            <FormLabel>{t('signIn.formContent.passwordLabel')}</FormLabel>
             <FormControl>
               <PasswordInput
                 id="password"
                 placeholder={t('signIn.formContent.passwordPlaceholder')}
                 autoComplete="current-password"
-                autoFocus={hasInvitationEmail}
+                autoFocus={hasPrefilledEmail}
                 size="lg"
                 disabled={isLoading}
                 {...field}

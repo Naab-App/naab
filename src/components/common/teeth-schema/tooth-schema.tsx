@@ -33,8 +33,9 @@ export const ToothSchema = forwardRef<HTMLDivElement, ToothSchemaProps>(
       props.customColors
     );
 
+    const shapeTooth = props.config.renderTooth ?? props.config.tooth;
     const svg = renderToothSvg({
-      tooth: props.config.tooth,
+      tooth: shapeTooth,
       size,
       colors,
       svgStyle: DEFAULT_TOOTH_SVG_STYLE

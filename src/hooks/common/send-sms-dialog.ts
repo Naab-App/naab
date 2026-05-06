@@ -3,11 +3,7 @@ import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import type { VisitListItem } from '@/lib/convex/data/visits/types';
-import {
-  CalendarIcon,
-  HospitalIcon,
-  UserIcon
-} from '@phosphor-icons/react';
+import { CalendarIcon, HospitalIcon, UserIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { usePermissions } from '@/hooks/common/permissions';
@@ -161,6 +157,7 @@ export function useSendSmsDialog() {
   const permissions = usePermissions();
   const [message, setMessage] = React.useState('');
   const [isSending, setIsSending] = React.useState(false);
+  const [isPreviewing, setIsPreviewing] = React.useState(false);
   const appliedDefaultRef = React.useRef<string | null>(null);
 
   const defaultMessage = dialog.payload?.defaultMessage;
@@ -200,6 +197,26 @@ export function useSendSmsDialog() {
     () => visitsQuery.data?.data ?? [],
     [visitsQuery.data?.data]
   );
+  const previewMessage = React.useMemo(() => {
+    const payload = dialog.payload;
+    if (!payload) {
+      return '';
+    }
+
+    return resolveSmsMessage(message, {
+      patientName: payload.patientName,
+      clinicName: activeClinicQuery.data?.name ?? '',
+      dentistName: currentDentistQuery.data?.user?.name ?? '',
+      visits
+    });
+  }, [
+    activeClinicQuery.data?.name,
+    currentDentistQuery.data?.user?.name,
+    dialog.payload,
+    message,
+    visits
+  ]);
+  const isPreviewDisabled = !message.trim();
 
   const variables: VariableDefinition[] = React.useMemo(
     () => [
@@ -245,6 +262,7 @@ export function useSendSmsDialog() {
     dialog.close();
     setMessage('');
     setIsSending(false);
+    setIsPreviewing(false);
   }, [dialog]);
 
   const handleOpenChange = React.useCallback(
@@ -253,10 +271,73 @@ export function useSendSmsDialog() {
         dialog.close();
         setMessage('');
         setIsSending(false);
+        setIsPreviewing(false);
       }
     },
     [dialog]
   );
+
+  const stopPreview = React.useCallback(() => {
+    setIsPreviewing(false);
+  }, []);
+
+  const startPreview = React.useCallback(() => {
+    if (isPreviewDisabled) {
+      return;
+    }
+
+    setIsPreviewing(true);
+  }, [isPreviewDisabled]);
+
+  const handlePreviewPointerDown = React.useCallback(
+    (event: React.PointerEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      startPreview();
+    },
+    [startPreview]
+  );
+
+  const handlePreviewKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLButtonElement>) => {
+      if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) {
+        return;
+      }
+
+      event.preventDefault();
+      startPreview();
+    },
+    [startPreview]
+  );
+
+  const handlePreviewKeyUp = React.useCallback(
+    (event: React.KeyboardEvent<HTMLButtonElement>) => {
+      if (event.key !== 'Enter' && event.key !== ' ') {
+        return;
+      }
+
+      event.preventDefault();
+      stopPreview();
+    },
+    [stopPreview]
+  );
+
+  React.useEffect(() => {
+    if (!isPreviewing) {
+      return;
+    }
+
+    const handleEndPreview = () => setIsPreviewing(false);
+
+    window.addEventListener('blur', handleEndPreview);
+    window.addEventListener('pointerup', handleEndPreview);
+    window.addEventListener('pointercancel', handleEndPreview);
+
+    return () => {
+      window.removeEventListener('blur', handleEndPreview);
+      window.removeEventListener('pointerup', handleEndPreview);
+      window.removeEventListener('pointercancel', handleEndPreview);
+    };
+  }, [isPreviewing]);
 
   const handleSend = React.useCallback(() => {
     if (isSending) {
@@ -288,12 +369,7 @@ export function useSendSmsDialog() {
       return;
     }
 
-    const resolvedMessage = resolveSmsMessage(message, {
-      patientName: payload.patientName,
-      clinicName: activeClinicQuery.data?.name ?? '',
-      dentistName: currentDentistQuery.data?.user?.name ?? '',
-      visits
-    }).trim();
+    const resolvedMessage = previewMessage.trim();
     if (!resolvedMessage) {
       return;
     }
@@ -313,16 +389,7 @@ export function useSendSmsDialog() {
       );
       setIsSending(false);
     }, MOCK_SMS_SEND_MS);
-  }, [
-    activeClinicQuery.data?.name,
-    currentDentistQuery.data?.user?.name,
-    dialog,
-    isBulk,
-    isSending,
-    message,
-    t,
-    visits
-  ]);
+  }, [dialog, isBulk, isSending, previewMessage, t]);
 
   return {
     isOpen: dialog.isOpen,
@@ -330,11 +397,18 @@ export function useSendSmsDialog() {
     recipients,
     isBulk,
     isSending,
+    isPreviewing,
+    isPreviewDisabled,
     message,
+    previewMessage,
     setMessage,
     variables,
     handleClose,
     handleOpenChange,
+    handlePreviewPointerDown,
+    handlePreviewKeyDown,
+    handlePreviewKeyUp,
+    stopPreview,
     handleSend
   };
 }

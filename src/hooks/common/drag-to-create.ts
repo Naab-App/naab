@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { CALENDAR_CANCEL_SLOT_DRAG_EVENT } from '@/constants/common/calendar-long-press-pan';
 import type { PendingVisitCreateSelection } from '@/stores/pending-visit-create';
 import { MINUTES_PER_SNAP } from '@/utils/common/big-calendar';
@@ -7,18 +7,12 @@ import {
   getTimePartsInTimeZone
 } from '@/utils/common/time-zone';
 
-interface DragToCreatePreview {
-  startMinute: number;
-  currentMinute: number;
-}
-
 interface DragToCreatePropsHook {
   canCreate: boolean;
   firstHour: number;
   pixelsPerHour: number;
   onRangeSelect: (startMinute: number, endMinute: number) => void;
   onClick: (hour: number, minute: number) => void;
-  setEscapeCancelAction?: (cancelAction: (() => void) | null) => void;
 }
 
 interface PersistedDragToCreatePreviewStyleParams {
@@ -28,6 +22,31 @@ interface PersistedDragToCreatePreviewStyleParams {
   pixelsPerHour: number;
   timeZone?: string;
   doctorId?: string;
+}
+
+interface DragToCreatePreviewStyle {
+  top: string;
+  height: string;
+}
+
+function getDragToCreatePreviewStyle(
+  startMinute: number,
+  currentMinute: number,
+  firstHour: number,
+  pixelsPerHour: number
+): DragToCreatePreviewStyle | null {
+  const from = Math.min(startMinute, currentMinute);
+  const to = Math.max(startMinute, currentMinute);
+
+  if (to - from < MINUTES_PER_SNAP) return null;
+
+  const topMinutes = from - firstHour * 60;
+  const heightMinutes = to - from;
+
+  return {
+    top: `${(topMinutes / 60) * pixelsPerHour}px`,
+    height: `${(heightMinutes / 60) * pixelsPerHour}px`
+  };
 }
 
 export function getPersistedDragToCreatePreviewStyle(
@@ -60,31 +79,26 @@ export function getPersistedDragToCreatePreviewStyle(
     return null;
   }
 
-  const topMinutes = from - params.firstHour * 60;
-  const heightMinutes = to - from;
-
-  return {
-    top: `${(topMinutes / 60) * params.pixelsPerHour}px`,
-    height: `${(heightMinutes / 60) * params.pixelsPerHour}px`
-  };
+  return getDragToCreatePreviewStyle(
+    from,
+    to,
+    params.firstHour,
+    params.pixelsPerHour
+  );
 }
 
 export function useDragToCreate(props: DragToCreatePropsHook) {
-  const {
-    canCreate,
-    firstHour,
-    pixelsPerHour,
-    onRangeSelect,
-    onClick,
-    setEscapeCancelAction
-  } = props;
+  const { canCreate, firstHour, pixelsPerHour, onRangeSelect, onClick } = props;
 
-  const [preview, setPreview] = useState<DragToCreatePreview | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const startMinuteRef = useRef(0);
+  const currentMinuteRef = useRef(0);
   const didDragRef = useRef(false);
   const suppressNextClickRef = useRef(false);
+  const removeWindowListenersRef = useRef<(() => void) | null>(null);
+  const lastPreviewStyleKeyRef = useRef<string | null>(null);
   const onRangeSelectRef = useRef(onRangeSelect);
   onRangeSelectRef.current = onRangeSelect;
   const firstHourRef = useRef(firstHour);
@@ -92,30 +106,59 @@ export function useDragToCreate(props: DragToCreatePropsHook) {
   const pixelsPerHourRef = useRef(pixelsPerHour);
   pixelsPerHourRef.current = pixelsPerHour;
 
+  const hidePreviewElement = useCallback(() => {
+    const previewElement = previewRef.current;
+    if (previewElement) {
+      previewElement.style.display = 'none';
+    }
+    containerRef.current?.removeAttribute('data-drag-to-create-active');
+    lastPreviewStyleKeyRef.current = null;
+  }, []);
+
+  const updatePreviewElement = useCallback(
+    (currentMinute: number) => {
+      const previewElement = previewRef.current;
+      if (!previewElement) return;
+
+      const previewStyle = getDragToCreatePreviewStyle(
+        startMinuteRef.current,
+        currentMinute,
+        firstHourRef.current,
+        pixelsPerHourRef.current
+      );
+
+      if (!previewStyle) {
+        hidePreviewElement();
+
+        return;
+      }
+
+      const styleKey = `${previewStyle.top}:${previewStyle.height}`;
+      if (lastPreviewStyleKeyRef.current !== styleKey) {
+        previewElement.style.top = previewStyle.top;
+        previewElement.style.height = previewStyle.height;
+        lastPreviewStyleKeyRef.current = styleKey;
+      }
+
+      previewElement.style.display = 'block';
+      containerRef.current?.setAttribute('data-drag-to-create-active', 'true');
+    },
+    [hidePreviewElement]
+  );
+
   const clearPreview = useCallback(() => {
     isDraggingRef.current = false;
     didDragRef.current = false;
-    setPreview(null);
-  }, []);
+    hidePreviewElement();
+    removeWindowListenersRef.current?.();
+    removeWindowListenersRef.current = null;
+  }, [hidePreviewElement]);
 
   const cancelDragToCreate = useCallback(() => {
+    if (!isDraggingRef.current) return;
     suppressNextClickRef.current = true;
     clearPreview();
   }, [clearPreview]);
-
-  const isPreviewActive = preview !== null;
-
-  useEffect(() => {
-    if (!isPreviewActive) {
-      return;
-    }
-
-    setEscapeCancelAction?.(cancelDragToCreate);
-
-    return () => {
-      setEscapeCancelAction?.(null);
-    };
-  }, [cancelDragToCreate, isPreviewActive, setEscapeCancelAction]);
 
   useEffect(() => {
     const onLongPressPan = () => {
@@ -148,9 +191,8 @@ export function useDragToCreate(props: DragToCreatePropsHook) {
     return Math.max(0, Math.min(24 * 60, snapped));
   }, []);
 
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+  const attachWindowListeners = useCallback(() => {
+    removeWindowListenersRef.current?.();
 
     const handleMouseMove = (event: MouseEvent) => {
       if (!isDraggingRef.current) return;
@@ -159,13 +201,10 @@ export function useDragToCreate(props: DragToCreatePropsHook) {
       if (minute !== startMinuteRef.current) {
         didDragRef.current = true;
       }
+      if (minute === currentMinuteRef.current) return;
 
-      setPreview((prev) => {
-        if (!prev) return null;
-        if (prev.currentMinute === minute) return prev;
-
-        return { ...prev, currentMinute: minute };
-      });
+      currentMinuteRef.current = minute;
+      updatePreviewElement(minute);
     };
 
     const handleMouseUp = (event: MouseEvent) => {
@@ -186,14 +225,24 @@ export function useDragToCreate(props: DragToCreatePropsHook) {
       clearPreview();
     };
 
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !isDraggingRef.current) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      cancelDragToCreate();
+    };
+
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
+    document.addEventListener('keydown', handleKeyDown, true);
 
-    return () => {
+    removeWindowListenersRef.current = () => {
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [clearPreview, getMinuteFromY]);
+  }, [cancelDragToCreate, clearPreview, getMinuteFromY, updatePreviewElement]);
 
   const handleMouseDown = useCallback(
     (event: React.MouseEvent) => {
@@ -203,29 +252,14 @@ export function useDragToCreate(props: DragToCreatePropsHook) {
       const minute = getMinuteFromY(event.clientY);
       isDraggingRef.current = true;
       startMinuteRef.current = minute;
+      currentMinuteRef.current = minute;
       didDragRef.current = false;
-
-      setPreview({ startMinute: minute, currentMinute: minute });
+      attachWindowListeners();
     },
-    [canCreate, getMinuteFromY]
+    [attachWindowListeners, canCreate, getMinuteFromY]
   );
 
-  const previewStyle = (() => {
-    if (!preview) return null;
-
-    const from = Math.min(preview.startMinute, preview.currentMinute);
-    const to = Math.max(preview.startMinute, preview.currentMinute);
-
-    if (to - from < MINUTES_PER_SNAP) return null;
-
-    const topMinutes = from - firstHour * 60;
-    const heightMinutes = to - from;
-
-    return {
-      top: `${(topMinutes / 60) * pixelsPerHour}px`,
-      height: `${(heightMinutes / 60) * pixelsPerHour}px`
-    };
-  })();
+  useEffect(() => clearPreview, [clearPreview]);
 
   const handleSlotClick = useCallback(
     (hour: number, minute: number) => {
@@ -241,8 +275,7 @@ export function useDragToCreate(props: DragToCreatePropsHook) {
 
   return {
     containerRef,
-    isDragging: preview !== null && didDragRef.current,
-    previewStyle,
+    previewRef,
     handleMouseDown,
     handleSlotClick
   };

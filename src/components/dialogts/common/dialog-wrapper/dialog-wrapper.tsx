@@ -26,6 +26,7 @@ export function useDialogWrapperFormId(): string {
   if (id === null) {
     throw new Error('useDialogWrapperFormId must be used within DialogWrapper');
   }
+
   return id;
 }
 
@@ -72,6 +73,7 @@ export interface DialogWrapperProps {
   showDragHandle?: boolean;
   showHeader?: boolean;
   disableAnimations?: boolean;
+  allowContentOverflow?: boolean;
   maxWidth?: string;
   headerClassName?: string;
   titleClassName?: string;
@@ -265,6 +267,7 @@ function DialogWrapperContent(
       props.renderConfirmButton !== undefined);
 
   const showContentOverlay = props.showContentLoadingOverlay === true;
+
   return (
     <DialogContent
       className={cn(
@@ -274,6 +277,7 @@ function DialogWrapperContent(
       isLoading={!!(showContentOverlay && props.isLoading)}
       showCloseButton={showCloseButton}
       showDragHandle={props.showDragHandle}
+      allowContentOverflow={props.allowContentOverflow}
     >
       {showHeader ? (
         <DialogWrapperHeader

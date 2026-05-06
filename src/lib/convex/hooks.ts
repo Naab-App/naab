@@ -4,6 +4,11 @@ import type {
   MutateCallbacks,
   UseAsyncRequestOptions
 } from '@/@types/common/lib/async-request';
+import { syncMutationResultToMatchingConvexCache } from '@/lib/convex/cache-updates';
+import {
+  convexQueryClient,
+  queryClient as globalQueryClient
+} from '@/lib/convex/client';
 import type { UnbrandConvexIds } from '@/lib/convex/ids';
 import {
   useMutation as baseUseMutation,
@@ -45,11 +50,24 @@ export interface ReactMutationLoose<
   ): Promise<FunctionReturnType<Mutation>>;
 }
 
+function flushConvexQueryCache() {
+  try {
+    convexQueryClient?.onUpdate();
+  } catch {
+    void 0;
+  }
+}
+
 function wrapMutation<M extends FunctionReference<'mutation'>>(
   m: import('convex/react').ReactMutation<M>
 ): ReactMutationLoose<M> {
-  const wrapped = (args: UnbrandConvexIds<FunctionArgs<M>>) =>
-    m(args as FunctionArgs<M>);
+  const wrapped = async (args: UnbrandConvexIds<FunctionArgs<M>>) => {
+    const result = await m(args as FunctionArgs<M>);
+    syncMutationResultToMatchingConvexCache(globalQueryClient, result);
+    flushConvexQueryCache();
+
+    return result;
+  };
 
   return wrapped as ReactMutationLoose<M>;
 }

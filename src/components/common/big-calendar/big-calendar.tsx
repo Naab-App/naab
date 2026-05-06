@@ -19,7 +19,6 @@ import { canAutoScrollCalendarElement } from '@/components/common/big-calendar/c
 import { CalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { CalendarDragOverlay } from '@/components/common/big-calendar/calendar-drag-overlay';
 import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
-import { DragMoveMonitor } from '@/components/common/big-calendar/drag-move-monitor';
 import {
   CalendarHeader,
   type CalendarHeaderProps
@@ -661,10 +660,6 @@ function BigCalendarComponent(props: BigCalendarProps) {
             )}
           </div>
           <CalendarDragOverlay />
-          <DragMoveMonitor
-            onPreviewDeltaChange={dragHandlers.handlePreviewDeltaChange}
-            calculateSnappedMinutes={dragHandlers.calculateSnappedMinutes}
-          />
           {props.isFullScreen && !isBelow('2xl') && (
             <AnimatePresence>
               {!hideEscapeHint && (

@@ -1,6 +1,5 @@
 import type { CSSProperties, RefObject } from 'react';
 import type { CalendarEvent, WorkingHours } from '@/@types/common/big-calendar';
-import { CalendarTimeline } from '@/components/common/big-calendar/shared/calendar-timeline';
 import { RangeDayColumn } from '@/components/common/big-calendar/views/range-view/range-day-column';
 import { RangeDropOverlayLayer } from '@/components/common/big-calendar/views/range-view/range-drop-overlay';
 import type {
@@ -121,12 +120,6 @@ export function RangeViewGridBody(props: RangeViewGridBodyProps) {
         hasDragConflictRef={props.hasDragConflictRef}
         firstHour={props.earliestEventHour}
         lastHour={props.latestEventHour}
-        timeZone={props.selectedTimeZone}
-      />
-      <CalendarTimeline
-        firstVisibleHour={props.earliestEventHour}
-        lastVisibleHour={props.latestEventHour}
-        days={props.rangeTimelineDays}
         timeZone={props.selectedTimeZone}
       />
     </div>

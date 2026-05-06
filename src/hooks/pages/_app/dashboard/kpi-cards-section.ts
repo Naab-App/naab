@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
-import { hooks as dashboardHooks } from '@/lib/convex/data/dashboard';
-import { mapConvexKpiToDashboardStats } from '@/lib/convex/data/dashboard';
+import {
+  hooks as dashboardHooks,
+  mapConvexKpiToDashboardStats
+} from '@/lib/convex/data/dashboard';
+
 import { CoinsIcon, ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
 import type { KpiCardData } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
 import { formatCurrency } from '@/utils/common/currency';

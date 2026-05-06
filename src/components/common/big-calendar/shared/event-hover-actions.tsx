@@ -43,8 +43,7 @@ export function hasCalendarEventQuickActions(
     !isReadOnly;
 
   const hasPayableInvoice = !!event.invoiceId;
-  const canPayInvoice =
-    hasPayableInvoice && event.invoiceStatus !== 'paid';
+  const canPayInvoice = hasPayableInvoice && event.invoiceStatus !== 'paid';
 
   return (
     !!(calendar.onShowDetails && hasVisitId) ||

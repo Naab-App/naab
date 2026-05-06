@@ -7,6 +7,8 @@ interface LimitedActionButtonProps {
   action: DataTableAction;
 }
 
+const DESKTOP_ACTION_BUTTON_CLASS = 'min-inline-fit shrink-0 whitespace-nowrap';
+
 export function LimitedActionButton(props: LimitedActionButtonProps) {
   const {
     disabled,
@@ -51,6 +53,7 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
         disabledReason={disabledReason}
         variant="primary"
         size="lgTall"
+        className={DESKTOP_ACTION_BUTTON_CLASS}
       >
         {Icon && <Icon weight="regular" className="size-4.5 md:size-5" />}
         {label}
@@ -65,6 +68,7 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
       {...desktopActionPress}
       variant="primary"
       size="lgTall"
+      className={DESKTOP_ACTION_BUTTON_CLASS}
       prefixIcon={Icon}
       prefixIconProps={{ weight: 'regular', className: 'size-5' }}
       loading={loading}

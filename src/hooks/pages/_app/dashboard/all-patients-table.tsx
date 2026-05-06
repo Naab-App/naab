@@ -215,7 +215,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
         id: 'name',
         header: t('dashboard.allCustomers.table.headers.name'),
         cell: ({ row }) => (
-          <TruncateText className="w-full max-w-full text-start">
+          <TruncateText className="w-fit max-w-full text-start">
             {row.original.name}
           </TruncateText>
         ),

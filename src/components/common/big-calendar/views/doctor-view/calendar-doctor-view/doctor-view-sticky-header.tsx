@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import type {
   CalendarDoctor,
   CalendarEvent
@@ -6,6 +7,7 @@ import { TimeZoneSelector } from '@/components/common/big-calendar/header/time-z
 import { DoctorHeaderRow } from '@/components/common/big-calendar/views/doctor-view/doctor-header-row';
 
 interface DoctorViewStickyHeaderProps {
+  headerRef?: Ref<HTMLDivElement>;
   timeColumnWidth: number;
   totalColumnsWidth: number;
   doctors: CalendarDoctor[];
@@ -18,7 +20,10 @@ interface DoctorViewStickyHeaderProps {
 
 export function DoctorViewStickyHeader(props: DoctorViewStickyHeaderProps) {
   return (
-    <div className="sticky top-0 z-20 flex border-b border-border/80 bg-background">
+    <div
+      ref={props.headerRef}
+      className="sticky top-0 z-20 flex border-b border-border/80 bg-background"
+    >
       <div
         className="sticky start-0 z-30 h-14 shrink-0 border-e bg-background"
         style={{ width: `${props.timeColumnWidth}px` }}

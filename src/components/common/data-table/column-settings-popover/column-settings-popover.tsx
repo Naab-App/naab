@@ -10,9 +10,9 @@ import { cn } from '@/utils/common/cn';
 
 function ColumnSettingsPopoverHeader() {
   const { t } = useTranslation();
-  const isDrawer = useInDrawer();
+  const inDrawer = useInDrawer();
 
-  if (isDrawer) {
+  if (inDrawer) {
     return null;
   }
 

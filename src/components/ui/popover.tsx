@@ -7,6 +7,7 @@ import {
   DrawerTrigger,
   useInDrawer
 } from '@/components/ui/drawer';
+import { useFloatingLayerContainer } from '@/components/ui/floating-layer';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
@@ -223,6 +224,7 @@ function PopoverContent(props: PopoverContentProps) {
   const mode = usePopoverMode();
   const inDrawer = useInDrawer();
   const direction = useDirection();
+  const floatingLayerContainer = useFloatingLayerContainer();
   const shouldContainOutsideInteractions = mode === 'popover' && inDrawer;
   const suppressFloatingOverlayMotion = useSuppressFloatingOverlayMotion();
 
@@ -300,7 +302,7 @@ function PopoverContent(props: PopoverContentProps) {
     'bg-background-base text-popover-foreground w-[calc(100vw-2rem)] sm:w-72 max-w-sm rounded-xl border p-4 shadow-md';
 
   return (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal container={floatingLayerContainer ?? undefined}>
       <PopoverPrimitive.Content
         data-dms-floating-overlay=""
         data-slot="popover-content"
@@ -314,12 +316,12 @@ function PopoverContent(props: PopoverContentProps) {
         className={
           nestedEnterAnimation
             ? cn(
-                'z-[70] w-max max-w-[calc(100vw-2rem)] origin-(--radix-popover-content-transform-origin) border-0 bg-transparent p-0 shadow-none rounded-none outline-hidden',
+                'pointer-events-auto z-[70] w-max max-w-[calc(100vw-2rem)] origin-(--radix-popover-content-transform-origin) border-0 bg-transparent p-0 shadow-none rounded-none outline-hidden',
                 surfaceMotionClassName
               )
             : cn(
                 defaultPopoverPanelClassName,
-                'z-[70] origin-(--radix-popover-content-transform-origin) outline-hidden',
+                'pointer-events-auto z-[70] origin-(--radix-popover-content-transform-origin) outline-hidden',
                 surfaceMotionClassName,
                 className
               )

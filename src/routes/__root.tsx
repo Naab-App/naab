@@ -15,13 +15,14 @@ interface RouterContext {
 }
 
 function RootShell() {
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname
+  const resolvedPathname = useRouterState({
+    select: (state) =>
+      state.resolvedLocation?.pathname ?? state.location.pathname
   });
   const isAppRoute = useRouterState({
     select: (state) => state.matches.some((m) => isAppRouteMatch(m.routeId))
   });
-  useLanguageSync(pathname);
+  useLanguageSync(resolvedPathname);
 
   return (
     <>

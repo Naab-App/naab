@@ -1,9 +1,9 @@
+import { GC_TIME } from '@/lib/convex/query-timing';
 import { ConvexQueryClient } from '@convex-dev/react-query';
 import { QueryClient, keepPreviousData } from '@tanstack/react-query';
 import { ConvexHttpClient } from 'convex/browser';
 import { ConvexReactClient } from 'convex/react';
 
-const DEFAULT_QUERY_GC_TIME = Infinity;
 const CONVEX_AUTH_JWT_STORAGE_KEY = '__convexAuthJWT';
 const CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY = '__convexAuthRefreshToken';
 
@@ -14,6 +14,11 @@ export const convexDeploymentUrl =
 export const convexClient = convexDeploymentUrl
   ? new ConvexReactClient(convexDeploymentUrl)
   : null;
+
+export interface ConvexAuthTokens {
+  token: string;
+  refreshToken: string;
+}
 
 function getConvexAuthStorageKey(key: string): string | null {
   if (!convexDeploymentUrl) {
@@ -64,15 +69,35 @@ function removeConvexAuthStorageValue(key: string): void {
   }
 }
 
-async function refreshStoredConvexAuthToken(): Promise<string | null> {
-  if (!convexDeploymentUrl) {
-    return null;
-  }
-
+export function readStoredConvexAuthTokens(): ConvexAuthTokens | null {
+  const token = readConvexAuthStorageValue(CONVEX_AUTH_JWT_STORAGE_KEY);
   const refreshToken = readConvexAuthStorageValue(
     CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY
   );
-  if (!refreshToken) {
+  if (!token || !refreshToken) {
+    return null;
+  }
+
+  return { token, refreshToken };
+}
+
+export function writeStoredConvexAuthTokens(tokens: ConvexAuthTokens): void {
+  writeConvexAuthStorageValue(CONVEX_AUTH_JWT_STORAGE_KEY, tokens.token);
+  writeConvexAuthStorageValue(
+    CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY,
+    tokens.refreshToken
+  );
+}
+
+export function clearStoredConvexAuthTokens(): void {
+  removeConvexAuthStorageValue(CONVEX_AUTH_JWT_STORAGE_KEY);
+  removeConvexAuthStorageValue(CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY);
+}
+
+export async function refreshConvexAuthTokens(
+  refreshToken: string
+): Promise<ConvexAuthTokens | null> {
+  if (!convexDeploymentUrl) {
     return null;
   }
 
@@ -84,22 +109,33 @@ async function refreshStoredConvexAuthToken(): Promise<string | null> {
     const tokens = response.tokens;
 
     if (!tokens) {
-      removeConvexAuthStorageValue(CONVEX_AUTH_JWT_STORAGE_KEY);
-      removeConvexAuthStorageValue(CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY);
-
       return null;
     }
 
-    writeConvexAuthStorageValue(CONVEX_AUTH_JWT_STORAGE_KEY, tokens.token);
-    writeConvexAuthStorageValue(
-      CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY,
-      tokens.refreshToken
-    );
-
-    return tokens.token;
+    return tokens;
   } catch {
     return null;
   }
+}
+
+async function refreshStoredConvexAuthToken(): Promise<string | null> {
+  const refreshToken = readConvexAuthStorageValue(
+    CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY
+  );
+  if (!refreshToken) {
+    return null;
+  }
+
+  const tokens = await refreshConvexAuthTokens(refreshToken);
+  if (!tokens) {
+    clearStoredConvexAuthTokens();
+
+    return null;
+  }
+
+  writeStoredConvexAuthTokens(tokens);
+
+  return tokens.token;
 }
 
 async function fetchStoredConvexAuthToken(args: {
@@ -134,7 +170,7 @@ export const convexQueryClient = convexClient
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      gcTime: DEFAULT_QUERY_GC_TIME,
+      gcTime: GC_TIME.DEFAULT,
       staleTime: Infinity,
       placeholderData: keepPreviousData,
       ...(convexQueryClient

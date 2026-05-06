@@ -80,6 +80,7 @@ export function useCenterPanel(props: CenterPanelPropsHook) {
   const toothTreatmentMap = props.diagram.toothTreatmentMap;
   const treatmentsCatalog = props.diagram.treatmentsCatalog;
   const visits = props.diagram.visits;
+  const activeDentition = props.diagram.activeDentition;
 
   const teethData: TeethData = useMemo(() => {
     const data: TeethData = {};
@@ -180,6 +181,10 @@ export function useCenterPanel(props: CenterPanelPropsHook) {
       setOpenPopoverTooth(null);
     }
   }, [isMobile, openPopoverTooth, toothHasTreatments]);
+
+  useEffect(() => {
+    setOpenPopoverTooth(null);
+  }, [activeDentition]);
 
   const handlePopoverOpenChange = useCallback(
     (toothNumber: number, isOpen: boolean) => {

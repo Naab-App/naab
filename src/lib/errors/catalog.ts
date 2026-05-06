@@ -18,6 +18,7 @@ export const ERROR_CODE_TO_DEFAULT_FIELD: Record<string, string> = {
   DUPLICATE_CODE: 'code',
   DUPLICATE_LICENSE: 'licenseNumber',
   USER_ALREADY_EXISTS: 'email',
+  ACCOUNT_DISABLED: 'email',
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'email',
   EMAIL_ALREADY_EXISTS: 'email',
   INVALID_EMAIL: 'email',

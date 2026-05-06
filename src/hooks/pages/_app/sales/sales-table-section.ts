@@ -6,6 +6,8 @@ import {
 } from 'react';
 import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
 import { usePaymentDetailsDialog } from '@/hooks/pages/_app/sales/payment-details-dialog';
 import { openPaymentDialogForSalesInvoice } from '@/hooks/pages/_app/sales/payment-dialog';
@@ -19,6 +21,7 @@ interface SalesTableSectionPropsHook {
 export type SalesTableSectionHook = ReturnType<typeof useSalesTableSection>;
 
 export function useSalesTableSection(props: SalesTableSectionPropsHook) {
+  const { t } = useTranslation();
   const deleteInvoiceDialog = useDeleteInvoiceDialog();
   const salesTable = useSalesPage({
     onDeleteInvoice: deleteInvoiceDialog.openDialog,
@@ -29,13 +32,19 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
   const openPaymentDetailsDialog = paymentDetailsDialog.openDialog;
   const handleRowClick = useCallback(
     (invoice: InvoiceListItem) => {
+      if ((invoice.treatments?.length ?? 0) === 0) {
+        toast.info(t('sales.table.toasts.noTreatmentsNoPayment'));
+
+        return;
+      }
+
       if (invoice.status === 'paid') {
         openPaymentDetailsDialog(invoice);
       } else {
         openPaymentDialogForSalesInvoice(invoice);
       }
     },
-    [openPaymentDetailsDialog]
+    [openPaymentDetailsDialog, t]
   );
 
   const isInvoiceRowClickable = useCallback(

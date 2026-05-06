@@ -290,10 +290,7 @@ function getFloatingDropdownLeftPx(
       ? referenceRect.right - estimatedWidth
       : referenceRect.left;
 
-  left = Math.max(
-    pad,
-    Math.min(left, vw - estimatedWidth - pad)
-  );
+  left = Math.max(pad, Math.min(left, vw - estimatedWidth - pad));
 
   return left;
 }
@@ -343,8 +340,7 @@ function getDropdownPosition(
     top = baseTop - maxHeight - 4;
   }
 
-  const horizontalAnchorRect =
-    useEditorHorizontalFallback ? editorRect : rect;
+  const horizontalAnchorRect = useEditorHorizontalFallback ? editorRect : rect;
   const direction = getResolvedTextDirection(editor);
   const left = getFloatingDropdownLeftPx(horizontalAnchorRect, direction);
 
@@ -460,7 +456,9 @@ function getSelectedVariableChipsRange(editor: HTMLDivElement): Range | null {
 
 function syncSelectedVariableChips(editor: HTMLDivElement): void {
   const range = getSelectedVariableChipsRange(editor);
-  const chips = editor.querySelectorAll<HTMLSpanElement>(VARIABLE_CHIP_SELECTOR);
+  const chips = editor.querySelectorAll<HTMLSpanElement>(
+    VARIABLE_CHIP_SELECTOR
+  );
 
   chips.forEach((chip) => {
     if (range && doesRangeIntersectNode(range, chip)) {
@@ -528,10 +526,14 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
     React.useState<DropdownState>(INITIAL_DROPDOWN);
   const [toolbarFollowUp, setToolbarFollowUp] =
     React.useState<ToolbarFollowUpState>(INITIAL_TOOLBAR_FOLLOWUP);
-  const [dropdownFloatingListNavigationSource, setDropdownFloatingListNavigationSource] =
-    React.useState<'pointer' | 'keyboard'>('pointer');
-  const [toolbarFloatingListNavigationSource, setToolbarFloatingListNavigationSource] =
-    React.useState<'pointer' | 'keyboard'>('pointer');
+  const [
+    dropdownFloatingListNavigationSource,
+    setDropdownFloatingListNavigationSource
+  ] = React.useState<'pointer' | 'keyboard'>('pointer');
+  const [
+    toolbarFloatingListNavigationSource,
+    setToolbarFloatingListNavigationSource
+  ] = React.useState<'pointer' | 'keyboard'>('pointer');
 
   const variableMap = React.useMemo(
     () => new Map(props.variables.map((v) => [v.id, v])),
@@ -616,7 +618,6 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
       return { ...prev, selectedIndex: nextIndex };
     });
   }, [toolbarFollowUp.isOpen, toolbarFollowUpItems.length]);
-
 
   const isEmpty = !props.value || props.value.trim() === '';
 

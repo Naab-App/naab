@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AddInvoicePaymentRequest,
+  AddInvoiceSplitPaymentRequest,
   InvoiceListItem,
   InvoicePersonSummary
 } from '@/lib/convex/data/invoices';
@@ -28,7 +29,7 @@ export interface InvoiceTreatment {
   effectivePrice: number;
 }
 
-export type PaymentMethod = 'cash' | 'credit_card' | null;
+export type PaymentMethod = 'cash' | 'credit_card' | 'credit' | null;
 
 export interface PaymentResult {
   amountPaid: number;
@@ -78,6 +79,8 @@ export function usePaymentDialog() {
   const [notes, setNotes] = useState<string>('');
   const [showDetails, setShowDetails] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(null);
+  const [isPatientBalanceEnabled, setIsPatientBalanceEnabled] =
+    useState(false);
   const [cashAmount, setCashAmount] = useState<string>('');
   const [cashAmountReplaceSessionId, setCashAmountReplaceSessionId] =
     useState(0);
@@ -93,7 +96,7 @@ export function usePaymentDialog() {
     useState(false);
 
   const queryClient = useQueryClient();
-  const addInvoicePayment = invoiceHooks.useAddInvoicePayment();
+  const addInvoiceSplitPayment = invoiceHooks.useAddInvoiceSplitPayment();
   const updateInvoiceBillingPatient =
     invoiceHooks.useUpdateInvoiceBillingPatient();
   const invoiceSnapshot = invoice;
@@ -142,6 +145,7 @@ export function usePaymentDialog() {
     setNotes('');
     setShowDetails(false);
     setPaymentMethod(null);
+    setIsPatientBalanceEnabled(false);
     cashAmountRef.current = '';
     setCashAmount('');
     setCashAmountReplaceSessionId(0);
@@ -151,7 +155,7 @@ export function usePaymentDialog() {
 
   const buildPaymentPayload = (): null | {
     invoiceId: string;
-    body: AddInvoicePaymentRequest;
+    body: AddInvoiceSplitPaymentRequest;
     result: PaymentResult;
   } => {
     if (isInvoiceLoading || !hasPayableAmount) {
@@ -161,32 +165,47 @@ export function usePaymentDialog() {
     if (!invoice) return null;
 
     const now = new Date();
-    const currentCashAmount = cashAmountRef.current;
-    const parsed = parseFloat(currentCashAmount);
-    const amountReceived =
-      currentCashAmount === '' || Number.isNaN(parsed) ? amountDue : parsed;
-    const amountPaid = Math.min(
-      amountReceived > 0 ? amountReceived : amountDue,
-      amountDue
-    );
-    const changeMoney = Math.max(0, amountReceived - amountDue);
-    const paymentMethodToSend: NonNullable<
+    const receivedAt = now.toISOString();
+    const directPaymentMethod: NonNullable<
       AddInvoicePaymentRequest['paymentMethod']
     > = paymentMethod === 'credit_card' ? 'credit_card' : 'cash';
-    const amountToSend = amountPaid.toFixed(2);
+    const amountPaid = paymentTargetAmount;
+    const entries: AddInvoiceSplitPaymentRequest['entries'] = [];
+    if (usedPatientBalanceAmount > 0) {
+      entries.push({
+        amount: usedPatientBalanceAmount.toFixed(2),
+        paymentMethod: 'credit',
+        notes: notes || undefined,
+        receivedAt
+      });
+    }
+    if (directPaymentAmountDue > 0) {
+      entries.push({
+        amount: directPaymentAmountDue.toFixed(2),
+        paymentMethod: directPaymentMethod,
+        notes: notes || undefined,
+        receivedAt
+      });
+    }
+    if (entries.length === 0) {
+      return null;
+    }
+    const resultPaymentMethod: PaymentMethod =
+      directPaymentAmountDue > 0
+        ? directPaymentMethod === 'credit_card'
+          ? 'credit_card'
+          : 'cash'
+        : 'credit';
 
-    const body: AddInvoicePaymentRequest = {
-      amount: amountToSend as unknown as AddInvoicePaymentRequest['amount'],
-      paymentMethod: paymentMethodToSend,
-      notes: notes || undefined,
-      receivedAt: now.toISOString()
+    const body: AddInvoiceSplitPaymentRequest = {
+      entries
     };
 
     const result: PaymentResult = {
       amountPaid,
-      amountReceived,
-      changeMoney,
-      paymentMethod,
+      amountReceived: amountPaid + paymentChangeAmount,
+      changeMoney: paymentChangeAmount,
+      paymentMethod: resultPaymentMethod,
       paidAt: now
     };
 
@@ -198,11 +217,14 @@ export function usePaymentDialog() {
   };
 
   const submitPaymentToServer = useCallback(
-    async (payload: { invoiceId: string; body: AddInvoicePaymentRequest }) => {
+    async (payload: {
+      invoiceId: string;
+      body: AddInvoiceSplitPaymentRequest;
+    }) => {
       if (!invoice) {
         throw new Error('No invoice');
       }
-      await addInvoicePayment.mutateAsync({
+      await addInvoiceSplitPayment.mutateAsync({
         invoiceId: payload.invoiceId,
         body: {
           ...payload.body,
@@ -210,7 +232,7 @@ export function usePaymentDialog() {
         }
       });
     },
-    [addInvoicePayment, invoice, selectedPatientId]
+    [addInvoiceSplitPayment, invoice, selectedPatientId]
   );
 
   const handlePayWithBackgroundSync = (): boolean => {
@@ -336,6 +358,48 @@ export function usePaymentDialog() {
     total,
     paidAmount + (paymentResult?.amountPaid ?? 0)
   );
+  const invoicePatient: InvoiceParty | null = invoice?.patient ?? null;
+  const familyHeadPatient: InvoiceParty | null =
+    invoiceSnapshot?.familyHeadPatient ?? null;
+  const billingPatient: InvoiceParty | null =
+    invoice?.billingPatient ?? invoicePatient;
+  const payerAvailableBalance = Math.max(
+    0,
+    parseNumeric(billingPatient?.availableBalance)
+  );
+  const cashAmountValue = parseFloat(cashAmount);
+  const tenderedAmount =
+    cashAmount === '' || Number.isNaN(cashAmountValue)
+      ? amountDue
+      : cashAmountValue;
+  const paymentTargetAmount = Math.min(
+    tenderedAmount > 0 ? tenderedAmount : amountDue,
+    amountDue
+  );
+  const patientBalancePaymentAmount = Math.min(
+    paymentTargetAmount,
+    payerAvailableBalance
+  );
+  const usedPatientBalanceAmount = isPatientBalanceEnabled
+    ? patientBalancePaymentAmount
+    : 0;
+  const directPaymentAmountDue = Math.max(
+    paymentTargetAmount - usedPatientBalanceAmount,
+    0
+  );
+  const directPaymentAmountReceived = Math.max(
+    tenderedAmount - usedPatientBalanceAmount,
+    0
+  );
+  const paymentChangeAmount =
+    paymentMethod === 'credit_card'
+      ? 0
+      : Math.max(directPaymentAmountReceived - directPaymentAmountDue, 0);
+  const canUsePatientBalance =
+    !isInvoiceLoading &&
+    !updateInvoiceBillingPatient.isPending &&
+    hasPayableAmount &&
+    patientBalancePaymentAmount > 0;
 
   const selectCashPayment = useCallback(() => {
     const amount = amountDue.toFixed(2);
@@ -349,8 +413,18 @@ export function usePaymentDialog() {
     setPaymentMethod('credit_card');
   };
 
+  const togglePatientBalanceUsage = () => {
+    if (!isPatientBalanceEnabled && !canUsePatientBalance) {
+      return;
+    }
+
+    const nextEnabled = !isPatientBalanceEnabled;
+    setIsPatientBalanceEnabled(nextEnabled);
+  };
+
   const clearPaymentMethod = () => {
     setPaymentMethod(null);
+    setIsPatientBalanceEnabled(false);
     cashAmountRef.current = '';
     setCashAmount('');
   };
@@ -445,11 +519,6 @@ export function usePaymentDialog() {
     | null;
   const totalDurationMinutes = invoiceWithDuration?.totalDurationMinutes ?? 0;
 
-  const invoicePatient: InvoiceParty | null = invoice?.patient ?? null;
-  const familyHeadPatient: InvoiceParty | null =
-    invoiceSnapshot?.familyHeadPatient ?? null;
-  const billingPatient: InvoiceParty | null =
-    invoice?.billingPatient ?? invoicePatient;
   const canToggleBillingPatient = !!(
     invoiceSnapshot?.id &&
     invoicePatient?.id &&
@@ -536,7 +605,14 @@ export function usePaymentDialog() {
     paidAmount,
     totalPaidAmount,
     amountDue,
+    directPaymentAmountDue,
+    usedPatientBalanceAmount,
+    paymentChangeAmount,
     hasPayableAmount,
+    payerAvailableBalance,
+    patientBalancePaymentAmount,
+    canUsePatientBalance,
+    isPatientBalanceEnabled,
     paymentMethod,
     cashAmount,
     cashAmountReplaceSessionId,
@@ -554,6 +630,7 @@ export function usePaymentDialog() {
     toggleShowDetails,
     selectCashPayment,
     selectCreditCardPayment,
+    togglePatientBalanceUsage,
     clearPaymentMethod,
     setQuickAmount,
     handleToggleBillingPatient,

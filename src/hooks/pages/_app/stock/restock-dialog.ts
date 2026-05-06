@@ -23,6 +23,9 @@ interface MinimalStockItem {
   assetValue: number;
 }
 
+const RESTOCK_TABLE_ROW_HEIGHT = 58;
+const RESTOCK_TABLE_MAX_VISIBLE_ROWS = 3;
+
 export type RestockDialogHook = ReturnType<typeof useRestockDialog>;
 
 export function useRestockDialog() {
@@ -45,13 +48,19 @@ export function useRestockDialog() {
   );
   const defaultBranchId = useDefaultBranchId(branches);
 
+  const stockCatalogQuery = stockHooks.useGetStockItems(
+    { limit: 1 },
+    { enabled: isOpen }
+  );
   const bulkRestock = stockHooks.useBulkRestock();
   const canRefillStock = canUseStockRestockAction({
     isPermissionsReady: permissions.isPermissionsReady,
     hasStockUpdatePermission: permissions.hasPermission(
       PERMISSIONS.STOCK_UPDATE
     ),
-    hasStockRefillPermission: permissions.hasPermission(PERMISSIONS.STOCK_REFILL)
+    hasStockRefillPermission: permissions.hasPermission(
+      PERMISSIONS.STOCK_REFILL
+    )
   });
 
   const handleOpen = React.useCallback(() => {
@@ -207,6 +216,19 @@ export function useRestockDialog() {
 
   const itemsArray = React.useMemo(() => Array.from(items.values()), [items]);
 
+  const tableContentMinHeight = React.useMemo(() => {
+    const stockItemsCount = Math.max(
+      stockCatalogQuery.data?.meta.total ?? 0,
+      items.size
+    );
+    const visibleRowCount = Math.min(
+      stockItemsCount,
+      RESTOCK_TABLE_MAX_VISIBLE_ROWS
+    );
+
+    return visibleRowCount * RESTOCK_TABLE_ROW_HEIGHT;
+  }, [items.size, stockCatalogQuery.data?.meta.total]);
+
   const totalExpenseAmount = React.useMemo(() => {
     return Array.from(items.values()).reduce(
       (total, item) => total + item.assetValue * item.quantity,
@@ -223,6 +245,7 @@ export function useRestockDialog() {
     selectedBranchId,
     items: itemsArray,
     itemsMap: items,
+    tableContentMinHeight,
     notes,
     recordExpense,
     totalExpenseAmount,

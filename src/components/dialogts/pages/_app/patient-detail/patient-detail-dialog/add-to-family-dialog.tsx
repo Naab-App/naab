@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getFamily } from '@/lib/convex/client-functions';
 import { hooks as familiesHooks } from '@/lib/convex/data/families';
 import type { FamilyListItem } from '@/lib/convex/data/families/types';
@@ -35,28 +35,8 @@ import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useDebounce } from '@/hooks/common/debounce';
 import { cn } from '@/utils/common/cn';
 
-const FAMILY_PICKER_AVATAR_COLORS = [
-  'bg-blue-500 text-white',
-  'bg-emerald-500 text-white',
-  'bg-violet-500 text-white',
-  'bg-rose-500 text-white',
-  'bg-amber-500 text-white',
-  'bg-cyan-500 text-white',
-  'bg-fuchsia-500 text-white',
-  'bg-orange-500 text-white',
-  'bg-teal-500 text-white',
-  'bg-indigo-500 text-white'
-] as const;
-
-function pickRandomFamilyPickerAvatarColor(): string {
-  const index = Math.floor(Math.random() * FAMILY_PICKER_AVATAR_COLORS.length);
-
-  return FAMILY_PICKER_AVATAR_COLORS[index] ?? FAMILY_PICKER_AVATAR_COLORS[0];
-}
-
 interface AddToFamilyDialogProps {
   isOpen: boolean;
-  openNonce: number;
   patientId: string;
   currentFamilyId?: string | null;
   onClose: () => void;
@@ -70,7 +50,6 @@ interface AddToFamilyDialogContentProps {
   selectedId: string | null;
   isProcessing: boolean;
   onSelect: (family: FamilyListItem) => void;
-  avatarFallbackColorClassName: string;
 }
 
 function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
@@ -169,7 +148,8 @@ function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
                   <Avatar size="md" className="shrink-0">
                     <AvatarFallback
                       size="md"
-                      colorClassName={props.avatarFallbackColorClassName}
+                      colorClassName="text-white"
+                      style={{ backgroundColor: family.color }}
                     >
                       {getInitialsFromName(family.name)}
                     </AvatarFallback>
@@ -186,7 +166,7 @@ function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
                   </div>
                   <span
                     className={cn(
-                      'flex size-7 shrink-0 items-center justify-center rounded-full border transition-all',
+                      'flex size-7 shrink-0 items-center justify-center rounded-lg border transition-all',
                       isSelected
                         ? 'border-primary/25 bg-primary/10 text-primary'
                         : 'border-border-default bg-background-surface text-text-tertiary/40'
@@ -219,8 +199,6 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [avatarFallbackColorClassName, setAvatarFallbackColorClassName] =
-    useState(pickRandomFamilyPickerAvatarColor);
 
   const debouncedSearch = useDebounce(search, SEARCH_INPUT_DEBOUNCE_MS);
   const listArgs = {
@@ -242,11 +220,6 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
     !!selectedFamily &&
     selectedFamily.id !== (props.currentFamilyId ?? null) &&
     !isProcessing;
-
-  useLayoutEffect(() => {
-    if (!props.isOpen) return;
-    setAvatarFallbackColorClassName(pickRandomFamilyPickerAvatarColor());
-  }, [props.isOpen, props.openNonce]);
 
   useEffect(() => {
     if (!props.isOpen) {
@@ -283,9 +256,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       setIsSaving(true);
 
       const [currentFamilyDetail, familyDetail] = await Promise.all([
-        previousFamilyId
-          ? getFamily(previousFamilyId)
-          : Promise.resolve(null),
+        previousFamilyId ? getFamily(previousFamilyId) : Promise.resolve(null),
         getFamily(selectedFamilyId)
       ]);
 
@@ -382,7 +353,6 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
         selectedId={selectedId}
         isProcessing={isProcessing}
         onSelect={handleSelect}
-        avatarFallbackColorClassName={avatarFallbackColorClassName}
       />
     </DialogWrapper>
   );

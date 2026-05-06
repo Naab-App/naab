@@ -44,6 +44,9 @@ const visitCardChipStaticClass = cn(
 const visitCardDateTextClass =
   "min-w-0 flex-1 whitespace-normal text-start font-['Tajawal',sans-serif] text-base font-normal leading-6 text-[#0A0A0A] [leading-trim:both] [text-edge:cap]";
 
+const visitCardPickerFullRowContentClass =
+  'w-[calc(var(--radix-popover-trigger-width)*2+1.5rem)] max-w-[calc(var(--radix-popover-trigger-width)*2+1.5rem)]';
+
 export const sidebarVisitCardRootClass =
   'group relative w-full rounded-2xl border-solid bg-background-base text-start shadow-none';
 
@@ -258,6 +261,7 @@ function SidebarVisitCardSection(props: { children: React.ReactNode }) {
 function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
   const isSingleBranchMode = props.branches.length === 1;
   const showDentistPicker = props.sidebarVisitCard.showDentistPicker;
+  const showTwoPickerRow = !isSingleBranchMode && showDentistPicker;
   const useTallSummaryChips = !showDentistPicker;
 
   return (
@@ -275,6 +279,9 @@ function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
             visitCardChipClass,
             !showDentistPicker && 'col-span-2'
           )}
+          contentClassName={
+            showTwoPickerRow ? visitCardPickerFullRowContentClass : undefined
+          }
           interactionDisabled={
             props.sidebarVisitCard.branchPickerInteractionDisabled
           }
@@ -293,6 +300,10 @@ function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
             visitCardChipClass,
             isSingleBranchMode && 'col-span-2'
           )}
+          contentAlign={showTwoPickerRow ? 'end' : 'start'}
+          contentClassName={
+            showTwoPickerRow ? visitCardPickerFullRowContentClass : undefined
+          }
           interactionDisabled={
             props.sidebarVisitCard.dentistPickerInteractionDisabled
           }

@@ -227,6 +227,27 @@ export function prefetchImageSrc(
   return prefetchPromise;
 }
 
+export async function prefetchImageSrcs(
+  srcs: Iterable<string | null | undefined>,
+  options?: { concurrency?: number }
+): Promise<void> {
+  const queue = Array.from(srcs);
+  const concurrency = Math.max(1, options?.concurrency ?? 6);
+  let nextIndex = 0;
+
+  const runWorker = async () => {
+    while (nextIndex < queue.length) {
+      const src = queue[nextIndex];
+      nextIndex += 1;
+      await prefetchImageSrc(src);
+    }
+  };
+
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, queue.length) }, runWorker)
+  );
+}
+
 export function isImageSrcCached(src: string | null | undefined): boolean {
   const normalizedSrc = normalizeImageSrc(src);
   if (!normalizedSrc) {

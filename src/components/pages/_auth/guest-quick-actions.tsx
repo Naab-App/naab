@@ -10,12 +10,14 @@ import {
 import {
   type Locale,
   SUPPORTED_LANGUAGES,
+  getDirection,
   i18n,
   resolveLanguagePreference,
   resolveLocale
 } from '@/integrations/i18n/config';
 import { TranslateIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { useGlobalStore } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
@@ -48,6 +50,7 @@ export function GuestQuickActions() {
   const languagePreference = useUserPreferencesStore(
     (store) => store.appearance.language
   );
+  const setLanguage = useGlobalStore((store) => store.setLanguage);
   const setAppearance = useUserPreferencesStore((store) => store.setAppearance);
   const setDirtyField = useUserPreferencesStore((store) => store.setDirtyField);
   const preferredLanguage =
@@ -122,8 +125,11 @@ export function GuestQuickActions() {
   const handleToggleLanguage = useCallback(() => {
     setIsLanguageChanging(true);
     setAppearance({ language: nextLanguage, languageDetected: true });
+    setLanguage(nextLanguage);
+    document.documentElement.dir = getDirection(nextLanguage);
+    document.documentElement.lang = nextLanguage;
     setDirtyField('language', true);
-  }, [nextLanguage, setAppearance, setDirtyField]);
+  }, [nextLanguage, setAppearance, setDirtyField, setLanguage]);
 
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLButtonElement>) => {

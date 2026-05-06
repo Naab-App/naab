@@ -13,7 +13,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import type { RefundBalanceDialogHook } from '@/hooks/pages/_app/patient-detail/refund-balance-dialog';
-import { getCurrencySymbol } from '@/utils/common/currency';
 
 interface RefundBalanceDialogProps {
   refundBalanceDialog: RefundBalanceDialogHook;
@@ -60,11 +59,6 @@ export function RefundBalanceDialog(props: RefundBalanceDialogProps) {
                     placeholder={t(
                       'patientDetail.refundBalanceDialog.amountPlaceholder'
                     )}
-                    suffixIcon={
-                      <span className="text-sm text-text-tertiary">
-                        {getCurrencySymbol()}
-                      </span>
-                    }
                     {...field}
                     ref={(element) => {
                       field.ref(element);

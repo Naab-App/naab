@@ -1,10 +1,12 @@
 import { type ReactNode, createElement, useEffect } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
 import { queries as authQueries } from '@/lib/convex/data/auth/queries';
 import type {
   AuthQueryOptions,
   SessionResponse
 } from '@/lib/convex/data/auth/types';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
+import { useMutation as useConvexMutation } from '@/lib/convex/hooks';
 import {
   ConvexAuthProvider,
   useAuthActions as useConvexAuthActions
@@ -14,6 +16,8 @@ import { type ConvexReactClient, useConvexAuth } from 'convex/react';
 
 type SessionData = NonNullable<SessionResponse['data']>;
 type ConvexSignOutAction = (() => Promise<void>) | null;
+const LAST_SEEN_TOUCH_STORAGE_KEY = 'naab:last-seen-touch:v1';
+const LAST_SEEN_TOUCH_INTERVAL_MS = 1000 * 60 * 5;
 
 interface ConvexAuthClientProviderProps {
   client: ConvexReactClient;
@@ -21,6 +25,30 @@ interface ConvexAuthClientProviderProps {
 }
 
 let registeredConvexSignOutAction: ConvexSignOutAction = null;
+
+function readLastSeenTouchMs(userId: string): number {
+  if (typeof window === 'undefined') {
+    return 0;
+  }
+
+  const raw = window.localStorage.getItem(
+    `${LAST_SEEN_TOUCH_STORAGE_KEY}:${userId}`
+  );
+  const parsed = raw ? Number(raw) : 0;
+
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function writeLastSeenTouchMs(userId: string, value: number) {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  window.localStorage.setItem(
+    `${LAST_SEEN_TOUCH_STORAGE_KEY}:${userId}`,
+    String(value)
+  );
+}
 
 export function getRegisteredConvexSignOutAction(): ConvexSignOutAction {
   return registeredConvexSignOutAction;
@@ -84,6 +112,7 @@ export const hooks = {
       ...authQueries.currentUser()
     });
     const user = userQuery.data;
+    const touchLastSeen = useConvexMutation(convexApi.users.touchLastSeen);
     const activeClinicQuery = clinicHooks.useGetActiveClinicSelection({
       enabled: !!user
     });
@@ -105,6 +134,23 @@ export const hooks = {
           }
         }
       : null;
+
+    useEffect(() => {
+      if (!user) {
+        return;
+      }
+
+      const now = Date.now();
+      const lastTouchMs = readLastSeenTouchMs(user._id);
+      if (now - lastTouchMs < LAST_SEEN_TOUCH_INTERVAL_MS) {
+        return;
+      }
+
+      writeLastSeenTouchMs(user._id, now);
+      void touchLastSeen({}).catch(() => {
+        writeLastSeenTouchMs(user._id, lastTouchMs);
+      });
+    }, [touchLastSeen, user]);
 
     return {
       data,

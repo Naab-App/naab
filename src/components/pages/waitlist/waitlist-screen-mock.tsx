@@ -8,7 +8,6 @@ import {
 import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
 
-
 export { WAITLIST_SCREEN_MOCK_ASPECT_RATIO } from '@/constants/pages/waitlist-mock-assets';
 
 const mockFrameStyle = {

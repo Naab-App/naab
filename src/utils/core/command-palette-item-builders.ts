@@ -318,9 +318,12 @@ export function buildInvoiceItems(params: {
     const rawInvoiceNumber = String(invoice.invoiceNumber);
     const displayInvoiceNumber = formatInvoiceDisplayId(rawInvoiceNumber);
     const amount = formatCurrency(invoice.totalAmount);
-    const labelParts = [displayInvoiceNumber, patientName, amount, statusLabel].filter(
-      Boolean
-    );
+    const labelParts = [
+      displayInvoiceNumber,
+      patientName,
+      amount,
+      statusLabel
+    ].filter(Boolean);
 
     return {
       id: `${params.idPrefix}.${invoice.id}`,
@@ -384,8 +387,7 @@ export function buildPatientTabsItems(params: {
   const visibleTabs =
     params.clinicalTabsAllowed === false
       ? tabs.filter(
-          (row) =>
-            row.tab !== 'teeth-diagram' && row.tab !== 'visit-history'
+          (row) => row.tab !== 'teeth-diagram' && row.tab !== 'visit-history'
         )
       : tabs;
 

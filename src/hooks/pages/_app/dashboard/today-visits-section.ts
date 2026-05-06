@@ -75,6 +75,7 @@ function convexTodayRowToVisitResponse(
     title: row.title,
     notes: row.notes,
     treatmentPriceOverrides: {},
+    dentition: 'adult',
     status: row.status as VisitResponse['status'],
     scheduledAt,
     endTime: endTimeIso,
@@ -205,9 +206,9 @@ export function useTodayVisitsSection() {
   const navigate = useNavigate();
   const paymentDialog = usePaymentDialog();
   const permissions = usePermissions();
-  const clinical = useVisitsTreatmentPlansPermissions();
+  const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
   const allowedToFetchTodayVisits =
-    permissions.isPermissionsReady && clinical.canView;
+    permissions.isPermissionsReady && visitsTreatmentPlansPermissions.canView;
   const [clockMs, setClockMs] = useState(() => Date.now());
   const [pendingDeleteVisits, setPendingDeleteVisits] = useState<TodayVisit[]>(
     []
@@ -274,7 +275,9 @@ export function useTodayVisitsSection() {
       convexTodayRowToTodayVisit(row, clockMs)
     );
     const ownScopeOnly =
-      clinical.canViewOwnScope && !clinical.canViewAllScope && permissions.dentistId;
+      visitsTreatmentPlansPermissions.canViewOwnScope &&
+      !visitsTreatmentPlansPermissions.canViewAllScope &&
+      permissions.dentistId;
 
     const filtered = ownScopeOnly
       ? mapped.filter((v) => v.dentistId === permissions.dentistId)
@@ -283,14 +286,16 @@ export function useTodayVisitsSection() {
     return filtered
       .map((v) => ({
         ...v,
-        isReadOnly: !clinical.canMutateVisitForDentist(v.dentistId)
+        isReadOnly: !visitsTreatmentPlansPermissions.canMutateVisitForDentist(
+          v.dentistId
+        )
       }))
       .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
   }, [
     clockMs,
-    clinical,
-    clinical.canViewAllScope,
-    clinical.canViewOwnScope,
+    visitsTreatmentPlansPermissions,
+    visitsTreatmentPlansPermissions.canViewAllScope,
+    visitsTreatmentPlansPermissions.canViewOwnScope,
     liveTodayVisits,
     permissions.dentistId
   ]);
@@ -325,7 +330,12 @@ export function useTodayVisitsSection() {
   const handlePatientArrivalChange = useCallback(
     (visit: TodayVisit, patientArrived: boolean) => {
       if (!visit.patientId || !visit.id) return;
-      if (!clinical.canMutateVisitForDentist(visit.dentistId)) return;
+      if (
+        !visitsTreatmentPlansPermissions.canMutateVisitForDentist(
+          visit.dentistId
+        )
+      )
+        return;
       if (!isVisitPatientAttendanceToggleable(visit.status)) return;
 
       updateVisit.mutate(
@@ -347,7 +357,7 @@ export function useTodayVisitsSection() {
         }
       );
     },
-    [clinical, t, updateVisit]
+    [visitsTreatmentPlansPermissions, t, updateVisit]
   );
 
   const handlePayInvoice = useCallback(
@@ -367,15 +377,22 @@ export function useTodayVisitsSection() {
     [paymentDialog]
   );
 
-  const handleDeleteVisit = useCallback((visit: TodayVisit) => {
-    if (!visit.id || !visit.patientId || visit.isReadOnly) {
-      return;
-    }
-    if (!clinical.canDeleteVisitForDentist(visit.dentistId)) {
-      return;
-    }
-    setPendingDeleteVisits([visit]);
-  }, [clinical]);
+  const handleDeleteVisit = useCallback(
+    (visit: TodayVisit) => {
+      if (!visit.id || !visit.patientId || visit.isReadOnly) {
+        return;
+      }
+      if (
+        !visitsTreatmentPlansPermissions.canDeleteVisitForDentist(
+          visit.dentistId
+        )
+      ) {
+        return;
+      }
+      setPendingDeleteVisits([visit]);
+    },
+    [visitsTreatmentPlansPermissions]
+  );
 
   const closeDeleteVisitDialog = useCallback(() => {
     setPendingDeleteVisits([]);
@@ -393,7 +410,11 @@ export function useTodayVisitsSection() {
       if (!visit.id || !visit.patientId) {
         return;
       }
-      if (!clinical.canDeleteVisitForDentist(visit.dentistId)) {
+      if (
+        !visitsTreatmentPlansPermissions.canDeleteVisitForDentist(
+          visit.dentistId
+        )
+      ) {
         return;
       }
       deleteVisit.mutate({
@@ -401,7 +422,7 @@ export function useTodayVisitsSection() {
         patientId: visit.patientId
       });
     });
-  }, [clinical, deleteVisit, pendingDeleteVisits]);
+  }, [visitsTreatmentPlansPermissions, deleteVisit, pendingDeleteVisits]);
 
   const deleteVisitEvents = useMemo(
     () => pendingDeleteVisits.map(mapVisitToCalendarEvent),
@@ -417,13 +438,18 @@ export function useTodayVisitsSection() {
     isLoading,
     isFetching: todayVisitsQuery.isFetching,
     isEmpty: visits.length === 0,
-    canViewPatient: permissions.isPermissionsReady && clinical.canView,
+    canViewPatient:
+      permissions.isPermissionsReady && visitsTreatmentPlansPermissions.canView,
     canUpdateVisit:
       permissions.isPermissionsReady &&
-      visits.some((v) => clinical.canMutateVisitForDentist(v.dentistId)),
+      visits.some((v) =>
+        visitsTreatmentPlansPermissions.canMutateVisitForDentist(v.dentistId)
+      ),
     canDeleteVisit:
       permissions.isPermissionsReady &&
-      visits.some((v) => clinical.canDeleteVisitForDentist(v.dentistId)),
+      visits.some((v) =>
+        visitsTreatmentPlansPermissions.canDeleteVisitForDentist(v.dentistId)
+      ),
     canPayInvoice: permissions.isPermissionsReady,
     handleVisitClick,
     handleVisitHover,

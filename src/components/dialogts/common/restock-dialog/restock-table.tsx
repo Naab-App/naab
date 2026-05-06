@@ -21,8 +21,11 @@ import { TruncateText } from '@/components/common/truncate-text';
 
 interface RestockTableProps {
   items: RestockItem[];
+  contentMinHeight: number;
   onUpdateQuantity: (stockItemId: string, quantity: number) => void;
 }
+
+const RESTOCK_TABLE_MAX_CONTENT_HEIGHT = 174;
 
 export function RestockTable(props: RestockTableProps) {
   const { t } = useTranslation();
@@ -71,7 +74,13 @@ export function RestockTable(props: RestockTableProps) {
               )}
             </TableRow>
           </TableHeader>
-          <TableBody className="block w-full max-h-[179px] overflow-y-auto">
+          <TableBody
+            className="block w-full overflow-y-auto"
+            style={{
+              minHeight: props.contentMinHeight,
+              maxHeight: RESTOCK_TABLE_MAX_CONTENT_HEIGHT
+            }}
+          >
             {hasItems ? (
               props.items.map((item) => (
                 <TableRow key={item.stockItemId} className="flex w-full">
@@ -98,7 +107,10 @@ export function RestockTable(props: RestockTableProps) {
             ) : (
               <TableRow className="flex w-full border-b-0 [&:hover>td]:bg-transparent">
                 <TableCell colSpan={1} className="w-full max-w-none p-0">
-                  <div className="flex min-h-[120px] items-center justify-center">
+                  <div
+                    className="flex items-center justify-center"
+                    style={{ minHeight: props.contentMinHeight }}
+                  >
                     <Empty>
                       <EmptyHeader>
                         <EmptyMedia variant="icon">

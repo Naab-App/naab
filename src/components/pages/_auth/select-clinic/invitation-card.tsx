@@ -9,12 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { IconButton } from '@/components/ui/icon-button';
-import {
-  Menu,
-  MenuItem,
-  MenuPopup,
-  MenuTrigger
-} from '@/components/ui/menu';
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { cn } from '@/utils/common/cn';
 import type { UnifiedListItem } from '@/hooks/pages/_auth/select-clinic';
 

@@ -11,13 +11,7 @@ import { cn } from '@/utils/common/cn';
 
 interface DisabledTooltipButtonProps extends Pick<
   ButtonProps,
-  | 'children'
-  | 'className'
-  | 'layout'
-  | 'roundness'
-  | 'size'
-  | 'variant'
-  | 'weight'
+  'children' | 'className' | 'layout' | 'roundness' | 'size' | 'variant'
 > {
   reason: ReactNode;
 }
@@ -32,7 +26,6 @@ export function DisabledTooltipButton(props: DisabledTooltipButtonProps) {
               variant: props.variant,
               size: props.size,
               layout: props.layout,
-              weight: props.weight,
               roundness: props.roundness,
               disabled: true
             }),

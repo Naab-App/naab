@@ -13,6 +13,7 @@ import { Route as WaitlistRouteImport } from './routes/waitlist'
 import { Route as IamadminRouteImport } from './routes/iamadmin'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as AdminRouteImport } from './routes/_admin'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as SessionReplaySessionReplayIdRouteImport } from './routes/session-replay.$sessionReplayId'
 import { Route as AuthVerifyOtpRouteImport } from './routes/_auth/verify-otp'
@@ -41,6 +42,7 @@ import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppClinicRouteImport } from './routes/_app/clinic'
 import { Route as AppBranchesRouteImport } from './routes/_app/branches'
 import { Route as AppAllergiesRouteImport } from './routes/_app/allergies'
+import { Route as AdminUsersRouteImport } from './routes/_admin.users'
 import { Route as AppStockNewRouteImport } from './routes/_app/stock_.new'
 import { Route as AppStaffMemberIdRouteImport } from './routes/_app/staff_.$memberId'
 import { Route as AppPatientsPatientIdRouteImport } from './routes/_app/patients_.$patientId'
@@ -62,6 +64,10 @@ const AuthRoute = AuthRouteImport.update({
 } as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/_admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -205,6 +211,11 @@ const AppAllergiesRoute = AppAllergiesRouteImport.update({
   path: '/allergies',
   getParentRoute: () => AppRoute,
 } as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AppStockNewRoute = AppStockNewRouteImport.update({
   id: '/stock_/new',
   path: '/stock/new',
@@ -230,6 +241,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/iamadmin': typeof IamadminRoute
   '/waitlist': typeof WaitlistRoute
+  '/users': typeof AdminUsersRoute
   '/allergies': typeof AppAllergiesRoute
   '/branches': typeof AppBranchesRoute
   '/clinic': typeof AppClinicRoute
@@ -266,6 +278,7 @@ export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/iamadmin': typeof IamadminRoute
   '/waitlist': typeof WaitlistRoute
+  '/users': typeof AdminUsersRoute
   '/allergies': typeof AppAllergiesRoute
   '/branches': typeof AppBranchesRoute
   '/clinic': typeof AppClinicRoute
@@ -300,10 +313,12 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/_admin': typeof AdminRouteWithChildren
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/iamadmin': typeof IamadminRoute
   '/waitlist': typeof WaitlistRoute
+  '/_admin/users': typeof AdminUsersRoute
   '/_app/allergies': typeof AppAllergiesRoute
   '/_app/branches': typeof AppBranchesRoute
   '/_app/clinic': typeof AppClinicRoute
@@ -343,6 +358,7 @@ export interface FileRouteTypes {
     | '/'
     | '/iamadmin'
     | '/waitlist'
+    | '/users'
     | '/allergies'
     | '/branches'
     | '/clinic'
@@ -379,6 +395,7 @@ export interface FileRouteTypes {
     | '/'
     | '/iamadmin'
     | '/waitlist'
+    | '/users'
     | '/allergies'
     | '/branches'
     | '/clinic'
@@ -412,10 +429,12 @@ export interface FileRouteTypes {
     | '/stock/$stockId/edit'
   id:
     | '__root__'
+    | '/_admin'
     | '/_app'
     | '/_auth'
     | '/iamadmin'
     | '/waitlist'
+    | '/_admin/users'
     | '/_app/allergies'
     | '/_app/branches'
     | '/_app/clinic'
@@ -451,6 +470,7 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  AdminRoute: typeof AdminRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
   IamadminRoute: typeof IamadminRoute
@@ -486,6 +506,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_admin': {
+      id: '/_admin'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -684,6 +711,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAllergiesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_admin/users': {
+      id: '/_admin/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/_app/stock_/new': {
       id: '/_app/stock_/new'
       path: '/stock/new'
@@ -714,6 +748,16 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AdminRouteChildren {
+  AdminUsersRoute: typeof AdminUsersRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminUsersRoute: AdminUsersRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface AppRouteChildren {
   AppAllergiesRoute: typeof AppAllergiesRoute
@@ -794,6 +838,7 @@ const AuthRouteChildren: AuthRouteChildren = {
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
+  AdminRoute: AdminRouteWithChildren,
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
   IamadminRoute: IamadminRoute,

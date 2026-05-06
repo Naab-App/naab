@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import type {
   CalendarDoctor,
   CalendarEvent
@@ -7,6 +8,7 @@ import { addMinutes, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
+import { CalendarTimeline } from '@/components/common/big-calendar/shared/calendar-timeline';
 import { HorizontalScrollHints } from '@/components/common/big-calendar/shared/horizontal-scroll-hints';
 import {
   useColumnOverflow,
@@ -54,6 +56,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
   const calendar = useCalendarContext();
   const pixelsPerHour = calendar.pixelsPerHour;
   const containerRef = useRef<HTMLDivElement>(null);
+  const stickyHeaderRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const hasScrolledToNow = useRef(false);
 
@@ -137,6 +140,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     [calendar.visibleHours, doctorViewEvents, selectedTimeZone]
   );
 
+  const visibleHoursEndExclusive = hours.at(-1)! + 1;
   const totalRowsHeight = hours.length * pixelsPerHour;
   const totalColumnsWidth = doctors.length * layout.columnWidth;
   const columnOffsetMultiplier = isRtlLayout ? -1 : 1;
@@ -481,6 +485,11 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     return <DoctorViewEmptyState />;
   }
 
+  const stickyHeaderDragShieldRect =
+    dnd.activeEvent && stickyHeaderRef.current
+      ? stickyHeaderRef.current.getBoundingClientRect()
+      : null;
+
   return (
     <div
       ref={containerRef}
@@ -498,6 +507,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
             }}
           >
             <DoctorViewStickyHeader
+              headerRef={stickyHeaderRef}
               timeColumnWidth={TIME_COLUMN_WIDTH}
               totalColumnsWidth={totalColumnsWidth}
               doctors={doctors}
@@ -526,7 +536,6 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
                 selectedTimeZone={selectedTimeZone}
                 selectedDayIndex={selectedDayIndex}
                 selectedDayWindow={selectedDayWindow}
-                timelineDays={timelineDays}
                 workingHours={calendar.workingHours}
                 disableDragDrop={calendar.disableDragDrop}
                 segmentsByDoctorId={segmentsByDoctorId}
@@ -551,8 +560,40 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
                     : undefined
                 }
               />
+              <CalendarTimeline
+                firstVisibleHour={earliestEventHour}
+                lastVisibleHour={visibleHoursEndExclusive}
+                days={timelineDays}
+                timeZone={selectedTimeZone}
+                markerStickyOffsetPx={TIME_COLUMN_WIDTH}
+                lineStickyOffsetPx={TIME_COLUMN_WIDTH}
+              />
             </div>
           </div>
+          {stickyHeaderDragShieldRect &&
+            createPortal(
+              <div
+                className="pointer-events-none fixed z-41 overflow-hidden bg-background"
+                style={{
+                  top: stickyHeaderDragShieldRect.top,
+                  left: stickyHeaderDragShieldRect.left,
+                  width: stickyHeaderDragShieldRect.width,
+                  height: stickyHeaderDragShieldRect.height
+                }}
+              >
+                <DoctorViewStickyHeader
+                  timeColumnWidth={TIME_COLUMN_WIDTH}
+                  totalColumnsWidth={totalColumnsWidth}
+                  doctors={doctors}
+                  eventsByDoctorId={eventsByDoctorId}
+                  columnWidth={layout.columnWidth}
+                  isRtl={isRtlLayout}
+                  timeZone={calendar.timeZone}
+                  onTimeZoneChange={calendar.setTimeZone}
+                />
+              </div>,
+              document.body
+            )}
           <ScrollBar orientation="horizontal" />
           <ScrollBar orientation="vertical" />
         </ScrollArea>

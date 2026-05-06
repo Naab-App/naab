@@ -8,6 +8,7 @@ import {
   type BatchSyncDentistContext,
   type BatchSyncRequest,
   type CreateVisitRequest,
+  type DentitionMode,
   type UpdateVisitRequest,
   type VisitListFilters,
   type VisitResponse,
@@ -19,7 +20,6 @@ import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
-import { BALANCE_SYSTEM_ENABLED } from '@/constants/core/feature-flags';
 import { useDebounce } from '@/hooks/common/debounce';
 import { useDefaultBranchId } from '@/hooks/common/default-branch';
 import { usePermissions } from '@/hooks/common/permissions';
@@ -161,6 +161,12 @@ function getToothTreatmentAssignmentKey(
   return `${toothNumber}:${treatmentId}`;
 }
 
+function getVisitDentition(visit: {
+  dentition?: DentitionMode | null;
+}): DentitionMode {
+  return visit.dentition ?? 'adult';
+}
+
 function parseIsoTimestamp(value?: string | null): number {
   if (!value) return 0;
 
@@ -272,53 +278,6 @@ function pickFallbackVisitWhenCurrentMissing(
   );
 
   return sortedVisible[0]?.id ?? null;
-}
-
-function applyProvisionalBalanceCreditsToVisits(
-  visits: VisitResponse[],
-  availableBalance: number
-): VisitResponse[] {
-  if (!BALANCE_SYSTEM_ENABLED) {
-    return visits;
-  }
-
-  let pool = Math.max(0, parseNumeric(availableBalance));
-
-  const sortedIds = [...visits]
-    .sort((a, b) => getVisitSortTimestamp(a) - getVisitSortTimestamp(b))
-    .map((v) => v.id);
-  const visitById = new Map(visits.map((v) => [v.id, v]));
-  const paidByVisitId = new Map<string, number>();
-
-  for (const id of sortedIds) {
-    const visit = visitById.get(id);
-    if (!visit || visit.invoiceId) {
-      continue;
-    }
-
-    const total = parseNumeric(visit.totalPrice);
-    if (total <= 0) {
-      continue;
-    }
-
-    const alloc = Math.min(total, pool);
-    pool -= alloc;
-    if (alloc > 0) {
-      paidByVisitId.set(id, alloc);
-    }
-  }
-
-  return visits.map((visit) => {
-    const allocated = paidByVisitId.get(visit.id);
-    if (allocated === undefined || visit.invoiceId) {
-      return visit;
-    }
-
-    return {
-      ...visit,
-      invoicePaidAmount: allocated
-    };
-  });
 }
 
 function normalizeVisitPriceOverrides(
@@ -582,6 +541,9 @@ export type TeethDiagramHook = ReturnType<typeof useTeethDiagram>;
 export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const { t } = useTranslation();
   const patientId = patientDetail.patientId;
+  const patientDefaultDentition: DentitionMode = patientDetail.patient.isChild
+    ? 'child'
+    : 'adult';
   const visitIdFromUrl = useSearch({
     from: '/_app/patients_/$patientId',
     select: (s) => s.visitId
@@ -637,7 +599,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const sessionQuery = useSession();
   const permissions = usePermissions();
-  const clinical = useVisitsTreatmentPlansPermissions();
+  const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
   const currentUserId = sessionQuery.data?.user?.id;
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
@@ -961,6 +923,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         treatmentPriceOverrides: normalizeVisitPriceOverrides(
           pv.data.treatmentPriceOverrides
         ),
+        dentition: pv.data.dentition ?? patientDefaultDentition,
         status: pv.data.scheduledAt
           ? ('scheduled' as const)
           : ('draft' as const),
@@ -992,18 +955,13 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       return nextVisit;
     });
 
-    const combined = [...mergedVisits, ...newVisits] as VisitResponse[];
-
-    return applyProvisionalBalanceCreditsToVisits(
-      combined,
-      patientDetail.patient.availableBalance
-    );
+    return [...mergedVisits, ...newVisits] as VisitResponse[];
   }, [
     serverVisits,
     pendingChanges,
     treatmentsCatalogMap,
     dentistOptions,
-    patientDetail.patient.availableBalance
+    patientDefaultDentition
   ]);
 
   useEffect(() => {
@@ -1060,6 +1018,14 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     () => visits.find((v) => v.id === selectedVisitId) ?? null,
     [visits, selectedVisitId]
   );
+  const activeDentition = selectedVisit
+    ? getVisitDentition(selectedVisit)
+    : patientDefaultDentition;
+
+  useEffect(() => {
+    setSelectedToothNumber(null);
+  }, [activeDentition]);
+
   const priceOverrides = useMemo(() => {
     if (!selectedVisit) {
       const nextPriceOverrides = new Map<string, number>();
@@ -1115,10 +1081,14 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     (hasDebouncedCatalogSearch && filteredTreatmentsCatalogQuery.isLoading);
 
   const filteredToothHistory = useMemo(() => {
-    if (!selectedToothNumber) return toothHistory;
+    const activeHistory = toothHistory.filter(
+      (historyItem) =>
+        (historyItem.visitDentition ?? 'adult') === activeDentition
+    );
+    if (!selectedToothNumber) return activeHistory;
 
-    return toothHistory.filter((h) => h.toothNumber === selectedToothNumber);
-  }, [toothHistory, selectedToothNumber]);
+    return activeHistory.filter((h) => h.toothNumber === selectedToothNumber);
+  }, [activeDentition, toothHistory, selectedToothNumber]);
 
   const toothTreatmentMap = useMemo(() => {
     const map: ToothTreatmentMap = {};
@@ -1137,6 +1107,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       });
 
       for (const v of sortedVisits) {
+        if (getVisitDentition(v) !== activeDentition) {
+          continue;
+        }
         for (const tt of v.toothTreatments) {
           if (!map[tt.toothNumber]) {
             map[tt.toothNumber] = {
@@ -1160,7 +1133,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     }
 
     return map;
-  }, [selectedVisit, visits]);
+  }, [activeDentition, selectedVisit, visits]);
 
   const batchSyncMutation = visitsHooks.useBatchSyncVisits({
     onSuccess: (data) => {
@@ -1270,9 +1243,17 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         visits.find((v) => v.id === targetVisitId) ?? null;
 
       if (!targetVisitId) {
-        const draftVisit = visits.find((v) => v.status === 'draft');
+        const draftVisit = visits.find(
+          (v) =>
+            v.status === 'draft' &&
+            getVisitDentition(v) === patientDefaultDentition
+        );
         if (draftVisit) {
-          if (!clinical.canMutateVisitForDentist(draftVisit.dentistId)) {
+          if (
+            !visitsTreatmentPlansPermissions.canMutateVisitForDentist(
+              draftVisit.dentistId
+            )
+          ) {
             return;
           }
           targetVisitId = draftVisit.id;
@@ -1289,7 +1270,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         const branchId = defaultBranchId;
         const dentistId = defaultDentistId;
         if (!branchId || !dentistId) return;
-        if (!clinical.canCreateEditForDentist(dentistId)) return;
+        if (!visitsTreatmentPlansPermissions.canCreateEditForDentist(dentistId))
+          return;
 
         const newVisitTempId = generateTempId();
         visitRenderIdsRef.current.set(newVisitTempId, newVisitTempId);
@@ -1313,7 +1295,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
                 branchId,
                 treatmentPriceOverrides: {},
                 scheduledAt,
-                endTime
+                endTime,
+                dentition: patientDefaultDentition
               }
             }
           ],
@@ -1332,7 +1315,12 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         return;
       }
 
-      if (targetVisit && !clinical.canMutateVisitForDentist(targetVisit.dentistId)) {
+      if (
+        targetVisit &&
+        !visitsTreatmentPlansPermissions.canMutateVisitForDentist(
+          targetVisit.dentistId
+        )
+      ) {
         return;
       }
 
@@ -1370,7 +1358,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       });
     },
     [
-      clinical,
+      visitsTreatmentPlansPermissions,
       selectedVisitId,
       visits,
       patientId,
@@ -1378,6 +1366,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       defaultDentistId,
       treatmentsCatalogMap,
       sessionPriceOverridesByVisitId,
+      patientDefaultDentition,
       useVisits
     ]
   );
@@ -1524,19 +1513,32 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     (visitId: string, body: Partial<UpdateVisitRequest>) => {
       const visitRow = visits.find((v) => v.id === visitId);
       if (visitRow) {
-        if (!clinical.canMutateVisitForDentist(visitRow.dentistId)) {
+        if (
+          !visitsTreatmentPlansPermissions.canMutateVisitForDentist(
+            visitRow.dentistId
+          )
+        ) {
           return;
         }
 
         const nextDentistId =
-          typeof body.dentistId === 'string' ? body.dentistId : visitRow.dentistId;
+          typeof body.dentistId === 'string'
+            ? body.dentistId
+            : visitRow.dentistId;
 
-        if (body.dentistId !== undefined && body.dentistId !== visitRow.dentistId) {
-          if (!clinical.canChangeAssignedDentist) {
+        if (
+          body.dentistId !== undefined &&
+          body.dentistId !== visitRow.dentistId
+        ) {
+          if (!visitsTreatmentPlansPermissions.canChangeAssignedDentist) {
             return;
           }
 
-          if (!clinical.canMutateVisitForDentist(nextDentistId)) {
+          if (
+            !visitsTreatmentPlansPermissions.canMutateVisitForDentist(
+              nextDentistId
+            )
+          ) {
             return;
           }
         }
@@ -1544,13 +1546,18 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
       applyVisitUpdate(visitId, body);
     },
-    [applyVisitUpdate, clinical, visits]
+    [applyVisitUpdate, visitsTreatmentPlansPermissions, visits]
   );
 
   const handleDeleteVisit = useCallback(
     (visitId: string) => {
       const visitRow = visits.find((v) => v.id === visitId);
-      if (visitRow && !clinical.canDeleteVisitForDentist(visitRow.dentistId)) {
+      if (
+        visitRow &&
+        !visitsTreatmentPlansPermissions.canDeleteVisitForDentist(
+          visitRow.dentistId
+        )
+      ) {
         return;
       }
 
@@ -1601,11 +1608,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         return next;
       });
     },
-    [
-      clinical,
-      selectedVisitId,
-      visits
-    ]
+    [visitsTreatmentPlansPermissions, selectedVisitId, visits]
   );
 
   const handleCreateVisit = useCallback(
@@ -1613,7 +1616,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       const branchId = defaultBranchId;
       const dentistId = defaultDentistId;
       if (!branchId || !dentistId) return;
-      if (!clinical.canView || !clinical.canCreateEditForDentist(dentistId)) return;
+      if (
+        !visitsTreatmentPlansPermissions.canView ||
+        !visitsTreatmentPlansPermissions.canCreateEditForDentist(dentistId)
+      )
+        return;
 
       const tempId = generateTempId();
       visitRenderIdsRef.current.set(tempId, tempId);
@@ -1643,7 +1650,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
               treatmentPlanId: options?.treatmentPlanId ?? null,
               treatmentPriceOverrides: {},
               scheduledAt,
-              endTime
+              endTime,
+              dentition: patientDefaultDentition
             }
           }
         ]
@@ -1652,7 +1660,14 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
       return { tempId, scheduledAt, endTime };
     },
-    [patientId, clinical, defaultBranchId, defaultDentistId, useVisits]
+    [
+      patientId,
+      visitsTreatmentPlansPermissions,
+      defaultBranchId,
+      defaultDentistId,
+      patientDefaultDentition,
+      useVisits
+    ]
   );
 
   useEffect(() => {
@@ -1974,6 +1989,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     allPatientVisits,
     selectedVisitId,
     selectedVisit,
+    activeDentition,
     getVisitRenderId,
     selectVisit: handleSelectVisit,
     createVisit: handleCreateVisit,
