@@ -1,0 +1,67 @@
+import type { Value } from 'convex/values';
+import type { Doc } from '../_generated/dataModel';
+import type { QueryCtx } from '../_generated/server';
+export declare const SUBSCRIPTION_PLAN_IDS: readonly ["STARTER", "PROFESSIONAL", "ENTERPRISE"];
+export declare const SUBSCRIPTION_STATUS_IDS: readonly ["active", "trialing", "past_due", "canceled", "incomplete", "incomplete_expired", "unpaid", "paused"];
+export declare const SUBSCRIPTION_SOURCE_IDS: readonly ["system_trial", "owner_trial", "manual", "stripe", "admin"];
+export declare const SUBSCRIPTION_TRANSITION_KIND_IDS: readonly ["trial_expiry", "period_end"];
+export type SubscriptionPlanId = (typeof SUBSCRIPTION_PLAN_IDS)[number];
+export type SubscriptionStatusId = (typeof SUBSCRIPTION_STATUS_IDS)[number];
+export type SubscriptionSourceId = (typeof SUBSCRIPTION_SOURCE_IDS)[number];
+export type SubscriptionTransitionKind = (typeof SUBSCRIPTION_TRANSITION_KIND_IDS)[number];
+export type SubscriptionStateId = SubscriptionStatusId | 'none';
+export interface ClinicSubscriptionInfo {
+    clinicId: string;
+    plan: SubscriptionPlanId;
+    status: SubscriptionStateId;
+    billingReferenceId: string | null;
+    trialEnd: string | null;
+    periodEnd: string | null;
+    cancelAtPeriodEnd: boolean;
+    stripeSubscriptionId: string | null;
+    isTrialExpired: boolean;
+    isInGracePeriod: boolean;
+    gracePeriodEnd: string | null;
+    hasAccess: boolean;
+}
+export interface SubscriptionPlanCatalogItem {
+    id: SubscriptionPlanId;
+    name: string;
+    trialDays: number;
+}
+export declare const subscriptionPlanValidator: import("convex/values").Validator<"STARTER" | "PROFESSIONAL" | "ENTERPRISE", "required", never>;
+export declare const subscriptionStatusValidator: import("convex/values").Validator<"active" | "trialing" | "past_due" | "canceled" | "incomplete" | "incomplete_expired" | "unpaid" | "paused", "required", never>;
+export declare const subscriptionSourceValidator: import("convex/values").Validator<"system_trial" | "owner_trial" | "manual" | "stripe" | "admin", "required", never>;
+export declare const subscriptionTransitionKindValidator: import("convex/values").Validator<"trial_expiry" | "period_end", "required", never>;
+export declare const DEFAULT_STARTER_TRIAL_PLAN: SubscriptionPlanId;
+export declare const DEFAULT_MANUAL_BILLING_CYCLE_DAYS = 30;
+export declare const TRIAL_DAYS_BY_PLAN: Record<SubscriptionPlanId, number>;
+export declare const SUBSCRIPTION_PLANS: readonly SubscriptionPlanCatalogItem[];
+export declare function toMsFromDays(days: number): number;
+export declare function calculateBillingPeriodEndTimestamp(startTimestamp: number, days?: number): number;
+export declare function calculateTrialEndTimestamp(plan: SubscriptionPlanId, startTimestamp: number): number;
+export declare function getCurrentClinicSubscription(ctx: Pick<QueryCtx, 'db'>, clinicId: Doc<'clinics'>['_id']): Promise<{
+    _id: import("convex/values").GenericId<"clinicSubscriptions">;
+    _creationTime: number;
+    stripeSubscriptionId?: string | undefined;
+    trialStartedAt?: number | undefined;
+    trialEndsAt?: number | undefined;
+    periodEndsAt?: number | undefined;
+    gracePeriodEndsAt?: number | undefined;
+    transitionKind?: "trial_expiry" | "period_end" | undefined;
+    scheduledTransitionId?: string | undefined;
+    lastTransitionAt?: number | undefined;
+    deactivatedAt?: number | undefined;
+    createdAt: number;
+    updatedAt: number;
+    clinicId: import("convex/values").GenericId<"clinics">;
+    status: "active" | "trialing" | "past_due" | "canceled" | "incomplete" | "incomplete_expired" | "unpaid" | "paused";
+    plan: "STARTER" | "PROFESSIONAL" | "ENTERPRISE";
+    source: "system_trial" | "owner_trial" | "manual" | "stripe" | "admin";
+    version: number;
+    cancelAtPeriodEnd: boolean;
+    trialConsumedPlans: ("STARTER" | "PROFESSIONAL" | "ENTERPRISE")[];
+} | null>;
+export declare function buildClinicSubscriptionInfo(ctx: Pick<QueryCtx, 'db'>, clinic: Doc<'clinics'>, currentTimestamp: number): Promise<ClinicSubscriptionInfo>;
+export declare function mergeConsumedTrialPlans(consumedPlans: readonly SubscriptionPlanId[] | undefined, nextPlan: SubscriptionPlanId): SubscriptionPlanId[];
+export declare function isSubscriptionPlanId(value: Value): value is SubscriptionPlanId;

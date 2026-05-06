@@ -1,0 +1,113 @@
+import type { Doc, Id } from '../../_generated/dataModel';
+import type { MutationCtx, QueryCtx } from '../../_generated/server';
+import { AppError, ERROR_CODES } from '../../lib/errors';
+import { PERMISSIONS } from '../../lib/rbac/constants';
+import { hasPermission } from './permissions';
+
+type ReadCtx = Pick<QueryCtx | MutationCtx, 'db'>;
+
+export interface PatientAccessCtx extends ReadCtx {
+  clinicId: Id<'clinics'>;
+  userId: Id<'users'>;
+  permissions: ReadonlySet<string>;
+  dentistId: Id<'dentists'> | null;
+}
+
+export function canReadAllPatients(ctx: {
+  permissions: ReadonlySet<string>;
+}): boolean {
+  return hasPermission(ctx.permissions, PERMISSIONS.PATIENTS_READ_ALL);
+}
+
+export function isPatientCreatedByUser(
+  patient: Doc<'patients'>,
+  userId: Id<'users'>
+): boolean {
+  return patient.createdByUserId === userId;
+}
+
+async function getDentistPatientIds(
+  ctx: Pick<PatientAccessCtx, 'db' | 'clinicId' | 'dentistId'>
+): Promise<Set<Id<'patients'>>> {
+  if (ctx.dentistId === null) {
+    return new Set();
+  }
+
+  const visits = await ctx.db
+    .query('visits')
+    .withIndex('by_dentist', (q) => q.eq('dentistId', ctx.dentistId!))
+    .collect();
+
+  return new Set(
+    visits
+      .filter(
+        (visit) =>
+          visit.clinicId === ctx.clinicId && visit.deletedAt === undefined
+      )
+      .map((visit) => visit.patientId)
+  );
+}
+
+export async function filterAccessiblePatients<
+  TPatient extends Doc<'patients'>
+>(
+  ctx: PatientAccessCtx,
+  patients: readonly TPatient[]
+): Promise<TPatient[]> {
+  if (canReadAllPatients(ctx)) {
+    return [...patients];
+  }
+
+  const dentistPatientIds = await getDentistPatientIds(ctx);
+
+  return patients.filter(
+    (patient) =>
+      isPatientCreatedByUser(patient, ctx.userId) ||
+      dentistPatientIds.has(patient._id)
+  );
+}
+
+export async function canAccessPatient(
+  ctx: PatientAccessCtx,
+  patient: Doc<'patients'>
+): Promise<boolean> {
+  if (patient.clinicId !== ctx.clinicId) {
+    return false;
+  }
+  if (canReadAllPatients(ctx) || isPatientCreatedByUser(patient, ctx.userId)) {
+    return true;
+  }
+  if (ctx.dentistId === null) {
+    return false;
+  }
+
+  const visits = await ctx.db
+    .query('visits')
+    .withIndex('by_patient', (q) => q.eq('patientId', patient._id))
+    .collect();
+
+  return visits.some(
+    (visit) =>
+      visit.clinicId === ctx.clinicId &&
+      visit.deletedAt === undefined &&
+      visit.dentistId === ctx.dentistId
+  );
+}
+
+export async function requireAccessiblePatient(
+  ctx: PatientAccessCtx,
+  patientId: Id<'patients'>
+): Promise<Doc<'patients'>> {
+  const patient = await ctx.db.get(patientId);
+  if (
+    !patient ||
+    patient.clinicId !== ctx.clinicId ||
+    patient.deletedAt !== undefined ||
+    !(await canAccessPatient(ctx, patient))
+  ) {
+    throw new AppError(ERROR_CODES.PATIENT_NOT_FOUND);
+  }
+
+  return patient;
+}
+

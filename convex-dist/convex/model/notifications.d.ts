@@ -1,0 +1,101 @@
+import { type Value } from 'convex/values';
+import type { Id } from '../_generated/dataModel';
+import type { MutationCtx, QueryCtx } from '../_generated/server';
+export declare const notificationContextIdValidator: import("convex/values").VUnion<string | null, [import("convex/values").VString<string, "required">, import("convex/values").VNull<null, "required">], "required", never>;
+export declare const notificationCreateFields: {
+    readonly clinicId: import("convex/values").VUnion<import("convex/values").GenericId<"clinics"> | null, [import("convex/values").VId<import("convex/values").GenericId<"clinics">, "required">, import("convex/values").VNull<null, "required">], "required", never>;
+    readonly actorUserId: import("convex/values").VUnion<import("convex/values").GenericId<"users"> | null, [import("convex/values").VId<import("convex/values").GenericId<"users">, "required">, import("convex/values").VNull<null, "required">], "required", never>;
+    readonly type: import("convex/values").VString<string, "required">;
+    readonly title: import("convex/values").VString<string, "required">;
+    readonly body: import("convex/values").VUnion<string | null, [import("convex/values").VString<string, "required">, import("convex/values").VNull<null, "required">], "required", never>;
+    readonly actionUrl: import("convex/values").VUnion<string | null, [import("convex/values").VString<string, "required">, import("convex/values").VNull<null, "required">], "required", never>;
+    readonly entityType: import("convex/values").VUnion<string | null, [import("convex/values").VString<string, "required">, import("convex/values").VNull<null, "required">], "required", never>;
+    readonly entityId: import("convex/values").VUnion<string | null, [import("convex/values").VString<string, "required">, import("convex/values").VNull<null, "required">], "required", never>;
+};
+export type NotificationMetadata = Record<string, Value>;
+export type NotificationCreateInput = {
+    userId: Id<'users'>;
+    clinicId: Id<'clinics'> | null;
+    actorUserId: Id<'users'> | null;
+    type: string;
+    title: string;
+    body: string | null;
+    actionUrl: string | null;
+    entityType: string | null;
+    entityId: string | null;
+    metadata?: NotificationMetadata | null;
+    groupKey?: string | null;
+};
+type NotificationWriterCtx = Pick<MutationCtx, 'db'>;
+type NotificationReaderCtx = Pick<QueryCtx | MutationCtx, 'db'>;
+export declare function uniqueNotificationUserIds(userIds: readonly Id<'users'>[]): Id<'users'>[];
+export declare function createNotification(ctx: NotificationWriterCtx, input: NotificationCreateInput): Promise<import("convex/values").GenericId<"notifications"> | null>;
+export declare function createNotificationsForUsers(ctx: NotificationWriterCtx, input: Omit<NotificationCreateInput, 'userId'> & {
+    userIds: readonly Id<'users'>[];
+}): Promise<Id<"notifications">[]>;
+export declare const FIVE_MINUTES_MS: number;
+export type VisitShiftInput = {
+    userId: Id<'users'>;
+    clinicId: Id<'clinics'>;
+    actorUserId: Id<'users'> | null;
+    visitId: Id<'visits'>;
+    patientName: string;
+    patientId: Id<'patients'>;
+    previousScheduledAt: number | null;
+    nextScheduledAt: number | null;
+};
+export declare function buildShiftGroupKey(userId: Id<'users'>): string;
+export declare function upsertVisitShiftNotification(ctx: NotificationWriterCtx, input: VisitShiftInput): Promise<Id<'notifications'> | null>;
+export declare function listClinicAdminUserIds(ctx: NotificationReaderCtx, clinicId: Id<'clinics'>): Promise<Id<'users'>[]>;
+export type StaffChangeInput = {
+    clinicId: Id<'clinics'>;
+    actorUserId: Id<'users'> | null;
+    affectedUserId: Id<'users'>;
+    affectedUserName: string;
+    roleName: string | null;
+    changeType: 'added' | 'removed';
+};
+export declare function notifyClinicAdminsOfStaffChange(ctx: NotificationWriterCtx, input: StaffChangeInput): Promise<void>;
+export type PaymentNotifyInput = {
+    userId: Id<'users'>;
+    clinicId: Id<'clinics'>;
+    actorUserId: Id<'users'> | null;
+    paymentId: Id<'payments'>;
+    invoiceId: Id<'invoices'>;
+    patientId: Id<'patients'>;
+    patientName: string;
+    amount: number;
+    commissionRate: number;
+    clinicCurrency: string;
+};
+export declare function notifyPaymentReceived(ctx: NotificationWriterCtx, input: PaymentNotifyInput): Promise<Id<'notifications'> | null>;
+export type VisitAssignedInput = {
+    userId: Id<'users'>;
+    clinicId: Id<'clinics'>;
+    actorUserId: Id<'users'> | null;
+    visitId: Id<'visits'>;
+    patientId: Id<'patients'>;
+    patientName: string;
+    scheduledAt: number | null;
+};
+export declare function notifyVisitAssigned(ctx: NotificationWriterCtx, input: VisitAssignedInput): Promise<Id<'notifications'> | null>;
+export type VisitCancelledInput = {
+    userId: Id<'users'>;
+    clinicId: Id<'clinics'>;
+    actorUserId: Id<'users'> | null;
+    visitId: Id<'visits'>;
+    patientId: Id<'patients'>;
+    patientName: string;
+    cancellationKind: 'cancelled' | 'no_show';
+};
+export declare function notifyVisitCancelledByOther(ctx: NotificationWriterCtx, input: VisitCancelledInput): Promise<Id<'notifications'> | null>;
+export type ClinicInvitedInput = {
+    userId: Id<'users'>;
+    clinicId: Id<'clinics'>;
+    inviterUserId: Id<'users'>;
+    inviterName: string;
+    clinicName: string;
+    roleName: string | null;
+};
+export declare function notifyClinicInvited(ctx: NotificationWriterCtx, input: ClinicInvitedInput): Promise<Id<'notifications'> | null>;
+export {};

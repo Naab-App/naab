@@ -6,9 +6,10 @@ import { resolve } from 'node:path';
 const OPENAPI_FILE = process.env.OPENAPI_FILE;
 const OPENAPI_URL =
   process.env.OPENAPI_URL || 'http://localhost:5050/api/openapi.json';
-const FALLBACK_FILE = resolve(import.meta.dir, '../../naab-be/openapi.json');
+const REPO_ROOT_OPENAPI = resolve(import.meta.dir, '../openapi.json');
 const OPENAPI_INPUT =
-  OPENAPI_FILE ?? (existsSync(FALLBACK_FILE) ? FALLBACK_FILE : OPENAPI_URL);
+  OPENAPI_FILE ??
+  (existsSync(REPO_ROOT_OPENAPI) ? REPO_ROOT_OPENAPI : OPENAPI_URL);
 const API_TYPES_PATH = './src/@types/generated/api.ts';
 const PERMISSIONS_TYPES_PATH = './src/@types/generated/permissions.ts';
 

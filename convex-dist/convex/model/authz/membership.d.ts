@@ -1,0 +1,11 @@
+import type { Doc, Id } from '../../_generated/dataModel';
+import type { MutationCtx, QueryCtx } from '../../_generated/server';
+type ReadCtx = QueryCtx | MutationCtx;
+export type MemberStatus = 'active' | 'pending';
+export declare function getMemberStatus(member: Doc<'clinicMembers'>): MemberStatus;
+export declare function isPendingMember(member: Doc<'clinicMembers'>): boolean;
+export declare function isActiveMember(member: Doc<'clinicMembers'>): boolean;
+export declare function loadMember(ctx: ReadCtx, userId: Id<'users'>, clinicId: Id<'clinics'>): Promise<Doc<'clinicMembers'> | null>;
+export declare function loadClinicMemberById(ctx: ReadCtx, clinicId: Id<'clinics'>, memberId: Id<'clinicMembers'>): Promise<Doc<'clinicMembers'> | null>;
+export declare function requireMember(ctx: ReadCtx, clinicId: Id<'clinics'>): Promise<Doc<'clinicMembers'>>;
+export {};

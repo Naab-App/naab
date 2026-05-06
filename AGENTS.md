@@ -6,7 +6,11 @@
 
 Naab is a dental clinic management SPA (React 19 + Vite 7 + TypeScript). This is a **frontend-only** repository; the backend (`naab-be`) is a separate project. See `.cursor/rules/global.mdc` for all coding conventions.
 
-### Quick Reference
+The `convex/` directory is a **snapshot** of `naab-be-convex/convex` (runtime `api.js` for Vite + sources for type emit). TypeScript resolves **`@convex-be/*` against `convex-dist/convex/*`** so the app does not typecheck the full backend tree in the main program.
+
+- After backend Convex changes: run **`bun run sync:convex`** (from the machine that has `naab-be-convex`; set `CONVEX_BE_CONVEX_DIR` if it is not a sibling of this repo). Commit updated `convex/` and `convex-dist/`.
+- If you only adjusted FE patches under `convex/` manually, **`bun run emit:convex-types`** refreshes `convex-dist/` and copies `_generated` into `convex-dist/convex/_generated`.
+- Keep **`src/lib/shared/errors.ts`** aligned with backend `ERROR_CODES` when adding new codes (also update the monorepo `shared/errors.ts` in `Naab/shared` if you still use that for other packages).
 
 | Task         | Command                   |
 | ------------ | ------------------------- |
@@ -18,6 +22,8 @@ Naab is a dental clinic management SPA (React 19 + Vite 7 + TypeScript). This is
 | Format check | `bun run format:check`    |
 | All checks   | `bun run check`           |
 | Build        | `bun run build`           |
+| Sync Convex from BE | `bun run sync:convex` |
+| Emit Convex `convex-dist` only | `bun run emit:convex-types` |
 
 ### Environment Variables
 

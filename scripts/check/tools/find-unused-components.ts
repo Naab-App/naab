@@ -89,7 +89,7 @@ function resolveImportPath(
 
   if (specifier.startsWith('@shared/')) {
     return resolveFromBase(
-      join(repoRoot, '..', 'shared', specifier.slice('@shared/'.length)),
+      join(repoRoot, 'src', 'lib', 'shared', specifier.slice('@shared/'.length)),
       codeFiles
     );
   }

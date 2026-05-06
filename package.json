@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "tsc": "tsc --noEmit --pretty",
     "check": "bun run scripts/check/index.ts",
+    "emit:convex-types": "bunx tsc -p tsconfig.convex-emit.json && bun run scripts/copy-convex-generated-to-dist.ts",
+    "sync:convex": "bun run scripts/sync-convex-from-be.ts",
     "find:unused-exports": "bun run scripts/check/tools/find-unused-exports.ts",
     "fix:unused-exports": "bun run scripts/check/tools/remove-unused-exports.ts",
     "prepare": "husky"
@@ -74,6 +76,7 @@
     "zustand": "^5.0.12"
   },
   "devDependencies": {
+    "@aws-sdk/client-sesv2": "^3.1032.0",
     "@eslint/js": "^10.0.1",
     "@tanstack/devtools-event-client": "^0.4.3",
     "@trivago/prettier-plugin-sort-imports": "^6.0.2",
@@ -85,6 +88,7 @@
     "@vitejs/plugin-react": "^6.0.1",
     "babel-plugin-react-compiler": "^1.0.0",
     "baseline-browser-mapping": "^2.10.24",
+    "convex-helpers": "0.1.114",
     "eslint": "^10.2.1",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-import": "^2.32.0",
@@ -102,7 +106,8 @@
     "vite": "^8.0.10",
     "vite-plugin-compression2": "^2.5.3",
     "vite-plugin-pwa": "^1.2.0",
-    "wawoff2": "^2.0.1"
+    "wawoff2": "^2.0.1",
+    "xlsx": "0.18.5"
   },
   "overrides": {
     "@types/react": "^19.2.14",

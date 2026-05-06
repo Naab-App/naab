@@ -18,7 +18,6 @@
     "src/@types/core/**/*.ts",
     "src/@types/pages/**/*.ts",
     "src/@types/generated/permissions.ts",
-    "../shared/**/*.ts",
     "src/stores/**/*.ts",
     "src/schemas/**/*.ts",
     "src/integrations/**/*.ts",
@@ -47,9 +46,9 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "paths": {
-      "@convex-be/*": ["../naab-be-convex/convex/*"],
+      "@convex-be/*": ["./convex-dist/convex/*"],
       "@/*": ["./src/*"],
-      "@shared/*": ["../shared/*"],
+      "@shared/*": ["./src/lib/shared/*"],
       "sonner": ["./src/components/ui/sonner.tsx"],
       "sonner-original": ["./node_modules/sonner/dist/index.d.ts"]
     }

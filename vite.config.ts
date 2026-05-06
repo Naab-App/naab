@@ -146,9 +146,7 @@ export default defineConfig(({ mode }) => {
       alias: [
         {
           find: '@convex-be',
-          replacement: fileURLToPath(
-            new URL('../naab-be-convex/convex', import.meta.url)
-          )
+          replacement: fileURLToPath(new URL('./convex', import.meta.url))
         },
         {
           find: /^sonner$/,
@@ -164,7 +162,9 @@ export default defineConfig(({ mode }) => {
         },
         {
           find: '@shared',
-          replacement: fileURLToPath(new URL('../shared', import.meta.url))
+          replacement: fileURLToPath(
+            new URL('./src/lib/shared', import.meta.url)
+          )
         },
         {
           find: '@',
