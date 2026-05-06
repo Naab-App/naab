@@ -1,8 +1,9 @@
 /**
- * Shared error codes for Convex backend typings (vendored in `convex/`) and the frontend.
+ * Shared error codes used by `naab-be-convex` and `naab-fe`.
  *
- * Keep in sync with `naab-be-convex` usage of `AppError` / `ERROR_CODES`. The backend repo
- * should mirror this list (or consume a published shared package) so codes stay aligned.
+ * Zero runtime dependencies so this file can live at `/Naab/shared/` without
+ * its own `node_modules`. Only the `code` is sent over the wire; the
+ * frontend owns the mapping from code to localized copy.
  */
 export const ERROR_CODES = {
   // ── Auth ─────────────────────────────────────────────────────────
