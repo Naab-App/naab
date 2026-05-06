@@ -74,11 +74,10 @@ type CreateSplitPaymentRequest = UnbrandConvexIds<
   FunctionArgs<typeof api.payments.createSplit>
 >;
 
-export interface AddInvoiceSplitPaymentRequest
-  extends Omit<
-    CreateSplitPaymentRequest,
-    'clinicId' | 'invoiceId' | 'paidByPatientId' | 'entries'
-  > {
+export interface AddInvoiceSplitPaymentRequest extends Omit<
+  CreateSplitPaymentRequest,
+  'clinicId' | 'invoiceId' | 'paidByPatientId' | 'entries'
+> {
   paidByPatientId?: string;
   entries: Array<{
     amount: number | string;

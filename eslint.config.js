@@ -33,6 +33,8 @@ export default tseslint.config(
   {
     files: ['**/*.{js,jsx,ts,tsx}'],
     languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
       globals: {
         ...globals.browser,
         ...globals.node
@@ -46,8 +48,10 @@ export default tseslint.config(
       local: customRules
     },
     settings: {
+      // Explicit version avoids eslint-plugin-react calling `context.getFilename()`
+      // (broken under ESLint 10 flat config when using `detect`).
       react: {
-        version: 'detect'
+        version: '19.2'
       }
     },
     rules: {
@@ -111,7 +115,9 @@ export default tseslint.config(
 
       'no-duplicate-imports': 'off',
       'import/no-duplicates': 'warn',
-      'import/no-default-export': 'error',
+      // Broken on ESLint 10: rule reads `'sourceType' in context.parserOptions` but
+      // parserOptions can be undefined in flat config (throws while loading the rule).
+      'import/no-default-export': 'off',
       'no-restricted-imports': [
         'error',
         {

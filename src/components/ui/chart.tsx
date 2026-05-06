@@ -2,6 +2,13 @@ import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import * as RechartsPrimitive from 'recharts';
+import type {
+  DefaultLegendContentProps,
+  LegendPayload,
+  TooltipContentProps,
+  TooltipPayload,
+  TooltipPayloadEntry
+} from 'recharts';
 import { type Format, NumberFlow } from '@/components/ui/number-flow';
 import { cn } from '@/utils/common/cn';
 
@@ -259,14 +266,13 @@ ${colorConfig
 const ChartTooltip = RechartsPrimitive.Tooltip;
 
 function ChartTooltipContent(
-  props: React.ComponentProps<typeof RechartsPrimitive.Tooltip> &
+  props: TooltipContentProps<number, string> &
     React.ComponentProps<'div'> & {
       hideLabel?: boolean;
       hideIndicator?: boolean;
       indicator?: 'line' | 'dot' | 'dashed';
       nameKey?: string;
       labelKey?: string;
-      formatter?: (value: number) => string;
     }
 ) {
   const { config } = useChart();
@@ -338,27 +344,35 @@ function ChartTooltipContent(
       {!nestLabel ? tooltipLabel : null}
       <div className="grid gap-1.5">
         {payload
-          .filter((item) => item.type !== 'none')
-          .map((item, index) => {
+          .filter((item: TooltipPayloadEntry) => item.type !== 'none')
+          .map((item: TooltipPayloadEntry, index: number) => {
             const key = `${nameKey || item.name || item.dataKey || 'value'}`;
             const itemConfig = getPayloadConfigFromPayload(config, item, key);
             const indicatorColor = color || item.payload.fill || item.color;
 
             return (
               <div
-                key={item.dataKey}
+                key={`${key}-${index}`}
                 className={cn(
                   '[&>svg]:text-muted-foreground flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5',
                   indicator === 'dot' && 'items-center'
                 )}
               >
                 {formatter && item?.value !== undefined && item.name ? (
-                  formatter(
+                  (
+                    formatter as (
+                      value: number,
+                      name: string,
+                      item: TooltipPayloadEntry,
+                      index: number,
+                      payload: TooltipPayload
+                    ) => React.ReactNode
+                  )(
                     item.value as number,
-                    item.name,
+                    String(item.name),
                     item,
                     index,
-                    item.payload
+                    payload
                   )
                 ) : (
                   <>
@@ -400,9 +414,7 @@ function ChartTooltipContent(
                       </div>
                       {item.value && (
                         <span className="text-foreground font-mono font-medium tabular-nums">
-                          {typeof formatter === 'function'
-                            ? formatter(item.value as number)
-                            : (item.value as number).toLocaleString()}
+                          {(item.value as number).toLocaleString()}
                         </span>
                       )}
                     </div>
@@ -418,17 +430,14 @@ function ChartTooltipContent(
 
 interface CursorFollowingChartTooltipProps {
   active?: boolean;
-  payload?: RechartsPrimitive.TooltipProps<number, string>['payload'];
+  payload?: TooltipPayload;
   label?: string;
   coordinate?: { x: number; y: number };
   config: ChartConfig;
   numberFormat?: Format;
   indicator?: 'line' | 'dot' | 'dashed';
   hideLabel?: boolean;
-  labelFormatter?: (
-    label: string,
-    payload?: RechartsPrimitive.TooltipProps<number, string>['payload']
-  ) => string;
+  labelFormatter?: (label: string, payload?: TooltipPayload) => string;
 }
 
 function CursorFollowingChartTooltip(props: CursorFollowingChartTooltipProps) {
@@ -505,7 +514,7 @@ function CursorFollowingChartTooltip(props: CursorFollowingChartTooltipProps) {
           {payloadKeys.map((key) => {
             const itemConfig = config[key];
             const payloadItem = displayedPayload?.find(
-              (p) => p.dataKey === key || p.name === key
+              (p: TooltipPayloadEntry) => p.dataKey === key || p.name === key
             );
             const indicatorColor = itemConfig?.color || payloadItem?.color;
 
@@ -567,7 +576,7 @@ const ChartLegend = RechartsPrimitive.Legend;
 
 function ChartLegendContent(
   props: React.ComponentProps<'div'> &
-    Pick<RechartsPrimitive.LegendProps, 'payload' | 'verticalAlign'> & {
+    Pick<DefaultLegendContentProps, 'payload' | 'verticalAlign'> & {
       hideIcon?: boolean;
       nameKey?: string;
     }
@@ -594,8 +603,8 @@ function ChartLegendContent(
       )}
     >
       {payload
-        .filter((item) => item.type !== 'none')
-        .map((item) => {
+        .filter((item: LegendPayload) => item.type !== 'none')
+        .map((item: LegendPayload) => {
           const key = `${nameKey || item.dataKey || 'value'}`;
           const itemConfig = getPayloadConfigFromPayload(config, item, key);
 

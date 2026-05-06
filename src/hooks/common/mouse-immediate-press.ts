@@ -54,7 +54,9 @@ export function useMouseImmediatePress() {
         skipNextClickRef.current = true;
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
-        } catch {}
+        } catch {
+          void 0;
+        }
         onPress(event);
       };
 

@@ -105,7 +105,9 @@ export function AuthGoogleButton(props: AuthGoogleButtonProps) {
               shape="rectangular"
               logo_alignment="left"
               width="400"
-              locale={getGoogleLocale(i18n.language)}
+              {...{
+                locale: getGoogleLocale(i18n.language)
+              }}
             />
           </div>
         ) : null}

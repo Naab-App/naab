@@ -62,6 +62,7 @@ export function useSignUp() {
     try {
       await signOut();
     } catch {
+      void 0;
     } finally {
       clearConvexAuthSession();
     }

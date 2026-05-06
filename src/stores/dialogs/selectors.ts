@@ -63,7 +63,7 @@ export async function openCreateVisitWithValidation(
     }
   };
 
-  let hasPatients = false;
+  let hasPatients: boolean;
   try {
     const patients = await convexClient.query(
       convexApi.patients.list,
@@ -90,7 +90,7 @@ export async function openCreateVisitWithValidation(
   }
 
   const branchParams = { page: 1, limit: 100, isActive: true as const };
-  let hasBranches = false;
+  let hasBranches: boolean;
   try {
     const branches = await branchFunctions.getBranches(branchParams);
     hasBranches = branches.data.length > 0;

@@ -16,10 +16,7 @@ export function DataTablePageJumpDialog() {
       maxWidth="md:max-w-[220px]"
       bodyClassName="py-4"
     >
-      <form
-        onSubmit={dataTablePageJumpDialog.handleSubmit}
-        className="px-4"
-      >
+      <form onSubmit={dataTablePageJumpDialog.handleSubmit} className="px-4">
         <Input
           ref={dataTablePageJumpDialog.inputRef}
           type="number"
