@@ -1,12 +1,12 @@
-import {
-  hooks as invoiceHooks,
-  type InvoiceListItem
-} from '@/lib/convex/data/invoices';
 import { useState } from 'react';
-import { useEntityDialogState } from '@/hooks/common/entity-dialog-state';
+import {
+  type InvoiceListItem,
+  hooks as invoiceHooks
+} from '@/lib/convex/data/invoices';
 import { handleAppError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useEntityDialogState } from '@/hooks/common/entity-dialog-state';
 
 export type UseDeleteInvoiceDialogHook = ReturnType<
   typeof useDeleteInvoiceDialog

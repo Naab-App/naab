@@ -1,11 +1,11 @@
 import { lazy } from 'react';
-import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
-import type { ColumnSettingsResultHook } from '@/hooks/common/column-settings';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import {
   DynamicPopoverContent,
   DynamicPopoverPanel
 } from '@/components/ui/dynamic-popover/dynamic-popover-content';
+import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
+import type { ColumnSettingsResultHook } from '@/hooks/common/column-settings';
 
 const LazyAdvancedFilterPanelContent = lazy(() =>
   import('@/components/common/data-table/advanced-filters/advanced-filter-panel-content').then(

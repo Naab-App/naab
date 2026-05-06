@@ -1,8 +1,8 @@
 import {
-  dehydrate,
-  hydrate,
   type DehydratedState,
-  type QueryClient
+  type QueryClient,
+  dehydrate,
+  hydrate
 } from '@tanstack/react-query';
 
 const DB_NAME = 'naab-offline-cache';

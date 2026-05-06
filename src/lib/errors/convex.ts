@@ -1,6 +1,6 @@
 import { i18n } from '@/integrations/i18n/config';
-import { handleAppError } from '@/lib/errors/handle-app-error';
 import { DEFAULT_ERROR_MESSAGE } from '@/lib/errors/catalog';
+import { handleAppError } from '@/lib/errors/handle-app-error';
 import type { AppErrorMessageMetadata } from '@/lib/errors/types';
 import { ERROR_CODES, type ErrorCode, isKnownErrorCode } from '@shared/errors';
 import { ConvexError } from 'convex/values';

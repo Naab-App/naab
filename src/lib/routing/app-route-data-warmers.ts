@@ -623,7 +623,9 @@ export function warmScheduleRouteData(queryClient: QueryClient): Promise<void> {
   ]);
 }
 
-export function warmStockNewRouteData(_queryClient: QueryClient): Promise<void> {
+export function warmStockNewRouteData(
+  _queryClient: QueryClient
+): Promise<void> {
   return Promise.resolve();
 }
 

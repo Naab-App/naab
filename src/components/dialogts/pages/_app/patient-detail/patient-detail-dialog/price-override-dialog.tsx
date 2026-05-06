@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+
 const MAX_PRICE = 99999;
 
 interface PriceOverrideDialogProps {

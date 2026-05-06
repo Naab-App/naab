@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
+
 interface EditClinicNameDialogProps {
   clinic: ClinicSettingsHook;
 }

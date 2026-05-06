@@ -1,4 +1,4 @@
-import { useId, useState, type ChangeEvent } from 'react';
+import { type ChangeEvent, useId, useState } from 'react';
 import { FloppyDiskIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
@@ -20,10 +20,8 @@ export function SaveFilterDialog(props: SaveFilterDialogProps) {
   const [name, setName] = useState(props.initialName ?? '');
   const nameInputId = useId();
   const trimmedName = name.trim();
-  const exceedsMaxLength =
-    trimmedName.length > FILTER_NAME_MAX_LENGTH;
-  const canSave =
-    trimmedName.length > 0 && !exceedsMaxLength;
+  const exceedsMaxLength = trimmedName.length > FILTER_NAME_MAX_LENGTH;
+  const canSave = trimmedName.length > 0 && !exceedsMaxLength;
 
   const handleOpenChange = (open: boolean) => {
     if (open) {
@@ -37,6 +35,7 @@ export function SaveFilterDialog(props: SaveFilterDialogProps) {
     if (next.length > FILTER_NAME_MAX_LENGTH) {
       if (next.length < name.length) {
         setName(next);
+
         return;
       }
       next = next.slice(0, FILTER_NAME_MAX_LENGTH);

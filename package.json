@@ -13,7 +13,7 @@
     "sync:convex": "bun run scripts/sync-convex-from-be.ts",
     "find:unused-exports": "bun run scripts/check/tools/find-unused-exports.ts",
     "fix:unused-exports": "bun run scripts/check/tools/remove-unused-exports.ts",
-    "prepare": "husky"
+    "prepare": "husky && node scripts/tooling/patch-eslint-plugin-import-eslint10.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",

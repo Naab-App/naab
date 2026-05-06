@@ -171,7 +171,9 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
               {formatDateTime(i18n.language, payment.paymentDate)}
             </TableCell>
             <TableCell className="text-[15px] py-3 text-text-primary max-w-48 min-w-0 overflow-hidden">
-              <TruncateText className="w-auto min-w-0 max-w-48">{payment.paidByPatientName}</TruncateText>
+              <TruncateText className="w-auto min-w-0 max-w-48">
+                {payment.paidByPatientName}
+              </TruncateText>
             </TableCell>
             <TableCell className="text-[15px] py-3 text-text-primary font-medium">
               {formatCurrency(payment.amount)}

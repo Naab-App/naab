@@ -3,8 +3,10 @@ import {
   setClientLogoutState,
   waitForAuthenticatedConvexAuthSession
 } from '@/lib/convex/auth-session';
+import { queryClient } from '@/lib/convex/client';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { handleConvexError } from '@/lib/errors';
+import { warmRouteDataForPath } from '@/lib/routing/app-route-data-warmers';
 import {
   type SignInFormSchema,
   createSignInFormSchema
@@ -14,12 +16,10 @@ import type { CredentialResponse } from '@react-oauth/google';
 import { useRouter, useRouterState, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { getRouteType } from '@/constants/core/route-config';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
 import { useAuthOAuthError } from '@/hooks/pages/_auth/auth-oauth-error';
 import { useGoogleLoginErrorHandler } from '@/hooks/pages/_auth/google-login-error-handler';
-import { queryClient } from '@/lib/convex/client';
-import { warmRouteDataForPath } from '@/lib/routing/app-route-data-warmers';
-import { getRouteType } from '@/constants/core/route-config';
 import {
   type ConvexSetupEntryPath,
   resolveConvexSetupEntryPath

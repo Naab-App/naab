@@ -1,10 +1,10 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import {
-  isBlockingConnectionIssue,
-  useConnectionStore,
-  type ConnectionIssue
-} from '@/stores/connection';
 import { onlineManager } from '@tanstack/react-query';
+import {
+  type ConnectionIssue,
+  isBlockingConnectionIssue,
+  useConnectionStore
+} from '@/stores/connection';
 
 export { isBlockingConnectionIssue };
 

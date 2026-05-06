@@ -1,6 +1,6 @@
-import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import { hooks as savedFiltersHooks } from '@/lib/convex/data/saved-filters';
 import type { SavedFilterResponse } from '@/lib/convex/data/saved-filters';
+import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import {
   type SavedFilterActivationSource,
   useOptionalAdvancedFiltersSelector

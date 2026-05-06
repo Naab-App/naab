@@ -1,10 +1,10 @@
 import type { Expense } from '@/lib/convex/data/clinic';
+import { useTranslation } from 'react-i18next';
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import { DataTableTabsSection } from '@/components/common/data-table/data-table-tabs-section';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { useClinicPage } from '@/hooks/pages/_app/clinic/clinic-page';
 import type { ExpenseDetailDialogHook } from '@/hooks/pages/_app/clinic/expense-detail-dialog';
-import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils/common/cn';
 
 interface ClinicTableSectionProps {

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { type ConvexClinicRole, api as convexApi } from '@/lib/convex/api';
-import { useQuery } from '@/lib/convex/hooks';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
+import { useQuery } from '@/lib/convex/hooks';
 import { handleConvexError } from '@/lib/errors';
 import {
   INVITABLE_STAFF_ROLES,

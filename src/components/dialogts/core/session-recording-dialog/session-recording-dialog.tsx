@@ -5,6 +5,7 @@ import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialo
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+
 interface SessionRecordingDialogProps {
   open: boolean;
   isLoading: boolean;
@@ -41,9 +42,7 @@ export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
     <DialogWrapper
       open={props.open}
       onOpenChange={handleOpenChange}
-      title={
-        props.dialogTitle ?? t('sessionRecording.dialog.titleWithReplay')
-      }
+      title={props.dialogTitle ?? t('sessionRecording.dialog.titleWithReplay')}
       icon={VideoCameraIcon}
       isLoading={props.isLoading}
       cancelLabel={t('common.cancel')}

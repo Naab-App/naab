@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import 'rrweb/dist/rrweb.min.css';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
@@ -24,7 +24,7 @@ export function SessionReplayPage() {
     return <NotFound />;
   }
 
-  let content = null;
+  let content: ReactNode;
 
   if (sessionReplay.status.isLoadingReplay) {
     content = (

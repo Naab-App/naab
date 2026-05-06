@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
-import { PASSWORD_SPECIAL_SYMBOL_RE } from '@/components/common/password-input/password-strength';
 import z from 'zod';
+import { PASSWORD_SPECIAL_SYMBOL_RE } from '@/components/common/password-input/password-strength';
 
 export function createSignUpFormSchema(t: TFunction) {
   return z.object({

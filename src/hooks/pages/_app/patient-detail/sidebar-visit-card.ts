@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { VisitResponse } from '@/lib/convex/data/visits';
 import { addMinutes } from 'date-fns';
+import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useVisitCardPickersCoordinator } from '@/hooks/pages/_app/patient-detail/visit-card-pickers-coordinator';
-import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import {
   formatDayMonth,
   formatDurationHumanReadable,

@@ -14,12 +14,12 @@ import type {
 } from '@/lib/convex/data/clinic';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import {
   getClinicDentistFilterFields,
   getClinicExpenseFilterFields,
   getClinicTransactionFilterFields
 } from '@/constants/pages/_app/clinic/filter-fields';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import {
   FINANCE_DENTIST_SORT_MAPPING,
   FINANCE_TRANSACTION_SORT_MAPPING,

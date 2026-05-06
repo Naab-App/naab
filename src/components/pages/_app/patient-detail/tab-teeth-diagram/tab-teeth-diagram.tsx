@@ -5,11 +5,11 @@ import { TreatmentDragOverlay } from '@/components/pages/_app/patient-detail/tab
 import { SidebarVisits } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visits';
 import { TeethDiagramWorkspace } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/teeth-diagram-workspace';
 import type { StandaloneTreatmentDialogHook } from '@/hooks/pages/_app/patient-detail/standalone-treatment-dialog';
+import type { TabTeethDiagramHook } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import {
   type TreatmentDragStore,
   useTreatmentDragStoreSnapshot
 } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram-drag-store';
-import type { TabTeethDiagramHook } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 
 export type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 

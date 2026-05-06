@@ -21,8 +21,8 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
-import type { DataTableHook } from '@/hooks/common/data-table';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
+import type { DataTableHook } from '@/hooks/common/data-table';
 import { cn } from '@/utils/common/cn';
 
 const DESKTOP_FILTER_MAX_WIDTH_CLASS_NAME = 'min-w-0 max-w-[250px]';

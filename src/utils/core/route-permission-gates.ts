@@ -1,7 +1,7 @@
-import type { QueryClient } from '@tanstack/react-query';
-import { redirect } from '@tanstack/react-router';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import { GC_TIME } from '@/lib/convex/query-timing';
+import type { QueryClient } from '@tanstack/react-query';
+import { redirect } from '@tanstack/react-router';
 import type { Route } from '@/constants/core/route-config';
 import {
   getRoutePermission,

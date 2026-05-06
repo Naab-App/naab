@@ -101,7 +101,10 @@ function parseCliArgs(argv: string[]): CliOptions {
 
   for (const arg of argv) {
     if (arg.startsWith('--kinds=')) {
-      const kinds = arg.slice('--kinds='.length).split(',').filter((v) => !!v);
+      const kinds = arg
+        .slice('--kinds='.length)
+        .split(',')
+        .filter((v) => !!v);
       options.filterKinds = new Set(kinds as ExportKind[]);
     }
     if (arg.startsWith('--path=')) {
@@ -169,7 +172,13 @@ function resolveImportPath(
 
   if (specifier.startsWith('@shared/')) {
     return resolveFromBase(
-      join(repoRoot, 'src', 'lib', 'shared', specifier.slice('@shared/'.length)),
+      join(
+        repoRoot,
+        'src',
+        'lib',
+        'shared',
+        specifier.slice('@shared/'.length)
+      ),
       codeFiles
     );
   }

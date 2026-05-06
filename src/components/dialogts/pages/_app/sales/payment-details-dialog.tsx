@@ -19,6 +19,7 @@ export function PaymentDetailsDialog(props: PaymentDetailsDialogProps) {
     props.paymentDetailsDialog.invoice?.invoiceNumber
   );
   const dialogTitle = `${t('sales.paymentDialog.invoiceNumber')} ${invoiceNumber}`;
+
   return (
     <DialogWrapper
       open={props.paymentDetailsDialog.isOpen}

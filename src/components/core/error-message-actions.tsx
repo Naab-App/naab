@@ -12,8 +12,8 @@ import {
   IconButton,
   IconButtonTooltipGroup
 } from '@/components/ui/icon-button';
-import { writeClipboardText } from '@/utils/common/clipboard';
 import { buildClientEnvironmentSummary } from '@/utils/common/client-environment-summary';
+import { writeClipboardText } from '@/utils/common/clipboard';
 import { openWhatsAppWithText } from '@/utils/common/whatsapp';
 
 const COPIED_FEEDBACK_DURATION_MS = 1500;

@@ -20,8 +20,8 @@ import {
 } from '@/components/ui/empty';
 import {
   NOTIFICATIONS_POPOVER_LIMIT,
-  SELECT_CLINIC_INVITATION_SCROLL_TARGET_STORAGE_KEY,
   RESERVATIONS_NOTIFICATION_HIGHLIGHT_STORAGE_KEY,
+  SELECT_CLINIC_INVITATION_SCROLL_TARGET_STORAGE_KEY,
   STAFF_NOTIFICATION_SCROLL_TARGET_STORAGE_KEY
 } from '@/constants/core/notifications-popover';
 import { useDirection } from '@/hooks/common/direction';

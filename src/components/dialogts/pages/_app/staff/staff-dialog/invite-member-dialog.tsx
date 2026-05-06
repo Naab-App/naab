@@ -1,11 +1,11 @@
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { EnvelopeSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { RoleDescriptionNote } from '@/components/pages/_app/staff/role-description-note';
 import {
   DialogWrapper,
   DialogWrapperForm
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
+import { RoleDescriptionNote } from '@/components/pages/_app/staff/role-description-note';
 import {
   FormControl,
   FormField,
@@ -22,6 +22,7 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import type { UseInviteMemberDialogHook } from '@/hooks/pages/_app/staff/invite-member-dialog';
+
 interface InviteMemberDialogProps {
   inviteMemberDialog: UseInviteMemberDialogHook;
 }

@@ -1,11 +1,11 @@
+import { ClinicSwitcher } from '@/components/pages/_app/side-bar/clinic-switcher';
+import { GlobalSearch } from '@/components/pages/_app/side-bar/global-search';
 import {
   CLINIC_LINKS,
   NavigationLinks,
   PATIENT_LINKS,
   SETTINGS_LINKS
 } from '@/components/pages/_app/side-bar/navigation-links/navigation-links';
-import { ClinicSwitcher } from '@/components/pages/_app/side-bar/clinic-switcher';
-import { GlobalSearch } from '@/components/pages/_app/side-bar/global-search';
 import { SideBarHeader } from '@/components/pages/_app/side-bar/sidebar-header';
 import { UpgradeReminder } from '@/components/pages/_app/side-bar/upgrade-reminder';
 import { useClinicSwitcher } from '@/hooks/pages/_app/side-bar/clinic-switcher';

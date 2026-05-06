@@ -11,7 +11,9 @@ const genSrc = resolve(repoRoot, 'convex', '_generated');
 const genDest = resolve(repoRoot, 'convex-dist', 'convex', '_generated');
 
 if (!existsSync(genSrc)) {
-  console.error(`Missing ${genSrc}. Run sync:convex or ensure convex/_generated exists.`);
+  console.error(
+    `Missing ${genSrc}. Run sync:convex or ensure convex/_generated exists.`
+  );
   process.exit(1);
 }
 
@@ -26,4 +28,6 @@ for (const name of [
   copyFileSync(resolve(genSrc, name), resolve(genDest, name));
 }
 
-process.stdout.write(`Copied convex/_generated → convex-dist/convex/_generated\n`);
+process.stdout.write(
+  `Copied convex/_generated → convex-dist/convex/_generated\n`
+);

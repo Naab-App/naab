@@ -8,9 +8,9 @@ import {
   createEditNameFormSchema
 } from '@/schemas/pages/_app/settings/edit-name-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useQueryClient } from '@tanstack/react-query';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 

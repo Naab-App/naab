@@ -5,12 +5,12 @@ import { ChecksIcon, InfoIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { PasswordInput } from '@/components/common/password-input/password-input';
 import {
-  getPasswordStrengthState,
-  type PasswordStrengthRuleId
+  type PasswordStrengthRuleId,
+  getPasswordStrengthState
 } from '@/components/common/password-input/password-strength';
+import { assignRef } from '@/utils/common/assign-ref';
 import { cn } from '@/utils/common/cn';
 import { isDataInvalid } from '@/utils/common/data-invalid';
-import { assignRef } from '@/utils/common/assign-ref';
 import { shouldSkipInputContainerFocus } from '@/utils/common/input-adornment';
 
 type PasswordInputProps = React.ComponentProps<typeof PasswordInput>;

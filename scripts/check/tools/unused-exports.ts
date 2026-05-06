@@ -24,12 +24,7 @@ const MAX_HOTSPOT_FILES = 12;
 const verbose = process.argv.includes('--verbose');
 
 const proc = Bun.spawn(
-  [
-    'bun',
-    'run',
-    'scripts/check/tools/find-unused-exports.ts',
-    '--json'
-  ],
+  ['bun', 'run', 'scripts/check/tools/find-unused-exports.ts', '--json'],
   {
     stdout: 'pipe',
     stderr: 'inherit'

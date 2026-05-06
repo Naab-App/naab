@@ -3,8 +3,8 @@ import type { NotificationResponse } from '@/lib/convex/data/notifications';
 import { getAppErrorMessage } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { resolveAssignedVisitTarget } from '@/utils/core/visit-assigned-notification';
 import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
+import { resolveAssignedVisitTarget } from '@/utils/core/visit-assigned-notification';
 
 export function useOpenAssignedVisitNotification() {
   const navigate = useNavigate();

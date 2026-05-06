@@ -1,7 +1,7 @@
+import { useTranslation } from 'react-i18next';
 import { SessionRecordingOverlay } from '@/components/core/session-recording-overlay';
 import { SessionRecordingDialog } from '@/components/dialogts/core/session-recording-dialog';
 import { useSessionRecording } from '@/hooks/core/session-recording';
-import { useTranslation } from 'react-i18next';
 
 export function SessionRecordingManager() {
   const { t } = useTranslation();

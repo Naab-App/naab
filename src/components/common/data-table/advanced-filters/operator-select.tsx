@@ -50,9 +50,7 @@ export function OperatorSelect(props: OperatorSelectProps) {
         </SelectValue>
       </SelectTrigger>
       <SelectContent
-        collisionBoundary={
-          globalThis.document?.documentElement ?? undefined
-        }
+        collisionBoundary={globalThis.document?.documentElement ?? undefined}
       >
         {props.operators.map((operator) => (
           <SelectItem key={operator.value} value={operator.value}>

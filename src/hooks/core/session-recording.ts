@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/ids';
 import { convexClient } from '@/lib/convex/client';
+import { useSession } from '@/lib/convex/data/auth';
+import { castConvexArgs } from '@/lib/convex/ids';
 import { uploadFileToConvexStorage } from '@/lib/convex/storage';
 import { handleConvexError } from '@/lib/errors';
 import type { FunctionArgs } from 'convex/server';
@@ -9,7 +10,6 @@ import { useTranslation } from 'react-i18next';
 import { record } from 'rrweb';
 import { toast } from 'sonner';
 import { SESSION_RECORDING_RRWEB_BLOCK_CLASS } from '@/constants/core/session-recording-rrweb-block';
-import { useSession } from '@/lib/convex/data/auth';
 import { useSessionRecordingStore } from '@/stores/session-recording';
 
 const BUG_REPORT_REPLAY_CONTENT_TYPE = 'application/json' as const;
@@ -157,8 +157,7 @@ export function useSessionRecording() {
       submitInFlightRef.current = true;
       setIsSubmitting(true);
 
-      const pendingReplay =
-        useSessionRecordingStore.getState().pendingReplay;
+      const pendingReplay = useSessionRecordingStore.getState().pendingReplay;
 
       if (!pendingReplay) {
         void (async () => {
@@ -167,18 +166,16 @@ export function useSessionRecording() {
             const recordedAt = new Date().toISOString();
             await client.mutation(
               convexApi.bugReports.create,
-              castConvexArgs<FunctionArgs<typeof convexApi.bugReports.create>>(
-                {
-                  clinicId: organizationId,
-                  title,
-                  description: description.length > 0 ? description : null,
-                  currentUrl: window.location.href,
-                  userAgent: navigator.userAgent,
-                  recordedAt,
-                  durationMs: 0,
-                  eventCount: 0
-                }
-              )
+              castConvexArgs<FunctionArgs<typeof convexApi.bugReports.create>>({
+                clinicId: organizationId,
+                title,
+                description: description.length > 0 ? description : null,
+                currentUrl: window.location.href,
+                userAgent: navigator.userAgent,
+                recordedAt,
+                durationMs: 0,
+                eventCount: 0
+              })
             );
 
             reset();

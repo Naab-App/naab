@@ -75,7 +75,12 @@ export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
               ) : null}
             </div>
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] [&>*]:min-w-0">
-              <TruncateText as="p" className="w-auto min-w-0 text-text-primary text-sm font-medium">{props.billToName}</TruncateText>
+              <TruncateText
+                as="p"
+                className="w-auto min-w-0 text-text-primary text-sm font-medium"
+              >
+                {props.billToName}
+              </TruncateText>
             </div>
           </div>
           <div className="shrink-0 text-end">

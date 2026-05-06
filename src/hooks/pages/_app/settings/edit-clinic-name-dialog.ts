@@ -1,5 +1,4 @@
 import { useEffect, useMemo } from 'react';
-import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { handleAppError } from '@/lib/errors';
 import {
@@ -10,6 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 
 interface EditClinicNameDialogPropsHook {
   currentName: string;

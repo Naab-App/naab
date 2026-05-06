@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
+
 interface EditNameDialogProps {
   profile: ProfileHook;
 }

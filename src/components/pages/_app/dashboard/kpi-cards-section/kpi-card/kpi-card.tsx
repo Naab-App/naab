@@ -2,11 +2,11 @@ import type { KpiCardData } from '@/@types/pages/_app/dashboard/kpi-cards-sectio
 import { useTranslation } from 'react-i18next';
 import { SensitiveValue } from '@/components/common/sensitive-value/sensitive-value';
 import { TruncateText } from '@/components/common/truncate-text';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import {
   KPI_CARD_MIN_WIDTH_PX,
   KPI_CARD_TWO_COLUMN_CONTAINER_CLASS
 } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card-layout';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { useSensitiveNumbers } from '@/hooks/common/sensitive-numbers';
 import { cn } from '@/utils/common/cn';
 

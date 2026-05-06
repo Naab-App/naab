@@ -15,10 +15,11 @@ function setCaretToLogicalEnd(element: HTMLTextAreaElement | HTMLInputElement) {
   } catch {
     try {
       element.setSelectionRange(length, length);
-    } catch {}
+    } catch {
+      void 0;
+    }
   }
 }
-
 export function selectEndOfInputValue(element: HTMLElement) {
   if (element instanceof HTMLInputElement) {
     if (!TEXT_INPUT_TYPES.has(element.type)) {
@@ -28,7 +29,9 @@ export function selectEndOfInputValue(element: HTMLElement) {
     if (element.hasAttribute('data-autofocus-select-all')) {
       try {
         element.select();
-      } catch {}
+      } catch {
+        void 0;
+      }
 
       return;
     }

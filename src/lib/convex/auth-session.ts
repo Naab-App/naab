@@ -7,12 +7,12 @@ import {
 } from '@/lib/convex/client';
 import { getRegisteredConvexSignOutAction } from '@/lib/convex/data/auth/hooks';
 import { toCurrentUserRequestArgs } from '@/lib/convex/data/auth/queries';
-import { clearOfflineQueryCache } from '@/lib/offline/query-cache-persistence';
 import type {
   ConvexAuthSession,
   CurrentUserResponse,
   WaitForConvexAuthSessionOptions
 } from '@/lib/convex/data/auth/types';
+import { clearOfflineQueryCache } from '@/lib/offline/query-cache-persistence';
 import { getRouterInstance, navigateTo } from '@/lib/routing/router';
 import {
   SESSION_SYNC_MAX_ATTEMPTS,

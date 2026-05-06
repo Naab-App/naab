@@ -3,12 +3,12 @@ import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import type {
   CancelStaffInviteResponse,
+  GetStaffMembersQueryParams,
   InviteStaffMemberRequest,
   InviteStaffMemberResponse,
   RemoveStaffMemberResponse,
   SetStaffMemberPermissionsRequest,
   SetStaffMemberPermissionsResponse,
-  GetStaffMembersQueryParams,
   StaffQueryOptions,
   UpdateStaffRoleRequest,
   UpdateStaffRoleResponse

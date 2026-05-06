@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { type ComponentProps, useCallback, useRef, useState } from 'react';
 import { appEnv } from '@/config/env';
 import { type CredentialResponse, GoogleLogin } from '@react-oauth/google';
 import { useTranslation } from 'react-i18next';
@@ -94,18 +94,22 @@ export function AuthGoogleButton(props: AuthGoogleButtonProps) {
         {!props.disabled && !props.loading ? (
           <div className="absolute inset-0 z-10 flex items-center justify-center overflow-hidden opacity-0 [&>div]:h-full [&>div]:w-full">
             <GoogleLogin
-              onSuccess={props.onSuccess}
-              onError={props.onError}
-              auto_select={false}
-              use_fedcm_for_prompt
-              use_fedcm_for_button
-              theme="outline"
-              size="large"
-              text={props.googleText}
-              shape="rectangular"
-              logo_alignment="left"
-              width="400"
-              locale={getGoogleLocale(i18n.language)}
+              {...({
+                onSuccess: props.onSuccess,
+                onError: props.onError,
+                auto_select: false,
+                use_fedcm_for_prompt: true,
+                use_fedcm_for_button: true,
+                theme: 'outline',
+                size: 'large',
+                text: props.googleText,
+                shape: 'rectangular',
+                logo_alignment: 'left',
+                width: '400',
+                locale: getGoogleLocale(i18n.language)
+              } satisfies ComponentProps<typeof GoogleLogin> & {
+                locale?: string;
+              })}
             />
           </div>
         ) : null}

@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { TagCombobox } from '@/components/common/tag-combobox';
 import { TruncateText } from '@/components/common/truncate-text';
 import { badgeVariants } from '@/components/ui/badge';
-import { cn } from '@/utils/common/cn';
 import type { UsePatientDialogHook } from '@/hooks/pages/_app/patients/patient-dialog';
+import { cn } from '@/utils/common/cn';
 
 interface PatientAllergySelectorProps {
   allergies: UsePatientDialogHook['allergies'];

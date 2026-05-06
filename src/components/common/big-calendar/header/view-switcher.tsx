@@ -36,7 +36,7 @@ export function ViewSwitcher(props: ViewSwitcherProps) {
         const isFirst = index === 0;
         const isLast = index === visibleViews.length - 1;
 
-        let roundedClass = '';
+        let roundedClass: string;
         if (isFirst) roundedClass = 'rounded-e-none xl:rounded-e-lg';
         else if (isLast)
           roundedClass = '-ms-px xl:ms-0 rounded-s-none xl:rounded-s-lg';

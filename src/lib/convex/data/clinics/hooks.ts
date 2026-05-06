@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api as convexApi } from '@/lib/convex/api';
 import { syncClinicProfileMutationToCache } from '@/lib/convex/cache-updates';
 import { clinicFunctions } from '@/lib/convex/client-functions';
@@ -33,6 +32,7 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 function resolveEnabled(enabled: unknown) {
   return enabled !== false;

@@ -871,8 +871,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
           (a, b) => getVisitSortTimestamp(b) - getVisitSortTimestamp(a)
         );
         const fallbackSeedVisit =
-          sortedPlanVisits[sortedPlanVisits.length - 1] ??
-          sortedPlanVisits[0];
+          sortedPlanVisits[sortedPlanVisits.length - 1] ?? sortedPlanVisits[0];
         const renderId =
           treatmentPlanRenderIdByPlanIdRef.current.get(planId) ?? planId;
         const resolvedPlan =

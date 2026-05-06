@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { useRouterState } from '@tanstack/react-router';
 import { HotkeysProvider } from '@tanstack/react-hotkeys';
+import { useRouterState } from '@tanstack/react-router';
 import { AppHeader } from '@/components/core/app-header';
 import { Sidebar } from '@/components/pages/_app/side-bar/sidebar';
 import { useDocumentTitle } from '@/hooks/core/document-title';

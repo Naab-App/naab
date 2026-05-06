@@ -22,12 +22,12 @@ import { ENTITY_LIST_NAV_ITEMS } from '@/constants/core/command-palette';
 import type { PatientDetailTab } from '@/hooks/pages/_app/patient-detail';
 import type { InvoiceTabFilter } from '@/hooks/pages/_app/sales/sales-table';
 import { formatCurrency } from '@/utils/common/currency';
-import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
 import {
   formatDateLong,
   isArabicLocale,
   parseDateOnlyStringToLocalDate
 } from '@/utils/common/date-format';
+import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
 import type { CommandPaletteTranslate } from '@/utils/core/command-palette';
 
 export type {

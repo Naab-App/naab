@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { handleConvexError } from '@/lib/errors';
 import {
   OTP_RESEND_COOLDOWN_MS,
   persistOtpResendNotBefore
 } from '@/lib/auth/otp-resend-cooldown';
 import { clearResetPasswordContext } from '@/lib/auth/reset-password-context';
+import { auth as authHooks } from '@/lib/convex/data/auth';
+import { handleConvexError } from '@/lib/errors';
 import {
   type ForgotPasswordFormSchema,
   createForgotPasswordFormSchema
 } from '@/schemas/pages/_auth/forgot-password';
-import { auth as authHooks } from '@/lib/convex/data/auth';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';

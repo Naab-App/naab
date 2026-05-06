@@ -101,7 +101,9 @@ if (verbose) {
 
 if (reportOnly) {
   console.log();
-  console.log('Report-only mode: unused assets do not fail the aggregate check.');
+  console.log(
+    'Report-only mode: unused assets do not fail the aggregate check.'
+  );
 }
 
 process.exit(reportOnly ? 0 : 1);

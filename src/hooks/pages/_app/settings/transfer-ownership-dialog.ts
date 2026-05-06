@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 import type { EligibleOwner } from '@/lib/convex/data/clinics';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { handleAppError } from '@/lib/errors';
@@ -7,11 +6,12 @@ import {
   type TransferOwnershipPasswordFormSchema,
   createTransferOwnershipPasswordSchema
 } from '@/schemas/pages/_app/settings/transfer-ownership-dialog';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 export type TransferOwnershipStep = 'select' | 'password';
 

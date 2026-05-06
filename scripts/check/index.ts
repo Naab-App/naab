@@ -1,8 +1,8 @@
 import { cpus } from 'node:os';
 import {
   buildBarrelExportTasks,
-  buildDialogStructureTasks,
   buildComponentPlacementTasks,
+  buildDialogStructureTasks,
   buildEmptyFoldersTasks,
   buildEslintTasks,
   buildFileSizeComplexityTasks,

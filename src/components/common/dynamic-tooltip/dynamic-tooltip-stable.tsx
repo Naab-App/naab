@@ -25,8 +25,8 @@ import type {
 import { type VariantProps, cva } from 'class-variance-authority';
 import {
   AnimatePresence,
-  motion,
-  type TargetAndTransition
+  type TargetAndTransition,
+  motion
 } from 'motion/react';
 import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';

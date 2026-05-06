@@ -1,10 +1,10 @@
 import type { DownloadPrescriptionOptions } from '@/@types/pages/_app/patient-detail/download-prescription';
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import {
   clinicFunctions,
   prescriptionFunctions
 } from '@/lib/convex/client-functions';
 import type { PrescriptionPDFData } from '@/components/pages/_app/patient-detail/prescription-pdf';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
 

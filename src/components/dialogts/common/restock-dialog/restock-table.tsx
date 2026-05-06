@@ -3,6 +3,7 @@ import type { RestockItem } from '@/@types/pages/_app/stock/restock-dialog/resto
 import { PackageIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { QuantityStepper } from '@/components/common/quantity-stepper/quantity-stepper';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   Empty,
   EmptyHeader,
@@ -17,7 +18,6 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table';
-import { TruncateText } from '@/components/common/truncate-text';
 
 interface RestockTableProps {
   items: RestockItem[];

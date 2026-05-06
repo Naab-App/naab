@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import type { Icon } from '@phosphor-icons/react';
 import { SensitiveValue } from '@/components/common/sensitive-value/sensitive-value';
 import {
-  getStatCardLayoutSizing,
-  type StatCardSizingPreset
+  type StatCardSizingPreset,
+  getStatCardLayoutSizing
 } from '@/components/common/stat-card/stat-card-layout';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Card, CardContent } from '@/components/ui/card';

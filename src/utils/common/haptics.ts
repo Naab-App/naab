@@ -27,7 +27,9 @@ function primeVibrator(): void {
 
   try {
     navigator.vibrate(0);
-  } catch {}
+  } catch {
+    void 0;
+  }
 }
 
 function vibrate(pattern: number | number[]): void {

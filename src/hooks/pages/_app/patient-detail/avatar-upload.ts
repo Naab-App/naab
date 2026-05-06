@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
-import { uploadFileToConvexStorage } from '@/lib/convex/storage';
 import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
-import { formatBytesAsMbLabel } from '@/utils/common/format-file-size';
+import { uploadFileToConvexStorage } from '@/lib/convex/storage';
 import { useTranslation } from 'react-i18next';
+import { formatBytesAsMbLabel } from '@/utils/common/format-file-size';
 
 const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const FALLBACK_ALLOWED_IMAGE_TYPES = [
