@@ -10,7 +10,7 @@
  *   CONVEX_BE_CONVEX_DIR=/path/to/naab-be-convex/convex bun run scripts/sync-convex-from-be.ts
  */
 import { $ } from 'bun';
-import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const repoRoot = resolve(import.meta.dir, '..');
@@ -31,10 +31,13 @@ cpSync(source, dest, { recursive: true });
 const errorsFile = resolve(dest, 'lib', 'errors.ts');
 let errorsBody = readFileSync(errorsFile, 'utf8');
 errorsBody = errorsBody.replace(
-  /from ['"]\.\.\/\.\.\/\.\.\/shared\/errors['"]/,
+  /from ['"]\.\/shared\/errors['"]/,
   "from '../../src/lib/shared/errors'"
 );
 writeFileSync(errorsFile, errorsBody, 'utf8');
+
+const syncedBeSharedErrors = resolve(dest, 'lib', 'shared');
+rmSync(syncedBeSharedErrors, { recursive: true, force: true });
 
 applyFeOnlyConvexPatches(dest);
 

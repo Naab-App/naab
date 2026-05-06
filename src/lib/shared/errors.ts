@@ -1,9 +1,9 @@
 /**
- * Shared error codes used by `naab-be-convex` and `naab-fe`.
+ * Error code catalog for `naab-fe`.
  *
- * Zero runtime dependencies so this file can live at `/Naab/shared/` without
- * its own `node_modules`. Only the `code` is sent over the wire; the
- * frontend owns the mapping from code to localized copy.
+ * Keep in sync with `naab-be-convex/convex/lib/shared/errors.ts`. Only the
+ * `code` is sent over the wire; this app owns the mapping from code to
+ * localized copy.
  */
 export const ERROR_CODES = {
   // ── Auth ─────────────────────────────────────────────────────────
