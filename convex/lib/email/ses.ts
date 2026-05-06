@@ -8,14 +8,6 @@ type SendSesEmailArgs = {
   html?: string;
 };
 
-function isSesMessageRejectedError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') {
-    return false;
-  }
-
-  return (error as { name?: unknown }).name === 'MessageRejected';
-}
-
 function requireEnv(name: string) {
   const value = process.env[name]?.trim();
 
@@ -74,11 +66,10 @@ export async function sendSesEmail({
 
   try {
     return await client.send(command);
-  } catch (error) {
-    if (isSesMessageRejectedError(error)) {
-      throw new AppError(ERROR_CODES.EMAIL_DELIVERY_FAILED);
-    }
-
-    throw error;
+  } catch {
+    // SES sandbox, unverified From identity, IAM, throttling, MessageRejected, etc.
+    // Map everything to AppError so the client gets EMAIL_DELIVERY_FAILED instead
+    // of a redacted generic "Server Error".
+    throw new AppError(ERROR_CODES.EMAIL_DELIVERY_FAILED);
   }
 }
