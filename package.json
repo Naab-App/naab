@@ -11,6 +11,7 @@
     "check": "bun run scripts/check/index.ts",
     "emit:convex-types": "bunx tsc -p tsconfig.convex-emit.json && bun run scripts/copy-convex-generated-to-dist.ts",
     "sync:convex": "bun run scripts/sync-convex-from-be.ts",
+    "sync:amplify-dns": "bun scripts/sync-amplify-route53.mjs",
     "find:unused-exports": "bun run scripts/check/tools/find-unused-exports.ts",
     "fix:unused-exports": "bun run scripts/check/tools/remove-unused-exports.ts",
     "prepare": "husky && node scripts/tooling/patch-eslint-plugin-import-eslint10.mjs"

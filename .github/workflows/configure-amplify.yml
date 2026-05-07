@@ -22,11 +22,17 @@ jobs:
     environment: ${{ inputs.environment }}
 
     env:
-      AWS_REGION: eu-central-1
+      AWS_REGION: eu-north-1
       AMPLIFY_APP_ID: ${{ secrets.AMPLIFY_APP_ID }}
       ENVIRONMENT: ${{ inputs.environment }}
 
     steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -116,3 +122,12 @@ jobs:
               --domain-name "naab-app.com" \
               --sub-domain-settings "$subdomains"
           fi
+
+      - name: Sync Amplify domain DNS to Route 53
+        env:
+          AMPLIFY_APP_ID: ${{ secrets.AMPLIFY_APP_ID }}
+          ROUTE53_ROOT_DOMAIN: naab-app.com
+          AWS_REGION: ${{ env.AWS_REGION }}
+        run: |
+          test -n "$AMPLIFY_APP_ID" || (echo "Set AMPLIFY_APP_ID." && exit 1)
+          bun scripts/sync-amplify-route53.mjs

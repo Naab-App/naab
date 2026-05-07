@@ -33,6 +33,28 @@ Set these per branch in Amplify. Values are build-time inputs for the Vite bundl
 
 Do not store backend-only values or Convex admin keys in Amplify.
 
+## Google OAuth (required for “Continue with Google”)
+
+The browser shows **`The given origin is not allowed for the given client ID`** when the **Authorized JavaScript origins** for your Web client do not include the exact SPA origin (scheme + host + port, no path).
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) → **APIs & services** → **Credentials**.
+2. Edit the **OAuth 2.0 Client ID** whose ID matches `VITE_GOOGLE_OAUTH_CLIENT_ID` (same value as in Amplify / `naab-fe`).
+3. Under **Authorized JavaScript origins**, add (no trailing slash):
+
+   | Environment | Origin |
+   | --- | --- |
+   | Production | `https://console.naab-app.com` |
+   | Dev | `https://dev.naab-app.com` |
+   | Local Vite (default) | `http://localhost:5173` |
+
+   Add other ports if your dev server uses them (e.g. `http://localhost:3000`).
+
+4. Save and wait a minute for Google’s cache to refresh; hard-refresh the app and try again.
+
+5. **Backend:** Convex must verify tokens with the **same** client ID. The deploy pipeline sets `GOOGLE_CLIENT_ID` / `AUTH_GOOGLE_ID` from GitHub secrets (`bun run env:sync`). That value must match `VITE_GOOGLE_OAUTH_CLIENT_ID` character-for-character.
+
+If origins are correct but `auth:signIn` still returns a server error, re-run the backend deploy that syncs Convex env or run `env:sync` with matching Google client IDs.
+
 ## SPA Rewrite
 
 Configure this Amplify custom rule so TanStack Router routes resolve to the app shell:
@@ -42,6 +64,25 @@ Configure this Amplify custom rule so TanStack Router routes resolve to the app 
 | `/<*>` | `/index.html` | `404 (Rewrite)` |
 
 The `Configure Amplify` GitHub Actions workflow can apply this app-level rule with AWS CLI.
+
+## Dev / console subdomain does not resolve (NXDOMAIN / no A or CNAME)
+
+Symptoms: `nslookup dev.naab-app.com` returns no address; browser cannot reach the SPA.
+
+Cause: Amplify **custom domain** was created in the API, but **Route 53 never received** the ACM verification CNAME nor the branch CNAMEs (`dev` → CloudFront, `console` → CloudFront). That often happens when domain association is created via CLI without the console’s “Route 53 auto-update” path.
+
+Fix (automated): In the **naab-fe** repo, run GitHub Actions **Configure Amplify** for `dev` (and `prod` if needed). The workflow will call `bun scripts/sync-amplify-route53.mjs`, which reads `get-domain-association` and **UPSERT**s the required records into the `naab-app.com` hosted zone.
+
+Requirements: IAM (OIDC role used by that workflow) must allow `route53:ChangeResourceRecordSets` and `route53:ListHostedZonesByName` on that zone — same as in backend `frontend_github_deploy` OIDC policies.
+
+Fix (manual): AWS Console → **Amplify** → your app → **Domain management** → follow DNS instructions, or paste records into Route 53 **Hosted zones** → `naab-app.com`.
+
+Verify:
+
+```bash
+nslookup -type=CNAME dev.naab-app.com
+nslookup -type=CNAME console.naab-app.com
+```
 
 ## Required GitHub Environment Secrets
 
