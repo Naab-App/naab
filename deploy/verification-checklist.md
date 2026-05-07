@@ -16,6 +16,6 @@ Run this checklist for `dev` before merging to `main`, then repeat for productio
 ## Production
 
 - Merging `dev` into `main` starts the Amplify `main` build.
-- `https://naab-app.com` and `https://www.naab-app.com` load the SPA.
+- `https://console.naab-app.com` loads the SPA.
 - Built app points to `https://convix.naab-app.com`.
 - The same auth, data, storage, and routing checks pass on production.

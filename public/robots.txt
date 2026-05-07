@@ -2,4 +2,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://naab-app.com/sitemap.xml
+Sitemap: https://console.naab-app.com/sitemap.xml

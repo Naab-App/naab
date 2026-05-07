@@ -99,8 +99,7 @@ jobs:
       - name: Configure Route 53 custom domain association
         run: |
           subdomains='[
-            {"prefix":"","branchName":"main"},
-            {"prefix":"www","branchName":"main"},
+            {"prefix":"console","branchName":"main"},
             {"prefix":"dev","branchName":"dev"}
           ]'
 

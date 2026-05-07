@@ -7,7 +7,7 @@ Amplify should be connected to GitHub with branch auto-deploy enabled for `dev` 
 | Branch | Amplify domain |
 | --- | --- |
 | `dev` | `https://dev.naab-app.com` |
-| `main` | `https://naab-app.com`, `https://www.naab-app.com` |
+| `main` | `https://console.naab-app.com` |
 
 Backend Convex origins are managed by the backend Terraform stack:
 

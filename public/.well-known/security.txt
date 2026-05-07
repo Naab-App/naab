@@ -4,4 +4,4 @@
 Contact: mailto:security@naab-app.com
 Expires: 2027-04-19T00:00:00.000Z
 Preferred-Languages: ar, en
-Canonical: https://naab-app.com/.well-known/security.txt
+Canonical: https://console.naab-app.com/.well-known/security.txt
