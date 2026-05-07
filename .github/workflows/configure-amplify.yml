@@ -22,7 +22,7 @@ jobs:
     environment: ${{ inputs.environment }}
 
     env:
-      AWS_REGION: eu-north-1
+      AWS_REGION: eu-central-1
       AMPLIFY_APP_ID: ${{ secrets.AMPLIFY_APP_ID }}
       ENVIRONMENT: ${{ inputs.environment }}
 
