@@ -14,7 +14,7 @@ const srcRoot = join(repoRoot, 'src');
 const componentsRoot = join(srcRoot, 'components');
 
 const CODE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx'] as const;
-const DEFAULT_ENTRYPOINTS = ['src/main.tsx', 'server.ts'] as const;
+const DEFAULT_ENTRYPOINTS = ['src/main.tsx'] as const;
 const IGNORED_SEGMENTS = ['/node_modules/', '/dist/', '/.git/'] as const;
 
 type CandidateKind = 'component' | 'support';

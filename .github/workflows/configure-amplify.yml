@@ -25,6 +25,7 @@ jobs:
       AWS_REGION: eu-north-1
       AMPLIFY_APP_ID: ${{ secrets.AMPLIFY_APP_ID }}
       ENVIRONMENT: ${{ inputs.environment }}
+      ROOT_DOMAIN: naab-app.com
 
     steps:
       - uses: actions/checkout@v4
@@ -104,6 +105,7 @@ jobs:
 
       - name: Configure Route 53 custom domain association
         run: |
+          # console.<root> -> main, dev.<root> -> dev. Both branches share one domain association.
           subdomains='[
             {"prefix":"console","branchName":"main"},
             {"prefix":"dev","branchName":"dev"}
@@ -111,22 +113,22 @@ jobs:
 
           if aws amplify get-domain-association \
             --app-id "$AMPLIFY_APP_ID" \
-            --domain-name "naab-app.com" >/dev/null 2>&1; then
+            --domain-name "$ROOT_DOMAIN" >/dev/null 2>&1; then
             aws amplify update-domain-association \
               --app-id "$AMPLIFY_APP_ID" \
-              --domain-name "naab-app.com" \
+              --domain-name "$ROOT_DOMAIN" \
               --sub-domain-settings "$subdomains"
           else
             aws amplify create-domain-association \
               --app-id "$AMPLIFY_APP_ID" \
-              --domain-name "naab-app.com" \
+              --domain-name "$ROOT_DOMAIN" \
               --sub-domain-settings "$subdomains"
           fi
 
       - name: Sync Amplify domain DNS to Route 53
         env:
           AMPLIFY_APP_ID: ${{ secrets.AMPLIFY_APP_ID }}
-          ROUTE53_ROOT_DOMAIN: naab-app.com
+          ROUTE53_ROOT_DOMAIN: ${{ env.ROOT_DOMAIN }}
           AWS_REGION: ${{ env.AWS_REGION }}
         run: |
           test -n "$AMPLIFY_APP_ID" || (echo "Set AMPLIFY_APP_ID." && exit 1)

@@ -34,6 +34,23 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Guard against backend URL drift
+        # Fails if anything outside scripts/ or workflows/ hard-codes a Convex
+        # backend URL that is not one of the four expected hosts. This catches
+        # drift like `VITE_API_BASE_URL` pointing somewhere stale.
+        run: |
+          set -e
+          allowed='convix\.naab-app\.com|convix\.dev\.naab-app\.com|convix-web\.naab-app\.com|convix-web\.dev\.naab-app\.com'
+          # exclude scripts/, workflows, lockfiles, generated files
+          bad=$(grep -RInE 'https?://[a-zA-Z0-9.-]*convix[^ "]*' src public 2>/dev/null \
+            | grep -vE "$allowed" || true)
+          if [ -n "$bad" ]; then
+            echo "Found backend URLs that do not match the four allowed convix.* hosts:" >&2
+            echo "$bad" >&2
+            exit 1
+          fi
+          echo "No drifted backend URLs."
+
       - name: Run checks
         run: bun run check
 

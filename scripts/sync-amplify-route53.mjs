@@ -210,8 +210,19 @@ async function main() {
       (s) => s.dnsRecord && String(s.dnsRecord).trim().length > 0
     )
   ) {
+    const missing = (da.subDomains || [])
+      .filter((s) => !s.dnsRecord || String(s.dnsRecord).trim().length === 0)
+      .map((s) => s.subDomainSetting?.prefix || '(apex)')
+      .join(', ');
     throw new Error(
-      'Timed out before Amplify returned dnsRecord for every subdomain. Check the Amplify console (Domain management) and try again.'
+      [
+        `Timed out before Amplify returned dnsRecord for every subdomain (missing: ${missing}).`,
+        'Check AWS Console -> Amplify -> apps/' + appId + ' -> Domain management.',
+        'Common causes:',
+        ' - Domain association is FAILED: re-create it in the console.',
+        ' - Hosted zone for ' + apex + ' not in this account: move the zone or use the right account.',
+        ' - Branch does not exist in the Amplify app yet: push to dev/main first.'
+      ].join('\n')
     );
   }
   const collected = [];

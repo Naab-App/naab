@@ -131,8 +131,9 @@ export default defineConfig(({ mode }) => {
       port: Number(env.VITE_PREVIEW_PORT || 4300),
       strictPort: true
     },
-    // Align with `server.ts`: Vite’s preview static server does not set cache headers; Lighthouse
+    // Vite’s preview static server does not set cache headers; Lighthouse
     // will flag "Use efficient cache lifetimes" for /assets/* without this.
+    // Amplify Hosting applies the production headers via customHttp.yml.
     configurePreviewServer: (server) => {
       server.middlewares.use((req, res, next) => {
         const pathname = req.url?.split('?')[0] ?? '';
