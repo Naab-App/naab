@@ -21,7 +21,10 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
+import { castConvexArgs } from '@/lib/convex/ids';
 import { useQuery } from '@tanstack/react-query';
+import { useAction } from 'convex/react';
+import type { FunctionArgs } from 'convex/server';
 import { PATIENT_ATTACHMENTS_PAGE_SIZE } from '@/constants/pages/_app/patient-detail';
 
 export const hooks = {
@@ -107,13 +110,17 @@ export const hooks = {
       void
     >
   ) => {
-    const generateUploadUrl = useConvexMutation(
+    const generateUploadUrl = useAction(
       convexApi.patientAttachments.generateUploadUrl
     );
 
     return useConvexMutationRequest({
       mutation: (body: GeneratePatientAttachmentUploadUrlRequest) =>
-        generateUploadUrl(body),
+        generateUploadUrl(
+          castConvexArgs<
+            FunctionArgs<typeof convexApi.patientAttachments.generateUploadUrl>
+          >(body)
+        ),
       ...options
     });
   },
@@ -125,12 +132,15 @@ export const hooks = {
       void
     >
   ) => {
-    const confirmUpload = useConvexMutation(
-      convexApi.patientAttachments.confirmUpload
-    );
+    const confirmUpload = useAction(convexApi.patientAttachments.confirmUpload);
 
     return useConvexMutationRequest({
-      mutation: (body: CreatePatientAttachmentRequest) => confirmUpload(body),
+      mutation: (body: CreatePatientAttachmentRequest) =>
+        confirmUpload(
+          castConvexArgs<
+            FunctionArgs<typeof convexApi.patientAttachments.confirmUpload>
+          >(body)
+        ),
       ...options
     });
   },

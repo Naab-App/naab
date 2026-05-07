@@ -7,6 +7,7 @@ import {
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import type { TreatmentPlanListItem } from '@/lib/convex/data/treatment-plans';
 import { hooks as treatmentPlansHooks } from '@/lib/convex/data/treatment-plans';
+import { isOptimisticTreatmentPlanId } from '@/lib/convex/data/treatment-plans/optimistics';
 import type { VisitListFilters, VisitResponse } from '@/lib/convex/data/visits';
 import { getAppErrorMessage } from '@/lib/errors';
 import { useSearch } from '@tanstack/react-router';
@@ -874,13 +875,12 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
           sortedPlanVisits[sortedPlanVisits.length - 1] ?? sortedPlanVisits[0];
         const renderId =
           treatmentPlanRenderIdByPlanIdRef.current.get(planId) ?? planId;
+        const fallbackTitle = isOptimisticTreatmentPlanId(planId)
+          ? t('teethDiagram.newTreatmentPlan', 'New treatment plan')
+          : t('teethDiagram.fallbackTreatmentPlanTitle', 'Treatment plan');
         const resolvedPlan =
           treatmentPlanById.get(planId) ??
-          createFallbackTreatmentPlan(
-            planId,
-            fallbackSeedVisit,
-            t('teethDiagram.fallbackTreatmentPlanTitle', 'Treatment plan')
-          );
+          createFallbackTreatmentPlan(planId, fallbackSeedVisit, fallbackTitle);
 
         const planInvoice = resolveTreatmentPlanSidebarInvoice(
           resolvedPlan,

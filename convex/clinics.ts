@@ -142,9 +142,10 @@ export const create = authedMutation({
 
 export const listForSelection = authedQuery({
   args: {
-    currentTimestamp: v.number()
+    currentTimestamp: v.optional(v.number())
   },
   handler: async (ctx, args) => {
+    const currentTimestamp = args.currentTimestamp ?? Date.now();
     const memberships = await ctx.db
       .query("clinicMembers")
       .withIndex("by_user", (q) => q.eq("userId", ctx.userId))
@@ -168,7 +169,7 @@ export const listForSelection = authedQuery({
           const subscriptionInfo = await buildClinicSubscriptionInfo(
             ctx,
             clinic,
-            args.currentTimestamp
+            currentTimestamp
           );
           return {
             id: clinic._id,

@@ -255,6 +255,26 @@ export function useTabIndicator(props: TabIndicatorPropsHook) {
     if (isTabChange) {
       clearPreview();
     }
+
+    if (!isTabChange) {
+      return;
+    }
+
+    const activeButton = tabRefs.current.get(props.activeTab);
+    if (!activeButton) {
+      return;
+    }
+
+    const scrollActiveTabIntoView = (): void => {
+      activeButton.scrollIntoView({
+        behavior: 'auto',
+        block: 'nearest',
+        inline: 'nearest'
+      });
+    };
+
+    scrollActiveTabIntoView();
+    requestAnimationFrame(scrollActiveTabIntoView);
   }, [clearPreview, props.activeTab, updateIndicator]);
 
   React.useEffect(() => {

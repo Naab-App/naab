@@ -1,13 +1,13 @@
-import type { Id } from "./_generated/dataModel";
-import { type SubscriptionPlanId, type SubscriptionSourceId, type SubscriptionStateId } from "./lib/subscriptions";
+import type { Id } from './_generated/dataModel';
+import { type SubscriptionPlanId, type SubscriptionSourceId, type SubscriptionStateId } from './lib/subscriptions';
 interface AdminUserClinicDto {
-    id: Id<"clinics">;
+    id: Id<'clinics'>;
     name: string;
     slug: string;
     isActive: boolean;
 }
 interface AdminUserSubscriptionDto {
-    clinicId: Id<"clinics">;
+    clinicId: Id<'clinics'>;
     plan: SubscriptionPlanId;
     status: SubscriptionStateId;
     source: SubscriptionSourceId | null;
@@ -16,9 +16,10 @@ interface AdminUserSubscriptionDto {
     cancelAtPeriodEnd: boolean;
     isTrialExpired: boolean;
     isInGracePeriod: boolean;
+    hasAccess: boolean;
 }
 interface AdminUserClinicListItemDto {
-    id: Id<"clinics">;
+    id: Id<'clinics'>;
     name: string;
     slug: string;
     isActive: boolean;
@@ -27,7 +28,7 @@ interface AdminUserClinicListItemDto {
     subscription: AdminUserSubscriptionDto | null;
 }
 interface AdminUserDto {
-    id: Id<"users">;
+    id: Id<'users'>;
     name: string;
     firstName: string | null;
     lastName: string | null;
@@ -48,6 +49,22 @@ interface AdminUserDto {
     subscription: AdminUserSubscriptionDto | null;
     clinics: AdminUserClinicListItemDto[];
 }
+export declare const internalAssertSuperAdmin: import("convex/server").RegisteredQuery<"internal", {
+    userId: import("convex/values").GenericId<"users">;
+}, Promise<null>>;
+export declare const internalAssertNewUserEmailAvailable: import("convex/server").RegisteredQuery<"internal", {
+    email: string;
+}, Promise<null>>;
+export declare const createVerifiedPasswordUser: import("convex/server").RegisteredAction<"public", {
+    email: string;
+    firstName: string;
+    lastName: string;
+    password: string;
+}, Promise<{
+    userId: string & {
+        __tableName: "users";
+    };
+}>>;
 export declare const getCurrentImpersonation: import("convex/server").RegisteredQuery<"public", {}, Promise<{
     adminUserId: import("convex/values").GenericId<"users">;
     adminName: string;
@@ -73,11 +90,11 @@ export declare const list: import("convex/server").RegisteredQuery<"public", {
     search?: string | undefined;
     page?: number | undefined;
     limit?: number | undefined;
+    sortBy?: "name" | "email" | "lastSeenAt" | "joinedAt" | "isArchived" | undefined;
+    referenceTimestamp?: number | undefined;
     isArchived?: boolean | undefined;
     includeArchived?: boolean | undefined;
     ageGroup?: "new" | "old" | undefined;
-    referenceTimestamp?: number | undefined;
-    sortBy?: "name" | "email" | "lastSeenAt" | "joinedAt" | "isArchived" | undefined;
 }, Promise<{
     data: AdminUserDto[];
     meta: import("./lib/listing").ListMeta;

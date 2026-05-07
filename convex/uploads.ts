@@ -1,23 +1,36 @@
-import { v } from 'convex/values';
-import { clinicMutation, clinicQuery, requireClinicPermission } from './functions';
-import { AppError, ERROR_CODES } from './lib/errors';
-import { PERMISSIONS } from './lib/rbac/constants';
-import { now } from './model/clinical/common';
-import { requirePatient } from './model/clinical/records';
+import { getAuthSessionId, getAuthUserId } from "@convex-dev/auth/server";
+import { v } from "convex/values";
+import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import { action } from "./_generated/server";
+import { clinicQuery, requireClinicPermission } from "./functions";
+import { AppError, ERROR_CODES } from "./lib/errors";
+import {
+  buildClinicLogoKey,
+  buildPatientPhotoKey,
+  buildStockImageKey,
+  buildUserAvatarKey,
+} from "./lib/s3Keys";
+import {
+  headObject,
+  presignPutObject,
+  publicUrlForS3ObjectKey,
+  safeDeleteObject,
+} from "./lib/s3";
+import { PERMISSIONS } from "./lib/rbac/constants";
 import {
   ALLOWED_IMAGE_TYPES,
   IMAGE_SIZES,
   MAX_FILE_SIZE,
   MAX_IMAGE_SIZE,
-  safeDeleteStorage,
-  validateStoredImage
-} from './model/storage';
+  validateImageHeadMetadata,
+} from "./model/storage";
 
 const uploadCategoryValidator = v.union(
-  v.literal('patient-photo'),
-  v.literal('user-avatar'),
-  v.literal('organization-logo'),
-  v.literal('stock-image')
+  v.literal("patient-photo"),
+  v.literal("user-avatar"),
+  v.literal("organization-logo"),
+  v.literal("stock-image"),
 );
 
 const uploadConfigValidator = v.object({
@@ -29,32 +42,33 @@ const uploadConfigValidator = v.object({
     v.string(),
     v.object({
       width: v.number(),
-      height: v.number()
-    })
-  )
+      height: v.number(),
+    }),
+  ),
 });
 
 const uploadUrlResultValidator = v.object({
-  uploadUrl: v.string()
+  uploadUrl: v.string(),
+  storageId: v.string(),
 });
 
 const storedImageResultValidator = v.object({
-  storageId: v.union(v.id('_storage'), v.null()),
-  imageUrl: v.union(v.string(), v.null())
+  storageId: v.union(v.string(), v.null()),
+  imageUrl: v.union(v.string(), v.null()),
 });
 
 const storedLogoResultValidator = v.object({
-  storageId: v.union(v.id('_storage'), v.null()),
-  logoUrl: v.union(v.string(), v.null())
+  storageId: v.union(v.string(), v.null()),
+  logoUrl: v.union(v.string(), v.null()),
 });
 
 const storedPhotoResultValidator = v.object({
-  storageId: v.union(v.id('_storage'), v.null()),
-  photoUrl: v.union(v.string(), v.null())
+  storageId: v.union(v.string(), v.null()),
+  photoUrl: v.union(v.string(), v.null()),
 });
 
 const deletedStorageResultValidator = v.object({
-  storageId: v.id('_storage')
+  storageId: v.string(),
 });
 
 export const getConfig = clinicQuery({
@@ -68,187 +82,425 @@ export const getConfig = clinicQuery({
       maxFileSize: MAX_FILE_SIZE,
       maxImageSize: MAX_IMAGE_SIZE,
       allowedImageTypes: [...ALLOWED_IMAGE_TYPES],
-      imageSizes: IMAGE_SIZES
+      imageSizes: IMAGE_SIZES,
     };
-  }
+  },
 });
 
-export const generateUploadUrl = clinicMutation({
+export const generateUploadUrl = action({
   args: {
-    category: uploadCategoryValidator
+    clinicId: v.optional(v.id("clinics")),
+    category: uploadCategoryValidator,
+    contentType: v.string(),
+    patientId: v.optional(v.id("patients")),
   },
   returns: uploadUrlResultValidator,
-  handler: async (ctx) => {
-    requireClinicPermission(ctx, PERMISSIONS.UPLOADS_CREATE);
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new AppError(ERROR_CODES.UNAUTHENTICATED);
+    }
+    const authSessionId = await getAuthSessionId(ctx);
 
-    return {
-      uploadUrl: await ctx.storage.generateUploadUrl()
-    };
-  }
+    let clinicId: Id<"clinics">;
+
+    switch (args.category) {
+      case "patient-photo": {
+        if (!args.patientId) {
+          throw new AppError(ERROR_CODES.INTERNAL);
+        }
+        const scoped = await ctx.runQuery(
+          internal.internal.actionContext.requirePatientUpdateAccessForAction,
+          {
+            userId,
+            authSessionId: authSessionId ?? null,
+            clinicIdArg: args.clinicId,
+            patientId: args.patientId,
+          },
+        );
+        clinicId = scoped.clinicId;
+        break;
+      }
+      case "stock-image": {
+        const scoped = await ctx.runQuery(
+          internal.internal.actionContext.requireStockUploadAccess,
+          {
+            userId,
+            authSessionId: authSessionId ?? null,
+            clinicIdArg: args.clinicId,
+          },
+        );
+        clinicId = scoped.clinicId;
+        break;
+      }
+      case "user-avatar":
+      case "organization-logo": {
+        const scoped = await ctx.runQuery(
+          internal.internal.actionContext.requireClinicPermissionForAction,
+          {
+            userId,
+            authSessionId: authSessionId ?? null,
+            clinicIdArg: args.clinicId,
+            permission: PERMISSIONS.UPLOADS_CREATE,
+          },
+        );
+        clinicId = scoped.clinicId;
+        break;
+      }
+      default: {
+        throw new AppError(ERROR_CODES.INTERNAL);
+      }
+    }
+
+    let key: string;
+    switch (args.category) {
+      case "patient-photo": {
+        key = buildPatientPhotoKey(clinicId, args.patientId!, args.contentType);
+        break;
+      }
+      case "user-avatar": {
+        key = buildUserAvatarKey(clinicId, userId, args.contentType);
+        break;
+      }
+      case "organization-logo": {
+        key = buildClinicLogoKey(clinicId, args.contentType);
+        break;
+      }
+      case "stock-image": {
+        key = buildStockImageKey(clinicId, args.contentType);
+        break;
+      }
+      default: {
+        throw new AppError(ERROR_CODES.INTERNAL);
+      }
+    }
+
+    const uploadUrl = await presignPutObject({
+      key,
+      contentType: args.contentType,
+    });
+
+    return { uploadUrl, storageId: key };
+  },
 });
 
-export const deleteFile = clinicMutation({
+export const deleteFile = action({
   args: {
-    storageId: v.id('_storage')
+    clinicId: v.optional(v.id("clinics")),
+    storageId: v.string(),
   },
   returns: deletedStorageResultValidator,
   handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.UPLOADS_DELETE);
-    await safeDeleteStorage(ctx, args.storageId);
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new AppError(ERROR_CODES.UNAUTHENTICATED);
+    }
+    const authSessionId = await getAuthSessionId(ctx);
+
+    await ctx.runQuery(internal.internal.actionContext.requireClinicPermissionForAction, {
+      userId,
+      authSessionId: authSessionId ?? null,
+      clinicIdArg: args.clinicId,
+      permission: PERMISSIONS.UPLOADS_DELETE,
+    });
+
+    await safeDeleteObject(args.storageId);
 
     return { storageId: args.storageId };
-  }
+  },
 });
 
-export const saveCurrentUserAvatar = clinicMutation({
+export const saveCurrentUserAvatar = action({
   args: {
-    storageId: v.id('_storage')
+    clinicId: v.optional(v.id("clinics")),
+    storageId: v.string(),
   },
   returns: storedImageResultValidator,
   handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.UPLOADS_CREATE);
-    const nextImage = await validateStoredImage(ctx, args.storageId);
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new AppError(ERROR_CODES.UNAUTHENTICATED);
+    }
+    const authSessionId = await getAuthSessionId(ctx);
 
-    await safeDeleteStorage(ctx, ctx.currentUser.imageStorageId);
-
-    await ctx.db.patch(ctx.userId, {
-      image: nextImage.url,
-      imageStorageId: args.storageId
+    await ctx.runQuery(internal.internal.actionContext.requireClinicPermissionForAction, {
+      userId,
+      authSessionId: authSessionId ?? null,
+      clinicIdArg: args.clinicId,
+      permission: PERMISSIONS.UPLOADS_CREATE,
     });
+
+    const head = await headObject(args.storageId);
+    validateImageHeadMetadata(head.contentType, head.contentLength);
+
+    const imageUrl = publicUrlForS3ObjectKey(args.storageId);
+    if (!imageUrl) {
+      throw new AppError(ERROR_CODES.INTERNAL);
+    }
+
+    const previousKey = await ctx.runQuery(
+      internal.internal.uploadsActions.getUserImageStorageKey,
+      { userId },
+    );
+
+    await ctx.runMutation(internal.internal.uploadsActions.applyUserAvatar, {
+      userId,
+      image: imageUrl,
+      imageStorageId: args.storageId,
+    });
+
+    await safeDeleteObject(previousKey);
 
     return {
       storageId: args.storageId,
-      imageUrl: nextImage.url
+      imageUrl,
     };
-  }
+  },
 });
 
-export const removeCurrentUserAvatar = clinicMutation({
-  args: {},
+export const removeCurrentUserAvatar = action({
+  args: {
+    clinicId: v.optional(v.id("clinics")),
+  },
   returns: storedImageResultValidator,
-  handler: async (ctx) => {
-    requireClinicPermission(ctx, PERMISSIONS.UPLOADS_DELETE);
-    await safeDeleteStorage(ctx, ctx.currentUser.imageStorageId);
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new AppError(ERROR_CODES.UNAUTHENTICATED);
+    }
+    const authSessionId = await getAuthSessionId(ctx);
 
-    await ctx.db.patch(ctx.userId, {
-      image: undefined,
-      imageStorageId: undefined
+    await ctx.runQuery(internal.internal.actionContext.requireClinicPermissionForAction, {
+      userId,
+      authSessionId: authSessionId ?? null,
+      clinicIdArg: args.clinicId,
+      permission: PERMISSIONS.UPLOADS_DELETE,
     });
+
+    const previousKey = await ctx.runQuery(
+      internal.internal.uploadsActions.getUserImageStorageKey,
+      { userId },
+    );
+
+    await ctx.runMutation(internal.internal.uploadsActions.clearUserAvatar, {
+      userId,
+    });
+
+    await safeDeleteObject(previousKey);
 
     return {
       storageId: null,
-      imageUrl: null
+      imageUrl: null,
     };
-  }
+  },
 });
 
-export const saveClinicLogo = clinicMutation({
+export const saveClinicLogo = action({
   args: {
-    storageId: v.id('_storage')
+    clinicId: v.optional(v.id("clinics")),
+    storageId: v.string(),
   },
   returns: storedLogoResultValidator,
   handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.UPLOADS_CREATE);
-    if (!ctx.isOwner) {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new AppError(ERROR_CODES.UNAUTHENTICATED);
+    }
+    const authSessionId = await getAuthSessionId(ctx);
+
+    const gate = await ctx.runQuery(
+      internal.internal.actionContext.requireClinicPermissionForAction,
+      {
+        userId,
+        authSessionId: authSessionId ?? null,
+        clinicIdArg: args.clinicId,
+        permission: PERMISSIONS.UPLOADS_CREATE,
+      },
+    );
+
+    if (!gate.isOwner) {
       throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
     }
 
-    const clinic = await ctx.db.get(ctx.clinicId);
+    const clinic = await ctx.runQuery(internal.internal.uploadsActions.getClinicForPatch, {
+      clinicId: gate.clinicId,
+    });
     if (!clinic) {
       throw new AppError(ERROR_CODES.CLINIC_NOT_FOUND);
     }
 
-    const nextLogo = await validateStoredImage(ctx, args.storageId);
-    await safeDeleteStorage(ctx, clinic.logoStorageId);
+    const head = await headObject(args.storageId);
+    validateImageHeadMetadata(head.contentType, head.contentLength);
 
-    await ctx.db.patch(ctx.clinicId, {
-      logo: nextLogo.url,
+    const logoUrl = publicUrlForS3ObjectKey(args.storageId);
+    if (!logoUrl) {
+      throw new AppError(ERROR_CODES.INTERNAL);
+    }
+
+    const previousKey = clinic.logoStorageId;
+
+    await ctx.runMutation(internal.internal.uploadsActions.applyClinicLogo, {
+      clinicId: gate.clinicId,
+      logo: logoUrl,
       logoStorageId: args.storageId,
-      updatedAt: now()
     });
+
+    await safeDeleteObject(previousKey);
 
     return {
       storageId: args.storageId,
-      logoUrl: nextLogo.url
+      logoUrl,
     };
-  }
+  },
 });
 
-export const removeClinicLogo = clinicMutation({
-  args: {},
+export const removeClinicLogo = action({
+  args: {
+    clinicId: v.optional(v.id("clinics")),
+  },
   returns: storedLogoResultValidator,
-  handler: async (ctx) => {
-    requireClinicPermission(ctx, PERMISSIONS.UPLOADS_DELETE);
-    if (!ctx.isOwner) {
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new AppError(ERROR_CODES.UNAUTHENTICATED);
+    }
+    const authSessionId = await getAuthSessionId(ctx);
+
+    const gate = await ctx.runQuery(
+      internal.internal.actionContext.requireClinicPermissionForAction,
+      {
+        userId,
+        authSessionId: authSessionId ?? null,
+        clinicIdArg: args.clinicId,
+        permission: PERMISSIONS.UPLOADS_DELETE,
+      },
+    );
+
+    if (!gate.isOwner) {
       throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
     }
 
-    const clinic = await ctx.db.get(ctx.clinicId);
+    const clinic = await ctx.runQuery(internal.internal.uploadsActions.getClinicForPatch, {
+      clinicId: gate.clinicId,
+    });
     if (!clinic) {
       throw new AppError(ERROR_CODES.CLINIC_NOT_FOUND);
     }
 
-    await safeDeleteStorage(ctx, clinic.logoStorageId);
+    const previousKey = clinic.logoStorageId;
 
-    await ctx.db.patch(ctx.clinicId, {
-      logo: undefined,
-      logoStorageId: undefined,
-      updatedAt: now()
+    await ctx.runMutation(internal.internal.uploadsActions.clearClinicLogo, {
+      clinicId: gate.clinicId,
     });
+
+    await safeDeleteObject(previousKey);
 
     return {
       storageId: null,
-      logoUrl: null
+      logoUrl: null,
     };
-  }
+  },
 });
 
-export const savePatientPhoto = clinicMutation({
+export const savePatientPhoto = action({
   args: {
-    patientId: v.id('patients'),
-    storageId: v.id('_storage')
+    clinicId: v.optional(v.id("clinics")),
+    patientId: v.id("patients"),
+    storageId: v.string(),
   },
   returns: storedPhotoResultValidator,
   handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.PATIENTS_UPDATE);
-    const patient = await requirePatient(ctx, ctx.clinicId, args.patientId);
-    const nextPhoto = await validateStoredImage(ctx, args.storageId);
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new AppError(ERROR_CODES.UNAUTHENTICATED);
+    }
+    const authSessionId = await getAuthSessionId(ctx);
 
-    await safeDeleteStorage(ctx, patient.photoStorageId);
+    const { clinicId } = await ctx.runQuery(
+      internal.internal.actionContext.requirePatientUpdateAccessForAction,
+      {
+        userId,
+        authSessionId: authSessionId ?? null,
+        clinicIdArg: args.clinicId,
+        patientId: args.patientId,
+      },
+    );
 
-    await ctx.db.patch(patient._id, {
-      photoUrl: nextPhoto.url,
-      photoStorageId: args.storageId,
-      updatedAt: now()
+    const patient = await ctx.runQuery(internal.internal.uploadsActions.getPatientForPatch, {
+      clinicId,
+      patientId: args.patientId,
     });
+    if (!patient) {
+      throw new AppError(ERROR_CODES.PATIENT_NOT_FOUND);
+    }
+
+    const head = await headObject(args.storageId);
+    validateImageHeadMetadata(head.contentType, head.contentLength);
+
+    const photoUrl = publicUrlForS3ObjectKey(args.storageId);
+    if (!photoUrl) {
+      throw new AppError(ERROR_CODES.INTERNAL);
+    }
+
+    const previousKey = patient.photoStorageId;
+
+    await ctx.runMutation(internal.internal.uploadsActions.applyPatientPhoto, {
+      patientId: args.patientId,
+      photoUrl,
+      photoStorageId: args.storageId,
+    });
+
+    await safeDeleteObject(previousKey);
 
     return {
       storageId: args.storageId,
-      photoUrl: nextPhoto.url
+      photoUrl,
     };
-  }
+  },
 });
 
-export const removePatientPhoto = clinicMutation({
+export const removePatientPhoto = action({
   args: {
-    patientId: v.id('patients')
+    clinicId: v.optional(v.id("clinics")),
+    patientId: v.id("patients"),
   },
   returns: storedPhotoResultValidator,
   handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.PATIENTS_UPDATE);
-    const patient = await requirePatient(ctx, ctx.clinicId, args.patientId);
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new AppError(ERROR_CODES.UNAUTHENTICATED);
+    }
+    const authSessionId = await getAuthSessionId(ctx);
 
-    await safeDeleteStorage(ctx, patient.photoStorageId);
+    const { clinicId } = await ctx.runQuery(
+      internal.internal.actionContext.requirePatientUpdateAccessForAction,
+      {
+        userId,
+        authSessionId: authSessionId ?? null,
+        clinicIdArg: args.clinicId,
+        patientId: args.patientId,
+      },
+    );
 
-    await ctx.db.patch(patient._id, {
-      photoUrl: undefined,
-      photoStorageId: undefined,
-      updatedAt: now()
+    const patient = await ctx.runQuery(internal.internal.uploadsActions.getPatientForPatch, {
+      clinicId,
+      patientId: args.patientId,
     });
+    if (!patient) {
+      throw new AppError(ERROR_CODES.PATIENT_NOT_FOUND);
+    }
+
+    const previousKey = patient.photoStorageId;
+
+    await ctx.runMutation(internal.internal.uploadsActions.clearPatientPhoto, {
+      patientId: args.patientId,
+    });
+
+    await safeDeleteObject(previousKey);
 
     return {
       storageId: null,
-      photoUrl: null
+      photoUrl: null,
     };
-  }
+  },
 });

@@ -35,9 +35,9 @@ const buttonVariants = cva(
           'text-destructive hover:bg-destructive/10 active:bg-destructive/15 focus-visible:ring-destructive/30',
         link: 'justify-start w-fit gap-x-1 hover:underline focus-visible:underline focus-visible:opacity-70 focus-visible:ring-0 underline-offset-2',
         pagination:
-          'text-text-secondary hover:bg-background-elevated bg-background-surface border-border-default text-sm font-medium min-w-10 h-10',
+          'text-text-secondary hover:bg-background-elevated bg-background-surface border-border-default text-sm font-medium',
         paginationActive:
-          'text-primary bg-secondary hover:bg-secondary-hover border-primary/30 text-sm font-medium min-w-10 h-10',
+          'text-primary bg-secondary hover:bg-secondary-hover border-primary/30 text-sm font-medium',
 
         input:
           'w-full justify-start border-border-default bg-background-base text-text-tertiary shadow-none font-normal transition-all duration-200 ease-out hover:border-border-dark active:bg-background-elevated focus-visible:border-border-dark focus-visible:ring-2 focus-visible:ring-border-default/25 cursor-pointer'
@@ -55,7 +55,9 @@ const buttonVariants = cva(
         xl: 'py-2 px-4 text-sm h-11',
         '2xl': 'py-3 px-4 text-base h-12 font-medium',
         link: 'p-0 text-base',
-        iconSm: 'size-8 p-0 gap-0'
+        iconSm: 'size-8 p-0 gap-0',
+        paginationPage:
+          'h-9 min-h-9 min-w-9 px-2 py-0 gap-0 md:h-10 md:min-h-10 md:min-w-10'
       },
       layout: {
         default: '',

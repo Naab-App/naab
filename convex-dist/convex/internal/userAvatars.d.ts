@@ -3,7 +3,7 @@ export declare const getGoogleAccountUserId: import("convex/server").RegisteredQ
 }, Promise<import("convex/values").GenericId<"users"> | null>>;
 export declare const finalizeGoogleAvatarImport: import("convex/server").RegisteredMutation<"internal", {
     userId: import("convex/values").GenericId<"users">;
-    storageId: import("convex/values").GenericId<"_storage">;
+    imageStorageId: string;
 }, Promise<boolean>>;
 export declare const importGoogleAvatar: import("convex/server").RegisteredAction<"internal", {
     userId: import("convex/values").GenericId<"users">;

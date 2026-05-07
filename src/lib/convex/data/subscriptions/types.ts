@@ -70,6 +70,13 @@ export type AdminEndUserTrialResponse = FunctionReturnType<
   typeof api.subscriptions.adminEndUserTrial
 >;
 
+export type AdminSetUserSubscriptionEndedRequest = UnbrandConvexIds<
+  FunctionArgs<typeof api.subscriptions.adminSetUserSubscriptionEnded>
+>;
+export type AdminSetUserSubscriptionEndedResponse = FunctionReturnType<
+  typeof api.subscriptions.adminSetUserSubscriptionEnded
+>;
+
 export interface SubscriptionsQueryOptions {
   enabled?: boolean;
 }

@@ -23,6 +23,7 @@ import {
   matchesStringRule,
   parseFilterNode
 } from './lib/listing';
+import { publicUrlForS3ObjectKey } from './lib/s3';
 import { PERMISSIONS } from './lib/rbac/constants';
 import { invoiceScopeFor } from './model/authz/dentist';
 import { getBranchPublicId, requireBranchByExternalId } from './model/branches';
@@ -256,7 +257,7 @@ export const getDownloadUrl = clinicQuery({
       throw new AppError(ERROR_CODES.EXPORT_JOB_NOT_FOUND);
     }
 
-    const url = await ctx.storage.getUrl(job.storageId);
+    const url = publicUrlForS3ObjectKey(job.storageId);
     if (!url) {
       throw new AppError(ERROR_CODES.EXPORT_JOB_NOT_FOUND);
     }

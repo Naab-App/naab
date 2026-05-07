@@ -3,7 +3,15 @@ import {
   removeAdminImpersonationReturnSession,
   saveAdminImpersonationReturnSession
 } from '@/lib/convex/admin-impersonation-session';
-import { clearPersistedQueryCache } from '@/lib/convex/auth-session';
+import {
+  clearConvexAuthSession,
+  clearPersistedQueryCache,
+  waitForConvexAuthSessionUser
+} from '@/lib/convex/auth-session';
+import {
+  queryClient,
+  refreshConvexClientAuthFromStoredTokens
+} from '@/lib/convex/client';
 import {
   type AdminUserListResponse,
   type AdminUserSortBy,
@@ -22,12 +30,12 @@ import { getAdminUsersFilterFields } from '@/constants/pages/_admin/users/filter
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { type AdminUser, useAdminUsers } from '@/hooks/pages/_admin/users';
+import { useCreateAdminUserDialog } from '@/hooks/pages/_admin/users/create-admin-user-dialog';
 
 const DEFAULT_TAB_FILTER: AdminUsersTabFilter = 'all';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<AdminUserSortBy> = {
   name: 'name',
-  currentClinicName: 'name',
   joinedAt: 'joinedAt',
   lastSeenAt: 'lastSeenAt',
   archivedAt: 'isArchived'
@@ -92,8 +100,11 @@ export function useAdminUsersPage() {
   const authActions = authHooks.useAuthActions();
   const createImpersonationTicket =
     adminUsersHooks.useCreateAdminUserImpersonationTicket();
-  const archiveAdminUser = adminUsersHooks.useArchiveAdminUser();
   const endUserTrial = subscriptionsHooks.useAdminEndUserTrial();
+  const setUserSubscriptionEnded =
+    subscriptionsHooks.useAdminSetUserSubscriptionEnded();
+
+  const createAdminUserDialog = useCreateAdminUserDialog();
 
   const openManagePlan = useCallback((user: AdminUser) => {
     setManagePlanUser(user);
@@ -143,7 +154,17 @@ export function useAdminUsersPage() {
           throw new Error(t('adminUsers.impersonateDialog.startError'));
         }
 
+        clearConvexAuthSession();
+        await queryClient.cancelQueries();
+        refreshConvexClientAuthFromStoredTokens();
         clearPersistedQueryCache();
+
+        const impersonatedSession = await waitForConvexAuthSessionUser(
+          impersonateUser.id
+        );
+        if (impersonatedSession.user?.id !== impersonateUser.id) {
+          throw new Error(t('adminUsers.impersonateDialog.startError'));
+        }
         toast.success(t('adminUsers.impersonateDialog.saved'));
         setImpersonateUser(null);
         await navigate({ to: '/dashboard', replace: true });
@@ -167,16 +188,31 @@ export function useAdminUsersPage() {
     [endUserTrial, t]
   );
 
-  const handleLogOutUser = useCallback(
-    async (user: AdminUser) => {
+  const handleToggleSubscriptionEnded = useCallback(
+    async (user: AdminUser, ended: boolean) => {
+      const clinicId = user.subscription?.clinicId ?? user.currentClinicId;
+      if (!clinicId) {
+        return;
+      }
+
       try {
-        await archiveAdminUser.mutateAsync({ userId: user.id });
-        toast.success(t('adminUsers.logOutUser.saved'));
+        await setUserSubscriptionEnded.mutateAsync({
+          userId: user.id,
+          clinicId,
+          ended
+        });
+        toast.success(
+          t(
+            ended
+              ? 'adminUsers.subscriptionEnded.saved'
+              : 'adminUsers.subscriptionRestored.saved'
+          )
+        );
       } catch (error) {
         handleAppError(error);
       }
     },
-    [archiveAdminUser, t]
+    [setUserSubscriptionEnded, t]
   );
 
   const adminUsers = useAdminUsers({
@@ -189,7 +225,8 @@ export function useAdminUsersPage() {
     onOpenExtendTrial: openExtendTrial,
     onOpenImpersonate: openImpersonate,
     onEndTrial: handleEndTrial,
-    onLogOutUser: handleLogOutUser,
+    onToggleSubscriptionEnded: handleToggleSubscriptionEnded,
+    onOpenCreateUser: createAdminUserDialog.openDialog,
     referenceTimestamp
   });
 
@@ -215,6 +252,7 @@ export function useAdminUsersPage() {
       isProcessing: createImpersonationTicket.isPending,
       closeDialog: closeImpersonate,
       confirm: confirmImpersonation
-    }
+    },
+    createAdminUserDialog
   };
 }

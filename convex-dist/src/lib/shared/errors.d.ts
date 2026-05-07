@@ -1,8 +1,9 @@
 /**
- * Shared error codes for Convex backend typings (vendored in `convex/`) and the frontend.
+ * Error code catalog for `naab-fe`.
  *
- * Keep in sync with `naab-be-convex` usage of `AppError` / `ERROR_CODES`. The backend repo
- * should mirror this list (or consume a published shared package) so codes stay aligned.
+ * Keep in sync with `naab-be-convex/convex/lib/shared/errors.ts`. Only the
+ * `code` is sent over the wire; this app owns the mapping from code to
+ * localized copy.
  */
 export declare const ERROR_CODES: {
     readonly UNAUTHENTICATED: "UNAUTHENTICATED";

@@ -3,7 +3,7 @@ import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 import { useSession } from '@/lib/convex/data/auth';
 import { castConvexArgs } from '@/lib/convex/ids';
-import { uploadFileToConvexStorage } from '@/lib/convex/storage';
+import { uploadFileToS3PresignedUrl } from '@/lib/convex/storage';
 import { handleConvexError } from '@/lib/errors';
 import type { FunctionArgs } from 'convex/server';
 import { useTranslation } from 'react-i18next';
@@ -216,7 +216,7 @@ export function useSessionRecording() {
       void (async () => {
         try {
           const client = requireConvexClient();
-          const upload = await client.mutation(
+          const upload = await client.action(
             convexApi.bugReports.generateUploadUrl,
             castConvexArgs<
               FunctionArgs<typeof convexApi.bugReports.generateUploadUrl>
@@ -225,7 +225,7 @@ export function useSessionRecording() {
               contentType: BUG_REPORT_REPLAY_CONTENT_TYPE
             })
           );
-          const storageId = await uploadFileToConvexStorage(
+          await uploadFileToS3PresignedUrl(
             upload.uploadUrl,
             replayFile,
             BUG_REPORT_REPLAY_CONTENT_TYPE
@@ -241,7 +241,7 @@ export function useSessionRecording() {
               recordedAt,
               durationMs,
               eventCount: events.length,
-              storageId,
+              storageId: upload.storageId,
               replayContentType: BUG_REPORT_REPLAY_CONTENT_TYPE,
               replaySizeBytes: replayFile.size
             })

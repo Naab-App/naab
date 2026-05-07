@@ -1,4 +1,6 @@
 import { v } from 'convex/values';
+import { getAuthSessionId, getAuthUserId } from '@convex-dev/auth/server';
+import { action } from './_generated/server';
 import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import {
@@ -10,6 +12,8 @@ import {
   type ClinicQueryCtx
 } from './functions';
 import { AppError, ERROR_CODES } from './lib/errors';
+import { buildBugReportReplayKey } from './lib/s3Keys';
+import { presignPutObject, publicUrlForS3ObjectKey } from './lib/s3';
 import {
   buildMeta,
   clampLimit,
@@ -17,6 +21,7 @@ import {
   listMetaValidator,
   type ListMeta
 } from './lib/listing';
+import { PERMISSIONS } from './lib/rbac/constants';
 import { now } from './model/clinical/common';
 import { getInitialNotionSyncStatus } from './model/bugReports/notion';
 
@@ -181,7 +186,8 @@ const replayBookmarkCreateResponseValidator = v.object({
 });
 
 const uploadUrlResponseValidator = v.object({
-  uploadUrl: v.string()
+  uploadUrl: v.string(),
+  storageId: v.string()
 });
 
 const bugReportPaginationValidator = v.object({
@@ -432,24 +438,19 @@ async function requireClinicBugReport(
   return report;
 }
 
-async function readReplayMetadata(
-  ctx: Pick<ClinicMutationCtx, 'db'>,
-  storageId: Id<'_storage'>,
-  expectedContentType?: ReplayUploadInputContentType
-): Promise<{ contentType: ReplayStoredContentType; size: number }> {
-  const metadata = await ctx.db.system.get('_storage', storageId);
-  if (!metadata) {
-    throw new AppError(ERROR_CODES.BUG_REPORT_UPLOAD_NOT_FOUND);
-  }
-
-  const contentType = normalizeReplayContentType(
-    metadata.contentType ?? expectedContentType
-  );
+function validateClientReplayUploadArgs(args: {
+  replayContentType?: ReplayUploadInputContentType;
+  replaySizeBytes?: number;
+}): { contentType: ReplayStoredContentType; size: number } {
+  const contentType = normalizeReplayContentType(args.replayContentType);
   if (!contentType) {
     throw new AppError(ERROR_CODES.INVALID_FILE_TYPE);
   }
 
-  const size = metadata.size ?? 0;
+  const size =
+    args.replaySizeBytes !== undefined
+      ? Math.max(0, Math.trunc(args.replaySizeBytes))
+      : 0;
   if (size <= 0 || size > MAX_REPLAY_SIZE_BYTES) {
     throw new AppError(ERROR_CODES.FILE_TOO_LARGE);
   }
@@ -457,16 +458,14 @@ async function readReplayMetadata(
   return { contentType, size };
 }
 
-async function getReplayUrlOrThrow(
-  ctx: { storage: { getUrl: (storageId: Id<'_storage'>) => Promise<string | null> } },
-  storageId: Id<'_storage'>
-): Promise<string> {
-  const url = await ctx.storage.getUrl(storageId);
-  if (!url) {
-    throw new AppError(ERROR_CODES.BUG_REPORT_UPLOAD_NOT_FOUND);
+function replayUrlForStorageKey(
+  key: string | undefined | null
+): string | null {
+  if (!key) {
+    return null;
   }
 
-  return url;
+  return publicUrlForS3ObjectKey(key);
 }
 
 async function getClinicName(
@@ -477,15 +476,41 @@ async function getClinicName(
   return clinic?.name ?? 'Unknown clinic';
 }
 
-export const generateUploadUrl = clinicMutation({
+export const generateUploadUrl = action({
   args: {
-    contentType: v.optional(replayUploadContentTypeValidator)
+    clinicId: v.optional(v.id('clinics')),
+    contentType: replayUploadContentTypeValidator
   },
   returns: uploadUrlResponseValidator,
-  handler: async (ctx) => {
-    return {
-      uploadUrl: await ctx.storage.generateUploadUrl()
-    };
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new AppError(ERROR_CODES.UNAUTHENTICATED);
+    }
+    const authSessionId = await getAuthSessionId(ctx);
+
+    const { clinicId } = await ctx.runQuery(
+      internal.internal.actionContext.requireClinicPermissionForAction,
+      {
+        userId,
+        authSessionId: authSessionId ?? null,
+        clinicIdArg: args.clinicId,
+        permission: PERMISSIONS.DASHBOARD_READ
+      }
+    );
+
+    const normalizedType = normalizeReplayContentType(args.contentType);
+    if (!normalizedType) {
+      throw new AppError(ERROR_CODES.INVALID_FILE_TYPE);
+    }
+
+    const key = buildBugReportReplayKey(clinicId);
+    const uploadUrl = await presignPutObject({
+      key,
+      contentType: args.contentType
+    });
+
+    return { uploadUrl, storageId: key };
   }
 });
 
@@ -498,7 +523,7 @@ export const create = clinicMutation({
     recordedAt: v.string(),
     durationMs: v.number(),
     eventCount: v.number(),
-    storageId: v.optional(v.id('_storage')),
+    storageId: v.optional(v.string()),
     replayContentType: v.optional(replayUploadContentTypeValidator),
     replaySizeBytes: v.optional(v.number()),
     metadata: v.optional(v.any())
@@ -548,22 +573,10 @@ export const create = clinicMutation({
       return toBugReportDetail(created);
     }
 
-    const replay = await readReplayMetadata(
-      ctx,
-      args.storageId,
-      args.replayContentType
-    );
-    const expectedContentType = normalizeReplayContentType(args.replayContentType);
-    if (args.replayContentType && expectedContentType !== replay.contentType) {
-      throw new AppError(ERROR_CODES.BUG_REPORT_UPLOAD_INVALID);
-    }
-    if (
-      args.replaySizeBytes !== undefined &&
-      Math.max(0, Math.trunc(args.replaySizeBytes)) !== replay.size
-    ) {
-      throw new AppError(ERROR_CODES.BUG_REPORT_UPLOAD_INVALID);
-    }
-
+    const replay = validateClientReplayUploadArgs({
+      replayContentType: args.replayContentType,
+      replaySizeBytes: args.replaySizeBytes
+    });
     const bugReportId = await ctx.db.insert('bugReports', {
       clinicId: ctx.clinicId,
       reportedByUserId: ctx.userId,
@@ -655,7 +668,7 @@ export const getReplayUrl = clinicQuery({
     }
 
     return {
-      url: await getReplayUrlOrThrow(ctx, report.replayStorageId)
+      url: replayUrlForStorageKey(report.replayStorageId ?? null)
     };
   }
 });
@@ -806,7 +819,7 @@ export const adminGet = authedQuery({
     const report = await requireBugReportById(ctx, args.bugReportId);
     const replayUrl =
       report.replayStorageId !== undefined
-        ? await getReplayUrlOrThrow(ctx, report.replayStorageId)
+        ? (replayUrlForStorageKey(report.replayStorageId) ?? '')
         : '';
     return {
       ...toBugReportDetail(report),

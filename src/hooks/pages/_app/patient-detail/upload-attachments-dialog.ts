@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { hooks as patientAttachmentsHooks } from '@/lib/convex/data/patient-attachments';
 import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
-import { uploadFileToConvexStorage } from '@/lib/convex/storage';
+import { uploadFileToS3PresignedUrl } from '@/lib/convex/storage';
 import { getAppErrorMessageMetadata } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -166,8 +166,9 @@ export function useUploadAttachmentsDialog(
           );
         }
 
-        const { uploadUrl } = await generateUploadUrl({
-          patientId: options.patientId
+        const { uploadUrl, storageId } = await generateUploadUrl({
+          patientId: options.patientId,
+          contentType
         });
 
         if (trackPending) {
@@ -176,11 +177,7 @@ export function useUploadAttachmentsDialog(
           );
         }
 
-        const storageId = await uploadFileToConvexStorage(
-          uploadUrl,
-          file,
-          contentType
-        );
+        await uploadFileToS3PresignedUrl(uploadUrl, file, contentType);
 
         if (trackPending) {
           setPendingUploads((prev) =>

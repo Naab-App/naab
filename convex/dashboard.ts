@@ -484,7 +484,6 @@ export const getTodayVisits = activeClinicQuery({
   args: {
     timezoneOffsetMinutes: v.optional(v.number()),
     referenceTimestamp: v.optional(v.number()),
-    currentTimestamp: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const dentistId = ctx.dentistId;

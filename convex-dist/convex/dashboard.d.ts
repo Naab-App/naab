@@ -76,7 +76,6 @@ export declare const getStockOverviewForActiveClinic: import("convex/server").Re
 }>>;
 export declare const getTodayVisits: import("convex/server").RegisteredQuery<"public", {
     referenceTimestamp?: number | undefined;
-    currentTimestamp?: number | undefined;
     timezoneOffsetMinutes?: number | undefined;
 }, Promise<TodayVisitRow[]>>;
 export declare const listPatients: import("convex/server").RegisteredQuery<"public", {
@@ -84,7 +83,6 @@ export declare const listPatients: import("convex/server").RegisteredQuery<"publ
     search?: string | undefined;
     sortBy?: "phone" | "createdAt" | "fullName" | "gender" | "lastVisitAt" | undefined;
     activityFilter?: "recently_visited" | "idle" | "no_visits" | undefined;
-    referenceTimestamp: number;
     paginationOpts: {
         id?: number;
         endCursor?: string | null;
@@ -93,6 +91,7 @@ export declare const listPatients: import("convex/server").RegisteredQuery<"publ
         numItems: number;
         cursor: string | null;
     };
+    referenceTimestamp: number;
 }, Promise<{
     page: DashboardPatientRow[];
     isDone: boolean;

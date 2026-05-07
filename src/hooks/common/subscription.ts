@@ -17,6 +17,61 @@ export interface SubscriptionSnapshot {
   stripeSubscriptionId: string | null;
 }
 
+/** Shared fields for overlay eligibility (avoids importing the full hook type in guards). */
+export type SubscriptionOverlayEligibility = Pick<
+  SubscriptionResultHook,
+  | 'isLoading'
+  | 'isError'
+  | 'status'
+  | 'hasAccess'
+  | 'isTrialing'
+  | 'isTrialExpired'
+>;
+
+export function isSubscriptionAccessBlocking(
+  subscription: SubscriptionOverlayEligibility
+): boolean {
+  if (
+    subscription.isLoading ||
+    subscription.isError ||
+    subscription.status === null
+  ) {
+    return false;
+  }
+  if (subscription.hasAccess) {
+    return false;
+  }
+  if (subscription.isTrialing && subscription.isTrialExpired) {
+    return true;
+  }
+  if (subscription.status === 'none') {
+    return true;
+  }
+  return false;
+}
+
+export function isSubscriptionEndedBlocking(
+  subscription: SubscriptionOverlayEligibility
+): boolean {
+  if (
+    subscription.isLoading ||
+    subscription.isError ||
+    subscription.status === null
+  ) {
+    return false;
+  }
+  if (subscription.hasAccess) {
+    return false;
+  }
+  if (subscription.isTrialing && subscription.isTrialExpired) {
+    return false;
+  }
+  if (subscription.status === 'none') {
+    return false;
+  }
+  return true;
+}
+
 export interface SubscriptionResultHook {
   subscription: SubscriptionSnapshot | null;
   isLoading: boolean;
@@ -27,6 +82,7 @@ export interface SubscriptionResultHook {
   isTrialing: boolean;
   isPastDue: boolean;
   isCanceled: boolean;
+  isTrialExpired: boolean;
   cancelAtPeriodEnd: boolean;
   trialDaysRemaining: number | null;
   periodEnd: Date | null;
@@ -53,8 +109,8 @@ export function useSubscription(
 ): SubscriptionResultHook {
   const subscriptionQuery = subscriptionHooks.useGetActiveSubscription();
   const data = subscriptionQuery.data;
-  const isLoading = data === undefined;
-  const isError = false;
+  const isLoading = subscriptionQuery.isLoading || subscriptionQuery.isPending;
+  const isError = subscriptionQuery.isError;
 
   return useMemo(() => {
     const status = (data?.status as SubscriptionState | undefined) ?? null;
@@ -83,10 +139,11 @@ export function useSubscription(
     const isTrialing = status === 'trialing';
     const isPastDue = status === 'past_due';
     const isCanceled = status === 'canceled';
+    const isTrialExpired = data?.isTrialExpired ?? false;
     const cancelAtPeriodEnd = subscription?.cancelAtPeriodEnd ?? false;
 
     const trialDaysRemaining =
-      isTrialing && !data?.isTrialExpired
+      isTrialing && !isTrialExpired
         ? calculateDaysRemaining(subscription?.trialEnd)
         : null;
 
@@ -110,6 +167,7 @@ export function useSubscription(
       isTrialing,
       isPastDue,
       isCanceled,
+      isTrialExpired,
       cancelAtPeriodEnd,
       trialDaysRemaining,
       periodEnd,

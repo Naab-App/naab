@@ -112,7 +112,7 @@ export function InvoicePaymentsExpansionRow(
           confirmDisabled={!expansionRow.isUpdateAmountValid()}
           onConfirm={expansionRow.handleConfirmUpdateAmount}
         >
-          <div className="flex flex-col gap-4 px-6">
+          <div className="flex flex-col gap-1.5 px-6 text-start">
             <Label htmlFor="update-payment-amount">
               {expansionRow.t('sales.table.paymentHistory.updateAmountLabel')}
             </Label>
@@ -122,9 +122,19 @@ export function InvoicePaymentsExpansionRow(
               min={0}
               step="0.01"
               value={expansionRow.newAmount}
-              onChange={(e) => expansionRow.setNewAmount(e.target.value)}
+              onChange={(event) =>
+                expansionRow.handleNewAmountChange(event.target.value)
+              }
+              data-invalid={
+                expansionRow.updateAmountError !== null || undefined
+              }
               autoFocus
             />
+            {expansionRow.updateAmountError !== null ? (
+              <p className="text-sm text-error">
+                {expansionRow.updateAmountError}
+              </p>
+            ) : null}
           </div>
         </LazyDialogWrapper>
       </DeferredLazyRender>

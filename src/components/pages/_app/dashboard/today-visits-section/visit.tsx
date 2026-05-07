@@ -9,7 +9,6 @@ import {
   getVisitDisplayLabels,
   getVisitTimingState
 } from '@/components/pages/_app/dashboard/today-visits-section/visit.helpers';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
   ContextMenu,
@@ -51,7 +50,6 @@ export function Visit(props: VisitProps) {
     unknownDentistLabel: t('dashboard.todayVisits.unknownDentist')
   });
   const actions = getVisitActionState({ visit, todayVisits });
-  const isLate = (visit.raw.lateByMinutes ?? 0) > 0;
   const { bindPress } = useMouseImmediatePress();
   const visitPress = bindPress(() => todayVisits.handleVisitClick(visit));
 
@@ -76,11 +74,6 @@ export function Visit(props: VisitProps) {
               <TruncateText as="p" className="text-text-primary text-base">
                 {labels.patientLabel}
               </TruncateText>
-              {isLate && (
-                <Badge variant="error" size="sm">
-                  {t('bigCalendar.late')}
-                </Badge>
-              )}
             </div>
             <p className="flex gap-x-1 items-center text-text-tertiary text-sm min-w-0">
               <UserIcon className="size-4 shrink-0" />
@@ -122,11 +115,6 @@ export function Visit(props: VisitProps) {
                 <TruncateText as="p" className="text-text-primary text-base">
                   {labels.patientLabel}
                 </TruncateText>
-                {isLate && (
-                  <Badge variant="error" size="sm">
-                    {t('bigCalendar.late')}
-                  </Badge>
-                )}
               </div>
               <p className="flex gap-x-1 items-center text-text-tertiary text-sm min-w-0">
                 <UserIcon className="size-4 shrink-0" />

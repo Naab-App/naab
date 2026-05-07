@@ -19,13 +19,13 @@ export function LowStockList(props: LowStockListProps) {
   if (props.items.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-y-2 min-h-0 flex-1">
+    <div className="flex min-w-0 min-h-0 flex-1 flex-col gap-y-2">
       <div className="flex items-center justify-between shrink-0">
         <span className="text-text-tertiary text-[10px] md:text-xs font-medium uppercase tracking-wide">
           {t('dashboard.stockAvailability.lowStockSection')}
         </span>
       </div>
-      <ScrollableListContainer className="flex flex-col gap-y-2">
+      <ScrollableListContainer className="flex min-w-0 flex-col gap-y-2">
         {props.items.map((item) => (
           <StockItem
             key={`${item.stockItemId}-${item.branchId}`}

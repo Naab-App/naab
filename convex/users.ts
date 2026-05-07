@@ -88,7 +88,7 @@ const currentUserValidator = v.object({
   _creationTime: v.number(),
   name: v.optional(v.string()),
   image: v.optional(v.string()),
-  imageStorageId: v.optional(v.id('_storage')),
+  imageStorageId: v.optional(v.string()),
   email: v.optional(v.string()),
   emailVerificationTime: v.optional(v.number()),
   phone: v.optional(v.string()),

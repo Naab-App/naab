@@ -62,6 +62,7 @@ export declare function getCurrentClinicSubscription(ctx: Pick<QueryCtx, 'db'>, 
     cancelAtPeriodEnd: boolean;
     trialConsumedPlans: ("STARTER" | "PROFESSIONAL" | "ENTERPRISE")[];
 } | null>;
+export declare function hasSubscriptionAccess(subscription: Doc<'clinicSubscriptions'> | null, trialExpired: boolean, inGracePeriod: boolean): boolean;
 export declare function buildClinicSubscriptionInfo(ctx: Pick<QueryCtx, 'db'>, clinic: Doc<'clinics'>, currentTimestamp: number): Promise<ClinicSubscriptionInfo>;
 export declare function mergeConsumedTrialPlans(consumedPlans: readonly SubscriptionPlanId[] | undefined, nextPlan: SubscriptionPlanId): SubscriptionPlanId[];
 export declare function isSubscriptionPlanId(value: Value): value is SubscriptionPlanId;

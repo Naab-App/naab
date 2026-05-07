@@ -33,19 +33,34 @@ async function getDentistPatientIds(
     return new Set();
   }
 
-  const visits = await ctx.db
-    .query('visits')
-    .withIndex('by_dentist', (q) => q.eq('dentistId', ctx.dentistId!))
-    .collect();
+  const dentistId = ctx.dentistId;
 
-  return new Set(
-    visits
-      .filter(
-        (visit) =>
-          visit.clinicId === ctx.clinicId && visit.deletedAt === undefined
-      )
-      .map((visit) => visit.patientId)
-  );
+  const [visits, treatmentPlans] = await Promise.all([
+    ctx.db
+      .query('visits')
+      .withIndex('by_dentist', (q) => q.eq('dentistId', dentistId))
+      .collect(),
+    ctx.db
+      .query('treatmentPlans')
+      .withIndex('by_dentist', (q) => q.eq('dentistId', dentistId))
+      .collect(),
+  ]);
+
+  const patientIds = new Set<Id<'patients'>>();
+
+  for (const visit of visits) {
+    if (visit.clinicId === ctx.clinicId && visit.deletedAt === undefined) {
+      patientIds.add(visit.patientId);
+    }
+  }
+
+  for (const plan of treatmentPlans) {
+    if (plan.clinicId === ctx.clinicId && plan.deletedAt === undefined) {
+      patientIds.add(plan.patientId);
+    }
+  }
+
+  return patientIds;
 }
 
 export async function filterAccessiblePatients<
@@ -63,7 +78,10 @@ export async function filterAccessiblePatients<
   return patients.filter(
     (patient) =>
       isPatientCreatedByUser(patient, ctx.userId) ||
-      dentistPatientIds.has(patient._id)
+      dentistPatientIds.has(patient._id) ||
+      (ctx.dentistId !== null &&
+        patient.primaryDentistId !== undefined &&
+        patient.primaryDentistId === ctx.dentistId)
   );
 }
 
@@ -81,10 +99,31 @@ export async function canAccessPatient(
     return false;
   }
 
-  const visits = await ctx.db
-    .query('visits')
-    .withIndex('by_patient', (q) => q.eq('patientId', patient._id))
-    .collect();
+  if (patient.primaryDentistId === ctx.dentistId) {
+    return true;
+  }
+
+  const [treatmentPlans, visits] = await Promise.all([
+    ctx.db
+      .query('treatmentPlans')
+      .withIndex('by_patient', (q) => q.eq('patientId', patient._id))
+      .collect(),
+    ctx.db
+      .query('visits')
+      .withIndex('by_patient', (q) => q.eq('patientId', patient._id))
+      .collect(),
+  ]);
+
+  if (
+    treatmentPlans.some(
+      (plan) =>
+        plan.clinicId === ctx.clinicId &&
+        plan.deletedAt === undefined &&
+        plan.dentistId === ctx.dentistId
+    )
+  ) {
+    return true;
+  }
 
   return visits.some(
     (visit) =>

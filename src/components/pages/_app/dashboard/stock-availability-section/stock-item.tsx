@@ -31,13 +31,17 @@ export function StockItem(props: StockItemProps) {
   const content = (
     <>
       <div className="flex min-w-0 flex-1 flex-col gap-y-0.5 overflow-hidden">
-        <TruncateText className="w-fit max-w-fit text-text-primary text-sm font-medium">
-          {props.item.stockItemName}
-        </TruncateText>
-        {displayBranchName && (
-          <TruncateText className="w-fit max-w-fit text-text-tertiary text-xs">
-            {displayBranchName}
+        <div className="flex min-w-0 items-center">
+          <TruncateText className="w-fit max-w-fit text-text-primary text-sm font-medium">
+            {props.item.stockItemName}
           </TruncateText>
+        </div>
+        {displayBranchName && (
+          <div className="flex min-w-0 items-center">
+            <TruncateText className="w-fit max-w-fit text-text-tertiary text-xs">
+              {displayBranchName}
+            </TruncateText>
+          </div>
         )}
       </div>
       <div className="flex items-center gap-x-4 h-full shrink-0">

@@ -1,0 +1,86 @@
+import {
+  createAdminCreateUserFormSchema,
+  type CreateAdminCreateUserFormSchema
+} from '@/schemas/pages/_admin/users/create-admin-user-dialog';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
+import { hooks as adminUsersHooks } from '@/lib/convex/data/admin-users';
+import { handleConvexError } from '@/lib/errors';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
+export type CreateAdminUserDialogHook = ReturnType<
+  typeof useCreateAdminUserDialog
+>;
+
+export function useCreateAdminUserDialog() {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
+
+  const formSchema = useMemo(() => createAdminCreateUserFormSchema(t), [t]);
+
+  const form = useForm<CreateAdminCreateUserFormSchema>({
+    defaultValues: FORM_DEFAULT_VALUES,
+    resolver: zodResolver(formSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange'
+  });
+
+  const resetForm = form.reset;
+
+  const createVerifiedUser =
+    adminUsersHooks.useCreateVerifiedPasswordUser();
+
+  useEffect(() => {
+    if (isOpen) {
+      resetForm(FORM_DEFAULT_VALUES);
+    }
+  }, [isOpen, resetForm]);
+
+  const closeDialog = useCallback(() => {
+    setIsOpen(false);
+    resetForm(FORM_DEFAULT_VALUES);
+  }, [resetForm]);
+
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) {
+        closeDialog();
+      }
+    },
+    [closeDialog]
+  );
+
+  const openDialog = useCallback(() => {
+    setIsOpen(true);
+  }, []);
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    try {
+      await createVerifiedUser.mutateAsync({
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        email: values.email.trim(),
+        password: values.password
+      });
+      toast.success(t('adminUsers.createUserDialog.saved'));
+      closeDialog();
+    } catch (error) {
+      handleConvexError(error, { form });
+    }
+  });
+
+  const isProcessing = createVerifiedUser.isPending;
+
+  return {
+    isOpen,
+    openDialog,
+    closeDialog,
+    form,
+    onSubmit,
+    handleOpenChange,
+    isProcessing
+  };
+}

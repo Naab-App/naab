@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type {
+  DataTableAction,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
@@ -11,22 +12,24 @@ import type { AdminUsersTabFilter } from '@/schemas/routes/_admin/users';
 import {
   CalendarPlusIcon,
   CreditCardIcon,
+  LockKeyIcon,
+  LockKeyOpenIcon,
   ProhibitIcon,
-  SignOutIcon,
   UserSwitchIcon,
-  UsersIcon
+  UsersIcon,
+  UserPlusIcon
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
-import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { formatDate } from '@/utils/common/date-format';
 
-type AdminUserStatus = 'active' | 'archived';
 type AdminUserAgeGroup = 'new' | 'old';
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface AdminUser {
   id: string;
@@ -41,19 +44,14 @@ export interface AdminUser {
   emailVerified: boolean;
   phoneVerified: boolean;
   isSuperAdmin: boolean;
-  status: AdminUserStatus;
   ageGroup: AdminUserAgeGroup;
   archivedAt: string | null;
   archiveReason: string | null;
   joinedClinicsCount: number;
-  ownedClinicsCount: number;
-  currentClinicName: string | null;
+  currentClinicId: string | null;
   subscription: AdminUserListItem['subscription'];
+  trialDaysRemaining: number | null;
 }
-
-type AdminUserSubscriptionStatus =
-  | NonNullable<AdminUser['subscription']>['status']
-  | 'none';
 
 interface AdminUsersPropsHook {
   adminUsersData: AdminUserListResponse;
@@ -65,7 +63,8 @@ interface AdminUsersPropsHook {
   onOpenExtendTrial: (user: AdminUser) => void;
   onOpenImpersonate: (user: AdminUser) => void;
   onEndTrial: (user: AdminUser) => void;
-  onLogOutUser: (user: AdminUser) => void;
+  onToggleSubscriptionEnded: (user: AdminUser, ended: boolean) => void;
+  onOpenCreateUser: () => void;
   referenceTimestamp: number;
 }
 
@@ -98,26 +97,40 @@ function isActiveFreeTrial(subscription: AdminUser['subscription']): boolean {
   return Number.isFinite(trialEndTimestamp) && trialEndTimestamp > Date.now();
 }
 
-function resolveUserStatusVariant(
-  status: AdminUserStatus
-): BadgeProps['variant'] {
-  return status === 'active' ? 'success' : 'destructive';
+function resolveTrialDaysRemaining(
+  subscription: AdminUser['subscription'],
+  referenceTimestamp: number
+): number | null {
+  if (subscription?.status !== 'trialing' || subscription.isTrialExpired) {
+    return null;
+  }
+
+  if (!subscription.trialEnd) {
+    return null;
+  }
+
+  const trialEndTimestamp = new Date(subscription.trialEnd).getTime();
+  if (!Number.isFinite(trialEndTimestamp)) {
+    return null;
+  }
+
+  const remainingMs = trialEndTimestamp - referenceTimestamp;
+  if (remainingMs <= 0) {
+    return null;
+  }
+
+  return Math.ceil(remainingMs / DAY_MS);
 }
 
-function resolveSubscriptionStatusVariant(
-  status: AdminUserSubscriptionStatus
-): BadgeProps['variant'] {
-  if (status === 'active') {
-    return 'success';
-  }
-  if (status === 'trialing') {
-    return 'warning';
-  }
-  if (status === 'past_due') {
-    return 'destructive';
-  }
+function getSubscriptionTargetClinicId(user: AdminUser): string | null {
+  return user.subscription?.clinicId ?? user.currentClinicId;
+}
 
-  return 'outline';
+function isSubscriptionAccessEnded(user: AdminUser): boolean {
+  return (
+    getSubscriptionTargetClinicId(user) !== null &&
+    !user.subscription?.hasAccess
+  );
 }
 
 export function useAdminUsers(props: AdminUsersPropsHook) {
@@ -140,7 +153,6 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
         emailVerified: user.emailVerified,
         phoneVerified: user.phoneVerified,
         isSuperAdmin: user.isSuperAdmin,
-        status: user.isArchived ? 'archived' : 'active',
         ageGroup: resolveAdminUserAgeGroup(
           user.joinedAt,
           props.referenceTimestamp
@@ -148,9 +160,13 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
         archivedAt: user.archivedAt,
         archiveReason: user.archiveReason,
         joinedClinicsCount: user.joinedClinicsCount,
-        ownedClinicsCount: user.ownedClinicsCount,
-        currentClinicName: user.currentClinic?.name ?? null,
-        subscription: user.subscription
+        currentClinicId:
+          user.currentClinic?.id ?? user.subscription?.clinicId ?? null,
+        subscription: user.subscription,
+        trialDaysRemaining: resolveTrialDaysRemaining(
+          user.subscription,
+          props.referenceTimestamp
+        )
       })),
     [adminUsersDataItems, props.referenceTimestamp]
   );
@@ -186,29 +202,16 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
         }
       },
       {
-        accessorKey: 'currentClinicName',
+        accessorKey: 'joinedClinicsCount',
         header: t('adminUsers.columns.clinics'),
+        meta: { align: 'center' },
         cell: (info) => {
           const user = info.row.original;
 
           return (
-            <div className="flex min-w-0 flex-col gap-1">
-              <span className="text-sm font-medium text-text-primary">
-                {user.joinedClinicsCount}
-              </span>
-              {user.currentClinicName && (
-                <TruncateText className="max-w-36 text-xs text-text-secondary">
-                  {user.currentClinicName}
-                </TruncateText>
-              )}
-              {user.ownedClinicsCount > 0 && (
-                <span className="text-xs text-text-tertiary">
-                  {t('adminUsers.ownedClinicCount', {
-                    count: user.ownedClinicsCount
-                  })}
-                </span>
-              )}
-            </div>
+            <span className="text-sm font-medium text-text-primary">
+              {user.joinedClinicsCount}
+            </span>
           );
         }
       },
@@ -219,35 +222,25 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
         cell: (info) => {
           const subscription = info.row.original.subscription;
           const plan = subscription?.plan ?? 'none';
-          const status = (subscription?.status ??
-            'none') as AdminUserSubscriptionStatus;
 
           return (
-            <div className="flex min-w-0 flex-col items-center gap-1">
-              <Badge
-                size="sm"
-                variant={resolveSubscriptionStatusVariant(status)}
-              >
-                {t(`adminUsers.plans.${plan}`)}
-              </Badge>
-              <span className="text-xs text-text-tertiary">
-                {t(`adminUsers.subscriptionStatus.${status}`)}
-              </span>
-            </div>
+            <span className="text-sm font-medium text-text-primary">
+              {t(`adminUsers.plans.${plan}`)}
+            </span>
           );
         }
       },
       {
-        accessorKey: 'status',
-        header: t('adminUsers.columns.status'),
+        accessorKey: 'trialDaysRemaining',
+        header: t('adminUsers.columns.trialDaysRemaining'),
         meta: { align: 'center' },
         cell: (info) => {
-          const status = info.getValue<AdminUserStatus>();
+          const trialDaysRemaining = info.getValue<number | null>();
 
           return (
-            <Badge size="sm" variant={resolveUserStatusVariant(status)}>
-              {t(`adminUsers.status.${status}`)}
-            </Badge>
+            <span className="text-sm text-text-secondary">
+              {trialDaysRemaining ?? '-'}
+            </span>
           );
         }
       },
@@ -327,57 +320,74 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
   const onOpenExtendTrial = props.onOpenExtendTrial;
   const onOpenImpersonate = props.onOpenImpersonate;
   const onEndTrial = props.onEndTrial;
-  const onLogOutUser = props.onLogOutUser;
+  const onToggleSubscriptionEnded = props.onToggleSubscriptionEnded;
+  const primaryAction = useMemo<DataTableAction>(
+    () => ({
+      label: t('adminUsers.action.createUser'),
+      icon: UserPlusIcon,
+      onClick: () => props.onOpenCreateUser()
+    }),
+    [props.onOpenCreateUser, t]
+  );
   const rowActions: DataTableRowActionsConfig<AdminUser> = useMemo(
     () => ({
       mode: 'menu',
       enableRowContextMenu: true,
       menuWidthClassName: 'w-52',
-      getActions: (user) => [
-        {
-          key: 'impersonate-user',
-          label: t('adminUsers.rowActions.impersonate'),
-          icon: UserSwitchIcon,
-          onClick: () => onOpenImpersonate(user)
-        },
-        {
-          key: 'manage-plans',
-          label: t('adminUsers.rowActions.managePlans'),
-          icon: CreditCardIcon,
-          onClick: () => onOpenManagePlan(user)
-        },
-        {
-          key: 'extend-trial',
-          label: t('adminUsers.rowActions.extendTrial'),
-          icon: CalendarPlusIcon,
-          onClick: () => onOpenExtendTrial(user)
-        },
-        {
-          key: 'end-trial',
-          label: t('adminUsers.rowActions.endTrial'),
-          icon: ProhibitIcon,
-          destructive: true,
-          hidden: !isActiveFreeTrial(user.subscription),
-          onClick: () => onEndTrial(user)
-        },
-        {
-          key: 'log-out-user',
-          label: t('adminUsers.rowActions.logOutUser'),
-          icon: SignOutIcon,
-          destructive: true,
-          separatorBefore: true,
-          disabled: (row) => row.status === 'archived',
-          disabledReason: t('adminUsers.logOutUser.alreadyLoggedOut'),
-          onClick: () => onLogOutUser(user)
-        }
-      ]
+      getActions: (user) => {
+        const subscriptionEnded = isSubscriptionAccessEnded(user);
+
+        return [
+          {
+            key: 'impersonate-user',
+            label: t('adminUsers.rowActions.impersonate'),
+            icon: UserSwitchIcon,
+            onClick: () => onOpenImpersonate(user)
+          },
+          {
+            key: 'manage-plans',
+            label: t('adminUsers.rowActions.managePlans'),
+            icon: CreditCardIcon,
+            onClick: () => onOpenManagePlan(user)
+          },
+          {
+            key: subscriptionEnded
+              ? 'restore-subscription'
+              : 'end-subscription',
+            label: t(
+              subscriptionEnded
+                ? 'adminUsers.rowActions.restoreSubscription'
+                : 'adminUsers.rowActions.endSubscription'
+            ),
+            icon: subscriptionEnded ? LockKeyOpenIcon : LockKeyIcon,
+            destructive: !subscriptionEnded,
+            separatorBefore: true,
+            hidden: getSubscriptionTargetClinicId(user) === null,
+            onClick: () => onToggleSubscriptionEnded(user, !subscriptionEnded)
+          },
+          {
+            key: 'extend-trial',
+            label: t('adminUsers.rowActions.extendTrial'),
+            icon: CalendarPlusIcon,
+            onClick: () => onOpenExtendTrial(user)
+          },
+          {
+            key: 'end-trial',
+            label: t('adminUsers.rowActions.endTrial'),
+            icon: ProhibitIcon,
+            destructive: true,
+            hidden: !isActiveFreeTrial(user.subscription),
+            onClick: () => onEndTrial(user)
+          }
+        ];
+      }
     }),
     [
       onEndTrial,
       onOpenExtendTrial,
       onOpenImpersonate,
       onOpenManagePlan,
-      onLogOutUser,
+      onToggleSubscriptionEnded,
       t
     ]
   );
@@ -388,6 +398,7 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
     tabs,
     labels,
     rowActions,
+    action: primaryAction,
     isLoading: props.isLoading ?? false,
     isFetching: props.isFetching ?? false,
     tabFilter: props.tabFilter,

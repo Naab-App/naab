@@ -60,5 +60,7 @@ export declare function changeClinicSubscriptionPlan(ctx: SubscriptionWriterCtx,
 }): Promise<import("convex/values").GenericId<"clinicSubscriptions">>;
 export declare function cancelClinicPlan(ctx: SubscriptionWriterCtx, clinicId: Id<'clinics'>): Promise<import("convex/values").GenericId<"clinicSubscriptions"> | null>;
 export declare function restoreClinicPlan(ctx: SubscriptionWriterCtx, clinicId: Id<'clinics'>): Promise<import("convex/values").GenericId<"clinicSubscriptions"> | null>;
+export declare function endClinicSubscriptionAccess(ctx: SubscriptionWriterCtx, clinicId: Id<'clinics'>): Promise<import("convex/values").GenericId<"clinicSubscriptions"> | null>;
+export declare function restoreClinicSubscriptionAccess(ctx: SubscriptionWriterCtx, clinicId: Id<'clinics'>): Promise<import("convex/values").GenericId<"clinicSubscriptions">>;
 export declare function removeClinicSubscription(ctx: SubscriptionWriterCtx, clinicId: Id<'clinics'>): Promise<import("convex/values").GenericId<"clinicSubscriptions"> | null>;
 export {};

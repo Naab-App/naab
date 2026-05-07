@@ -13,28 +13,84 @@ import {
   type RetainedSubmitErrors,
   RetainedSubmitErrorsProvider
 } from '@/components/ui/form';
+import {
+  focusFirstFormError,
+  scheduleFocusFirstFormError
+} from '@/utils/common/form-error-focus';
 import { collectFieldErrorEntries } from '@/utils/common/form-error-tree';
 
-function FormErrorFocus() {
+function getFormErrorFocusSignature(
+  entries: ReturnType<typeof collectFieldErrorEntries>
+): string {
+  return entries
+    .map((entry) => {
+      const message =
+        typeof entry.error.message === 'string' ? entry.error.message : '';
+      const type = typeof entry.error.type === 'string' ? entry.error.type : '';
+
+      return `${entry.path}:${type}:${message}`;
+    })
+    .sort()
+    .join('|');
+}
+
+function FormErrorFocus(props: {
+  formRef: React.RefObject<HTMLFormElement | null>;
+}) {
   const form = useFormContext();
   const { submitCount, errors } = useFormState();
-  const prevSubmitCountRef = useRef(0);
+  const focusedSubmitCountRef = useRef(0);
+  const previousFocusSignatureRef = useRef('');
 
   useEffect(() => {
-    if (submitCount === 0 || submitCount === prevSubmitCountRef.current) return;
-    prevSubmitCountRef.current = submitCount;
+    const errorEntries = collectFieldErrorEntries(errors);
+    if (submitCount === 0 || errorEntries.length === 0) {
+      previousFocusSignatureRef.current = '';
 
-    const firstErrorKey = Object.keys(errors)[0];
-    if (!firstErrorKey) return;
+      return;
+    }
 
-    requestAnimationFrame(() => {
+    if (focusedSubmitCountRef.current === submitCount) {
+      return;
+    }
+
+    const focusSignature = `${submitCount}:${getFormErrorFocusSignature(
+      errorEntries
+    )}`;
+    if (focusSignature === previousFocusSignatureRef.current) {
+      return;
+    }
+
+    previousFocusSignatureRef.current = focusSignature;
+    focusedSubmitCountRef.current = submitCount;
+    const fieldNames = errorEntries.map((entry) => entry.path);
+    const formElement = props.formRef.current;
+
+    const cancelScheduled = scheduleFocusFirstFormError(
+      formElement,
+      fieldNames
+    );
+    const fallbackTimeoutId = window.setTimeout(() => {
+      if (!formElement?.isConnected) {
+        return;
+      }
+
+      if (focusFirstFormError(formElement, fieldNames)) {
+        return;
+      }
+
       try {
-        form.setFocus(firstErrorKey);
+        form.setFocus(fieldNames[0]);
       } catch {
         void 0;
       }
-    });
-  }, [errors, form, submitCount]);
+    }, 0);
+
+    return () => {
+      cancelScheduled();
+      window.clearTimeout(fallbackTimeoutId);
+    };
+  }, [errors, form, props.formRef, submitCount]);
 
   return null;
 }
@@ -121,6 +177,7 @@ interface FormWrapperProps<T extends FieldValues> {
 export function Form<T extends FieldValues>(props: FormWrapperProps<T>) {
   const [retainedSubmitErrors, setRetainedSubmitErrors] =
     useState<RetainedSubmitErrors | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
   const submitTokenRef = useRef(0);
   const settleFrameRef = useRef<number | null>(null);
 
@@ -200,9 +257,10 @@ export function Form<T extends FieldValues>(props: FormWrapperProps<T>) {
   return (
     <ReactHookForm {...props.form}>
       <RetainedSubmitErrorsProvider errors={retainedSubmitErrors}>
-        <FormErrorFocus />
+        <FormErrorFocus formRef={formRef} />
         <FormErrorLocaleSync />
         <form
+          ref={formRef}
           id={props.id}
           onSubmit={handleSubmit}
           onKeyDown={handleKeyDown}

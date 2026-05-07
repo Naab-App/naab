@@ -89,7 +89,7 @@ export function Tabs(props: TabsProps) {
                     : undefined
                 }}
                 className={cn(
-                  'relative cursor-pointer border-0 bg-transparent px-4 py-3.25 text-start text-sm font-medium shadow-none transition-colors select-none',
+                  'relative scroll-ms-2 scroll-me-2 cursor-pointer border-0 bg-transparent px-4 py-3.25 text-start text-sm font-medium shadow-none transition-colors select-none',
                   'hover:bg-transparent focus-visible:bg-transparent focus-visible:outline-none focus-visible:ring-0 active:bg-transparent',
                   '[-webkit-tap-highlight-color:transparent] [touch-action:manipulation]',
                   props.isDisabled && 'cursor-wait',

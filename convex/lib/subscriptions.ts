@@ -62,10 +62,12 @@ export interface SubscriptionPlanCatalogItem {
 }
 
 export const subscriptionPlanValidator = literalUnion(SUBSCRIPTION_PLAN_IDS);
-export const subscriptionStatusValidator =
-  literalUnion(SUBSCRIPTION_STATUS_IDS);
-export const subscriptionSourceValidator =
-  literalUnion(SUBSCRIPTION_SOURCE_IDS);
+export const subscriptionStatusValidator = literalUnion(
+  SUBSCRIPTION_STATUS_IDS
+);
+export const subscriptionSourceValidator = literalUnion(
+  SUBSCRIPTION_SOURCE_IDS
+);
 export const subscriptionTransitionKindValidator = literalUnion(
   SUBSCRIPTION_TRANSITION_KIND_IDS
 );
@@ -82,9 +84,7 @@ export const TRIAL_DAYS_BY_PLAN: Record<SubscriptionPlanId, number> = {
 export const SUBSCRIPTION_PLANS: readonly SubscriptionPlanCatalogItem[] =
   SUBSCRIPTION_PLAN_IDS.map((planId) => ({
     id: planId,
-    name:
-      planId.charAt(0) +
-      planId.slice(1).toLowerCase(),
+    name: planId.charAt(0) + planId.slice(1).toLowerCase(),
     trialDays: TRIAL_DAYS_BY_PLAN[planId]
   }));
 
@@ -138,7 +138,7 @@ function isInGracePeriod(
   return now < subscription.gracePeriodEndsAt;
 }
 
-function hasSubscriptionAccess(
+export function hasSubscriptionAccess(
   subscription: Doc<'clinicSubscriptions'> | null,
   trialExpired: boolean,
   inGracePeriod: boolean
@@ -174,7 +174,8 @@ export async function buildClinicSubscriptionInfo(
   const subscription = await getCurrentClinicSubscription(ctx, clinic._id);
   const trialExpired = isTrialExpired(subscription, currentTimestamp);
   const inGracePeriod = isInGracePeriod(subscription, currentTimestamp);
-  const plan = (subscription?.plan ?? DEFAULT_STARTER_TRIAL_PLAN) as SubscriptionPlanId;
+  const plan = (subscription?.plan ??
+    DEFAULT_STARTER_TRIAL_PLAN) as SubscriptionPlanId;
   const status = (subscription?.status ?? 'none') as SubscriptionStateId;
 
   return {
@@ -211,6 +212,10 @@ export function mergeConsumedTrialPlans(
   return [...merged];
 }
 
-export function isSubscriptionPlanId(value: Value): value is SubscriptionPlanId {
-  return typeof value === 'string' && SUBSCRIPTION_PLAN_IDS.includes(value as never);
+export function isSubscriptionPlanId(
+  value: Value
+): value is SubscriptionPlanId {
+  return (
+    typeof value === 'string' && SUBSCRIPTION_PLAN_IDS.includes(value as never)
+  );
 }

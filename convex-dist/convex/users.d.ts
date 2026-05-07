@@ -3,7 +3,7 @@ export declare const getCurrentUser: import("convex/server").RegisteredQuery<"pu
     _creationTime: number;
     name?: string | undefined;
     image?: string | undefined;
-    imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+    imageStorageId?: string | undefined;
     email?: string | undefined;
     emailVerificationTime?: number | undefined;
     phone?: string | undefined;

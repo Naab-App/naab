@@ -9,7 +9,7 @@ import {
 } from '@react-pdf/renderer';
 import { InvoiceCurrencyText } from '@/components/pages/_app/sales/invoice-pdf/invoice-currency-text';
 import { formatDateTimeSpaceSeparatedDayFirst } from '@/utils/common/date-format';
-import { registerTajawalFonts, truncatePdfText } from '@/utils/common/pdf';
+import { registerTajawalFonts } from '@/utils/common/pdf';
 
 export type {
   PaymentPDFData,
@@ -17,7 +17,6 @@ export type {
 } from '@/@types/pages/_app/sales/payment-pdf/payment-pdf';
 export { registerTajawalFonts as registerPaymentFonts };
 
-const MAX_CLINIC_NAME_LENGTH = 25;
 const CLINIC_LOGO_SIZE = 56;
 const FALLBACK_VALUE = '-';
 
@@ -58,24 +57,33 @@ function createStyles(direction: 'ltr' | 'rtl') {
       marginBottom: 16
     },
     headerStart: {
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
       alignItems: flexStart
     },
     headerCenter: {
+      flexGrow: 2,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
       alignItems: 'center',
-      paddingHorizontal: 16,
-      maxWidth: 200,
-      overflow: 'hidden'
+      paddingHorizontal: 16
     },
     headerEnd: {
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
       alignItems: flexEnd
     },
     clinicName: {
       fontSize: 16,
       fontWeight: 700,
       textAlign: 'center',
-      color: '#111111'
+      color: '#111111',
+      width: '100%'
     },
     logoImage: {
       width: CLINIC_LOGO_SIZE,
@@ -229,7 +237,6 @@ export function PaymentPDF(props: PaymentPDFProps) {
   const isRtl = data.direction === 'rtl';
   const styles = createStyles(data.direction);
   const td = styles.textDirection;
-  const clinicName = truncatePdfText(data.clinicName, MAX_CLINIC_NAME_LENGTH);
   const currencyProps = {
     language: data.language,
     isRtl,
@@ -271,7 +278,7 @@ export function PaymentPDF(props: PaymentPDFProps) {
             {data.clinicLogo ? (
               <Image src={data.clinicLogo} style={styles.logoImage} />
             ) : (
-              <Text style={[styles.clinicName, td]}>{clinicName}</Text>
+              <Text style={[styles.clinicName, td]}>{data.clinicName}</Text>
             )}
           </View>
           <View style={styles.headerEnd}>

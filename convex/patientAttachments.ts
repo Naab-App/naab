@@ -1,12 +1,26 @@
+import { getAuthSessionId, getAuthUserId } from '@convex-dev/auth/server';
+import { type Infer, v } from 'convex/values';
+import { internal } from './_generated/api';
 import type { Id } from './_generated/dataModel';
-import { v } from 'convex/values';
-import { clinicMutation, clinicQuery, requireClinicPermission } from './functions';
+import { action, internalMutation } from './_generated/server';
+import {
+  clinicMutation,
+  clinicQuery,
+  requireClinicPermission
+} from './functions';
 import { AppError, ERROR_CODES } from './lib/errors';
 import { buildMeta, clampLimit, clampPage } from './lib/listing';
 import { PERMISSIONS } from './lib/rbac/constants';
+import {
+  headObject,
+  presignPutObject,
+  publicUrlForS3ObjectKey
+} from './lib/s3';
+import { buildPatientAttachmentKey } from './lib/s3Keys';
 import { requireAccessiblePatient } from './model/authz/patients';
 import { now } from './model/clinical/common';
 import { requireAttachment } from './model/clinical/records';
+import { assertFileSize } from './model/storage';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
@@ -27,7 +41,8 @@ const attachmentRecordValidator = v.object({
 });
 
 const uploadUrlResultValidator = v.object({
-  uploadUrl: v.string()
+  uploadUrl: v.string(),
+  storageId: v.string()
 });
 
 const removeAttachmentResultValidator = v.object({
@@ -46,43 +61,22 @@ const attachmentListResponseValidator = v.object({
   })
 });
 
-async function safeDeleteStorage(
-  ctx: { storage: { delete: (storageId: Id<'_storage'>) => Promise<void> } },
-  storageId: Id<'_storage'> | undefined | null
-): Promise<void> {
-  if (!storageId) {
-    return;
-  }
-
-  try {
-    await ctx.storage.delete(storageId);
-  } catch {
-    void 0;
-  }
+function getAttachmentPublicUrl(storageId: string): string | null {
+  return publicUrlForS3ObjectKey(storageId);
 }
 
-async function getAttachmentUrl(
-  ctx: { storage: { getUrl: (storageId: Id<'_storage'>) => Promise<string | null> } },
-  storageId: Id<'_storage'>
-): Promise<string | null> {
-  return await ctx.storage.getUrl(storageId);
-}
-
-async function toAttachmentRecord(
-  ctx: { storage: { getUrl: (storageId: Id<'_storage'>) => Promise<string | null> } },
-  attachment: {
-    _id: Id<'patientAttachments'>;
-    clinicId: Id<'clinics'>;
-    patientId: Id<'patients'>;
-    storageId: Id<'_storage'>;
-    fileName: string;
-    mimeType: string;
-    sizeBytes: number;
-    notes?: string;
-    createdAt: number;
-    updatedAt: number;
-  }
-) {
+async function toAttachmentRecord(attachment: {
+  _id: Id<'patientAttachments'>;
+  clinicId: Id<'clinics'>;
+  patientId: Id<'patients'>;
+  storageId: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  notes?: string;
+  createdAt: number;
+  updatedAt: number;
+}) {
   return {
     id: attachment._id,
     patientId: attachment.patientId,
@@ -93,12 +87,48 @@ async function toAttachmentRecord(
     size: attachment.sizeBytes,
     thumbnailKey: null,
     notes: attachment.notes ?? null,
-    url: await getAttachmentUrl(ctx, attachment.storageId),
+    url: getAttachmentPublicUrl(attachment.storageId),
     thumbnailUrl: null,
     createdAt: new Date(attachment.createdAt).toISOString(),
     updatedAt: new Date(attachment.updatedAt).toISOString()
   };
 }
+
+export const insertAttachment = internalMutation({
+  args: {
+    clinicId: v.id('clinics'),
+    patientId: v.id('patients'),
+    storageId: v.string(),
+    fileName: v.string(),
+    mimeType: v.string(),
+    sizeBytes: v.number(),
+    notes: v.optional(v.union(v.string(), v.null())),
+    uploadedBy: v.id('users')
+  },
+  returns: attachmentRecordValidator,
+  handler: async (ctx, args) => {
+    const timestamp = now();
+    const attachmentId = await ctx.db.insert('patientAttachments', {
+      clinicId: args.clinicId,
+      patientId: args.patientId,
+      storageId: args.storageId,
+      fileName: args.fileName,
+      mimeType: args.mimeType,
+      sizeBytes: args.sizeBytes,
+      notes: args.notes ?? undefined,
+      uploadedBy: args.uploadedBy,
+      createdAt: timestamp,
+      updatedAt: timestamp
+    });
+
+    const attachment = await ctx.db.get(attachmentId);
+    if (!attachment) {
+      throw new AppError(ERROR_CODES.PATIENT_ATTACHMENT_NOT_FOUND);
+    }
+
+    return await toAttachmentRecord(attachment);
+  }
+});
 
 export const listForPatient = clinicQuery({
   args: {
@@ -118,7 +148,7 @@ export const listForPatient = clinicQuery({
       .sort((left, right) => right.createdAt - left.createdAt);
 
     return await Promise.all(
-      liveAttachments.map((attachment) => toAttachmentRecord(ctx, attachment))
+      liveAttachments.map((attachment) => toAttachmentRecord(attachment))
     );
   }
 });
@@ -146,7 +176,7 @@ export const listPageForPatient = clinicQuery({
       .filter((attachment) => attachment.deletedAt === undefined)
       .sort((left, right) => right.createdAt - left.createdAt);
     const records = await Promise.all(
-      liveAttachments.map((attachment) => toAttachmentRecord(ctx, attachment))
+      liveAttachments.map((attachment) => toAttachmentRecord(attachment))
     );
     const offset = (page - 1) * limit;
     const data =
@@ -170,66 +200,93 @@ export const get = clinicQuery({
   returns: attachmentRecordValidator,
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.PATIENT_ATTACHMENTS_READ);
-    const attachment = await requireAttachment(ctx, ctx.clinicId, args.attachmentId);
+    const attachment = await requireAttachment(
+      ctx,
+      ctx.clinicId,
+      args.attachmentId
+    );
     await requireAccessiblePatient(ctx, attachment.patientId);
-    return await toAttachmentRecord(ctx, attachment);
+
+    return await toAttachmentRecord(attachment);
   }
 });
 
-export const generateUploadUrl = clinicMutation({
+export const generateUploadUrl = action({
   args: {
-    patientId: v.id('patients')
+    clinicId: v.optional(v.id('clinics')),
+    patientId: v.id('patients'),
+    contentType: v.string()
   },
   returns: uploadUrlResultValidator,
   handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.PATIENT_ATTACHMENTS_CREATE);
-    await requireAccessiblePatient(ctx, args.patientId);
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new AppError(ERROR_CODES.UNAUTHENTICATED);
+    }
+    const authSessionId = await getAuthSessionId(ctx);
 
-    return { uploadUrl: await ctx.storage.generateUploadUrl() };
+    const { clinicId } = await ctx.runQuery(
+      internal.internal.actionContext.requirePatientAttachmentCreateAccess,
+      {
+        userId,
+        authSessionId: authSessionId ?? null,
+        clinicIdArg: args.clinicId,
+        patientId: args.patientId
+      }
+    );
+
+    const key = buildPatientAttachmentKey(clinicId, args.patientId);
+    const uploadUrl = await presignPutObject({
+      key,
+      contentType: args.contentType
+    });
+
+    return { uploadUrl, storageId: key };
   }
 });
 
-export const confirmUpload = clinicMutation({
+export const confirmUpload = action({
   args: {
+    clinicId: v.optional(v.id('clinics')),
     patientId: v.id('patients'),
-    storageId: v.id('_storage'),
+    storageId: v.string(),
     fileName: v.string(),
     notes: v.optional(v.union(v.string(), v.null()))
   },
   returns: attachmentRecordValidator,
-  handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.PATIENT_ATTACHMENTS_CREATE);
-    await requireAccessiblePatient(ctx, args.patientId);
-
-    const metadata = await ctx.db.system.get('_storage', args.storageId);
-    if (!metadata) {
-      throw new AppError(ERROR_CODES.INTERNAL);
+  handler: async (
+    ctx,
+    args
+  ): Promise<Infer<typeof attachmentRecordValidator>> => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new AppError(ERROR_CODES.UNAUTHENTICATED);
     }
-    if ((metadata.size ?? 0) > MAX_FILE_SIZE) {
-      await safeDeleteStorage(ctx, args.storageId);
-      throw new AppError(ERROR_CODES.FILE_TOO_LARGE);
-    }
+    const authSessionId = await getAuthSessionId(ctx);
 
-    const timestamp = now();
-    const attachmentId = await ctx.db.insert('patientAttachments', {
-      clinicId: ctx.clinicId,
+    const { clinicId } = await ctx.runQuery(
+      internal.internal.actionContext.requirePatientAttachmentCreateAccess,
+      {
+        userId,
+        authSessionId: authSessionId ?? null,
+        clinicIdArg: args.clinicId,
+        patientId: args.patientId
+      }
+    );
+
+    const head = await headObject(args.storageId);
+    assertFileSize(head.contentLength ?? 0, MAX_FILE_SIZE);
+
+    return await ctx.runMutation(internal.patientAttachments.insertAttachment, {
+      clinicId,
       patientId: args.patientId,
       storageId: args.storageId,
       fileName: args.fileName,
-      mimeType: metadata.contentType ?? 'application/octet-stream',
-      sizeBytes: metadata.size ?? 0,
-      notes: args.notes ?? undefined,
-      uploadedBy: ctx.userId,
-      createdAt: timestamp,
-      updatedAt: timestamp
+      mimeType: head.contentType ?? 'application/octet-stream',
+      sizeBytes: head.contentLength ?? 0,
+      notes: args.notes,
+      uploadedBy: userId
     });
-
-    const attachment = await ctx.db.get(attachmentId);
-    if (!attachment) {
-      throw new AppError(ERROR_CODES.PATIENT_ATTACHMENT_NOT_FOUND);
-    }
-
-    return await toAttachmentRecord(ctx, attachment);
   }
 });
 
@@ -241,7 +298,11 @@ export const update = clinicMutation({
   returns: attachmentRecordValidator,
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.PATIENT_ATTACHMENTS_UPDATE);
-    const attachment = await requireAttachment(ctx, ctx.clinicId, args.attachmentId);
+    const attachment = await requireAttachment(
+      ctx,
+      ctx.clinicId,
+      args.attachmentId
+    );
     await requireAccessiblePatient(ctx, attachment.patientId);
 
     await ctx.db.patch(attachment._id, {
@@ -254,7 +315,7 @@ export const update = clinicMutation({
       throw new AppError(ERROR_CODES.PATIENT_ATTACHMENT_NOT_FOUND);
     }
 
-    return await toAttachmentRecord(ctx, refreshed);
+    return await toAttachmentRecord(refreshed);
   }
 });
 
@@ -265,14 +326,21 @@ export const remove = clinicMutation({
   returns: removeAttachmentResultValidator,
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.PATIENT_ATTACHMENTS_DELETE);
-    const attachment = await requireAttachment(ctx, ctx.clinicId, args.attachmentId);
+    const attachment = await requireAttachment(
+      ctx,
+      ctx.clinicId,
+      args.attachmentId
+    );
     await requireAccessiblePatient(ctx, attachment.patientId);
 
     await ctx.db.patch(attachment._id, {
       deletedAt: now(),
       updatedAt: now()
     });
-    await safeDeleteStorage(ctx, attachment.storageId);
+
+    await ctx.scheduler.runAfter(0, internal.internal.s3Cleanup.deleteObject, {
+      key: attachment.storageId
+    });
 
     return { attachmentId: attachment._id };
   }

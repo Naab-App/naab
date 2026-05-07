@@ -99,6 +99,7 @@ interface ComboboxProps<T> {
   emptyClassName?: string;
 
   motionKey?: string;
+  showHighlightSlab?: boolean;
   stopPropagation?: boolean;
   triggerAriaLabel?: string;
 
@@ -240,6 +241,7 @@ function Combobox<T>(props: ComboboxProps<T>) {
     itemClassName,
     emptyClassName,
     motionKey = 'combobox-highlight',
+    showHighlightSlab = true,
     stopPropagation = false,
     triggerAriaLabel,
     renderTrigger,
@@ -572,7 +574,7 @@ function Combobox<T>(props: ComboboxProps<T>) {
       <FloatingListHighlightLayer
         motionKey={motionKey}
         roundedClassName="rounded-sm"
-        show={!touchScreen.hasTouchCapability}
+        show={showHighlightSlab && !touchScreen.hasTouchCapability}
         slab={listNavigation.slabHighlight}
       >
         {emptyNode ??

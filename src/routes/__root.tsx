@@ -7,6 +7,8 @@ import {
 import { ConnectionCheckOverlay } from '@/components/core/connection-check-overlay/connection-check-overlay';
 import { Layout } from '@/components/core/layout';
 import { NotFound } from '@/components/core/not-found';
+import { SubscriptionAccessOverlay } from '@/components/core/subscription-access-overlay/subscription-access-overlay';
+import { SubscriptionEndedOverlay } from '@/components/core/subscription-ended-overlay/subscription-ended-overlay';
 import { useLanguageSync } from '@/hooks/core/language-sync';
 import { isAppRouteMatch } from '@/utils/core/route-match';
 
@@ -26,6 +28,8 @@ function RootShell() {
 
   return (
     <>
+      {isAppRoute ? <SubscriptionAccessOverlay /> : null}
+      {isAppRoute ? <SubscriptionEndedOverlay /> : null}
       <ConnectionCheckOverlay />
       <Outlet />
       {isAppRoute ? <Layout /> : null}

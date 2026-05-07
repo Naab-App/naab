@@ -190,6 +190,7 @@ export function DataTablePagination<TData>(
                 <Button
                   key={page}
                   variant={isActive ? 'paginationActive' : 'pagination'}
+                  size="paginationPage"
                   className={isActive ? 'pointer-events-none' : undefined}
                   onPointerDown={pageNumberPress.onPointerDown}
                   onPointerUp={pageNumberPress.onPointerUp}

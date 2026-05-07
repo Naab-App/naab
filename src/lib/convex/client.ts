@@ -4,10 +4,12 @@ import { QueryClient, keepPreviousData } from '@tanstack/react-query';
 import { ConvexHttpClient } from 'convex/browser';
 import { ConvexReactClient } from 'convex/react';
 
+import { resolveConvexDeploymentUrl } from '@/lib/convex/resolve-deployment-url';
+
 const CONVEX_AUTH_JWT_STORAGE_KEY = '__convexAuthJWT';
 const CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY = '__convexAuthRefreshToken';
 
-const deploymentUrl = import.meta.env.VITE_CONVEX_URL?.trim();
+const deploymentUrl = resolveConvexDeploymentUrl(import.meta.env.VITE_CONVEX_URL);
 
 export const convexDeploymentUrl =
   deploymentUrl && deploymentUrl.length > 0 ? deploymentUrl : null;
@@ -152,6 +154,14 @@ async function fetchStoredConvexAuthToken(args: {
 }
 
 if (convexClient && typeof window !== 'undefined') {
+  convexClient.setAuth(fetchStoredConvexAuthToken);
+}
+
+export function refreshConvexClientAuthFromStoredTokens(): void {
+  if (!convexClient || typeof window === 'undefined') {
+    return;
+  }
+
   convexClient.setAuth(fetchStoredConvexAuthToken);
 }
 

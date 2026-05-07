@@ -4,7 +4,7 @@ import { Document, Image, Page, Text, View } from '@react-pdf/renderer';
 import { InvoiceCurrencyText } from '@/components/pages/_app/sales/invoice-pdf/invoice-currency-text';
 import { createInvoicePdfStyles } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf-styles';
 import { formatDateLongDayFirst } from '@/utils/common/date-format';
-import { registerTajawalFonts, truncatePdfText } from '@/utils/common/pdf';
+import { registerTajawalFonts } from '@/utils/common/pdf';
 
 export type {
   InvoiceData,
@@ -14,8 +14,6 @@ export type {
 
 const FALLBACK_VALUE = '-';
 export { registerTajawalFonts as registerInvoiceFonts };
-
-const MAX_CLINIC_NAME_LENGTH = 25;
 
 function formatInvoiceDate(language: string, date: Date): string {
   return formatDateLongDayFirst(resolveLocale(language), date);
@@ -93,9 +91,7 @@ export function InvoicePDF(props: InvoicePDFProps) {
             {data.clinicLogo ? (
               <Image src={data.clinicLogo} style={styles.logoImage} />
             ) : (
-              <Text style={[styles.clinicName, td]}>
-                {truncatePdfText(data.clinicName, MAX_CLINIC_NAME_LENGTH)}
-              </Text>
+              <Text style={[styles.clinicName, td]}>{data.clinicName}</Text>
             )}
           </View>
           <View style={styles.headerEnd}>

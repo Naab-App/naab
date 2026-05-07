@@ -203,7 +203,10 @@
         "editTitle": "إعادة تسمية الفلتر",
         "nameLabel": "اسم الفلتر",
         "namePlaceholder": "أدخل اسم الفلتر",
-        "nameMaxLength": "يجب ألا يتجاوز اسم الفلتر {{max}} حرفاً."
+        "validation": {
+          "nameRequired": "يرجى إدخال اسم للفلتر.",
+          "nameMax": "يجب ألا يزيد اسم الفلتر عن {{max}} حرفاً."
+        }
       },
       "save": "حفظ",
       "saveChanges": "حفظ التغييرات",
@@ -232,7 +235,15 @@
       "subscriptionRequired": {
         "title": "الاشتراك مطلوب",
         "description": "لم يعد لدى هذه العيادة اشتراك نشط. اشترك الآن لاستعادة الوصول ومتابعة العمل."
+      },
+      "subscriptionEnded": {
+        "title": "انتهى اشتراكك",
+        "description": "انتهى اشتراك هذه العيادة. جدّد الاشتراك لاستعادة الوصول ومتابعة العمل."
       }
+    },
+    "subscriptionEndedOverlay": {
+      "title": "انتهى اشتراكك",
+      "description": "انتهى اشتراك هذه العيادة. جدّد الاشتراك لاستعادة الوصول ومتابعة العمل."
     },
     "unknownDoctor": "طبيب غير معروف",
     "deletePhotoDialog": {
@@ -356,7 +367,10 @@
   "header": {
     "profile": "الملف الشخصي",
     "settings": "الإعدادات",
-    "signOut": "تسجيل الخروج"
+    "signOut": "تسجيل الخروج",
+    "subscriptionEndedPreview": {
+      "label": "معاينة شاشة انتهاء الاشتراك"
+    }
   },
   "dashboard": {
     "popularTreatments": {
@@ -820,6 +834,7 @@
       "role": "الدور",
       "clinics": "العيادات",
       "plan": "الباقة",
+      "trialDaysRemaining": "الأيام التجريبية المتبقية",
       "joinedAt": "تاريخ الانضمام",
       "lastSeenAt": "آخر تسجيل دخول",
       "archivedAt": "تاريخ الأرشفة"
@@ -858,9 +873,19 @@
       "viewDetails": "عرض التفاصيل",
       "impersonate": "الدخول كمستخدم",
       "managePlans": "إدارة باقات العيادات",
+      "endSubscription": "إنهاء الاشتراك",
+      "restoreSubscription": "استعادة الاشتراك",
       "extendTrial": "تمديد الفترة التجريبية",
-      "endTrial": "إنهاء الفترة التجريبية",
-      "logOutUser": "طرد المستخدم"
+      "endTrial": "إنهاء الفترة التجريبية"
+    },
+    "action": {
+      "createUser": "إنشاء مستخدم"
+    },
+    "createUserDialog": {
+      "title": "إنشاء مستخدم",
+      "subtitle": "يمكنه تسجيل الدخول فورًا—البريد الإلكتروني يُعتبر متحققًا.",
+      "confirm": "إنشاء مستخدم",
+      "saved": "تم إنشاء المستخدم بنجاح"
     },
     "labels": {
       "entries_zero": "مستخدم",
@@ -924,9 +949,11 @@
     "endTrial": {
       "saved": "تم إنهاء الفترة التجريبية"
     },
-    "logOutUser": {
-      "saved": "تم طرد المستخدم ومنعه من تسجيل الدخول.",
-      "alreadyLoggedOut": "تم طرد هذا المستخدم بالفعل."
+    "subscriptionEnded": {
+      "saved": "تم إنهاء الاشتراك"
+    },
+    "subscriptionRestored": {
+      "saved": "تمت استعادة الاشتراك"
     }
   },
   "staffPermissions": {
@@ -1234,6 +1261,7 @@
       "EMAIL_REQUIRED": "البريد الإلكتروني مطلوب.",
       "FIRST_NAME_REQUIRED": "الاسم الأول مطلوب.",
       "LAST_NAME_REQUIRED": "اسم العائلة مطلوب.",
+      "NAME_LENGTH_INVALID": "يجب أن يتراوح الاسم بين 2 و50 حرفاً.",
       "PASSWORD_REQUIRED": "كلمة المرور مطلوبة.",
       "PASSWORD_TOO_SHORT": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
       "NEW_PASSWORD_REQUIRED": "يرجى اختيار كلمة مرور جديدة.",
@@ -1266,6 +1294,7 @@
       "ALREADY_A_CLINIC_MEMBER": "هذا المستخدم عضو بالفعل في العيادة.",
       "ALREADY_INVITED_TO_CLINIC": "لدى هذا المستخدم دعوة معلقة للعيادة بالفعل.",
       "INVITATION_NOT_PENDING": "لم تعد هذه الدعوة معلقة.",
+      "INVOICE_OVERPAYMENT": "هذا المبلغ يتجاوز الإجمالي الكامل لهذه الفاتورة.",
       "ROLE_NAME_LENGTH_INVALID": "يجب أن يتكون اسم الدور من 2 إلى 50 حرفاً.",
       "ROLE_DESCRIPTION_TOO_LONG": "وصف الدور طويل جداً.",
       "ROLE_DOES_NOT_BELONG_TO_CLINIC": "الدور المحدد لا ينتمي إلى هذه العيادة.",
@@ -1345,6 +1374,7 @@
       "INVOICE_ALREADY_ISSUED": "تم إصدار هذه الفاتورة بالفعل.",
       "INVOICE_ALREADY_CANCELLED": "تم إلغاء هذه الفاتورة بالفعل.",
       "INVOICE_NOT_ISSUED": "لم يتم إصدار هذه الفاتورة بعد.",
+      "INVOICE_OVERPAYMENT": "هذا المبلغ يتجاوز الإجمالي الكامل لهذه الفاتورة.",
       "PAYMENT_EXCEEDS_REMAINING": "مبلغ الدفع يتجاوز الرصيد المتبقي.",
       "INVALID_PAYMENT_AMOUNT": "أدخل مبلغ دفع صحيحاً.",
       "INVALID_TOOTH_NUMBER": "هذا السن لا يتبع نمط الأسنان المحدد لهذه الزيارة.",

@@ -28,24 +28,33 @@ export function createInvoicePdfStyles(isRtl: boolean) {
       marginBottom: 16
     },
     headerStart: {
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
       alignItems: flexStart
     },
     headerCenter: {
+      flexGrow: 2,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
       alignItems: 'center',
-      paddingHorizontal: 16,
-      maxWidth: 200,
-      overflow: 'hidden'
+      paddingHorizontal: 16
     },
     headerEnd: {
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
       alignItems: flexEnd
     },
     clinicName: {
       fontSize: 16,
       fontWeight: 700,
       color: '#000000',
-      textAlign: 'center'
+      textAlign: 'center',
+      width: '100%'
     },
     logoImage: {
       width: CLINIC_LOGO_SIZE,

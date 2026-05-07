@@ -18,7 +18,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
     users: import("convex/server").TableDefinition<import("convex/values").VObject<{
         name?: string | undefined;
         image?: string | undefined;
-        imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+        imageStorageId?: string | undefined;
         email?: string | undefined;
         emailVerificationTime?: number | undefined;
         phone?: string | undefined;
@@ -35,7 +35,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
     }, {
         name: import("convex/values").VString<string | undefined, "optional">;
         image: import("convex/values").VString<string | undefined, "optional">;
-        imageStorageId: import("convex/values").VId<import("convex/values").GenericId<"_storage"> | undefined, "optional">;
+        imageStorageId: import("convex/values").VString<string | undefined, "optional">;
         email: import("convex/values").VString<string | undefined, "optional">;
         emailVerificationTime: import("convex/values").VFloat64<number | undefined, "optional">;
         phone: import("convex/values").VString<string | undefined, "optional">;
@@ -167,7 +167,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
     }, {}, {}>;
     clinics: import("convex/server").TableDefinition<import("convex/values").VObject<{
         logo?: string | undefined;
-        logoStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+        logoStorageId?: string | undefined;
         nextInvoiceNumber?: number | undefined;
         name: string;
         createdAt: number;
@@ -179,7 +179,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
         name: import("convex/values").VString<string, "required">;
         slug: import("convex/values").VString<string, "required">;
         logo: import("convex/values").VString<string | undefined, "optional">;
-        logoStorageId: import("convex/values").VId<import("convex/values").GenericId<"_storage"> | undefined, "optional">;
+        logoStorageId: import("convex/values").VString<string | undefined, "optional">;
         currency: import("convex/values").VString<string, "required">;
         ownerId: import("convex/values").VId<import("convex/values").GenericId<"users">, "required">;
         nextInvoiceNumber: import("convex/values").VFloat64<number | undefined, "optional">;
@@ -481,7 +481,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
         gender?: "male" | "female" | "other" | undefined;
         isChild?: boolean | undefined;
         photoUrl?: string | undefined;
-        photoStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+        photoStorageId?: string | undefined;
         notes?: string | undefined;
         primaryDentistId?: import("convex/values").GenericId<"dentists"> | undefined;
         createdByUserId?: import("convex/values").GenericId<"users"> | undefined;
@@ -513,7 +513,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
         postalCode: import("convex/values").VString<string | undefined, "optional">;
         country: import("convex/values").VString<string | undefined, "optional">;
         photoUrl: import("convex/values").VString<string | undefined, "optional">;
-        photoStorageId: import("convex/values").VId<import("convex/values").GenericId<"_storage"> | undefined, "optional">;
+        photoStorageId: import("convex/values").VString<string | undefined, "optional">;
         notes: import("convex/values").VString<string | undefined, "optional">;
         primaryDentistId: import("convex/values").VId<import("convex/values").GenericId<"dentists"> | undefined, "optional">;
         userId: import("convex/values").VId<import("convex/values").GenericId<"users"> | undefined, "optional">;
@@ -592,7 +592,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
         updatedAt: number;
         clinicId: import("convex/values").GenericId<"clinics">;
         patientId: import("convex/values").GenericId<"patients">;
-        storageId: import("convex/values").GenericId<"_storage">;
+        storageId: string;
         fileName: string;
         mimeType: string;
         sizeBytes: number;
@@ -600,7 +600,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
     }, {
         clinicId: import("convex/values").VId<import("convex/values").GenericId<"clinics">, "required">;
         patientId: import("convex/values").VId<import("convex/values").GenericId<"patients">, "required">;
-        storageId: import("convex/values").VId<import("convex/values").GenericId<"_storage">, "required">;
+        storageId: import("convex/values").VString<string, "required">;
         fileName: import("convex/values").VString<string, "required">;
         mimeType: import("convex/values").VString<string, "required">;
         sizeBytes: import("convex/values").VFloat64<number, "required">;
@@ -768,7 +768,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
         by_visit_and_stock_item: ["visitId", "stockItemId", "_creationTime"];
     }, {}, {}>;
     stockItems: import("convex/server").TableDefinition<import("convex/values").VObject<{
-        imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+        imageStorageId?: string | undefined;
         deletedAt?: number | undefined;
         description?: string | undefined;
         unit?: string | undefined;
@@ -784,7 +784,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
         name: import("convex/values").VString<string, "required">;
         unit: import("convex/values").VString<string | undefined, "optional">;
         description: import("convex/values").VString<string | undefined, "optional">;
-        imageStorageId: import("convex/values").VId<import("convex/values").GenericId<"_storage"> | undefined, "optional">;
+        imageStorageId: import("convex/values").VString<string | undefined, "optional">;
         isActive: import("convex/values").VBoolean<boolean, "required">;
         lowStockThreshold: import("convex/values").VFloat64<number | undefined, "optional">;
         assetValue: import("convex/values").VFloat64<number | undefined, "optional">;
@@ -1097,7 +1097,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
     }, {}, {}>;
     exportJobs: import("convex/server").TableDefinition<import("convex/values").VObject<{
         startedAt?: number | undefined;
-        storageId?: import("convex/values").GenericId<"_storage"> | undefined;
+        storageId?: string | undefined;
         fileName?: string | undefined;
         branchId?: import("convex/values").GenericId<"branches"> | undefined;
         filtersJson?: string | undefined;
@@ -1124,7 +1124,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
         branchId: import("convex/values").VId<import("convex/values").GenericId<"branches"> | undefined, "optional">;
         filtersJson: import("convex/values").VString<string | undefined, "optional">;
         search: import("convex/values").VString<string | undefined, "optional">;
-        storageId: import("convex/values").VId<import("convex/values").GenericId<"_storage"> | undefined, "optional">;
+        storageId: import("convex/values").VString<string | undefined, "optional">;
         fileName: import("convex/values").VString<string | undefined, "optional">;
         fileSizeBytes: import("convex/values").VFloat64<number | undefined, "optional">;
         rowCount: import("convex/values").VFloat64<number | undefined, "optional">;
@@ -1142,7 +1142,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
     bugReports: import("convex/server").TableDefinition<import("convex/values").VObject<{
         description?: string | undefined;
         metadata?: any;
-        replayStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+        replayStorageId?: string | undefined;
         replayContentType?: "application/json" | "application/gzip" | undefined;
         replaySizeBytes?: number | undefined;
         notionPageId?: string | undefined;
@@ -1176,7 +1176,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
         recordedAt: import("convex/values").VFloat64<number, "required">;
         durationMs: import("convex/values").VFloat64<number, "required">;
         eventCount: import("convex/values").VFloat64<number, "required">;
-        replayStorageId: import("convex/values").VId<import("convex/values").GenericId<"_storage"> | undefined, "optional">;
+        replayStorageId: import("convex/values").VString<string | undefined, "optional">;
         replayContentType: import("convex/values").VUnion<"application/json" | "application/gzip" | undefined, [import("convex/values").VLiteral<"application/json", "required">, import("convex/values").VLiteral<"application/gzip", "required">], "optional", never>;
         replaySizeBytes: import("convex/values").VFloat64<number | undefined, "optional">;
         metadata: import("convex/values").VAny<any, "optional", string>;

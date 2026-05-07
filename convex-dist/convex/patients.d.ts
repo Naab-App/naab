@@ -59,11 +59,11 @@ export declare const list: import("convex/server").RegisteredQuery<"public", {
     search?: string | undefined;
     page?: number | undefined;
     limit?: number | undefined;
-    referenceTimestamp?: number | undefined;
     sortBy?: "phone" | "createdAt" | "fullName" | "gender" | "totalInvoiced" | "totalPaid" | "totalUnpaid" | "lastVisitAt" | "isActive" | "familyName" | "availableBalance" | undefined;
-    includeInactive?: boolean | undefined;
     currentTimestamp?: number | undefined;
+    includeInactive?: boolean | undefined;
     activityFilter?: "recently_visited" | "idle" | "no_visits" | undefined;
+    referenceTimestamp?: number | undefined;
     clinicId?: import("convex/values").GenericId<"clinics"> | undefined;
 }, Promise<{
     data: PatientDto[];

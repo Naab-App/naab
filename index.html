@@ -211,11 +211,28 @@
     <link rel="manifest" href="/manifest.json" />
     <script>
       (() => {
-        const convexUrl = '%VITE_CONVEX_URL%';
-
+        let convexUrl = '%VITE_CONVEX_URL%';
         try {
-          const apiOrigin = new URL(convexUrl).origin;
-          const dnsPrefetchHref = `//${new URL(apiOrigin).hostname}`;
+          if (convexUrl === '%VITE_CONVEX_URL%') {
+            convexUrl = '';
+          }
+          if (!convexUrl) {
+            return;
+          }
+
+          let u = new URL(convexUrl);
+          const hostname = u.hostname;
+          if (
+            hostname === 'localhost' ||
+            hostname === '127.0.0.1' ||
+            hostname === '[::1]' ||
+            hostname === '::1'
+          ) {
+            u.hostname = window.location.hostname;
+          }
+
+          const apiOrigin = u.origin;
+          const dnsPrefetchHref = `//${u.hostname}`;
           const ensureLink = (rel, href, crossOrigin) => {
             const selector = `link[rel="${rel}"][href="${href}"]`;
             if (document.head.querySelector(selector)) {

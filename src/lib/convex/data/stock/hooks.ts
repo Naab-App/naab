@@ -1,4 +1,5 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { useAction } from 'convex/react';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
   removeStockItemFromCache,
@@ -98,14 +99,21 @@ export const hooks = {
   },
 
   useGenerateStockUploadUrl: (
-    options?: MutationCallbacks<GenerateStockUploadUrlResponse, void, void>
+    options?: MutationCallbacks<
+      GenerateStockUploadUrlResponse,
+      { contentType: string } | void,
+      void
+    >
   ) => {
-    const generateUploadUrl = useConvexMutation(
+    const generateUploadUrl = useAction(
       convexApi.stockItems.generateUploadUrlForActiveClinic
     );
 
     return useConvexMutationRequest({
-      mutation: () => generateUploadUrl({}),
+      mutation: (body?: { contentType: string }) =>
+        generateUploadUrl({
+          contentType: body?.contentType ?? 'application/octet-stream'
+        }),
       ...options
     });
   },

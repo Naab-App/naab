@@ -5,7 +5,7 @@ import type {
   GenerateUploadUrlResponse,
   UploadCategory
 } from '@/lib/convex/data/uploads';
-import { uploadFileToConvexStorage } from '@/lib/convex/storage';
+import { uploadFileToS3PresignedUrl } from '@/lib/convex/storage';
 import { useTranslation } from 'react-i18next';
 import { formatBytesAsMbLabel } from '@/utils/common/format-file-size';
 
@@ -94,10 +94,11 @@ export async function uploadImageAsset<Result>(
     throw new Error(validationMessage);
   }
 
-  const { uploadUrl } = await options.generateUploadUrl({
-    category: options.category
+  const { uploadUrl, storageId } = await options.generateUploadUrl({
+    category: options.category,
+    contentType: options.file.type || 'application/octet-stream'
   });
-  const storageId = await uploadFileToConvexStorage(
+  await uploadFileToS3PresignedUrl(
     uploadUrl,
     options.file,
     options.file.type || 'application/octet-stream'

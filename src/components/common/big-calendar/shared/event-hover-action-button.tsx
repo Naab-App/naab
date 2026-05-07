@@ -22,6 +22,8 @@ export function EventHoverActionButton(props: EventHoverActionButtonProps) {
         if (event.type === 'click') {
           if (event.button !== 0) return;
           event.preventDefault();
+        } else if (event.button === 0) {
+          event.preventDefault();
         }
         props.onClick();
       }),

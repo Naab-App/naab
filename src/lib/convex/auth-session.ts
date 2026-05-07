@@ -309,6 +309,30 @@ export async function waitForAuthenticatedConvexAuthSession(
   return emptySession;
 }
 
+export async function waitForConvexAuthSessionUser(
+  userId: string,
+  options: WaitForConvexAuthSessionOptions = {}
+): Promise<ConvexAuthSession> {
+  const maxAttempts = options.maxAttempts ?? SESSION_SYNC_MAX_ATTEMPTS;
+  const retryDelayMs = options.retryDelayMs ?? SESSION_SYNC_RETRY_DELAY_MS;
+  let lastSession = buildConvexAuthSession(null);
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const session = await fetchFreshConvexAuthSession();
+    lastSession = session;
+
+    if (session.isAuthenticated && session.user?.id === userId) {
+      return session;
+    }
+
+    if (attempt < maxAttempts - 1) {
+      await waitForSessionRetry(retryDelayMs);
+    }
+  }
+
+  return lastSession;
+}
+
 export async function syncFreshConvexAuthSession(): Promise<ConvexAuthSession> {
   const session = await waitForAuthenticatedConvexAuthSession();
   setCachedConvexAuthSession(session);

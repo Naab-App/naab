@@ -34,6 +34,14 @@ function PatientListItem(props: {
         >
           {props.item.fullName}
         </TruncateText>
+        {props.item.customId && (
+          <TruncateText
+            as="span"
+            className="w-fit min-w-0 max-w-80 text-start text-xs text-text-tertiary"
+          >
+            #{props.item.customId}
+          </TruncateText>
+        )}
       </div>
       {props.isPendingItem && (
         <SpinnerIcon className="size-4 shrink-0 animate-spin text-primary" />

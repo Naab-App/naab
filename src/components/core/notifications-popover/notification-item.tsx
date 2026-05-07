@@ -17,6 +17,7 @@ import {
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -128,18 +129,22 @@ export function NotificationItem(props: NotificationItemProps) {
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-start">
-        <p
-          className={cn(
-            'text-sm',
-            props.notification.isRead
-              ? 'text-text-secondary'
-              : 'font-medium text-text-primary'
-          )}
-        >
-          {copy.title}
-        </p>
+        <div className="flex min-w-0 items-center">
+          <TruncateText
+            className={cn(
+              'w-fit max-w-fit text-sm',
+              props.notification.isRead
+                ? 'text-text-secondary'
+                : 'font-medium text-text-primary'
+            )}
+          >
+            {copy.title}
+          </TruncateText>
+        </div>
         {hasBody(copy.body) && (
-          <p className="line-clamp-2 text-xs text-text-tertiary">{copy.body}</p>
+          <p className="min-w-0 max-w-full wrap-anywhere line-clamp-2 text-xs text-text-tertiary">
+            {copy.body}
+          </p>
         )}
         <p className="mt-0.5 text-xs text-text-tertiary">{timeAgo}</p>
       </div>

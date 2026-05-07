@@ -24,55 +24,58 @@ export declare const getConfig: import("convex/server").RegisteredQuery<"public"
         };
     };
 }>>;
-export declare const generateUploadUrl: import("convex/server").RegisteredMutation<"public", {
-    category: "patient-photo" | "user-avatar" | "organization-logo" | "stock-image";
+export declare const generateUploadUrl: import("convex/server").RegisteredAction<"public", {
     clinicId?: import("convex/values").GenericId<"clinics"> | undefined;
+    patientId?: import("convex/values").GenericId<"patients"> | undefined;
+    category: "patient-photo" | "user-avatar" | "organization-logo" | "stock-image";
+    contentType: string;
 }, Promise<{
     uploadUrl: string;
+    storageId: string;
 }>>;
-export declare const deleteFile: import("convex/server").RegisteredMutation<"public", {
-    storageId: import("convex/values").GenericId<"_storage">;
+export declare const deleteFile: import("convex/server").RegisteredAction<"public", {
     clinicId?: import("convex/values").GenericId<"clinics"> | undefined;
+    storageId: string;
 }, Promise<{
-    storageId: import("convex/values").GenericId<"_storage">;
+    storageId: string;
 }>>;
-export declare const saveCurrentUserAvatar: import("convex/server").RegisteredMutation<"public", {
-    storageId: import("convex/values").GenericId<"_storage">;
+export declare const saveCurrentUserAvatar: import("convex/server").RegisteredAction<"public", {
     clinicId?: import("convex/values").GenericId<"clinics"> | undefined;
+    storageId: string;
 }, Promise<{
-    storageId: import("convex/values").GenericId<"_storage">;
+    storageId: string;
     imageUrl: string;
 }>>;
-export declare const removeCurrentUserAvatar: import("convex/server").RegisteredMutation<"public", {
+export declare const removeCurrentUserAvatar: import("convex/server").RegisteredAction<"public", {
     clinicId?: import("convex/values").GenericId<"clinics"> | undefined;
 }, Promise<{
     storageId: null;
     imageUrl: null;
 }>>;
-export declare const saveClinicLogo: import("convex/server").RegisteredMutation<"public", {
-    storageId: import("convex/values").GenericId<"_storage">;
+export declare const saveClinicLogo: import("convex/server").RegisteredAction<"public", {
     clinicId?: import("convex/values").GenericId<"clinics"> | undefined;
+    storageId: string;
 }, Promise<{
-    storageId: import("convex/values").GenericId<"_storage">;
+    storageId: string;
     logoUrl: string;
 }>>;
-export declare const removeClinicLogo: import("convex/server").RegisteredMutation<"public", {
+export declare const removeClinicLogo: import("convex/server").RegisteredAction<"public", {
     clinicId?: import("convex/values").GenericId<"clinics"> | undefined;
 }, Promise<{
     storageId: null;
     logoUrl: null;
 }>>;
-export declare const savePatientPhoto: import("convex/server").RegisteredMutation<"public", {
-    patientId: import("convex/values").GenericId<"patients">;
-    storageId: import("convex/values").GenericId<"_storage">;
+export declare const savePatientPhoto: import("convex/server").RegisteredAction<"public", {
     clinicId?: import("convex/values").GenericId<"clinics"> | undefined;
+    patientId: import("convex/values").GenericId<"patients">;
+    storageId: string;
 }, Promise<{
-    storageId: import("convex/values").GenericId<"_storage">;
+    storageId: string;
     photoUrl: string;
 }>>;
-export declare const removePatientPhoto: import("convex/server").RegisteredMutation<"public", {
-    patientId: import("convex/values").GenericId<"patients">;
+export declare const removePatientPhoto: import("convex/server").RegisteredAction<"public", {
     clinicId?: import("convex/values").GenericId<"clinics"> | undefined;
+    patientId: import("convex/values").GenericId<"patients">;
 }, Promise<{
     storageId: null;
     photoUrl: null;

@@ -1,17 +1,27 @@
-import { getAuthSessionId, invalidateSessions } from "@convex-dev/auth/server";
-import { sha256 as rawSha256 } from "@oslojs/crypto/sha2";
-import { encodeHexLowerCase } from "@oslojs/encoding";
-import type { GenericActionCtx, GenericDataModel } from "convex/server";
-import { v } from "convex/values";
-import type { Doc, Id } from "./_generated/dataModel";
-import { internalMutation } from "./_generated/server";
 import {
-  authedMutation,
-  authedQuery,
+  createAccount,
+  getAuthSessionId,
+  getAuthUserId,
+  invalidateSessions
+} from '@convex-dev/auth/server';
+import { sha256 as rawSha256 } from '@oslojs/crypto/sha2';
+import { encodeHexLowerCase } from '@oslojs/encoding';
+import type { GenericActionCtx, GenericDataModel } from 'convex/server';
+import { v } from 'convex/values';
+import { internal } from './_generated/api';
+import type { Doc, Id } from './_generated/dataModel';
+import {
+  action,
+  internalMutation,
+  internalQuery
+} from './_generated/server';
+import {
   type AuthedMutationCtx,
   type AuthedQueryCtx,
-} from "./functions";
-import { AppError, ERROR_CODES } from "./lib/errors";
+  authedMutation,
+  authedQuery
+} from './functions';
+import { AppError, ERROR_CODES } from './lib/errors';
 import {
   type BackendFilterRule,
   type SortOrder,
@@ -22,31 +32,33 @@ import {
   matchesBooleanRule,
   matchesFilterNode,
   matchesStringRule,
-  parseFilterNode,
-} from "./lib/listing";
+  parseFilterNode
+} from './lib/listing';
 import {
   DEFAULT_STARTER_TRIAL_PLAN,
-  getCurrentClinicSubscription,
   type SubscriptionPlanId,
   type SubscriptionSourceId,
   type SubscriptionStateId,
+  getCurrentClinicSubscription,
+  hasSubscriptionAccess,
   subscriptionPlanValidator,
   subscriptionSourceValidator,
-  subscriptionStatusValidator,
-} from "./lib/subscriptions";
-import { sortOrderValidator } from "./lib/validators";
-import { isActiveMember } from "./model/authz/membership";
-import { formatUserDisplayName } from "./model/users";
+  subscriptionStatusValidator
+} from './lib/subscriptions';
+import { sortOrderValidator } from './lib/validators';
+import { validatePasswordRequirements } from './model/auth/password';
+import { isActiveMember } from './model/authz/membership';
+import { formatUserDisplayName } from './model/users';
 
-type AdminUserReadCtx = Pick<AuthedQueryCtx | AuthedMutationCtx, "db">;
+type AdminUserReadCtx = Pick<AuthedQueryCtx | AuthedMutationCtx, 'db'>;
 
 type AdminUserSortBy =
-  | "joinedAt"
-  | "lastSeenAt"
-  | "name"
-  | "email"
-  | "isArchived";
-type AdminUserAgeGroup = "new" | "old";
+  | 'joinedAt'
+  | 'lastSeenAt'
+  | 'name'
+  | 'email'
+  | 'isArchived';
+type AdminUserAgeGroup = 'new' | 'old';
 
 interface AdminUserFilterSubject {
   name: string;
@@ -58,14 +70,14 @@ interface AdminUserFilterSubject {
 }
 
 interface AdminUserClinicDto {
-  id: Id<"clinics">;
+  id: Id<'clinics'>;
   name: string;
   slug: string;
   isActive: boolean;
 }
 
 interface AdminUserSubscriptionDto {
-  clinicId: Id<"clinics">;
+  clinicId: Id<'clinics'>;
   plan: SubscriptionPlanId;
   status: SubscriptionStateId;
   source: SubscriptionSourceId | null;
@@ -74,10 +86,11 @@ interface AdminUserSubscriptionDto {
   cancelAtPeriodEnd: boolean;
   isTrialExpired: boolean;
   isInGracePeriod: boolean;
+  hasAccess: boolean;
 }
 
 interface AdminUserClinicListItemDto {
-  id: Id<"clinics">;
+  id: Id<'clinics'>;
   name: string;
   slug: string;
   isActive: boolean;
@@ -87,7 +100,7 @@ interface AdminUserClinicListItemDto {
 }
 
 interface AdminUserDto {
-  id: Id<"users">;
+  id: Id<'users'>;
   name: string;
   firstName: string | null;
   lastName: string | null;
@@ -116,30 +129,30 @@ const IMPERSONATION_SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 8;
 const IMPERSONATION_TOKEN_BYTES = 32;
 const subscriptionStateValidator = v.union(
   subscriptionStatusValidator,
-  v.literal("none"),
+  v.literal('none')
 );
 const adminUserSortByValidator = v.union(
-  v.literal("joinedAt"),
-  v.literal("lastSeenAt"),
-  v.literal("name"),
-  v.literal("email"),
-  v.literal("isArchived"),
+  v.literal('joinedAt'),
+  v.literal('lastSeenAt'),
+  v.literal('name'),
+  v.literal('email'),
+  v.literal('isArchived')
 );
-const adminUserAgeGroupValidator = v.union(v.literal("new"), v.literal("old"));
+const adminUserAgeGroupValidator = v.union(v.literal('new'), v.literal('old'));
 
 const adminUserClinicValidator = v.union(
   v.object({
-    id: v.id("clinics"),
+    id: v.id('clinics'),
     name: v.string(),
     slug: v.string(),
-    isActive: v.boolean(),
+    isActive: v.boolean()
   }),
-  v.null(),
+  v.null()
 );
 
 const adminUserSubscriptionValidator = v.union(
   v.object({
-    clinicId: v.id("clinics"),
+    clinicId: v.id('clinics'),
     plan: subscriptionPlanValidator,
     status: subscriptionStateValidator,
     source: v.union(subscriptionSourceValidator, v.null()),
@@ -148,22 +161,23 @@ const adminUserSubscriptionValidator = v.union(
     cancelAtPeriodEnd: v.boolean(),
     isTrialExpired: v.boolean(),
     isInGracePeriod: v.boolean(),
+    hasAccess: v.boolean()
   }),
-  v.null(),
+  v.null()
 );
 
 const adminUserClinicListItemValidator = v.object({
-  id: v.id("clinics"),
+  id: v.id('clinics'),
   name: v.string(),
   slug: v.string(),
   isActive: v.boolean(),
   isOwner: v.boolean(),
   role: v.union(v.string(), v.null()),
-  subscription: adminUserSubscriptionValidator,
+  subscription: adminUserSubscriptionValidator
 });
 
 const adminUserValidator = v.object({
-  id: v.id("users"),
+  id: v.id('users'),
   name: v.string(),
   firstName: nullableStringValidator,
   lastName: nullableStringValidator,
@@ -182,7 +196,7 @@ const adminUserValidator = v.object({
   ownedClinicsCount: v.number(),
   currentClinic: adminUserClinicValidator,
   subscription: adminUserSubscriptionValidator,
-  clinics: v.array(adminUserClinicListItemValidator),
+  clinics: v.array(adminUserClinicListItemValidator)
 });
 
 const listMetaValidator = v.object({
@@ -191,29 +205,29 @@ const listMetaValidator = v.object({
   limit: v.number(),
   totalPages: v.number(),
   hasNextPage: v.boolean(),
-  hasPrevPage: v.boolean(),
+  hasPrevPage: v.boolean()
 });
 const createImpersonationTicketValidator = v.object({
-  ticket: v.string(),
+  ticket: v.string()
 });
 const consumeImpersonationTicketValidator = v.object({
-  userId: v.id("users"),
-  sessionId: v.id("authSessions"),
+  userId: v.id('users'),
+  sessionId: v.id('authSessions')
 });
 const currentImpersonationValidator = v.union(
   v.object({
-    adminUserId: v.id("users"),
+    adminUserId: v.id('users'),
     adminName: v.string(),
-    targetUserId: v.id("users"),
-    clinicId: v.id("clinics"),
-    startedAt: v.number(),
+    targetUserId: v.id('users'),
+    clinicId: v.id('clinics'),
+    startedAt: v.number()
   }),
-  v.null(),
+  v.null()
 );
 
 function encodeTokenBytes(bytes: Uint8Array): string {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
-    "",
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join(
+    ''
   );
 }
 
@@ -234,8 +248,113 @@ function assertSuperAdmin(ctx: { currentUser: { isSuperAdmin?: boolean } }) {
   }
 }
 
+function requireAdminCreatedNamePart(
+  value: string,
+  part: 'first' | 'last'
+): string {
+  const trimmed = value.trim();
+  if (trimmed.length < 2) {
+    throw new AppError(
+      part === 'first'
+        ? ERROR_CODES.FIRST_NAME_REQUIRED
+        : ERROR_CODES.LAST_NAME_REQUIRED
+    );
+  }
+  if (trimmed.length > 50) {
+    throw new AppError(ERROR_CODES.NAME_LENGTH_INVALID);
+  }
+
+  return trimmed;
+}
+
+export const internalAssertSuperAdmin = internalQuery({
+  args: {
+    userId: v.id('users')
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get(args.userId);
+    if (!user?.isSuperAdmin || user.archivedAt !== undefined) {
+      throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
+    }
+
+    return null;
+  }
+});
+
+export const internalAssertNewUserEmailAvailable = internalQuery({
+  args: {
+    email: v.string()
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const email = args.email.trim().toLowerCase();
+    const existingUser = await ctx.db
+      .query('users')
+      .withIndex('email', (q) => q.eq('email', email))
+      .unique();
+    if (existingUser !== null) {
+      throw new AppError(ERROR_CODES.ACCOUNT_ALREADY_EXISTS);
+    }
+    const account = await ctx.db
+      .query('authAccounts')
+      .withIndex('providerAndAccountId', (q) =>
+        q.eq('provider', 'password').eq('providerAccountId', email)
+      )
+      .unique();
+    if (account !== null) {
+      throw new AppError(ERROR_CODES.ACCOUNT_ALREADY_EXISTS);
+    }
+
+    return null;
+  }
+});
+
+export const createVerifiedPasswordUser = action({
+  args: {
+    firstName: v.string(),
+    lastName: v.string(),
+    email: v.string(),
+    password: v.string()
+  },
+  returns: v.object({
+    userId: v.id('users')
+  }),
+  handler: async (ctx, args) => {
+    const adminUserId = await getAuthUserId(ctx);
+    if (!adminUserId) {
+      throw new AppError(ERROR_CODES.UNAUTHENTICATED);
+    }
+    await ctx.runQuery(internal.adminUsers.internalAssertSuperAdmin, {
+      userId: adminUserId
+    });
+    const email = args.email.trim().toLowerCase();
+    const firstName = requireAdminCreatedNamePart(args.firstName, 'first');
+    const lastName = requireAdminCreatedNamePart(args.lastName, 'last');
+    validatePasswordRequirements(args.password);
+    await ctx.runQuery(internal.adminUsers.internalAssertNewUserEmailAvailable, {
+      email
+    });
+    const created = await createAccount(ctx, {
+      provider: 'password',
+      account: { id: email, secret: args.password },
+      profile: {
+        email,
+        firstName,
+        lastName,
+        name: `${firstName} ${lastName}`,
+        emailVerificationTime: Date.now()
+      },
+      shouldLinkViaEmail: true,
+      shouldLinkViaPhone: false
+    });
+
+    return { userId: created.user._id };
+  }
+});
+
 function toIsoString(timestamp: number | undefined): string | null {
-  return typeof timestamp === "number"
+  return typeof timestamp === 'number'
     ? new Date(timestamp).toISOString()
     : null;
 }
@@ -245,22 +364,22 @@ function toArchiveReason(reason: string | undefined): string | undefined {
   return trimmed && trimmed.length > 0 ? trimmed : undefined;
 }
 
-function isActivatedUser(user: Doc<"users">) {
-  return typeof user.emailVerificationTime === "number";
+function isActivatedUser(user: Doc<'users'>) {
+  return typeof user.emailVerificationTime === 'number';
 }
 
-function toFilterSubject(user: Doc<"users">): AdminUserFilterSubject {
+function toFilterSubject(user: Doc<'users'>): AdminUserFilterSubject {
   return {
     name: formatUserDisplayName(user),
     email: user.email ?? null,
     phone: user.phone ?? null,
     joinedAt: new Date(user._creationTime).toISOString(),
     isSuperAdmin: user.isSuperAdmin === true,
-    isArchived: user.archivedAt !== undefined,
+    isArchived: user.archivedAt !== undefined
   };
 }
 
-function matchesTextSearch(user: Doc<"users">, search: string | undefined) {
+function matchesTextSearch(user: Doc<'users'>, search: string | undefined) {
   if (!search) {
     return true;
   }
@@ -274,30 +393,30 @@ function matchesTextSearch(user: Doc<"users">, search: string | undefined) {
     user.email,
     user.phone,
     user.firstName,
-    user.lastName,
+    user.lastName
   ].some((value) => value?.toLowerCase().includes(needle));
 }
 
 function matchesAdminUserFilterRule(
   subject: AdminUserFilterSubject,
-  rule: BackendFilterRule,
+  rule: BackendFilterRule
 ) {
   switch (rule.field) {
-    case "name":
+    case 'name':
       return matchesStringRule(subject.name, rule.operator, rule.value);
-    case "email":
+    case 'email':
       return matchesStringRule(subject.email, rule.operator, rule.value);
-    case "phone":
+    case 'phone':
       return matchesStringRule(subject.phone, rule.operator, rule.value);
-    case "joinedAt":
+    case 'joinedAt':
       return matchesStringRule(subject.joinedAt, rule.operator, rule.value);
-    case "isSuperAdmin":
+    case 'isSuperAdmin':
       return matchesBooleanRule(
         subject.isSuperAdmin,
         rule.operator,
-        rule.value,
+        rule.value
       );
-    case "isArchived":
+    case 'isArchived':
       return matchesBooleanRule(subject.isArchived, rule.operator, rule.value);
     default:
       return true;
@@ -305,9 +424,9 @@ function matchesAdminUserFilterRule(
 }
 
 function matchesArchiveFilter(
-  user: Doc<"users">,
+  user: Doc<'users'>,
   includeArchived: boolean | undefined,
-  isArchived: boolean | undefined,
+  isArchived: boolean | undefined
 ) {
   const archived = user.archivedAt !== undefined;
   if (isArchived !== undefined) {
@@ -319,14 +438,14 @@ function matchesArchiveFilter(
 
 function resolveReferenceTimestamp(
   referenceTimestamp: number | undefined,
-  ageGroup: AdminUserAgeGroup | undefined,
+  ageGroup: AdminUserAgeGroup | undefined
 ) {
   if (referenceTimestamp !== undefined) {
     return referenceTimestamp;
   }
   if (ageGroup !== undefined) {
     throw new Error(
-      "referenceTimestamp is required when filtering admin users by age group.",
+      'referenceTimestamp is required when filtering admin users by age group.'
     );
   }
 
@@ -334,18 +453,18 @@ function resolveReferenceTimestamp(
 }
 
 function resolveAdminUserAgeGroup(
-  user: Doc<"users">,
-  referenceTimestamp: number,
+  user: Doc<'users'>,
+  referenceTimestamp: number
 ): AdminUserAgeGroup {
   return user._creationTime < referenceTimestamp - THIRTY_DAYS_MS
-    ? "old"
-    : "new";
+    ? 'old'
+    : 'new';
 }
 
 function matchesAgeGroupFilter(
-  user: Doc<"users">,
+  user: Doc<'users'>,
   ageGroup: AdminUserAgeGroup | undefined,
-  referenceTimestamp: number,
+  referenceTimestamp: number
 ) {
   if (ageGroup === undefined) {
     return true;
@@ -357,37 +476,37 @@ function matchesAgeGroupFilter(
 function compareNullableStrings(
   left: string | null,
   right: string | null,
-  sortOrder: SortOrder,
+  sortOrder: SortOrder
 ) {
-  return compareStrings(left ?? "", right ?? "", sortOrder);
+  return compareStrings(left ?? '', right ?? '', sortOrder);
 }
 
-function sortKeyFor(sortBy: AdminUserSortBy, user: Doc<"users">) {
+function sortKeyFor(sortBy: AdminUserSortBy, user: Doc<'users'>) {
   switch (sortBy) {
-    case "name":
+    case 'name':
       return formatUserDisplayName(user);
-    case "email":
-      return user.email ?? "";
-    case "isArchived":
+    case 'email':
+      return user.email ?? '';
+    case 'isArchived':
       return user.archivedAt !== undefined ? 1 : 0;
-    case "lastSeenAt":
+    case 'lastSeenAt':
       return user.lastSeenAt ?? 0;
-    case "joinedAt":
+    case 'joinedAt':
     default:
       return user._creationTime;
   }
 }
 
 function compareUsers(
-  left: Doc<"users">,
-  right: Doc<"users">,
+  left: Doc<'users'>,
+  right: Doc<'users'>,
   sortBy: AdminUserSortBy,
-  sortOrder: SortOrder,
+  sortOrder: SortOrder
 ) {
   const leftKey = sortKeyFor(sortBy, left);
   const rightKey = sortKeyFor(sortBy, right);
-  if (typeof leftKey === "number" && typeof rightKey === "number") {
-    return sortOrder === "asc" ? leftKey - rightKey : rightKey - leftKey;
+  if (typeof leftKey === 'number' && typeof rightKey === 'number') {
+    return sortOrder === 'asc' ? leftKey - rightKey : rightKey - leftKey;
   }
 
   return compareNullableStrings(String(leftKey), String(rightKey), sortOrder);
@@ -395,31 +514,31 @@ function compareUsers(
 
 async function listActiveMembershipsForUser(
   ctx: AdminUserReadCtx,
-  userId: Id<"users">,
+  userId: Id<'users'>
 ) {
   const memberships = await ctx.db
-    .query("clinicMembers")
-    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .query('clinicMembers')
+    .withIndex('by_user', (q) => q.eq('userId', userId))
     .collect();
 
   return memberships.filter(
-    (member) => member.deletedAt === undefined && isActiveMember(member),
+    (member) => member.deletedAt === undefined && isActiveMember(member)
   );
 }
 
 async function listOwnedClinicsForUser(
   ctx: AdminUserReadCtx,
-  userId: Id<"users">,
+  userId: Id<'users'>
 ) {
   return await ctx.db
-    .query("clinics")
-    .withIndex("by_owner", (q) => q.eq("ownerId", userId))
+    .query('clinics')
+    .withIndex('by_owner', (q) => q.eq('ownerId', userId))
     .collect();
 }
 
 function resolveCurrentClinic(
-  user: Doc<"users">,
-  clinics: AdminUserClinicListItemDto[],
+  user: Doc<'users'>,
+  clinics: AdminUserClinicListItemDto[]
 ): AdminUserClinicDto | null {
   const activeClinic = user.activeClinicId
     ? clinics.find((clinic) => clinic.id === user.activeClinicId)
@@ -433,22 +552,27 @@ function resolveCurrentClinic(
     id: fallbackClinic.id,
     name: fallbackClinic.name,
     slug: fallbackClinic.slug,
-    isActive: fallbackClinic.isActive,
+    isActive: fallbackClinic.isActive
   };
 }
 
 async function buildSubscriptionSummary(
   ctx: AdminUserReadCtx,
-  clinicId: Id<"clinics">,
-  referenceTimestamp: number,
+  clinicId: Id<'clinics'>,
+  referenceTimestamp: number
 ): Promise<AdminUserSubscriptionDto> {
   const subscription = await getCurrentClinicSubscription(ctx, clinicId);
   const plan = (subscription?.plan ??
     DEFAULT_STARTER_TRIAL_PLAN) as SubscriptionPlanId;
-  const status = (subscription?.status ?? "none") as SubscriptionStateId;
+  const status = (subscription?.status ?? 'none') as SubscriptionStateId;
   const source = (subscription?.source ?? null) as SubscriptionSourceId | null;
   const trialEndsAt = subscription?.trialEndsAt;
   const gracePeriodEndsAt = subscription?.gracePeriodEndsAt;
+  const isTrialExpired =
+    typeof trialEndsAt === 'number' && referenceTimestamp >= trialEndsAt;
+  const isInGracePeriod =
+    typeof gracePeriodEndsAt === 'number' &&
+    referenceTimestamp < gracePeriodEndsAt;
 
   return {
     clinicId,
@@ -458,19 +582,21 @@ async function buildSubscriptionSummary(
     trialEnd: toIsoString(trialEndsAt),
     periodEnd: toIsoString(subscription?.periodEndsAt),
     cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,
-    isTrialExpired:
-      typeof trialEndsAt === "number" && referenceTimestamp >= trialEndsAt,
-    isInGracePeriod:
-      typeof gracePeriodEndsAt === "number" &&
-      referenceTimestamp < gracePeriodEndsAt,
+    isTrialExpired,
+    isInGracePeriod,
+    hasAccess: hasSubscriptionAccess(
+      subscription,
+      isTrialExpired,
+      isInGracePeriod
+    )
   };
 }
 
 async function listClinicDetailsForUser(
   ctx: AdminUserReadCtx,
-  user: Doc<"users">,
-  memberships: Doc<"clinicMembers">[],
-  referenceTimestamp: number,
+  user: Doc<'users'>,
+  memberships: Doc<'clinicMembers'>[],
+  referenceTimestamp: number
 ): Promise<AdminUserClinicListItemDto[]> {
   const rows = await Promise.all(
     memberships.map(async (membership) => {
@@ -480,7 +606,7 @@ async function listClinicDetailsForUser(
       }
       const [subscription, role] = await Promise.all([
         buildSubscriptionSummary(ctx, clinic._id, referenceTimestamp),
-        ctx.db.get(membership.roleId),
+        ctx.db.get(membership.roleId)
       ]);
 
       return {
@@ -490,9 +616,9 @@ async function listClinicDetailsForUser(
         isActive: user.activeClinicId === clinic._id,
         isOwner: clinic.ownerId === user._id,
         role: role?.name ?? null,
-        subscription,
+        subscription
       };
-    }),
+    })
   );
 
   return rows.filter((row): row is NonNullable<typeof row> => row !== null);
@@ -500,18 +626,18 @@ async function listClinicDetailsForUser(
 
 async function toAdminUserDto(
   ctx: AdminUserReadCtx,
-  user: Doc<"users">,
-  referenceTimestamp: number,
+  user: Doc<'users'>,
+  referenceTimestamp: number
 ): Promise<AdminUserDto> {
   const [memberships, ownedClinics] = await Promise.all([
     listActiveMembershipsForUser(ctx, user._id),
-    listOwnedClinicsForUser(ctx, user._id),
+    listOwnedClinicsForUser(ctx, user._id)
   ]);
   const clinics = await listClinicDetailsForUser(
     ctx,
     user,
     memberships,
-    referenceTimestamp,
+    referenceTimestamp
   );
   const currentClinic = resolveCurrentClinic(user, clinics);
   const subscription = currentClinic
@@ -539,24 +665,24 @@ async function toAdminUserDto(
     ownedClinicsCount: ownedClinics.length,
     currentClinic,
     subscription,
-    clinics,
+    clinics
   };
 }
 
 async function assertNotLastSuperAdmin(
   ctx: AdminUserReadCtx,
-  targetUser: Doc<"users">,
+  targetUser: Doc<'users'>
 ) {
   if (targetUser.isSuperAdmin !== true || targetUser.archivedAt !== undefined) {
     return;
   }
 
-  const users = await ctx.db.query("users").collect();
+  const users = await ctx.db.query('users').collect();
   const hasAnotherActiveSuperAdmin = users.some(
     (user) =>
       user._id !== targetUser._id &&
       user.isSuperAdmin === true &&
-      user.archivedAt === undefined,
+      user.archivedAt === undefined
   );
 
   if (!hasAnotherActiveSuperAdmin) {
@@ -566,8 +692,8 @@ async function assertNotLastSuperAdmin(
 
 async function assertUserCanAccessClinic(
   ctx: AdminUserReadCtx,
-  userId: Id<"users">,
-  clinicId: Id<"clinics">,
+  userId: Id<'users'>,
+  clinicId: Id<'clinics'>
 ) {
   const clinic = await ctx.db.get(clinicId);
   if (!clinic) {
@@ -579,9 +705,9 @@ async function assertUserCanAccessClinic(
   }
 
   const membership = await ctx.db
-    .query("clinicMembers")
-    .withIndex("by_user_and_clinic", (q) =>
-      q.eq("userId", userId).eq("clinicId", clinicId),
+    .query('clinicMembers')
+    .withIndex('by_user_and_clinic', (q) =>
+      q.eq('userId', userId).eq('clinicId', clinicId)
     )
     .unique();
   if (!membership || !isActiveMember(membership)) {
@@ -614,15 +740,15 @@ export const getCurrentImpersonation = authedQuery({
       adminName: formatUserDisplayName(adminUser),
       targetUserId: ctx.userId,
       clinicId: session.impersonatedActiveClinicId,
-      startedAt: session.impersonationStartedAt ?? session._creationTime,
+      startedAt: session.impersonationStartedAt ?? session._creationTime
     };
-  },
+  }
 });
 
 export const createImpersonationTicket = authedMutation({
   args: {
-    targetUserId: v.id("users"),
-    clinicId: v.id("clinics"),
+    targetUserId: v.id('users'),
+    clinicId: v.id('clinics')
   },
   returns: createImpersonationTicketValidator,
   handler: async (ctx, args) => {
@@ -643,30 +769,30 @@ export const createImpersonationTicket = authedMutation({
 
     const now = Date.now();
     const ticket = generateImpersonationTicket();
-    await ctx.db.insert("adminImpersonationTickets", {
+    await ctx.db.insert('adminImpersonationTickets', {
       ticketHash: sha256(ticket),
       adminUserId: ctx.userId,
       targetUserId: targetUser._id,
       clinicId: args.clinicId,
       expiresAt: now + IMPERSONATION_TICKET_MAX_AGE_MS,
-      createdAt: now,
+      createdAt: now
     });
 
     return { ticket };
-  },
+  }
 });
 
 export const consumeImpersonationTicket = internalMutation({
   args: {
-    ticket: v.string(),
+    ticket: v.string()
   },
   returns: consumeImpersonationTicketValidator,
   handler: async (ctx, args) => {
     const now = Date.now();
     const ticketHash = sha256(args.ticket.trim());
     const ticket = await ctx.db
-      .query("adminImpersonationTickets")
-      .withIndex("by_ticket_hash", (q) => q.eq("ticketHash", ticketHash))
+      .query('adminImpersonationTickets')
+      .withIndex('by_ticket_hash', (q) => q.eq('ticketHash', ticketHash))
       .unique();
 
     if (!ticket || ticket.usedAt !== undefined || ticket.expiresAt < now) {
@@ -675,7 +801,7 @@ export const consumeImpersonationTicket = internalMutation({
 
     const [adminUser, targetUser] = await Promise.all([
       ctx.db.get(ticket.adminUserId),
-      ctx.db.get(ticket.targetUserId),
+      ctx.db.get(ticket.targetUserId)
     ]);
     if (
       !adminUser?.isSuperAdmin ||
@@ -686,17 +812,17 @@ export const consumeImpersonationTicket = internalMutation({
     }
 
     await assertUserCanAccessClinic(ctx, targetUser._id, ticket.clinicId);
-    const sessionId = await ctx.db.insert("authSessions", {
+    const sessionId = await ctx.db.insert('authSessions', {
       userId: targetUser._id,
       expirationTime: now + IMPERSONATION_SESSION_MAX_AGE_MS,
       impersonatedByUserId: adminUser._id,
       impersonatedActiveClinicId: ticket.clinicId,
-      impersonationStartedAt: now,
+      impersonationStartedAt: now
     });
     await ctx.db.patch(ticket._id, { usedAt: now });
 
     return { userId: targetUser._id, sessionId };
-  },
+  }
 });
 
 export const list = authedQuery({
@@ -710,26 +836,26 @@ export const list = authedQuery({
     ageGroup: v.optional(adminUserAgeGroupValidator),
     referenceTimestamp: v.optional(v.number()),
     sortBy: v.optional(adminUserSortByValidator),
-    sortOrder: v.optional(sortOrderValidator),
+    sortOrder: v.optional(sortOrderValidator)
   },
   returns: v.object({
     data: v.array(adminUserValidator),
-    meta: listMetaValidator,
+    meta: listMetaValidator
   }),
   handler: async (ctx, args) => {
     assertSuperAdmin(ctx);
 
     const page = clampPage(args.page);
     const limit = clampLimit(args.limit, 50, 200);
-    const sortBy: AdminUserSortBy = args.sortBy ?? "joinedAt";
-    const sortOrder = args.sortOrder ?? "desc";
+    const sortBy: AdminUserSortBy = args.sortBy ?? 'joinedAt';
+    const sortOrder = args.sortOrder ?? 'desc';
     const filterNode = parseFilterNode(args.filter);
     const referenceTimestamp = resolveReferenceTimestamp(
       args.referenceTimestamp,
-      args.ageGroup,
+      args.ageGroup
     );
 
-    const users = await ctx.db.query("users").collect();
+    const users = await ctx.db.query('users').collect();
     const filtered = users.filter(
       (user) =>
         isActivatedUser(user) &&
@@ -739,31 +865,31 @@ export const list = authedQuery({
         matchesFilterNode(
           toFilterSubject(user),
           filterNode,
-          matchesAdminUserFilterRule,
-        ),
+          matchesAdminUserFilterRule
+        )
     );
 
     filtered.sort((left, right) =>
-      compareUsers(left, right, sortBy, sortOrder),
+      compareUsers(left, right, sortBy, sortOrder)
     );
 
     const start = (page - 1) * limit;
     const paginated = filtered.slice(start, start + limit);
     const data = await Promise.all(
-      paginated.map((user) => toAdminUserDto(ctx, user, referenceTimestamp)),
+      paginated.map((user) => toAdminUserDto(ctx, user, referenceTimestamp))
     );
 
     return {
       data,
-      meta: buildMeta(filtered.length, page, limit),
+      meta: buildMeta(filtered.length, page, limit)
     };
-  },
+  }
 });
 
 export const get = authedQuery({
   args: {
-    userId: v.id("users"),
-    referenceTimestamp: v.optional(v.number()),
+    userId: v.id('users'),
+    referenceTimestamp: v.optional(v.number())
   },
   returns: adminUserValidator,
   handler: async (ctx, args) => {
@@ -775,13 +901,13 @@ export const get = authedQuery({
     }
 
     return await toAdminUserDto(ctx, user, args.referenceTimestamp ?? 0);
-  },
+  }
 });
 
 export const listClinicsForUser = authedQuery({
   args: {
-    userId: v.id("users"),
-    referenceTimestamp: v.optional(v.number()),
+    userId: v.id('users'),
+    referenceTimestamp: v.optional(v.number())
   },
   returns: v.array(adminUserClinicListItemValidator),
   handler: async (ctx, args) => {
@@ -799,15 +925,15 @@ export const listClinicsForUser = authedQuery({
       ctx,
       user,
       memberships,
-      referenceTimestamp,
+      referenceTimestamp
     );
-  },
+  }
 });
 
 export const archive = authedMutation({
   args: {
-    userId: v.id("users"),
-    reason: v.optional(v.string()),
+    userId: v.id('users'),
+    reason: v.optional(v.string())
   },
   returns: adminUserValidator,
   handler: async (ctx, args) => {
@@ -830,13 +956,13 @@ export const archive = authedMutation({
       activeClinicId: undefined,
       archivedAt,
       archivedByUserId: ctx.userId,
-      archiveReason,
+      archiveReason
     });
     await invalidateSessions(
       ctx as unknown as GenericActionCtx<GenericDataModel>,
       {
-        userId: user._id,
-      },
+        userId: user._id
+      }
     );
 
     return await toAdminUserDto(
@@ -846,9 +972,9 @@ export const archive = authedMutation({
         activeClinicId: undefined,
         archivedAt,
         archivedByUserId: ctx.userId,
-        archiveReason,
+        archiveReason
       },
-      archivedAt,
+      archivedAt
     );
-  },
+  }
 });

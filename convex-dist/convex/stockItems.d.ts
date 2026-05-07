@@ -20,7 +20,7 @@ interface StockListItemDto {
     lowStockThreshold: number;
     status: StockStatus;
     assetValue: string;
-    imageStorageId: Id<'_storage'> | null;
+    imageStorageId: string | null;
     imageUrl: string | null;
     description: string | null;
     tags: string[] | null;
@@ -51,7 +51,7 @@ export declare const list: import("convex/server").RegisteredQuery<"public", {
     imageUrl: string | null;
     _id: import("convex/values").GenericId<"stockItems">;
     _creationTime: number;
-    imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+    imageStorageId?: string | undefined;
     deletedAt?: number | undefined;
     description?: string | undefined;
     unit?: string | undefined;
@@ -92,13 +92,21 @@ export declare const getBranchStock: import("convex/server").RegisteredQuery<"pu
     stockItemId: import("convex/values").GenericId<"stockItems">;
     physicalQuantity: number;
 }[]>>;
-export declare const generateUploadUrl: import("convex/server").RegisteredMutation<"public", {
+export declare const generateUploadUrl: import("convex/server").RegisteredAction<"public", {
     clinicId?: import("convex/values").GenericId<"clinics"> | undefined;
+    contentType: string;
 }, Promise<{
     uploadUrl: string;
+    storageId: string;
+}>>;
+export declare const generateUploadUrlForActiveClinic: import("convex/server").RegisteredAction<"public", {
+    contentType: string;
+}, Promise<{
+    uploadUrl: string;
+    storageId: string;
 }>>;
 export declare const create: import("convex/server").RegisteredMutation<"public", {
-    imageStorageId?: import("convex/values").GenericId<"_storage"> | null | undefined;
+    imageStorageId?: string | null | undefined;
     description?: string | null | undefined;
     isActive?: boolean | undefined;
     unit?: string | null | undefined;
@@ -115,7 +123,7 @@ export declare const create: import("convex/server").RegisteredMutation<"public"
 }>>;
 export declare const update: import("convex/server").RegisteredMutation<"public", {
     name?: string | undefined;
-    imageStorageId?: import("convex/values").GenericId<"_storage"> | null | undefined;
+    imageStorageId?: string | null | undefined;
     description?: string | null | undefined;
     isActive?: boolean | undefined;
     unit?: string | null | undefined;
@@ -157,11 +165,8 @@ export declare const getForActiveClinic: import("convex/server").RegisteredQuery
 export declare const getBranchStocksForActiveClinic: import("convex/server").RegisteredQuery<"public", {
     stockItemId: string;
 }, Promise<BranchStockListResponse>>;
-export declare const generateUploadUrlForActiveClinic: import("convex/server").RegisteredMutation<"public", {}, Promise<{
-    uploadUrl: string;
-}>>;
 export declare const createForActiveClinic: import("convex/server").RegisteredMutation<"public", {
-    imageStorageId?: import("convex/values").GenericId<"_storage"> | null | undefined;
+    imageStorageId?: string | null | undefined;
     description?: string | null | undefined;
     isActive?: boolean | undefined;
     unit?: string | null | undefined;
@@ -175,7 +180,7 @@ export declare const createForActiveClinic: import("convex/server").RegisteredMu
 }, Promise<StockDetailDto>>;
 export declare const updateForActiveClinic: import("convex/server").RegisteredMutation<"public", {
     name?: string | undefined;
-    imageStorageId?: import("convex/values").GenericId<"_storage"> | null | undefined;
+    imageStorageId?: string | null | undefined;
     description?: string | null | undefined;
     isActive?: boolean | undefined;
     unit?: string | null | undefined;

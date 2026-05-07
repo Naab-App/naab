@@ -1,10 +1,10 @@
-export async function uploadFileToConvexStorage(
+export async function uploadFileToS3PresignedUrl(
   uploadUrl: string,
   file: Blob,
   contentType: string
-): Promise<string> {
+): Promise<void> {
   const response = await fetch(uploadUrl, {
-    method: 'POST',
+    method: 'PUT',
     headers: {
       'Content-Type': contentType || 'application/octet-stream'
     },
@@ -13,16 +13,9 @@ export async function uploadFileToConvexStorage(
 
   if (!response.ok) {
     const err = new Error(
-      `Convex storage upload failed: ${response.status} ${response.statusText}`
+      `S3 presigned upload failed: ${response.status} ${response.statusText}`
     ) as Error & { status?: number };
     err.status = response.status;
     throw err;
   }
-
-  const data = (await response.json()) as { storageId?: unknown };
-  if (typeof data.storageId !== 'string' || data.storageId.length === 0) {
-    throw new Error('Convex storage upload returned no storageId');
-  }
-
-  return data.storageId;
 }

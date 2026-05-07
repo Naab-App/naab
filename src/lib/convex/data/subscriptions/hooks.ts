@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/cache-updates';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
@@ -10,6 +11,8 @@ import type {
   AdminEndUserTrialResponse,
   AdminExtendUserTrialRequest,
   AdminExtendUserTrialResponse,
+  AdminSetUserSubscriptionEndedRequest,
+  AdminSetUserSubscriptionEndedResponse,
   CancelSubscriptionRequest,
   CancelSubscriptionResponse,
   ChangeSubscriptionPlanRequest,
@@ -38,8 +41,9 @@ const ADMIN_PLAN_INVALIDATION_QUERY_NAMES = new Set([
 export const hooks = {
   useGetActiveSubscription: (options?: SubscriptionsQueryOptions) => {
     const isEnabled = options?.enabled ?? true;
+    const [currentTimestamp] = useState(() => Date.now());
     const query = useQuery({
-      ...subscriptionQueries.active(undefined, isEnabled)
+      ...subscriptionQueries.active({ currentTimestamp }, isEnabled)
     }) as ReturnType<typeof useQuery> & {
       data: ActiveSubscriptionInfoResponse | undefined;
     };
@@ -52,8 +56,9 @@ export const hooks = {
 
   useGetClinicSubscription: (options?: SubscriptionsQueryOptions) => {
     const isEnabled = options?.enabled ?? true;
+    const [currentTimestamp] = useState(() => Date.now());
     const query = useQuery({
-      ...subscriptionQueries.clinic(undefined, isEnabled)
+      ...subscriptionQueries.clinic({ currentTimestamp }, isEnabled)
     }) as ReturnType<typeof useQuery> & {
       data: SubscriptionInfoResponse | undefined;
     };
@@ -208,6 +213,32 @@ export const hooks = {
 
     return useConvexMutationRequest({
       mutation: (body: AdminEndUserTrialRequest) => adminEndUserTrial(body),
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        await invalidateConvexQueriesForFunctionNames(
+          queryClient,
+          ADMIN_PLAN_INVALIDATION_QUERY_NAMES
+        );
+        await options?.onSuccess?.(data, variables, context);
+      }
+    });
+  },
+
+  useAdminSetUserSubscriptionEnded: (
+    options?: MutationCallbacks<
+      AdminSetUserSubscriptionEndedResponse,
+      AdminSetUserSubscriptionEndedRequest,
+      void
+    >
+  ) => {
+    const queryClient = useQueryClient();
+    const adminSetUserSubscriptionEnded = useConvexMutation(
+      convexApi.subscriptions.adminSetUserSubscriptionEnded
+    );
+
+    return useConvexMutationRequest({
+      mutation: (body: AdminSetUserSubscriptionEndedRequest) =>
+        adminSetUserSubscriptionEnded(body),
       ...options,
       onSuccess: async (data, variables, context) => {
         await invalidateConvexQueriesForFunctionNames(

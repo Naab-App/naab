@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { lazy } from 'react';
+import { lazy, useEffect } from 'react';
 import { Provider as I18nProvider } from '@/integrations/i18n/root-provider';
 import { queryClient } from '@/lib/convex/client';
 import { ConvexAuthActionRegistrar } from '@/lib/convex/data/auth';
@@ -14,6 +14,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { useDialogSubmitHotkey } from '@/hooks/core/dialog-submit-hotkey';
 import { GlobalInitializer } from '@/stores/global';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
+import { installGlobalFormErrorFocus } from '@/utils/common/global-form-error-focus';
 import { THEME_STORAGE_KEY } from '@/utils/common/theme-storage';
 
 const loadSignOutConfirmationDialogModule = () =>
@@ -47,6 +48,16 @@ function GlobalDialogSubmitHotkey() {
   return null;
 }
 
+function GlobalFormErrorFocus() {
+  useEffect(() => {
+    const uninstall = installGlobalFormErrorFocus();
+
+    return uninstall;
+  }, []);
+
+  return null;
+}
+
 export function RootProviders(props: RootProvidersProps) {
   const isSignOutConfirmationOpen = useUnsavedChangesStore(
     (state) => state.isConfirmDialogOpen
@@ -66,6 +77,7 @@ export function RootProviders(props: RootProvidersProps) {
             <ConvexRootProvider>
               <QueryClientProvider client={queryClient}>
                 <GlobalDialogSubmitHotkey />
+                <GlobalFormErrorFocus />
                 <ConvexAuthActionRegistrar />
                 <GlobalInitializer />
                 <Toaster />

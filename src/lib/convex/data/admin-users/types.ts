@@ -21,6 +21,13 @@ export type CreateAdminUserImpersonationTicketResponse = FunctionReturnType<
   typeof api.adminUsers.createImpersonationTicket
 >;
 
+export type CreateVerifiedPasswordUserRequest = UnbrandConvexIds<
+  FunctionArgs<typeof api.adminUsers.createVerifiedPasswordUser>
+>;
+export type CreateVerifiedPasswordUserResponse = FunctionReturnType<
+  typeof api.adminUsers.createVerifiedPasswordUser
+>;
+
 export type GetAdminUserQueryParams = UnbrandConvexIds<
   FunctionArgs<typeof api.adminUsers.get>
 >;

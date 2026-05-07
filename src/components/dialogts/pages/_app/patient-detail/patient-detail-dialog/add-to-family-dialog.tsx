@@ -46,9 +46,44 @@ interface AddToFamilyDialogContentProps {
   onSelect: (family: FamilyListItem) => void;
 }
 
+const ADD_TO_FAMILY_VISIBLE_ROW_LIMIT = 3;
+const ADD_TO_FAMILY_EMPTY_LIST_HEIGHT_CLASS_NAME = 'h-[152px]';
+const ADD_TO_FAMILY_LIST_MAX_VIEWPORT_CLASS_NAME = 'h-[222px]';
+
+function getAddToFamilyListHeightClassName(
+  familyCount: number,
+  isLoading: boolean
+) {
+  if (isLoading) {
+    return ADD_TO_FAMILY_LIST_MAX_VIEWPORT_CLASS_NAME;
+  }
+
+  if (familyCount <= 0) {
+    return ADD_TO_FAMILY_EMPTY_LIST_HEIGHT_CLASS_NAME;
+  }
+
+  const visibleRowCount = Math.min(
+    familyCount,
+    ADD_TO_FAMILY_VISIBLE_ROW_LIMIT
+  );
+
+  switch (visibleRowCount) {
+    case 1:
+      return 'h-[66px]';
+    case 2:
+      return 'h-[144px]';
+    default:
+      return ADD_TO_FAMILY_LIST_MAX_VIEWPORT_CLASS_NAME;
+  }
+}
+
 function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
   const { t } = useTranslation();
   const { isMobile } = useDialog();
+  const listHeightClassName = getAddToFamilyListHeightClassName(
+    props.families.length,
+    props.isLoading
+  );
 
   return (
     <div className="flex flex-col gap-y-3">
@@ -66,9 +101,13 @@ function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
         getItemDisabled={() => props.isProcessing}
         filterItems={false}
         isLoading={props.isLoading}
+        showHighlightSlab={false}
         className="min-h-0"
         panelClassName="gap-y-3"
-        listClassName="max-h-64 overflow-x-hidden overflow-y-auto overscroll-contain p-0 px-4 pb-0 pt-0 flex flex-col gap-3"
+        listClassName={cn(
+          'max-h-[222px] flex-none overflow-x-hidden overflow-y-auto overscroll-contain p-0 px-4 pb-0 pt-0 flex flex-col gap-3 transition-none',
+          listHeightClassName
+        )}
         itemClassName="rounded-xl border border-border-default bg-background-base px-3 py-3 gap-3 text-start transition-[border-color,background-color,box-shadow,color] data-[selected=true]:border-primary/50 data-[selected=true]:bg-secondary/35 data-[selected=true]:ring-1 data-[selected=true]:ring-primary/15"
         motionKey="add-to-family-highlight"
         search={{
@@ -302,6 +341,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       icon={UsersFourIcon}
       maxWidth="md:max-w-[500px]"
       allowContentOverflow
+      disableAnimations
       cancelLabel={t('common.cancel')}
       confirmLabel={t('common.saveChanges')}
       onConfirm={handleSave}

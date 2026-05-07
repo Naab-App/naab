@@ -6,7 +6,7 @@ export declare const create: import("convex/server").RegisteredMutation<"public"
     clinicId: import("convex/values").GenericId<"clinics">;
 }>>;
 export declare const listForSelection: import("convex/server").RegisteredQuery<"public", {
-    currentTimestamp: number;
+    currentTimestamp?: number | undefined;
 }, Promise<{
     id: import("convex/values").GenericId<"clinics">;
     memberId: import("convex/values").GenericId<"clinicMembers">;
@@ -41,7 +41,7 @@ export declare const get: import("convex/server").RegisteredQuery<"public", {
     _id: import("convex/values").GenericId<"clinics">;
     _creationTime: number;
     logo?: string | undefined;
-    logoStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+    logoStorageId?: string | undefined;
     nextInvoiceNumber?: number | undefined;
     name: string;
     createdAt: number;

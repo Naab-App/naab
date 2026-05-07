@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
   ChecksIcon,
@@ -13,6 +13,8 @@ import {
   useCalendarContext
 } from '@/components/common/big-calendar/calendar-context';
 import { EventHoverActionButton } from '@/components/common/big-calendar/shared/event-hover-action-button';
+import { createDynamicTooltipHandle } from '@/components/common/dynamic-tooltip';
+import { IconButtonTooltipGroup } from '@/components/ui/icon-button';
 import { cn } from '@/utils/common/cn';
 import { isVisitPatientAttendanceToggleable } from '@/utils/common/visit-status';
 
@@ -65,6 +67,7 @@ export const EventHoverActions = memo(function EventHoverActions(
   const { t } = useTranslation();
   const calendar = useCalendarContext();
   const variant = props.variant ?? 'overlay';
+  const [tooltipHandle] = useState(createDynamicTooltipHandle);
 
   const isDragging = calendar.activeEventId !== null;
   const hasActions =
@@ -95,17 +98,24 @@ export const EventHoverActions = memo(function EventHoverActions(
   const canPayInvoice =
     hasPayableInvoice && props.event.invoiceStatus !== 'paid';
 
+  const closeTooltip = () => {
+    tooltipHandle.close();
+  };
+
   const handleViewPatient = () => {
+    closeTooltip();
     props.onAction?.();
     calendar.onViewPatientPress?.(props.event);
   };
 
   const handleShowDetails = () => {
+    closeTooltip();
     props.onAction?.();
     calendar.onShowDetails?.(props.event);
   };
 
   const handlePatientArrivalToggle = () => {
+    closeTooltip();
     const currentArrived = !!calendar.getEffectivePatientArrivedAtIso(
       props.event
     );
@@ -119,6 +129,7 @@ export const EventHoverActions = memo(function EventHoverActions(
   };
 
   const handlePayInvoice = () => {
+    closeTooltip();
     props.onAction?.();
     calendar.onPayInvoicePress?.(props.event);
   };
@@ -181,25 +192,29 @@ export const EventHoverActions = memo(function EventHoverActions(
 
   if (variant === 'sheet') {
     return (
-      <div className="flex w-full flex-wrap items-center justify-center gap-2">
-        {content}
-      </div>
+      <IconButtonTooltipGroup handle={tooltipHandle} side="top">
+        <div className="flex w-full flex-wrap items-center justify-center gap-2">
+          {content}
+        </div>
+      </IconButtonTooltipGroup>
     );
   }
 
   return (
-    <div
-      className={cn(
-        'absolute -top-1 end-0 z-30 flex items-center gap-0.5 rounded-lg',
-        'border bg-background/95 px-0.5 py-0.5 shadow-md backdrop-blur-sm',
-        'opacity-0 transition-opacity duration-150',
-        'group-hover/badge:opacity-100 hover:opacity-100 has-[:focus-visible]:opacity-100',
-        'pointer-events-none group-hover/badge:pointer-events-auto hover:pointer-events-auto has-[:focus-visible]:pointer-events-auto'
-      )}
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
-    >
-      {content}
-    </div>
+    <IconButtonTooltipGroup handle={tooltipHandle} side="top">
+      <div
+        className={cn(
+          'absolute -top-1 end-0 z-30 flex items-center gap-0.5 rounded-lg',
+          'border bg-background/95 px-0.5 py-0.5 shadow-md backdrop-blur-sm',
+          'opacity-0 transition-opacity duration-150',
+          'group-hover/badge:opacity-100 hover:opacity-100 has-[:focus-visible]:opacity-100',
+          'pointer-events-none group-hover/badge:pointer-events-auto hover:pointer-events-auto has-[:focus-visible]:pointer-events-auto'
+        )}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {content}
+      </div>
+    </IconButtonTooltipGroup>
   );
 });

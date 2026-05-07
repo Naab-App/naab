@@ -1,3 +1,5 @@
+import { resolveConvexDeploymentUrl } from '@/lib/convex/resolve-deployment-url';
+
 const CONVEX_AUTH_JWT_STORAGE_KEY = '__convexAuthJWT';
 const CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY = '__convexAuthRefreshToken';
 const CONVEX_AUTH_VERIFIER_STORAGE_KEY = '__convexAuthOAuthVerifier';
@@ -18,7 +20,7 @@ interface PasswordSignInArgs {
   password: string;
 }
 
-const deploymentUrl = import.meta.env.VITE_CONVEX_URL?.trim();
+const deploymentUrl = resolveConvexDeploymentUrl(import.meta.env.VITE_CONVEX_URL);
 
 function requireDeploymentUrl(): string {
   if (!deploymentUrl) {

@@ -102,7 +102,7 @@ export declare const authedQuery: import("convex-helpers/server/customFunctions"
             _creationTime: number;
             name?: string | undefined;
             image?: string | undefined;
-            imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            imageStorageId?: string | undefined;
             email?: string | undefined;
             emailVerificationTime?: number | undefined;
             phone?: string | undefined;
@@ -132,7 +132,7 @@ export declare const authedQuery: import("convex-helpers/server/customFunctions"
             _id: import("convex/values").GenericId<"clinics">;
             _creationTime: number;
             logo?: string | undefined;
-            logoStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            logoStorageId?: string | undefined;
             nextInvoiceNumber?: number | undefined;
             name: string;
             createdAt: number;
@@ -535,7 +535,7 @@ export declare const authedQuery: import("convex-helpers/server/customFunctions"
             gender?: "male" | "female" | "other" | undefined;
             isChild?: boolean | undefined;
             photoUrl?: string | undefined;
-            photoStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            photoStorageId?: string | undefined;
             notes?: string | undefined;
             primaryDentistId?: import("convex/values").GenericId<"dentists"> | undefined;
             createdByUserId?: import("convex/values").GenericId<"users"> | undefined;
@@ -650,7 +650,7 @@ export declare const authedQuery: import("convex-helpers/server/customFunctions"
             updatedAt: number;
             clinicId: import("convex/values").GenericId<"clinics">;
             patientId: import("convex/values").GenericId<"patients">;
-            storageId: import("convex/values").GenericId<"_storage">;
+            storageId: string;
             fileName: string;
             mimeType: string;
             sizeBytes: number;
@@ -791,7 +791,7 @@ export declare const authedQuery: import("convex-helpers/server/customFunctions"
         document: {
             _id: import("convex/values").GenericId<"stockItems">;
             _creationTime: number;
-            imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            imageStorageId?: string | undefined;
             deletedAt?: number | undefined;
             description?: string | undefined;
             unit?: string | undefined;
@@ -1035,7 +1035,7 @@ export declare const authedQuery: import("convex-helpers/server/customFunctions"
             _id: import("convex/values").GenericId<"exportJobs">;
             _creationTime: number;
             startedAt?: number | undefined;
-            storageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            storageId?: string | undefined;
             fileName?: string | undefined;
             branchId?: import("convex/values").GenericId<"branches"> | undefined;
             filtersJson?: string | undefined;
@@ -1071,7 +1071,7 @@ export declare const authedQuery: import("convex-helpers/server/customFunctions"
             _creationTime: number;
             description?: string | undefined;
             metadata?: any;
-            replayStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            replayStorageId?: string | undefined;
             replayContentType?: "application/json" | "application/gzip" | undefined;
             replaySizeBytes?: number | undefined;
             notionPageId?: string | undefined;
@@ -1347,7 +1347,7 @@ export declare const authedMutation: import("convex-helpers/server/customFunctio
             _creationTime: number;
             name?: string | undefined;
             image?: string | undefined;
-            imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            imageStorageId?: string | undefined;
             email?: string | undefined;
             emailVerificationTime?: number | undefined;
             phone?: string | undefined;
@@ -1377,7 +1377,7 @@ export declare const authedMutation: import("convex-helpers/server/customFunctio
             _id: import("convex/values").GenericId<"clinics">;
             _creationTime: number;
             logo?: string | undefined;
-            logoStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            logoStorageId?: string | undefined;
             nextInvoiceNumber?: number | undefined;
             name: string;
             createdAt: number;
@@ -1780,7 +1780,7 @@ export declare const authedMutation: import("convex-helpers/server/customFunctio
             gender?: "male" | "female" | "other" | undefined;
             isChild?: boolean | undefined;
             photoUrl?: string | undefined;
-            photoStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            photoStorageId?: string | undefined;
             notes?: string | undefined;
             primaryDentistId?: import("convex/values").GenericId<"dentists"> | undefined;
             createdByUserId?: import("convex/values").GenericId<"users"> | undefined;
@@ -1895,7 +1895,7 @@ export declare const authedMutation: import("convex-helpers/server/customFunctio
             updatedAt: number;
             clinicId: import("convex/values").GenericId<"clinics">;
             patientId: import("convex/values").GenericId<"patients">;
-            storageId: import("convex/values").GenericId<"_storage">;
+            storageId: string;
             fileName: string;
             mimeType: string;
             sizeBytes: number;
@@ -2036,7 +2036,7 @@ export declare const authedMutation: import("convex-helpers/server/customFunctio
         document: {
             _id: import("convex/values").GenericId<"stockItems">;
             _creationTime: number;
-            imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            imageStorageId?: string | undefined;
             deletedAt?: number | undefined;
             description?: string | undefined;
             unit?: string | undefined;
@@ -2280,7 +2280,7 @@ export declare const authedMutation: import("convex-helpers/server/customFunctio
             _id: import("convex/values").GenericId<"exportJobs">;
             _creationTime: number;
             startedAt?: number | undefined;
-            storageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            storageId?: string | undefined;
             fileName?: string | undefined;
             branchId?: import("convex/values").GenericId<"branches"> | undefined;
             filtersJson?: string | undefined;
@@ -2316,7 +2316,7 @@ export declare const authedMutation: import("convex-helpers/server/customFunctio
             _creationTime: number;
             description?: string | undefined;
             metadata?: any;
-            replayStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            replayStorageId?: string | undefined;
             replayContentType?: "application/json" | "application/gzip" | undefined;
             replaySizeBytes?: number | undefined;
             notionPageId?: string | undefined;
@@ -2600,7 +2600,7 @@ export declare const activeClinicQuery: import("convex-helpers/server/customFunc
             _creationTime: number;
             name?: string | undefined;
             image?: string | undefined;
-            imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            imageStorageId?: string | undefined;
             email?: string | undefined;
             emailVerificationTime?: number | undefined;
             phone?: string | undefined;
@@ -2630,7 +2630,7 @@ export declare const activeClinicQuery: import("convex-helpers/server/customFunc
             _id: import("convex/values").GenericId<"clinics">;
             _creationTime: number;
             logo?: string | undefined;
-            logoStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            logoStorageId?: string | undefined;
             nextInvoiceNumber?: number | undefined;
             name: string;
             createdAt: number;
@@ -3033,7 +3033,7 @@ export declare const activeClinicQuery: import("convex-helpers/server/customFunc
             gender?: "male" | "female" | "other" | undefined;
             isChild?: boolean | undefined;
             photoUrl?: string | undefined;
-            photoStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            photoStorageId?: string | undefined;
             notes?: string | undefined;
             primaryDentistId?: import("convex/values").GenericId<"dentists"> | undefined;
             createdByUserId?: import("convex/values").GenericId<"users"> | undefined;
@@ -3148,7 +3148,7 @@ export declare const activeClinicQuery: import("convex-helpers/server/customFunc
             updatedAt: number;
             clinicId: import("convex/values").GenericId<"clinics">;
             patientId: import("convex/values").GenericId<"patients">;
-            storageId: import("convex/values").GenericId<"_storage">;
+            storageId: string;
             fileName: string;
             mimeType: string;
             sizeBytes: number;
@@ -3289,7 +3289,7 @@ export declare const activeClinicQuery: import("convex-helpers/server/customFunc
         document: {
             _id: import("convex/values").GenericId<"stockItems">;
             _creationTime: number;
-            imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            imageStorageId?: string | undefined;
             deletedAt?: number | undefined;
             description?: string | undefined;
             unit?: string | undefined;
@@ -3533,7 +3533,7 @@ export declare const activeClinicQuery: import("convex-helpers/server/customFunc
             _id: import("convex/values").GenericId<"exportJobs">;
             _creationTime: number;
             startedAt?: number | undefined;
-            storageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            storageId?: string | undefined;
             fileName?: string | undefined;
             branchId?: import("convex/values").GenericId<"branches"> | undefined;
             filtersJson?: string | undefined;
@@ -3569,7 +3569,7 @@ export declare const activeClinicQuery: import("convex-helpers/server/customFunc
             _creationTime: number;
             description?: string | undefined;
             metadata?: any;
-            replayStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            replayStorageId?: string | undefined;
             replayContentType?: "application/json" | "application/gzip" | undefined;
             replaySizeBytes?: number | undefined;
             notionPageId?: string | undefined;
@@ -3853,7 +3853,7 @@ export declare const activeClinicMutation: import("convex-helpers/server/customF
             _creationTime: number;
             name?: string | undefined;
             image?: string | undefined;
-            imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            imageStorageId?: string | undefined;
             email?: string | undefined;
             emailVerificationTime?: number | undefined;
             phone?: string | undefined;
@@ -3883,7 +3883,7 @@ export declare const activeClinicMutation: import("convex-helpers/server/customF
             _id: import("convex/values").GenericId<"clinics">;
             _creationTime: number;
             logo?: string | undefined;
-            logoStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            logoStorageId?: string | undefined;
             nextInvoiceNumber?: number | undefined;
             name: string;
             createdAt: number;
@@ -4286,7 +4286,7 @@ export declare const activeClinicMutation: import("convex-helpers/server/customF
             gender?: "male" | "female" | "other" | undefined;
             isChild?: boolean | undefined;
             photoUrl?: string | undefined;
-            photoStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            photoStorageId?: string | undefined;
             notes?: string | undefined;
             primaryDentistId?: import("convex/values").GenericId<"dentists"> | undefined;
             createdByUserId?: import("convex/values").GenericId<"users"> | undefined;
@@ -4401,7 +4401,7 @@ export declare const activeClinicMutation: import("convex-helpers/server/customF
             updatedAt: number;
             clinicId: import("convex/values").GenericId<"clinics">;
             patientId: import("convex/values").GenericId<"patients">;
-            storageId: import("convex/values").GenericId<"_storage">;
+            storageId: string;
             fileName: string;
             mimeType: string;
             sizeBytes: number;
@@ -4542,7 +4542,7 @@ export declare const activeClinicMutation: import("convex-helpers/server/customF
         document: {
             _id: import("convex/values").GenericId<"stockItems">;
             _creationTime: number;
-            imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            imageStorageId?: string | undefined;
             deletedAt?: number | undefined;
             description?: string | undefined;
             unit?: string | undefined;
@@ -4786,7 +4786,7 @@ export declare const activeClinicMutation: import("convex-helpers/server/customF
             _id: import("convex/values").GenericId<"exportJobs">;
             _creationTime: number;
             startedAt?: number | undefined;
-            storageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            storageId?: string | undefined;
             fileName?: string | undefined;
             branchId?: import("convex/values").GenericId<"branches"> | undefined;
             filtersJson?: string | undefined;
@@ -4822,7 +4822,7 @@ export declare const activeClinicMutation: import("convex-helpers/server/customF
             _creationTime: number;
             description?: string | undefined;
             metadata?: any;
-            replayStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            replayStorageId?: string | undefined;
             replayContentType?: "application/json" | "application/gzip" | undefined;
             replaySizeBytes?: number | undefined;
             notionPageId?: string | undefined;
@@ -5108,7 +5108,7 @@ export declare const clinicQuery: import("convex-helpers/server/customFunctions"
             _creationTime: number;
             name?: string | undefined;
             image?: string | undefined;
-            imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            imageStorageId?: string | undefined;
             email?: string | undefined;
             emailVerificationTime?: number | undefined;
             phone?: string | undefined;
@@ -5138,7 +5138,7 @@ export declare const clinicQuery: import("convex-helpers/server/customFunctions"
             _id: import("convex/values").GenericId<"clinics">;
             _creationTime: number;
             logo?: string | undefined;
-            logoStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            logoStorageId?: string | undefined;
             nextInvoiceNumber?: number | undefined;
             name: string;
             createdAt: number;
@@ -5541,7 +5541,7 @@ export declare const clinicQuery: import("convex-helpers/server/customFunctions"
             gender?: "male" | "female" | "other" | undefined;
             isChild?: boolean | undefined;
             photoUrl?: string | undefined;
-            photoStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            photoStorageId?: string | undefined;
             notes?: string | undefined;
             primaryDentistId?: import("convex/values").GenericId<"dentists"> | undefined;
             createdByUserId?: import("convex/values").GenericId<"users"> | undefined;
@@ -5656,7 +5656,7 @@ export declare const clinicQuery: import("convex-helpers/server/customFunctions"
             updatedAt: number;
             clinicId: import("convex/values").GenericId<"clinics">;
             patientId: import("convex/values").GenericId<"patients">;
-            storageId: import("convex/values").GenericId<"_storage">;
+            storageId: string;
             fileName: string;
             mimeType: string;
             sizeBytes: number;
@@ -5797,7 +5797,7 @@ export declare const clinicQuery: import("convex-helpers/server/customFunctions"
         document: {
             _id: import("convex/values").GenericId<"stockItems">;
             _creationTime: number;
-            imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            imageStorageId?: string | undefined;
             deletedAt?: number | undefined;
             description?: string | undefined;
             unit?: string | undefined;
@@ -6041,7 +6041,7 @@ export declare const clinicQuery: import("convex-helpers/server/customFunctions"
             _id: import("convex/values").GenericId<"exportJobs">;
             _creationTime: number;
             startedAt?: number | undefined;
-            storageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            storageId?: string | undefined;
             fileName?: string | undefined;
             branchId?: import("convex/values").GenericId<"branches"> | undefined;
             filtersJson?: string | undefined;
@@ -6077,7 +6077,7 @@ export declare const clinicQuery: import("convex-helpers/server/customFunctions"
             _creationTime: number;
             description?: string | undefined;
             metadata?: any;
-            replayStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            replayStorageId?: string | undefined;
             replayContentType?: "application/json" | "application/gzip" | undefined;
             replaySizeBytes?: number | undefined;
             notionPageId?: string | undefined;
@@ -6363,7 +6363,7 @@ export declare const clinicMutation: import("convex-helpers/server/customFunctio
             _creationTime: number;
             name?: string | undefined;
             image?: string | undefined;
-            imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            imageStorageId?: string | undefined;
             email?: string | undefined;
             emailVerificationTime?: number | undefined;
             phone?: string | undefined;
@@ -6393,7 +6393,7 @@ export declare const clinicMutation: import("convex-helpers/server/customFunctio
             _id: import("convex/values").GenericId<"clinics">;
             _creationTime: number;
             logo?: string | undefined;
-            logoStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            logoStorageId?: string | undefined;
             nextInvoiceNumber?: number | undefined;
             name: string;
             createdAt: number;
@@ -6796,7 +6796,7 @@ export declare const clinicMutation: import("convex-helpers/server/customFunctio
             gender?: "male" | "female" | "other" | undefined;
             isChild?: boolean | undefined;
             photoUrl?: string | undefined;
-            photoStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            photoStorageId?: string | undefined;
             notes?: string | undefined;
             primaryDentistId?: import("convex/values").GenericId<"dentists"> | undefined;
             createdByUserId?: import("convex/values").GenericId<"users"> | undefined;
@@ -6911,7 +6911,7 @@ export declare const clinicMutation: import("convex-helpers/server/customFunctio
             updatedAt: number;
             clinicId: import("convex/values").GenericId<"clinics">;
             patientId: import("convex/values").GenericId<"patients">;
-            storageId: import("convex/values").GenericId<"_storage">;
+            storageId: string;
             fileName: string;
             mimeType: string;
             sizeBytes: number;
@@ -7052,7 +7052,7 @@ export declare const clinicMutation: import("convex-helpers/server/customFunctio
         document: {
             _id: import("convex/values").GenericId<"stockItems">;
             _creationTime: number;
-            imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            imageStorageId?: string | undefined;
             deletedAt?: number | undefined;
             description?: string | undefined;
             unit?: string | undefined;
@@ -7296,7 +7296,7 @@ export declare const clinicMutation: import("convex-helpers/server/customFunctio
             _id: import("convex/values").GenericId<"exportJobs">;
             _creationTime: number;
             startedAt?: number | undefined;
-            storageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            storageId?: string | undefined;
             fileName?: string | undefined;
             branchId?: import("convex/values").GenericId<"branches"> | undefined;
             filtersJson?: string | undefined;
@@ -7332,7 +7332,7 @@ export declare const clinicMutation: import("convex-helpers/server/customFunctio
             _creationTime: number;
             description?: string | undefined;
             metadata?: any;
-            replayStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+            replayStorageId?: string | undefined;
             replayContentType?: "application/json" | "application/gzip" | undefined;
             replaySizeBytes?: number | undefined;
             notionPageId?: string | undefined;

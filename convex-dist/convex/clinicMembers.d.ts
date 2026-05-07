@@ -13,7 +13,7 @@ export declare const list: import("convex/server").RegisteredQuery<"public", {
         _creationTime: number;
         name?: string | undefined;
         image?: string | undefined;
-        imageStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+        imageStorageId?: string | undefined;
         email?: string | undefined;
         emailVerificationTime?: number | undefined;
         phone?: string | undefined;

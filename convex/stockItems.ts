@@ -1,6 +1,9 @@
 import type { Doc, Id } from './_generated/dataModel';
 import type { MutationCtx, QueryCtx } from './_generated/server';
+import { action } from './_generated/server';
+import { getAuthSessionId, getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
+import { internal } from './_generated/api';
 import {
   activeClinicMutation,
   activeClinicQuery,
@@ -29,13 +32,9 @@ import { getBranchPublicId, requireBranchByExternalId } from './model/branches';
 import { hasAnyPermission } from './model/authz/permissions';
 import { now } from './model/clinical/common';
 import { requireStockItem } from './model/clinical/records';
+import { buildStockImageKey } from './lib/s3Keys';
+import { presignPutObject, publicUrlForS3ObjectKey } from './lib/s3';
 import { adjustBranchStock } from './model/inventory/stock';
-
-type ReadCtx = Pick<QueryCtx | MutationCtx, 'db' | 'storage'>;
-type WriteCtx = Pick<MutationCtx, 'db' | 'storage'>;
-type StockUploadCtx = Pick<MutationCtx, 'storage'> & {
-  permissions: ReadonlySet<string>;
-};
 
 type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
 type StockSortBy =
@@ -65,7 +64,7 @@ interface StockListItemDto {
   lowStockThreshold: number;
   status: StockStatus;
   assetValue: string;
-  imageStorageId: Id<'_storage'> | null;
+  imageStorageId: string | null;
   imageUrl: string | null;
   description: string | null;
   tags: string[] | null;
@@ -120,17 +119,22 @@ const branchStocksValidator = v.optional(
   )
 );
 
-async function generateStockUploadUrl(ctx: StockUploadCtx) {
-  if (
-    !hasAnyPermission(ctx.permissions, [
-      PERMISSIONS.STOCK_CREATE,
-      PERMISSIONS.STOCK_UPDATE
-    ])
-  ) {
-    throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
+type ReadCtx = Pick<QueryCtx | MutationCtx, 'db'>;
+type WriteCtx = Pick<MutationCtx, 'db' | 'scheduler'>;
+
+async function scheduleDeleteStockImage(
+  ctx: Pick<MutationCtx, 'scheduler'>,
+  storageId: string | undefined
+) {
+  if (!storageId) {
+    return;
   }
 
-  return { uploadUrl: await ctx.storage.generateUploadUrl() };
+  await ctx.scheduler.runAfter(
+    0,
+    internal.internal.s3Cleanup.deleteObject,
+    { key: storageId }
+  );
 }
 
 function requireBranchStockEditPermission(ctx: {
@@ -146,30 +150,12 @@ function requireBranchStockEditPermission(ctx: {
   }
 }
 
-async function getImageUrl(
-  ctx: ReadCtx,
-  storageId: Id<'_storage'> | undefined
-): Promise<string | null> {
+function getImageUrl(storageId: string | undefined): string | null {
   if (!storageId) {
     return null;
   }
 
-  return await ctx.storage.getUrl(storageId);
-}
-
-async function safeDeleteStorage(
-  ctx: WriteCtx,
-  storageId: Id<'_storage'> | undefined
-): Promise<void> {
-  if (!storageId) {
-    return;
-  }
-
-  try {
-    await ctx.storage.delete(storageId);
-  } catch {
-    void 0;
-  }
+  return publicUrlForS3ObjectKey(storageId);
 }
 
 function normalizeThreshold(
@@ -288,7 +274,7 @@ async function toStockListItem(
     ),
     assetValue: String(item.assetValue ?? 0),
     imageStorageId: item.imageStorageId ?? null,
-    imageUrl: await getImageUrl(ctx, item.imageStorageId),
+    imageUrl: getImageUrl(item.imageStorageId),
     description: item.description ?? null,
     tags: null,
     createdAt: toIsoTimestamp(item.createdAt),
@@ -466,7 +452,7 @@ async function createStockItemRecord(
     name: string;
     unit?: string | null;
     description?: string | null;
-    imageStorageId?: Id<'_storage'> | null;
+    imageStorageId?: string | null;
     isActive?: boolean;
     lowStockThreshold?: number;
     assetValue?: number;
@@ -518,7 +504,7 @@ async function updateStockItemRecord(
     name?: string;
     unit?: string | null;
     description?: string | null;
-    imageStorageId?: Id<'_storage'> | null;
+    imageStorageId?: string | null;
     isActive?: boolean;
     lowStockThreshold?: number;
     assetValue?: number;
@@ -534,7 +520,7 @@ async function updateStockItemRecord(
     stockItem.imageStorageId &&
     stockItem.imageStorageId !== nextImageStorageId
   ) {
-    await safeDeleteStorage(ctx, stockItem.imageStorageId);
+    await scheduleDeleteStockImage(ctx, stockItem.imageStorageId);
   }
 
   await ctx.db.patch(stockItem._id, {
@@ -565,7 +551,7 @@ async function removeStockItemRecord(
     isActive: false,
     updatedAt: now()
   });
-  await safeDeleteStorage(ctx, stockItem.imageStorageId);
+  await scheduleDeleteStockImage(ctx, stockItem.imageStorageId);
 
   return stockItem._id;
 }
@@ -695,7 +681,7 @@ export const list = clinicQuery({
     return await Promise.all(
       liveItems.map(async (item) => ({
         ...item,
-        imageUrl: await getImageUrl(ctx, item.imageStorageId)
+        imageUrl: getImageUrl(item.imageStorageId)
       }))
     );
   }
@@ -752,17 +738,75 @@ export const getBranchStock = clinicQuery({
   }
 });
 
-export const generateUploadUrl = clinicMutation({
-  args: {},
-  handler: generateStockUploadUrl
+const stockPresignResultValidator = v.object({
+  uploadUrl: v.string(),
+  storageId: v.string()
 });
 
+export const generateUploadUrl = action({
+  args: {
+    clinicId: v.optional(v.id('clinics')),
+    contentType: v.string()
+  },
+  returns: stockPresignResultValidator,
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new AppError(ERROR_CODES.UNAUTHENTICATED);
+    }
+    const authSessionId = await getAuthSessionId(ctx);
+    const { clinicId } = await ctx.runQuery(
+      internal.internal.actionContext.requireStockUploadAccess,
+      {
+        userId,
+        authSessionId: authSessionId ?? null,
+        clinicIdArg: args.clinicId
+      }
+    );
+    const key = buildStockImageKey(clinicId, args.contentType);
+    const uploadUrl = await presignPutObject({
+      key,
+      contentType: args.contentType
+    });
+
+    return { uploadUrl, storageId: key };
+  }
+});
+
+export const generateUploadUrlForActiveClinic = action({
+  args: {
+    contentType: v.string()
+  },
+  returns: stockPresignResultValidator,
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new AppError(ERROR_CODES.UNAUTHENTICATED);
+    }
+    const authSessionId = await getAuthSessionId(ctx);
+    const { clinicId } = await ctx.runQuery(
+      internal.internal.actionContext.requireStockUploadAccess,
+      {
+        userId,
+        authSessionId: authSessionId ?? null,
+        clinicIdArg: undefined
+      }
+    );
+    const key = buildStockImageKey(clinicId, args.contentType);
+    const uploadUrl = await presignPutObject({
+      key,
+      contentType: args.contentType
+    });
+
+    return { uploadUrl, storageId: key };
+  }
+});
 export const create = clinicMutation({
   args: {
     name: v.string(),
     unit: v.optional(v.union(v.string(), v.null())),
     description: v.optional(v.union(v.string(), v.null())),
-    imageStorageId: v.optional(v.union(v.id('_storage'), v.null())),
+    imageStorageId: v.optional(v.union(v.string(), v.null())),
     isActive: v.optional(v.boolean()),
     lowStockThreshold: v.optional(v.number()),
     assetValue: v.optional(v.number()),
@@ -782,7 +826,7 @@ export const update = clinicMutation({
     name: v.optional(v.string()),
     unit: v.optional(v.union(v.string(), v.null())),
     description: v.optional(v.union(v.string(), v.null())),
-    imageStorageId: v.optional(v.union(v.id('_storage'), v.null())),
+    imageStorageId: v.optional(v.union(v.string(), v.null())),
     isActive: v.optional(v.boolean()),
     lowStockThreshold: v.optional(v.number()),
     assetValue: v.optional(v.number())
@@ -898,17 +942,12 @@ export const getBranchStocksForActiveClinic = activeClinicQuery({
   }
 });
 
-export const generateUploadUrlForActiveClinic = activeClinicMutation({
-  args: {},
-  handler: generateStockUploadUrl
-});
-
 export const createForActiveClinic = activeClinicMutation({
   args: {
     name: v.string(),
     unit: v.optional(v.union(v.string(), v.null())),
     description: v.optional(v.union(v.string(), v.null())),
-    imageStorageId: v.optional(v.union(v.id('_storage'), v.null())),
+    imageStorageId: v.optional(v.union(v.string(), v.null())),
     isActive: v.optional(v.boolean()),
     lowStockThreshold: v.optional(v.number()),
     assetValue: v.optional(v.number()),
@@ -928,7 +967,7 @@ export const updateForActiveClinic = activeClinicMutation({
     name: v.optional(v.string()),
     unit: v.optional(v.union(v.string(), v.null())),
     description: v.optional(v.union(v.string(), v.null())),
-    imageStorageId: v.optional(v.union(v.id('_storage'), v.null())),
+    imageStorageId: v.optional(v.union(v.string(), v.null())),
     isActive: v.optional(v.boolean()),
     lowStockThreshold: v.optional(v.number()),
     assetValue: v.optional(v.number())

@@ -581,7 +581,7 @@ function DialogBody(props: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="dialog-body"
-      className={cn('flex-1 min-h-0 overflow-y-auto', className)}
+      className={cn('min-w-0 flex-1 min-h-0 overflow-y-auto', className)}
       {...bodyProps}
     />
   );

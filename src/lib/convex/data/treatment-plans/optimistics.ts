@@ -44,6 +44,10 @@ function createOptimisticTreatmentPlanId(): string {
   return `${OPTIMISTIC_TREATMENT_PLAN_ID_PREFIX}${Date.now()}:${optimisticTreatmentPlanSequence}`;
 }
 
+export function isOptimisticTreatmentPlanId(treatmentPlanId: string): boolean {
+  return treatmentPlanId.startsWith(OPTIMISTIC_TREATMENT_PLAN_ID_PREFIX);
+}
+
 function createOptimisticTreatmentPlanVisitId(): string {
   optimisticTreatmentPlanVisitSequence += 1;
 

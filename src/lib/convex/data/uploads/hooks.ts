@@ -29,10 +29,12 @@ import type {
 } from '@/lib/convex/data/uploads/types';
 import {
   type AsyncRequestListenerOptions,
-  useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
+import { castConvexArgs } from '@/lib/convex/ids';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAction } from 'convex/react';
+import type { FunctionArgs } from 'convex/server';
 
 export const hooks = {
   useUploadConfig: (options?: UploadsQueryOptions) => {
@@ -57,13 +59,21 @@ export const hooks = {
       PresignedUploadInput
     >
   ) => {
-    const generateUploadUrl = useConvexMutation(
-      convexApi.uploads.generateUploadUrl
-    );
+    const generateUploadUrl = useAction(convexApi.uploads.generateUploadUrl);
 
     return useConvexMutationRequest({
       mutation: (body: PresignedUploadInput) =>
-        generateUploadUrl({ category: body.category }),
+        generateUploadUrl(
+          castConvexArgs<
+            FunctionArgs<typeof convexApi.uploads.generateUploadUrl>
+          >({
+            category: body.category,
+            contentType: body.contentType ?? 'application/octet-stream',
+            ...(body.entityId !== undefined && body.entityId !== ''
+              ? { patientId: body.entityId }
+              : {})
+          })
+        ),
       ...options
     });
   },
@@ -71,10 +81,15 @@ export const hooks = {
   useDeleteFile: (
     options?: MutationCallbacks<DeleteFileResponse, DeleteFileInput, void>
   ) => {
-    const deleteFile = useConvexMutation(convexApi.uploads.deleteFile);
+    const deleteFile = useAction(convexApi.uploads.deleteFile);
 
     return useConvexMutationRequest({
-      mutation: (body: DeleteFileInput) => deleteFile(body),
+      mutation: (body: DeleteFileInput) =>
+        deleteFile(
+          castConvexArgs<FunctionArgs<typeof convexApi.uploads.deleteFile>>(
+            body
+          )
+        ),
       ...options
     });
   },
@@ -86,12 +101,15 @@ export const hooks = {
       void
     >
   ) => {
-    const generateUploadUrl = useConvexMutation(
-      convexApi.uploads.generateUploadUrl
-    );
+    const generateUploadUrl = useAction(convexApi.uploads.generateUploadUrl);
 
     return useConvexMutationRequest({
-      mutation: (body: GenerateUploadUrlRequest) => generateUploadUrl(body),
+      mutation: (body: GenerateUploadUrlRequest) =>
+        generateUploadUrl(
+          castConvexArgs<
+            FunctionArgs<typeof convexApi.uploads.generateUploadUrl>
+          >(body)
+        ),
       ...options
     });
   },
@@ -104,13 +122,17 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    const saveCurrentUserAvatar = useConvexMutation(
+    const saveCurrentUserAvatar = useAction(
       convexApi.uploads.saveCurrentUserAvatar
     );
 
     return useConvexMutationRequest({
       mutation: (body: SaveCurrentUserAvatarRequest) =>
-        saveCurrentUserAvatar(body),
+        saveCurrentUserAvatar(
+          castConvexArgs<
+            FunctionArgs<typeof convexApi.uploads.saveCurrentUserAvatar>
+          >(body)
+        ),
       ...options,
       onSuccess: async (data, variables, context) => {
         applyCurrentUserImageToCache(
@@ -130,13 +152,17 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    const removeCurrentUserAvatar = useConvexMutation(
+    const removeCurrentUserAvatar = useAction(
       convexApi.uploads.removeCurrentUserAvatar
     );
 
     return useConvexMutationRequest({
       mutation: (body: RemoveCurrentUserAvatarRequest) =>
-        removeCurrentUserAvatar(body),
+        removeCurrentUserAvatar(
+          castConvexArgs<
+            FunctionArgs<typeof convexApi.uploads.removeCurrentUserAvatar>
+          >(body)
+        ),
       ...options,
       onSuccess: async (data, variables, context) => {
         applyCurrentUserImageToCache(
@@ -156,10 +182,15 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    const saveClinicLogo = useConvexMutation(convexApi.uploads.saveClinicLogo);
+    const saveClinicLogo = useAction(convexApi.uploads.saveClinicLogo);
 
     return useConvexMutationRequest({
-      mutation: (body: SaveClinicLogoRequest) => saveClinicLogo(body),
+      mutation: (body: SaveClinicLogoRequest) =>
+        saveClinicLogo(
+          castConvexArgs<FunctionArgs<typeof convexApi.uploads.saveClinicLogo>>(
+            body
+          )
+        ),
       ...options,
       onSuccess: async (data, variables, context) => {
         await syncClinicLogoUploadToCache(queryClient, data.logoUrl);
@@ -176,12 +207,15 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    const removeClinicLogo = useConvexMutation(
-      convexApi.uploads.removeClinicLogo
-    );
+    const removeClinicLogo = useAction(convexApi.uploads.removeClinicLogo);
 
     return useConvexMutationRequest({
-      mutation: (body: RemoveClinicLogoRequest) => removeClinicLogo(body),
+      mutation: (body: RemoveClinicLogoRequest) =>
+        removeClinicLogo(
+          castConvexArgs<
+            FunctionArgs<typeof convexApi.uploads.removeClinicLogo>
+          >(body)
+        ),
       ...options,
       onSuccess: async (data, variables, context) => {
         await syncClinicLogoUploadToCache(
@@ -200,12 +234,15 @@ export const hooks = {
       void
     >
   ) => {
-    const savePatientPhoto = useConvexMutation(
-      convexApi.uploads.savePatientPhoto
-    );
+    const savePatientPhoto = useAction(convexApi.uploads.savePatientPhoto);
 
     return useConvexMutationRequest({
-      mutation: (body: SavePatientPhotoRequest) => savePatientPhoto(body),
+      mutation: (body: SavePatientPhotoRequest) =>
+        savePatientPhoto(
+          castConvexArgs<
+            FunctionArgs<typeof convexApi.uploads.savePatientPhoto>
+          >(body)
+        ),
       ...options
     });
   },
@@ -217,12 +254,15 @@ export const hooks = {
       void
     >
   ) => {
-    const removePatientPhoto = useConvexMutation(
-      convexApi.uploads.removePatientPhoto
-    );
+    const removePatientPhoto = useAction(convexApi.uploads.removePatientPhoto);
 
     return useConvexMutationRequest({
-      mutation: (body: RemovePatientPhotoRequest) => removePatientPhoto(body),
+      mutation: (body: RemovePatientPhotoRequest) =>
+        removePatientPhoto(
+          castConvexArgs<
+            FunctionArgs<typeof convexApi.uploads.removePatientPhoto>
+          >(body)
+        ),
       ...options
     });
   }

@@ -193,12 +193,13 @@ function FormLabel(
 
 function FormControl(props: React.ComponentProps<typeof Slot>) {
   const { ...controlProps } = props;
-  const { error, formItemId } = useFormField();
+  const { error, formItemId, name } = useFormField();
 
   return (
     <Slot
       data-slot="form-control"
       id={formItemId}
+      data-field-name={String(name)}
       data-invalid={!!error}
       {...controlProps}
     />

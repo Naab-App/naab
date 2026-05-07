@@ -2,6 +2,7 @@ import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { ExtendTrialDialog } from '@/components/dialogts/pages/_admin/users/extend-trial-dialog';
 import { ImpersonateUserDialog } from '@/components/dialogts/pages/_admin/users/impersonate-user-dialog';
 import { ManageClinicPlanDialog } from '@/components/dialogts/pages/_admin/users/manage-clinic-plan-dialog';
+import { CreateAdminUserDialog } from '@/components/dialogts/pages/_admin/users/create-admin-user-dialog';
 import type { AdminUsersPageResultHook } from '@/hooks/pages/_admin/users-page';
 
 export function AdminUsersTable(props: AdminUsersPageResultHook) {
@@ -16,6 +17,7 @@ export function AdminUsersTable(props: AdminUsersPageResultHook) {
         tabs={props.adminUsers.tabs}
         rowActions={props.adminUsers.rowActions}
         labels={props.adminUsers.labels}
+        action={props.adminUsers.action}
         isSourceEmpty={props.isSourceEmpty}
         advancedFilters={props.advancedFilters}
         onSearchChange={props.onSearchChange}
@@ -48,6 +50,7 @@ export function AdminUsersTable(props: AdminUsersPageResultHook) {
           onConfirm={props.impersonateDialog.confirm}
         />
       )}
+      <CreateAdminUserDialog dialog={props.createAdminUserDialog} />
     </>
   );
 }

@@ -1,11 +1,18 @@
-import { type ChangeEvent, useId, useState } from 'react';
 import { FloppyDiskIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
+import {
+  DialogWrapper,
+  DialogWrapperForm
+} from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-
-const FILTER_NAME_MAX_LENGTH = 20;
+import { useSaveFilterDialog } from '@/hooks/common/save-filter-dialog';
 
 interface SaveFilterDialogProps {
   open: boolean;
@@ -17,43 +24,12 @@ interface SaveFilterDialogProps {
 
 export function SaveFilterDialog(props: SaveFilterDialogProps) {
   const { t } = useTranslation();
-  const [name, setName] = useState(props.initialName ?? '');
-  const nameInputId = useId();
-  const trimmedName = name.trim();
-  const exceedsMaxLength = trimmedName.length > FILTER_NAME_MAX_LENGTH;
-  const canSave = trimmedName.length > 0 && !exceedsMaxLength;
-
-  const handleOpenChange = (open: boolean) => {
-    if (open) {
-      setName(props.initialName ?? '');
-    }
-    props.onOpenChange(open);
-  };
-
-  const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
-    let next = event.target.value;
-    if (next.length > FILTER_NAME_MAX_LENGTH) {
-      if (next.length < name.length) {
-        setName(next);
-
-        return;
-      }
-      next = next.slice(0, FILTER_NAME_MAX_LENGTH);
-    }
-    setName(next);
-  };
-
-  const handleConfirm = () => {
-    const trimmed = name.trim();
-    if (trimmed.length > 0 && trimmed.length <= FILTER_NAME_MAX_LENGTH) {
-      props.onSave(trimmed);
-    }
-  };
+  const saveFilterDialog = useSaveFilterDialog(props);
 
   return (
     <DialogWrapper
       open={props.open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={saveFilterDialog.handleOpenChange}
       title={
         props.initialName
           ? t('common.advancedFilter.saveDialog.editTitle')
@@ -63,34 +39,41 @@ export function SaveFilterDialog(props: SaveFilterDialogProps) {
       isLoading={props.isLoading}
       cancelLabel={t('common.cancel')}
       confirmLabel={t('common.save')}
-      onConfirm={handleConfirm}
-      confirmDisabled={!canSave}
-      onEnterSubmit={handleConfirm}
-      isEnterDisabled={() => !canSave}
+      confirmType="submit"
+      confirmDisabled={saveFilterDialog.confirmDisabled}
     >
-      <div className="grid gap-5 px-6">
-        <div className="grid gap-2">
-          <Label htmlFor={nameInputId}>
-            {t('common.advancedFilter.saveDialog.nameLabel')}
-          </Label>
-          <Input
-            id={nameInputId}
-            autoFocus
-            value={name}
-            onChange={handleNameChange}
-            placeholder={t('common.advancedFilter.saveDialog.namePlaceholder')}
-            disabled={props.isLoading}
-            data-invalid={exceedsMaxLength || undefined}
+      <DialogWrapperForm
+        form={saveFilterDialog.form}
+        onSubmit={saveFilterDialog.onSubmit}
+      >
+        <div className="grid gap-5 px-6">
+          <FormField
+            control={saveFilterDialog.form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  {t('common.advancedFilter.saveDialog.nameLabel')}
+                </FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder={t(
+                      'common.advancedFilter.saveDialog.namePlaceholder'
+                    )}
+                    disabled={props.isLoading}
+                    {...field}
+                    ref={(element) => {
+                      field.ref(element);
+                      saveFilterDialog.nameInputRef.current = element;
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-          {exceedsMaxLength ? (
-            <p className="text-sm text-error">
-              {t('common.advancedFilter.saveDialog.nameMaxLength', {
-                max: FILTER_NAME_MAX_LENGTH
-              })}
-            </p>
-          ) : null}
         </div>
-      </div>
+      </DialogWrapperForm>
     </DialogWrapper>
   );
 }

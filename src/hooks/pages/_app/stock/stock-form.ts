@@ -4,6 +4,7 @@ import {
   type StockItemResponse,
   hooks as stockHooks
 } from '@/lib/convex/data/stock';
+import { uploadFileToS3PresignedUrl } from '@/lib/convex/storage';
 import {
   type StockFormInputSchema,
   type StockFormSchema,
@@ -39,26 +40,16 @@ export function useStockFormImage(props: StockFormImagePropsHook) {
   const handleUpload = async (file: File, _previewUrl: string) => {
     setIsUploading(true);
     try {
-      const { uploadUrl } = await generateUploadUrl.mutateAsync(undefined);
-      const uploadResponse = await fetch(uploadUrl, {
-        method: 'POST',
-        headers: file.type ? { 'Content-Type': file.type } : undefined,
-        body: file
+      const contentType = file.type || 'application/octet-stream';
+      const { uploadUrl, storageId } = await generateUploadUrl.mutateAsync({
+        contentType
       });
-      if (!uploadResponse.ok) {
-        throw new Error('Stock image upload failed');
-      }
-      const uploadResult = (await uploadResponse.json()) as {
-        storageId?: string;
-      };
-      if (!uploadResult.storageId) {
-        throw new Error('Stock image upload did not return a storage id');
-      }
+      await uploadFileToS3PresignedUrl(uploadUrl, file, contentType);
       const previewUrl = URL.createObjectURL(file);
 
       props.onImageChange({
         imageUrl: previewUrl,
-        imageStorageId: uploadResult.storageId
+        imageStorageId: storageId
       });
     } catch (error) {
       console.error('Upload failed:', error);

@@ -1,12 +1,12 @@
 import { v } from 'convex/values';
 import { internal } from '../_generated/api';
-import type { Id } from '../_generated/dataModel';
 import { internalAction, internalMutation, internalQuery } from '../_generated/server';
+import { buildGoogleAvatarImportKey } from '../lib/s3Keys';
+import { publicUrlForS3ObjectKey, putObjectBytes, safeDeleteObject } from '../lib/s3';
 import {
   MAX_IMAGE_SIZE,
   normaliseImageContentType,
-  safeDeleteStorage,
-  validateStoredImage
+  validateImageHeadMetadata,
 } from '../model/storage';
 
 const GOOGLE_IMAGE_HOST_SUFFIX = '.googleusercontent.com';
@@ -66,7 +66,7 @@ export const getGoogleAccountUserId = internalQuery({
 export const finalizeGoogleAvatarImport = internalMutation({
   args: {
     userId: v.id('users'),
-    storageId: v.id('_storage')
+    imageStorageId: v.string()
   },
   returns: v.boolean(),
   handler: async (ctx, args) => {
@@ -75,11 +75,14 @@ export const finalizeGoogleAvatarImport = internalMutation({
       return false;
     }
 
-    const image = await validateStoredImage(ctx, args.storageId);
+    const imageUrl = publicUrlForS3ObjectKey(args.imageStorageId);
+    if (!imageUrl) {
+      return false;
+    }
 
     await ctx.db.patch(args.userId, {
-      image: image.url,
-      imageStorageId: args.storageId
+      image: imageUrl,
+      imageStorageId: args.imageStorageId
     });
 
     return true;
@@ -93,7 +96,7 @@ export const importGoogleAvatar = internalAction({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    let storageId: Id<'_storage'> | null = null;
+    let storageKey: string | null = null;
 
     try {
       const pictureUrl = normaliseGooglePictureUrl(args.pictureUrl);
@@ -125,22 +128,31 @@ export const importGoogleAvatar = internalAction({
         return null;
       }
 
-      storageId = await ctx.storage.store(new Blob([bytes], { type: contentType }));
+      validateImageHeadMetadata(contentType, bytes.byteLength);
+
+      storageKey = buildGoogleAvatarImportKey(args.userId);
+      await putObjectBytes({
+        key: storageKey,
+        body: new Uint8Array(bytes),
+        contentType,
+        cacheControl: 'public, max-age=31536000, immutable'
+      });
+
       const saved = await ctx.runMutation(
         internal.internal.userAvatars.finalizeGoogleAvatarImport,
         {
           userId: args.userId,
-          storageId
+          imageStorageId: storageKey
         }
       );
 
       if (!saved) {
-        await safeDeleteStorage(ctx, storageId);
+        await safeDeleteObject(storageKey);
       }
 
       return null;
     } catch {
-      await safeDeleteStorage(ctx, storageId);
+      await safeDeleteObject(storageKey);
 
       return null;
     }

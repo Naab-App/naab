@@ -1,8 +1,15 @@
-import { type FormEventHandler, useCallback, useMemo, useState } from 'react';
+import {
+  type FormEventHandler,
+  useCallback,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import { criticalAuthResources } from '@/integrations/i18n/critical-auth-resources';
 import type { CredentialResponse } from '@react-oauth/google';
 import ReactDOM from 'react-dom/client';
 import { GoogleIcon } from '@/assets/pages/_auth/sign-in';
+import { scheduleFocusFirstFormError } from '@/utils/common/form-error-focus';
 import { hapticTap } from '@/utils/common/haptics';
 
 type Locale = keyof typeof criticalAuthResources;
@@ -317,6 +324,7 @@ function AuthGoogleButton(props: {
 }
 
 function GuestSignInApp() {
+  const formRef = useRef<HTMLFormElement | null>(null);
   const [locale, setLocale] = useState<Locale>(() => readStoredLocale());
   const [formValues, setFormValues] = useState<FormValues>({
     email: '',
@@ -354,6 +362,18 @@ function GuestSignInApp() {
     []
   );
 
+  const focusFieldErrors = useCallback((errors: FormErrors) => {
+    const fieldNames = (['email', 'password'] as const).filter(
+      (fieldName) => !!errors[fieldName]
+    );
+
+    if (fieldNames.length === 0) {
+      return;
+    }
+
+    scheduleFocusFirstFormError(formRef.current, fieldNames);
+  }, []);
+
   const onSubmit = useCallback<FormEventHandler<HTMLFormElement>>(
     (event) => {
       event.preventDefault();
@@ -372,6 +392,7 @@ function GuestSignInApp() {
       if (Object.keys(validationErrors).length > 0) {
         hapticTap('medium');
         setFormErrors(validationErrors);
+        focusFieldErrors(validationErrors);
 
         return;
       }
@@ -408,7 +429,7 @@ function GuestSignInApp() {
           setIsLoading(false);
         });
     },
-    [formValues, isLoading, locale]
+    [focusFieldErrors, formValues, isLoading, locale]
   );
 
   const fieldIds = useMemo(
@@ -448,6 +469,7 @@ function GuestSignInApp() {
             </p>
           </div>
           <form
+            ref={formRef}
             data-auth-form=""
             className="flex flex-col gap-y-4"
             noValidate

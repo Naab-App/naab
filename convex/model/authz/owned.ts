@@ -14,11 +14,15 @@ export function resolveOwnedDentistTarget(
   otherCreatePermission: string
 ): Id<'dentists'> {
   if (ctx.permissions.has(RBAC.OWNER_WILDCARD)) {
-    if (!requestedDentistId) {
-      throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
+    if (requestedDentistId !== undefined) {
+      return requestedDentistId;
     }
 
-    return requestedDentistId;
+    if (ctx.dentistId) {
+      return ctx.dentistId;
+    }
+
+    throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
   }
 
   if (

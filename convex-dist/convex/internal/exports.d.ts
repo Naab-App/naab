@@ -9,6 +9,9 @@ interface ExportDataset {
     rows: ExportRow[];
     fileName: string;
 }
+export declare const getExportJobClinicId: import("convex/server").RegisteredQuery<"internal", {
+    exportJobId: import("convex/values").GenericId<"exportJobs">;
+}, Promise<import("convex/values").GenericId<"clinics"> | null>>;
 export declare const markStatus: import("convex/server").RegisteredMutation<"internal", {
     errorMessage?: string | undefined;
     status: "cancelled" | "completed" | "pending" | "processing" | "failed";
@@ -18,7 +21,7 @@ export declare const beginProcessing: import("convex/server").RegisteredMutation
     exportJobId: import("convex/values").GenericId<"exportJobs">;
 }, Promise<boolean>>;
 export declare const finalizeSuccess: import("convex/server").RegisteredMutation<"internal", {
-    storageId: import("convex/values").GenericId<"_storage">;
+    storageId: string;
     fileName: string;
     fileSizeBytes: number;
     rowCount: number;

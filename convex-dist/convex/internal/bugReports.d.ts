@@ -6,7 +6,7 @@ export declare const getNotionSyncPayload: import("convex/server").RegisteredQue
         _creationTime: number;
         description?: string | undefined;
         metadata?: any;
-        replayStorageId?: import("convex/values").GenericId<"_storage"> | undefined;
+        replayStorageId?: string | undefined;
         replayContentType?: "application/json" | "application/gzip" | undefined;
         replaySizeBytes?: number | undefined;
         notionPageId?: string | undefined;

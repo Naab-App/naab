@@ -182,7 +182,10 @@
         "editTitle": "Rename Filter",
         "nameLabel": "Filter name",
         "namePlaceholder": "e.g. Active patients this month",
-        "nameMaxLength": "Filter name must be at most {{max}} characters."
+        "validation": {
+          "nameRequired": "Enter a filter name.",
+          "nameMax": "Filter name must be at most {{max}} characters."
+        }
       },
       "save": "Save",
       "saveChanges": "Save changes",
@@ -231,7 +234,15 @@
       "subscriptionRequired": {
         "title": "Subscription required",
         "description": "This clinic no longer has an active subscription. Subscribe now to restore access and continue working."
+      },
+      "subscriptionEnded": {
+        "title": "Your subscription has ended",
+        "description": "This clinic subscription has ended. Renew your subscription to restore access and continue working."
       }
+    },
+    "subscriptionEndedOverlay": {
+      "title": "Your subscription has ended",
+      "description": "This clinic subscription has ended. Renew your subscription to restore access and continue working."
     },
     "unknownDoctor": "Unknown dentist",
     "deletePhotoDialog": {
@@ -357,7 +368,10 @@
   "header": {
     "profile": "Profile",
     "settings": "Settings",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "subscriptionEndedPreview": {
+      "label": "Preview subscription-ended screen"
+    }
   },
   "dashboard": {
     "popularTreatments": {
@@ -805,6 +819,7 @@
       "role": "Role",
       "clinics": "Clinics",
       "plan": "Plan",
+      "trialDaysRemaining": "Trial days left",
       "joinedAt": "Joined",
       "lastSeenAt": "Last used",
       "archivedAt": "Archived"
@@ -843,9 +858,19 @@
       "viewDetails": "View details",
       "impersonate": "Log in as user",
       "managePlans": "Manage clinic plans",
+      "endSubscription": "End subscription",
+      "restoreSubscription": "Restore subscription",
       "extendTrial": "Extend trial period",
-      "endTrial": "End trial period",
-      "logOutUser": "Log out user"
+      "endTrial": "End trial period"
+    },
+    "action": {
+      "createUser": "Create user"
+    },
+    "createUserDialog": {
+      "title": "Create user",
+      "subtitle": "They can sign in right away—their email is marked as verified.",
+      "confirm": "Create user",
+      "saved": "User created successfully"
     },
     "labels": {
       "entries_one": "user",
@@ -865,7 +890,7 @@
       "noClinics": "No clinics yet",
       "noClinicsDescription": "This user is not a member of any clinic.",
       "planPlaceholder": "Select a plan",
-      "removeFreeTrial": "End this free trial when saving",
+      "removeFreeTrial": "End free trial when saving",
       "saved_one": "Plan updated successfully",
       "saved_other": "{{count}} plans updated successfully"
     },
@@ -889,9 +914,11 @@
     "endTrial": {
       "saved": "Trial period ended"
     },
-    "logOutUser": {
-      "saved": "User has been logged out and blocked from signing in.",
-      "alreadyLoggedOut": "This user is already logged out."
+    "subscriptionEnded": {
+      "saved": "Subscription ended"
+    },
+    "subscriptionRestored": {
+      "saved": "Subscription restored"
     }
   },
   "staffPermissions": {
@@ -1183,6 +1210,7 @@
       "EMAIL_REQUIRED": "Email is required.",
       "FIRST_NAME_REQUIRED": "First name is required.",
       "LAST_NAME_REQUIRED": "Last name is required.",
+      "NAME_LENGTH_INVALID": "Name must be between 2 and 50 characters.",
       "PASSWORD_REQUIRED": "Password is required.",
       "PASSWORD_TOO_SHORT": "Password must be at least 8 characters long.",
       "NEW_PASSWORD_REQUIRED": "Please choose a new password.",
@@ -1215,6 +1243,7 @@
       "ALREADY_A_CLINIC_MEMBER": "This user is already a member of the clinic.",
       "ALREADY_INVITED_TO_CLINIC": "This user already has a pending invitation to the clinic.",
       "INVITATION_NOT_PENDING": "This invitation is no longer pending.",
+      "INVOICE_OVERPAYMENT": "This amount exceeds the full total of this invoice.",
       "ROLE_NAME_LENGTH_INVALID": "Role name must be between 2 and 50 characters.",
       "ROLE_DESCRIPTION_TOO_LONG": "Role description is too long.",
       "ROLE_DOES_NOT_BELONG_TO_CLINIC": "The selected role does not belong to this clinic.",
@@ -1294,6 +1323,7 @@
       "INVOICE_ALREADY_ISSUED": "This invoice has already been issued.",
       "INVOICE_ALREADY_CANCELLED": "This invoice has already been cancelled.",
       "INVOICE_NOT_ISSUED": "This invoice has not been issued yet.",
+      "INVOICE_OVERPAYMENT": "This amount exceeds the full total of this invoice.",
       "PAYMENT_EXCEEDS_REMAINING": "Payment amount exceeds the remaining balance.",
       "INVALID_PAYMENT_AMOUNT": "Enter a valid payment amount.",
       "INVALID_TOOTH_NUMBER": "This tooth does not belong to the selected visit's tooth mode.",

@@ -221,7 +221,10 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
   );
 
   const treatmentCount = visit.toothTreatments.length;
-  const stockItemCount = stockItems.length;
+  const stockItemCount = stockItems.reduce(
+    (sum, item) => sum + item.quantity,
+    0
+  );
   const isTemp = visit.id.startsWith('temp-');
   const isInvoicePaid = visit.invoiceStatus === 'paid';
   const hasZeroPrice = visit.totalPrice === 0;

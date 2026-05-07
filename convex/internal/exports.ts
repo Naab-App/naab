@@ -9,6 +9,8 @@ import {
   type QueryCtx
 } from '../_generated/server';
 import { AppError, ERROR_CODES, isAppError } from '../lib/errors';
+import { buildExportJobObjectKey } from '../lib/s3Keys';
+import { putObjectBytes } from '../lib/s3';
 import { formatInvoiceDisplayId } from '../lib/invoiceDisplay';
 import {
   isDefined,
@@ -550,6 +552,18 @@ async function buildPaymentsDataset(
   };
 }
 
+export const getExportJobClinicId = internalQuery({
+  args: {
+    exportJobId: v.id('exportJobs')
+  },
+  returns: v.union(v.id('clinics'), v.null()),
+  handler: async (ctx, args) => {
+    const job = await ctx.db.get(args.exportJobId);
+
+    return job?.clinicId ?? null;
+  }
+});
+
 export const markStatus = internalMutation({
   args: {
     exportJobId: v.id('exportJobs'),
@@ -621,7 +635,7 @@ export const beginProcessing = internalMutation({
 export const finalizeSuccess = internalMutation({
   args: {
     exportJobId: v.id('exportJobs'),
-    storageId: v.id('_storage'),
+    storageId: v.string(),
     fileName: v.string(),
     fileSizeBytes: v.number(),
     rowCount: v.number()
@@ -737,6 +751,23 @@ export const processExportJob = internalAction({
     }
 
     try {
+      const clinicId = await ctx.runQuery(
+        internal.internal.exports.getExportJobClinicId,
+        {
+          exportJobId: args.exportJobId
+        }
+      );
+      if (!clinicId) {
+        await ctx.runMutation(internal.internal.exports.finalizeFailure, {
+          exportJobId: args.exportJobId,
+          errorMessage: buildFailureMessage(
+            new AppError(ERROR_CODES.EXPORT_JOB_NOT_FOUND)
+          )
+        });
+
+        return;
+      }
+
       const dataset = await ctx.runQuery(internal.internal.exports.getJobDataset, {
         exportJobId: args.exportJobId
       });
@@ -756,12 +787,23 @@ export const processExportJob = internalAction({
         dataset.fileName.endsWith('.xlsx')
           ? buildXlsxBlob(dataset)
           : new Blob([serialiseCsv(dataset)], { type: CSV_CONTENT_TYPE });
-      const storageId = await ctx.storage.store(blob);
+      const arrayBuffer = await blob.arrayBuffer();
+      const storageKey = buildExportJobObjectKey(
+        clinicId,
+        args.exportJobId,
+        dataset.fileName
+      );
+      await putObjectBytes({
+        key: storageKey,
+        body: new Uint8Array(arrayBuffer),
+        contentType: blob.type,
+        cacheControl: 'private, max-age=0, no-store'
+      });
       const saved = await ctx.runMutation(
         internal.internal.exports.finalizeSuccess,
         {
           exportJobId: args.exportJobId,
-          storageId,
+          storageId: storageKey,
           fileName: dataset.fileName,
           fileSizeBytes: blob.size,
           rowCount: dataset.rows.length
@@ -769,7 +811,9 @@ export const processExportJob = internalAction({
       );
 
       if (!saved) {
-        await ctx.storage.delete(storageId);
+        await ctx.runAction(internal.internal.s3Cleanup.deleteObject, {
+          key: storageKey
+        });
       }
     } catch (error) {
       await ctx.runMutation(internal.internal.exports.finalizeFailure, {

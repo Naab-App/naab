@@ -7,6 +7,23 @@ const port = Number(process.env.PORT || process.env.WEBSITES_PORT || 3000);
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 const SHORT_CACHE_SECONDS = 60 * 10;
 
+function isHealthRequest(req: Request, pathname: string): boolean {
+  return (
+    (req.method === 'GET' || req.method === 'HEAD') &&
+    (pathname === '/health' || pathname === '/health/')
+  );
+}
+
+function createHealthResponse(req: Request): Response {
+  return new Response(req.method === 'HEAD' ? null : 'ok', {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-cache, no-store, must-revalidate'
+    }
+  });
+}
+
 function isFileRequest(pathname: string) {
   const lastSegment = pathname.split('/').pop() || '';
 
@@ -126,6 +143,11 @@ Bun.serve({
   port,
   fetch: async (req) => {
     const url = new URL(req.url);
+
+    if (isHealthRequest(req, url.pathname)) {
+      return createHealthResponse(req);
+    }
+
     let pathname = '';
     try {
       pathname = decodeURIComponent(url.pathname);

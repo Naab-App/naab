@@ -117,9 +117,10 @@ interface ManageClinicPlanDialogContentProps {
   isLoading: boolean;
   isProcessing: boolean;
   pendingPlans: Record<string, PlanOption>;
-  pendingFreeTrialRemovals: Record<string, boolean>;
+  shouldShowFreeTrialRemoval: boolean;
+  shouldEndFreeTrialOnSave: boolean;
   onPlanChange: (clinicId: string, plan: PlanOption) => void;
-  onFreeTrialRemovalChange: (clinicId: string, shouldRemove: boolean) => void;
+  onEndFreeTrialOnSaveChange: (shouldRemove: boolean) => void;
   isDirty: (clinic: AdminUserClinicListItem) => boolean;
 }
 
@@ -205,8 +206,6 @@ function ManageClinicPlanDialogContent(
           const selectedPlan =
             pendingPlan ?? (clinic.subscription?.plan as PlanOption | null);
           const dirty = props.isDirty(clinic);
-          const activeFreeTrial = isActiveFreeTrial(clinic.subscription);
-          const canRemoveFreeTrial = dirty && activeFreeTrial;
           const subscriptionStatus = clinic.subscription?.status ?? 'none';
 
           return (
@@ -243,31 +242,6 @@ function ManageClinicPlanDialogContent(
                     {t(`adminUsers.subscriptionStatus.${subscriptionStatus}`)}
                   </Badge>
                 </div>
-                {canRemoveFreeTrial && (
-                  <label
-                    className={cn(
-                      'mt-2 flex w-fit max-w-full cursor-pointer items-start gap-2 rounded-lg border border-warning/30 bg-warning-bg/50 px-2.5 py-2 text-start',
-                      props.isProcessing && 'cursor-not-allowed opacity-70'
-                    )}
-                  >
-                    <Checkbox
-                      checked={
-                        props.pendingFreeTrialRemovals[clinic.id] === true
-                      }
-                      disabled={props.isProcessing}
-                      className="mt-0.5"
-                      onCheckedChange={(checked) =>
-                        props.onFreeTrialRemovalChange(
-                          clinic.id,
-                          checked === true
-                        )
-                      }
-                    />
-                    <span className="min-w-0 text-xs font-medium leading-5 text-warning">
-                      {t('adminUsers.managePlanDialog.removeFreeTrial')}
-                    </span>
-                  </label>
-                )}
               </div>
               <Select
                 value={selectedPlan ?? ''}
@@ -306,6 +280,28 @@ function ManageClinicPlanDialogContent(
         <div className="shrink-0 px-4">{searchInput}</div>
       )}
       <div className="overflow-hidden px-4 pb-1">{renderList()}</div>
+      {props.shouldShowFreeTrialRemoval && (
+        <div className="px-4 pb-1">
+          <label
+            className={cn(
+              'flex w-full cursor-pointer items-start gap-2 rounded-lg border border-warning/30 bg-warning-bg/50 px-3 py-2.5 text-start',
+              props.isProcessing && 'cursor-not-allowed opacity-70'
+            )}
+          >
+            <Checkbox
+              checked={props.shouldEndFreeTrialOnSave}
+              disabled={props.isProcessing}
+              className="mt-0.5"
+              onCheckedChange={(checked) =>
+                props.onEndFreeTrialOnSaveChange(checked === true)
+              }
+            />
+            <span className="min-w-0 text-xs font-medium leading-5 text-warning">
+              {t('adminUsers.managePlanDialog.removeFreeTrial')}
+            </span>
+          </label>
+        </div>
+      )}
     </div>
   );
 }
@@ -316,9 +312,8 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
   const [pendingPlans, setPendingPlans] = useState<Record<string, PlanOption>>(
     {}
   );
-  const [pendingFreeTrialRemovals, setPendingFreeTrialRemovals] = useState<
-    Record<string, boolean>
-  >({});
+  const [shouldEndFreeTrialOnSave, setShouldEndFreeTrialOnSave] =
+    useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const debouncedSearch = useDebounce(search, SEARCH_INPUT_DEBOUNCE_MS);
@@ -355,6 +350,11 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
     [allClinics, pendingPlans]
   );
 
+  const hasActiveFreeTrial = useMemo(
+    () => allClinics.some((clinic) => isActiveFreeTrial(clinic.subscription)),
+    [allClinics]
+  );
+
   const canSave = dirtyClinics.length > 0 && !isProcessing;
 
   useEffect(() => {
@@ -363,9 +363,15 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
     }
 
     setPendingPlans({});
-    setPendingFreeTrialRemovals({});
+    setShouldEndFreeTrialOnSave(false);
     setSearch('');
   }, [props.isOpen, props.user.id]);
+
+  useEffect(() => {
+    if (!hasActiveFreeTrial) {
+      setShouldEndFreeTrialOnSave(false);
+    }
+  }, [hasActiveFreeTrial]);
 
   useEffect(() => {
     if (isClinicsListLoading) return;
@@ -385,36 +391,10 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
 
       return changed ? next : prev;
     });
-    setPendingFreeTrialRemovals((prev) => {
-      const validIds = new Set<string>(
-        allClinics.map((clinic) => clinic.id as string)
-      );
-      let changed = false;
-      const next: Record<string, boolean> = {};
-      for (const [clinicId, shouldRemove] of Object.entries(prev)) {
-        if (validIds.has(clinicId)) {
-          next[clinicId] = shouldRemove;
-        } else {
-          changed = true;
-        }
-      }
-
-      return changed ? next : prev;
-    });
   }, [allClinics, isClinicsListLoading]);
 
   const handlePlanChange = (clinicId: string, plan: PlanOption) => {
     setPendingPlans((prev) => ({ ...prev, [clinicId]: plan }));
-  };
-
-  const handleFreeTrialRemovalChange = (
-    clinicId: string,
-    shouldRemove: boolean
-  ) => {
-    setPendingFreeTrialRemovals((prev) => ({
-      ...prev,
-      [clinicId]: shouldRemove
-    }));
   };
 
   const handleSave = async () => {
@@ -428,8 +408,7 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
             clinicId: clinic.id,
             plan: pendingPlans[clinic.id],
             endFreeTrial:
-              isActiveFreeTrial(clinic.subscription) &&
-              pendingFreeTrialRemovals[clinic.id] === true
+              isActiveFreeTrial(clinic.subscription) && shouldEndFreeTrialOnSave
           })
         )
       );
@@ -440,7 +419,7 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
       props.onClose();
       setSearch('');
       setPendingPlans({});
-      setPendingFreeTrialRemovals({});
+      setShouldEndFreeTrialOnSave(false);
     } catch (error) {
       handleAppError(error);
     } finally {
@@ -453,7 +432,7 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
       props.onClose();
       setSearch('');
       setPendingPlans({});
-      setPendingFreeTrialRemovals({});
+      setShouldEndFreeTrialOnSave(false);
     }
   };
 
@@ -476,9 +455,10 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
         isLoading={isClinicsListLoading}
         isProcessing={isProcessing}
         pendingPlans={pendingPlans}
-        pendingFreeTrialRemovals={pendingFreeTrialRemovals}
+        shouldShowFreeTrialRemoval={hasActiveFreeTrial}
+        shouldEndFreeTrialOnSave={shouldEndFreeTrialOnSave}
         onPlanChange={handlePlanChange}
-        onFreeTrialRemovalChange={handleFreeTrialRemovalChange}
+        onEndFreeTrialOnSaveChange={setShouldEndFreeTrialOnSave}
         isDirty={isClinicDirty}
       />
     </DialogWrapper>

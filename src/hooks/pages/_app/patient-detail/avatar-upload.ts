@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
-import { uploadFileToConvexStorage } from '@/lib/convex/storage';
+import { uploadFileToS3PresignedUrl } from '@/lib/convex/storage';
 import { useTranslation } from 'react-i18next';
 import { formatBytesAsMbLabel } from '@/utils/common/format-file-size';
 
@@ -62,10 +62,12 @@ export function usePatientAvatarUpload(props: PatientAvatarUploadPropsHook) {
 
       setIsUploading(true);
       try {
-        const { uploadUrl } = await generateUploadUrl.mutateAsync({
-          category: 'patient-photo'
+        const { uploadUrl, storageId } = await generateUploadUrl.mutateAsync({
+          category: 'patient-photo',
+          contentType: file.type || 'application/octet-stream',
+          patientId: props.patientId
         });
-        const storageId = await uploadFileToConvexStorage(
+        await uploadFileToS3PresignedUrl(
           uploadUrl,
           file,
           file.type || 'application/octet-stream'

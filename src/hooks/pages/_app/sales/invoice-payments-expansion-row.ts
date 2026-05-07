@@ -4,7 +4,12 @@ import {
   type InvoicePayment,
   hooks as invoiceHooks
 } from '@/lib/convex/data/invoices';
-import { handleAppError } from '@/lib/errors';
+import {
+  ERROR_CODES,
+  getAppError,
+  getAppErrorMessage,
+  handleAppError
+} from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useInvoicePermissions } from '@/hooks/common/invoice-permissions';
@@ -31,6 +36,20 @@ interface PendingRefund {
 interface PendingUpdateAmount {
   paymentId: string;
   currentAmount: number;
+}
+
+function paymentEditWouldOverpayInvoice(
+  invoice: InvoiceListItem,
+  currentGrossAmount: number,
+  parsedAmount: number
+): boolean {
+  const totalCents = Math.round(parseNumeric(invoice.totalAmount) * 100);
+  const paidCents = Math.round(parseNumeric(invoice.paidAmount) * 100);
+  const currentCents = Math.round(currentGrossAmount * 100);
+  const maxAllowedCents = totalCents - paidCents + currentCents;
+  const parsedCents = Math.round(parsedAmount * 100);
+
+  return parsedCents > maxAllowedCents;
 }
 
 function mapInvoicePaymentToRecord(payment: InvoicePayment): PaymentRecord {
@@ -74,6 +93,9 @@ export function useInvoicePaymentsExpansionRow(
   const [pendingUpdateAmount, setPendingUpdateAmount] =
     useState<PendingUpdateAmount | null>(null);
   const [newAmount, setNewAmount] = useState('');
+  const [updateAmountError, setUpdateAmountError] = useState<string | null>(
+    null
+  );
 
   useEffect(() => {
     if (!refundDialogOpen) {
@@ -144,6 +166,7 @@ export function useInvoicePaymentsExpansionRow(
       const currentAmount = parseNumeric(payment.amount);
       setPendingUpdateAmount({ paymentId, currentAmount });
       setNewAmount(String(currentAmount));
+      setUpdateAmountError(null);
       setUpdateDialogOpen(true);
     }
   };
@@ -153,6 +176,20 @@ export function useInvoicePaymentsExpansionRow(
 
     const parsedAmount = parseFloat(newAmount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) return;
+
+    if (
+      props.invoice &&
+      pendingUpdateAmount &&
+      paymentEditWouldOverpayInvoice(
+        props.invoice,
+        pendingUpdateAmount.currentAmount,
+        parsedAmount
+      )
+    ) {
+      setUpdateAmountError(t('errors.codes.INVOICE_OVERPAYMENT'));
+
+      return;
+    }
 
     void updatePaymentAmount
       .mutateAsync({
@@ -164,6 +201,12 @@ export function useInvoicePaymentsExpansionRow(
         setUpdateDialogOpen(false);
       })
       .catch((error: unknown) => {
+        const appError = getAppError(error);
+        if (appError.isCode(ERROR_CODES.INVOICE_OVERPAYMENT)) {
+          setUpdateAmountError(getAppErrorMessage(error));
+
+          return;
+        }
         handleAppError(error);
       });
   };
@@ -184,8 +227,16 @@ export function useInvoicePaymentsExpansionRow(
 
   const handleUpdateDialogOpenChange = (open: boolean) => {
     setUpdateDialogOpen(open);
-    if (!open) setNewAmount('');
+    if (!open) {
+      setNewAmount('');
+      setUpdateAmountError(null);
+    }
   };
+
+  const handleNewAmountChange = useCallback((value: string) => {
+    setUpdateAmountError(null);
+    setNewAmount(value);
+  }, []);
 
   const handlePreviewReceipt = useCallback(
     async (paymentId: string) => {
@@ -219,7 +270,8 @@ export function useInvoicePaymentsExpansionRow(
     updateDialogOpen,
     handleUpdateDialogOpenChange,
     newAmount,
-    setNewAmount,
+    handleNewAmountChange,
+    updateAmountError,
     handleRefundClick,
     handleConfirmRefund,
     handleUpdateAmountClick,

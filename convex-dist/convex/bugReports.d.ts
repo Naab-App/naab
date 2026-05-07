@@ -61,16 +61,17 @@ interface SuperAdminBugReportDetail extends BugReportDetailDto {
     organizationName: string;
     replayUrl: string;
 }
-export declare const generateUploadUrl: import("convex/server").RegisteredMutation<"public", {
-    contentType?: "application/json" | "application/gzip" | "application/x-gzip" | undefined;
+export declare const generateUploadUrl: import("convex/server").RegisteredAction<"public", {
     clinicId?: import("convex/values").GenericId<"clinics"> | undefined;
+    contentType: "application/json" | "application/gzip" | "application/x-gzip";
 }, Promise<{
     uploadUrl: string;
+    storageId: string;
 }>>;
 export declare const create: import("convex/server").RegisteredMutation<"public", {
     description?: string | null | undefined;
     metadata?: any;
-    storageId?: import("convex/values").GenericId<"_storage"> | undefined;
+    storageId?: string | undefined;
     replayContentType?: "application/json" | "application/gzip" | "application/x-gzip" | undefined;
     replaySizeBytes?: number | undefined;
     title: string;

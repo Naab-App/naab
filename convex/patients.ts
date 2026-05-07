@@ -518,25 +518,16 @@ export const getSummary = clinicQuery({
     const page = clampPage(args.page);
     const limit = clampLimit(args.limit, 20);
 
-    const needle = args.search?.trim();
-    let matches: Doc<"patients">[];
-    if (needle && needle.length > 0) {
-      matches = await ctx.db
-        .query("patients")
-        .withSearchIndex("search_full_name", (q) =>
-          q.search("fullName", needle).eq("clinicId", ctx.clinicId),
-        )
-        .collect();
-    } else {
-      matches = await ctx.db
-        .query("patients")
-        .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
-        .collect();
-    }
+    const matches = await ctx.db
+      .query("patients")
+      .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
+      .collect();
 
     const accessibleMatches = await filterAccessiblePatients(ctx, matches);
     const active = accessibleMatches.filter(
-      (patient) => patient.deletedAt === undefined,
+      (patient) =>
+        patient.deletedAt === undefined &&
+        matchesTextSearch(patient, args.search),
     );
 
     active.sort((a, b) => a.fullName.localeCompare(b.fullName));

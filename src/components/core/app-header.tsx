@@ -25,6 +25,7 @@ import { Separator } from '@/components/ui/separator';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
 import { useDialogsStore } from '@/stores/dialogs/store';
+import { useSubscriptionEndedOverlayPreviewStore } from '@/stores/subscription-ended-overlay-preview';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { cn } from '@/utils/common/cn';
 
@@ -40,10 +41,18 @@ export function AppHeader(props?: AppHeaderProps) {
   const navigate = useNavigate();
   const [activePanelId, setActivePanelId] = useState<string | null>(null);
   const session = useSession();
+  const previewSubscriptionEndedOverlay = useSubscriptionEndedOverlayPreviewStore(
+    (s) => s.previewSubscriptionEndedOverlay
+  );
+  const setPreviewSubscriptionEndedOverlay =
+    useSubscriptionEndedOverlayPreviewStore(
+      (s) => s.setPreviewSubscriptionEndedOverlay
+    );
   const permissions = usePermissions();
   const showNotifications = props?.showNotifications ?? true;
   const showSwitchClinic = props?.showSwitchClinic ?? true;
   const user = session.data?.user;
+  const isSuperAdminUser = user?.isSuperAdmin === true;
   const memberRole = props?.userRoleOverride ?? permissions.role;
   const isMemberRoleLoading =
     !props?.userRoleOverride &&
@@ -223,6 +232,11 @@ export function AppHeader(props?: AppHeaderProps) {
                     showSwitchClinic ? handleSwitchClinic : undefined
                   }
                   onSignOut={handleSignOut}
+                  showSubscriptionEndedPreviewToggle={isSuperAdminUser}
+                  subscriptionEndedPreviewEnabled={previewSubscriptionEndedOverlay}
+                  onSubscriptionEndedPreviewChange={
+                    setPreviewSubscriptionEndedOverlay
+                  }
                 />
               ) : null}
             </DynamicPopoverPanel>

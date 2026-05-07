@@ -1,8 +1,8 @@
 export declare const getForActiveClinic: import("convex/server").RegisteredQuery<"public", {
-    currentTimestamp: number;
+    currentTimestamp?: number | undefined;
 }, Promise<import("./lib/subscriptions").ClinicSubscriptionInfo | null>>;
 export declare const getForClinic: import("convex/server").RegisteredQuery<"public", {
-    currentTimestamp: number;
+    currentTimestamp?: number | undefined;
     clinicId?: import("convex/values").GenericId<"clinics"> | undefined;
 }, Promise<import("./lib/subscriptions").ClinicSubscriptionInfo>>;
 export declare const getPlans: import("convex/server").RegisteredQuery<"public", {
@@ -47,6 +47,16 @@ export declare const adminRemovePlan: import("convex/server").RegisteredMutation
     clinicId: import("convex/values").GenericId<"clinics">;
 }, Promise<{
     removedSubscriptionId: import("convex/values").GenericId<"clinicSubscriptions"> | null;
+}>>;
+export declare const adminSetUserSubscriptionEnded: import("convex/server").RegisteredMutation<"public", {
+    clinicId?: import("convex/values").GenericId<"clinics"> | undefined;
+    userId: import("convex/values").GenericId<"users">;
+    ended: boolean;
+}, Promise<{
+    userId: import("convex/values").GenericId<"users">;
+    clinicId: import("convex/values").GenericId<"clinics">;
+    ended: boolean;
+    subscriptionId: import("convex/values").GenericId<"clinicSubscriptions"> | null;
 }>>;
 export declare const adminExtendUserTrial: import("convex/server").RegisteredMutation<"public", {
     userId: import("convex/values").GenericId<"users">;

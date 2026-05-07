@@ -297,10 +297,17 @@ function DialogWrapperContent(
         className={cn('flex flex-col gap-6 py-6', props.bodyClassName)}
       >
         {props.description && (
-          <div className="grid gap-2 px-6 overflow-hidden">
-            <DialogDescription className="text-base font-medium text-text-secondary break-words">
-              {props.description}
-            </DialogDescription>
+          <div className="grid gap-2 px-6 min-w-0 overflow-hidden">
+            <div className="flex min-w-0">
+              <DialogDescription asChild>
+                <TruncateText
+                  as="p"
+                  className="text-base font-medium text-text-secondary w-fit max-w-fit"
+                >
+                  {props.description}
+                </TruncateText>
+              </DialogDescription>
+            </div>
           </div>
         )}
         {props.children}

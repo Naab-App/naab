@@ -299,11 +299,21 @@ export const update = clinicMutation({
       throw new AppError(ERROR_CODES.INVALID_PAYMENT_AMOUNT);
     }
 
-    const delta = args.amount - payment.amount;
-    const effectiveDelta = effectiveAmount - payment.effectiveAmount;
-    if (invoice.paidAmount + effectiveDelta > invoice.totalAmount) {
+    const invoicePayments = await ctx.db
+      .query('payments')
+      .withIndex('by_invoice', (q) => q.eq('invoiceId', invoice._id))
+      .collect();
+    const paidEffectiveSum = invoicePayments.reduce(
+      (sum, row) => sum + row.effectiveAmount,
+      0
+    );
+    const nextPaidEffective =
+      paidEffectiveSum - payment.effectiveAmount + effectiveAmount;
+    if (nextPaidEffective > invoice.totalAmount) {
       throw new AppError(ERROR_CODES.INVOICE_OVERPAYMENT);
     }
+
+    const delta = args.amount - payment.amount;
 
     await ctx.db.patch(payment._id, {
       amount: args.amount,

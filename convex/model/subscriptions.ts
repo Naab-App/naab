@@ -1,16 +1,17 @@
-import type { Doc, Id } from '../_generated/dataModel';
 import { internal } from '../_generated/api';
+import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx } from '../_generated/server';
 import { AppError, ERROR_CODES } from '../lib/errors';
 import {
-  calculateBillingPeriodEndTimestamp,
-  calculateTrialEndTimestamp,
-  getCurrentClinicSubscription,
-  mergeConsumedTrialPlans,
+  DEFAULT_STARTER_TRIAL_PLAN,
   type SubscriptionPlanId,
   type SubscriptionSourceId,
   type SubscriptionStatusId,
-  type SubscriptionTransitionKind
+  type SubscriptionTransitionKind,
+  calculateBillingPeriodEndTimestamp,
+  calculateTrialEndTimestamp,
+  getCurrentClinicSubscription,
+  mergeConsumedTrialPlans
 } from '../lib/subscriptions';
 
 type SubscriptionWriterCtx = Pick<MutationCtx, 'db' | 'scheduler'>;
@@ -107,7 +108,8 @@ export async function persistClinicSubscription(
     gracePeriodEndsAt: input.gracePeriodEndsAt,
     transitionKind,
     scheduledTransitionId: undefined,
-    trialConsumedPlans: input.trialConsumedPlans ?? current?.trialConsumedPlans ?? [],
+    trialConsumedPlans:
+      input.trialConsumedPlans ?? current?.trialConsumedPlans ?? [],
     updatedAt: now,
     lastTransitionAt: undefined,
     deactivatedAt: input.deactivatedAt
@@ -196,7 +198,10 @@ async function resolveAccountTrialForGrant(
   input: {
     accountUserId: Id<'users'>;
     plan: SubscriptionPlanId;
-    source: Extract<SubscriptionSourceId, 'system_trial' | 'owner_trial' | 'admin'>;
+    source: Extract<
+      SubscriptionSourceId,
+      'system_trial' | 'owner_trial' | 'admin'
+    >;
     allowReuse?: boolean;
   }
 ): Promise<AccountTrialWindow | null> {
@@ -248,7 +253,10 @@ async function persistClinicTrialFromAccountTrial(
   input: {
     clinicId: Id<'clinics'>;
     plan: SubscriptionPlanId;
-    source: Extract<SubscriptionSourceId, 'system_trial' | 'owner_trial' | 'admin'>;
+    source: Extract<
+      SubscriptionSourceId,
+      'system_trial' | 'owner_trial' | 'admin'
+    >;
     accountTrial: AccountTrialWindow;
   }
 ) {
@@ -274,7 +282,10 @@ export async function grantClinicPlanTrial(
     clinicId: Id<'clinics'>;
     accountUserId: Id<'users'>;
     plan: SubscriptionPlanId;
-    source: Extract<SubscriptionSourceId, 'system_trial' | 'owner_trial' | 'admin'>;
+    source: Extract<
+      SubscriptionSourceId,
+      'system_trial' | 'owner_trial' | 'admin'
+    >;
     allowReuse?: boolean;
   }
 ) {
@@ -297,7 +308,10 @@ export async function grantClinicPlanTrialIfAvailable(
     clinicId: Id<'clinics'>;
     accountUserId: Id<'users'>;
     plan: SubscriptionPlanId;
-    source: Extract<SubscriptionSourceId, 'system_trial' | 'owner_trial' | 'admin'>;
+    source: Extract<
+      SubscriptionSourceId,
+      'system_trial' | 'owner_trial' | 'admin'
+    >;
   }
 ) {
   const accountTrial = await resolveAccountTrialForGrant(ctx, input);
@@ -341,7 +355,9 @@ function hasExpiredTrial(
   trialEndsAt: number | undefined,
   now: number
 ) {
-  return status === 'trialing' && trialEndsAt !== undefined && now >= trialEndsAt;
+  return (
+    status === 'trialing' && trialEndsAt !== undefined && now >= trialEndsAt
+  );
 }
 
 function resolvePlanPeriodEnd(
@@ -478,6 +494,59 @@ export async function restoreClinicPlan(
     periodEndsAt: current.periodEndsAt,
     gracePeriodEndsAt: current.gracePeriodEndsAt,
     trialConsumedPlans: current.trialConsumedPlans as SubscriptionPlanId[],
+    deactivatedAt: undefined
+  });
+}
+
+export async function endClinicSubscriptionAccess(
+  ctx: SubscriptionWriterCtx,
+  clinicId: Id<'clinics'>
+) {
+  const current = await getCurrentClinicSubscription(ctx, clinicId);
+  if (!current) {
+    return null;
+  }
+
+  await cancelScheduledTransition(ctx, current.scheduledTransitionId);
+  const now = Date.now();
+  await ctx.db.patch(current._id, {
+    status: 'canceled',
+    version: current.version + 1,
+    cancelAtPeriodEnd: false,
+    stripeSubscriptionId: undefined,
+    periodEndsAt: now,
+    gracePeriodEndsAt: undefined,
+    transitionKind: undefined,
+    scheduledTransitionId: undefined,
+    updatedAt: now,
+    lastTransitionAt: now,
+    deactivatedAt: now
+  });
+
+  return current._id;
+}
+
+export async function restoreClinicSubscriptionAccess(
+  ctx: SubscriptionWriterCtx,
+  clinicId: Id<'clinics'>
+) {
+  const current = await getCurrentClinicSubscription(ctx, clinicId);
+  const now = Date.now();
+
+  return await persistClinicSubscription(ctx, {
+    clinicId,
+    plan: (current?.plan ?? DEFAULT_STARTER_TRIAL_PLAN) as SubscriptionPlanId,
+    status: 'active',
+    source: 'admin',
+    cancelAtPeriodEnd: false,
+    stripeSubscriptionId: current?.stripeSubscriptionId,
+    periodEndsAt:
+      current?.periodEndsAt !== undefined && current.periodEndsAt > now
+        ? current.periodEndsAt
+        : calculateBillingPeriodEndTimestamp(now),
+    trialConsumedPlans: current?.trialConsumedPlans as
+      | SubscriptionPlanId[]
+      | undefined,
     deactivatedAt: undefined
   });
 }

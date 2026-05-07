@@ -11,6 +11,8 @@ import type {
   ArchiveAdminUserResponse,
   CreateAdminUserImpersonationTicketRequest,
   CreateAdminUserImpersonationTicketResponse,
+  CreateVerifiedPasswordUserRequest,
+  CreateVerifiedPasswordUserResponse,
   GetAdminUsersQueryParams
 } from '@/lib/convex/data/admin-users/types';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
@@ -23,6 +25,7 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
+import { useAction } from 'convex/react';
 import { getFunctionName } from 'convex/server';
 
 const ADMIN_USER_QUERY_NAMES = new Set([
@@ -138,6 +141,29 @@ export const hooks = {
       mutation: (body: CreateAdminUserImpersonationTicketRequest) =>
         createImpersonationTicket(body),
       ...options
+    });
+  },
+
+  useCreateVerifiedPasswordUser: (
+    options?: MutationCallbacks<
+      CreateVerifiedPasswordUserResponse,
+      CreateVerifiedPasswordUserRequest,
+      void
+    >
+  ) => {
+    const queryClient = useQueryClient();
+    const createVerifiedPasswordUser = useAction(
+      convexApi.adminUsers.createVerifiedPasswordUser
+    );
+
+    return useConvexMutationRequest({
+      mutation: (body: CreateVerifiedPasswordUserRequest) =>
+        createVerifiedPasswordUser(body),
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        refreshAdminUserQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   }
 };

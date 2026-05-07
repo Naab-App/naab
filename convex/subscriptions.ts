@@ -1,6 +1,6 @@
 import { v } from 'convex/values';
 import type { Id } from './_generated/dataModel';
-import { internalMutation, type MutationCtx } from './_generated/server';
+import { type MutationCtx, internalMutation } from './_generated/server';
 import {
   authedMutation,
   authedQuery,
@@ -9,27 +9,30 @@ import {
   requireClinicPermission
 } from './functions';
 import { AppError, ERROR_CODES } from './lib/errors';
+import { PERMISSIONS } from './lib/rbac/constants';
 import {
-  buildClinicSubscriptionInfo,
-  getCurrentClinicSubscription,
   DEFAULT_STARTER_TRIAL_PLAN,
+  SUBSCRIPTION_PLANS,
   type SubscriptionPlanId,
   type SubscriptionSourceId,
-  SUBSCRIPTION_PLANS,
+  buildClinicSubscriptionInfo,
+  getCurrentClinicSubscription,
   subscriptionPlanValidator,
   subscriptionTransitionKindValidator,
   toMsFromDays
 } from './lib/subscriptions';
-import { PERMISSIONS } from './lib/rbac/constants';
+import { isActiveMember } from './model/authz/membership';
 import {
   activateClinicPlan,
   cancelClinicPlan,
   changeClinicSubscriptionPlan,
+  endClinicSubscriptionAccess,
   getCurrentAccountTrial,
   grantClinicPlanTrial,
   persistClinicSubscription,
   removeClinicSubscription,
-  restoreClinicPlan
+  restoreClinicPlan,
+  restoreClinicSubscriptionAccess
 } from './model/subscriptions';
 
 function assertSuperAdmin(ctx: { currentUser: { isSuperAdmin?: boolean } }) {
@@ -54,6 +57,95 @@ async function assertExistingUser(
   if (!user || user.emailVerificationTime === undefined) {
     throw new AppError(ERROR_CODES.USER_NOT_FOUND);
   }
+}
+
+async function resolveAccessibleClinicForUser(
+  ctx: Pick<MutationCtx, 'db'>,
+  userId: Id<'users'>,
+  clinicId: Id<'clinics'>
+) {
+  const clinic = await ctx.db.get(clinicId);
+  if (!clinic) {
+    return null;
+  }
+
+  if (clinic.ownerId === userId) {
+    return clinic;
+  }
+
+  const membership = await ctx.db
+    .query('clinicMembers')
+    .withIndex('by_user_and_clinic', (q) =>
+      q.eq('userId', userId).eq('clinicId', clinicId)
+    )
+    .unique();
+
+  if (
+    membership &&
+    membership.deletedAt === undefined &&
+    isActiveMember(membership)
+  ) {
+    return clinic;
+  }
+
+  return null;
+}
+
+async function resolvePrimaryClinicForAdminUser(
+  ctx: Pick<MutationCtx, 'db'>,
+  userId: Id<'users'>,
+  clinicId?: Id<'clinics'>
+) {
+  const user = await ctx.db.get(userId);
+  if (!user || user.emailVerificationTime === undefined) {
+    throw new AppError(ERROR_CODES.USER_NOT_FOUND);
+  }
+
+  if (clinicId) {
+    const clinic = await resolveAccessibleClinicForUser(ctx, userId, clinicId);
+    if (!clinic) {
+      throw new AppError(ERROR_CODES.CLINIC_NOT_FOUND);
+    }
+
+    return clinic;
+  }
+
+  if (user.activeClinicId) {
+    const activeClinic = await resolveAccessibleClinicForUser(
+      ctx,
+      userId,
+      user.activeClinicId
+    );
+    if (activeClinic) {
+      return activeClinic;
+    }
+  }
+
+  const memberships = await ctx.db
+    .query('clinicMembers')
+    .withIndex('by_user', (q) => q.eq('userId', userId))
+    .collect();
+
+  for (const membership of memberships) {
+    if (membership.deletedAt !== undefined || !isActiveMember(membership)) {
+      continue;
+    }
+
+    const clinic = await ctx.db.get(membership.clinicId);
+    if (clinic) {
+      return clinic;
+    }
+  }
+
+  const ownedClinic = await ctx.db
+    .query('clinics')
+    .withIndex('by_owner', (q) => q.eq('ownerId', userId))
+    .first();
+  if (ownedClinic) {
+    return ownedClinic;
+  }
+
+  throw new AppError(ERROR_CODES.CLINIC_NOT_FOUND);
 }
 
 async function upsertAdminAccountTrial(
@@ -138,7 +230,10 @@ async function endAdminAccountTrial(
 ) {
   const now = input.now ?? Date.now();
   const currentTrial = await getCurrentAccountTrial(ctx, input.userId);
-  if (input.requireActiveTrial && (!currentTrial || currentTrial.endsAt <= now)) {
+  if (
+    input.requireActiveTrial &&
+    (!currentTrial || currentTrial.endsAt <= now)
+  ) {
     throw new AppError(ERROR_CODES.SUBSCRIPTION_TRIAL_NOT_ACTIVE);
   }
 
@@ -167,9 +262,10 @@ async function endAdminAccountTrial(
 
 export const getForActiveClinic = authedQuery({
   args: {
-    currentTimestamp: v.number()
+    currentTimestamp: v.optional(v.number())
   },
   handler: async (ctx, args) => {
+    const currentTimestamp = args.currentTimestamp ?? Date.now();
     const activeClinicId = ctx.currentUser.activeClinicId;
     if (!activeClinicId) {
       return null;
@@ -180,22 +276,23 @@ export const getForActiveClinic = authedQuery({
       return null;
     }
 
-    return await buildClinicSubscriptionInfo(ctx, clinic, args.currentTimestamp);
+    return await buildClinicSubscriptionInfo(ctx, clinic, currentTimestamp);
   }
 });
 
 export const getForClinic = clinicQuery({
   args: {
-    currentTimestamp: v.number()
+    currentTimestamp: v.optional(v.number())
   },
   handler: async (ctx, args) => {
+    const currentTimestamp = args.currentTimestamp ?? Date.now();
     requireClinicPermission(ctx, PERMISSIONS.SUBSCRIPTION_READ);
     const clinic = await ctx.db.get(ctx.clinicId);
     if (!clinic) {
       throw new AppError(ERROR_CODES.CLINIC_NOT_FOUND);
     }
 
-    return await buildClinicSubscriptionInfo(ctx, clinic, args.currentTimestamp);
+    return await buildClinicSubscriptionInfo(ctx, clinic, currentTimestamp);
   }
 });
 
@@ -203,7 +300,10 @@ export const getPlans = clinicQuery({
   args: {},
   handler: async (ctx) => {
     requireClinicPermission(ctx, PERMISSIONS.SUBSCRIPTION_READ);
-    const currentSubscription = await getCurrentClinicSubscription(ctx, ctx.clinicId);
+    const currentSubscription = await getCurrentClinicSubscription(
+      ctx,
+      ctx.clinicId
+    );
 
     return {
       plans: SUBSCRIPTION_PLANS,
@@ -389,6 +489,39 @@ export const adminRemovePlan = authedMutation({
     );
 
     return { removedSubscriptionId };
+  }
+});
+
+export const adminSetUserSubscriptionEnded = authedMutation({
+  args: {
+    userId: v.id('users'),
+    clinicId: v.optional(v.id('clinics')),
+    ended: v.boolean()
+  },
+  returns: v.object({
+    userId: v.id('users'),
+    clinicId: v.id('clinics'),
+    ended: v.boolean(),
+    subscriptionId: v.union(v.id('clinicSubscriptions'), v.null())
+  }),
+  handler: async (ctx, args) => {
+    assertSuperAdmin(ctx);
+
+    const clinic = await resolvePrimaryClinicForAdminUser(
+      ctx,
+      args.userId,
+      args.clinicId
+    );
+    const subscriptionId = args.ended
+      ? await endClinicSubscriptionAccess(ctx, clinic._id)
+      : await restoreClinicSubscriptionAccess(ctx, clinic._id);
+
+    return {
+      userId: args.userId,
+      clinicId: clinic._id,
+      ended: args.ended,
+      subscriptionId
+    };
   }
 });
 
