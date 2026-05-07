@@ -1,0 +1,119 @@
+name: Configure Amplify
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Amplify environment to configure"
+        required: true
+        type: choice
+        options:
+          - dev
+          - prod
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  configure:
+    name: Configure Amplify (${{ inputs.environment }})
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+
+    env:
+      AWS_REGION: eu-north-1
+      AMPLIFY_APP_ID: ${{ secrets.AMPLIFY_APP_ID }}
+      ENVIRONMENT: ${{ inputs.environment }}
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Resolve branch configuration
+        id: branch
+        run: |
+          if [ "$ENVIRONMENT" = "prod" ]; then
+            echo "branch=main" >> "$GITHUB_OUTPUT"
+            echo "convex_url=https://convix.naab-app.com" >> "$GITHUB_OUTPUT"
+            echo "convex_site_url=https://convix-web.naab-app.com" >> "$GITHUB_OUTPUT"
+            echo "sentry_environment=production" >> "$GITHUB_OUTPUT"
+          else
+            echo "branch=dev" >> "$GITHUB_OUTPUT"
+            echo "convex_url=https://convix.dev.naab-app.com" >> "$GITHUB_OUTPUT"
+            echo "convex_site_url=https://convix-web.dev.naab-app.com" >> "$GITHUB_OUTPUT"
+            echo "sentry_environment=development" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update branch environment variables
+        env:
+          BRANCH_NAME: ${{ steps.branch.outputs.branch }}
+          VITE_CONVEX_URL: ${{ steps.branch.outputs.convex_url }}
+          VITE_CONVEX_SITE_URL: ${{ steps.branch.outputs.convex_site_url }}
+          VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.VITE_GOOGLE_OAUTH_CLIENT_ID }}
+          VITE_ENABLE_GOOGLE_OAUTH: ${{ vars.VITE_ENABLE_GOOGLE_OAUTH || 'true' }}
+          VITE_WHATSAPP_NUMBER: ${{ secrets.VITE_WHATSAPP_NUMBER }}
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+          VITE_SENTRY_ENVIRONMENT: ${{ steps.branch.outputs.sentry_environment }}
+          VITE_DISABLE_BACKGROUND_WARMUP: ${{ vars.VITE_DISABLE_BACKGROUND_WARMUP || 'false' }}
+        run: |
+          test -n "$AMPLIFY_APP_ID" || (echo "Set AMPLIFY_APP_ID." && exit 1)
+          test -n "$VITE_GOOGLE_OAUTH_CLIENT_ID" || (echo "Set VITE_GOOGLE_OAUTH_CLIENT_ID." && exit 1)
+          test -n "$VITE_WHATSAPP_NUMBER" || (echo "Set VITE_WHATSAPP_NUMBER." && exit 1)
+
+          env_json=$(jq -nc \
+            --arg convexUrl "$VITE_CONVEX_URL" \
+            --arg convexSiteUrl "$VITE_CONVEX_SITE_URL" \
+            --arg googleClientId "$VITE_GOOGLE_OAUTH_CLIENT_ID" \
+            --arg enableGoogleOAuth "$VITE_ENABLE_GOOGLE_OAUTH" \
+            --arg whatsappNumber "$VITE_WHATSAPP_NUMBER" \
+            --arg sentryDsn "$VITE_SENTRY_DSN" \
+            --arg sentryEnvironment "$VITE_SENTRY_ENVIRONMENT" \
+            --arg disableBackgroundWarmup "$VITE_DISABLE_BACKGROUND_WARMUP" \
+            '{
+              VITE_CONVEX_URL: $convexUrl,
+              VITE_CONVEX_SITE_URL: $convexSiteUrl,
+              VITE_GOOGLE_OAUTH_CLIENT_ID: $googleClientId,
+              VITE_ENABLE_GOOGLE_OAUTH: $enableGoogleOAuth,
+              VITE_WHATSAPP_NUMBER: $whatsappNumber,
+              VITE_SENTRY_DSN: $sentryDsn,
+              VITE_SENTRY_ENVIRONMENT: $sentryEnvironment,
+              VITE_DISABLE_BACKGROUND_WARMUP: $disableBackgroundWarmup
+            }')
+
+          aws amplify update-branch \
+            --app-id "$AMPLIFY_APP_ID" \
+            --branch-name "$BRANCH_NAME" \
+            --environment-variables "$env_json" \
+            --enable-auto-build
+
+      - name: Configure SPA rewrite
+        run: |
+          aws amplify update-app \
+            --app-id "$AMPLIFY_APP_ID" \
+            --custom-rules '[{"source":"/<*>","target":"/index.html","status":"404-200"}]'
+
+      - name: Configure Route 53 custom domain association
+        run: |
+          subdomains='[
+            {"prefix":"","branchName":"main"},
+            {"prefix":"www","branchName":"main"},
+            {"prefix":"dev","branchName":"dev"}
+          ]'
+
+          if aws amplify get-domain-association \
+            --app-id "$AMPLIFY_APP_ID" \
+            --domain-name "naab-app.com" >/dev/null 2>&1; then
+            aws amplify update-domain-association \
+              --app-id "$AMPLIFY_APP_ID" \
+              --domain-name "naab-app.com" \
+              --sub-domain-settings "$subdomains"
+          else
+            aws amplify create-domain-association \
+              --app-id "$AMPLIFY_APP_ID" \
+              --domain-name "naab-app.com" \
+              --sub-domain-settings "$subdomains"
+          fi

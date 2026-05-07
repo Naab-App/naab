@@ -6,9 +6,10 @@ frontend:
         - 'curl -fsSL https://bun.sh/install | bash'
         - 'export BUN_INSTALL="$HOME/.bun"'
         - 'export PATH="$BUN_INSTALL/bin:$PATH"'
-        - bun install
+        - bun install --frozen-lockfile
     build:
       commands:
+        - bun run check
         - bun run build
   artifacts:
     baseDirectory: dist

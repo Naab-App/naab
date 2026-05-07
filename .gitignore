@@ -18,3 +18,4 @@ tsc-out.txt
 .wrangler
 .cursor/**
 !.cursor/*.log
+amplify-dev.zip
