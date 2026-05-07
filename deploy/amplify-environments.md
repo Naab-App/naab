@@ -69,7 +69,7 @@ The `Configure Amplify` GitHub Actions workflow can apply this app-level rule wi
 
 Symptoms: `nslookup dev.naab-app.com` returns no address; browser cannot reach the SPA.
 
-Cause: Amplify **custom domain** was created in the API, but **Route 53 never received** the ACM verification CNAME nor the branch CNAMEs (`dev` → CloudFront, `console` → CloudFront). That often happens when domain association is created via CLI without the console’s “Route 53 auto-update” path.
+Cause: (1) **Amplify** custom domain only listed `console` → `main`; **`dev` was missing**, so there was no valid `dev` → CloudFront mapping in Amplify. (2) **Route 53** had an old **A/ALIAS** for `dev.naab-app.com` pointing at a **different** CloudFront distribution (`d3kx…`) than the one Amplify uses for branch domains (`d3n63921md5viy…`), so public DNS returned **no usable answer** (NODATA) even though a record existed.
 
 Fix (automated): In the **naab-fe** repo, run GitHub Actions **Configure Amplify** for `dev` (and `prod` if needed). The workflow will call `bun scripts/sync-amplify-route53.mjs`, which reads `get-domain-association` and **UPSERT**s the required records into the `naab-app.com` hosted zone.
 

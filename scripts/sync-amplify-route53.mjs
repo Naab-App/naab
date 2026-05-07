@@ -37,7 +37,10 @@ function parseDnsLine(dnsRecord, prefix, apexDomain) {
   if (parts.length >= 3) {
     const type = parts[1].toUpperCase();
     if (type === 'CNAME' || type === 'TXT') {
-      const name = parts[0].replace(/\.$/, '');
+      let name = parts[0].replace(/\.$/, '');
+      if (!name.includes('.')) {
+        name = `${name}.${apexDomain}`;
+      }
       const value = parts.slice(2).join(' ').replace(/\.$/, '');
       return [{ name, type, value }];
     }
@@ -86,6 +89,19 @@ async function getAssociation() {
   return JSON.parse(out);
 }
 
+function listRecordsForExactName(zoneId, nameWithDot) {
+  const out = aws([
+    'route53',
+    'list-resource-record-sets',
+    '--hosted-zone-id',
+    zoneId,
+    '--output',
+    'json'
+  ]);
+  const sets = JSON.parse(out).ResourceRecordSets || [];
+  return sets.filter((s) => s.Name === nameWithDot);
+}
+
 /** @param {{ name: string, type: string, value: string }[]} records */
 function upsertBatch(zoneId, records) {
   const unique = new Map();
@@ -99,7 +115,19 @@ function upsertBatch(zoneId, records) {
     return;
   }
 
-  const Changes = list.map((r) => ({
+  /** Route 53 cannot hold an A alias and a CNAME on the same name — remove stale Amplify A/ALIAS. */
+  const deletes = [];
+  for (const r of list) {
+    if (r.type !== 'CNAME') continue;
+    const nameDot = r.name.endsWith('.') ? r.name : `${r.name}.`;
+    for (const ex of listRecordsForExactName(zoneId, nameDot)) {
+      if (ex.Type === 'A' && ex.AliasTarget) {
+        deletes.push({ Action: 'DELETE', ResourceRecordSet: ex });
+      }
+    }
+  }
+
+  const upserts = list.map((r) => ({
     Action: 'UPSERT',
     ResourceRecordSet: {
       Name: r.name.endsWith('.') ? r.name : `${r.name}.`,
@@ -108,6 +136,8 @@ function upsertBatch(zoneId, records) {
       ResourceRecords: [{ Value: quoteRoute53Value(r.type, r.value) }]
     }
   }));
+
+  const Changes = [...deletes, ...upserts];
 
   const batch = { Comment: 'Amplify custom domain (CI)', Changes };
   const f = path.join(tmpdir(), `amplify-dns-${Date.now()}.json`);
