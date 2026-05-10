@@ -89,6 +89,7 @@ import type * as model_patientActivity from "../model/patientActivity.js";
 import type * as model_readModels from "../model/readModels.js";
 import type * as model_storage from "../model/storage.js";
 import type * as model_subscriptions from "../model/subscriptions.js";
+import type * as model_superAdminBootstrap from "../model/superAdminBootstrap.js";
 import type * as model_userPreferences from "../model/userPreferences.js";
 import type * as model_users from "../model/users.js";
 import type * as notifications from "../notifications.js";
@@ -202,6 +203,7 @@ declare const fullApi: ApiFromModules<{
   "model/readModels": typeof model_readModels;
   "model/storage": typeof model_storage;
   "model/subscriptions": typeof model_subscriptions;
+  "model/superAdminBootstrap": typeof model_superAdminBootstrap;
   "model/userPreferences": typeof model_userPreferences;
   "model/users": typeof model_users;
   notifications: typeof notifications;

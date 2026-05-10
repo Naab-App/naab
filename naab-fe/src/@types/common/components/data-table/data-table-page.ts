@@ -75,7 +75,6 @@ export interface DataTablePageProps<
   filterFields?: FilterFieldDefinition[];
   savedFiltersFeature?: string;
   advancedFilters?: AdvancedFiltersResultHook;
-  minVisibleColumns?: number;
   minVisibleRows?: number;
   rowHeight?: number;
   highlightedRowId?: string;

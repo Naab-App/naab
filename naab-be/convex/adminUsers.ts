@@ -18,6 +18,7 @@ import {
   type AuthedQueryCtx,
 } from "./functions";
 import { AppError, ERROR_CODES } from "./lib/errors";
+import { userIsSuperAdminOrTemporaryBootstrap } from "./model/superAdminBootstrap";
 import {
   type BackendFilterRule,
   type SortOrder,
@@ -270,7 +271,7 @@ export const internalAssertSuperAdmin = internalQuery({
   returns: v.null(),
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
-    if (!user?.isSuperAdmin || user.archivedAt !== undefined) {
+    if (!userIsSuperAdminOrTemporaryBootstrap(user)) {
       throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
     }
 

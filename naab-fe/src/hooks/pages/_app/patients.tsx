@@ -312,7 +312,6 @@ export function usePatients(props: PatientsPropsHook) {
       {
         accessorKey: 'family',
         header: t('patients.columns.family'),
-        meta: { columnSettingsDefaultVisible: false },
         cell: (info) => {
           const familyName = info.getValue<string | null | undefined>();
 

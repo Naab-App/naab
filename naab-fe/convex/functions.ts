@@ -16,6 +16,7 @@ import { AppError, ERROR_CODES } from "./lib/errors";
 import type { PermissionString } from "./lib/rbac/constants";
 import { loadMemberContext } from "./model/authz/memberContext";
 import { requirePermission } from "./model/authz/permissions";
+import { applyTemporarySuperAdminBootstrap } from "./model/superAdminBootstrap";
 
 export type { PermissionString } from "./lib/rbac/constants";
 
@@ -37,6 +38,8 @@ async function loadAuthenticatedUser(
     throw new AppError(ERROR_CODES.UNAUTHENTICATED);
   }
 
+  const liftedUser = applyTemporarySuperAdminBootstrap(currentUser);
+
   const sessionId = await getAuthSessionId(ctx);
   const session = sessionId ? await ctx.db.get(sessionId) : null;
   const impersonatedActiveClinicId = session?.impersonatedActiveClinicId;
@@ -44,13 +47,13 @@ async function loadAuthenticatedUser(
     return {
       userId,
       currentUser: {
-        ...currentUser,
+        ...liftedUser,
         activeClinicId: impersonatedActiveClinicId,
       },
     };
   }
 
-  return { userId, currentUser };
+  return { userId, currentUser: liftedUser };
 }
 
 async function loadActiveClinicMembership(
