@@ -12,11 +12,11 @@
     "build": "bun run check",
     "test": "vitest run --testTimeout=20000",
     "seed:rbac": "bun scripts/convex-cli.mjs run --push internal/rbac:seed \"{}\"",
-    "selfhost:up": "docker compose up -d --build",
-    "selfhost:logs": "docker compose logs -f backend",
-    "selfhost:down": "docker compose down",
-    "selfhost:admin-key": "docker compose exec backend ./generate_admin_key.sh",
-    "selfhost:psql": "docker compose exec postgres psql -U convex -d convex_self_hosted"
+    "compose:up": "docker compose up -d --build",
+    "compose:logs": "docker compose logs -f backend",
+    "compose:down": "docker compose down",
+    "compose:admin-key": "docker compose exec backend ./generate_admin_key.sh",
+    "compose:psql": "docker compose exec postgres psql -U convex -d convex_self_hosted"
   },
   "devDependencies": {
     "@types/bun": "^1.2.15",

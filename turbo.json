@@ -49,20 +49,20 @@
     "seed:rbac": {
       "cache": false
     },
-    "selfhost:up": {
+    "compose:up": {
       "cache": false
     },
-    "selfhost:logs": {
+    "compose:logs": {
       "cache": false,
       "persistent": true
     },
-    "selfhost:down": {
+    "compose:down": {
       "cache": false
     },
-    "selfhost:admin-key": {
+    "compose:admin-key": {
       "cache": false
     },
-    "selfhost:psql": {
+    "compose:psql": {
       "cache": false
     }
   }

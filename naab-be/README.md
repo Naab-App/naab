@@ -47,7 +47,7 @@ the handoff env unless DevOps wants to override them.
 Start the local stack with:
 
 ```bash
-bun run selfhost:up
+bun run compose:up
 ```
 
 The services are available at:
@@ -90,7 +90,7 @@ The Compose stack exposes two HTTP fronts:
 Generate the self-hosted Convex admin key:
 
 ```bash
-bun run selfhost:admin-key
+bun run compose:admin-key
 ```
 
 Then put the generated admin key in `.env` on the machine that runs Convex CLI
@@ -98,7 +98,7 @@ commands:
 
 ```bash
 CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210
-CONVEX_SELF_HOSTED_ADMIN_KEY=<admin key from selfhost:admin-key>
+CONVEX_SELF_HOSTED_ADMIN_KEY=<admin key from compose:admin-key>
 ```
 
 These two values are for CLI/deployment operations only. They are not Postgres
@@ -220,7 +220,7 @@ Keep `NOTION_BUG_REPORTS_TOKEN` server-side only. Do not add it to frontend
 2. Run `bunx convex codegen`
 3. Seed the RBAC catalog with `bun run seed:rbac`
 4. Ensure `bun run dev` starts cleanly
-5. After `bun run selfhost:up`, confirm `GET http://127.0.0.1:3210/version` and
+5. After `bun run compose:up`, confirm `GET http://127.0.0.1:3210/version` and
    `GET http://127.0.0.1:3211/version` return **200**, and that auth routes stay
    mounted through `convex/http.ts`
 6. Later, when the frontend is wired, verify:

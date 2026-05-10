@@ -12,6 +12,12 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "sync:convex": "turbo run sync:convex --filter=naab-fe",
+    "compose": "bun run --cwd naab-be compose:up",
+    "compose:up": "bun run --cwd naab-be compose:up",
+    "compose:logs": "bun run --cwd naab-be compose:logs",
+    "compose:down": "bun run --cwd naab-be compose:down",
+    "compose:admin-key": "bun run --cwd naab-be compose:admin-key",
+    "compose:psql": "bun run --cwd naab-be compose:psql",
     "prepare": "husky && node naab-fe/scripts/tooling/patch-eslint-plugin-import-eslint10.mjs"
   },
   "devDependencies": {
