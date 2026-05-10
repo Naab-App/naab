@@ -193,6 +193,11 @@
       "savedFilters": "Saved filters",
       "noSavedFilters": "No saved filters yet",
       "savedFiltersDescription": "Browse and apply your previously saved filter presets",
+      "deleteSavedFilterDialog": {
+        "title": "Delete saved filter?",
+        "description": "\"{{name}}\" will be removed. You can create it again later.",
+        "failed": "Couldn't delete the saved filter. Try again."
+      },
       "operators": {
         "contains": "contains",
         "notContains": "does not contain",
