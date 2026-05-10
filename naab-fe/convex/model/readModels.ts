@@ -413,13 +413,7 @@ export async function buildInvoiceReadModel(
   ]);
   const patient = toPatientSummary(invoice.patientId, patientDoc);
   const familyHeadPatient = await getFamilyHeadPatientSummary(ctx, patientDoc);
-  const familyHeadPatientId: Id<'patients'> | null = familyHeadPatient
-    ? (familyHeadPatient.id as Id<'patients'>)
-    : null;
-  const effectiveBillingPatientId = getEffectiveBillingPatientId(
-    invoice,
-    familyHeadPatientId
-  );
+  const effectiveBillingPatientId = getEffectiveBillingPatientId(invoice);
   let billingPatient: ReturnType<typeof toPatientSummary>;
   if (effectiveBillingPatientId === invoice.patientId) {
     billingPatient = patient;

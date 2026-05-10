@@ -437,7 +437,7 @@ describe('invoices — create / remove', () => {
 });
 
 describe('invoices - billing patient', () => {
-  test('defaults family invoices to the family head and can override to the invoice patient', async () => {
+  test('defaults family invoices to the invoice patient and can switch to the family head', async () => {
     const fx = await buildBillable();
     const { invoiceId } = await fx.owner.authed.mutation(api.invoices.create, {
       clinicId: fx.clinicId,
@@ -471,10 +471,22 @@ describe('invoices - billing patient', () => {
 
     expect(defaultInvoice.patient.id).toBe(fx.patientId);
     expect(defaultInvoice.familyHeadPatient?.id).toBe(headPatientId);
-    expect(defaultInvoice.billingPatient.id).toBe(headPatientId);
+    expect(defaultInvoice.billingPatient.id).toBe(fx.patientId);
     expect(defaultInvoice.billingPatientOverrideId).toBeNull();
 
-    const overridden = await fx.owner.authed.mutation(
+    const billedToHead = await fx.owner.authed.mutation(
+      api.invoices.updateBillingPatient,
+      {
+        clinicId: fx.clinicId,
+        invoiceId,
+        billingPatientId: headPatientId
+      }
+    );
+
+    expect(billedToHead.billingPatient.id).toBe(headPatientId);
+    expect(billedToHead.billingPatientOverrideId).toBe(headPatientId);
+
+    const explicitPatient = await fx.owner.authed.mutation(
       api.invoices.updateBillingPatient,
       {
         clinicId: fx.clinicId,
@@ -483,8 +495,8 @@ describe('invoices - billing patient', () => {
       }
     );
 
-    expect(overridden.billingPatient.id).toBe(fx.patientId);
-    expect(overridden.billingPatientOverrideId).toBe(fx.patientId);
+    expect(explicitPatient.billingPatient.id).toBe(fx.patientId);
+    expect(explicitPatient.billingPatientOverrideId).toBe(fx.patientId);
 
     const restored = await fx.owner.authed.mutation(
       api.invoices.updateBillingPatient,
@@ -495,7 +507,7 @@ describe('invoices - billing patient', () => {
       }
     );
 
-    expect(restored.billingPatient.id).toBe(headPatientId);
+    expect(restored.billingPatient.id).toBe(fx.patientId);
     expect(restored.billingPatientOverrideId).toBeNull();
 
     const storedInvoice = await fx.t.run(
@@ -560,8 +572,20 @@ describe('invoices - billing patient', () => {
       invoiceId
     });
 
-    expect(defaultInvoice.billingPatient.id).toBe(headPatientId);
-    expect(defaultInvoice.billingPatient.availableBalance).toBe(500);
+    expect(defaultInvoice.billingPatient.id).toBe(fx.patientId);
+    expect(defaultInvoice.billingPatient.availableBalance).toBe(80);
+
+    const billedToHead = await fx.owner.authed.mutation(
+      api.invoices.updateBillingPatient,
+      {
+        clinicId: fx.clinicId,
+        invoiceId,
+        billingPatientId: headPatientId
+      }
+    );
+
+    expect(billedToHead.billingPatient.id).toBe(headPatientId);
+    expect(billedToHead.billingPatient.availableBalance).toBe(500);
 
     const overridden = await fx.owner.authed.mutation(
       api.invoices.updateBillingPatient,

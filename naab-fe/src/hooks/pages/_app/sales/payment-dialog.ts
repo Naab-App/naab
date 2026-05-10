@@ -620,7 +620,9 @@ export function usePaymentDialog() {
       const updatedInvoice = await updateInvoiceBillingPatient.mutateAsync({
         invoiceId: invoiceSnapshot.id,
         body: {
-          billingPatientId: isBillingToFamilyHead ? invoicePatient.id : null
+          billingPatientId: isBillingToFamilyHead
+            ? invoicePatient.id
+            : familyHeadPatient.id
         }
       });
       setSelectedPatientId(nextBillingPatient.id);
