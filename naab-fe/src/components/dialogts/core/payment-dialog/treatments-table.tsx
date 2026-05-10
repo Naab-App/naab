@@ -1,3 +1,4 @@
+import { getDirection, resolveLocale } from '@/integrations/i18n/config';
 import { PillIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -13,8 +14,19 @@ const MIN_VISIBLE_TREATMENT_ROWS = 2;
 const MAX_VISIBLE_TREATMENT_ROWS = 3;
 const BORDER_OVERLAP_ADJUSTMENT = 1;
 
+/** Quantity column: centered. Price: start-aligned (toward name / RTL-safe). */
+const qtyCol =
+  'w-[1%] min-w-0 whitespace-nowrap text-center align-middle [unicode-bidi:isolate]';
+
+const priceCol =
+  'w-[1%] min-w-0 whitespace-nowrap text-start align-middle [unicode-bidi:isolate]';
+
+/** Horizontal padding: one rhythm so header/body/footer columns line up. */
+const pad = 'px-4';
+
 export function TreatmentsTable(props: TreatmentsTableProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isRtl = getDirection(resolveLocale(i18n.language)) === 'rtl';
 
   if (props.treatments.length === 0) {
     return (
@@ -48,16 +60,10 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
   );
 
   return (
-    <div className="border rounded-xl overflow-hidden flex flex-col min-h-0">
-      <div className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-3 bg-background-surface border-b text-sm text-text-secondary shrink-0">
-        <span>{t('sales.paymentDialog.treatments.treatment')}</span>
-        <span className="w-24 text-end">
-          {t('sales.paymentDialog.treatments.price')}
-        </span>
-        <span className="w-16 text-end">
-          {t('sales.paymentDialog.treatments.quantity')}
-        </span>
-      </div>
+    <div
+      className="border rounded-xl overflow-hidden flex flex-col min-h-0"
+      dir={isRtl ? 'rtl' : 'ltr'}
+    >
       <div
         className="overflow-y-auto min-h-0"
         style={{
@@ -67,40 +73,96 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
           maxHeight: `${maxBodyHeight}px`
         }}
       >
-        {props.treatments.map((treatment) => (
-          <div
-            key={treatment.id}
-            className="grid grid-cols-[1fr_auto_auto] gap-4 items-center px-4 hover:bg-background-surface/50 transition-colors border-b border-border-subtle last:border-b-0"
-            style={{ minHeight: `${TREATMENT_ROW_HEIGHT}px` }}
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <PillIcon
-                className="size-5 text-text-secondary shrink-0"
-                weight="duotone"
-              />
-              <TruncateText className="text-text-primary text-sm">
-                {treatment.treatmentName}
-              </TruncateText>
-            </div>
-            <span className="text-text-primary text-sm font-medium w-24 text-end">
-              {formatCurrency(parseNumeric(treatment.effectivePrice))}
-            </span>
-            <span className="text-text-primary text-sm font-medium w-16 text-end tabular-nums">
-              {treatment.quantity}
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-3 bg-background-surface border-t text-sm font-medium shrink-0">
-        <span className="text-text-primary">
-          {t('sales.paymentDialog.treatments.total')}
-        </span>
-        <span className="text-text-primary w-24 text-end">
-          {formatCurrency(total)}
-        </span>
-        <span className="text-text-primary w-16 text-end tabular-nums">
-          {totalQuantity}
-        </span>
+        <table className="w-full border-collapse caption-bottom text-sm">
+          <thead className="sticky top-0 z-[1] bg-background-surface">
+            <tr className="border-b border-border-subtle">
+              <th
+                scope="col"
+                className={`${pad} py-3 text-start font-normal text-text-secondary align-middle`}
+              >
+                {t('sales.paymentDialog.treatments.treatment')}
+              </th>
+              <th
+                scope="col"
+                className={`${pad} py-3 font-normal text-text-secondary tabular-nums ${qtyCol}`}
+              >
+                {t('sales.paymentDialog.treatments.quantity')}
+              </th>
+              <th
+                scope="col"
+                className={`${pad} py-3 font-normal text-text-secondary ${priceCol}`}
+              >
+                {t('sales.paymentDialog.treatments.price')}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {props.treatments.map((treatment) => (
+              <tr
+                key={treatment.id}
+                className="border-b border-border-subtle last:border-b-0 hover:bg-background-surface/50 transition-colors"
+                style={{ height: `${TREATMENT_ROW_HEIGHT}px` }}
+              >
+                <td
+                  className={`${pad} align-middle min-w-0 max-w-0 text-start`}
+                >
+                  {/*
+                    Inner flex stays dir=ltr so the SVG is not mirrored.
+                    RTL: justify-end + [text][pill] → pill is rightmost = prefix when reading RTL (start of line).
+                    LTR: justify-start + [text][pill] → pill after text as usual.
+                  */}
+                  <div
+                    className={`flex min-w-0 items-center gap-3 ${
+                      isRtl ? 'justify-end' : 'justify-start'
+                    }`}
+                    dir="ltr"
+                  >
+                    <TruncateText className="min-w-0 text-sm text-text-primary">
+                      {treatment.treatmentName}
+                    </TruncateText>
+                    <PillIcon
+                      className="size-5 shrink-0 text-text-secondary [transform:none]"
+                      weight="duotone"
+                    />
+                  </div>
+                </td>
+                <td
+                  className={`${pad} text-sm font-medium text-text-primary ${qtyCol}`}
+                >
+                  <span dir="ltr" className="tabular-nums">
+                    {treatment.quantity}
+                  </span>
+                </td>
+                <td
+                  className={`${pad} text-sm font-medium text-text-primary ${priceCol}`}
+                >
+                  <span dir="ltr">
+                    {formatCurrency(parseNumeric(treatment.effectivePrice))}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="sticky bottom-0 z-[1] bg-background-surface">
+            <tr className="border-t border-border-subtle">
+              <td
+                className={`${pad} py-3 font-medium text-text-primary align-middle`}
+              >
+                {t('sales.paymentDialog.treatments.total')}
+              </td>
+              <td
+                className={`${pad} py-3 font-medium text-text-primary tabular-nums ${qtyCol}`}
+              >
+                <span dir="ltr">{totalQuantity}</span>
+              </td>
+              <td
+                className={`${pad} py-3 font-medium text-text-primary ${priceCol}`}
+              >
+                <span dir="ltr">{formatCurrency(total)}</span>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
     </div>
   );

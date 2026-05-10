@@ -74,6 +74,7 @@ interface StockSearch extends FilteredTabSearch<StockTabFilter> {
 
 interface ReservationsSearch {
   dentistId?: string;
+  date?: string;
 }
 
 const FAMILIES_CONVEX_MAX_LIMIT = 100;
@@ -136,14 +137,55 @@ function serializedFilterFromUrl(filterParam?: string): string | undefined {
   return root ? serializeFilterForBackend(root) : undefined;
 }
 
-function getDateRangeAroundToday(): { start: string; end: string } {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+function parseCalendarDaySearchDate(value?: string): Date | null {
+  if (!value) {
+    return null;
+  }
+
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) {
+    return null;
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
+function getDateRangeAroundDate(value?: string): {
+  start: string;
+  end: string;
+} {
+  const referenceDate = parseCalendarDaySearchDate(value) ?? new Date();
+  const start = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate()
+  );
   start.setDate(start.getDate() - 7);
-  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const end = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate()
+  );
   end.setDate(end.getDate() + 30);
 
   return { start: start.toISOString(), end: end.toISOString() };
+}
+
+function getDateRangeAroundToday(): { start: string; end: string } {
+  return getDateRangeAroundDate();
 }
 
 function getTodayVisitsReferenceTimestampMs(
@@ -379,7 +421,7 @@ export function warmReservationsRouteData(
   queryClient: QueryClient,
   search: ReservationsSearch
 ): Promise<void> {
-  const range = getDateRangeAroundToday();
+  const range = getDateRangeAroundDate(search.date);
 
   return prefetchRouteQueries([
     createPrefetchTask(queryClient, visitQueries.list(range)),
@@ -798,7 +840,8 @@ export async function warmRouteDataForPath(
     case '/reservations':
       await warmReservationsRouteData(queryClient, {
         dentistId:
-          typeof search.dentistId === 'string' ? search.dentistId : undefined
+          typeof search.dentistId === 'string' ? search.dentistId : undefined,
+        date: typeof search.date === 'string' ? search.date : undefined
       });
 
       return;

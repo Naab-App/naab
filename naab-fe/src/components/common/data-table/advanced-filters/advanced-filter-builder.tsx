@@ -283,8 +283,14 @@ function FilterBuilderContent(
       return;
     }
 
+    // Dialog closes synchronously after onConfirm; close the popover first so
+    // onDialogClose/showTemporarilyHidden does not reveal the panel again.
+    props.onClose?.();
+
     deleteMutation.mutate(savedFilter.id, {
-      onSuccess: clearAndCloseFilter,
+      onSuccess: () => {
+        props.advancedFilters.clearAll();
+      },
       onError: () => {
         toast.error(t('common.advancedFilter.deleteSavedFilterDialog.failed'));
       }

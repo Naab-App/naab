@@ -3,6 +3,7 @@ import {
   type AppBackgroundRoutePath,
   defaultBackgroundSearchForPath
 } from '@/lib/routing/app-route-data-warmers';
+import { handleRecoverableAssetLoadError } from '@/utils/core/asset-reload-recovery';
 import { isConnectionWarmupAllowed } from '@/utils/core/connection-warmup';
 import { isDashboardPath, normalizePathname } from '@/utils/core/pathname';
 import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
@@ -127,7 +128,7 @@ export function waitForRouteModuleWarmupSlot(
 async function preloadAppRoutePageModule(path: AppBackgroundRoutePath) {
   const loadPageModule = appRoutePageModuleLoaders[path];
 
-  await loadPageModule().catch(() => undefined);
+  await loadPageModule().catch(handleRecoverableAssetLoadError);
 }
 
 export function createRouteModuleWarmupRunner() {
@@ -196,7 +197,7 @@ export function createRouteModuleWarmupRunner() {
             to: path,
             search
           })
-        ).catch(() => undefined);
+        ).catch(handleRecoverableAssetLoadError);
         await preloadAppRoutePageModule(path);
       }
 

@@ -11,8 +11,9 @@ import {
 import { getContrastForeground } from '@/utils/common/apply-preferences';
 import { cn } from '@/utils/common/cn';
 
-const AVATAR_COLOR = 'bg-primary text-primary-foreground';
-const AVATAR_COLOR_SOFT = 'bg-primary/10 text-primary ring-1 ring-primary/20';
+/** `!text-*` so menu/popover `[&_span]:text-inherit` cannot override fallback color. */
+const AVATAR_COLOR = 'bg-primary !text-primary-foreground';
+const AVATAR_COLOR_SOFT = 'bg-primary/10 !text-primary ring-1 ring-primary/20';
 
 export function getAvatarColorFromName(_name: string): string {
   return AVATAR_COLOR;

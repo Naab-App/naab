@@ -3,6 +3,7 @@ import {
   waitForLargestContentfulPaintOrTimeout,
   waitForRouteModuleWarmupSlot
 } from '@/lib/routing/route-module-warmers';
+import { handleRecoverableAssetLoadError } from '@/utils/core/asset-reload-recovery';
 
 export interface AppAssetManifestEntry {
   href: string;
@@ -87,7 +88,7 @@ function readLoadedResourceHrefs(): Set<string> {
 
 async function fetchJson(href: string): Promise<unknown> {
   const response = await fetch(href, {
-    cache: 'force-cache',
+    cache: 'no-cache',
     credentials: 'same-origin'
   });
 
@@ -99,10 +100,16 @@ async function fetchJson(href: string): Promise<unknown> {
 }
 
 async function fetchAsset(href: string): Promise<unknown> {
-  return await fetch(href, {
+  const response = await fetch(href, {
     cache: 'force-cache',
     credentials: 'same-origin'
   });
+
+  if (!response.ok) {
+    throw new Error(`Asset warmup failed for ${href}: ${response.status}`);
+  }
+
+  return response;
 }
 
 export function createAppAssetWarmupRunner() {
@@ -175,7 +182,7 @@ export function createAppAssetWarmupRunner() {
         }
 
         warmedHrefs.add(normalizedHref);
-        await loadAsset(asset.href).catch(() => undefined);
+        await loadAsset(asset.href).catch(handleRecoverableAssetLoadError);
       }
 
       sessionAssetWarmupComplete = true;
