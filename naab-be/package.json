@@ -6,7 +6,9 @@
   "scripts": {
     "auth:keys": "bun scripts/generate-auth-keys.mjs",
     "env:sync": "bun scripts/sync-convex-env.mjs",
+    "version:backend": "bun scripts/write-backend-version.mjs",
     "dev": "bun scripts/convex-cli.mjs dev",
+    "deploy": "bun scripts/convex-cli.mjs deploy",
     "codegen": "bun scripts/convex-cli.mjs codegen",
     "check": "tsc --noEmit --pretty",
     "build": "bun run check",

@@ -1963,6 +1963,10 @@
     },
     "profile": {
       "appUpdate": "App update",
+      "backendVersion": "Backend version",
+      "backendVersionLoading": "Checking backend version...",
+      "backendVersionError": "FE loaded - backend version request failed",
+      "backendVersionUnavailable": "FE loaded - backend version unavailable",
       "fullName": "Full name",
       "userId": "User ID",
       "email": "Email",
@@ -1971,6 +1975,7 @@
       "copy": "Copy",
       "idCopied": "User ID copied to clipboard",
       "emailCopied": "Email copied to clipboard",
+      "backendVersionCopied": "Backend version copied to clipboard",
       "changePhoto": "Change photo",
       "noName": "No name set",
       "roles": {

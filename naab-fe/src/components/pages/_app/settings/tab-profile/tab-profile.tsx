@@ -21,6 +21,17 @@ export function TabProfile(props: TabProfileProps) {
     : props.profile.hasPassword
       ? t('settings.password.changeAction')
       : t('settings.password.setAction');
+  const backendVersionValue =
+    props.profile.backendVersionStatus === 'ready'
+      ? props.profile.backendVersion
+      : props.profile.backendVersionStatus === 'loading'
+        ? t('settings.profile.backendVersionLoading')
+        : props.profile.backendVersionStatus === 'error'
+          ? t('settings.profile.backendVersionError')
+          : t('settings.profile.backendVersionUnavailable');
+  const canCopyBackendVersion =
+    props.profile.backendVersionStatus === 'ready' &&
+    !!props.profile.backendVersion;
 
   return (
     <div className="flex flex-col">
@@ -68,6 +79,22 @@ export function TabProfile(props: TabProfileProps) {
                 label: t('settings.profile.copy'),
                 onClick: props.profile.handleCopyEmail,
                 variant: props.profile.isEmailCopied ? 'success' : 'outline',
+                className: COPY_CONTROL_TRANSITION_CLASSNAME
+              }
+            : undefined
+        }
+      />
+      <ProfileRow
+        label={t('settings.profile.backendVersion')}
+        value={backendVersionValue}
+        action={
+          canCopyBackendVersion
+            ? {
+                label: t('settings.profile.copy'),
+                onClick: props.profile.handleCopyBackendVersion,
+                variant: props.profile.isBackendVersionCopied
+                  ? 'success'
+                  : 'outline',
                 className: COPY_CONTROL_TRANSITION_CLASSNAME
               }
             : undefined
