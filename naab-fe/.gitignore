@@ -1,0 +1,20 @@
+# VS Code Counter extension output
+.VSCodeCounter
+
+node_modules
+.DS_Store
+.eslintcache
+dist
+dist-ssr
+*.local
+count.txt
+lighthouse-*.json
+preview.*.log
+tsc-err*.txt
+tsc-out.txt
+.env
+.nitro
+.tanstack
+.wrangler
+.cursor/**
+!.cursor/*.log

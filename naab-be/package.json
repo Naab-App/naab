@@ -1,0 +1,44 @@
+{
+  "name": "naab-be-convex",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "auth:keys": "bun scripts/generate-auth-keys.mjs",
+    "env:sync": "bun scripts/sync-convex-env.mjs",
+    "dev": "bun scripts/convex-cli.mjs dev",
+    "codegen": "bun scripts/convex-cli.mjs codegen",
+    "check": "tsc --noEmit --pretty",
+    "build": "bun run check",
+    "test": "vitest run --testTimeout=20000",
+    "seed:rbac": "bun scripts/convex-cli.mjs run --push internal/rbac:seed \"{}\"",
+    "selfhost:up": "docker compose up -d --build",
+    "selfhost:logs": "docker compose logs -f backend",
+    "selfhost:down": "docker compose down",
+    "selfhost:admin-key": "docker compose exec backend ./generate_admin_key.sh",
+    "selfhost:psql": "docker compose exec postgres psql -U convex -d convex_self_hosted"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.15",
+    "convex-test": "^0.0.49",
+    "vitest": "^4.1.4"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@auth/core": "0.37.0",
+    "@aws-sdk/client-s3": "^3.1044.0",
+    "@aws-sdk/client-sesv2": "^3.1032.0",
+    "@aws-sdk/s3-request-presigner": "^3.1044.0",
+    "@convex-dev/auth": "^0.0.91",
+    "@naab/shared": "workspace:*",
+    "@oslojs/crypto": "^1.0.1",
+    "@oslojs/encoding": "^1.1.0",
+    "convex": "^1.35.1",
+    "convex-helpers": "^0.1.114",
+    "jose": "^6.2.2",
+    "lucia": "^3.2.2",
+    "xlsx": "^0.18.5"
+  }
+}

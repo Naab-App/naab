@@ -1,1 +1,0 @@
-This mentioned component is too big, let's divide it into smaller components, we need to have a folder with the parent's component's name, and the smaller components being inside, and the main component would only be for calling these subcomponents.

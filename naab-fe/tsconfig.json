@@ -1,0 +1,55 @@
+{
+  "include": [
+    "src/vite-env.d.ts",
+    "src/lib/**/*.ts",
+    "src/lib/**/*.tsx",
+    "src/components/**/*.ts",
+    "src/components/**/*.tsx",
+    "src/config/**/*.ts",
+    "src/constants/**/*.ts",
+    "src/hooks/**/*.ts",
+    "src/hooks/**/*.tsx",
+    "src/pages/**/*.ts",
+    "src/pages/**/*.tsx",
+    "src/routes/**/*.ts",
+    "src/routes/**/*.tsx",
+    "src/utils/**/*.ts",
+    "src/@types/common/**/*.ts",
+    "src/@types/core/**/*.ts",
+    "src/@types/pages/**/*.ts",
+    "src/@types/generated/permissions.ts",
+    "src/stores/**/*.ts",
+    "src/schemas/**/*.ts",
+    "src/integrations/**/*.ts",
+    "src/integrations/**/*.tsx",
+    "src/main.tsx",
+    "src/auth-main.tsx",
+    "eslint.config.js",
+    "prettier.config.js",
+    "vite.config.js"
+  ],
+  "exclude": ["node_modules", ".opencode"],
+
+  "compilerOptions": {
+    "target": "ES2022",
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "@types/bun"],
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "paths": {
+      "@convex-be/*": ["./convex-dist/convex/*"],
+      "@/*": ["./src/*"],
+      "sonner": ["./src/components/ui/sonner.tsx"],
+      "sonner-original": ["./node_modules/sonner/dist/index.d.ts"]
+    }
+  }
+}

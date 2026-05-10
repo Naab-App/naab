@@ -1,0 +1,11 @@
+.git
+.convex
+node_modules
+coverage
+dist
+out
+*.tgz
+*.log
+.env
+.env.*
+!.env.example

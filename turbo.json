@@ -1,0 +1,69 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": [".env*", "naab-fe/.env*", "naab-be/.env*"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": [],
+      "env": ["VITE_*"]
+    },
+    "naab-fe#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": ["dist/**"],
+      "env": ["VITE_*"]
+    },
+    "check": {
+      "dependsOn": ["^check"],
+      "outputs": []
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "naab-fe#preview": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "persistent": true,
+      "env": ["VITE_*"]
+    },
+    "codegen": {
+      "cache": false
+    },
+    "emit:convex-types": {
+      "cache": false,
+      "outputs": ["convex-dist/**"]
+    },
+    "sync:convex": {
+      "cache": false,
+      "outputs": ["convex/**", "convex-dist/**"]
+    },
+    "env:sync": {
+      "cache": false
+    },
+    "seed:rbac": {
+      "cache": false
+    },
+    "selfhost:up": {
+      "cache": false
+    },
+    "selfhost:logs": {
+      "cache": false,
+      "persistent": true
+    },
+    "selfhost:down": {
+      "cache": false
+    },
+    "selfhost:admin-key": {
+      "cache": false
+    },
+    "selfhost:psql": {
+      "cache": false
+    }
+  }
+}
