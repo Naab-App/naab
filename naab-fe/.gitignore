@@ -6,6 +6,7 @@ node_modules
 .eslintcache
 dist
 dist-ssr
+convex-dist
 *.local
 count.txt
 lighthouse-*.json
