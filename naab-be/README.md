@@ -37,8 +37,7 @@ The required runtime values are:
 - `CONVEX_SITE_ORIGIN`
 - `CONVEX_SITE_URL`
 - `INSTANCE_SECRET`
-- SES email credentials (`AWS_SES_*`), Google OAuth, and JWT/JWKS function values listed below
-  (**no** S3 or other object-storage bucket variables - uploads use Convex `_storage`)
+- SES email credentials (`AWS_SES_*`), Google OAuth, JWT/JWKS, **and S3 credentials** for presigned uploads (`AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`; optional `S3_PUBLIC_URL_BASE`) — see **Convex function environment** below
 
 Most other Compose values, such as local ports, Docker image tags, logging, and
 dashboard URL, have defaults in `docker-compose.yml` and do not need to be in
@@ -60,6 +59,24 @@ The services are available at:
 The Compose file intentionally exposes Postgres on host port `5433` so it does
 not collide with a PostgreSQL service installed on Windows at `5432`. Inside
 Docker, Convex connects to Postgres on `postgres:5432`.
+
+### Production Docker (RDS or managed Postgres)
+
+For a host that uses **external Postgres** (for example AWS RDS), use
+`docker-compose.prod.yml`: it runs only the **backend** container (no bundled Postgres
+or dashboard). From `naab-be`:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+```
+
+Or from the monorepo root: `bun run compose:up:prod`.
+
+`POSTGRES_URL` must be a **cluster URL without a database path** (Convex derives the DB name from `INSTANCE_NAME`). For RDS, create a matching database name if needed, or set `INSTANCE_NAME` so it matches an existing DB (for example `convex-self-hosted` → `convex_self_hosted`).
+
+Use public `CONVEX_CLOUD_ORIGIN` / `CONVEX_SITE_ORIGIN` values that match how clients reach this host (for a first test, `http://<ec2-public-ip>:3210` and `:3211`).
+
+**TLS to RDS:** Prefer `sslmode=require` with the RDS CA bundle trusted by the Convex container. The stock image may not trust Amazon RDS CAs; if Postgres TLS verification fails (`UnknownIssuer`), either mount the [RDS combined CA bundle](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html) and configure the backend to use it, or—for **non-production only**—use a custom DB parameter group with `rds.force_ssl = 0` and `sslmode=disable` plus `DO_NOT_REQUIRE_SSL=1` in Compose.
 
 ### Self-hosted deployment: logs and health checks
 
@@ -110,13 +127,11 @@ backend. The Convex CLI rejects mixed cloud and self-hosted deployment config.
 
 ### Convex function environment
 
-All **binary uploads** (patient attachments, avatars/logos/stock images, exports,
-bug-report replays) use Convex **`_storage`**. There is **no** S3 (or R2/MinIO)
-bucket configuration or S3 presigned URL flow in this backend - files stay on the
-Convex deployment.
+**File storage —** User-facing uploads (patient attachments, clinic images, stock images, avatars, bug-report replays, etc.) go through **Amazon S3** (`convex/lib/s3.ts`, presigned `PUT` from the browser). Configure `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY` on the Convex deployment (via `bun run env:sync` from `.env`). Set **`S3_PUBLIC_URL_BASE`** if you serve objects through a stable HTTPS base URL (CDN virtual host, CloudFront, etc.); otherwise public URLs for those keys may be absent. **SES** uses separate **`AWS_SES_*`** keys for email only.
 
-Transactional email uses **Amazon SES** only (`AWS_SES_*`). Those credentials are
-unrelated to file storage.
+Some features (for example **export job** artifacts) may still use Convex built-in **`_storage`**.
+
+Transactional email uses **Amazon SES** only (`AWS_SES_*`).
 
 Function values in `.env` are **not** applied to your Convex deployment until
 you sync them. After creating or editing `.env`, run:
@@ -126,7 +141,7 @@ bun run env:sync
 ```
 
 That syncs only the function-level keys used by this app, including
-`SITE_URL`, `CONVEX_SITE_URL`, SES, Google OAuth, and JWT/JWKS.
+`SITE_URL`, `CONVEX_SITE_URL`, SES, S3 (`AWS_REGION`, `AWS_S3_BUCKET`, S3 credentials, optional `S3_PUBLIC_URL_BASE`), Google OAuth, and JWT/JWKS.
 `SITE_URL` is the **frontend** origin (for example where Vite runs); without it,
 `@convex-dev/auth` throws during email/password sign-up when building OTP
 redirect URLs — the Convex client surfaces that as an unhelpful "Server Error".
@@ -163,6 +178,7 @@ This auth slice expects these environment variables to be set on the Convex depl
 - `NAAB_PUBLIC_APP_URL`
 - `NOTION_BUG_REPORTS_TOKEN`
 - `NOTION_BUG_REPORTS_DATABASE_ID`
+- `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL_BASE` (optional; S3 uploads — see **Convex function environment** above)
 
 `CONVEX_SITE_URL`, `SITE_URL`, and frontend `VITE_*` URLs live in `.env` for the
 self-hosted setup; **`SITE_URL` and `CONVEX_SITE_URL` must be applied to the
@@ -185,8 +201,8 @@ bunx convex env set JWT_PRIVATE_KEY "..."
 bunx convex env set JWKS '...'
 ```
 
-Reuse the AWS SES values from the legacy `naab-be` backend **for email only**
-(S3/object storage is not used here - files live in Convex `_storage`):
+Reuse the AWS SES values from the legacy `naab-be` backend **for email** (`AWS_SES_*`).
+S3 uses **`AWS_ACCESS_KEY_ID`** / **`AWS_SECRET_ACCESS_KEY`** (and `AWS_REGION`, `AWS_S3_BUCKET`) — separate from SES credential names.
 
 ```bash
 bunx convex env set AWS_SES_REGION "..."

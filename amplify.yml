@@ -9,6 +9,7 @@ applications:
             - 'curl -fsSL https://bun.sh/install | bash'
             - 'export BUN_INSTALL="$HOME/.bun"'
             - 'export PATH="$BUN_INSTALL/bin:$PATH"'
+            - rm -rf node_modules naab-fe/node_modules packages/*/node_modules
             - bun install --frozen-lockfile
         build:
           commands:
@@ -19,5 +20,5 @@ applications:
           - '**/*'
       cache:
         paths:
-          - node_modules/**/*
+          - ~/.bun/install/cache/**/*
           - .turbo/**/*

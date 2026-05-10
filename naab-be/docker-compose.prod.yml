@@ -1,0 +1,44 @@
+# Production-style stack: self-hosted Convex only, external Postgres (e.g. RDS).
+# Usage: docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+#
+# Required in .env: POSTGRES_URL (RDS with sslmode=require), INSTANCE_SECRET,
+# CONVEX_CLOUD_ORIGIN, CONVEX_SITE_ORIGIN (your public https origins), etc.
+# For RDS, keep DO_NOT_REQUIRE_SSL unset or 0 (default below).
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        CONVEX_BACKEND_IMAGE: ${CONVEX_BACKEND_IMAGE:-ghcr.io/get-convex/convex-backend:latest}
+    restart: unless-stopped
+    ports:
+      - "${CONVEX_PORT:-3210}:3210"
+      - "${CONVEX_SITE_PORT:-3211}:3211"
+    volumes:
+      - convex_data:/convex/data
+    environment:
+      POSTGRES_URL: ${POSTGRES_URL:?Set POSTGRES_URL in .env}
+      DO_NOT_REQUIRE_SSL: ${DO_NOT_REQUIRE_SSL:-0}
+      INSTANCE_NAME: ${INSTANCE_NAME:-convex-self-hosted}
+      INSTANCE_SECRET: ${INSTANCE_SECRET:?Set INSTANCE_SECRET in .env}
+      CONVEX_CLOUD_ORIGIN: ${CONVEX_CLOUD_ORIGIN:?Set CONVEX_CLOUD_ORIGIN in .env}
+      CONVEX_SITE_ORIGIN: ${CONVEX_SITE_ORIGIN:?Set CONVEX_SITE_ORIGIN in .env}
+      DISABLE_BEACON: ${DISABLE_BEACON:-true}
+      DISABLE_METRICS_ENDPOINT: ${DISABLE_METRICS_ENDPOINT:-true}
+      REDACT_LOGS_TO_CLIENT: ${REDACT_LOGS_TO_CLIENT:-true}
+      RUST_LOG: ${RUST_LOG:-info}
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -fsS http://localhost:3210/version >/dev/null || exit 1",
+        ]
+      interval: 5s
+      start_period: 10s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  convex_data:

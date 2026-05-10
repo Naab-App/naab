@@ -25,7 +25,14 @@ const deploymentEnvKeys = new Set([
   'NOTION_BUG_REPORTS_TOKEN',
   'NOTION_BUG_REPORTS_DATABASE_ID',
   'JWT_PRIVATE_KEY',
-  'JWKS'
+  'JWKS',
+  // Presigned S3 uploads + optional public URLs (convex/lib/s3.ts). SES uses
+  // AWS_SES_* only; these are separate credentials for object storage.
+  'AWS_REGION',
+  'AWS_S3_BUCKET',
+  'AWS_ACCESS_KEY_ID',
+  'AWS_SECRET_ACCESS_KEY',
+  'S3_PUBLIC_URL_BASE'
 ]);
 
 let source;

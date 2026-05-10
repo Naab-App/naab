@@ -7,6 +7,14 @@ node_modules/
 !.env.example
 *.log
 *.tsbuildinfo
+naab-be/.aws-provision-state.json
+naab-be/.env.ec2.sync
+naab-be/scripts/aws-ec2-dotenv.bootstrap
+naab-be/scripts/naab-ssm-params.json
+naab-be/scripts/naab-ssm-restart.json
+naab-be/scripts/naab-ssm-psql.json
+naab-be/scripts/bootstrap-ec2-alb.env
+naab-be/scripts/tmplog.json
 .DS_Store
 dist/
 coverage/
