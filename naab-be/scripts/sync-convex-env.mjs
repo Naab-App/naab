@@ -1,36 +1,43 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
-const projectRoot = path.resolve(scriptDir, '..');
-const sourceFile = path.resolve(projectRoot, process.argv[2] ?? '.env');
+const projectRoot = path.resolve(scriptDir, "..");
+const sourceFile = path.resolve(projectRoot, process.argv[2] ?? ".env");
 
 const deploymentEnvKeys = new Set([
   // Required by @convex-dev/auth for email/OTP magic-link base URL (see
   // redirects.ts `siteUrl()`), and for JWT issuer / OAuth (CONVEX_SITE_URL).
-  'SITE_URL',
-  'CONVEX_SITE_URL',
-  'AWS_SES_REGION',
-  'AWS_SES_ACCESS_KEY_ID',
-  'AWS_SES_SECRET_ACCESS_KEY',
-  'AWS_SES_FROM_EMAIL',
-  'AUTH_GOOGLE_ID',
-  'AUTH_GOOGLE_SECRET',
-  'GOOGLE_CLIENT_ID',
-  'GOOGLE_CLIENT_SECRET',
-  'NAAB_PUBLIC_APP_URL',
-  'NOTION_BUG_REPORTS_TOKEN',
-  'NOTION_BUG_REPORTS_DATABASE_ID',
-  'JWT_PRIVATE_KEY',
-  'JWKS'
+  "SITE_URL",
+  "CONVEX_SITE_URL",
+  "AWS_SES_REGION",
+  "AWS_SES_ACCESS_KEY_ID",
+  "AWS_SES_SECRET_ACCESS_KEY",
+  "AWS_SES_FROM_EMAIL",
+  "AUTH_GOOGLE_ID",
+  "AUTH_GOOGLE_SECRET",
+  "GOOGLE_CLIENT_ID",
+  "GOOGLE_CLIENT_SECRET",
+  "NAAB_PUBLIC_APP_URL",
+  "NOTION_BUG_REPORTS_TOKEN",
+  "NOTION_BUG_REPORTS_DATABASE_ID",
+  "JWT_PRIVATE_KEY",
+  "JWKS",
+  // Presigned S3 uploads + optional public URLs (convex/lib/s3.ts). SES uses
+  // AWS_SES_* only; these are separate credentials for object storage.
+  "AWS_REGION",
+  "AWS_S3_BUCKET",
+  "AWS_ACCESS_KEY_ID",
+  "AWS_SECRET_ACCESS_KEY",
+  "S3_PUBLIC_URL_BASE",
 ]);
 
 let source;
 try {
-  source = readFileSync(sourceFile, 'utf8');
+  source = readFileSync(sourceFile, "utf8");
 } catch (error) {
   console.error(`Could not read ${path.relative(projectRoot, sourceFile)}.`);
   throw error;
@@ -54,30 +61,37 @@ for (const line of source.split(/\r?\n/)) {
 
 if (selectedLines.length === 0) {
   console.error(
-    `No Convex function env vars found in ${path.relative(projectRoot, sourceFile)}.`
+    `No Convex function env vars found in ${path.relative(projectRoot, sourceFile)}.`,
   );
   process.exit(1);
 }
 
-const tempDir = mkdtempSync(path.join(tmpdir(), 'naab-convex-env-'));
-const tempFile = path.join(tempDir, 'env');
+const tempDir = mkdtempSync(path.join(tmpdir(), "naab-convex-env-"));
+const tempFile = path.join(tempDir, "env");
 
 try {
-  writeFileSync(tempFile, `${selectedLines.join('\n')}\n`, 'utf8');
+  writeFileSync(tempFile, `${selectedLines.join("\n")}\n`, "utf8");
   console.log(
     `Syncing Convex function env from ${path.relative(
       projectRoot,
-      sourceFile
-    )}: ${selectedKeys.join(', ')}`
+      sourceFile,
+    )}: ${selectedKeys.join(", ")}`,
   );
 
   const result = spawnSync(
     process.execPath,
-    [path.join(scriptDir, 'convex-cli.mjs'), 'env', 'set', '--from-file', tempFile, '--force'],
+    [
+      path.join(scriptDir, "convex-cli.mjs"),
+      "env",
+      "set",
+      "--from-file",
+      tempFile,
+      "--force",
+    ],
     {
       cwd: projectRoot,
-      stdio: 'inherit'
-    }
+      stdio: "inherit",
+    },
   );
 
   if (result.error) {

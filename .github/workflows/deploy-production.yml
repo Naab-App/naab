@@ -1,0 +1,70 @@
+name: Deploy Frontend Production
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "naab-fe/**"
+      - "packages/shared/**"
+      - "package.json"
+      - "bun.lock"
+      - "amplify.yml"
+      - ".github/workflows/deploy-production.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-production-deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-central-1
+  AMPLIFY_APP_ID: d5h9wyfufyrqw
+  AMPLIFY_BRANCH: main
+
+jobs:
+  deploy:
+    name: Trigger Amplify production build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Start Amplify build
+        id: amplify
+        run: |
+          set -euo pipefail
+
+          job_id="$(aws amplify start-job \
+            --app-id "$AMPLIFY_APP_ID" \
+            --branch-name "$AMPLIFY_BRANCH" \
+            --job-type RELEASE \
+            --query 'jobSummary.jobId' \
+            --output text)"
+
+          for _ in $(seq 1 60); do
+            status="$(aws amplify get-job \
+              --app-id "$AMPLIFY_APP_ID" \
+              --branch-name "$AMPLIFY_BRANCH" \
+              --job-id "$job_id" \
+              --query 'job.summary.status' \
+              --output text)"
+
+            echo "Amplify deployment status: $status"
+            case "$status" in
+              SUCCEED) exit 0 ;;
+              FAILED|CANCELLED) exit 1 ;;
+            esac
+
+            sleep 5
+          done
+
+          echo "Timed out waiting for Amplify deployment"
+          exit 1

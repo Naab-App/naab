@@ -14,6 +14,7 @@
     "sync:convex": "turbo run sync:convex --filter=naab-fe",
     "compose": "bun run --cwd naab-be compose:up",
     "compose:up": "bun run --cwd naab-be compose:up",
+    "compose:up:prod": "bun run --cwd naab-be compose:up:prod",
     "compose:logs": "bun run --cwd naab-be compose:logs",
     "compose:down": "bun run --cwd naab-be compose:down",
     "compose:admin-key": "bun run --cwd naab-be compose:admin-key",

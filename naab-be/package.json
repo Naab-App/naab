@@ -13,6 +13,7 @@
     "test": "vitest run --testTimeout=20000",
     "seed:rbac": "bun scripts/convex-cli.mjs run --push internal/rbac:seed \"{}\"",
     "compose:up": "docker compose up -d --build",
+    "compose:up:prod": "docker compose -f docker-compose.prod.yml up -d --build",
     "compose:logs": "docker compose logs -f backend",
     "compose:down": "docker compose down",
     "compose:admin-key": "docker compose exec backend ./generate_admin_key.sh",
