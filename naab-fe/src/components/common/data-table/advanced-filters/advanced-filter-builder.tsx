@@ -11,8 +11,10 @@ import {
   TrashIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { FilterGroupContent } from '@/components/common/data-table/advanced-filters/filter-group-content';
 import { SavedFiltersList } from '@/components/common/data-table/advanced-filters/saved-filters-list';
+import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import { SaveFilterDialog } from '@/components/dialogts/common/save-filter-dialog/save-filter-dialog';
 import { Button } from '@/components/ui/button';
 import { DrawerFooter } from '@/components/ui/drawer';
@@ -149,6 +151,7 @@ function FilterBuilderContent(
 ) {
   const { t } = useTranslation();
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const root = useAdvancedFiltersSelector(
     props.advancedFilters,
     (snapshot) => snapshot.root
@@ -184,6 +187,7 @@ function FilterBuilderContent(
       );
     }
   });
+  const deleteMutation = savedFiltersHooks.useDeleteSavedFilter();
 
   const isSaving = createMutation.isPending || updateMutation.isPending;
   const canSave = feature && root.items.length > 0;
@@ -200,6 +204,21 @@ function FilterBuilderContent(
 
   function handleSaveDialogOpen() {
     handleSaveDialogOpenChange(true);
+  }
+
+  function handleDeleteDialogOpenChange(open: boolean) {
+    setDeleteDialogOpen(open);
+    if (open) {
+      props.onDialogOpen?.();
+
+      return;
+    }
+    props.onDialogClose?.();
+  }
+
+  function clearAndCloseFilter() {
+    props.onClose?.();
+    setTimeout(() => props.advancedFilters.clearAll(), 200);
   }
 
   const handleSave = (name: string) => {
@@ -250,8 +269,26 @@ function FilterBuilderContent(
   };
 
   const handleRemoveFilter = () => {
-    props.onClose?.();
-    setTimeout(() => props.advancedFilters.clearAll(), 200);
+    if (savedFilter) {
+      handleDeleteDialogOpenChange(true);
+
+      return;
+    }
+
+    clearAndCloseFilter();
+  };
+
+  const handleDeleteSavedFilter = () => {
+    if (!savedFilter) {
+      return;
+    }
+
+    deleteMutation.mutate(savedFilter.id, {
+      onSuccess: clearAndCloseFilter,
+      onError: () => {
+        toast.error(t('common.advancedFilter.deleteSavedFilterDialog.failed'));
+      }
+    });
   };
 
   useLayoutEffect(() => {
@@ -286,6 +323,16 @@ function FilterBuilderContent(
       props.onDialogClose?.();
     };
   }, [props.onDialogClose, saveDialogOpen]);
+
+  useEffect(() => {
+    if (!deleteDialogOpen) {
+      return;
+    }
+
+    return () => {
+      props.onDialogClose?.();
+    };
+  }, [deleteDialogOpen, props.onDialogClose]);
 
   return (
     <form
@@ -367,6 +414,20 @@ function FilterBuilderContent(
         initialName={savedFilter?.name}
         isLoading={isSaving}
         onSave={handleSave}
+      />
+      <DeleteConfirmationDialog
+        open={deleteDialogOpen && savedFilter !== null}
+        onOpenChange={handleDeleteDialogOpenChange}
+        title={t('common.advancedFilter.deleteSavedFilterDialog.title')}
+        description={
+          savedFilter
+            ? t('common.advancedFilter.deleteSavedFilterDialog.description', {
+                name: savedFilter.name
+              })
+            : undefined
+        }
+        isLoading={deleteMutation.isPending}
+        onConfirm={handleDeleteSavedFilter}
       />
     </form>
   );

@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import type { PatientSummaryListResponse } from '@/lib/convex/data/patients/types';
 import { useQueries } from '@tanstack/react-query';
-
-const PATIENT_SUMMARY_LIST_LIMIT = 100;
+import { CREATE_VISIT_DIALOG_PATIENT_SUMMARY_LIMIT } from '@/constants/core/create-visit-dialog';
 
 export function usePatientSummaryList(
   search: string | undefined,
@@ -26,7 +25,7 @@ export function usePatientSummaryList(
       patientQueries.summary(
         {
           page,
-          limit: PATIENT_SUMMARY_LIST_LIMIT,
+          limit: CREATE_VISIT_DIALOG_PATIENT_SUMMARY_LIMIT,
           search: normalizedSearch
         },
         enabled

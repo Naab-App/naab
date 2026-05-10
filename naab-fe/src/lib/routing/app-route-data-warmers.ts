@@ -18,6 +18,7 @@ import {
 import { queries as settingsQueries } from '@/lib/convex/data/settings/queries';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
+import { queries as subscriptionQueries } from '@/lib/convex/data/subscriptions/queries';
 import { queries as treasuryQueries } from '@/lib/convex/data/treasury/queries';
 import { queries as treatmentQueries } from '@/lib/convex/data/treatments/queries';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
@@ -106,12 +107,7 @@ function prefetchQuery<TQueryFnData, TError, TData, TQueryKey extends QueryKey>(
   queryClient: QueryClient,
   options: FetchQueryOptions<TQueryFnData, TError, TData, TQueryKey>
 ): Promise<unknown> {
-  return queryClient
-    .prefetchQuery({
-      ...options,
-      gcTime: Math.min(options.gcTime ?? GC_TIME.SHORT, GC_TIME.SHORT)
-    })
-    .catch(() => undefined);
+  return queryClient.prefetchQuery(options).catch(() => undefined);
 }
 
 function createPrefetchTask<
@@ -601,13 +597,39 @@ export async function warmMedicinesRouteData(
   ]);
 }
 
-export function warmSettingsRouteData(queryClient: QueryClient): Promise<void> {
-  return prefetchRouteQueries([
+function createSettingsBillingPrefetchTasks(
+  queryClient: QueryClient
+): PrefetchTask[] {
+  return [
+    createPrefetchTask(queryClient, subscriptionQueries.active()),
+    createPrefetchTask(queryClient, subscriptionQueries.plans())
+  ];
+}
+
+export function warmSettingsBillingRouteData(
+  queryClient: QueryClient
+): Promise<void> {
+  return prefetchRouteQueries(createSettingsBillingPrefetchTasks(queryClient));
+}
+
+export async function warmSettingsRouteData(
+  queryClient: QueryClient
+): Promise<void> {
+  const permissionData = await fetchRoutePermissionData(queryClient).catch(
+    () => undefined
+  );
+  const tasks: PrefetchTask[] = [
     createPrefetchTask(queryClient, authQueries.currentUser()),
     createPrefetchTask(queryClient, authQueries.authAccounts()),
     createPrefetchTask(queryClient, settingsQueries.backendVersion()),
     createPrefetchTask(queryClient, clinicQueries.active())
-  ]);
+  ];
+
+  if (hasPermission(permissionData, PERMISSIONS.SUBSCRIPTION_READ)) {
+    tasks.push(...createSettingsBillingPrefetchTasks(queryClient));
+  }
+
+  await prefetchRouteQueries(tasks);
 }
 
 export function warmTreasuryRouteData(queryClient: QueryClient): Promise<void> {

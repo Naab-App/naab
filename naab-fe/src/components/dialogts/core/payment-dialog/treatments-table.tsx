@@ -28,6 +28,10 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
     (sum, treatment) => sum + parseNumeric(treatment.effectivePrice),
     0
   );
+  const totalQuantity = props.treatments.reduce(
+    (sum, treatment) => sum + treatment.quantity,
+    0
+  );
   const minVisibleRows = Math.min(
     props.treatments.length,
     MIN_VISIBLE_TREATMENT_ROWS
@@ -45,10 +49,13 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
 
   return (
     <div className="border rounded-xl overflow-hidden flex flex-col min-h-0">
-      <div className="grid grid-cols-[1fr_auto] gap-4 px-4 py-3 bg-background-surface border-b text-sm text-text-secondary shrink-0">
+      <div className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-3 bg-background-surface border-b text-sm text-text-secondary shrink-0">
         <span>{t('sales.paymentDialog.treatments.treatment')}</span>
         <span className="w-24 text-end">
           {t('sales.paymentDialog.treatments.price')}
+        </span>
+        <span className="w-16 text-end">
+          {t('sales.paymentDialog.treatments.quantity')}
         </span>
       </div>
       <div
@@ -63,7 +70,7 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
         {props.treatments.map((treatment) => (
           <div
             key={treatment.id}
-            className="grid grid-cols-[1fr_auto] gap-4 items-center px-4 hover:bg-background-surface/50 transition-colors border-b border-border-subtle last:border-b-0"
+            className="grid grid-cols-[1fr_auto_auto] gap-4 items-center px-4 hover:bg-background-surface/50 transition-colors border-b border-border-subtle last:border-b-0"
             style={{ minHeight: `${TREATMENT_ROW_HEIGHT}px` }}
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -78,15 +85,21 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
             <span className="text-text-primary text-sm font-medium w-24 text-end">
               {formatCurrency(parseNumeric(treatment.effectivePrice))}
             </span>
+            <span className="text-text-primary text-sm font-medium w-16 text-end tabular-nums">
+              {treatment.quantity}
+            </span>
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-[1fr_auto] gap-4 px-4 py-3 bg-background-surface border-t text-sm font-medium shrink-0">
+      <div className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-3 bg-background-surface border-t text-sm font-medium shrink-0">
         <span className="text-text-primary">
           {t('sales.paymentDialog.treatments.total')}
         </span>
         <span className="text-text-primary w-24 text-end">
           {formatCurrency(total)}
+        </span>
+        <span className="text-text-primary w-16 text-end tabular-nums">
+          {totalQuantity}
         </span>
       </div>
     </div>

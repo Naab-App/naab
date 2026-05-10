@@ -1,4 +1,5 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/cache-updates';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { queries as savedFilterQueries } from '@/lib/convex/data/saved-filters/queries';
 import type {
@@ -14,7 +15,24 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import { useQuery } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
+import { getFunctionName } from 'convex/server';
+
+const SAVED_FILTER_QUERY_NAMES = new Set([
+  getFunctionName(convexApi.savedFilters.list),
+  getFunctionName(convexApi.savedFilters.get)
+]);
+
+function refreshSavedFilterQueries(queryClient: QueryClient): void {
+  void invalidateConvexQueriesForFunctionNames(
+    queryClient,
+    SAVED_FILTER_QUERY_NAMES
+  ).catch(() => undefined);
+}
 
 export const hooks = {
   useGetSavedFilters: (
@@ -52,11 +70,16 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const createSavedFilter = useConvexMutation(convexApi.savedFilters.create);
 
     return useConvexMutationRequest({
       mutation: (body: CreateSavedFilterRequest) => createSavedFilter(body),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        refreshSavedFilterQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -67,6 +90,7 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const updateSavedFilter = useConvexMutation(convexApi.savedFilters.update);
 
     return useConvexMutationRequest({
@@ -75,18 +99,27 @@ export const hooks = {
           filterId,
           ...body
         }),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        refreshSavedFilterQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
   useDeleteSavedFilter: (
     options?: MutationCallbacks<DeleteSavedFilterResponse, string, void>
   ) => {
+    const queryClient = useQueryClient();
     const deleteSavedFilter = useConvexMutation(convexApi.savedFilters.remove);
 
     return useConvexMutationRequest({
       mutation: (filterId: string) => deleteSavedFilter({ filterId }),
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        refreshSavedFilterQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   }
 };

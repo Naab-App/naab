@@ -1,4 +1,5 @@
 import { STALE_TIME } from '@/lib/convex/query-timing';
+import { warmAppShellData } from '@/lib/routing/app-shell-data-warmers';
 import {
   Outlet,
   createFileRoute,
@@ -14,8 +15,9 @@ import { guardProtectedAppRoute } from '@/utils/core/route-guards';
 
 export const Route = createFileRoute('/_app')({
   staleTime: STALE_TIME.DEFAULT,
-  beforeLoad: async () => {
+  beforeLoad: async ({ context }) => {
     await guardProtectedAppRoute();
+    void warmAppShellData(context.queryClient);
   },
   component: RouteComponent
 });

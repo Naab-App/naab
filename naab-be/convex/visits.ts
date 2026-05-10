@@ -219,7 +219,8 @@ function compareRawVisitsForDetailedList(
       sortBy === 'scheduledAt'
         ? (right.scheduledAt ?? right.createdAt)
         : right.createdAt;
-    comparison = leftTs - rightTs;
+    comparison =
+      leftTs - rightTs || left._creationTime - right._creationTime;
   }
 
   return sortOrder === 'asc' ? comparison : -comparison;

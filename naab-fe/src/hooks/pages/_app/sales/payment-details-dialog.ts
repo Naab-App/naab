@@ -1,5 +1,9 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { type InvoiceListItem } from '@/lib/convex/data/invoices';
+import {
+  type InvoiceTreatment,
+  normalizeInvoiceTreatmentQuantity
+} from '@/hooks/pages/_app/sales/payment-dialog';
 import { parseNumeric } from '@/utils/common/currency';
 import { previewPaymentReceipt } from '@/utils/pages/sales';
 
@@ -59,6 +63,28 @@ export function usePaymentDetailsDialog() {
     ? parseNumeric(invoiceSnapshot.paidAmount)
     : 0;
 
+  const treatments: InvoiceTreatment[] = useMemo(() => {
+    interface RawTreatment {
+      id: string;
+      treatmentName: string;
+      toothNumber: number;
+      effectivePrice: number | string | null | undefined;
+      quantity?: number | string | null;
+    }
+
+    const invoiceRecord = invoiceSnapshot as Record<string, unknown> | null;
+    const passedTreatments = (invoiceRecord?.treatments ??
+      []) as RawTreatment[];
+
+    return passedTreatments.map((t) => ({
+      id: t.id,
+      treatmentName: t.treatmentName,
+      toothNumber: t.toothNumber,
+      effectivePrice: parseNumeric(t.effectivePrice),
+      quantity: normalizeInvoiceTreatmentQuantity(t.quantity)
+    }));
+  }, [invoiceSnapshot]);
+
   const payments = invoiceSnapshot?.payments ?? [];
   const latestPayment = payments.reduce<null | { receivedAt: string }>(
     (latest, current) => {
@@ -110,6 +136,7 @@ export function usePaymentDetailsDialog() {
     discount,
     total,
     paidAmount,
+    treatments,
     paidAt,
     showPaidAtTime,
     isPrinting,

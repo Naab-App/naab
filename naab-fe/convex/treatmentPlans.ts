@@ -23,7 +23,12 @@ import {
 } from './model/authz/dentist';
 import { requireAccessiblePatient } from './model/authz/patients';
 import { requireBranchByExternalId } from './model/branches';
-import { now, patientName as formatPatientName } from './model/clinical/common';
+import {
+  getTreatmentPlanSortCreatedAt,
+  listLiveVisitsForPlan,
+  now,
+  patientName as formatPatientName
+} from './model/clinical/common';
 import { cascadeDeleteTreatmentPlan } from './model/cascade/treatmentPlans';
 import { requireTreatmentPlan, requireVisit } from './model/clinical/records';
 import {
@@ -183,6 +188,15 @@ async function listVisibleTreatmentPlans(
   });
 }
 
+async function getTreatmentPlanCreatedSortKey(
+  ctx: ClinicQueryCtx,
+  plan: Doc<'treatmentPlans'>
+) {
+  const visits = await listLiveVisitsForPlan(ctx, plan._id);
+
+  return getTreatmentPlanSortCreatedAt(plan, visits);
+}
+
 async function getReadableTreatmentPlan(
   ctx: ClinicQueryCtx,
   treatmentPlanId: Doc<'treatmentPlans'>['_id']
@@ -237,28 +251,38 @@ export const listDetailed = clinicQuery({
     });
     const sortBy = args.sortBy ?? 'createdAt';
     const sortOrder = args.sortOrder ?? 'desc';
-    filtered.sort((left, right) => {
+    const rows = await Promise.all(
+      filtered.map(async (plan) => ({
+        plan,
+        createdSortKey:
+          sortBy === 'createdAt'
+            ? await getTreatmentPlanCreatedSortKey(ctx, plan)
+            : plan.createdAt
+      }))
+    );
+    rows.sort((left, right) => {
       const comparison =
         sortBy === 'title'
-          ? (left.title ?? '').localeCompare(right.title ?? '')
-          : left.createdAt - right.createdAt;
+          ? (left.plan.title ?? '').localeCompare(right.plan.title ?? '')
+          : left.createdSortKey - right.createdSortKey ||
+            left.plan._creationTime - right.plan._creationTime;
 
       return sortOrder === 'asc' ? comparison : -comparison;
     });
     const page = clampPage(args.page);
     const limit =
       args.page === undefined && args.limit === undefined
-        ? Math.max(filtered.length, 1)
+        ? Math.max(rows.length, 1)
         : clampLimit(args.limit, 50);
     const offset = (page - 1) * limit;
 
     return {
       data: await Promise.all(
-        filtered
+        rows
           .slice(offset, offset + limit)
-          .map((plan) => buildTreatmentPlanReadModel(ctx, plan))
+          .map((row) => buildTreatmentPlanReadModel(ctx, row.plan))
       ),
-      meta: buildMeta(filtered.length, page, limit)
+      meta: buildMeta(rows.length, page, limit)
     };
   }
 });

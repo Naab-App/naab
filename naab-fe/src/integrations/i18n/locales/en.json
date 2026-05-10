@@ -2494,6 +2494,7 @@
       "treatments": {
         "treatment": "Treatment",
         "price": "Price",
+        "quantity": "Quantity",
         "total": "Total",
         "noTreatments": "No treatments"
       },
@@ -2609,7 +2610,7 @@
       "pending": "Pending",
       "processing": "Processing",
       "completed": "Completed",
-      "failed": "Failed",
+      "failed": "No fields",
       "cancelled": "Cancelled"
     },
     "values": {
@@ -2655,7 +2656,7 @@
           "description": "This export was cancelled."
         },
         "failed": {
-          "title": "Export Failed",
+          "title": "No Fields to Export",
           "description": "No fields were available to export.",
           "emptyDescription": "No fields were available to export."
         }

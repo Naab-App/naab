@@ -5,6 +5,7 @@ import {
   defaultBackgroundSearchForPath,
   warmRouteDataForPath
 } from '@/lib/routing/app-route-data-warmers';
+import { warmAppShellData } from '@/lib/routing/app-shell-data-warmers';
 import { warmRouteModulesInIdleBatches } from '@/lib/routing/route-module-warmers';
 import type { AnyRouter } from '@tanstack/react-router';
 import { useRouterState } from '@tanstack/react-router';
@@ -119,6 +120,7 @@ export function useRouteWarmupCoordinator(props: RouteWarmupCoordinatorProps) {
       props.router.state.location.pathname,
       searchRecord
     ).catch(() => undefined);
+    void warmAppShellData(queryClient).catch(() => undefined);
   }, [isAppRoute, locationKey, props.router]);
 
   useEffect(() => {

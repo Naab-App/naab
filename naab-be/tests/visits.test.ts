@@ -191,6 +191,12 @@ describe('visits — create', () => {
       dentistId: fx.ownerDentistId,
       branchId: fx.branchId
     });
+    await fx.t.run(async (ctx) => {
+      await ctx.db.patch(visitId, {
+        createdAt: 1_000,
+        updatedAt: 1_000
+      });
+    });
 
     const scheduledAt = Date.now();
     const endTime = scheduledAt + 15 * 60 * 1000;
@@ -228,6 +234,70 @@ describe('visits — create', () => {
       snapshot.visits.find((visit) => visit._id === createdPlan.createdVisitId)
         ?.scheduledAt
     ).toBe(scheduledAt);
+    expect(createdPlan.sortCreatedAt).toBe(new Date(1_000).toISOString());
+    expect(createdPlan.visits.map((visit) => visit.id)).toEqual([
+      createdPlan.createdVisitId,
+      visitId
+    ]);
+  });
+
+  test('keeps transferred treatment plans sorted at the base visit creation position', async () => {
+    const fx = await buildClinical();
+
+    const ids = await fx.t.run(async (ctx) => {
+      const insertPlan = async (title: string, createdAt: number) =>
+        await ctx.db.insert('treatmentPlans', {
+          clinicId: fx.clinicId,
+          patientId: fx.patientId,
+          dentistId: fx.ownerDentistId,
+          title,
+          status: 'active',
+          createdAt,
+          updatedAt: createdAt
+        });
+      const insertVisit = async (
+        treatmentPlanId: Id<'treatmentPlans'>,
+        title: string,
+        createdAt: number
+      ) =>
+        await ctx.db.insert('visits', {
+          clinicId: fx.clinicId,
+          patientId: fx.patientId,
+          dentistId: fx.ownerDentistId,
+          branchId: fx.branchId,
+          treatmentPlanId,
+          title,
+          status: 'scheduled',
+          totalPrice: 0,
+          createdAt,
+          updatedAt: createdAt
+        });
+      const transferredPlanId = await insertPlan('Transferred later', 9_000);
+      const newerPlanId = await insertPlan('Newer plan', 4_000);
+
+      await insertVisit(transferredPlanId, 'Original standalone visit', 1_000);
+      await insertVisit(transferredPlanId, 'New plan visit', 9_500);
+      await insertVisit(newerPlanId, 'Newer plan visit', 4_000);
+
+      return { newerPlanId, transferredPlanId };
+    });
+
+    const plans = await fx.owner.authed.query(api.treatmentPlans.listDetailed, {
+      clinicId: fx.clinicId,
+      patientId: fx.patientId,
+      sortBy: 'createdAt',
+      sortOrder: 'desc',
+      limit: 10
+    });
+
+    expect(plans.data.map((plan) => plan.id)).toEqual([
+      ids.newerPlanId,
+      ids.transferredPlanId
+    ]);
+    expect(
+      plans.data.find((plan) => plan.id === ids.transferredPlanId)
+        ?.sortCreatedAt
+    ).toBe(new Date(1_000).toISOString());
   });
 });
 

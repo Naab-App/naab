@@ -46,6 +46,7 @@ const tooltipPopupVariants = cva(
     variants: {
       variant: {
         default: 'bg-popover text-popover-foreground',
+        info: 'border-primary/20 bg-primary-light text-primary',
         error: 'border-black/10 bg-[var(--error-bg)] text-[var(--error)]'
       }
     },

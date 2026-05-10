@@ -40,7 +40,7 @@ export function showExportFailureToast(
 
   const toastLayer = options?.useDefaultLayer ? toast.defaultLayer : toast;
 
-  toastLayer.error(t('reports.exportDialog.states.failed.title'), {
+  toastLayer.info(t('reports.exportDialog.states.failed.title'), {
     id:
       options?.id ??
       (exportJobId

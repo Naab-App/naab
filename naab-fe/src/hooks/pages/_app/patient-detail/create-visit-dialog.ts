@@ -15,6 +15,10 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
+import {
+  CREATE_VISIT_DIALOG_BRANCH_LIMIT,
+  CREATE_VISIT_DIALOG_DENTIST_SUMMARY_LIMIT
+} from '@/constants/core/create-visit-dialog';
 import { useDefaultBranchId } from '@/hooks/common/default-branch';
 import { usePatientSummaryList } from '@/hooks/common/patient-summary-list';
 import { usePermissions } from '@/hooks/common/permissions';
@@ -141,11 +145,11 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
   const dateTimePickerTriggerRef = useRef<HTMLButtonElement>(null);
 
   const dentistsSummaryQuery = dentistsHooks.useGetDentistsSummary(
-    { page: 1, limit: 100 },
+    { page: 1, limit: CREATE_VISIT_DIALOG_DENTIST_SUMMARY_LIMIT },
     { enabled: isOpen }
   );
   const branchesQuery = branchesHooks.useGetBranches(
-    { limit: 100, isActive: true },
+    { limit: CREATE_VISIT_DIALOG_BRANCH_LIMIT, isActive: true },
     { enabled: isOpen }
   );
 

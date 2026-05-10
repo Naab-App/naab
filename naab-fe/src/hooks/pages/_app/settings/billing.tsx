@@ -88,12 +88,23 @@ function getPlanActionLabelKey(
 
 export type BillingHook = ReturnType<typeof useBilling>;
 
-export function useBilling() {
+interface UseBillingOptions {
+  enabled?: boolean;
+}
+
+export function useBilling(options: UseBillingOptions = {}) {
+  const isEnabled = options.enabled ?? true;
   const { t, i18n } = useTranslation();
-  const activeClinicData = clinicHooks.useGetActiveClinicSelection().data;
-  const plansData = subscriptionHooks.useGetSubscriptionPlans().data;
+  const activeClinicData = clinicHooks.useGetActiveClinicSelection({
+    enabled: isEnabled
+  }).data;
+  const plansData = subscriptionHooks.useGetSubscriptionPlans(undefined, {
+    enabled: isEnabled
+  }).data;
   const organizationId = activeClinicData?.id;
-  const subscriptionData = useSubscription(organizationId);
+  const subscriptionData = useSubscription(organizationId, {
+    enabled: isEnabled
+  });
   const currentPlanId = subscriptionData.plan;
 
   const plans: BillingPlan[] = useMemo(() => {
@@ -166,7 +177,7 @@ export function useBilling() {
     action,
     labels,
     searchFields,
-    isLoading: subscriptionData.isLoading,
+    isLoading: isEnabled && subscriptionData.isLoading,
     subscriptionStatus: subscriptionData.status,
     isTrialing: subscriptionData.isTrialing,
     trialDaysRemaining: subscriptionData.trialDaysRemaining,

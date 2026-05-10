@@ -2601,6 +2601,7 @@
       "treatments": {
         "treatment": "العلاج",
         "price": "السعر",
+        "quantity": "الكمية",
         "total": "الإجمالي",
         "noTreatments": "لا توجد علاجات"
       },
@@ -2728,7 +2729,7 @@
       "pending": "قيد الانتظار",
       "processing": "قيد المعالجة",
       "completed": "مكتمل",
-      "failed": "فشل",
+      "failed": "لا توجد حقول",
       "cancelled": "تم الإلغاء"
     },
     "values": {
@@ -2774,7 +2775,7 @@
           "description": "تم إلغاء هذه العملية."
         },
         "failed": {
-          "title": "فشل التصدير",
+          "title": "لا توجد حقول للتصدير",
           "description": "لا توجد حقول متاحة للتصدير.",
           "emptyDescription": "لا توجد حقول متاحة للتصدير."
         }

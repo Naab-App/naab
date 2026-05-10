@@ -24,6 +24,7 @@ import {
 } from '@/lib/convex/data/invoices';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import { GC_TIME } from '@/lib/convex/query-timing';
+import { warmSettingsBillingRouteData } from '@/lib/routing/app-route-data-warmers';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -36,6 +37,7 @@ import {
   COMMAND_PALETTE_GROUPS,
   ENTITY_LIST_NAV_ITEMS
 } from '@/constants/core/command-palette';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDebounce } from '@/hooks/common/debounce';
 import { useDirection } from '@/hooks/common/direction';
 import { usePermissions } from '@/hooks/common/permissions';
@@ -506,6 +508,9 @@ export function useCommandPalette() {
 
   const patientsData: CommandPalettePatientSummary[] =
     currentLevel.type === 'patients' ? (unifiedData?.patients ?? []) : [];
+  const canAccessBillingSettings =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.SUBSCRIPTION_READ);
 
   const patientsGroupItems = useMemo<CommandPaletteItem[]>(() => {
     if (!patientsData.length) {
@@ -696,14 +701,22 @@ export function useCommandPalette() {
 
   const allSettingsItems = useMemo<CommandPaletteItem[]>(
     () =>
-      buildSettingsItems((tab) => {
-        close();
-        router.navigate({
-          to: '/settings',
-          search: { tab }
-        });
-      }),
-    [close, router]
+      buildSettingsItems(
+        (tab) => {
+          close();
+          router.navigate({
+            to: '/settings',
+            search: { tab }
+          });
+        },
+        (tab) => {
+          if (tab === 'billing' && canAccessBillingSettings) {
+            void warmSettingsBillingRouteData(queryClient);
+          }
+        },
+        { canAccessBilling: canAccessBillingSettings }
+      ),
+    [canAccessBillingSettings, close, queryClient, router]
   );
 
   const settingsGroupItems = useMemo<CommandPaletteItem[]>(

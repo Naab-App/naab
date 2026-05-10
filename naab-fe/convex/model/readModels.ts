@@ -7,7 +7,10 @@ import {
 import { getEffectiveBillingPatientId } from './billing/invoicePayer';
 import { getBranchPublicId } from './branches';
 import { getDentitionForVisit } from '../lib/clinical';
-import { listLiveVisitsForPlan } from './clinical/common';
+import {
+  getTreatmentPlanSortCreatedAt,
+  listLiveVisitsForPlan
+} from './clinical/common';
 import { formatUserDisplayName } from './users';
 
 type ReadCtx = Pick<QueryCtx, 'db'> | Pick<MutationCtx, 'db'>;
@@ -526,6 +529,9 @@ export async function buildTreatmentPlanReadModel(
     patientId: plan.patientId,
     organizationId: plan.clinicId,
     title: plan.title ?? '',
+    sortCreatedAt: toRequiredIsoTimestamp(
+      getTreatmentPlanSortCreatedAt(plan, visits)
+    ),
     invoice: invoice
       ? {
           id: invoice._id,
