@@ -213,7 +213,12 @@
       "removeFilter": "إزالة الفلتر",
       "savedFilters": "الفلاتر المحفوظة",
       "noSavedFilters": "لا توجد فلاتر محفوظة بعد",
-      "savedFiltersDescription": "تصفّح وطبّق الفلاتر المحفوظة مسبقاً"
+      "savedFiltersDescription": "تصفّح وطبّق الفلاتر المحفوظة مسبقاً",
+      "deleteSavedFilterDialog": {
+        "title": "حذف الفلتر المحفوظ؟",
+        "description": "سيتم إزالة «{{name}}» نهائياً. يمكنك إنشاء فلتر مشابه لاحقاً.",
+        "failed": "تعذّر حذف الفلتر المحفوظ. حاول مرة أخرى."
+      }
     },
     "backendDown": {
       "title": "السيرفر غير متاح",

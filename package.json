@@ -7,7 +7,7 @@
     "dev": "turbo run dev --parallel",
     "dev:fe": "turbo run dev --filter=naab-fe",
     "dev:be": "turbo run dev --filter=naab-be-convex",
-    "preview:fe": "turbo run preview --filter=naab-fe",
+    "preview": "turbo run preview --filter=naab-fe",
     "check": "turbo run check",
     "build": "turbo run build",
     "test": "turbo run test",
