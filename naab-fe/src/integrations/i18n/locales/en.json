@@ -373,10 +373,7 @@
   "header": {
     "profile": "Profile",
     "settings": "Settings",
-    "signOut": "Sign out",
-    "subscriptionEndedPreview": {
-      "label": "Preview subscription-ended screen"
-    }
+    "signOut": "Sign out"
   },
   "dashboard": {
     "popularTreatments": {

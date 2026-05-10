@@ -372,10 +372,7 @@
   "header": {
     "profile": "الملف الشخصي",
     "settings": "الإعدادات",
-    "signOut": "تسجيل الخروج",
-    "subscriptionEndedPreview": {
-      "label": "معاينة شاشة انتهاء الاشتراك"
-    }
+    "signOut": "تسجيل الخروج"
   },
   "dashboard": {
     "popularTreatments": {
