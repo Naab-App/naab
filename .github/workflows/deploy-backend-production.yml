@@ -210,7 +210,7 @@ jobs:
           fi
 
           echo "::add-mask::$admin_key"
-          echo "CONVEX_ADMIN_KEY=$admin_key" >> "$GITHUB_ENV"
+          echo "CONVEX_SELF_HOSTED_ADMIN_KEY=$admin_key" >> "$GITHUB_ENV"
 
       - name: Deploy Convex functions
         working-directory: naab-be
