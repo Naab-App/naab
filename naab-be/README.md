@@ -322,7 +322,7 @@ Grouped here for reading convenience; match the entries in
 ### Throwing errors
 
 ```ts
-import { AppError, ERROR_CODES } from './lib/errors';
+import { AppError, ERROR_CODES } from "./lib/errors";
 
 throw new AppError(ERROR_CODES.UNAUTHENTICATED);
 throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);

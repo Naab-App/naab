@@ -1,0 +1,222 @@
+name: Deploy Backend Production
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "naab-be/convex/**"
+      - "naab-be/scripts/**"
+      - "naab-be/package.json"
+      - "naab-be/convex.json"
+      - "naab-be/Dockerfile"
+      - "naab-be/docker-compose.prod.yml"
+      - "packages/shared/**"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/deploy-backend-production.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-production-deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-central-1
+  BOOTSTRAP_BUCKET: naab-convex-storage-7bf2dd50-724943580589
+  CONVEX_SELF_HOSTED_URL: https://convex-api.naab-app.com
+  EC2_INSTANCE_ID: i-053968fe4d22d148d
+
+jobs:
+  deploy:
+    name: Deploy backend to production
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check backend
+        working-directory: naab-be
+        run: bun run build
+
+      - name: Detect EC2 runtime changes
+        id: changes
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          base="${{ github.event.before }}"
+          if [ -z "$base" ] || [[ "$base" =~ ^0+$ ]]; then
+            base="$(git rev-parse HEAD^)"
+          fi
+
+          changed_files="$(git diff --name-only "$base" "$GITHUB_SHA")"
+          echo "$changed_files"
+
+          if grep -Eq '^naab-be/(Dockerfile|docker-compose\.prod\.yml)$' <<< "$changed_files"; then
+            echo "ec2_runtime_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ec2_runtime_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload EC2 runtime files
+        if: steps.changes.outputs.ec2_runtime_changed == 'true'
+        run: |
+          set -euo pipefail
+
+          prefix="s3://$BOOTSTRAP_BUCKET/deployments/$GITHUB_SHA"
+          aws s3 cp naab-be/Dockerfile "$prefix/Dockerfile"
+          aws s3 cp naab-be/docker-compose.prod.yml "$prefix/docker-compose.prod.yml"
+
+      - name: Restart EC2 Convex runtime
+        if: steps.changes.outputs.ec2_runtime_changed == 'true'
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import os
+
+          bucket = os.environ["BOOTSTRAP_BUCKET"]
+          sha = os.environ["GITHUB_SHA"]
+
+          commands = [
+              "set -eux",
+              "mkdir -p /opt/naab",
+              f"aws s3 cp s3://{bucket}/bootstrap/.env /opt/naab/.env",
+              f"aws s3 cp s3://{bucket}/deployments/{sha}/Dockerfile /opt/naab/Dockerfile",
+              f"aws s3 cp s3://{bucket}/deployments/{sha}/docker-compose.prod.yml /opt/naab/docker-compose.prod.yml",
+              "cd /opt/naab",
+              "docker compose -f docker-compose.prod.yml --env-file .env up -d --build --force-recreate",
+              "docker compose -f docker-compose.prod.yml --env-file .env ps",
+          ]
+
+          with open("ssm-restart.json", "w", encoding="utf-8") as file:
+              json.dump({"commands": commands}, file)
+          PY
+
+          command_id="$(aws ssm send-command \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --parameters file://ssm-restart.json \
+            --query 'Command.CommandId' \
+            --output text)"
+
+          for _ in $(seq 1 60); do
+            status="$(aws ssm get-command-invocation \
+              --command-id "$command_id" \
+              --instance-id "$EC2_INSTANCE_ID" \
+              --query 'Status' \
+              --output text 2>/dev/null || true)"
+
+            echo "SSM restart status: $status"
+            case "$status" in
+              Success) break ;;
+              Failed|Cancelled|TimedOut)
+                aws ssm get-command-invocation \
+                  --command-id "$command_id" \
+                  --instance-id "$EC2_INSTANCE_ID" \
+                  --query '{stdout:StandardOutputContent,stderr:StandardErrorContent}' \
+                  --output json
+                exit 1
+                ;;
+            esac
+
+            sleep 10
+          done
+
+      - name: Wait for Convex HTTPS health
+        run: |
+          set -euo pipefail
+
+          for _ in $(seq 1 60); do
+            if curl --fail --silent --show-error "$CONVEX_SELF_HOSTED_URL/version" >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+
+          echo "Convex HTTPS health check did not become healthy"
+          exit 1
+
+      - name: Read Convex admin key from EC2
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+
+          commands = [
+              "set -euo pipefail",
+              "container=$(docker ps --filter name=backend --format '{{.Names}}' | head -n1)",
+              "test -n \"$container\"",
+              "docker exec \"$container\" ./generate_admin_key.sh",
+          ]
+
+          with open("ssm-admin-key.json", "w", encoding="utf-8") as file:
+              json.dump({"commands": commands}, file)
+          PY
+
+          command_id="$(aws ssm send-command \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --parameters file://ssm-admin-key.json \
+            --query 'Command.CommandId' \
+            --output text)"
+
+          for _ in $(seq 1 30); do
+            status="$(aws ssm get-command-invocation \
+              --command-id "$command_id" \
+              --instance-id "$EC2_INSTANCE_ID" \
+              --query 'Status' \
+              --output text 2>/dev/null || true)"
+
+            case "$status" in
+              Success) break ;;
+              Failed|Cancelled|TimedOut) exit 1 ;;
+            esac
+
+            sleep 5
+          done
+
+          output="$(aws ssm get-command-invocation \
+            --command-id "$command_id" \
+            --instance-id "$EC2_INSTANCE_ID" \
+            --query 'StandardOutputContent' \
+            --output text)"
+
+          admin_key="$(grep -o 'convex-self-hosted|[A-Za-z0-9]*' <<< "$output" | tail -n1)"
+          if [ -z "$admin_key" ]; then
+            echo "Could not read Convex admin key from EC2"
+            exit 1
+          fi
+
+          echo "::add-mask::$admin_key"
+          echo "CONVEX_ADMIN_KEY=$admin_key" >> "$GITHUB_ENV"
+
+      - name: Deploy Convex functions
+        working-directory: naab-be
+        env:
+          CI: "1"
+        run: |
+          set -euo pipefail
+          bun scripts/convex-cli.mjs deploy
+          bun scripts/convex-cli.mjs run --push internal/rbac:seed "{}"
