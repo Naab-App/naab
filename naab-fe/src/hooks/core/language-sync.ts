@@ -76,6 +76,22 @@ export function useLanguageSync(resolvedPathname?: string) {
       return;
     }
 
+    if (languagePreference !== 'system') {
+      setAppearance({ languageDetected: true });
+
+      if (deferRuntimeLanguageChange) {
+        return;
+      }
+
+      const resolved = resolveLanguagePreference(languagePreference);
+      if (resolved !== i18n.language) {
+        applyLanguageChange(resolved);
+        applyDocumentLanguage(resolved);
+      }
+
+      return;
+    }
+
     const detected = resolveLanguagePreference('system');
     setAppearance({ language: detected, languageDetected: true });
 
@@ -87,7 +103,12 @@ export function useLanguageSync(resolvedPathname?: string) {
       applyLanguageChange(detected);
       applyDocumentLanguage(detected);
     }
-  }, [deferRuntimeLanguageChange, languageDetected, setAppearance]);
+  }, [
+    deferRuntimeLanguageChange,
+    languageDetected,
+    languagePreference,
+    setAppearance
+  ]);
 
   useLayoutEffect(() => {
     if (ENFORCE_ENGLISH_ONLY) {

@@ -233,9 +233,13 @@ export function useCommandPalette() {
   const [selectedId, setSelectedId] = useState<string | undefined>();
 
   const currentLevel = levelStack[levelStack.length - 1]?.level ?? ROOT_LEVEL;
+  const currentLevelStackIndex = Math.max(levelStack.length - 1, 0);
   const initialAutoOpenQuery = commandPaletteOpenOptions?.initialQuery;
   const autoOpenBypassConsumedRef = useRef(false);
   const prefetchedItemIdsRef = useRef(new Set<string>());
+  const levelScrollTopsRef = useRef<number[]>([0]);
+  const currentLevelStackIndexRef = useRef(currentLevelStackIndex);
+  currentLevelStackIndexRef.current = currentLevelStackIndex;
 
   useEffect(() => {
     autoOpenBypassConsumedRef.current = false;
@@ -243,6 +247,7 @@ export function useCommandPalette() {
       return;
     }
     prefetchedItemIdsRef.current.clear();
+    levelScrollTopsRef.current = [0];
     setLevelStack([
       {
         level: {
@@ -274,12 +279,24 @@ export function useCommandPalette() {
   const setQuery = useCallback(
     (value: string) => {
       autoOpenBypassConsumedRef.current = true;
+      levelScrollTopsRef.current[currentLevelStackIndexRef.current] = 0;
       updateCurrentLevel((level) => ({ ...level, query: value }));
     },
     [updateCurrentLevel]
   );
 
+  const saveCurrentLevelScrollTop = useCallback((scrollTop: number) => {
+    levelScrollTopsRef.current[currentLevelStackIndexRef.current] = scrollTop;
+  }, []);
+
   const pushLevel = useCallback((next: CommandPaletteLevelState) => {
+    const nextStackIndex = currentLevelStackIndexRef.current + 1;
+    levelScrollTopsRef.current = levelScrollTopsRef.current.slice(
+      0,
+      nextStackIndex
+    );
+    levelScrollTopsRef.current[nextStackIndex] = 0;
+
     setLevelStack((prev) => {
       const updated = prev.map((entry, i) =>
         i === prev.length - 1
@@ -298,6 +315,10 @@ export function useCommandPalette() {
 
       const parentStack = prev.slice(0, -1);
       const parentEntry = parentStack[parentStack.length - 1];
+      levelScrollTopsRef.current = levelScrollTopsRef.current.slice(
+        0,
+        parentStack.length
+      );
       setSelectedId(parentEntry?.savedSelectedId);
 
       return parentStack;
@@ -1049,6 +1070,8 @@ export function useCommandPalette() {
         return currentLevel.type;
     }
   }, [currentLevel]);
+  const listScrollRestorationKey = `${currentLevelStackIndex}:${levelRetentionKey}:${currentLevel.query}`;
+  const listScrollTop = levelScrollTopsRef.current[currentLevelStackIndex] ?? 0;
 
   useEffect(() => {
     if (!shouldUpdateRetainedGroups) {
@@ -1263,6 +1286,9 @@ export function useCommandPalette() {
     canOpenSubLevel,
     drillInKey,
     backKey,
+    listScrollRestorationKey,
+    listScrollTop,
+    saveCurrentLevelScrollTop,
     onKeyDown
   };
 }

@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useRef } from 'react';
+import { Fragment, useCallback, useLayoutEffect, useRef } from 'react';
 import {
   CaretLeftIcon,
   CaretRightIcon,
@@ -81,12 +81,14 @@ export function ContentSection(props: ContentSectionProps) {
   const translation = useTranslation();
   const { isMobile } = useBreakpoint();
   const listRef = useRef<HTMLDivElement>(null);
+  const lastRestoredLocationRef = useRef<string | null>(null);
 
   const handleScroll = useCallback(() => {
     const element = listRef.current;
     if (!element) return;
 
     const { scrollTop, scrollHeight, clientHeight } = element;
+    props.commandPalette.saveCurrentLevelScrollTop(scrollTop);
     const distanceToBottom = scrollHeight - scrollTop - clientHeight;
 
     if (
@@ -97,6 +99,37 @@ export function ContentSection(props: ContentSectionProps) {
       props.commandPalette.fetchNextPage();
     }
   }, [props.commandPalette]);
+
+  useLayoutEffect(() => {
+    const restoreScrollTop = () => {
+      const element = listRef.current;
+      if (!element) return;
+
+      element.scrollTop = props.commandPalette.listScrollTop;
+      lastRestoredLocationRef.current =
+        props.commandPalette.listScrollRestorationKey;
+    };
+
+    const element = listRef.current;
+    if (!element) return;
+
+    if (
+      lastRestoredLocationRef.current ===
+        props.commandPalette.listScrollRestorationKey &&
+      Math.abs(element.scrollTop - props.commandPalette.listScrollTop) < 1
+    ) {
+      return;
+    }
+
+    restoreScrollTop();
+    const animationFrameId = window.requestAnimationFrame(restoreScrollTop);
+
+    return () => window.cancelAnimationFrame(animationFrameId);
+  }, [
+    props.commandPalette.hasResults,
+    props.commandPalette.listScrollRestorationKey,
+    props.commandPalette.listScrollTop
+  ]);
 
   const shouldShowLoadingState =
     !props.commandPalette.hasResults &&

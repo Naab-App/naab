@@ -3,6 +3,7 @@ import {
   type AppBackgroundRoutePath,
   defaultBackgroundSearchForPath
 } from '@/lib/routing/app-route-data-warmers';
+import { loadReservationsPageModule } from '@/lib/routing/reservations-page-module';
 import { handleRecoverableAssetLoadError } from '@/utils/core/asset-reload-recovery';
 import { isConnectionWarmupAllowed } from '@/utils/core/connection-warmup';
 import { isDashboardPath, normalizePathname } from '@/utils/core/pathname';
@@ -28,7 +29,7 @@ const appRoutePageModuleLoaders = {
   '/patients': () => import('@/pages/_app/patients'),
   '/profile': () => import('@/pages/_app/profile'),
   '/reports': () => import('@/pages/_app/reports'),
-  '/reservations': () => import('@/pages/_app/reservations'),
+  '/reservations': loadReservationsPageModule,
   '/sales': () => import('@/pages/_app/sales'),
   '/schedule': () => import('@/pages/_app/schedule'),
   '/settings': () => import('@/pages/_app/settings'),

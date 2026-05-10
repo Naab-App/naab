@@ -151,6 +151,7 @@ export const criticalAppResources = {
       refresh: 'Refresh',
       tooltips: {
         notifications: 'Notifications',
+        appUpdate: 'Update app',
         changeLanguage: 'Change language'
       }
     },
@@ -234,6 +235,7 @@ export const criticalAppResources = {
       refresh: 'تحديث',
       tooltips: {
         notifications: 'الإشعارات',
+        appUpdate: 'تحديث التطبيق',
         changeLanguage: 'تغيير اللغة'
       }
     },

@@ -353,14 +353,17 @@ async function preloadInitialLocaleForRoute() {
 function handleServiceWorkerNeedRefresh() {
   void Promise.all([
     import('@/stores/app-update'),
-    import('@/components/ui/toast')
-  ]).then(([{ useAppUpdateStore }, { toast }]) => {
-    useAppUpdateStore.getState().setUpdateAvailable(true);
+    import('@/components/ui/toast'),
+    import('@/utils/core/app-version')
+  ]).then(([{ useAppUpdateStore }, { toast }, appVersion]) => {
+    useAppUpdateStore.getState().markUpdateAvailable({
+      currentVersion: appVersion.CURRENT_APP_VERSION
+    });
     toast(i18n.t('common.newVersionAvailable'), {
       duration: Infinity,
       action: {
         label: i18n.t('common.refresh'),
-        onClick: () => window.location.reload()
+        onClick: () => void appVersion.reloadAppToLatestVersion()
       }
     });
   });
@@ -369,8 +372,13 @@ function handleServiceWorkerNeedRefresh() {
 function registerServiceWorker() {
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
     void import('virtual:pwa-register').then(({ registerSW }) => {
-      registerSW({
-        onNeedRefresh: handleServiceWorkerNeedRefresh
+      const updateServiceWorker = registerSW({
+        onNeedRefresh: handleServiceWorkerNeedRefresh,
+        onNeedReload: handleServiceWorkerNeedRefresh
+      });
+
+      void import('@/utils/core/app-version').then((appVersion) => {
+        appVersion.setServiceWorkerUpdateRunner(updateServiceWorker);
       });
     });
   }

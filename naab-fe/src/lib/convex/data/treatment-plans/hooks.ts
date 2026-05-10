@@ -4,6 +4,7 @@ import {
   invalidateVisitConvexQueries
 } from '@/lib/convex/cache-updates';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import { removeTreatmentPlanFromCache } from '@/lib/convex/data/treatment-plans/cache-updates';
 import {
   applyOptimisticTreatmentPlanCreate,
   replaceOptimisticTreatmentPlanCreate
@@ -20,6 +21,11 @@ import type {
   UpdateTreatmentPlanRequest,
   UpdateTreatmentPlanResponse
 } from '@/lib/convex/data/treatment-plans/types';
+import {
+  collectCachedVisitIdsForTreatmentPlan,
+  removeDashboardTodayVisitFromCache,
+  removeVisitFromCache
+} from '@/lib/convex/data/visits/cache-updates';
 import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
@@ -141,14 +147,38 @@ export const hooks = {
   useDeleteTreatmentPlan: (
     options?: MutationCallbacks<DeleteTreatmentPlanResponse, string, void>
   ) => {
+    const queryClient = useQueryClient();
     const deleteTreatmentPlan = useConvexMutation(
       convexApi.treatmentPlans.remove
     );
 
     return useConvexMutationRequest({
-      mutation: (treatmentPlanId: string) =>
-        deleteTreatmentPlan({ treatmentPlanId }),
-      ...options
+      mutation: async (treatmentPlanId: string) => {
+        const visitIds = collectCachedVisitIdsForTreatmentPlan(
+          queryClient,
+          treatmentPlanId
+        );
+        removeTreatmentPlanFromCache(queryClient, treatmentPlanId);
+        for (const visitId of visitIds) {
+          removeVisitFromCache(queryClient, visitId);
+          removeDashboardTodayVisitFromCache(queryClient, visitId);
+        }
+
+        try {
+          return await deleteTreatmentPlan({ treatmentPlanId });
+        } catch (error) {
+          refreshTreatmentPlanQueriesInBackground(queryClient);
+          refreshVisitQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        refreshTreatmentPlanQueriesInBackground(queryClient);
+        refreshVisitQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   }
 };

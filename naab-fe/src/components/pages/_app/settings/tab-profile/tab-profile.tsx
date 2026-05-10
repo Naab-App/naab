@@ -5,6 +5,7 @@ import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile
 import { COPY_CONTROL_TRANSITION_CLASSNAME } from '@/constants/common/copy-control';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
 import { useAppUpdateStore } from '@/stores/app-update';
+import { reloadAppToLatestVersion } from '@/utils/core/app-version';
 
 interface TabProfileProps {
   profile: ProfileHook;
@@ -42,7 +43,7 @@ export function TabProfile(props: TabProfileProps) {
           value={t('common.newVersionAvailable')}
           action={{
             label: t('common.refresh'),
-            onClick: () => window.location.reload(),
+            onClick: () => void reloadAppToLatestVersion(),
             variant: 'primary'
           }}
         />

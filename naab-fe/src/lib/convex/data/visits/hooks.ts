@@ -457,6 +457,10 @@ export const hooks = {
       ...options,
       onSuccess: async (data, variables, context) => {
         syncVisitResponsesToCache(queryClient, data.data);
+        for (const visitId of variables.operations.deleteVisitIds ?? []) {
+          removeVisitFromCache(queryClient, visitId);
+          removeDashboardTodayVisitFromCache(queryClient, visitId);
+        }
         refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }

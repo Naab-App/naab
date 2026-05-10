@@ -94,7 +94,9 @@ export const AvatarUpload = memo(function AvatarUpload(
                 props.imageClassName
               )}
               onLoad={() => {
-                markImageSrcLoaded(currentImageSrc);
+                markImageSrcLoaded(
+                  avatarUpload.currentImage ?? currentImageSrc
+                );
               }}
             />
           ) : (

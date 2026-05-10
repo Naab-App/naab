@@ -3,7 +3,6 @@ import {
   fetchCachedRemoteAssetBlob,
   isRemoteAssetCached,
   normalizeRemoteAssetUrl,
-  prefetchCachedRemoteAsset,
   shouldUseRemoteAssetQuery
 } from '@/utils/common/remote-assets';
 
@@ -23,6 +22,7 @@ interface SharedRemoteObjectUrlEntry {
 }
 
 interface SharedRemoteObjectUrlHandle {
+  blob: Blob;
   cacheKey: string;
   objectUrl: string;
 }
@@ -81,6 +81,29 @@ function getSharedRemoteObjectUrl(cacheKey: string, blob: Blob): string | null {
   );
 }
 
+function hasSharedRemoteObjectUrl(cacheKey: string): boolean {
+  return !!sharedRemoteObjectUrls.get(cacheKey)?.length;
+}
+
+function retainExistingSharedRemoteObjectUrl(
+  cacheKey: string
+): SharedRemoteObjectUrlHandle | null {
+  const entries = sharedRemoteObjectUrls.get(cacheKey);
+  if (!entries?.length) {
+    return null;
+  }
+
+  const now = Date.now();
+  const entry = entries.reduce((latest, item) =>
+    item.lastUsedAt > latest.lastUsedAt ? item : latest
+  );
+
+  entry.refCount += 1;
+  entry.lastUsedAt = now;
+
+  return { blob: entry.blob, cacheKey, objectUrl: entry.objectUrl };
+}
+
 function retainSharedRemoteObjectUrl(
   cacheKey: string,
   blob: Blob
@@ -94,7 +117,7 @@ function retainSharedRemoteObjectUrl(
     existing.refCount += 1;
     existing.lastUsedAt = now;
 
-    return { cacheKey, objectUrl: existing.objectUrl };
+    return { blob, cacheKey, objectUrl: existing.objectUrl };
   }
 
   const objectUrl = URL.createObjectURL(blob);
@@ -109,7 +132,33 @@ function retainSharedRemoteObjectUrl(
   sharedRemoteObjectUrls.set(cacheKey, entries);
   pruneIdleSharedRemoteObjectUrls();
 
-  return { cacheKey, objectUrl };
+  return { blob, cacheKey, objectUrl };
+}
+
+function warmSharedRemoteObjectUrl(cacheKey: string, blob: Blob): string {
+  const existing = sharedRemoteObjectUrls
+    .get(cacheKey)
+    ?.find((entry) => entry.blob === blob);
+
+  if (existing) {
+    existing.lastUsedAt = Date.now();
+
+    return existing.objectUrl;
+  }
+
+  const objectUrl = URL.createObjectURL(blob);
+  const entries = sharedRemoteObjectUrls.get(cacheKey) ?? [];
+
+  entries.push({
+    blob,
+    objectUrl,
+    refCount: 0,
+    lastUsedAt: Date.now()
+  });
+  sharedRemoteObjectUrls.set(cacheKey, entries);
+  pruneIdleSharedRemoteObjectUrls();
+
+  return objectUrl;
 }
 
 function releaseSharedRemoteObjectUrl(
@@ -178,6 +227,72 @@ export function markImageSrcLoaded(src: string | null | undefined): void {
   loadedImageSrcs.add(normalizedSrc);
 }
 
+function isImageSrcWarmed(normalizedSrc: string): boolean {
+  if (normalizedSrc.startsWith('data:') || normalizedSrc.startsWith('blob:')) {
+    return true;
+  }
+
+  if (shouldUseRemoteAssetQuery(normalizedSrc)) {
+    return (
+      loadedImageSrcs.has(normalizedSrc) &&
+      hasSharedRemoteObjectUrl(normalizedSrc)
+    );
+  }
+
+  return loadedImageSrcs.has(normalizedSrc);
+}
+
+function decodeImageSrc(
+  src: string,
+  loadedSrc: string | null | undefined = src
+): Promise<void> {
+  if (typeof window === 'undefined') {
+    markImageSrcLoaded(loadedSrc);
+
+    return Promise.resolve();
+  }
+
+  return new Promise<void>((resolve) => {
+    const image = new window.Image();
+    let isSettled = false;
+
+    const settle = () => {
+      if (isSettled) {
+        return;
+      }
+
+      isSettled = true;
+      image.onload = null;
+      image.onerror = null;
+      resolve();
+    };
+
+    const handleLoad = () => {
+      markImageSrcLoaded(loadedSrc);
+
+      if (typeof image.decode === 'function') {
+        void image
+          .decode()
+          .catch(() => undefined)
+          .finally(settle);
+
+        return;
+      }
+
+      settle();
+    };
+
+    image.onload = handleLoad;
+    image.onerror = settle;
+    image.decoding = 'async';
+    image.src = src;
+
+    if (image.complete && image.naturalWidth > 0) {
+      handleLoad();
+    }
+  });
+}
+
 export function prefetchImageSrc(
   src: string | null | undefined
 ): Promise<void> {
@@ -187,13 +302,9 @@ export function prefetchImageSrc(
     !normalizedSrc ||
     normalizedSrc.startsWith('data:') ||
     normalizedSrc.startsWith('blob:') ||
-    isImageSrcCached(normalizedSrc)
+    isImageSrcWarmed(normalizedSrc)
   ) {
     return Promise.resolve();
-  }
-
-  if (shouldUseRemoteAssetQuery(normalizedSrc)) {
-    return prefetchCachedRemoteAsset(normalizedSrc);
   }
 
   const existingPrefetch = inFlightImagePrefetches.get(normalizedSrc);
@@ -201,24 +312,18 @@ export function prefetchImageSrc(
     return existingPrefetch;
   }
 
-  if (typeof window === 'undefined') {
-    return Promise.resolve();
-  }
+  const prefetchPromise = (async () => {
+    if (shouldUseRemoteAssetQuery(normalizedSrc)) {
+      const blob = await fetchCachedRemoteAssetBlob(normalizedSrc);
+      const objectUrl = warmSharedRemoteObjectUrl(normalizedSrc, blob);
 
-  const prefetchPromise = new Promise<void>((resolve) => {
-    const image = new window.Image();
+      await decodeImageSrc(objectUrl, normalizedSrc);
 
-    image.onload = () => {
-      markImageSrcLoaded(normalizedSrc);
-      resolve();
-    };
-    image.onerror = () => {
-      resolve();
-    };
+      return;
+    }
 
-    image.decoding = 'async';
-    image.src = normalizedSrc;
-  }).finally(() => {
+    await decodeImageSrc(normalizedSrc, normalizedSrc);
+  })().finally(() => {
     inFlightImagePrefetches.delete(normalizedSrc);
   });
 
@@ -239,7 +344,7 @@ export async function prefetchImageSrcs(
     while (nextIndex < queue.length) {
       const src = queue[nextIndex];
       nextIndex += 1;
-      await prefetchImageSrc(src);
+      await prefetchImageSrc(src).catch(() => undefined);
     }
   };
 
@@ -298,6 +403,19 @@ export function useCachedImageSrc(
     let isCancelled = false;
 
     setRemoteLoadFailed(false);
+
+    const existingHandle = retainExistingSharedRemoteObjectUrl(normalizedSrc);
+    if (existingHandle) {
+      releaseSharedRemoteObjectUrl(remoteObjectUrlHandleRef.current);
+      remoteBlobRef.current = existingHandle.blob;
+      remoteObjectUrlHandleRef.current = existingHandle;
+      setRemoteObjectUrl(existingHandle.objectUrl);
+
+      return () => {
+        isCancelled = true;
+      };
+    }
+
     void fetchCachedRemoteAssetBlob(normalizedSrc)
       .then((blob) => {
         if (isCancelled) return;

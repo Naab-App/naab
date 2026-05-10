@@ -682,7 +682,10 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   }, [clearAllFilters, t]);
 
   const handleCreateVisit = useCallback(
-    (options?: { treatmentPlanId?: string | null }) => {
+    (options?: {
+      treatmentPlanId?: string | null;
+      selectNewVisit?: boolean;
+    }) => {
       const result = diagram.createVisit(options);
 
       const scheduledAt = result?.scheduledAt ?? null;
@@ -705,7 +708,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
   const handleCreateVisitInTreatmentPlan = useCallback(
     (treatmentPlanId: string) => {
-      return handleCreateVisit({ treatmentPlanId });
+      return handleCreateVisit({ treatmentPlanId, selectNewVisit: false });
     },
     [handleCreateVisit]
   );

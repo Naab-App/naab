@@ -49,7 +49,11 @@ function readStoredLocale(): Locale {
     const preferences = rawPreferences ? JSON.parse(rawPreferences) : null;
     const appearance =
       preferences?.state?.appearance ?? preferences?.appearance;
-    const preferredLanguage = normalizeLocale(appearance?.language);
+    const rawLang = appearance?.language;
+    if (rawLang === 'system') {
+      return normalizeLocale(navigator.language) ?? 'ar';
+    }
+    const preferredLanguage = normalizeLocale(rawLang);
 
     if (preferredLanguage) {
       return preferredLanguage;
@@ -69,7 +73,7 @@ function readStoredLocale(): Locale {
     void 0;
   }
 
-  return normalizeLocale(document.documentElement.lang) ?? 'en';
+  return normalizeLocale(document.documentElement.lang) ?? 'ar';
 }
 
 function persistLocale(locale: Locale): void {

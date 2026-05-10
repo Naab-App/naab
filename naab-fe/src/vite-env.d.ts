@@ -3,6 +3,7 @@
 
 declare module 'virtual:pwa-register' {
   export function registerSW(options?: {
+    onNeedReload?: () => void;
     onNeedRefresh?: () => void;
     onOfflineReady?: () => void;
   }): (reloadPage?: boolean) => Promise<void>;

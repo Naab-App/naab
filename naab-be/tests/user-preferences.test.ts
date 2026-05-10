@@ -13,7 +13,7 @@ describe("userPreferences", () => {
       id: null,
       userId,
       appearance: {
-        language: "system",
+        language: "ar",
         primaryColor: "#2e6acd",
         foregroundOverride: "auto",
         fontSize: "medium",

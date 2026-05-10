@@ -1910,7 +1910,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   );
 
   const handleCreateVisit = useCallback(
-    (options?: { treatmentPlanId?: string | null }) => {
+    (options?: {
+      treatmentPlanId?: string | null;
+      /** When false, the current selection is left unchanged (e.g. add visit inside a treatment plan). */
+      selectNewVisit?: boolean;
+    }) => {
       const branchId = defaultBranchId;
       const dentistId = defaultDentistId;
       if (!branchId || !dentistId) return;
@@ -1919,6 +1923,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         !visitsTreatmentPlansPermissions.canCreateEditForDentist(dentistId)
       )
         return;
+
+      const selectNewVisit = options?.selectNewVisit !== false;
 
       const tempId = generateTempId();
       visitRenderIdsRef.current.set(tempId, tempId);
@@ -1954,7 +1960,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           }
         ]
       }));
-      setSelectedVisitId(tempId);
+      if (selectNewVisit) {
+        setSelectedVisitId(tempId);
+      }
 
       return { tempId, scheduledAt, endTime };
     },

@@ -40,6 +40,13 @@ import {
 import { warmConnection } from '@/utils/common/network-warmup';
 import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 import {
+  CURRENT_APP_VERSION,
+  cleanupAppUpdateReloadSearchParam,
+  reloadAppToLatestVersion,
+  setServiceWorkerUpdateRunner,
+  startAppVersionUpdateChecks
+} from '@/utils/core/app-version';
+import {
   cleanupAssetReloadSearchParam,
   clearAssetReloadSessionFlags,
   handleRecoverableAssetLoadError,
@@ -52,6 +59,7 @@ import { isAppRouteMatch } from '@/utils/core/route-match';
 import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
 
 const reactScanOptionsStorageKey = 'react-scan-options';
+let hasShownAppUpdateToast = false;
 const globalInteractiveBackgroundModuleWarmupLoaders =
   createGlobalInteractiveBackgroundModuleWarmupLoaders(
     warmNotificationPopoverData
@@ -213,29 +221,67 @@ async function preloadInitialLocale() {
 }
 
 function handleServiceWorkerNeedRefresh() {
-  useAppUpdateStore.getState().setUpdateAvailable(true);
+  useAppUpdateStore.getState().markUpdateAvailable({
+    currentVersion: CURRENT_APP_VERSION
+  });
+  showAppUpdateAvailableToast();
+}
+
+function showAppUpdateAvailableToast() {
+  if (hasShownAppUpdateToast) {
+    return;
+  }
+
+  hasShownAppUpdateToast = true;
   toast(i18n.t('common.newVersionAvailable'), {
     duration: Infinity,
     action: {
       label: i18n.t('common.refresh'),
-      onClick: () => window.location.reload()
+      onClick: () => void reloadAppToLatestVersion()
     }
   });
 }
 
 function registerServiceWorker() {
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-    registerSW({
-      onNeedRefresh: handleServiceWorkerNeedRefresh
+    const updateServiceWorker = registerSW({
+      onNeedRefresh: handleServiceWorkerNeedRefresh,
+      onNeedReload: handleServiceWorkerNeedRefresh
     });
+
+    setServiceWorkerUpdateRunner(updateServiceWorker);
+  }
+}
+
+async function startCachedImageWarmup() {
+  const [{ warmAppImageQueries }, { startQueryCacheImagePreloader }] =
+    await Promise.all([
+      import('@/lib/routing/app-image-preloaders'),
+      import('@/utils/common/query-cache-image-preloader')
+    ]);
+
+  startQueryCacheImagePreloader(queryClient, {
+    concurrency: 4,
+    idleTimeoutMs: 3000,
+    maxImages: 300
+  });
+
+  if (isProtectedAppRouteActive()) {
+    void warmAppImageQueries(queryClient).catch(() => undefined);
   }
 }
 
 function scheduleNonCriticalStartupTasks() {
+  scheduleAfterFirstPaint(() => {
+    startAppVersionUpdateChecks({
+      onUpdateAvailable: showAppUpdateAvailableToast
+    });
+  });
   scheduleAfterFirstPaint(registerServiceWorker);
   scheduleAfterFirstPaint(() => {
     void (async () => {
       await warmAppAssetsInIdleBatches();
+      await startCachedImageWarmup().catch(() => undefined);
       await warmBackgroundModules({
         globalInteractiveBackgroundModuleWarmupLoaders,
         waitForWarmupSlot
@@ -280,6 +326,7 @@ async function initApp() {
   startOfflineQueryCachePersistence(queryClient);
   clearAssetReloadSessionFlags();
   cleanupAssetReloadSearchParam();
+  cleanupAppUpdateReloadSearchParam();
   scheduleNonCriticalStartupTasks();
 }
 

@@ -2,6 +2,10 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { STALE_TIME } from '@/lib/convex/query-timing';
 import { warmAppShellData } from '@/lib/routing/app-shell-data-warmers';
 import {
+  loadReservationsPageModule,
+  warmReservationsPageModule
+} from '@/lib/routing/reservations-page-module';
+import {
   Outlet,
   createFileRoute,
   useRouterState
@@ -20,12 +24,13 @@ export const Route = createFileRoute('/_app')({
   beforeLoad: async ({ context }) => {
     await guardProtectedAppRoute();
     void warmAppShellData(context.queryClient);
+    void warmReservationsPageModule();
   },
   component: RouteComponent
 });
 
 const LazyCachedReservationsPage = lazy(() =>
-  import('@/pages/_app/reservations').then((module) => ({
+  loadReservationsPageModule().then((module) => ({
     default: module.ReservationsPage
   }))
 );
@@ -40,22 +45,23 @@ function AppRouteOutlet() {
   });
   const [hasReservationsCache, setHasReservationsCache] =
     useState(isReservationsRoute);
+  const shouldRenderReservationsCache =
+    hasReservationsCache || isReservationsRoute;
 
   useEffect(() => {
-    if (isReservationsRoute) {
+    if (isReservationsRoute && !hasReservationsCache) {
       setHasReservationsCache(true);
     }
-  }, [isReservationsRoute]);
+  }, [hasReservationsCache, isReservationsRoute]);
 
   return (
     <>
-      <div
-        className={isReservationsRoute ? 'hidden' : 'contents'}
-        aria-hidden={isReservationsRoute}
-      >
-        <Outlet />
-      </div>
-      {hasReservationsCache ? (
+      {isReservationsRoute ? null : (
+        <div className="contents">
+          <Outlet />
+        </div>
+      )}
+      {shouldRenderReservationsCache ? (
         <div
           className={cn(
             'min-h-0 min-w-0 flex-1',
@@ -63,12 +69,20 @@ function AppRouteOutlet() {
           )}
           aria-hidden={!isReservationsRoute}
         >
-          <Suspense fallback={null}>
+          <Suspense fallback={<ReservationsPageWarmupFallback />}>
             <LazyCachedReservationsPage />
           </Suspense>
         </div>
       ) : null}
     </>
+  );
+}
+
+function ReservationsPageWarmupFallback() {
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center">
+      <div className="h-1 w-32 rounded-full bg-muted animate-pulse" />
+    </div>
   );
 }
 

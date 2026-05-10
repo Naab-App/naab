@@ -103,7 +103,7 @@ function AvatarImage(
       src={resolvedSrc}
       onLoadingStatusChange={(status) => {
         if (status === 'loaded') {
-          markImageSrcLoaded(resolvedSrc);
+          markImageSrcLoaded(src ?? resolvedSrc);
         }
 
         onLoadingStatusChange?.(status);

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -105,7 +105,7 @@
             localStorage.getItem(LANGUAGE_STORAGE_KEY)
           );
           if (cached) return cached;
-          return normalizeLanguage(navigator.language) ?? FALLBACK_LANGUAGE;
+          return FALLBACK_LANGUAGE;
         }
 
         function resolveTheme() {
