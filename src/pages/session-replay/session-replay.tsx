@@ -1,4 +1,4 @@
-import { lazy, type ReactNode } from 'react';
+import { type ReactNode, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import 'rrweb/dist/rrweb.min.css';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';

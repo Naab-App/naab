@@ -1,15 +1,15 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { hooks as adminUsersHooks } from '@/lib/convex/data/admin-users';
+import { handleConvexError } from '@/lib/errors';
 import {
-  createAdminCreateUserFormSchema,
-  type CreateAdminCreateUserFormSchema
+  type CreateAdminCreateUserFormSchema,
+  createAdminCreateUserFormSchema
 } from '@/schemas/pages/_admin/users/create-admin-user-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
-import { hooks as adminUsersHooks } from '@/lib/convex/data/admin-users';
-import { handleConvexError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
 
 export type CreateAdminUserDialogHook = ReturnType<
   typeof useCreateAdminUserDialog
@@ -30,8 +30,7 @@ export function useCreateAdminUserDialog() {
 
   const resetForm = form.reset;
 
-  const createVerifiedUser =
-    adminUsersHooks.useCreateVerifiedPasswordUser();
+  const createVerifiedUser = adminUsersHooks.useCreateVerifiedPasswordUser();
 
   useEffect(() => {
     if (isOpen) {

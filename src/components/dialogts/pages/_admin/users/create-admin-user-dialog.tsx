@@ -1,10 +1,10 @@
 import { UserPlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { PasswordInputWithStrength } from '@/components/common/password-input/password-input-with-strength';
 import {
   DialogWrapper,
   DialogWrapperForm
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { PasswordInputWithStrength } from '@/components/common/password-input/password-input-with-strength';
 import {
   FormControl,
   FormField,
@@ -53,9 +53,7 @@ export function CreateAdminUserDialog(props: CreateAdminUserDialogProps) {
                   <FormControl>
                     <Input
                       size="lg"
-                      placeholder={t(
-                        'signUp.formContent.firstNamePlaceholder'
-                      )}
+                      placeholder={t('signUp.formContent.firstNamePlaceholder')}
                       autoFocus
                       disabled={isDisabled}
                       {...field}
@@ -76,9 +74,7 @@ export function CreateAdminUserDialog(props: CreateAdminUserDialogProps) {
                   <FormControl>
                     <Input
                       size="lg"
-                      placeholder={t(
-                        'signUp.formContent.lastNamePlaceholder'
-                      )}
+                      placeholder={t('signUp.formContent.lastNamePlaceholder')}
                       disabled={isDisabled}
                       {...field}
                     />

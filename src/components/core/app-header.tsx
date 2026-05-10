@@ -41,9 +41,10 @@ export function AppHeader(props?: AppHeaderProps) {
   const navigate = useNavigate();
   const [activePanelId, setActivePanelId] = useState<string | null>(null);
   const session = useSession();
-  const previewSubscriptionEndedOverlay = useSubscriptionEndedOverlayPreviewStore(
-    (s) => s.previewSubscriptionEndedOverlay
-  );
+  const previewSubscriptionEndedOverlay =
+    useSubscriptionEndedOverlayPreviewStore(
+      (s) => s.previewSubscriptionEndedOverlay
+    );
   const setPreviewSubscriptionEndedOverlay =
     useSubscriptionEndedOverlayPreviewStore(
       (s) => s.setPreviewSubscriptionEndedOverlay
@@ -233,7 +234,9 @@ export function AppHeader(props?: AppHeaderProps) {
                   }
                   onSignOut={handleSignOut}
                   showSubscriptionEndedPreviewToggle={isSuperAdminUser}
-                  subscriptionEndedPreviewEnabled={previewSubscriptionEndedOverlay}
+                  subscriptionEndedPreviewEnabled={
+                    previewSubscriptionEndedOverlay
+                  }
                   onSubscriptionEndedPreviewChange={
                     setPreviewSubscriptionEndedOverlay
                   }

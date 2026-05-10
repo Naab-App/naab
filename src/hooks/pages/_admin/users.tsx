@@ -15,9 +15,9 @@ import {
   LockKeyIcon,
   LockKeyOpenIcon,
   ProhibitIcon,
+  UserPlusIcon,
   UserSwitchIcon,
-  UsersIcon,
-  UserPlusIcon
+  UsersIcon
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';

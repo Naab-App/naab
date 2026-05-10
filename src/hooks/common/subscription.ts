@@ -47,6 +47,7 @@ export function isSubscriptionAccessBlocking(
   if (subscription.status === 'none') {
     return true;
   }
+
   return false;
 }
 
@@ -69,6 +70,7 @@ export function isSubscriptionEndedBlocking(
   if (subscription.status === 'none') {
     return false;
   }
+
   return true;
 }
 

@@ -1,3 +1,4 @@
+import { useSession } from '@/lib/convex/data/auth';
 import { CreditCardIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -7,13 +8,13 @@ import {
   isSubscriptionAccessBlocking,
   useSubscription
 } from '@/hooks/common/subscription';
-import { useSession } from '@/lib/convex/data/auth';
 import { useSubscriptionEndedOverlayPreviewStore } from '@/stores/subscription-ended-overlay-preview';
 
 function getOverlayState(subscription: ReturnType<typeof useSubscription>) {
   if (subscription.isTrialing && subscription.isTrialExpired) {
     return 'trialExpired';
   }
+
   return 'subscriptionRequired';
 }
 
@@ -33,8 +34,7 @@ export function SubscriptionAccessOverlay() {
     isSubscriptionAccessBlocking(subscription);
 
   const state = getOverlayState(subscription);
-  const Icon =
-    state === 'trialExpired' ? WarningCircleIcon : CreditCardIcon;
+  const Icon = state === 'trialExpired' ? WarningCircleIcon : CreditCardIcon;
 
   return (
     <AnimatePresence>

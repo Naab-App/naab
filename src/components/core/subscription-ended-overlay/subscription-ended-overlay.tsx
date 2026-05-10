@@ -1,3 +1,4 @@
+import { useSession } from '@/lib/convex/data/auth';
 import { CreditCardIcon } from '@phosphor-icons/react';
 import { AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +8,6 @@ import {
   isSubscriptionEndedBlocking,
   useSubscription
 } from '@/hooks/common/subscription';
-import { useSession } from '@/lib/convex/data/auth';
 import { useSubscriptionEndedOverlayPreviewStore } from '@/stores/subscription-ended-overlay-preview';
 
 export function SubscriptionEndedOverlay() {

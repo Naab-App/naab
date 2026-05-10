@@ -1,15 +1,16 @@
 import { GC_TIME } from '@/lib/convex/query-timing';
+import { resolveConvexDeploymentUrl } from '@/lib/convex/resolve-deployment-url';
 import { ConvexQueryClient } from '@convex-dev/react-query';
 import { QueryClient, keepPreviousData } from '@tanstack/react-query';
 import { ConvexHttpClient } from 'convex/browser';
 import { ConvexReactClient } from 'convex/react';
 
-import { resolveConvexDeploymentUrl } from '@/lib/convex/resolve-deployment-url';
-
 const CONVEX_AUTH_JWT_STORAGE_KEY = '__convexAuthJWT';
 const CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY = '__convexAuthRefreshToken';
 
-const deploymentUrl = resolveConvexDeploymentUrl(import.meta.env.VITE_CONVEX_URL);
+const deploymentUrl = resolveConvexDeploymentUrl(
+  import.meta.env.VITE_CONVEX_URL
+);
 
 export const convexDeploymentUrl =
   deploymentUrl && deploymentUrl.length > 0 ? deploymentUrl : null;

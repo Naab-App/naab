@@ -14,8 +14,8 @@ import {
   type FloatingSlabState,
   getFloatingSlabLayout
 } from '@/components/ui/floating-list-slab';
-import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { Switch } from '@/components/ui/switch';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 
 type ProfileMenuAction = 'settings' | 'switchClinic' | 'signOut';

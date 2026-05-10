@@ -36,9 +36,7 @@ export function usePatientSummaryList(
 
   const loadedPages = pageQueries
     .map((query) => query.data)
-    .filter(
-      (page): page is PatientSummaryListResponse => page !== undefined
-    )
+    .filter((page): page is PatientSummaryListResponse => page !== undefined)
     .sort((left, right) => left.meta.page - right.meta.page);
 
   const patients = useMemo(() => {
@@ -51,6 +49,7 @@ export function usePatientSummaryList(
         }
 
         seenPatientIds.add(patient.id);
+
         return true;
       })
     );
@@ -69,9 +68,7 @@ export function usePatientSummaryList(
       return;
     }
 
-    setPageCount((current) =>
-      current === pageCount ? current + 1 : current
-    );
+    setPageCount((current) => (current === pageCount ? current + 1 : current));
   }, [enabled, hasNextPage, isAnyPageLoading, pageCount]);
 
   const firstQuery = pageQueries[0];

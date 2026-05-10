@@ -20,7 +20,9 @@ interface PasswordSignInArgs {
   password: string;
 }
 
-const deploymentUrl = resolveConvexDeploymentUrl(import.meta.env.VITE_CONVEX_URL);
+const deploymentUrl = resolveConvexDeploymentUrl(
+  import.meta.env.VITE_CONVEX_URL
+);
 
 function requireDeploymentUrl(): string {
   if (!deploymentUrl) {

@@ -1,14 +1,15 @@
 import {
+  type ComponentPropsWithoutRef,
+  type ElementType,
   forwardRef,
   useCallback,
   useEffect,
   useMemo,
   useRef,
-  useState,
-  type ComponentPropsWithoutRef,
-  type ElementType
+  useState
 } from 'react';
-import type { ForwardedRef, ReactElement, ReactNode } from 'react';import type { TruncateTextElement } from '@/@types/common/components/truncate-text';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { TruncateTextElement } from '@/@types/common/components/truncate-text';
 import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
 import { getTextDirection } from '@/utils/common/text-direction';
@@ -111,6 +112,8 @@ const TruncateTextBase = forwardRef(TruncateTextInner);
 
 TruncateTextBase.displayName = 'TruncateText';
 
-export const TruncateText = TruncateTextBase as <T extends TruncateTextElement = 'span'>(
+export const TruncateText = TruncateTextBase as <
+  T extends TruncateTextElement = 'span'
+>(
   props: TruncateTextProps<T> & { ref?: ForwardedRef<HTMLElement | null> }
 ) => ReactElement | null;

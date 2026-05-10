@@ -7,17 +7,16 @@ interface SubscriptionEndedOverlayPreviewState {
   setPreviewSubscriptionEndedOverlay: (value: boolean) => void;
 }
 
-export const useSubscriptionEndedOverlayPreviewStore =
-  create(
-    persist<SubscriptionEndedOverlayPreviewState>(
-      (set) => ({
-        previewSubscriptionEndedOverlay: false,
-        setPreviewSubscriptionEndedOverlay: (previewSubscriptionEndedOverlay) =>
-          set({ previewSubscriptionEndedOverlay })
-      }),
-      {
-        name: 'dms-subscription-ended-overlay-preview',
-        storage: createJSONStorage(() => createLocalStorageOrNoop())
-      }
-    )
-  );
+export const useSubscriptionEndedOverlayPreviewStore = create(
+  persist<SubscriptionEndedOverlayPreviewState>(
+    (set) => ({
+      previewSubscriptionEndedOverlay: false,
+      setPreviewSubscriptionEndedOverlay: (previewSubscriptionEndedOverlay) =>
+        set({ previewSubscriptionEndedOverlay })
+    }),
+    {
+      name: 'dms-subscription-ended-overlay-preview',
+      storage: createJSONStorage(() => createLocalStorageOrNoop())
+    }
+  )
+);
