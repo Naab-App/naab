@@ -52,7 +52,23 @@ export async function listLiveVisitsForPlan(
     .withIndex('by_treatment_plan', (q) => q.eq('treatmentPlanId', treatmentPlanId))
     .collect();
 
-  return visits.filter((visit) => visit.deletedAt === undefined);
+  return visits
+    .filter((visit) => visit.deletedAt === undefined)
+    .sort(
+      (left, right) =>
+        right.createdAt - left.createdAt ||
+        right._creationTime - left._creationTime
+    );
+}
+
+export function getTreatmentPlanSortCreatedAt(
+  plan: Pick<Doc<'treatmentPlans'>, 'createdAt'>,
+  visits: Array<Pick<Doc<'visits'>, 'createdAt'>>
+) {
+  return visits.reduce(
+    (oldestCreatedAt, visit) => Math.min(oldestCreatedAt, visit.createdAt),
+    plan.createdAt
+  );
 }
 
 export async function listLivePaymentsForInvoice(

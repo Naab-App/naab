@@ -14,7 +14,6 @@ import {
   type FloatingSlabState,
   getFloatingSlabLayout
 } from '@/components/ui/floating-list-slab';
-import { Switch } from '@/components/ui/switch';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 
@@ -36,9 +35,6 @@ interface AppHeaderProfileMenuContentProps {
   onSettings: () => void;
   onSwitchClinic?: () => void;
   onSignOut: () => void;
-  showSubscriptionEndedPreviewToggle?: boolean;
-  subscriptionEndedPreviewEnabled?: boolean;
-  onSubscriptionEndedPreviewChange?: (enabled: boolean) => void;
 }
 
 export function AppHeaderProfileMenuContent(
@@ -158,17 +154,6 @@ export function AppHeaderProfileMenuContent(
           </TruncateText>
         </div>
       </div>
-      {props.showSubscriptionEndedPreviewToggle === true ? (
-        <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-3">
-          <span className="min-w-0 flex-1 text-start text-sm text-text-primary">
-            {t('header.subscriptionEndedPreview.label')}
-          </span>
-          <Switch
-            checked={props.subscriptionEndedPreviewEnabled === true}
-            onCheckedChange={props.onSubscriptionEndedPreviewChange}
-          />
-        </div>
-      ) : null}
       <div
         ref={containerRef}
         className="relative p-1.5 flex flex-col"

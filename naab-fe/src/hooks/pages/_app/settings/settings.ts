@@ -17,6 +17,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useUnsavedChanges } from '@/hooks/common/unsaved-changes';
 import {
@@ -190,8 +191,9 @@ export function useSettings() {
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/settings' });
   const activeTab = tab ?? DEFAULT_SETTINGS_TAB;
-  const { isPermissionsReady } = usePermissions();
-  const canAccessBilling = isPermissionsReady;
+  const { hasPermission, isPermissionsReady } = usePermissions();
+  const canAccessBilling =
+    isPermissionsReady && hasPermission(PERMISSIONS.SUBSCRIPTION_READ);
 
   const [isSaving, setIsSaving] = useState(false);
   const savedAppearanceRef = useRef(appearance);

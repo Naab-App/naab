@@ -7,6 +7,11 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptDir, '..');
 const args = process.argv.slice(2);
 const env = { ...process.env };
+const command = args[0];
+
+if (command === 'dev' || command === 'deploy') {
+  await import('./write-backend-version.mjs');
+}
 
 function findNodeModulePath(...segments) {
   let dir = projectRoot;

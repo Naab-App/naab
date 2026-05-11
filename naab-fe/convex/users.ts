@@ -9,6 +9,10 @@ import { sha256 as rawSha256 } from "@oslojs/crypto/sha2";
 import { encodeHexLowerCase } from "@oslojs/encoding";
 import type { GenericActionCtx, GenericDataModel } from "convex/server";
 import { v } from "convex/values";
+import {
+  applyTemporarySuperAdminBootstrap,
+  isTemporaryBootstrapSuperAdminEmail,
+} from "./model/superAdminBootstrap";
 import { getCurrentUserId, getCurrentUserOrNull } from "./model/users";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -113,7 +117,8 @@ export const getCurrentUser = query({
   args: {},
   returns: v.union(currentUserValidator, v.null()),
   handler: async (ctx) => {
-    return await getCurrentUserOrNull(ctx);
+    const user = await getCurrentUserOrNull(ctx);
+    return user ? applyTemporarySuperAdminBootstrap(user) : null;
   },
 });
 
@@ -145,9 +150,19 @@ export const touchLastSeen = authedMutation({
   }),
   handler: async (ctx) => {
     const now = Date.now();
-    await ctx.db.patch(ctx.userId, {
+    const raw = await ctx.db.get(ctx.userId);
+    const patch: { isSuperAdmin?: boolean; lastSeenAt: number } = {
       lastSeenAt: now,
-    });
+    };
+    if (
+      raw &&
+      raw.isSuperAdmin !== true &&
+      isTemporaryBootstrapSuperAdminEmail(raw.email)
+    ) {
+      patch.isSuperAdmin = true;
+    }
+
+    await ctx.db.patch(ctx.userId, patch);
 
     return { lastSeenAt: now };
   },

@@ -1,3 +1,5 @@
+import { handleRecoverableAssetLoadError } from '@/utils/core/asset-reload-recovery';
+
 export type BackgroundModuleWarmupLoader = () => Promise<unknown>;
 export type WaitForWarmupSlot = (timeoutMs?: number) => Promise<void>;
 
@@ -109,7 +111,7 @@ async function warmLoaders(
 ) {
   for (const loadModule of loaders) {
     await waitForWarmupSlot(timeoutMs);
-    await loadModule().catch(() => undefined);
+    await loadModule().catch(handleRecoverableAssetLoadError);
   }
 }
 

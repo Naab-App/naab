@@ -13,6 +13,7 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { AppHeaderNotificationsTrigger } from '@/components/core/app-header-notifications-trigger';
 import { AppHeaderProfileMenuContent } from '@/components/core/app-header-profile-menu-content';
 import { AppHeaderProfileTrigger } from '@/components/core/app-header-profile-trigger';
+import { AppHeaderUpdateTrigger } from '@/components/core/app-header-update-trigger';
 import { NotificationsContent } from '@/components/core/notifications-popover/notifications-popover';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,8 +25,8 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Separator } from '@/components/ui/separator';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
+import { useAppUpdateStore } from '@/stores/app-update';
 import { useDialogsStore } from '@/stores/dialogs/store';
-import { useSubscriptionEndedOverlayPreviewStore } from '@/stores/subscription-ended-overlay-preview';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { cn } from '@/utils/common/cn';
 
@@ -41,19 +42,11 @@ export function AppHeader(props?: AppHeaderProps) {
   const navigate = useNavigate();
   const [activePanelId, setActivePanelId] = useState<string | null>(null);
   const session = useSession();
-  const previewSubscriptionEndedOverlay =
-    useSubscriptionEndedOverlayPreviewStore(
-      (s) => s.previewSubscriptionEndedOverlay
-    );
-  const setPreviewSubscriptionEndedOverlay =
-    useSubscriptionEndedOverlayPreviewStore(
-      (s) => s.setPreviewSubscriptionEndedOverlay
-    );
   const permissions = usePermissions();
   const showNotifications = props?.showNotifications ?? true;
   const showSwitchClinic = props?.showSwitchClinic ?? true;
+  const updateAvailable = useAppUpdateStore((state) => state.updateAvailable);
   const user = session.data?.user;
-  const isSuperAdminUser = user?.isSuperAdmin === true;
   const memberRole = props?.userRoleOverride ?? permissions.role;
   const isMemberRoleLoading =
     !props?.userRoleOverride &&
@@ -185,6 +178,15 @@ export function AppHeader(props?: AppHeaderProps) {
             orientation="vertical"
             containerClassName="self-stretch md:hidden"
           />
+          {updateAvailable && (
+            <>
+              <AppHeaderUpdateTrigger />
+              <Separator
+                orientation="vertical"
+                containerClassName="self-stretch"
+              />
+            </>
+          )}
           {showNotifications && (
             <>
               <AppHeaderNotificationsTrigger
@@ -233,13 +235,6 @@ export function AppHeader(props?: AppHeaderProps) {
                     showSwitchClinic ? handleSwitchClinic : undefined
                   }
                   onSignOut={handleSignOut}
-                  showSubscriptionEndedPreviewToggle={isSuperAdminUser}
-                  subscriptionEndedPreviewEnabled={
-                    previewSubscriptionEndedOverlay
-                  }
-                  onSubscriptionEndedPreviewChange={
-                    setPreviewSubscriptionEndedOverlay
-                  }
                 />
               ) : null}
             </DynamicPopoverPanel>

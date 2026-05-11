@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/cache-updates';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
@@ -29,6 +28,7 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
+import { STALE_TIME } from '@/lib/convex/query-timing';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
@@ -41,9 +41,9 @@ const ADMIN_PLAN_INVALIDATION_QUERY_NAMES = new Set([
 export const hooks = {
   useGetActiveSubscription: (options?: SubscriptionsQueryOptions) => {
     const isEnabled = options?.enabled ?? true;
-    const [currentTimestamp] = useState(() => Date.now());
     const query = useQuery({
-      ...subscriptionQueries.active({ currentTimestamp }, isEnabled)
+      ...subscriptionQueries.active(undefined, isEnabled),
+      staleTime: STALE_TIME.SHORT
     }) as ReturnType<typeof useQuery> & {
       data: ActiveSubscriptionInfoResponse | undefined;
     };
@@ -56,9 +56,9 @@ export const hooks = {
 
   useGetClinicSubscription: (options?: SubscriptionsQueryOptions) => {
     const isEnabled = options?.enabled ?? true;
-    const [currentTimestamp] = useState(() => Date.now());
     const query = useQuery({
-      ...subscriptionQueries.clinic({ currentTimestamp }, isEnabled)
+      ...subscriptionQueries.clinic(undefined, isEnabled),
+      staleTime: STALE_TIME.SHORT
     }) as ReturnType<typeof useQuery> & {
       data: SubscriptionInfoResponse | undefined;
     };

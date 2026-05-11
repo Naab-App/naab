@@ -280,6 +280,7 @@
       "previousPage": "الصفحة السابقة",
       "nextPage": "الصفحة التالية",
       "notifications": "الإشعارات",
+      "appUpdate": "تحديث التطبيق",
       "changeLanguage": "تغيير اللغة",
       "changeTheme": "تغيير المظهر",
       "signOut": "تسجيل الخروج",
@@ -372,10 +373,7 @@
   "header": {
     "profile": "الملف الشخصي",
     "settings": "الإعدادات",
-    "signOut": "تسجيل الخروج",
-    "subscriptionEndedPreview": {
-      "label": "معاينة شاشة انتهاء الاشتراك"
-    }
+    "signOut": "تسجيل الخروج"
   },
   "dashboard": {
     "popularTreatments": {
@@ -2050,6 +2048,10 @@
     },
     "profile": {
       "appUpdate": "تحديث التطبيق",
+      "backendVersion": "إصدار النظام",
+      "backendVersionLoading": "جارٍ قراءة إصدار النظام...",
+      "backendVersionError": "واجهة المستخدم تعمل - فشل طلب إصدار النظام",
+      "backendVersionUnavailable": "واجهة المستخدم تعمل - إصدار النظام غير متاح",
       "fullName": "الاسم الكامل",
       "userId": "معرف المستخدم",
       "email": "البريد الإلكتروني",
@@ -2058,6 +2060,7 @@
       "copy": "نسخ",
       "idCopied": "تم نسخ معرف المستخدم",
       "emailCopied": "تم نسخ البريد الإلكتروني",
+      "backendVersionCopied": "تم نسخ إصدار النظام",
       "changePhoto": "تغيير الصورة",
       "noName": "لم يتم تعيين اسم",
       "roles": {
@@ -2599,6 +2602,7 @@
       "treatments": {
         "treatment": "العلاج",
         "price": "السعر",
+        "quantity": "الكمية",
         "total": "الإجمالي",
         "noTreatments": "لا توجد علاجات"
       },
@@ -2726,7 +2730,7 @@
       "pending": "قيد الانتظار",
       "processing": "قيد المعالجة",
       "completed": "مكتمل",
-      "failed": "فشل",
+      "failed": "لا توجد حقول",
       "cancelled": "تم الإلغاء"
     },
     "values": {
@@ -2772,7 +2776,7 @@
           "description": "تم إلغاء هذه العملية."
         },
         "failed": {
-          "title": "فشل التصدير",
+          "title": "لا توجد حقول للتصدير",
           "description": "لا توجد حقول متاحة للتصدير.",
           "emptyDescription": "لا توجد حقول متاحة للتصدير."
         }

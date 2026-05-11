@@ -127,7 +127,9 @@ backend. The Convex CLI rejects mixed cloud and self-hosted deployment config.
 
 ### Convex function environment
 
-**File storage —** User-facing uploads (patient attachments, clinic images, stock images, avatars, bug-report replays, etc.) go through **Amazon S3** (`convex/lib/s3.ts`, presigned `PUT` from the browser). Configure `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY` on the Convex deployment (via `bun run env:sync` from `.env`). Set **`S3_PUBLIC_URL_BASE`** if you serve objects through a stable HTTPS base URL (CDN virtual host, CloudFront, etc.); otherwise public URLs for those keys may be absent. **SES** uses separate **`AWS_SES_*`** keys for email only.
+**File storage —** User-facing uploads (patient attachments, clinic images, stock images, avatars, bug-report replays, etc.) go through **Amazon S3** (`convex/lib/s3.ts`, presigned `PUT` from the browser). Configure `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY` on the Convex deployment (via `bun run env:sync` from `.env`). If **`S3_PUBLIC_URL_BASE`** is omitted, public URLs are derived as `https://{AWS_S3_BUCKET}.s3.{AWS_REGION}.amazonaws.com`; set it when reads go through CloudFront, another CDN, or a custom host. **SES** uses separate **`AWS_SES_*`** keys for email only.
+
+The S3 IAM principal used by Convex needs object permissions for the whole upload flow: `s3:PutObject` for the browser presigned URL, `s3:GetObject` for backend `HeadObject` validation after upload, and `s3:DeleteObject` when replacing/removing files.
 
 Some features (for example **export job** artifacts) may still use Convex built-in **`_storage`**.
 
@@ -178,7 +180,7 @@ This auth slice expects these environment variables to be set on the Convex depl
 - `NAAB_PUBLIC_APP_URL`
 - `NOTION_BUG_REPORTS_TOKEN`
 - `NOTION_BUG_REPORTS_DATABASE_ID`
-- `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL_BASE` (optional; S3 uploads — see **Convex function environment** above)
+- `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL_BASE` (optional public URL override; S3 uploads — see **Convex function environment** above)
 
 `CONVEX_SITE_URL`, `SITE_URL`, and frontend `VITE_*` URLs live in `.env` for the
 self-hosted setup; **`SITE_URL` and `CONVEX_SITE_URL` must be applied to the

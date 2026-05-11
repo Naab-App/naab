@@ -480,6 +480,31 @@ export function restoreDashboardTodayVisitCacheSnapshots(
   }
 }
 
+export function collectCachedVisitIdsForTreatmentPlan(
+  queryClient: QueryClient,
+  treatmentPlanId: string
+): string[] {
+  const ids = new Set<string>();
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) => isVisitListQueryKey(query.queryKey)
+  });
+
+  for (const query of queries) {
+    if (!isVisitListQueryKey(query.queryKey)) {
+      continue;
+    }
+
+    const list = queryClient.getQueryData<VisitListResponse>(query.queryKey);
+    for (const visit of list?.data ?? []) {
+      if (visit.treatmentPlanId === treatmentPlanId) {
+        ids.add(visit.id);
+      }
+    }
+  }
+
+  return Array.from(ids);
+}
+
 export function removeVisitFromCache(
   queryClient: QueryClient,
   visitId: string

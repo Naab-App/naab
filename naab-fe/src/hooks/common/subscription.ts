@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import {
   type SubscriptionPlan,
   type SubscriptionStatus,
+  type SubscriptionsQueryOptions,
   subscriptions as subscriptionHooks
 } from '@/lib/convex/data/subscriptions';
 
@@ -107,9 +108,10 @@ function calculateDaysRemaining(
 }
 
 export function useSubscription(
-  organizationId?: string
+  organizationId?: string,
+  options?: SubscriptionsQueryOptions
 ): SubscriptionResultHook {
-  const subscriptionQuery = subscriptionHooks.useGetActiveSubscription();
+  const subscriptionQuery = subscriptionHooks.useGetActiveSubscription(options);
   const data = subscriptionQuery.data;
   const isLoading = subscriptionQuery.isLoading || subscriptionQuery.isPending;
   const isError = subscriptionQuery.isError;

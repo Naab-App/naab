@@ -11,9 +11,7 @@ interface ColumnSettingsItemProps {
       header: string;
       visible: boolean;
     };
-    toggleDisabled?: boolean;
     sortableDisabled?: boolean;
-    onToggleVisibility: () => void;
   };
   inDrawer?: boolean;
 }
@@ -43,9 +41,6 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
         sortable.isDragging
           ? 'pointer-events-none opacity-0 outline-none ring-0'
           : 'hover:bg-background-surface',
-        !columnSettingsItem.column.visible &&
-          !sortable.isDragging &&
-          'opacity-60',
         columnSettingsItem.sortableDisabled
           ? 'cursor-default'
           : 'cursor-grab active:cursor-grabbing'
@@ -67,16 +62,12 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
       </span>
       <TruncateText
         className={cn(
-          'flex-1 font-medium',
-          inDrawer ? 'text-base' : 'text-sm',
-          columnSettingsItem.column.visible
-            ? 'text-text-primary'
-            : 'text-text-tertiary'
+          'flex-1 font-medium text-text-primary',
+          inDrawer ? 'text-base' : 'text-sm'
         )}
       >
         {columnSettingsItem.column.header}
       </TruncateText>
-      {}
     </div>
   );
 }

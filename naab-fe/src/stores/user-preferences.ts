@@ -107,7 +107,7 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
   foregroundOverride: 'auto',
   fontSize: 'medium',
   theme: 'light',
-  language: 'system',
+  language: 'ar',
   starredColors: [],
   sidebar: 'open',
   sidebarLastOpen: true,

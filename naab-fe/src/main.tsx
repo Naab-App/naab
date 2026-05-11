@@ -39,17 +39,27 @@ import {
 } from '@/utils/common/active-organization-recovery';
 import { warmConnection } from '@/utils/common/network-warmup';
 import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
+import {
+  CURRENT_APP_VERSION,
+  cleanupAppUpdateReloadSearchParam,
+  reloadAppToLatestVersion,
+  setServiceWorkerUpdateRunner,
+  startAppVersionUpdateChecks
+} from '@/utils/core/app-version';
+import {
+  cleanupAssetReloadSearchParam,
+  clearAssetReloadSessionFlags,
+  handleRecoverableAssetLoadError,
+  isRecoverableAssetLoadError,
+  registerAssetPreloadRecovery
+} from '@/utils/core/asset-reload-recovery';
 import { isConnectionWarmupAllowed } from '@/utils/core/connection-warmup';
 import { normalizePathname } from '@/utils/core/pathname';
 import { isAppRouteMatch } from '@/utils/core/route-match';
 import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
 
-const assetReloadParamKey = '__asset_reload';
-const assetReloadStorageKeyPrefix = 'naab:asset-reload-retry:';
-const assetReloadBuildToken = import.meta.env.VITE_BUILD_HASH || 'dev';
 const reactScanOptionsStorageKey = 'react-scan-options';
-const dynamicImportFailurePattern =
-  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
+let hasShownAppUpdateToast = false;
 const globalInteractiveBackgroundModuleWarmupLoaders =
   createGlobalInteractiveBackgroundModuleWarmupLoaders(
     warmNotificationPopoverData
@@ -84,126 +94,6 @@ async function warmNotificationPopoverData(): Promise<void> {
   await queryClient
     .prefetchQuery({ ...queryOptions, gcTime: GC_TIME.SHORT })
     .catch(() => undefined);
-}
-
-function getAssetReloadAttemptKey(pathname: string) {
-  return `${assetReloadStorageKeyPrefix}${assetReloadBuildToken}:${normalizePathname(
-    pathname
-  )}`;
-}
-
-function isBrowserOffline() {
-  return typeof navigator !== 'undefined' && !navigator.onLine;
-}
-
-async function clearServiceWorkerCaches() {
-  if (typeof caches === 'undefined') {
-    return;
-  }
-
-  await Promise.allSettled(
-    (await caches.keys()).map((cacheKey) => caches.delete(cacheKey))
-  );
-}
-
-async function unregisterServiceWorkers() {
-  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
-    return;
-  }
-
-  await Promise.allSettled(
-    (await navigator.serviceWorker.getRegistrations()).map((registration) =>
-      registration.unregister()
-    )
-  );
-}
-
-async function reloadToLatestBuildOnce() {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  if (isBrowserOffline()) {
-    return;
-  }
-
-  const attemptKey = getAssetReloadAttemptKey(window.location.pathname);
-  if (sessionStorage.getItem(attemptKey) === '1') {
-    return;
-  }
-
-  sessionStorage.setItem(attemptKey, '1');
-  await Promise.allSettled([
-    unregisterServiceWorkers(),
-    clearServiceWorkerCaches()
-  ]);
-
-  const nextUrl = new URL(window.location.href);
-  nextUrl.searchParams.set(assetReloadParamKey, Date.now().toString());
-  window.location.replace(nextUrl.toString());
-}
-
-function cleanupAssetReloadSearchParam() {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  const nextUrl = new URL(window.location.href);
-  const hasAssetReloadParam = nextUrl.searchParams.has(assetReloadParamKey);
-  const legacyV = nextUrl.searchParams.get('v');
-  const hasLegacyReloadParam = !!legacyV && /^\d{10,}$/.test(legacyV);
-
-  if (!hasAssetReloadParam && !hasLegacyReloadParam) {
-    return;
-  }
-
-  nextUrl.searchParams.delete(assetReloadParamKey);
-  if (hasLegacyReloadParam) {
-    nextUrl.searchParams.delete('v');
-  }
-
-  const cleanedUrl = `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`;
-  window.history.replaceState(window.history.state, '', cleanedUrl);
-}
-
-function clearInlineAssetReloadSessionFlags() {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  try {
-    const base = `${assetReloadStorageKeyPrefix}${normalizePathname(
-      window.location.pathname
-    )}`;
-    sessionStorage.removeItem(base);
-    sessionStorage.removeItem(`${base}:hard`);
-  } catch {
-    void 0;
-  }
-}
-
-function registerAssetPreloadRecovery() {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  window.addEventListener('vite:preloadError', (event) => {
-    event.preventDefault();
-    void reloadToLatestBuildOnce();
-  });
-
-  window.addEventListener('unhandledrejection', (event) => {
-    const reason = event.reason;
-    const message =
-      reason instanceof Error ? reason.message : String(reason ?? '');
-
-    if (!dynamicImportFailurePattern.test(message)) {
-      return;
-    }
-
-    event.preventDefault();
-    void reloadToLatestBuildOnce();
-  });
 }
 
 function enablePersistedReactScanOptionsInDev() {
@@ -256,7 +146,7 @@ function preloadInitialAuthPage() {
   if (typeof window !== 'undefined') {
     void initialAuthPagePreloaders[
       normalizePathname(window.location.pathname)
-    ]?.();
+    ]?.().catch(handleRecoverableAssetLoadError);
   }
 }
 
@@ -273,6 +163,12 @@ const router = createRouter({
   defaultViewTransition: false,
   defaultErrorComponent: RouteErrorFallback,
   defaultOnCatch: (error) => {
+    if (isRecoverableAssetLoadError(error)) {
+      handleRecoverableAssetLoadError(error);
+
+      return;
+    }
+
     if (isInvalidActiveOrganizationError(error)) {
       toast.error(i18n.t('errors.codes.NO_ACTIVE_ORGANIZATION'));
       void recoverInvalidActiveOrganization().finally(() => {
@@ -325,29 +221,67 @@ async function preloadInitialLocale() {
 }
 
 function handleServiceWorkerNeedRefresh() {
-  useAppUpdateStore.getState().setUpdateAvailable(true);
+  useAppUpdateStore.getState().markUpdateAvailable({
+    currentVersion: CURRENT_APP_VERSION
+  });
+  showAppUpdateAvailableToast();
+}
+
+function showAppUpdateAvailableToast() {
+  if (hasShownAppUpdateToast) {
+    return;
+  }
+
+  hasShownAppUpdateToast = true;
   toast(i18n.t('common.newVersionAvailable'), {
     duration: Infinity,
     action: {
       label: i18n.t('common.refresh'),
-      onClick: () => window.location.reload()
+      onClick: () => void reloadAppToLatestVersion()
     }
   });
 }
 
 function registerServiceWorker() {
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-    registerSW({
-      onNeedRefresh: handleServiceWorkerNeedRefresh
+    const updateServiceWorker = registerSW({
+      onNeedRefresh: handleServiceWorkerNeedRefresh,
+      onNeedReload: handleServiceWorkerNeedRefresh
     });
+
+    setServiceWorkerUpdateRunner(updateServiceWorker);
+  }
+}
+
+async function startCachedImageWarmup() {
+  const [{ warmAppImageQueries }, { startQueryCacheImagePreloader }] =
+    await Promise.all([
+      import('@/lib/routing/app-image-preloaders'),
+      import('@/utils/common/query-cache-image-preloader')
+    ]);
+
+  startQueryCacheImagePreloader(queryClient, {
+    concurrency: 4,
+    idleTimeoutMs: 3000,
+    maxImages: 300
+  });
+
+  if (isProtectedAppRouteActive()) {
+    void warmAppImageQueries(queryClient).catch(() => undefined);
   }
 }
 
 function scheduleNonCriticalStartupTasks() {
+  scheduleAfterFirstPaint(() => {
+    startAppVersionUpdateChecks({
+      onUpdateAvailable: showAppUpdateAvailableToast
+    });
+  });
   scheduleAfterFirstPaint(registerServiceWorker);
   scheduleAfterFirstPaint(() => {
     void (async () => {
       await warmAppAssetsInIdleBatches();
+      await startCachedImageWarmup().catch(() => undefined);
       await warmBackgroundModules({
         globalInteractiveBackgroundModuleWarmupLoaders,
         waitForWarmupSlot
@@ -390,8 +324,9 @@ async function initApp() {
   applyInitialDocumentLocale();
   mountApp();
   startOfflineQueryCachePersistence(queryClient);
-  clearInlineAssetReloadSessionFlags();
+  clearAssetReloadSessionFlags();
   cleanupAssetReloadSearchParam();
+  cleanupAppUpdateReloadSearchParam();
   scheduleNonCriticalStartupTasks();
 }
 

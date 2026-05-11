@@ -1,7 +1,8 @@
 import { v } from 'convex/values';
 import type { Doc } from './_generated/dataModel';
-import { authedMutation } from './functions';
+import { authedMutation, authedQuery } from './functions';
 import { AppError, ERROR_CODES } from './lib/errors';
+import { NAAB_BACKEND_VERSION } from './lib/naabBackendVersion';
 import { loadMemberContext } from './model/authz/memberContext';
 
 type UserSettingsPatch = Partial<
@@ -101,6 +102,15 @@ export const updateCurrentUser = authedMutation({
     }
 
     return toCurrentUserSnapshot(user);
+  }
+});
+
+export const getBackendVersion = authedQuery({
+  args: {},
+  handler: async () => {
+    return {
+      version: NAAB_BACKEND_VERSION
+    };
   }
 });
 

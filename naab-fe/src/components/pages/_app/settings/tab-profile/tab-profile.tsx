@@ -5,6 +5,7 @@ import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile
 import { COPY_CONTROL_TRANSITION_CLASSNAME } from '@/constants/common/copy-control';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
 import { useAppUpdateStore } from '@/stores/app-update';
+import { reloadAppToLatestVersion } from '@/utils/core/app-version';
 
 interface TabProfileProps {
   profile: ProfileHook;
@@ -21,6 +22,17 @@ export function TabProfile(props: TabProfileProps) {
     : props.profile.hasPassword
       ? t('settings.password.changeAction')
       : t('settings.password.setAction');
+  const backendVersionValue =
+    props.profile.backendVersionStatus === 'ready'
+      ? props.profile.backendVersion
+      : props.profile.backendVersionStatus === 'loading'
+        ? t('settings.profile.backendVersionLoading')
+        : props.profile.backendVersionStatus === 'error'
+          ? t('settings.profile.backendVersionError')
+          : t('settings.profile.backendVersionUnavailable');
+  const canCopyBackendVersion =
+    props.profile.backendVersionStatus === 'ready' &&
+    !!props.profile.backendVersion;
 
   return (
     <div className="flex flex-col">
@@ -31,7 +43,7 @@ export function TabProfile(props: TabProfileProps) {
           value={t('common.newVersionAvailable')}
           action={{
             label: t('common.refresh'),
-            onClick: () => window.location.reload(),
+            onClick: () => void reloadAppToLatestVersion(),
             variant: 'primary'
           }}
         />
@@ -68,6 +80,22 @@ export function TabProfile(props: TabProfileProps) {
                 label: t('settings.profile.copy'),
                 onClick: props.profile.handleCopyEmail,
                 variant: props.profile.isEmailCopied ? 'success' : 'outline',
+                className: COPY_CONTROL_TRANSITION_CLASSNAME
+              }
+            : undefined
+        }
+      />
+      <ProfileRow
+        label={t('settings.profile.backendVersion')}
+        value={backendVersionValue}
+        action={
+          canCopyBackendVersion
+            ? {
+                label: t('settings.profile.copy'),
+                onClick: props.profile.handleCopyBackendVersion,
+                variant: props.profile.isBackendVersionCopied
+                  ? 'success'
+                  : 'outline',
                 className: COPY_CONTROL_TRANSITION_CLASSNAME
               }
             : undefined

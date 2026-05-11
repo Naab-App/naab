@@ -148,7 +148,7 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
             />
           )}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1 items-stretch overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 items-stretch">
         <TruncateText
           as="h1"
           style={{ maxWidth: '100%' }}
@@ -169,7 +169,7 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
         </TruncateText>
         <motion.div
           className={cn(
-            'inline-flex max-w-full min-w-0 items-start gap-2 self-start text-xs md:text-sm text-text-secondary bg-background-surface border border-border-default rounded-lg px-2 md:px-3 py-1 md:py-1.5',
+            'grid w-max max-w-[min(100%,28rem)] grid-cols-[auto_minmax(0,1fr)] items-center gap-2 self-start text-xs md:text-sm text-text-secondary bg-background-surface border border-border-default rounded-lg px-2 md:px-3 py-1 md:py-1.5',
             canEditPatient ? 'cursor-pointer' : 'cursor-default'
           )}
           initial="idle"
@@ -198,7 +198,7 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
               : undefined
           }
         >
-          <motion.div className="relative mt-0.5 size-4 shrink-0 overflow-hidden">
+          <motion.div className="relative size-4 shrink-0 overflow-hidden">
             {isMobile ? (
               canEditPatient && patient.notes ? (
                 <PencilSimpleIcon className="size-4 text-primary" />
@@ -232,12 +232,12 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
               </>
             )}
           </motion.div>
-          <div
-            className="max-h-24 min-w-0 overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words text-start [overflow-wrap:anywhere]"
-            title={patient.notes?.trim() ? patient.notes : undefined}
+          <TruncateText
+            as="div"
+            className="min-w-0 w-full max-w-full text-start"
           >
             {patient.notes || t('patientDetail.noNotes')}
-          </div>
+          </TruncateText>
         </motion.div>
       </div>
     </div>

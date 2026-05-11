@@ -5,7 +5,6 @@ import { cn } from '@/utils/common/cn';
 
 interface ColumnSettingsItemOverlayProps {
   header: string;
-  visible: boolean;
   inDrawer?: boolean;
   style?: CSSProperties;
 }
@@ -29,14 +28,12 @@ export function ColumnSettingsItemOverlay(
       </div>
       <TruncateText
         className={cn(
-          'flex-1 font-medium',
-          props.inDrawer ? 'text-base' : 'text-sm',
-          props.visible ? 'text-text-primary' : 'text-text-tertiary'
+          'flex-1 font-medium text-text-primary',
+          props.inDrawer ? 'text-base' : 'text-sm'
         )}
       >
         {props.header}
       </TruncateText>
-      {}
     </div>
   );
 }

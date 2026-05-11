@@ -29,6 +29,10 @@ import {
   subscribeToPatientVisitHighlight
 } from '@/utils/core/patient-visit-highlight';
 
+type SidebarTreatmentPlanListItem = TreatmentPlanListItem & {
+  sortCreatedAt?: string;
+};
+
 export type VisitFilter = 'mine' | 'unpaid' | 'paid' | 'partial';
 
 export type SidebarListItem =
@@ -38,7 +42,7 @@ export type SidebarListItem =
     }
   | {
       type: 'treatment-plan';
-      plan: TreatmentPlanListItem;
+      plan: SidebarTreatmentPlanListItem;
       renderId: string;
       visits: VisitResponse[];
       totalPrice: number;
@@ -68,11 +72,18 @@ export interface PendingDeleteTreatmentPlan {
   visitIds: string[];
 }
 
-function getVisitSortTimestamp(visit: VisitResponse): number {
-  const source = visit.scheduledAt ?? visit.createdAt;
-  const parsed = new Date(source).getTime();
+function getTimestamp(value: string | null | undefined): number {
+  if (!value) {
+    return 0;
+  }
+
+  const parsed = new Date(value).getTime();
 
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function getVisitCreatedTimestamp(visit: Pick<VisitResponse, 'createdAt'>) {
+  return getTimestamp(visit.createdAt);
 }
 
 function buildFiltersFromSet(
@@ -123,7 +134,7 @@ function createFallbackTreatmentPlan(
   planId: string,
   firstVisit: VisitResponse,
   title: string
-): TreatmentPlanListItem {
+): SidebarTreatmentPlanListItem {
   return {
     id: planId,
     patientId: firstVisit.patientId,
@@ -131,6 +142,7 @@ function createFallbackTreatmentPlan(
     title,
     invoice: null,
     visits: [],
+    sortCreatedAt: firstVisit.createdAt,
     createdAt: firstVisit.createdAt,
     updatedAt: firstVisit.updatedAt
   };
@@ -140,7 +152,7 @@ function pickPrimaryInvoiceFromPlanVisits(
   diagramVisitsInPlan: VisitResponse[]
 ): { invoiceId: string | null; invoiceStatus: string | null } {
   const sorted = [...diagramVisitsInPlan].sort(
-    (a, b) => getVisitSortTimestamp(a) - getVisitSortTimestamp(b)
+    (a, b) => getVisitCreatedTimestamp(a) - getVisitCreatedTimestamp(b)
   );
 
   for (const visit of sorted) {
@@ -270,14 +282,34 @@ function writeCollapsedTreatmentPlanIds(
   collapsedTreatmentPlanIdsByPatientId.set(patientId, new Set(ids));
 }
 
-function getSidebarListItemTimestamp(item: SidebarListItem): number {
-  if (item.type === 'visit') {
-    return getVisitSortTimestamp(item.visit);
+function getTreatmentPlanCreatedTimestamp(
+  plan: SidebarTreatmentPlanListItem,
+  visits: VisitResponse[]
+): number {
+  const sortCreatedAt = getTimestamp(plan.sortCreatedAt);
+  if (sortCreatedAt > 0) {
+    return sortCreatedAt;
   }
 
-  const firstVisit = item.visits[0];
+  return visits.reduce((oldestCreatedAt, visit) => {
+    const visitCreatedAt = getVisitCreatedTimestamp(visit);
 
-  return firstVisit ? getVisitSortTimestamp(firstVisit) : 0;
+    if (visitCreatedAt === 0) {
+      return oldestCreatedAt;
+    }
+
+    return oldestCreatedAt === 0
+      ? visitCreatedAt
+      : Math.min(oldestCreatedAt, visitCreatedAt);
+  }, getTimestamp(plan.createdAt));
+}
+
+function getSidebarListItemCreatedTimestamp(item: SidebarListItem): number {
+  if (item.type === 'visit') {
+    return getVisitCreatedTimestamp(item.visit);
+  }
+
+  return getTreatmentPlanCreatedTimestamp(item.plan, item.visits);
 }
 
 export function useSidebarVisits(props: SidebarVisitsPropsHook) {
@@ -297,6 +329,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
   const visitRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const treatmentPlanRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const diagramVisitsRef = useRef(diagram.visits);
   const visitHighlightTimeoutRef = useRef<number | null>(null);
   const treatmentPlanHighlightTimeoutRef = useRef<number | null>(null);
   const creatingTreatmentPlanVisitIdsRef = useRef<Set<string>>(new Set());
@@ -320,7 +353,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const [creatingTreatmentPlanVisitIds, setCreatingTreatmentPlanVisitIds] =
     useState<Set<string>>(new Set());
   const [serverCreatedTreatmentPlans, setServerCreatedTreatmentPlans] =
-    useState<TreatmentPlanListItem[]>([]);
+    useState<SidebarTreatmentPlanListItem[]>([]);
   const [pendingDeleteVisit, setPendingDeleteVisit] =
     useState<VisitResponse | null>(null);
   const [pendingDeleteTreatmentPlan, setPendingDeleteTreatmentPlan] =
@@ -342,7 +375,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
           patientId: patientDetail.patientId,
           limit: 100,
           sortBy: 'createdAt',
-          sortOrder: 'asc'
+          sortOrder: 'desc'
         }
       : undefined,
     {
@@ -371,6 +404,8 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
         toast.error(getAppErrorMessage(error));
       }
     });
+
+  diagramVisitsRef.current = diagram.visits;
 
   useEffect(() => {
     skipNextTreatmentPlanAutoExpandRef.current =
@@ -647,7 +682,10 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   }, [clearAllFilters, t]);
 
   const handleCreateVisit = useCallback(
-    (options?: { treatmentPlanId?: string | null }) => {
+    (options?: {
+      treatmentPlanId?: string | null;
+      selectNewVisit?: boolean;
+    }) => {
       const result = diagram.createVisit(options);
 
       const scheduledAt = result?.scheduledAt ?? null;
@@ -670,38 +708,22 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
   const handleCreateVisitInTreatmentPlan = useCallback(
     (treatmentPlanId: string) => {
-      return handleCreateVisit({ treatmentPlanId });
+      return handleCreateVisit({ treatmentPlanId, selectNewVisit: false });
     },
     [handleCreateVisit]
   );
 
   const handleCreateTreatmentPlanFromVisit = useCallback(
     async (visitId: string) => {
-      const baseVisit = diagram.visits.find((visit) => visit.id === visitId);
-      if (!baseVisit) {
-        return;
-      }
-
-      if (baseVisit.treatmentPlanId) {
-        const createdVisit = handleCreateVisitInTreatmentPlan(
-          baseVisit.treatmentPlanId
-        );
-        if (!createdVisit) {
-          toast.error(
-            t(
-              'teethDiagram.treatmentPlanVisitCreateFailed',
-              "Treatment plan was created, but the new visit couldn't be added."
-            )
-          );
-        }
-
-        return;
-      }
-
+      const initialBaseVisit = diagramVisitsRef.current.find(
+        (visit) => visit.id === visitId
+      );
+      if (!initialBaseVisit) return;
       if (creatingTreatmentPlanVisitIdsRef.current.has(visitId)) {
         return;
       }
 
+      const creatingKeys = new Set([visitId]);
       creatingTreatmentPlanVisitIdsRef.current.add(visitId);
 
       const defaultPlanTitle = t(
@@ -730,6 +752,53 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       });
 
       try {
+        const resolvedVisitId = await diagram.resolveVisitId(visitId);
+        if (!resolvedVisitId) {
+          toast.error(
+            t(
+              'teethDiagram.treatmentPlanVisitCreateFailed',
+              "Treatment plan was created, but the new visit couldn't be added."
+            )
+          );
+
+          return;
+        }
+
+        if (resolvedVisitId !== visitId) {
+          if (creatingTreatmentPlanVisitIdsRef.current.has(resolvedVisitId)) {
+            return;
+          }
+
+          creatingKeys.add(resolvedVisitId);
+          creatingTreatmentPlanVisitIdsRef.current.add(resolvedVisitId);
+          setCreatingTreatmentPlanVisitIds((prev) => {
+            const next = new Set(prev);
+            next.add(resolvedVisitId);
+
+            return next;
+          });
+        }
+
+        const baseVisit = diagramVisitsRef.current.find(
+          (visit) => visit.id === resolvedVisitId
+        ) ?? { ...initialBaseVisit, id: resolvedVisitId };
+
+        if (baseVisit.treatmentPlanId) {
+          const createdVisit = handleCreateVisitInTreatmentPlan(
+            baseVisit.treatmentPlanId
+          );
+          if (!createdVisit) {
+            toast.error(
+              t(
+                'teethDiagram.treatmentPlanVisitCreateFailed',
+                "Treatment plan was created, but the new visit couldn't be added."
+              )
+            );
+          }
+
+          return;
+        }
+
         const nowMs = Date.now();
         const additionalVisitSchedule = useVisits
           ? {
@@ -745,7 +814,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
         const createdPlan = await createTreatmentPlanMutation.mutateAsync({
           patientId: baseVisit.patientId,
           title: defaultPlanTitle,
-          baseVisitId: visitId,
+          baseVisitId: resolvedVisitId,
           additionalVisit: {
             branchId,
             dentition: baseVisit.dentition,
@@ -767,14 +836,18 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       } catch (error) {
         toast.error(getAppErrorMessage(error));
       } finally {
-        creatingTreatmentPlanVisitIdsRef.current.delete(visitId);
+        for (const key of creatingKeys) {
+          creatingTreatmentPlanVisitIdsRef.current.delete(key);
+        }
         setCreatingTreatmentPlanVisitIds((prev) => {
-          if (!prev.has(visitId)) {
+          if ([...creatingKeys].every((key) => !prev.has(key))) {
             return prev;
           }
 
           const next = new Set(prev);
-          next.delete(visitId);
+          for (const key of creatingKeys) {
+            next.delete(key);
+          }
 
           return next;
         });
@@ -783,7 +856,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     [
       createTreatmentPlanMutation,
       diagram.defaultBranchId,
-      diagram.visits,
+      diagram.resolveVisitId,
       handleCreateVisitInTreatmentPlan,
       t,
       useVisits
@@ -831,7 +904,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
   const sortedVisits = useMemo(() => {
     return [...diagram.visits].sort(
-      (a, b) => getVisitSortTimestamp(a) - getVisitSortTimestamp(b)
+      (a, b) => getVisitCreatedTimestamp(b) - getVisitCreatedTimestamp(a)
     );
   }, [diagram.visits]);
 
@@ -869,7 +942,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     const treatmentPlanItems = Array.from(groupedVisits.entries()).map(
       ([planId, visits]) => {
         const sortedPlanVisits = [...visits].sort(
-          (a, b) => getVisitSortTimestamp(b) - getVisitSortTimestamp(a)
+          (a, b) => getVisitCreatedTimestamp(b) - getVisitCreatedTimestamp(a)
         );
         const fallbackSeedVisit =
           sortedPlanVisits[sortedPlanVisits.length - 1] ?? sortedPlanVisits[0];
@@ -906,7 +979,9 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     );
 
     return [...standaloneItems, ...treatmentPlanItems].sort(
-      (a, b) => getSidebarListItemTimestamp(a) - getSidebarListItemTimestamp(b)
+      (a, b) =>
+        getSidebarListItemCreatedTimestamp(b) -
+        getSidebarListItemCreatedTimestamp(a)
     );
   }, [
     canViewInvoiceForVisits,

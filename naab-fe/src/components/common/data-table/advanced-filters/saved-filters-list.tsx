@@ -1,20 +1,16 @@
 import { useState } from 'react';
 import { hooks as savedFiltersHooks } from '@/lib/convex/data/saved-filters';
 import type { SavedFilterResponse } from '@/lib/convex/data/saved-filters';
-import { api as convexApi } from '@/lib/convex/api';
-import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/cache-updates';
 import {
   BookmarkSimpleIcon,
   FunnelIcon,
   SpinnerGapIcon,
   TrashIcon
 } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { getFunctionName } from 'convex/server';
-import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import { TruncateText } from '@/components/common/truncate-text';
+import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import {
   Empty,
   EmptyDescription,
@@ -31,11 +27,6 @@ interface SavedFiltersListProps {
   advancedFilters: AdvancedFiltersResultHook;
   onFilterLoaded?: () => void;
 }
-
-const SAVED_FILTER_QUERY_NAMES = new Set([
-  getFunctionName(convexApi.savedFilters.list),
-  getFunctionName(convexApi.savedFilters.get)
-]);
 
 function SavedFilterCard(props: {
   filter: SavedFilterResponse;
@@ -96,7 +87,6 @@ function SavedFilterCard(props: {
 
 export function SavedFiltersList(props: SavedFiltersListProps) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const feature = props.advancedFilters.feature;
   const savedFilter = props.advancedFilters.savedFilter;
   const [filterPendingDelete, setFilterPendingDelete] =
@@ -124,13 +114,6 @@ export function SavedFiltersList(props: SavedFiltersListProps) {
     props.onFilterLoaded?.();
   };
 
-  const refreshSavedFilterQueries = () => {
-    void invalidateConvexQueriesForFunctionNames(
-      queryClient,
-      SAVED_FILTER_QUERY_NAMES
-    );
-  };
-
   const handleConfirmDelete = () => {
     if (!filterPendingDelete) {
       return;
@@ -143,7 +126,6 @@ export function SavedFiltersList(props: SavedFiltersListProps) {
         if (savedFilter?.id === removedId) {
           props.advancedFilters.clearAll();
         }
-        refreshSavedFilterQueries();
       },
       onError: () => {
         toast.error(t('common.advancedFilter.deleteSavedFilterDialog.failed'));

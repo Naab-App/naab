@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import type {
   CalendarDoctor,
   CalendarEvent,
@@ -17,7 +24,7 @@ import {
   hooks as visitsHooks
 } from '@/lib/convex/data/visits';
 import { getAppErrorMessage } from '@/lib/errors';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { addMinutes, startOfDay } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -38,6 +45,7 @@ import {
   isVisitLate,
   mapVisitCalendarColor
 } from '@/utils/common/visit-status';
+import { normalizePathname } from '@/utils/core/pathname';
 import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
 
 const DOCTOR_COLORS = [
@@ -58,6 +66,11 @@ const calendarDaySearchParamPattern = /^(\d{4})-(\d{2})-(\d{2})$/;
 interface ReservationsNotificationHighlightTarget {
   visitIds: string[];
   scheduledAt: number | null;
+}
+
+interface ActiveReservationsRouteSearch {
+  dentistId?: string;
+  date?: string;
 }
 
 function getMustIncludeDentistId(
@@ -102,6 +115,29 @@ function formatCalendarDaySearchParam(date: Date): string {
   const day = String(date.getDate()).padStart(2, '0');
 
   return `${year}-${month}-${day}`;
+}
+
+function getActiveReservationsRouteSearch(
+  pathname: string,
+  search: unknown
+): ActiveReservationsRouteSearch | null {
+  if (normalizePathname(pathname) !== '/reservations') {
+    return null;
+  }
+
+  if (!search || typeof search !== 'object' || Array.isArray(search)) {
+    return {};
+  }
+
+  const searchRecord = search as Record<string, unknown>;
+
+  return {
+    dentistId:
+      typeof searchRecord.dentistId === 'string'
+        ? searchRecord.dentistId
+        : undefined,
+    date: typeof searchRecord.date === 'string' ? searchRecord.date : undefined
+  };
 }
 
 function readInitialCalendarDateFromSearch(): Date | null {
@@ -248,8 +284,24 @@ const DEFAULT_WORKING_HOURS: WorkingHours = {
 export function useReservationsCalendar() {
   const { t } = useTranslation();
   const initialCalendarDateRef = useRef(readInitialCalendarDateFromSearch());
+  const initialRouteDateParamRef = useRef(
+    initialCalendarDateRef.current
+      ? formatCalendarDaySearchParam(initialCalendarDateRef.current)
+      : null
+  );
   const initialHighlightTargetRef = useRef(
     readReservationsNotificationHighlight()
+  );
+  const activeRouteSearch = useRouterState({
+    select: (state) =>
+      getActiveReservationsRouteSearch(
+        state.location.pathname,
+        state.location.search
+      )
+  });
+  const isReservationsRouteActive = activeRouteSearch !== null;
+  const [cachedDentistId, setCachedDentistId] = useState(
+    activeRouteSearch?.dentistId
   );
   const storedCalendar = useUserPreferencesStore((state) => state.calendar);
   const [systemTimeZone, setSystemTimeZone] = useState(getSystemTimeZone);
@@ -265,6 +317,9 @@ export function useReservationsCalendar() {
       initialCalendarDateRef.current
     )
   );
+  const lastAppliedRouteDateRef = useRef<string | null>(
+    initialRouteDateParamRef.current
+  );
   const [reservationHighlightTarget, setReservationHighlightTarget] = useState(
     initialCalendarDateRef.current ? null : initialHighlightTargetRef.current
   );
@@ -273,10 +328,9 @@ export function useReservationsCalendar() {
   >(() => new Set());
   const highlightTimeoutRef = useRef<number | null>(null);
   const [isFullScreen, setIsFullScreen] = useState(false);
-  const selectedDentistId = useSearch({
-    from: '/_app/reservations',
-    select: (search) => search.dentistId
-  });
+  const selectedDentistId = isReservationsRouteActive
+    ? activeRouteSearch?.dentistId
+    : cachedDentistId;
   const navigate = useNavigate();
   const updateVisitMutation = visitsHooks.useUpdateVisit({
     onError: (error) => {
@@ -304,6 +358,52 @@ export function useReservationsCalendar() {
   start.setDate(start.getDate() - 7);
   const end = new Date(baseDate);
   end.setDate(end.getDate() + 30);
+
+  useEffect(() => {
+    if (isReservationsRouteActive) {
+      setCachedDentistId(activeRouteSearch?.dentistId);
+    }
+  }, [activeRouteSearch?.dentistId, isReservationsRouteActive]);
+
+  useLayoutEffect(() => {
+    if (!isReservationsRouteActive) {
+      return;
+    }
+
+    const routeDateParam = activeRouteSearch?.date ?? null;
+    if (routeDateParam === lastAppliedRouteDateRef.current) {
+      return;
+    }
+
+    lastAppliedRouteDateRef.current = routeDateParam;
+
+    const routeDate = parseCalendarDaySearchParam(routeDateParam);
+    if (routeDate) {
+      setSelectedDate(routeDate);
+    }
+  }, [activeRouteSearch?.date, isReservationsRouteActive]);
+
+  const wasReservationsRouteActiveRef = useRef(isReservationsRouteActive);
+  useEffect(() => {
+    const wasReservationsRouteActive = wasReservationsRouteActiveRef.current;
+    wasReservationsRouteActiveRef.current = isReservationsRouteActive;
+
+    if (!isReservationsRouteActive || wasReservationsRouteActive) {
+      return;
+    }
+
+    const highlightTarget = readReservationsNotificationHighlight();
+    if (!highlightTarget) {
+      return;
+    }
+
+    setReservationHighlightTarget(highlightTarget);
+
+    if (highlightTarget.scheduledAt && !activeRouteSearch?.date) {
+      setSelectedDate(new Date(highlightTarget.scheduledAt));
+      lastAppliedRouteDateRef.current = null;
+    }
+  }, [activeRouteSearch?.date, isReservationsRouteActive]);
 
   useEffect(() => {
     const syncSystemTimeZone = () => {
@@ -547,6 +647,7 @@ export function useReservationsCalendar() {
     (date: Date) => {
       const nextDateParam = formatCalendarDaySearchParam(date);
 
+      lastAppliedRouteDateRef.current = nextDateParam;
       setSelectedDate(date);
 
       if (

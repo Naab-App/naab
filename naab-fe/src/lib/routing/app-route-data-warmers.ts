@@ -15,8 +15,10 @@ import {
   getSalesStatsQueryParams,
   salesStatsQueryOptions
 } from '@/lib/convex/data/sales-stats/queries';
+import { queries as settingsQueries } from '@/lib/convex/data/settings/queries';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
+import { queries as subscriptionQueries } from '@/lib/convex/data/subscriptions/queries';
 import { queries as treasuryQueries } from '@/lib/convex/data/treasury/queries';
 import { queries as treatmentQueries } from '@/lib/convex/data/treatments/queries';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
@@ -72,6 +74,7 @@ interface StockSearch extends FilteredTabSearch<StockTabFilter> {
 
 interface ReservationsSearch {
   dentistId?: string;
+  date?: string;
 }
 
 const FAMILIES_CONVEX_MAX_LIMIT = 100;
@@ -105,12 +108,7 @@ function prefetchQuery<TQueryFnData, TError, TData, TQueryKey extends QueryKey>(
   queryClient: QueryClient,
   options: FetchQueryOptions<TQueryFnData, TError, TData, TQueryKey>
 ): Promise<unknown> {
-  return queryClient
-    .prefetchQuery({
-      ...options,
-      gcTime: Math.min(options.gcTime ?? GC_TIME.SHORT, GC_TIME.SHORT)
-    })
-    .catch(() => undefined);
+  return queryClient.prefetchQuery(options).catch(() => undefined);
 }
 
 function createPrefetchTask<
@@ -139,14 +137,55 @@ function serializedFilterFromUrl(filterParam?: string): string | undefined {
   return root ? serializeFilterForBackend(root) : undefined;
 }
 
-function getDateRangeAroundToday(): { start: string; end: string } {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+function parseCalendarDaySearchDate(value?: string): Date | null {
+  if (!value) {
+    return null;
+  }
+
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) {
+    return null;
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
+function getDateRangeAroundDate(value?: string): {
+  start: string;
+  end: string;
+} {
+  const referenceDate = parseCalendarDaySearchDate(value) ?? new Date();
+  const start = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate()
+  );
   start.setDate(start.getDate() - 7);
-  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const end = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate()
+  );
   end.setDate(end.getDate() + 30);
 
   return { start: start.toISOString(), end: end.toISOString() };
+}
+
+function getDateRangeAroundToday(): { start: string; end: string } {
+  return getDateRangeAroundDate();
 }
 
 function getTodayVisitsReferenceTimestampMs(
@@ -382,7 +421,7 @@ export function warmReservationsRouteData(
   queryClient: QueryClient,
   search: ReservationsSearch
 ): Promise<void> {
-  const range = getDateRangeAroundToday();
+  const range = getDateRangeAroundDate(search.date);
 
   return prefetchRouteQueries([
     createPrefetchTask(queryClient, visitQueries.list(range)),
@@ -600,12 +639,39 @@ export async function warmMedicinesRouteData(
   ]);
 }
 
-export function warmSettingsRouteData(queryClient: QueryClient): Promise<void> {
-  return prefetchRouteQueries([
+function createSettingsBillingPrefetchTasks(
+  queryClient: QueryClient
+): PrefetchTask[] {
+  return [
+    createPrefetchTask(queryClient, subscriptionQueries.active()),
+    createPrefetchTask(queryClient, subscriptionQueries.plans())
+  ];
+}
+
+export function warmSettingsBillingRouteData(
+  queryClient: QueryClient
+): Promise<void> {
+  return prefetchRouteQueries(createSettingsBillingPrefetchTasks(queryClient));
+}
+
+export async function warmSettingsRouteData(
+  queryClient: QueryClient
+): Promise<void> {
+  const permissionData = await fetchRoutePermissionData(queryClient).catch(
+    () => undefined
+  );
+  const tasks: PrefetchTask[] = [
     createPrefetchTask(queryClient, authQueries.currentUser()),
     createPrefetchTask(queryClient, authQueries.authAccounts()),
+    createPrefetchTask(queryClient, settingsQueries.backendVersion()),
     createPrefetchTask(queryClient, clinicQueries.active())
-  ]);
+  ];
+
+  if (hasPermission(permissionData, PERMISSIONS.SUBSCRIPTION_READ)) {
+    tasks.push(...createSettingsBillingPrefetchTasks(queryClient));
+  }
+
+  await prefetchRouteQueries(tasks);
 }
 
 export function warmTreasuryRouteData(queryClient: QueryClient): Promise<void> {
@@ -774,7 +840,8 @@ export async function warmRouteDataForPath(
     case '/reservations':
       await warmReservationsRouteData(queryClient, {
         dentistId:
-          typeof search.dentistId === 'string' ? search.dentistId : undefined
+          typeof search.dentistId === 'string' ? search.dentistId : undefined,
+        date: typeof search.date === 'string' ? search.date : undefined
       });
 
       return;

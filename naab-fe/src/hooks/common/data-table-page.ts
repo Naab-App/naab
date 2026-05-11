@@ -252,8 +252,7 @@ export function useDataTablePage<
       : undefined;
   const columnSettings = useColumnSettings({
     tableId: props.tableId ?? 'default',
-    columns: props.columns as ColumnDef<TData, unknown>[],
-    minVisibleColumns: props.minVisibleColumns
+    columns: props.columns as ColumnDef<TData, unknown>[]
   });
   const columnVisibility = useMemo<VisibilityState | undefined>(() => {
     if (!props.tableId || columnSettings.isLoading) {

@@ -8,6 +8,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { compression } from 'vite-plugin-compression2';
 import { VitePWA } from 'vite-plugin-pwa';
 import { appAssetsManifestPlugin } from './scripts/build/app-assets-manifest';
+import { appVersionManifestPlugin } from './scripts/build/app-version-manifest';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -39,6 +40,7 @@ export default defineConfig(({ mode }) => {
       }),
       tailwindcss(),
       appAssetsManifestPlugin(),
+      appVersionManifestPlugin(buildHash),
       compression({ algorithms: ['gzip'] }),
       compression({
         algorithms: ['brotliCompress'],
@@ -66,8 +68,14 @@ export default defineConfig(({ mode }) => {
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,json,ico,png,svg,webp,woff,woff2}'],
-          globIgnores: ['**/stats.html'],
-          navigateFallback: 'index.html',
+          globIgnores: [
+            '**/stats.html',
+            '**/index.html',
+            '**/app-assets-manifest.json',
+            '**/version.json',
+            '**/asset-recovery.js'
+          ],
+          navigateFallback: undefined,
           runtimeCaching: [
             {
               urlPattern: /\/assets\/.*\.(?:js|css)$/i,
@@ -131,13 +139,21 @@ export default defineConfig(({ mode }) => {
       port: Number(env.VITE_PREVIEW_PORT || 4300),
       strictPort: true
     },
-    // Align with `server.ts`: Vite’s preview static server does not set cache headers; Lighthouse
+    // Align with `server.ts`: Vite's preview static server does not set cache headers; Lighthouse
     // will flag "Use efficient cache lifetimes" for /assets/* without this.
     configurePreviewServer: (server) => {
       server.middlewares.use((req, res, next) => {
         const pathname = req.url?.split('?')[0] ?? '';
         if (pathname.startsWith('/assets/')) {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        } else if (
+          pathname === '/' ||
+          pathname === '/index.html' ||
+          pathname === '/app-assets-manifest.json' ||
+          pathname === '/version.json' ||
+          pathname === '/asset-recovery.js'
+        ) {
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         }
         next();
       });

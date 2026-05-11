@@ -1,18 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { i18n } from '@/integrations/i18n/config';
 import {
   buildTablePreferencesUpdate,
   scheduleUserPreferencesUpdate
 } from '@/lib/convex/user-preferences-sync';
 import { useDebouncer } from '@tanstack/react-pacer';
 import type { ColumnDef, VisibilityState } from '@tanstack/react-table';
-import { toast } from 'sonner';
 import { useLiveUserPreferences } from '@/hooks/core/user-preferences-sync';
 import type { TablePreferences } from '@/stores/user-preferences';
 import { getTableColumnIdOrEmpty } from '@/utils/common/table-column-id';
 
 const DEBOUNCE_DELAY = 600;
-const MIN_VISIBLE_COLUMNS_TOAST_ID = 'column-settings-min-visible';
 
 interface ColumnInfo {
   id: string;
@@ -23,22 +20,16 @@ interface ColumnInfo {
 interface ColumnSettingsPropsHook<TData> {
   tableId: string;
   columns: ColumnDef<TData, unknown>[];
-  minVisibleColumns?: number;
 }
 
 export interface ColumnSettingsResultHook {
   columns: ColumnInfo[];
   columnOrder: string[];
   columnVisibility: VisibilityState;
-  visibleCount: number;
   totalCount: number;
-  minVisibleColumns: number;
   isDefaultLayout: boolean;
   isLoading: boolean;
   isSaving: boolean;
-  setColumnVisibility: (columnId: string, visible: boolean) => void;
-  setAllVisibility: (visible: boolean) => void;
-  toggleVisibility: (columnId: string) => void;
   reorderColumns: (activeId: string, overId: string) => void;
   resetToDefaults: () => void;
 }
@@ -66,7 +57,7 @@ function buildDefaultColumns<TData>(
     .map((col) => ({
       id: getTableColumnIdOrEmpty(col),
       header: getColumnHeader(col),
-      visible: col.meta?.columnSettingsDefaultVisible ?? true
+      visible: true
     }))
     .filter((col) => !isUtilityColumn(col.id, col.header));
 }
@@ -91,7 +82,7 @@ function mergeWithSavedPreferences(
     if (defaultCol) {
       orderedColumns.push({
         ...defaultCol,
-        visible: saved.visible
+        visible: true
       });
     }
   }
@@ -128,15 +119,10 @@ function areColumnLayoutsEqual(
   return true;
 }
 
-function isAtMinVisibleColumns(columns: ColumnInfo[], min: number): boolean {
-  return columns.filter((column) => column.visible).length <= min;
-}
-
 export function useColumnSettings<TData>(
   props: ColumnSettingsPropsHook<TData>
 ): ColumnSettingsResultHook {
   const { tableId, columns: rawColumns } = props;
-  const minVisible = props.minVisibleColumns ?? 1;
   const { preferences, isLoading: isPreferencesLoading } =
     useLiveUserPreferences();
   const tablePreferences = preferences?.tablePreferences ?? {};
@@ -158,7 +144,7 @@ export function useColumnSettings<TData>(
         [tableId]: {
           columnOrder: newColumns.map((col) => ({
             columnId: col.id,
-            visible: col.visible
+            visible: true
           }))
         }
       };
@@ -195,12 +181,6 @@ export function useColumnSettings<TData>(
     },
     [persistDebouncer]
   );
-  const showMinVisibleColumnsToast = useCallback(() => {
-    toast.error(
-      i18n.t('common.dataTable.minVisibleColumns', { count: minVisible }),
-      { id: MIN_VISIBLE_COLUMNS_TOAST_ID }
-    );
-  }, [minVisible]);
   const commitColumns = useCallback(
     (updater: (columns: ColumnInfo[]) => ColumnInfo[]) => {
       setLocalColumns((previousColumns) => {
@@ -215,93 +195,6 @@ export function useColumnSettings<TData>(
       });
     },
     [persistToConvex]
-  );
-
-  const setColumnVisibility = useCallback(
-    (columnId: string, visible: boolean) => {
-      const currentColumns = localColumnsRef.current;
-      const target = currentColumns.find((col) => col.id === columnId);
-
-      if (!target || target.visible === visible) {
-        return;
-      }
-
-      if (
-        !visible &&
-        target.visible &&
-        isAtMinVisibleColumns(currentColumns, minVisible)
-      ) {
-        showMinVisibleColumnsToast();
-
-        return;
-      }
-
-      commitColumns((previousColumns) => {
-        return previousColumns.map((col) =>
-          col.id === columnId ? { ...col, visible } : col
-        );
-      });
-    },
-    [commitColumns, minVisible, showMinVisibleColumnsToast]
-  );
-
-  const setAllVisibility = useCallback(
-    (visible: boolean) => {
-      const currentColumns = localColumnsRef.current;
-      if (!visible && isAtMinVisibleColumns(currentColumns, minVisible)) {
-        showMinVisibleColumnsToast();
-
-        return;
-      }
-
-      commitColumns((previousColumns) => {
-        if (previousColumns.length === 0) {
-          return previousColumns;
-        }
-
-        if (visible) {
-          return previousColumns.map((col) =>
-            col.visible ? col : { ...col, visible: true }
-          );
-        }
-
-        const keepVisibleIds = new Set<string>();
-        for (const col of previousColumns) {
-          if (keepVisibleIds.size >= minVisible) break;
-          if (col.visible) {
-            keepVisibleIds.add(col.id);
-          }
-        }
-
-        if (keepVisibleIds.size < minVisible) {
-          for (const col of previousColumns) {
-            if (keepVisibleIds.size >= minVisible) break;
-            keepVisibleIds.add(col.id);
-          }
-        }
-
-        return previousColumns.map((col) => {
-          const nextVisibility = keepVisibleIds.has(col.id);
-
-          return col.visible === nextVisibility
-            ? col
-            : { ...col, visible: nextVisibility };
-        });
-      });
-    },
-    [commitColumns, minVisible, showMinVisibleColumnsToast]
-  );
-
-  const toggleVisibility = useCallback(
-    (columnId: string) => {
-      const target = localColumnsRef.current.find((col) => col.id === columnId);
-      if (!target) {
-        return;
-      }
-
-      setColumnVisibility(columnId, !target.visible);
-    },
-    [setColumnVisibility]
   );
 
   const reorderColumns = useCallback(
@@ -332,10 +225,6 @@ export function useColumnSettings<TData>(
     commitColumns(() => defaultColumns);
   }, [commitColumns, defaultColumns]);
 
-  const visibleCount = useMemo(
-    () => localColumns.filter((col) => col.visible).length,
-    [localColumns]
-  );
   const columnOrder = useMemo(
     () => localColumns.map((column) => column.id),
     [localColumns]
@@ -357,15 +246,10 @@ export function useColumnSettings<TData>(
     columns: localColumns,
     columnOrder,
     columnVisibility,
-    visibleCount,
     totalCount,
-    minVisibleColumns: minVisible,
     isDefaultLayout,
     isLoading: isPreferencesLoading,
     isSaving,
-    setColumnVisibility,
-    setAllVisibility,
-    toggleVisibility,
     reorderColumns,
     resetToDefaults
   };

@@ -268,8 +268,7 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
         accessorKey: 'archivedAt',
         header: t('adminUsers.columns.archivedAt'),
         meta: {
-          align: 'center',
-          columnSettingsDefaultVisible: false
+          align: 'center'
         },
         cell: (info) => (
           <span className="text-sm text-text-secondary">

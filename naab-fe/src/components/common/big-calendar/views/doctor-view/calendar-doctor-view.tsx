@@ -1,4 +1,11 @@
-import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef
+} from 'react';
 import { createPortal } from 'react-dom';
 import type {
   CalendarDoctor,
@@ -450,7 +457,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     hasScrolledToNow.current = false;
   }, [selectedTimeZone]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (hasScrolledToNow.current || !layout.viewportElement) return;
     if (!selectedTimeZone) return;
 
@@ -473,12 +480,14 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
       maxScrollTop,
       Math.max(0, targetScrollTop)
     );
+    layout.syncScrollState();
     hasScrolledToNow.current = true;
   }, [
     earliestEventHour,
+    layout.syncScrollState,
+    layout.viewportElement,
     pixelsPerHour,
-    selectedTimeZone,
-    layout.viewportElement
+    selectedTimeZone
   ]);
 
   if (doctors.length === 0) {

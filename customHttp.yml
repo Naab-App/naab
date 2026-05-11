@@ -1,0 +1,39 @@
+applications:
+  - appRoot: naab-fe
+    customHeaders:
+      - pattern: "/"
+        headers:
+          - key: "Cache-Control"
+            value: "no-cache, no-store, must-revalidate"
+      - pattern: "/index.html"
+        headers:
+          - key: "Cache-Control"
+            value: "no-cache, no-store, must-revalidate"
+      - pattern: "/app-assets-manifest.json"
+        headers:
+          - key: "Cache-Control"
+            value: "no-cache, no-store, must-revalidate"
+      - pattern: "/version.json"
+        headers:
+          - key: "Cache-Control"
+            value: "no-cache, no-store, must-revalidate"
+      - pattern: "/asset-recovery.js"
+        headers:
+          - key: "Cache-Control"
+            value: "no-cache, no-store, must-revalidate"
+      - pattern: "/assets/*"
+        headers:
+          - key: "Cache-Control"
+            value: "public, max-age=31536000, immutable"
+      - pattern: "/workbox-*"
+        headers:
+          - key: "Cache-Control"
+            value: "public, max-age=31536000, immutable"
+      - pattern: "/sw.js"
+        headers:
+          - key: "Cache-Control"
+            value: "no-cache"
+      - pattern: "/manifest.json"
+        headers:
+          - key: "Cache-Control"
+            value: "public, max-age=0, must-revalidate"

@@ -6,19 +6,14 @@ import { requirePatient } from '../clinical/records';
 type DbCtx = Pick<QueryCtx, 'db'> | Pick<MutationCtx, 'db'>;
 
 /**
- * Effective payer for an invoice: service patient when billing is overridden to
- * them; otherwise the family head when the service patient belongs to a family,
- * else the service patient.
+ * Effective payer stored on the invoice: defaults to the service patient when
+ * `billingPatientId` is unset; otherwise the stored id (invoice patient or
+ * family head).
  */
 export function getEffectiveBillingPatientId(
-  invoice: Pick<Doc<'invoices'>, 'patientId' | 'billingPatientId'>,
-  familyHeadPatientId: Id<'patients'> | null
+  invoice: Pick<Doc<'invoices'>, 'patientId' | 'billingPatientId'>
 ): Id<'patients'> {
-  if (invoice.billingPatientId === invoice.patientId) {
-    return invoice.patientId;
-  }
-
-  return familyHeadPatientId ?? invoice.patientId;
+  return invoice.billingPatientId ?? invoice.patientId;
 }
 
 /**

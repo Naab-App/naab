@@ -14,8 +14,8 @@ import {
   CheckCircleIcon,
   ClockIcon,
   FileArrowDownIcon,
-  ProhibitIcon,
-  WarningCircleIcon
+  InfoIcon,
+  ProhibitIcon
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -229,7 +229,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
           status === 'completed' ? (
             <CheckCircleIcon weight="bold" />
           ) : status === 'failed' ? (
-            <WarningCircleIcon weight="bold" />
+            <InfoIcon weight="bold" />
           ) : status === 'cancelled' ? (
             <ProhibitIcon weight="bold" />
           ) : (
@@ -239,7 +239,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
           status === 'completed'
             ? 'success'
             : status === 'failed'
-              ? 'destructive'
+              ? 'info'
               : status === 'cancelled'
                 ? 'secondary'
                 : 'warning';
@@ -260,7 +260,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
         return (
           <Tooltip>
             <TooltipTrigger render={badge} />
-            <TooltipContent variant="error" className="max-w-72">
+            <TooltipContent variant="info" className="max-w-72">
               {getExportFailureReason(t)}
             </TooltipContent>
           </Tooltip>

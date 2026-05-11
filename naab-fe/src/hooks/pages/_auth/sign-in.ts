@@ -8,6 +8,10 @@ import { auth as authHooks } from '@/lib/convex/data/auth';
 import { handleConvexError } from '@/lib/errors';
 import { warmRouteDataForPath } from '@/lib/routing/app-route-data-warmers';
 import {
+  warmAppShellData,
+  warmSelectClinicRouteData
+} from '@/lib/routing/app-shell-data-warmers';
+import {
   type SignInFormSchema,
   createSignInFormSchema
 } from '@/schemas/pages/_auth/sign-in';
@@ -46,16 +50,25 @@ function readPrefilledEmailFromLocationState(state: unknown): string | null {
   return trimmedEmail.length > 0 ? trimmedEmail : null;
 }
 
-async function warmProtectedSetupEntryRoute(
+async function warmSetupEntryRoute(
   target: ConvexSetupEntryPath | '/'
 ): Promise<void> {
   const routeType = getRouteType(target);
+
+  if (target === '/select-clinic') {
+    await warmSelectClinicRouteData(queryClient).catch(() => undefined);
+
+    return;
+  }
 
   if (routeType !== 'protected') {
     return;
   }
 
-  await warmRouteDataForPath(queryClient, target, {}).catch(() => undefined);
+  await Promise.all([
+    warmAppShellData(queryClient),
+    warmRouteDataForPath(queryClient, target, {})
+  ]).catch(() => undefined);
 }
 
 export function useSignIn() {
@@ -139,7 +152,7 @@ export function useSignIn() {
       }
 
       const target = await resolveConvexSetupEntryPath();
-      await warmProtectedSetupEntryRoute(target);
+      await warmSetupEntryRoute(target);
       router.navigate({
         to: target,
         replace: true
@@ -174,7 +187,7 @@ export function useSignIn() {
         }
 
         const target = await resolveConvexSetupEntryPath();
-        await warmProtectedSetupEntryRoute(target);
+        await warmSetupEntryRoute(target);
         router.navigate({
           to: target,
           replace: true

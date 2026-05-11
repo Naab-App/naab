@@ -28,7 +28,6 @@ import {
 import type { Transform } from '@dnd-kit/utilities';
 import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { ColumnGroupHeader } from './column-group-header';
 import { ColumnSettingsItem } from './column-settings-item';
 import { ColumnSettingsItemOverlay } from './column-settings-item-overlay';
 import { ColumnSettingsLoadingState } from './column-settings-loading-state';
@@ -73,7 +72,7 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
   >(undefined);
   const [searchValue, setSearchValue] = useState('');
   const scrollViewportRef = useRef<HTMLElement | null>(null);
-  const visibleReorderZoneRef = useRef<HTMLDivElement>(null);
+  const reorderZoneRef = useRef<HTMLDivElement>(null);
 
   const columnSettingsDragModifiers = useMemo<Modifier[]>(() => {
     const restrictToVisibleReorderZone: Modifier = ({
@@ -81,7 +80,7 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
       activeNodeRect,
       draggingNodeRect
     }) => {
-      const reorderZone = visibleReorderZoneRef.current;
+      const reorderZone = reorderZoneRef.current;
       const rect = activeNodeRect ?? draggingNodeRect;
       if (!rect || !reorderZone) {
         return transform;
@@ -130,13 +129,8 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
     });
   }, [props.columnSettings.columns, normalizedSearch]);
 
-  const visibleColumns = useMemo(
-    () => filteredColumns.filter((column) => column.visible),
-    [filteredColumns]
-  );
-
-  const hiddenColumns = useMemo(
-    () => filteredColumns.filter((column) => !column.visible),
+  const filteredColumnIds = useMemo(
+    () => filteredColumns.map((column) => column.id),
     [filteredColumns]
   );
 
@@ -245,9 +239,6 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
     setActiveOverlayStyle(undefined);
   };
 
-  const visibleColumnIds = visibleColumns.map((column) => column.id);
-  const hiddenColumnIds = hiddenColumns.map((column) => column.id);
-
   return (
     <div className="flex h-full min-h-0 flex-col">
       {inDrawer ? (
@@ -327,81 +318,23 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
                 {t('common.dataTable.noMatchingColumns')}
               </div>
             ) : (
-              <>
-                {visibleColumns.length > 0 && (
-                  <div>
-                    <ColumnGroupHeader
-                      title={t('common.dataTable.shownInTable')}
-                      actionLabel={t('common.dataTable.hideAllColumns')}
-                      onAction={() =>
-                        props.columnSettings.setAllVisibility(false)
-                      }
-                      actionDisabled={
-                        props.columnSettings.visibleCount <=
-                        props.columnSettings.minVisibleColumns
-                      }
+              <div ref={reorderZoneRef}>
+                <SortableContext
+                  items={filteredColumnIds}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {filteredColumns.map((column) => (
+                    <ColumnSettingsItem
+                      key={column.id}
+                      inDrawer={inDrawer}
+                      columnSettingsItem={{
+                        column,
+                        sortableDisabled: isReorderDisabled
+                      }}
                     />
-                    <div ref={visibleReorderZoneRef}>
-                      <SortableContext
-                        items={visibleColumnIds}
-                        strategy={verticalListSortingStrategy}
-                      >
-                        {visibleColumns.map((column) => (
-                          <ColumnSettingsItem
-                            key={column.id}
-                            inDrawer={inDrawer}
-                            columnSettingsItem={{
-                              column,
-                              toggleDisabled:
-                                column.visible &&
-                                props.columnSettings.visibleCount <=
-                                  props.columnSettings.minVisibleColumns,
-                              sortableDisabled: isReorderDisabled,
-                              onToggleVisibility: () =>
-                                props.columnSettings.setColumnVisibility(
-                                  column.id,
-                                  !column.visible
-                                )
-                            }}
-                          />
-                        ))}
-                      </SortableContext>
-                    </div>
-                  </div>
-                )}
-                {hiddenColumns.length > 0 && (
-                  <div>
-                    <ColumnGroupHeader
-                      title={t('common.dataTable.hiddenFromTable')}
-                      actionLabel={t('common.dataTable.showAllColumns')}
-                      onAction={() =>
-                        props.columnSettings.setAllVisibility(true)
-                      }
-                    />
-                    <SortableContext
-                      items={hiddenColumnIds}
-                      strategy={verticalListSortingStrategy}
-                    >
-                      {hiddenColumns.map((column) => (
-                        <ColumnSettingsItem
-                          key={column.id}
-                          inDrawer={inDrawer}
-                          columnSettingsItem={{
-                            column,
-                            toggleDisabled: false,
-                            sortableDisabled: true,
-                            onToggleVisibility: () =>
-                              props.columnSettings.setColumnVisibility(
-                                column.id,
-                                !column.visible
-                              )
-                          }}
-                        />
-                      ))}
-                    </SortableContext>
-                  </div>
-                )}
-              </>
+                  ))}
+                </SortableContext>
+              </div>
             )}
           </div>
         </ScrollArea>
@@ -416,7 +349,6 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
                 {activeColumn ? (
                   <ColumnSettingsItemOverlay
                     header={activeColumn.header}
-                    visible={activeColumn.visible}
                     inDrawer={inDrawer}
                     style={activeOverlayStyle}
                   />

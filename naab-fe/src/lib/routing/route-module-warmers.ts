@@ -3,6 +3,8 @@ import {
   type AppBackgroundRoutePath,
   defaultBackgroundSearchForPath
 } from '@/lib/routing/app-route-data-warmers';
+import { loadReservationsPageModule } from '@/lib/routing/reservations-page-module';
+import { handleRecoverableAssetLoadError } from '@/utils/core/asset-reload-recovery';
 import { isConnectionWarmupAllowed } from '@/utils/core/connection-warmup';
 import { isDashboardPath, normalizePathname } from '@/utils/core/pathname';
 import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
@@ -27,7 +29,7 @@ const appRoutePageModuleLoaders = {
   '/patients': () => import('@/pages/_app/patients'),
   '/profile': () => import('@/pages/_app/profile'),
   '/reports': () => import('@/pages/_app/reports'),
-  '/reservations': () => import('@/pages/_app/reservations'),
+  '/reservations': loadReservationsPageModule,
   '/sales': () => import('@/pages/_app/sales'),
   '/schedule': () => import('@/pages/_app/schedule'),
   '/settings': () => import('@/pages/_app/settings'),
@@ -127,7 +129,7 @@ export function waitForRouteModuleWarmupSlot(
 async function preloadAppRoutePageModule(path: AppBackgroundRoutePath) {
   const loadPageModule = appRoutePageModuleLoaders[path];
 
-  await loadPageModule().catch(() => undefined);
+  await loadPageModule().catch(handleRecoverableAssetLoadError);
 }
 
 export function createRouteModuleWarmupRunner() {
@@ -196,7 +198,7 @@ export function createRouteModuleWarmupRunner() {
             to: path,
             search
           })
-        ).catch(() => undefined);
+        ).catch(handleRecoverableAssetLoadError);
         await preloadAppRoutePageModule(path);
       }
 

@@ -6,6 +6,7 @@ import { TabAppearance } from '@/components/pages/_app/settings/tab-appearance/t
 import { TabBilling } from '@/components/pages/_app/settings/tab-billing/tab-billing';
 import { TabClinic } from '@/components/pages/_app/settings/tab-clinic/tab-clinic';
 import { TabProfile } from '@/components/pages/_app/settings/tab-profile/tab-profile';
+import type { BillingHook } from '@/hooks/pages/_app/settings/billing';
 import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
 import type { SettingsHook } from '@/hooks/pages/_app/settings/settings';
@@ -14,6 +15,7 @@ interface SettingsTabsProps {
   settings: SettingsHook;
   profile: ProfileHook;
   clinic: ClinicSettingsHook;
+  billing: BillingHook;
 }
 
 export function SettingsTabs(props: SettingsTabsProps) {
@@ -45,7 +47,11 @@ export function SettingsTabs(props: SettingsTabsProps) {
     appearance: <TabAppearance settings={props.settings} />,
     notifications: comingSoon,
     security: comingSoon,
-    billing: props.settings.canAccessBilling ? <TabBilling /> : profileTab
+    billing: props.settings.canAccessBilling ? (
+      <TabBilling billing={props.billing} />
+    ) : (
+      profileTab
+    )
   };
 
   return (

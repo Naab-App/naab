@@ -27,6 +27,7 @@ export interface InvoiceTreatment {
   treatmentName: string;
   toothNumber: number;
   effectivePrice: number;
+  quantity: number;
 }
 
 export type PaymentMethod = 'cash' | 'credit_card' | 'credit' | null;
@@ -63,6 +64,12 @@ function isPrintablePayment(payment: {
   isReadOnly?: boolean;
 }) {
   return !payment.isReadOnly && payment.sourceType !== 'patient_balance';
+}
+
+export function normalizeInvoiceTreatmentQuantity(
+  quantity: number | string | null | undefined
+) {
+  return Math.max(1, Math.floor(parseNumeric(quantity ?? 1)));
 }
 
 export function openPaymentDialogForSalesInvoice(
@@ -194,10 +201,9 @@ export function usePaymentDialog() {
     if (!isOpen || !invoice) {
       return;
     }
-    const payerId = invoice.billingPatient?.id ?? invoice.patientId;
-    setSelectedPatientId(payerId);
+    setSelectedPatientId(invoice.patientId);
     setIsPatientBalanceEnabled(false);
-  }, [isOpen, invoice?.billingPatient?.id, invoice?.patientId]);
+  }, [isOpen, invoice?.patientId]);
 
   useEffect(() => {
     if (!isOpen || !invoice) {
@@ -210,7 +216,7 @@ export function usePaymentDialog() {
     }
     lastInvoiceIdRef.current = invoice.id;
     const shouldOpenOnSuccessStep = invoice.status === 'paid';
-    setSelectedPatientId(invoice.billingPatient?.id ?? invoice.patientId);
+    setSelectedPatientId(invoice.patientId);
     setNotes('');
     setShowDetails(false);
     setPaymentMethod(null);
@@ -431,7 +437,9 @@ export function usePaymentDialog() {
   const familyHeadPatient: InvoiceParty | null =
     invoiceSnapshot?.familyHeadPatient ?? null;
   const billingPatient: InvoiceParty | null =
-    invoice?.billingPatient ?? invoicePatient;
+    selectedPatientId === familyHeadPatient?.id
+      ? familyHeadPatient
+      : invoicePatient;
   const payerAvailableBalance = Math.max(
     0,
     parseNumeric(billingPatient?.availableBalance)
@@ -573,6 +581,7 @@ export function usePaymentDialog() {
       treatmentName: string;
       toothNumber: number;
       effectivePrice: number | string | null | undefined;
+      quantity?: number | string | null;
     }
     const invoiceRecord = invoice as Record<string, unknown> | null;
     const passedTreatments = (invoiceRecord?.treatments ??
@@ -582,7 +591,8 @@ export function usePaymentDialog() {
       id: t.id,
       treatmentName: t.treatmentName,
       toothNumber: t.toothNumber,
-      effectivePrice: parseNumeric(t.effectivePrice)
+      effectivePrice: parseNumeric(t.effectivePrice),
+      quantity: normalizeInvoiceTreatmentQuantity(t.quantity)
     }));
   }, [invoice]);
 
@@ -620,7 +630,9 @@ export function usePaymentDialog() {
       const updatedInvoice = await updateInvoiceBillingPatient.mutateAsync({
         invoiceId: invoiceSnapshot.id,
         body: {
-          billingPatientId: isBillingToFamilyHead ? invoicePatient.id : null
+          billingPatientId: isBillingToFamilyHead
+            ? invoicePatient.id
+            : familyHeadPatient.id
         }
       });
       setSelectedPatientId(nextBillingPatient.id);

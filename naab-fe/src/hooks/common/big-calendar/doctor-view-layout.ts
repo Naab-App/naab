@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react';
 
 const MIN_COLUMN_WIDTH = 240;
 const TIME_COLUMN_WIDTH = 72;
@@ -13,22 +19,40 @@ interface DoctorViewLayoutPropsHook {
   isDraggingRef: React.RefObject<boolean>;
 }
 
+interface DoctorViewScrollState {
+  scrollTop: number;
+  viewportHeight: number;
+}
+
 export function useDoctorViewLayout(props: DoctorViewLayoutPropsHook) {
   const [columnWidth, setColumnWidth] = useState(MIN_COLUMN_WIDTH);
   const [viewportElement, setViewportElement] = useState<HTMLElement | null>(
     null
   );
-  const [scrollState, setScrollState] = useState({
+  const [scrollState, setScrollState] = useState<DoctorViewScrollState>({
     scrollTop: 0,
     viewportHeight: 0
   });
   const scrollStateRef = useRef(scrollState);
 
+  const commitScrollState = useCallback((next: DoctorViewScrollState) => {
+    const previous = scrollStateRef.current;
+    if (
+      previous.scrollTop === next.scrollTop &&
+      previous.viewportHeight === next.viewportHeight
+    ) {
+      return;
+    }
+
+    scrollStateRef.current = next;
+    setScrollState(next);
+  }, []);
+
   useEffect(() => {
     scrollStateRef.current = scrollState;
   }, [scrollState]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const scrollArea = props.scrollAreaRef.current;
     if (!scrollArea) {
       setViewportElement(null);
@@ -64,8 +88,7 @@ export function useDoctorViewLayout(props: DoctorViewLayoutPropsHook) {
       }
 
       lastScrollUpdate = now;
-      scrollStateRef.current = next;
-      setScrollState(next);
+      commitScrollState(next);
     };
 
     runScrollUpdate();
@@ -88,9 +111,9 @@ export function useDoctorViewLayout(props: DoctorViewLayoutPropsHook) {
       observer.disconnect();
       viewport.removeEventListener('scroll', handleScroll);
     };
-  }, [props.scrollAreaRef, props.isDraggingRef]);
+  }, [commitScrollState, props.scrollAreaRef, props.isDraggingRef]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const THROTTLE_MS = 150;
     let lastRun = 0;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -148,9 +171,21 @@ export function useDoctorViewLayout(props: DoctorViewLayoutPropsHook) {
     };
   }, [props.doctorCount, props.containerRef]);
 
+  const syncScrollState = useCallback(() => {
+    if (!viewportElement) {
+      return;
+    }
+
+    commitScrollState({
+      scrollTop: viewportElement.scrollTop,
+      viewportHeight: viewportElement.clientHeight
+    });
+  }, [commitScrollState, viewportElement]);
+
   return {
     columnWidth,
     viewportElement,
-    scrollState
+    scrollState,
+    syncScrollState
   };
 }

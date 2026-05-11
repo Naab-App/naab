@@ -7,6 +7,7 @@ import {
   type AddToothTreatmentRequest,
   type BatchSyncDentistContext,
   type BatchSyncRequest,
+  type BatchSyncResponse,
   type CreateVisitRequest,
   type DentitionMode,
   type UpdateVisitRequest,
@@ -81,6 +82,11 @@ export interface PendingStockItemAdd {
 export interface PendingStockItemUpdate {
   id: string;
   quantity: number;
+}
+
+interface PendingVisitIdResolution {
+  promise: Promise<string | null>;
+  resolve: (visitId: string | null) => void;
 }
 
 export interface PendingChanges {
@@ -519,6 +525,176 @@ function subtractSyncedChanges(
   };
 }
 
+function normalizeOptionalValue<T>(value: T | null | undefined): T | null {
+  return value ?? null;
+}
+
+function hasOptionalValueChanged<T>(
+  current: T | null | undefined,
+  synced: T | null | undefined
+): boolean {
+  return normalizeOptionalValue(current) !== normalizeOptionalValue(synced);
+}
+
+function getCreateVisitUpdateBody(
+  current: CreateVisitRequest,
+  synced: CreateVisitRequest
+): Partial<UpdateVisitRequest> | null {
+  const updateBody: Partial<UpdateVisitRequest> = {};
+
+  if (hasOptionalValueChanged(current.title, synced.title)) {
+    updateBody.title = current.title ?? null;
+  }
+
+  if (hasOptionalValueChanged(current.notes, synced.notes)) {
+    updateBody.notes = current.notes ?? null;
+  }
+
+  if (current.dentistId !== synced.dentistId) {
+    updateBody.dentistId = current.dentistId;
+  }
+
+  if (current.branchId !== synced.branchId) {
+    updateBody.branchId = current.branchId;
+  }
+
+  if (hasOptionalValueChanged(current.scheduledAt, synced.scheduledAt)) {
+    updateBody.scheduledAt = current.scheduledAt ?? null;
+  }
+
+  if (hasOptionalValueChanged(current.endTime, synced.endTime)) {
+    updateBody.endTime = current.endTime ?? null;
+  }
+
+  if (
+    current.status !== synced.status &&
+    (current.status === 'draft' || current.status === 'scheduled')
+  ) {
+    updateBody.status = current.status;
+  }
+
+  const currentPriceOverrides = normalizeVisitPriceOverrides(
+    current.treatmentPriceOverrides
+  );
+  const syncedPriceOverrides = normalizeVisitPriceOverrides(
+    synced.treatmentPriceOverrides
+  );
+
+  if (!areNumberRecordsEqual(currentPriceOverrides, syncedPriceOverrides)) {
+    updateBody.treatmentPriceOverrides = currentPriceOverrides;
+  }
+
+  return Object.keys(updateBody).length > 0 ? updateBody : null;
+}
+
+function upsertPendingVisitUpdate(
+  updates: PendingVisitUpdate[],
+  update: PendingVisitUpdate
+): PendingVisitUpdate[] {
+  const existingIndex = updates.findIndex((u) => u.visitId === update.visitId);
+
+  if (existingIndex === -1) {
+    return [...updates, update];
+  }
+
+  return updates.map((item, index) =>
+    index === existingIndex
+      ? { ...item, data: { ...item.data, ...update.data } }
+      : item
+  );
+}
+
+function remapVisitId(
+  visitId: string,
+  createdVisitIdsByTempId: ReadonlyMap<string, string>
+): string {
+  return createdVisitIdsByTempId.get(visitId) ?? visitId;
+}
+
+function remapPendingChangesVisitIds(
+  changes: PendingChanges,
+  createdVisitIdsByTempId: ReadonlyMap<string, string>
+): PendingChanges {
+  if (createdVisitIdsByTempId.size === 0) {
+    return changes;
+  }
+
+  return {
+    ...changes,
+    updateVisits: changes.updateVisits.reduce<PendingVisitUpdate[]>(
+      (updates, update) =>
+        upsertPendingVisitUpdate(updates, {
+          ...update,
+          visitId: remapVisitId(update.visitId, createdVisitIdsByTempId)
+        }),
+      []
+    ),
+    deleteVisitIds: Array.from(
+      new Set(
+        changes.deleteVisitIds.map((visitId) =>
+          remapVisitId(visitId, createdVisitIdsByTempId)
+        )
+      )
+    ),
+    addTreatments: changes.addTreatments.map((treatment) => {
+      const visitId = remapVisitId(treatment.visitId, createdVisitIdsByTempId);
+
+      return visitId === treatment.visitId
+        ? treatment
+        : { ...treatment, visitId };
+    }),
+    addStockItems: changes.addStockItems.map((stockItem) => {
+      const visitId = remapVisitId(stockItem.visitId, createdVisitIdsByTempId);
+
+      return visitId === stockItem.visitId
+        ? stockItem
+        : { ...stockItem, visitId };
+    })
+  };
+}
+
+function reconcileSyncedChanges(
+  current: PendingChanges,
+  synced: PendingChanges,
+  createdVisitIdsByTempId: ReadonlyMap<string, string>
+): PendingChanges {
+  const next = remapPendingChangesVisitIds(
+    subtractSyncedChanges(current, synced),
+    createdVisitIdsByTempId
+  );
+
+  let updateVisits = next.updateVisits;
+
+  for (const syncedCreate of synced.createVisits) {
+    const realId = createdVisitIdsByTempId.get(syncedCreate.tempId);
+    if (!realId) {
+      continue;
+    }
+
+    const currentCreate = current.createVisits.find(
+      (create) => create.tempId === syncedCreate.tempId
+    );
+    if (!currentCreate) {
+      continue;
+    }
+
+    const updateBody = getCreateVisitUpdateBody(
+      currentCreate.data,
+      syncedCreate.data
+    );
+    if (!updateBody) {
+      continue;
+    }
+
+    updateVisits = upsertPendingVisitUpdate(updateVisits, {
+      visitId: realId,
+      data: updateBody
+    });
+  }
+
+  return updateVisits === next.updateVisits ? next : { ...next, updateVisits };
+}
+
 function computeInvoicesRefetchAfterFirstTreatment(
   pendingChanges: PendingChanges,
   addTreatmentsForSync: PendingTreatmentAdd[],
@@ -608,12 +784,88 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const tempIdMapRef = useRef<Map<string, string>>(new Map());
   const visitRenderIdsRef = useRef<Map<string, string>>(new Map());
   const savingSnapshotRef = useRef<PendingChanges | null>(null);
+  const pendingChangesRef = useRef<PendingChanges>(EMPTY_PENDING);
+  const batchSavePromiseRef = useRef<Promise<BatchSyncResponse> | null>(null);
+  const pendingVisitIdResolutionsRef = useRef<
+    Map<string, PendingVisitIdResolution>
+  >(new Map());
   const invoicesRefetchAfterFirstTreatmentRef = useRef(false);
   const removalPreAppliedPatientPriceDeltaRef = useRef(0);
   const syncCompletedRef = useRef(false);
   const previousVisitsRef = useRef<VisitResponse[] | null>(null);
   const previousPriceOverridesRef = useRef<Map<string, number> | null>(null);
   const previousToothTreatmentMapRef = useRef<ToothTreatmentMap | null>(null);
+
+  pendingChangesRef.current = pendingChanges;
+
+  const getVisitIdResolution = useCallback((tempId: string) => {
+    const existing = pendingVisitIdResolutionsRef.current.get(tempId);
+    if (existing) {
+      return existing;
+    }
+
+    let resolve!: (visitId: string | null) => void;
+    const promise = new Promise<string | null>((promiseResolve) => {
+      resolve = promiseResolve;
+    });
+    const resolution = { promise, resolve };
+    pendingVisitIdResolutionsRef.current.set(tempId, resolution);
+
+    return resolution;
+  }, []);
+
+  const settleVisitIdResolution = useCallback(
+    (tempId: string, visitId: string | null) => {
+      const resolution = pendingVisitIdResolutionsRef.current.get(tempId);
+      if (!resolution) {
+        return;
+      }
+
+      resolution.resolve(visitId);
+      pendingVisitIdResolutionsRef.current.delete(tempId);
+    },
+    []
+  );
+
+  const settleVisitIdResolutions = useCallback(
+    (
+      snapshot: PendingChanges | null,
+      createdVisitIdsByTempId: ReadonlyMap<string, string>
+    ) => {
+      if (!snapshot) {
+        for (const [
+          tempId,
+          resolution
+        ] of pendingVisitIdResolutionsRef.current) {
+          resolution.resolve(createdVisitIdsByTempId.get(tempId) ?? null);
+        }
+        pendingVisitIdResolutionsRef.current.clear();
+
+        return;
+      }
+
+      for (const pendingVisit of snapshot.createVisits) {
+        settleVisitIdResolution(
+          pendingVisit.tempId,
+          createdVisitIdsByTempId.get(pendingVisit.tempId) ?? null
+        );
+      }
+    },
+    [settleVisitIdResolution]
+  );
+
+  const clearPendingVisitIdResolutions = useCallback(() => {
+    for (const resolution of pendingVisitIdResolutionsRef.current.values()) {
+      resolution.resolve(null);
+    }
+    pendingVisitIdResolutionsRef.current.clear();
+  }, []);
+
+  useEffect(() => {
+    tempIdMapRef.current.clear();
+    visitRenderIdsRef.current.clear();
+    clearPendingVisitIdResolutions();
+  }, [clearPendingVisitIdResolutions, patientId]);
 
   const sessionQuery = useSession();
   const permissions = usePermissions();
@@ -727,7 +979,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     );
     const effectiveChanges =
       syncCompletedRef.current && savingSnapshotRef.current
-        ? subtractSyncedChanges(pendingChanges, savingSnapshotRef.current)
+        ? reconcileSyncedChanges(
+            pendingChanges,
+            savingSnapshotRef.current,
+            tempIdMapRef.current
+          )
         : pendingChanges;
 
     const deletedIds = new Set(effectiveChanges.deleteVisitIds);
@@ -1166,12 +1422,13 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       if (!snapshot) {
         invoicesRefetchAfterFirstTreatmentRef.current = false;
         setPendingChanges(EMPTY_PENDING);
-        tempIdMapRef.current.clear();
+        settleVisitIdResolutions(null, tempIdMapRef.current);
 
         return;
       }
 
       invoicesRefetchAfterFirstTreatmentRef.current = false;
+      const createdVisitIdsByTempId = new Map<string, string>();
       snapshot.createVisits.forEach((pv, index) => {
         const realId = createdVisitIds[index];
         if (realId) {
@@ -1179,15 +1436,17 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
             visitRenderIdsRef.current.get(pv.tempId) ?? pv.tempId;
           markVisitCreatedLocally(patientId, realId);
           tempIdMapRef.current.set(pv.tempId, realId);
+          createdVisitIdsByTempId.set(pv.tempId, realId);
           visitRenderIdsRef.current.delete(pv.tempId);
           visitRenderIdsRef.current.set(realId, renderId);
         }
       });
+      settleVisitIdResolutions(snapshot, createdVisitIdsByTempId);
       setSessionPriceOverridesByVisitId((prev) => {
         let next: Record<string, Record<string, number>> | null = null;
 
-        snapshot.createVisits.forEach((pv, index) => {
-          const realId = createdVisitIds[index];
+        snapshot.createVisits.forEach((pv) => {
+          const realId = createdVisitIdsByTempId.get(pv.tempId);
           if (!realId) return;
 
           const source = next ?? prev;
@@ -1215,13 +1474,15 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       syncCompletedRef.current = true;
 
       queueMicrotask(() => {
-        setPendingChanges((prev) => subtractSyncedChanges(prev, snapshot));
+        setPendingChanges((prev) =>
+          reconcileSyncedChanges(prev, snapshot, createdVisitIdsByTempId)
+        );
         savingSnapshotRef.current = null;
         syncCompletedRef.current = false;
-        tempIdMapRef.current.clear();
       });
     },
     onError: () => {
+      settleVisitIdResolutions(savingSnapshotRef.current, new Map());
       savingSnapshotRef.current = null;
       syncCompletedRef.current = false;
       invoicesRefetchAfterFirstTreatmentRef.current = false;
@@ -1229,7 +1490,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   });
 
   const handleSelectVisit = useCallback((visitId: string | null) => {
-    setSelectedVisitId(visitId);
+    const resolvedVisitId = visitId?.startsWith('temp-')
+      ? (tempIdMapRef.current.get(visitId) ?? visitId)
+      : visitId;
+
+    setSelectedVisitId(resolvedVisitId);
     setSelectedToothNumber(null);
   }, []);
 
@@ -1604,13 +1869,24 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       }
 
       if (visitId.startsWith('temp-')) {
+        const wasCreateAlreadySent =
+          savingSnapshotRef.current?.createVisits.some(
+            (cv) => cv.tempId === visitId
+          ) === true;
+
         setPendingChanges((prev) => ({
           ...prev,
           createVisits: prev.createVisits.filter((cv) => cv.tempId !== visitId),
           addTreatments: prev.addTreatments.filter(
             (t) => t.visitId !== visitId
           ),
-          addStockItems: prev.addStockItems.filter((s) => s.visitId !== visitId)
+          addStockItems: prev.addStockItems.filter(
+            (s) => s.visitId !== visitId
+          ),
+          deleteVisitIds:
+            wasCreateAlreadySent && !prev.deleteVisitIds.includes(visitId)
+              ? [...prev.deleteVisitIds, visitId]
+              : prev.deleteVisitIds
         }));
       } else {
         setPendingChanges((prev) => ({
@@ -1634,7 +1910,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   );
 
   const handleCreateVisit = useCallback(
-    (options?: { treatmentPlanId?: string | null }) => {
+    (options?: {
+      treatmentPlanId?: string | null;
+      /** When false, the current selection is left unchanged (e.g. add visit inside a treatment plan). */
+      selectNewVisit?: boolean;
+    }) => {
       const branchId = defaultBranchId;
       const dentistId = defaultDentistId;
       if (!branchId || !dentistId) return;
@@ -1643,6 +1923,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         !visitsTreatmentPlansPermissions.canCreateEditForDentist(dentistId)
       )
         return;
+
+      const selectNewVisit = options?.selectNewVisit !== false;
 
       const tempId = generateTempId();
       visitRenderIdsRef.current.set(tempId, tempId);
@@ -1678,7 +1960,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           }
         ]
       }));
-      setSelectedVisitId(tempId);
+      if (selectNewVisit) {
+        setSelectedVisitId(tempId);
+      }
 
       return { tempId, scheduledAt, endTime };
     },
@@ -1874,6 +2158,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const batchSyncMutateAsync = batchSyncMutation.mutateAsync;
 
   const handleBatchSave = useCallback(() => {
+    if (batchSavePromiseRef.current) {
+      return batchSavePromiseRef.current;
+    }
+
     const seenSyncTreatmentKeys = new Set<string>();
     const addTreatmentsForSync = pendingChanges.addTreatments.filter((t) => {
       const key = `${t.visitId}:${getToothTreatmentAssignmentKey(
@@ -1936,13 +2224,19 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       };
     }
 
-    return batchSyncMutateAsync({
+    const savePromise = batchSyncMutateAsync({
       patientId,
       operations,
       syncInvoices: true,
       dentistContext,
       preAppliedPatientPriceDelta: removalPreAppliedPatientPriceDeltaRef.current
+    }).finally(() => {
+      batchSavePromiseRef.current = null;
     });
+
+    batchSavePromiseRef.current = savePromise;
+
+    return savePromise;
   }, [
     pendingChanges,
     patientId,
@@ -1954,6 +2248,40 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     permissions.commissionRate,
     serverVisits
   ]);
+
+  const resolveVisitId = useCallback(
+    async (visitId: string): Promise<string | null> => {
+      if (!visitId.startsWith('temp-')) {
+        return visitId;
+      }
+
+      const knownRealId = tempIdMapRef.current.get(visitId);
+      if (knownRealId) {
+        return knownRealId;
+      }
+
+      const isPendingCreate = pendingChangesRef.current.createVisits.some(
+        (create) => create.tempId === visitId
+      );
+      const isSavingCreate =
+        savingSnapshotRef.current?.createVisits.some(
+          (create) => create.tempId === visitId
+        ) === true;
+
+      if (!isPendingCreate && !isSavingCreate) {
+        return null;
+      }
+
+      const resolution = getVisitIdResolution(visitId);
+
+      if (isPendingCreate && !batchSavePromiseRef.current) {
+        handleBatchSave().catch(() => null);
+      }
+
+      return resolution.promise;
+    },
+    [getVisitIdResolution, handleBatchSave]
+  );
 
   useEffect(() => {
     if (!hasUnsavedChanges) return;
@@ -1985,11 +2313,18 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     savingSnapshotRef.current = null;
     syncCompletedRef.current = false;
     tempIdMapRef.current.clear();
+    batchSavePromiseRef.current = null;
+    clearPendingVisitIdResolutions();
     const firstServerVisit = serverVisits[0];
     if (firstServerVisit && selectedVisitId?.startsWith('temp-')) {
       setSelectedVisitId(firstServerVisit.id);
     }
-  }, [serverVisits, selectedVisitId, patientId]);
+  }, [
+    clearPendingVisitIdResolutions,
+    serverVisits,
+    selectedVisitId,
+    patientId
+  ]);
 
   const isSelectedVisitLocked = useMemo(
     () => isVisitEditLocked(selectedVisit),
@@ -2013,6 +2348,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     selectedVisit,
     activeDentition,
     getVisitRenderId,
+    resolveVisitId,
     selectVisit: handleSelectVisit,
     createVisit: handleCreateVisit,
     updateVisit: handleUpdateVisit,

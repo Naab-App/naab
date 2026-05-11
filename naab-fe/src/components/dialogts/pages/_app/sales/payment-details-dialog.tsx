@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { PaymentSuccessIcon } from '@/assets/common/payment-success-icon';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
+import { TreatmentsTable } from '@/components/dialogts/core/payment-dialog/treatments-table';
 import { Button } from '@/components/ui/button';
 import type { UsePaymentDetailsDialogHook } from '@/hooks/pages/_app/sales/payment-details-dialog';
 import { formatCurrency } from '@/utils/common/currency';
@@ -75,6 +76,7 @@ export function PaymentDetailsDialog(props: PaymentDetailsDialogProps) {
             </p>
           </div>
         </div>
+        <TreatmentsTable treatments={props.paymentDetailsDialog.treatments} />
         <div className="flex flex-col gap-3 border rounded-xl px-4 py-3">
           <p className="text-sm font-medium text-text-primary">
             {t('sales.paymentDetailsDialog.paymentDetails')}

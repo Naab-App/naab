@@ -32,6 +32,13 @@ import { getRouteType } from '@/constants/core/route-config';
 import { isInvalidActiveOrganizationError } from '@/utils/common/active-organization-error';
 import { warmConnection } from '@/utils/common/network-warmup';
 import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
+import {
+  cleanupAssetReloadSearchParam,
+  clearAssetReloadSessionFlags,
+  handleRecoverableAssetLoadError,
+  isRecoverableAssetLoadError,
+  registerAssetPreloadRecovery
+} from '@/utils/core/asset-reload-recovery';
 import { isConnectionWarmupAllowed } from '@/utils/core/connection-warmup';
 import { normalizePathname } from '@/utils/core/pathname';
 import { isAppRouteMatch } from '@/utils/core/route-match';
@@ -50,11 +57,6 @@ const LazyRouteErrorFallback = lazy(() =>
   }))
 );
 
-const assetReloadParamKey = '__asset_reload';
-const assetReloadStorageKeyPrefix = 'naab:asset-reload-retry:';
-const assetReloadBuildToken = import.meta.env.VITE_BUILD_HASH || 'dev';
-const dynamicImportFailurePattern =
-  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
 const globalInteractiveBackgroundModuleWarmupLoaders =
   createGlobalInteractiveBackgroundModuleWarmupLoaders(
     warmNotificationPopoverData
@@ -108,118 +110,6 @@ function showErrorToast(messageKey: string): void {
   });
 }
 
-function getAssetReloadAttemptKey(pathname: string) {
-  return `${assetReloadStorageKeyPrefix}${assetReloadBuildToken}:${normalizePathname(
-    pathname
-  )}`;
-}
-
-async function clearServiceWorkerCaches() {
-  if (typeof caches === 'undefined') {
-    return;
-  }
-
-  await Promise.allSettled(
-    (await caches.keys()).map((cacheKey) => caches.delete(cacheKey))
-  );
-}
-
-async function unregisterServiceWorkers() {
-  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
-    return;
-  }
-
-  await Promise.allSettled(
-    (await navigator.serviceWorker.getRegistrations()).map((registration) =>
-      registration.unregister()
-    )
-  );
-}
-
-async function reloadToLatestBuildOnce() {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  const attemptKey = getAssetReloadAttemptKey(window.location.pathname);
-  if (sessionStorage.getItem(attemptKey) === '1') {
-    return;
-  }
-
-  sessionStorage.setItem(attemptKey, '1');
-  await Promise.allSettled([
-    unregisterServiceWorkers(),
-    clearServiceWorkerCaches()
-  ]);
-
-  const nextUrl = new URL(window.location.href);
-  nextUrl.searchParams.set(assetReloadParamKey, Date.now().toString());
-  window.location.replace(nextUrl.toString());
-}
-
-function cleanupAssetReloadSearchParam() {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  const nextUrl = new URL(window.location.href);
-  const hasAssetReloadParam = nextUrl.searchParams.has(assetReloadParamKey);
-  const legacyV = nextUrl.searchParams.get('v');
-  const hasLegacyReloadParam = !!legacyV && /^\d{10,}$/.test(legacyV);
-
-  if (!hasAssetReloadParam && !hasLegacyReloadParam) {
-    return;
-  }
-
-  nextUrl.searchParams.delete(assetReloadParamKey);
-  if (hasLegacyReloadParam) {
-    nextUrl.searchParams.delete('v');
-  }
-
-  const cleanedUrl = `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`;
-  window.history.replaceState(window.history.state, '', cleanedUrl);
-}
-
-function clearInlineAssetReloadSessionFlags() {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  try {
-    const base = `${assetReloadStorageKeyPrefix}${normalizePathname(
-      window.location.pathname
-    )}`;
-    sessionStorage.removeItem(base);
-    sessionStorage.removeItem(`${base}:hard`);
-  } catch {
-    void 0;
-  }
-}
-
-function registerAssetPreloadRecovery() {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  window.addEventListener('vite:preloadError', (event) => {
-    event.preventDefault();
-    void reloadToLatestBuildOnce();
-  });
-
-  window.addEventListener('unhandledrejection', (event) => {
-    const reason = event.reason;
-    const message =
-      reason instanceof Error ? reason.message : String(reason ?? '');
-
-    if (!dynamicImportFailurePattern.test(message)) {
-      return;
-    }
-
-    event.preventDefault();
-    void reloadToLatestBuildOnce();
-  });
-}
-
 function initializeReactScanInDev() {
   if (import.meta.env.DEV) {
     scan({
@@ -234,7 +124,7 @@ function preloadInitialAuthPage() {
   if (typeof window !== 'undefined') {
     void initialAuthPagePreloaders[
       normalizePathname(window.location.pathname)
-    ]?.();
+    ]?.().catch(handleRecoverableAssetLoadError);
   }
 }
 
@@ -256,6 +146,12 @@ const router = createRouter({
       createElement(LazyRouteErrorFallback, props)
     ),
   defaultOnCatch: (error) => {
+    if (isRecoverableAssetLoadError(error)) {
+      handleRecoverableAssetLoadError(error);
+
+      return;
+    }
+
     if (isInvalidActiveOrganizationError(error)) {
       showErrorToast('errors.codes.NO_ACTIVE_ORGANIZATION');
       void import('@/utils/common/active-organization-recovery')
@@ -457,14 +353,17 @@ async function preloadInitialLocaleForRoute() {
 function handleServiceWorkerNeedRefresh() {
   void Promise.all([
     import('@/stores/app-update'),
-    import('@/components/ui/toast')
-  ]).then(([{ useAppUpdateStore }, { toast }]) => {
-    useAppUpdateStore.getState().setUpdateAvailable(true);
+    import('@/components/ui/toast'),
+    import('@/utils/core/app-version')
+  ]).then(([{ useAppUpdateStore }, { toast }, appVersion]) => {
+    useAppUpdateStore.getState().markUpdateAvailable({
+      currentVersion: appVersion.CURRENT_APP_VERSION
+    });
     toast(i18n.t('common.newVersionAvailable'), {
       duration: Infinity,
       action: {
         label: i18n.t('common.refresh'),
-        onClick: () => window.location.reload()
+        onClick: () => void appVersion.reloadAppToLatestVersion()
       }
     });
   });
@@ -473,8 +372,13 @@ function handleServiceWorkerNeedRefresh() {
 function registerServiceWorker() {
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
     void import('virtual:pwa-register').then(({ registerSW }) => {
-      registerSW({
-        onNeedRefresh: handleServiceWorkerNeedRefresh
+      const updateServiceWorker = registerSW({
+        onNeedRefresh: handleServiceWorkerNeedRefresh,
+        onNeedReload: handleServiceWorkerNeedRefresh
+      });
+
+      void import('@/utils/core/app-version').then((appVersion) => {
+        appVersion.setServiceWorkerUpdateRunner(updateServiceWorker);
       });
     });
   }
@@ -639,7 +543,7 @@ export async function initApp() {
   applyInitialDocumentLocale();
   await waitForInitialProtectedAppMountSlot();
   mountApp();
-  clearInlineAssetReloadSessionFlags();
+  clearAssetReloadSessionFlags();
   cleanupAssetReloadSearchParam();
   scheduleNonCriticalStartupTasks();
 }

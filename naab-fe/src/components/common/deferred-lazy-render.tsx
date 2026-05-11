@@ -1,5 +1,6 @@
 import { type ReactNode, Suspense, useEffect, useState } from 'react';
 import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
+import { handleRecoverableAssetLoadError } from '@/utils/core/asset-reload-recovery';
 
 type LazyModuleLoader = () => Promise<unknown>;
 
@@ -12,7 +13,8 @@ export function preloadLazyModule(loadModule: LazyModuleLoader): void {
   }
 
   preloadedLoaders.add(loadModule);
-  void loadModule().catch(() => {
+  void loadModule().catch((error: unknown) => {
+    handleRecoverableAssetLoadError(error);
     preloadedLoaders.delete(loadModule);
   });
 }

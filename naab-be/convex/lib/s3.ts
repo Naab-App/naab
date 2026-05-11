@@ -51,12 +51,44 @@ export interface AwsS3Config {
   secretAccessKey: string;
 }
 
-export function getS3PublicBaseUrl(): string | null {
-  const raw = process.env.S3_PUBLIC_URL_BASE?.trim();
-  if (!raw) {
-    return isTestRuntime() ? TEST_S3_PUBLIC_BASE_URL : null;
+export function buildDefaultS3PublicBaseUrl(args: {
+  region: string;
+  bucket: string;
+}): string {
+  return `https://${args.bucket}.s3.${args.region}.amazonaws.com`;
+}
+
+export function resolveS3PublicBaseUrl(args: {
+  configuredBaseUrl?: string | null;
+  region?: string | null;
+  bucket?: string | null;
+  testRuntime?: boolean;
+}): string | null {
+  const configuredBaseUrl = args.configuredBaseUrl?.trim();
+  if (configuredBaseUrl) {
+    return configuredBaseUrl.replace(/\/$/, "");
   }
-  return raw.replace(/\/$/, "");
+
+  if (args.testRuntime) {
+    return TEST_S3_PUBLIC_BASE_URL;
+  }
+
+  const region = args.region?.trim();
+  const bucket = args.bucket?.trim();
+  if (region && bucket) {
+    return buildDefaultS3PublicBaseUrl({ region, bucket });
+  }
+
+  return null;
+}
+
+export function getS3PublicBaseUrl(): string | null {
+  return resolveS3PublicBaseUrl({
+    configuredBaseUrl: process.env.S3_PUBLIC_URL_BASE,
+    region: process.env.AWS_REGION,
+    bucket: process.env.AWS_S3_BUCKET,
+    testRuntime: isTestRuntime(),
+  });
 }
 
 export function publicUrlForS3ObjectKey(key: string): string | null {

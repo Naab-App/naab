@@ -279,6 +279,7 @@
       "previousPage": "Previous page",
       "nextPage": "Next page",
       "notifications": "Notifications",
+      "appUpdate": "Update app",
       "changeLanguage": "Change language",
       "changeTheme": "Change theme",
       "signOut": "Sign out",
@@ -373,10 +374,7 @@
   "header": {
     "profile": "Profile",
     "settings": "Settings",
-    "signOut": "Sign out",
-    "subscriptionEndedPreview": {
-      "label": "Preview subscription-ended screen"
-    }
+    "signOut": "Sign out"
   },
   "dashboard": {
     "popularTreatments": {
@@ -1963,6 +1961,10 @@
     },
     "profile": {
       "appUpdate": "App update",
+      "backendVersion": "Backend version",
+      "backendVersionLoading": "Checking backend version...",
+      "backendVersionError": "FE loaded - backend version request failed",
+      "backendVersionUnavailable": "FE loaded - backend version unavailable",
       "fullName": "Full name",
       "userId": "User ID",
       "email": "Email",
@@ -1971,6 +1973,7 @@
       "copy": "Copy",
       "idCopied": "User ID copied to clipboard",
       "emailCopied": "Email copied to clipboard",
+      "backendVersionCopied": "Backend version copied to clipboard",
       "changePhoto": "Change photo",
       "noName": "No name set",
       "roles": {
@@ -2492,6 +2495,7 @@
       "treatments": {
         "treatment": "Treatment",
         "price": "Price",
+        "quantity": "Quantity",
         "total": "Total",
         "noTreatments": "No treatments"
       },
@@ -2607,7 +2611,7 @@
       "pending": "Pending",
       "processing": "Processing",
       "completed": "Completed",
-      "failed": "Failed",
+      "failed": "No fields",
       "cancelled": "Cancelled"
     },
     "values": {
@@ -2653,7 +2657,7 @@
           "description": "This export was cancelled."
         },
         "failed": {
-          "title": "Export Failed",
+          "title": "No Fields to Export",
           "description": "No fields were available to export.",
           "emptyDescription": "No fields were available to export."
         }
