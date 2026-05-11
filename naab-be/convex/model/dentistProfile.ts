@@ -4,7 +4,7 @@ import { findDentistByMember } from "./authz/dentist";
 
 export const DEFAULT_DENTIST_COLOR = "#4f46e5";
 export const DEFAULT_DENTIST_COMMISSION_RATE = 0;
-export const DEFAULT_INVITED_DENTIST_COMMISSION_RATE = 20;
+export const DEFAULT_INVITED_DENTIST_COMMISSION_RATE = 0;
 export const DEFAULT_OWNER_DENTIST_COMMISSION_RATE = 100;
 
 

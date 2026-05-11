@@ -2965,6 +2965,7 @@
       "validation": {
         "nameRequired": "Please enter the allergy name",
         "nameMax": "Allergy name must be at most 100 characters",
+        "nameDuplicate": "An allergy with this name already exists",
         "descriptionMax": "Description must be at most 500 characters"
       }
     },

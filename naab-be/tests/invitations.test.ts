@@ -87,10 +87,10 @@ describe('invitations — invite', () => {
     );
 
     expect(snapshot.dentists).toHaveLength(1);
-    expect(snapshot.dentists[0]?.commissionRate).toBe(20);
+    expect(snapshot.dentists[0]?.commissionRate).toBe(0);
     expect(inviteeRow?.status).toBe('pending');
     expect(inviteeRow?.dentistId).toBe(snapshot.dentists[0]?._id);
-    expect(inviteeRow?.commissionRate).toBe(20);
+    expect(inviteeRow?.commissionRate).toBe(0);
   });
 
   test('rejects USER_NOT_FOUND when no user has that email', async () => {

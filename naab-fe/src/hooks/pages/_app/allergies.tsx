@@ -117,8 +117,20 @@ export function useAllergies(props: AllergiesPropsHook) {
   const [deleteTarget, setDeleteTarget] = useState<AllergyRow | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const deleteInFlightRef = useRef(false);
+  const allergyDuplicateContextRef = useRef<{
+    existingAllergies: { id: string; name: string }[];
+    editingAllergyId: string | null;
+  }>({ existingAllergies: [], editingAllergyId: null });
 
-  const formSchema = useMemo(() => createAllergyFormSchema(t), [t]);
+  allergyDuplicateContextRef.current = {
+    existingAllergies: data.map((a) => ({ id: a.id, name: a.name })),
+    editingAllergyId: selectedAllergy?.id ?? null
+  };
+
+  const formSchema = useMemo(
+    () => createAllergyFormSchema(t, () => allergyDuplicateContextRef.current),
+    [t]
+  );
 
   const form = useForm<AllergyFormSchema>({
     defaultValues: getInitialFormValues(),
