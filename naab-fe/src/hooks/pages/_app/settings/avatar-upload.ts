@@ -30,7 +30,7 @@ export function useUserAvatarUpload(props: UserAvatarUploadPropsHook) {
 
       setIsUploading(true);
       try {
-        await uploadImageAsset({
+        return await uploadImageAsset({
           file,
           category: 'user-avatar',
           validateFile,

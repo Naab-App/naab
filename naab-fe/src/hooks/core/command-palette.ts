@@ -25,6 +25,7 @@ import {
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import { GC_TIME } from '@/lib/convex/query-timing';
 import { warmSettingsBillingRouteData } from '@/lib/routing/app-route-data-warmers';
+import { requestReservationsPageWarmMount } from '@/lib/routing/reservations-page-module';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -1138,12 +1139,18 @@ export function useCommandPalette() {
     }
 
     const selected = flatItems.find((item) => item.id === selectedId);
-    if (!selected?.onPrefetch) {
+    if (!selected) {
+      return;
+    }
+    if (!selected.onPrefetch && selected.to !== '/reservations') {
       return;
     }
 
     prefetchedItemIdsRef.current.add(selectedId);
-    selected.onPrefetch();
+    selected.onPrefetch?.();
+    if (selected.to === '/reservations') {
+      void requestReservationsPageWarmMount();
+    }
   }, [flatItems, selectedId]);
 
   useEffect(() => {
@@ -1184,6 +1191,9 @@ export function useCommandPalette() {
       }
 
       if (!item.to) return;
+      if (item.to === '/reservations') {
+        void requestReservationsPageWarmMount();
+      }
       close();
       router.navigate({ to: item.to });
     },

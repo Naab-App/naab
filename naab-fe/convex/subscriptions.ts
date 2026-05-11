@@ -331,7 +331,10 @@ export const startTrial = clinicMutation({
       source: "owner_trial",
     });
 
-    return { subscriptionId };
+    return {
+      ...(await buildClinicSubscriptionInfo(ctx, clinic, Date.now())),
+      subscriptionId,
+    };
   },
 });
 

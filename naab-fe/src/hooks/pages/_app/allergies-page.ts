@@ -69,7 +69,7 @@ export function useAllergiesPage() {
   const allergies = useAllergies({
     allergiesData: tablePage.data.data,
     isLoading: isAllergiesLoading,
-    isFetching: isAllergiesLoading,
+    isFetching: activeClinic === undefined || tablePage.isFetching,
     tabFilter,
     onTabFilterChange: tablePage.onTabFilterChange
   });

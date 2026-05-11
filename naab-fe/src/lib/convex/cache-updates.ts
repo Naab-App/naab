@@ -7,20 +7,23 @@ import type {
   ClinicDetailResponse,
   UpdateClinicResponse
 } from '@/lib/convex/data/clinics/types';
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import type { FunctionReturnType } from 'convex/server';
 import { getFunctionName } from 'convex/server';
 
 const CONVEX_QUERY = 'convexQuery' as const;
-interface EntityWithId {
-  id: string;
-}
+type EntityRecord = Record<string, unknown> & {
+  id?: string;
+  _id?: string;
+};
 
-type EntityRecord = EntityWithId & Record<string, unknown>;
-
-interface EntityListResponse<TItem extends EntityWithId> {
+interface EntityListResponse<TItem extends object> {
   data: TItem[];
   meta?: unknown;
+}
+
+interface EntityCacheOptions<TItem extends object> {
+  getId?: (item: TItem) => string | null | undefined;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -48,7 +51,7 @@ export function invalidateConvexQueriesForFunctionNames(
   });
 }
 
-function isConvexQueryKeyForFunctionName(
+export function isConvexQueryKeyForFunctionName(
   queryKey: readonly unknown[],
   name: string
 ): queryKey is readonly [typeof CONVEX_QUERY, string, unknown] {
@@ -59,20 +62,72 @@ function isConvexQueryKey(queryKey: readonly unknown[]): boolean {
   return queryKey[0] === CONVEX_QUERY;
 }
 
+function getDefaultEntityId(value: unknown): string | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  if (typeof value.id === 'string') {
+    return value.id;
+  }
+
+  if (typeof value._id === 'string') {
+    return value._id;
+  }
+
+  return null;
+}
+
 function isEntityRecord(value: unknown): value is EntityRecord {
-  return isRecord(value) && typeof value.id === 'string';
+  return getDefaultEntityId(value) !== null;
 }
 
 function collectEntityRecords(value: unknown): EntityRecord[] {
+  const entities: EntityRecord[] = [];
+  const pushEntity = (candidate: unknown) => {
+    if (isEntityRecord(candidate)) {
+      entities.push(candidate);
+    }
+  };
+
   if (isEntityRecord(value)) {
     return [value];
   }
 
-  if (!isRecord(value) || !Array.isArray(value.data)) {
-    return [];
+  if (!isRecord(value)) {
+    return entities;
   }
 
-  return value.data.filter(isEntityRecord);
+  if (Array.isArray(value.data)) {
+    value.data.forEach(pushEntity);
+  }
+
+  for (const key of [
+    'entity',
+    'item',
+    'record',
+    'adminUser',
+    'allergy',
+    'attachment',
+    'branch',
+    'dentist',
+    'family',
+    'invoice',
+    'medicine',
+    'notification',
+    'patient',
+    'prescription',
+    'savedFilter',
+    'staffMember',
+    'stockItem',
+    'subscription',
+    'treatment',
+    'visit'
+  ]) {
+    pushEntity(value[key]);
+  }
+
+  return entities;
 }
 
 function syncCacheValueWithEntities(
@@ -80,32 +135,90 @@ function syncCacheValueWithEntities(
   entities: ReadonlyMap<string, EntityRecord>
 ): unknown {
   if (isEntityRecord(value)) {
-    const entity = entities.get(value.id);
+    const entityId = getDefaultEntityId(value);
+    const entity = entityId ? entities.get(entityId) : undefined;
 
     return entity ? { ...value, ...entity } : value;
   }
 
-  if (!isRecord(value) || !Array.isArray(value.data)) {
-    return value;
+  if (Array.isArray(value)) {
+    let didChange = false;
+    const data = value.map((entry) => {
+      const entityId = getDefaultEntityId(entry);
+      const entity = entityId ? entities.get(entityId) : undefined;
+      if (!entity || !isRecord(entry)) {
+        return entry;
+      }
+
+      didChange = true;
+
+      return { ...entry, ...entity };
+    });
+
+    return didChange ? data : value;
+  }
+
+  if (isRecord(value) && Array.isArray(value.data)) {
+    let didChange = false;
+    const data = value.data.map((entry) => {
+      const entityId = getDefaultEntityId(entry);
+      const entity = entityId ? entities.get(entityId) : undefined;
+      if (!entity || !isRecord(entry)) {
+        return entry;
+      }
+
+      didChange = true;
+
+      return { ...entry, ...entity };
+    });
+
+    return didChange ? { ...value, data } : value;
+  }
+
+  return value;
+}
+
+function getEntityId<TItem extends object>(
+  item: TItem,
+  options?: EntityCacheOptions<TItem>
+): string | null {
+  return options?.getId?.(item) ?? getDefaultEntityId(item);
+}
+
+function syncEntityInArray<TItem extends object>(
+  data: TItem[],
+  item: TItem,
+  options?: EntityCacheOptions<TItem>
+): TItem[] {
+  const itemId = getEntityId(item, options);
+  if (!itemId) {
+    return data;
   }
 
   let didChange = false;
-  const data = value.data.map((entry) => {
-    if (!isEntityRecord(entry)) {
-      return entry;
-    }
-
-    const entity = entities.get(entry.id);
-    if (!entity) {
+  const nextData = data.map((entry) => {
+    if (getEntityId(entry, options) !== itemId) {
       return entry;
     }
 
     didChange = true;
 
-    return { ...entry, ...entity };
+    return { ...entry, ...item };
   });
 
-  return didChange ? { ...value, data } : value;
+  return didChange ? nextData : data;
+}
+
+function removeEntityFromArray<TItem extends object>(
+  data: TItem[],
+  id: string,
+  options?: EntityCacheOptions<TItem>
+): TItem[] {
+  if (!data.some((entry) => getEntityId(entry, options) === id)) {
+    return data;
+  }
+
+  return data.filter((entry) => getEntityId(entry, options) !== id);
 }
 
 function updateMetaTotal(meta: unknown, delta: number): unknown {
@@ -119,10 +232,37 @@ function updateMetaTotal(meta: unknown, delta: number): unknown {
   };
 }
 
-export function syncEntityInConvexListQueries<TItem extends EntityWithId>(
+export function setConvexQueryData<TData>(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  data: TData
+): void {
+  queryClient.setQueryData(queryKey, data);
+}
+
+export function syncEntityInConvexDetailQuery<TItem extends object>(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  item: TItem
+): void {
+  queryClient.setQueryData(queryKey, item);
+}
+
+export function removeConvexDetailQuery(
+  queryClient: QueryClient,
+  queryKey: QueryKey
+): void {
+  queryClient.removeQueries({
+    queryKey,
+    exact: true
+  });
+}
+
+export function syncEntityInConvexListQueries<TItem extends object>(
   queryClient: QueryClient,
   queryName: string,
-  item: TItem
+  item: TItem,
+  options?: EntityCacheOptions<TItem>
 ): void {
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
@@ -130,35 +270,40 @@ export function syncEntityInConvexListQueries<TItem extends EntityWithId>(
   });
 
   for (const query of queries) {
-    queryClient.setQueryData<EntityListResponse<TItem>>(
+    queryClient.setQueryData<TItem[] | EntityListResponse<TItem>>(
       query.queryKey,
       (previous) => {
         if (!previous) {
           return previous;
         }
 
-        const existingIndex = previous.data.findIndex(
-          (entry) => entry.id === item.id
-        );
-        if (existingIndex === -1) {
+        if (Array.isArray(previous)) {
+          return syncEntityInArray(previous, item, options);
+        }
+
+        if (!isRecord(previous) || !Array.isArray(previous.data)) {
+          return previous;
+        }
+
+        const data = syncEntityInArray(previous.data as TItem[], item, options);
+        if (data === previous.data) {
           return previous;
         }
 
         return {
           ...previous,
-          data: previous.data.map((entry) =>
-            entry.id === item.id ? item : entry
-          )
+          data
         };
       }
     );
   }
 }
 
-export function removeEntityFromConvexListQueries<TItem extends EntityWithId>(
+export function removeEntityFromConvexListQueries<TItem extends object>(
   queryClient: QueryClient,
   queryName: string,
-  id: string
+  id: string,
+  options?: EntityCacheOptions<TItem>
 ): void {
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
@@ -166,16 +311,33 @@ export function removeEntityFromConvexListQueries<TItem extends EntityWithId>(
   });
 
   for (const query of queries) {
-    queryClient.setQueryData<EntityListResponse<TItem>>(
+    queryClient.setQueryData<TItem[] | EntityListResponse<TItem>>(
       query.queryKey,
       (previous) => {
-        if (!previous || !previous.data.some((entry) => entry.id === id)) {
+        if (!previous) {
+          return previous;
+        }
+
+        if (Array.isArray(previous)) {
+          return removeEntityFromArray(previous, id, options);
+        }
+
+        if (!isRecord(previous) || !Array.isArray(previous.data)) {
+          return previous;
+        }
+
+        const data = removeEntityFromArray(
+          previous.data as TItem[],
+          id,
+          options
+        );
+        if (data === previous.data) {
           return previous;
         }
 
         return {
           ...previous,
-          data: previous.data.filter((entry) => entry.id !== id),
+          data,
           meta: updateMetaTotal(previous.meta, -1)
         };
       }
@@ -192,7 +354,13 @@ export function syncMutationResultToMatchingConvexCache(
     return;
   }
 
-  const entityById = new Map(entities.map((entity) => [entity.id, entity]));
+  const entityById = new Map<string, EntityRecord>();
+  for (const entity of entities) {
+    const entityId = getDefaultEntityId(entity);
+    if (entityId) {
+      entityById.set(entityId, entity);
+    }
+  }
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) => isConvexQueryKey(query.queryKey)
   });

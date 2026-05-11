@@ -20,6 +20,7 @@ export function ReservationsPage() {
       <BigCalendar
         events={reservations.events}
         highlightedEventIds={reservations.highlightedEventIds}
+        isInteractive={reservations.isActive}
         users={reservations.users}
         doctors={reservations.doctors}
         view="doctor"

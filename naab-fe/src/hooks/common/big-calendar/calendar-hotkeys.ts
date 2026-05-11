@@ -3,6 +3,7 @@ import type { CalendarView, RangeDays } from '@/@types/common/big-calendar';
 import { useHotkey } from '@tanstack/react-hotkeys';
 
 interface CalendarHotkeysPropsHook {
+  enabled?: boolean;
   view: CalendarView;
   isFullScreen: boolean | undefined;
   onFullScreenToggle: (() => void) | undefined;
@@ -15,6 +16,7 @@ interface CalendarHotkeysPropsHook {
 
 export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
   const {
+    enabled = true,
     view,
     isFullScreen,
     onFullScreenToggle,
@@ -54,7 +56,8 @@ export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
     },
     {
       enabled:
-        isFullScreen || hasEscapeCancelAction || isEventInteractionActive,
+        enabled &&
+        (isFullScreen || hasEscapeCancelAction || isEventInteractionActive),
       ignoreInputs: false,
       preventDefault: false,
       stopPropagation: false,
@@ -71,6 +74,7 @@ export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
       onFullScreenToggle?.();
     },
     {
+      enabled,
       ignoreInputs: true
     }
   );
@@ -84,6 +88,7 @@ export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
       goToToday();
     },
     {
+      enabled,
       ignoreInputs: true
     }
   );
@@ -97,7 +102,7 @@ export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
       setRangeDays(1 as RangeDays);
     },
     {
-      enabled: view === 'range',
+      enabled: enabled && view === 'range',
       ignoreInputs: true
     }
   );
@@ -111,7 +116,7 @@ export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
       setRangeDays(2 as RangeDays);
     },
     {
-      enabled: view === 'range',
+      enabled: enabled && view === 'range',
       ignoreInputs: true
     }
   );
@@ -125,7 +130,7 @@ export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
       setRangeDays(3 as RangeDays);
     },
     {
-      enabled: view === 'range',
+      enabled: enabled && view === 'range',
       ignoreInputs: true
     }
   );
@@ -139,7 +144,7 @@ export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
       setRangeDays(4 as RangeDays);
     },
     {
-      enabled: view === 'range',
+      enabled: enabled && view === 'range',
       ignoreInputs: true
     }
   );
@@ -153,7 +158,7 @@ export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
       setRangeDays(5 as RangeDays);
     },
     {
-      enabled: view === 'range',
+      enabled: enabled && view === 'range',
       ignoreInputs: true
     }
   );
@@ -167,7 +172,7 @@ export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
       setRangeDays(6 as RangeDays);
     },
     {
-      enabled: view === 'range',
+      enabled: enabled && view === 'range',
       ignoreInputs: true
     }
   );
@@ -181,10 +186,10 @@ export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
       setRangeDays(7 as RangeDays);
     },
     {
-      enabled: view === 'range',
+      enabled: enabled && view === 'range',
       ignoreInputs: true
     }
   );
 
-  return reservedKeys;
+  return enabled ? reservedKeys : undefined;
 }

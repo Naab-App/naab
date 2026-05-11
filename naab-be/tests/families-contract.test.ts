@@ -480,7 +480,8 @@ describe("families contract", () => {
         }),
       ]);
 
-    expect(result).toEqual({ familyId: sourceFamilyId });
+    expect(result).toMatchObject(sourceFamily);
+    expect(result.familyId).toBe(sourceFamilyId);
     expect(sourceFamily).toMatchObject({
       id: sourceFamilyId,
       headPatientId: incomingHeadId,

@@ -137,10 +137,12 @@ export function useRouteWarmupCoordinator(props: RouteWarmupCoordinatorProps) {
 
         const activePathname = props.router.state.location.pathname;
 
-        await warmRouteModulesInIdleBatches(props.router, activePathname, {
-          isWarmupAllowed
-        });
-        await warmRemainingRoutesInIdleBatches(activePathname, isWarmupAllowed);
+        await Promise.all([
+          warmRemainingRoutesInIdleBatches(activePathname, isWarmupAllowed),
+          warmRouteModulesInIdleBatches(props.router, activePathname, {
+            isWarmupAllowed
+          })
+        ]);
       })().catch(() => undefined);
     });
 

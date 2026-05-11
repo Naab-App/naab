@@ -72,10 +72,16 @@ export function usePatientAvatarUpload(props: PatientAvatarUploadPropsHook) {
           file,
           file.type || 'application/octet-stream'
         );
-        await savePatientPhoto.mutateAsync({
+        const result = await savePatientPhoto.mutateAsync({
           patientId: props.patientId,
           storageId
         });
+
+        if (!result.photoUrl) {
+          throw new Error('No photo URL returned');
+        }
+
+        return result.photoUrl;
       } finally {
         setIsUploading(false);
       }

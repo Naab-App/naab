@@ -22,6 +22,7 @@ import { appendLedgerEntry } from './model/billing/ledger';
 import { recomputeInvoice, recomputePatient } from './model/billing/recompute';
 import { patientName } from './model/clinical/common';
 import { notifyPaymentReceived } from './model/notifications';
+import { buildInvoiceReadModel } from './model/readModels';
 
 type PaymentEntryInput = {
   amount: number;
@@ -157,6 +158,19 @@ async function createPaymentEntries(
   return createdPayments.map((payment) => payment.paymentId);
 }
 
+async function buildPaymentMutationResponse<TExtra extends object>(
+  ctx: ClinicMutationCtx,
+  invoiceId: Id<'invoices'>,
+  extra: TExtra
+) {
+  const invoice = await requireInvoice(ctx, ctx.clinicId, invoiceId);
+
+  return {
+    ...extra,
+    invoice: await buildInvoiceReadModel(ctx, invoice)
+  };
+}
+
 export const listForInvoice = clinicQuery({
   args: {
     invoiceId: v.id('invoices')
@@ -224,7 +238,7 @@ export const create = clinicMutation({
       throw new AppError(ERROR_CODES.INVALID_PAYMENT_AMOUNT);
     }
 
-    return { paymentId };
+    return await buildPaymentMutationResponse(ctx, invoice._id, { paymentId });
   }
 });
 
@@ -241,9 +255,6 @@ export const createSplit = clinicMutation({
       })
     )
   },
-  returns: v.object({
-    paymentIds: v.array(v.id('payments'))
-  }),
   handler: async (ctx, args) => {
     const invoice = await requireInvoice(ctx, ctx.clinicId, args.invoiceId);
     requireDentistScopedAccess(
@@ -266,7 +277,7 @@ export const createSplit = clinicMutation({
       args.entries
     );
 
-    return { paymentIds };
+    return await buildPaymentMutationResponse(ctx, invoice._id, { paymentIds });
   }
 });
 
@@ -341,7 +352,9 @@ export const update = clinicMutation({
         : recomputePatient(ctx, ctx.clinicId, payment.paidByPatientId)
     ]);
 
-    return { paymentId: payment._id };
+    return await buildPaymentMutationResponse(ctx, invoice._id, {
+      paymentId: payment._id
+    });
   }
 });
 
@@ -381,6 +394,8 @@ export const remove = clinicMutation({
         : recomputePatient(ctx, ctx.clinicId, payment.paidByPatientId)
     ]);
 
-    return { paymentId: payment._id };
+    return await buildPaymentMutationResponse(ctx, invoice._id, {
+      paymentId: payment._id
+    });
   }
 });

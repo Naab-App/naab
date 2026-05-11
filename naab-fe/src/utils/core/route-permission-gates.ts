@@ -1,5 +1,5 @@
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
-import { GC_TIME } from '@/lib/convex/query-timing';
+import { GC_TIME, STALE_TIME } from '@/lib/convex/query-timing';
 import type { QueryClient } from '@tanstack/react-query';
 import { redirect } from '@tanstack/react-router';
 import type { Route } from '@/constants/core/route-config';
@@ -72,9 +72,13 @@ export async function canWarmRouteDataForPath(
     return true;
   }
 
-  const permissionData = await fetchRoutePermissionData(queryClient).catch(
-    () => undefined
-  );
+  const permissionData = await queryClient
+    .fetchQuery({
+      ...staffQueries.context(undefined, true),
+      staleTime: STALE_TIME.SHORT,
+      gcTime: GC_TIME.SHORT
+    })
+    .catch(() => undefined);
 
   return canAccess(permissionData, routePermission);
 }

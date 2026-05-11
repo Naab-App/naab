@@ -83,7 +83,10 @@ function resolveAdminUserAgeGroup(
     : 'new';
 }
 
-function isActiveFreeTrial(subscription: AdminUser['subscription']): boolean {
+function isActiveFreeTrial(
+  subscription: AdminUser['subscription'],
+  referenceTimestamp: number
+): boolean {
   if (subscription?.status !== 'trialing' || subscription.isTrialExpired) {
     return false;
   }
@@ -94,7 +97,9 @@ function isActiveFreeTrial(subscription: AdminUser['subscription']): boolean {
 
   const trialEndTimestamp = new Date(subscription.trialEnd).getTime();
 
-  return Number.isFinite(trialEndTimestamp) && trialEndTimestamp > Date.now();
+  return (
+    Number.isFinite(trialEndTimestamp) && trialEndTimestamp > referenceTimestamp
+  );
 }
 
 function resolveTrialDaysRemaining(
@@ -335,6 +340,10 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
       menuWidthClassName: 'w-52',
       getActions: (user) => {
         const subscriptionEnded = isSubscriptionAccessEnded(user);
+        const activeFreeTrial = isActiveFreeTrial(
+          user.subscription,
+          props.referenceTimestamp
+        );
 
         return [
           {
@@ -368,6 +377,7 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
             key: 'extend-trial',
             label: t('adminUsers.rowActions.extendTrial'),
             icon: CalendarPlusIcon,
+            hidden: !activeFreeTrial,
             onClick: () => onOpenExtendTrial(user)
           },
           {
@@ -375,7 +385,7 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
             label: t('adminUsers.rowActions.endTrial'),
             icon: ProhibitIcon,
             destructive: true,
-            hidden: !isActiveFreeTrial(user.subscription),
+            hidden: !activeFreeTrial,
             onClick: () => onEndTrial(user)
           }
         ];
@@ -387,6 +397,7 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
       onOpenImpersonate,
       onOpenManagePlan,
       onToggleSubscriptionEnded,
+      props.referenceTimestamp,
       t
     ]
   );

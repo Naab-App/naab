@@ -75,6 +75,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
   const [hasEscapeCancelAction, setHasEscapeCancelAction] = useState(false);
 
   const { isFullScreen, onFullScreenToggle, onEventPress } = props;
+  const isInteractive = props.isInteractive ?? true;
   const effectiveRangeDays = isMobile ? 1 : props.rangeDays;
 
   const sensors = useSensors(
@@ -96,10 +97,14 @@ function BigCalendarComponent(props: BigCalendarProps) {
   );
 
   useEffect(() => {
+    if (!isInteractive) {
+      return;
+    }
+
     registerBigCalendarPage();
 
     return unregisterBigCalendarPage;
-  }, [registerBigCalendarPage, unregisterBigCalendarPage]);
+  }, [isInteractive, registerBigCalendarPage, unregisterBigCalendarPage]);
 
   const calendarState = useBigCalendar({
     events: props.events,
@@ -336,6 +341,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
   }, [isMobile, calendarView, setCalendarView]);
 
   const reservedKeys = useCalendarHotkeys({
+    enabled: isInteractive,
     view: calendarState.view,
     isFullScreen,
     onFullScreenToggle,
@@ -620,8 +626,8 @@ function BigCalendarComponent(props: BigCalendarProps) {
             props.classNames?.root
           )}
           data-dms-reserved-keys={reservedKeys}
-          onClick={handleRootClick}
-          onWheel={handleCalendarZoomWheel}
+          onClick={isInteractive ? handleRootClick : undefined}
+          onWheel={isInteractive ? handleCalendarZoomWheel : undefined}
         >
           <div
             ref={headerRef}

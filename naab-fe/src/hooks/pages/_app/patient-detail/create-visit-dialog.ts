@@ -475,11 +475,100 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
     ]
   );
 
+  const isPatientListUnfiltered =
+    patientSearchInput.trim().length === 0 && !debouncedPatientSearch;
+  const canConsiderSinglePatientAutoCreate =
+    isOpen && !isEditMode && !props.isPatientContext && isPatientListUnfiltered;
+  const singlePatientAutoCreateItem =
+    canConsiderSinglePatientAutoCreate &&
+    patientsQuery.raw?.meta.total === 1 &&
+    patientItems.length === 1
+      ? patientItems[0]
+      : null;
+  const isResolvingSinglePatientAutoCreate =
+    canConsiderSinglePatientAutoCreate &&
+    patientsQuery.raw === undefined &&
+    patientsQuery.isLoading;
+  const isWaitingForAutoCreateDentist =
+    !openOptions?.dentistId && dentistsSummaryQuery.isPending;
+  const isWaitingForSinglePatientAutoCreate =
+    !!singlePatientAutoCreateItem &&
+    (patientsQuery.isLoading ||
+      isPatientSearching ||
+      branchesQuery.isPending ||
+      isWaitingForAutoCreateDentist ||
+      !permissions.isPermissionsReady ||
+      createVisitMutation.isPending ||
+      updateVisitMutation.isPending);
+  const canAutoCreateSinglePatientVisit =
+    !!singlePatientAutoCreateItem &&
+    !isWaitingForSinglePatientAutoCreate &&
+    !!defaultBranchId &&
+    canModifyVisit;
+  const shouldHideForSinglePatientAutoCreate =
+    isResolvingSinglePatientAutoCreate ||
+    (!!singlePatientAutoCreateItem &&
+      (isWaitingForSinglePatientAutoCreate ||
+        (!!defaultBranchId && canModifyVisit) ||
+        (permissions.isPermissionsReady && !hasRequiredPermission)));
+  const singlePatientAutoCreateKey = useMemo(() => {
+    if (!singlePatientAutoCreateItem || !defaultBranchId) {
+      return null;
+    }
+
+    return [
+      singlePatientAutoCreateItem.id,
+      openOptions?.date?.getTime() ?? '',
+      openOptions?.endDate?.getTime() ?? '',
+      openOptions?.hour ?? '',
+      openOptions?.minute ?? '',
+      openOptions?.dentistId ?? '',
+      defaultBranchId
+    ].join(':');
+  }, [
+    defaultBranchId,
+    openOptions?.date,
+    openOptions?.dentistId,
+    openOptions?.endDate,
+    openOptions?.hour,
+    openOptions?.minute,
+    singlePatientAutoCreateItem
+  ]);
+  const singlePatientAutoCreateKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      singlePatientAutoCreateKeyRef.current = null;
+
+      return;
+    }
+    if (
+      !canAutoCreateSinglePatientVisit ||
+      !singlePatientAutoCreateItem ||
+      !singlePatientAutoCreateKey
+    ) {
+      return;
+    }
+    if (singlePatientAutoCreateKeyRef.current === singlePatientAutoCreateKey) {
+      return;
+    }
+
+    singlePatientAutoCreateKeyRef.current = singlePatientAutoCreateKey;
+    selectPatientAndSubmit(singlePatientAutoCreateItem);
+  }, [
+    canAutoCreateSinglePatientVisit,
+    isOpen,
+    selectPatientAndSubmit,
+    singlePatientAutoCreateItem,
+    singlePatientAutoCreateKey
+  ]);
+
   return {
     isOpen,
     isEditMode,
     editData,
     isPatientContext: props.isPatientContext ?? false,
+    shouldHideForSinglePatientAutoCreate,
     openDialog,
     closeDialog,
     form,

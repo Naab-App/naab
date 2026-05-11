@@ -4,6 +4,7 @@ import {
   notifications as notificationHooks
 } from '@/lib/convex/data/notifications';
 import { handleConvexError } from '@/lib/errors';
+import { requestReservationsPageWarmMount } from '@/lib/routing/reservations-page-module';
 import { BellIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -353,6 +354,7 @@ async function navigateToTypedNotificationTarget(
       prepareReservationsNotificationHighlight(
         resolveReservationsNotificationTarget(notification)
       );
+      void requestReservationsPageWarmMount();
       await navigate({ to: '/reservations' });
 
       return true;
@@ -427,6 +429,10 @@ async function navigateToInternalActionUrl(
 
   const staticRoute = STATIC_ACTION_ROUTES.find((route) => route === actionUrl);
   if (staticRoute) {
+    if (staticRoute === '/reservations') {
+      void requestReservationsPageWarmMount();
+    }
+
     await navigate({ to: staticRoute });
 
     return true;

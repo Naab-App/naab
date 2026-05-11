@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { ArrowClockwiseIcon } from '@phosphor-icons/react';
+import { RocketLaunchIcon } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/icon-button';
@@ -43,13 +43,12 @@ export function AppHeaderUpdateTrigger() {
       }
     >
       <motion.div
-        initial={{ rotate: -35, scale: 0.9 }}
-        animate={{ rotate: 0, scale: 1 }}
-        transition={{ type: 'spring', stiffness: 380, damping: 20 }}
+        initial={{ opacity: 0, y: 6, scale: 0.92 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: 'spring', stiffness: 420, damping: 24 }}
       >
-        <ArrowClockwiseIcon className="size-6 text-primary" weight="duotone" />
+        <RocketLaunchIcon className="size-6 text-primary" weight="regular" />
       </motion.div>
-      <span className="absolute top-3 end-3 size-2.5 rounded-full bg-success ring-2 ring-background-base md:top-3.5 md:end-3.5" />
     </IconButton>
   );
 }

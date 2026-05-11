@@ -526,7 +526,12 @@ export const create = clinicMutation({
 
     const invoiceId = await ensureInvoice(ctx, ctx.clinicId, args, ownership);
     await recomputeInvoice(ctx, ctx.clinicId, invoiceId, ctx.userId);
-    return { invoiceId };
+    const invoice = await requireInvoice(ctx, ctx.clinicId, invoiceId);
+
+    return {
+      invoiceId,
+      invoice: await buildInvoiceReadModel(ctx, invoice)
+    };
   }
 });
 

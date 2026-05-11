@@ -67,6 +67,10 @@ export function CreateVisitDialog(props: CreateVisitDialogProps) {
     ? t('common.saveChanges')
     : t('common.create');
 
+  if (props.createVisitDialog.shouldHideForSinglePatientAutoCreate) {
+    return null;
+  }
+
   if (props.createVisitDialog.isPatientContext) {
     return (
       <DialogWrapper

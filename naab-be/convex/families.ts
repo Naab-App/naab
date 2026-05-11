@@ -332,6 +332,23 @@ async function clearPriorFamilyHeadIfNeeded(
   }
 }
 
+async function buildFamilyMutationResponse(
+  ctx: FamilyReadCtx,
+  familyId: Id<'families'>
+) {
+  const family = await ctx.db.get(familyId);
+  if (!family || family.deletedAt !== undefined) {
+    return { familyId };
+  }
+
+  const members = await getLiveMembersForFamily(ctx, family._id);
+
+  return {
+    ...toFamilyDto(family, members, { includeMembers: true }),
+    familyId: family._id
+  };
+}
+
 export const list = clinicQuery({
   args: {
     page: v.optional(v.number()),
@@ -429,7 +446,7 @@ export const create = clinicMutation({
       });
     }
 
-    return { familyId };
+    return await buildFamilyMutationResponse(ctx, familyId);
   }
 });
 
@@ -469,7 +486,7 @@ export const update = clinicMutation({
       updatedAt: timestamp
     });
 
-    return { familyId: family._id };
+    return await buildFamilyMutationResponse(ctx, family._id);
   }
 });
 
@@ -534,7 +551,7 @@ export const manageMembers = clinicMutation({
       updatedAt: timestamp
     });
 
-    return { familyId: family._id };
+    return await buildFamilyMutationResponse(ctx, family._id);
   }
 });
 

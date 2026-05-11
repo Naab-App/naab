@@ -30,16 +30,17 @@ export function shouldCaptureStableTotalRows(options: {
   isLoading?: boolean;
   isFetching?: boolean;
 }): boolean {
-  return options.totalRows > 0 || !options.isLoading;
+  return options.totalRows > 0 || (!options.isLoading && !options.isFetching);
 }
 
 export function resolveDisplayedTotalRows(options: {
   totalRows: number;
   isLoading?: boolean;
+  isFetching?: boolean;
   stableTotalRows: StableTotalRows;
 }): number {
   if (
-    options.isLoading &&
+    (options.isLoading || options.isFetching) &&
     options.totalRows === 0 &&
     options.stableTotalRows.hasValue
   ) {
@@ -86,6 +87,7 @@ export function EntriesCounter(props: EntriesCounterProps) {
   const displayedTotalRows = resolveDisplayedTotalRows({
     totalRows: props.totalRows,
     isLoading: props.isLoading,
+    isFetching: props.isFetching,
     stableTotalRows
   });
   const shouldShowTooltip = displayedTotalRows > MAX_HEADER_ROWS_DISPLAY;
@@ -94,7 +96,9 @@ export function EntriesCounter(props: EntriesCounterProps) {
     : String(displayedTotalRows);
   const tooltipLabel = displayedTotalRows.toLocaleString(i18n.language);
   const shouldShowSkeleton =
-    props.isLoading && props.totalRows === 0 && !stableTotalRows.hasValue;
+    (props.isLoading || props.isFetching) &&
+    props.totalRows === 0 &&
+    !stableTotalRows.hasValue;
 
   const totalElement = shouldShowSkeleton ? (
     <Skeleton className="h-7 md:h-8 w-[8.86px] shrink-0" />

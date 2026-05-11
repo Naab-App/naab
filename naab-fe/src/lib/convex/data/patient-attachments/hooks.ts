@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { queries as patientAttachmentQueries } from '@/lib/convex/data/patient-attachments/queries';
@@ -12,6 +12,7 @@ import type {
   GeneratePatientAttachmentUploadUrlResponse,
   GetPatientAttachmentCollectionQueryParams,
   GetPatientAttachmentsQueryParams,
+  PatientAttachmentCollectionResponse,
   PatientAttachmentListResponse,
   PatientAttachmentsQueryOptions,
   UpdatePatientAttachmentRequest,
@@ -26,6 +27,73 @@ import { useQuery } from '@tanstack/react-query';
 import { useAction } from 'convex/react';
 import type { FunctionArgs } from 'convex/server';
 import { PATIENT_ATTACHMENTS_PAGE_SIZE } from '@/constants/pages/_app/patient-detail';
+
+interface RetainedPatientAttachmentCollection {
+  patientId: string;
+  data: PatientAttachmentCollectionResponse;
+}
+
+function useRetainedPatientAttachmentCollection(options: {
+  enabled: boolean;
+  isPlaceholderData: boolean;
+  isResolving: boolean;
+  liveList: PatientAttachmentCollectionResponse | undefined;
+  patientId: string;
+}): PatientAttachmentCollectionResponse | undefined {
+  const retainedRef = useRef<RetainedPatientAttachmentCollection | undefined>(
+    undefined
+  );
+
+  if (!options.enabled || !options.patientId) {
+    retainedRef.current = undefined;
+
+    return undefined;
+  }
+
+  const isPreviousPatientPlaceholder =
+    options.isPlaceholderData &&
+    retainedRef.current !== undefined &&
+    retainedRef.current.patientId !== options.patientId;
+
+  if (options.liveList !== undefined && !isPreviousPatientPlaceholder) {
+    retainedRef.current = {
+      patientId: options.patientId,
+      data: options.liveList
+    };
+
+    return options.liveList;
+  }
+
+  if (
+    options.isResolving &&
+    retainedRef.current?.patientId === options.patientId
+  ) {
+    return retainedRef.current.data;
+  }
+
+  return undefined;
+}
+
+function toInfinitePatientAttachmentsData(
+  liveList: PatientAttachmentCollectionResponse
+) {
+  const page: PatientAttachmentListResponse = {
+    data: liveList,
+    meta: {
+      total: liveList.length,
+      page: 1,
+      limit: PATIENT_ATTACHMENTS_PAGE_SIZE,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPrevPage: false
+    }
+  };
+
+  return {
+    pages: [page],
+    pageParams: [1]
+  };
+}
 
 export const hooks = {
   useGetPatientAttachments: (
@@ -50,37 +118,32 @@ export const hooks = {
   ) => {
     const isEnabled = !!params.patientId && (options?.enabled ?? true);
     const query = useQuery({
-      ...patientAttachmentQueries.list(params, isEnabled)
+      ...patientAttachmentQueries.list(params, isEnabled),
+      enabled: isEnabled,
+      placeholderData: undefined
     });
-    const liveList = query.data;
+    const liveList = useRetainedPatientAttachmentCollection({
+      enabled: isEnabled,
+      isPlaceholderData: query.isPlaceholderData,
+      isResolving: query.isLoading || query.isFetching,
+      liveList: query.data,
+      patientId: params.patientId
+    });
     const data = useMemo(() => {
       if (liveList === undefined) {
         return undefined;
       }
 
-      const page: PatientAttachmentListResponse = {
-        data: liveList,
-        meta: {
-          total: liveList.length,
-          page: 1,
-          limit: PATIENT_ATTACHMENTS_PAGE_SIZE,
-          totalPages: 1,
-          hasNextPage: false,
-          hasPrevPage: false
-        }
-      };
-
-      return {
-        pages: [page],
-        pageParams: [1]
-      };
+      return toInfinitePatientAttachmentsData(liveList);
     }, [liveList]);
+    const isShowingRetainedData =
+      liveList !== undefined && liveList !== query.data;
 
     return {
       ...query,
       data,
-      isLoading: isEnabled && query.isLoading,
-      isPending: isEnabled && query.isPending,
+      isLoading: isEnabled && query.isLoading && !isShowingRetainedData,
+      isPending: isEnabled && query.isPending && !isShowingRetainedData,
       fetchNextPage: async () => {},
       hasNextPage: false,
       isLoadingNextPage: false

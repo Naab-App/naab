@@ -17,15 +17,6 @@ const FALLBACK_ALLOWED_IMAGE_TYPES = [
   'image/gif'
 ];
 
-function preloadImage(src: string): Promise<void> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve();
-    img.onerror = () => resolve();
-    img.src = src;
-  });
-}
-
 interface UseImageUploadValidationOptions {
   invalidTypeKey: string;
   fileTooLargeKey: string;
@@ -109,5 +100,5 @@ export async function uploadImageAsset<Result>(
     throw new Error('No image URL returned');
   }
 
-  await preloadImage(imageUrl);
+  return imageUrl;
 }

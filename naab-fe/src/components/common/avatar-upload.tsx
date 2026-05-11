@@ -27,7 +27,10 @@ interface AvatarUploadProps {
   disabledReason?: string;
   isUploading?: boolean;
   onValidate?: (file: File) => string | null;
-  onUpload: (file: File, previewUrl: string) => Promise<void>;
+  onUpload: (
+    file: File,
+    previewUrl: string
+  ) => Promise<string | null | undefined | void>;
   onError?: (error: unknown) => void;
   onDelete?: () => Promise<void> | void;
   isDeleting?: boolean;
@@ -60,7 +63,12 @@ export const AvatarUpload = memo(function AvatarUpload(
   const triggerViaLabel = !!props.triggerViaLabel;
 
   return (
-    <div className={cn('group relative inline-flex', props.className)}>
+    <div
+      className={cn(
+        'group relative flex w-fit align-top leading-none',
+        props.className
+      )}
+    >
       <div
         className={cn(
           'relative aspect-square shrink-0 rounded-full overflow-hidden flex items-center justify-center',
@@ -90,7 +98,7 @@ export const AvatarUpload = memo(function AvatarUpload(
               alt={props.name}
               loading="eager"
               className={cn(
-                'aspect-square size-full min-w-0 min-h-0 rounded-full object-cover',
+                'block aspect-square size-full min-w-0 min-h-0 rounded-full object-cover',
                 props.imageClassName
               )}
               onLoad={() => {

@@ -120,7 +120,7 @@ export function TabProfile(props: TabProfileProps) {
           variant: props.profile.hasPassword ? 'outline' : 'primary'
         }}
       />
-      <SettingsDescriptionRow
+      {/* <SettingsDescriptionRow
         title={t('settings.deleteAccount.label')}
         description={t('settings.deleteAccount.description')}
         bordered
@@ -129,7 +129,7 @@ export function TabProfile(props: TabProfileProps) {
           onClick: props.profile.handleDeleteAccount,
           variant: 'destructive'
         }}
-      />
+      /> */}
     </div>
   );
 }

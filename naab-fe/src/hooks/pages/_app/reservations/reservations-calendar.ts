@@ -140,8 +140,15 @@ function getActiveReservationsRouteSearch(
   };
 }
 
+function isReservationsWindowPathname(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    normalizePathname(window.location.pathname) === '/reservations'
+  );
+}
+
 function readInitialCalendarDateFromSearch(): Date | null {
-  if (typeof window === 'undefined') {
+  if (!isReservationsWindowPathname()) {
     return null;
   }
 
@@ -283,6 +290,9 @@ const DEFAULT_WORKING_HOURS: WorkingHours = {
 
 export function useReservationsCalendar() {
   const { t } = useTranslation();
+  const initialIsReservationsRouteActiveRef = useRef(
+    isReservationsWindowPathname()
+  );
   const initialCalendarDateRef = useRef(readInitialCalendarDateFromSearch());
   const initialRouteDateParamRef = useRef(
     initialCalendarDateRef.current
@@ -290,7 +300,9 @@ export function useReservationsCalendar() {
       : null
   );
   const initialHighlightTargetRef = useRef(
-    readReservationsNotificationHighlight()
+    initialIsReservationsRouteActiveRef.current
+      ? readReservationsNotificationHighlight()
+      : null
   );
   const activeRouteSearch = useRouterState({
     select: (state) =>
@@ -452,7 +464,7 @@ export function useReservationsCalendar() {
     { page: 1, limit: 500 },
     { enabled: true }
   );
-  const patientsCount = patientsList.data?.meta.total ?? 0;
+  const patientsCount = patientsList.data?.meta.total;
 
   const doctors = useMemo(() => {
     const doctorsMap = new Map<string, CalendarDoctor>();
@@ -1000,6 +1012,7 @@ export function useReservationsCalendar() {
   }, []);
 
   return {
+    isActive: isReservationsRouteActive,
     events,
     highlightedEventIds,
     users,

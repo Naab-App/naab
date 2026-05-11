@@ -353,18 +353,10 @@ async function preloadInitialLocaleForRoute() {
 function handleServiceWorkerNeedRefresh() {
   void Promise.all([
     import('@/stores/app-update'),
-    import('@/components/ui/toast'),
     import('@/utils/core/app-version')
-  ]).then(([{ useAppUpdateStore }, { toast }, appVersion]) => {
+  ]).then(([{ useAppUpdateStore }, appVersion]) => {
     useAppUpdateStore.getState().markUpdateAvailable({
       currentVersion: appVersion.CURRENT_APP_VERSION
-    });
-    toast(i18n.t('common.newVersionAvailable'), {
-      duration: Infinity,
-      action: {
-        label: i18n.t('common.refresh'),
-        onClick: () => void appVersion.reloadAppToLatestVersion()
-      }
     });
   });
 }

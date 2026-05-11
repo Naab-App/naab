@@ -93,6 +93,7 @@ export interface BigCalendarProps {
   users: CalendarUser[];
   doctors?: CalendarDoctor[];
   disableDragDrop?: boolean;
+  isInteractive?: boolean;
   view?: CalendarView;
   defaultView?: CalendarView;
   onViewChange?: (view: CalendarView) => void;

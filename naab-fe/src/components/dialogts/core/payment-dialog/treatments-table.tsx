@@ -10,9 +10,12 @@ interface TreatmentsTableProps {
 }
 
 const TREATMENT_ROW_HEIGHT = 45;
+const TABLE_HEADER_HEIGHT = 45;
+const TABLE_FOOTER_HEIGHT = 45;
 const MIN_VISIBLE_TREATMENT_ROWS = 2;
 const MAX_VISIBLE_TREATMENT_ROWS = 3;
 const BORDER_OVERLAP_ADJUSTMENT = 1;
+const TABLE_CHROME_HEIGHT = TABLE_HEADER_HEIGHT + TABLE_FOOTER_HEIGHT;
 
 /** Quantity column: centered. Price: start-aligned (toward name / RTL-safe). */
 const qtyCol =
@@ -48,13 +51,16 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
     props.treatments.length,
     MIN_VISIBLE_TREATMENT_ROWS
   );
-  const minBodyHeight =
-    minVisibleRows > 0 ? minVisibleRows * TREATMENT_ROW_HEIGHT : undefined;
-  const adjustedMinBodyHeight = minBodyHeight
-    ? Math.max(minBodyHeight - BORDER_OVERLAP_ADJUSTMENT, 0)
+  const minViewportHeight =
+    minVisibleRows > 0
+      ? TABLE_CHROME_HEIGHT + minVisibleRows * TREATMENT_ROW_HEIGHT
+      : undefined;
+  const adjustedMinViewportHeight = minViewportHeight
+    ? Math.max(minViewportHeight - BORDER_OVERLAP_ADJUSTMENT, 0)
     : undefined;
-  const maxBodyHeight = Math.max(
-    MAX_VISIBLE_TREATMENT_ROWS * TREATMENT_ROW_HEIGHT -
+  const maxViewportHeight = Math.max(
+    TABLE_CHROME_HEIGHT +
+      MAX_VISIBLE_TREATMENT_ROWS * TREATMENT_ROW_HEIGHT -
       BORDER_OVERLAP_ADJUSTMENT,
     0
   );
@@ -65,32 +71,35 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       <div
-        className="overflow-y-auto min-h-0"
+        className="isolate min-h-0 overflow-y-auto overscroll-y-contain"
         style={{
-          minHeight: adjustedMinBodyHeight
-            ? `min(100%, ${adjustedMinBodyHeight}px)`
+          minHeight: adjustedMinViewportHeight
+            ? `min(100%, ${adjustedMinViewportHeight}px)`
             : undefined,
-          maxHeight: `${maxBodyHeight}px`
+          maxHeight: `${maxViewportHeight}px`
         }}
       >
         <table className="w-full border-collapse caption-bottom text-sm">
-          <thead className="sticky top-0 z-[1] bg-background-surface">
-            <tr className="border-b border-border-subtle">
+          <thead className="sticky top-0 z-10 bg-background-surface">
+            <tr className="border-b border-border-subtle bg-background-surface">
               <th
                 scope="col"
-                className={`${pad} py-3 text-start font-normal text-text-secondary align-middle`}
+                className={`${pad} py-3 text-start font-normal text-text-secondary align-middle bg-background-surface`}
+                style={{ height: TABLE_HEADER_HEIGHT }}
               >
                 {t('sales.paymentDialog.treatments.treatment')}
               </th>
               <th
                 scope="col"
-                className={`${pad} py-3 font-normal text-text-secondary tabular-nums ${qtyCol}`}
+                className={`${pad} py-3 font-normal text-text-secondary tabular-nums bg-background-surface ${qtyCol}`}
+                style={{ height: TABLE_HEADER_HEIGHT }}
               >
                 {t('sales.paymentDialog.treatments.quantity')}
               </th>
               <th
                 scope="col"
-                className={`${pad} py-3 font-normal text-text-secondary ${priceCol}`}
+                className={`${pad} py-3 font-normal text-text-secondary bg-background-surface ${priceCol}`}
+                style={{ height: TABLE_HEADER_HEIGHT }}
               >
                 {t('sales.paymentDialog.treatments.price')}
               </th>
@@ -100,7 +109,7 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
             {props.treatments.map((treatment) => (
               <tr
                 key={treatment.id}
-                className="border-b border-border-subtle last:border-b-0 hover:bg-background-surface/50 transition-colors"
+                className="relative z-0 border-b border-border-subtle last:border-b-0 bg-background-base hover:bg-background-surface/50 transition-colors"
                 style={{ height: `${TREATMENT_ROW_HEIGHT}px` }}
               >
                 <td
@@ -143,20 +152,23 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
               </tr>
             ))}
           </tbody>
-          <tfoot className="sticky bottom-0 z-[1] bg-background-surface">
-            <tr className="border-t border-border-subtle">
+          <tfoot className="sticky bottom-0 z-10 bg-background-surface">
+            <tr className="border-t border-border-subtle bg-background-surface">
               <td
-                className={`${pad} py-3 font-medium text-text-primary align-middle`}
+                className={`${pad} py-3 font-medium text-text-primary align-middle bg-background-surface`}
+                style={{ height: TABLE_FOOTER_HEIGHT }}
               >
                 {t('sales.paymentDialog.treatments.total')}
               </td>
               <td
-                className={`${pad} py-3 font-medium text-text-primary tabular-nums ${qtyCol}`}
+                className={`${pad} py-3 font-medium text-text-primary tabular-nums bg-background-surface ${qtyCol}`}
+                style={{ height: TABLE_FOOTER_HEIGHT }}
               >
                 <span dir="ltr">{totalQuantity}</span>
               </td>
               <td
-                className={`${pad} py-3 font-medium text-text-primary ${priceCol}`}
+                className={`${pad} py-3 font-medium text-text-primary bg-background-surface ${priceCol}`}
+                style={{ height: TABLE_FOOTER_HEIGHT }}
               >
                 <span dir="ltr">{formatCurrency(total)}</span>
               </td>

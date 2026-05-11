@@ -1,7 +1,19 @@
 import { useCallback, useRef } from 'react';
 import type { NavigationLinkData } from '@/@types/pages/_app/side-bar/navigation-links/navigation-link';
+import { queryClient } from '@/lib/convex/client';
+import {
+  defaultWarmSearchForPath,
+  warmRouteDataForPath
+} from '@/lib/routing/app-route-data-warmers';
+import { requestReservationsPageWarmMount } from '@/lib/routing/reservations-page-module';
 import type { IconProps } from '@phosphor-icons/react';
-import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import {
+  Link,
+  useNavigate,
+  useRouter,
+  useRouterState
+} from '@tanstack/react-router';
+import type { AnyRouter } from '@tanstack/react-router';
 import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip';
 import { ExpandChevron } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/expand-chevron';
 import { NestedLinksList } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/nested-links-list';
@@ -18,6 +30,7 @@ const DEFAULT_ICON_PROPS: IconProps = {
   weight: 'duotone',
   className: 'size-5 shrink-0'
 };
+const navigationIntentWarmups = new Map<string, Promise<void>>();
 
 interface NavigationLinkProps {
   navigationLink: NavigationLinkData;
@@ -50,7 +63,47 @@ export function resolveNavigationLinkShouldAnimate(
   return options.shouldAnimateExpansion;
 }
 
+function normalizeNavigationIntentPath(href: string): string {
+  return href !== '/' && href.endsWith('/') ? href.slice(0, -1) : href;
+}
+
+function warmNavigationIntentPath(
+  router: AnyRouter,
+  href: string | undefined
+): void {
+  if (!href) {
+    return;
+  }
+
+  const path = normalizeNavigationIntentPath(href);
+  if (navigationIntentWarmups.has(path)) {
+    return;
+  }
+
+  if (path === '/reservations') {
+    void requestReservationsPageWarmMount();
+  }
+
+  const search = defaultWarmSearchForPath(path);
+  const preloadRoute = router.preloadRoute as unknown as (options: {
+    to: string;
+    search: Record<string, unknown>;
+  }) => Promise<unknown> | unknown;
+  const warmup = Promise.all([
+    Promise.resolve(preloadRoute({ to: path, search })).catch(() => undefined),
+    warmRouteDataForPath(queryClient, path, search)
+  ])
+    .then(() => undefined)
+    .catch(() => undefined)
+    .finally(() => {
+      navigationIntentWarmups.delete(path);
+    });
+
+  navigationIntentWarmups.set(path, warmup);
+}
+
 export function NavigationLink(props: NavigationLinkProps) {
+  const router = useRouter();
   const navigate = useNavigate();
   const initiallyExpanded = useRef(props.isExpanded);
   const previousSidebarOpen = useRef(props.sidebar.isOpen);
@@ -127,13 +180,21 @@ export function NavigationLink(props: NavigationLinkProps) {
       }
       if (!href || !canHandlePointerNavigation(event)) return;
 
+      warmNavigationIntentPath(router, href);
       suppressParentPointerClickRef.current = true;
       event.preventDefault();
       useSidebarNavStore.getState().markPendingSidebarNavigation();
       onNavigate?.();
       void navigate({ to: href });
     },
-    [canHandlePointerNavigation, href, isSelfActive, navigate, onNavigate]
+    [
+      canHandlePointerNavigation,
+      href,
+      isSelfActive,
+      navigate,
+      onNavigate,
+      router
+    ]
   );
 
   const handleParentLinkClick = useCallback(
@@ -169,13 +230,14 @@ export function NavigationLink(props: NavigationLinkProps) {
     (event: React.MouseEvent<HTMLAnchorElement>, childHref: string) => {
       if (!canHandlePointerNavigation(event)) return;
 
+      warmNavigationIntentPath(router, childHref);
       suppressChildPointerClickRef.current = true;
       event.preventDefault();
       useSidebarNavStore.getState().markPendingSidebarNavigation();
       onNavigate?.();
       void navigate({ to: childHref });
     },
-    [canHandlePointerNavigation, navigate, onNavigate]
+    [canHandlePointerNavigation, navigate, onNavigate, router]
   );
 
   const handleChildClick = useCallback(
@@ -192,6 +254,12 @@ export function NavigationLink(props: NavigationLinkProps) {
     },
     [onNavigate]
   );
+  const handleWarmNavigationIntent = useCallback(
+    (intentHref: string | undefined) => {
+      warmNavigationIntentPath(router, intentHref);
+    },
+    [router]
+  );
 
   const parentElement = href ? (
     <Link
@@ -205,6 +273,8 @@ export function NavigationLink(props: NavigationLinkProps) {
       )}
       onMouseDown={handleParentLinkMouseDown}
       onClick={handleParentLinkClick}
+      onMouseEnter={() => handleWarmNavigationIntent(href)}
+      onFocus={() => handleWarmNavigationIntent(href)}
     >
       <NavigationIcon {...DEFAULT_ICON_PROPS} />
       <p
@@ -272,6 +342,7 @@ export function NavigationLink(props: NavigationLinkProps) {
           shouldAnimate={effectiveShouldAnimate}
           onChildMouseDown={handleChildMouseDown}
           onChildClick={handleChildClick}
+          onChildWarmNavigationIntent={handleWarmNavigationIntent}
         />
       )}
     </div>

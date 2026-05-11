@@ -28,7 +28,7 @@ export function useClinicLogoUpload(props: ClinicLogoUploadPropsHook) {
 
       setIsUploading(true);
       try {
-        await uploadImageAsset({
+        return await uploadImageAsset({
           file,
           category: 'organization-logo',
           validateFile,

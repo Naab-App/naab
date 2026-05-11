@@ -109,7 +109,6 @@ export function useDataTablePage<
   const defaultPageSize = props.pageSize ?? 10;
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const isLoading = (props.isFetching ?? false) || (props.isLoading ?? false);
-  const hasSettledOnceRef = useRef(!isLoading);
   const handledHighlightIdRef = useRef<string | null>(null);
   const highlightEnterFrameRef = useRef<number | null>(null);
   const highlightTimeoutRef = useRef<number | null>(null);
@@ -218,11 +217,7 @@ export function useDataTablePage<
     };
   }, [props.action, props.actionPermission]);
 
-  if (!isLoading) {
-    hasSettledOnceRef.current = true;
-  }
-  const showLoading =
-    isLoading && hasSettledOnceRef.current && !mobileScroll.isLoadingMore;
+  const showLoading = isLoading && !mobileScroll.isLoadingMore;
   const hasTabs = !!props.tabs;
   const hasControlledTabs = hasTabs && typeof props.tabFilter !== 'undefined';
   const hasExternalAdvancedFilters = !!props.advancedFilters;

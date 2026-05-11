@@ -6,10 +6,6 @@ interface AppVersionCheckOptions {
   manifestHref?: string;
 }
 
-interface AppVersionCheckSubscriptionOptions {
-  onUpdateAvailable?: () => void;
-}
-
 type ServiceWorkerUpdateRunner = () => Promise<void>;
 
 const APP_VERSION_MANIFEST_HREF = '/version.json';
@@ -128,25 +124,13 @@ export function checkForAppVersionUpdate(
   return versionCheckPromise;
 }
 
-export function startAppVersionUpdateChecks(
-  options: AppVersionCheckSubscriptionOptions = {}
-): () => void {
+export function startAppVersionUpdateChecks(): () => void {
   if (typeof window === 'undefined' || import.meta.env.DEV) {
     return () => undefined;
   }
 
-  let isStopped = false;
-  let hasNotified = useAppUpdateStore.getState().updateAvailable;
-
   const runCheck = (force = false) => {
-    void checkForAppVersionUpdate({ force }).then((updateAvailable) => {
-      if (isStopped || !updateAvailable || hasNotified) {
-        return;
-      }
-
-      hasNotified = true;
-      options.onUpdateAvailable?.();
-    });
+    void checkForAppVersionUpdate({ force });
   };
 
   const handleVisibilityChange = () => {
@@ -169,7 +153,6 @@ export function startAppVersionUpdateChecks(
   window.addEventListener('pageshow', handlePageShow);
 
   return () => {
-    isStopped = true;
     document.removeEventListener('visibilitychange', handleVisibilityChange);
     window.removeEventListener('online', handleOnline);
     window.removeEventListener('pageshow', handlePageShow);

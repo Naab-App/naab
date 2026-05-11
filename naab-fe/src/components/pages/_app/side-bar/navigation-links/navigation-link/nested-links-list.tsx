@@ -18,6 +18,7 @@ interface NestedLinksListProps {
     childHref: string
   ) => void;
   onChildClick: (event: React.MouseEvent<HTMLAnchorElement>) => void;
+  onChildWarmNavigationIntent: (childHref: string) => void;
 }
 
 interface NestedLinksListTransitionOptions {
@@ -123,6 +124,10 @@ export function NestedLinksList(props: NestedLinksListProps) {
                     props.onChildMouseDown(event, child.href)
                   }
                   onClick={props.onChildClick}
+                  onMouseEnter={() =>
+                    props.onChildWarmNavigationIntent(child.href)
+                  }
+                  onFocus={() => props.onChildWarmNavigationIntent(child.href)}
                 >
                   <ChildIcon weight="duotone" className="size-4 shrink-0" />
                   <p

@@ -9,6 +9,7 @@ import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
 import { queries as familyQueries } from '@/lib/convex/data/families/queries';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import { queries as medicineQueries } from '@/lib/convex/data/medicines/queries';
+import { queries as patientAttachmentQueries } from '@/lib/convex/data/patient-attachments/queries';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import { queries as reportQueries } from '@/lib/convex/data/reports/queries';
 import {
@@ -103,6 +104,10 @@ export const APP_BACKGROUND_ROUTE_DATA_WARM_PATHS = [
   '/treasury',
   '/treatments'
 ] as const satisfies readonly FileRouteTypes['fullPaths'][];
+
+const APP_BACKGROUND_ROUTE_DATA_WARM_PATH_SET = new Set<string>(
+  APP_BACKGROUND_ROUTE_DATA_WARM_PATHS
+);
 
 function prefetchQuery<TQueryFnData, TError, TData, TQueryKey extends QueryKey>(
   queryClient: QueryClient,
@@ -699,9 +704,25 @@ export function warmPatientDetailRouteData(
   queryClient: QueryClient,
   patientId: string
 ): Promise<void> {
-  return prefetchRouteQueries([
-    createPrefetchTask(queryClient, patientQueries.detail(patientId, true))
-  ]);
+  return (async () => {
+    const permissionData = await fetchRoutePermissionData(queryClient).catch(
+      () => undefined
+    );
+    const tasks: PrefetchTask[] = [
+      createPrefetchTask(queryClient, patientQueries.detail(patientId, true))
+    ];
+
+    if (hasPermission(permissionData, PERMISSIONS.UPLOADS_READ)) {
+      tasks.push(
+        createPrefetchTask(
+          queryClient,
+          patientAttachmentQueries.list({ patientId })
+        )
+      );
+    }
+
+    await prefetchRouteQueries(tasks);
+  })();
 }
 
 export function warmStaffMemberDetailRouteData(
@@ -784,6 +805,21 @@ export function defaultBackgroundSearchForPath(
     default:
       return {};
   }
+}
+
+export function defaultWarmSearchForPath(
+  pathname: string
+): Record<string, unknown> {
+  const path =
+    pathname !== '/' && pathname.endsWith('/')
+      ? pathname.slice(0, -1)
+      : pathname;
+
+  if (!APP_BACKGROUND_ROUTE_DATA_WARM_PATH_SET.has(path)) {
+    return {};
+  }
+
+  return defaultBackgroundSearchForPath(path as AppBackgroundRoutePath);
 }
 
 export async function warmRouteDataForPath(
