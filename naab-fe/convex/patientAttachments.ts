@@ -13,8 +13,8 @@ import { buildMeta, clampLimit, clampPage } from './lib/listing';
 import { PERMISSIONS } from './lib/rbac/constants';
 import {
   headObject,
+  presignGetObject,
   presignPutObject,
-  publicUrlForS3ObjectKey
 } from './lib/s3';
 import { buildPatientAttachmentKey } from './lib/s3Keys';
 import { requireAccessiblePatient } from './model/authz/patients';
@@ -61,8 +61,8 @@ const attachmentListResponseValidator = v.object({
   })
 });
 
-function getAttachmentPublicUrl(storageId: string): string | null {
-  return publicUrlForS3ObjectKey(storageId);
+async function getAttachmentReadUrl(storageId: string): Promise<string> {
+  return await presignGetObject(storageId);
 }
 
 async function toAttachmentRecord(attachment: {
@@ -87,7 +87,7 @@ async function toAttachmentRecord(attachment: {
     size: attachment.sizeBytes,
     thumbnailKey: null,
     notes: attachment.notes ?? null,
-    url: getAttachmentPublicUrl(attachment.storageId),
+    url: await getAttachmentReadUrl(attachment.storageId),
     thumbnailUrl: null,
     createdAt: new Date(attachment.createdAt).toISOString(),
     updatedAt: new Date(attachment.updatedAt).toISOString()
