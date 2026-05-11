@@ -7,6 +7,7 @@ import {
   requireClinicPermission,
 } from "./functions";
 import { AppError, ERROR_CODES } from "./lib/errors";
+import { assertConfiguredPublicAssetUrl } from "./lib/s3";
 import { patientGenderValidator, type PatientGender } from "./lib/clinical";
 import {
   type BackendFilterRule,
@@ -677,6 +678,15 @@ export const create = clinicMutation({
     const linkCode = await generateUniqueLinkCode(ctx);
     const linkToken = await generateUniqueLinkToken(ctx);
 
+    let photoUrl: string | undefined;
+    if (args.photoUrl !== undefined) {
+      const trimmed = args.photoUrl.trim();
+      if (trimmed.length > 0) {
+        assertConfiguredPublicAssetUrl(trimmed);
+        photoUrl = trimmed;
+      }
+    }
+
     const patientId = await ctx.db.insert("patients", {
       clinicId: ctx.clinicId,
       familyId: args.familyId,
@@ -692,7 +702,7 @@ export const create = clinicMutation({
       state: args.state?.trim() || undefined,
       postalCode: args.postalCode?.trim() || undefined,
       country: args.country?.trim() || undefined,
-      photoUrl: args.photoUrl ?? undefined,
+      photoUrl,
       notes: args.notes ?? undefined,
       primaryDentistId: args.primaryDentistId,
       createdByUserId: ctx.userId,
@@ -803,7 +813,17 @@ export const update = clinicMutation({
       patch.country = args.country === null ? undefined : args.country;
     }
     if (args.photoUrl !== undefined) {
-      patch.photoUrl = args.photoUrl === null ? undefined : args.photoUrl;
+      if (args.photoUrl === null) {
+        patch.photoUrl = undefined;
+      } else {
+        const trimmed = args.photoUrl.trim();
+        if (trimmed.length === 0) {
+          patch.photoUrl = undefined;
+        } else {
+          assertConfiguredPublicAssetUrl(trimmed);
+          patch.photoUrl = trimmed;
+        }
+      }
     }
     if (args.notes !== undefined) {
       patch.notes = args.notes === null ? undefined : args.notes;

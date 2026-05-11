@@ -17,12 +17,12 @@ describe('settings — updateCurrentUser', () => {
     const { owner } = await bootstrapClinic(t);
 
     const updated = await owner.authed.mutation(updateCurrentUser, {
-      image: 'https://cdn.example.com/avatar.png',
+      image: 'https://s3.test/clinics/demo/avatar/file.png',
       name: '  Dr Owner  '
     });
 
     expect(updated.name).toBe('Dr Owner');
-    expect(updated.image).toBe('https://cdn.example.com/avatar.png');
+    expect(updated.image).toBe('https://s3.test/clinics/demo/avatar/file.png');
 
     await owner.authed.mutation(updateCurrentUser, {
       image: null
@@ -81,6 +81,20 @@ describe('settings — updateCurrentUser', () => {
       expectAppErrorCode(error, ERROR_CODES.NAME_LENGTH_INVALID);
     }
   });
+
+  test('rejects a profile image URL that is not served from the configured public object base', async () => {
+    const t = makeTest();
+    const { owner } = await bootstrapClinic(t);
+
+    try {
+      await owner.authed.mutation(updateCurrentUser, {
+        image: 'https://cdn.example.com/avatar.png'
+      });
+      throw new Error('expected non-S3 image URL to be rejected');
+    } catch (error) {
+      expectAppErrorCode(error, ERROR_CODES.INTERNAL);
+    }
+  });
 });
 
 describe('settings — updateClinicProfile', () => {
@@ -90,17 +104,17 @@ describe('settings — updateClinicProfile', () => {
 
     const updated = await owner.authed.mutation(updateClinicProfile, {
       clinicId,
-      logo: 'https://cdn.example.com/clinic-logo.png',
+      logo: 'https://s3.test/clinics/demo/logo.png',
       name: '  Beta Clinic  '
     });
 
     expect(updated.name).toBe('Beta Clinic');
-    expect(updated.logo).toBe('https://cdn.example.com/clinic-logo.png');
+    expect(updated.logo).toBe('https://s3.test/clinics/demo/logo.png');
 
     const clinic = await owner.authed.query(api.clinics.get, { clinicId });
 
     expect(clinic.name).toBe('Beta Clinic');
-    expect(clinic.logo).toBe('https://cdn.example.com/clinic-logo.png');
+    expect(clinic.logo).toBe('https://s3.test/clinics/demo/logo.png');
   });
 
   test('non-owner cannot update clinic profile', async () => {

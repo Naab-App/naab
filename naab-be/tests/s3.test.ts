@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
+import { AppError } from '../convex/lib/errors';
 import {
+  assertAssetUrlMatchesS3PublicBase,
   buildDefaultS3PublicBaseUrl,
   publicUrlForS3ObjectKey,
   resolveS3PublicBaseUrl
@@ -43,5 +45,51 @@ describe('s3 public URL helpers', () => {
         bucket: 'naab-storage'
       })
     ).toBe('https://naab-storage.s3.eu-central-1.amazonaws.com');
+  });
+});
+
+describe('assertAssetUrlMatchesS3PublicBase', () => {
+  const base = 'https://s3.test';
+
+  test('accepts URLs under the configured base', () => {
+    expect(() =>
+      assertAssetUrlMatchesS3PublicBase(
+        `${base}/clinics/x/patient-photo/key.webp`,
+        base
+      )
+    ).not.toThrow();
+  });
+
+  test('accepts the base URL exactly when pathname matches', () => {
+    expect(() =>
+      assertAssetUrlMatchesS3PublicBase(
+        'https://cdn.example.com/assets',
+        'https://cdn.example.com/assets/'
+      )
+    ).not.toThrow();
+  });
+
+  test('rejects URLs on another origin', () => {
+    expect(() =>
+      assertAssetUrlMatchesS3PublicBase(
+        'https://evil.example.com/clinics/x/key.webp',
+        base
+      )
+    ).toThrow(AppError);
+  });
+
+  test('rejects URLs that only prefix-match the base string', () => {
+    expect(() =>
+      assertAssetUrlMatchesS3PublicBase(
+        'https://s3.test.evil.com/x',
+        base
+      )
+    ).toThrow(AppError);
+  });
+
+  test('rejects URLs with query strings', () => {
+    expect(() =>
+      assertAssetUrlMatchesS3PublicBase(`${base}/a.png?v=1`, base)
+    ).toThrow(AppError);
   });
 });

@@ -14,6 +14,7 @@ import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useSidebarVisits } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 import { createTreatmentDragStore } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram-drag-store';
 import { useTeethDiagram } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import { isOptimisticVisitId } from '@/lib/convex/data/visits/types';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
@@ -129,44 +130,38 @@ export function useTabTeethDiagram(props: TabTeethDiagramPropsHook) {
   }, [registerTeethDiagramPage, unregisterTeethDiagramPage]);
 
   useEffect(() => {
+    if (!props.patientDetail.patientId) {
+      return;
+    }
+
     const selectedVisitId = diagram.selectedVisitId ?? undefined;
+
+    if (diagram.visitIdFromUrl === selectedVisitId) {
+      return;
+    }
+
     if (
-      !props.patientDetail.patientId ||
-      diagram.visitIdFromUrl === selectedVisitId
+      selectedVisitId &&
+      (selectedVisitId.startsWith('temp-') ||
+        isOptimisticVisitId(selectedVisitId))
     ) {
       return;
     }
 
-    if (selectedVisitId?.startsWith('temp-')) {
-      return;
-    }
-
-    // Visits auto-select defaults and newly-created visits in local state. Only
-    // the visitId captured on page initialization can behave like a deep link.
-    const isDeepLinkedToVisit = diagram.initialVisitIdFromUrl != null;
-    if (
-      props.patientDetail.activeTab !== 'teeth-diagram' &&
-      !isDeepLinkedToVisit
-    ) {
-      return;
-    }
-
-    navigate({
+    void navigate({
+      from: '/patients/$patientId',
       to: '/patients/$patientId',
       params: { patientId: props.patientDetail.patientId },
       search: (prev) => ({
         ...prev,
-        tab: 'teeth-diagram',
         visitId: selectedVisitId
       }),
       replace: true
     });
   }, [
     diagram.selectedVisitId,
-    diagram.initialVisitIdFromUrl,
     diagram.visitIdFromUrl,
     navigate,
-    props.patientDetail.activeTab,
     props.patientDetail.patientId
   ]);
 

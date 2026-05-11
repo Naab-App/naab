@@ -72,6 +72,21 @@ function matchesPaymentHint(
   return paidAtMatches && amountMatches && methodMatches;
 }
 
+function resolveInvoicePaymentMethodLabel(
+  paymentMethod: string | null | undefined,
+  t: ReturnType<typeof i18n.getFixedT>
+): string {
+  const trimmed = paymentMethod?.trim();
+  if (!trimmed) {
+    return '-';
+  }
+
+  const key = `sales.table.paymentHistory.methods.${trimmed}`;
+  const label = t(key);
+
+  return label === key ? trimmed : label;
+}
+
 function selectPayment(
   payments: InvoicePayment[],
   paymentHint?: PaymentPreviewHint
@@ -241,6 +256,7 @@ export async function previewPaymentReceipt(
       patient: t('sales.paymentPdf.patient'),
       paymentInformation: t('sales.paymentPdf.paymentInformation'),
       invoiceNumber: t('sales.paymentPdf.invoiceNumber'),
+      paymentMethod: t('sales.paymentPdf.paymentMethod'),
       receiptNumber: t('sales.paymentPdf.receiptNumber'),
       paymentDate: t('sales.paymentPdf.paymentDate'),
       status: t('sales.paymentPdf.status'),
@@ -256,6 +272,10 @@ export async function previewPaymentReceipt(
     patientName,
     invoiceNumber: formatInvoiceDisplayId(
       String(effectiveInvoice.invoiceNumber)
+    ),
+    paymentMethodLabel: resolveInvoicePaymentMethodLabel(
+      selectedPayment?.paymentMethod,
+      t
     ),
     receiptNumber: getInvoicePaymentReceiptNumber(selectedPayment),
     paymentDate,

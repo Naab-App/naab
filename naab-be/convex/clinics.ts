@@ -11,6 +11,7 @@ import {
 } from "./functions";
 import { AppError, ERROR_CODES } from "./lib/errors";
 import { isDefined } from "./lib/listing";
+import { assertConfiguredPublicAssetUrl } from "./lib/s3";
 import { SYSTEM_ROLES } from "./lib/rbac/constants";
 import {
   buildClinicSubscriptionInfo,
@@ -96,10 +97,20 @@ export const create = authedMutation({
 
     const ownerRoleId = await getSystemRoleIdByName(ctx, SYSTEM_ROLES.OWNER);
     const now = Date.now();
+
+    let logo: string | undefined;
+    if (args.logo !== undefined) {
+      const trimmed = args.logo.trim();
+      if (trimmed.length > 0) {
+        assertConfiguredPublicAssetUrl(trimmed);
+        logo = trimmed;
+      }
+    }
+
     const clinicId = await ctx.db.insert("clinics", {
       name: args.name,
       slug: args.slug,
-      logo: args.logo,
+      logo,
       currency: "ILS",
       ownerId: ctx.userId,
       nextInvoiceNumber: 1,

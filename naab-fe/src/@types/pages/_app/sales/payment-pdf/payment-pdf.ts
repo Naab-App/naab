@@ -2,6 +2,7 @@ export interface PaymentPDFLabels {
   patient: string;
   paymentInformation: string;
   invoiceNumber: string;
+  paymentMethod: string;
   receiptNumber: string;
   paymentDate: string;
   status: string;
@@ -19,6 +20,7 @@ export interface PaymentPDFData {
   clinicLogo?: string | null;
   patientName: string;
   invoiceNumber: string;
+  paymentMethodLabel: string;
   receiptNumber: string;
   paymentDate: Date;
   invoiceStatusLabel: string;

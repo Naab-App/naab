@@ -29,7 +29,8 @@ export function SubscriptionAccessOverlay() {
     session.data?.user.isSuperAdmin === true &&
     previewEnded &&
     !session.isLoading;
-  const isSuperAdmin = session.data?.user.isSuperAdmin === true && !session.isLoading;
+  const isSuperAdmin =
+    session.data?.user.isSuperAdmin === true && !session.isLoading;
   const shouldShowOverlay =
     !isSuperAdmin &&
     !superAdminPreviewBlocksOtherStates &&

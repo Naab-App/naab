@@ -103,6 +103,62 @@ export function publicUrlForS3ObjectKey(key: string): string | null {
   return `${base}/${encodedKey}`;
 }
 
+function stripTrailingSlash(value: string): string {
+  return value.replace(/\/$/, "");
+}
+
+/**
+ * Ensures a stored asset URL points at this deployment's public object base (S3 or CDN).
+ * Used to prevent bypassing presigned uploads via direct mutations.
+ */
+export function assertAssetUrlMatchesS3PublicBase(
+  urlString: string,
+  baseUrl: string,
+): void {
+  const base = stripTrailingSlash(baseUrl.trim());
+  if (!base) {
+    throw new AppError(ERROR_CODES.INTERNAL);
+  }
+
+  let parsedUrl: URL;
+  let parsedBase: URL;
+  try {
+    parsedUrl = new URL(urlString);
+    parsedBase = new URL(base);
+  } catch {
+    throw new AppError(ERROR_CODES.INTERNAL);
+  }
+
+  if (parsedUrl.username || parsedUrl.password) {
+    throw new AppError(ERROR_CODES.INTERNAL);
+  }
+  if (parsedUrl.search || parsedUrl.hash) {
+    throw new AppError(ERROR_CODES.INTERNAL);
+  }
+
+  const basePrefix = stripTrailingSlash(
+    parsedBase.origin + parsedBase.pathname,
+  );
+  const assetPrefix = stripTrailingSlash(
+    parsedUrl.origin + parsedUrl.pathname,
+  );
+
+  if (
+    assetPrefix !== basePrefix &&
+    !assetPrefix.startsWith(`${basePrefix}/`)
+  ) {
+    throw new AppError(ERROR_CODES.INTERNAL);
+  }
+}
+
+export function assertConfiguredPublicAssetUrl(urlString: string): void {
+  const base = getS3PublicBaseUrl();
+  if (!base) {
+    throw new AppError(ERROR_CODES.INTERNAL);
+  }
+  assertAssetUrlMatchesS3PublicBase(urlString, base);
+}
+
 export function requireAwsS3Config(): AwsS3Config {
   const region = process.env.AWS_REGION?.trim();
   const bucket = process.env.AWS_S3_BUCKET?.trim();

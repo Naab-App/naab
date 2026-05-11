@@ -2635,6 +2635,7 @@
       "patient": "المريض",
       "paymentInformation": "معلومات الدفع",
       "invoiceNumber": "رقم الفاتورة",
+      "paymentMethod": "طريقة الدفع",
       "receiptNumber": "رقم الإيصال",
       "paymentDate": "تاريخ الدفع",
       "status": "الحالة",

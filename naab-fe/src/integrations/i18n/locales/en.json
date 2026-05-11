@@ -2528,6 +2528,7 @@
       "patient": "Patient",
       "paymentInformation": "Payment information",
       "invoiceNumber": "Invoice #",
+      "paymentMethod": "Payment method",
       "receiptNumber": "Receipt no.",
       "paymentDate": "Payment date",
       "status": "Status",

@@ -113,7 +113,10 @@ function createStyles(direction: 'ltr' | 'rtl') {
       marginBottom: 24
     },
     infoColumn: {
-      width: '32%',
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
       ...(isRtl ? { paddingRight: 16 } : { paddingLeft: 16 })
     },
     infoColumnBorder: sectionBorder,
@@ -316,6 +319,14 @@ export function PaymentPDF(props: PaymentPDFProps) {
                 </Text>
               </Text>
             </View>
+          </View>
+          <View style={[styles.infoColumn, styles.infoColumnBorder]}>
+            <Text style={[styles.sectionLabel, td]}>
+              {data.labels.paymentMethod}
+            </Text>
+            <Text style={[styles.textStrong, td]}>
+              {data.paymentMethodLabel || FALLBACK_VALUE}
+            </Text>
           </View>
           <View style={[styles.infoColumn, styles.infoColumnBorder]}>
             <Text style={[styles.sectionLabel, td]}>{data.labels.status}</Text>
