@@ -30,6 +30,8 @@ import {
 } from "../model/readModels";
 
 const CSV_CONTENT_TYPE = "text/csv;charset=utf-8";
+const EXPORT_EMPTY_DATASET_MESSAGE =
+  "No records match the selected export filters.";
 const XLSX_CONTENT_TYPE =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 type ExportJob = Doc<"exportJobs">;
@@ -760,6 +762,14 @@ export const processExportJob = internalAction({
         },
       );
       if (!dataset) {
+        return;
+      }
+
+      if (dataset.rows.length === 0) {
+        await ctx.runMutation(internal.internal.exports.finalizeFailure, {
+          exportJobId: args.exportJobId,
+          errorMessage: EXPORT_EMPTY_DATASET_MESSAGE,
+        });
         return;
       }
 
