@@ -6,7 +6,6 @@ import { hooks as treatmentPlansHooks } from '@/lib/convex/data/treatment-plans'
 import { isOptimisticTreatmentPlanId } from '@/lib/convex/data/treatment-plans/optimistics';
 import type { VisitListFilters, VisitResponse } from '@/lib/convex/data/visits';
 import { getAppErrorMessage } from '@/lib/errors';
-import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
@@ -23,8 +22,11 @@ import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { parseNumeric } from '@/utils/common/currency';
 import {
+  clearPatientTreatmentPlanHighlightId,
   clearPatientVisitHighlightId,
+  readPatientTreatmentPlanHighlightId,
   readPatientVisitHighlightId,
+  subscribeToPatientTreatmentPlanHighlight,
   subscribeToPatientVisitHighlight
 } from '@/utils/core/patient-visit-highlight';
 
@@ -512,10 +514,6 @@ function getSidebarListItemCreatedTimestamp(item: SidebarListItem): number {
 export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const { t, i18n } = useTranslation();
   const { diagram, patientDetail, onFiltersChange } = props;
-  const treatmentPlanIdFromUrl = useSearch({
-    from: '/_app/patients_/$patientId',
-    select: (search) => search.treatmentPlanId ?? null
-  });
   const openDialog = useDialogsStore((state) => state.open);
   const permissions = usePermissions();
   const invoicePermissions = useInvoicePermissions();
@@ -562,7 +560,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     readPatientVisitHighlightId()
   );
   const [treatmentPlanHighlightTargetId, setTreatmentPlanHighlightTargetId] =
-    useState(() => treatmentPlanIdFromUrl);
+    useState(() => readPatientTreatmentPlanHighlightId());
   const [highlightedTreatmentPlanId, setHighlightedTreatmentPlanId] = useState<
     string | undefined
   >();
@@ -646,10 +644,16 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   }, []);
 
   useEffect(() => {
-    if (treatmentPlanIdFromUrl) {
-      setTreatmentPlanHighlightTargetId(treatmentPlanIdFromUrl);
+    const pendingTreatmentPlanHighlightId =
+      readPatientTreatmentPlanHighlightId();
+    if (pendingTreatmentPlanHighlightId) {
+      setTreatmentPlanHighlightTargetId(pendingTreatmentPlanHighlightId);
     }
-  }, [treatmentPlanIdFromUrl]);
+
+    return subscribeToPatientTreatmentPlanHighlight(
+      setTreatmentPlanHighlightTargetId
+    );
+  }, []);
 
   const toggleFilter = useCallback(
     (filter: VisitFilter) => {
@@ -1235,6 +1239,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     }
 
     setHighlightedTreatmentPlanId(targetPlanId);
+    clearPatientTreatmentPlanHighlightId();
     setTreatmentPlanHighlightTargetId(null);
 
     window.requestAnimationFrame(() => {

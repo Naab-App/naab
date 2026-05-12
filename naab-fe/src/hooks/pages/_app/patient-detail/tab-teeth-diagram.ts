@@ -7,14 +7,12 @@ import {
   useSensor,
   useSensors
 } from '@dnd-kit/core';
-import { useNavigate } from '@tanstack/react-router';
 import type { DraggableTreatment } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useSidebarVisits } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 import { createTreatmentDragStore } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram-drag-store';
 import { useTeethDiagram } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
-import { isOptimisticVisitId } from '@/lib/convex/data/visits/optimistics';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
@@ -39,7 +37,6 @@ interface TabTeethDiagramPropsHook {
 
 export function useTabTeethDiagram(props: TabTeethDiagramPropsHook) {
   const diagram = useTeethDiagram(props.patientDetail);
-  const navigate = useNavigate();
   const sidebarVisits = useSidebarVisits({
     diagram,
     patientDetail: props.patientDetail,
@@ -128,42 +125,6 @@ export function useTabTeethDiagram(props: TabTeethDiagramPropsHook) {
       unregisterTeethDiagramPage();
     };
   }, [registerTeethDiagramPage, unregisterTeethDiagramPage]);
-
-  useEffect(() => {
-    if (!props.patientDetail.patientId) {
-      return;
-    }
-
-    const selectedVisitId = diagram.selectedVisitId ?? undefined;
-
-    if (diagram.visitIdFromUrl === selectedVisitId) {
-      return;
-    }
-
-    if (
-      selectedVisitId &&
-      (selectedVisitId.startsWith('temp-') ||
-        isOptimisticVisitId(selectedVisitId))
-    ) {
-      return;
-    }
-
-    void navigate({
-      from: '/patients/$patientId',
-      to: '/patients/$patientId',
-      params: { patientId: props.patientDetail.patientId },
-      search: (prev) => ({
-        ...prev,
-        visitId: selectedVisitId
-      }),
-      replace: true
-    });
-  }, [
-    diagram.selectedVisitId,
-    diagram.visitIdFromUrl,
-    navigate,
-    props.patientDetail.patientId
-  ]);
 
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {

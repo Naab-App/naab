@@ -4,9 +4,9 @@ import {
   invalidateVisitConvexQueries
 } from '@/lib/convex/cache-updates';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
-import { removeTreatmentPlanFromCache } from '@/lib/convex/data/treatment-plans/cache-updates';
 import {
   applyOptimisticTreatmentPlanCreate,
+  applyOptimisticTreatmentPlanDelete,
   replaceOptimisticTreatmentPlanCreate
 } from '@/lib/convex/data/treatment-plans/optimistics';
 import { queries as treatmentPlanQueries } from '@/lib/convex/data/treatment-plans/queries';
@@ -21,11 +21,6 @@ import type {
   UpdateTreatmentPlanRequest,
   UpdateTreatmentPlanResponse
 } from '@/lib/convex/data/treatment-plans/types';
-import {
-  collectCachedVisitIdsForTreatmentPlan,
-  removeDashboardTodayVisitFromCache,
-  removeVisitFromCache
-} from '@/lib/convex/data/visits/cache-updates';
 import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
@@ -154,19 +149,15 @@ export const hooks = {
 
     return useConvexMutationRequest({
       mutation: async (treatmentPlanId: string) => {
-        const visitIds = collectCachedVisitIdsForTreatmentPlan(
+        const optimisticDelete = applyOptimisticTreatmentPlanDelete(
           queryClient,
           treatmentPlanId
         );
-        removeTreatmentPlanFromCache(queryClient, treatmentPlanId);
-        for (const visitId of visitIds) {
-          removeVisitFromCache(queryClient, visitId);
-          removeDashboardTodayVisitFromCache(queryClient, visitId);
-        }
 
         try {
           return await deleteTreatmentPlan({ treatmentPlanId });
         } catch (error) {
+          optimisticDelete.rollback();
           refreshTreatmentPlanQueriesInBackground(queryClient);
           refreshVisitQueriesInBackground(queryClient);
 

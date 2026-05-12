@@ -13,7 +13,6 @@ import {
   type VisitResponse,
   hooks as visitsHooks
 } from '@/lib/convex/data/visits';
-import { useSearch } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -84,31 +83,9 @@ interface PendingVisitIdResolution {
 
 const DEFAULT_CREATED_VISIT_DURATION_MINUTES = 15;
 const NEW_VISIT_AUTO_SAVE_DELAY_MS = 220;
-const locallyCreatedVisitIdsByPatientId = new Map<string, Set<string>>();
 
 function generateTempId(): string {
   return `temp-${createClientId()}`;
-}
-
-function markVisitCreatedLocally(patientId: string, visitId: string) {
-  const currentIds = locallyCreatedVisitIdsByPatientId.get(patientId);
-  if (currentIds) {
-    currentIds.add(visitId);
-
-    return;
-  }
-
-  locallyCreatedVisitIdsByPatientId.set(patientId, new Set([visitId]));
-}
-
-function wasVisitCreatedLocally(patientId: string, visitId: string | null) {
-  return (
-    !!visitId && locallyCreatedVisitIdsByPatientId.get(patientId)?.has(visitId)
-  );
-}
-
-function getInitialVisitIdFromUrl(patientId: string, visitId: string | null) {
-  return wasVisitCreatedLocally(patientId, visitId) ? null : visitId;
 }
 
 export type TeethDiagramHook = ReturnType<typeof useTeethDiagram>;
@@ -119,21 +96,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const patientDefaultDentition: DentitionMode = patientDetail.patient.isChild
     ? 'child'
     : 'adult';
-  const visitIdFromUrl = useSearch({
-    from: '/_app/patients_/$patientId',
-    select: (s) => s.visitId
-  });
-  const normalizedVisitIdFromUrl = visitIdFromUrl ?? null;
-  const initialVisitIdFromUrl = getInitialVisitIdFromUrl(
-    patientId,
-    normalizedVisitIdFromUrl
-  );
-  const initialVisitIdFromUrlRef = useRef<string | null>(initialVisitIdFromUrl);
   const initializedPatientIdRef = useRef(patientId);
 
-  const [selectedVisitId, setSelectedVisitId] = useState<string | null>(
-    () => initialVisitIdFromUrlRef.current
-  );
+  const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
   const [selectedToothNumber, setSelectedToothNumber] = useState<number | null>(
     null
   );
@@ -144,10 +109,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     }
 
     initializedPatientIdRef.current = patientId;
-    initialVisitIdFromUrlRef.current = initialVisitIdFromUrl;
-    setSelectedVisitId(initialVisitIdFromUrl);
+    setSelectedVisitId(null);
     setSelectedToothNumber(null);
-  }, [initialVisitIdFromUrl, patientId]);
+  }, [patientId]);
 
   const [catalogSearch, setCatalogSearch] = useState('');
   const debouncedCatalogSearch = useDebounce(
@@ -410,13 +374,6 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       return;
     }
 
-    if (
-      initialVisitIdFromUrlRef.current &&
-      visits.some((visit) => visit.id === initialVisitIdFromUrlRef.current)
-    ) {
-      return;
-    }
-
     const sortedVisits = [...visits].sort((a, b) => {
       return getVisitSortTimestamp(a) - getVisitSortTimestamp(b);
     });
@@ -554,6 +511,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       removalPreAppliedPatientPriceDeltaRef.current = 0;
       const snapshot = savingSnapshotRef.current;
       const createdVisitIds = data.createdVisitIds ?? [];
+      const createdVisitIdsByClientTempId =
+        data.createdVisitIdsByClientTempId ?? {};
 
       if (!snapshot) {
         invoicesRefetchAfterFirstTreatmentRef.current = false;
@@ -566,11 +525,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       invoicesRefetchAfterFirstTreatmentRef.current = false;
       const createdVisitIdsByTempId = new Map<string, string>();
       snapshot.createVisits.forEach((pv, index) => {
-        const realId = createdVisitIds[index];
+        const realId =
+          createdVisitIdsByClientTempId[pv.tempId] ?? createdVisitIds[index];
         if (realId) {
           const renderId =
             visitRenderIdsRef.current.get(pv.tempId) ?? pv.tempId;
-          markVisitCreatedLocally(patientId, realId);
           tempIdMapRef.current.set(pv.tempId, realId);
           createdVisitIdsByTempId.set(pv.tempId, realId);
           visitRenderIdsRef.current.delete(pv.tempId);
@@ -1010,6 +969,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
             (cv) => cv.tempId === visitId
           ) === true;
 
+        if (!wasCreateAlreadySent) {
+          settleVisitIdResolution(visitId, null);
+        }
+
         setPendingChanges((prev) => ({
           ...prev,
           createVisits: prev.createVisits.filter((cv) => cv.tempId !== visitId),
@@ -1042,7 +1005,12 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         return next;
       });
     },
-    [visitsTreatmentPlansPermissions, selectedVisitId, visits]
+    [
+      settleVisitIdResolution,
+      visitsTreatmentPlansPermissions,
+      selectedVisitId,
+      visits
+    ]
   );
 
   const handleCreateVisit = useCallback(
@@ -1064,6 +1032,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
       const tempId = generateTempId();
       visitRenderIdsRef.current.set(tempId, tempId);
+      const visitIdResolution = getVisitIdResolution(tempId);
 
       let scheduledAt: string | null = null;
       let endTime: string | null = null;
@@ -1100,13 +1069,19 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         setSelectedVisitId(tempId);
       }
 
-      return { tempId, scheduledAt, endTime };
+      return {
+        tempId,
+        scheduledAt,
+        endTime,
+        visitIdPromise: visitIdResolution.promise
+      };
     },
     [
       patientId,
       visitsTreatmentPlansPermissions,
       defaultBranchId,
       defaultDentistId,
+      getVisitIdResolution,
       patientDefaultDentition,
       useVisits
     ]
@@ -1325,7 +1300,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     syncCompletedRef.current = false;
 
     const operations: BatchSyncOperations = {
-      createVisits: pendingChanges.createVisits.map((cv) => cv.data),
+      createVisits: pendingChanges.createVisits.map((cv) => ({
+        ...cv.data,
+        clientTempId: cv.tempId
+      })),
       updateVisits: pendingChanges.updateVisits.map((uv) => ({
         visitId: uv.visitId,
         body: uv.data as UpdateVisitRequest
@@ -1475,8 +1453,6 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   return {
     patientId,
     patient: patientDetail.patient,
-    visitIdFromUrl,
-    initialVisitIdFromUrl: initialVisitIdFromUrlRef.current,
 
     visits,
     allPatientVisits,

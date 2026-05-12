@@ -1,10 +1,13 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { removeTreatmentPlanFromCache } from '@/lib/convex/data/treatment-plans/cache-updates';
 import type {
   CreateTreatmentPlanMutationVariables,
   CreateTreatmentPlanResponse
 } from '@/lib/convex/data/treatment-plans/types';
 import {
+  collectCachedVisitIdsForTreatmentPlan,
   getVisitFromCache,
+  removeDashboardTodayVisitFromCache,
   removeVisitFromCache,
   syncVisitResponseToCache
 } from '@/lib/convex/data/visits/cache-updates';
@@ -20,6 +23,12 @@ const CONVEX_QUERY = 'convexQuery';
 const OPTIMISTIC_TREATMENT_PLAN_ID_PREFIX = 'optimistic-treatment-plan:';
 const VISIT_LIST_QUERY_NAME = getFunctionName(convexApi.visits.listDetailed);
 const VISIT_DETAIL_QUERY_NAME = getFunctionName(convexApi.visits.getDetailed);
+const TREATMENT_PLAN_LIST_QUERY_NAME = getFunctionName(
+  convexApi.treatmentPlans.listDetailed
+);
+const TREATMENT_PLAN_DETAIL_QUERY_NAME = getFunctionName(
+  convexApi.treatmentPlans.getDetailed
+);
 
 interface QueryCacheSnapshot {
   queryKey: QueryKey;
@@ -32,6 +41,11 @@ export interface OptimisticTreatmentPlanCreateSnapshot {
   baseVisitId: string | null;
   baseVisit: VisitResponse | null;
   optimisticVisit: VisitResponse | null;
+  rollback: () => void;
+}
+
+export interface OptimisticTreatmentPlanDeleteSnapshot {
+  visitIds: string[];
   rollback: () => void;
 }
 
@@ -73,6 +87,23 @@ function takeVisitSnapshots(queryClient: QueryClient): QueryCacheSnapshot[] {
         query.queryKey[0] === CONVEX_QUERY &&
         (query.queryKey[1] === VISIT_LIST_QUERY_NAME ||
           query.queryKey[1] === VISIT_DETAIL_QUERY_NAME)
+    })
+    .map((query) => ({
+      queryKey: query.queryKey,
+      data: queryClient.getQueryData(query.queryKey)
+    }));
+}
+
+function takeTreatmentPlanSnapshots(
+  queryClient: QueryClient
+): QueryCacheSnapshot[] {
+  return queryClient
+    .getQueryCache()
+    .findAll({
+      predicate: (query) =>
+        query.queryKey[0] === CONVEX_QUERY &&
+        (query.queryKey[1] === TREATMENT_PLAN_LIST_QUERY_NAME ||
+          query.queryKey[1] === TREATMENT_PLAN_DETAIL_QUERY_NAME)
     })
     .map((query) => ({
       queryKey: query.queryKey,
@@ -301,4 +332,30 @@ export function replaceOptimisticTreatmentPlanCreate(
       data
     )
   );
+}
+
+export function applyOptimisticTreatmentPlanDelete(
+  queryClient: QueryClient,
+  treatmentPlanId: string
+): OptimisticTreatmentPlanDeleteSnapshot {
+  const snapshots = [
+    ...takeTreatmentPlanSnapshots(queryClient),
+    ...takeVisitSnapshots(queryClient)
+  ];
+  const visitIds = collectCachedVisitIdsForTreatmentPlan(
+    queryClient,
+    treatmentPlanId
+  );
+
+  removeTreatmentPlanFromCache(queryClient, treatmentPlanId);
+
+  for (const visitId of visitIds) {
+    removeVisitFromCache(queryClient, visitId);
+    removeDashboardTodayVisitFromCache(queryClient, visitId);
+  }
+
+  return {
+    visitIds,
+    rollback: () => restoreSnapshots(queryClient, snapshots)
+  };
 }

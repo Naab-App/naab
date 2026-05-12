@@ -1397,6 +1397,7 @@ export const batchSync = clinicMutation({
             scheduledAt: v.optional(v.union(v.string(), v.null())),
             endTime: v.optional(v.union(v.string(), v.null())),
             dentition: v.optional(visitDentitionValidator),
+            clientTempId: v.optional(v.string()),
           }),
         ),
       ),
@@ -1474,6 +1475,7 @@ export const batchSync = clinicMutation({
   handler: async (ctx, args) => {
     const placeholderVisitIds = new Map<string, Id<"visits">>();
     const createdVisitIds: Id<"visits">[] = [];
+    const createdVisitIdsByClientTempId: Record<string, Id<"visits">> = {};
 
     for (const [index, visit] of (
       args.operations.createVisits ?? []
@@ -1493,6 +1495,9 @@ export const batchSync = clinicMutation({
       const placeholder = `__temp_${index}__`;
       placeholderVisitIds.set(placeholder, created.visitId);
       createdVisitIds.push(created.visitId);
+      if (visit.clientTempId) {
+        createdVisitIdsByClientTempId[visit.clientTempId] = created.visitId;
+      }
     }
 
     for (const update of args.operations.updateVisits ?? []) {
@@ -1587,6 +1592,7 @@ export const batchSync = clinicMutation({
     return {
       data: detailed.data,
       createdVisitIds,
+      createdVisitIdsByClientTempId,
     };
   },
 });
