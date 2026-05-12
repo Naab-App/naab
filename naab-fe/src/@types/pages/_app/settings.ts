@@ -8,7 +8,8 @@ export type SettingsTab =
   | 'notifications'
   | 'security'
   | 'billing'
-  | 'clinic';
+  | 'clinic'
+  | 'aiAssistant';
 
 export interface ColorOption {
   value: string;

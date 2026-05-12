@@ -1,3 +1,4 @@
+import { AssistantTrigger } from '@/components/pages/_app/side-bar/assistant-trigger';
 import { ClinicSwitcher } from '@/components/pages/_app/side-bar/clinic-switcher';
 import { GlobalSearch } from '@/components/pages/_app/side-bar/global-search';
 import {
@@ -50,6 +51,7 @@ export function DesktopSidebar(props: DesktopSidebarProps) {
       <div className="flex flex-1 flex-col gap-y-3 overflow-hidden pt-3 px-3 pb-[12px]">
         <SideBarHeader sidebar={props.sidebar} />
         <GlobalSearch sidebar={props.sidebar} />
+        <AssistantTrigger sidebar={props.sidebar} />
         <div className="flex-1 min-h-0 overflow-y-auto hide-scrollbar">
           <NavigationLinks
             navigationLinks={navigationLinks}

@@ -1999,7 +1999,8 @@
       "appearance": "التفضيلات",
       "notifications": "الإشعارات",
       "security": "الأمان",
-      "billing": "الاشتراكات"
+      "billing": "الاشتراكات",
+      "aiAssistant": "المساعد الذكي"
     },
     "clinic": {
       "clinicName": "اسم العيادة",
@@ -3395,6 +3396,83 @@
       "descriptionField": "الوصف",
       "descriptionPlaceholder": "صف خطوات إعادة إنتاج الخطأ...",
       "submit": "إرسال بلاغ الخطأ"
+    }
+  },
+  "ai": {
+    "sidebar": {
+      "placeholder": "اسأل ناب الذكي",
+      "ariaLabel": "افتح ناب الذكي"
+    },
+    "commandPalette": {
+      "askAi": "اسأل ناب الذكي: \"{{query}}\""
+    },
+    "dock": {
+      "title": "ناب الذكي",
+      "newChat": "محادثة جديدة",
+      "subtitle": "ناب الذكي · {{model}}",
+      "voiceMode": "الوضع الصوتي",
+      "fullscreen": "فتح ملء الشاشة",
+      "placeholder": "اسأل ناب الذكي…",
+      "send": "إرسال",
+      "startMic": "تحدث",
+      "stopMic": "إيقاف"
+    },
+    "voice": {
+      "bubble": "ناب الذكي بالصوت"
+    },
+    "fullscreen": {
+      "conversations": "المحادثات",
+      "newChat": "محادثة جديدة",
+      "empty": "لا توجد محادثات بعد.",
+      "archive": "أرشفة"
+    },
+    "send": {
+      "failed": "تعذر إرسال الرسالة: {{error}}"
+    },
+    "messageList": {
+      "thinking": "يفكر…",
+      "empty": "اسأل ناب الذكي أي شيء عن عيادتك.",
+      "toolCall": "{{name}}",
+      "result": "النتيجة",
+      "rejected": "تم رفض الإجراء",
+      "failed": "فشل الإجراء"
+    },
+    "proposedAction": {
+      "title": "إجراء مقترح",
+      "confirm": "تنفيذ",
+      "cancel": "إلغاء",
+      "details": "التفاصيل"
+    },
+    "settings": {
+      "usage": {
+        "title": "استخدام الرموز",
+        "usedLabel": "{{used}} / {{total}} رمز",
+        "remaining": "المتبقي {{remaining}}",
+        "plan": "حصة الخطة: {{n}}",
+        "topUps": "الإضافات: {{n}}"
+      },
+      "topup": {
+        "title": "شراء رموز إضافية",
+        "description": "تُضاف الباقات إلى رصيدك وتُستهلك عند تجاوز الحصة الشهرية لخطتك.",
+        "buy": "شراء",
+        "purchasing": "جارٍ فتح الدفع…",
+        "failed": "تعذر بدء الدفع: {{error}}"
+      },
+      "preferences": {
+        "title": "تفضيلات المساعد",
+        "autoExecute": "تنفيذ الإجراءات الآمنة تلقائياً",
+        "autoExecuteDesc": "تجاوز بطاقة التأكيد للأدوات الكتابية غير المدمرة.",
+        "allowExternal": "السماح بمزودي الذكاء الاصطناعي الخارجيين",
+        "allowExternalDesc": "إرسال المحادثات إلى مزودين عن بُعد (OpenAI، Anthropic) عند تكوينهم. لا يتأثر Ollama المحلي.",
+        "redactPii": "إخفاء البيانات الشخصية قبل الإرسال إلى المزودين عن بُعد",
+        "redactPiiDesc": "إخفاء أرقام الهاتف والبريد الإلكتروني وأرقام الهوية في الطلبات الخارجية.",
+        "saveVoiceTranscripts": "حفظ نصوص الصوت",
+        "saveVoiceTranscriptsDesc": "حفظ نصوص تحويل الصوت إلى نص في المحادثات."
+      },
+      "history": {
+        "title": "سجل الإضافات",
+        "empty": "لا توجد إضافات بعد."
+      }
     }
   }
 }

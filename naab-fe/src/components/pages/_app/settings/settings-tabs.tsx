@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { SettingsTab } from '@/@types/pages/_app/settings';
 import { useTranslation } from 'react-i18next';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
+import { TabAiAssistant } from '@/components/pages/_app/settings/tab-ai-assistant/tab-ai-assistant';
 import { TabAppearance } from '@/components/pages/_app/settings/tab-appearance/tab-appearance';
 import { TabBilling } from '@/components/pages/_app/settings/tab-billing/tab-billing';
 import { TabClinic } from '@/components/pages/_app/settings/tab-clinic/tab-clinic';
@@ -24,6 +25,10 @@ export function SettingsTabs(props: SettingsTabsProps) {
     { label: t('settings.tabs.profile'), value: 'profile' },
     { label: t('settings.tabs.clinic'), value: 'clinic' },
     { label: t('settings.tabs.appearance'), value: 'appearance' },
+    {
+      label: t('settings.tabs.aiAssistant', { defaultValue: 'AI Assistant' }),
+      value: 'aiAssistant'
+    },
     ...(props.settings.canAccessBilling
       ? [{ label: t('settings.tabs.billing'), value: 'billing' as const }]
       : [])
@@ -45,6 +50,7 @@ export function SettingsTabs(props: SettingsTabsProps) {
     profile: profileTab,
     clinic: <TabClinic clinic={props.clinic} />,
     appearance: <TabAppearance settings={props.settings} />,
+    aiAssistant: <TabAiAssistant />,
     notifications: comingSoon,
     security: comingSoon,
     billing: props.settings.canAccessBilling ? (
@@ -68,7 +74,7 @@ export function SettingsTabs(props: SettingsTabsProps) {
         className={
           props.settings.activeTab === 'appearance'
             ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
-            : 'min-h-0 flex-1 overflow-y-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+            : 'min-h-0 flex-1 overflow-y-auto px-4 scrollbar-none [&::-webkit-scrollbar]:hidden'
         }
       >
         {tabContentByValue[props.settings.activeTab] ?? profileTab}

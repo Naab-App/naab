@@ -1912,7 +1912,8 @@
       "appearance": "Appearance & Preferences",
       "notifications": "Notifications",
       "security": "Security",
-      "billing": "Billing"
+      "billing": "Billing",
+      "aiAssistant": "AI Assistant"
     },
     "clinic": {
       "clinicName": "Clinic name",
@@ -3221,6 +3222,83 @@
       "descriptionField": "Description",
       "descriptionPlaceholder": "Describe the steps to reproduce the issue...",
       "submit": "Submit bug report"
+    }
+  },
+  "ai": {
+    "sidebar": {
+      "placeholder": "Ask Naab AI",
+      "ariaLabel": "Open Naab AI"
+    },
+    "commandPalette": {
+      "askAi": "Ask Naab AI: \"{{query}}\""
+    },
+    "dock": {
+      "title": "Naab AI",
+      "newChat": "New chat",
+      "subtitle": "Naab AI · {{model}}",
+      "voiceMode": "Voice mode",
+      "fullscreen": "Open fullscreen",
+      "placeholder": "Ask Naab AI…",
+      "send": "Send",
+      "startMic": "Speak",
+      "stopMic": "Stop"
+    },
+    "voice": {
+      "bubble": "Naab AI voice"
+    },
+    "fullscreen": {
+      "conversations": "Conversations",
+      "newChat": "New chat",
+      "empty": "No conversations yet.",
+      "archive": "Archive"
+    },
+    "send": {
+      "failed": "Could not send message: {{error}}"
+    },
+    "messageList": {
+      "thinking": "Thinking…",
+      "empty": "Ask Naab AI anything about your clinic.",
+      "toolCall": "{{name}}",
+      "result": "Result",
+      "rejected": "Action rejected",
+      "failed": "Action failed"
+    },
+    "proposedAction": {
+      "title": "Proposed action",
+      "confirm": "Run",
+      "cancel": "Cancel",
+      "details": "Details"
+    },
+    "settings": {
+      "usage": {
+        "title": "Token usage",
+        "usedLabel": "{{used}} / {{total}} tokens",
+        "remaining": "{{remaining}} remaining",
+        "plan": "Plan allowance: {{n}}",
+        "topUps": "Top-ups: {{n}}"
+      },
+      "topup": {
+        "title": "Buy more tokens",
+        "description": "Top-up packs are added to your balance and drained when you exceed your monthly plan allowance.",
+        "buy": "Buy",
+        "purchasing": "Opening checkout…",
+        "failed": "Could not start checkout: {{error}}"
+      },
+      "preferences": {
+        "title": "Assistant preferences",
+        "autoExecute": "Auto-execute safe write actions",
+        "autoExecuteDesc": "Skip the confirmation card for non-destructive write tools.",
+        "allowExternal": "Allow external AI providers",
+        "allowExternalDesc": "Send conversations to remote providers (OpenAI, Anthropic) when configured. Local Ollama is unaffected.",
+        "redactPii": "Redact PII before sending to remote providers",
+        "redactPiiDesc": "Mask phone numbers, emails, and government ids in remote requests.",
+        "saveVoiceTranscripts": "Save voice transcripts",
+        "saveVoiceTranscriptsDesc": "Persist voice-to-text transcripts in conversations."
+      },
+      "history": {
+        "title": "Top-up history",
+        "empty": "No top-ups yet."
+      }
     }
   }
 }

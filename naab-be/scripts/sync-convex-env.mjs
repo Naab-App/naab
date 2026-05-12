@@ -33,6 +33,18 @@ const deploymentEnvKeys = new Set([
   "AWS_ACCESS_KEY_ID",
   "AWS_SECRET_ACCESS_KEY",
   "S3_PUBLIC_URL_BASE",
+  // AI assistant — provider-agnostic OpenAI-compatible chat completions.
+  // AI_PROVIDER selects the implementation in convex/lib/ai/index.ts.
+  "AI_PROVIDER",
+  "AI_BASE_URL",
+  "AI_MODEL",
+  "AI_API_KEY",
+  "AI_REQUEST_TIMEOUT_MS",
+  "STRIPE_SECRET_KEY",
+  "STRIPE_WEBHOOK_SECRET",
+  "STRIPE_PRICE_AI_TOKENS_100K",
+  "STRIPE_PRICE_AI_TOKENS_1M",
+  "STRIPE_PRICE_AI_TOKENS_10M",
 ]);
 
 let source;

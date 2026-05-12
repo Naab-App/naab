@@ -41,6 +41,7 @@ import { Route as AppFamiliesRouteImport } from './routes/_app/families'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppClinicRouteImport } from './routes/_app/clinic'
 import { Route as AppBranchesRouteImport } from './routes/_app/branches'
+import { Route as AppAssistantRouteImport } from './routes/_app/assistant'
 import { Route as AppAllergiesRouteImport } from './routes/_app/allergies'
 import { Route as AdminUsersRouteImport } from './routes/_admin.users'
 import { Route as AppStockNewRouteImport } from './routes/_app/stock_.new'
@@ -206,6 +207,11 @@ const AppBranchesRoute = AppBranchesRouteImport.update({
   path: '/branches',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAssistantRoute = AppAssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAllergiesRoute = AppAllergiesRouteImport.update({
   id: '/allergies',
   path: '/allergies',
@@ -243,6 +249,7 @@ export interface FileRoutesByFullPath {
   '/waitlist': typeof WaitlistRoute
   '/users': typeof AdminUsersRoute
   '/allergies': typeof AppAllergiesRoute
+  '/assistant': typeof AppAssistantRoute
   '/branches': typeof AppBranchesRoute
   '/clinic': typeof AppClinicRoute
   '/dashboard': typeof AppDashboardRoute
@@ -280,6 +287,7 @@ export interface FileRoutesByTo {
   '/waitlist': typeof WaitlistRoute
   '/users': typeof AdminUsersRoute
   '/allergies': typeof AppAllergiesRoute
+  '/assistant': typeof AppAssistantRoute
   '/branches': typeof AppBranchesRoute
   '/clinic': typeof AppClinicRoute
   '/dashboard': typeof AppDashboardRoute
@@ -320,6 +328,7 @@ export interface FileRoutesById {
   '/waitlist': typeof WaitlistRoute
   '/_admin/users': typeof AdminUsersRoute
   '/_app/allergies': typeof AppAllergiesRoute
+  '/_app/assistant': typeof AppAssistantRoute
   '/_app/branches': typeof AppBranchesRoute
   '/_app/clinic': typeof AppClinicRoute
   '/_app/dashboard': typeof AppDashboardRoute
@@ -360,6 +369,7 @@ export interface FileRouteTypes {
     | '/waitlist'
     | '/users'
     | '/allergies'
+    | '/assistant'
     | '/branches'
     | '/clinic'
     | '/dashboard'
@@ -397,6 +407,7 @@ export interface FileRouteTypes {
     | '/waitlist'
     | '/users'
     | '/allergies'
+    | '/assistant'
     | '/branches'
     | '/clinic'
     | '/dashboard'
@@ -436,6 +447,7 @@ export interface FileRouteTypes {
     | '/waitlist'
     | '/_admin/users'
     | '/_app/allergies'
+    | '/_app/assistant'
     | '/_app/branches'
     | '/_app/clinic'
     | '/_app/dashboard'
@@ -704,6 +716,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBranchesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/assistant': {
+      id: '/_app/assistant'
+      path: '/assistant'
+      fullPath: '/assistant'
+      preLoaderRoute: typeof AppAssistantRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/allergies': {
       id: '/_app/allergies'
       path: '/allergies'
@@ -761,6 +780,7 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface AppRouteChildren {
   AppAllergiesRoute: typeof AppAllergiesRoute
+  AppAssistantRoute: typeof AppAssistantRoute
   AppBranchesRoute: typeof AppBranchesRoute
   AppClinicRoute: typeof AppClinicRoute
   AppDashboardRoute: typeof AppDashboardRoute
@@ -786,6 +806,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAllergiesRoute: AppAllergiesRoute,
+  AppAssistantRoute: AppAssistantRoute,
   AppBranchesRoute: AppBranchesRoute,
   AppClinicRoute: AppClinicRoute,
   AppDashboardRoute: AppDashboardRoute,

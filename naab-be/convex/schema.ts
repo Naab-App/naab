@@ -36,6 +36,14 @@ import {
   unsavedChangesBehaviourValidator,
 } from "./model/userPreferences";
 import { notionSyncStatusValidator } from "./model/bugReports/notion";
+import {
+  aiActionResultValidator,
+  aiConversationModeValidator,
+  aiMessageRoleValidator,
+  aiToolCallValidator,
+  aiTopUpPackValidator,
+  aiTopUpStatusValidator,
+} from "./lib/ai/schemaValidators";
 
 export default defineSchema({
   ...authTables,
@@ -732,4 +740,107 @@ export default defineSchema({
   })
     .index("by_user_and_clinic_and_feature", ["userId", "clinicId", "feature"])
     .index("by_user_and_clinic", ["userId", "clinicId"]),
+
+  aiConversations: defineTable({
+    clinicId: v.id("clinics"),
+    userId: v.id("users"),
+    title: v.string(),
+    mode: aiConversationModeValidator,
+    model: v.optional(v.string()),
+    archivedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    lastMessageAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_clinic_and_user_and_lastMessageAt", [
+      "clinicId",
+      "userId",
+      "lastMessageAt",
+    ])
+    .index("by_clinic_and_lastMessageAt", ["clinicId", "lastMessageAt"]),
+
+  aiMessages: defineTable({
+    clinicId: v.id("clinics"),
+    conversationId: v.id("aiConversations"),
+    role: aiMessageRoleValidator,
+    content: v.string(),
+    toolCalls: v.optional(v.array(aiToolCallValidator)),
+    toolName: v.optional(v.string()),
+    toolCallId: v.optional(v.string()),
+    promptTokens: v.optional(v.number()),
+    completionTokens: v.optional(v.number()),
+    totalTokens: v.optional(v.number()),
+    model: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_conversation_and_createdAt", ["conversationId", "createdAt"])
+    .index("by_clinic", ["clinicId"]),
+
+  aiActionLog: defineTable({
+    clinicId: v.id("clinics"),
+    userId: v.id("users"),
+    conversationId: v.optional(v.id("aiConversations")),
+    messageId: v.optional(v.id("aiMessages")),
+    toolName: v.string(),
+    argumentsJson: v.string(),
+    result: aiActionResultValidator,
+    resultSummary: v.optional(v.string()),
+    errorCode: v.optional(v.string()),
+    entityType: v.optional(v.string()),
+    entityId: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_clinic_and_createdAt", ["clinicId", "createdAt"])
+    .index("by_user_and_createdAt", ["userId", "createdAt"])
+    .index("by_conversation", ["conversationId"]),
+
+  aiTokenUsage: defineTable({
+    clinicId: v.id("clinics"),
+    periodStart: v.number(),
+    periodEnd: v.number(),
+    promptTokens: v.number(),
+    completionTokens: v.number(),
+    totalTokens: v.number(),
+    costEstimateCents: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_clinic_and_period", ["clinicId", "periodStart"])
+    .index("by_clinic_and_periodEnd", ["clinicId", "periodEnd"]),
+
+  aiTokenTopUps: defineTable({
+    clinicId: v.id("clinics"),
+    purchasedByUserId: v.id("users"),
+    pack: aiTopUpPackValidator,
+    tokens: v.number(),
+    tokensRemaining: v.number(),
+    priceCents: v.number(),
+    currency: v.string(),
+    status: aiTopUpStatusValidator,
+    stripeCheckoutSessionId: v.optional(v.string()),
+    stripePaymentIntentId: v.optional(v.string()),
+    createdAt: v.number(),
+    completedAt: v.optional(v.number()),
+    updatedAt: v.number(),
+  })
+    .index("by_clinic_and_status", ["clinicId", "status"])
+    .index("by_clinic_and_createdAt", ["clinicId", "createdAt"])
+    .index("by_stripe_session", ["stripeCheckoutSessionId"]),
+
+  aiSettings: defineTable({
+    clinicId: v.id("clinics"),
+    autoExecuteSafeWrites: v.boolean(),
+    allowExternalProviders: v.boolean(),
+    saveVoiceTranscripts: v.boolean(),
+    redactPii: v.boolean(),
+    voiceLocale: v.optional(v.string()),
+    updatedAt: v.number(),
+    updatedByUserId: v.optional(v.id("users")),
+  }).index("by_clinic", ["clinicId"]),
+
+  aiRateLimitBuckets: defineTable({
+    userId: v.id("users"),
+    bucket: v.string(),
+    tokens: v.number(),
+    refilledAt: v.number(),
+  }).index("by_user_and_bucket", ["userId", "bucket"]),
 });

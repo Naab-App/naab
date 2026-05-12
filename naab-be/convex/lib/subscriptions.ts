@@ -81,6 +81,31 @@ export const TRIAL_DAYS_BY_PLAN: Record<SubscriptionPlanId, number> = {
   ENTERPRISE: 14,
 };
 
+/**
+ * Monthly AI assistant token allowance per subscription plan. Allowance is
+ * consumed by `prompt_tokens + completion_tokens` from each LLM call. Top-ups
+ * purchased via Stripe stack on top of this allowance and are drained first.
+ */
+export const AI_TOKEN_ALLOWANCE_BY_PLAN: Record<SubscriptionPlanId, number> = {
+  STARTER: 100_000,
+  PROFESSIONAL: 1_000_000,
+  ENTERPRISE: 10_000_000,
+};
+
+/**
+ * Allowance applied when no clinic subscription row exists (e.g. brand new
+ * clinic or super-admin debug). Mirrors STARTER so the assistant remains
+ * usable during trial.
+ */
+export const AI_TOKEN_ALLOWANCE_FOR_NO_PLAN = AI_TOKEN_ALLOWANCE_BY_PLAN.STARTER;
+
+export function getAiTokenAllowanceForPlan(
+  plan: SubscriptionPlanId | null | undefined,
+): number {
+  if (!plan) return AI_TOKEN_ALLOWANCE_FOR_NO_PLAN;
+  return AI_TOKEN_ALLOWANCE_BY_PLAN[plan] ?? AI_TOKEN_ALLOWANCE_FOR_NO_PLAN;
+}
+
 export const SUBSCRIPTION_PLANS: readonly SubscriptionPlanCatalogItem[] =
   SUBSCRIPTION_PLAN_IDS.map((planId) => ({
     id: planId,

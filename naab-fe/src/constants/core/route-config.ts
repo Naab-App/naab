@@ -19,6 +19,7 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
     type: 'protected',
     permission: { permission: PERMISSIONS.ALLERGIES_READ }
   },
+  '/assistant': { type: 'protected' },
   '/branches': {
     type: 'protected',
     permission: { permission: PERMISSIONS.BRANCHES_READ }

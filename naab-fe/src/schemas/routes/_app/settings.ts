@@ -10,6 +10,7 @@ export const settingsSearchSchema = createSearchValidator({
     'appearance',
     'notifications',
     'security',
-    'billing'
+    'billing',
+    'aiAssistant'
   ])
 });

@@ -2,13 +2,15 @@ import { Fragment, useCallback, useLayoutEffect, useRef } from 'react';
 import {
   CaretLeftIcon,
   CaretRightIcon,
-  MagnifyingGlassIcon
+  MagnifyingGlassIcon,
+  Sparkle
 } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { useTranslation } from 'react-i18next';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { ItemRow } from '@/components/core/command-palette/content-section/item-row';
+import { Button } from '@/components/ui/button';
 import {
   Empty,
   EmptyDescription,
@@ -19,6 +21,8 @@ import {
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDirection } from '@/hooks/common/direction';
 import type { CommandPaletteHook } from '@/hooks/core/command-palette';
+import { useAssistantStore } from '@/stores/ai-assistant/store';
+import { useDialogsStore } from '@/stores/dialogs/store';
 import { cn } from '@/utils/common/cn';
 
 interface ContentSectionProps {
@@ -208,7 +212,7 @@ export function ContentSection(props: ContentSectionProps) {
           className="flex w-full flex-col items-center py-6"
           {...{ 'cmdk-empty': '' }}
         >
-          <Empty className="!flex-none">
+          <Empty className="flex-none!">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <MagnifyingGlassIcon className="size-5" />
@@ -219,8 +223,38 @@ export function ContentSection(props: ContentSectionProps) {
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
+          {props.commandPalette.query.trim().length > 0 && (
+            <AskAiAction query={props.commandPalette.query} />
+          )}
         </div>
       )}
     </Command.List>
+  );
+}
+
+function AskAiAction(props: { query: string }) {
+  const { t } = useTranslation();
+  const openAssistant = useAssistantStore((s) => s.open);
+  const closeFn = useDialogsStore((s) => s.close);
+
+  const handleClick = () => {
+    closeFn('commandPalette');
+    openAssistant({ mode: 'mini', query: props.query });
+  };
+
+  return (
+    <Button
+      type="button"
+      variant="primary"
+      size="sm"
+      className="mt-3"
+      prefixIcon={Sparkle}
+      onClick={handleClick}
+    >
+      {t('ai.commandPalette.askAi', {
+        defaultValue: 'Ask Naab AI: "{{query}}"',
+        query: props.query
+      })}
+    </Button>
   );
 }

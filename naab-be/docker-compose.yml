@@ -66,6 +66,59 @@ services:
     environment:
       NEXT_PUBLIC_DEPLOYMENT_URL: ${NEXT_PUBLIC_DEPLOYMENT_URL:-http://127.0.0.1:3210}
 
+  # Local LLM runtime for Naab AI assistant. Exposes an OpenAI-compatible
+  # /v1/chat/completions endpoint at http://localhost:11434/v1.
+  # Convex talks to it via OLLAMA_BASE_URL (defaults to host.docker.internal
+  # when Convex runs in another container).
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    environment:
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-1}
+      # Flash attention + q8 KV cache cuts VRAM ~50% and speeds up long contexts.
+      OLLAMA_FLASH_ATTENTION: ${OLLAMA_FLASH_ATTENTION:-1}
+      OLLAMA_KV_CACHE_TYPE: ${OLLAMA_KV_CACHE_TYPE:-q8_0}
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    # NVIDIA GPU acceleration. Requires nvidia-container-toolkit on the host.
+    # If you don't have a GPU, comment this `deploy` block back out.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # One-shot model puller. Runs after ollama is healthy, downloads the
+  # configured model, then exits. Re-running compose is a no-op once the
+  # model is cached in the ollama_models volume.
+  ollama-init:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      AI_MODEL: ${AI_MODEL:-qwen3:4b-instruct}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        echo "Pulling AI model: $${AI_MODEL}";
+        ollama pull "$${AI_MODEL}" || exit 1;
+        echo "Model $${AI_MODEL} ready.";
+    restart: "no"
+
 volumes:
   postgres_data:
   convex_data:
+  ollama_models:
