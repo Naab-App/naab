@@ -59,6 +59,7 @@ export function DentistPickerPopover(props: DentistPickerPopoverProps) {
             <UserAvatar
               name={props.currentDentist.user.name}
               imageUrl={props.currentDentist.user.image}
+              color={props.currentDentist.color}
               size="sm"
               className="size-4 shrink-0 sm:size-4"
               fallbackClassName="bg-visit-card-doctor-avatar text-[0.5rem] leading-none text-text-primary"
@@ -87,6 +88,7 @@ export function DentistPickerPopover(props: DentistPickerPopoverProps) {
           <UserAvatar
             name={dentist.user.name}
             imageUrl={dentist.user.image}
+            color={dentist.color}
             size="sm"
           />
           <TruncateText className="w-fit min-w-0 max-w-full text-start text-sm font-medium text-text-primary">

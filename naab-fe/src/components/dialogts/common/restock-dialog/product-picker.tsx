@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { CheckIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { ProductImage } from '@/components/common/product-image/product-image';
+import { ProductImage } from '@/components/common/product-image';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';

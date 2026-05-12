@@ -18,7 +18,7 @@ import { installGlobalFormErrorFocus } from '@/utils/common/global-form-error-fo
 import { THEME_STORAGE_KEY } from '@/utils/common/theme-storage';
 
 const loadSignOutConfirmationDialogModule = () =>
-  import('@/components/dialogts/common/sign-out-confirmation-dialog/sign-out-confirmation-dialog');
+  import('@/components/dialogts/common/sign-out-confirmation-dialog');
 
 const LazySignOutConfirmationDialog = lazy(() =>
   loadSignOutConfirmationDialogModule().then((module) => ({

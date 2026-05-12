@@ -5,7 +5,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { NaabLogo } from '@/assets/common/naab-logo';
 import { NaabTypographyLogo } from '@/assets/common/naab-typography-logo';
-import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip';
+import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip-stable';
 import { IconButton } from '@/components/ui/icon-button';
 import { useDirection } from '@/hooks/common/direction';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';

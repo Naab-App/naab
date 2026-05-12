@@ -16,6 +16,7 @@ export default tseslint.config(
       'node_modules/',
       'convex/',
       'convex-dist/',
+      '.convex-source/',
       'bun.lock',
       'package-lock.json',
       'pnpm-lock.yaml',

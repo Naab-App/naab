@@ -160,6 +160,7 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
   );
 
   const deletePatientMutation = patientsHooks.useDeletePatient();
+  const deletePatient = deletePatientMutation.mutateAsync;
 
   const handleDeletePatient = useCallback(async () => {
     if (!patientId) {
@@ -171,7 +172,7 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
       return;
     }
     try {
-      await deletePatientMutation.mutateAsync(patientId);
+      await deletePatient(patientId);
       toast.success(t('patientDetail.deleteSuccess'));
       navigate({ to: '/patients' });
     } catch {
@@ -179,7 +180,7 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
     }
   }, [
     canDeletePatient,
-    deletePatientMutation,
+    deletePatient,
     navigate,
     patientId,
     permissions.isPermissionsReady,
@@ -387,25 +388,47 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
     ]
   );
 
-  return {
-    patientId,
-    patient,
-    isPatientReady,
-    activeTab,
-    canViewPrescriptions,
-    canUpdatePatient,
-    canDeletePatient,
-    tabAccessRights: patientDetailAccessFlags,
-    setActiveTab: handleSetActiveTab,
-    isEditNotesOpen,
-    openEditNotesDialog,
-    closeEditNotesDialog,
-    isFullScreen,
-    toggleFullScreen,
-    isUploadDialogOpen,
-    setIsUploadDialogOpen,
-    deletePatient: handleDeletePatient,
-    isDeletingPatient: deletePatientMutation.isPending,
-    editPatientDialog
-  };
+  return useMemo(
+    () => ({
+      patientId,
+      patient,
+      isPatientReady,
+      activeTab,
+      canViewPrescriptions,
+      canUpdatePatient,
+      canDeletePatient,
+      tabAccessRights: patientDetailAccessFlags,
+      setActiveTab: handleSetActiveTab,
+      isEditNotesOpen,
+      openEditNotesDialog,
+      closeEditNotesDialog,
+      isFullScreen,
+      toggleFullScreen,
+      isUploadDialogOpen,
+      setIsUploadDialogOpen,
+      deletePatient: handleDeletePatient,
+      isDeletingPatient: deletePatientMutation.isPending,
+      editPatientDialog
+    }),
+    [
+      activeTab,
+      canDeletePatient,
+      canUpdatePatient,
+      canViewPrescriptions,
+      closeEditNotesDialog,
+      deletePatientMutation.isPending,
+      editPatientDialog,
+      handleDeletePatient,
+      handleSetActiveTab,
+      isEditNotesOpen,
+      isFullScreen,
+      isPatientReady,
+      isUploadDialogOpen,
+      openEditNotesDialog,
+      patient,
+      patientDetailAccessFlags,
+      patientId,
+      toggleFullScreen
+    ]
+  );
 }

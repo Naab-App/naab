@@ -1,10 +1,6 @@
 import { create } from 'zustand';
 
-export type ConnectionIssue =
-  | 'offline'
-  | 'backend-down'
-  | 'rate-limited'
-  | null;
+export type ConnectionIssue = 'offline' | null;
 
 interface ConnectionState {
   issue: ConnectionIssue;
@@ -30,5 +26,5 @@ export const useConnectionStore = create<ConnectionState>()((set) => ({
 }));
 
 export function isBlockingConnectionIssue(issue: ConnectionIssue): boolean {
-  return issue === 'backend-down' || issue === 'rate-limited';
+  return issue !== null;
 }

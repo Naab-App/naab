@@ -1,6 +1,6 @@
 import type { KpiCardData } from '@/@types/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
 import { useTranslation } from 'react-i18next';
-import { SensitiveValue } from '@/components/common/sensitive-value/sensitive-value';
+import { SensitiveValue } from '@/components/common/sensitive-value';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
   KPI_CARD_MIN_WIDTH_PX,

@@ -9,8 +9,6 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as WaitlistRouteImport } from './routes/waitlist'
-import { Route as IamadminRouteImport } from './routes/iamadmin'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AdminRouteImport } from './routes/_admin'
@@ -48,16 +46,6 @@ import { Route as AppStaffMemberIdRouteImport } from './routes/_app/staff_.$memb
 import { Route as AppPatientsPatientIdRouteImport } from './routes/_app/patients_.$patientId'
 import { Route as AppStockStockIdEditRouteImport } from './routes/_app/stock_.$stockId.edit'
 
-const WaitlistRoute = WaitlistRouteImport.update({
-  id: '/waitlist',
-  path: '/waitlist',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const IamadminRoute = IamadminRouteImport.update({
-  id: '/iamadmin',
-  path: '/iamadmin',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
   getParentRoute: () => rootRouteImport,
@@ -239,8 +227,6 @@ const AppStockStockIdEditRoute = AppStockStockIdEditRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
-  '/iamadmin': typeof IamadminRoute
-  '/waitlist': typeof WaitlistRoute
   '/users': typeof AdminUsersRoute
   '/allergies': typeof AppAllergiesRoute
   '/branches': typeof AppBranchesRoute
@@ -276,8 +262,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
-  '/iamadmin': typeof IamadminRoute
-  '/waitlist': typeof WaitlistRoute
   '/users': typeof AdminUsersRoute
   '/allergies': typeof AppAllergiesRoute
   '/branches': typeof AppBranchesRoute
@@ -316,8 +300,6 @@ export interface FileRoutesById {
   '/_admin': typeof AdminRouteWithChildren
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
-  '/iamadmin': typeof IamadminRoute
-  '/waitlist': typeof WaitlistRoute
   '/_admin/users': typeof AdminUsersRoute
   '/_app/allergies': typeof AppAllergiesRoute
   '/_app/branches': typeof AppBranchesRoute
@@ -356,8 +338,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/iamadmin'
-    | '/waitlist'
     | '/users'
     | '/allergies'
     | '/branches'
@@ -393,8 +373,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/iamadmin'
-    | '/waitlist'
     | '/users'
     | '/allergies'
     | '/branches'
@@ -432,8 +410,6 @@ export interface FileRouteTypes {
     | '/_admin'
     | '/_app'
     | '/_auth'
-    | '/iamadmin'
-    | '/waitlist'
     | '/_admin/users'
     | '/_app/allergies'
     | '/_app/branches'
@@ -473,27 +449,11 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
-  IamadminRoute: typeof IamadminRoute
-  WaitlistRoute: typeof WaitlistRoute
   SessionReplaySessionReplayIdRoute: typeof SessionReplaySessionReplayIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/waitlist': {
-      id: '/waitlist'
-      path: '/waitlist'
-      fullPath: '/waitlist'
-      preLoaderRoute: typeof WaitlistRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/iamadmin': {
-      id: '/iamadmin'
-      path: '/iamadmin'
-      fullPath: '/iamadmin'
-      preLoaderRoute: typeof IamadminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_auth': {
       id: '/_auth'
       path: ''
@@ -841,8 +801,6 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
-  IamadminRoute: IamadminRoute,
-  WaitlistRoute: WaitlistRoute,
   SessionReplaySessionReplayIdRoute: SessionReplaySessionReplayIdRoute,
 }
 export const routeTree = rootRouteImport

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
@@ -256,12 +256,22 @@ export function usePatientAttachmentDropLayer(
     setIsUploadDialogOpen(true);
   }, [canUploadAttachments, setIsUploadDialogOpen]);
 
-  return {
-    uploadAttachmentsDialogUi,
-    globalDropOverlay,
-    openUploadDialog,
-    canViewAttachments,
-    canUploadAttachments,
-    isStorageFull
-  };
+  return useMemo(
+    () => ({
+      uploadAttachmentsDialogUi,
+      globalDropOverlay,
+      openUploadDialog,
+      canViewAttachments,
+      canUploadAttachments,
+      isStorageFull
+    }),
+    [
+      canUploadAttachments,
+      canViewAttachments,
+      globalDropOverlay,
+      isStorageFull,
+      openUploadDialog,
+      uploadAttachmentsDialogUi
+    ]
+  );
 }

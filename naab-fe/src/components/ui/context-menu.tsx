@@ -11,6 +11,7 @@ import {
 import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
+import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
 
 interface ContextMenuHighlightContextValue {
   slab: FloatingSlabState | null;
@@ -18,8 +19,45 @@ interface ContextMenuHighlightContextValue {
   containerRef: React.RefObject<HTMLDivElement | null>;
 }
 
+interface ContextMenuDeferredMountContextValue {
+  isOpen: boolean;
+  warmMountReady: boolean;
+}
+
+const CONTEXT_MENU_WARM_MOUNT_DELAY_MS = 400;
+const CONTEXT_MENU_WARM_MOUNT_IDLE_TIMEOUT_MS = 1500;
+
 const ContextMenuHighlightContext =
   React.createContext<ContextMenuHighlightContextValue | null>(null);
+const ContextMenuDeferredMountContext =
+  React.createContext<ContextMenuDeferredMountContextValue | null>(null);
+
+function useContextMenuWarmMountReady() {
+  const [warmMountReady, setWarmMountReady] = useState(false);
+
+  React.useEffect(() => {
+    let isActive = true;
+
+    const warmMountDelayId = globalThis.setTimeout(() => {
+      void waitForWarmupSlot(CONTEXT_MENU_WARM_MOUNT_IDLE_TIMEOUT_MS).then(
+        () => {
+          if (!isActive) {
+            return;
+          }
+
+          React.startTransition(() => setWarmMountReady(true));
+        }
+      );
+    }, CONTEXT_MENU_WARM_MOUNT_DELAY_MS);
+
+    return () => {
+      isActive = false;
+      globalThis.clearTimeout(warmMountDelayId);
+    };
+  }, []);
+
+  return warmMountReady;
+}
 
 function useContextMenuHighlight() {
   return React.useContext(ContextMenuHighlightContext);
@@ -48,15 +86,111 @@ function useContextMenuItemHighlight(
   return { itemRef, onMouseEnter };
 }
 
+function isContextMenuContentElement(
+  child: React.ReactNode
+): child is React.ReactElement<
+  React.ComponentProps<typeof ContextMenuPrimitive.Content>
+> {
+  return React.isValidElement(child) && child.type === ContextMenuContent;
+}
+
+function isContextMenuTriggerElement(
+  child: React.ReactNode
+): child is React.ReactElement<
+  React.ComponentProps<typeof ContextMenuPrimitive.Trigger>
+> {
+  return React.isValidElement(child) && child.type === ContextMenuTrigger;
+}
+
+function renderContextMenuChildren(
+  children: React.ReactNode,
+  shouldRenderContent: boolean
+): React.ReactNode {
+  return React.Children.map(children, (child) => {
+    if (isContextMenuContentElement(child)) {
+      return shouldRenderContent || child.props.forceMount ? child : null;
+    }
+
+    if (
+      React.isValidElement<{ children?: React.ReactNode }>(child) &&
+      child.type === React.Fragment
+    ) {
+      return React.cloneElement(
+        child,
+        undefined,
+        renderContextMenuChildren(child.props.children, shouldRenderContent)
+      );
+    }
+
+    return child;
+  });
+}
+
+function renderContextMenuTriggerFallback(
+  children: React.ReactNode
+): React.ReactNode {
+  return React.Children.map(children, (child) => {
+    if (isContextMenuTriggerElement(child)) {
+      return child.props.children;
+    }
+
+    if (
+      React.isValidElement<{ children?: React.ReactNode }>(child) &&
+      child.type === React.Fragment
+    ) {
+      return React.cloneElement(
+        child,
+        undefined,
+        renderContextMenuTriggerFallback(child.props.children)
+      );
+    }
+
+    return null;
+  });
+}
+
 function ContextMenu(
   props: React.ComponentProps<typeof ContextMenuPrimitive.Root>
 ) {
+  const { children, onOpenChange, ...rootProps } = props;
+  const [isOpen, setIsOpen] = useState(false);
+  const warmMountReady = useContextMenuWarmMountReady();
+  const triggerFallbackChildren = useMemo(
+    () => renderContextMenuTriggerFallback(children),
+    [children]
+  );
+  const shouldRenderContent = isOpen || warmMountReady;
+  const renderedChildren = useMemo(
+    () => renderContextMenuChildren(children, shouldRenderContent),
+    [children, shouldRenderContent]
+  );
+  const deferredMountContextValue = useMemo(
+    () => ({ isOpen, warmMountReady }),
+    [isOpen, warmMountReady]
+  );
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      setIsOpen(nextOpen);
+      onOpenChange?.(nextOpen);
+    },
+    [onOpenChange]
+  );
+
+  if (!warmMountReady) {
+    return <>{triggerFallbackChildren}</>;
+  }
+
   return (
-    <ContextMenuPrimitive.Root
-      data-slot="context-menu"
-      dir={(document.documentElement.dir as 'ltr' | 'rtl') || undefined}
-      {...props}
-    />
+    <ContextMenuDeferredMountContext.Provider value={deferredMountContextValue}>
+      <ContextMenuPrimitive.Root
+        data-slot="context-menu"
+        dir={(document.documentElement.dir as 'ltr' | 'rtl') || undefined}
+        onOpenChange={handleOpenChange}
+        {...rootProps}
+      >
+        {renderedChildren}
+      </ContextMenuPrimitive.Root>
+    </ContextMenuDeferredMountContext.Provider>
   );
 }
 
@@ -69,6 +203,26 @@ function ContextMenuTrigger(
 }
 
 function ContextMenuContent(
+  props: React.ComponentProps<typeof ContextMenuPrimitive.Content>
+) {
+  const deferredMountContext = React.useContext(
+    ContextMenuDeferredMountContext
+  );
+  const forceMount = props.forceMount ?? false;
+  const shouldRender =
+    forceMount ||
+    !deferredMountContext ||
+    deferredMountContext.isOpen ||
+    deferredMountContext.warmMountReady;
+
+  if (!shouldRender) {
+    return null;
+  }
+
+  return <MountedContextMenuContent {...props} />;
+}
+
+function MountedContextMenuContent(
   props: React.ComponentProps<typeof ContextMenuPrimitive.Content>
 ) {
   const {

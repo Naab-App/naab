@@ -29,6 +29,10 @@ export function usePermissions() {
   const dentistId = canUsePermissions
     ? ((permissionsData as { dentistId?: string | null })?.dentistId ?? null)
     : null;
+  const dentistColor = canUsePermissions
+    ? ((permissionsData as { dentistColor?: string | null })?.dentistColor ??
+      null)
+    : null;
   const isDentist = dentistId !== null;
   const commissionRate = canUsePermissions
     ? ((permissionsData as { commissionRate?: number })?.commissionRate ?? 0)
@@ -70,6 +74,7 @@ export function usePermissions() {
     role,
     isOwner,
     dentistId,
+    dentistColor,
     isDentist,
     commissionRate,
     isPermissionsReady,

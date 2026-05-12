@@ -5,7 +5,6 @@ export interface PaymentPDFLabels {
   paymentMethod: string;
   receiptNumber: string;
   paymentDate: string;
-  status: string;
   summary: string;
   amountApplied: string;
   remainingBalanceAfterPayment: string;
@@ -23,7 +22,6 @@ export interface PaymentPDFData {
   paymentMethodLabel: string;
   receiptNumber: string;
   paymentDate: Date;
-  invoiceStatusLabel: string;
   amountApplied: number;
   remainingBalance: number;
   notes?: string | null;

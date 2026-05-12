@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type BranchListResponse,
+  type UpdateBranchRequest,
   hooks as branchesHooks
 } from '@/lib/convex/data/branches';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
@@ -38,6 +39,10 @@ function toOptionalTrimmedValue(value: string | undefined): string | undefined {
   return trimmedValue;
 }
 
+function toNullableTrimmedValue(value: string | undefined): string | null {
+  return toOptionalTrimmedValue(value) ?? null;
+}
+
 export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
   const { t } = useTranslation();
 
@@ -70,6 +75,14 @@ export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
   const setStockBranchScope = useStockBranchScopeStore(
     (state) => state.setStockBranchScope
   );
+  const handleMutationError = useCallback((error: unknown) => {
+    handleConvexError(error, {
+      forceToast: true,
+      onUnknown: (unknownError: unknown) => {
+        toast.error(getAppErrorMessage(unknownError));
+      }
+    });
+  }, []);
 
   const openDialog = useCallback(
     (branch?: BranchToEdit) => {
@@ -126,46 +139,82 @@ export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
   ]);
 
   const onSubmit = form.handleSubmit(async (values) => {
+    if (isEditMode && editingBranch) {
+      const name = values.name.trim();
+      const phone = toNullableTrimmedValue(values.phone);
+      const address = toNullableTrimmedValue(values.address);
+      const nameChanged = name !== editingBranch.name.trim();
+      const nonNameChanged =
+        phone !== (editingBranch.phone ?? null) ||
+        address !== (editingBranch.address ?? null) ||
+        values.isActive !== editingBranch.isActive;
+
+      if (!nameChanged && !nonNameChanged) {
+        dialogOpenState.closeDialog();
+
+        return;
+      }
+
+      const body: UpdateBranchRequest = {
+        ...(activeClinic ? { clinicId: activeClinic.id } : {}),
+        ...(nameChanged ? { name } : {}),
+        phone,
+        address,
+        isActive: values.isActive
+      };
+
+      if (!nameChanged) {
+        dialogOpenState.closeDialog();
+        toast.success(t('toast.success.branchUpdated'));
+        void updateBranchMutation
+          .mutateAsync({
+            branchId: editingBranch.id,
+            body
+          })
+          .catch(handleMutationError);
+
+        return;
+      }
+
+      setIsSubmitting(true);
+      try {
+        await updateBranchMutation.mutateAsync({
+          branchId: editingBranch.id,
+          body
+        });
+        toast.success(t('toast.success.branchUpdated'));
+
+        dialogOpenState.closeDialog();
+      } catch (error) {
+        handleMutationError(error);
+      } finally {
+        setIsSubmitting(false);
+      }
+
+      return;
+    }
+
     const phone = toOptionalTrimmedValue(values.phone);
     const address = toOptionalTrimmedValue(values.address);
 
     setIsSubmitting(true);
     try {
-      if (isEditMode && editingBranch) {
-        await updateBranchMutation.mutateAsync({
-          branchId: editingBranch.id,
-          body: {
-            ...(activeClinic ? { clinicId: activeClinic.id } : {}),
-            name: values.name,
-            ...(phone ? { phone } : {}),
-            ...(address ? { address } : {}),
-            isActive: values.isActive
-          }
-        });
-        toast.success(t('toast.success.branchUpdated'));
-      } else {
-        await createBranchMutation.mutateAsync({
-          ...(activeClinic ? { clinicId: activeClinic.id } : {}),
-          name: values.name,
-          code: values.name.toLowerCase().replace(/\s+/g, '-').slice(0, 20),
-          ...(phone ? { phone } : {}),
-          ...(address ? { address } : {}),
-          isActive: values.isActive
-        });
-        if (activeClinic?.id) {
-          setStockBranchScope(activeClinic.id, ALL_BRANCH_STOCK_SCOPE_VALUE);
-        }
-        toast.success(t('toast.success.branchCreated'));
+      await createBranchMutation.mutateAsync({
+        ...(activeClinic ? { clinicId: activeClinic.id } : {}),
+        name: values.name,
+        code: values.name.toLowerCase().replace(/\s+/g, '-').slice(0, 20),
+        ...(phone ? { phone } : {}),
+        ...(address ? { address } : {}),
+        isActive: values.isActive
+      });
+      if (activeClinic?.id) {
+        setStockBranchScope(activeClinic.id, ALL_BRANCH_STOCK_SCOPE_VALUE);
       }
+      toast.success(t('toast.success.branchCreated'));
 
       dialogOpenState.closeDialog();
     } catch (error) {
-      handleConvexError(error, {
-        forceToast: true,
-        onUnknown: (unknownError: unknown) => {
-          toast.error(getAppErrorMessage(unknownError));
-        }
-      });
+      handleMutationError(error);
     } finally {
       setIsSubmitting(false);
     }

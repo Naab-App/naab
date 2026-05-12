@@ -14,7 +14,7 @@ import {
   DialogFooter as DialogPrimitiveFooter,
   DialogTitle,
   useDialog as usePrimitiveDialog
-} from '@/components/dialogts/ui/dialog';
+} from '@/components/dialogts/dialog';
 import { Button } from '@/components/ui/button';
 import { DrawerTitle } from '@/components/ui/drawer';
 import { cn } from '@/utils/common/cn';
@@ -270,7 +270,8 @@ function DialogWrapperContent(
   return (
     <DialogContent
       className={cn(
-        `${maxWidth} grid grid-rows-[auto_minmax(0,1fr)_auto] gap-0 p-0`,
+        maxWidth,
+        'grid grid-rows-[auto_minmax(0,1fr)_auto] gap-0 p-0',
         props.contentClassName
       )}
       isLoading={!!(showContentOverlay && props.isLoading)}

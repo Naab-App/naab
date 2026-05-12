@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { NavigationLink } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/navigation-link';
 import { Separator } from '@/components/ui/separator';
 import type {
@@ -24,9 +24,8 @@ interface NavigationLinksProps {
 
 const HIDDEN_LINKS_WHEN_NO_VISITS = new Set(['/reservations']);
 
-export function NavigationLinks(props: NavigationLinksProps) {
-  const { t, expandedKeys, handleToggleExpand, filterLinks } =
-    props.navigationLinks;
+function NavigationLinksComponent(props: NavigationLinksProps) {
+  const { t, filterLinks } = props.navigationLinks;
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
   const visiblePatientLinks = useMemo(
@@ -39,39 +38,55 @@ export function NavigationLinks(props: NavigationLinksProps) {
     [filterLinks.patient, useVisits]
   );
 
-  const renderLinks = (links: NavigationLinkConfig[]) =>
-    links.map((navigationLink) => {
-      const linkKey = getLinkKey(navigationLink);
-      const nestedLinks = navigationLink.children?.map((child) => ({
-        icon: child.icon,
-        label: t(child.labelKey),
-        href: child.href
-      }));
+  const renderLinks = useCallback(
+    (links: NavigationLinkConfig[]) =>
+      links.map((navigationLink) => {
+        const linkKey = getLinkKey(navigationLink);
+        const nestedLinks = navigationLink.children?.map((child) => ({
+          icon: child.icon,
+          label: t(child.labelKey),
+          href: child.href
+        }));
 
-      return (
-        <NavigationLink
-          key={linkKey}
-          navigationLink={{
-            icon: navigationLink.icon,
-            label: t(navigationLink.labelKey),
-            href: navigationLink.href,
-            nestedLinks
-          }}
-          sidebar={props.sidebar}
-          onNavigate={props.onNavigate}
-          isExpanded={expandedKeys.includes(linkKey)}
-          onToggleExpand={() => handleToggleExpand(linkKey)}
-        />
-      );
-    });
+        return (
+          <NavigationLink
+            key={linkKey}
+            navigationLink={{
+              icon: navigationLink.icon,
+              label: t(navigationLink.labelKey),
+              href: navigationLink.href,
+              nestedLinks
+            }}
+            linkKey={linkKey}
+            sidebar={props.sidebar}
+            onNavigate={props.onNavigate}
+          />
+        );
+      }),
+    [props.onNavigate, props.sidebar, t]
+  );
+  const patientLinkItems = useMemo(
+    () => renderLinks(visiblePatientLinks),
+    [renderLinks, visiblePatientLinks]
+  );
+  const clinicLinkItems = useMemo(
+    () => renderLinks(filterLinks.clinic),
+    [filterLinks.clinic, renderLinks]
+  );
+  const settingsLinkItems = useMemo(
+    () => renderLinks(filterLinks.settings),
+    [filterLinks.settings, renderLinks]
+  );
 
   return (
     <div className="flex flex-col gap-y-2 mt-1.5 xl:mt-4">
-      {renderLinks(visiblePatientLinks)}
+      {patientLinkItems}
       {filterLinks.clinic.length > 0 && <Separator />}
-      {renderLinks(filterLinks.clinic)}
+      {clinicLinkItems}
       {filterLinks.settings.length > 0 && <Separator />}
-      {renderLinks(filterLinks.settings)}
+      {settingsLinkItems}
     </div>
   );
 }
+
+export const NavigationLinks = memo(NavigationLinksComponent);

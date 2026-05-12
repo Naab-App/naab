@@ -14,7 +14,7 @@ import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useSidebarVisits } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 import { createTreatmentDragStore } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram-drag-store';
 import { useTeethDiagram } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
-import { isOptimisticVisitId } from '@/lib/convex/data/visits/types';
+import { isOptimisticVisitId } from '@/lib/convex/data/visits/optimistics';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 

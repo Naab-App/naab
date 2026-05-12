@@ -114,7 +114,6 @@ import type * as uploads from "../uploads.js";
 import type * as userPreferences from "../userPreferences.js";
 import type * as users from "../users.js";
 import type * as visits from "../visits.js";
-import type * as waitlist from "../waitlist.js";
 
 import type {
   ApiFromModules,
@@ -229,7 +228,6 @@ declare const fullApi: ApiFromModules<{
   userPreferences: typeof userPreferences;
   users: typeof users;
   visits: typeof visits;
-  waitlist: typeof waitlist;
 }>;
 
 /**

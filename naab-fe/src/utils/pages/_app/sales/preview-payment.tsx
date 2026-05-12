@@ -8,26 +8,67 @@ import {
   i18n,
   resolveLocale
 } from '@/integrations/i18n/config';
-import { api as convexApi } from '@/lib/convex/api';
-import { convexClient } from '@/lib/convex/client';
-import { clinicFunctions, getInvoice } from '@/lib/convex/client-functions';
 import type {
   InvoiceListItem,
   InvoicePayment
 } from '@/lib/convex/data/invoices';
-import { toPatientRequestArgs } from '@/lib/convex/data/patients';
 import type { PaymentPDFData } from '@/components/pages/_app/sales/payment-pdf';
 import { parseNumeric } from '@/utils/common/currency';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
-import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
+import {
+  getCachedPdfActiveClinicSelection,
+  getCachedPdfClinicLogo,
+  warmPdfActiveClinicSelection,
+  warmPdfPreviewBaseResources
+} from '@/utils/common/pdf-preview-resources';
 import {
   getInvoicePaymentReceiptNumber,
   getInvoicePaymentTimestamp,
-  getInvoiceStatusLabel,
   getLatestInvoicePayment,
   isPrintableInvoicePayment
 } from '@/utils/pages/_app/sales/invoice-payment-utils';
+
+type PaymentPdfModule =
+  typeof import('@/components/pages/_app/sales/payment-pdf');
+type ReactPdfRendererModule = typeof import('@react-pdf/renderer');
+
+interface PaymentPdfModules {
+  pdf: ReactPdfRendererModule['pdf'];
+  PaymentPDF: PaymentPdfModule['PaymentPDF'];
+  registerPaymentFonts: PaymentPdfModule['registerPaymentFonts'];
+}
+
+let paymentPdfModulesPromise: Promise<PaymentPdfModules> | null = null;
+const paymentPdfBlobCache = new Map<string, Promise<Blob>>();
+
+function loadPaymentPdfModules(): Promise<PaymentPdfModules> {
+  paymentPdfModulesPromise ??= Promise.all([
+    import('@react-pdf/renderer'),
+    import('@/components/pages/_app/sales/payment-pdf')
+  ]).then(([rendererModule, paymentModule]) => ({
+    pdf: rendererModule.pdf,
+    PaymentPDF: paymentModule.PaymentPDF,
+    registerPaymentFonts: paymentModule.registerPaymentFonts
+  }));
+
+  return paymentPdfModulesPromise;
+}
+
+function getPaymentPreviewCacheKey(
+  options: PreviewPaymentReceiptOptions,
+  locale: string
+): string {
+  const activeClinic = getCachedPdfActiveClinicSelection();
+
+  return JSON.stringify({
+    locale,
+    clinicId: activeClinic?.id ?? null,
+    clinicLogo: activeClinic?.logo ?? null,
+    invoice: options.invoice,
+    paymentHint: options.paymentHint
+  });
+}
 
 function normalizePaymentMethod(
   value: string | null | undefined
@@ -195,48 +236,37 @@ function resolvePaymentDate(params: {
 export async function previewPaymentReceipt(
   options: PreviewPaymentReceiptOptions
 ) {
-  const [{ pdf }, { PaymentPDF, registerPaymentFonts }] = await Promise.all([
-    import('@react-pdf/renderer'),
-    import('@/components/pages/_app/sales/payment-pdf')
-  ]);
+  warmPdfPreviewBaseResources();
 
-  if (!convexClient) {
-    throw new Error('Convex client is not configured');
-  }
+  const blob = await getPaymentReceiptPdfBlob(options);
+  printPdfBlob(blob);
+}
 
-  const [activeClinic, invoiceDetails] = await Promise.all([
-    clinicFunctions.getActiveClinicSelection().catch(() => null),
-    getInvoice(options.invoice.id).catch(() => null)
+async function buildPaymentReceiptPdfBlob(
+  options: PreviewPaymentReceiptOptions
+): Promise<Blob> {
+  warmPdfPreviewBaseResources();
+
+  const locale = resolveLocale(i18n.resolvedLanguage ?? i18n.language);
+  const [{ pdf, PaymentPDF, registerPaymentFonts }] = await Promise.all([
+    loadPaymentPdfModules(),
+    ensureLocaleLoaded(locale)
   ]);
 
   registerPaymentFonts();
 
-  const effectiveInvoice = invoiceDetails ?? options.invoice;
-  const locale = resolveLocale(i18n.resolvedLanguage ?? i18n.language);
-  await ensureLocaleLoaded(locale);
-
+  const activeClinic = await warmPdfActiveClinicSelection();
+  const effectiveInvoice = options.invoice;
   const t = i18n.getFixedT(locale);
   const direction = getDirection(locale);
-  const clinicLogo = activeClinic?.logo
-    ? await fetchCachedImageDataUri(activeClinic.logo, {
-        grayscale: true
-      })
-    : null;
-
-  const patientDetail = options.invoice.patientId
-    ? await convexClient
-        .query(
-          convexApi.patients.get,
-          toPatientRequestArgs(options.invoice.patientId)
-        )
-        .catch(() => null)
-    : null;
+  const clinicLogo = getCachedPdfClinicLogo(activeClinic?.logo);
+  const patientDetail = null;
   const patientName = resolveReceiptPatientName({
     effectiveInvoice,
     fallbackInvoice: options.invoice,
     patientDetail
   });
-  const payments = invoiceDetails?.payments ?? options.invoice.payments ?? [];
+  const payments = options.invoice.payments ?? [];
   const selectedPayment = selectPayment(payments, options.paymentHint);
   const { amountApplied, remainingBalance } = resolveReceiptAmounts({
     effectiveInvoice,
@@ -259,7 +289,6 @@ export async function previewPaymentReceipt(
       paymentMethod: t('sales.paymentPdf.paymentMethod'),
       receiptNumber: t('sales.paymentPdf.receiptNumber'),
       paymentDate: t('sales.paymentPdf.paymentDate'),
-      status: t('sales.paymentPdf.status'),
       summary: t('sales.paymentPdf.summary'),
       amountApplied: t('sales.paymentPdf.amountApplied'),
       remainingBalanceAfterPayment: t(
@@ -274,17 +303,43 @@ export async function previewPaymentReceipt(
       String(effectiveInvoice.invoiceNumber)
     ),
     paymentMethodLabel: resolveInvoicePaymentMethodLabel(
-      selectedPayment?.paymentMethod,
+      selectedPayment?.paymentMethod ?? options.paymentHint?.paymentMethod,
       t
     ),
     receiptNumber: getInvoicePaymentReceiptNumber(selectedPayment),
     paymentDate,
-    invoiceStatusLabel: getInvoiceStatusLabel(effectiveInvoice.status, t),
     amountApplied,
     remainingBalance,
     notes: selectedPayment?.notes
   };
 
-  const blob = await pdf(<PaymentPDF data={paymentPdfData} />).toBlob();
-  printPdfBlob(blob);
+  return pdf(<PaymentPDF data={paymentPdfData} />).toBlob();
+}
+
+function getPaymentReceiptPdfBlob(
+  options: PreviewPaymentReceiptOptions
+): Promise<Blob> {
+  const locale = resolveLocale(i18n.resolvedLanguage ?? i18n.language);
+  const cacheKey = getPaymentPreviewCacheKey(options, locale);
+  const cached = paymentPdfBlobCache.get(cacheKey);
+
+  if (cached) {
+    return cached;
+  }
+
+  const promise = buildPaymentReceiptPdfBlob(options).catch((error) => {
+    paymentPdfBlobCache.delete(cacheKey);
+
+    throw error;
+  });
+  paymentPdfBlobCache.set(cacheKey, promise);
+
+  return promise;
+}
+
+export function warmPaymentReceiptPreview(
+  options: PreviewPaymentReceiptOptions
+): void {
+  warmPdfPreviewBaseResources();
+  void getPaymentReceiptPdfBlob(options).catch(() => undefined);
 }

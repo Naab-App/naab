@@ -2,27 +2,20 @@ import type {
   PermissionRequirement,
   RowPermissionRequirement
 } from '@/@types/common/permissions';
-import { PERMISSIONS, type Permission } from '@/constants/core/permissions';
+import {
+  hasAllPermissionValues,
+  hasAnyPermissionValue,
+  hasPermissionValue
+} from '@naab/shared/rbac';
+import type { Permission } from '@/constants/core/permissions';
 
 export interface PermissionData {
   permissions?: readonly string[];
   isOwner?: boolean;
 }
 
-const OWNER_PERMISSION = '*';
-
 function resolvePermissions(data: PermissionData | null | undefined) {
   return new Set(data?.permissions ?? []);
-}
-
-function hasImpliedPermission(
-  permissions: ReadonlySet<string>,
-  permission: Permission
-): boolean {
-  return (
-    permission === PERMISSIONS.PATIENTS_READ &&
-    permissions.has(PERMISSIONS.PATIENTS_READ_ALL)
-  );
 }
 
 export function hasPermission(
@@ -38,25 +31,32 @@ export function hasPermission(
 
   const permissions = resolvePermissions(data);
 
-  return (
-    permissions.has(OWNER_PERMISSION) ||
-    permissions.has(permission) ||
-    hasImpliedPermission(permissions, permission)
-  );
+  return hasPermissionValue(permissions, permission);
 }
 
 export function hasAnyPermission(
   data: PermissionData | null | undefined,
   permissions: readonly Permission[]
 ): boolean {
-  return permissions.some((permission) => hasPermission(data, permission));
+  if (!data) {
+    return false;
+  }
+  if (data.isOwner) {
+    return true;
+  }
+
+  return hasAnyPermissionValue(resolvePermissions(data), permissions);
 }
 
 export function hasAllPermission(
   data: PermissionData | null | undefined,
   permissions: readonly Permission[]
 ): boolean {
-  return permissions.every((permission) => hasPermission(data, permission));
+  if (data?.isOwner) {
+    return true;
+  }
+
+  return hasAllPermissionValues(resolvePermissions(data), permissions);
 }
 
 export function canAccess(

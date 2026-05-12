@@ -41,10 +41,7 @@ import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { filterEventsByView } from '@/utils/common/big-calendar';
 import { getSystemTimeZone } from '@/utils/common/time-zone';
-import {
-  isVisitLate,
-  mapVisitCalendarColor
-} from '@/utils/common/visit-status';
+import { mapVisitCalendarColor } from '@/utils/common/visit-status';
 import { normalizePathname } from '@/utils/core/pathname';
 import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
 
@@ -235,8 +232,7 @@ function transformVisitToCalendarEvent(
 ): CalendarEvent {
   const isOptimistic = isOptimisticVisit(visit);
   const patientName = visit.title ?? 'Unknown Patient';
-  const hasPatientArrived = !!visit.patientArrivedAt;
-  const late = !hasPatientArrived && isVisitLate(visit.lateByMinutes);
+  const patientArrived = visit.patientArrived ?? !!visit.patientArrivedAt;
   const startDate = visit.scheduledAt ?? new Date().toISOString();
   const endDate =
     visit.endTime ??
@@ -254,7 +250,7 @@ function transformVisitToCalendarEvent(
     color: mapVisitCalendarColor(
       visit.status,
       visit.lateByMinutes ?? null,
-      visit.patientArrivedAt ?? null
+      patientArrived
     ),
     description: visit.notes ?? '',
     dentistId: visit.dentistId,
@@ -269,8 +265,9 @@ function transformVisitToCalendarEvent(
     invoiceStatus: visit.invoiceStatus ?? null,
     isReadOnly: isReadOnly || isOptimistic,
     readOnlyReasons: [],
-    isLate: late,
+    isLate: false,
     lateByMinutes: visit.lateByMinutes ?? null,
+    patientArrived,
     patientArrivedAt: visit.patientArrivedAt ?? null,
     status: visit.status
   };
@@ -954,7 +951,7 @@ export function useReservationsCalendar() {
           visitId,
           patientId: event.patientId,
           body: {
-            patientArrivedAt: patientArrived ? new Date().toISOString() : null
+            patientArrived
           }
         },
         {

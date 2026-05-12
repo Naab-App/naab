@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { memo, useCallback, useRef } from 'react';
 import type { NavigationLinkData } from '@/@types/pages/_app/side-bar/navigation-links/navigation-link';
 import { queryClient } from '@/lib/convex/client';
 import {
@@ -7,14 +7,9 @@ import {
 } from '@/lib/routing/app-route-data-warmers';
 import { requestReservationsPageWarmMount } from '@/lib/routing/reservations-page-module';
 import type { IconProps } from '@phosphor-icons/react';
-import {
-  Link,
-  useNavigate,
-  useRouter,
-  useRouterState
-} from '@tanstack/react-router';
+import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import type { AnyRouter } from '@tanstack/react-router';
-import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip';
+import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip-stable';
 import { ExpandChevron } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/expand-chevron';
 import { NestedLinksList } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/nested-links-list';
 import { buttonVariants } from '@/components/ui/button';
@@ -30,14 +25,24 @@ const DEFAULT_ICON_PROPS: IconProps = {
   weight: 'duotone',
   className: 'size-5 shrink-0'
 };
+const CHEVRON_EASE = [0.4, 0, 0.2, 1] as const;
+const CHEVRON_ROTATION_TRANSITION = {
+  duration: 0.3,
+  ease: CHEVRON_EASE
+} as const;
+const CHEVRON_ROTATION_TRANSITION_INSTANT = {
+  duration: 0,
+  ease: CHEVRON_EASE
+} as const;
+const CHEVRON_PRESENCE_TRANSITION = CHEVRON_ROTATION_TRANSITION;
+const CHEVRON_PRESENCE_TRANSITION_INSTANT = CHEVRON_ROTATION_TRANSITION_INSTANT;
 const navigationIntentWarmups = new Map<string, Promise<void>>();
 
 interface NavigationLinkProps {
   navigationLink: NavigationLinkData;
+  linkKey: string;
   sidebar: SidebarHook;
   onNavigate?: () => void;
-  isExpanded: boolean;
-  onToggleExpand: () => void;
 }
 
 type NavigationLinkExpansionMode = 'toggle' | 'pathname';
@@ -48,6 +53,38 @@ interface NavigationLinkAnimationOptions {
   shouldAnimateExpansion: boolean;
   hasSidebarOpenChanged: boolean;
 }
+
+interface NavigationLinkIconProps {
+  icon: NavigationLinkData['icon'];
+}
+
+interface NavigationLinkLabelProps {
+  label: string;
+  isSidebarOpen: boolean;
+}
+
+const NavigationLinkIcon = memo(function NavigationLinkIcon(
+  props: NavigationLinkIconProps
+) {
+  const Icon = props.icon;
+
+  return <Icon {...DEFAULT_ICON_PROPS} />;
+});
+
+const NavigationLinkLabel = memo(function NavigationLinkLabel(
+  props: NavigationLinkLabelProps
+) {
+  return (
+    <p
+      className={cn(
+        'text-sm font-medium flex-1 text-start whitespace-nowrap transition-opacity duration-300',
+        props.isSidebarOpen ? 'opacity-100' : 'opacity-0'
+      )}
+    >
+      {props.label}
+    </p>
+  );
+});
 
 export function resolveNavigationLinkShouldAnimate(
   options: NavigationLinkAnimationOptions
@@ -102,35 +139,53 @@ function warmNavigationIntentPath(
   navigationIntentWarmups.set(path, warmup);
 }
 
-export function NavigationLink(props: NavigationLinkProps) {
+function NavigationLinkComponent(props: NavigationLinkProps) {
   const router = useRouter();
   const navigate = useNavigate();
-  const initiallyExpanded = useRef(props.isExpanded);
-  const previousSidebarOpen = useRef(props.sidebar.isOpen);
-  const hasCollapsedOnce = useRef(false);
-  const suppressParentPointerClickRef = useRef(false);
-  const suppressChildPointerClickRef = useRef(false);
   const {
     href,
     label,
     icon: NavigationIcon,
     nestedLinks
   } = props.navigationLink;
-  const { onNavigate, onToggleExpand } = props;
-  const currentPathname = useRouterState({
-    select: (state) => state.location.pathname
+  const hasChildren = !!nestedLinks?.length;
+  const isExpanded = useSidebarNavStore((s) =>
+    hasChildren ? s.expandedKeys.includes(props.linkKey) : false
+  );
+  const initiallyExpanded = useRef(isExpanded);
+  const previousSidebarOpen = useRef(props.sidebar.isOpen);
+  const hasCollapsedOnce = useRef(false);
+  const suppressParentPointerClickRef = useRef(false);
+  const suppressChildPointerClickRef = useRef(false);
+  const { onNavigate } = props;
+  const setExpandedKeysWithContext = useSidebarNavStore(
+    (s) => s.setExpandedKeysWithContext
+  );
+  const isActive = useRouterState({
+    select: (state) =>
+      href ? isPathActive(state.location.pathname, href) : false
+  });
+  const isChildActive = useRouterState({
+    select: (state) =>
+      hasChildren
+        ? nestedLinks.some((child) =>
+            isPathActive(state.location.pathname, child.href)
+          )
+        : false
   });
 
-  if (!props.isExpanded && initiallyExpanded.current) {
+  if (!isExpanded && initiallyExpanded.current) {
     hasCollapsedOnce.current = true;
   }
   const shouldAnimate = initiallyExpanded.current
     ? hasCollapsedOnce.current
     : true;
 
-  const expansionMode = useSidebarNavStore((s) => s.expansionMode);
-  const pathnameFromSidebar = useSidebarNavStore(
-    (s) => s.pathnameExpansionFromSidebar
+  const expansionMode = useSidebarNavStore((s) =>
+    hasChildren ? s.expansionMode : 'pathname'
+  );
+  const pathnameFromSidebar = useSidebarNavStore((s) =>
+    hasChildren ? s.pathnameExpansionFromSidebar : false
   );
   const isSidebarOpen = props.sidebar.isOpen;
   const hasSidebarOpenChanged = previousSidebarOpen.current !== isSidebarOpen;
@@ -142,25 +197,17 @@ export function NavigationLink(props: NavigationLinkProps) {
     hasSidebarOpenChanged
   });
 
-  const hasChildren = nestedLinks && nestedLinks.length > 0;
-  const chevronEase = [0.4, 0, 0.2, 1] as const;
-  const chevronRotationTransition = {
-    duration: !effectiveShouldAnimate ? 0 : 0.3,
-    ease: chevronEase
-  };
-  const chevronPresenceTransition = {
-    duration: !effectiveShouldAnimate ? 0 : 0.3,
-    ease: chevronEase
-  };
-  const isActive = href ? isPathActive(currentPathname, href) : false;
-  const isChildActive = hasChildren
-    ? nestedLinks.some((child) => isPathActive(currentPathname, child.href))
-    : false;
+  const chevronRotationTransition = effectiveShouldAnimate
+    ? CHEVRON_ROTATION_TRANSITION
+    : CHEVRON_ROTATION_TRANSITION_INSTANT;
+  const chevronPresenceTransition = effectiveShouldAnimate
+    ? CHEVRON_PRESENCE_TRANSITION
+    : CHEVRON_PRESENCE_TRANSITION_INSTANT;
   const direction = useDirection();
   const isRtl = direction === 'rtl';
-  const chevronRotation = props.isExpanded ? 90 : isRtl ? 180 : 0;
+  const chevronRotation = isExpanded ? 90 : isRtl ? 180 : 0;
   const isSelfActive = isActive && !isChildActive;
-  const canCollapse = !isChildActive || !props.isExpanded;
+  const canCollapse = !isChildActive || !isExpanded;
   const canHandlePointerNavigation = useCallback((event: React.MouseEvent) => {
     return (
       event.button === 0 &&
@@ -170,10 +217,20 @@ export function NavigationLink(props: NavigationLinkProps) {
       !event.altKey
     );
   }, []);
+  const onToggleExpand = useCallback(() => {
+    setExpandedKeysWithContext(
+      (prev) =>
+        prev.includes(props.linkKey)
+          ? prev.filter((key) => key !== props.linkKey)
+          : [...prev, props.linkKey],
+      { mode: 'toggle' }
+    );
+  }, [props.linkKey, setExpandedKeysWithContext]);
 
   const handleParentLinkMouseDown = useCallback(
     (event: React.MouseEvent) => {
       if (isSelfActive) {
+        suppressParentPointerClickRef.current = true;
         event.preventDefault();
 
         return;
@@ -205,16 +262,20 @@ export function NavigationLink(props: NavigationLinkProps) {
 
         return;
       }
-      if (event.detail !== 0) return;
-      if (!hasChildren) {
-        useSidebarNavStore.getState().markPendingSidebarNavigation();
-        onNavigate?.();
+      if (isSelfActive) {
+        event.preventDefault();
 
         return;
       }
-      if (isSelfActive) event.preventDefault();
+
+      if (!href || !canHandlePointerNavigation(event)) return;
+
+      event.preventDefault();
+      useSidebarNavStore.getState().markPendingSidebarNavigation();
+      onNavigate?.();
+      void navigate({ to: href });
     },
-    [hasChildren, href, isSelfActive, onNavigate]
+    [canHandlePointerNavigation, href, isSelfActive, navigate, onNavigate]
   );
 
   const handleParentButtonMouseDown = useCallback(() => {
@@ -241,29 +302,26 @@ export function NavigationLink(props: NavigationLinkProps) {
   );
 
   const handleChildClick = useCallback(
-    (event: React.MouseEvent<HTMLAnchorElement>) => {
+    (event: React.MouseEvent<HTMLAnchorElement>, childHref: string) => {
       if (suppressChildPointerClickRef.current) {
         suppressChildPointerClickRef.current = false;
         event.preventDefault();
 
         return;
       }
-      if (event.detail !== 0) return;
+
+      if (!canHandlePointerNavigation(event)) return;
+
+      event.preventDefault();
       useSidebarNavStore.getState().markPendingSidebarNavigation();
       onNavigate?.();
+      void navigate({ to: childHref });
     },
-    [onNavigate]
+    [canHandlePointerNavigation, navigate, onNavigate]
   );
-  const handleWarmNavigationIntent = useCallback(
-    (intentHref: string | undefined) => {
-      warmNavigationIntentPath(router, intentHref);
-    },
-    [router]
-  );
-
   const parentElement = href ? (
-    <Link
-      to={href}
+    <a
+      href={href}
       className={cn(
         buttonVariants({
           variant: isSelfActive ? 'secondary' : 'ghost',
@@ -273,28 +331,19 @@ export function NavigationLink(props: NavigationLinkProps) {
       )}
       onMouseDown={handleParentLinkMouseDown}
       onClick={handleParentLinkClick}
-      onMouseEnter={() => handleWarmNavigationIntent(href)}
-      onFocus={() => handleWarmNavigationIntent(href)}
     >
-      <NavigationIcon {...DEFAULT_ICON_PROPS} />
-      <p
-        className={cn(
-          'text-sm font-medium flex-1 text-start whitespace-nowrap transition-opacity duration-300',
-          isSidebarOpen ? 'opacity-100' : 'opacity-0'
-        )}
-      >
-        {label}
-      </p>
+      <NavigationLinkIcon icon={NavigationIcon} />
+      <NavigationLinkLabel label={label} isSidebarOpen={isSidebarOpen} />
       <ExpandChevron
         isVisible={!!hasChildren && isSidebarOpen}
         rotation={chevronRotation}
         canCollapse={canCollapse}
-        isExpanded={props.isExpanded}
+        isExpanded={isExpanded}
         rotationTransition={chevronRotationTransition}
         presenceTransition={chevronPresenceTransition}
         onToggle={onToggleExpand}
       />
-    </Link>
+    </a>
   ) : (
     <button
       type="button"
@@ -304,20 +353,13 @@ export function NavigationLink(props: NavigationLinkProps) {
       )}
       onMouseDown={handleParentButtonMouseDown}
     >
-      <NavigationIcon {...DEFAULT_ICON_PROPS} />
-      <p
-        className={cn(
-          'text-sm font-medium flex-1 text-start whitespace-nowrap transition-opacity duration-300',
-          isSidebarOpen ? 'opacity-100' : 'opacity-0'
-        )}
-      >
-        {label}
-      </p>
+      <NavigationLinkIcon icon={NavigationIcon} />
+      <NavigationLinkLabel label={label} isSidebarOpen={isSidebarOpen} />
       <ExpandChevron
         isVisible={!!hasChildren && isSidebarOpen}
         rotation={chevronRotation}
         canCollapse={canCollapse}
-        isExpanded={props.isExpanded}
+        isExpanded={isExpanded}
         rotationTransition={chevronRotationTransition}
         presenceTransition={chevronPresenceTransition}
         onToggle={onToggleExpand}
@@ -327,24 +369,27 @@ export function NavigationLink(props: NavigationLinkProps) {
 
   return (
     <div className="flex flex-col">
-      <DynamicTooltipTrigger
-        className="w-full"
-        disabled={isSidebarOpen}
-        label={label}
-        render={parentElement}
-      />
+      {isSidebarOpen ? (
+        parentElement
+      ) : (
+        <DynamicTooltipTrigger
+          className="w-full"
+          label={label}
+          render={parentElement}
+        />
+      )}
       {hasChildren && (
         <NestedLinksList
           links={nestedLinks}
-          currentPathname={currentPathname}
           isSidebarOpen={isSidebarOpen}
-          isExpanded={props.isExpanded}
+          isExpanded={isExpanded}
           shouldAnimate={effectiveShouldAnimate}
           onChildMouseDown={handleChildMouseDown}
           onChildClick={handleChildClick}
-          onChildWarmNavigationIntent={handleWarmNavigationIntent}
         />
       )}
     </div>
   );
 }
+
+export const NavigationLink = memo(NavigationLinkComponent);

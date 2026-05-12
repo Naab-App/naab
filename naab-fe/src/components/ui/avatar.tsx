@@ -143,6 +143,7 @@ interface UserAvatarProps extends VariantProps<typeof avatarVariants> {
   className?: string;
   fallbackClassName?: string;
   style?: React.CSSProperties;
+  color?: string | null;
   showSkeletonWhileImageLoading?: boolean;
 
   variant?: 'default' | 'soft';
@@ -156,6 +157,14 @@ function resolveAvatarForeground(
   if (!backgroundColor) return undefined;
 
   return getContrastForeground(backgroundColor);
+}
+
+function resolveAvatarBackgroundColor(
+  color: string | null | undefined
+): string | undefined {
+  const trimmed = color?.trim();
+
+  return trimmed ? trimmed : undefined;
 }
 
 const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
@@ -172,17 +181,27 @@ const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
     variant === 'soft'
       ? getAvatarColorSoftFromName(props.name)
       : getAvatarColorFromName(props.name);
-  const customBg = props.style?.backgroundColor;
+  const customBg =
+    resolveAvatarBackgroundColor(props.color) ?? props.style?.backgroundColor;
   const dynamicForeground = resolveAvatarForeground(customBg);
 
-  const fallbackStyle = useMemo(() => {
-    if (!dynamicForeground) return props.style;
+  const avatarStyle = useMemo(() => {
+    if (!customBg) return props.style;
 
     return {
       ...props.style,
+      backgroundColor: customBg
+    };
+  }, [props.style, customBg]);
+
+  const fallbackStyle = useMemo(() => {
+    if (!dynamicForeground) return avatarStyle;
+
+    return {
+      ...avatarStyle,
       color: dynamicForeground
     };
-  }, [props.style, dynamicForeground]);
+  }, [avatarStyle, dynamicForeground]);
 
   useEffect(() => {
     if (!props.imageUrl) {
@@ -205,7 +224,7 @@ const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
       key={avatarStateKey}
       size={props.size}
       className={props.className}
-      style={props.style}
+      style={avatarStyle}
     >
       {props.imageUrl && (
         <AvatarImage

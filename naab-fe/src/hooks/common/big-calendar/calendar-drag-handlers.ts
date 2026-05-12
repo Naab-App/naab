@@ -556,7 +556,7 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
         status: event.status,
         effectiveScheduledAt,
         effectiveEndAt,
-        patientArrivedAtIso: event.patientArrivedAt,
+        patientArrived: event.patientArrived ?? !!event.patientArrivedAt,
         now: new Date()
       });
 

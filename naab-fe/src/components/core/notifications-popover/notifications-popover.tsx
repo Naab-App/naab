@@ -547,15 +547,15 @@ export function NotificationsContent() {
         onMarkAllAsRead={handleMarkAllAsRead}
       />
       <div
-        className="overflow-y-auto overscroll-contain md:max-h-96"
+        className="flex flex-col overflow-y-auto overscroll-contain md:h-96 md:max-h-96"
         style={{ direction }}
       >
         {notificationsQuery.isPending ? (
-          <div className="flex justify-center p-6">
+          <div className="flex min-h-full flex-1 items-center justify-center p-6">
             <LoadingSpinner size="xs" />
           </div>
         ) : notifications.length > 0 ? (
-          <div className="flex flex-col gap-2 bg-background-base p-2">
+          <div className="flex min-h-full flex-col gap-2 bg-background-base p-2">
             {notifications.map((notification) => (
               <NotificationItem
                 key={notification._id}
@@ -570,7 +570,7 @@ export function NotificationsContent() {
             ))}
           </div>
         ) : (
-          <Empty>
+          <Empty className="min-h-full">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <BellIcon className="size-5" weight="duotone" />

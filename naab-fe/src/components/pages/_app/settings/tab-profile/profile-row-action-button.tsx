@@ -1,5 +1,6 @@
 import type { ProfileRowAction } from '@/@types/pages/_app/settings/tab-profile/profile-row-action-button';
 import { LimitedButton } from '@/components/common/limited-button';
+import { TruncateText } from '@/components/common/truncate-text';
 import { cn } from '@/utils/common/cn';
 
 export type { ProfileRowAction } from '@/@types/pages/_app/settings/tab-profile/profile-row-action-button';
@@ -22,7 +23,7 @@ export function ProfileRowActionButton(props: ProfileRowActionButtonProps) {
       loading={props.action.loading}
       disabledReason={props.action.disabledReason}
     >
-      {props.action.label}
+      <TruncateText className="text-inherit">{props.action.label}</TruncateText>
     </LimitedButton>
   );
 }

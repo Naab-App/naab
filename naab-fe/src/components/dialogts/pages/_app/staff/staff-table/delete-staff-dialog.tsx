@@ -1,6 +1,6 @@
 import { WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
+import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog';
 import type { UseDeleteStaffDialogHook } from '@/hooks/pages/_app/staff/delete-staff-dialog';
 
 interface DeleteStaffDialogProps {

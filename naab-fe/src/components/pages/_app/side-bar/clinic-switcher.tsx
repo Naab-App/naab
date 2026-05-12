@@ -1,7 +1,7 @@
 import { BuildingsIcon, CaretUpDownIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip';
+import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip-stable';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';

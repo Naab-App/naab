@@ -34,30 +34,23 @@ export function isVisitLate(lateByMinutes?: number | null): boolean {
 export function computeVisitLateByMinutes(
   status: string | null | undefined,
   scheduledAt: Date | null,
-  patientArrivedAt: Date | null,
+  patientArrived: boolean,
   now: Date,
-  endAt: Date | null
+  _endAt: Date | null
 ): number | null {
   if (status === 'cancelled' || status === 'completed') {
     return null;
   }
 
-  if (patientArrivedAt && scheduledAt) {
-    const diffMs = patientArrivedAt.getTime() - scheduledAt.getTime();
-
-    return diffMs > 0 ? Math.floor(diffMs / 60000) : null;
-  }
-
   if (
-    !patientArrivedAt &&
-    scheduledAt &&
-    endAt &&
-    now.getTime() > endAt.getTime()
+    patientArrived ||
+    !scheduledAt ||
+    now.getTime() <= scheduledAt.getTime()
   ) {
-    return Math.floor((now.getTime() - endAt.getTime()) / 60000);
+    return null;
   }
 
-  return null;
+  return Math.floor((now.getTime() - scheduledAt.getTime()) / 60000);
 }
 
 export function mapVisitStatusToColor(status: VisitStatus): EventColor {
@@ -68,41 +61,33 @@ export function deriveCalendarEventLateAndColor(params: {
   status: string | undefined;
   effectiveScheduledAt: Date;
   effectiveEndAt: Date;
-  patientArrivedAtIso: string | null | undefined;
+  patientArrived: boolean;
   now: Date;
 }): {
   lateByMinutes: number | null;
   isLate: boolean;
   color: EventColor;
 } {
-  const patientArrivedDate = params.patientArrivedAtIso
-    ? new Date(params.patientArrivedAtIso)
-    : null;
   const lateByMinutes = computeVisitLateByMinutes(
     params.status,
     params.effectiveScheduledAt,
-    patientArrivedDate,
+    params.patientArrived,
     params.now,
     params.effectiveEndAt
   );
   const status = (params.status ?? 'scheduled') as VisitStatus;
-  const hasPatientArrived = !!params.patientArrivedAtIso;
 
   return {
     lateByMinutes,
-    isLate: !hasPatientArrived && isVisitLate(lateByMinutes),
-    color: mapVisitCalendarColor(
-      status,
-      lateByMinutes,
-      params.patientArrivedAtIso
-    )
+    isLate: !params.patientArrived && isVisitLate(lateByMinutes),
+    color: mapVisitCalendarColor(status, lateByMinutes, params.patientArrived)
   };
 }
 
 export function mapVisitCalendarColor(
   status: VisitStatus,
   lateByMinutes: number | null | undefined,
-  patientArrivedAt: string | null | undefined
+  patientArrived: boolean
 ): EventColor {
   if (status === 'cancelled') {
     return 'red';
@@ -110,7 +95,7 @@ export function mapVisitCalendarColor(
   if (status === 'completed') {
     return 'gray';
   }
-  if (patientArrivedAt) {
+  if (patientArrived) {
     return 'green';
   }
   if (isVisitLate(lateByMinutes)) {

@@ -8,7 +8,7 @@ import {
   DialogWrapperActions,
   DialogWrapperHeader
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { Dialog, DialogContent } from '@/components/dialogts/ui/dialog';
+import { Dialog, DialogContent } from '@/components/dialogts/dialog';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/utils/common/cn';
 

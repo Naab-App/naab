@@ -1,73 +1,83 @@
-import { v } from 'convex/values';
-import { internal } from './_generated/api';
-import type { Doc, Id } from './_generated/dataModel';
+import { v } from "convex/values";
+import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
 import {
   type DentitionMode,
   getDentitionForPatient,
   getDentitionForVisit,
   isValidToothNumberForDentition,
-  visitDentitionValidator
-} from './lib/clinical';
+  visitDentitionValidator,
+} from "./lib/clinical";
 import {
   clinicMutation,
   clinicQuery,
   type ClinicMutationCtx,
-  type ClinicQueryCtx
-} from './functions';
-import { AppError, ERROR_CODES } from './lib/errors';
-import { buildMeta, clampLimit, clampPage } from './lib/listing';
-import { PERMISSIONS } from './lib/rbac/constants';
-import { sortOrderValidator } from './lib/validators';
-import { resolveOwnedDentistTarget, requireDentistScopedAccess } from './model/authz/owned';
-import { requireDentistForClinic, resolveDentistUser, visitScopeFor } from './model/authz/dentist';
-import { requireBranchByExternalId } from './model/branches';
-import { now, patientName as formatPatientName } from './model/clinical/common';
+  type ClinicQueryCtx,
+} from "./functions";
+import { AppError, ERROR_CODES } from "./lib/errors";
+import { buildMeta, clampLimit, clampPage } from "./lib/listing";
+import { PERMISSIONS } from "./lib/rbac/constants";
+import { sortOrderValidator } from "./lib/validators";
+import {
+  resolveOwnedDentistTarget,
+  requireDentistScopedAccess,
+} from "./model/authz/owned";
+import {
+  requireDentistForClinic,
+  resolveDentistUser,
+  visitScopeFor,
+} from "./model/authz/dentist";
+import { requireBranchByExternalId } from "./model/branches";
+import { now, patientName as formatPatientName } from "./model/clinical/common";
 import {
   cascadeDeleteVisit,
-  handleVisitTerminalStatus
-} from './model/cascade/visits';
+  handleVisitTerminalStatus,
+} from "./model/cascade/visits";
 import {
   requirePatient,
   requireStockItem,
   requireTreatment,
   requireTreatmentPlan,
-  requireVisit
-} from './model/clinical/records';
+  requireVisit,
+} from "./model/clinical/records";
 import {
   recomputeInvoice,
   recomputePatient,
-  recomputeVisit
-} from './model/billing/recompute';
+  recomputeVisit,
+} from "./model/billing/recompute";
 import {
   ensureInvoice,
   getInvoiceByTreatmentPlan,
-  getInvoiceByVisit
-} from './model/billing/invoices';
-import { adjustBranchStock, requireSufficientStock } from './model/inventory/stock';
+  getInvoiceByVisit,
+} from "./model/billing/invoices";
+import {
+  adjustBranchStock,
+  requireSufficientStock,
+} from "./model/inventory/stock";
 import {
   notifyVisitAssigned,
   notifyVisitCancelledByOther,
-  upsertVisitShiftNotification
-} from './model/notifications';
+  upsertVisitShiftNotification,
+} from "./model/notifications";
 import {
   buildVisitReadModel,
-  mapLegacyInvoiceStatus
-} from './model/readModels';
+  mapLegacyInvoiceStatus,
+} from "./model/readModels";
 
 type DetailedVisitStatus =
-  | 'draft'
-  | 'scheduled'
-  | 'completed'
-  | 'cancelled'
-  | 'no_show';
+  | "draft"
+  | "scheduled"
+  | "completed"
+  | "cancelled"
+  | "no_show";
 
-type InvoiceStatusFilter = 'pending' | 'partial' | 'paid';
+type InvoiceStatusFilter = "pending" | "partial" | "paid";
 
 function getVisitReadStatus(
-  visit: Pick<Doc<'visits'>, 'status' | 'scheduledAt'>
+  visit: Pick<Doc<"visits">, "status" | "scheduledAt">,
 ): DetailedVisitStatus {
-  if (visit.status === 'scheduled' && visit.scheduledAt === undefined) {
-    return 'draft';
+  if (visit.status === "scheduled" && visit.scheduledAt === undefined) {
+    return "draft";
   }
 
   return visit.status;
@@ -75,12 +85,12 @@ function getVisitReadStatus(
 
 function isFinishedStatus(status: DetailedVisitStatus) {
   return (
-    status === 'completed' || status === 'cancelled' || status === 'no_show'
+    status === "completed" || status === "cancelled" || status === "no_show"
   );
 }
 
 function getVisitTimestamp(
-  visit: Pick<Doc<'visits'>, 'scheduledAt' | 'createdAt'>
+  visit: Pick<Doc<"visits">, "scheduledAt" | "createdAt">,
 ): number {
   return visit.scheduledAt ?? visit.createdAt;
 }
@@ -104,14 +114,14 @@ function matchesDateFilter(timestamp: number, date: string | undefined) {
 
 function compareStatuses(
   left: DetailedVisitStatus,
-  right: DetailedVisitStatus
+  right: DetailedVisitStatus,
 ): number {
   const order: DetailedVisitStatus[] = [
-    'draft',
-    'scheduled',
-    'completed',
-    'cancelled',
-    'no_show'
+    "draft",
+    "scheduled",
+    "completed",
+    "cancelled",
+    "no_show",
   ];
 
   return order.indexOf(left) - order.indexOf(right);
@@ -119,28 +129,28 @@ function compareStatuses(
 
 async function loadVisibleVisitCandidatesForDetailedList(
   ctx: ClinicQueryCtx,
-  args: { patientId?: Id<'patients'>; dentistId?: Id<'dentists'> }
-): Promise<Doc<'visits'>[]> {
+  args: { patientId?: Id<"patients">; dentistId?: Id<"dentists"> },
+): Promise<Doc<"visits">[]> {
   const scope = visitScopeFor(ctx);
-  if (scope === 'none') {
+  if (scope === "none") {
     throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
   }
   const includeEditableOthersForPatient =
     args.patientId !== undefined && canListEditableOtherVisits(ctx);
 
   if (
-    scope !== 'all' &&
+    scope !== "all" &&
     !includeEditableOthersForPatient &&
     ctx.dentistId === null
   ) {
     return [];
   }
 
-  const isVisitVisible = (visit: Doc<'visits'>) => {
+  const isVisitVisible = (visit: Doc<"visits">) => {
     if (visit.clinicId !== ctx.clinicId || visit.deletedAt !== undefined) {
       return false;
     }
-    if (scope === 'all') {
+    if (scope === "all") {
       return true;
     }
     if (includeEditableOthersForPatient) {
@@ -153,11 +163,9 @@ async function loadVisibleVisitCandidatesForDetailedList(
   if (args.patientId !== undefined) {
     const patientId = args.patientId;
     const rows = await ctx.db
-      .query('visits')
-      .withIndex('by_patient_created_at', (q) =>
-        q.eq('patientId', patientId)
-      )
-      .order('desc')
+      .query("visits")
+      .withIndex("by_patient_created_at", (q) => q.eq("patientId", patientId))
+      .order("desc")
       .collect();
 
     return rows.filter(isVisitVisible);
@@ -165,7 +173,7 @@ async function loadVisibleVisitCandidatesForDetailedList(
 
   if (
     args.dentistId !== undefined &&
-    scope !== 'all' &&
+    scope !== "all" &&
     !includeEditableOthersForPatient
   ) {
     if (ctx.dentistId === null || args.dentistId !== ctx.dentistId) {
@@ -176,59 +184,58 @@ async function loadVisibleVisitCandidatesForDetailedList(
   const dentistKey =
     args.dentistId !== undefined
       ? args.dentistId
-      : scope === 'all' || includeEditableOthersForPatient
+      : scope === "all" || includeEditableOthersForPatient
         ? null
         : ctx.dentistId;
 
   if (dentistKey !== null) {
     const rows = await ctx.db
-      .query('visits')
-      .withIndex('by_dentist', (q) => q.eq('dentistId', dentistKey))
+      .query("visits")
+      .withIndex("by_dentist", (q) => q.eq("dentistId", dentistKey))
       .collect();
 
     return rows.filter(isVisitVisible);
   }
 
   const rows = await ctx.db
-    .query('visits')
-    .withIndex('by_clinic_created_at', (q) => q.eq('clinicId', ctx.clinicId))
-    .order('desc')
+    .query("visits")
+    .withIndex("by_clinic_created_at", (q) => q.eq("clinicId", ctx.clinicId))
+    .order("desc")
     .collect();
 
   return rows.filter((visit) => visit.deletedAt === undefined);
 }
 
 function compareRawVisitsForDetailedList(
-  left: Doc<'visits'>,
-  right: Doc<'visits'>,
-  sortBy: 'createdAt' | 'scheduledAt' | 'status',
-  sortOrder: 'asc' | 'desc'
+  left: Doc<"visits">,
+  right: Doc<"visits">,
+  sortBy: "createdAt" | "scheduledAt" | "status",
+  sortOrder: "asc" | "desc",
 ): number {
   let comparison = 0;
-  if (sortBy === 'status') {
+  if (sortBy === "status") {
     comparison = compareStatuses(
       getVisitReadStatus(left),
-      getVisitReadStatus(right)
+      getVisitReadStatus(right),
     );
   } else {
     const leftTs =
-      sortBy === 'scheduledAt'
+      sortBy === "scheduledAt"
         ? (left.scheduledAt ?? left.createdAt)
         : left.createdAt;
     const rightTs =
-      sortBy === 'scheduledAt'
+      sortBy === "scheduledAt"
         ? (right.scheduledAt ?? right.createdAt)
         : right.createdAt;
-    comparison =
-      leftTs - rightTs || left._creationTime - right._creationTime;
+    comparison = leftTs - rightTs || left._creationTime - right._creationTime;
   }
 
-  return sortOrder === 'asc' ? comparison : -comparison;
+  return sortOrder === "asc" ? comparison : -comparison;
 }
 
 async function getInvoiceDocForVisit(
   ctx: ClinicQueryCtx,
-  visit: Doc<'visits'>
+  visit: Doc<"visits">,
 ) {
   return visit.treatmentPlanId
     ? getInvoiceByTreatmentPlan(ctx, visit.treatmentPlanId)
@@ -241,25 +248,25 @@ function canListEditableOtherVisits(ctx: ClinicQueryCtx): boolean {
 
 async function listVisibleVisits(
   ctx: ClinicQueryCtx,
-  options?: { includeEditableOthers?: boolean }
+  options?: { includeEditableOthers?: boolean },
 ) {
   const scope = visitScopeFor(ctx);
-  if (scope === 'none') {
+  if (scope === "none") {
     throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
   }
   const includeEditableOthers =
     options?.includeEditableOthers === true && canListEditableOtherVisits(ctx);
 
   const visits = await ctx.db
-    .query('visits')
-    .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
+    .query("visits")
+    .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
     .collect();
 
   return visits.filter((visit) => {
     if (visit.deletedAt !== undefined) {
       return false;
     }
-    if (scope === 'all') {
+    if (scope === "all") {
       return true;
     }
     if (includeEditableOthers) {
@@ -272,14 +279,14 @@ async function listVisibleVisits(
 
 async function getReadableVisit(
   ctx: ClinicQueryCtx,
-  visitId: Doc<'visits'>['_id']
+  visitId: Doc<"visits">["_id"],
 ) {
   const visit = await requireVisit(ctx, ctx.clinicId, visitId);
   requireDentistScopedAccess(
     ctx,
     visit.dentistId,
     PERMISSIONS.MY_VISITS_READ,
-    PERMISSIONS.OTHER_VISITS_READ
+    PERMISSIONS.OTHER_VISITS_READ,
   );
 
   return visit;
@@ -288,8 +295,8 @@ async function getReadableVisit(
 async function buildDetailedVisitList(
   ctx: ClinicQueryCtx,
   args: {
-    patientId?: Id<'patients'>;
-    dentistId?: Id<'dentists'>;
+    patientId?: Id<"patients">;
+    dentistId?: Id<"dentists">;
     status?: DetailedVisitStatus;
     date?: string;
     start?: string;
@@ -301,9 +308,9 @@ async function buildDetailedVisitList(
     currentTimestamp?: number;
     page?: number;
     limit?: number;
-    sortBy?: 'createdAt' | 'scheduledAt' | 'status';
-    sortOrder?: 'asc' | 'desc';
-  }
+    sortBy?: "createdAt" | "scheduledAt" | "status";
+    sortOrder?: "asc" | "desc";
+  },
 ) {
   const startMs = toTimestamp(args.start);
   const endMs = toTimestamp(args.end);
@@ -311,7 +318,7 @@ async function buildDetailedVisitList(
 
   let candidates = await loadVisibleVisitCandidatesForDetailedList(ctx, {
     patientId: args.patientId,
-    dentistId: args.dentistId
+    dentistId: args.dentistId,
   });
 
   candidates = candidates.filter((visit) => {
@@ -341,7 +348,7 @@ async function buildDetailedVisitList(
       return false;
     }
     if (args.upcomingOnly) {
-      if (status !== 'scheduled') {
+      if (status !== "scheduled") {
         return false;
       }
       if (visit.scheduledAt === undefined) {
@@ -355,41 +362,38 @@ async function buildDetailedVisitList(
     return true;
   });
 
-  const sortBy = args.sortBy ?? 'createdAt';
-  const sortOrder = args.sortOrder ?? 'desc';
+  const sortBy = args.sortBy ?? "createdAt";
+  const sortOrder = args.sortOrder ?? "desc";
   const needsInvoicePrefilter =
     args.invoiceStatus !== undefined || args.unpaidOnly === true;
 
   const page = clampPage(args.page);
   const limit =
     args.limit === undefined && args.page === undefined
-      ? Math.max(
-          candidates.length,
-          1
-        )
+      ? Math.max(candidates.length, 1)
       : clampLimit(args.limit, 50, 500);
 
   if (!needsInvoicePrefilter) {
     const sorted = [...candidates].sort((left, right) =>
-      compareRawVisitsForDetailedList(left, right, sortBy, sortOrder)
+      compareRawVisitsForDetailedList(left, right, sortBy, sortOrder),
     );
     const offset = (page - 1) * limit;
     const pageVisits = sorted.slice(offset, offset + limit);
     const data = await Promise.all(
-      pageVisits.map((visit) => buildVisitReadModel(ctx, visit))
+      pageVisits.map((visit) => buildVisitReadModel(ctx, visit)),
     );
 
     return {
       data,
-      meta: buildMeta(sorted.length, page, limit)
+      meta: buildMeta(sorted.length, page, limit),
     };
   }
 
   const withInvoices = await Promise.all(
     candidates.map(async (visit) => ({
       visit,
-      invoice: await getInvoiceDocForVisit(ctx, visit)
-    }))
+      invoice: await getInvoiceDocForVisit(ctx, visit),
+    })),
   );
 
   const afterInvoice = withInvoices.filter(({ visit, invoice }) => {
@@ -403,7 +407,7 @@ async function buildDetailedVisitList(
         if (!(visit.totalPrice > 0)) {
           return false;
         }
-      } else if (mapLegacyInvoiceStatus(invoice) === 'paid') {
+      } else if (mapLegacyInvoiceStatus(invoice) === "paid") {
         return false;
       }
     }
@@ -413,18 +417,18 @@ async function buildDetailedVisitList(
 
   const sortedVisits = afterInvoice.map((row) => row.visit);
   sortedVisits.sort((left, right) =>
-    compareRawVisitsForDetailedList(left, right, sortBy, sortOrder)
+    compareRawVisitsForDetailedList(left, right, sortBy, sortOrder),
   );
 
   const offset = (page - 1) * limit;
   const pageVisits = sortedVisits.slice(offset, offset + limit);
   const data = await Promise.all(
-    pageVisits.map((visit) => buildVisitReadModel(ctx, visit))
+    pageVisits.map((visit) => buildVisitReadModel(ctx, visit)),
   );
 
   return {
     data,
-    meta: buildMeta(sortedVisits.length, page, limit)
+    meta: buildMeta(sortedVisits.length, page, limit),
   };
 }
 
@@ -434,19 +438,19 @@ function normalizeNullableString(value: string | null | undefined) {
 
 function resolveCreateVisitStatus(
   scheduledAt: number | undefined,
-  explicitStatus: 'draft' | 'scheduled' | undefined
-): 'scheduled' {
-  if (explicitStatus === 'draft' || scheduledAt === undefined) {
-    return 'scheduled';
+  explicitStatus: "draft" | "scheduled" | undefined,
+): "scheduled" {
+  if (explicitStatus === "draft" || scheduledAt === undefined) {
+    return "scheduled";
   }
 
-  return 'scheduled';
+  return "scheduled";
 }
 
 async function buildVisitMutationResponse<TExtra extends object>(
   ctx: ClinicMutationCtx,
-  visitId: Id<'visits'>,
-  extra: TExtra
+  visitId: Id<"visits">,
+  extra: TExtra,
 ) {
   const visit = await requireVisit(ctx, ctx.clinicId, visitId);
 
@@ -454,44 +458,48 @@ async function buildVisitMutationResponse<TExtra extends object>(
     ...extra,
     visitId: visit._id,
     patientId: visit.patientId,
-    visit: await buildVisitReadModel(ctx, visit)
+    visit: await buildVisitReadModel(ctx, visit),
   };
 }
 
 async function createVisitRecord(
   ctx: ClinicMutationCtx,
   args: {
-    patientId: Id<'patients'>;
-    dentistId?: Id<'dentists'>;
+    patientId: Id<"patients">;
+    dentistId?: Id<"dentists">;
     branchId: string;
-    treatmentPlanId?: Id<'treatmentPlans'>;
+    treatmentPlanId?: Id<"treatmentPlans">;
     title?: string | null;
     notes?: string | null;
     scheduledAt?: number | null;
     endTime?: number | null;
-    status?: 'draft' | 'scheduled';
+    status?: "draft" | "scheduled";
     dentition?: DentitionMode;
-  }
+  },
 ) {
   const dentistId = resolveOwnedDentistTarget(
     ctx,
     args.dentistId,
     PERMISSIONS.MY_VISITS_CREATE,
-    PERMISSIONS.OTHER_VISITS_CREATE
+    PERMISSIONS.OTHER_VISITS_CREATE,
   );
   const [patient, branch] = await Promise.all([
     requirePatient(ctx, ctx.clinicId, args.patientId),
     requireBranchByExternalId(ctx, ctx.clinicId, args.branchId),
-    requireDentistForClinic(ctx, ctx.clinicId, dentistId)
+    requireDentistForClinic(ctx, ctx.clinicId, dentistId),
   ]);
   if (args.treatmentPlanId) {
-    const plan = await requireTreatmentPlan(ctx, ctx.clinicId, args.treatmentPlanId);
+    const plan = await requireTreatmentPlan(
+      ctx,
+      ctx.clinicId,
+      args.treatmentPlanId,
+    );
     if (plan.dentistId !== dentistId || plan.patientId !== args.patientId) {
       throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
     }
   }
 
-  const visitId = await ctx.db.insert('visits', {
+  const visitId = await ctx.db.insert("visits", {
     clinicId: ctx.clinicId,
     patientId: args.patientId,
     dentistId,
@@ -502,13 +510,13 @@ async function createVisitRecord(
     dentition: args.dentition ?? getDentitionForPatient(patient),
     status: resolveCreateVisitStatus(
       args.scheduledAt ?? undefined,
-      args.status
+      args.status,
     ),
     scheduledAt: args.scheduledAt ?? undefined,
     endTime: args.endTime ?? undefined,
     totalPrice: 0,
     createdAt: now(),
-    updatedAt: now()
+    updatedAt: now(),
   });
 
   const insertedVisit = await ctx.db.get(visitId);
@@ -518,12 +526,12 @@ async function createVisitRecord(
       ctx.clinicId,
       insertedVisit.treatmentPlanId
         ? { treatmentPlanId: insertedVisit.treatmentPlanId }
-        : { visitId }
+        : { visitId },
     );
     await fireVisitAssignmentNotification(ctx, {
       visit: insertedVisit,
       dentistId,
-      patient
+      patient,
     });
   }
 
@@ -532,14 +540,13 @@ async function createVisitRecord(
   return buildVisitMutationResponse(ctx, visitId, {});
 }
 
-
 async function fireVisitAssignmentNotification(
   ctx: ClinicMutationCtx,
   params: {
-    visit: Doc<'visits'>;
-    dentistId: Id<'dentists'>;
-    patient: Doc<'patients'>;
-  }
+    visit: Doc<"visits">;
+    dentistId: Id<"dentists">;
+    patient: Doc<"patients">;
+  },
 ): Promise<void> {
   const resolved = await resolveDentistUser(ctx, params.dentistId);
   if (!resolved) {
@@ -556,31 +563,32 @@ async function fireVisitAssignmentNotification(
     visitId: params.visit._id,
     patientId: params.patient._id,
     patientName: formatPatientName(params.patient),
-    scheduledAt: params.visit.scheduledAt ?? null
+    scheduledAt: params.visit.scheduledAt ?? null,
   });
 }
 
 async function applyVisitUpdateRecord(
   ctx: ClinicMutationCtx,
   args: {
-    visitId: Id<'visits'>;
-    dentistId?: Id<'dentists'>;
+    visitId: Id<"visits">;
+    dentistId?: Id<"dentists">;
     branchId?: string;
     title?: string | null;
     notes?: string | null;
     scheduledAt?: number | null;
     endTime?: number | null;
+    patientArrived?: boolean;
     patientArrivedAt?: number | null;
     status?: DetailedVisitStatus;
     cancellationReason?: string | null;
-  }
+  },
 ) {
   const visit = await requireVisit(ctx, ctx.clinicId, args.visitId);
   requireDentistScopedAccess(
     ctx,
     visit.dentistId,
     PERMISSIONS.MY_VISITS_UPDATE,
-    PERMISSIONS.OTHER_VISITS_UPDATE
+    PERMISSIONS.OTHER_VISITS_UPDATE,
   );
   let dentistId = visit.dentistId;
   if (args.dentistId !== undefined) {
@@ -588,7 +596,7 @@ async function applyVisitUpdateRecord(
       ctx,
       args.dentistId,
       PERMISSIONS.MY_VISITS_UPDATE,
-      PERMISSIONS.OTHER_VISITS_UPDATE
+      PERMISSIONS.OTHER_VISITS_UPDATE,
     );
     await requireDentistForClinic(ctx, ctx.clinicId, dentistId);
   }
@@ -599,12 +607,24 @@ async function applyVisitUpdateRecord(
 
   if (nextBranch && nextBranch._id !== visit.branchId) {
     const stockItems = await ctx.db
-      .query('visitStockItems')
-      .withIndex('by_visit', (q) => q.eq('visitId', visit._id))
+      .query("visitStockItems")
+      .withIndex("by_visit", (q) => q.eq("visitId", visit._id))
       .collect();
     for (const item of stockItems) {
-      await adjustBranchStock(ctx, ctx.clinicId, visit.branchId, item.stockItemId, item.quantity);
-      await adjustBranchStock(ctx, ctx.clinicId, nextBranch._id, item.stockItemId, -item.quantity);
+      await adjustBranchStock(
+        ctx,
+        ctx.clinicId,
+        visit.branchId,
+        item.stockItemId,
+        item.quantity,
+      );
+      await adjustBranchStock(
+        ctx,
+        ctx.clinicId,
+        nextBranch._id,
+        item.stockItemId,
+        -item.quantity,
+      );
     }
   }
 
@@ -612,16 +632,22 @@ async function applyVisitUpdateRecord(
   const nextScheduledAt =
     args.scheduledAt === null
       ? null
-      : args.scheduledAt ?? visit.scheduledAt ?? null;
+      : (args.scheduledAt ?? visit.scheduledAt ?? null);
   const dentistChanged = dentistId !== visit.dentistId;
   const scheduleChanged =
     args.scheduledAt !== undefined &&
     (args.scheduledAt ?? null) !== (visit.scheduledAt ?? null);
+  const patientArrived =
+    args.patientArrived !== undefined
+      ? args.patientArrived
+      : args.patientArrivedAt !== undefined
+        ? args.patientArrivedAt !== null
+        : undefined;
 
   const terminalStatus =
-    args.status === 'completed' ||
-    args.status === 'cancelled' ||
-    args.status === 'no_show'
+    args.status === "completed" ||
+    args.status === "cancelled" ||
+    args.status === "no_show"
       ? args.status
       : null;
 
@@ -638,27 +664,27 @@ async function applyVisitUpdateRecord(
         : visit.notes,
     scheduledAt:
       args.scheduledAt !== undefined
-        ? args.scheduledAt ?? undefined
+        ? (args.scheduledAt ?? undefined)
         : visit.scheduledAt,
     endTime:
-      args.endTime !== undefined ? args.endTime ?? undefined : visit.endTime,
+      args.endTime !== undefined ? (args.endTime ?? undefined) : visit.endTime,
+    patientArrived:
+      patientArrived !== undefined ? patientArrived : visit.patientArrived,
     patientArrivedAt:
-      args.patientArrivedAt !== undefined
-        ? args.patientArrivedAt ?? undefined
-        : visit.patientArrivedAt,
+      patientArrived !== undefined ? undefined : visit.patientArrivedAt,
     cancellationReason:
       args.cancellationReason !== undefined
         ? normalizeNullableString(args.cancellationReason)
         : visit.cancellationReason,
     status:
-      args.status === 'draft' || args.status === 'scheduled'
-        ? 'scheduled'
+      args.status === "draft" || args.status === "scheduled"
+        ? "scheduled"
         : visit.status,
-    updatedAt: now()
+    updatedAt: now(),
   });
 
   if (terminalStatus && terminalStatus !== visit.status) {
-    if (visit.status !== 'scheduled') {
+    if (visit.status !== "scheduled") {
       throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
     }
 
@@ -668,7 +694,7 @@ async function applyVisitUpdateRecord(
       visit._id,
       terminalStatus,
       ctx.userId,
-      args.cancellationReason ?? undefined
+      args.cancellationReason ?? undefined,
     );
   }
 
@@ -681,7 +707,7 @@ async function applyVisitUpdateRecord(
           await fireVisitAssignmentNotification(ctx, {
             visit: refreshed,
             dentistId,
-            patient
+            patient,
           });
         }
       }
@@ -697,7 +723,7 @@ async function applyVisitUpdateRecord(
             patientId: patient._id,
             patientName: formatPatientName(patient),
             previousScheduledAt,
-            nextScheduledAt
+            nextScheduledAt,
           });
         }
       }
@@ -711,15 +737,15 @@ async function applyVisitUpdateRecord(
 
 async function removeVisitRecord(
   ctx: ClinicMutationCtx,
-  visitId: Id<'visits'>,
-  options?: { schedulePatientRecompute?: boolean }
+  visitId: Id<"visits">,
+  options?: { schedulePatientRecompute?: boolean },
 ) {
   const visit = await requireVisit(ctx, ctx.clinicId, visitId);
   requireDentistScopedAccess(
     ctx,
     visit.dentistId,
     PERMISSIONS.MY_VISITS_DELETE,
-    PERMISSIONS.OTHER_VISITS_DELETE
+    PERMISSIONS.OTHER_VISITS_DELETE,
   );
   await cascadeDeleteVisit(ctx, ctx.clinicId, visit._id, ctx.userId);
   if (options?.schedulePatientRecompute !== false) {
@@ -728,8 +754,8 @@ async function removeVisitRecord(
       internal.internal.visits.recomputePatientAfterVisitDelete,
       {
         clinicId: ctx.clinicId,
-        patientId: visit.patientId
-      }
+        patientId: visit.patientId,
+      },
     );
   }
 
@@ -739,32 +765,35 @@ async function removeVisitRecord(
 async function addVisitToothTreatmentRecord(
   ctx: ClinicMutationCtx,
   args: {
-    visitId: Id<'visits'>;
-    treatmentId: Id<'treatments'>;
+    visitId: Id<"visits">;
+    treatmentId: Id<"treatments">;
     toothNumber: number;
     priceOverride?: number;
-  }
+  },
 ) {
   const visit = await requireVisit(ctx, ctx.clinicId, args.visitId);
   requireDentistScopedAccess(
     ctx,
     visit.dentistId,
     PERMISSIONS.MY_VISITS_UPDATE,
-    PERMISSIONS.OTHER_VISITS_UPDATE
+    PERMISSIONS.OTHER_VISITS_UPDATE,
   );
   const treatment = await requireTreatment(ctx, ctx.clinicId, args.treatmentId);
   if (
     !isValidToothNumberForDentition(
       args.toothNumber,
-      getDentitionForVisit(visit)
+      getDentitionForVisit(visit),
     )
   ) {
     throw new AppError(ERROR_CODES.INVALID_TOOTH_NUMBER);
   }
   const duplicate = await ctx.db
-    .query('visitToothTreatments')
-    .withIndex('by_visit_tooth_treatment', (q) =>
-      q.eq('visitId', visit._id).eq('toothNumber', args.toothNumber).eq('treatmentId', treatment._id)
+    .query("visitToothTreatments")
+    .withIndex("by_visit_tooth_treatment", (q) =>
+      q
+        .eq("visitId", visit._id)
+        .eq("toothNumber", args.toothNumber)
+        .eq("treatmentId", treatment._id),
     )
     .unique();
   if (duplicate) {
@@ -772,7 +801,7 @@ async function addVisitToothTreatmentRecord(
   }
 
   const effectivePrice = args.priceOverride ?? treatment.price;
-  const lineId = await ctx.db.insert('visitToothTreatments', {
+  const lineId = await ctx.db.insert("visitToothTreatments", {
     clinicId: ctx.clinicId,
     visitId: visit._id,
     treatmentId: treatment._id,
@@ -781,7 +810,7 @@ async function addVisitToothTreatmentRecord(
     priceOverride: args.priceOverride,
     effectivePrice,
     createdAt: now(),
-    updatedAt: now()
+    updatedAt: now(),
   });
 
   await recomputeVisit(ctx, ctx.clinicId, visit._id);
@@ -794,16 +823,16 @@ async function addVisitToothTreatmentRecord(
   }
 
   return buildVisitMutationResponse(ctx, visit._id, {
-    visitToothTreatmentId: lineId
+    visitToothTreatmentId: lineId,
   });
 }
 
 async function updateVisitToothTreatmentRecord(
   ctx: ClinicMutationCtx,
   args: {
-    visitToothTreatmentId: Id<'visitToothTreatments'>;
+    visitToothTreatmentId: Id<"visitToothTreatments">;
     priceOverride?: number | null;
-  }
+  },
 ) {
   const line = await ctx.db.get(args.visitToothTreatmentId);
   if (!line || line.clinicId !== ctx.clinicId) {
@@ -814,7 +843,7 @@ async function updateVisitToothTreatmentRecord(
     ctx,
     visit.dentistId,
     PERMISSIONS.MY_VISITS_UPDATE,
-    PERMISSIONS.OTHER_VISITS_UPDATE
+    PERMISSIONS.OTHER_VISITS_UPDATE,
   );
   const effectivePrice =
     args.priceOverride === null
@@ -826,7 +855,7 @@ async function updateVisitToothTreatmentRecord(
         ? undefined
         : (args.priceOverride ?? line.priceOverride),
     effectivePrice,
-    updatedAt: now()
+    updatedAt: now(),
   });
 
   await recomputeVisit(ctx, ctx.clinicId, visit._id);
@@ -839,13 +868,13 @@ async function updateVisitToothTreatmentRecord(
   }
 
   return buildVisitMutationResponse(ctx, visit._id, {
-    visitToothTreatmentId: line._id
+    visitToothTreatmentId: line._id,
   });
 }
 
 async function removeVisitToothTreatmentRecord(
   ctx: ClinicMutationCtx,
-  visitToothTreatmentId: Id<'visitToothTreatments'>
+  visitToothTreatmentId: Id<"visitToothTreatments">,
 ) {
   const line = await ctx.db.get(visitToothTreatmentId);
   if (!line || line.clinicId !== ctx.clinicId) {
@@ -856,7 +885,7 @@ async function removeVisitToothTreatmentRecord(
     ctx,
     visit.dentistId,
     PERMISSIONS.MY_VISITS_UPDATE,
-    PERMISSIONS.OTHER_VISITS_UPDATE
+    PERMISSIONS.OTHER_VISITS_UPDATE,
   );
   await ctx.db.delete(line._id);
   await recomputeVisit(ctx, ctx.clinicId, visit._id);
@@ -869,55 +898,73 @@ async function removeVisitToothTreatmentRecord(
   }
 
   return buildVisitMutationResponse(ctx, visit._id, {
-    removed: true
+    removed: true,
   });
 }
 
 async function addVisitStockItemRecord(
   ctx: ClinicMutationCtx,
   args: {
-    visitId: Id<'visits'>;
-    stockItemId: Id<'stockItems'>;
+    visitId: Id<"visits">;
+    stockItemId: Id<"stockItems">;
     quantity: number;
-  }
+  },
 ) {
   const visit = await requireVisit(ctx, ctx.clinicId, args.visitId);
   requireDentistScopedAccess(
     ctx,
     visit.dentistId,
     PERMISSIONS.MY_VISITS_UPDATE,
-    PERMISSIONS.OTHER_VISITS_UPDATE
+    PERMISSIONS.OTHER_VISITS_UPDATE,
   );
   await Promise.all([
     requireStockItem(ctx, ctx.clinicId, args.stockItemId),
-    requireSufficientStock(ctx, ctx.clinicId, visit.branchId, args.stockItemId, args.quantity)
+    requireSufficientStock(
+      ctx,
+      ctx.clinicId,
+      visit.branchId,
+      args.stockItemId,
+      args.quantity,
+    ),
   ]);
 
   const existing = await ctx.db
-    .query('visitStockItems')
-    .withIndex('by_visit_and_stock_item', (q) =>
-      q.eq('visitId', visit._id).eq('stockItemId', args.stockItemId)
+    .query("visitStockItems")
+    .withIndex("by_visit_and_stock_item", (q) =>
+      q.eq("visitId", visit._id).eq("stockItemId", args.stockItemId),
     )
     .unique();
   if (existing) {
-    await adjustBranchStock(ctx, ctx.clinicId, visit.branchId, args.stockItemId, -args.quantity);
+    await adjustBranchStock(
+      ctx,
+      ctx.clinicId,
+      visit.branchId,
+      args.stockItemId,
+      -args.quantity,
+    );
     await ctx.db.patch(existing._id, {
       quantity: existing.quantity + args.quantity,
-      updatedAt: now()
+      updatedAt: now(),
     });
     return buildVisitMutationResponse(ctx, visit._id, {
-      visitStockItemId: existing._id
+      visitStockItemId: existing._id,
     });
   }
 
-  await adjustBranchStock(ctx, ctx.clinicId, visit.branchId, args.stockItemId, -args.quantity);
-  const visitStockItemId = await ctx.db.insert('visitStockItems', {
+  await adjustBranchStock(
+    ctx,
+    ctx.clinicId,
+    visit.branchId,
+    args.stockItemId,
+    -args.quantity,
+  );
+  const visitStockItemId = await ctx.db.insert("visitStockItems", {
     clinicId: ctx.clinicId,
     visitId: visit._id,
     stockItemId: args.stockItemId,
     quantity: args.quantity,
     createdAt: now(),
-    updatedAt: now()
+    updatedAt: now(),
   });
 
   return buildVisitMutationResponse(ctx, visit._id, { visitStockItemId });
@@ -926,9 +973,9 @@ async function addVisitStockItemRecord(
 async function updateVisitStockItemRecord(
   ctx: ClinicMutationCtx,
   args: {
-    visitStockItemId: Id<'visitStockItems'>;
+    visitStockItemId: Id<"visitStockItems">;
     quantity: number;
-  }
+  },
 ) {
   const line = await ctx.db.get(args.visitStockItemId);
   if (!line || line.clinicId !== ctx.clinicId) {
@@ -939,26 +986,38 @@ async function updateVisitStockItemRecord(
     ctx,
     visit.dentistId,
     PERMISSIONS.MY_VISITS_UPDATE,
-    PERMISSIONS.OTHER_VISITS_UPDATE
+    PERMISSIONS.OTHER_VISITS_UPDATE,
   );
   const delta = args.quantity - line.quantity;
   if (delta > 0) {
-    await requireSufficientStock(ctx, ctx.clinicId, visit.branchId, line.stockItemId, delta);
+    await requireSufficientStock(
+      ctx,
+      ctx.clinicId,
+      visit.branchId,
+      line.stockItemId,
+      delta,
+    );
   }
-  await adjustBranchStock(ctx, ctx.clinicId, visit.branchId, line.stockItemId, -delta);
+  await adjustBranchStock(
+    ctx,
+    ctx.clinicId,
+    visit.branchId,
+    line.stockItemId,
+    -delta,
+  );
   await ctx.db.patch(line._id, {
     quantity: args.quantity,
-    updatedAt: now()
+    updatedAt: now(),
   });
 
   return buildVisitMutationResponse(ctx, visit._id, {
-    visitStockItemId: line._id
+    visitStockItemId: line._id,
   });
 }
 
 async function removeVisitStockItemRecord(
   ctx: ClinicMutationCtx,
-  visitStockItemId: Id<'visitStockItems'>
+  visitStockItemId: Id<"visitStockItems">,
 ) {
   const line = await ctx.db.get(visitStockItemId);
   if (!line || line.clinicId !== ctx.clinicId) {
@@ -969,39 +1028,45 @@ async function removeVisitStockItemRecord(
     ctx,
     visit.dentistId,
     PERMISSIONS.MY_VISITS_UPDATE,
-    PERMISSIONS.OTHER_VISITS_UPDATE
+    PERMISSIONS.OTHER_VISITS_UPDATE,
   );
-  await adjustBranchStock(ctx, ctx.clinicId, visit.branchId, line.stockItemId, line.quantity);
+  await adjustBranchStock(
+    ctx,
+    ctx.clinicId,
+    visit.branchId,
+    line.stockItemId,
+    line.quantity,
+  );
   await ctx.db.delete(line._id);
   return buildVisitMutationResponse(ctx, visit._id, {
-    removed: true
+    removed: true,
   });
 }
 
 export const list = clinicQuery({
   args: {},
-  handler: (ctx) => listVisibleVisits(ctx)
+  handler: (ctx) => listVisibleVisits(ctx),
 });
 
 export const get = clinicQuery({
   args: {
-    visitId: v.id('visits')
+    visitId: v.id("visits"),
   },
-  handler: (ctx, args) => getReadableVisit(ctx, args.visitId)
+  handler: (ctx, args) => getReadableVisit(ctx, args.visitId),
 });
 
 export const listDetailed = clinicQuery({
   args: {
-    patientId: v.optional(v.id('patients')),
-    dentistId: v.optional(v.id('dentists')),
+    patientId: v.optional(v.id("patients")),
+    dentistId: v.optional(v.id("dentists")),
     status: v.optional(
       v.union(
-        v.literal('draft'),
-        v.literal('scheduled'),
-        v.literal('completed'),
-        v.literal('cancelled'),
-        v.literal('no_show')
-      )
+        v.literal("draft"),
+        v.literal("scheduled"),
+        v.literal("completed"),
+        v.literal("cancelled"),
+        v.literal("no_show"),
+      ),
     ),
     date: v.optional(v.string()),
     start: v.optional(v.string()),
@@ -1011,47 +1076,43 @@ export const listDetailed = clinicQuery({
     unpaidOnly: v.optional(v.boolean()),
     currentTimestamp: v.optional(v.number()),
     invoiceStatus: v.optional(
-      v.union(
-        v.literal('pending'),
-        v.literal('partial'),
-        v.literal('paid')
-      )
+      v.union(v.literal("pending"), v.literal("partial"), v.literal("paid")),
     ),
     page: v.optional(v.number()),
     limit: v.optional(v.number()),
     sortBy: v.optional(
       v.union(
-        v.literal('createdAt'),
-        v.literal('scheduledAt'),
-        v.literal('status')
-      )
+        v.literal("createdAt"),
+        v.literal("scheduledAt"),
+        v.literal("status"),
+      ),
     ),
-    sortOrder: v.optional(sortOrderValidator)
+    sortOrder: v.optional(sortOrderValidator),
   },
-  handler: (ctx, args) => buildDetailedVisitList(ctx, args)
+  handler: (ctx, args) => buildDetailedVisitList(ctx, args),
 });
 
 export const getDetailed = clinicQuery({
   args: {
-    visitId: v.id('visits')
+    visitId: v.id("visits"),
   },
   handler: async (ctx, args) => {
     const visit = await getReadableVisit(ctx, args.visitId);
 
     return await buildVisitReadModel(ctx, visit);
-  }
+  },
 });
 
 export const getToothHistoryByPatient = clinicQuery({
   args: {
-    patientId: v.id('patients')
+    patientId: v.id("patients"),
   },
   handler: async (ctx, args) => {
     const visits = (
       await listVisibleVisits(ctx, { includeEditableOthers: true })
     ).filter((visit) => visit.patientId === args.patientId);
     const detailedVisits = await Promise.all(
-      visits.map((visit) => buildVisitReadModel(ctx, visit))
+      visits.map((visit) => buildVisitReadModel(ctx, visit)),
     );
     const data = detailedVisits
       .flatMap((visit) =>
@@ -1068,8 +1129,8 @@ export const getToothHistoryByPatient = clinicQuery({
           visitStatus: visit.status,
           visitDentition: visit.dentition,
           visitDate: visit.scheduledAt ?? visit.createdAt,
-          dentistName: visit.dentistName ?? null
-        }))
+          dentistName: visit.dentistName ?? null,
+        })),
       )
       .sort((a, b) => {
         const aTime = a.visitDate ? new Date(a.visitDate).getTime() : 0;
@@ -1078,26 +1139,28 @@ export const getToothHistoryByPatient = clinicQuery({
       });
 
     return { data };
-  }
+  },
 });
 
 export const getPatientPunctuality = clinicQuery({
   args: {
-    patientId: v.id('patients')
+    patientId: v.id("patients"),
   },
   handler: async (ctx, args) => {
     const visits = (
       await listVisibleVisits(ctx, { includeEditableOthers: true })
     ).filter((visit) => visit.patientId === args.patientId);
     const totalVisits = visits.length;
-    const noShowVisits = visits.filter((visit) => visit.status === 'no_show').length;
+    const noShowVisits = visits.filter(
+      (visit) => visit.status === "no_show",
+    ).length;
     const completedVisits = visits.filter(
-      (visit) => visit.status === 'completed'
+      (visit) => visit.status === "completed",
     ).length;
     const lateVisits = visits.filter((visit) => {
       if (
-        typeof visit.scheduledAt !== 'number' ||
-        typeof visit.patientArrivedAt !== 'number'
+        typeof visit.scheduledAt !== "number" ||
+        typeof visit.patientArrivedAt !== "number"
       ) {
         return false;
       }
@@ -1106,26 +1169,31 @@ export const getPatientPunctuality = clinicQuery({
     }).length;
     const totalLateMinutes = visits.reduce((sum, visit) => {
       if (
-        typeof visit.scheduledAt !== 'number' ||
-        typeof visit.patientArrivedAt !== 'number'
+        typeof visit.scheduledAt !== "number" ||
+        typeof visit.patientArrivedAt !== "number"
       ) {
         return sum;
       }
 
-      return sum + Math.max(0, Math.round((visit.patientArrivedAt - visit.scheduledAt) / 60000));
+      return (
+        sum +
+        Math.max(
+          0,
+          Math.round((visit.patientArrivedAt - visit.scheduledAt) / 60000),
+        )
+      );
     }, 0);
-    const averageLateMinutes = lateVisits > 0
-      ? Math.round(totalLateMinutes / lateVisits)
-      : null;
+    const averageLateMinutes =
+      lateVisits > 0 ? Math.round(totalLateMinutes / lateVisits) : null;
     const billedVisits = await Promise.all(
       visits.map((visit) =>
         visit.treatmentPlanId
           ? getInvoiceByTreatmentPlan(ctx, visit.treatmentPlanId)
-          : getInvoiceByVisit(ctx, visit._id)
-      )
+          : getInvoiceByVisit(ctx, visit._id),
+      ),
     );
     const paidVisits = billedVisits.filter(
-      (invoice) => mapLegacyInvoiceStatus(invoice) === 'paid'
+      (invoice) => mapLegacyInvoiceStatus(invoice) === "paid",
     ).length;
     void paidVisits;
 
@@ -1142,61 +1210,62 @@ export const getPatientPunctuality = clinicQuery({
         onTimeVisits: Math.max(0, completedVisits - lateVisits),
         lateVisits,
         noShowVisits,
-        averageLateMinutes
-      }
+        averageLateMinutes,
+      },
     };
-  }
+  },
 });
 
 export const create = clinicMutation({
   args: {
-    patientId: v.id('patients'),
-    dentistId: v.optional(v.id('dentists')),
+    patientId: v.id("patients"),
+    dentistId: v.optional(v.id("dentists")),
     branchId: v.string(),
-    treatmentPlanId: v.optional(v.id('treatmentPlans')),
+    treatmentPlanId: v.optional(v.id("treatmentPlans")),
     title: v.optional(v.union(v.string(), v.null())),
     notes: v.optional(v.union(v.string(), v.null())),
     scheduledAt: v.optional(v.union(v.number(), v.null())),
     endTime: v.optional(v.union(v.number(), v.null())),
-    status: v.optional(v.union(v.literal('draft'), v.literal('scheduled'))),
-    dentition: v.optional(visitDentitionValidator)
+    status: v.optional(v.union(v.literal("draft"), v.literal("scheduled"))),
+    dentition: v.optional(visitDentitionValidator),
   },
-  handler: (ctx, args) => createVisitRecord(ctx, args)
+  handler: (ctx, args) => createVisitRecord(ctx, args),
 });
 
 export const update = clinicMutation({
   args: {
-    visitId: v.id('visits'),
-    dentistId: v.optional(v.id('dentists')),
+    visitId: v.id("visits"),
+    dentistId: v.optional(v.id("dentists")),
     branchId: v.optional(v.string()),
     title: v.optional(v.union(v.string(), v.null())),
     notes: v.optional(v.union(v.string(), v.null())),
     scheduledAt: v.optional(v.union(v.number(), v.null())),
     endTime: v.optional(v.union(v.number(), v.null())),
+    patientArrived: v.optional(v.boolean()),
     patientArrivedAt: v.optional(v.union(v.number(), v.null())),
     status: v.optional(
       v.union(
-        v.literal('draft'),
-        v.literal('scheduled'),
-        v.literal('completed'),
-        v.literal('cancelled'),
-        v.literal('no_show')
-      )
+        v.literal("draft"),
+        v.literal("scheduled"),
+        v.literal("completed"),
+        v.literal("cancelled"),
+        v.literal("no_show"),
+      ),
     ),
-    cancellationReason: v.optional(v.union(v.string(), v.null()))
+    cancellationReason: v.optional(v.union(v.string(), v.null())),
   },
-  handler: (ctx, args) => applyVisitUpdateRecord(ctx, args)
+  handler: (ctx, args) => applyVisitUpdateRecord(ctx, args),
 });
 
 export const updateStatus = clinicMutation({
   args: {
-    visitId: v.id('visits'),
+    visitId: v.id("visits"),
     status: v.union(
-      v.literal('completed'),
-      v.literal('cancelled'),
-      v.literal('no_show')
+      v.literal("completed"),
+      v.literal("cancelled"),
+      v.literal("no_show"),
     ),
-    cancellationReason: v.optional(v.string())
+    cancellationReason: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const visit = await requireVisit(ctx, ctx.clinicId, args.visitId);
@@ -1204,10 +1273,10 @@ export const updateStatus = clinicMutation({
       ctx,
       visit.dentistId,
       PERMISSIONS.MY_VISITS_UPDATE,
-      PERMISSIONS.OTHER_VISITS_UPDATE
+      PERMISSIONS.OTHER_VISITS_UPDATE,
     );
-    const allowedTransitions = new Set(['completed', 'cancelled', 'no_show']);
-    if (visit.status !== 'scheduled' || !allowedTransitions.has(args.status)) {
+    const allowedTransitions = new Set(["completed", "cancelled", "no_show"]);
+    if (visit.status !== "scheduled" || !allowedTransitions.has(args.status)) {
       throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
     }
 
@@ -1217,13 +1286,13 @@ export const updateStatus = clinicMutation({
       visit._id,
       args.status,
       ctx.userId,
-      args.cancellationReason
+      args.cancellationReason,
     );
 
-    if (args.status === 'cancelled' || args.status === 'no_show') {
+    if (args.status === "cancelled" || args.status === "no_show") {
       const [patient, dentistUser] = await Promise.all([
         ctx.db.get(visit.patientId),
-        resolveDentistUser(ctx, visit.dentistId)
+        resolveDentistUser(ctx, visit.dentistId),
       ]);
       if (
         patient &&
@@ -1238,7 +1307,7 @@ export const updateStatus = clinicMutation({
           visitId: visit._id,
           patientId: patient._id,
           patientName: formatPatientName(patient),
-          cancellationKind: args.status
+          cancellationKind: args.status,
         });
       }
     }
@@ -1246,164 +1315,169 @@ export const updateStatus = clinicMutation({
     await recomputePatient(ctx, ctx.clinicId, visit.patientId);
 
     return buildVisitMutationResponse(ctx, visit._id, {
-      status: args.status
+      status: args.status,
     });
-  }
+  },
 });
 
 export const remove = clinicMutation({
   args: {
-    visitId: v.id('visits')
+    visitId: v.id("visits"),
   },
-  handler: (ctx, args) => removeVisitRecord(ctx, args.visitId)
+  handler: (ctx, args) => removeVisitRecord(ctx, args.visitId),
 });
 
 export const addToothTreatment = clinicMutation({
   args: {
-    visitId: v.id('visits'),
-    treatmentId: v.id('treatments'),
+    visitId: v.id("visits"),
+    treatmentId: v.id("treatments"),
     toothNumber: v.number(),
-    priceOverride: v.optional(v.number())
+    priceOverride: v.optional(v.number()),
   },
-  handler: (ctx, args) => addVisitToothTreatmentRecord(ctx, args)
+  handler: (ctx, args) => addVisitToothTreatmentRecord(ctx, args),
 });
 
 export const updateToothTreatment = clinicMutation({
   args: {
-    visitToothTreatmentId: v.id('visitToothTreatments'),
-    priceOverride: v.optional(v.union(v.number(), v.null()))
+    visitToothTreatmentId: v.id("visitToothTreatments"),
+    priceOverride: v.optional(v.union(v.number(), v.null())),
   },
-  handler: (ctx, args) => updateVisitToothTreatmentRecord(ctx, args)
+  handler: (ctx, args) => updateVisitToothTreatmentRecord(ctx, args),
 });
 
 export const removeToothTreatment = clinicMutation({
   args: {
-    visitToothTreatmentId: v.id('visitToothTreatments')
+    visitToothTreatmentId: v.id("visitToothTreatments"),
   },
   handler: (ctx, args) =>
-    removeVisitToothTreatmentRecord(ctx, args.visitToothTreatmentId)
+    removeVisitToothTreatmentRecord(ctx, args.visitToothTreatmentId),
 });
 
 export const addStockItem = clinicMutation({
   args: {
-    visitId: v.id('visits'),
-    stockItemId: v.id('stockItems'),
-    quantity: v.number()
+    visitId: v.id("visits"),
+    stockItemId: v.id("stockItems"),
+    quantity: v.number(),
   },
-  handler: (ctx, args) => addVisitStockItemRecord(ctx, args)
+  handler: (ctx, args) => addVisitStockItemRecord(ctx, args),
 });
 
 export const updateStockItem = clinicMutation({
   args: {
-    visitStockItemId: v.id('visitStockItems'),
-    quantity: v.number()
+    visitStockItemId: v.id("visitStockItems"),
+    quantity: v.number(),
   },
-  handler: (ctx, args) => updateVisitStockItemRecord(ctx, args)
+  handler: (ctx, args) => updateVisitStockItemRecord(ctx, args),
 });
 
 export const removeStockItem = clinicMutation({
   args: {
-    visitStockItemId: v.id('visitStockItems')
+    visitStockItemId: v.id("visitStockItems"),
   },
   handler: (ctx, args) =>
-    removeVisitStockItemRecord(ctx, args.visitStockItemId)
+    removeVisitStockItemRecord(ctx, args.visitStockItemId),
 });
 
 export const batchSync = clinicMutation({
   args: {
-    patientId: v.id('patients'),
+    patientId: v.id("patients"),
     operations: v.object({
       createVisits: v.optional(
         v.array(
           v.object({
-            patientId: v.id('patients'),
-            dentistId: v.id('dentists'),
+            patientId: v.id("patients"),
+            dentistId: v.id("dentists"),
             branchId: v.string(),
-            treatmentPlanId: v.optional(v.union(v.id('treatmentPlans'), v.null())),
+            treatmentPlanId: v.optional(
+              v.union(v.id("treatmentPlans"), v.null()),
+            ),
             title: v.optional(v.union(v.string(), v.null())),
             notes: v.optional(v.union(v.string(), v.null())),
             treatmentPriceOverrides: v.optional(v.any()),
             scheduledAt: v.optional(v.union(v.string(), v.null())),
             endTime: v.optional(v.union(v.string(), v.null())),
-            dentition: v.optional(visitDentitionValidator)
-          })
-        )
+            dentition: v.optional(visitDentitionValidator),
+          }),
+        ),
       ),
       updateVisits: v.optional(
         v.array(
           v.object({
-            visitId: v.id('visits'),
+            visitId: v.id("visits"),
             body: v.object({
               title: v.optional(v.union(v.string(), v.null())),
               notes: v.optional(v.union(v.string(), v.null())),
               treatmentPriceOverrides: v.optional(v.any()),
               status: v.optional(
                 v.union(
-                  v.literal('draft'),
-                  v.literal('scheduled'),
-                  v.literal('completed'),
-                  v.literal('cancelled'),
-                  v.literal('no_show')
-                )
+                  v.literal("draft"),
+                  v.literal("scheduled"),
+                  v.literal("completed"),
+                  v.literal("cancelled"),
+                  v.literal("no_show"),
+                ),
               ),
               scheduledAt: v.optional(v.union(v.string(), v.null())),
               endTime: v.optional(v.union(v.string(), v.null())),
-              dentistId: v.optional(v.id('dentists')),
+              dentistId: v.optional(v.id("dentists")),
               branchId: v.optional(v.string()),
               cancellationReason: v.optional(v.union(v.string(), v.null())),
-              patientArrivedAt: v.optional(v.union(v.string(), v.null()))
-            })
-          })
-        )
+              patientArrived: v.optional(v.boolean()),
+              patientArrivedAt: v.optional(v.union(v.string(), v.null())),
+            }),
+          }),
+        ),
       ),
-      deleteVisitIds: v.optional(v.array(v.id('visits'))),
+      deleteVisitIds: v.optional(v.array(v.id("visits"))),
       addTreatments: v.optional(
         v.array(
           v.object({
             visitId: v.string(),
             body: v.object({
               toothNumber: v.number(),
-              treatmentId: v.id('treatments'),
-              priceOverride: v.optional(v.union(v.number(), v.null()))
-            })
-          })
-        )
+              treatmentId: v.id("treatments"),
+              priceOverride: v.optional(v.union(v.number(), v.null())),
+            }),
+          }),
+        ),
       ),
-      removeTreatmentIds: v.optional(v.array(v.id('visitToothTreatments'))),
+      removeTreatmentIds: v.optional(v.array(v.id("visitToothTreatments"))),
       updateTreatments: v.optional(
         v.array(
           v.object({
-            toothTreatmentId: v.id('visitToothTreatments'),
-            priceOverride: v.union(v.number(), v.null())
-          })
-        )
+            toothTreatmentId: v.id("visitToothTreatments"),
+            priceOverride: v.union(v.number(), v.null()),
+          }),
+        ),
       ),
       addStockItems: v.optional(
         v.array(
           v.object({
             visitId: v.string(),
-            stockItemId: v.id('stockItems'),
-            quantity: v.number()
-          })
-        )
+            stockItemId: v.id("stockItems"),
+            quantity: v.number(),
+          }),
+        ),
       ),
-      removeStockItemIds: v.optional(v.array(v.id('visitStockItems'))),
+      removeStockItemIds: v.optional(v.array(v.id("visitStockItems"))),
       updateStockItems: v.optional(
         v.array(
           v.object({
-            id: v.id('visitStockItems'),
-            quantity: v.number()
-          })
-        )
-      )
+            id: v.id("visitStockItems"),
+            quantity: v.number(),
+          }),
+        ),
+      ),
     }),
-    syncInvoices: v.optional(v.boolean())
+    syncInvoices: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const placeholderVisitIds = new Map<string, Id<'visits'>>();
-    const createdVisitIds: Id<'visits'>[] = [];
+    const placeholderVisitIds = new Map<string, Id<"visits">>();
+    const createdVisitIds: Id<"visits">[] = [];
 
-    for (const [index, visit] of (args.operations.createVisits ?? []).entries()) {
+    for (const [index, visit] of (
+      args.operations.createVisits ?? []
+    ).entries()) {
       const created = await createVisitRecord(ctx, {
         patientId: visit.patientId,
         dentistId: visit.dentistId,
@@ -1413,8 +1487,8 @@ export const batchSync = clinicMutation({
         notes: visit.notes,
         scheduledAt: visit.scheduledAt ? Date.parse(visit.scheduledAt) : null,
         endTime: visit.endTime ? Date.parse(visit.endTime) : null,
-        status: visit.scheduledAt ? 'scheduled' : 'draft',
-        dentition: visit.dentition
+        status: visit.scheduledAt ? "scheduled" : "draft",
+        dentition: visit.dentition,
       });
       const placeholder = `__temp_${index}__`;
       placeholderVisitIds.set(placeholder, created.visitId);
@@ -1442,20 +1516,21 @@ export const batchSync = clinicMutation({
             ? undefined
             : update.body.patientArrivedAt
               ? Date.parse(update.body.patientArrivedAt)
-              : null
+              : null,
+        patientArrived: update.body.patientArrived,
       });
     }
 
     for (const visitId of args.operations.deleteVisitIds ?? []) {
       await removeVisitRecord(ctx, visitId, {
-        schedulePatientRecompute: false
+        schedulePatientRecompute: false,
       });
     }
 
     for (const treatment of args.operations.addTreatments ?? []) {
       const resolvedVisitId =
         placeholderVisitIds.get(treatment.visitId) ??
-        (treatment.visitId as Id<'visits'>);
+        (treatment.visitId as Id<"visits">);
       await addVisitToothTreatmentRecord(ctx, {
         visitId: resolvedVisitId,
         treatmentId: treatment.body.treatmentId,
@@ -1463,7 +1538,7 @@ export const batchSync = clinicMutation({
         priceOverride:
           treatment.body.priceOverride === null
             ? undefined
-            : treatment.body.priceOverride
+            : treatment.body.priceOverride,
       });
     }
 
@@ -1474,18 +1549,18 @@ export const batchSync = clinicMutation({
     for (const treatment of args.operations.updateTreatments ?? []) {
       await updateVisitToothTreatmentRecord(ctx, {
         visitToothTreatmentId: treatment.toothTreatmentId,
-        priceOverride: treatment.priceOverride
+        priceOverride: treatment.priceOverride,
       });
     }
 
     for (const stockItem of args.operations.addStockItems ?? []) {
       const resolvedVisitId =
         placeholderVisitIds.get(stockItem.visitId) ??
-        (stockItem.visitId as Id<'visits'>);
+        (stockItem.visitId as Id<"visits">);
       await addVisitStockItemRecord(ctx, {
         visitId: resolvedVisitId,
         stockItemId: stockItem.stockItemId,
-        quantity: stockItem.quantity
+        quantity: stockItem.quantity,
       });
     }
 
@@ -1496,7 +1571,7 @@ export const batchSync = clinicMutation({
     for (const stockItem of args.operations.updateStockItems ?? []) {
       await updateVisitStockItemRecord(ctx, {
         visitStockItemId: stockItem.id,
-        quantity: stockItem.quantity
+        quantity: stockItem.quantity,
       });
     }
 
@@ -1505,13 +1580,13 @@ export const batchSync = clinicMutation({
     const detailed = await buildDetailedVisitList(ctx, {
       patientId: args.patientId,
       limit: 500,
-      sortBy: 'scheduledAt',
-      sortOrder: 'asc'
+      sortBy: "scheduledAt",
+      sortOrder: "asc",
     });
 
     return {
       data: detailed.data,
-      createdVisitIds
+      createdVisitIds,
     };
-  }
+  },
 });

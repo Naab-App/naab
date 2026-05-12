@@ -32,6 +32,7 @@ export function StaffListItem(props: StaffListItemProps) {
       <UserAvatar
         name={member.name}
         imageUrl={member.image}
+        color={member.color}
         size="sm"
         variant={staffListItem.isSelected ? 'default' : 'soft'}
       />

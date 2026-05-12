@@ -22,6 +22,7 @@ import {
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDirection } from '@/hooks/common/direction';
 import { useDialogsStore } from '@/stores/dialogs/store';
+import { cn } from '@/utils/common/cn';
 
 const WRAPPER_BASE =
   'flex items-center justify-center size-8 rounded-lg shrink-0';
@@ -60,7 +61,7 @@ const INTERACTIVE_TOAST_ELEMENT_SELECTOR = [
 function createToastIcons(): NonNullable<ToasterProps['icons']> {
   return {
     success: (
-      <span key="toast-success" className={`${WRAPPER_BASE} bg-primary/10`}>
+      <span key="toast-success" className={cn(WRAPPER_BASE, 'bg-primary/10')}>
         <motion.span
           className="flex items-center justify-center"
           initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
@@ -74,7 +75,7 @@ function createToastIcons(): NonNullable<ToasterProps['icons']> {
     error: (
       <span
         key="toast-error"
-        className={`${WRAPPER_BASE} bg-error/10 self-start`}
+        className={cn(WRAPPER_BASE, 'bg-error/10 self-start')}
       >
         <motion.span
           className="flex items-center justify-center"
@@ -87,7 +88,7 @@ function createToastIcons(): NonNullable<ToasterProps['icons']> {
       </span>
     ),
     warning: (
-      <span key="toast-warning" className={`${WRAPPER_BASE} bg-warning/10`}>
+      <span key="toast-warning" className={cn(WRAPPER_BASE, 'bg-warning/10')}>
         <motion.span
           className="flex items-center justify-center"
           initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
@@ -99,7 +100,7 @@ function createToastIcons(): NonNullable<ToasterProps['icons']> {
       </span>
     ),
     info: (
-      <span key="toast-info" className={`${WRAPPER_BASE} bg-primary/10`}>
+      <span key="toast-info" className={cn(WRAPPER_BASE, 'bg-primary/10')}>
         <motion.span
           className="flex items-center justify-center"
           initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
@@ -113,7 +114,11 @@ function createToastIcons(): NonNullable<ToasterProps['icons']> {
     loading: (
       <span
         key="toast-loading"
-        className={`sonner-loading-icon-slot ${WRAPPER_BASE} bg-primary/10`}
+        className={cn(
+          'sonner-loading-icon-slot',
+          WRAPPER_BASE,
+          'bg-primary/10'
+        )}
       >
         <CircleNotchIcon
           className="size-4.5 animate-spin text-primary"

@@ -17,7 +17,7 @@ export const ProfileAvatar = memo(function ProfileAvatar(
   const { t } = useTranslation();
   const inputId = useId();
   const { profile } = props;
-  const { isPermissionsReady } = usePermissions();
+  const { dentistColor, isPermissionsReady } = usePermissions();
   const canUpload = isPermissionsReady;
   const isUploadDisabled = !profile.avatarUpload.canUpload || !canUpload;
 
@@ -41,6 +41,7 @@ export const ProfileAvatar = memo(function ProfileAvatar(
         className="shrink-0"
         avatarClassName="size-12 md:size-16"
         initialsClassName="text-lg md:text-xl font-semibold text-primary"
+        color={dentistColor}
         actionLabel={t('settings.profile.changePhoto')}
         accept={profile.avatarUpload.accept}
         disabled={isUploadDisabled}

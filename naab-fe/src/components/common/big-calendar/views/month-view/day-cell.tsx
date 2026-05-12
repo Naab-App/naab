@@ -3,11 +3,15 @@ import type {
   CalendarCell,
   CalendarEventWithPosition
 } from '@/@types/common/big-calendar';
+import { parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
+import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { EventBullet } from '@/components/common/big-calendar/shared/event-bullet';
 import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
+import { useCalendarUiNow } from '@/hooks/common/calendar-ui-now';
 import { cn } from '@/utils/common/cn';
 import { getDateKeyFromDate } from '@/utils/common/time-zone';
+import { deriveCalendarEventLateAndColor } from '@/utils/common/visit-status';
 
 interface DayCellProps {
   cell: CalendarCell;
@@ -27,6 +31,34 @@ function areDayCellPropsEqual(previous: DayCellProps, next: DayCellProps) {
     previous.todayKey === next.todayKey &&
     previous.onNavigateToDay === next.onNavigateToDay
   );
+}
+
+function CalendarEventBullet(props: {
+  event: CalendarEventWithPosition;
+  className?: string;
+}) {
+  const calendar = useCalendarContext();
+  const now = useCalendarUiNow();
+  const patientArrived = calendar.getEffectivePatientArrived(props.event);
+  const derivedColor = useMemo(
+    () =>
+      deriveCalendarEventLateAndColor({
+        status: props.event.status,
+        effectiveScheduledAt: parseISO(props.event.startDate),
+        effectiveEndAt: parseISO(props.event.endDate),
+        patientArrived,
+        now
+      }).color,
+    [
+      props.event.status,
+      props.event.startDate,
+      props.event.endDate,
+      patientArrived,
+      now
+    ]
+  );
+
+  return <EventBullet className={props.className} color={derivedColor} />;
 }
 
 export const DayCell = memo(function DayCell(props: DayCellProps) {
@@ -93,7 +125,7 @@ export const DayCell = memo(function DayCell(props: DayCellProps) {
             <div key={eventKey} className="lg:flex-1">
               {event && (
                 <div data-calendar-pan-skip className="contents">
-                  <EventBullet className="lg:hidden" color={event.color} />
+                  <CalendarEventBullet className="lg:hidden" event={event} />
                   <MonthEventBadge
                     className="hidden lg:flex"
                     event={event}

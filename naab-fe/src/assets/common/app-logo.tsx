@@ -1,4 +1,6 @@
-interface AppLogoProps extends React.SVGProps<SVGSVGElement> {
+import type { SVGProps } from 'react';
+
+interface AppLogoProps extends SVGProps<SVGSVGElement> {
   size?: number;
 }
 

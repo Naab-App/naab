@@ -5,9 +5,25 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./clinical": {
+      "types": "./src/clinical.ts",
+      "default": "./src/clinical.ts"
+    },
     "./errors": {
       "types": "./src/errors.ts",
       "default": "./src/errors.ts"
+    },
+    "./invoice-display": {
+      "types": "./src/invoice-display.ts",
+      "default": "./src/invoice-display.ts"
+    },
+    "./listing": {
+      "types": "./src/listing.ts",
+      "default": "./src/listing.ts"
+    },
+    "./rbac": {
+      "types": "./src/rbac.ts",
+      "default": "./src/rbac.ts"
     }
   },
   "scripts": {

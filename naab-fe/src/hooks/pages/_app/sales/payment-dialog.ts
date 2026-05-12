@@ -13,7 +13,10 @@ import { toast } from 'sonner';
 import type { VisitDetails } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { parseNumeric } from '@/utils/common/currency';
-import { previewPaymentReceipt } from '@/utils/pages/sales';
+import {
+  previewPaymentReceipt,
+  warmPaymentReceiptPreview
+} from '@/utils/pages/sales';
 
 export interface Visit {
   id: string;
@@ -550,6 +553,23 @@ export function usePaymentDialog() {
       paidAt
     };
   }, [invoiceSnapshot, paidAmount, paymentResult]);
+
+  useEffect(() => {
+    if (!isPaymentComplete || !invoice || !derivedPaymentResult) {
+      return;
+    }
+
+    warmPaymentReceiptPreview({
+      invoice,
+      paymentHint: {
+        paidAt: derivedPaymentResult.paidAt,
+        amountPaid: derivedPaymentResult.amountPaid,
+        amountReceived: derivedPaymentResult.amountReceived,
+        changeMoney: derivedPaymentResult.changeMoney,
+        paymentMethod: derivedPaymentResult.paymentMethod
+      }
+    });
+  }, [derivedPaymentResult, invoice, isPaymentComplete]);
 
   const setCashAmountWithRef = (value: string) => {
     cashAmountRef.current = value;

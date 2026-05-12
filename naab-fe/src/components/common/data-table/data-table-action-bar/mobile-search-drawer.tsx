@@ -1,5 +1,6 @@
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerFooter } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
@@ -40,7 +41,9 @@ export function MobileSearchDrawer(props: MobileSearchDrawerProps) {
           />
           <DrawerFooter>
             <Button type="submit" variant="primary" size="lg" layout="full">
-              {t('common.dataTable.search')}
+              <TruncateText className="text-inherit">
+                {t('common.dataTable.search')}
+              </TruncateText>
             </Button>
           </DrawerFooter>
         </form>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { CaretRightIcon, TrashIcon } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -25,9 +26,10 @@ interface SidebarTreatmentPlanCardProps {
   treatmentPlanId: string;
   invoiceId: string | null;
   invoiceStatus: string | null;
+  paymentInvoice?: InvoiceListItem | null;
   onToggleCollapse: () => void;
   onCreateVisit: () => void;
-  onPayInvoice?: () => Promise<void>;
+  onPayInvoice?: (invoice: InvoiceListItem) => Promise<void> | void;
   onRequestDelete?: () => void;
   canDelete?: boolean;
   deleteTooltip?: string;
@@ -39,7 +41,7 @@ interface SidebarTreatmentPlanCardProps {
 export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
   const { i18n } = useTranslation();
   const cardDir = i18n.dir() as 'rtl' | 'ltr';
-  const canResolveInvoiceForPay = !!props.invoiceId;
+  const canResolveInvoiceForPay = !!props.paymentInvoice;
   const canPayTreatmentPlanFooter =
     props.canPayInvoice &&
     canResolveInvoiceForPay &&
@@ -132,7 +134,9 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
           payLabel={props.t('teethDiagram.payInvoice')}
           onPayInvoice={(event) => {
             event.stopPropagation();
-            void props.onPayInvoice?.();
+            if (props.paymentInvoice) {
+              void props.onPayInvoice?.(props.paymentInvoice);
+            }
           }}
         />
       </div>

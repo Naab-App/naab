@@ -1,4 +1,3 @@
-import { useCallback } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -10,7 +9,6 @@ interface ItemRowProps {
     item: CommandPaletteItem;
     label: string;
     onSelect: () => void;
-    onPointerMove?: () => void;
   };
 }
 
@@ -20,15 +18,10 @@ export function ItemRow(props: ItemRowProps) {
   const Icon = itemRow.item.icon;
   const ChevronIcon = direction === 'rtl' ? CaretLeftIcon : CaretRightIcon;
 
-  const handlePointerMove = useCallback(() => {
-    itemRow.onPointerMove?.();
-  }, [itemRow]);
-
   return (
     <Command.Item
       value={itemRow.item.id}
       onSelect={itemRow.onSelect}
-      onPointerMove={handlePointerMove}
       className="group flex items-center justify-between gap-x-3 rounded-lg px-3 py-3 text-md font-medium border border-transparent cursor-pointer data-[selected=true]:bg-secondary data-[selected=true]:border-[#0000000d]"
     >
       <span className="flex items-center gap-x-3 min-w-0">

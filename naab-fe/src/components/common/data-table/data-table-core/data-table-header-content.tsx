@@ -66,7 +66,7 @@ export function DataTableHeaderContent<TData>(
         alignClasses.justify
       )}
     >
-      {headerContent}
+      <TruncateText className="text-inherit">{headerContent}</TruncateText>
     </div>
   );
 }

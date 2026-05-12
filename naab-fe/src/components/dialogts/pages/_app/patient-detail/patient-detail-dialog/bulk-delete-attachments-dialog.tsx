@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
+import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog';
 import type { AttachmentsSectionHook } from '@/hooks/pages/_app/patient-detail/attachments-section';
 import type { PatientAttachmentsHook } from '@/hooks/pages/_app/patient-detail/patient-attachments';
 

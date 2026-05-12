@@ -23,6 +23,7 @@ interface PaymentHistoryRowProps {
   onRefund?: (paymentId: string) => void;
   onUpdateAmount?: (paymentId: string) => void;
   onPreviewReceipt?: (paymentId: string) => void;
+  onPreviewReceiptIntent?: (paymentId: string) => void;
   onHighlightHandled?: () => void;
 }
 
@@ -107,23 +108,35 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
     <Fragment>
       <TableRow className="border-b border-border-default/40 bg-background-surface/20">
         <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
-          {t('sales.table.paymentHistory.receipt')}
+          <TruncateText className="text-inherit">
+            {t('sales.table.paymentHistory.receipt')}
+          </TruncateText>
         </TableCell>
         <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
-          {t('sales.table.paymentHistory.date')}
+          <TruncateText className="text-inherit">
+            {t('sales.table.paymentHistory.date')}
+          </TruncateText>
         </TableCell>
         <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium max-w-48 min-w-0 overflow-hidden">
-          {t('sales.table.paymentHistory.paidBy')}
+          <TruncateText className="text-inherit">
+            {t('sales.table.paymentHistory.paidBy')}
+          </TruncateText>
         </TableCell>
         <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
-          {t('sales.table.paymentHistory.amount')}
+          <TruncateText className="text-inherit">
+            {t('sales.table.paymentHistory.amount')}
+          </TruncateText>
         </TableCell>
         <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
-          {t('sales.table.paymentHistory.method')}
+          <TruncateText className="text-inherit">
+            {t('sales.table.paymentHistory.method')}
+          </TruncateText>
         </TableCell>
         {hasActions && (
           <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
-            {t('sales.table.paymentHistory.actions')}
+            <TruncateText className="text-inherit">
+              {t('sales.table.paymentHistory.actions')}
+            </TruncateText>
           </TableCell>
         )}
         <TableCell className="text-xs py-2.5" colSpan={fillerColSpan} />
@@ -134,7 +147,9 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
             colSpan={props.colSpan}
             className="text-center text-[15px] py-3 text-text-secondary"
           >
-            {t('sales.table.paymentHistory.noPayments')}
+            <TruncateText>
+              {t('sales.table.paymentHistory.noPayments')}
+            </TruncateText>
           </TableCell>
         </TableRow>
       )}
@@ -165,10 +180,14 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
             )}
           >
             <TableCell className="text-[15px] py-3 text-text-secondary font-mono text-sm">
-              {payment.receiptNumber}
+              <TruncateText className="text-inherit">
+                {payment.receiptNumber}
+              </TruncateText>
             </TableCell>
             <TableCell className="text-[15px] py-3 text-text-primary">
-              {formatDateTime(i18n.language, payment.paymentDate)}
+              <TruncateText className="text-inherit">
+                {formatDateTime(i18n.language, payment.paymentDate)}
+              </TruncateText>
             </TableCell>
             <TableCell className="text-[15px] py-3 text-text-primary max-w-48 min-w-0 overflow-hidden">
               <TruncateText className="w-auto min-w-0 max-w-48">
@@ -176,18 +195,22 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
               </TruncateText>
             </TableCell>
             <TableCell className="text-[15px] py-3 text-text-primary font-medium">
-              {formatCurrency(payment.amount)}
+              <TruncateText className="text-inherit">
+                {formatCurrency(payment.amount)}
+              </TruncateText>
             </TableCell>
             <TableCell className="text-[15px] py-3">
               <span
                 className={cn(
-                  'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium',
+                  'inline-flex min-w-0 max-w-full items-center overflow-hidden rounded-md px-2 py-0.5 text-xs font-medium',
                   payment.isReadOnly
                     ? 'bg-success/10 text-success'
                     : 'bg-secondary/50 text-secondary-foreground'
                 )}
               >
-                {getPaymentMethodLabel(payment.paymentMethod)}
+                <TruncateText className="text-inherit">
+                  {getPaymentMethodLabel(payment.paymentMethod)}
+                </TruncateText>
               </span>
             </TableCell>
             {hasActions && (
@@ -198,6 +221,10 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
                       variant="ghost"
                       size="equal"
                       className="size-7 p-0 text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50"
+                      onFocus={() => props.onPreviewReceiptIntent?.(payment.id)}
+                      onMouseEnter={() =>
+                        props.onPreviewReceiptIntent?.(payment.id)
+                      }
                       onClick={(e) => {
                         e.stopPropagation();
                         props.onPreviewReceipt?.(payment.id);

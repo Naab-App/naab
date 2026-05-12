@@ -64,7 +64,7 @@ export function FieldSelect(props: FieldSelectProps) {
             <SelectItem key={field.id} value={field.id}>
               <div className="flex items-center gap-2">
                 <Icon className="size-4 text-text-tertiary shrink-0" />
-                <span>{field.label}</span>
+                <TruncateText>{field.label}</TruncateText>
               </div>
             </SelectItem>
           );

@@ -6,7 +6,7 @@ import {
   type DynamicTooltipProviderProps,
   DynamicTooltipTrigger,
   useOptionalDynamicTooltipHandleContext
-} from '@/components/common/dynamic-tooltip';
+} from '@/components/common/dynamic-tooltip-stable';
 import {
   LoadingSpinner,
   type LoadingSpinnerProps

@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react';
 import type { FilterOperator } from '@/@types/common/advanced-filters';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   Select,
   SelectContent,
@@ -46,7 +47,7 @@ export function OperatorSelect(props: OperatorSelectProps) {
         )}
       >
         <SelectValue placeholder={t('common.advancedFilter.operator')}>
-          {t(resolvedOperator.labelKey)}
+          <TruncateText>{t(resolvedOperator.labelKey)}</TruncateText>
         </SelectValue>
       </SelectTrigger>
       <SelectContent
@@ -55,7 +56,7 @@ export function OperatorSelect(props: OperatorSelectProps) {
       >
         {props.operators.map((operator) => (
           <SelectItem key={operator.value} value={operator.value}>
-            {t(operator.labelKey)}
+            <TruncateText>{t(operator.labelKey)}</TruncateText>
           </SelectItem>
         ))}
       </SelectContent>

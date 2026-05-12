@@ -1,6 +1,7 @@
 import { cpus } from 'node:os';
 import {
   buildBarrelExportTasks,
+  buildClassNameCompositionTasks,
   buildComponentPlacementTasks,
   buildDialogStructureTasks,
   buildEmptyFoldersTasks,
@@ -8,6 +9,7 @@ import {
   buildFileSizeComplexityTasks,
   buildI18nTasks,
   buildPrettierTasks,
+  buildSingleFileComponentFolderTasks,
   buildStructureTasks,
   buildTscTasks,
   buildUnusedAssetsTasks,
@@ -36,11 +38,14 @@ const structureTasks = buildStructureTasks(isCheck);
 const dialogStructureTasks = buildDialogStructureTasks(isCheck);
 const i18nTasks = buildI18nTasks(isCheck);
 const emptyFoldersTasks = buildEmptyFoldersTasks(isCheck);
+const singleFileComponentFolderTasks =
+  buildSingleFileComponentFolderTasks(isCheck);
 const unusedAssetsTasks = buildUnusedAssetsTasks(isCheck);
 const unusedComponentsTasks = buildUnusedComponentsTasks(isCheck);
 const componentPlacementTasks = buildComponentPlacementTasks(isCheck);
 const barrelExportTasks = buildBarrelExportTasks(isCheck);
 const fileSizeComplexityTasks = buildFileSizeComplexityTasks(isCheck);
+const classNameCompositionTasks = buildClassNameCompositionTasks(isCheck);
 
 const allTasks: Task[] = [
   ...eslintTasks,
@@ -50,11 +55,13 @@ const allTasks: Task[] = [
   ...dialogStructureTasks,
   ...i18nTasks,
   ...emptyFoldersTasks,
+  ...singleFileComponentFolderTasks,
   ...unusedAssetsTasks,
   ...unusedComponentsTasks,
   ...componentPlacementTasks,
   ...barrelExportTasks,
-  ...fileSizeComplexityTasks
+  ...fileSizeComplexityTasks,
+  ...classNameCompositionTasks
 ];
 
 printBanner({
@@ -71,11 +78,19 @@ printBanner({
     { name: 'dialog-structure', count: dialogStructureTasks.length },
     { name: 'i18n', count: i18nTasks.length },
     { name: 'empty-folders', count: emptyFoldersTasks.length },
+    {
+      name: 'single-file-component-folders',
+      count: singleFileComponentFolderTasks.length
+    },
     { name: 'unused-assets', count: unusedAssetsTasks.length },
     { name: 'unused-components', count: unusedComponentsTasks.length },
     { name: 'component-placement', count: componentPlacementTasks.length },
     { name: 'barrel-exports', count: barrelExportTasks.length },
-    { name: 'file-size-complexity', count: fileSizeComplexityTasks.length }
+    { name: 'file-size-complexity', count: fileSizeComplexityTasks.length },
+    {
+      name: 'class-name-composition',
+      count: classNameCompositionTasks.length
+    }
   ]
 });
 

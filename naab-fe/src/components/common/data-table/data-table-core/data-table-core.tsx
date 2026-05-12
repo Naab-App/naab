@@ -1,5 +1,5 @@
-import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
-import { Fragment, useEffect, useMemo, useRef } from 'react';
+import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react';
+import { Fragment, memo, useEffect, useMemo, useRef } from 'react';
 import type {
   DataTableCoreProps as DataTableCorePropsType,
   RowRenderModel
@@ -30,6 +30,7 @@ import { DataTableHeaderContent } from './data-table-header-content';
 import { DraggableTableHeader } from './draggable-table-header';
 import { DataTableRowActionsCell } from '@/components/common/data-table/data-table-row-actions-cell/data-table-row-actions-cell';
 import { DataTableRowContextMenuItems } from '@/components/common/data-table/data-table-row-actions-cell/data-table-row-context-menu-items';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   ContextMenu,
@@ -67,7 +68,25 @@ const DEFAULT_HIGHLIGHTED_ROW_CLASS_NAME =
 const DATA_TABLE_SELECTION_COL_CLASS = 'data-table-selection-col';
 const DATA_TABLE_SELECTION_CELL_CLASS = 'data-table-selection-cell';
 
-export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
+function isPrimitiveTextNode(content: ReactNode): content is string | number {
+  return typeof content === 'string' || typeof content === 'number';
+}
+
+function renderTruncatedDataTableText(content: ReactNode): ReactNode {
+  if (isPrimitiveTextNode(content)) {
+    return <TruncateText className="text-inherit">{content}</TruncateText>;
+  }
+
+  if (Array.isArray(content)) {
+    return content.map((child, index) => (
+      <Fragment key={index}>{renderTruncatedDataTableText(child)}</Fragment>
+    ));
+  }
+
+  return content;
+}
+
+function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
   const mouseImmediatePress = useMouseImmediatePress();
   const permissions = usePermissions();
   const table = props.dataTable.table;
@@ -455,7 +474,12 @@ export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
                         actions={rowModel.rowActionItems}
                       />
                     ) : (
-                      flexRender(cell.column.columnDef.cell, cell.getContext())
+                      renderTruncatedDataTableText(
+                        flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext()
+                        )
+                      )
                     );
 
                   return (
@@ -514,9 +538,17 @@ export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
                       <labels.icon className="size-5" />
                     </EmptyMedia>
                   )}
-                  <EmptyTitle>{labels.title}</EmptyTitle>
+                  <EmptyTitle>
+                    <TruncateText className="text-inherit">
+                      {labels.title}
+                    </TruncateText>
+                  </EmptyTitle>
                   {labels.description && (
-                    <EmptyDescription>{labels.description}</EmptyDescription>
+                    <EmptyDescription>
+                      <TruncateText className="text-inherit">
+                        {labels.description}
+                      </TruncateText>
+                    </EmptyDescription>
                   )}
                 </EmptyHeader>
               </Empty>
@@ -549,3 +581,48 @@ export function DataTableCore<TData>(props: DataTableCorePropsType<TData>) {
     </DndContext>
   );
 }
+
+function areDataTableCorePropsEqual<TData>(
+  previous: DataTableCorePropsType<TData>,
+  next: DataTableCorePropsType<TData>
+): boolean {
+  return (
+    previous.dataTable.table === next.dataTable.table &&
+    previous.dataTable.tableRenderState === next.dataTable.tableRenderState &&
+    previous.containerClassName === next.containerClassName &&
+    previous.headerClassName === next.headerClassName &&
+    previous.headerRowClassName === next.headerRowClassName &&
+    previous.headerCellClassName === next.headerCellClassName &&
+    previous.labels === next.labels &&
+    previous.isSourceEmpty === next.isSourceEmpty &&
+    previous.emptyTitle === next.emptyTitle &&
+    previous.emptyDescription === next.emptyDescription &&
+    previous.criteriaEmptyTitle === next.criteriaEmptyTitle &&
+    previous.criteriaEmptyDescription === next.criteriaEmptyDescription &&
+    previous.emptyIcon === next.emptyIcon &&
+    previous.onRowClick === next.onRowClick &&
+    previous.isRowClickable === next.isRowClickable &&
+    previous.shouldIgnoreRowClick === next.shouldIgnoreRowClick &&
+    previous.getRowClassName === next.getRowClassName &&
+    previous.isRowExpanded === next.isRowExpanded &&
+    previous.canExpand === next.canExpand &&
+    previous.renderExpandedRow === next.renderExpandedRow &&
+    previous.onRowHover === next.onRowHover &&
+    previous.onColumnReorder === next.onColumnReorder &&
+    previous.selection === next.selection &&
+    previous.rowActions === next.rowActions &&
+    previous.hideEmptyState === next.hideEmptyState &&
+    previous.suppressRowInteractions === next.suppressRowInteractions &&
+    previous.highlightedRowId === next.highlightedRowId &&
+    previous.highlightedRowClassName === next.highlightedRowClassName &&
+    previous.suppressHighlightedRowTransition ===
+      next.suppressHighlightedRowTransition &&
+    previous.highlightVersion === next.highlightVersion &&
+    previous.getRowId === next.getRowId
+  );
+}
+
+export const DataTableCore = memo(
+  DataTableCoreComponent,
+  areDataTableCorePropsEqual
+) as typeof DataTableCoreComponent;

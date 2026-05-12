@@ -47,16 +47,18 @@ async function listVisiblePrescriptions(ctx: ClinicQueryCtx) {
     .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
     .collect();
 
-  return prescriptions.filter((prescription) => {
-    if (prescription.deletedAt !== undefined) {
-      return false;
-    }
-    if (scope === 'all') {
-      return true;
-    }
+  return prescriptions
+    .filter((prescription) => {
+      if (prescription.deletedAt !== undefined) {
+        return false;
+      }
+      if (scope === 'all') {
+        return true;
+      }
 
-    return ctx.dentistId !== null && prescription.dentistId === ctx.dentistId;
-  });
+      return ctx.dentistId !== null && prescription.dentistId === ctx.dentistId;
+    })
+    .sort((left, right) => right.createdAt - left.createdAt);
 }
 
 function matchesPrescriptionSearch(

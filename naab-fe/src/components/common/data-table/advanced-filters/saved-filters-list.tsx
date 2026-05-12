@@ -10,7 +10,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
-import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
+import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog';
 import {
   Empty,
   EmptyDescription,
@@ -149,7 +149,9 @@ export function SavedFiltersList(props: SavedFiltersListProps) {
             <FunnelIcon weight="duotone" />
           </EmptyMedia>
           <EmptyDescription>
-            {t('common.advancedFilter.noSavedFilters')}
+            <TruncateText>
+              {t('common.advancedFilter.noSavedFilters')}
+            </TruncateText>
           </EmptyDescription>
         </EmptyHeader>
       </Empty>
@@ -160,9 +162,12 @@ export function SavedFiltersList(props: SavedFiltersListProps) {
     <>
       <div className="flex min-w-sm flex-col">
         <div className="px-4 pb-2 pt-3.5">
-          <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
+          <TruncateText
+            as="p"
+            className="text-xs font-medium uppercase tracking-wide text-text-tertiary"
+          >
             {t('common.advancedFilter.savedFilters')}
-          </p>
+          </TruncateText>
         </div>
         <ScrollArea className="max-h-64">
           <div className="grid grid-cols-2 gap-2 px-4 pb-4">

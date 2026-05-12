@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePermissions } from '@/hooks/common/permissions';
 import type {
   PatientAttachment,
@@ -18,6 +18,9 @@ export function useAttachmentsSection(props: AttachmentsSectionPropsHook) {
   const canView = isPermissionsReady;
   const canUpload = isPermissionsReady;
   const canDelete = isPermissionsReady;
+  const attachments = props.patientAttachments.attachments;
+  const bulkDeleteAttachments = props.patientAttachments.bulkDeleteAttachments;
+  const handlePreviewPdf = props.patientAttachments.handlePreviewPdf;
 
   const [selectedImageAttachmentIds, setSelectedImageAttachmentIds] = useState<
     Set<string>
@@ -34,9 +37,7 @@ export function useAttachmentsSection(props: AttachmentsSectionPropsHook) {
   }, [props.patientId]);
 
   useEffect(() => {
-    const existingIds = new Set(
-      props.patientAttachments.attachments.map((a) => a.id)
-    );
+    const existingIds = new Set(attachments.map((a) => a.id));
     setSelectedImageAttachmentIds((prev) => {
       let changed = false;
       const next = new Set<string>();
@@ -50,64 +51,62 @@ export function useAttachmentsSection(props: AttachmentsSectionPropsHook) {
 
       return changed ? next : prev;
     });
-  }, [props.patientAttachments.attachments]);
+  }, [attachments]);
 
   const selectedImageAttachmentCount = selectedImageAttachmentIds.size;
 
-  const handleAttachmentClick = (
-    attachment: PatientAttachment,
-    event: { shiftKey: boolean }
-  ) => {
-    if (
-      event.shiftKey &&
-      (attachment.type === 'image' || attachment.type === 'xray')
-    ) {
-      setSelectedImageAttachmentIds((prev) => {
-        const next = new Set(prev);
-        if (next.has(attachment.id)) {
-          next.delete(attachment.id);
-        } else {
-          next.add(attachment.id);
-        }
+  const handleAttachmentClick = useCallback(
+    (attachment: PatientAttachment, event: { shiftKey: boolean }) => {
+      if (
+        event.shiftKey &&
+        (attachment.type === 'image' || attachment.type === 'xray')
+      ) {
+        setSelectedImageAttachmentIds((prev) => {
+          const next = new Set(prev);
+          if (next.has(attachment.id)) {
+            next.delete(attachment.id);
+          } else {
+            next.add(attachment.id);
+          }
 
-        return next;
-      });
+          return next;
+        });
 
-      return;
-    }
+        return;
+      }
 
-    if (attachment.type === 'image' || attachment.type === 'xray') {
-      setSelectedImage(attachment);
-      setImageDialogOpen(true);
+      if (attachment.type === 'image' || attachment.type === 'xray') {
+        setSelectedImage(attachment);
+        setImageDialogOpen(true);
 
-      return;
-    }
+        return;
+      }
 
-    if (isPdfFile(attachment.name, attachment.contentType)) {
-      void props.patientAttachments.handlePreviewPdf(attachment);
-    }
-  };
+      if (isPdfFile(attachment.name, attachment.contentType)) {
+        void handlePreviewPdf(attachment);
+      }
+    },
+    [handlePreviewPdf]
+  );
 
-  const handleDialogClose = (open: boolean) => {
+  const handleDialogClose = useCallback((open: boolean) => {
     setImageDialogOpen(open);
     if (!open) {
       setTimeout(() => setSelectedImage(null), 200);
     }
-  };
+  }, []);
 
-  const requestBulkDelete = () => {
+  const requestBulkDelete = useCallback(() => {
     if (selectedImageAttachmentCount === 0) return;
     setBulkDeleteDialogOpen(true);
-  };
+  }, [selectedImageAttachmentCount]);
 
-  const cancelBulkDelete = () => {
+  const cancelBulkDelete = useCallback(() => {
     setBulkDeleteDialogOpen(false);
-  };
+  }, []);
 
-  const confirmBulkDelete = () => {
-    const existingIds = new Set(
-      props.patientAttachments.attachments.map((a) => a.id)
-    );
+  const confirmBulkDelete = useCallback(() => {
+    const existingIds = new Set(attachments.map((a) => a.id));
     const ids = [...selectedImageAttachmentIds].filter((id) =>
       existingIds.has(id)
     );
@@ -117,38 +116,60 @@ export function useAttachmentsSection(props: AttachmentsSectionPropsHook) {
 
       return;
     }
-    props.patientAttachments.bulkDeleteAttachments(ids, {
+    bulkDeleteAttachments(ids, {
       onSuccess: () => {
         setBulkDeleteDialogOpen(false);
         setSelectedImageAttachmentIds(new Set());
       }
     });
-  };
+  }, [attachments, bulkDeleteAttachments, selectedImageAttachmentIds]);
 
-  const isAttachmentSelected = (attachmentId: string) =>
-    selectedImageAttachmentIds.has(attachmentId);
+  const isAttachmentSelected = useCallback(
+    (attachmentId: string) => selectedImageAttachmentIds.has(attachmentId),
+    [selectedImageAttachmentIds]
+  );
 
   const isStorageFull = false;
   const storageMessage = undefined;
-  const hasAttachments = props.patientAttachments.attachments.length > 0;
+  const hasAttachments = attachments.length > 0;
 
-  return {
-    canView,
-    canUpload,
-    canDelete,
-    selectedImage,
-    imageDialogOpen,
-    handleAttachmentClick,
-    handleDialogClose,
-    isStorageFull,
-    storageMessage,
-    hasAttachments,
-    selectedImageAttachmentCount,
-    hasSelectedImageAttachments: selectedImageAttachmentCount > 0,
-    isAttachmentSelected,
-    bulkDeleteDialogOpen,
-    requestBulkDelete,
-    cancelBulkDelete,
-    confirmBulkDelete
-  };
+  return useMemo(
+    () => ({
+      canView,
+      canUpload,
+      canDelete,
+      selectedImage,
+      imageDialogOpen,
+      handleAttachmentClick,
+      handleDialogClose,
+      isStorageFull,
+      storageMessage,
+      hasAttachments,
+      selectedImageAttachmentCount,
+      hasSelectedImageAttachments: selectedImageAttachmentCount > 0,
+      isAttachmentSelected,
+      bulkDeleteDialogOpen,
+      requestBulkDelete,
+      cancelBulkDelete,
+      confirmBulkDelete
+    }),
+    [
+      bulkDeleteDialogOpen,
+      canDelete,
+      canUpload,
+      canView,
+      cancelBulkDelete,
+      confirmBulkDelete,
+      handleAttachmentClick,
+      handleDialogClose,
+      hasAttachments,
+      imageDialogOpen,
+      isAttachmentSelected,
+      isStorageFull,
+      requestBulkDelete,
+      selectedImage,
+      selectedImageAttachmentCount,
+      storageMessage
+    ]
+  );
 }

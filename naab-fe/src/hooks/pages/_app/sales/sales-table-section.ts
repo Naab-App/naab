@@ -13,6 +13,7 @@ import { usePaymentDetailsDialog } from '@/hooks/pages/_app/sales/payment-detail
 import { openPaymentDialogForSalesInvoice } from '@/hooks/pages/_app/sales/payment-dialog';
 import { useSalesPage } from '@/hooks/pages/_app/sales/sales-page';
 import { cn } from '@/utils/common/cn';
+import { warmInvoicePreview } from '@/utils/pages/_app/sales/download-invoice';
 
 interface SalesTableSectionPropsHook {
   onOpenExportDialog?: () => void;
@@ -52,10 +53,11 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
     []
   );
 
-  const handleRowHover = useCallback(
-    (_invoice: InvoiceListItem) => undefined,
-    []
-  );
+  const handleRowHover = useCallback((invoice: InvoiceListItem) => {
+    if ((invoice.treatments?.length ?? 0) > 0) {
+      warmInvoicePreview(invoice);
+    }
+  }, []);
 
   const shouldIgnoreInvoiceRowClick = useCallback(
     (

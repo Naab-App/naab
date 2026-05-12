@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
-import { MedicinesTable } from '@/components/pages/_app/medicines/medicines-table';
+import { MedicinesTable } from '@/components/pages/_app/medicines-table';
 import { useMedicinesPage } from '@/hooks/pages/_app/medicines-page';
 
 const loadMedicineDialogModule = () =>

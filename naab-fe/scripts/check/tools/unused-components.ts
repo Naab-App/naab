@@ -8,11 +8,16 @@ interface UnusedComponent {
 }
 
 interface ComponentReport {
-  entrypoints?: string[];
+  totalFiles?: number;
+  totalComponents?: number;
+  usageRootCount?: number;
+  usageRoots?: string[];
+  unresolvedDynamicImporters?: string[];
   unused?: UnusedComponent[];
 }
 
 const MAX_REFERENCE_ROWS = 10;
+const MAX_UNUSED_ROWS = 20;
 const verbose = process.argv.includes('--verbose');
 const reportOnly = process.argv.includes('--report-only');
 
@@ -48,7 +53,10 @@ try {
 }
 
 const unused = report.unused ?? [];
-const entrypoints = report.entrypoints ?? [];
+const usageRootCount = report.usageRootCount ?? report.usageRoots?.length ?? 0;
+const totalFiles = report.totalFiles ?? 0;
+const totalComponents = report.totalComponents ?? 0;
+const unresolvedDynamicImporters = report.unresolvedDynamicImporters ?? [];
 const byKind = groupCounts(unused.map((item) => item.kind));
 const withDeadRefs = unused
   .filter((item) => item.deadIncoming.length > 0)
@@ -58,14 +66,17 @@ const withDeadRefs = unused
       left.file.localeCompare(right.file)
   );
 
-console.log(`Entrypoints: ${entrypoints.join(', ') || '(none)'}`);
 console.log(
-  `Unreachable component files: ${unused.length} across ${byKind.size} ${pluralize(byKind.size, 'kind')}`
+  `Scanned ${totalFiles} source files | ${totalComponents} component files`
+);
+console.log(`Usage roots: ${usageRootCount} non-component source files`);
+console.log(
+  `Unused component files: ${unused.length} across ${byKind.size} ${pluralize(byKind.size, 'kind')}`
 );
 
 if (unused.length === 0) {
   console.log();
-  console.log('No unreachable component files found.');
+  console.log('No unused component files found.');
   process.exit(0);
 }
 
@@ -83,27 +94,50 @@ if (withDeadRefs.length > 0) {
   }
 }
 
-if (verbose) {
-  console.log();
-  console.log('Unreachable component files under src/components:');
-  for (const item of unused) {
-    const deadRefs =
-      item.deadIncoming.length > 0
-        ? ` (${item.deadIncoming.length} dead ${pluralize(item.deadIncoming.length, 'ref')})`
-        : '';
-    console.log(`- ${item.file} [${item.kind}]${deadRefs}`);
-  }
-} else {
-  console.log();
+const visibleUnused = verbose ? unused : unused.slice(0, MAX_UNUSED_ROWS);
+
+console.log();
+console.log(
+  verbose
+    ? 'Unused component files under src/components:'
+    : `Unused component files (${visibleUnused.length} of ${unused.length}):`
+);
+for (const item of visibleUnused) {
+  const deadRefs =
+    item.deadIncoming.length > 0
+      ? ` (${item.deadIncoming.length} dead ${pluralize(item.deadIncoming.length, 'ref')})`
+      : '';
+  console.log(`- ${item.file} [${item.kind}]${deadRefs}`);
+}
+
+if (!verbose && unused.length > MAX_UNUSED_ROWS) {
+  console.log(
+    `... ${unused.length - MAX_UNUSED_ROWS} more ${pluralize(
+      unused.length - MAX_UNUSED_ROWS,
+      'file'
+    )}`
+  );
   console.log(
     'Run "bun run scripts/check/tools/unused-components.ts --verbose" for the full file list.'
   );
 }
 
+if (unresolvedDynamicImporters.length > 0) {
+  console.log();
+  console.log(
+    `Non-literal dynamic import sites observed: ${unresolvedDynamicImporters.length}`
+  );
+  if (verbose) {
+    for (const importer of unresolvedDynamicImporters) {
+      console.log(`- ${importer}`);
+    }
+  }
+}
+
 if (reportOnly) {
   console.log();
   console.log(
-    'Report-only mode: unreachable components do not fail the aggregate check.'
+    'Report-only mode: unused components do not fail the aggregate check.'
   );
 }
 

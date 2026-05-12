@@ -310,7 +310,7 @@ const assets: AssetCandidate[] = assetFiles.map(({ file, scope }) => {
     throw new Error(`Could not categorize asset: ${file}`);
   }
   const posix = toPosix(file);
-  const isMockup = /\/(waitlist|mockup)/i.test(posix);
+  const isMockup = /\/mockup/i.test(posix);
   const needles = buildPathNeedles(file, scope);
   return {
     file,
@@ -388,9 +388,7 @@ if (options.json) {
 
   const mockupAssets = unused.filter((asset) => asset.isMockup);
   if (mockupAssets.length > 0) {
-    console.log(
-      `  - waitlist/dashboard mock assets: ${mockupAssets.length} dead`
-    );
+    console.log(`  - mock assets: ${mockupAssets.length} dead`);
   }
 
   if (unused.length === 0) {

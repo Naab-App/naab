@@ -162,7 +162,9 @@ export default defineConfig(({ mode }) => {
       alias: [
         {
           find: '@convex-be',
-          replacement: fileURLToPath(new URL('./convex', import.meta.url))
+          replacement: fileURLToPath(
+            new URL('./convex-dist/convex', import.meta.url)
+          )
         },
         {
           find: /^sonner$/,

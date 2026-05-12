@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
-import { FamiliesTable } from '@/components/pages/_app/families/families-table';
+import { FamiliesTable } from '@/components/pages/_app/families-table';
 import { useFamiliesPage } from '@/hooks/pages/_app/families-page';
 
 const loadFamilyDialogModule = () =>

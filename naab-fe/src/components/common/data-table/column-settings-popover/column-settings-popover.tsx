@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react';
 import { SlidersHorizontalIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { ColumnSettingsContent } from './column-settings-content';
+import { TruncateText } from '@/components/common/truncate-text';
 import { useInDrawer } from '@/components/ui/drawer';
 import { useDynamicPopoverTrigger } from '@/components/ui/dynamic-popover';
 import { IconButton } from '@/components/ui/icon-button';
@@ -18,9 +19,12 @@ function ColumnSettingsPopoverHeader() {
 
   return (
     <div className="md:hidden px-4 py-3 border-b border-border-default">
-      <span className="text-base font-semibold text-text-primary">
+      <TruncateText
+        as="span"
+        className="text-base font-semibold text-text-primary"
+      >
         {t('common.dataTable.columnSettings')}
-      </span>
+      </TruncateText>
     </div>
   );
 }

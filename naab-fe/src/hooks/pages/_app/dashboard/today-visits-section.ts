@@ -48,18 +48,15 @@ function convexTodayRowToVisitResponse(
 ): VisitResponse {
   const scheduledAt = toIso(row.scheduledAt);
   const endTimeIso = toIso(row.endTime);
-  const patientArrivedAt = toIso(row.patientArrivedAt);
+  const patientArrived = row.patientArrived ?? row.patientArrivedAt !== null;
   const scheduledDate = scheduledAt
     ? new Date(scheduledAt)
     : new Date(row.scheduledAt);
   const endDate = endTimeIso ? new Date(endTimeIso) : null;
-  const patientArrivedDate = patientArrivedAt
-    ? new Date(patientArrivedAt)
-    : null;
   const lateByMinutes = computeVisitLateByMinutes(
     row.status,
     scheduledDate,
-    patientArrivedDate,
+    patientArrived,
     new Date(nowMs),
     endDate
   );
@@ -81,7 +78,8 @@ function convexTodayRowToVisitResponse(
     endTime: endTimeIso,
     checkedInAt: null,
     completedAt: null,
-    patientArrivedAt,
+    patientArrived,
+    patientArrivedAt: null,
     lateByMinutes,
     cancellationReason: null,
     totalPrice: row.totalPrice,
@@ -166,8 +164,8 @@ export interface TodayVisit {
 
 function mapVisitToCalendarEvent(visit: TodayVisit): CalendarEvent {
   const raw = visit.raw;
-  const hasPatientArrived = !!raw.patientArrivedAt;
-  const late = !hasPatientArrived && isVisitLate(raw.lateByMinutes);
+  const patientArrived = raw.patientArrived ?? !!raw.patientArrivedAt;
+  const late = !patientArrived && isVisitLate(raw.lateByMinutes);
 
   return {
     id: visit.id,
@@ -178,7 +176,7 @@ function mapVisitToCalendarEvent(visit: TodayVisit): CalendarEvent {
     color: mapVisitCalendarColor(
       raw.status,
       raw.lateByMinutes ?? null,
-      raw.patientArrivedAt ?? null
+      patientArrived
     ),
     description: visit.treatment,
     user: {
@@ -194,6 +192,7 @@ function mapVisitToCalendarEvent(visit: TodayVisit): CalendarEvent {
     isReadOnly: visit.isReadOnly,
     isLate: late,
     lateByMinutes: raw.lateByMinutes ?? null,
+    patientArrived,
     patientArrivedAt: raw.patientArrivedAt ?? null,
     status: visit.status
   };
@@ -343,7 +342,7 @@ export function useTodayVisitsSection() {
           visitId: visit.id,
           patientId: visit.patientId,
           body: {
-            patientArrivedAt: patientArrived ? new Date().toISOString() : null
+            patientArrived
           }
         },
         {

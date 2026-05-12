@@ -7,7 +7,10 @@ import type {
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { addMinutes, format, isAfter, parseISO, startOfDay } from 'date-fns';
 import { FALLBACK_VISIT_END_DURATION_MINUTES } from '@/constants/pages/_app/visits';
-import { isVisitLate } from '@/utils/common/visit-status';
+import {
+  computeVisitLateByMinutes,
+  isVisitLate
+} from '@/utils/common/visit-status';
 
 type ApiVisit = VisitListResponse['data'][number];
 
@@ -122,7 +125,15 @@ function transformApiVisit(
     ? (branchNameMap.get(visit.branchId) ?? '')
     : '';
 
-  const isLate = !visit.patientArrivedAt && isVisitLate(visit.lateByMinutes);
+  const patientArrived = visit.patientArrived ?? !!visit.patientArrivedAt;
+  const lateByMinutes = computeVisitLateByMinutes(
+    visit.status,
+    startTime,
+    patientArrived,
+    new Date(),
+    endTime
+  );
+  const isLate = !patientArrived && isVisitLate(lateByMinutes);
   const displayStatus = visit.status;
 
   return {

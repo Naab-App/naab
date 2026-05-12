@@ -1,4 +1,9 @@
 import { api as convexApi } from '@/lib/convex/api';
+import {
+  applyOptimisticAllergyUpdate,
+  replaceOptimisticAllergyUpdate,
+  syncAllergyToCache
+} from '@/lib/convex/data/allergies/optimistics';
 import { queries as allergyQueries } from '@/lib/convex/data/allergies/queries';
 import type {
   AllergiesQueryOptions,
@@ -17,10 +22,14 @@ import type {
 } from '@/lib/convex/data/allergies/types';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
+  applyOptimisticPatientAllergiesUpdate,
+  syncPatientAllergiesToCache
+} from '@/lib/convex/data/patients/optimistics';
+import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export const hooks = {
   useGetAllergy: (allergyId: string, options?: AllergiesQueryOptions) => {
@@ -86,15 +95,36 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const updateAllergy = useConvexMutation(convexApi.allergies.update);
 
     return useConvexMutationRequest({
-      mutation: ({ allergyId, body }) =>
-        updateAllergy({
+      mutation: async ({ allergyId, body }) => {
+        const optimisticAllergy = applyOptimisticAllergyUpdate(
+          queryClient,
           allergyId,
-          ...body
-        }),
-      ...options
+          body
+        );
+
+        try {
+          const data = await updateAllergy({
+            allergyId,
+            ...body
+          });
+          replaceOptimisticAllergyUpdate(queryClient, optimisticAllergy, data);
+
+          return data;
+        } catch (error) {
+          optimisticAllergy.rollback();
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncAllergyToCache(queryClient, data);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -134,17 +164,38 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const setPatientAllergies = useConvexMutation(
       convexApi.patientAllergies.setForPatient
     );
 
     return useConvexMutationRequest({
-      mutation: ({ patientId, body }) =>
-        setPatientAllergies({
+      mutation: async ({ patientId, body }) => {
+        const rollbackOptimisticUpdate = applyOptimisticPatientAllergiesUpdate(
+          queryClient,
           patientId,
-          ...body
-        }),
-      ...options
+          body
+        );
+
+        try {
+          return await setPatientAllergies({
+            patientId,
+            ...body
+          });
+        } catch (error) {
+          rollbackOptimisticUpdate?.();
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncPatientAllergiesToCache(
+          queryClient,
+          variables.patientId,
+          data.data
+        );
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 

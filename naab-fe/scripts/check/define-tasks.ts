@@ -152,6 +152,25 @@ export function buildEmptyFoldersTasks(isCheck: boolean): Task[] {
   ];
 }
 
+export function buildSingleFileComponentFolderTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
+  return [
+    {
+      label: 'single-file-component-folders',
+      cmd: [
+        'bun',
+        'run',
+        'scripts/check/tools/single-file-component-folders.ts'
+      ],
+      color: COLORS.cyan,
+      group: 'single-file-component-folders'
+    }
+  ];
+}
+
 export function buildUnusedAssetsTasks(isCheck: boolean): Task[] {
   if (!isCheck) {
     return [];
@@ -187,7 +206,8 @@ export function buildUnusedComponentsTasks(isCheck: boolean): Task[] {
         '--report-only'
       ],
       color: COLORS.cyan,
-      group: 'unused-components'
+      group: 'unused-components',
+      showOutputAlways: true
     }
   ];
 }
@@ -244,6 +264,27 @@ export function buildFileSizeComplexityTasks(isCheck: boolean): Task[] {
       ],
       color: COLORS.cyan,
       group: 'file-size-complexity'
+    }
+  ];
+}
+
+export function buildClassNameCompositionTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
+  return [
+    {
+      label: 'class-name-composition',
+      cmd: [
+        'bun',
+        'run',
+        'scripts/check/tools/class-name-composition.ts',
+        '--report-only'
+      ],
+      color: COLORS.cyan,
+      group: 'class-name-composition',
+      showOutputAlways: true
     }
   ];
 }

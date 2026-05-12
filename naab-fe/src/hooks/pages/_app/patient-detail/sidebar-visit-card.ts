@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import type { VisitResponse } from '@/lib/convex/data/visits';
 import { addMinutes } from 'date-fns';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
@@ -112,13 +113,21 @@ interface SidebarVisitCardPropsHook {
   branches: TeethDiagramHook['branchOptions'];
   stockItems: VisitStockItem[];
   onUpdateVisit: TeethDiagramHook['updateVisit'];
-  onPayInvoice?: () => Promise<void>;
+  onPayInvoice?: (invoice: InvoiceListItem) => Promise<void> | void;
+  paymentInvoice?: InvoiceListItem | null;
   useVisits?: boolean;
 }
 
 export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
-  const { visit, dentists, branches, stockItems, onUpdateVisit, onPayInvoice } =
-    props;
+  const {
+    visit,
+    dentists,
+    branches,
+    stockItems,
+    onUpdateVisit,
+    onPayInvoice,
+    paymentInvoice
+  } = props;
   const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
 
   const canMutateAssignments =
@@ -229,7 +238,7 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
   const isInvoicePaid = visit.invoiceStatus === 'paid';
   const hasZeroPrice = visit.totalPrice === 0;
   const canPayInvoice =
-    !!visit.invoiceId &&
+    !!paymentInvoice &&
     !isInvoicePaid &&
     !isTemp &&
     !hasZeroPrice &&
@@ -316,18 +325,23 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
   const handlePayInvoice = useCallback(
     async (event: React.MouseEvent<HTMLButtonElement>) => {
       event.stopPropagation();
-      if (!canPayInvoice || !onPayInvoice || isPayingInvoiceRef.current) {
+      if (
+        !canPayInvoice ||
+        !onPayInvoice ||
+        !paymentInvoice ||
+        isPayingInvoiceRef.current
+      ) {
         return;
       }
 
       isPayingInvoiceRef.current = true;
       try {
-        await onPayInvoice();
+        await onPayInvoice(paymentInvoice);
       } finally {
         isPayingInvoiceRef.current = false;
       }
     },
-    [canPayInvoice, onPayInvoice]
+    [canPayInvoice, onPayInvoice, paymentInvoice]
   );
 
   return {

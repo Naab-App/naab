@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { QuickActions } from '@/components/common/quick-actions/quick-actions';
+import { QuickActions } from '@/components/common/quick-actions';
 import { cn } from '@/utils/common/cn';
 
 interface BlockingOverlayShellProps {

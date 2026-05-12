@@ -32,6 +32,7 @@ import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
 
 export const Route = createFileRoute('/_app')({
   staleTime: STALE_TIME.DEFAULT,
+  errorComponent: false,
   beforeLoad: async ({ context }) => {
     await guardProtectedAppRoute();
     void warmAppShellData(context.queryClient);

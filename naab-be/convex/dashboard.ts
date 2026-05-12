@@ -72,9 +72,7 @@ async function collectClinicPaymentsInPaidAtBounds(
 
   return ctx.db
     .query("payments")
-    .withIndex("by_clinic_paid_at", (q) =>
-      q.eq("clinicId", ctx.clinicId),
-    )
+    .withIndex("by_clinic_paid_at", (q) => q.eq("clinicId", ctx.clinicId))
     .collect();
 }
 
@@ -202,9 +200,7 @@ export const getSalesStats = activeClinicQuery({
         totalUnpaidAll += Math.max(invoice.totalAmount - invoice.paidAmount, 0);
       }
 
-      const invoiceIdSet = new Set(
-        liveInvoices.map((invoice) => invoice._id),
-      );
+      const invoiceIdSet = new Set(liveInvoices.map((invoice) => invoice._id));
       const rangePayments = await collectClinicPaymentsInPaidAtBounds(
         ctx,
         startMs,
@@ -302,7 +298,7 @@ export const getPopularTreatments = activeClinicQuery({
     }
 
     const dentistId = ctx.dentistId;
-    if (dentistId === null || visitScopeFor(ctx) === 'none') {
+    if (dentistId === null || visitScopeFor(ctx) === "none") {
       return { data: [] as PopularTreatmentRow[] };
     }
 
@@ -393,7 +389,7 @@ export const getCashFlow = activeClinicQuery({
     if (
       periods.length === 0 ||
       dentistId === null ||
-      invoiceScopeFor(ctx) === 'none'
+      invoiceScopeFor(ctx) === "none"
     ) {
       return {
         data: periods.map((bucket) => ({
@@ -726,6 +722,7 @@ type TodayVisitRow = {
   status: ReturnType<typeof mapVisitStatus>;
   scheduledAt: number;
   endTime: number | null;
+  patientArrived: boolean;
   patientArrivedAt: number | null;
   title: string | null;
   notes: string | null;
@@ -773,7 +770,9 @@ async function hydrateTodayVisit(
     status: mapVisitStatus(visit),
     scheduledAt: visit.scheduledAt ?? 0,
     endTime: visit.endTime ?? null,
-    patientArrivedAt: visit.patientArrivedAt ?? null,
+    patientArrived:
+      visit.patientArrived ?? typeof visit.patientArrivedAt === "number",
+    patientArrivedAt: null,
     title: visit.title ?? null,
     notes: visit.notes ?? null,
     totalPrice: visit.totalPrice,

@@ -1,5 +1,6 @@
 import type { FilterConnector as FilterConnectorType } from '@/@types/common/advanced-filters';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,7 +26,7 @@ export function FilterConnector(props: FilterConnectorProps) {
   if (props.isFirst) {
     return (
       <span className="text-sm font-medium text-text-tertiary w-12 shrink-0 text-center whitespace-nowrap">
-        {t('common.advancedFilter.where')}
+        <TruncateText>{t('common.advancedFilter.where')}</TruncateText>
       </span>
     );
   }
@@ -33,7 +34,7 @@ export function FilterConnector(props: FilterConnectorProps) {
   if (!props.isEditable) {
     return (
       <span className="flex items-center justify-center gap-1.5 text-sm font-medium rounded-lg px-2.5 py-1 w-12 shrink-0 whitespace-nowrap text-text-secondary bg-background-elevated border border-border-default">
-        {connectorLabel}
+        <TruncateText>{connectorLabel}</TruncateText>
       </span>
     );
   }
@@ -46,14 +47,14 @@ export function FilterConnector(props: FilterConnectorProps) {
           'text-primary bg-primary/10 hover:bg-primary/15 transition-colors cursor-pointer'
         )}
       >
-        {connectorLabel}
+        <TruncateText>{connectorLabel}</TruncateText>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuItem onClick={() => props.onConnectorChange('and')}>
-          {t('common.advancedFilter.and')}
+          <TruncateText>{t('common.advancedFilter.and')}</TruncateText>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => props.onConnectorChange('or')}>
-          {t('common.advancedFilter.or')}
+          <TruncateText>{t('common.advancedFilter.or')}</TruncateText>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

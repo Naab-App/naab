@@ -6,6 +6,7 @@ import type {
 } from '@/@types/common/advanced-filters';
 import { useTranslation } from 'react-i18next';
 import { MultiSelectValue } from './multi-select-value';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -63,13 +64,13 @@ function EnumSingleSelectValue(props: EnumSingleSelectValueProps) {
         {...firstValueMark}
       >
         <SelectValue placeholder={t('common.advancedFilter.value')}>
-          {resolvedOption.label}
+          <TruncateText>{resolvedOption.label}</TruncateText>
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {props.options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
-            {option.label}
+            <TruncateText>{option.label}</TruncateText>
           </SelectItem>
         ))}
       </SelectContent>

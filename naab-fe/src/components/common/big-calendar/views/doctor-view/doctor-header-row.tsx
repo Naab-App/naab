@@ -58,9 +58,9 @@ export const DoctorHeaderRow = memo(function DoctorHeaderRow(
               <UserAvatar
                 name={doctor.name}
                 imageUrl={doctor.avatar}
+                color={doctor.color}
                 size="sm"
                 className="shrink-0"
-                style={{ backgroundColor: doctor.color }}
               />
               <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
                 <TruncateText

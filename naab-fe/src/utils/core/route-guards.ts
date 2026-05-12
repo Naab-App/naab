@@ -10,7 +10,6 @@ import { clinicFunctions } from '@/lib/convex/client-functions';
 import { redirect } from '@tanstack/react-router';
 import { type Route, getRouteType } from '@/constants/core/route-config';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
-import { hasWaitlistAdminBypass } from '@/utils/core/waitlist-admin-bypass';
 
 export type { SessionProperties } from '@/@types/core/utils/route-guards';
 
@@ -337,12 +336,6 @@ function guardConvexRoute(routePath: Route): void | Promise<void> {
           await redirectToConvexSetupEntry();
         }
       })();
-  }
-}
-
-export function guardWaitlistRoute(): void {
-  if (hasWaitlistAdminBypass()) {
-    throw redirect({ to: '/', replace: true });
   }
 }
 

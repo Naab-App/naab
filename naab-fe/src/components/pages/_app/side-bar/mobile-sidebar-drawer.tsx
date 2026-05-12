@@ -1,5 +1,5 @@
 import type { DynamicTooltipPositionSide } from '@/@types/pages/_app/side-bar/mobile-sidebar-drawer';
-import { DynamicTooltipProvider } from '@/components/common/dynamic-tooltip';
+import { DynamicTooltipProvider } from '@/components/common/dynamic-tooltip-stable';
 import { ClinicSwitcher } from '@/components/pages/_app/side-bar/clinic-switcher';
 import { NavigationLinks } from '@/components/pages/_app/side-bar/navigation-links/navigation-links';
 import { SideBarHeader } from '@/components/pages/_app/side-bar/sidebar-header';

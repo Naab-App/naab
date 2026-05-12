@@ -1,3 +1,0 @@
-export * from '@/components/dialogts/pages/_app/sales/payment-dialog';
-export * from '@/components/pages/_app/sales/sales-stats-section';
-export * from '@/components/pages/_app/sales/sales-table-section';

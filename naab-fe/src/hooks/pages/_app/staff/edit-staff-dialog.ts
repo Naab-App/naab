@@ -28,6 +28,7 @@ export interface EditStaffData {
   currentRole: StaffRole;
   isDentist: boolean;
   dentistId?: string;
+  color?: string | null;
 }
 
 interface EditStaffDialogPropsHook {
@@ -68,21 +69,17 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
   const promoteMember = dentistsHooks.usePromoteMember();
   const removeDentist = dentistsHooks.useDeleteDentist();
 
-  const isDentist = useMemo(() => {
-    if (!selectedStaff || !props.dentistsData?.data) return false;
-
-    return props.dentistsData.data.some(
-      (d) => d.userId === selectedStaff.userId
-    );
-  }, [selectedStaff, props.dentistsData]);
-
-  const dentistId = useMemo(() => {
+  const selectedDentist = useMemo(() => {
     if (!selectedStaff || !props.dentistsData?.data) return undefined;
 
     return props.dentistsData.data.find(
       (d) => d.userId === selectedStaff.userId
-    )?.id;
+    );
   }, [selectedStaff, props.dentistsData]);
+
+  const isDentist = !!selectedDentist;
+  const dentistId = selectedDentist?.id;
+  const dentistColor = selectedDentist?.color ?? selectedStaff?.color ?? null;
 
   const canToggleDentist = useMemo(() => {
     if (!selectedStaff) return false;
@@ -217,6 +214,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
     isCurrentUserSelected,
     isDentist,
     dentistId,
+    dentistColor,
     canToggleDentist,
     dentistToggleDisabledReason,
     showRemoveDentistConfirm,

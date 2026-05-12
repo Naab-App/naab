@@ -1,8 +1,8 @@
-import { memo } from 'react';
+import { type CSSProperties, memo, useMemo } from 'react';
 import { UserIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { UploadOverlay } from '@/components/common/upload-overlay/upload-overlay';
-import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
+import { UploadOverlay } from '@/components/common/upload-overlay';
+import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { useAvatarUpload } from '@/hooks/common/avatar-upload';
 import {
@@ -10,6 +10,7 @@ import {
   useCachedImageSrc
 } from '@/hooks/common/cached-image-src';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
+import { getContrastForeground } from '@/utils/common/apply-preferences';
 import { cn } from '@/utils/common/cn';
 
 interface AvatarUploadProps {
@@ -21,6 +22,7 @@ interface AvatarUploadProps {
   imageClassName?: string;
   fallbackClassName?: string;
   initialsClassName?: string;
+  color?: string | null;
   actionLabel?: string;
   accept?: string;
   disabled?: boolean;
@@ -61,6 +63,18 @@ export const AvatarUpload = memo(function AvatarUpload(
     keepPreviousWhileLoading: true
   });
   const triggerViaLabel = !!props.triggerViaLabel;
+  const avatarColor = props.color?.trim() || undefined;
+  const avatarForeground = avatarColor
+    ? getContrastForeground(avatarColor)
+    : undefined;
+  const avatarColorStyle = useMemo<CSSProperties | undefined>(() => {
+    if (!avatarColor) return undefined;
+
+    return {
+      backgroundColor: avatarColor,
+      color: avatarForeground
+    };
+  }, [avatarColor, avatarForeground]);
 
   return (
     <div
@@ -77,6 +91,7 @@ export const AvatarUpload = memo(function AvatarUpload(
             ? 'cursor-not-allowed opacity-70'
             : !triggerViaLabel && 'cursor-pointer'
         )}
+        style={avatarColorStyle}
         {...(triggerViaLabel
           ? {}
           : {
@@ -113,18 +128,32 @@ export const AvatarUpload = memo(function AvatarUpload(
                 'size-full flex items-center justify-center bg-primary/10',
                 props.fallbackClassName
               )}
+              style={avatarColorStyle}
             >
               {avatarUpload.initials ? (
                 <span
                   className={cn(
-                    'text-xl font-semibold text-primary',
+                    'text-xl font-semibold',
+                    avatarForeground ? 'text-inherit' : 'text-primary',
                     props.initialsClassName
                   )}
+                  style={
+                    avatarForeground ? { color: avatarForeground } : undefined
+                  }
                 >
                   {avatarUpload.initials}
                 </span>
               ) : (
-                <UserIcon className="size-8 text-primary" weight="duotone" />
+                <UserIcon
+                  className={cn(
+                    'size-8',
+                    avatarForeground ? 'text-inherit' : 'text-primary'
+                  )}
+                  style={
+                    avatarForeground ? { color: avatarForeground } : undefined
+                  }
+                  weight="duotone"
+                />
               )}
             </div>
           )}

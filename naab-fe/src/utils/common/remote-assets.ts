@@ -4,6 +4,10 @@ import type {
 } from '@/@types/common/utils/remote-assets';
 
 const remoteAssetBlobCache = new Map<string, Promise<Blob> | Blob>();
+const remoteAssetDataUriCache = new Map<
+  string,
+  Promise<string | null> | string | null
+>();
 
 function isDataOrBlobUrl(url: string): boolean {
   return url.startsWith('data:') || url.startsWith('blob:');
@@ -137,7 +141,13 @@ export function invalidateCachedRemoteAsset(
   _options?: RemoteAssetClientOptions
 ): void {
   if (shouldUseRemoteAssetQuery(url)) {
-    remoteAssetBlobCache.delete(normalizeRemoteAssetUrl(url));
+    const normalizedUrl = normalizeRemoteAssetUrl(url);
+    remoteAssetBlobCache.delete(normalizedUrl);
+    for (const key of remoteAssetDataUriCache.keys()) {
+      if (key.startsWith(`${normalizedUrl}|`)) {
+        remoteAssetDataUriCache.delete(key);
+      }
+    }
   }
 }
 
@@ -222,14 +232,55 @@ export async function fetchCachedImageDataUri(
     return normalizedUrl;
   }
 
-  try {
+  const cacheKey = `${normalizedUrl}|grayscale:${options?.grayscale ? '1' : '0'}`;
+  const cached = remoteAssetDataUriCache.get(cacheKey);
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const promise = (async () => {
     const blob = await fetchCachedRemoteAssetBlob(normalizedUrl, options);
     const dataUri = options?.grayscale
       ? await convertBlobToGrayscaleDataUri(blob)
       : await convertBlobToDataUri(blob);
 
     return dataUri ?? normalizedUrl;
-  } catch {
+  })()
+    .then((dataUri) => {
+      remoteAssetDataUriCache.set(cacheKey, dataUri);
+
+      return dataUri;
+    })
+    .catch(() => {
+      remoteAssetDataUriCache.set(cacheKey, normalizedUrl);
+
+      return normalizedUrl;
+    });
+
+  remoteAssetDataUriCache.set(cacheKey, promise);
+
+  return promise;
+}
+
+export function getCachedImageDataUri(
+  url: string | null | undefined,
+  options?: FetchCachedImageDataUriOptions
+): string | null | undefined {
+  if (!url) {
+    return null;
+  }
+
+  const normalizedUrl = normalizeRemoteAssetUrl(url);
+  if (!normalizedUrl) {
+    return null;
+  }
+
+  if (normalizedUrl.startsWith('data:')) {
     return normalizedUrl;
   }
+
+  const cacheKey = `${normalizedUrl}|grayscale:${options?.grayscale ? '1' : '0'}`;
+  const cached = remoteAssetDataUriCache.get(cacheKey);
+
+  return typeof cached === 'string' || cached === null ? cached : undefined;
 }

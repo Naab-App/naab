@@ -3,17 +3,18 @@ import type {
   FilterOperator,
   FilterRule
 } from '@/@types/common/advanced-filters';
-import type {
-  BackendFilterGroup,
-  BackendFilterNode,
-  BackendFilterRule
-} from '@/@types/common/utils/filter-serializer';
+import {
+  type BackendFilterGroup,
+  type BackendFilterNode,
+  type BackendFilterRule,
+  parseFilterNode
+} from '@naab/shared/listing';
 
 export type {
   BackendFilterGroup,
   BackendFilterNode,
   BackendFilterRule
-} from '@/@types/common/utils/filter-serializer';
+} from '@naab/shared/listing';
 
 const OPERATOR_MAP: Record<
   FilterOperator,
@@ -97,18 +98,6 @@ export function serializeFilterForBackend(
   return serialized ? JSON.stringify(serialized) : undefined;
 }
 
-function parseSerializedBackendFilter(
-  filter: string | undefined
-): BackendFilterNode | null {
-  if (!filter) return null;
-
-  try {
-    return JSON.parse(filter) as BackendFilterNode;
-  } catch {
-    return null;
-  }
-}
-
 export function serializeBackendRuleFilter(input: {
   field: string;
   operator: string;
@@ -133,7 +122,7 @@ export function combineSerializedBackendFilters(
   connector: BackendFilterGroup['op'] = 'and'
 ): string | undefined {
   const nodes = filters
-    .map((filter) => parseSerializedBackendFilter(filter))
+    .map((filter) => parseFilterNode(filter))
     .filter((node): node is BackendFilterNode => node !== null);
 
   if (nodes.length <= 1) return nodes[0] ? JSON.stringify(nodes[0]) : undefined;

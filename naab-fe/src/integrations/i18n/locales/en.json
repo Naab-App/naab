@@ -3,29 +3,6 @@
     "appTitle": "Naab | Clinic and Medical Center Management System",
     "appDescription": "Naab - Complete system for managing dental clinics and medical centers. Manage appointments, patients, invoices, and treatment plans with ease and professionalism."
   },
-  "waitlist": {
-    "title": "Get early access!",
-    "description": "Be one of the first to create a profile and claim a premium username.",
-    "descriptionShort": "Sign up now for early access—we'll notify you when Naab launches.",
-    "firstNameLabel": "First name",
-    "firstNamePlaceholder": "First name",
-    "lastNameLabel": "Last name",
-    "lastNamePlaceholder": "Last name",
-    "emailLabel": "Email",
-    "emailPlaceholder": "Enter your email",
-    "submit": "Join waitlist",
-    "mockupImageAlt": "Preview of the Naab dashboard",
-    "validation": {
-      "firstNameMaxLength": "First name must be at most 100 characters.",
-      "lastNameMaxLength": "Last name must be at most 100 characters.",
-      "emailRequired": "Email is required.",
-      "emailInvalid": "Enter a valid email address.",
-      "emailMaxLength": "Email must be at most 320 characters."
-    },
-    "toast": {
-      "success": "You're on the list. We'll email you with updates."
-    }
-  },
   "common": {
     "fileSize": {
       "B": "B",
@@ -218,14 +195,6 @@
         "isAnyOf": "is any of",
         "isNoneOf": "is none of"
       }
-    },
-    "backendDown": {
-      "title": "Server Unavailable",
-      "description": "We're having trouble connecting to our servers. Please try again in a moment."
-    },
-    "rateLimited": {
-      "title": "Request Limit Reached",
-      "description": "You've exceeded the allowed number of requests, Please try again later."
     },
     "offline": {
       "title": "No Internet Connection",
@@ -1683,6 +1652,26 @@
       },
       "medicationCount_one": "{{count}} medication",
       "medicationCount_other": "{{count}} medications",
+      "pdf": {
+        "documentType": "Document type",
+        "prescription": "Prescription",
+        "issueDate": "Issue date",
+        "patient": "Patient",
+        "prescribingDentist": "Prescribing dentist",
+        "clinicalDiagnosis": "Clinical diagnosis",
+        "drugName": "Drug name",
+        "dosage": "Dosage",
+        "route": "Route",
+        "frequency": "Frequency",
+        "duration": "Duration",
+        "instructions": "Instructions",
+        "additionalNotes": "Additional notes",
+        "footerNote": "This prescription is valid for the date indicated. Please consult your dentist for any changes.",
+        "signatureLabel": "Prescribing dentist",
+        "ageYears_one": "{{count}} yr",
+        "ageYears_other": "{{count}} yrs",
+        "defaultClinicName": "Dental clinic"
+      },
       "dialog": {
         "createTitle": "New Prescription",
         "editTitle": "Edit Prescription",
@@ -2531,7 +2520,6 @@
       "paymentMethod": "Payment method",
       "receiptNumber": "Receipt no.",
       "paymentDate": "Payment date",
-      "status": "Status",
       "summary": "Payment summary",
       "amountApplied": "Amount paid",
       "remainingBalanceAfterPayment": "Amount remaining after payment",
@@ -2612,7 +2600,7 @@
       "pending": "Pending",
       "processing": "Processing",
       "completed": "Completed",
-      "failed": "No fields",
+      "failed": "Failed",
       "cancelled": "Cancelled"
     },
     "values": {
@@ -2658,9 +2646,9 @@
           "description": "This export was cancelled."
         },
         "failed": {
-          "title": "No Fields to Export",
-          "description": "No fields were available to export.",
-          "emptyDescription": "No fields were available to export."
+          "title": "Export Failed",
+          "description": "The export could not be completed.",
+          "emptyDescription": "The export could not be completed."
         }
       }
     }

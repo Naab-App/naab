@@ -1,14 +1,17 @@
+import { memo } from 'react';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
-import { Command } from 'cmdk';
 import { useTranslation } from 'react-i18next';
-import type { CommandPaletteHook } from '@/hooks/core/command-palette';
 
 interface HeaderSectionProps {
-  commandPalette: CommandPaletteHook;
+  onQueryChange: (value: string) => void;
+  query: string;
 }
 
-export function HeaderSection(props: HeaderSectionProps) {
+export const HeaderSection = memo(function HeaderSection(
+  props: HeaderSectionProps
+) {
   const translation = useTranslation();
+  const searchPlaceholder = translation.t('commandPalette.searchPlaceholder');
 
   return (
     <div className="flex flex-col">
@@ -17,14 +20,18 @@ export function HeaderSection(props: HeaderSectionProps) {
           className="size-5 shrink-0 text-text-tertiary"
           weight="regular"
         />
-        <Command.Input
+        <input
           className="h-14 w-full bg-transparent text-lg outline-none placeholder:text-text-tertiary"
-          placeholder={translation.t('commandPalette.searchPlaceholder')}
-          value={props.commandPalette.query}
-          onValueChange={props.commandPalette.setQuery}
+          aria-label={searchPlaceholder}
+          placeholder={searchPlaceholder}
+          value={props.query}
+          onChange={(event) => props.onQueryChange(event.currentTarget.value)}
           autoFocus
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
         />
       </div>
     </div>
   );
-}
+});

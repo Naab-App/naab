@@ -9,6 +9,8 @@ import type {
   CreatePatientResponse,
   PatientListResponse
 } from '@/lib/convex/data/patients/types';
+import { isOptimisticPatientId } from '@/lib/convex/data/patients/optimistics';
+import type { PatientGender } from '@naab/shared/clinical';
 import {
   ChatCircleDotsIcon,
   FileArrowUpIcon,
@@ -21,7 +23,7 @@ import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CopyableText } from '@/components/common/copyable-text/copyable-text';
+import { CopyableText } from '@/components/common/copyable-text';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -58,7 +60,7 @@ export interface Patient {
   totalAmount: number;
   isActive: boolean;
   activityFilter: PatientActivityFilter;
-  gender: 'male' | 'female' | 'other' | null;
+  gender: PatientGender | null;
   dateOfBirth: string | null;
   visitCount: number;
   lastVisitAt: string | null;
@@ -67,6 +69,7 @@ export interface Patient {
   linkCode: string | null;
   linkToken: string | null;
   primaryDentistId: string | null;
+  isOptimistic: boolean;
 }
 
 interface PatientsPropsHook {
@@ -204,7 +207,8 @@ export function usePatients(props: PatientsPropsHook) {
         linkCode: p.linkCode ?? null,
         linkToken: p.linkToken ?? null,
         primaryDentistId:
-          (p as { primaryDentistId?: string | null }).primaryDentistId ?? null
+          (p as { primaryDentistId?: string | null }).primaryDentistId ?? null,
+        isOptimistic: isOptimisticPatientId(p.id)
       })) ?? [],
     [activityReferenceTimestamp, patientsDataItems]
   );
@@ -461,6 +465,10 @@ export function usePatients(props: PatientsPropsHook) {
       menuWidthClassName: 'w-52',
       enableRowContextMenu: true,
       getActions: (patient) => {
+        if (patient.isOptimistic) {
+          return [];
+        }
+
         const preferredDentistId =
           patient.primaryDentistId ?? permissions.dentistId ?? null;
         const canRowAddVisit =
@@ -536,7 +544,7 @@ export function usePatients(props: PatientsPropsHook) {
 
   const handleRowClick = useCallback(
     (patient: Patient) => {
-      if (!patient.isActive) {
+      if (!patient.isActive || patient.isOptimistic) {
         return;
       }
       navigate({

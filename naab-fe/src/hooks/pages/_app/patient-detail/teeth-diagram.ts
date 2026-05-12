@@ -4,16 +4,13 @@ import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as treatmentsHooks } from '@/lib/convex/data/treatments';
 import {
-  type AddToothTreatmentRequest,
   type BatchSyncDentistContext,
-  type BatchSyncRequest,
   type BatchSyncResponse,
   type CreateVisitRequest,
   type DentitionMode,
   type UpdateVisitRequest,
   type VisitListFilters,
   type VisitResponse,
-  type VisitStockItemResponse,
   hooks as visitsHooks
 } from '@/lib/convex/data/visits';
 import { useSearch } from '@tanstack/react-router';
@@ -26,11 +23,48 @@ import { useDefaultBranchId } from '@/hooks/common/default-branch';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import {
+  EMPTY_PENDING,
+  computeInvoicesRefetchAfterFirstTreatment,
+  reconcileSyncedChanges
+} from '@/hooks/pages/_app/patient-detail/teeth-diagram/pending-changes';
+import type {
+  BatchSyncOperations,
+  PendingChanges
+} from '@/hooks/pages/_app/patient-detail/teeth-diagram/pending-changes';
+import {
+  areNumberMapsEqual,
+  areToothTreatmentMapsEqual,
+  buildOptimisticVisits,
+  compareTreatmentCatalogNewestFirst,
+  getToothTreatmentAssignmentKey,
+  getVisitDentition,
+  getVisitSortTimestamp,
+  pickFallbackVisitWhenCurrentMissing
+} from '@/hooks/pages/_app/patient-detail/teeth-diagram/visit-model';
+import type {
+  ToothTreatmentMap,
+  TreatmentCatalogItem
+} from '@/hooks/pages/_app/patient-detail/teeth-diagram/visit-model';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { areArraysEqual } from '@/utils/common/arrays';
 import { createClientId } from '@/utils/common/client-id';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
+
+export type {
+  PendingChanges,
+  PendingStockItemAdd,
+  PendingStockItemUpdate,
+  PendingTreatmentAdd,
+  PendingTreatmentUpdate,
+  PendingVisitCreate,
+  PendingVisitUpdate
+} from '@/hooks/pages/_app/patient-detail/teeth-diagram/pending-changes';
+export type {
+  ToothTreatmentMap,
+  TreatmentCatalogItem,
+  VisitToothTreatment
+} from '@/hooks/pages/_app/patient-detail/teeth-diagram/visit-model';
 
 export function isVisitEditLocked(_visit: VisitResponse | null): boolean {
   return false;
@@ -43,77 +77,10 @@ export interface PriceOverrideState {
   overriddenPrice: number | null;
 }
 
-export interface PendingVisitCreate {
-  tempId: string;
-  data: CreateVisitRequest;
-}
-
-export interface PendingVisitUpdate {
-  visitId: string;
-  data: Partial<UpdateVisitRequest>;
-}
-
-export interface PendingTreatmentAdd {
-  tempId: string;
-  visitId: string;
-  body: AddToothTreatmentRequest;
-  treatmentSnapshot?: {
-    name: string;
-    color: string;
-    code?: string | null;
-    price: string;
-  };
-}
-
-export interface PendingTreatmentUpdate {
-  toothTreatmentId: string;
-  priceOverride: number | null;
-}
-
-export interface PendingStockItemAdd {
-  tempId: string;
-  visitId: string;
-  stockItemId: string;
-  stockItemName: string;
-  stockItemImageUrl?: string | null;
-  quantity: number;
-}
-
-export interface PendingStockItemUpdate {
-  id: string;
-  quantity: number;
-}
-
 interface PendingVisitIdResolution {
   promise: Promise<string | null>;
   resolve: (visitId: string | null) => void;
 }
-
-export interface PendingChanges {
-  createVisits: PendingVisitCreate[];
-  updateVisits: PendingVisitUpdate[];
-  deleteVisitIds: string[];
-  addTreatments: PendingTreatmentAdd[];
-  removeTreatmentIds: string[];
-  updateTreatments: PendingTreatmentUpdate[];
-  addStockItems: PendingStockItemAdd[];
-  removeStockItemIds: string[];
-  updateStockItems: PendingStockItemUpdate[];
-}
-
-type BatchSyncOperations = BatchSyncRequest['operations'];
-
-const EMPTY_PENDING: PendingChanges = {
-  createVisits: [],
-  updateVisits: [],
-  deleteVisitIds: [],
-  addTreatments: [],
-  removeTreatmentIds: [],
-  updateTreatments: [],
-  addStockItems: [],
-  removeStockItemIds: [],
-  updateStockItems: []
-};
 
 const DEFAULT_CREATED_VISIT_DURATION_MINUTES = 15;
 const NEW_VISIT_AUTO_SAVE_DELAY_MS = 220;
@@ -142,592 +109,6 @@ function wasVisitCreatedLocally(patientId: string, visitId: string | null) {
 
 function getInitialVisitIdFromUrl(patientId: string, visitId: string | null) {
   return wasVisitCreatedLocally(patientId, visitId) ? null : visitId;
-}
-
-interface TreatmentCatalogItem {
-  id: string;
-  name: string;
-  color: string;
-  price: string;
-  code?: string | null;
-  isActive?: boolean;
-  sortOrder?: number;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-type ToothTreatmentMap = Record<
-  number,
-  { color: string; treatmentIds: string[] }
->;
-
-type VisitToothTreatment = VisitResponse['toothTreatments'][number];
-
-function getToothTreatmentAssignmentKey(
-  toothNumber: number,
-  treatmentId: string
-): string {
-  return `${toothNumber}:${treatmentId}`;
-}
-
-function getVisitDentition(visit: {
-  dentition?: DentitionMode | null;
-}): DentitionMode {
-  return visit.dentition ?? 'adult';
-}
-
-function parseIsoTimestamp(value?: string | null): number {
-  if (!value) return 0;
-
-  const parsed = new Date(value).getTime();
-
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function compareTreatmentCatalogNewestFirst(
-  a: TreatmentCatalogItem,
-  b: TreatmentCatalogItem
-): number {
-  const createdDiff =
-    parseIsoTimestamp(b.createdAt) - parseIsoTimestamp(a.createdAt);
-  if (createdDiff !== 0) return createdDiff;
-
-  const updatedDiff =
-    parseIsoTimestamp(b.updatedAt) - parseIsoTimestamp(a.updatedAt);
-  if (updatedDiff !== 0) return updatedDiff;
-
-  return a.name.localeCompare(b.name);
-}
-
-function compareToothTreatmentAssignmentOrder(
-  a: Pick<VisitToothTreatment, 'createdAt' | 'updatedAt'>,
-  b: Pick<VisitToothTreatment, 'createdAt' | 'updatedAt'>
-): number {
-  const createdDiff =
-    parseIsoTimestamp(a.createdAt) - parseIsoTimestamp(b.createdAt);
-  if (createdDiff !== 0) return createdDiff;
-
-  return parseIsoTimestamp(a.updatedAt) - parseIsoTimestamp(b.updatedAt);
-}
-
-function sortToothTreatmentsByAssignmentOrder(
-  treatments: VisitToothTreatment[]
-): VisitToothTreatment[] {
-  return [...treatments].sort(compareToothTreatmentAssignmentOrder);
-}
-
-function createPendingToothTreatment(options: {
-  pendingTreatment: PendingTreatmentAdd;
-  visitId: string;
-  treatmentsCatalogMap: Map<string, TreatmentCatalogItem>;
-  nowIso: string;
-}): VisitToothTreatment {
-  const snapshot = options.pendingTreatment.treatmentSnapshot;
-  const treatment = options.treatmentsCatalogMap.get(
-    options.pendingTreatment.body.treatmentId
-  );
-
-  const catalogPrice = parseNumeric(snapshot?.price ?? treatment?.price);
-  const priceOverride = options.pendingTreatment.body.priceOverride;
-  const effectivePrice =
-    priceOverride === null || priceOverride === undefined
-      ? catalogPrice
-      : parseNumeric(priceOverride);
-
-  return {
-    id: options.pendingTreatment.tempId,
-    visitId: options.visitId,
-    toothNumber: options.pendingTreatment.body.toothNumber,
-    treatmentId: options.pendingTreatment.body.treatmentId,
-    treatmentName: snapshot?.name ?? treatment?.name ?? 'Unknown',
-    treatmentColor: snapshot?.color ?? treatment?.color ?? '#888888',
-    treatmentCode: snapshot?.code ?? treatment?.code ?? null,
-    catalogPrice,
-    priceOverride: priceOverride ?? null,
-    effectivePrice,
-    createdAt: options.nowIso,
-    updatedAt: options.nowIso
-  };
-}
-
-function createPendingStockItem(
-  pendingStockItem: PendingStockItemAdd,
-  visitId: string,
-  nowIso: string
-): VisitStockItemResponse {
-  const quantity = parseNumeric(pendingStockItem.quantity);
-
-  return {
-    id: pendingStockItem.tempId,
-    visitId,
-    stockItemId: pendingStockItem.stockItemId,
-    stockItemName: pendingStockItem.stockItemName,
-    stockItemImageUrl: pendingStockItem.stockItemImageUrl,
-    quantity,
-    createdAt: nowIso,
-    updatedAt: nowIso
-  };
-}
-
-function getVisitSortTimestamp(
-  visit: Pick<VisitResponse, 'scheduledAt' | 'createdAt'>
-): number {
-  const source = visit.scheduledAt ?? visit.createdAt;
-  const parsed = new Date(source).getTime();
-
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function pickFallbackVisitWhenCurrentMissing(
-  missingVisitId: string,
-  visibleVisits: VisitResponse[],
-  unfilteredVisits: VisitResponse[]
-): string | null {
-  const missingMeta = unfilteredVisits.find((v) => v.id === missingVisitId);
-  const planId = missingMeta?.treatmentPlanId ?? null;
-
-  if (planId) {
-    const samePlanVisible = visibleVisits
-      .filter((v) => v.treatmentPlanId === planId)
-      .sort((a, b) => getVisitSortTimestamp(a) - getVisitSortTimestamp(b));
-    const firstSamePlan = samePlanVisible[0];
-
-    if (firstSamePlan) {
-      return firstSamePlan.id;
-    }
-  }
-
-  const sortedVisible = [...visibleVisits].sort(
-    (a, b) => getVisitSortTimestamp(a) - getVisitSortTimestamp(b)
-  );
-
-  return sortedVisible[0]?.id ?? null;
-}
-
-function normalizeVisitPriceOverrides(
-  overrides?: Record<string, number> | null
-): Record<string, number> {
-  if (!overrides) return {};
-
-  return Object.entries(overrides).reduce(
-    (acc, [treatmentId, price]) => {
-      const normalizedPrice = parseNumeric(price);
-      if (Number.isFinite(normalizedPrice) && normalizedPrice >= 0) {
-        acc[treatmentId] = normalizedPrice;
-      }
-
-      return acc;
-    },
-    {} as Record<string, number>
-  );
-}
-
-function areNumberRecordsEqual(
-  left: Record<string, number>,
-  right: Record<string, number>
-): boolean {
-  const leftEntries = Object.entries(left);
-  const rightEntries = Object.entries(right);
-
-  if (leftEntries.length !== rightEntries.length) {
-    return false;
-  }
-
-  return leftEntries.every(([key, value]) => right[key] === value);
-}
-
-function areNumberMapsEqual(
-  left: Map<string, number>,
-  right: Map<string, number>
-): boolean {
-  if (left.size !== right.size) {
-    return false;
-  }
-
-  for (const [key, value] of left) {
-    if (right.get(key) !== value) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-function areToothTreatmentMapsEqual(
-  left: ToothTreatmentMap,
-  right: ToothTreatmentMap
-): boolean {
-  const leftKeys = Object.keys(left);
-  const rightKeys = Object.keys(right);
-
-  if (leftKeys.length !== rightKeys.length) {
-    return false;
-  }
-
-  return leftKeys.every((key) => {
-    const leftEntry = left[Number(key)];
-    const rightEntry = right[Number(key)];
-
-    if (!leftEntry || !rightEntry) {
-      return false;
-    }
-
-    return (
-      leftEntry.color === rightEntry.color &&
-      areArraysEqual(leftEntry.treatmentIds, rightEntry.treatmentIds)
-    );
-  });
-}
-
-function areToothTreatmentsEqual(
-  left: VisitToothTreatment[],
-  right: VisitToothTreatment[]
-): boolean {
-  return areArraysEqual(
-    left,
-    right,
-    (leftTreatment, rightTreatment) =>
-      leftTreatment.id === rightTreatment.id &&
-      leftTreatment.visitId === rightTreatment.visitId &&
-      leftTreatment.toothNumber === rightTreatment.toothNumber &&
-      leftTreatment.treatmentId === rightTreatment.treatmentId &&
-      leftTreatment.treatmentName === rightTreatment.treatmentName &&
-      leftTreatment.treatmentColor === rightTreatment.treatmentColor &&
-      (leftTreatment.treatmentCode ?? null) ===
-        (rightTreatment.treatmentCode ?? null) &&
-      leftTreatment.catalogPrice === rightTreatment.catalogPrice &&
-      (leftTreatment.priceOverride ?? null) ===
-        (rightTreatment.priceOverride ?? null) &&
-      leftTreatment.effectivePrice === rightTreatment.effectivePrice &&
-      leftTreatment.createdAt === rightTreatment.createdAt &&
-      leftTreatment.updatedAt === rightTreatment.updatedAt
-  );
-}
-
-function areVisitStockItemsEqual(
-  left: VisitStockItemResponse[],
-  right: VisitStockItemResponse[]
-): boolean {
-  return areArraysEqual(
-    left,
-    right,
-    (leftStockItem, rightStockItem) =>
-      leftStockItem.id === rightStockItem.id &&
-      leftStockItem.visitId === rightStockItem.visitId &&
-      leftStockItem.stockItemId === rightStockItem.stockItemId &&
-      leftStockItem.stockItemName === rightStockItem.stockItemName &&
-      (leftStockItem.stockItemImageUrl ?? null) ===
-        (rightStockItem.stockItemImageUrl ?? null) &&
-      leftStockItem.quantity === rightStockItem.quantity &&
-      leftStockItem.createdAt === rightStockItem.createdAt &&
-      leftStockItem.updatedAt === rightStockItem.updatedAt
-  );
-}
-
-function areVisitsEqual(left: VisitResponse, right: VisitResponse): boolean {
-  return (
-    left.id === right.id &&
-    left.patientId === right.patientId &&
-    left.dentistId === right.dentistId &&
-    left.branchId === right.branchId &&
-    (left.treatmentPlanId ?? null) === (right.treatmentPlanId ?? null) &&
-    left.organizationId === right.organizationId &&
-    (left.title ?? null) === (right.title ?? null) &&
-    (left.notes ?? null) === (right.notes ?? null) &&
-    left.status === right.status &&
-    (left.scheduledAt ?? null) === (right.scheduledAt ?? null) &&
-    (left.endTime ?? null) === (right.endTime ?? null) &&
-    (left.checkedInAt ?? null) === (right.checkedInAt ?? null) &&
-    (left.completedAt ?? null) === (right.completedAt ?? null) &&
-    (left.lateByMinutes ?? null) === (right.lateByMinutes ?? null) &&
-    (left.cancellationReason ?? null) === (right.cancellationReason ?? null) &&
-    left.totalPrice === right.totalPrice &&
-    (left.dentistName ?? null) === (right.dentistName ?? null) &&
-    left.isDentistArchived === right.isDentistArchived &&
-    (left.invoiceId ?? null) === (right.invoiceId ?? null) &&
-    (left.invoiceStatus ?? null) === (right.invoiceStatus ?? null) &&
-    parseNumeric(left.invoicePaidAmount) ===
-      parseNumeric(right.invoicePaidAmount) &&
-    left.createdAt === right.createdAt &&
-    left.updatedAt === right.updatedAt &&
-    areNumberRecordsEqual(
-      left.treatmentPriceOverrides,
-      right.treatmentPriceOverrides
-    ) &&
-    areToothTreatmentsEqual(left.toothTreatments, right.toothTreatments) &&
-    areVisitStockItemsEqual(left.stockItems, right.stockItems)
-  );
-}
-
-function subtractSyncedItems<T, Key>(
-  current: T[],
-  synced: T[],
-  getKey: (item: T) => Key
-): T[] {
-  const syncedKeys = new Set(synced.map(getKey));
-
-  return current.filter((item) => !syncedKeys.has(getKey(item)));
-}
-
-function subtractSyncedValues<T>(current: T[], synced: T[]): T[] {
-  const syncedValues = new Set(synced);
-
-  return current.filter((value) => !syncedValues.has(value));
-}
-
-function subtractSyncedChanges(
-  current: PendingChanges,
-  synced: PendingChanges
-): PendingChanges {
-  return {
-    createVisits: subtractSyncedItems(
-      current.createVisits,
-      synced.createVisits,
-      (v) => v.tempId
-    ),
-    updateVisits: subtractSyncedItems(
-      current.updateVisits,
-      synced.updateVisits,
-      (u) => u.visitId
-    ),
-    deleteVisitIds: subtractSyncedValues(
-      current.deleteVisitIds,
-      synced.deleteVisitIds
-    ),
-    addTreatments: subtractSyncedItems(
-      current.addTreatments,
-      synced.addTreatments,
-      (t) => t.tempId
-    ),
-    removeTreatmentIds: subtractSyncedValues(
-      current.removeTreatmentIds,
-      synced.removeTreatmentIds
-    ),
-    updateTreatments: subtractSyncedItems(
-      current.updateTreatments,
-      synced.updateTreatments,
-      (u) => u.toothTreatmentId
-    ),
-    addStockItems: subtractSyncedItems(
-      current.addStockItems,
-      synced.addStockItems,
-      (s) => s.tempId
-    ),
-    removeStockItemIds: subtractSyncedValues(
-      current.removeStockItemIds,
-      synced.removeStockItemIds
-    ),
-    updateStockItems: subtractSyncedItems(
-      current.updateStockItems,
-      synced.updateStockItems,
-      (u) => u.id
-    )
-  };
-}
-
-function normalizeOptionalValue<T>(value: T | null | undefined): T | null {
-  return value ?? null;
-}
-
-function hasOptionalValueChanged<T>(
-  current: T | null | undefined,
-  synced: T | null | undefined
-): boolean {
-  return normalizeOptionalValue(current) !== normalizeOptionalValue(synced);
-}
-
-function getCreateVisitUpdateBody(
-  current: CreateVisitRequest,
-  synced: CreateVisitRequest
-): Partial<UpdateVisitRequest> | null {
-  const updateBody: Partial<UpdateVisitRequest> = {};
-
-  if (hasOptionalValueChanged(current.title, synced.title)) {
-    updateBody.title = current.title ?? null;
-  }
-
-  if (hasOptionalValueChanged(current.notes, synced.notes)) {
-    updateBody.notes = current.notes ?? null;
-  }
-
-  if (current.dentistId !== synced.dentistId) {
-    updateBody.dentistId = current.dentistId;
-  }
-
-  if (current.branchId !== synced.branchId) {
-    updateBody.branchId = current.branchId;
-  }
-
-  if (hasOptionalValueChanged(current.scheduledAt, synced.scheduledAt)) {
-    updateBody.scheduledAt = current.scheduledAt ?? null;
-  }
-
-  if (hasOptionalValueChanged(current.endTime, synced.endTime)) {
-    updateBody.endTime = current.endTime ?? null;
-  }
-
-  if (
-    current.status !== synced.status &&
-    (current.status === 'draft' || current.status === 'scheduled')
-  ) {
-    updateBody.status = current.status;
-  }
-
-  const currentPriceOverrides = normalizeVisitPriceOverrides(
-    current.treatmentPriceOverrides
-  );
-  const syncedPriceOverrides = normalizeVisitPriceOverrides(
-    synced.treatmentPriceOverrides
-  );
-
-  if (!areNumberRecordsEqual(currentPriceOverrides, syncedPriceOverrides)) {
-    updateBody.treatmentPriceOverrides = currentPriceOverrides;
-  }
-
-  return Object.keys(updateBody).length > 0 ? updateBody : null;
-}
-
-function upsertPendingVisitUpdate(
-  updates: PendingVisitUpdate[],
-  update: PendingVisitUpdate
-): PendingVisitUpdate[] {
-  const existingIndex = updates.findIndex((u) => u.visitId === update.visitId);
-
-  if (existingIndex === -1) {
-    return [...updates, update];
-  }
-
-  return updates.map((item, index) =>
-    index === existingIndex
-      ? { ...item, data: { ...item.data, ...update.data } }
-      : item
-  );
-}
-
-function remapVisitId(
-  visitId: string,
-  createdVisitIdsByTempId: ReadonlyMap<string, string>
-): string {
-  return createdVisitIdsByTempId.get(visitId) ?? visitId;
-}
-
-function remapPendingChangesVisitIds(
-  changes: PendingChanges,
-  createdVisitIdsByTempId: ReadonlyMap<string, string>
-): PendingChanges {
-  if (createdVisitIdsByTempId.size === 0) {
-    return changes;
-  }
-
-  return {
-    ...changes,
-    updateVisits: changes.updateVisits.reduce<PendingVisitUpdate[]>(
-      (updates, update) =>
-        upsertPendingVisitUpdate(updates, {
-          ...update,
-          visitId: remapVisitId(update.visitId, createdVisitIdsByTempId)
-        }),
-      []
-    ),
-    deleteVisitIds: Array.from(
-      new Set(
-        changes.deleteVisitIds.map((visitId) =>
-          remapVisitId(visitId, createdVisitIdsByTempId)
-        )
-      )
-    ),
-    addTreatments: changes.addTreatments.map((treatment) => {
-      const visitId = remapVisitId(treatment.visitId, createdVisitIdsByTempId);
-
-      return visitId === treatment.visitId
-        ? treatment
-        : { ...treatment, visitId };
-    }),
-    addStockItems: changes.addStockItems.map((stockItem) => {
-      const visitId = remapVisitId(stockItem.visitId, createdVisitIdsByTempId);
-
-      return visitId === stockItem.visitId
-        ? stockItem
-        : { ...stockItem, visitId };
-    })
-  };
-}
-
-function reconcileSyncedChanges(
-  current: PendingChanges,
-  synced: PendingChanges,
-  createdVisitIdsByTempId: ReadonlyMap<string, string>
-): PendingChanges {
-  const next = remapPendingChangesVisitIds(
-    subtractSyncedChanges(current, synced),
-    createdVisitIdsByTempId
-  );
-
-  let updateVisits = next.updateVisits;
-
-  for (const syncedCreate of synced.createVisits) {
-    const realId = createdVisitIdsByTempId.get(syncedCreate.tempId);
-    if (!realId) {
-      continue;
-    }
-
-    const currentCreate = current.createVisits.find(
-      (create) => create.tempId === syncedCreate.tempId
-    );
-    if (!currentCreate) {
-      continue;
-    }
-
-    const updateBody = getCreateVisitUpdateBody(
-      currentCreate.data,
-      syncedCreate.data
-    );
-    if (!updateBody) {
-      continue;
-    }
-
-    updateVisits = upsertPendingVisitUpdate(updateVisits, {
-      visitId: realId,
-      data: updateBody
-    });
-  }
-
-  return updateVisits === next.updateVisits ? next : { ...next, updateVisits };
-}
-
-function computeInvoicesRefetchAfterFirstTreatment(
-  pendingChanges: PendingChanges,
-  addTreatmentsForSync: PendingTreatmentAdd[],
-  serverVisits: VisitResponse[]
-): boolean {
-  if (addTreatmentsForSync.length === 0) {
-    return false;
-  }
-
-  const serverById = new Map(serverVisits.map((v) => [v.id, v]));
-  const removedIds = new Set(pendingChanges.removeTreatmentIds);
-
-  for (const add of addTreatmentsForSync) {
-    const vid = add.visitId;
-    if (vid.startsWith('temp-')) {
-      return true;
-    }
-
-    const visit = serverById.get(vid);
-    if (!visit) {
-      continue;
-    }
-
-    const priorCount = visit.toothTreatments.filter(
-      (tt) => !removedIds.has(tt.id)
-    ).length;
-
-    if (priorCount === 0) {
-      return true;
-    }
-  }
-
-  return false;
 }
 
 export type TeethDiagramHook = ReturnType<typeof useTeethDiagram>;
@@ -973,272 +354,27 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     [treatmentsCatalog]
   );
 
-  const visits = useMemo((): VisitResponse[] => {
-    const previousVisitsById = new Map(
-      (previousVisitsRef.current ?? []).map((visit) => [visit.id, visit])
-    );
-    const effectiveChanges =
-      syncCompletedRef.current && savingSnapshotRef.current
-        ? reconcileSyncedChanges(
-            pendingChanges,
-            savingSnapshotRef.current,
-            tempIdMapRef.current
-          )
-        : pendingChanges;
-
-    const deletedIds = new Set(effectiveChanges.deleteVisitIds);
-    const removedTreatmentIds = new Set(effectiveChanges.removeTreatmentIds);
-    const removedStockItemIds = new Set(effectiveChanges.removeStockItemIds);
-
-    const treatmentUpdatesMap = new Map(
-      effectiveChanges.updateTreatments.map((u) => [u.toothTreatmentId, u])
-    );
-    const stockItemUpdatesMap = new Map(
-      effectiveChanges.updateStockItems.map((u) => [u.id, u])
-    );
-    const visitUpdatesMap = new Map(
-      effectiveChanges.updateVisits.map((u) => [u.visitId, u])
-    );
-
-    const mergedVisits = serverVisits
-      .filter((v) => !deletedIds.has(v.id))
-      .map((visit) => {
-        const visitUpdate = visitUpdatesMap.get(visit.id);
-        const nowIso = new Date().toISOString();
-
-        const serverTreatmentKeys = new Set(
-          visit.toothTreatments
-            .filter((tt) => !removedTreatmentIds.has(tt.id))
-            .map((tt) =>
-              getToothTreatmentAssignmentKey(tt.toothNumber, tt.treatmentId)
-            )
-        );
-
-        const seenPendingTreatmentKeys = new Set<string>();
-        const pendingTreatments = effectiveChanges.addTreatments
-          .filter((t) => t.visitId === visit.id)
-          .filter((t) => {
-            const key = getToothTreatmentAssignmentKey(
-              t.body.toothNumber,
-              t.body.treatmentId
-            );
-
-            if (
-              serverTreatmentKeys.has(key) ||
-              seenPendingTreatmentKeys.has(key)
-            ) {
-              return false;
-            }
-
-            seenPendingTreatmentKeys.add(key);
-
-            return true;
-          })
-          .map((pendingTreatment) =>
-            createPendingToothTreatment({
-              pendingTreatment,
-              visitId: visit.id,
-              treatmentsCatalogMap,
-              nowIso
-            })
-          );
-
-        const serverStockItemKeys = new Set(
-          (visit.stockItems ?? [])
-            .filter((si) => !removedStockItemIds.has(si.id))
-            .map((si) => si.stockItemId)
-        );
-
-        const pendingStockItems = effectiveChanges.addStockItems
-          .filter((s) => s.visitId === visit.id)
-          .filter((s) => !serverStockItemKeys.has(s.stockItemId))
-          .map((pendingStockItem) =>
-            createPendingStockItem(pendingStockItem, visit.id, nowIso)
-          );
-
-        const mergedServerTreatments = sortToothTreatmentsByAssignmentOrder(
-          visit.toothTreatments
-            .filter((tt) => !removedTreatmentIds.has(tt.id))
-            .map((tt) => {
-              const catalogPrice = parseNumeric(tt.catalogPrice);
-              const priceOverride =
-                tt.priceOverride === null || tt.priceOverride === undefined
-                  ? null
-                  : parseNumeric(tt.priceOverride);
-              const update = treatmentUpdatesMap.get(tt.id);
-              if (update) {
-                const newPrice =
-                  update.priceOverride === null ||
-                  update.priceOverride === undefined
-                    ? catalogPrice
-                    : parseNumeric(update.priceOverride);
-
-                return {
-                  ...tt,
-                  catalogPrice,
-                  priceOverride: update.priceOverride,
-                  effectivePrice: newPrice
-                };
-              }
-
-              return {
-                ...tt,
-                catalogPrice,
-                priceOverride,
-                effectivePrice: parseNumeric(tt.effectivePrice)
-              };
-            })
-        );
-
-        const mergedTreatments = [
-          ...mergedServerTreatments,
-          ...pendingTreatments
-        ];
-
-        const mergedStockItems = [
-          ...(visit.stockItems ?? [])
-            .filter((si) => !removedStockItemIds.has(si.id))
-            .map((si) => {
-              const update = stockItemUpdatesMap.get(si.id);
-              if (update) {
-                const quantity = parseNumeric(update.quantity);
-
-                return {
-                  ...si,
-                  quantity
-                };
-              }
-
-              return {
-                ...si,
-                quantity: parseNumeric(si.quantity)
-              };
-            }),
-          ...pendingStockItems
-        ];
-
-        const treatmentsTotal = mergedTreatments.reduce(
-          (sum, tt) => sum + parseNumeric(tt.effectivePrice),
-          0
-        );
-        const mergedTreatmentPriceOverrides = {
-          ...normalizeVisitPriceOverrides(visit.treatmentPriceOverrides),
-          ...normalizeVisitPriceOverrides(
-            visitUpdate?.data.treatmentPriceOverrides
-          )
-        };
-
-        const nextVisit = {
-          ...visit,
-          ...(visitUpdate?.data ?? {}),
-          treatmentPriceOverrides: mergedTreatmentPriceOverrides,
-          toothTreatments: mergedTreatments,
-          stockItems: mergedStockItems,
-          totalPrice: treatmentsTotal
-        };
-
-        const previousVisit = previousVisitsById.get(nextVisit.id);
-
-        if (previousVisit && areVisitsEqual(previousVisit, nextVisit)) {
-          return previousVisit;
-        }
-
-        return nextVisit;
-      });
-
-    const newVisits = effectiveChanges.createVisits.map((pv) => {
-      const nowIso = new Date().toISOString();
-      const seenPendingTreatmentKeys = new Set<string>();
-      const pendingTreatments = effectiveChanges.addTreatments
-        .filter((t) => t.visitId === pv.tempId)
-        .filter((t) => {
-          const key = getToothTreatmentAssignmentKey(
-            t.body.toothNumber,
-            t.body.treatmentId
-          );
-
-          if (seenPendingTreatmentKeys.has(key)) {
-            return false;
-          }
-
-          seenPendingTreatmentKeys.add(key);
-
-          return true;
-        })
-        .map((pendingTreatment) =>
-          createPendingToothTreatment({
-            pendingTreatment,
-            visitId: pv.tempId,
-            treatmentsCatalogMap,
-            nowIso
-          })
-        );
-
-      const pendingStockItems = effectiveChanges.addStockItems
-        .filter((s) => s.visitId === pv.tempId)
-        .map((pendingStockItem) =>
-          createPendingStockItem(pendingStockItem, pv.tempId, nowIso)
-        );
-
-      const treatmentsTotal = pendingTreatments.reduce(
-        (sum, tt) => sum + parseNumeric(tt.effectivePrice),
-        0
-      );
-
-      const dentist = dentistOptions.find((d) => d.id === pv.data.dentistId);
-
-      const nextVisit = {
-        id: pv.tempId,
-        patientId: pv.data.patientId,
-        dentistId: pv.data.dentistId,
-        branchId: pv.data.branchId,
-        treatmentPlanId: pv.data.treatmentPlanId ?? null,
-        organizationId: '',
-        title: pv.data.title ?? null,
-        notes: pv.data.notes ?? null,
-        treatmentPriceOverrides: normalizeVisitPriceOverrides(
-          pv.data.treatmentPriceOverrides
-        ),
-        dentition: pv.data.dentition ?? patientDefaultDentition,
-        status: pv.data.scheduledAt
-          ? ('scheduled' as const)
-          : ('draft' as const),
-        scheduledAt: pv.data.scheduledAt ?? null,
-        endTime: pv.data.endTime ?? null,
-        checkedInAt: null,
-        completedAt: null,
-        patientArrivedAt: null,
-        lateByMinutes: null,
-        cancellationReason: null,
-        totalPrice: treatmentsTotal,
-        dentistName: dentist?.user.name ?? null,
-        isDentistArchived: dentist?.isArchived === true,
-        toothTreatments: pendingTreatments,
-        stockItems: pendingStockItems,
-        invoiceId: null,
-        invoiceStatus: null,
-        invoicePaidAmount: null,
-        createdAt: nowIso,
-        updatedAt: nowIso
-      };
-
-      const previousVisit = previousVisitsById.get(nextVisit.id);
-
-      if (previousVisit && areVisitsEqual(previousVisit, nextVisit)) {
-        return previousVisit;
-      }
-
-      return nextVisit;
-    });
-
-    return [...mergedVisits, ...newVisits] as VisitResponse[];
-  }, [
-    serverVisits,
-    pendingChanges,
-    treatmentsCatalogMap,
-    dentistOptions,
-    patientDefaultDentition
-  ]);
+  const visits = useMemo(
+    () =>
+      buildOptimisticVisits({
+        serverVisits,
+        previousVisits: previousVisitsRef.current,
+        pendingChanges,
+        savingSnapshot: savingSnapshotRef.current,
+        syncCompleted: syncCompletedRef.current,
+        createdVisitIdsByTempId: tempIdMapRef.current,
+        treatmentsCatalogMap,
+        dentistOptions,
+        patientDefaultDentition
+      }),
+    [
+      serverVisits,
+      pendingChanges,
+      treatmentsCatalogMap,
+      dentistOptions,
+      patientDefaultDentition
+    ]
+  );
 
   useEffect(() => {
     if (!selectedVisitId || selectedVisitId.startsWith('temp-')) {

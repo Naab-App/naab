@@ -13,7 +13,7 @@ import {
   useCalendarContext
 } from '@/components/common/big-calendar/calendar-context';
 import { EventHoverActionButton } from '@/components/common/big-calendar/shared/event-hover-action-button';
-import { createDynamicTooltipHandle } from '@/components/common/dynamic-tooltip';
+import { createDynamicTooltipHandle } from '@/components/common/dynamic-tooltip-stable';
 import { IconButtonTooltipGroup } from '@/components/ui/icon-button';
 import { cn } from '@/utils/common/cn';
 import { isVisitPatientAttendanceToggleable } from '@/utils/common/visit-status';
@@ -84,9 +84,7 @@ export const EventHoverActions = memo(function EventHoverActions(
   const hasVisitId = !!props.event.visitId;
   const status = props.event.status;
   const isReadOnly = props.event.isReadOnly;
-  const patientArrived = !!calendar.getEffectivePatientArrivedAtIso(
-    props.event
-  );
+  const patientArrived = calendar.getEffectivePatientArrived(props.event);
 
   const canTogglePatientArrival =
     !!calendar.onPatientArrivalChange &&
@@ -116,14 +114,9 @@ export const EventHoverActions = memo(function EventHoverActions(
 
   const handlePatientArrivalToggle = () => {
     closeTooltip();
-    const currentArrived = !!calendar.getEffectivePatientArrivedAtIso(
-      props.event
-    );
+    const currentArrived = calendar.getEffectivePatientArrived(props.event);
     const next = !currentArrived;
-    calendar.setPendingPatientArrival(
-      props.event.id,
-      next ? new Date().toISOString() : null
-    );
+    calendar.setPendingPatientArrival(props.event.id, next);
     props.onAction?.();
     calendar.onPatientArrivalChange?.(props.event, next);
   };

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
+import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
 
 type DeletePatientDialogProps =

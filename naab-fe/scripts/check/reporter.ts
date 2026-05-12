@@ -9,11 +9,13 @@ const GROUPS = [
   'i18n-parity',
   'i18n-unused',
   'empty-folders',
+  'single-file-component-folders',
   'unused-assets',
   'unused-components',
   'component-placement',
   'barrel-exports',
   'file-size-complexity',
+  'class-name-composition',
   'unused-exports'
 ] as const;
 
@@ -25,11 +27,13 @@ const GROUP_COLORS: Record<string, string> = {
   'i18n-parity': COLORS.yellow,
   'i18n-unused': COLORS.yellow,
   'empty-folders': COLORS.cyan,
+  'single-file-component-folders': COLORS.cyan,
   'unused-assets': COLORS.cyan,
   'unused-components': COLORS.cyan,
   'component-placement': COLORS.cyan,
   'barrel-exports': COLORS.cyan,
   'file-size-complexity': COLORS.cyan,
+  'class-name-composition': COLORS.cyan,
   'unused-exports': COLORS.cyan
 };
 

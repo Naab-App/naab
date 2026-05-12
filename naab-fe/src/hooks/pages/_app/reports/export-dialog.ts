@@ -19,7 +19,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import type { CardSelectOption } from '@/components/common/card-select/card-select';
+import type { CardSelectOption } from '@/components/common/card-select';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import {
   getSingleBranchModeBranch,

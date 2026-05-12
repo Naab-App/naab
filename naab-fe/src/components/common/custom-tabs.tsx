@@ -29,7 +29,7 @@ const INDICATOR_TRANSITION = {
   damping: 35
 };
 
-export function Tabs(props: TabsProps) {
+function TabsComponent(props: TabsProps) {
   const showAllTab = props.showAllTab ?? false;
   const allTabs: Tab[] = showAllTab
     ? [{ label: props.allLabel || 'All', value: 'all' }, ...props.tabs]
@@ -122,3 +122,5 @@ export function Tabs(props: TabsProps) {
     </div>
   );
 }
+
+export const Tabs = React.memo(TabsComponent);

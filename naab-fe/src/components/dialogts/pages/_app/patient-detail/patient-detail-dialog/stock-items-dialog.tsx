@@ -8,8 +8,8 @@ import {
   MagnifyingGlassIcon
 } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
-import { ProductImage } from '@/components/common/product-image/product-image';
-import { QuantityStepper } from '@/components/common/quantity-stepper/quantity-stepper';
+import { ProductImage } from '@/components/common/product-image';
+import { QuantityStepper } from '@/components/common/quantity-stepper';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
   DialogCancelButton,

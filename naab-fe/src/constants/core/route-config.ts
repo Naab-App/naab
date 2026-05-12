@@ -81,8 +81,6 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   '/sign-up': { type: 'guest' },
   '/verify-email': { type: 'guest' },
   '/verify-otp': { type: 'guest' },
-  '/waitlist': { type: 'public' },
-  '/iamadmin': { type: 'public' },
   '/session-replay/$sessionReplayId': { type: 'public' },
   '/patients/$patientId': {
     type: 'protected',

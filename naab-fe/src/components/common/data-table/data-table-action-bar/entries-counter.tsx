@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Icon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Tooltip,
@@ -103,14 +104,15 @@ export function EntriesCounter(props: EntriesCounterProps) {
   const totalElement = shouldShowSkeleton ? (
     <Skeleton className="h-7 md:h-8 w-[8.86px] shrink-0" />
   ) : (
-    <p
+    <TruncateText
+      as="p"
       className={cn(
         'text-lg md:text-2xl font-semibold text-text-primary tabular-nums',
         shouldShowTooltip && 'cursor-help'
       )}
     >
       {displayedTotal}
-    </p>
+    </TruncateText>
   );
 
   return (
@@ -132,9 +134,9 @@ export function EntriesCounter(props: EntriesCounterProps) {
         ) : (
           totalElement
         )}
-        <p className="mt-0.5">
+        <TruncateText as="p" className="mt-0.5">
           {t(props.entriesKey, { count: displayedTotalRows })}
-        </p>
+        </TruncateText>
       </div>
     </div>
   );

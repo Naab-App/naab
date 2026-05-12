@@ -17,7 +17,7 @@ export interface DataTableCoreLabels {
 }
 
 export interface DataTableCoreProps<TData> {
-  dataTable: DataTableHook<TData>;
+  dataTable: Pick<DataTableHook<TData>, 'table' | 'tableRenderState'>;
   containerClassName?: string;
   headerClassName?: string;
   headerRowClassName?: string;

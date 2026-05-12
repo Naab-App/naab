@@ -141,14 +141,8 @@ export function useVisitsListContent(props: VisitsListContentProps) {
 
           handleRequestDeleteRef.current(visit);
         },
-        onPayInvoice: async () => {
-          const visit = visitByIdRef.current.get(visitId);
-
-          if (!visit) {
-            return;
-          }
-
-          await handlePayInvoiceRef.current(visit);
+        onPayInvoice: (invoice) => {
+          handlePayInvoiceRef.current(invoice);
         },
         onAddVisit: () => {
           void createTreatmentPlanFromVisitRef.current(visitId);

@@ -24,7 +24,7 @@ import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 
 const loadDeleteConfirmationDialogModule = () =>
-  import('@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog');
+  import('@/components/dialogts/common/delete-confirmation-dialog');
 
 const LazyDeleteConfirmationDialog = lazy(() =>
   loadDeleteConfirmationDialogModule().then((module) => ({

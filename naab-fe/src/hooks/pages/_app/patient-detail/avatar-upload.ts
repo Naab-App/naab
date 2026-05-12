@@ -105,12 +105,15 @@ export function usePatientAvatarUpload(props: PatientAvatarUploadPropsHook) {
 
   const accept = useMemo(() => [...allowedTypes].join(','), [allowedTypes]);
 
-  return {
-    accept,
-    uploadAvatar,
-    deleteAvatar,
-    validateFile,
-    isUploading,
-    isDeleting
-  };
+  return useMemo(
+    () => ({
+      accept,
+      uploadAvatar,
+      deleteAvatar,
+      validateFile,
+      isUploading,
+      isDeleting
+    }),
+    [accept, deleteAvatar, isDeleting, isUploading, uploadAvatar, validateFile]
+  );
 }

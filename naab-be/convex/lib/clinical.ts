@@ -1,54 +1,61 @@
-import type { Value } from 'convex/values';
+import {
+  ALLERGY_DANGER_LEVELS,
+  DENTITION_MODES,
+  EXPENSE_CATEGORIES,
+  EXPORT_JOB_DURATIONS,
+  EXPORT_JOB_ENTITY_TYPES,
+  EXPORT_JOB_FORMATS,
+  EXPORT_JOB_STATUSES,
+  LEDGER_ENTRY_TYPES,
+  PATIENT_GENDERS,
+  PAYMENT_METHODS,
+  PRESCRIPTION_STATUSES,
+  TREATMENT_PLAN_STATUSES,
+  VISIT_STATUSES
+} from '@naab/shared/clinical';
 import { v } from 'convex/values';
 import { literalUnion } from './validators';
 
-export const PATIENT_GENDERS = ['male', 'female', 'other'] as const;
-export const TREATMENT_PLAN_STATUSES = ['draft', 'active', 'cancelled'] as const;
-export const VISIT_STATUSES = [
-  'scheduled',
-  'completed',
-  'cancelled',
-  'no_show'
-] as const;
-export const DENTITION_MODES = ['adult', 'child'] as const;
-export const PAYMENT_METHODS = [
-  'cash',
-  'card',
-  'bank_transfer',
-  'credit'
-] as const;
-export const LEDGER_ENTRY_TYPES = [
-  'payment_credit',
-  'refund_credit',
-  'manual_adjustment'
-] as const;
-export const PRESCRIPTION_STATUSES = [
-  'draft',
-  'issued',
-  'cancelled'
-] as const;
-export const EXPENSE_CATEGORIES = ['stock_purchase', 'other'] as const;
-export const EXPORT_JOB_ENTITY_TYPES = [
-  'payments',
-  'invoices',
-  'expenses'
-] as const;
-export const EXPORT_JOB_FORMATS = ['csv', 'xlsx'] as const;
-export const EXPORT_JOB_STATUSES = [
-  'pending',
-  'processing',
-  'completed',
-  'failed',
-  'cancelled'
-] as const;
-export const EXPORT_JOB_DURATIONS = [
-  'last_day',
-  'last_week',
-  'last_month',
-  'last_year',
-  'all_time'
-] as const;
-export const ALLERGY_DANGER_LEVELS = ['danger', 'normal'] as const;
+export {
+  ADULT_TOOTH_NUMBERS,
+  ALLERGY_DANGER_LEVELS,
+  CHILD_TOOTH_NUMBERS,
+  DENTITION_MODES,
+  EXPENSE_CATEGORIES,
+  EXPORT_JOB_DURATIONS,
+  EXPORT_JOB_ENTITY_TYPES,
+  EXPORT_JOB_FORMATS,
+  EXPORT_JOB_STATUSES,
+  LEDGER_ENTRY_TYPES,
+  PATIENT_GENDERS,
+  PAYMENT_METHODS,
+  PRESCRIPTION_STATUSES,
+  TREATMENT_PLAN_STATUSES,
+  VISIT_STATUSES,
+  getDentitionForPatient,
+  getDentitionForVisit,
+  isValidToothNumberForDentition,
+  isVisitStatus
+} from '@naab/shared/clinical';
+
+export type {
+  AdultToothNumber,
+  AllergyDangerLevel,
+  ChildToothNumber,
+  DentitionMode,
+  ExportJobDuration,
+  ExportJobEntityType,
+  ExportJobFormat,
+  ExportJobStatus,
+  ExpenseCategory,
+  LedgerEntryType,
+  PatientGender,
+  PaymentMethod,
+  PrescriptionStatus,
+  ToothNumber,
+  TreatmentPlanStatus,
+  VisitStatus
+} from '@naab/shared/clinical';
 
 export const patientGenderValidator = literalUnion(PATIENT_GENDERS);
 export const treatmentPlanStatusValidator = literalUnion(
@@ -59,9 +66,7 @@ export const visitDentitionValidator = literalUnion(DENTITION_MODES);
 export const invoiceStatusValidator = v.literal('issued');
 export const paymentMethodValidator = literalUnion(PAYMENT_METHODS);
 export const ledgerEntryTypeValidator = literalUnion(LEDGER_ENTRY_TYPES);
-export const prescriptionStatusValidator = literalUnion(
-  PRESCRIPTION_STATUSES
-);
+export const prescriptionStatusValidator = literalUnion(PRESCRIPTION_STATUSES);
 export const expenseCategoryValidator = literalUnion(EXPENSE_CATEGORIES);
 export const exportJobEntityTypeValidator = literalUnion(
   EXPORT_JOB_ENTITY_TYPES
@@ -70,50 +75,3 @@ export const exportJobFormatValidator = literalUnion(EXPORT_JOB_FORMATS);
 export const exportJobStatusValidator = literalUnion(EXPORT_JOB_STATUSES);
 export const exportJobDurationValidator = literalUnion(EXPORT_JOB_DURATIONS);
 export const allergyDangerLevelValidator = literalUnion(ALLERGY_DANGER_LEVELS);
-
-export type AllergyDangerLevel = (typeof ALLERGY_DANGER_LEVELS)[number];
-export type DentitionMode = (typeof DENTITION_MODES)[number];
-export type PatientGender = (typeof PATIENT_GENDERS)[number];
-
-const ADULT_TOOTH_NUMBERS: readonly number[] = [
-  11, 12, 13, 14, 15, 16, 17, 18,
-  21, 22, 23, 24, 25, 26, 27, 28,
-  31, 32, 33, 34, 35, 36, 37, 38,
-  41, 42, 43, 44, 45, 46, 47, 48
-];
-
-const CHILD_TOOTH_NUMBERS: readonly number[] = [
-  51, 52, 53, 54, 55,
-  61, 62, 63, 64, 65,
-  71, 72, 73, 74, 75,
-  81, 82, 83, 84, 85
-];
-
-export function isVisitStatus(value: Value): value is (typeof VISIT_STATUSES)[number] {
-  return typeof value === 'string' && VISIT_STATUSES.includes(value as never);
-}
-
-export function getDentitionForPatient(
-  patient: { isChild?: boolean } | null | undefined
-): DentitionMode {
-  return patient?.isChild === true ? 'child' : 'adult';
-}
-
-export function getDentitionForVisit(
-  visit: { dentition?: DentitionMode } | null | undefined
-): DentitionMode {
-  return visit?.dentition ?? 'adult';
-}
-
-export function isValidToothNumberForDentition(
-  toothNumber: number,
-  dentition: DentitionMode
-): boolean {
-  if (!Number.isInteger(toothNumber)) {
-    return false;
-  }
-
-  return dentition === 'child'
-    ? CHILD_TOOTH_NUMBERS.includes(toothNumber)
-    : ADULT_TOOTH_NUMBERS.includes(toothNumber);
-}

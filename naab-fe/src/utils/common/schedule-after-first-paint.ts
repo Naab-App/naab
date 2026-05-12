@@ -2,7 +2,8 @@ import type { IdleWindow } from '@/@types/common/utils/schedule-after-first-pain
 
 export function scheduleAfterFirstPaint(
   task: () => void,
-  idleTimeoutMs: number = 2000
+  idleTimeoutMs: number = 2000,
+  delayAfterPaintMs: number = 0
 ): () => void {
   if (typeof window === 'undefined') {
     task();
@@ -15,6 +16,7 @@ export function scheduleAfterFirstPaint(
   let firstFrameId: number | null = null;
   let secondFrameId: number | null = null;
   let idleId: number | null = null;
+  let delayTimeoutId: number | null = null;
   let timeoutId: number | null = null;
 
   const runTask = () => {
@@ -23,7 +25,7 @@ export function scheduleAfterFirstPaint(
     }
   };
 
-  const scheduleIdle = () => {
+  const queueIdleTask = () => {
     if (isCancelled) {
       return;
     }
@@ -37,6 +39,16 @@ export function scheduleAfterFirstPaint(
     }
 
     timeoutId = window.setTimeout(runTask, 0);
+  };
+
+  const scheduleIdle = () => {
+    if (delayAfterPaintMs > 0) {
+      delayTimeoutId = window.setTimeout(queueIdleTask, delayAfterPaintMs);
+
+      return;
+    }
+
+    queueIdleTask();
   };
 
   firstFrameId = window.requestAnimationFrame(() => {
@@ -58,6 +70,10 @@ export function scheduleAfterFirstPaint(
 
     if (timeoutId !== null) {
       window.clearTimeout(timeoutId);
+    }
+
+    if (delayTimeoutId !== null) {
+      window.clearTimeout(delayTimeoutId);
     }
 
     if (

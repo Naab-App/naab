@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { SettingsDescriptionRow } from '@/components/pages/_app/settings/settings-row';
 import { ClinicLogo } from '@/components/pages/_app/settings/tab-clinic/clinic-logo';
 import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile-row';
@@ -67,11 +68,13 @@ export function TabClinic(props: TabClinicProps) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={props.clinic.allBranchStockScopeValue}>
-                {t('settings.clinic.defaultBranchFilter.allBranches')}
+                <TruncateText>
+                  {t('settings.clinic.defaultBranchFilter.allBranches')}
+                </TruncateText>
               </SelectItem>
               {props.clinic.branchStockScopeBranches.map((branch) => (
                 <SelectItem key={branch.id} value={branch.id}>
-                  {branch.name}
+                  <TruncateText>{branch.name}</TruncateText>
                 </SelectItem>
               ))}
             </SelectContent>

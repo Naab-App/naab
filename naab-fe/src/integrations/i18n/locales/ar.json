@@ -3,29 +3,6 @@
     "appTitle": "ناب",
     "appDescription": "نــاب - نظام متكامل لإدارة عيادات الأسنان والمراكز الطبية. إدارة المواعيد والمرضى والفواتير وخطط العلاج بسهولة واحترافية."
   },
-  "waitlist": {
-    "title": "جرّب نــاب قبل الجميع",
-    "description": "سجّل بريدك الإلكتروني الآن، واحصل على أولوية في التسجيل عند الإطلاق، مع إشعار فوري فور توفر نــاب.",
-    "descriptionShort": "سجّل بريدك الآن لأولوية عند الإطلاق، مع إشعار فوري عند توفر نــاب.",
-    "firstNameLabel": "الاسم الأول",
-    "firstNamePlaceholder": "أدخل الاسم الأول",
-    "lastNameLabel": "اسم العائلة",
-    "lastNamePlaceholder": "أدخل اسم العائلة",
-    "emailLabel": "البريد الإلكتروني",
-    "emailPlaceholder": "أدخل بريدك الإلكتروني",
-    "submit": "سجّل اهتمامك",
-    "mockupImageAlt": "معاينة لوحة تحكم نــاب",
-    "validation": {
-      "firstNameMaxLength": "يجب ألا يتجاوز الاسم الأول 100 حرفاً.",
-      "lastNameMaxLength": "يجب ألا يتجاوز اسم العائلة 100 حرفاً.",
-      "emailRequired": "البريد الإلكتروني مطلوب.",
-      "emailInvalid": "أدخل بريداً إلكترونياً صالحاً.",
-      "emailMaxLength": "يجب ألا يتجاوز البريد الإلكتروني 320 حرفاً."
-    },
-    "toast": {
-      "success": "تم تسجيلك. سنرسل لك تحديثات عبر البريد."
-    }
-  },
   "common": {
     "appName": "ناب",
     "loading": "جارٍ التحميل...",
@@ -219,14 +196,6 @@
         "description": "سيتم إزالة «{{name}}» نهائياً. يمكنك إنشاء فلتر مشابه لاحقاً.",
         "failed": "تعذّر حذف الفلتر المحفوظ. حاول مرة أخرى."
       }
-    },
-    "backendDown": {
-      "title": "السيرفر غير متاح",
-      "description": "نواجه صعوبة في الاتصال بالسيرفرات. يرجى المحاولة مرة أخرى لاحقاً."
-    },
-    "rateLimited": {
-      "title": "تم تجاوز حد الطلبات",
-      "description": "لقد تجاوزت الحد المسموح به من الطلبات، حاول لاحقاً."
     },
     "offline": {
       "title": "لا يوجد اتصال بالإنترنت",
@@ -1741,7 +1710,7 @@
         "entries_other": "روشتة"
       },
       "columns": {
-        "clinicalDiagnosis": "التشخيص السريري",
+        "clinicalDiagnosis": "التشخيص",
         "medications": "الأدوية",
         "dentist": "الطبيب",
         "status": "الحالة",
@@ -1758,6 +1727,30 @@
       "medicationCount_few": "{{count}} أدوية",
       "medicationCount_many": "{{count}} دواءً",
       "medicationCount_other": "{{count}} دواء",
+      "pdf": {
+        "documentType": "نوع المستند",
+        "prescription": "روشتة",
+        "issueDate": "تاريخ الإصدار",
+        "patient": "المريض",
+        "prescribingDentist": "الطبيب المعالج",
+        "clinicalDiagnosis": "التشخيص السريري",
+        "drugName": "اسم الدواء",
+        "dosage": "الجرعة",
+        "route": "الوصفة",
+        "frequency": "التكرار",
+        "duration": "المدة",
+        "instructions": "التعليمات",
+        "additionalNotes": "ملاحظات إضافية",
+        "footerNote": "هذه الروشتة صالحة للتاريخ الموضح. يرجى استشارة طبيب الأسنان لأي تغييرات.",
+        "signatureLabel": "الطبيب المعالج",
+        "ageYears_zero": "{{count}} سنة",
+        "ageYears_one": "سنة واحدة",
+        "ageYears_two": "سنتان",
+        "ageYears_few": "{{count}} سنوات",
+        "ageYears_many": "{{count}} سنة",
+        "ageYears_other": "{{count}} سنة",
+        "defaultClinicName": "عيادة الأسنان"
+      },
       "dialog": {
         "createTitle": "روشتة جديدة",
         "editTitle": "تعديل الروشتة",
@@ -2638,7 +2631,6 @@
       "paymentMethod": "طريقة الدفع",
       "receiptNumber": "رقم الإيصال",
       "paymentDate": "تاريخ الدفع",
-      "status": "الحالة",
       "summary": "ملخص الدفع",
       "amountApplied": "المبلغ المسدد",
       "remainingBalanceAfterPayment": "المبلغ المتبقي بعد الدفع",
@@ -2731,7 +2723,7 @@
       "pending": "قيد الانتظار",
       "processing": "قيد المعالجة",
       "completed": "مكتمل",
-      "failed": "لا توجد حقول",
+      "failed": "فشل",
       "cancelled": "تم الإلغاء"
     },
     "values": {
@@ -2777,9 +2769,9 @@
           "description": "تم إلغاء هذه العملية."
         },
         "failed": {
-          "title": "لا توجد حقول للتصدير",
-          "description": "لا توجد حقول متاحة للتصدير.",
-          "emptyDescription": "لا توجد حقول متاحة للتصدير."
+          "title": "فشل التصدير",
+          "description": "تعذر إكمال التصدير.",
+          "emptyDescription": "تعذر إكمال التصدير."
         }
       }
     }

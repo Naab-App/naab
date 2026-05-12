@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 interface AppHeaderProfileTriggerProps {
   userName: string;
   userImage: string | null;
+  userColor?: string | null;
   userRole: string;
   isUserRoleLoading?: boolean;
 }
@@ -65,6 +66,7 @@ export function AppHeaderProfileTrigger(props: AppHeaderProfileTriggerProps) {
       <UserAvatar
         name={props.userName}
         imageUrl={props.userImage}
+        color={props.userColor}
         size="md"
         showSkeletonWhileImageLoading
       />

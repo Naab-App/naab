@@ -50,6 +50,7 @@ export interface CalendarEvent {
   readOnlyReasons?: Array<'DENTIST_ARCHIVED' | 'PATIENT_ARCHIVED'>;
   isLate?: boolean;
   lateByMinutes?: number | null;
+  patientArrived?: boolean | null;
   patientArrivedAt?: string | null;
   status?: string;
 }

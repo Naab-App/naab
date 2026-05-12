@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Icon } from '@phosphor-icons/react';
-import { SensitiveValue } from '@/components/common/sensitive-value/sensitive-value';
+import { SensitiveValue } from '@/components/common/sensitive-value';
 import {
   type StatCardSizingPreset,
   getStatCardLayoutSizing

@@ -231,7 +231,11 @@ export function useCommandPalette() {
   const [levelStack, setLevelStack] = useState<LevelStackEntry[]>([
     { level: ROOT_LEVEL }
   ]);
-  const [selectedId, setSelectedId] = useState<string | undefined>();
+  const [selectionRestore, setSelectionRestore] = useState<{
+    key: number;
+    selectedId?: string;
+  }>({ key: 0 });
+  const selectedIdRef = useRef<string | undefined>(undefined);
 
   const currentLevel = levelStack[levelStack.length - 1]?.level ?? ROOT_LEVEL;
   const currentLevelStackIndex = Math.max(levelStack.length - 1, 0);
@@ -257,7 +261,8 @@ export function useCommandPalette() {
         }
       }
     ]);
-    setSelectedId(undefined);
+    selectedIdRef.current = undefined;
+    setSelectionRestore((current) => ({ key: current.key + 1 }));
   }, [isOpen, initialAutoOpenQuery]);
 
   const updateCurrentLevel = useCallback(
@@ -307,24 +312,28 @@ export function useCommandPalette() {
 
       return [...updated, { level: next }];
     });
-    setSelectedId(undefined);
+    selectedIdRef.current = undefined;
+    setSelectionRestore((current) => ({ key: current.key + 1 }));
   }, []);
 
   const goBack = useCallback(() => {
-    setLevelStack((prev) => {
-      if (prev.length <= 1) return prev.length ? prev : [{ level: ROOT_LEVEL }];
+    if (levelStack.length <= 1) {
+      return;
+    }
 
-      const parentStack = prev.slice(0, -1);
-      const parentEntry = parentStack[parentStack.length - 1];
-      levelScrollTopsRef.current = levelScrollTopsRef.current.slice(
-        0,
-        parentStack.length
-      );
-      setSelectedId(parentEntry?.savedSelectedId);
-
-      return parentStack;
-    });
-  }, []);
+    const parentStack = levelStack.slice(0, -1);
+    const parentEntry = parentStack[parentStack.length - 1];
+    levelScrollTopsRef.current = levelScrollTopsRef.current.slice(
+      0,
+      parentStack.length
+    );
+    selectedIdRef.current = undefined;
+    setLevelStack(parentStack.length ? parentStack : [{ level: ROOT_LEVEL }]);
+    setSelectionRestore((current) => ({
+      key: current.key + 1,
+      selectedId: parentEntry?.savedSelectedId
+    }));
+  }, [levelStack]);
 
   const canGoBack = levelStack.length > 1;
 
@@ -1110,11 +1119,16 @@ export function useCommandPalette() {
     [groups]
   );
 
-  const selectedIdRef = useRef(selectedId);
-  selectedIdRef.current = selectedId;
-
   const flatItemsRef = useRef(flatItems);
   flatItemsRef.current = flatItems;
+
+  const subLevelItemIds = useMemo(
+    () =>
+      new Set(
+        flatItems.filter((item) => !!item.onOpenSubLevel).map((item) => item.id)
+      ),
+    [flatItems]
+  );
 
   useEffect(() => {
     const handleKeyUp = (event: KeyboardEvent) => {
@@ -1133,12 +1147,27 @@ export function useCommandPalette() {
     };
   }, [setEnterPressed]);
 
-  useEffect(() => {
+  const onSelectedIdChange = useCallback((selectedId: string | undefined) => {
+    if (
+      selectedId &&
+      !flatItemsRef.current.some((item) => item.id === selectedId)
+    ) {
+      selectedIdRef.current = undefined;
+
+      return;
+    }
+
+    selectedIdRef.current = selectedId;
+  }, []);
+
+  const onSelectedItemIntent = useCallback((selectedId: string | undefined) => {
     if (!selectedId || prefetchedItemIdsRef.current.has(selectedId)) {
       return;
     }
 
-    const selected = flatItems.find((item) => item.id === selectedId);
+    const selected = flatItemsRef.current.find(
+      (item) => item.id === selectedId
+    );
     if (!selected) {
       return;
     }
@@ -1151,22 +1180,18 @@ export function useCommandPalette() {
     if (selected.to === '/reservations') {
       void requestReservationsPageWarmMount();
     }
-  }, [flatItems, selectedId]);
+  }, []);
 
   useEffect(() => {
-    if (!flatItems.length) {
-      if (selectedId !== undefined) {
-        setSelectedId(undefined);
-      }
-
+    if (!selectedIdRef.current) {
       return;
     }
 
-    const exists = flatItems.some((item) => item.id === selectedId);
+    const exists = flatItems.some((item) => item.id === selectedIdRef.current);
     if (!exists) {
-      setSelectedId(flatItems[0]?.id);
+      selectedIdRef.current = undefined;
     }
-  }, [selectedId, flatItems]);
+  }, [flatItems]);
 
   const hasResults = groups.some((group) => group.items.length > 0);
   const hasRawResults = rawGroups.some((group) => group.items.length > 0);
@@ -1211,12 +1236,6 @@ export function useCommandPalette() {
 
     return true;
   }, []);
-
-  const canOpenSubLevel = useMemo(() => {
-    const selected = flatItems.find((item) => item.id === selectedId);
-
-    return !!selected?.onOpenSubLevel;
-  }, [selectedId, flatItems]);
 
   const direction = useDirection();
   const isRtl = direction === 'rtl';
@@ -1280,8 +1299,11 @@ export function useCommandPalette() {
     groups,
     hasResults,
     hasRawResults,
-    selectedId,
-    setSelectedId,
+    selectionRestoreKey: selectionRestore.key,
+    selectionRestoreSelectedId: selectionRestore.selectedId,
+    onSelectedIdChange,
+    onSelectedItemIntent,
+    subLevelItemIds,
     onSelectItem,
     isFetching,
     isFetchingVisibleResults,
@@ -1293,7 +1315,6 @@ export function useCommandPalette() {
     canGoBack,
     goBack,
     openSubLevel,
-    canOpenSubLevel,
     drillInKey,
     backKey,
     listScrollRestorationKey,

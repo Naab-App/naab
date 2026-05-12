@@ -1,9 +1,9 @@
-import { lazy, useMemo, useState } from 'react';
+import { lazy, memo, useMemo, useState } from 'react';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import {
   DynamicTooltipProvider,
   createDynamicTooltipHandle
-} from '@/components/common/dynamic-tooltip';
+} from '@/components/common/dynamic-tooltip-stable';
 import { ClinicSwitcher } from '@/components/pages/_app/side-bar/clinic-switcher';
 import { GlobalSearch } from '@/components/pages/_app/side-bar/global-search';
 import {
@@ -61,7 +61,98 @@ const LazyMobileSidebarDrawer = lazy(() =>
   )
 );
 
-export function Sidebar(props?: SidebarProps) {
+interface SidebarNavigationLinksSectionProps extends SidebarLinkConfigs {
+  sidebar: SidebarHook;
+  onNavigate?: () => void;
+}
+
+function SidebarNavPathnameSync(props: SidebarNavigationLinksSectionProps) {
+  useSidebarNavPathnameSync({
+    sidebar: props.sidebar,
+    patientLinks: props.patientLinks,
+    clinicLinks: props.clinicLinks,
+    settingsLinks: props.settingsLinks
+  });
+
+  return null;
+}
+
+function SidebarNavigationLinksSection(
+  props: SidebarNavigationLinksSectionProps
+) {
+  const navigationLinks = useNavigationLinks({
+    sidebar: props.sidebar,
+    patientLinks: props.patientLinks,
+    clinicLinks: props.clinicLinks,
+    settingsLinks: props.settingsLinks
+  });
+
+  return (
+    <NavigationLinks
+      navigationLinks={navigationLinks}
+      sidebar={props.sidebar}
+      onNavigate={props.onNavigate}
+    />
+  );
+}
+
+interface MobileSidebarLayerProps extends SidebarLinkConfigs {
+  direction: 'ltr' | 'rtl';
+  drawerDirection: 'left' | 'right';
+  mobileSidebar: SidebarHook;
+  isOpen: boolean;
+  onClose: () => void;
+  tooltipSide: 'left' | 'right';
+  clinicSwitcher: ReturnType<typeof useClinicSwitcher>;
+  showClinicSwitcher: boolean;
+  showSuperAdminModeSwitch: boolean;
+  showUserModeSwitch: boolean;
+  showUpgradeReminder: boolean;
+}
+
+function MobileSidebarLayer(props: MobileSidebarLayerProps) {
+  const mobileNavigationLinks = useNavigationLinks({
+    sidebar: props.mobileSidebar,
+    patientLinks: props.patientLinks,
+    clinicLinks: props.clinicLinks,
+    settingsLinks: props.settingsLinks
+  });
+  const mobileUpgradeReminder = useUpgradeReminder({
+    sidebar: props.mobileSidebar
+  });
+  const mobileSuperAdminModeSwitch = useSuperAdminModeSwitch({
+    sidebar: props.mobileSidebar,
+    onNavigate: props.onClose
+  });
+  const mobileUserModeSwitch = useUserModeSwitch({
+    sidebar: props.mobileSidebar,
+    onNavigate: props.onClose
+  });
+
+  return (
+    <DeferredLazyRender isOpen={props.isOpen} keepMountedAfterOpen>
+      <LazyMobileSidebarDrawer
+        direction={props.direction}
+        drawerDirection={props.drawerDirection}
+        mobileSidebar={props.mobileSidebar}
+        isOpen={props.isOpen}
+        onClose={props.onClose}
+        navigationLinks={mobileNavigationLinks}
+        tooltipSide={props.tooltipSide}
+        upgradeReminder={mobileUpgradeReminder}
+        superAdminModeSwitch={mobileSuperAdminModeSwitch}
+        clinicSwitcher={props.clinicSwitcher}
+        showClinicSwitcher={props.showClinicSwitcher}
+        showSuperAdminModeSwitch={props.showSuperAdminModeSwitch}
+        userModeSwitch={mobileUserModeSwitch}
+        showUserModeSwitch={props.showUserModeSwitch}
+        showUpgradeReminder={props.showUpgradeReminder}
+      />
+    </DeferredLazyRender>
+  );
+}
+
+function SidebarComponent(props?: SidebarProps) {
   const sidebar = useSidebar();
   const { isMobile } = useBreakpoint();
   useSidebarToggleHotkey({ sidebar });
@@ -72,17 +163,11 @@ export function Sidebar(props?: SidebarProps) {
   const showUserModeSwitch = props?.showUserModeSwitch ?? false;
   const showUpgradeReminder = props?.showUpgradeReminder ?? true;
   const direction = useDirection();
-  const [isDesktopSidebarHovered, setIsDesktopSidebarHovered] = useState(false);
   const [mainTooltipHandle] = useState(createDynamicTooltipHandle);
   const [clinicTooltipHandle] = useState(createDynamicTooltipHandle);
   const drawerDirection = direction === 'rtl' ? 'right' : 'left';
   const tooltipSide = direction === 'rtl' ? 'left' : 'right';
-  const isDesktopTooltipDisabled = sidebar.isOpen || !isDesktopSidebarHovered;
-
-  useSidebarNavPathnameSync({
-    sidebar,
-    ...linkConfigs
-  });
+  const isDesktopTooltipDisabled = sidebar.isOpen;
 
   const mobileSidebar = useMemo<SidebarHook>(
     () => ({
@@ -97,27 +182,6 @@ export function Sidebar(props?: SidebarProps) {
     }),
     [sidebar.closeMobile]
   );
-
-  const mobileNavigationLinks = useNavigationLinks({
-    sidebar: mobileSidebar,
-    ...linkConfigs
-  });
-  const mobileUpgradeReminder = useUpgradeReminder({
-    sidebar: mobileSidebar
-  });
-  const mobileSuperAdminModeSwitch = useSuperAdminModeSwitch({
-    sidebar: mobileSidebar,
-    onNavigate: sidebar.closeMobile
-  });
-  const mobileUserModeSwitch = useUserModeSwitch({
-    sidebar: mobileSidebar,
-    onNavigate: sidebar.closeMobile
-  });
-
-  const desktopNavigationLinks = useNavigationLinks({
-    sidebar,
-    ...linkConfigs
-  });
   const desktopUpgradeReminder = useUpgradeReminder({ sidebar });
   const desktopSuperAdminModeSwitch = useSuperAdminModeSwitch({ sidebar });
   const desktopUserModeSwitch = useUserModeSwitch({ sidebar });
@@ -125,38 +189,28 @@ export function Sidebar(props?: SidebarProps) {
 
   return (
     <>
+      <SidebarNavPathnameSync sidebar={sidebar} {...linkConfigs} />
       {isMobile && (
-        <DeferredLazyRender isOpen={sidebar.isMobileOpen} keepMountedAfterOpen>
-          <LazyMobileSidebarDrawer
-            direction={direction}
-            drawerDirection={drawerDirection}
-            mobileSidebar={mobileSidebar}
-            isOpen={sidebar.isMobileOpen}
-            onClose={sidebar.closeMobile}
-            navigationLinks={mobileNavigationLinks}
-            tooltipSide={tooltipSide}
-            upgradeReminder={mobileUpgradeReminder}
-            superAdminModeSwitch={mobileSuperAdminModeSwitch}
-            clinicSwitcher={clinicSwitcher}
-            showClinicSwitcher={showClinicSwitcher}
-            showSuperAdminModeSwitch={showSuperAdminModeSwitch}
-            userModeSwitch={mobileUserModeSwitch}
-            showUserModeSwitch={showUserModeSwitch}
-            showUpgradeReminder={showUpgradeReminder}
-          />
-        </DeferredLazyRender>
+        <MobileSidebarLayer
+          direction={direction}
+          drawerDirection={drawerDirection}
+          mobileSidebar={mobileSidebar}
+          isOpen={sidebar.isMobileOpen}
+          onClose={sidebar.closeMobile}
+          tooltipSide={tooltipSide}
+          clinicSwitcher={clinicSwitcher}
+          showClinicSwitcher={showClinicSwitcher}
+          showSuperAdminModeSwitch={showSuperAdminModeSwitch}
+          showUserModeSwitch={showUserModeSwitch}
+          showUpgradeReminder={showUpgradeReminder}
+          {...linkConfigs}
+        />
       )}
       <div
         className={cn(
           'relative hidden md:flex flex-col h-full bg-background-surface border-e transition-[width] duration-300 group overflow-hidden',
           sidebar.isOpen ? 'w-70' : 'w-17'
         )}
-        onMouseEnter={() => {
-          setIsDesktopSidebarHovered(true);
-        }}
-        onMouseLeave={() => {
-          setIsDesktopSidebarHovered(false);
-        }}
       >
         <DynamicTooltipProvider
           disabled={isDesktopTooltipDisabled}
@@ -174,9 +228,9 @@ export function Sidebar(props?: SidebarProps) {
             <SideBarHeader sidebar={sidebar} />
             {showGlobalSearch && <GlobalSearch sidebar={sidebar} />}
             <div className="flex-1 min-h-0 overflow-y-auto hide-scrollbar">
-              <NavigationLinks
-                navigationLinks={desktopNavigationLinks}
+              <SidebarNavigationLinksSection
                 sidebar={sidebar}
+                {...linkConfigs}
               />
             </div>
             {showSuperAdminModeSwitch && (
@@ -213,3 +267,5 @@ export function Sidebar(props?: SidebarProps) {
     </>
   );
 }
+
+export const Sidebar = memo(SidebarComponent);

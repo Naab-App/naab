@@ -1,6 +1,7 @@
 import type { ChevronMotionTransition } from '@/@types/pages/_app/side-bar/navigation-links/navigation-link/expand-chevron';
 import { CaretRightIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
+import { memo } from 'react';
 import { cn } from '@/utils/common/cn';
 
 interface ExpandChevronProps {
@@ -13,7 +14,7 @@ interface ExpandChevronProps {
   onToggle: () => void;
 }
 
-export function ExpandChevron(props: ExpandChevronProps) {
+function ExpandChevronComponent(props: ExpandChevronProps) {
   return (
     <AnimatePresence initial={false}>
       {props.isVisible && (
@@ -46,3 +47,5 @@ export function ExpandChevron(props: ExpandChevronProps) {
     </AnimatePresence>
   );
 }
+
+export const ExpandChevron = memo(ExpandChevronComponent);

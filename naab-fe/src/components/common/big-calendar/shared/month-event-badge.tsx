@@ -20,6 +20,7 @@ interface MonthEventBadgeProps {
   enableHoverState?: boolean;
   showDragHoverIndicator?: boolean;
   showFocusRing?: boolean;
+  displayTitle?: string | null;
   displayStartDate?: string;
   displayEndDate?: string;
   previewDeltaMinutes?: number;
@@ -62,9 +63,7 @@ export const MonthEventBadge = memo(function MonthEventBadge(
         : originalEnd;
 
   const calendarUiNow = useCalendarUiNow();
-  const effectivePatientArrivedAtIso = calendar.getEffectivePatientArrivedAtIso(
-    props.event
-  );
+  const patientArrived = calendar.getEffectivePatientArrived(props.event);
   const derivedLate = useMemo(() => {
     const baseStart = parseISO(props.displayStartDate ?? props.event.startDate);
     const baseEnd = parseISO(props.displayEndDate ?? props.event.endDate);
@@ -85,7 +84,7 @@ export const MonthEventBadge = memo(function MonthEventBadge(
       status: props.event.status,
       effectiveScheduledAt,
       effectiveEndAt,
-      patientArrivedAtIso: effectivePatientArrivedAtIso,
+      patientArrived,
       now: calendarUiNow
     });
   }, [
@@ -97,7 +96,7 @@ export const MonthEventBadge = memo(function MonthEventBadge(
     previewResizeDelta,
     previewResizeTopDelta,
     props.event.status,
-    effectivePatientArrivedAtIso,
+    patientArrived,
     calendarUiNow
   ]);
   const isLate = derivedLate.isLate;
@@ -125,7 +124,9 @@ export const MonthEventBadge = memo(function MonthEventBadge(
   const compactTimeLabel = `${formatTimeInTimeZone(start, calendar.timeZone, locale)}-${formatTimeInTimeZone(end, calendar.timeZone, locale)}`;
 
   const displayTitle =
-    props.event.title?.trim() || t('bigCalendar.untitledVisit');
+    props.displayTitle?.trim() ||
+    props.event.title?.trim() ||
+    t('bigCalendar.untitledVisit');
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {

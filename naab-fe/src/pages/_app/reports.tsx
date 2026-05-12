@@ -1,11 +1,11 @@
 import { lazy } from 'react';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
-import { ReportsTable } from '@/components/pages/_app/reports/reports-table';
+import { ReportsTable } from '@/components/pages/_app/reports-table';
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
 import { useReportsPage } from '@/hooks/pages/_app/reports/reports-page';
 
 const loadExportDialogModule = () =>
-  import('@/components/dialogts/common/export-dialog/export-dialog');
+  import('@/components/dialogts/common/export-dialog');
 
 const LazyExportDialog = lazy(() =>
   loadExportDialogModule().then((module) => ({

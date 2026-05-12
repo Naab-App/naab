@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { InfiniteScrollSentinel } from './infinite-scroll-sentinel';
 import { DataTableCore } from '@/components/common/data-table/data-table-core/data-table-core';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
@@ -8,7 +9,7 @@ interface DataTablePageTableProps<TData> {
   dataTablePage: DataTablePageResult<TData>;
 }
 
-export function DataTablePageTable<TData>(
+function DataTablePageTableComponent<TData>(
   props: DataTablePageTableProps<TData>
 ) {
   const {
@@ -49,3 +50,25 @@ export function DataTablePageTable<TData>(
     </div>
   );
 }
+
+function areDataTablePageTablePropsEqual<TData>(
+  previous: DataTablePageTableProps<TData>,
+  next: DataTablePageTableProps<TData>
+): boolean {
+  const previousPage = previous.dataTablePage;
+  const nextPage = next.dataTablePage;
+
+  return (
+    previousPage.coreProps === nextPage.coreProps &&
+    previousPage.isMobile === nextPage.isMobile &&
+    previousPage.scrollContainerRef === nextPage.scrollContainerRef &&
+    previousPage.showLoading === nextPage.showLoading &&
+    previousPage.tableContentMinHeight === nextPage.tableContentMinHeight &&
+    previousPage.sentinelRef === nextPage.sentinelRef
+  );
+}
+
+export const DataTablePageTable = memo(
+  DataTablePageTableComponent,
+  areDataTablePageTablePropsEqual
+) as typeof DataTablePageTableComponent;

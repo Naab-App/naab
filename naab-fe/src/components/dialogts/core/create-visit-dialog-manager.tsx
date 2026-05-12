@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import { useRouterState } from '@tanstack/react-router';
-import { CreateVisitDialog } from '@/components/dialogts/core/create-visit-dialog/create-visit-dialog';
+import { CreateVisitDialog } from '@/components/dialogts/core/create-visit-dialog';
 import { useCreateVisitDialog } from '@/hooks/pages/_app/patient-detail/create-visit-dialog';
 import type { CreateVisitDialogPatient } from '@/stores/dialogs/store';
 

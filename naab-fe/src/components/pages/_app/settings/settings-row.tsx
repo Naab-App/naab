@@ -50,9 +50,12 @@ export function SettingsValueRow(props: SettingsValueRowProps) {
   return (
     <SettingsRowShell action={props.action} bordered>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden">
-        <span className="shrink-0 text-xs md:text-sm text-text-secondary">
+        <TruncateText
+          as="span"
+          className="shrink-0 text-xs md:text-sm text-text-secondary"
+        >
           {props.label}
-        </span>
+        </TruncateText>
         {typeof props.value === 'string' || typeof props.value === 'number' ? (
           <TruncateText className="w-fit min-w-0 text-sm md:text-base text-text-primary">
             {String(props.value)}
@@ -75,13 +78,19 @@ export function SettingsDescriptionRow(props: SettingsDescriptionRowProps) {
       bordered={props.bordered}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-y-0.5 overflow-hidden">
-        <span className="text-xs md:text-sm font-medium text-text-primary">
+        <TruncateText
+          as="span"
+          className="text-xs md:text-sm font-medium text-text-primary"
+        >
           {props.title}
-        </span>
+        </TruncateText>
         {props.description && (
-          <span className="text-[10px] md:text-sm text-text-secondary">
+          <TruncateText
+            as="span"
+            className="text-[10px] md:text-sm text-text-secondary"
+          >
             {props.description}
-          </span>
+          </TruncateText>
         )}
       </div>
     </SettingsRowShell>

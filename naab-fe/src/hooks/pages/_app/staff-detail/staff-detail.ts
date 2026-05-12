@@ -179,6 +179,7 @@ export interface StaffMemberForList {
   image: string | null;
   role: string;
   isDentist: boolean;
+  color: string | null;
 }
 
 export type UseStaffDetailHook = ReturnType<typeof useStaffDetail>;
@@ -196,27 +197,35 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
 
   const setMemberPermissions = staffHooks.useSetStaffMemberPermissions();
 
-  const dentistUserIdSet = useMemo(() => {
+  const dentistByUserId = useMemo(() => {
     const dentistsArray = Array.isArray(props.dentistsData?.data)
       ? props.dentistsData.data
       : [];
 
-    return new Set<string>(
-      dentistsArray.map((dentist) => String(dentist.userId))
+    return new Map(
+      dentistsArray.map((dentist) => [
+        String(dentist.userId),
+        { color: dentist.color ?? null }
+      ])
     );
   }, [props.dentistsData]);
 
   const allMembers: StaffMemberForList[] = useMemo(() => {
-    return props.membersData.map((member) => ({
-      id: member.id,
-      userId: member.userId,
-      name: member.user.name,
-      email: member.user.email,
-      image: member.user.image,
-      role: member.role,
-      isDentist: dentistUserIdSet.has(member.userId)
-    }));
-  }, [props.membersData, dentistUserIdSet]);
+    return props.membersData.map((member) => {
+      const dentist = dentistByUserId.get(member.userId);
+
+      return {
+        id: member.id,
+        userId: member.userId,
+        name: member.user.name,
+        email: member.user.email,
+        image: member.user.image,
+        role: member.role,
+        isDentist: !!dentist,
+        color: dentist?.color ?? null
+      };
+    });
+  }, [props.membersData, dentistByUserId]);
 
   const filteredMembers = useMemo(() => {
     const needle = searchQuery.trim().toLowerCase();

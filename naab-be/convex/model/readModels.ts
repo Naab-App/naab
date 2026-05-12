@@ -1,24 +1,24 @@
-import type { Doc, Id } from '../_generated/dataModel';
-import type { MutationCtx, QueryCtx } from '../_generated/server';
+import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import {
   getInvoiceByTreatmentPlan,
-  getInvoiceByVisit
-} from './billing/invoices';
-import { getEffectiveBillingPatientId } from './billing/invoicePayer';
-import { getBranchPublicId } from './branches';
-import { getDentitionForVisit } from '../lib/clinical';
+  getInvoiceByVisit,
+} from "./billing/invoices";
+import { getEffectiveBillingPatientId } from "./billing/invoicePayer";
+import { getBranchPublicId } from "./branches";
+import { getDentitionForVisit } from "../lib/clinical";
 import {
   getTreatmentPlanSortCreatedAt,
-  listLiveVisitsForPlan
-} from './clinical/common';
-import { formatUserDisplayName } from './users';
+  listLiveVisitsForPlan,
+} from "./clinical/common";
+import { formatUserDisplayName } from "./users";
 
-type ReadCtx = Pick<QueryCtx, 'db'> | Pick<MutationCtx, 'db'>;
+type ReadCtx = Pick<QueryCtx, "db"> | Pick<MutationCtx, "db">;
 
 export function toIsoTimestamp(
-  value: number | null | undefined
+  value: number | null | undefined,
 ): string | null {
-  if (typeof value !== 'number' || Number.isNaN(value)) {
+  if (typeof value !== "number" || Number.isNaN(value)) {
     return null;
   }
 
@@ -33,23 +33,21 @@ function isLiveDoc<T extends { deletedAt?: number }>(doc: T | null): doc is T {
   return doc !== null && doc.deletedAt === undefined;
 }
 
-function computeLateByMinutes(
-  scheduledAt: number | undefined,
-  patientArrivedAt: number | undefined
-): number | null {
-  if (typeof scheduledAt !== 'number' || typeof patientArrivedAt !== 'number') {
-    return null;
+function hasPatientArrived(
+  visit: Pick<Doc<"visits">, "patientArrived" | "patientArrivedAt">,
+): boolean {
+  if (visit.patientArrived !== undefined) {
+    return visit.patientArrived;
   }
 
-  const diff = Math.round((patientArrivedAt - scheduledAt) / 60000);
-  return diff > 0 ? diff : 0;
+  return typeof visit.patientArrivedAt === "number";
 }
 
 export function mapVisitStatus(
-  visit: Pick<Doc<'visits'>, 'status' | 'scheduledAt'>
-): 'draft' | 'scheduled' | 'completed' | 'cancelled' | 'no_show' {
-  if (visit.status === 'scheduled' && visit.scheduledAt === undefined) {
-    return 'draft';
+  visit: Pick<Doc<"visits">, "status" | "scheduledAt">,
+): "draft" | "scheduled" | "completed" | "cancelled" | "no_show" {
+  if (visit.status === "scheduled" && visit.scheduledAt === undefined) {
+    return "draft";
   }
 
   return visit.status;
@@ -57,28 +55,28 @@ export function mapVisitStatus(
 
 export function mapLegacyInvoiceStatus(
   invoice:
-    | Pick<Doc<'invoices'>, 'totalAmount' | 'paidAmount'>
+    | Pick<Doc<"invoices">, "totalAmount" | "paidAmount">
     | null
-    | undefined
-): 'pending' | 'partial' | 'paid' | null {
+    | undefined,
+): "pending" | "partial" | "paid" | null {
   if (!invoice) {
     return null;
   }
 
   if (invoice.totalAmount > 0 && invoice.paidAmount >= invoice.totalAmount) {
-    return 'paid';
+    return "paid";
   }
 
   if (invoice.paidAmount > 0) {
-    return 'partial';
+    return "partial";
   }
 
-  return 'pending';
+  return "pending";
 }
 
 async function getDentistSnapshot(
   ctx: ReadCtx,
-  dentistId: Doc<'dentists'>['_id']
+  dentistId: Doc<"dentists">["_id"],
 ): Promise<{
   id: string;
   name: string | null;
@@ -91,7 +89,7 @@ async function getDentistSnapshot(
       id: dentistId,
       name: null,
       commissionRate: null,
-      isArchived: false
+      isArchived: false,
     };
   }
 
@@ -102,13 +100,13 @@ async function getDentistSnapshot(
     id: dentist._id,
     name: formatUserDisplayName(user),
     commissionRate: dentist.commissionRate,
-    isArchived: dentist.deletedAt !== undefined
+    isArchived: dentist.deletedAt !== undefined,
   };
 }
 
 function toPatientSummary(
-  patientId: Doc<'patients'>['_id'],
-  patient: Doc<'patients'> | null
+  patientId: Doc<"patients">["_id"],
+  patient: Doc<"patients"> | null,
 ): {
   id: string;
   fullName: string;
@@ -117,15 +115,15 @@ function toPatientSummary(
 } {
   return {
     id: patientId,
-    fullName: patient?.fullName ?? '',
+    fullName: patient?.fullName ?? "",
     address: patient?.address ?? null,
-    availableBalance: Math.max(patient?.balance ?? 0, 0)
+    availableBalance: Math.max(patient?.balance ?? 0, 0),
   };
 }
 
 async function getFamilyHeadPatientSummary(
   ctx: ReadCtx,
-  patient: Doc<'patients'> | null
+  patient: Doc<"patients"> | null,
 ) {
   if (!patient?.familyId) {
     return null;
@@ -150,18 +148,18 @@ async function getFamilyHeadPatientSummary(
 
 async function listVisitToothTreatments(
   ctx: ReadCtx,
-  visitId: Doc<'visits'>['_id']
+  visitId: Doc<"visits">["_id"],
 ) {
   const lines = await ctx.db
-    .query('visitToothTreatments')
-    .withIndex('by_visit', (q) => q.eq('visitId', visitId))
+    .query("visitToothTreatments")
+    .withIndex("by_visit", (q) => q.eq("visitId", visitId))
     .collect();
 
   const treatments = await Promise.all(
-    lines.map((line) => ctx.db.get(line.treatmentId))
+    lines.map((line) => ctx.db.get(line.treatmentId)),
   );
   const treatmentById = new Map(
-    treatments.filter(isLiveDoc).map((treatment) => [treatment._id, treatment])
+    treatments.filter(isLiveDoc).map((treatment) => [treatment._id, treatment]),
   );
 
   return lines.map((line) => {
@@ -172,14 +170,14 @@ async function listVisitToothTreatments(
       visitId: line.visitId,
       toothNumber: line.toothNumber,
       treatmentId: line.treatmentId,
-      treatmentName: treatment?.name ?? '',
-      treatmentColor: treatment?.color ?? '#000000',
+      treatmentName: treatment?.name ?? "",
+      treatmentColor: treatment?.color ?? "#000000",
       treatmentCode: treatment?.code ?? null,
       catalogPrice: line.catalogPrice,
       priceOverride: line.priceOverride ?? null,
       effectivePrice: line.effectivePrice,
       createdAt: toRequiredIsoTimestamp(line.createdAt),
-      updatedAt: toRequiredIsoTimestamp(line.updatedAt)
+      updatedAt: toRequiredIsoTimestamp(line.updatedAt),
     };
   });
 }
@@ -190,7 +188,7 @@ type VisitToothTreatmentReadModel = Awaited<
 
 function groupInvoiceTreatmentRows(
   lines: VisitToothTreatmentReadModel[],
-  dentistId: Doc<'dentists'>['_id']
+  dentistId: Doc<"dentists">["_id"],
 ) {
   const grouped = new Map<
     string,
@@ -199,7 +197,8 @@ function groupInvoiceTreatmentRows(
       treatmentName: string;
       toothNumber: number;
       effectivePrice: number;
-      dentistId: Doc<'dentists'>['_id'];
+      quantity: number;
+      dentistId: Doc<"dentists">["_id"];
     }
   >();
 
@@ -207,6 +206,7 @@ function groupInvoiceTreatmentRows(
     const existing = grouped.get(line.treatmentId);
     if (existing) {
       existing.effectivePrice += line.effectivePrice;
+      existing.quantity += 1;
       continue;
     }
 
@@ -215,30 +215,31 @@ function groupInvoiceTreatmentRows(
       treatmentName: line.treatmentName,
       toothNumber: line.toothNumber,
       effectivePrice: line.effectivePrice,
-      dentistId
+      quantity: 1,
+      dentistId,
     });
   }
 
   return Array.from(grouped.values()).map((line) => ({
     ...line,
-    effectivePrice: String(line.effectivePrice)
+    effectivePrice: String(line.effectivePrice),
   }));
 }
 
 async function listVisitStockItems(
   ctx: ReadCtx,
-  visitId: Doc<'visits'>['_id']
+  visitId: Doc<"visits">["_id"],
 ) {
   const lines = await ctx.db
-    .query('visitStockItems')
-    .withIndex('by_visit', (q) => q.eq('visitId', visitId))
+    .query("visitStockItems")
+    .withIndex("by_visit", (q) => q.eq("visitId", visitId))
     .collect();
 
   const stockItems = await Promise.all(
-    lines.map((line) => ctx.db.get(line.stockItemId))
+    lines.map((line) => ctx.db.get(line.stockItemId)),
   );
   const stockItemById = new Map(
-    stockItems.filter(isLiveDoc).map((stockItem) => [stockItem._id, stockItem])
+    stockItems.filter(isLiveDoc).map((stockItem) => [stockItem._id, stockItem]),
   );
 
   return lines.map((line) => {
@@ -248,19 +249,19 @@ async function listVisitStockItems(
       id: line._id,
       visitId: line.visitId,
       stockItemId: line.stockItemId,
-      stockItemName: stockItem?.name ?? '',
+      stockItemName: stockItem?.name ?? "",
       stockItemImageUrl: null,
       quantity: line.quantity,
       createdAt: toRequiredIsoTimestamp(line.createdAt),
-      updatedAt: toRequiredIsoTimestamp(line.updatedAt)
+      updatedAt: toRequiredIsoTimestamp(line.updatedAt),
     };
   });
 }
 
-export async function buildVisitSummary(ctx: ReadCtx, visit: Doc<'visits'>) {
+export async function buildVisitSummary(ctx: ReadCtx, visit: Doc<"visits">) {
   const [branch, dentist] = await Promise.all([
     ctx.db.get(visit.branchId),
-    getDentistSnapshot(ctx, visit.dentistId)
+    getDentistSnapshot(ctx, visit.dentistId),
   ]);
 
   return {
@@ -279,25 +280,25 @@ export async function buildVisitSummary(ctx: ReadCtx, visit: Doc<'visits'>) {
     commissionRate: dentist.commissionRate,
     notes: visit.notes ?? null,
     createdAt: toRequiredIsoTimestamp(visit.createdAt),
-    updatedAt: toRequiredIsoTimestamp(visit.updatedAt)
+    updatedAt: toRequiredIsoTimestamp(visit.updatedAt),
   };
 }
 
 function resolveInvoiceBranchName(
-  visitSummaries: Array<Awaited<ReturnType<typeof buildVisitSummary>>>
+  visitSummaries: Array<Awaited<ReturnType<typeof buildVisitSummary>>>,
 ): string | null {
   const branchIds = new Set(
-    visitSummaries.map((visit) => visit.branchId).filter(Boolean)
+    visitSummaries.map((visit) => visit.branchId).filter(Boolean),
   );
 
   if (branchIds.size > 1) {
-    return 'Multiple';
+    return "Multiple";
   }
 
   return visitSummaries.find((visit) => visit.branchName)?.branchName ?? null;
 }
 
-export async function buildVisitReadModel(ctx: ReadCtx, visit: Doc<'visits'>) {
+export async function buildVisitReadModel(ctx: ReadCtx, visit: Doc<"visits">) {
   const [branch, dentist, toothTreatments, stockItems, invoice] =
     await Promise.all([
       ctx.db.get(visit.branchId),
@@ -306,20 +307,17 @@ export async function buildVisitReadModel(ctx: ReadCtx, visit: Doc<'visits'>) {
       listVisitStockItems(ctx, visit._id),
       visit.treatmentPlanId
         ? getInvoiceByTreatmentPlan(ctx, visit.treatmentPlanId)
-        : getInvoiceByVisit(ctx, visit._id)
+        : getInvoiceByVisit(ctx, visit._id),
     ]);
 
   const treatmentPriceOverrides: Record<string, number> = {};
   for (const line of toothTreatments) {
-    if (typeof line.priceOverride === 'number') {
+    if (typeof line.priceOverride === "number") {
       treatmentPriceOverrides[line.treatmentId] = line.priceOverride;
     }
   }
 
-  const lateByMinutes = computeLateByMinutes(
-    visit.scheduledAt,
-    visit.patientArrivedAt
-  );
+  const patientArrived = hasPatientArrived(visit);
 
   return {
     id: visit._id,
@@ -335,10 +333,11 @@ export async function buildVisitReadModel(ctx: ReadCtx, visit: Doc<'visits'>) {
     status: mapVisitStatus(visit),
     scheduledAt: toIsoTimestamp(visit.scheduledAt),
     endTime: toIsoTimestamp(visit.endTime),
-    checkedInAt: toIsoTimestamp(visit.patientArrivedAt),
+    checkedInAt: null,
     completedAt: toIsoTimestamp(visit.completedAt),
-    patientArrivedAt: toIsoTimestamp(visit.patientArrivedAt),
-    lateByMinutes,
+    patientArrived,
+    patientArrivedAt: null,
+    lateByMinutes: null,
     cancellationReason: visit.cancellationReason ?? null,
     totalPrice: visit.totalPrice,
     dentistName: dentist.name,
@@ -349,31 +348,31 @@ export async function buildVisitReadModel(ctx: ReadCtx, visit: Doc<'visits'>) {
     invoiceStatus: mapLegacyInvoiceStatus(invoice),
     invoicePaidAmount: invoice?.paidAmount ?? null,
     createdAt: toRequiredIsoTimestamp(visit.createdAt),
-    updatedAt: toRequiredIsoTimestamp(visit.updatedAt)
+    updatedAt: toRequiredIsoTimestamp(visit.updatedAt),
   };
 }
 
 function mapPaymentMethod(method: string): string {
   switch (method) {
-    case 'card':
-      return 'credit_card';
-    case 'bank_transfer':
-      return 'bank_transfer';
-    case 'credit':
-      return 'credit';
-    case 'cash':
+    case "card":
+      return "credit_card";
+    case "bank_transfer":
+      return "bank_transfer";
+    case "credit":
+      return "credit";
+    case "cash":
     default:
-      return 'cash';
+      return "cash";
   }
 }
 
-async function buildPaymentReadModels(ctx: ReadCtx, invoice: Doc<'invoices'>) {
+async function buildPaymentReadModels(ctx: ReadCtx, invoice: Doc<"invoices">) {
   const [payments, dentist] = await Promise.all([
     ctx.db
-      .query('payments')
-      .withIndex('by_invoice', (q) => q.eq('invoiceId', invoice._id))
+      .query("payments")
+      .withIndex("by_invoice", (q) => q.eq("invoiceId", invoice._id))
       .collect(),
-    getDentistSnapshot(ctx, invoice.dentistId)
+    getDentistSnapshot(ctx, invoice.dentistId),
   ]);
 
   return payments
@@ -383,36 +382,36 @@ async function buildPaymentReadModels(ctx: ReadCtx, invoice: Doc<'invoices'>) {
       invoiceId: payment.invoiceId,
       patientId: payment.patientId,
       paidByPatientId: payment.paidByPatientId,
-      paidByPatientName: payment.paidByPatientNameSnapshot.trim() || '',
+      paidByPatientName: payment.paidByPatientNameSnapshot.trim() || "",
       organizationId: payment.clinicId,
       paymentNumber: payments.length - index,
       amount: String(payment.amount),
       paymentMethod: mapPaymentMethod(payment.method),
       sourceType:
-        payment.method === 'credit' ? 'patient_balance' : 'direct_payment',
-      isReadOnly: payment.method === 'credit',
+        payment.method === "credit" ? "patient_balance" : "direct_payment",
+      isReadOnly: payment.method === "credit",
       reference: null,
       receivedAt: toRequiredIsoTimestamp(payment.paidAt),
       notes: payment.notes ?? null,
       createdAt: toRequiredIsoTimestamp(payment.createdAt),
       updatedAt: toRequiredIsoTimestamp(payment.createdAt),
       viewerDentistShare:
-        typeof dentist.commissionRate === 'number'
+        typeof dentist.commissionRate === "number"
           ? String((payment.effectiveAmount * dentist.commissionRate) / 100)
-          : undefined
+          : undefined,
     }));
 }
 
 export async function buildInvoiceReadModel(
   ctx: ReadCtx,
-  invoice: Doc<'invoices'>
+  invoice: Doc<"invoices">,
 ) {
   const [patientDoc, payments, visit, plan, dentist] = await Promise.all([
     ctx.db.get(invoice.patientId),
     buildPaymentReadModels(ctx, invoice),
     invoice.visitId ? ctx.db.get(invoice.visitId) : null,
     invoice.treatmentPlanId ? ctx.db.get(invoice.treatmentPlanId) : null,
-    getDentistSnapshot(ctx, invoice.dentistId)
+    getDentistSnapshot(ctx, invoice.dentistId),
   ]);
   const patient = toPatientSummary(invoice.patientId, patientDoc);
   const familyHeadPatient = await getFamilyHeadPatientSummary(ctx, patientDoc);
@@ -437,17 +436,17 @@ export async function buildInvoiceReadModel(
       : [];
 
   const visitSummaries = await Promise.all(
-    visits.map((item) => buildVisitSummary(ctx, item))
+    visits.map((item) => buildVisitSummary(ctx, item)),
   );
 
   const treatmentLines = (
     await Promise.all(
-      visits.map((item) => listVisitToothTreatments(ctx, item._id))
+      visits.map((item) => listVisitToothTreatments(ctx, item._id)),
     )
   ).flat();
   const treatmentRows = groupInvoiceTreatmentRows(
     treatmentLines,
-    invoice.dentistId
+    invoice.dentistId,
   );
 
   const totalAmount = invoice.totalAmount;
@@ -458,7 +457,7 @@ export async function buildInvoiceReadModel(
   const title =
     visit?.title ??
     plan?.title ??
-    (invoice.treatmentPlanId ? 'Treatment plan invoice' : 'Visit invoice');
+    (invoice.treatmentPlanId ? "Treatment plan invoice" : "Visit invoice");
 
   return {
     id: invoice._id,
@@ -472,8 +471,8 @@ export async function buildInvoiceReadModel(
     totalAmount: String(totalAmount),
     paidAmount: String(paidAmount),
     balance: String(balance),
-    status: mapLegacyInvoiceStatus(invoice) ?? 'pending',
-    billingTargetType: invoice.treatmentPlanId ? 'treatment_plan' : 'visit',
+    status: mapLegacyInvoiceStatus(invoice) ?? "pending",
+    billingTargetType: invoice.treatmentPlanId ? "treatment_plan" : "visit",
     patient,
     billingPatient,
     familyHeadPatient,
@@ -484,7 +483,7 @@ export async function buildInvoiceReadModel(
           id: primaryVisitSummary.id,
           title: primaryVisitSummary.title,
           dentistName: primaryVisitSummary.dentistName,
-          branchName: primaryVisitSummary.branchName
+          branchName: primaryVisitSummary.branchName,
         }
       : null,
     visit: primaryVisitSummary
@@ -497,13 +496,13 @@ export async function buildInvoiceReadModel(
           startTime: primaryVisitSummary.startTime,
           scheduledAt: primaryVisitSummary.scheduledAt ?? null,
           branchName: primaryVisitSummary.branchName,
-          notes: primaryVisitSummary.notes
+          notes: primaryVisitSummary.notes,
         }
       : null,
     treatmentPlan: plan
       ? {
           id: plan._id,
-          title: plan.title ?? null
+          title: plan.title ?? null,
         }
       : null,
     visits: visitSummaries,
@@ -511,26 +510,26 @@ export async function buildInvoiceReadModel(
     payments,
     totalDurationMinutes: 0,
     createdAt: toRequiredIsoTimestamp(invoice.createdAt),
-    updatedAt: toRequiredIsoTimestamp(invoice.updatedAt)
+    updatedAt: toRequiredIsoTimestamp(invoice.updatedAt),
   };
 }
 
 export async function buildTreatmentPlanReadModel(
   ctx: ReadCtx,
-  plan: Doc<'treatmentPlans'>
+  plan: Doc<"treatmentPlans">,
 ) {
   const [visits, invoice] = await Promise.all([
     listLiveVisitsForPlan(ctx, plan._id),
-    getInvoiceByTreatmentPlan(ctx, plan._id)
+    getInvoiceByTreatmentPlan(ctx, plan._id),
   ]);
 
   return {
     id: plan._id,
     patientId: plan.patientId,
     organizationId: plan.clinicId,
-    title: plan.title ?? '',
+    title: plan.title ?? "",
     sortCreatedAt: toRequiredIsoTimestamp(
-      getTreatmentPlanSortCreatedAt(plan, visits)
+      getTreatmentPlanSortCreatedAt(plan, visits),
     ),
     invoice: invoice
       ? {
@@ -539,86 +538,86 @@ export async function buildTreatmentPlanReadModel(
           totalAmount: String(invoice.totalAmount),
           paidAmount: String(invoice.paidAmount),
           balance: String(
-            Math.max(0, invoice.totalAmount - invoice.paidAmount)
+            Math.max(0, invoice.totalAmount - invoice.paidAmount),
           ),
-          status: mapLegacyInvoiceStatus(invoice) ?? 'pending',
+          status: mapLegacyInvoiceStatus(invoice) ?? "pending",
           createdAt: toRequiredIsoTimestamp(invoice.createdAt),
-          updatedAt: toRequiredIsoTimestamp(invoice.updatedAt)
+          updatedAt: toRequiredIsoTimestamp(invoice.updatedAt),
         }
       : null,
     visits: await Promise.all(
-      visits.map((visit) => buildVisitSummary(ctx, visit))
+      visits.map((visit) => buildVisitSummary(ctx, visit)),
     ),
     createdAt: toRequiredIsoTimestamp(plan.createdAt),
-    updatedAt: toRequiredIsoTimestamp(plan.updatedAt)
+    updatedAt: toRequiredIsoTimestamp(plan.updatedAt),
   };
 }
 
 export async function buildExpenseReadModel(
   ctx: ReadCtx,
-  expense: Doc<'expenses'>
+  expense: Doc<"expenses">,
 ) {
   const [items, branch] = await Promise.all([
     ctx.db
-      .query('expenseItems')
-      .withIndex('by_expense', (q) => q.eq('expenseId', expense._id))
+      .query("expenseItems")
+      .withIndex("by_expense", (q) => q.eq("expenseId", expense._id))
       .collect(),
-    expense.branchId ? ctx.db.get(expense.branchId) : null
+    expense.branchId ? ctx.db.get(expense.branchId) : null,
   ]);
 
   const stockItems = await Promise.all(
     items.map((item) =>
-      item.stockItemId ? ctx.db.get(item.stockItemId) : null
-    )
+      item.stockItemId ? ctx.db.get(item.stockItemId) : null,
+    ),
   );
   const stockItemById = new Map(
-    stockItems.filter(isLiveDoc).map((stockItem) => [stockItem._id, stockItem])
+    stockItems.filter(isLiveDoc).map((stockItem) => [stockItem._id, stockItem]),
   );
 
   return {
     id: expense._id,
     organizationId: expense.clinicId,
     branchId: branch ? getBranchPublicId(branch) : (expense.branchId ?? null),
-    branchName: branch?.name ?? '',
+    branchName: branch?.name ?? "",
     category: expense.category,
     totalAmount: String(expense.totalAmount),
     notes: expense.notes ?? null,
     items: items.map((item) => ({
       id: item._id,
       expenseId: item.expenseId,
-      stockItemId: item.stockItemId ?? '',
+      stockItemId: item.stockItemId ?? "",
       stockItemName: item.stockItemId
-        ? (stockItemById.get(item.stockItemId)?.name ?? '')
-        : (item.description ?? ''),
+        ? (stockItemById.get(item.stockItemId)?.name ?? "")
+        : (item.description ?? ""),
       quantity: item.quantity ?? 0,
       unitPrice: item.unitCost ?? item.totalCost,
       totalPrice: item.totalCost,
       createdAt: toRequiredIsoTimestamp(item.createdAt),
-      updatedAt: toRequiredIsoTimestamp(item.updatedAt)
+      updatedAt: toRequiredIsoTimestamp(item.updatedAt),
     })),
     createdAt: toRequiredIsoTimestamp(expense.createdAt),
-    updatedAt: toRequiredIsoTimestamp(expense.updatedAt)
+    updatedAt: toRequiredIsoTimestamp(expense.updatedAt),
   };
 }
 
 export async function buildPrescriptionReadModel(
   ctx: ReadCtx,
-  prescription: Doc<'prescriptions'>
+  prescription: Doc<"prescriptions">,
 ) {
   const [dentist, medications] = await Promise.all([
     getDentistSnapshot(ctx, prescription.dentistId),
     ctx.db
-      .query('prescriptionMedications')
-      .withIndex('by_prescription', (q) =>
-        q.eq('prescriptionId', prescription._id)
+      .query("prescriptionMedications")
+      .withIndex("by_prescription", (q) =>
+        q.eq("prescriptionId", prescription._id),
       )
-      .collect()
+      .collect(),
   ]);
 
   const sortedMedications = [...medications].sort(
     (a, b) =>
       ((a.sortOrder as number | undefined) ?? 0) -
-      ((b.sortOrder as number | undefined) ?? 0)
+      ((b.sortOrder as number | undefined) ?? 0),
   );
 
   return {
@@ -630,12 +629,12 @@ export async function buildPrescriptionReadModel(
       (prescription.clinicalDiagnosis as string | undefined) ??
       prescription.title ??
       null,
-    status: prescription.status === 'cancelled' ? 'cancelled' : 'active',
+    status: prescription.status === "cancelled" ? "cancelled" : "active",
     notes: prescription.notes ?? null,
     dentistName: dentist.name,
     medications: sortedMedications.map((medication, index) => ({
       id: medication._id,
-      medicineId: '',
+      medicineId: "",
       drugName: (medication.drugName as string | undefined) ?? medication.name,
       dosage: medication.dosage ?? null,
       route: (medication.route as string | undefined) ?? null,
@@ -647,10 +646,10 @@ export async function buildPrescriptionReadModel(
         null,
       sortOrder: (medication.sortOrder as number | undefined) ?? index,
       createdAt: toRequiredIsoTimestamp(medication.createdAt),
-      updatedAt: toRequiredIsoTimestamp(medication.updatedAt)
+      updatedAt: toRequiredIsoTimestamp(medication.updatedAt),
     })),
     medicationCount: sortedMedications.length,
     createdAt: toRequiredIsoTimestamp(prescription.createdAt),
-    updatedAt: toRequiredIsoTimestamp(prescription.updatedAt)
+    updatedAt: toRequiredIsoTimestamp(prescription.updatedAt),
   };
 }

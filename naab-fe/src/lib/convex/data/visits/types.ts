@@ -1,5 +1,6 @@
 import type { UnbrandConvexIds } from '@/lib/convex/ids';
 import type { api } from '@convex-be/_generated/api';
+import type { DentitionMode } from '@naab/shared/clinical';
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 
 type ConvexCreateVisitRequest = UnbrandConvexIds<
@@ -18,7 +19,7 @@ type GeneratedVisitResponse = UnbrandConvexIds<
 type GeneratedVisitListResponse = UnbrandConvexIds<
   FunctionReturnType<typeof api.visits.listDetailed>
 >;
-export type DentitionMode = 'adult' | 'child';
+export type { DentitionMode } from '@naab/shared/clinical';
 export type ToothTreatmentResponse =
   GeneratedVisitResponse['toothTreatments'][number];
 export type VisitStockItemResponse = Omit<
@@ -27,9 +28,13 @@ export type VisitStockItemResponse = Omit<
 > & {
   stockItemImageUrl?: string | null;
 };
-export type VisitResponse = Omit<GeneratedVisitResponse, 'stockItems'> & {
+export type VisitResponse = Omit<
+  GeneratedVisitResponse,
+  'stockItems' | 'lateByMinutes'
+> & {
   dentition: DentitionMode;
   stockItems: VisitStockItemResponse[];
+  lateByMinutes: number | null;
   isOptimistic?: boolean;
 };
 export type VisitListResponse = Omit<GeneratedVisitListResponse, 'data'> & {
@@ -182,16 +187,4 @@ export interface BatchSyncDentistContext {
 export interface VisitsQueryOptions {
   enabled?: boolean;
   staleWhileRevalidate?: boolean;
-}
-
-export const OPTIMISTIC_VISIT_ID_PREFIX = 'optimistic-visit:';
-
-export function isOptimisticVisitId(id: string | null | undefined): boolean {
-  return !!id && id.startsWith(OPTIMISTIC_VISIT_ID_PREFIX);
-}
-
-export function isOptimisticVisit(
-  visit: Pick<VisitResponse, 'id' | 'isOptimistic'>
-): boolean {
-  return visit.isOptimistic === true || isOptimisticVisitId(visit.id);
 }

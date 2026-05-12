@@ -1,5 +1,6 @@
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
+import type { PatientGender } from '@naab/shared/clinical';
 import { create } from 'zustand';
 
 export interface CreateVisitDialogPatient {
@@ -57,7 +58,7 @@ export interface VisitDetails extends CalendarEvent {
   patientEmail?: string;
   patientAge?: number;
   patientBirthDate?: string;
-  patientGender?: 'male' | 'female' | 'other';
+  patientGender?: PatientGender;
   patientAddress?: string;
   invoiceId?: string;
   invoiceStatus?: InvoiceStatus;

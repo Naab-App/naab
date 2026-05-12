@@ -1,4 +1,4 @@
-import { AdminUsersTable } from '@/components/pages/_admin/users';
+import { AdminUsersTable } from '@/components/pages/users-table';
 import { useAdminUsersPage } from '@/hooks/pages/_admin/users-page';
 
 export function AdminUsersPage() {

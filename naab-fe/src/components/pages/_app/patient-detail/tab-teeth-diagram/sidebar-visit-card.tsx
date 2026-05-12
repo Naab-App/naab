@@ -1,4 +1,5 @@
 import { type MouseEvent, memo, useCallback, useMemo } from 'react';
+import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import type { VisitResponse } from '@/lib/convex/data/visits';
 import {
   FirstAidKitIcon,
@@ -331,7 +332,8 @@ interface SidebarVisitCardProps {
   isLocked: boolean;
   onSelect: () => void;
   onDelete: () => void;
-  onPayInvoice?: () => Promise<void>;
+  onPayInvoice?: (invoice: InvoiceListItem) => Promise<void> | void;
+  paymentInvoice?: InvoiceListItem | null;
   hasPaymentPermission?: boolean;
   canViewInvoice?: boolean;
   onUpdateVisit: TeethDiagramHook['updateVisit'];
@@ -360,6 +362,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
     stockItems: props.stockItems,
     onUpdateVisit: props.onUpdateVisit,
     onPayInvoice: props.onPayInvoice,
+    paymentInvoice: props.paymentInvoice,
     useVisits: props.useVisits
   });
   const variant = props.variant ?? 'standalone';

@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { memo } from 'react';
 import type { ToothConfig } from '@/@types/common/components/teeth-schema/teeth-schema';
+import type { DentitionMode } from '@naab/shared/clinical';
 import { ToothSchema } from '@/components/common/teeth-schema/tooth-schema';
 import { resolveToothPaletteFromTreatments } from '@/components/common/teeth-schema/treatment-colors';
 import type {
@@ -11,8 +12,7 @@ import type {
 import { cn } from '@/utils/common/cn';
 
 export type { ToothConfig } from '@/@types/common/components/teeth-schema/teeth-schema';
-
-export type DentitionMode = 'adult' | 'child';
+export type { DentitionMode } from '@naab/shared/clinical';
 
 interface TeethSchemaProps {
   selectedTooth?: number | null;

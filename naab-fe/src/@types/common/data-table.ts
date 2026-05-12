@@ -45,6 +45,7 @@ export interface DataTableRowAction<TData> {
   label: string;
   onClick: (row: TData) => void;
   icon?: DataTableRowActionIcon;
+  onIntent?: (row: TData) => void;
   destructive?: boolean;
   disabled?: boolean | ((row: TData) => boolean);
   disabledReason?: string;

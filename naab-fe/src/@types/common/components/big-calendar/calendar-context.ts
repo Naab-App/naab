@@ -86,9 +86,9 @@ export interface CalendarContextValue extends BigCalendarResultHook {
   hasEscapeCancelAction: boolean;
   setEscapeCancelAction: (cancelAction: (() => void) | null) => void;
   cancelEscapeCancelAction: () => boolean;
-  getEffectivePatientArrivedAtIso: (event: CalendarEvent) => string | null;
+  getEffectivePatientArrived: (event: CalendarEvent) => boolean;
   setPendingPatientArrival: (
     eventId: CalendarEvent['id'],
-    arrivedAtIso: string | null
+    patientArrived: boolean
   ) => void;
 }

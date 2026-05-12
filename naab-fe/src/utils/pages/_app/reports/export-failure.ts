@@ -7,6 +7,7 @@ const shownExportFailureToastIds = new Set<string>();
 
 interface ExportFailureJob {
   id?: string;
+  errorMessage?: string | null;
 }
 
 interface ExportFailureToastOptions {
@@ -16,7 +17,16 @@ interface ExportFailureToastOptions {
   useDefaultLayer?: boolean;
 }
 
-export function getExportFailureReason(t: TFunction): string {
+export function getExportFailureReason(
+  exportJob: ExportFailureJob,
+  t: TFunction
+): string {
+  const message = exportJob.errorMessage?.trim();
+
+  if (message) {
+    return message;
+  }
+
   return t('reports.exportDialog.states.failed.emptyDescription');
 }
 
@@ -40,13 +50,13 @@ export function showExportFailureToast(
 
   const toastLayer = options?.useDefaultLayer ? toast.defaultLayer : toast;
 
-  toastLayer.info(t('reports.exportDialog.states.failed.title'), {
+  toastLayer.error(t('reports.exportDialog.states.failed.title'), {
     id:
       options?.id ??
       (exportJobId
         ? `${EXPORT_FAILURE_TOAST_ID_PREFIX}${exportJobId}`
         : undefined),
     duration: options?.duration ?? 4000,
-    description: getExportFailureReason(t)
+    description: getExportFailureReason(exportJob, t)
   });
 }

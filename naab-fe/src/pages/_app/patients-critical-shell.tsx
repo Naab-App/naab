@@ -8,6 +8,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
+import { cn } from '@/utils/common/cn';
 import {
   combineSerializedBackendFilters,
   serializeFilterForBackend
@@ -129,16 +131,17 @@ export function PatientsCriticalShell(props: PatientsCriticalShellProps) {
               <button
                 key={value}
                 type="button"
-                className={`relative h-10 shrink-0 px-3 text-sm font-medium transition-colors ${
+                className={cn(
+                  'relative h-10 shrink-0 px-3 text-sm font-medium transition-colors',
                   isActiveTab
                     ? 'text-secondary-foreground'
                     : 'text-text-secondary'
-                }`}
+                )}
                 onClick={() => changeTab(value)}
               >
-                <span className="block min-w-0 max-w-fit truncate">
+                <TruncateText as="span" className="min-w-0 max-w-fit">
                   {label}
-                </span>
+                </TruncateText>
                 {isActiveTab ? (
                   <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" />
                 ) : null}
@@ -149,27 +152,30 @@ export function PatientsCriticalShell(props: PatientsCriticalShellProps) {
       </div>
       <div className="mt-3 flex shrink-0 items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate text-base font-semibold text-text-primary">
+          <TruncateText
+            as="h1"
+            className="text-base font-semibold text-text-primary"
+          >
             {t('commandPalette.items.patients')}
-          </h1>
-          <p className="mt-0.5 truncate text-sm text-text-tertiary">
+          </TruncateText>
+          <TruncateText as="p" className="mt-0.5 text-sm text-text-tertiary">
             {patientsQuery.isLoading
               ? t('common.loading')
               : t('patients.labels.entries', { count: rows.length })}
-          </p>
+          </TruncateText>
         </div>
         <button
           type="button"
           className="h-10 shrink-0 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground"
           onClick={props.onRequestFullExperience}
         >
-          {t('patients.action.addPatient')}
+          <TruncateText>{t('patients.action.addPatient')}</TruncateText>
         </button>
       </div>
       <div className="mt-3 min-h-0 flex-1 overflow-hidden rounded-md border border-border-default bg-background-base">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] border-b border-border-default bg-background-surface px-3 py-2 text-xs font-medium text-text-tertiary">
-          <span>{t('patients.columns.name')}</span>
-          <span>{t('patients.columns.phone')}</span>
+          <TruncateText as="span">{t('patients.columns.name')}</TruncateText>
+          <TruncateText as="span">{t('patients.columns.phone')}</TruncateText>
         </div>
         <div className="divide-y divide-border-default">
           {rows.map((patient) => (
@@ -184,20 +190,27 @@ export function PatientsCriticalShell(props: PatientsCriticalShellProps) {
                   {getInitials(patient.fullName) || '?'}
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-text-primary">
+                  <TruncateText
+                    as="span"
+                    className="text-sm font-medium text-text-primary"
+                  >
                     {patient.fullName}
-                  </span>
-                  <span className="block truncate text-xs text-text-tertiary">
+                  </TruncateText>
+                  <TruncateText
+                    as="span"
+                    className="text-xs text-text-tertiary"
+                  >
                     {patient.family?.name ?? '-'}
-                  </span>
+                  </TruncateText>
                 </span>
               </span>
-              <span
-                className="max-w-32 truncate text-sm text-text-primary"
+              <TruncateText
+                as="span"
+                className="max-w-32 text-sm text-text-primary"
                 dir="ltr"
               >
                 {patient.phone?.trim() || '-'}
-              </span>
+              </TruncateText>
             </button>
           ))}
           {patientsQuery.isLoading
@@ -219,7 +232,7 @@ export function PatientsCriticalShell(props: PatientsCriticalShellProps) {
             : null}
           {isEmpty ? (
             <div className="px-3 py-8 text-center text-sm text-text-tertiary">
-              {t('patients.labels.emptyMessage')}
+              <TruncateText>{t('patients.labels.emptyMessage')}</TruncateText>
             </div>
           ) : null}
         </div>

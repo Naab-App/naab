@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip';
+import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip-stable';
 import { Button } from '@/components/ui/button';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { useTouchScreen } from '@/hooks/common/touch-screen';

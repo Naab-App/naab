@@ -1,0 +1,480 @@
+import { api as convexApi } from '@/lib/convex/api';
+import { isConvexQueryKeyForFunctionName } from '@/lib/convex/cache-updates';
+import type { CurrentUser } from '@/lib/convex/data/auth';
+import type {
+  CreateExportJobRequest,
+  CreateExportJobResponse,
+  ExportJobListResponse,
+  ExportJobResponse,
+  GetExportJobsQueryParams
+} from '@/lib/convex/data/reports/types';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import { getFunctionName } from 'convex/server';
+
+const EXPORT_LIST_QUERY_NAME = getFunctionName(convexApi.exports.list);
+const OPTIMISTIC_EXPORT_JOB_ID_PREFIX = 'optimistic-export-job:';
+const DEFAULT_EXPORT_LIST_LIMIT = 50;
+
+interface ExportCacheRollback {
+  queryKey: QueryKey;
+  previous: unknown;
+  optimistic: unknown;
+}
+
+export interface OptimisticExportJobSnapshot {
+  optimisticExportJob: ExportJobResponse | null;
+  rollback: () => void;
+}
+
+let optimisticExportJobSequence = 0;
+
+function createOptimisticExportJobId(): ExportJobResponse['id'] {
+  optimisticExportJobSequence += 1;
+
+  return `${OPTIMISTIC_EXPORT_JOB_ID_PREFIX}${Date.now()}:${optimisticExportJobSequence}` as ExportJobResponse['id'];
+}
+
+export function isOptimisticExportJobId(
+  id: string | null | undefined
+): boolean {
+  return !!id && id.startsWith(OPTIMISTIC_EXPORT_JOB_ID_PREFIX);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function getQueryKeyArgs(queryKey: QueryKey): Record<string, unknown> | null {
+  const args = queryKey[2];
+
+  return isRecord(args) ? args : null;
+}
+
+function createRollback(
+  queryClient: QueryClient,
+  rollbacks: ExportCacheRollback[]
+): () => void {
+  return () => {
+    for (const rollback of rollbacks.reverse()) {
+      if (queryClient.getQueryData(rollback.queryKey) !== rollback.optimistic) {
+        continue;
+      }
+
+      queryClient.setQueryData(rollback.queryKey, rollback.previous);
+    }
+  };
+}
+
+function setQueryDataWithRollback<TData>(
+  queryClient: QueryClient,
+  rollbacks: ExportCacheRollback[],
+  queryKey: QueryKey,
+  updater: (previous: TData | undefined) => TData | undefined
+): void {
+  const previous = queryClient.getQueryData<TData>(queryKey);
+  const optimistic = updater(previous);
+  if (optimistic === previous) {
+    return;
+  }
+
+  rollbacks.push({ queryKey, previous, optimistic });
+  queryClient.setQueryData(queryKey, optimistic);
+}
+
+function createNoopSnapshot(): OptimisticExportJobSnapshot {
+  return {
+    optimisticExportJob: null,
+    rollback: () => undefined
+  };
+}
+
+function getDisplayName(currentUser: CurrentUser | null): string | null {
+  if (!currentUser) {
+    return null;
+  }
+
+  const firstName = currentUser.firstName?.trim() ?? '';
+  const lastName = currentUser.lastName?.trim() ?? '';
+  const fullName = `${firstName} ${lastName}`.trim();
+  if (fullName.length > 0) {
+    return fullName;
+  }
+
+  const name = currentUser.name?.trim();
+
+  return name && name.length > 0 ? name : null;
+}
+
+function getBranchFromCachedValue(
+  value: unknown,
+  branchId: string
+): { id: string; name: string } | null {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const branch = getBranchFromCachedValue(item, branchId);
+      if (branch) {
+        return branch;
+      }
+    }
+
+    return null;
+  }
+
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  if (value.id === branchId && typeof value.name === 'string') {
+    return { id: branchId, name: value.name };
+  }
+
+  if (Array.isArray(value.data)) {
+    const branch = getBranchFromCachedValue(value.data, branchId);
+    if (branch) {
+      return branch;
+    }
+  }
+
+  if (Array.isArray(value.branches)) {
+    return getBranchFromCachedValue(value.branches, branchId);
+  }
+
+  return null;
+}
+
+function getCachedBranch(
+  queryClient: QueryClient,
+  branchId: string | undefined
+): { id: string; name: string } | null {
+  if (!branchId) {
+    return null;
+  }
+
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) => query.queryKey[0] === 'convexQuery'
+  });
+
+  for (const query of queries) {
+    const branch = getBranchFromCachedValue(query.state.data, branchId);
+    if (branch) {
+      return branch;
+    }
+  }
+
+  return null;
+}
+
+function buildOptimisticExportJob(
+  queryClient: QueryClient,
+  body: CreateExportJobRequest,
+  currentUser: CurrentUser | null
+): ExportJobResponse {
+  const nowIso = new Date().toISOString();
+  const branch = getCachedBranch(queryClient, body.branchId);
+
+  return {
+    id: createOptimisticExportJobId(),
+    organizationId: '' as ExportJobResponse['organizationId'],
+    createdByUserId: (currentUser?._id ??
+      '') as ExportJobResponse['createdByUserId'],
+    createdByName: getDisplayName(currentUser),
+    entityType: body.entityType,
+    format: body.format,
+    status: 'pending',
+    duration: body.duration,
+    branchId: branch?.id ?? body.branchId ?? null,
+    branchName: branch?.name ?? null,
+    fileName: null,
+    fileSizeBytes: null,
+    rowCount: 0,
+    errorMessage: null,
+    startedAt: null,
+    finishedAt: null,
+    createdAt: nowIso,
+    updatedAt: nowIso
+  };
+}
+
+function isFirstPage(args: GetExportJobsQueryParams): boolean {
+  return (args.page ?? 1) <= 1;
+}
+
+function getPositiveNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : null;
+}
+
+function getListLimit(
+  args: GetExportJobsQueryParams,
+  previous: ExportJobListResponse
+): number {
+  if (typeof args.limit === 'number' && args.limit > 0) {
+    return args.limit;
+  }
+
+  return getPositiveNumber(previous.meta.limit) ?? DEFAULT_EXPORT_LIST_LIMIT;
+}
+
+function updateListMetaTotal(
+  meta: ExportJobListResponse['meta'],
+  delta: number
+): ExportJobListResponse['meta'] {
+  const total = Math.max(0, meta.total + delta);
+  const limit = getPositiveNumber(meta.limit) ?? DEFAULT_EXPORT_LIST_LIMIT;
+  const totalPages = Math.max(Math.ceil(total / limit), 1);
+
+  return {
+    ...meta,
+    total,
+    totalPages,
+    hasNextPage: meta.page < totalPages,
+    hasPrevPage: meta.page > 1
+  };
+}
+
+function matchesSearch(
+  exportJob: ExportJobResponse,
+  search: string | undefined
+): boolean {
+  const needle = search?.trim().toLowerCase();
+  if (!needle) {
+    return true;
+  }
+
+  const values = [
+    exportJob.createdByName,
+    exportJob.branchName,
+    exportJob.entityType,
+    exportJob.format,
+    exportJob.status,
+    exportJob.duration,
+    exportJob.fileName
+  ];
+
+  return values.some((value) =>
+    String(value ?? '')
+      .toLowerCase()
+      .includes(needle)
+  );
+}
+
+function matchesExportListArgs(
+  exportJob: ExportJobResponse,
+  args: GetExportJobsQueryParams,
+  isExistingListItem: boolean
+): boolean {
+  if (args.entityType && args.entityType !== exportJob.entityType) {
+    return false;
+  }
+  if (args.status && args.status !== exportJob.status) {
+    return false;
+  }
+  if (!matchesSearch(exportJob, args.search)) {
+    return false;
+  }
+  if (args.filter && !isExistingListItem) {
+    return false;
+  }
+
+  return true;
+}
+
+function sortExportJobs(data: ExportJobResponse[]): ExportJobResponse[] {
+  return [...data].sort(
+    (left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt)
+  );
+}
+
+function upsertExportJobInList(
+  previous: ExportJobListResponse | undefined,
+  exportJob: ExportJobResponse,
+  args: GetExportJobsQueryParams
+): ExportJobListResponse | undefined {
+  if (!previous) {
+    return previous;
+  }
+
+  const existingIndex = previous.data.findIndex(
+    (item) => item.id === exportJob.id
+  );
+  const shouldInclude = matchesExportListArgs(
+    exportJob,
+    args,
+    existingIndex !== -1
+  );
+
+  if (!shouldInclude) {
+    return existingIndex === -1
+      ? previous
+      : {
+          ...previous,
+          data: previous.data.filter((item) => item.id !== exportJob.id),
+          meta: updateListMetaTotal(previous.meta, -1)
+        };
+  }
+
+  if (existingIndex === -1 && !isFirstPage(args)) {
+    return {
+      ...previous,
+      meta: updateListMetaTotal(previous.meta, 1)
+    };
+  }
+
+  const mergedData =
+    existingIndex === -1
+      ? [exportJob, ...previous.data]
+      : previous.data.map((item) =>
+          item.id === exportJob.id ? exportJob : item
+        );
+  const data = sortExportJobs(mergedData).slice(
+    0,
+    getListLimit(args, previous)
+  );
+
+  return {
+    ...previous,
+    data,
+    meta:
+      existingIndex === -1
+        ? updateListMetaTotal(previous.meta, 1)
+        : previous.meta
+  };
+}
+
+function removeExportJobFromList(
+  previous: ExportJobListResponse | undefined,
+  exportJobId: string
+): ExportJobListResponse | undefined {
+  if (!previous || !previous.data.some((item) => item.id === exportJobId)) {
+    return previous;
+  }
+
+  return {
+    ...previous,
+    data: previous.data.filter((item) => item.id !== exportJobId),
+    meta: updateListMetaTotal(previous.meta, -1)
+  };
+}
+
+function replaceExportJobInList(
+  previous: ExportJobListResponse | undefined,
+  optimisticExportJobId: string,
+  exportJob: ExportJobResponse,
+  args: GetExportJobsQueryParams
+): ExportJobListResponse | undefined {
+  const withoutOptimisticExportJob = removeExportJobFromList(
+    previous,
+    optimisticExportJobId
+  );
+
+  return upsertExportJobInList(withoutOptimisticExportJob, exportJob, args);
+}
+
+export function syncExportJobToCache(
+  queryClient: QueryClient,
+  exportJob: ExportJobResponse
+): void {
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(query.queryKey, EXPORT_LIST_QUERY_NAME)
+  });
+
+  for (const query of queries) {
+    const args = getQueryKeyArgs(query.queryKey);
+    if (!args) {
+      continue;
+    }
+
+    queryClient.setQueryData<ExportJobListResponse>(
+      query.queryKey,
+      (previous) =>
+        upsertExportJobInList(
+          previous,
+          exportJob,
+          args as GetExportJobsQueryParams
+        )
+    );
+  }
+}
+
+export function applyOptimisticExportJobCreate(
+  queryClient: QueryClient,
+  body: CreateExportJobRequest,
+  currentUser: CurrentUser | null
+): OptimisticExportJobSnapshot {
+  const optimisticExportJob = buildOptimisticExportJob(
+    queryClient,
+    body,
+    currentUser
+  );
+  const rollbacks: ExportCacheRollback[] = [];
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(query.queryKey, EXPORT_LIST_QUERY_NAME)
+  });
+
+  for (const query of queries) {
+    const args = getQueryKeyArgs(query.queryKey);
+    if (!args) {
+      continue;
+    }
+
+    setQueryDataWithRollback<ExportJobListResponse>(
+      queryClient,
+      rollbacks,
+      query.queryKey,
+      (previous) =>
+        upsertExportJobInList(
+          previous,
+          optimisticExportJob,
+          args as GetExportJobsQueryParams
+        )
+    );
+  }
+
+  if (rollbacks.length === 0) {
+    return createNoopSnapshot();
+  }
+
+  return {
+    optimisticExportJob,
+    rollback: createRollback(queryClient, rollbacks)
+  };
+}
+
+export function replaceOptimisticExportJobCreate(
+  queryClient: QueryClient,
+  snapshot: OptimisticExportJobSnapshot,
+  data: CreateExportJobResponse
+): void {
+  if (!snapshot.optimisticExportJob) {
+    syncExportJobToCache(queryClient, data);
+
+    return;
+  }
+
+  snapshot.rollback();
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(query.queryKey, EXPORT_LIST_QUERY_NAME)
+  });
+
+  for (const query of queries) {
+    const args = getQueryKeyArgs(query.queryKey);
+    if (!args) {
+      continue;
+    }
+
+    queryClient.setQueryData<ExportJobListResponse>(
+      query.queryKey,
+      (previous) =>
+        replaceExportJobInList(
+          previous,
+          snapshot.optimisticExportJob!.id,
+          data,
+          args as GetExportJobsQueryParams
+        )
+    );
+  }
+}

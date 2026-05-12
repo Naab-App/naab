@@ -68,13 +68,6 @@ export default defineSchema({
   })
     .index("email", ["email"])
     .index("by_archived_at", ["archivedAt"]),
-  waitlistApplications: defineTable({
-    email: v.string(),
-    firstName: v.optional(v.string()),
-    lastName: v.optional(v.string()),
-    createdAt: v.number(),
-    updatedAt: v.number(),
-  }).index("by_email", ["email"]),
   adminImpersonationTickets: defineTable({
     ticketHash: v.string(),
     adminUserId: v.id("users"),
@@ -420,6 +413,7 @@ export default defineSchema({
     dentition: v.optional(visitDentitionValidator),
     scheduledAt: v.optional(v.number()),
     endTime: v.optional(v.number()),
+    patientArrived: v.optional(v.boolean()),
     patientArrivedAt: v.optional(v.number()),
     completedAt: v.optional(v.number()),
     cancelledAt: v.optional(v.number()),
@@ -684,10 +678,7 @@ export default defineSchema({
     eventCount: v.number(),
     replayStorageId: v.optional(v.string()),
     replayContentType: v.optional(
-      v.union(
-        v.literal("application/json"),
-        v.literal("application/gzip"),
-      ),
+      v.union(v.literal("application/json"), v.literal("application/gzip")),
     ),
     replaySizeBytes: v.optional(v.number()),
     metadata: v.optional(v.any()),

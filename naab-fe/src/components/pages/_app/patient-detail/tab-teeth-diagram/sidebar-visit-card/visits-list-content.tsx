@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import type { VisitsListContentProps } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/visits-list-content';
+import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import type { VisitResponse } from '@/lib/convex/data/visits';
 import {
   CalendarBlankIcon,
@@ -63,7 +64,8 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
 
   const renderVisitCard = (
     visit: VisitResponse,
-    variant: 'standalone' | 'nested'
+    variant: 'standalone' | 'nested',
+    paymentInvoice: InvoiceListItem | null
   ) => {
     const visitRenderId = diagram.getVisitRenderId(visit.id);
     const stableVisitCardActions = visitsListContent.getVisitCardActions(
@@ -92,6 +94,7 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                 onSelect={stableVisitCardActions.onSelect}
                 onDelete={stableVisitCardActions.onDelete}
                 onPayInvoice={stableVisitCardActions.onPayInvoice}
+                paymentInvoice={paymentInvoice}
                 canViewInvoice={canViewInvoice}
                 onUpdateVisit={diagram.updateVisit}
                 stockItems={stableStockItems}
@@ -126,10 +129,12 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
             >
               {t('teethDiagram.contextMenu.goToPatientInformation')}
             </ContextMenuItem>
-            {canPayInvoiceForVisit(visit) && canPayVisitInvoice(visit) ? (
+            {canPayInvoiceForVisit(visit) &&
+            canPayVisitInvoice(visit) &&
+            paymentInvoice ? (
               <ContextMenuItem
                 icon={<ReceiptIcon weight="duotone" />}
-                onSelect={() => handlePayInvoice(visit)}
+                onSelect={() => handlePayInvoice(paymentInvoice)}
               >
                 {t('teethDiagram.payInvoice')}
               </ContextMenuItem>
@@ -187,7 +192,11 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
           ) : null}
           {sidebarListItems.map((item) => {
             if (item.type === 'visit') {
-              return renderVisitCard(item.visit, 'standalone');
+              return renderVisitCard(
+                item.visit,
+                'standalone',
+                item.paymentInvoice
+              );
             }
 
             return (
@@ -202,6 +211,7 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                   treatmentPlanId={item.plan.id}
                   invoiceId={item.invoiceId}
                   invoiceStatus={item.invoiceStatus}
+                  paymentInvoice={item.paymentInvoice}
                   canDelete={
                     canDeleteTreatmentPlan &&
                     !item.plan.id.startsWith('local-treatment-plan-')
@@ -230,17 +240,14 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                   onCreateVisit={() => {
                     createVisitInTreatmentPlan(item.plan.id);
                   }}
-                  onPayInvoice={async () => {
-                    await handlePayTreatmentPlanInvoice(
-                      item.invoiceId,
-                      item.invoiceStatus,
-                      item.plan.id,
-                      item.visits
-                    );
+                  onPayInvoice={(invoice) => {
+                    handlePayTreatmentPlanInvoice(invoice);
                   }}
                   t={t}
                 >
-                  {item.visits.map((visit) => renderVisitCard(visit, 'nested'))}
+                  {item.visits.map((visit) =>
+                    renderVisitCard(visit, 'nested', item.paymentInvoice)
+                  )}
                 </SidebarTreatmentPlanCard>
               </div>
             );

@@ -8,7 +8,7 @@ import { useProfile } from '@/hooks/pages/_app/settings/profile';
 import { useSettings } from '@/hooks/pages/_app/settings/settings';
 
 const loadEditNameDialogModule = () =>
-  import('@/components/dialogts/pages/_app/settings/tab-profile/edit-name-dialog');
+  import('@/components/dialogts/pages/_app/settings/edit-name-dialog');
 
 const loadDeleteAccountDialogModule = () =>
   import('@/components/dialogts/pages/_app/settings/settings-dialog/delete-account-dialog');
@@ -17,7 +17,7 @@ const loadPasswordDialogModule = () =>
   import('@/components/dialogts/pages/_app/settings/settings-dialog/password-dialog');
 
 const loadEditClinicNameDialogModule = () =>
-  import('@/components/dialogts/pages/_app/settings/tab-clinic/edit-clinic-name-dialog');
+  import('@/components/dialogts/pages/_app/settings/edit-clinic-name-dialog');
 
 const loadTransferOwnershipDialogModule = () =>
   import('@/components/dialogts/pages/_app/settings/settings-dialog/transfer-ownership-dialog');

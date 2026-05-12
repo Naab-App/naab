@@ -1,16 +1,16 @@
 import { lazy } from 'react';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
-import { PaymentDetailsDialog } from '@/components/dialogts/pages/_app/sales/sales-dialog/payment-details-dialog';
-import { SalesStatsSection } from '@/components/pages/_app/sales/sales-stats-section/sales-stats-section';
+import { PaymentDetailsDialog } from '@/components/dialogts/pages/_app/payment-details-dialog';
+import { SalesStatsSection } from '@/components/pages/_app/sales/sales-stats-section';
 import { SalesTableSection } from '@/components/pages/_app/sales/sales-table-section/sales-table-section';
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
 import { useSalesTableSection } from '@/hooks/pages/_app/sales/sales-table-section';
 
 const loadExportDialogModule = () =>
-  import('@/components/dialogts/common/export-dialog/export-dialog');
+  import('@/components/dialogts/common/export-dialog');
 
 const loadDeleteInvoiceDialogModule = () =>
-  import('@/components/dialogts/common/delete-invoice-dialog/delete-invoice-dialog');
+  import('@/components/dialogts/common/delete-invoice-dialog');
 
 const LazyExportDialog = lazy(() =>
   loadExportDialogModule().then((module) => ({

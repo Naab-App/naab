@@ -1,1 +1,0 @@
-export const IS_WAITLIST_ROUTE_GATE_DISABLED = true;

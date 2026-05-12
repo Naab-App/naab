@@ -113,9 +113,7 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
   });
   const isCondensedLayout = layout !== 'full';
   const classes = getBadgeSizeClasses(heightTier);
-  const patientArrived = !!calendar.getEffectivePatientArrivedAtIso(
-    props.event
-  );
+  const patientArrived = calendar.getEffectivePatientArrived(props.event);
 
   const topEndIcon = props.isReadOnly ? (
     <LockIcon weight="fill" color="white" className={classes.icon} />
@@ -194,7 +192,7 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
             >
               <TruncateText
                 as="p"
-                className={cn('min-w-0 shrink', classes.titleText)}
+                className={cn('min-w-0 flex-1 max-w-full', classes.titleText)}
               >
                 {props.displayTitle}
               </TruncateText>
@@ -241,7 +239,10 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
                 <div className="flex min-w-0 flex-1 items-center gap-1">
                   <TruncateText
                     as="p"
-                    className={cn('min-w-0 shrink', classes.titleText)}
+                    className={cn(
+                      'min-w-0 w-full max-w-full',
+                      classes.titleText
+                    )}
                   >
                     {props.displayTitle}
                   </TruncateText>

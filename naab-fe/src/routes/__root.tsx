@@ -6,9 +6,8 @@ import {
 } from '@tanstack/react-router';
 import { ConnectionCheckOverlay } from '@/components/core/connection-check-overlay/connection-check-overlay';
 import { Layout } from '@/components/core/layout';
-import { NotFound } from '@/components/core/not-found';
-import { SubscriptionAccessOverlay } from '@/components/core/subscription-access-overlay/subscription-access-overlay';
-import { SubscriptionEndedOverlay } from '@/components/core/subscription-ended-overlay/subscription-ended-overlay';
+import { SubscriptionAccessOverlay } from '@/components/core/subscription-access-overlay';
+import { SubscriptionEndedOverlay } from '@/components/core/subscription-ended-overlay';
 import { useLanguageSync } from '@/hooks/core/language-sync';
 import { isAppRouteMatch } from '@/utils/core/route-match';
 
@@ -38,6 +37,6 @@ function RootShell() {
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  component: () => <RootShell />,
-  notFoundComponent: () => <NotFound />
+  errorComponent: false,
+  component: () => <RootShell />
 });

@@ -1,5 +1,6 @@
 import { hooks as savedFiltersHooks } from '@/lib/convex/data/saved-filters';
 import type { SavedFilterResponse } from '@/lib/convex/data/saved-filters';
+import { useCallback, useMemo } from 'react';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import {
   type SavedFilterActivationSource,
@@ -70,16 +71,16 @@ function resolveSavedFilterIdFromTabValue(value: string): string | undefined {
     : undefined;
 }
 
-function loadSavedFilterTab<TData>(
+function loadSavedFilterTab(
   savedFilter: SavedFilterResponse,
-  dataTablePage: DataTablePageResult<TData>
+  advancedFilters: DataTablePageResult<unknown>['advancedFilters']
 ): void {
   const filterData = resolveSavedFilterData(savedFilter.filterData);
   if (!filterData.root) {
     return;
   }
 
-  dataTablePage.advancedFilters?.loadFilter(
+  advancedFilters?.loadFilter(
     filterData.root,
     {
       id: savedFilter.id,
@@ -92,6 +93,7 @@ function loadSavedFilterTab<TData>(
 
 export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
   const { labels, tabsConfig, tabsDataTable } = props.dataTablePage;
+  const advancedFilters = props.dataTablePage.advancedFilters;
   const savedFilter = useOptionalAdvancedFiltersSelector(
     props.dataTablePage.advancedFilters,
     (snapshot) => snapshot.savedFilter,
@@ -110,46 +112,64 @@ export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
   const savedFiltersQuery = savedFiltersHooks.useGetSavedFilters(
     feature ? { feature } : undefined
   );
+  const configuredTabs = tabsConfig?.tabs;
+  const savedFilters = savedFiltersQuery.data;
+  const tabs = useMemo(() => {
+    if (!configuredTabs) {
+      return [];
+    }
+
+    return resolveDataTableTabs({
+      tabs: configuredTabs,
+      savedFilters: savedFilters ?? [],
+      activeSavedFilter: savedFilter
+    });
+  }, [configuredTabs, savedFilter, savedFilters]);
+  const activeTab = savedFilter
+    ? resolveDataTableSavedFilterTabValue(savedFilter)
+    : tabsDataTable.tabFilter;
+  const handleDataTableTabChange = tabsDataTable.handleTabChange;
+  const handleTabChange = useCallback(
+    (value: string) => {
+      if (value === activeTab) {
+        return;
+      }
+      const savedFilterId = resolveSavedFilterIdFromTabValue(value);
+      if (savedFilterId) {
+        const nextSavedFilter = savedFilters?.find(
+          (filter) => filter.id === savedFilterId
+        );
+        if (nextSavedFilter) {
+          loadSavedFilterTab(nextSavedFilter, advancedFilters);
+        }
+
+        return;
+      }
+      if (shouldClearSavedFilterOnTabChange(savedFilterSource)) {
+        advancedFilters?.clearAll();
+      } else {
+        advancedFilters?.setSavedFilter(null);
+      }
+      handleDataTableTabChange(value);
+    },
+    [
+      activeTab,
+      advancedFilters,
+      handleDataTableTabChange,
+      savedFilterSource,
+      savedFilters
+    ]
+  );
 
   if (!tabsConfig) {
     return null;
   }
 
-  const tabs = resolveDataTableTabs({
-    tabs: tabsConfig.tabs,
-    savedFilters: savedFiltersQuery.data ?? [],
-    activeSavedFilter: savedFilter
-  });
-  const activeTab = savedFilter
-    ? resolveDataTableSavedFilterTabValue(savedFilter)
-    : tabsDataTable.tabFilter;
-
   return (
     <Tabs
       tabs={tabs}
       activeTab={activeTab}
-      onTabChange={(value) => {
-        if (value === activeTab) {
-          return;
-        }
-        const savedFilterId = resolveSavedFilterIdFromTabValue(value);
-        if (savedFilterId) {
-          const nextSavedFilter = savedFiltersQuery.data?.find(
-            (filter) => filter.id === savedFilterId
-          );
-          if (nextSavedFilter) {
-            loadSavedFilterTab(nextSavedFilter, props.dataTablePage);
-          }
-
-          return;
-        }
-        if (shouldClearSavedFilterOnTabChange(savedFilterSource)) {
-          props.dataTablePage.advancedFilters?.clearAll();
-        } else {
-          props.dataTablePage.advancedFilters?.setSavedFilter(null);
-        }
-        tabsDataTable.handleTabChange(value);
-      }}
+      onTabChange={handleTabChange}
       onTabHover={props.onTabHover}
       allLabel={labels?.allTabLabel}
       tabMinWidth={tabsConfig.tabMinWidth}

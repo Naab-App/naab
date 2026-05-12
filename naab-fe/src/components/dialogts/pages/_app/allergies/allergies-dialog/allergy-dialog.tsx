@@ -1,6 +1,6 @@
 import { WarningDiamondIcon, WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { CardSelect } from '@/components/common/card-select/card-select';
+import { CardSelect } from '@/components/common/card-select';
 import {
   DialogWrapper,
   DialogWrapperForm

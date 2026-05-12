@@ -18,6 +18,7 @@ import { FieldSelect } from './field-select';
 import { FilterConnector } from './filter-connector';
 import { OperatorSelect } from './operator-select';
 import { ValueInput } from './value-input';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -151,7 +152,7 @@ export function FilterRuleRow(props: FilterRuleRowProps) {
             }
           >
             <TrashIcon className="size-4" />
-            {t('common.advancedFilter.remove')}
+            <TruncateText>{t('common.advancedFilter.remove')}</TruncateText>
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() =>
@@ -159,7 +160,7 @@ export function FilterRuleRow(props: FilterRuleRowProps) {
             }
           >
             <CopyIcon className="size-4" />
-            {t('common.advancedFilter.duplicate')}
+            <TruncateText>{t('common.advancedFilter.duplicate')}</TruncateText>
           </DropdownMenuItem>
           {canTurnIntoGroup && (
             <>
@@ -170,7 +171,9 @@ export function FilterRuleRow(props: FilterRuleRowProps) {
                 }
               >
                 <FolderSimpleIcon className="size-4" />
-                {t('common.advancedFilter.turnIntoGroup')}
+                <TruncateText>
+                  {t('common.advancedFilter.turnIntoGroup')}
+                </TruncateText>
               </DropdownMenuItem>
             </>
           )}

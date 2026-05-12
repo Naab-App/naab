@@ -16,5 +16,9 @@ naab-be/scripts/naab-ssm-psql.json
 naab-be/scripts/bootstrap-ec2-alb.env
 naab-be/scripts/tmplog.json
 .DS_Store
+.VSCodeCounter/
 dist/
 coverage/
+naab-fe/convex/
+naab-fe/convex-dist/
+naab-fe/.convex-source/

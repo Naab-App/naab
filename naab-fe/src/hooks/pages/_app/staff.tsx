@@ -52,7 +52,7 @@ export interface StaffMember {
   createdAt: Date;
   dentistId?: string;
   commissionRate?: number | null;
-  color?: string;
+  color?: string | null;
 }
 
 type StaffDeleteStatus = 'active' | 'pending';
@@ -151,7 +151,7 @@ export function useStaff(props: StaffPropsHook) {
       : [];
     const map = new Map<
       string,
-      { id: string; commissionRate: number | null; color?: string }
+      { id: string; commissionRate: number | null; color?: string | null }
     >();
     for (const d of dentistsArray) {
       map.set(d.userId, {
@@ -351,7 +351,12 @@ export function useStaff(props: StaffPropsHook) {
 
           return (
             <div className="flex items-center gap-3">
-              <UserAvatar name={nameLabel} imageUrl={staff.image} size="md" />
+              <UserAvatar
+                name={nameLabel}
+                imageUrl={staff.image}
+                color={staff.color}
+                size="md"
+              />
               <div className="flex flex-col min-w-0">
                 <TruncateText className="font-medium text-text-primary w-fit">
                   {nameLabel}

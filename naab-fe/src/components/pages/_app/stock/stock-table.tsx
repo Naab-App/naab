@@ -1,5 +1,5 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
-import { StockBranchFilter } from '@/components/pages/_app/stock/stock-branch-filter/stock-branch-filter';
+import { StockBranchFilter } from '@/components/pages/_app/stock/stock-branch-filter';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import type { TableSortHook } from '@/hooks/common/sorting';

@@ -34,6 +34,7 @@ import {
 import { CardContent } from '@/components/ui/card';
 import { ChartContainer } from '@/components/ui/chart';
 import type { SectionContentHook } from '@/hooks/pages/_app/dashboard/section-content';
+import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 
 interface SectionContentChartProps {
@@ -339,22 +340,28 @@ export function SectionContentChart(props: SectionContentChartProps) {
       >
         <div
           dir={getCashFlowAxisLayoutDirection()}
-          className={`flex w-full min-w-0 items-stretch overflow-visible ${getCashFlowAxisGapClass()} ${getCashFlowAxisRailFlexDirection(
-            isRTL
-          )}`}
+          className={cn(
+            'flex w-full min-w-0 items-stretch overflow-visible',
+            getCashFlowAxisGapClass(),
+            getCashFlowAxisRailFlexDirection(isRTL)
+          )}
         >
           <div
             dir={getCashFlowAxisRailDirection(isRTL)}
-            className={`pointer-events-none relative shrink-0 text-text-tertiary ${
-              isMobile ? 'w-11' : 'w-14'
-            } ${CHART_AXIS_RAIL_HEIGHT_CLASSNAME}`}
+            className={cn(
+              'pointer-events-none relative shrink-0 text-text-tertiary',
+              isMobile ? 'w-11' : 'w-14',
+              CHART_AXIS_RAIL_HEIGHT_CLASSNAME
+            )}
           >
             {yAxisLabels.map((item) => (
               <span
                 key={item.value}
-                className={`absolute block ${getCashFlowAxisLabelPositionClass()} ${
+                className={cn(
+                  'absolute block',
+                  getCashFlowAxisLabelPositionClass(),
                   isMobile ? 'text-[9px]' : 'text-[11px]'
-                }`}
+                )}
                 style={{
                   top: `${item.topPercent}%`,
                   transform: 'translateY(-50%)'
@@ -373,7 +380,10 @@ export function SectionContentChart(props: SectionContentChartProps) {
                 {yAxisLabels.map((item) => (
                   <div
                     key={`guide-line-${item.value}`}
-                    className={`absolute inset-x-0 ${getCashFlowGuideLineClassName()}`}
+                    className={cn(
+                      'absolute inset-x-0',
+                      getCashFlowGuideLineClassName()
+                    )}
                     style={{
                       top: `${item.topPercent}%`,
                       transform: 'translateY(-50%)'

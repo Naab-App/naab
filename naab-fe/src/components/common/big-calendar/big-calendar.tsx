@@ -383,13 +383,13 @@ function BigCalendarComponent(props: BigCalendarProps) {
   );
 
   const [pendingPatientArrivalByEventId, setPendingPatientArrivalByEventId] =
-    useState<Map<string, string | null>>(() => new Map());
+    useState<Map<string, boolean>>(() => new Map());
 
   const setPendingPatientArrival = useCallback(
-    (eventId: CalendarEvent['id'], arrivedAtIso: string | null) => {
+    (eventId: CalendarEvent['id'], patientArrived: boolean) => {
       setPendingPatientArrivalByEventId((prev) => {
         const next = new Map(prev);
-        next.set(String(eventId), arrivedAtIso);
+        next.set(String(eventId), patientArrived);
 
         return next;
       });
@@ -397,25 +397,14 @@ function BigCalendarComponent(props: BigCalendarProps) {
     []
   );
 
-  const getEffectivePatientArrivedAtIso = useCallback(
+  const getEffectivePatientArrived = useCallback(
     (event: CalendarEvent) => {
       const key = String(event.id);
-      const serverIso = event.patientArrivedAt ?? null;
       if (!pendingPatientArrivalByEventId.has(key)) {
-        return serverIso;
-      }
-      const pendingIso = pendingPatientArrivalByEventId.get(key) ?? null;
-      if (pendingIso !== null && serverIso !== null) {
-        return serverIso;
-      }
-      if (pendingIso === null && serverIso !== null) {
-        return null;
-      }
-      if (pendingIso !== null && serverIso === null) {
-        return pendingIso;
+        return event.patientArrived ?? !!event.patientArrivedAt;
       }
 
-      return null;
+      return pendingPatientArrivalByEventId.get(key) ?? false;
     },
     [pendingPatientArrivalByEventId]
   );
@@ -423,11 +412,22 @@ function BigCalendarComponent(props: BigCalendarProps) {
   useEffect(() => {
     setPendingPatientArrivalByEventId((prev) => {
       if (prev.size === 0) return prev;
+      const eventById = new Map(
+        eventsWithOverrides.map((event) => [String(event.id), event] as const)
+      );
       const next = new Map(prev);
       let changed = false;
-      for (const id of [...next.keys()]) {
-        const ev = eventsWithOverrides.find((e) => String(e.id) === id);
+      for (const [id, pendingArrived] of [...next.entries()]) {
+        const ev = eventById.get(id);
         if (!ev) {
+          next.delete(id);
+          changed = true;
+
+          continue;
+        }
+
+        const serverArrived = ev.patientArrived ?? !!ev.patientArrivedAt;
+        if (pendingArrived === serverArrived) {
           next.delete(id);
           changed = true;
         }
@@ -524,7 +524,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       hasEscapeCancelAction,
       setEscapeCancelAction,
       cancelEscapeCancelAction,
-      getEffectivePatientArrivedAtIso,
+      getEffectivePatientArrived,
       setPendingPatientArrival
     }),
     [
@@ -597,7 +597,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       hasEscapeCancelAction,
       setEscapeCancelAction,
       cancelEscapeCancelAction,
-      getEffectivePatientArrivedAtIso,
+      getEffectivePatientArrived,
       setPendingPatientArrival
     ]
   );

@@ -6,7 +6,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
-import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
+import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog';
 import {
   DialogWrapper,
   DialogWrapperForm
@@ -104,6 +104,7 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
             <UserAvatar
               name={editStaffDialog.selectedStaff?.name ?? ''}
               imageUrl={editStaffDialog.selectedStaff?.image}
+              color={editStaffDialog.dentistColor}
               size="md"
             />
             <div className="flex-1 min-w-0">

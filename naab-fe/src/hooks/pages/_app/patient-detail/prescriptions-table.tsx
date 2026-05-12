@@ -26,7 +26,10 @@ import {
   getPrescriptionDialogPermission,
   getPrescriptionEditPermission
 } from '@/hooks/pages/_app/patient-detail/prescription-permissions';
-import { downloadPrescription as previewPrescription } from '@/utils/pages/_app/patient-detail/download-prescription';
+import {
+  downloadPrescription as previewPrescription,
+  warmPrescriptionPreview
+} from '@/utils/pages/_app/patient-detail/download-prescription';
 
 interface PrescriptionsTablePropsHook extends Pick<
   PatientPrescriptionsPageResult,
@@ -164,6 +167,19 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
     [props.patientDetail.patient, t]
   );
 
+  const handlePreviewIntent = useCallback(
+    (prescription: PrescriptionResponse) => {
+      warmPrescriptionPreview({
+        prescription,
+        patientName: props.patientDetail.patient.fullName,
+        patientPhone: props.patientDetail.patient.phone,
+        patientAge: props.patientDetail.patient.age,
+        patientGender: props.patientDetail.patient.gender
+      });
+    },
+    [props.patientDetail.patient]
+  );
+
   const columns = useMemo<ColumnDef<PrescriptionResponse, unknown>[]>(
     () => [
       {
@@ -254,6 +270,7 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
           key: 'preview',
           label: t('patientDetail.prescriptions.previewPdf'),
           icon: EyeIcon,
+          onIntent: () => handlePreviewIntent(row),
           onClick: () => {
             void handlePreview(row);
           }
@@ -267,7 +284,7 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
         }
       ]
     } satisfies DataTableRowActionsConfig<PrescriptionResponse>;
-  }, [t, openEditDialog, openDeleteDialog, handlePreview]);
+  }, [t, openEditDialog, openDeleteDialog, handlePreview, handlePreviewIntent]);
 
   const action = useMemo<DataTableAction>(
     () => ({

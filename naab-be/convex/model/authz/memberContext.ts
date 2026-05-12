@@ -1,19 +1,19 @@
-import type { QueryCtx, MutationCtx } from '../../_generated/server';
-import type { Id } from '../../_generated/dataModel';
-import { RBAC, SYSTEM_ROLES } from '../../lib/rbac/constants';
-import { findDentistByMember } from './dentist';
-import { isActiveMember, loadMember } from './membership';
-import { listRolePermissionNames } from './rolePermissions';
+import type { QueryCtx, MutationCtx } from "../../_generated/server";
+import type { Id } from "../../_generated/dataModel";
+import { RBAC, SYSTEM_ROLES } from "../../lib/rbac/constants";
+import { findDentistByMember } from "./dentist";
+import { isActiveMember, loadMember } from "./membership";
+import { listRolePermissionNames } from "./rolePermissions";
 
 type ReadCtx = QueryCtx | MutationCtx;
 
 async function listMemberOverrides(
   ctx: ReadCtx,
-  memberId: Id<'clinicMembers'>
-): Promise<{ name: string; effect: 'grant' | 'revoke' }[]> {
+  memberId: Id<"clinicMembers">,
+): Promise<{ name: string; effect: "grant" | "revoke" }[]> {
   const overrides = await ctx.db
-    .query('memberPermissionOverrides')
-    .withIndex('by_member', (q) => q.eq('memberId', memberId))
+    .query("memberPermissionOverrides")
+    .withIndex("by_member", (q) => q.eq("memberId", memberId))
     .collect();
 
   const hydrated = await Promise.all(
@@ -24,30 +24,30 @@ async function listMemberOverrides(
       }
 
       return { name: permission.name, effect: override.effect };
-    })
+    }),
   );
 
   return hydrated.filter(
-    (entry): entry is { name: string; effect: 'grant' | 'revoke' } =>
-      entry !== null
+    (entry): entry is { name: string; effect: "grant" | "revoke" } =>
+      entry !== null,
   );
 }
 
 export interface LoadedMemberContext {
-  memberId: Id<'clinicMembers'>;
-  roleId: Id<'roles'>;
+  memberId: Id<"clinicMembers">;
+  roleId: Id<"roles">;
   roleName: string;
   isOwner: boolean;
   permissions: ReadonlySet<string>;
-  dentistId: Id<'dentists'> | null;
+  dentistId: Id<"dentists"> | null;
+  dentistColor: string | null;
   commissionRate: number | null;
 }
 
-
 export async function loadMemberContext(
   ctx: ReadCtx,
-  userId: Id<'users'>,
-  clinicId: Id<'clinics'>
+  userId: Id<"users">,
+  clinicId: Id<"clinics">,
 ): Promise<LoadedMemberContext | null> {
   const member = await loadMember(ctx, userId, clinicId);
   if (!member || !isActiveMember(member)) {
@@ -56,7 +56,7 @@ export async function loadMemberContext(
 
   const [role, dentist] = await Promise.all([
     ctx.db.get(member.roleId),
-    findDentistByMember(ctx, member._id)
+    findDentistByMember(ctx, member._id),
   ]);
   const roleName = role?.name ?? SYSTEM_ROLES.PATIENT;
   const isOwner = roleName === SYSTEM_ROLES.OWNER;
@@ -65,15 +65,15 @@ export async function loadMemberContext(
   if (isOwner) {
     permissions = new Set<string>([RBAC.OWNER_WILDCARD]);
   } else {
-    const rolePermissionNames = await listRolePermissionNames(ctx, member.roleId);
+    const rolePermissionNames = await listRolePermissionNames(
+      ctx,
+      member.roleId,
+    );
     permissions = new Set<string>(rolePermissionNames);
 
-    
-    
-    
     const overrides = await listMemberOverrides(ctx, member._id);
     for (const override of overrides) {
-      if (override.effect === 'grant') {
+      if (override.effect === "grant") {
         permissions.add(override.name);
       } else {
         permissions.delete(override.name);
@@ -88,6 +88,7 @@ export async function loadMemberContext(
     isOwner,
     permissions,
     dentistId: dentist?._id ?? null,
-    commissionRate: dentist?.commissionRate ?? null
+    dentistColor: dentist?.color ?? null,
+    commissionRate: dentist?.commissionRate ?? null,
   };
 }

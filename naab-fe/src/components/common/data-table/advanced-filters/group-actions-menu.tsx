@@ -1,5 +1,6 @@
 import { CopyIcon, DotsThreeIcon, TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,7 +37,7 @@ export function GroupActionsMenu(props: GroupActionsMenuProps) {
           }
         >
           <TrashIcon className="size-4" />
-          {t('common.advancedFilter.remove')}
+          <TruncateText>{t('common.advancedFilter.remove')}</TruncateText>
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() =>
@@ -47,7 +48,7 @@ export function GroupActionsMenu(props: GroupActionsMenuProps) {
           }
         >
           <CopyIcon className="size-4" />
-          {t('common.advancedFilter.duplicate')}
+          <TruncateText>{t('common.advancedFilter.duplicate')}</TruncateText>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

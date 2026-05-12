@@ -6,7 +6,7 @@ import { useClinicPage } from '@/hooks/pages/_app/clinic/clinic-page';
 import { useExpenseDetailDialog } from '@/hooks/pages/_app/clinic/expense-detail-dialog';
 
 const loadExpenseDetailDialogModule = () =>
-  import('@/components/dialogts/pages/_app/clinic/clinic-dialog/expense-detail-dialog');
+  import('@/components/dialogts/pages/_app/expense-detail-dialog');
 
 const LazyExpenseDetailDialog = lazy(() =>
   loadExpenseDetailDialogModule().then((module) => ({

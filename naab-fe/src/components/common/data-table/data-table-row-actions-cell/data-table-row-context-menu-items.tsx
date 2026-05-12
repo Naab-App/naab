@@ -1,6 +1,7 @@
 import * as React from 'react';
 import type { ResolvedDataTableRowAction } from '@/@types/common/data-table';
 import { renderActionIcon } from './data-table-row-action-utils';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   ContextMenuItem,
   ContextMenuSeparator
@@ -30,11 +31,13 @@ export function DataTableRowContextMenuItems<TData>(
             destructive={action.destructive}
             disabled={action.disabled}
             title={action.disabled ? action.disabledReason : undefined}
+            onFocus={() => action.onIntent?.(props.row)}
+            onMouseEnter={() => action.onIntent?.(props.row)}
             onSelect={() => {
               action.onClick(props.row);
             }}
           >
-            {action.label}
+            <TruncateText className="text-inherit">{action.label}</TruncateText>
           </ContextMenuItem>
         </React.Fragment>
       ))}

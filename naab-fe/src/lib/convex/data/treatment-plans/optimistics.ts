@@ -6,13 +6,13 @@ import type {
 import {
   getVisitFromCache,
   removeVisitFromCache,
-  replaceOptimisticVisitInCache,
   syncVisitResponseToCache
 } from '@/lib/convex/data/visits/cache-updates';
 import {
   OPTIMISTIC_VISIT_ID_PREFIX,
-  type VisitResponse
-} from '@/lib/convex/data/visits/types';
+  replaceOptimisticVisitInCache
+} from '@/lib/convex/data/visits/optimistics';
+import type { VisitResponse } from '@/lib/convex/data/visits/types';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
@@ -185,6 +185,7 @@ function buildOptimisticAdditionalVisit(
     endTime,
     checkedInAt: null,
     completedAt: null,
+    patientArrived: false,
     patientArrivedAt: null,
     lateByMinutes: null,
     cancellationReason: null,

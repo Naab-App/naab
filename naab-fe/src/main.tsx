@@ -1,4 +1,5 @@
 import { StrictMode, createElement } from 'react';
+import { getInitialReactScanOptionsInDev } from '@/entrypoints/react-scan-options';
 import {
   ensureLocaleLoaded,
   getBootstrapLocale,
@@ -28,6 +29,7 @@ import { toast } from 'sonner';
 import { registerSW } from 'virtual:pwa-register';
 import './styles.css';
 import { NavigationProgress } from '@/components/core/navigation-progress';
+import { NotFound } from '@/components/core/not-found';
 import { RootProviders } from '@/components/core/root-providers';
 import { RouteErrorFallback } from '@/components/core/route-error-fallback';
 import { RouteWarmupCoordinator } from '@/components/core/route-warmup-coordinator';
@@ -57,7 +59,6 @@ import { normalizePathname } from '@/utils/core/pathname';
 import { isAppRouteMatch } from '@/utils/core/route-match';
 import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
 
-const reactScanOptionsStorageKey = 'react-scan-options';
 const globalInteractiveBackgroundModuleWarmupLoaders =
   createGlobalInteractiveBackgroundModuleWarmupLoaders(
     warmNotificationPopoverData
@@ -94,49 +95,11 @@ async function warmNotificationPopoverData(): Promise<void> {
     .catch(() => undefined);
 }
 
-function enablePersistedReactScanOptionsInDev() {
-  if (!import.meta.env.DEV || typeof window === 'undefined') {
-    return;
-  }
-
-  try {
-    const storedOptions = window.localStorage.getItem(
-      reactScanOptionsStorageKey
-    );
-    const parsedOptions: unknown = storedOptions
-      ? JSON.parse(storedOptions)
-      : {};
-    const nextOptions =
-      parsedOptions && typeof parsedOptions === 'object'
-        ? {
-            ...(parsedOptions as Record<string, unknown>),
-            enabled: true,
-            showToolbar: true
-          }
-        : {
-            enabled: true,
-            showToolbar: true
-          };
-
-    window.localStorage.setItem(
-      reactScanOptionsStorageKey,
-      JSON.stringify(nextOptions)
-    );
-  } catch {
-    void 0;
-  }
-}
-
 async function initializeReactScanInDev() {
   if (import.meta.env.DEV) {
-    enablePersistedReactScanOptionsInDev();
-
     const { scan } = await import('react-scan');
 
-    scan({
-      enabled: true,
-      showToolbar: true
-    });
+    scan(getInitialReactScanOptionsInDev());
   }
 }
 
@@ -159,7 +122,9 @@ const router = createRouter({
   defaultPendingMinMs: 0,
   defaultPendingComponent: () => null,
   defaultViewTransition: false,
+  disableGlobalCatchBoundary: true,
   defaultErrorComponent: RouteErrorFallback,
+  defaultNotFoundComponent: NotFound,
   defaultOnCatch: (error) => {
     if (isRecoverableAssetLoadError(error)) {
       handleRecoverableAssetLoadError(error);

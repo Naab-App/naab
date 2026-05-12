@@ -180,7 +180,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           dir={resolvedDir}
           className={cn(
             inputInnerVariants({ size }),
-            `direction-${resolvedDir}`,
+            resolvedDir === 'rtl' ? 'direction-rtl' : 'direction-ltr',
             inputProps.type === 'password' && 'password-input-hide-reveal'
           )}
           {...inputProps}

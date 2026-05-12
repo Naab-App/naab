@@ -46,6 +46,7 @@ export function InvoicePaymentsExpansionRow(
         colSpan={props.colSpan}
         highlightedPaymentId={props.highlightedPaymentId}
         onPreviewReceipt={expansionRow.handlePreviewReceipt}
+        onPreviewReceiptIntent={expansionRow.handlePreviewReceiptIntent}
         onHighlightHandled={props.onPaymentHighlightHandled}
         onRefund={
           expansionRow.canDeletePayment && expansionRow.hasFreshPayments

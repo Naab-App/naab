@@ -16,7 +16,6 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDirection } from '@/hooks/common/direction';
 import type { CommandPaletteHook } from '@/hooks/core/command-palette';
 import { cn } from '@/utils/common/cn';
@@ -79,7 +78,6 @@ function BreadcrumbHeading(props: { segments: string[] }) {
 
 export function ContentSection(props: ContentSectionProps) {
   const translation = useTranslation();
-  const { isMobile } = useBreakpoint();
   const listRef = useRef<HTMLDivElement>(null);
   const lastRestoredLocationRef = useRef<string | null>(null);
 
@@ -180,10 +178,7 @@ export function ContentSection(props: ContentSectionProps) {
                   itemRow={{
                     item,
                     label: itemLabel,
-                    onSelect: () => props.commandPalette.onSelectItem(item),
-                    onPointerMove: isMobile
-                      ? undefined
-                      : () => props.commandPalette.setSelectedId(itemId)
+                    onSelect: () => props.commandPalette.onSelectItem(item)
                   }}
                 />
               );

@@ -1,6 +1,7 @@
 import { resolveLocale } from '@/integrations/i18n/config';
-import { Text, View } from '@react-pdf/renderer';
+import { View } from '@react-pdf/renderer';
 import type { Style } from '@react-pdf/types';
+import { PdfTruncateText as Text } from '@/components/common/pdf-truncate-text';
 import { getCurrencyCode, getCurrencyLocale } from '@/utils/common/currency';
 
 const CURRENCY_LABELS: Record<string, Record<string, string>> = {

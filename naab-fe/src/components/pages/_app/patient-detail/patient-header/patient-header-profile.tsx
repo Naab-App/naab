@@ -1,11 +1,11 @@
-import { type KeyboardEvent, useId } from 'react';
+import { type KeyboardEvent, memo, useId } from 'react';
 import { handleAppError } from '@/lib/errors';
 import {
   ArrowsClockwiseIcon,
   NoteIcon,
   PencilSimpleIcon
 } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { AvatarUpload } from '@/components/common/avatar-upload';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -19,7 +19,7 @@ interface PatientHeaderProfileProps {
   patientHeader: PatientHeaderHook;
 }
 
-export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
+function PatientHeaderProfileComponent(props: PatientHeaderProfileProps) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const avatarFileInputId = useId();
@@ -83,49 +83,7 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
               onError={(error) => handleAppError(error)}
             />
           </div>
-          {badgeStack.total > 0 && badgeStack.activeBadge && (
-            <motion.div
-              className="absolute -bottom-1.5 inset-x-0 flex justify-center rounded-md"
-              transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-            >
-              <div className="relative">
-                {badgeStack.hasMultiple && badgeStack.nextBadge && (
-                  <motion.div
-                    className="absolute start-1/2 -translate-x-1/2 top-0 pointer-events-none"
-                    animate={{ y: 5, scale: 0.92, opacity: 0.5 }}
-                    transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                    style={{ zIndex: 0 }}
-                  >
-                    <Badge
-                      variant={badgeStack.nextBadge.variant}
-                      className="text-[10px] leading-tight px-1.5 py-0.5 whitespace-nowrap transition-colors duration-300"
-                    >
-                      <span className="invisible">
-                        {badgeStack.nextBadge.label}
-                      </span>
-                    </Badge>
-                  </motion.div>
-                )}
-                <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.div
-                    key={badgeStack.activeBadge.key}
-                    initial={{ y: 6, opacity: 0, scale: 0.88, rotate: 1 }}
-                    animate={{ y: 0, opacity: 1, scale: 1, rotate: 0 }}
-                    exit={{ y: -6, opacity: 0, scale: 1.05, rotate: -2 }}
-                    transition={{ type: 'spring', stiffness: 500, damping: 28 }}
-                    style={{ zIndex: 1, position: 'relative' }}
-                  >
-                    <Badge
-                      variant={badgeStack.activeBadge.variant}
-                      className="text-[10px] leading-tight px-1.5 py-0.5 whitespace-nowrap"
-                    >
-                      {badgeStack.activeBadge.label}
-                    </Badge>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-            </motion.div>
-          )}
+          <PatientAvatarBadgeStack badgeStack={badgeStack} />
         </label>
         {badgeStack.hasMultiple &&
           badgeStack.total > 0 &&
@@ -173,13 +131,7 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
             canEditPatient ? 'cursor-pointer' : 'cursor-default'
           )}
           initial="idle"
-          animate={
-            canEditPatient &&
-            !isMobile &&
-            props.patientHeader.patientDetail.isEditNotesOpen
-              ? 'hover'
-              : 'idle'
-          }
+          animate="idle"
           whileHover={!canEditPatient || isMobile ? undefined : 'hover'}
           whileTap={!canEditPatient || isMobile ? undefined : 'tap'}
           variants={
@@ -243,3 +195,109 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
     </div>
   );
 }
+
+interface PatientAvatarBadgeStackProps {
+  badgeStack: PatientHeaderHook['badgeStack'];
+}
+
+function PatientAvatarBadgeStackComponent(props: PatientAvatarBadgeStackProps) {
+  const { badgeStack } = props;
+
+  if (badgeStack.total === 0 || !badgeStack.activeBadge) {
+    return null;
+  }
+
+  return (
+    <div className="absolute -bottom-1.5 inset-x-0 flex justify-center rounded-md">
+      <Badge
+        variant={badgeStack.activeBadge.variant}
+        className="text-[10px] leading-tight px-1.5 py-0.5 whitespace-nowrap"
+      >
+        {badgeStack.activeBadge.label}
+      </Badge>
+    </div>
+  );
+}
+
+const PatientAvatarBadgeStack = memo(
+  PatientAvatarBadgeStackComponent,
+  (prev, next) => areBadgeStacksEqual(prev.badgeStack, next.badgeStack)
+);
+
+function arePatientHeaderProfilePropsEqual(
+  prev: PatientHeaderProfileProps,
+  next: PatientHeaderProfileProps
+) {
+  const prevHeader = prev.patientHeader;
+  const nextHeader = next.patientHeader;
+
+  return (
+    prevHeader.patient === nextHeader.patient &&
+    areBadgeStackPropsEqual(prevHeader, nextHeader) &&
+    areAvatarUploadPropsEqual(prevHeader, nextHeader) &&
+    prevHeader.canEditPatient === nextHeader.canEditPatient &&
+    prevHeader.editPatientDialog.openDialog ===
+      nextHeader.editPatientDialog.openDialog &&
+    prevHeader.patientDetail.openEditNotesDialog ===
+      nextHeader.patientDetail.openEditNotesDialog
+  );
+}
+
+function areBadgeStackPropsEqual(
+  prevHeader: PatientHeaderHook,
+  nextHeader: PatientHeaderHook
+) {
+  return areBadgeStacksEqual(prevHeader.badgeStack, nextHeader.badgeStack);
+}
+
+function areBadgeStacksEqual(
+  prevBadgeStack: PatientHeaderHook['badgeStack'],
+  nextBadgeStack: PatientHeaderHook['badgeStack']
+) {
+  return (
+    prevBadgeStack.total === nextBadgeStack.total &&
+    prevBadgeStack.hasMultiple === nextBadgeStack.hasMultiple &&
+    prevBadgeStack.activeIndex === nextBadgeStack.activeIndex &&
+    prevBadgeStack.nextIndex === nextBadgeStack.nextIndex &&
+    prevBadgeStack.cycle === nextBadgeStack.cycle &&
+    areBadgeItemsEqual(
+      prevBadgeStack.activeBadge,
+      nextBadgeStack.activeBadge
+    ) &&
+    areBadgeItemsEqual(prevBadgeStack.nextBadge, nextBadgeStack.nextBadge)
+  );
+}
+
+function areBadgeItemsEqual(
+  prevItem: PatientHeaderHook['badgeStack']['activeBadge'],
+  nextItem: PatientHeaderHook['badgeStack']['activeBadge']
+) {
+  return (
+    prevItem?.key === nextItem?.key &&
+    prevItem?.variant === nextItem?.variant &&
+    prevItem?.label === nextItem?.label
+  );
+}
+
+function areAvatarUploadPropsEqual(
+  prevHeader: PatientHeaderHook,
+  nextHeader: PatientHeaderHook
+) {
+  return (
+    prevHeader.avatarUpload.accept === nextHeader.avatarUpload.accept &&
+    prevHeader.avatarUpload.isUploading ===
+      nextHeader.avatarUpload.isUploading &&
+    prevHeader.avatarUpload.isDeleting === nextHeader.avatarUpload.isDeleting &&
+    prevHeader.avatarUpload.validateFile ===
+      nextHeader.avatarUpload.validateFile &&
+    prevHeader.avatarUpload.uploadAvatar ===
+      nextHeader.avatarUpload.uploadAvatar &&
+    prevHeader.avatarUpload.deleteAvatar ===
+      nextHeader.avatarUpload.deleteAvatar
+  );
+}
+
+export const PatientHeaderProfile = memo(
+  PatientHeaderProfileComponent,
+  arePatientHeaderProfilePropsEqual
+);

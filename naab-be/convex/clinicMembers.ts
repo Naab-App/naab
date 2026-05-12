@@ -43,12 +43,7 @@ type StaffRoleFilter =
   | 'dentist'
   | 'receptionist'
   | 'member';
-type StaffSortBy =
-  | 'commissionRate'
-  | 'createdAt'
-  | 'email'
-  | 'name'
-  | 'role';
+type StaffSortBy = 'commissionRate' | 'createdAt' | 'email' | 'name' | 'role';
 
 const staffRoleValidator = v.union(
   v.literal('owner'),
@@ -105,6 +100,7 @@ async function buildStaffRow(
     acceptedAt: member.acceptedAt ?? null,
     joinedAt: member.joinedAt,
     dentistId: dentist?._id ?? null,
+    color: dentist?.color ?? null,
     commissionRate: dentist?.commissionRate ?? null,
     overrides: overrideDetails.filter(isDefined)
   };
@@ -201,7 +197,11 @@ function matchesStaffFilterRule(
     case 'email':
       return matchesStringRule(getStaffEmail(row), rule.operator, rule.value);
     case 'role':
-      return matchesStringRule(toStaffRole(row.role), rule.operator, rule.value);
+      return matchesStringRule(
+        toStaffRole(row.role),
+        rule.operator,
+        rule.value
+      );
     case 'commissionRate':
       return matchesNumberRule(row.commissionRate, rule.operator, rule.value);
     case 'createdAt':
@@ -277,17 +277,12 @@ export const list = clinicQuery({
         matchesFilterNode(row, filterNode, matchesStaffFilterRule)
     );
 
-    if (!args.sortBy) {
-      return filtered;
-    }
+    const sortBy = args.sortBy ?? 'createdAt';
+    const sortOrder =
+      args.sortOrder ?? (args.sortBy === undefined ? 'desc' : 'asc');
 
     return [...filtered].sort((left, right) =>
-      compareStaffRows(
-        left,
-        right,
-        args.sortBy as StaffSortBy,
-        args.sortOrder ?? 'asc'
-      )
+      compareStaffRows(left, right, sortBy, sortOrder)
     );
   }
 });
@@ -362,10 +357,6 @@ export const remove = clinicMutation({
       });
     }
 
-    
-    
-    
-    
     await notifyClinicAdminsOfStaffChange(ctx, {
       clinicId: ctx.clinicId,
       actorUserId: ctx.userId,
@@ -386,10 +377,10 @@ export const getContext = clinicQuery({
     permissions: [...ctx.permissions].sort(),
     isOwner: ctx.isOwner,
     dentistId: ctx.dentistId,
+    dentistColor: ctx.dentistColor,
     commissionRate: ctx.commissionRate
   })
 });
-
 
 export const invite = clinicMutation({
   args: {
@@ -425,7 +416,6 @@ export const invite = clinicMutation({
     return result;
   }
 });
-
 
 export const cancelInvite = clinicMutation({
   args: {

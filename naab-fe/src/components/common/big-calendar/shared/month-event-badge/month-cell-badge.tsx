@@ -37,9 +37,7 @@ interface MonthCellBadgeProps {
 export function MonthCellBadge(props: MonthCellBadgeProps) {
   const calendar = useCalendarContext();
   const isDragging = calendar.activeEventId !== null;
-  const patientArrived = !!calendar.getEffectivePatientArrivedAtIso(
-    props.event
-  );
+  const patientArrived = calendar.getEffectivePatientArrived(props.event);
 
   const monthCellIcon = props.isReadOnly ? (
     <LockIcon weight="fill" color="white" />

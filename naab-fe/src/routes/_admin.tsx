@@ -10,6 +10,7 @@ const ADMIN_LINK_CONFIGS = {
 };
 
 export const Route = createFileRoute('/_admin')({
+  errorComponent: false,
   component: RouteComponent
 });
 

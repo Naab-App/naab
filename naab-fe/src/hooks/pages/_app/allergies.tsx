@@ -7,7 +7,8 @@ import type {
 import { hooks as allergiesHooks } from '@/lib/convex/data/allergies';
 import type {
   AllergyResponse,
-  DangerLevel
+  DangerLevel,
+  UpdateAllergyRequest
 } from '@/lib/convex/data/allergies/types';
 import { ERROR_CODES, handleConvexError } from '@/lib/errors';
 import {
@@ -83,6 +84,14 @@ function getFormValuesFromAllergy(allergy: AllergyRow): AllergyFormSchema {
     dangerLevel: allergy.dangerLevel,
     description: allergy.description ?? ''
   };
+}
+
+function normalizeAllergyDescription(
+  value: string | null | undefined
+): string | null {
+  const trimmed = value?.trim() ?? '';
+
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 export function useAllergies(props: AllergiesPropsHook) {
@@ -216,14 +225,46 @@ export function useAllergies(props: AllergiesPropsHook) {
     const payload = {
       name: values.name.trim(),
       dangerLevel: values.dangerLevel,
-      description: values.description || null
+      description: normalizeAllergyDescription(values.description)
     };
 
     try {
       if (selectedAllergy) {
+        const nameChanged = payload.name.trim() !== selectedAllergy.name.trim();
+        const nonNameChanged =
+          payload.dangerLevel !== selectedAllergy.dangerLevel ||
+          payload.description !== (selectedAllergy.description ?? null);
+
+        if (!nameChanged && !nonNameChanged) {
+          closeDialog();
+
+          return;
+        }
+
+        const updatePayload: UpdateAllergyRequest = {
+          ...(nameChanged ? { name: payload.name } : {}),
+          dangerLevel: payload.dangerLevel,
+          description: payload.description
+        };
+
+        if (!nameChanged) {
+          closeDialog();
+          toast.success(t('allergies.toast.updated'));
+          void updateAllergyMutation
+            .mutateAsync({
+              allergyId: selectedAllergy.id,
+              body: updatePayload
+            })
+            .catch((error) => {
+              handleConvexError(error, { forceToast: true });
+            });
+
+          return;
+        }
+
         await updateAllergyMutation.mutateAsync({
           allergyId: selectedAllergy.id,
-          body: payload
+          body: updatePayload
         });
         toast.success(t('allergies.toast.updated'));
       } else {

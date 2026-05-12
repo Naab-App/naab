@@ -1,4 +1,9 @@
 import { api as convexApi } from '@/lib/convex/api';
+import {
+  applyOptimisticBranchUpdate,
+  replaceOptimisticBranchUpdate,
+  syncBranchToCache
+} from '@/lib/convex/data/branches/optimistics';
 import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
 import type {
   BranchesQueryOptions,
@@ -15,7 +20,7 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export const hooks = {
   useGetBranch: (branchId: string, options?: BranchesQueryOptions) => {
@@ -76,15 +81,36 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const updateBranch = useConvexMutation(convexApi.branches.update);
 
     return useConvexMutationRequest({
-      mutation: ({ branchId, body }) =>
-        updateBranch({
+      mutation: async ({ branchId, body }) => {
+        const optimisticBranch = applyOptimisticBranchUpdate(
+          queryClient,
           branchId,
-          ...body
-        }),
-      ...options
+          body
+        );
+
+        try {
+          const data = await updateBranch({
+            branchId,
+            ...body
+          });
+          replaceOptimisticBranchUpdate(queryClient, optimisticBranch, data);
+
+          return data;
+        } catch (error) {
+          optimisticBranch.rollback();
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncBranchToCache(queryClient, data);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 

@@ -198,7 +198,7 @@ function applySorting(
   sortBy: MedicineSortBy | undefined,
   sortOrder: 'asc' | 'desc'
 ): ReturnType<typeof toMedicineDto>[] {
-  const field = sortBy ?? 'updatedAt';
+  const field = sortBy ?? 'createdAt';
   const copy = [...rows];
 
   copy.sort((left, right) => {
@@ -290,7 +290,7 @@ export const list = clinicQuery({
       data: applySorting(
         filtered.map((row) => row.medicine),
         args.sortBy,
-        args.sortOrder ?? 'asc'
+        args.sortOrder ?? (args.sortBy === undefined ? 'desc' : 'asc')
       )
     };
   }

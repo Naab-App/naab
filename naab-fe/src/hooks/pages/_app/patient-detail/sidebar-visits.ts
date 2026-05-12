@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import {
-  invoiceFunctions,
-  treatmentPlanFunctions
-} from '@/lib/convex/client-functions';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import type { TreatmentPlanListItem } from '@/lib/convex/data/treatment-plans';
 import { hooks as treatmentPlansHooks } from '@/lib/convex/data/treatment-plans';
@@ -18,7 +14,10 @@ import { useDirection } from '@/hooks/common/direction';
 import { useInvoicePermissions } from '@/hooks/common/invoice-permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
-import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import type {
+  PatientDetailHook,
+  PatientDetailTab
+} from '@/hooks/pages/_app/patient-detail';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
@@ -39,6 +38,7 @@ export type SidebarListItem =
   | {
       type: 'visit';
       visit: VisitResponse;
+      paymentInvoice: InvoiceListItem | null;
     }
   | {
       type: 'treatment-plan';
@@ -49,6 +49,7 @@ export type SidebarListItem =
       invoiceId: string | null;
       invoiceStatus: string | null;
       invoicePaidAmount: number;
+      paymentInvoice: InvoiceListItem | null;
       canViewInvoice: boolean;
     };
 
@@ -181,6 +182,202 @@ function sumVisitInvoicePaidAmounts(visits: VisitResponse[]): number {
 
     return sum + (v.invoicePaidAmount ?? 0);
   }, 0);
+}
+
+function resolveInvoiceStatus(
+  invoiceStatus: string | null | undefined,
+  totalAmount: number,
+  paidAmount: number
+): InvoiceListItem['status'] {
+  if (
+    invoiceStatus === 'pending' ||
+    invoiceStatus === 'partial' ||
+    invoiceStatus === 'paid'
+  ) {
+    return invoiceStatus;
+  }
+
+  if (totalAmount > 0 && paidAmount >= totalAmount) {
+    return 'paid';
+  }
+
+  if (paidAmount > 0) {
+    return 'partial';
+  }
+
+  return 'pending';
+}
+
+function buildInvoicePatientSummary(
+  patient: PatientDetailHook['patient'],
+  fallbackPatientId: string
+) {
+  return {
+    id: patient.id || fallbackPatientId,
+    fullName: patient.fullName || patient.name || '-',
+    address: patient.address ?? null,
+    availableBalance: Math.max(parseNumeric(patient.availableBalance), 0)
+  };
+}
+
+function buildInvoiceVisitSummary(visit: VisitResponse) {
+  return {
+    id: visit.id,
+    dentistId: visit.dentistId,
+    branchId: visit.branchId,
+    branchName: null,
+    title: visit.title ?? null,
+    status: visit.status,
+    scheduledAt: visit.scheduledAt ?? undefined,
+    startTime: visit.scheduledAt,
+    endTime: visit.endTime,
+    totalPrice: String(visit.totalPrice),
+    dentistName: visit.dentistName,
+    isDentistArchived: visit.isDentistArchived,
+    commissionRate: null,
+    notes: visit.notes ?? null,
+    createdAt: visit.createdAt,
+    updatedAt: visit.updatedAt
+  };
+}
+
+function buildInvoiceTreatmentRows(visits: VisitResponse[]) {
+  const rows = new Map<
+    string,
+    {
+      id: string;
+      treatmentName: string;
+      toothNumber: number;
+      effectivePrice: number;
+      quantity: number;
+    }
+  >();
+
+  for (const visit of visits) {
+    for (const treatment of visit.toothTreatments) {
+      const key = treatment.treatmentId || treatment.id;
+      const existing = rows.get(key);
+      if (existing) {
+        existing.effectivePrice += parseNumeric(treatment.effectivePrice);
+        existing.quantity += 1;
+
+        continue;
+      }
+
+      rows.set(key, {
+        id: key,
+        treatmentName: treatment.treatmentName,
+        toothNumber: treatment.toothNumber,
+        effectivePrice: parseNumeric(treatment.effectivePrice),
+        quantity: 1
+      });
+    }
+  }
+
+  return Array.from(rows.values()).map((row) => ({
+    ...row,
+    effectivePrice: String(row.effectivePrice)
+  }));
+}
+
+interface BuildSidebarPaymentInvoiceOptions {
+  invoiceId: string | null | undefined;
+  invoiceNumber?: string | null;
+  invoiceStatus?: string | null;
+  patient: PatientDetailHook['patient'];
+  visits: VisitResponse[];
+  totalAmount: number | string;
+  paidAmount?: number | string | null;
+  treatmentPlan?: { id: string; title: string | null } | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+function buildSidebarPaymentInvoice(
+  options: BuildSidebarPaymentInvoiceOptions
+): InvoiceListItem | null {
+  const primaryVisit = options.visits[0];
+  if (!options.invoiceId || !primaryVisit) {
+    return null;
+  }
+
+  const totalAmount = Math.max(parseNumeric(options.totalAmount), 0);
+  const paidAmount = Math.max(parseNumeric(options.paidAmount), 0);
+  const balance = Math.max(0, totalAmount - paidAmount);
+  const patient = buildInvoicePatientSummary(
+    options.patient,
+    primaryVisit.patientId
+  );
+  const visitSummaries = options.visits.map(buildInvoiceVisitSummary);
+  const primaryVisitSummary = visitSummaries[0] ?? null;
+  const isTreatmentPlanInvoice = !!options.treatmentPlan;
+  const invoiceNumber = options.invoiceNumber?.trim() || '-';
+  const createdAt = options.createdAt ?? primaryVisit.createdAt;
+  const updatedAt = options.updatedAt ?? primaryVisit.updatedAt;
+  const title =
+    options.treatmentPlan?.title ??
+    primaryVisit.title ??
+    (isTreatmentPlanInvoice ? 'Treatment plan invoice' : 'Visit invoice');
+
+  const invoice = {
+    id: options.invoiceId,
+    invoiceNumber,
+    patientId: primaryVisit.patientId,
+    dentistId: primaryVisit.dentistId,
+    organizationId: primaryVisit.organizationId,
+    visitId: isTreatmentPlanInvoice ? null : primaryVisit.id,
+    treatmentPlanId: options.treatmentPlan?.id ?? null,
+    title,
+    totalAmount: String(totalAmount),
+    paidAmount: String(paidAmount),
+    balance: String(balance),
+    status: resolveInvoiceStatus(
+      options.invoiceStatus,
+      totalAmount,
+      paidAmount
+    ),
+    billingTargetType: isTreatmentPlanInvoice ? 'treatment_plan' : 'visit',
+    patient,
+    billingPatient: patient,
+    familyHeadPatient: null,
+    billingPatientOverrideId: null,
+    branchName: null,
+    visitDetails: primaryVisitSummary
+      ? {
+          id: primaryVisitSummary.id,
+          title: primaryVisitSummary.title,
+          dentistName: primaryVisitSummary.dentistName,
+          branchName: primaryVisitSummary.branchName
+        }
+      : null,
+    visit: primaryVisitSummary
+      ? {
+          id: primaryVisitSummary.id,
+          title: primaryVisitSummary.title,
+          dentistId: primaryVisit.dentistId,
+          dentistName: primaryVisitSummary.dentistName,
+          commissionRate: null,
+          startTime: primaryVisitSummary.startTime,
+          scheduledAt: primaryVisit.scheduledAt ?? null,
+          branchName: primaryVisitSummary.branchName,
+          notes: primaryVisit.notes ?? null
+        }
+      : null,
+    treatmentPlan: options.treatmentPlan
+      ? {
+          id: options.treatmentPlan.id,
+          title: options.treatmentPlan.title
+        }
+      : null,
+    visits: visitSummaries,
+    treatments: buildInvoiceTreatmentRows(options.visits),
+    payments: [],
+    totalDurationMinutes: 0,
+    createdAt,
+    updatedAt
+  };
+
+  return invoice as unknown as InvoiceListItem;
 }
 
 function resolveTreatmentPlanSidebarInvoice(
@@ -339,6 +536,9 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   );
   const previousSelectedVisitIdRef = useRef<string | null>(null);
   const previousSelectedTreatmentPlanIdRef = useRef<string | null>(null);
+  const previousActiveTabForTreatmentPlanCollapseRef =
+    useRef<PatientDetailTab | null>(null);
+  const pendingCollapseAllTreatmentPlansRef = useRef(false);
   const skipNextTreatmentPlanAutoExpandRef = useRef(
     hasCollapsedTreatmentPlanIdsCache(patientDetail.patientId)
   );
@@ -414,6 +614,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       readCollapsedTreatmentPlanIds(patientDetail.patientId)
     );
     setServerCreatedTreatmentPlans([]);
+    previousActiveTabForTreatmentPlanCollapseRef.current = null;
   }, [patientDetail.patientId]);
 
   useEffect(() => {
@@ -478,17 +679,6 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     patientDetail.setActiveTab('patient-information');
   }, [patientDetail]);
 
-  const prefetchInvoiceById = useCallback(
-    (invoiceId?: string | null, invoiceStatus?: string | null) => {
-      if (!invoiceId || invoiceStatus === 'paid') {
-        return;
-      }
-
-      void invoiceFunctions.getInvoice(invoiceId).catch(() => undefined);
-    },
-    []
-  );
-
   const canViewInvoiceForVisit = useCallback(
     (visit: VisitResponse): boolean =>
       invoicePermissions.canViewForDentist(visit.dentistId),
@@ -501,164 +691,34 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     [canViewInvoiceForVisit]
   );
 
-  const showInvoicePermissionDeniedToast = useCallback(() => {
-    toast.error(t('errors.permissionDenied'));
-  }, [t]);
-
-  const prefetchTreatmentPlanInvoice = useCallback(
-    (
-      invoiceId?: string | null,
-      invoiceStatus?: string | null,
-      treatmentPlanId?: string | null,
-      planVisits?: VisitResponse[]
-    ) => {
-      if (!canViewInvoiceForVisits(planVisits ?? [])) {
-        return;
-      }
-
-      if (invoiceId && invoiceStatus !== 'paid') {
-        prefetchInvoiceById(invoiceId, invoiceStatus);
-
-        return;
-      }
-
-      if (invoiceStatus === 'paid') {
-        return;
-      }
-
-      const primary =
-        planVisits && planVisits.length > 0
-          ? pickPrimaryInvoiceFromPlanVisits(planVisits)
-          : null;
-
-      if (primary?.invoiceId && primary.invoiceStatus !== 'paid') {
-        prefetchInvoiceById(primary.invoiceId, primary.invoiceStatus);
-
-        return;
-      }
-
-      if (
-        treatmentPlanId &&
-        !treatmentPlanId.startsWith('local-treatment-plan-')
-      ) {
-        void treatmentPlanFunctions
-          .getTreatmentPlan(treatmentPlanId)
-          .catch(() => undefined);
-      }
-    },
-    [canViewInvoiceForVisits, prefetchInvoiceById]
-  );
-
-  const handlePayInvoiceById = useCallback(
-    async (invoiceId?: string | null, invoiceStatus?: string | null) => {
-      if (!invoiceId) return;
-      if (invoiceStatus === 'paid') {
-        return;
-      }
-
-      try {
-        const invoice = await invoiceFunctions.getInvoice(invoiceId);
-        flushSync(() => {
-          openDialog('payment', {
-            invoice: invoice as InvoiceListItem,
-            source: 'sales',
-            visitDetails: null
-          });
-        });
-      } catch (error) {
-        toast.error(getAppErrorMessage(error));
-      }
-    },
-    [openDialog]
-  );
-
-  const handlePayTreatmentPlanInvoice = useCallback(
-    async (
-      invoiceId: string | null,
-      invoiceStatus: string | null,
-      treatmentPlanId: string,
-      planVisits?: VisitResponse[]
-    ) => {
-      let resolvedInvoiceId = invoiceId;
-      let resolvedStatus = invoiceStatus;
-
-      if (!resolvedInvoiceId && planVisits?.length) {
-        const primary = pickPrimaryInvoiceFromPlanVisits(planVisits);
-        resolvedInvoiceId = primary.invoiceId;
-        resolvedStatus = primary.invoiceStatus;
-      }
-
-      if (!canViewInvoiceForVisits(planVisits ?? [])) {
-        showInvoicePermissionDeniedToast();
-
-        return;
-      }
-
-      if (
-        !resolvedInvoiceId &&
-        treatmentPlanId &&
-        !treatmentPlanId.startsWith('local-treatment-plan-')
-      ) {
-        try {
-          const plan =
-            await treatmentPlanFunctions.getTreatmentPlan(treatmentPlanId);
-          resolvedInvoiceId = plan.invoice?.id ?? null;
-          resolvedStatus = plan.invoice?.status ?? null;
-        } catch (error) {
-          toast.error(getAppErrorMessage(error));
-
-          return;
-        }
-      }
-
-      if (!resolvedInvoiceId) {
+  const handlePayInvoice = useCallback(
+    (invoice: InvoiceListItem | null | undefined) => {
+      if (!invoice) {
         toast.error(t('errors.default'));
 
         return;
       }
 
-      await handlePayInvoiceById(resolvedInvoiceId, resolvedStatus);
+      if (invoice.status === 'paid') {
+        return;
+      }
+
+      flushSync(() => {
+        openDialog('payment', {
+          invoice,
+          source: 'sales',
+          visitDetails: null
+        });
+      });
     },
-    [
-      canViewInvoiceForVisits,
-      handlePayInvoiceById,
-      showInvoicePermissionDeniedToast,
-      t
-    ]
+    [openDialog, t]
   );
 
-  const prefetchInvoice = useCallback(
-    (visit: VisitResponse) => {
-      if (visit.id.startsWith('temp-')) {
-        return;
-      }
-      if (!canViewInvoiceForVisit(visit)) {
-        return;
-      }
-
-      prefetchInvoiceById(visit.invoiceId, visit.invoiceStatus);
+  const handlePayTreatmentPlanInvoice = useCallback(
+    (invoice: InvoiceListItem | null | undefined) => {
+      handlePayInvoice(invoice);
     },
-    [canViewInvoiceForVisit, prefetchInvoiceById]
-  );
-
-  const handlePayInvoice = useCallback(
-    async (visit: VisitResponse) => {
-      if (visit.id.startsWith('temp-')) {
-        return;
-      }
-      if (!canViewInvoiceForVisit(visit)) {
-        showInvoicePermissionDeniedToast();
-
-        return;
-      }
-
-      await handlePayInvoiceById(visit.invoiceId, visit.invoiceStatus);
-    },
-    [
-      canViewInvoiceForVisit,
-      handlePayInvoiceById,
-      showInvoicePermissionDeniedToast
-    ]
+    [handlePayInvoice]
   );
 
   const clearAllFilters = useCallback(() => {
@@ -930,7 +990,20 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       const treatmentPlanId = visit.treatmentPlanId;
 
       if (!treatmentPlanId) {
-        standaloneItems.push({ type: 'visit', visit });
+        standaloneItems.push({
+          type: 'visit',
+          visit,
+          paymentInvoice: buildSidebarPaymentInvoice({
+            invoiceId: visit.invoiceId,
+            invoiceStatus: visit.invoiceStatus,
+            patient: patientDetail.patient,
+            visits: [visit],
+            totalAmount: visit.totalPrice,
+            paidAmount: visit.invoicePaidAmount,
+            createdAt: visit.createdAt,
+            updatedAt: visit.updatedAt
+          })
+        });
         continue;
       }
 
@@ -961,18 +1034,36 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
         );
         const canViewInvoice = canViewInvoiceForVisits(sortedPlanVisits);
 
+        const totalPrice = getTreatmentPlanSidebarTotalPrice(
+          resolvedPlan,
+          sortedPlanVisits
+        );
+        const paymentInvoice = buildSidebarPaymentInvoice({
+          invoiceId: planInvoice.invoiceId,
+          invoiceNumber: resolvedPlan.invoice?.invoiceNumber ?? null,
+          invoiceStatus: planInvoice.invoiceStatus,
+          patient: patientDetail.patient,
+          visits: sortedPlanVisits,
+          totalAmount: totalPrice,
+          paidAmount: planInvoice.invoicePaidAmount,
+          treatmentPlan: {
+            id: resolvedPlan.id,
+            title: resolvedPlan.title ?? null
+          },
+          createdAt: resolvedPlan.invoice?.createdAt ?? resolvedPlan.createdAt,
+          updatedAt: resolvedPlan.invoice?.updatedAt ?? resolvedPlan.updatedAt
+        });
+
         return {
           type: 'treatment-plan' as const,
           plan: resolvedPlan,
           renderId,
           visits: sortedPlanVisits,
-          totalPrice: getTreatmentPlanSidebarTotalPrice(
-            resolvedPlan,
-            sortedPlanVisits
-          ),
+          totalPrice,
           invoiceId: planInvoice.invoiceId,
           invoiceStatus: planInvoice.invoiceStatus,
           invoicePaidAmount: planInvoice.invoicePaidAmount,
+          paymentInvoice,
           canViewInvoice
         };
       }
@@ -985,6 +1076,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     );
   }, [
     canViewInvoiceForVisits,
+    patientDetail.patient,
     serverCreatedTreatmentPlans,
     sortedVisits,
     t,
@@ -1020,6 +1112,48 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     },
     [updateCollapsedTreatmentPlanIds]
   );
+
+  useEffect(() => {
+    const tab = patientDetail.activeTab;
+    const previousTab = previousActiveTabForTreatmentPlanCollapseRef.current;
+
+    if (tab !== 'teeth-diagram') {
+      pendingCollapseAllTreatmentPlansRef.current = false;
+      previousActiveTabForTreatmentPlanCollapseRef.current = tab;
+
+      return;
+    }
+
+    const enteredTeethDiagram = previousTab !== 'teeth-diagram';
+    previousActiveTabForTreatmentPlanCollapseRef.current = tab;
+
+    if (!enteredTeethDiagram) {
+      return;
+    }
+
+    pendingCollapseAllTreatmentPlansRef.current = true;
+    skipNextTreatmentPlanAutoExpandRef.current = true;
+  }, [patientDetail.activeTab]);
+
+  useEffect(() => {
+    if (!pendingCollapseAllTreatmentPlansRef.current) {
+      return;
+    }
+
+    const planIds = sidebarListItems
+      .filter(
+        (item): item is Extract<SidebarListItem, { type: 'treatment-plan' }> =>
+          item.type === 'treatment-plan'
+      )
+      .map((item) => item.plan.id);
+
+    if (planIds.length === 0) {
+      return;
+    }
+
+    updateCollapsedTreatmentPlanIds(() => new Set(planIds));
+    pendingCollapseAllTreatmentPlansRef.current = false;
+  }, [sidebarListItems, updateCollapsedTreatmentPlanIds]);
 
   useEffect(() => {
     const pendingCreatedVisitId = pendingCreatedVisitSelectionRef.current;
@@ -1197,8 +1331,6 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     setIsMobileSidebarOpen,
     handlePayInvoice,
     handlePayTreatmentPlanInvoice,
-    prefetchInvoice,
-    prefetchTreatmentPlanInvoice,
     handleGoToCalendar,
     handleGoToPatientInformation,
     sortedVisits,

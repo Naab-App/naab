@@ -4,15 +4,12 @@ import {
   forwardRef,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState
 } from 'react';
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import type { TruncateTextElement } from '@/@types/common/components/truncate-text';
-import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
-import { getTextDirection } from '@/utils/common/text-direction';
 
 type TruncateTextProps<T extends TruncateTextElement = 'span'> = Omit<
   ComponentPropsWithoutRef<T>,
@@ -39,10 +36,17 @@ function TruncateTextInner<T extends TruncateTextElement = 'span'>(
   props: TruncateTextProps<T>,
   forwardedRef: ForwardedRef<HTMLElement | null>
 ) {
-  const { disableTooltip, title: titleProp, ...rest } = props;
-  const Component = (props.as ?? 'span') as ElementType;
-  const documentDir = useDirection();
+  const {
+    as,
+    children,
+    className,
+    disableTooltip,
+    title: titleProp,
+    ...rest
+  } = props;
+  const Component = (as ?? 'span') as ElementType;
   const localRef = useRef<HTMLElement | null>(null);
+  const contentRef = useRef<HTMLSpanElement | null>(null);
   const [isTruncated, setIsTruncated] = useState(false);
 
   const setRefs = useCallback(
@@ -58,52 +62,53 @@ function TruncateTextInner<T extends TruncateTextElement = 'span'>(
   );
 
   const checkTruncation = useCallback(() => {
-    const el = localRef.current;
+    const el = contentRef.current;
     if (!el) return;
     const next = el.scrollWidth > el.clientWidth;
     setIsTruncated((prev) => (prev === next ? prev : next));
   }, []);
 
   useEffect(() => {
-    const el = localRef.current;
-    if (!el) return;
+    const contentEl = contentRef.current;
+    if (!contentEl) return;
 
     checkTruncation();
 
     const observer = new ResizeObserver(checkTruncation);
-    observer.observe(el);
+    observer.observe(contentEl);
+
+    const outerEl = localRef.current;
+    if (outerEl && outerEl !== contentEl) {
+      observer.observe(outerEl);
+    }
 
     return () => observer.disconnect();
-  }, [checkTruncation, props.children]);
-
-  const dir = useMemo(() => {
-    if (typeof props.children !== 'string') return undefined;
-    const textDir = getTextDirection(props.children);
-
-    return textDir === documentDir ? undefined : textDir;
-  }, [props.children, documentDir]);
+  }, [checkTruncation, children]);
 
   const mergedTitle =
     titleProp !== undefined
       ? titleProp
       : disableTooltip
         ? undefined
-        : nativeTitleFromChildren(isTruncated, props.children);
+        : nativeTitleFromChildren(isTruncated, children);
 
   return (
     <Component
       {...rest}
       ref={setRefs}
-      dir={dir}
       title={mergedTitle}
       className={cn(
-        'block min-w-0 w-fit max-w-fit truncate',
-        dir === 'ltr' && 'truncate-ltr',
-        dir === 'rtl' && 'truncate-rtl',
-        props.className
+        'block min-w-0 max-w-full overflow-hidden text-start',
+        className
       )}
     >
-      {props.children}
+      <span
+        ref={contentRef}
+        dir="auto"
+        className="inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap align-bottom [unicode-bidi:isolate]"
+      >
+        {children}
+      </span>
     </Component>
   );
 }

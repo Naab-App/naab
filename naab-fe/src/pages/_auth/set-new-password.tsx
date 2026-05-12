@@ -1,6 +1,6 @@
 import { AuthTranslatedPageHeader } from '@/components/pages/_auth/auth-page-header';
 import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
-import { FormContent } from '@/components/pages/_auth/set-new-password/form-content';
+import { FormContent } from '@/components/pages/_auth/set-new-password-form-content';
 import { useSetNewPassword } from '@/hooks/pages/_auth/set-new-password';
 
 export function SetNewPasswordPage() {

@@ -60,7 +60,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         dir={resolvedDir}
         className={cn(
           textareaVariants({ variant: textareaVariant }),
-          `direction-${resolvedDir}`,
+          resolvedDir === 'rtl' ? 'direction-rtl' : 'direction-ltr',
           className
         )}
         autoFocus={resolvedAutoFocus}

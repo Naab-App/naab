@@ -3,6 +3,7 @@ import { PillIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import type { InvoiceTreatment } from '@/hooks/pages/_app/sales/payment-dialog';
+import { cn } from '@/utils/common/cn';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
 interface TreatmentsTableProps {
@@ -84,21 +85,32 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
             <tr className="border-b border-border-subtle bg-background-surface">
               <th
                 scope="col"
-                className={`${pad} py-3 text-start font-normal text-text-secondary align-middle bg-background-surface`}
+                className={cn(
+                  pad,
+                  'py-3 text-start font-normal text-text-secondary align-middle bg-background-surface'
+                )}
                 style={{ height: TABLE_HEADER_HEIGHT }}
               >
                 {t('sales.paymentDialog.treatments.treatment')}
               </th>
               <th
                 scope="col"
-                className={`${pad} py-3 font-normal text-text-secondary tabular-nums bg-background-surface ${qtyCol}`}
+                className={cn(
+                  pad,
+                  'py-3 font-normal text-text-secondary tabular-nums bg-background-surface',
+                  qtyCol
+                )}
                 style={{ height: TABLE_HEADER_HEIGHT }}
               >
                 {t('sales.paymentDialog.treatments.quantity')}
               </th>
               <th
                 scope="col"
-                className={`${pad} py-3 font-normal text-text-secondary bg-background-surface ${priceCol}`}
+                className={cn(
+                  pad,
+                  'py-3 font-normal text-text-secondary bg-background-surface',
+                  priceCol
+                )}
                 style={{ height: TABLE_HEADER_HEIGHT }}
               >
                 {t('sales.paymentDialog.treatments.price')}
@@ -113,7 +125,7 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
                 style={{ height: `${TREATMENT_ROW_HEIGHT}px` }}
               >
                 <td
-                  className={`${pad} align-middle min-w-0 max-w-0 text-start`}
+                  className={cn(pad, 'align-middle min-w-0 max-w-0 text-start')}
                 >
                   {/*
                     Inner flex stays dir=ltr so the SVG is not mirrored.
@@ -121,9 +133,10 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
                     LTR: justify-start + [text][pill] → pill after text as usual.
                   */}
                   <div
-                    className={`flex min-w-0 items-center gap-3 ${
+                    className={cn(
+                      'flex min-w-0 items-center gap-3',
                       isRtl ? 'justify-end' : 'justify-start'
-                    }`}
+                    )}
                     dir="ltr"
                   >
                     <TruncateText className="min-w-0 text-sm text-text-primary">
@@ -136,14 +149,22 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
                   </div>
                 </td>
                 <td
-                  className={`${pad} text-sm font-medium text-text-primary ${qtyCol}`}
+                  className={cn(
+                    pad,
+                    'text-sm font-medium text-text-primary',
+                    qtyCol
+                  )}
                 >
                   <span dir="ltr" className="tabular-nums">
                     {treatment.quantity}
                   </span>
                 </td>
                 <td
-                  className={`${pad} text-sm font-medium text-text-primary ${priceCol}`}
+                  className={cn(
+                    pad,
+                    'text-sm font-medium text-text-primary',
+                    priceCol
+                  )}
                 >
                   <span dir="ltr">
                     {formatCurrency(parseNumeric(treatment.effectivePrice))}
@@ -155,19 +176,30 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
           <tfoot className="sticky bottom-0 z-10 bg-background-surface">
             <tr className="border-t border-border-subtle bg-background-surface">
               <td
-                className={`${pad} py-3 font-medium text-text-primary align-middle bg-background-surface`}
+                className={cn(
+                  pad,
+                  'py-3 font-medium text-text-primary align-middle bg-background-surface'
+                )}
                 style={{ height: TABLE_FOOTER_HEIGHT }}
               >
                 {t('sales.paymentDialog.treatments.total')}
               </td>
               <td
-                className={`${pad} py-3 font-medium text-text-primary tabular-nums bg-background-surface ${qtyCol}`}
+                className={cn(
+                  pad,
+                  'py-3 font-medium text-text-primary tabular-nums bg-background-surface',
+                  qtyCol
+                )}
                 style={{ height: TABLE_FOOTER_HEIGHT }}
               >
                 <span dir="ltr">{totalQuantity}</span>
               </td>
               <td
-                className={`${pad} py-3 font-medium text-text-primary bg-background-surface ${priceCol}`}
+                className={cn(
+                  pad,
+                  'py-3 font-medium text-text-primary bg-background-surface',
+                  priceCol
+                )}
                 style={{ height: TABLE_FOOTER_HEIGHT }}
               >
                 <span dir="ltr">{formatCurrency(total)}</span>

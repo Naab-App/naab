@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
+import type { SortOrder } from '@naab/shared/listing';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 
-export type SortOrder = 'asc' | 'desc';
+export type { SortOrder } from '@naab/shared/listing';
 
 export type ColumnSortMapping<TSortBy extends string = string> = Record<
   string,

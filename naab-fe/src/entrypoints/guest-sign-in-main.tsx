@@ -317,7 +317,6 @@ function AuthGoogleButton(props: {
                 shape="rectangular"
                 logo_alignment="left"
                 width="400"
-                locale={props.locale === 'ar' ? 'ar' : 'en'}
               />
             </GoogleOAuthProvider>
           </div>

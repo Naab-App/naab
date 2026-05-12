@@ -1,5 +1,5 @@
 {
-  "include": ["convex/**/*.ts"],
+  "include": [".convex-source/convex/**/*.ts"],
   "exclude": ["node_modules"],
   "compilerOptions": {
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
@@ -14,7 +14,7 @@
     "declaration": true,
     "emitDeclarationOnly": true,
     "outDir": "./convex-dist",
-    "rootDir": ".",
+    "rootDir": ".convex-source",
     "strict": true,
     "noImplicitAny": false,
     "skipLibCheck": true,

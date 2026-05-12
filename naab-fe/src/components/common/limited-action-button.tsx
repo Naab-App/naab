@@ -1,5 +1,6 @@
 import type { DataTableAction } from '@/@types/common/data-table';
 import { LimitedButton } from '@/components/common/limited-button';
+import { TruncateText } from '@/components/common/truncate-text';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 
@@ -56,7 +57,7 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
         className={DESKTOP_ACTION_BUTTON_CLASS}
       >
         {Icon && <Icon weight="regular" className="size-4.5 md:size-5" />}
-        {label}
+        <TruncateText className="text-inherit">{label}</TruncateText>
       </LimitedButton>
     );
   }
@@ -73,7 +74,7 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
       prefixIconProps={{ weight: 'regular', className: 'size-5' }}
       loading={loading}
     >
-      {label}
+      <TruncateText className="text-inherit">{label}</TruncateText>
     </LimitedButton>
   );
 }

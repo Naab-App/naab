@@ -7,7 +7,7 @@ import {
   DialogWrapper,
   useDialogWrapperFormId
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { UserAvatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -60,12 +60,13 @@ function TransferOwnershipDialogContent(props: TransferOwnershipDialogProps) {
             {dialog.eligibleOwners.map((owner) => (
               <SelectItem key={owner.id} value={owner.userId}>
                 <div className="flex items-center gap-x-2 min-w-0">
-                  <Avatar className="size-6 shrink-0">
-                    <AvatarImage src={owner.image ?? undefined} />
-                    <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
-                      {owner.name?.charAt(0)?.toUpperCase() ?? '?'}
-                    </AvatarFallback>
-                  </Avatar>
+                  <UserAvatar
+                    name={owner.name}
+                    imageUrl={owner.image}
+                    color={owner.color}
+                    size="xs"
+                    className="shrink-0"
+                  />
                   <TruncateText className="min-w-0">{owner.name}</TruncateText>
                   <span className="text-xs text-text-tertiary capitalize shrink-0">
                     ({owner.role})
@@ -89,12 +90,12 @@ function TransferOwnershipDialogContent(props: TransferOwnershipDialogProps) {
     >
       <div className="grid gap-5 px-6">
         <div className="flex items-center gap-x-3 p-3 rounded-lg bg-background-surface border border-border-default">
-          <Avatar className="size-9">
-            <AvatarImage src={dialog.selectedOwner?.image ?? undefined} />
-            <AvatarFallback className="bg-primary/10 text-primary font-medium">
-              {dialog.selectedOwner?.name?.charAt(0)?.toUpperCase() ?? '?'}
-            </AvatarFallback>
-          </Avatar>
+          <UserAvatar
+            name={dialog.selectedOwner?.name ?? '?'}
+            imageUrl={dialog.selectedOwner?.image}
+            color={dialog.selectedOwner?.color}
+            size="sm"
+          />
           <div className="flex flex-col flex-1 min-w-0">
             <TruncateText className="text-sm font-medium text-text-primary">
               {dialog.selectedOwner?.name}

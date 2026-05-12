@@ -389,6 +389,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
       >
         <MonthEventBadge
           event={props.event}
+          displayTitle={props.event.patientName}
           displayStartDate={props.displayStartDate}
           displayEndDate={props.displayEndDate}
           showPersonBadge={view !== 'doctor'}

@@ -1,5 +1,12 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/cache-updates';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import {
+  applyOptimisticPrescriptionCreate,
+  applyOptimisticPrescriptionUpdate,
+  keepOptimisticPrescriptionUpdate,
+  replaceOptimisticPrescriptionCreate
+} from '@/lib/convex/data/prescriptions/optimistics';
 import { queries as prescriptionQueries } from '@/lib/convex/data/prescriptions/queries';
 import type {
   CreatePrescriptionRequest,
@@ -14,7 +21,30 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import { useQuery } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
+import { getFunctionName } from 'convex/server';
+
+const PRESCRIPTION_CONVEX_QUERY_NAMES = new Set([
+  getFunctionName(convexApi.prescriptions.listDetailedForPatient),
+  getFunctionName(convexApi.prescriptions.get)
+]);
+
+function invalidatePrescriptionConvexQueries(
+  queryClient: QueryClient
+): Promise<void> {
+  return invalidateConvexQueriesForFunctionNames(
+    queryClient,
+    PRESCRIPTION_CONVEX_QUERY_NAMES
+  );
+}
+
+function refreshPrescriptionQueriesInBackground(queryClient: QueryClient) {
+  void invalidatePrescriptionConvexQueries(queryClient);
+}
 
 export const hooks = {
   useGetPrescriptions: (
@@ -54,13 +84,39 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const createPrescription = useConvexMutation(
       convexApi.prescriptions.create
     );
 
     return useConvexMutationRequest({
-      mutation: (body: CreatePrescriptionRequest) => createPrescription(body),
-      ...options
+      mutation: async (body: CreatePrescriptionRequest) => {
+        const optimisticPrescription = applyOptimisticPrescriptionCreate(
+          queryClient,
+          body
+        );
+
+        try {
+          const data = await createPrescription(body);
+          replaceOptimisticPrescriptionCreate(
+            queryClient,
+            optimisticPrescription,
+            data
+          );
+
+          return data;
+        } catch (error) {
+          optimisticPrescription.rollback();
+          refreshPrescriptionQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        refreshPrescriptionQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -71,17 +127,43 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const updatePrescription = useConvexMutation(
       convexApi.prescriptions.update
     );
 
     return useConvexMutationRequest({
-      mutation: ({ prescriptionId, body }) =>
-        updatePrescription({
+      mutation: async ({ prescriptionId, body }) => {
+        const optimisticPrescription = applyOptimisticPrescriptionUpdate(
+          queryClient,
           prescriptionId,
-          ...body
-        }),
-      ...options
+          body
+        );
+
+        try {
+          const data = await updatePrescription({
+            prescriptionId,
+            ...body
+          });
+          keepOptimisticPrescriptionUpdate(
+            queryClient,
+            optimisticPrescription,
+            data
+          );
+
+          return data;
+        } catch (error) {
+          optimisticPrescription.rollback();
+          refreshPrescriptionQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        refreshPrescriptionQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 

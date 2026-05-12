@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { PermissionRequirement } from '@/@types/common/permissions';
 import type { FileRouteTypes } from '@/routeTree.gen';
 import type { Icon } from '@phosphor-icons/react';
@@ -187,46 +187,6 @@ export function useSidebarNavPathnameSync(props: NavigationLinksPropsHook) {
 export function useNavigationLinks(props: NavigationLinksPropsHook) {
   const { t } = useTranslation();
   const permissions = usePermissions();
-  const currentPathname = useRouterState({
-    select: (state) => state.location.pathname
-  });
-
-  const allConfigLinks = useMemo(
-    () => [...props.patientLinks, ...props.clinicLinks, ...props.settingsLinks],
-    [props.patientLinks, props.clinicLinks, props.settingsLinks]
-  );
-  const initialActiveGroupKey = useMemo(() => {
-    if (!props.sidebar.isOpen) {
-      return null;
-    }
-
-    return findActiveGroupKey(currentPathname, allConfigLinks);
-  }, [props.sidebar.isOpen, currentPathname, allConfigLinks]);
-
-  const expandedKeys = useSidebarNavStore((state) => state.expandedKeys);
-  const setExpandedKeysWithContext = useSidebarNavStore(
-    (state) => state.setExpandedKeysWithContext
-  );
-  const resolvedExpandedKeys =
-    sidebarNavPathnameSyncRef.isFirstPathnameEffect &&
-    props.sidebar.isOpen &&
-    expandedKeys.length === 0 &&
-    initialActiveGroupKey
-      ? [initialActiveGroupKey]
-      : expandedKeys;
-
-  const handleToggleExpand = useCallback(
-    (linkKey: string) => {
-      setExpandedKeysWithContext(
-        (prev) =>
-          prev.includes(linkKey)
-            ? prev.filter((key) => key !== linkKey)
-            : [...prev, linkKey],
-        { mode: 'toggle' }
-      );
-    },
-    [setExpandedKeysWithContext]
-  );
 
   const filterLinks = useMemo(
     () => ({
@@ -257,8 +217,6 @@ export function useNavigationLinks(props: NavigationLinksPropsHook) {
 
   return {
     t,
-    expandedKeys: resolvedExpandedKeys,
-    handleToggleExpand,
     filterLinks,
     getLinkKey
   };

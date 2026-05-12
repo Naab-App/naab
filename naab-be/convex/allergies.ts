@@ -140,7 +140,7 @@ function applySorting(
   sortBy: AllergySortBy | undefined,
   sortOrder: 'asc' | 'desc'
 ): Doc<'allergies'>[] {
-  const field = sortBy ?? 'name';
+  const field = sortBy ?? 'createdAt';
   const copy = [...rows];
   copy.sort((a, b) => {
     switch (field) {
@@ -189,7 +189,9 @@ export const list = clinicQuery({
       filter: args.filter,
       search: args.search
     });
-    const sorted = applySorting(filtered, args.sortBy, args.sortOrder ?? 'asc');
+    const sortOrder =
+      args.sortOrder ?? (args.sortBy === undefined ? 'desc' : 'asc');
+    const sorted = applySorting(filtered, args.sortBy, sortOrder);
 
     return { data: sorted.map(toAllergyDTO) };
   }

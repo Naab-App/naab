@@ -1,3 +1,5 @@
+import { cn } from '@/utils/common/cn';
+
 interface NaabLogoProps {
   className?: string;
   containerClassName?: string;
@@ -15,7 +17,7 @@ export function NaabLogo(props: NaabLogoProps) {
         viewBox="0 0 736 408"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className={`text-primary ${props.className ?? ''}`}
+        className={cn(props.className, 'text-primary')}
       >
         <path
           d="M735.174 361.934V407.17L508.979 260.142H192.28L0 67.8616V22.6261L226.211 169.654H542.91L735.174 361.934Z"

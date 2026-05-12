@@ -31,6 +31,7 @@ import { useTranslation } from 'react-i18next';
 import { ColumnSettingsItem } from './column-settings-item';
 import { ColumnSettingsItemOverlay } from './column-settings-item-overlay';
 import { ColumnSettingsLoadingState } from './column-settings-loading-state';
+import { TruncateText } from '@/components/common/truncate-text';
 import { useInDrawer } from '@/components/ui/drawer';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
@@ -315,7 +316,9 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
               <ColumnSettingsLoadingState />
             ) : filteredColumns.length === 0 ? (
               <div className="px-2 py-6 text-center text-sm text-text-tertiary">
-                {t('common.dataTable.noMatchingColumns')}
+                <TruncateText>
+                  {t('common.dataTable.noMatchingColumns')}
+                </TruncateText>
               </div>
             ) : (
               <div ref={reorderZoneRef}>

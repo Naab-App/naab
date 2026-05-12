@@ -49,6 +49,7 @@ export function PermissionHeader(props: PermissionHeaderProps) {
         <UserAvatar
           name={selectedMember.name}
           imageUrl={selectedMember.image}
+          color={selectedMember.color}
           size="xl"
         />
         <div className="min-w-0">

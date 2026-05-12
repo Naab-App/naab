@@ -261,7 +261,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
           <Tooltip>
             <TooltipTrigger render={badge} />
             <TooltipContent variant="info" className="max-w-72">
-              {getExportFailureReason(t)}
+              {getExportFailureReason(info.row.original, t)}
             </TooltipContent>
           </Tooltip>
         );

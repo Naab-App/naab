@@ -14,8 +14,9 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FilterGroupContent } from '@/components/common/data-table/advanced-filters/filter-group-content';
 import { SavedFiltersList } from '@/components/common/data-table/advanced-filters/saved-filters-list';
-import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
-import { SaveFilterDialog } from '@/components/dialogts/common/save-filter-dialog/save-filter-dialog';
+import { TruncateText } from '@/components/common/truncate-text';
+import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog';
+import { SaveFilterDialog } from '@/components/dialogts/common/save-filter-dialog';
 import { Button } from '@/components/ui/button';
 import { DrawerFooter } from '@/components/ui/drawer';
 import { IconButton } from '@/components/ui/icon-button';
@@ -105,16 +106,24 @@ function FilterEmptyState(props: {
           <FunnelIcon weight="duotone" className="size-5 text-primary" />
         </div>
         <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-          <p className="text-sm font-medium text-text-primary">
+          <TruncateText
+            as="p"
+            className="text-sm font-medium text-text-primary"
+          >
             {t('common.advancedFilter.emptyState.title')}
-          </p>
-          <p className="text-xs text-text-tertiary leading-relaxed">
+          </TruncateText>
+          <TruncateText
+            as="p"
+            className="text-xs text-text-tertiary leading-relaxed"
+          >
             {t('common.advancedFilter.emptyState.description')}
-          </p>
+          </TruncateText>
         </div>
         <div className="flex items-center gap-1.5 text-xs font-medium text-primary shrink-0">
           <PlusIcon weight="bold" className="size-3.5" />
-          {t('common.advancedFilter.emptyState.add')}
+          <TruncateText>
+            {t('common.advancedFilter.emptyState.add')}
+          </TruncateText>
         </div>
       </button>
       {props.hasSavedFilters && (
@@ -130,12 +139,18 @@ function FilterEmptyState(props: {
             />
           </div>
           <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-            <p className="text-sm font-medium text-text-primary">
+            <TruncateText
+              as="p"
+              className="text-sm font-medium text-text-primary"
+            >
               {t('common.advancedFilter.savedFilters')}
-            </p>
-            <p className="text-xs text-text-tertiary leading-relaxed">
+            </TruncateText>
+            <TruncateText
+              as="p"
+              className="text-xs text-text-tertiary leading-relaxed"
+            >
               {t('common.advancedFilter.savedFiltersDescription')}
-            </p>
+            </TruncateText>
           </div>
         </button>
       )}
@@ -411,7 +426,7 @@ function FilterBuilderContent(
           size="sm"
           className="h-9 px-4 whitespace-nowrap"
         >
-          {t('common.advancedFilter.saveChanges')}
+          <TruncateText>{t('common.advancedFilter.saveChanges')}</TruncateText>
         </Button>
       </DrawerFooter>
       <SaveFilterDialog

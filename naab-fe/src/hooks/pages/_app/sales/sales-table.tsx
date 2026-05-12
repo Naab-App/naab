@@ -40,11 +40,15 @@ import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
+import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
 import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
-import { downloadInvoice as previewInvoice } from '@/utils/pages/_app/sales/download-invoice';
+import {
+  downloadInvoice as previewInvoice,
+  warmInvoicePreview
+} from '@/utils/pages/_app/sales/download-invoice';
 
 const INVOICES_SORT_MAPPING: ColumnSortMapping<InvoiceSortBy> = {
   invoiceNumber: 'invoiceNumber',
@@ -416,7 +420,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
         const colorClass = balance > 0 ? 'text-red-500' : 'text-green-600';
 
         return (
-          <span className={`font-medium ${colorClass}`}>
+          <span className={cn('font-medium', colorClass)}>
             {formatCurrency(balance)}
           </span>
         );
@@ -514,6 +518,11 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
               ? undefined
               : t('sales.table.actions.previewDisabledNoItems'),
             hideInDropdown: !canPreviewInvoice,
+            onIntent: () => {
+              if (canPreviewInvoice) {
+                warmInvoicePreview(invoice);
+              }
+            },
             onClick: () => {
               if (!canPreviewInvoice) {
                 return;

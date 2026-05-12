@@ -48,7 +48,8 @@ export function getVisitActionState(
   params: GetVisitActionStateParams
 ): VisitActionState {
   const { visit, todayVisits } = params;
-  const patientArrived = !!visit.raw.patientArrivedAt;
+  const patientArrived =
+    visit.raw.patientArrived ?? !!visit.raw.patientArrivedAt;
   const canShowDetails = !!visit.id;
   const canViewPatient = todayVisits.canViewPatient && !!visit.patientId;
   const canTogglePatientArrival =

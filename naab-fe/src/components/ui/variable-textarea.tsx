@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import {
   FloatingListHighlightItem,
   FloatingListHighlightLayer
-} from '@/components/common/floating-list-highlight/floating-list-highlight';
+} from '@/components/common/floating-list-highlight';
 import { TruncateText } from '@/components/common/truncate-text';
 import { useFloatingListHighlight } from '@/hooks/common/floating-list-highlight';
 import { useTouchScreen } from '@/hooks/common/touch-screen';

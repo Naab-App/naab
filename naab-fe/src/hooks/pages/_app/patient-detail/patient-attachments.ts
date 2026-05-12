@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PatientAttachment as ApiPatientAttachment } from '@/lib/convex/data/patient-attachments';
 import { hooks as patientAttachmentsHooks } from '@/lib/convex/data/patient-attachments';
 import { useTranslation } from 'react-i18next';
@@ -64,58 +64,76 @@ export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
       { patientId: patientId ?? '' },
       { enabled: !!patientId && isEnabled }
     );
+  const fetchNextAttachmentsPageRef = useRef(attachmentsQuery.fetchNextPage);
+
+  useEffect(() => {
+    fetchNextAttachmentsPageRef.current = attachmentsQuery.fetchNextPage;
+  }, [attachmentsQuery.fetchNextPage]);
+
+  const fetchNextAttachmentsPage = useCallback(
+    () => fetchNextAttachmentsPageRef.current(),
+    []
+  );
 
   const deleteAttachmentMutation =
     patientAttachmentsHooks.useDeletePatientAttachment();
+  const deleteAttachment = deleteAttachmentMutation.mutate;
 
   const bulkDeleteAttachmentsMutation =
     patientAttachmentsHooks.useBulkDeletePatientAttachments();
+  const bulkDeleteAttachmentsRequest = bulkDeleteAttachmentsMutation.mutate;
 
   const attachments = useMemo(() => {
     return attachmentsQuery.data?.pages.flatMap((page) => page.data) ?? [];
   }, [attachmentsQuery.data]);
 
-  const typeLabels: Record<AttachmentType, string> = {
-    image: t('patientDetail.attachments.types.image'),
-    document: t('patientDetail.attachments.types.document'),
-    xray: t('patientDetail.attachments.types.xray'),
-    lab_result: t('patientDetail.attachments.types.labResult'),
-    other: t('patientDetail.attachments.types.other')
-  };
+  const typeLabels: Record<AttachmentType, string> = useMemo(
+    () => ({
+      image: t('patientDetail.attachments.types.image'),
+      document: t('patientDetail.attachments.types.document'),
+      xray: t('patientDetail.attachments.types.xray'),
+      lab_result: t('patientDetail.attachments.types.labResult'),
+      other: t('patientDetail.attachments.types.other')
+    }),
+    [t]
+  );
 
-  const getFileExtension = (filename: string): string => {
+  const getFileExtension = useCallback((filename: string): string => {
     const parts = filename.split('.');
 
     return parts.length > 1 ? parts[parts.length - 1].toUpperCase() : '';
-  };
+  }, []);
 
-  const handleUpload = async (_files: FileList) => {};
+  const handleUpload = useCallback(async (_files: FileList) => {}, []);
 
-  const handlePreviewPdf = async (attachment: PatientAttachment) => {
-    if (!attachment.url || !isPdfAttachment(attachment)) return;
+  const handlePreviewPdf = useCallback(
+    async (attachment: PatientAttachment) => {
+      if (!attachment.url || !isPdfAttachment(attachment)) return;
 
-    try {
-      await printPdfFromUrl(attachment.url);
-    } catch {
-      toast.error(t('patientDetail.attachments.previewFailed'));
-    }
-  };
+      try {
+        await printPdfFromUrl(attachment.url);
+      } catch {
+        toast.error(t('patientDetail.attachments.previewFailed'));
+      }
+    },
+    [t]
+  );
 
-  const requestDelete = (attachment: PatientAttachment) => {
+  const requestDelete = useCallback((attachment: PatientAttachment) => {
     setPendingDeleteId(attachment.id);
     setPendingDeleteName(attachment.name);
-  };
+  }, []);
 
-  const cancelDelete = () => {
+  const cancelDelete = useCallback(() => {
     setPendingDeleteId(null);
     setPendingDeleteName(null);
-  };
+  }, []);
 
-  const confirmDelete = () => {
+  const confirmDelete = useCallback(() => {
     if (!pendingDeleteId || !patientId) return;
     const attachmentId = pendingDeleteId;
     cancelDelete();
-    deleteAttachmentMutation.mutate(attachmentId, {
+    deleteAttachment(attachmentId, {
       onSuccess: () => {
         void toast.success(t('patientDetail.attachments.deleteSuccess'));
       },
@@ -123,29 +141,29 @@ export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
         void toast.error(t('patientDetail.attachments.deleteFailed'));
       }
     });
-  };
+  }, [cancelDelete, deleteAttachment, patientId, pendingDeleteId, t]);
 
-  const bulkDeleteAttachments = (
-    attachmentIds: string[],
-    callbacks?: { onSuccess?: () => void }
-  ) => {
-    if (!patientId || attachmentIds.length === 0) return;
-    bulkDeleteAttachmentsMutation.mutate(
-      { attachmentIds },
-      {
-        onSuccess: (data) => {
-          toast.success(
-            t('patientDetail.attachments.bulkDeleteSuccess', {
-              count: data.deletedCount
-            })
-          );
-          callbacks?.onSuccess?.();
-        },
-        onError: () =>
-          toast.error(t('patientDetail.attachments.bulkDeleteFailed'))
-      }
-    );
-  };
+  const bulkDeleteAttachments = useCallback(
+    (attachmentIds: string[], callbacks?: { onSuccess?: () => void }) => {
+      if (!patientId || attachmentIds.length === 0) return;
+      bulkDeleteAttachmentsRequest(
+        { attachmentIds },
+        {
+          onSuccess: (data) => {
+            toast.success(
+              t('patientDetail.attachments.bulkDeleteSuccess', {
+                count: data.deletedCount
+              })
+            );
+            callbacks?.onSuccess?.();
+          },
+          onError: () =>
+            toast.error(t('patientDetail.attachments.bulkDeleteFailed'))
+        }
+      );
+    },
+    [bulkDeleteAttachmentsRequest, patientId, t]
+  );
 
   const mappedAttachments = useMemo((): PatientAttachment[] => {
     return attachments.map((att: ApiPatientAttachment) => ({
@@ -156,25 +174,51 @@ export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
     }));
   }, [attachments]);
 
-  return {
-    attachments: mappedAttachments,
-    isUploading: false,
-    isLoading: attachmentsQuery.isLoading,
-    fetchNextAttachmentsPage: attachmentsQuery.fetchNextPage,
-    hasNextAttachmentsPage: attachmentsQuery.hasNextPage ?? false,
-    isFetchingNextAttachmentsPage: attachmentsQuery.isLoadingNextPage,
-    isDeleteDialogOpen: !!pendingDeleteId,
-    pendingDeleteName,
-    bulkDeleteAttachments,
-    isBulkDeleting: bulkDeleteAttachmentsMutation.isPending,
-    typeLabels,
-    formatFileSize: (bytes: number) =>
+  const formatFileSize = useCallback(
+    (bytes: number) =>
       formatLocalizedFileSize(bytes, t, { trimTrailingZeros: false }),
-    getFileExtension,
-    handleUpload,
-    handlePreviewPdf,
-    requestDelete,
-    confirmDelete,
-    cancelDelete
-  };
+    [t]
+  );
+
+  return useMemo(
+    () => ({
+      attachments: mappedAttachments,
+      isUploading: false,
+      isLoading: attachmentsQuery.isLoading,
+      fetchNextAttachmentsPage,
+      hasNextAttachmentsPage: attachmentsQuery.hasNextPage ?? false,
+      isFetchingNextAttachmentsPage: attachmentsQuery.isLoadingNextPage,
+      isDeleteDialogOpen: !!pendingDeleteId,
+      pendingDeleteName,
+      bulkDeleteAttachments,
+      isBulkDeleting: bulkDeleteAttachmentsMutation.isPending,
+      typeLabels,
+      formatFileSize,
+      getFileExtension,
+      handleUpload,
+      handlePreviewPdf,
+      requestDelete,
+      confirmDelete,
+      cancelDelete
+    }),
+    [
+      attachmentsQuery.hasNextPage,
+      attachmentsQuery.isLoading,
+      attachmentsQuery.isLoadingNextPage,
+      bulkDeleteAttachments,
+      bulkDeleteAttachmentsMutation.isPending,
+      cancelDelete,
+      confirmDelete,
+      fetchNextAttachmentsPage,
+      formatFileSize,
+      getFileExtension,
+      handlePreviewPdf,
+      handleUpload,
+      mappedAttachments,
+      pendingDeleteId,
+      pendingDeleteName,
+      requestDelete,
+      typeLabels
+    ]
+  );
 }

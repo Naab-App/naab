@@ -1,6 +1,7 @@
 import type { InvoiceData } from '@/@types/pages/_app/sales/invoice-pdf/invoice-pdf';
 import { getDirection, resolveLocale } from '@/integrations/i18n/config';
-import { Document, Image, Page, Text, View } from '@react-pdf/renderer';
+import { Document, Image, Page, View } from '@react-pdf/renderer';
+import { PdfTruncateText as Text } from '@/components/common/pdf-truncate-text';
 import { InvoiceCurrencyText } from '@/components/pages/_app/sales/invoice-pdf/invoice-currency-text';
 import { createInvoicePdfStyles } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf-styles';
 import { formatDateLongDayFirst } from '@/utils/common/date-format';

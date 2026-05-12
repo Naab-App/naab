@@ -17,7 +17,7 @@ import { useTodayVisitsSection } from '@/hooks/pages/_app/dashboard/today-visits
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 const loadDeleteVisitDialogModule = () =>
-  import('@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog');
+  import('@/components/dialogts/common/delete-visit-dialog');
 
 const loadRestockDialogModule = () =>
   import('@/components/dialogts/common/restock-dialog/restock-dialog');

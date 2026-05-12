@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef } from 'react';
 import { useBlocker } from '@tanstack/react-router';
-import { UnsavedChangesDialog } from '@/components/dialogts/common/unsaved-changes-dialog/unsaved-changes-dialog';
+import { UnsavedChangesDialog } from '@/components/dialogts/common/unsaved-changes-dialog';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { useUserPreferencesStore } from '@/stores/user-preferences';

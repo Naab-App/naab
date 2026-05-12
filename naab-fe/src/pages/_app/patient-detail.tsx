@@ -1,4 +1,4 @@
-import { lazy, useState } from 'react';
+import { lazy, useCallback, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { PatientHeader } from '@/components/pages/_app/patient-detail/patient-header/patient-header';
@@ -48,6 +48,9 @@ export function PatientDetailPage() {
   });
   const standaloneTreatmentDialog = useStandaloneTreatmentDialog();
   const [stockItemsDialogOpen, setStockItemsDialogOpen] = useState(false);
+  const openStockItemsDialog = useCallback(() => {
+    setStockItemsDialogOpen(true);
+  }, []);
   const isSendSmsDialogOpen = useDialogsStore((state) =>
     state.isOpen('sendSms')
   );
@@ -111,7 +114,7 @@ export function PatientDetailPage() {
           patientInvoicesPage={patientInvoicesPage}
           prescriptionsTable={prescriptionsTable}
           standaloneTreatmentDialog={standaloneTreatmentDialog}
-          onOpenStockDialog={() => setStockItemsDialogOpen(true)}
+          onOpenStockDialog={openStockItemsDialog}
         />
       </div>
       <DeferredLazyRender

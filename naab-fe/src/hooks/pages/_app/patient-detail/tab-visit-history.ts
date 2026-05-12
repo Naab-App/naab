@@ -222,8 +222,8 @@ export function useTabVisitHistory(
             DEFAULT_VISIT_DURATION_MINUTES
           ).toISOString();
 
-        const hasPatientArrived = !!visit.patientArrivedAt;
-        const late = !hasPatientArrived && isVisitLate(visit.lateByMinutes);
+        const patientArrived = visit.patientArrived ?? !!visit.patientArrivedAt;
+        const late = !patientArrived && isVisitLate(visit.lateByMinutes);
 
         return {
           id: visit.id,
@@ -235,7 +235,7 @@ export function useTabVisitHistory(
           color: mapVisitCalendarColor(
             visit.status,
             visit.lateByMinutes ?? null,
-            visit.patientArrivedAt ?? null
+            patientArrived
           ),
           user,
           patientId: visit.patientId,
@@ -252,6 +252,7 @@ export function useTabVisitHistory(
           readOnlyReasons: [],
           isLate: late,
           lateByMinutes: visit.lateByMinutes ?? null,
+          patientArrived,
           patientArrivedAt: visit.patientArrivedAt ?? null
         };
       });
@@ -518,7 +519,7 @@ export function useTabVisitHistory(
           visitId: String(event.visitId),
           patientId: event.patientId,
           body: {
-            patientArrivedAt: patientArrived ? new Date().toISOString() : null
+            patientArrived
           }
         },
         {

@@ -25,5 +25,5 @@ export interface StaffPageDentistRow {
   id: string;
   userId: string;
   commissionRate: number | null;
-  color?: string;
+  color?: string | null;
 }

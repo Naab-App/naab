@@ -3,26 +3,106 @@ import {
   i18n,
   resolveLocale
 } from '@/integrations/i18n/config';
-import { api as convexApi } from '@/lib/convex/api';
-import { convexClient } from '@/lib/convex/client';
-import {
-  clinicFunctions,
-  getFamily,
-  getInvoice
-} from '@/lib/convex/client-functions';
-import type { InvoiceListItem } from '@/lib/convex/data/invoices';
-import { toPatientRequestArgs } from '@/lib/convex/data/patients';
+import type {
+  InvoiceListItem,
+  InvoicePayment
+} from '@/lib/convex/data/invoices';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 import { parseNumeric } from '@/utils/common/currency';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
-import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
+import {
+  getCachedPdfActiveClinicSelection,
+  getCachedPdfClinicLogo,
+  warmPdfActiveClinicSelection,
+  warmPdfPreviewBaseResources
+} from '@/utils/common/pdf-preview-resources';
 import {
   getInvoiceStatusLabel,
   getLatestInvoicePayment,
   isPrintableInvoicePayment
 } from '@/utils/pages/_app/sales/invoice-payment-utils';
+
+type InvoicePdfModule =
+  typeof import('@/components/pages/_app/sales/invoice-pdf');
+type ReactPdfRendererModule = typeof import('@react-pdf/renderer');
+
+interface InvoicePdfModules {
+  pdf: ReactPdfRendererModule['pdf'];
+  InvoicePDF: InvoicePdfModule['InvoicePDF'];
+  registerInvoiceFonts: InvoicePdfModule['registerInvoiceFonts'];
+}
+
+let invoicePdfModulesPromise: Promise<InvoicePdfModules> | null = null;
+const invoicePdfBlobCache = new Map<string, Promise<Blob>>();
+
+function loadInvoicePdfModules(): Promise<InvoicePdfModules> {
+  invoicePdfModulesPromise ??= Promise.all([
+    import('@react-pdf/renderer'),
+    import('@/components/pages/_app/sales/invoice-pdf')
+  ]).then(([rendererModule, invoiceModule]) => ({
+    pdf: rendererModule.pdf,
+    InvoicePDF: invoiceModule.InvoicePDF,
+    registerInvoiceFonts: invoiceModule.registerInvoiceFonts
+  }));
+
+  return invoicePdfModulesPromise;
+}
+
+function getInvoicePreviewCacheKey(
+  invoice: InvoiceListItem,
+  locale: string
+): string {
+  const invoiceRecord = invoice as unknown as Record<string, unknown>;
+  const treatments = Array.isArray(invoiceRecord.treatments)
+    ? invoiceRecord.treatments
+    : [];
+  const payments = Array.isArray(invoiceRecord.payments)
+    ? invoiceRecord.payments
+    : [];
+  const activeClinic = getCachedPdfActiveClinicSelection();
+
+  return JSON.stringify({
+    locale,
+    clinicId: activeClinic?.id ?? null,
+    clinicLogo: activeClinic?.logo ?? null,
+    id: invoice.id,
+    invoiceNumber: invoice.invoiceNumber,
+    status: invoice.status,
+    totalAmount: invoice.totalAmount,
+    paidAmount: invoice.paidAmount,
+    balance: invoice.balance,
+    createdAt: invoice.createdAt,
+    updatedAt: invoice.updatedAt,
+    dueDate: (invoice as { dueDate?: string | null }).dueDate ?? null,
+    patient: invoice.patient,
+    billingPatient: invoice.billingPatient,
+    familyHeadPatient: invoiceRecord.familyHeadPatient,
+    treatments,
+    payments
+  });
+}
+
+function getTrimmedName(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const trimmed = value.trim();
+
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function getInvoiceFamilyHeadName(invoice: InvoiceListItem): string | null {
+  const invoiceRecord = invoice as unknown as Record<string, unknown>;
+  const familyHeadPatient = invoiceRecord.familyHeadPatient as
+    | { fullName?: unknown }
+    | null
+    | undefined;
+
+  return getTrimmedName(familyHeadPatient?.fullName);
+}
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
@@ -46,43 +126,30 @@ function getPatientPhone(
 }
 
 export async function downloadInvoice(invoice: InvoiceListItem) {
-  if (!convexClient) {
-    throw new Error('Convex client is not configured');
-  }
+  warmPdfPreviewBaseResources();
 
-  const [{ pdf }, { InvoicePDF, registerInvoiceFonts }] = await Promise.all([
-    import('@react-pdf/renderer'),
-    import('@/components/pages/_app/sales/invoice-pdf')
+  const blob = await getInvoicePdfBlob(invoice);
+  printPdfBlob(blob);
+}
+
+async function buildInvoicePdfBlob(invoice: InvoiceListItem): Promise<Blob> {
+  warmPdfPreviewBaseResources();
+
+  const locale = resolveLocale(i18n.resolvedLanguage ?? i18n.language);
+  const [{ pdf, InvoicePDF, registerInvoiceFonts }] = await Promise.all([
+    loadInvoicePdfModules(),
+    ensureLocaleLoaded(locale)
   ]);
 
-  const [activeClinic, invoiceDetails] = await Promise.all([
-    clinicFunctions.getActiveClinicSelection().catch(() => null),
-    getInvoice(invoice.id).catch(() => null)
-  ]);
   registerInvoiceFonts();
 
-  const effectiveInvoice = invoiceDetails ?? invoice;
-  const locale = resolveLocale(i18n.resolvedLanguage ?? i18n.language);
-  await ensureLocaleLoaded(locale);
-
+  const activeClinic = await warmPdfActiveClinicSelection();
+  const effectiveInvoice = invoice;
   const t = i18n.getFixedT(locale);
   const effectivePatientId = effectiveInvoice.patientId ?? invoice.patientId;
-
-  const [clinicLogo, patientDetail] = await Promise.all([
-    activeClinic?.logo
-      ? fetchCachedImageDataUri(activeClinic.logo, {
-          grayscale: true
-        })
-      : Promise.resolve(null),
-    effectivePatientId
-      ? convexClient
-          .query(
-            convexApi.patients.get,
-            toPatientRequestArgs(effectivePatientId)
-          )
-          .catch(() => null)
-      : Promise.resolve(null)
-  ]);
+  void effectivePatientId;
+  const clinicLogo = getCachedPdfClinicLogo(activeClinic?.logo);
+  const patientDetail = null;
 
   const patientDetailRecord = patientDetail as Record<string, unknown> | null;
   const familyId =
@@ -90,17 +157,7 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
       ? patientDetailRecord.familyId
       : null;
 
-  let familyHeadName: string | null = null;
-  if (familyId) {
-    try {
-      const familyDetail = await getFamily(familyId);
-      if (familyDetail.headPatientName) {
-        familyHeadName = familyDetail.headPatientName;
-      }
-    } catch {
-      void 0;
-    }
-  }
+  const familyHeadName = familyId ? null : getInvoiceFamilyHeadName(invoice);
 
   const invoicePatient = effectiveInvoice.patient ?? invoice.patient ?? null;
   const invoicePatientName = getPatientFullName(invoicePatient ?? undefined);
@@ -136,11 +193,14 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
     toothNumber: number;
     effectivePrice: number | string | null | undefined;
   }
-  const detailRecord = invoiceDetails as Record<string, unknown> | null;
+  const effectiveInvoiceRecord = effectiveInvoice as unknown as Record<
+    string,
+    unknown
+  >;
   const invoiceRecord = invoice as unknown as Record<string, unknown>;
   const treatments: InvoiceData['treatments'] = (
-    ((detailRecord?.treatments as RawTreatment[]) ?? []).length > 0
-      ? (detailRecord?.treatments as RawTreatment[])
+    ((effectiveInvoiceRecord.treatments as RawTreatment[]) ?? []).length > 0
+      ? (effectiveInvoiceRecord.treatments as RawTreatment[])
       : ((invoiceRecord?.treatments as RawTreatment[]) ?? [])
   ).map((t) => ({
     id: t.id,
@@ -158,8 +218,10 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
     (effectiveInvoice as { dueDate?: string | null }).dueDate ??
     (invoice as { dueDate?: string | null }).dueDate;
   const effectiveCreatedAt = effectiveInvoice.createdAt ?? invoice.createdAt;
-  const payments =
-    invoiceDetails?.payments?.filter(isPrintableInvoicePayment) ?? [];
+  const rawPayments = Array.isArray(effectiveInvoiceRecord.payments)
+    ? (effectiveInvoiceRecord.payments as InvoicePayment[])
+    : [];
+  const payments = rawPayments.filter(isPrintableInvoicePayment);
   const latestPayment = getLatestInvoicePayment(payments);
 
   const isPaid = effectiveStatus === 'paid';
@@ -216,6 +278,30 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
       ? new Date(latestPayment.receivedAt)
       : undefined
   };
-  const blob = await pdf(<InvoicePDF data={invoiceData} />).toBlob();
-  printPdfBlob(blob);
+
+  return pdf(<InvoicePDF data={invoiceData} />).toBlob();
+}
+
+function getInvoicePdfBlob(invoice: InvoiceListItem): Promise<Blob> {
+  const locale = resolveLocale(i18n.resolvedLanguage ?? i18n.language);
+  const cacheKey = getInvoicePreviewCacheKey(invoice, locale);
+  const cached = invoicePdfBlobCache.get(cacheKey);
+
+  if (cached) {
+    return cached;
+  }
+
+  const promise = buildInvoicePdfBlob(invoice).catch((error) => {
+    invoicePdfBlobCache.delete(cacheKey);
+
+    throw error;
+  });
+  invoicePdfBlobCache.set(cacheKey, promise);
+
+  return promise;
+}
+
+export function warmInvoicePreview(invoice: InvoiceListItem): void {
+  warmPdfPreviewBaseResources();
+  void getInvoicePdfBlob(invoice).catch(() => undefined);
 }

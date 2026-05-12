@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
 import {
   IconButton,
@@ -52,7 +53,7 @@ function getPageNumbers(
   return pages;
 }
 
-export function DataTablePagination<TData>(
+function DataTablePaginationComponent<TData>(
   props: DataTablePaginationProps<TData>
 ) {
   const { t } = useTranslation();
@@ -144,17 +145,23 @@ export function DataTablePagination<TData>(
   const nextPress = mouseImmediatePress.bindPress((_event) =>
     dataTable.goToNextPage()
   );
+  const displayedEntriesLabel =
+    displayedEntries.totalRows > 0
+      ? t('common.dataTable.showingEntries', {
+          start: displayedEntries.startEntry,
+          end: displayedEntries.endEntry,
+          total: displayedEntries.totalRows
+        })
+      : '';
 
   return (
     <div className="flex flex-row items-center justify-between gap-2 md:gap-3 border-t border-border-default pt-3 md:pt-4">
-      <span className="text-sm text-text-tertiary shrink-0 tabular-nums min-w-[120px]">
-        {displayedEntries.totalRows > 0 &&
-          t('common.dataTable.showingEntries', {
-            start: displayedEntries.startEntry,
-            end: displayedEntries.endEntry,
-            total: displayedEntries.totalRows
-          })}
-      </span>
+      <TruncateText
+        as="span"
+        className="text-sm text-text-tertiary shrink-0 tabular-nums min-w-[120px]"
+      >
+        {displayedEntriesLabel}
+      </TruncateText>
       <div className="flex items-center gap-1.5 md:gap-2">
         <IconButtonTooltipGroup>
           <IconButton
@@ -197,7 +204,9 @@ export function DataTablePagination<TData>(
                   onPointerCancel={pageNumberPress.onPointerCancel}
                   onClick={pageNumberPress.onClick}
                 >
-                  {page}
+                  <TruncateText className="text-inherit tabular-nums">
+                    {page}
+                  </TruncateText>
                 </Button>
               );
             })}
@@ -225,16 +234,18 @@ export function DataTablePagination<TData>(
           className="w-auto h-9 md:h-10 text-sm md:text-sm ps-2.5 md:ps-3 pe-2 min-w-[130px]"
         >
           <SelectValue>
-            <span className="sm:hidden">{dataTable.pageSize}</span>
-            <span className="hidden sm:inline">
+            <TruncateText as="span" className="sm:hidden tabular-nums">
+              {dataTable.pageSize}
+            </TruncateText>
+            <TruncateText as="span" className="hidden sm:inline">
               {t(documentsKey, { count: dataTable.pageSize })}
-            </span>
+            </TruncateText>
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
           {pageSizeOptions.map((size) => (
             <SelectItem key={size} value={String(size)}>
-              {t(documentsKey, { count: size })}
+              <TruncateText>{t(documentsKey, { count: size })}</TruncateText>
             </SelectItem>
           ))}
         </SelectContent>
@@ -242,3 +253,37 @@ export function DataTablePagination<TData>(
     </div>
   );
 }
+
+function areDataTablePaginationPropsEqual<TData>(
+  previous: DataTablePaginationProps<TData>,
+  next: DataTablePaginationProps<TData>
+): boolean {
+  const previousPage = previous.dataTablePage;
+  const nextPage = next.dataTablePage;
+  const previousDataTable = previousPage.dataTable;
+  const nextDataTable = nextPage.dataTable;
+
+  return (
+    previous.pageSizeOptions === next.pageSizeOptions &&
+    previous.documentsKey === next.documentsKey &&
+    previousPage.labels === nextPage.labels &&
+    previousPage.isLoading === nextPage.isLoading &&
+    previousDataTable.totalRows === nextDataTable.totalRows &&
+    previousDataTable.startEntry === nextDataTable.startEntry &&
+    previousDataTable.endEntry === nextDataTable.endEntry &&
+    previousDataTable.currentPage === nextDataTable.currentPage &&
+    previousDataTable.pageCount === nextDataTable.pageCount &&
+    previousDataTable.pageSize === nextDataTable.pageSize &&
+    previousDataTable.canGoPrevious === nextDataTable.canGoPrevious &&
+    previousDataTable.canGoNext === nextDataTable.canGoNext &&
+    previousDataTable.goToPreviousPage === nextDataTable.goToPreviousPage &&
+    previousDataTable.goToNextPage === nextDataTable.goToNextPage &&
+    previousDataTable.goToPage === nextDataTable.goToPage &&
+    previousDataTable.setPageSize === nextDataTable.setPageSize
+  );
+}
+
+export const DataTablePagination = memo(
+  DataTablePaginationComponent,
+  areDataTablePaginationPropsEqual
+) as typeof DataTablePaginationComponent;

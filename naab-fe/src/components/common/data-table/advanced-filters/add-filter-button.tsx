@@ -1,5 +1,6 @@
 import { CaretDownIcon, PlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -31,7 +32,9 @@ export function AddFilterButton(props: AddFilterButtonProps) {
             prefixIconProps={{ className: 'size-4', weight: 'bold' }}
             onClick={props.onAddRule}
           >
-            {t('common.advancedFilter.addFilterRule')}
+            <TruncateText>
+              {t('common.advancedFilter.addFilterRule')}
+            </TruncateText>
           </Button>
         </div>
         <div className="size-8 shrink-0" />
@@ -58,16 +61,22 @@ export function AddFilterButton(props: AddFilterButtonProps) {
               />
             }
           >
-            {t('common.advancedFilter.addFilterRule')}
+            <TruncateText>
+              {t('common.advancedFilter.addFilterRule')}
+            </TruncateText>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuItem onClick={props.onAddRule}>
               <PlusIcon className="size-4" />
-              {t('common.advancedFilter.addFilterRule')}
+              <TruncateText>
+                {t('common.advancedFilter.addFilterRule')}
+              </TruncateText>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={props.onAddGroup}>
               <PlusIcon className="size-4" />
-              {t('common.advancedFilter.addFilterGroup')}
+              <TruncateText>
+                {t('common.advancedFilter.addFilterGroup')}
+              </TruncateText>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

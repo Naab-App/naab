@@ -6,6 +6,7 @@ import type {
 import { DotsThreeVerticalIcon } from '@phosphor-icons/react';
 import { renderActionIcon } from './data-table-row-action-utils';
 import { LimitedButton } from '@/components/common/limited-button';
+import { TruncateText } from '@/components/common/truncate-text';
 import { IconButton } from '@/components/ui/icon-button';
 import {
   Menu,
@@ -69,13 +70,17 @@ export function DataTableRowActionsCell<TData>(
                 disabled={action.disabled}
                 title={action.disabled ? action.disabledReason : undefined}
                 variant={action.destructive ? 'destructive' : 'default'}
+                onFocus={() => action.onIntent?.(props.row)}
+                onMouseEnter={() => action.onIntent?.(props.row)}
                 onClick={(event) => {
                   event.stopPropagation();
                   action.onClick(props.row);
                 }}
               >
                 {renderActionIcon(action.icon)}
-                {action.label}
+                <TruncateText className="text-inherit">
+                  {action.label}
+                </TruncateText>
               </MenuItem>
             </React.Fragment>
           ))}
@@ -100,6 +105,7 @@ export function DataTableRowActionsCell<TData>(
       )}
     >
       {inlineActions.map((action) => {
+        const handleActionIntent = () => action.onIntent?.(props.row);
         const actionPress = mouseImmediatePress.bindPress((_event) => {
           action.onClick(props.row);
         });
@@ -135,6 +141,8 @@ export function DataTableRowActionsCell<TData>(
               tooltip={action.label}
               disabled={action.disabled}
               disabledReason={action.disabledReason}
+              onFocus={handleActionIntent}
+              onMouseEnter={handleActionIntent}
               onPointerDown={(event) => {
                 event.stopPropagation();
                 actionPress.onPointerDown(event);
@@ -162,6 +170,8 @@ export function DataTableRowActionsCell<TData>(
             className={action.inlineButtonClassName}
             disabled={action.disabled}
             disabledReason={action.disabledReason}
+            onFocus={handleActionIntent}
+            onMouseEnter={handleActionIntent}
             onPointerDown={(event) => {
               event.stopPropagation();
               actionPress.onPointerDown(event);
@@ -180,7 +190,7 @@ export function DataTableRowActionsCell<TData>(
             }}
           >
             {renderActionIcon(action.icon)}
-            <span>{action.label}</span>
+            <TruncateText className="text-inherit">{action.label}</TruncateText>
           </LimitedButton>
         );
       })}

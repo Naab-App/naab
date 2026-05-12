@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { PriorityActionKey } from '@/@types/pages/_app/patient-detail/patient-header/patient-header-actions';
 import {
   CalendarPlusIcon,
@@ -23,7 +24,7 @@ interface PatientHeaderActionsProps {
 
 const MAX_VISIBLE_PRIORITY_ACTIONS = 2;
 
-export function PatientHeaderActions(props: PatientHeaderActionsProps) {
+function PatientHeaderActionsComponent(props: PatientHeaderActionsProps) {
   const { t } = useTranslation();
   const patient = props.patientHeader.patient;
 
@@ -183,3 +184,40 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
     </div>
   );
 }
+
+function arePatientHeaderActionsPropsEqual(
+  prev: PatientHeaderActionsProps,
+  next: PatientHeaderActionsProps
+) {
+  const prevHeader = prev.patientHeader;
+  const nextHeader = next.patientHeader;
+
+  return (
+    prevHeader.patient === nextHeader.patient &&
+    prevHeader.canCreateVisit === nextHeader.canCreateVisit &&
+    prevHeader.canEditPatient === nextHeader.canEditPatient &&
+    prevHeader.canUploadAttachments === nextHeader.canUploadAttachments &&
+    prevHeader.canManageFamily === nextHeader.canManageFamily &&
+    prevHeader.contactAction === nextHeader.contactAction &&
+    prevHeader.isPhoneCopied === nextHeader.isPhoneCopied &&
+    prevHeader.patientPhone === nextHeader.patientPhone &&
+    prevHeader.phoneActionLabel === nextHeader.phoneActionLabel &&
+    prevHeader.hasPhone === nextHeader.hasPhone &&
+    prevHeader.editPatientDialog.openDialog ===
+      nextHeader.editPatientDialog.openDialog &&
+    prevHeader.handleOpenCreateVisit === nextHeader.handleOpenCreateVisit &&
+    prevHeader.handlePhoneCallPointerDown ===
+      nextHeader.handlePhoneCallPointerDown &&
+    prevHeader.handlePhoneCallPointerCancel ===
+      nextHeader.handlePhoneCallPointerCancel &&
+    prevHeader.handlePhoneCallClick === nextHeader.handlePhoneCallClick &&
+    prevHeader.openUploadDialog === nextHeader.openUploadDialog &&
+    prevHeader.openAddToFamilyDialog === nextHeader.openAddToFamilyDialog &&
+    prevHeader.handleOpenSendSmsDialog === nextHeader.handleOpenSendSmsDialog
+  );
+}
+
+export const PatientHeaderActions = memo(
+  PatientHeaderActionsComponent,
+  arePatientHeaderActionsPropsEqual
+);

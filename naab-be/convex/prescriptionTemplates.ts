@@ -202,7 +202,7 @@ function applySort(
   sortOrder: 'asc' | 'desc' | undefined
 ): Doc<'prescriptionTemplates'>[] {
   const direction = sortOrder === 'asc' ? 1 : -1;
-  const field = sortBy ?? 'updatedAt';
+  const field = sortBy ?? 'createdAt';
 
   const getPrimaryMedField = (
     template: Doc<'prescriptionTemplates'>,

@@ -1,7 +1,7 @@
-import type { CSSProperties } from 'react';
+import { memo, type CSSProperties } from 'react';
 import type { NestedLink } from '@/@types/pages/_app/side-bar/navigation-links/navigation-link/nested-links-list';
-import { Link } from '@tanstack/react-router';
-import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip';
+import { useRouterState } from '@tanstack/react-router';
+import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip-stable';
 import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/navigation-link';
 import { buttonVariants } from '@/components/ui/button';
 import { useDirection } from '@/hooks/common/direction';
@@ -9,7 +9,6 @@ import { cn } from '@/utils/common/cn';
 
 interface NestedLinksListProps {
   links: NestedLink[];
-  currentPathname: string;
   isSidebarOpen: boolean;
   isExpanded: boolean;
   shouldAnimate: boolean;
@@ -17,12 +16,38 @@ interface NestedLinksListProps {
     event: React.MouseEvent<HTMLAnchorElement>,
     childHref: string
   ) => void;
-  onChildClick: (event: React.MouseEvent<HTMLAnchorElement>) => void;
-  onChildWarmNavigationIntent: (childHref: string) => void;
+  onChildClick: (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    childHref: string
+  ) => void;
 }
 
 interface NestedLinksListTransitionOptions {
   shouldAnimate: boolean;
+}
+
+interface NestedLinkItemProps {
+  child: NestedLink;
+  isSidebarOpen: boolean;
+  labelTransitionClassName: string;
+  onChildMouseDown: (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    childHref: string
+  ) => void;
+  onChildClick: (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    childHref: string
+  ) => void;
+}
+
+interface NestedLinkIconProps {
+  icon: NestedLink['icon'];
+}
+
+interface NestedLinkLabelProps {
+  label: string;
+  isSidebarOpen: boolean;
+  labelTransitionClassName: string;
 }
 
 const ROW_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
@@ -55,7 +80,91 @@ export function resolveNestedLinksListTransitions(
   };
 }
 
-export function NestedLinksList(props: NestedLinksListProps) {
+const NestedLinkIcon = memo(function NestedLinkIcon(
+  props: NestedLinkIconProps
+) {
+  const Icon = props.icon;
+
+  return <Icon weight="duotone" className="size-4 shrink-0" />;
+});
+
+const NestedLinkLabel = memo(function NestedLinkLabel(
+  props: NestedLinkLabelProps
+) {
+  return (
+    <p
+      className={cn(
+        'text-sm font-medium text-start whitespace-nowrap overflow-hidden',
+        props.labelTransitionClassName,
+        props.isSidebarOpen ? 'opacity-100 w-full ms-2' : 'opacity-0 w-0 ms-0'
+      )}
+    >
+      {props.label}
+    </p>
+  );
+});
+
+const NestedLinkItem = memo(function NestedLinkItem(
+  props: NestedLinkItemProps
+) {
+  const isChildLinkActive = useRouterState({
+    select: (state) => isPathActive(state.location.pathname, props.child.href)
+  });
+
+  const nestedLink = (
+    <a
+      href={props.child.href}
+      className={cn(
+        buttonVariants({
+          variant: isChildLinkActive ? 'secondary' : 'ghost',
+          size: 'md'
+        }),
+        'justify-start rounded-lg overflow-hidden h-[34px] px-[11px]'
+      )}
+      onMouseDown={(event) => {
+        if (isChildLinkActive) {
+          event.preventDefault();
+
+          return;
+        }
+
+        props.onChildMouseDown(event, props.child.href);
+      }}
+      onClick={(event) => {
+        if (isChildLinkActive) {
+          event.preventDefault();
+
+          return;
+        }
+
+        props.onChildClick(event, props.child.href);
+      }}
+    >
+      <NestedLinkIcon icon={props.child.icon} />
+      <NestedLinkLabel
+        label={props.child.label}
+        isSidebarOpen={props.isSidebarOpen}
+        labelTransitionClassName={props.labelTransitionClassName}
+      />
+    </a>
+  );
+
+  return (
+    <div>
+      {props.isSidebarOpen ? (
+        nestedLink
+      ) : (
+        <DynamicTooltipTrigger
+          className="w-full"
+          label={props.child.label}
+          render={nestedLink}
+        />
+      )}
+    </div>
+  );
+});
+
+function NestedLinksListComponent(props: NestedLinksListProps) {
   const direction = useDirection();
   const expanded = props.isExpanded;
   const edgeSpacingVisible = props.isSidebarOpen;
@@ -103,61 +212,21 @@ export function NestedLinksList(props: NestedLinksListProps) {
             className="flex min-h-0 min-w-0 flex-1 flex-col gap-1 overflow-hidden"
             style={contentStyle}
           >
-            {props.links.map((child) => {
-              const ChildIcon = child.icon;
-              const isChildLinkActive = isPathActive(
-                props.currentPathname,
-                child.href
-              );
-
-              const nestedLink = (
-                <Link
-                  to={child.href}
-                  className={cn(
-                    buttonVariants({
-                      variant: isChildLinkActive ? 'secondary' : 'ghost',
-                      size: 'md'
-                    }),
-                    'justify-start rounded-lg overflow-hidden h-[34px] px-[11px]'
-                  )}
-                  onMouseDown={(event) =>
-                    props.onChildMouseDown(event, child.href)
-                  }
-                  onClick={props.onChildClick}
-                  onMouseEnter={() =>
-                    props.onChildWarmNavigationIntent(child.href)
-                  }
-                  onFocus={() => props.onChildWarmNavigationIntent(child.href)}
-                >
-                  <ChildIcon weight="duotone" className="size-4 shrink-0" />
-                  <p
-                    className={cn(
-                      'text-sm font-medium text-start whitespace-nowrap overflow-hidden',
-                      transitions.labelTransitionClassName,
-                      props.isSidebarOpen
-                        ? 'opacity-100 w-full ms-2'
-                        : 'opacity-0 w-0 ms-0'
-                    )}
-                  >
-                    {child.label}
-                  </p>
-                </Link>
-              );
-
-              return (
-                <div key={child.href}>
-                  <DynamicTooltipTrigger
-                    className="w-full"
-                    disabled={props.isSidebarOpen}
-                    label={child.label}
-                    render={nestedLink}
-                  />
-                </div>
-              );
-            })}
+            {props.links.map((child) => (
+              <NestedLinkItem
+                key={child.href}
+                child={child}
+                isSidebarOpen={props.isSidebarOpen}
+                labelTransitionClassName={transitions.labelTransitionClassName}
+                onChildMouseDown={props.onChildMouseDown}
+                onChildClick={props.onChildClick}
+              />
+            ))}
           </div>
         </div>
       </div>
     </div>
   );
 }
+
+export const NestedLinksList = memo(NestedLinksListComponent);

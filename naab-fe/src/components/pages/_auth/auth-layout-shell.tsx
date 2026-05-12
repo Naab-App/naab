@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet } from '@tanstack/react-router';
-import { QuickActions } from '@/components/common/quick-actions/quick-actions';
+import { QuickActions } from '@/components/common/quick-actions';
 import { GuestQuickActions } from '@/components/pages/_auth/guest-quick-actions';
 import { cn } from '@/utils/common/cn';
 

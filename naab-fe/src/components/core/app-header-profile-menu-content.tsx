@@ -32,6 +32,7 @@ interface AppHeaderProfileMenuContentProps {
   userName: string;
   userEmail: string;
   userImage: string | null;
+  userColor?: string | null;
   onSettings: () => void;
   onSwitchClinic?: () => void;
   onSignOut: () => void;
@@ -44,6 +45,7 @@ export function AppHeaderProfileMenuContent(
     userName,
     userEmail,
     userImage,
+    userColor,
     onSettings,
     onSwitchClinic,
     onSignOut
@@ -136,6 +138,7 @@ export function AppHeaderProfileMenuContent(
         <UserAvatar
           name={userName}
           imageUrl={userImage}
+          color={userColor}
           size="lg"
           className="shrink-0"
         />

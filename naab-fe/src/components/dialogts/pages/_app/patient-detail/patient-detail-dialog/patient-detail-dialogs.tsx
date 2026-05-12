@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { DeleteInvoiceDialog } from '@/components/dialogts/common/delete-invoice-dialog/delete-invoice-dialog';
-import { DeleteVisitDialog } from '@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog';
-import { SendSmsDialog } from '@/components/dialogts/common/send-sms-dialog/send-sms-dialog';
+import { DeleteInvoiceDialog } from '@/components/dialogts/common/delete-invoice-dialog';
+import { DeleteVisitDialog } from '@/components/dialogts/common/delete-visit-dialog';
+import { SendSmsDialog } from '@/components/dialogts/common/send-sms-dialog';
 import { DeletePatientDialog } from '@/components/dialogts/pages/_app/patient-detail/delete-patient-dialog';
 import { AddToFamilyDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/add-to-family-dialog';
 import { BulkDeleteAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/bulk-delete-attachments-dialog';
@@ -15,8 +15,8 @@ import { PriceOverrideDialog } from '@/components/dialogts/pages/_app/patient-de
 import { RefundBalanceDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/refund-balance-dialog';
 import { StockItemsDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/stock-items-dialog';
 import { UploadAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/upload-attachments-dialog/upload-attachments-dialog';
-import { PatientDialog } from '@/components/dialogts/pages/_app/patients/patients-dialog/patient-dialog';
-import { TreatmentDialog } from '@/components/dialogts/pages/_app/treatments/treatments-dialog/treatment-dialog';
+import { PatientDialog } from '@/components/dialogts/pages/_app/patients/patients-dialog-patient-dialog';
+import { TreatmentDialog } from '@/components/dialogts/pages/_app/treatment-dialog';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { PatientAttachmentDropLayerHook } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';

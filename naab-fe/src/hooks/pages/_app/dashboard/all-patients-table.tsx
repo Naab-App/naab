@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DashboardPatientSortBy } from '@/lib/convex/data/dashboard';
+import type { PatientGender } from '@naab/shared/clinical';
 import { useRouter } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -22,7 +23,7 @@ const DASHBOARD_PATIENTS_SORT_MAPPING: ColumnSortMapping<DashboardPatientSortBy>
     gender: 'gender'
   };
 
-export type PatientGender = 'male' | 'female' | 'other';
+export type { PatientGender } from '@naab/shared/clinical';
 
 export interface PatientRow {
   id: string;

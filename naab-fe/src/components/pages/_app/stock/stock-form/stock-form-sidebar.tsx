@@ -4,7 +4,7 @@ import type {
 } from '@/schemas/pages/_app/stock/stock-form';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { ProductImageUpload } from '@/components/common/product-image-upload/product-image-upload';
+import { ProductImageUpload } from '@/components/common/product-image-upload';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Card, CardContent } from '@/components/ui/card';
 import {

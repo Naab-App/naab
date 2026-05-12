@@ -5,15 +5,13 @@ import {
   ensureLocaleLoaded,
   getBootstrapLocale,
   getDirection,
-  i18n,
-  useCriticalAppLocale as loadCriticalAppLocale,
-  useCriticalAuthLocale as loadCriticalAuthLocale
+  i18n
 } from '@/integrations/i18n/config';
 import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
 import {
   convexDeploymentUrl,
-  hasStoredConvexAuthCredentials,
-  queryClient
+  queryClient,
+  readStoredConvexAuthTokens
 } from '@/lib/convex/client';
 import { GC_TIME } from '@/lib/convex/query-timing';
 import { isPermissionError } from '@/lib/errors';
@@ -26,6 +24,7 @@ import { setRouterInstance } from '@/lib/routing/router';
 import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
+import { NotFound } from '@/components/core/not-found';
 import { RootProviders } from '@/components/core/root-providers';
 import { RouteWarmupCoordinator } from '@/components/core/route-warmup-coordinator';
 import { getRouteType } from '@/constants/core/route-config';
@@ -43,8 +42,12 @@ import { isConnectionWarmupAllowed } from '@/utils/core/connection-warmup';
 import { normalizePathname } from '@/utils/core/pathname';
 import { isAppRouteMatch } from '@/utils/core/route-match';
 import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
+import { getInitialReactScanOptionsInDev } from '@/entrypoints/react-scan-options';
 
 initializeReactScanInDev();
+
+const loadCriticalAppLocale = ensureLocaleLoaded;
+const loadCriticalAuthLocale = ensureLocaleLoaded;
 
 const LazyNavigationProgress = lazy(() =>
   import('@/components/core/navigation-progress').then((m) => ({
@@ -113,8 +116,7 @@ function showErrorToast(messageKey: string): void {
 function initializeReactScanInDev() {
   if (import.meta.env.DEV) {
     scan({
-      enabled: true,
-      showToolbar: true,
+      ...getInitialReactScanOptionsInDev(),
       trackUnnecessaryRenders: true
     });
   }
@@ -139,12 +141,14 @@ const router = createRouter({
   defaultPendingMinMs: 0,
   defaultPendingComponent: () => null,
   defaultViewTransition: false,
+  disableGlobalCatchBoundary: true,
   defaultErrorComponent: (props) =>
     createElement(
       Suspense,
       { fallback: null },
       createElement(LazyRouteErrorFallback, props)
     ),
+  defaultNotFoundComponent: NotFound,
   defaultOnCatch: (error) => {
     if (isRecoverableAssetLoadError(error)) {
       handleRecoverableAssetLoadError(error);
@@ -206,7 +210,7 @@ async function preloadInitialLocale() {
 }
 
 function shouldUseCriticalAuthLocaleForInitialRoute(): boolean {
-  if (typeof window === 'undefined' || hasStoredConvexAuthCredentials()) {
+  if (typeof window === 'undefined' || readStoredConvexAuthTokens()) {
     return false;
   }
 
@@ -264,7 +268,7 @@ function hydrateFullLocaleAfterPaint(
 }
 
 function shouldUseCriticalAppLocaleForInitialRoute(): boolean {
-  if (typeof window === 'undefined' || !hasStoredConvexAuthCredentials()) {
+  if (typeof window === 'undefined' || !readStoredConvexAuthTokens()) {
     return false;
   }
 
@@ -274,7 +278,7 @@ function shouldUseCriticalAppLocaleForInitialRoute(): boolean {
 }
 
 function shouldDeferInitialProtectedAppMount(): boolean {
-  if (typeof window === 'undefined' || !hasStoredConvexAuthCredentials()) {
+  if (typeof window === 'undefined' || !readStoredConvexAuthTokens()) {
     return false;
   }
 

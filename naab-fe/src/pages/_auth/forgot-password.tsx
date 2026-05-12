@@ -1,7 +1,7 @@
 import { AuthTranslatedLinkFooter } from '@/components/pages/_auth/auth-link-footer';
 import { AuthTranslatedPageHeader } from '@/components/pages/_auth/auth-page-header';
 import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
-import { FormContent } from '@/components/pages/_auth/forgot-password/form-content';
+import { FormContent } from '@/components/pages/_auth/forgot-password-form-content';
 import { useForgotPassword } from '@/hooks/pages/_auth/forgot-password';
 
 export function ForgotPasswordPage() {

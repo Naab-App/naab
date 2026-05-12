@@ -297,7 +297,7 @@ function removeVisitFromDashboardTodayVisits(
 
 function replaceVisitInList(
   previous: VisitListResponse | undefined,
-  optimisticVisitId: string,
+  replacedVisitId: string,
   visit: VisitResponse,
   args: GetVisitsQueryParams
 ): VisitListResponse | undefined {
@@ -305,21 +305,21 @@ function replaceVisitInList(
     return previous;
   }
 
-  const hasOptimisticVisit = previous.data.some(
-    (item) => item.id === optimisticVisitId
+  const hasReplacedVisit = previous.data.some(
+    (item) => item.id === replacedVisitId
   );
-  if (!hasOptimisticVisit) {
+  if (!hasReplacedVisit) {
     return mergeVisitIntoList(previous, visit, args);
   }
 
-  const data = previous.data.filter((item) => item.id !== optimisticVisitId);
+  const data = previous.data.filter((item) => item.id !== replacedVisitId);
   const total = Math.max(0, previous.meta.total - 1);
-  const withoutOptimisticVisit = {
+  const withoutReplacedVisit = {
     data,
     meta: buildListMeta(previous.meta, total, args)
   };
 
-  return mergeVisitIntoList(withoutOptimisticVisit, visit, args);
+  return mergeVisitIntoList(withoutReplacedVisit, visit, args);
 }
 
 export function syncVisitResponseToCache(
@@ -350,15 +350,15 @@ export function syncVisitResponseToCache(
   }
 }
 
-export function replaceOptimisticVisitInCache(
+export function replaceVisitInCache(
   queryClient: QueryClient,
-  optimisticVisitId: string,
+  replacedVisitId: string,
   visit: VisitResponse
 ): void {
-  const optimisticDetailQueryKey = getVisitDetailQueryKey(optimisticVisitId);
-  if (optimisticDetailQueryKey) {
+  const replacedDetailQueryKey = getVisitDetailQueryKey(replacedVisitId);
+  if (replacedDetailQueryKey) {
     queryClient.removeQueries({
-      queryKey: optimisticDetailQueryKey,
+      queryKey: replacedDetailQueryKey,
       exact: true
     });
   }
@@ -382,7 +382,7 @@ export function replaceOptimisticVisitInCache(
     const args = queryKey[2];
 
     queryClient.setQueryData<VisitListResponse>(queryKey, (previous) =>
-      replaceVisitInList(previous, optimisticVisitId, visit, args)
+      replaceVisitInList(previous, replacedVisitId, visit, args)
     );
   }
 }

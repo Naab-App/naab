@@ -10,13 +10,16 @@ import {
   getVisitFromCache,
   removeDashboardTodayVisitFromCache,
   removeVisitFromCache,
-  replaceOptimisticVisitInCache,
   restoreDashboardTodayVisitCacheSnapshots,
   syncVisitResponseToCache,
   syncVisitResponsesToCache
 } from '@/lib/convex/data/visits/cache-updates';
+import {
+  applyOptimisticVisitCreate,
+  replaceOptimisticVisitCreate,
+  rollbackOptimisticVisitCreate
+} from '@/lib/convex/data/visits/optimistics';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
-import { OPTIMISTIC_VISIT_ID_PREFIX } from '@/lib/convex/data/visits/types';
 import type {
   AddToothTreatmentRequest,
   AddToothTreatmentResponse,
@@ -93,56 +96,12 @@ function toCreateVisitArgs(body: CreateVisitRequest) {
   };
 }
 
-let optimisticVisitSequence = 0;
-
-function createOptimisticVisitId() {
-  optimisticVisitSequence += 1;
-
-  return `${OPTIMISTIC_VISIT_ID_PREFIX}${Date.now()}:${optimisticVisitSequence}`;
-}
-
-function buildOptimisticVisit(body: CreateVisitRequest): VisitResponse {
-  const nowIso = new Date().toISOString();
-  const scheduledAt = body.scheduledAt ?? null;
-
-  return {
-    id: createOptimisticVisitId(),
-    patientId: body.patientId,
-    dentistId: body.dentistId,
-    branchId: body.branchId,
-    treatmentPlanId: body.treatmentPlanId ?? null,
-    organizationId: '',
-    title: body.title ?? null,
-    notes: body.notes ?? null,
-    treatmentPriceOverrides: body.treatmentPriceOverrides ?? {},
-    dentition: body.dentition ?? 'adult',
-    status: scheduledAt ? 'scheduled' : 'draft',
-    scheduledAt,
-    endTime: body.endTime ?? null,
-    checkedInAt: null,
-    completedAt: null,
-    patientArrivedAt: null,
-    lateByMinutes: null,
-    cancellationReason: null,
-    totalPrice: 0,
-    dentistName: '',
-    isDentistArchived: false,
-    toothTreatments: [],
-    stockItems: [],
-    invoiceId: null,
-    invoiceStatus: null,
-    invoicePaidAmount: null,
-    createdAt: nowIso,
-    updatedAt: nowIso,
-    isOptimistic: true
-  };
-}
-
 function toUpdateVisitArgs(visitId: string, body: UpdateVisitRequest) {
   const {
     treatmentPriceOverrides: _treatmentPriceOverrides,
     scheduledAt,
     endTime,
+    patientArrived,
     patientArrivedAt,
     status,
     ...rest
@@ -154,7 +113,9 @@ function toUpdateVisitArgs(visitId: string, body: UpdateVisitRequest) {
     status: toConvexVisitStatus(status),
     scheduledAt: parseOptionalTimestamp(scheduledAt),
     endTime: parseOptionalTimestamp(endTime),
-    patientArrivedAt: parseOptionalTimestamp(patientArrivedAt)
+    patientArrived:
+      patientArrived ??
+      (patientArrivedAt === undefined ? undefined : patientArrivedAt !== null)
   };
 }
 
@@ -237,12 +198,11 @@ export const hooks = {
 
     return useConvexMutationRequest({
       mutation: async (body: CreateVisitRequest) => {
-        const optimisticVisit = buildOptimisticVisit(body);
-        syncVisitResponseToCache(queryClient, optimisticVisit);
+        const optimisticVisit = applyOptimisticVisitCreate(queryClient, body);
 
         try {
           const data = await createVisit(toCreateVisitArgs(body));
-          replaceOptimisticVisitInCache(
+          replaceOptimisticVisitCreate(
             queryClient,
             optimisticVisit.id,
             data.visit
@@ -250,7 +210,7 @@ export const hooks = {
 
           return data;
         } catch (error) {
-          removeVisitFromCache(queryClient, optimisticVisit.id);
+          rollbackOptimisticVisitCreate(queryClient, optimisticVisit.id);
           refreshVisitQueriesInBackground(queryClient);
 
           throw error;

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   PaperclipIcon,
   PhoneIcon,
@@ -18,7 +19,7 @@ interface TabPatientInformationProps {
   page: TabPatientInformationPageHook;
 }
 
-export function TabPatientInformation(props: TabPatientInformationProps) {
+function TabPatientInformationComponent(props: TabPatientInformationProps) {
   const { t } = useTranslation();
   const { page } = props;
   const sections = page.sections;
@@ -127,3 +128,65 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
     </>
   );
 }
+
+function areTabPatientInformationPropsEqual(
+  prev: TabPatientInformationProps,
+  next: TabPatientInformationProps
+) {
+  return (
+    prev.page.sections === next.page.sections &&
+    prev.page.canViewAttachments === next.page.canViewAttachments &&
+    prev.page.canUploadAttachments === next.page.canUploadAttachments &&
+    arePatientAttachmentsEqual(
+      prev.page.patientAttachments,
+      next.page.patientAttachments
+    ) &&
+    areAttachmentsSectionEqual(
+      prev.page.attachmentsSection,
+      next.page.attachmentsSection
+    ) &&
+    prev.page.openUploadDialog === next.page.openUploadDialog
+  );
+}
+
+function arePatientAttachmentsEqual(
+  prev: TabPatientInformationPageHook['patientAttachments'],
+  next: TabPatientInformationPageHook['patientAttachments']
+) {
+  return (
+    prev.attachments === next.attachments &&
+    prev.isUploading === next.isUploading &&
+    prev.isLoading === next.isLoading &&
+    prev.fetchNextAttachmentsPage === next.fetchNextAttachmentsPage &&
+    prev.hasNextAttachmentsPage === next.hasNextAttachmentsPage &&
+    prev.isFetchingNextAttachmentsPage === next.isFetchingNextAttachmentsPage &&
+    prev.isBulkDeleting === next.isBulkDeleting &&
+    prev.typeLabels === next.typeLabels &&
+    prev.formatFileSize === next.formatFileSize &&
+    prev.requestDelete === next.requestDelete
+  );
+}
+
+function areAttachmentsSectionEqual(
+  prev: TabPatientInformationPageHook['attachmentsSection'],
+  next: TabPatientInformationPageHook['attachmentsSection']
+) {
+  return (
+    prev.canView === next.canView &&
+    prev.canUpload === next.canUpload &&
+    prev.canDelete === next.canDelete &&
+    prev.handleAttachmentClick === next.handleAttachmentClick &&
+    prev.isStorageFull === next.isStorageFull &&
+    prev.storageMessage === next.storageMessage &&
+    prev.hasAttachments === next.hasAttachments &&
+    prev.selectedImageAttachmentCount === next.selectedImageAttachmentCount &&
+    prev.hasSelectedImageAttachments === next.hasSelectedImageAttachments &&
+    prev.isAttachmentSelected === next.isAttachmentSelected &&
+    prev.requestBulkDelete === next.requestBulkDelete
+  );
+}
+
+export const TabPatientInformation = memo(
+  TabPatientInformationComponent,
+  areTabPatientInformationPropsEqual
+);

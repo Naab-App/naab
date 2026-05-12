@@ -1,5 +1,5 @@
 /**
- * Copies `convex/` from the naab-be workspace, applies FE-only tweaks needed for
+ * Copies `convex/` from the naab-be workspace into an ignored temp source, applies FE-only tweaks needed for
  * declaration emit + layout, regenerates `convex-dist/`, and copies `_generated` artifacts
  * so `tsc` resolves `@convex-be/*` without compiling backend `.ts` in the app program.
  *
@@ -9,14 +9,22 @@
  * Override source directory:
  *   CONVEX_BE_CONVEX_DIR=/path/to/naab-be/convex bun run scripts/sync-convex-from-be.ts
  */
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs';
 import { resolve } from 'node:path';
 
 const repoRoot = resolve(import.meta.dir, '..');
 const monorepoRoot = resolve(repoRoot, '..');
 const defaultSource = resolve(monorepoRoot, 'naab-be', 'convex');
 const source = process.env.CONVEX_BE_CONVEX_DIR ?? defaultSource;
-const dest = resolve(repoRoot, 'convex');
+const generatedSourceRoot = resolve(repoRoot, '.convex-source');
+const dest = resolve(generatedSourceRoot, 'convex');
 const dist = resolve(repoRoot, 'convex-dist');
 
 if (!existsSync(source)) {
@@ -27,7 +35,8 @@ if (!existsSync(source)) {
   process.exit(1);
 }
 
-rmSync(dest, { recursive: true, force: true });
+rmSync(generatedSourceRoot, { recursive: true, force: true });
+mkdirSync(generatedSourceRoot, { recursive: true });
 cpSync(source, dest, { recursive: true });
 
 const syncedBeSharedErrors = resolve(dest, 'lib', 'shared');
@@ -61,6 +70,7 @@ function applyFeOnlyConvexPatches(convexRoot: string) {
       name: string;
       email: string;
       image: string | null;
+      color: string | null;
       organizationId: Id<'clinics'>;
       organizationName: string;
       role: string;

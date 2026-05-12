@@ -14,6 +14,7 @@ import {
   createPatientFormSchema
 } from '@/schemas/pages/_app/patients/patient-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { PatientGender } from '@naab/shared/clinical';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -27,7 +28,7 @@ export interface PatientDialogPatientData {
   patientId: string;
   patientName: string;
   patientPhone: string | null;
-  patientGender: 'male' | 'female' | 'other' | null;
+  patientGender: PatientGender | null;
   patientDateOfBirth?: string | null;
   currentAllergyIds?: string[];
 }
@@ -42,6 +43,8 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const { t } = useTranslation();
   const permissions = usePermissions();
   const patient = options?.patient ?? null;
+  const onSuccess = options?.onSuccess;
+  const onCreateSuccess = options?.onCreateSuccess;
   const patientId = patient?.patientId ?? null;
   const patientName = patient?.patientName ?? '';
   const patientPhone = patient?.patientPhone ?? '';
@@ -91,6 +94,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   );
 
   const assignAllergiesMutation = allergiesHooks.useSetPatientAllergies();
+  const assignAllergies = assignAllergiesMutation.mutateAsync;
 
   const allAllergies = useMemo<AllergyResponse[]>(
     () => allergiesList.data?.data ?? [],
@@ -171,7 +175,11 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   }, [currentAllergyIds, defaultFormValues, isEditMode, isOpen, resetForm]);
 
   const createPatientMutation = patientsHooks.useCreatePatient();
-  const updatePatientMutation = patientsHooks.useUpdatePatient();
+  const updatePatientWithAllergiesMutation =
+    patientsHooks.useUpdatePatientWithAllergies();
+  const createPatient = createPatientMutation.mutateAsync;
+  const updatePatientWithAllergies =
+    updatePatientWithAllergiesMutation.mutateAsync;
 
   const openDialog = useCallback(() => setIsOpen(true), []);
 
@@ -236,24 +244,20 @@ export function usePatientDialog(options?: PatientDialogOptions) {
         setIsOpen(false);
         setIsWorking(true);
         try {
-          await updatePatientMutation.mutateAsync({
+          const result = await updatePatientWithAllergies({
             patientId,
             body: {
               fullName,
               phone: values.phone?.trim() || null,
               gender: values.gender ?? null,
               dateOfBirth
-            }
+            },
+            allergyIds
           });
-          try {
-            await assignAllergiesMutation.mutateAsync({
-              patientId,
-              body: { allergyIds }
-            });
-          } catch (assignError) {
-            handleConvexError(assignError, { forceToast: true });
+          if (result.allergyError) {
+            handleConvexError(result.allergyError, { forceToast: true });
           }
-          options?.onSuccess?.();
+          onSuccess?.();
         } catch (error) {
           handleAppError(error);
         } finally {
@@ -265,7 +269,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
         setIsOpen(false);
         setIsWorking(true);
         try {
-          const created = await createPatientMutation.mutateAsync({
+          const created = await createPatient({
             fullName,
             ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
             ...(values.gender ? { gender: values.gender } : {}),
@@ -273,7 +277,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
           });
           if (allergyIdsToAssign.length > 0 && created.id) {
             try {
-              await assignAllergiesMutation.mutateAsync({
+              await assignAllergies({
                 patientId: created.id,
                 body: { allergyIds: allergyIdsToAssign }
               });
@@ -281,7 +285,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
               handleConvexError(assignError, { forceToast: true });
             }
           }
-          options?.onCreateSuccess?.(created);
+          onCreateSuccess?.(created);
         } catch (error) {
           toast.error(getAppErrorMessage(error));
         } finally {
@@ -290,17 +294,18 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       }
     },
     [
-      assignAllergiesMutation,
       clinicId,
-      createPatientMutation,
+      assignAllergies,
+      createPatient,
       hasRequiredPermission,
       isEditMode,
-      options,
+      onCreateSuccess,
+      onSuccess,
       patientId,
       permissions.isPermissionsReady,
       selectedAllergyIds,
       t,
-      updatePatientMutation
+      updatePatientWithAllergies
     ]
   );
 
@@ -310,23 +315,46 @@ export function usePatientDialog(options?: PatientDialogOptions) {
 
   const allergiesIsLoading = isOpen && !!clinicId && allergiesList.isPending;
 
-  return {
-    isOpen,
-    openDialog,
-    closeDialog,
-    form,
-    onSubmit,
-    isEditMode,
-    isSubmitting,
-    allergies: {
+  const allergies = useMemo(
+    () => ({
       all: allAllergies,
       danger: dangerAllergies,
       normal: normalAllergies,
       selectedIds: selectedAllergyIds,
       setSelectedIds: setSelectedAllergyIds,
       isLoading: allergiesIsLoading
-    },
-    isLimitReached: false,
-    patientLimit: { message: '' }
-  };
+    }),
+    [
+      allAllergies,
+      allergiesIsLoading,
+      dangerAllergies,
+      normalAllergies,
+      selectedAllergyIds
+    ]
+  );
+
+  return useMemo(
+    () => ({
+      isOpen,
+      openDialog,
+      closeDialog,
+      form,
+      onSubmit,
+      isEditMode,
+      isSubmitting,
+      allergies,
+      isLimitReached: false,
+      patientLimit: { message: '' }
+    }),
+    [
+      allergies,
+      closeDialog,
+      form,
+      isEditMode,
+      isOpen,
+      isSubmitting,
+      onSubmit,
+      openDialog
+    ]
+  );
 }

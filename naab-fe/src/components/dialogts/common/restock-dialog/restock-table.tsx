@@ -1,7 +1,7 @@
 import type { RestockItem } from '@/@types/pages/_app/stock/restock-dialog/restock-table';
 import { PackageIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { QuantityStepper } from '@/components/common/quantity-stepper/quantity-stepper';
+import { QuantityStepper } from '@/components/common/quantity-stepper';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
   Empty,

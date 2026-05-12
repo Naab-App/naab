@@ -692,30 +692,66 @@ export function useDataTablePage<
   const isSourceEmpty =
     props.isSourceEmpty ??
     (hasServerSideCriteria ? false : displayedData.length === 0);
-  const coreProps: DataTableCoreProps<TData> = {
-    dataTable,
-    labels,
-    isSourceEmpty,
-    rowActions: props.rowActions,
-    onRowClick: props.onRowClick,
-    isRowClickable: props.isRowClickable,
-    shouldIgnoreRowClick: props.shouldIgnoreRowClick,
-    getRowClassName: props.getRowClassName,
-    isRowExpanded: props.isRowExpanded,
-    canExpand: props.canExpand,
-    renderExpandedRow: props.renderExpandedRow,
-    onRowHover: props.onRowHover,
-    onColumnReorder: props.tableId ? columnSettings.reorderColumns : undefined,
-    selection: selectionState,
-    highlightedRowId: activeHighlightedRowId,
-    highlightedRowClassName: props.highlightedRowClassName,
-    suppressHighlightedRowTransition: shouldSuppressHighlightedRowTransition,
-    highlightVersion,
-    getRowId: props.getRowId,
-    hideEmptyState: showLoading && tableData.length === 0,
-    suppressRowInteractions: showLoading,
-    containerClassName: isMobile ? 'h-auto overflow-visible' : undefined
-  };
+  const coreDataTable = useMemo(
+    () => ({
+      table: dataTable.table,
+      tableRenderState: dataTable.tableRenderState
+    }),
+    [dataTable.table, dataTable.tableRenderState]
+  );
+  const coreProps = useMemo<DataTableCoreProps<TData>>(
+    () => ({
+      dataTable: coreDataTable,
+      labels,
+      isSourceEmpty,
+      rowActions: props.rowActions,
+      onRowClick: props.onRowClick,
+      isRowClickable: props.isRowClickable,
+      shouldIgnoreRowClick: props.shouldIgnoreRowClick,
+      getRowClassName: props.getRowClassName,
+      isRowExpanded: props.isRowExpanded,
+      canExpand: props.canExpand,
+      renderExpandedRow: props.renderExpandedRow,
+      onRowHover: props.onRowHover,
+      onColumnReorder: props.tableId
+        ? columnSettings.reorderColumns
+        : undefined,
+      selection: selectionState,
+      highlightedRowId: activeHighlightedRowId,
+      highlightedRowClassName: props.highlightedRowClassName,
+      suppressHighlightedRowTransition: shouldSuppressHighlightedRowTransition,
+      highlightVersion,
+      getRowId: props.getRowId,
+      hideEmptyState: showLoading && tableData.length === 0,
+      suppressRowInteractions: showLoading,
+      containerClassName: isMobile ? 'h-auto overflow-visible' : undefined
+    }),
+    [
+      activeHighlightedRowId,
+      columnSettings.reorderColumns,
+      coreDataTable,
+      highlightVersion,
+      isMobile,
+      isSourceEmpty,
+      labels,
+      props.canExpand,
+      props.getRowClassName,
+      props.getRowId,
+      props.highlightedRowClassName,
+      props.isRowClickable,
+      props.isRowExpanded,
+      props.onRowClick,
+      props.onRowHover,
+      props.renderExpandedRow,
+      props.rowActions,
+      props.shouldIgnoreRowClick,
+      props.tableId,
+      selectionState,
+      shouldSuppressHighlightedRowTransition,
+      showLoading,
+      tableData.length
+    ]
+  );
 
   return {
     action,

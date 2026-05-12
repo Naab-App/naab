@@ -19,23 +19,18 @@ export const lightBackgroundModuleWarmupLoaders = [
 ] as const satisfies readonly BackgroundModuleWarmupLoader[];
 
 export const routeInteractiveBackgroundModuleWarmupLoaders = [
-  () =>
-    import('@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog'),
+  () => import('@/components/dialogts/common/delete-visit-dialog'),
   () => import('@/components/dialogts/common/restock-dialog/restock-dialog'),
-  () => import('@/components/dialogts/common/export-dialog/export-dialog'),
-  () =>
-    import('@/components/dialogts/common/delete-invoice-dialog/delete-invoice-dialog'),
-  () =>
-    import('@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog'),
+  () => import('@/components/dialogts/common/export-dialog'),
+  () => import('@/components/dialogts/common/delete-invoice-dialog'),
+  () => import('@/components/dialogts/common/delete-confirmation-dialog'),
   () => import('@/components/dialogts/common/dialog-wrapper/dialog-wrapper'),
   () =>
     import('@/components/dialogts/pages/_app/allergies/allergies-dialog/allergy-dialog'),
   () =>
     import('@/components/dialogts/pages/_app/allergies/allergies-dialog/delete-allergy-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/branches/branches-dialog/add-branch-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/clinic/clinic-dialog/expense-detail-dialog'),
+  () => import('@/components/dialogts/pages/_app/add-branch-dialog'),
+  () => import('@/components/dialogts/pages/_app/expense-detail-dialog'),
   () =>
     import('@/components/dialogts/pages/_app/families/families-dialog/family-dialog'),
   () =>
@@ -49,17 +44,15 @@ export const routeInteractiveBackgroundModuleWarmupLoaders = [
   () =>
     import('@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/patient-detail-dialogs'),
   () =>
-    import('@/components/dialogts/pages/_app/patients/patients-dialog/patient-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/sales/sales-dialog/payment-details-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/settings/tab-profile/edit-name-dialog'),
+    import('@/components/dialogts/pages/_app/patients/patients-dialog-patient-dialog'),
+  () => import('@/components/dialogts/pages/_app/payment-details-dialog'),
+  () => import('@/components/dialogts/pages/_app/settings/edit-name-dialog'),
   () =>
     import('@/components/dialogts/pages/_app/settings/settings-dialog/delete-account-dialog'),
   () =>
     import('@/components/dialogts/pages/_app/settings/settings-dialog/password-dialog'),
   () =>
-    import('@/components/dialogts/pages/_app/settings/tab-clinic/edit-clinic-name-dialog'),
+    import('@/components/dialogts/pages/_app/settings/edit-clinic-name-dialog'),
   () =>
     import('@/components/dialogts/pages/_app/settings/settings-dialog/transfer-ownership-dialog'),
   () =>
@@ -70,14 +63,16 @@ export const routeInteractiveBackgroundModuleWarmupLoaders = [
     import('@/components/dialogts/pages/_app/staff/staff-dialog/delete-staff-dialog'),
   () =>
     import('@/components/dialogts/pages/_app/staff/staff-dialog/invite-member-dialog'),
-  () =>
-    import('@/components/dialogts/pages/_app/treatments/treatments-dialog/treatment-dialog'),
-  () =>
-    import('@/components/dialogts/pages/session-replay/session-replay-dialog/session-replay-add-bookmark-dialog')
+  () => import('@/components/dialogts/pages/_app/treatment-dialog'),
+  () => import('@/components/dialogts/pages/session-replay-add-bookmark-dialog')
 ] as const satisfies readonly BackgroundModuleWarmupLoader[];
 
 export const heavyBackgroundModuleWarmupLoaders = [
   () => import('@/components/ui/sparkles'),
+  () =>
+    import('@/utils/common/pdf-preview-resources').then((module) =>
+      module.warmPdfPreviewBaseResources()
+    ),
   () => import('@react-pdf/renderer'),
   () => import('@/components/pages/_app/patient-detail/prescription-pdf'),
   () => import('@/components/pages/_app/sales/invoice-pdf'),
@@ -90,8 +85,7 @@ export function createGlobalInteractiveBackgroundModuleWarmupLoaders(
   return [
     warmNotificationPopoverData,
     () => import('@/components/core/deferred-layout-managers'),
-    () =>
-      import('@/components/dialogts/common/sign-out-confirmation-dialog/sign-out-confirmation-dialog'),
+    () => import('@/components/dialogts/common/sign-out-confirmation-dialog'),
     () => import('@/components/dialogts/core/payment-dialog/payment-dialog'),
     () =>
       import('@/components/common/data-table/data-table-action-bar/mobile-search-drawer'),

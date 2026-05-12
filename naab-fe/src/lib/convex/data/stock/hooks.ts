@@ -5,6 +5,15 @@ import {
   syncBranchStockToCache,
   syncStockItemToCache
 } from '@/lib/convex/data/stock/cache-updates';
+import {
+  applyOptimisticBranchStockAdd,
+  applyOptimisticBranchStockUpdate,
+  applyOptimisticBulkRestock,
+  applyOptimisticStockItemCreate,
+  applyOptimisticStockItemUpdate,
+  replaceOptimisticStockItemCreate,
+  replaceOptimisticStockItemUpdate
+} from '@/lib/convex/data/stock/optimistics';
 import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
 import type {
   AddBranchStockRequest,
@@ -38,7 +47,8 @@ import { type FunctionArgs, getFunctionName } from 'convex/server';
 const STOCK_QUERY_NAMES = new Set([
   getFunctionName(convexApi.stockItems.listPageForActiveClinic),
   getFunctionName(convexApi.stockItems.getForActiveClinic),
-  getFunctionName(convexApi.stockItems.getBranchStocksForActiveClinic)
+  getFunctionName(convexApi.stockItems.getBranchStocksForActiveClinic),
+  getFunctionName(convexApi.dashboard.getStockOverviewForActiveClinic)
 ]);
 
 export function isStockConvexQueryKey(queryKey: readonly unknown[]): boolean {
@@ -131,12 +141,32 @@ export const hooks = {
     );
 
     return useConvexMutationRequest({
-      mutation: (body: CreateStockItemRequest) =>
-        createStockItem(
-          castConvexArgs<
-            FunctionArgs<typeof convexApi.stockItems.createForActiveClinic>
-          >(body)
-        ),
+      mutation: async (body: CreateStockItemRequest) => {
+        const optimisticStockItem = applyOptimisticStockItemCreate(
+          queryClient,
+          body
+        );
+
+        try {
+          const data = await createStockItem(
+            castConvexArgs<
+              FunctionArgs<typeof convexApi.stockItems.createForActiveClinic>
+            >(body)
+          );
+          replaceOptimisticStockItemCreate(
+            queryClient,
+            optimisticStockItem,
+            data
+          );
+
+          return data;
+        } catch (error) {
+          optimisticStockItem.rollback();
+          refreshStockQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
         syncStockItemToCache(queryClient, data);
@@ -159,15 +189,36 @@ export const hooks = {
     );
 
     return useConvexMutationRequest({
-      mutation: ({ stockItemId, body }) =>
-        updateStockItem(
-          castConvexArgs<
-            FunctionArgs<typeof convexApi.stockItems.updateForActiveClinic>
-          >({
-            stockItemId,
-            ...body
-          })
-        ),
+      mutation: async ({ stockItemId, body }) => {
+        const optimisticStockItem = applyOptimisticStockItemUpdate(
+          queryClient,
+          stockItemId,
+          body
+        );
+
+        try {
+          const data = await updateStockItem(
+            castConvexArgs<
+              FunctionArgs<typeof convexApi.stockItems.updateForActiveClinic>
+            >({
+              stockItemId,
+              ...body
+            })
+          );
+          replaceOptimisticStockItemUpdate(
+            queryClient,
+            optimisticStockItem,
+            data
+          );
+
+          return data;
+        } catch (error) {
+          optimisticStockItem.rollback();
+          refreshStockQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
         syncStockItemToCache(queryClient, data);
@@ -209,11 +260,25 @@ export const hooks = {
     );
 
     return useConvexMutationRequest({
-      mutation: ({ stockItemId, body }) =>
-        addBranchStock({
+      mutation: async ({ stockItemId, body }) => {
+        const optimisticStock = applyOptimisticBranchStockAdd(
+          queryClient,
           stockItemId,
-          ...body
-        }),
+          body
+        );
+
+        try {
+          return await addBranchStock({
+            stockItemId,
+            ...body
+          });
+        } catch (error) {
+          optimisticStock.rollback();
+          refreshStockQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
         syncBranchStockToCache(queryClient, variables.stockItemId, data);
@@ -236,12 +301,27 @@ export const hooks = {
     );
 
     return useConvexMutationRequest({
-      mutation: ({ stockItemId, branchId, body }) =>
-        updateBranchStock({
+      mutation: async ({ stockItemId, branchId, body }) => {
+        const optimisticStock = applyOptimisticBranchStockUpdate(
+          queryClient,
           stockItemId,
           branchId,
-          ...body
-        }),
+          body
+        );
+
+        try {
+          return await updateBranchStock({
+            stockItemId,
+            branchId,
+            ...body
+          });
+        } catch (error) {
+          optimisticStock.rollback();
+          refreshStockQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
         syncBranchStockToCache(queryClient, variables.stockItemId, data);
@@ -260,7 +340,18 @@ export const hooks = {
     );
 
     return useConvexMutationRequest({
-      mutation: (body: BulkRestockRequest) => bulkRestock(body),
+      mutation: async (body: BulkRestockRequest) => {
+        const optimisticStock = applyOptimisticBulkRestock(queryClient, body);
+
+        try {
+          return await bulkRestock(body);
+        } catch (error) {
+          optimisticStock.rollback();
+          refreshStockQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
         await invalidateStockConvexQueries(queryClient);

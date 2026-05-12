@@ -135,7 +135,7 @@ function splitConvexMembers(rows: StaffMemberRow[] | undefined): {
         id: row.dentistId,
         userId: row.userId,
         commissionRate: row.commissionRate,
-        color: undefined
+        color: row.color
       });
     }
   }

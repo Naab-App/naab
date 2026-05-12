@@ -63,8 +63,10 @@ function wrapMutation<M extends FunctionReference<'mutation'>>(
 ): ReactMutationLoose<M> {
   const wrapped = async (args: UnbrandConvexIds<FunctionArgs<M>>) => {
     const result = await m(args as FunctionArgs<M>);
-    syncMutationResultToMatchingConvexCache(globalQueryClient, result);
+    // Watch results can lag the mutation response by a tick; keep the response
+    // as the final local cache write so updated fields don't visually revert.
     flushConvexQueryCache();
+    syncMutationResultToMatchingConvexCache(globalQueryClient, result);
 
     return result;
   };

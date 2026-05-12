@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import type {
   ColumnDef,
@@ -22,6 +22,7 @@ import {
   applyColumnSortMapping,
   getTableSortParams
 } from '@/hooks/common/sorting';
+import { areArraysEqual } from '@/utils/common/arrays';
 
 export interface ServerPaginationConfig {
   page: number;
@@ -135,6 +136,16 @@ export function resolveClientFilteredData<TData>(
   return result;
 }
 
+function useShallowStableArray<TData>(data: TData[]): TData[] {
+  const stableDataRef = useRef(data);
+
+  if (!areArraysEqual(stableDataRef.current, data)) {
+    stableDataRef.current = data;
+  }
+
+  return stableDataRef.current;
+}
+
 export function useDataTable<TData, TValue = unknown>(
   props: DataTablePropsHook<TData, TValue>
 ) {
@@ -211,7 +222,7 @@ export function useDataTable<TData, TValue = unknown>(
     }
   }, [serverPagination?.total]);
 
-  const filteredData = useMemo(() => {
+  const nextFilteredData = useMemo(() => {
     if (isServerPaginated) {
       return data;
     }
@@ -239,6 +250,7 @@ export function useDataTable<TData, TValue = unknown>(
     skipClientTabFilter,
     skipClientSearch
   ]);
+  const filteredData = useShallowStableArray(nextFilteredData);
 
   const handleSortingChange = useCallback(
     (updater: SortingState | ((old: SortingState) => SortingState)) => {
@@ -310,7 +322,9 @@ export function useDataTable<TData, TValue = unknown>(
     (value: string) => {
       setSearchQuery(value);
       if (!isServerPaginated) {
-        setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+        setPagination((prev) =>
+          prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }
+        );
       }
     },
     [isServerPaginated]
@@ -320,7 +334,9 @@ export function useDataTable<TData, TValue = unknown>(
     (value: string) => {
       setTabFilter(value);
       if (!isServerPaginated) {
-        setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+        setPagination((prev) =>
+          prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }
+        );
       }
     },
     [isServerPaginated]
@@ -413,9 +429,26 @@ export function useDataTable<TData, TValue = unknown>(
 
     return getTableSortParams(sorting, columnSortMapping);
   }, [sorting, columnSortMapping, clientSortedColumnIds]);
+  const tableRenderState = useMemo(
+    () => ({}),
+    [
+      filteredData,
+      effectiveColumns,
+      sorting,
+      columnFilters,
+      pagination,
+      columnVisibility,
+      columnOrder,
+      serverPageCount,
+      isServerPaginated,
+      isTableSortMapped,
+      sortDescFirst
+    ]
+  );
 
   return {
     table,
+    tableRenderState,
     tabFilter,
     handleTabChange,
     searchQuery,

@@ -1,6 +1,13 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/cache-updates';
+import { auth as authHooks } from '@/lib/convex/data/auth';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import {
+  applyOptimisticExportJobCreate,
+  replaceOptimisticExportJobCreate,
+  syncExportJobToCache
+} from '@/lib/convex/data/reports/optimistics';
 import { queries as reportQueries } from '@/lib/convex/data/reports/queries';
 import type {
   CancelExportJobRequest,
@@ -16,9 +23,18 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import { useQuery } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
+import { getFunctionName } from 'convex/server';
 
 const DEFAULT_EXPORT_LIST_LIMIT = 50;
+const EXPORT_QUERY_NAMES = new Set([
+  getFunctionName(convexApi.exports.list),
+  getFunctionName(convexApi.exports.get)
+]);
 
 const EMPTY_EXPORT_JOB_LIST_RESPONSE: ExportJobListResponse = {
   data: [],
@@ -33,6 +49,17 @@ const EMPTY_EXPORT_JOB_LIST_RESPONSE: ExportJobListResponse = {
 };
 
 const EMPTY_REPORT_BRANCHES: ReportBranchesResponse = [];
+
+function invalidateExportQueries(queryClient: QueryClient): Promise<void> {
+  return invalidateConvexQueriesForFunctionNames(
+    queryClient,
+    EXPORT_QUERY_NAMES
+  );
+}
+
+function refreshExportQueriesInBackground(queryClient: QueryClient) {
+  void invalidateExportQueries(queryClient);
+}
 
 export const hooks = {
   useGetExportJobs: (
@@ -86,11 +113,40 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
+    const currentUser = authHooks.useGetCurrentUser();
     const createExportJob = useConvexMutation(convexApi.exports.create);
 
     return useConvexMutationRequest({
-      mutation: (body: CreateExportJobRequest) => createExportJob(body),
-      ...options
+      mutation: async (body: CreateExportJobRequest) => {
+        const optimisticExportJob = applyOptimisticExportJobCreate(
+          queryClient,
+          body,
+          currentUser.data ?? null
+        );
+
+        try {
+          const data = await createExportJob(body);
+          replaceOptimisticExportJobCreate(
+            queryClient,
+            optimisticExportJob,
+            data
+          );
+
+          return data;
+        } catch (error) {
+          optimisticExportJob.rollback();
+          refreshExportQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncExportJobToCache(queryClient, data);
+        refreshExportQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 

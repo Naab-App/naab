@@ -4,7 +4,7 @@ import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { useReservationsCalendar } from '@/hooks/pages/_app/reservations/reservations-calendar';
 
 const loadDeleteVisitDialogModule = () =>
-  import('@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog');
+  import('@/components/dialogts/common/delete-visit-dialog');
 
 const LazyDeleteVisitDialog = lazy(() =>
   loadDeleteVisitDialogModule().then((module) => ({

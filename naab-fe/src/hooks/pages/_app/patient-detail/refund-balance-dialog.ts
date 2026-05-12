@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import { getAppErrorMessage } from '@/lib/errors';
 import {
@@ -42,6 +42,7 @@ export function useRefundBalanceDialog(options: RefundBalanceDialogOptions) {
     reValidateMode: 'onChange'
   });
   const refundBalanceMutation = patientsHooks.useRefundPatientBalance();
+  const refundBalance = refundBalanceMutation.mutateAsync;
 
   useEffect(() => {
     if (!isOpen) {
@@ -83,7 +84,7 @@ export function useRefundBalanceDialog(options: RefundBalanceDialogOptions) {
     }
   }, [canRefund, form, isOpen, permissions.isPermissionsReady, t]);
 
-  const openDialog = () => {
+  const openDialog = useCallback(() => {
     if (!canRefund) {
       if (permissions.isPermissionsReady) {
         toast.error(t('errors.permissionDenied'));
@@ -96,59 +97,80 @@ export function useRefundBalanceDialog(options: RefundBalanceDialogOptions) {
     }
 
     setIsOpen(true);
-  };
+  }, [availableBalance, canRefund, permissions.isPermissionsReady, t]);
 
-  const handleOpenChange = (open: boolean) => {
+  const handleOpenChange = useCallback((open: boolean) => {
     setIsOpen(open);
-  };
+  }, []);
 
-  const onSubmit = form.handleSubmit(async (values) => {
-    if (!canRefund) {
-      setIsOpen(false);
-      toast.error(t('errors.permissionDenied'));
+  const submitHandler = useCallback(
+    async (values: RefundBalanceDialogFormSchema) => {
+      if (!canRefund) {
+        setIsOpen(false);
+        toast.error(t('errors.permissionDenied'));
 
-      return;
-    }
+        return;
+      }
 
-    const amount = parseRefundBalanceAmount(values.amount);
-    if (amount > availableBalance) {
-      form.setError('amount', {
-        type: 'max',
-        message: t('patientDetail.refundBalanceDialog.validation.max')
-      });
+      const amount = parseRefundBalanceAmount(values.amount);
+      if (amount > availableBalance) {
+        form.setError('amount', {
+          type: 'max',
+          message: t('patientDetail.refundBalanceDialog.validation.max')
+        });
 
-      return;
-    }
+        return;
+      }
 
-    try {
-      await refundBalanceMutation.mutateAsync({
-        patientId: options.patientId,
-        body: { amount }
-      });
-      toast.success(
-        t('patientDetail.refundBalanceDialog.success', {
-          amount: formatCurrency(amount)
-        })
-      );
-      setIsOpen(false);
-      form.reset({ amount: '' });
-    } catch (error) {
-      toast.error(getAppErrorMessage(error));
-    }
-  });
+      try {
+        await refundBalance({
+          patientId: options.patientId,
+          body: { amount }
+        });
+        toast.success(
+          t('patientDetail.refundBalanceDialog.success', {
+            amount: formatCurrency(amount)
+          })
+        );
+        setIsOpen(false);
+        form.reset({ amount: '' });
+      } catch (error) {
+        toast.error(getAppErrorMessage(error));
+      }
+    },
+    [availableBalance, canRefund, form, options.patientId, refundBalance, t]
+  );
 
-  return {
-    isOpen,
-    form,
-    amountInputRef,
-    availableBalance,
-    canRefund,
-    isSubmitting:
-      form.formState.isSubmitting || refundBalanceMutation.isPending,
-    openDialog,
-    handleOpenChange,
-    onSubmit
-  };
+  const onSubmit = useMemo(
+    () => form.handleSubmit(submitHandler),
+    [form, submitHandler]
+  );
+
+  return useMemo(
+    () => ({
+      isOpen,
+      form,
+      amountInputRef,
+      availableBalance,
+      canRefund,
+      isSubmitting:
+        form.formState.isSubmitting || refundBalanceMutation.isPending,
+      openDialog,
+      handleOpenChange,
+      onSubmit
+    }),
+    [
+      availableBalance,
+      canRefund,
+      form,
+      form.formState.isSubmitting,
+      handleOpenChange,
+      isOpen,
+      onSubmit,
+      openDialog,
+      refundBalanceMutation.isPending
+    ]
+  );
 }
 
 export type RefundBalanceDialogHook = ReturnType<typeof useRefundBalanceDialog>;

@@ -41,7 +41,7 @@
     },
     "sync:convex": {
       "cache": false,
-      "outputs": ["convex/**", "convex-dist/**"]
+      "outputs": [".convex-source/**", "convex-dist/**"]
     },
     "env:sync": {
       "cache": false

@@ -8,7 +8,7 @@ import { useSessionReplay } from '@/hooks/pages/session-replay/session-replay';
 import '@/pages/session-replay/session-replay-rrweb-overrides.css';
 
 const loadSessionReplayAddBookmarkDialogModule = () =>
-  import('@/components/dialogts/pages/session-replay/session-replay-dialog/session-replay-add-bookmark-dialog');
+  import('@/components/dialogts/pages/session-replay-add-bookmark-dialog');
 
 const LazySessionReplayAddBookmarkDialog = lazy(() =>
   loadSessionReplayAddBookmarkDialogModule().then((module) => ({
