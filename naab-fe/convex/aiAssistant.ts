@@ -33,6 +33,61 @@ import type { ChatMessage } from "./lib/ai/provider";
 
 const MAX_TOOL_LOOPS = 4;
 
+/**
+ * Lightweight timing collector for `sendMessage`. Phases are summed across
+ * the tool-loop iterations, then emitted as a single structured log line at
+ * the end of the request so we can see where time actually goes:
+ *  - `setup`    : auth, RBAC, history load, prompt build
+ *  - `model`    : total time inside provider.chat() across all loop iterations
+ *  - `tools`    : total time inside runTool() across all loop iterations
+ *  - `persist`  : total time spent in convex mutations (db round-trips)
+ *  - `total`    : end-to-end wall-clock for the whole action
+ *
+ * Look for `[ai.sendMessage.timing]` lines in the convex dashboard logs.
+ */
+function makeTimer() {
+  const startedAt = Date.now();
+  const phases = { setup: 0, model: 0, tools: 0, persist: 0 };
+  let modelCalls = 0;
+  let toolCalls = 0;
+  return {
+    async time<P extends keyof typeof phases, T>(
+      phase: P,
+      fn: () => Promise<T>,
+    ): Promise<T> {
+      const t0 = Date.now();
+      try {
+        return await fn();
+      } finally {
+        phases[phase] += Date.now() - t0;
+        if (phase === "model") modelCalls++;
+        if (phase === "tools") toolCalls++;
+      }
+    },
+    log(extra: Record<string, unknown>) {
+      const total = Date.now() - startedAt;
+      const overhead = Math.max(
+        0,
+        total - phases.setup - phases.model - phases.tools - phases.persist,
+      );
+      console.log(
+        "[ai.sendMessage.timing]",
+        JSON.stringify({
+          ...extra,
+          totalMs: total,
+          setupMs: phases.setup,
+          modelMs: phases.model,
+          toolsMs: phases.tools,
+          persistMs: phases.persist,
+          otherMs: overhead,
+          modelCalls,
+          toolCalls,
+        }),
+      );
+    },
+  };
+}
+
 // ───── Queries ────────────────────────────────────────────────────────────────
 
 export const listConversations = activeClinicQuery({
@@ -341,47 +396,55 @@ export const sendMessage = action({
     const authSessionId = await getAuthSessionId(ctx);
 
     const now = Date.now();
+    const timer = makeTimer();
 
     // Resolve clinic + permissions via shared internal helper (re-checks RBAC).
-    const ctxResult = await ctx.runQuery(
-      internal.internal.actionContext.requireClinicPermissionForAction,
-      {
-        userId,
-        authSessionId: authSessionId ?? null,
-        clinicIdArg: undefined,
-        permission: PERMISSIONS.DASHBOARD_READ,
-      },
+    const ctxResult = await timer.time("setup", () =>
+      ctx.runQuery(
+        internal.internal.actionContext.requireClinicPermissionForAction,
+        {
+          userId,
+          authSessionId: authSessionId ?? null,
+          clinicIdArg: undefined,
+          permission: PERMISSIONS.DASHBOARD_READ,
+        },
+      ),
     );
     const clinicId = ctxResult.clinicId;
 
-    const member = await ctx.runQuery(
-      internal.internal.ai.loadMemberContextForAi,
-      { userId, clinicId },
+    const member = await timer.time("setup", () =>
+      ctx.runQuery(internal.internal.ai.loadMemberContextForAi, {
+        userId,
+        clinicId,
+      }),
     );
     const permissionSet = new Set<string>(member.permissions);
     if (member.isOwner) permissionSet.add("*");
 
     // Reserve quota + per-user rate limit (throws if either fails).
-    await ctx.runMutation(internal.internal.ai.reserveQuotaAndRateLimit, {
-      userId,
-      clinicId,
-      now,
-    });
+    await timer.time("setup", () =>
+      ctx.runMutation(internal.internal.ai.reserveQuotaAndRateLimit, {
+        userId,
+        clinicId,
+        now,
+      }),
+    );
 
-    const aiSettings = await ctx.runQuery(internal.internal.ai.loadAiSettings, {
-      clinicId,
-    });
-    const userClinic = await ctx.runQuery(
-      internal.internal.ai.loadUserAndClinicForPrompt,
-      { userId, clinicId },
+    const aiSettings = await timer.time("setup", () =>
+      ctx.runQuery(internal.internal.ai.loadAiSettings, { clinicId }),
+    );
+    const userClinic = await timer.time("setup", () =>
+      ctx.runQuery(internal.internal.ai.loadUserAndClinicForPrompt, {
+        userId,
+        clinicId,
+      }),
     );
 
     const locale = args.locale ?? "en";
     const model = getActiveModelId();
 
-    const conversationId = await ctx.runMutation(
-      internal.internal.ai.getOrCreateConversation,
-      {
+    const conversationId = await timer.time("persist", () =>
+      ctx.runMutation(internal.internal.ai.getOrCreateConversation, {
         clinicId,
         userId,
         conversationId: args.conversationId,
@@ -389,22 +452,27 @@ export const sendMessage = action({
         mode: args.mode ?? "chat",
         model,
         now,
-      },
+      }),
     );
 
     // Append the user's new message.
-    await ctx.runMutation(internal.internal.ai.appendMessage, {
-      clinicId,
-      conversationId,
-      role: "user",
-      content: args.message,
-      now,
-    });
+    await timer.time("persist", () =>
+      ctx.runMutation(internal.internal.ai.appendMessage, {
+        clinicId,
+        conversationId,
+        role: "user",
+        content: args.message,
+        now,
+      }),
+    );
 
     // Build LLM context: system prompt + history.
-    const history = await ctx.runQuery(
-      internal.internal.ai.loadConversationHistory,
-      { clinicId, conversationId, limit: 60 },
+    const history = await timer.time("setup", () =>
+      ctx.runQuery(internal.internal.ai.loadConversationHistory, {
+        clinicId,
+        conversationId,
+        limit: 60,
+      }),
     );
 
     const systemPrompt = buildSystemPrompt({
@@ -433,21 +501,30 @@ export const sendMessage = action({
 
     let lastAssistantText = "";
 
-    for (let loop = 0; loop < MAX_TOOL_LOOPS; loop++) {
-      const response = await provider.chat({
-        model,
-        messages,
-        tools: toolDefs.length > 0 ? toolDefs : undefined,
-        temperature: 0.2,
-      });
+    let totalPromptTokens = 0;
+    let totalCompletionTokens = 0;
 
-      // Record token usage immediately so quota stays accurate even if loop fails later.
-      await ctx.runMutation(internal.internal.ai.recordTokenUsage, {
-        clinicId,
-        promptTokens: response.usage.promptTokens,
-        completionTokens: response.usage.completionTokens,
-        now: Date.now(),
-      });
+    for (let loop = 0; loop < MAX_TOOL_LOOPS; loop++) {
+      const response = await timer.time("model", () =>
+        provider.chat({
+          model,
+          messages,
+          tools: toolDefs.length > 0 ? toolDefs : undefined,
+          temperature: 0.2,
+        }),
+      );
+
+      totalPromptTokens += response.usage.promptTokens;
+      totalCompletionTokens += response.usage.completionTokens;
+
+      await timer.time("persist", () =>
+        ctx.runMutation(internal.internal.ai.recordTokenUsage, {
+          clinicId,
+          promptTokens: response.usage.promptTokens,
+          completionTokens: response.usage.completionTokens,
+          now: Date.now(),
+        }),
+      );
 
       const assistantMessage = response.message;
       lastAssistantText = assistantMessage.content ?? "";
@@ -485,20 +562,20 @@ export const sendMessage = action({
         status: pendingThisRound.includes(tc) ? "pending" : "executed",
       }));
 
-      const assistantMessageId = await ctx.runMutation(
-        internal.internal.ai.appendMessage,
-        {
+      const assistantMessageId = await timer.time("persist", () =>
+        ctx.runMutation(internal.internal.ai.appendMessage, {
           clinicId,
           conversationId,
           role: "assistant",
           content: assistantMessage.content ?? "",
-          toolCalls: persistedToolCalls.length > 0 ? persistedToolCalls : undefined,
+          toolCalls:
+            persistedToolCalls.length > 0 ? persistedToolCalls : undefined,
           promptTokens: response.usage.promptTokens,
           completionTokens: response.usage.completionTokens,
           totalTokens: response.usage.totalTokens,
           model: response.modelUsed ?? model,
           now: Date.now(),
-        },
+        }),
       );
 
       // Append assistant turn to in-memory history for next loop iteration.
@@ -510,52 +587,67 @@ export const sendMessage = action({
 
       // Auto-execute eligible tool calls and feed their outputs back to the LLM.
       for (const call of autoExecuteThisRound) {
-        const outcome = await runTool(call.name, call.argumentsJson, {
-          ctx,
-          userId,
-          clinicId,
-          permissions: permissionSet,
-          locale,
-        });
+        const outcome = await timer.time("tools", () =>
+          runTool(call.name, call.argumentsJson, {
+            ctx,
+            userId,
+            clinicId,
+            permissions: permissionSet,
+            locale,
+          }),
+        );
         const resultJson = JSON.stringify(
-          outcome.ok ? outcome.result.data : { error: outcome.failure.errorCode, message: outcome.failure.message },
+          outcome.ok
+            ? outcome.result.data
+            : {
+                error: outcome.failure.errorCode,
+                message: outcome.failure.message,
+              },
         );
-        await ctx.runMutation(
-          internal.internal.ai.updateAssistantMessageToolCallStatus,
-          {
+        await timer.time("persist", () =>
+          ctx.runMutation(
+            internal.internal.ai.updateAssistantMessageToolCallStatus,
+            {
+              messageId: assistantMessageId,
+              toolCallId: call.id,
+              status: outcome.ok ? "executed" : "failed",
+              resultJson,
+              errorCode: outcome.ok ? undefined : outcome.failure.errorCode,
+            },
+          ),
+        );
+        await timer.time("persist", () =>
+          ctx.runMutation(internal.internal.ai.logAction, {
+            clinicId,
+            userId,
+            conversationId,
             messageId: assistantMessageId,
-            toolCallId: call.id,
-            status: outcome.ok ? "executed" : "failed",
-            resultJson,
+            toolName: call.name,
+            argumentsJson: call.argumentsJson,
+            result: outcome.ok ? "executed" : "failed",
+            resultSummary: outcome.ok
+              ? outcome.result.summary
+              : outcome.failure.message,
             errorCode: outcome.ok ? undefined : outcome.failure.errorCode,
-          },
+            entityType: outcome.ok ? outcome.result.entityType : undefined,
+            entityId: outcome.ok ? outcome.result.entityId : undefined,
+            now: Date.now(),
+          }),
         );
-        await ctx.runMutation(internal.internal.ai.logAction, {
-          clinicId,
-          userId,
-          conversationId,
-          messageId: assistantMessageId,
-          toolName: call.name,
-          argumentsJson: call.argumentsJson,
-          result: outcome.ok ? "executed" : "failed",
-          resultSummary: outcome.ok ? outcome.result.summary : outcome.failure.message,
-          errorCode: outcome.ok ? undefined : outcome.failure.errorCode,
-          entityType: outcome.ok ? outcome.result.entityType : undefined,
-          entityId: outcome.ok ? outcome.result.entityId : undefined,
-          now: Date.now(),
-        });
 
         // Append the tool result message both to the persisted history and the
         // in-flight chat history so the LLM can use it on the next loop.
-        await ctx.runMutation(internal.internal.ai.appendMessage, {
-          clinicId,
-          conversationId,
-          role: "tool",
-          content: resultJson,
-          toolName: call.name,
-          toolCallId: call.id,
-          now: Date.now(),
-        });
+        await timer.time("persist", () =>
+          ctx.runMutation(internal.internal.ai.appendMessage, {
+            clinicId,
+            conversationId,
+            role: "tool",
+            content: resultJson,
+            toolName: call.name,
+            toolCallId: call.id,
+            now: Date.now(),
+          }),
+        );
         messages.push({
           role: "tool",
           content: resultJson,
@@ -577,6 +669,14 @@ export const sendMessage = action({
         break;
       }
     }
+
+    timer.log({
+      conversationId,
+      model,
+      promptTokens: totalPromptTokens,
+      completionTokens: totalCompletionTokens,
+      pendingToolCallCount: pendingToolCallsForUI.length,
+    });
 
     return {
       conversationId,

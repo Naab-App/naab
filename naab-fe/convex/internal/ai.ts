@@ -18,10 +18,7 @@ import {
   getQuotaSnapshot,
   recordUsage,
 } from "../lib/ai/quota";
-import {
-  AI_MESSAGE_RATE_LIMIT,
-  consumeRateLimit,
-} from "../lib/ai/rateLimit";
+import { AI_MESSAGE_RATE_LIMIT, consumeRateLimit } from "../lib/ai/rateLimit";
 import { loadMemberContext } from "../model/authz/memberContext";
 
 const PROMPT_TOKEN_ESTIMATE = 256;
@@ -141,7 +138,10 @@ export const getOrCreateConversation = internalMutation({
     if (args.conversationId) {
       const existing = await ctx.db.get(args.conversationId);
       if (!existing) throw new AppError(ERROR_CODES.AI_CONVERSATION_NOT_FOUND);
-      if (existing.clinicId !== args.clinicId || existing.userId !== args.userId) {
+      if (
+        existing.clinicId !== args.clinicId ||
+        existing.userId !== args.userId
+      ) {
         throw new AppError(ERROR_CODES.AI_CONVERSATION_NOT_FOUND);
       }
       return existing._id;

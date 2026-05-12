@@ -54,7 +54,10 @@ export function buildSystemPrompt(input: SystemPromptInput): string {
     ctxLines,
     "",
     input.locale === "ar" ? "الأدوات المتاحة:" : "Available tools:",
-    toolList || (input.locale === "ar" ? "(لا توجد أدوات متاحة)" : "(no tools available)"),
+    toolList ||
+      (input.locale === "ar"
+        ? "(لا توجد أدوات متاحة)"
+        : "(no tools available)"),
   ].join("\n");
 }
 

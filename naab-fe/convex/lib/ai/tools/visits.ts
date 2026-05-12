@@ -159,12 +159,13 @@ export const listVisitsForPatient: AITool = {
     const obj = asObject(raw);
     return {
       patientId: asConvexId<"patients">(obj.patientId, "patientId"),
-      limit: asOptionalNumber(obj.limit, "limit", {
-        min: 1,
-        max: 50,
-        integer: true,
-        clamp: true,
-      }) ?? 20,
+      limit:
+        asOptionalNumber(obj.limit, "limit", {
+          min: 1,
+          max: 50,
+          integer: true,
+          clamp: true,
+        }) ?? 20,
     };
   },
   async handler(parsed, toolCtx): Promise<AIToolOutcome> {
