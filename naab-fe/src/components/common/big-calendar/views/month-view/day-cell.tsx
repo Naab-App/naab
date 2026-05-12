@@ -38,7 +38,7 @@ function CalendarEventBullet(props: {
   className?: string;
 }) {
   const calendar = useCalendarContext();
-  const now = useCalendarUiNow();
+  const calendarUiNow = useCalendarUiNow();
   const patientArrived = calendar.getEffectivePatientArrived(props.event);
   const derivedColor = useMemo(
     () =>
@@ -47,14 +47,14 @@ function CalendarEventBullet(props: {
         effectiveScheduledAt: parseISO(props.event.startDate),
         effectiveEndAt: parseISO(props.event.endDate),
         patientArrived,
-        now
+        now: calendarUiNow
       }).color,
     [
       props.event.status,
       props.event.startDate,
       props.event.endDate,
       patientArrived,
-      now
+      calendarUiNow
     ]
   );
 

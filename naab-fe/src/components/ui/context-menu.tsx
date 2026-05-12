@@ -154,19 +154,19 @@ function ContextMenu(
 ) {
   const { children, onOpenChange, ...rootProps } = props;
   const [isOpen, setIsOpen] = useState(false);
-  const warmMountReady = useContextMenuWarmMountReady();
+  const contextMenuWarmMountReady = useContextMenuWarmMountReady();
   const triggerFallbackChildren = useMemo(
     () => renderContextMenuTriggerFallback(children),
     [children]
   );
-  const shouldRenderContent = isOpen || warmMountReady;
+  const shouldRenderContent = isOpen || contextMenuWarmMountReady;
   const renderedChildren = useMemo(
     () => renderContextMenuChildren(children, shouldRenderContent),
     [children, shouldRenderContent]
   );
   const deferredMountContextValue = useMemo(
-    () => ({ isOpen, warmMountReady }),
-    [isOpen, warmMountReady]
+    () => ({ isOpen, warmMountReady: contextMenuWarmMountReady }),
+    [isOpen, contextMenuWarmMountReady]
   );
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
@@ -176,7 +176,7 @@ function ContextMenu(
     [onOpenChange]
   );
 
-  if (!warmMountReady) {
+  if (!contextMenuWarmMountReady) {
     return <>{triggerFallbackChildren}</>;
   }
 
