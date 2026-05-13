@@ -13,10 +13,7 @@ import { useDirection } from '@/hooks/common/direction';
 import { useInvoicePermissions } from '@/hooks/common/invoice-permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
-import type {
-  PatientDetailHook,
-  PatientDetailTab
-} from '@/hooks/pages/_app/patient-detail';
+import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
@@ -534,9 +531,6 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   );
   const previousSelectedVisitIdRef = useRef<string | null>(null);
   const previousSelectedTreatmentPlanIdRef = useRef<string | null>(null);
-  const previousActiveTabForTreatmentPlanCollapseRef =
-    useRef<PatientDetailTab | null>(null);
-  const pendingCollapseAllTreatmentPlansRef = useRef(false);
   const skipNextTreatmentPlanAutoExpandRef = useRef(
     hasCollapsedTreatmentPlanIdsCache(patientDetail.patientId)
   );
@@ -612,7 +606,6 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       readCollapsedTreatmentPlanIds(patientDetail.patientId)
     );
     setServerCreatedTreatmentPlans([]);
-    previousActiveTabForTreatmentPlanCollapseRef.current = null;
   }, [patientDetail.patientId]);
 
   useEffect(() => {
@@ -1116,48 +1109,6 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     },
     [updateCollapsedTreatmentPlanIds]
   );
-
-  useEffect(() => {
-    const tab = patientDetail.activeTab;
-    const previousTab = previousActiveTabForTreatmentPlanCollapseRef.current;
-
-    if (tab !== 'teeth-diagram') {
-      pendingCollapseAllTreatmentPlansRef.current = false;
-      previousActiveTabForTreatmentPlanCollapseRef.current = tab;
-
-      return;
-    }
-
-    const enteredTeethDiagram = previousTab !== 'teeth-diagram';
-    previousActiveTabForTreatmentPlanCollapseRef.current = tab;
-
-    if (!enteredTeethDiagram) {
-      return;
-    }
-
-    pendingCollapseAllTreatmentPlansRef.current = true;
-    skipNextTreatmentPlanAutoExpandRef.current = true;
-  }, [patientDetail.activeTab]);
-
-  useEffect(() => {
-    if (!pendingCollapseAllTreatmentPlansRef.current) {
-      return;
-    }
-
-    const planIds = sidebarListItems
-      .filter(
-        (item): item is Extract<SidebarListItem, { type: 'treatment-plan' }> =>
-          item.type === 'treatment-plan'
-      )
-      .map((item) => item.plan.id);
-
-    if (planIds.length === 0) {
-      return;
-    }
-
-    updateCollapsedTreatmentPlanIds(() => new Set(planIds));
-    pendingCollapseAllTreatmentPlansRef.current = false;
-  }, [sidebarListItems, updateCollapsedTreatmentPlanIds]);
 
   useEffect(() => {
     const pendingCreatedVisitId = pendingCreatedVisitSelectionRef.current;
