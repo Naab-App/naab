@@ -63,8 +63,8 @@ Docker, Convex connects to Postgres on `postgres:5432`.
 ### Production Docker (RDS or managed Postgres)
 
 For a host that uses **external Postgres** (for example AWS RDS), use
-`docker-compose.prod.yml`: it runs only the **backend** container (no bundled Postgres
-or dashboard). From `naab-be`:
+`docker-compose.prod.yml`: it runs the **backend** and **Convex dashboard**
+containers, but no bundled Postgres. From `naab-be`:
 
 ```bash
 docker compose -f docker-compose.prod.yml --env-file .env up -d --build
@@ -75,6 +75,9 @@ Or from the monorepo root: `bun run compose:up:prod`.
 `POSTGRES_URL` must be a **cluster URL without a database path** (Convex derives the DB name from `INSTANCE_NAME`). For RDS, create a matching database name if needed, or set `INSTANCE_NAME` so it matches an existing DB (for example `convex-self-hosted` → `convex_self_hosted`).
 
 Use public `CONVEX_CLOUD_ORIGIN` / `CONVEX_SITE_ORIGIN` values that match how clients reach this host (for a first test, `http://<ec2-public-ip>:3210` and `:3211`).
+The production dashboard listens on `${DASHBOARD_PORT:-6791}` and points at
+`CONVEX_CLOUD_ORIGIN`. If exposing it outside the EC2 host, restrict access at
+the security group, load balancer, VPN, or reverse proxy layer.
 
 **TLS to RDS:** Prefer `sslmode=require` with the RDS CA bundle trusted by the Convex container. The stock image may not trust Amazon RDS CAs; if Postgres TLS verification fails (`UnknownIssuer`), either mount the [RDS combined CA bundle](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html) and configure the backend to use it, or—for **non-production only**—use a custom DB parameter group with `rds.force_ssl = 0` and `sslmode=disable` plus `DO_NOT_REQUIRE_SSL=1` in Compose.
 
