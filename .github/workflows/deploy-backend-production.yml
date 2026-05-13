@@ -103,7 +103,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          prefix="s3://$BOOTSTRAP_BUCKET/deployments/$GITHUB_SHA"
+          prefix="s3://$BOOTSTRAP_BUCKET/bootstrap/deployments/$GITHUB_SHA"
           aws s3 cp naab-be/Dockerfile "$prefix/Dockerfile"
           aws s3 cp naab-be/docker-compose.prod.yml "$prefix/docker-compose.prod.yml"
 
@@ -123,8 +123,8 @@ jobs:
               "set -eux",
               "mkdir -p /opt/naab",
               f"aws s3 cp s3://{bucket}/bootstrap/.env /opt/naab/.env",
-              f"aws s3 cp s3://{bucket}/deployments/{sha}/Dockerfile /opt/naab/Dockerfile",
-              f"aws s3 cp s3://{bucket}/deployments/{sha}/docker-compose.prod.yml /opt/naab/docker-compose.prod.yml",
+              f"aws s3 cp s3://{bucket}/bootstrap/deployments/{sha}/Dockerfile /opt/naab/Dockerfile",
+              f"aws s3 cp s3://{bucket}/bootstrap/deployments/{sha}/docker-compose.prod.yml /opt/naab/docker-compose.prod.yml",
               "cd /opt/naab",
               "docker compose -f docker-compose.prod.yml --env-file .env up -d --build --force-recreate",
               "docker compose -f docker-compose.prod.yml --env-file .env ps",
