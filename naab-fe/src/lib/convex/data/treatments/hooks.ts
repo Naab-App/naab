@@ -1,5 +1,11 @@
 import { api as convexApi } from '@/lib/convex/api';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import {
+  applyOptimisticTreatmentUpdate,
+  invalidateTreatmentConvexQueries,
+  replaceOptimisticTreatmentUpdate,
+  syncTreatmentToCache
+} from '@/lib/convex/data/treatments/optimistics';
 import { queries as treatmentQueries } from '@/lib/convex/data/treatments/queries';
 import type {
   CreateTreatmentRequest,
@@ -15,7 +21,16 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  keepPreviousData,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
+
+function refreshTreatmentQueriesInBackground(queryClient: QueryClient) {
+  void invalidateTreatmentConvexQueries(queryClient);
+}
 
 export const hooks = {
   useGetTreatment: (treatmentId: string, options?: TreatmentsQueryOptions) => {
@@ -109,15 +124,42 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const updateTreatment = useConvexMutation(convexApi.treatments.update);
 
     return useConvexMutationRequest({
-      mutation: ({ treatmentId, body }) =>
-        updateTreatment({
+      mutation: async ({ treatmentId, body }) => {
+        const optimisticTreatment = applyOptimisticTreatmentUpdate(
+          queryClient,
           treatmentId,
-          ...body
-        }),
-      ...options
+          body
+        );
+
+        try {
+          const data = await updateTreatment({
+            treatmentId,
+            ...body
+          });
+          replaceOptimisticTreatmentUpdate(
+            queryClient,
+            optimisticTreatment,
+            data
+          );
+
+          return data;
+        } catch (error) {
+          optimisticTreatment.rollback();
+          refreshTreatmentQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncTreatmentToCache(queryClient, data);
+        refreshTreatmentQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   }
 };

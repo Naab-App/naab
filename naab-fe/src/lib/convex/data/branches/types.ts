@@ -27,9 +27,6 @@ export type UpdateBranchRequest = Omit<
 export type UpdateBranchResponse = FunctionReturnType<
   typeof api.branches.update
 >;
-export type DeleteBranchResponse = FunctionReturnType<
-  typeof api.branches.remove
->;
 
 export type GetBranchesQueryParams = UnbrandConvexIds<
   FunctionArgs<typeof api.branches.listPage>

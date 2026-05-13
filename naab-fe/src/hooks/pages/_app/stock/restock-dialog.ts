@@ -200,7 +200,10 @@ export function useRestockDialog() {
     void bulkRestock
       .mutateAsync({
         ...(isAllBranchesSelected
-          ? { allBranches: true }
+          ? {
+              allBranches: true,
+              branchIds: branches.map((branch) => branch.id)
+            }
           : { branchId: selectedBranchId }),
         items: restockItems,
         notes: notes || undefined,

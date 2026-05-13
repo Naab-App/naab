@@ -14,19 +14,26 @@ import {
   updatePaginatedMetaTotal
 } from '@/lib/convex/cache-updates';
 import type { CurrentUser } from '@/lib/convex/data/auth';
+import { queries as reportQueries } from '@/lib/convex/data/reports/queries';
 import type {
+  CancelExportJobRequest,
   CreateExportJobRequest,
   CreateExportJobResponse,
   ExportJobListResponse,
   ExportJobResponse,
   GetExportJobsQueryParams
 } from '@/lib/convex/data/reports/types';
+import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
 const EXPORT_LIST_QUERY_NAME = getFunctionName(convexApi.exports.list);
 const OPTIMISTIC_EXPORT_JOB_ID_PREFIX = 'optimistic-export-job:';
 const DEFAULT_EXPORT_LIST_LIMIT = 50;
+const CANCELLABLE_EXPORT_JOB_STATUSES = new Set<ExportJobResponse['status']>([
+  'pending',
+  'processing'
+]);
 
 export interface OptimisticExportJobSnapshot {
   optimisticExportJob: ExportJobResponse | null;
@@ -297,10 +304,78 @@ function replaceExportJobInList(
   return upsertExportJobInList(withoutOptimisticExportJob, exportJob, args);
 }
 
+function getExportJobDetailQueryKey(exportJobId: string) {
+  return isLikelyConvexDocumentId(exportJobId)
+    ? reportQueries.detail(exportJobId).queryKey
+    : null;
+}
+
+function getCachedExportJobFromLists(
+  queryClient: QueryClient,
+  exportJobId: string
+): ExportJobResponse | null {
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(query.queryKey, EXPORT_LIST_QUERY_NAME)
+  });
+
+  for (const query of queries) {
+    const previous = queryClient.getQueryData<ExportJobListResponse>(
+      query.queryKey
+    );
+    const exportJob = previous?.data.find((item) => item.id === exportJobId);
+
+    if (exportJob) {
+      return exportJob;
+    }
+  }
+
+  return null;
+}
+
+function getCachedExportJob(
+  queryClient: QueryClient,
+  exportJobId: string
+): ExportJobResponse | null {
+  const detailQueryKey = getExportJobDetailQueryKey(exportJobId);
+  if (detailQueryKey) {
+    const detail = queryClient.getQueryData<ExportJobResponse>(detailQueryKey);
+    if (detail?.id === exportJobId) {
+      return detail;
+    }
+  }
+
+  return getCachedExportJobFromLists(queryClient, exportJobId);
+}
+
+function buildOptimisticCancelledExportJob(
+  exportJob: ExportJobResponse
+): ExportJobResponse {
+  const nowIso = new Date().toISOString();
+
+  return {
+    ...exportJob,
+    status: 'cancelled',
+    finishedAt: exportJob.finishedAt ?? nowIso,
+    updatedAt: nowIso
+  };
+}
+
 export function syncExportJobToCache(
   queryClient: QueryClient,
-  exportJob: ExportJobResponse
+  exportJob: ExportJobResponse,
+  rollbacks?: OptimisticCacheRollback[]
 ): void {
+  const detailQueryKey = getExportJobDetailQueryKey(exportJob.id);
+  if (detailQueryKey) {
+    setQueryDataWithOptionalOptimisticRollback<ExportJobResponse>(
+      queryClient,
+      detailQueryKey,
+      () => exportJob,
+      rollbacks
+    );
+  }
+
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
       isConvexQueryKeyForFunctionName(query.queryKey, EXPORT_LIST_QUERY_NAME)
@@ -312,14 +387,16 @@ export function syncExportJobToCache(
       continue;
     }
 
-    queryClient.setQueryData<ExportJobListResponse>(
+    setQueryDataWithOptionalOptimisticRollback<ExportJobListResponse>(
+      queryClient,
       query.queryKey,
       (previous) =>
         upsertExportJobInList(
           previous,
           exportJob,
           args as GetExportJobsQueryParams
-        )
+        ),
+      rollbacks
     );
   }
 }
@@ -403,4 +480,30 @@ export function replaceOptimisticExportJobCreate(
         )
     );
   }
+}
+
+export function applyOptimisticExportJobCancel(
+  queryClient: QueryClient,
+  body: CancelExportJobRequest
+): OptimisticExportJobSnapshot {
+  const cachedExportJob = getCachedExportJob(queryClient, body.exportJobId);
+  if (
+    !cachedExportJob ||
+    !CANCELLABLE_EXPORT_JOB_STATUSES.has(cachedExportJob.status)
+  ) {
+    return createNoopSnapshot();
+  }
+
+  const optimisticExportJob =
+    buildOptimisticCancelledExportJob(cachedExportJob);
+  const rollbacks: OptimisticCacheRollback[] = [];
+  syncExportJobToCache(queryClient, optimisticExportJob, rollbacks);
+
+  return {
+    optimisticExportJob,
+    rollback:
+      rollbacks.length > 0
+        ? createOptimisticCacheRollback(queryClient, rollbacks)
+        : () => undefined
+  };
 }

@@ -66,6 +66,9 @@ export type BulkRestockItem = UnbrandConvexIds<
 export type BulkRestockRequest = UnbrandConvexIds<
   FunctionArgs<typeof api.stockItems.bulkRestockForActiveClinic>
 >;
+export type BulkRestockOptimisticRequest = BulkRestockRequest & {
+  branchIds?: string[] | null;
+};
 export type BulkRestockResponse = FunctionReturnType<
   typeof api.stockItems.bulkRestockForActiveClinic
 >;

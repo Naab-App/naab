@@ -9,7 +9,6 @@ import type {
   BranchesQueryOptions,
   CreateBranchRequest,
   CreateBranchResponse,
-  DeleteBranchResponse,
   GetBranchCollectionQueryParams,
   GetBranchesQueryParams,
   UpdateBranchRequest,
@@ -111,17 +110,6 @@ export const hooks = {
         syncBranchToCache(queryClient, data);
         await options?.onSuccess?.(data, variables, context);
       }
-    });
-  },
-
-  useDeleteBranch: (
-    options?: MutationCallbacks<DeleteBranchResponse, string, void>
-  ) => {
-    const deleteBranch = useConvexMutation(convexApi.branches.remove);
-
-    return useConvexMutationRequest({
-      mutation: (branchId: string) => deleteBranch({ branchId }),
-      ...options
     });
   }
 };

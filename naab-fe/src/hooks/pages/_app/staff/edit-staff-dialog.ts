@@ -132,7 +132,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
       try {
         await updateMemberRole.mutateAsync({
           memberId: selectedStaff.memberId,
-          body: { roleId: roleDoc._id }
+          body: { roleId: roleDoc._id, roleName: roleDoc.name }
         });
         toast.success(t('staff.editStaffDialog.updateSuccess'));
       } catch (error) {
@@ -182,7 +182,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
         if (roleDoc) {
           await updateMemberRole.mutateAsync({
             memberId: selectedStaff.memberId,
-            body: { roleId: roleDoc._id }
+            body: { roleId: roleDoc._id, roleName: roleDoc.name }
           });
         }
       }

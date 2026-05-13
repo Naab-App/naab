@@ -15,6 +15,11 @@ export type StaffContextResponse = FunctionReturnType<
 export type InviteStaffMemberRequest = UnbrandConvexIds<
   FunctionArgs<typeof api.clinicMembers.invite>
 >;
+export type InviteStaffMemberOptimisticRequest = InviteStaffMemberRequest & {
+  roleName?: string | null;
+  userName?: string | null;
+  userImage?: string | null;
+};
 export type InviteStaffMemberResponse = FunctionReturnType<
   typeof api.clinicMembers.invite
 >;
@@ -23,6 +28,9 @@ export type UpdateStaffRoleRequest = Omit<
   UnbrandConvexIds<FunctionArgs<typeof api.clinicMembers.updateRole>>,
   'memberId'
 >;
+export type UpdateStaffRoleOptimisticRequest = UpdateStaffRoleRequest & {
+  roleName?: string | null;
+};
 export type UpdateStaffRoleResponse = FunctionReturnType<
   typeof api.clinicMembers.updateRole
 >;

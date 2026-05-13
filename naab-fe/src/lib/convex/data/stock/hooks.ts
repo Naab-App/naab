@@ -10,6 +10,7 @@ import {
   applyOptimisticBranchStockUpdate,
   applyOptimisticBulkRestock,
   applyOptimisticStockItemCreate,
+  applyOptimisticStockItemDelete,
   applyOptimisticStockItemUpdate,
   replaceOptimisticStockItemCreate,
   replaceOptimisticStockItemUpdate
@@ -18,6 +19,7 @@ import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
 import type {
   AddBranchStockRequest,
   AddBranchStockResponse,
+  BulkRestockOptimisticRequest,
   BulkRestockRequest,
   BulkRestockResponse,
   CreateStockItemRequest,
@@ -237,7 +239,21 @@ export const hooks = {
     );
 
     return useConvexMutationRequest({
-      mutation: (stockItemId: string) => deleteStockItem({ stockItemId }),
+      mutation: async (stockItemId: string) => {
+        const optimisticStockItem = applyOptimisticStockItemDelete(
+          queryClient,
+          stockItemId
+        );
+
+        try {
+          return await deleteStockItem({ stockItemId });
+        } catch (error) {
+          optimisticStockItem.rollback();
+          refreshStockQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
         removeStockItemFromCache(queryClient, data.stockItemId);
@@ -332,7 +348,11 @@ export const hooks = {
   },
 
   useBulkRestock: (
-    options?: MutationCallbacks<BulkRestockResponse, BulkRestockRequest, void>
+    options?: MutationCallbacks<
+      BulkRestockResponse,
+      BulkRestockOptimisticRequest,
+      void
+    >
   ) => {
     const queryClient = useQueryClient();
     const bulkRestock = useConvexMutation(
@@ -340,11 +360,12 @@ export const hooks = {
     );
 
     return useConvexMutationRequest({
-      mutation: async (body: BulkRestockRequest) => {
+      mutation: async (body: BulkRestockOptimisticRequest) => {
         const optimisticStock = applyOptimisticBulkRestock(queryClient, body);
+        const { branchIds: _branchIds, ...mutationBody } = body;
 
         try {
-          return await bulkRestock(body);
+          return await bulkRestock(mutationBody as BulkRestockRequest);
         } catch (error) {
           optimisticStock.rollback();
           refreshStockQueriesInBackground(queryClient);

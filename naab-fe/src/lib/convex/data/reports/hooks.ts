@@ -4,6 +4,7 @@ import { auth as authHooks } from '@/lib/convex/data/auth';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
+  applyOptimisticExportJobCancel,
   applyOptimisticExportJobCreate,
   replaceOptimisticExportJobCreate,
   syncExportJobToCache
@@ -157,11 +158,31 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const cancelExportJob = useConvexMutation(convexApi.exports.cancel);
 
     return useConvexMutationRequest({
-      mutation: (body: CancelExportJobRequest) => cancelExportJob(body),
-      ...options
+      mutation: async (body: CancelExportJobRequest) => {
+        const optimisticExportJob = applyOptimisticExportJobCancel(
+          queryClient,
+          body
+        );
+
+        try {
+          return await cancelExportJob(body);
+        } catch (error) {
+          optimisticExportJob.rollback();
+          refreshExportQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncExportJobToCache(queryClient, data);
+        refreshExportQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   }
 };

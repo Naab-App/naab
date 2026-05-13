@@ -19,7 +19,7 @@ import {
 import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
 import type {
   AddBranchStockRequest,
-  BulkRestockRequest,
+  BulkRestockOptimisticRequest,
   CreateStockItemRequest,
   CreateStockItemResponse,
   GetStockItemsQueryParams,
@@ -317,6 +317,54 @@ function removeStockItemFromList(
   };
 }
 
+function removeStockItemFromDashboardOverview(
+  previous: DashboardStockOverview | undefined,
+  stockItemId: string,
+  args: Record<string, unknown>
+): DashboardStockOverview | undefined {
+  if (!previous) {
+    return previous;
+  }
+
+  const scopedBranchId =
+    typeof args.branchId === 'string' ? args.branchId : null;
+  const matchingCriticalItems = previous.criticalItems.filter(
+    (item) =>
+      item.stockItemId === stockItemId &&
+      (!scopedBranchId || item.branchId === scopedBranchId)
+  );
+  const branchCount = scopedBranchId ? 1 : previous.branches.length;
+  if (branchCount <= 0 && matchingCriticalItems.length === 0) {
+    return previous;
+  }
+
+  const lowStockCount = matchingCriticalItems.filter(
+    (item) => item.status === 'low_stock'
+  ).length;
+  const outOfStockCount = matchingCriticalItems.filter(
+    (item) => item.status === 'out_of_stock'
+  ).length;
+  const availableCount = Math.max(
+    0,
+    branchCount - lowStockCount - outOfStockCount
+  );
+
+  return {
+    ...previous,
+    counts: {
+      total: Math.max(0, previous.counts.total - branchCount),
+      available: Math.max(0, previous.counts.available - availableCount),
+      lowStock: Math.max(0, previous.counts.lowStock - lowStockCount),
+      outOfStock: Math.max(0, previous.counts.outOfStock - outOfStockCount)
+    },
+    criticalItems: previous.criticalItems.filter(
+      (item) =>
+        item.stockItemId !== stockItemId ||
+        (scopedBranchId !== null && item.branchId !== scopedBranchId)
+    )
+  };
+}
+
 function replaceStockItemInList(
   previous: StockItemListResponse | undefined,
   optimisticStockItemId: string,
@@ -392,6 +440,62 @@ function syncStockItemToCache(
       queryClient,
       query.queryKey,
       updater,
+      rollbacks
+    );
+  }
+}
+
+function removeStockItemFromCacheWithRollback(
+  queryClient: QueryClient,
+  stockItemId: string,
+  rollbacks: OptimisticCacheRollback[]
+): void {
+  const detailQueryKey = getStockDetailQueryKey(stockItemId);
+  if (detailQueryKey) {
+    setQueryDataWithOptionalOptimisticRollback<StockItemResponse | undefined>(
+      queryClient,
+      detailQueryKey,
+      () => undefined,
+      rollbacks
+    );
+  }
+
+  const branchStocksQueryKey = getBranchStocksQueryKey(stockItemId);
+  if (branchStocksQueryKey) {
+    setQueryDataWithOptionalOptimisticRollback<
+      { data: BranchStock[] } | undefined
+    >(queryClient, branchStocksQueryKey, () => undefined, rollbacks);
+  }
+
+  const stockListQueries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(query.queryKey, STOCK_LIST_QUERY_NAME)
+  });
+
+  for (const query of stockListQueries) {
+    setQueryDataWithOptionalOptimisticRollback<StockItemListResponse>(
+      queryClient,
+      query.queryKey,
+      (previous) => removeStockItemFromList(previous, stockItemId),
+      rollbacks
+    );
+  }
+
+  const overviewQueries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(
+        query.queryKey,
+        DASHBOARD_STOCK_OVERVIEW_QUERY_NAME
+      )
+  });
+
+  for (const query of overviewQueries) {
+    const args = getConvexQueryArgs(query.queryKey) ?? {};
+    setQueryDataWithOptionalOptimisticRollback<DashboardStockOverview>(
+      queryClient,
+      query.queryKey,
+      (previous) =>
+        removeStockItemFromDashboardOverview(previous, stockItemId, args),
       rollbacks
     );
   }
@@ -478,6 +582,105 @@ function getBranchName(queryClient: QueryClient, branchId: string): string {
   }
 
   return '';
+}
+
+function addBranchIdsFromCachedValue(
+  value: unknown,
+  branchIds: Set<string>
+): void {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      addBranchIdsFromCachedValue(item, branchIds);
+    }
+
+    return;
+  }
+
+  if (!isRecord(value)) {
+    return;
+  }
+
+  if (typeof value.branchId === 'string') {
+    branchIds.add(value.branchId);
+  }
+
+  if (Array.isArray(value.branchStocks)) {
+    addBranchIdsFromCachedValue(value.branchStocks, branchIds);
+  }
+
+  if (Array.isArray(value.data)) {
+    addBranchIdsFromCachedValue(value.data, branchIds);
+  }
+}
+
+function addDashboardOverviewBranchIds(
+  queryClient: QueryClient,
+  branchIds: Set<string>
+): void {
+  const overviewQueries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(
+        query.queryKey,
+        DASHBOARD_STOCK_OVERVIEW_QUERY_NAME
+      )
+  });
+
+  for (const query of overviewQueries) {
+    const value = query.state.data;
+    if (!isRecord(value) || !Array.isArray(value.branches)) {
+      continue;
+    }
+
+    for (const branch of value.branches) {
+      if (isRecord(branch) && typeof branch.id === 'string') {
+        branchIds.add(branch.id);
+      }
+    }
+  }
+}
+
+function addStockItemBranchIds(
+  queryClient: QueryClient,
+  stockItemIds: string[],
+  branchIds: Set<string>
+): void {
+  for (const stockItemId of stockItemIds) {
+    const stockItem = getCachedStockItem(queryClient, stockItemId);
+    addBranchIdsFromCachedValue(stockItem, branchIds);
+
+    const branchStocksQueryKey = getBranchStocksQueryKey(stockItemId);
+    if (!branchStocksQueryKey) {
+      continue;
+    }
+
+    addBranchIdsFromCachedValue(
+      queryClient.getQueryData(branchStocksQueryKey),
+      branchIds
+    );
+  }
+}
+
+function getBulkRestockTargetBranchIds(
+  queryClient: QueryClient,
+  body: BulkRestockOptimisticRequest
+): string[] {
+  if (!body.allBranches) {
+    return body.branchId ? [body.branchId] : [];
+  }
+
+  if (body.branchIds?.length) {
+    return [...new Set(body.branchIds.filter((branchId) => !!branchId))];
+  }
+
+  const branchIds = new Set<string>();
+  addDashboardOverviewBranchIds(queryClient, branchIds);
+  addStockItemBranchIds(
+    queryClient,
+    body.items.map((item) => item.stockItemId),
+    branchIds
+  );
+
+  return [...branchIds];
 }
 
 function buildOptimisticBranchStocks(
@@ -1303,6 +1506,19 @@ export function replaceOptimisticStockItemUpdate(
   syncStockItemToCache(queryClient, data);
 }
 
+export function applyOptimisticStockItemDelete(
+  queryClient: QueryClient,
+  stockItemId: string
+): OptimisticStockQuantitySnapshot {
+  const rollbacks: OptimisticCacheRollback[] = [];
+
+  removeStockItemFromCacheWithRollback(queryClient, stockItemId, rollbacks);
+
+  return rollbacks.length > 0
+    ? { rollback: createOptimisticCacheRollback(queryClient, rollbacks) }
+    : createNoopQuantitySnapshot();
+}
+
 export function applyOptimisticBranchStockAdd(
   queryClient: QueryClient,
   stockItemId: string,
@@ -1348,9 +1564,10 @@ export function applyOptimisticBranchStockUpdate(
 
 export function applyOptimisticBulkRestock(
   queryClient: QueryClient,
-  body: BulkRestockRequest
+  body: BulkRestockOptimisticRequest
 ): OptimisticStockQuantitySnapshot {
-  if (body.allBranches || !body.branchId) {
+  const targetBranchIds = getBulkRestockTargetBranchIds(queryClient, body);
+  if (targetBranchIds.length === 0) {
     return createNoopQuantitySnapshot();
   }
 
@@ -1361,16 +1578,17 @@ export function applyOptimisticBulkRestock(
       continue;
     }
 
-    const previousQuantity =
-      getCachedBranchQuantity(queryClient, item.stockItemId, body.branchId) ??
-      0;
-    applyBranchQuantityChange(
-      queryClient,
-      item.stockItemId,
-      body.branchId,
-      previousQuantity + item.quantity,
-      rollbacks
-    );
+    for (const branchId of targetBranchIds) {
+      const previousQuantity =
+        getCachedBranchQuantity(queryClient, item.stockItemId, branchId) ?? 0;
+      applyBranchQuantityChange(
+        queryClient,
+        item.stockItemId,
+        branchId,
+        previousQuantity + item.quantity,
+        rollbacks
+      );
+    }
   }
 
   return rollbacks.length > 0

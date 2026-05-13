@@ -164,9 +164,11 @@ export function useInviteMemberDialog() {
 
     try {
       setIsMutating(true);
+      const role = invitableRoles.find((item) => item.id === values.roleId);
       await inviteMember.mutateAsync({
         email: values.email.trim(),
-        roleId: values.roleId
+        roleId: values.roleId,
+        roleName: role?.name ?? null
       });
 
       setIsSuccessClosing(true);
