@@ -1,0 +1,1113 @@
+---
+description: "Use when creating or modifying frontend API layers in src/lib/convex/data with Convex + TanStack Query."
+globs: ["src/lib/convex/data/**/*.ts"]
+alwaysApply: false
+---
+
+# DMS Frontend - API Layer Rules
+
+> You are building the frontend API layer for a feature. The canonical source of truth is `src/lib/convex/data/patients`. Before creating or changing any API layer, read the patients API files and mirror their structure, naming, typing, and hook behavior.
+
+---
+
+## 1. Core Principle
+
+The API layer is the only place where frontend feature code connects Convex to TanStack Query.
+
+Feature hooks, page hooks, route components, and UI components must consume API hooks from `src/lib/convex/data/<feature>`. They must not call Convex functions directly, hand-build TanStack Query keys, or duplicate server request/response types.
+
+### 1.1 Canonical Pattern
+
+Use this folder as the only template:
+
+```txt
+src/lib/convex/data/patients/
+|-- hooks.ts
+|-- index.ts
+|-- queries.ts
+`-- types.ts
+```
+
+Every new feature API layer must follow the same shape unless the user explicitly asks for something different.
+
+### 1.2 What This Layer Owns
+
+The API layer owns:
+
+1. Request and response types derived from Convex.
+2. Query option builders created with Convex query helpers.
+3. TanStack Query hooks that wrap those query option builders.
+4. Convex mutation hooks wrapped with `useConvexMutationRequest`.
+5. Barrel exports for the feature API module.
+
+The API layer does not own:
+
+1. UI state.
+2. Page-specific business logic.
+3. Toast text or translations.
+4. Permission checks.
+5. Form validation schemas.
+6. Component props.
+7. Manual cache key construction unless the patients pattern changes.
+
+---
+
+## 2. Folder Structure
+
+### 2.1 Required Location
+
+Create one folder per frontend feature:
+
+```txt
+src/lib/convex/data/<feature>/
+```
+
+Use the plural, kebab-case feature name when the domain is plural in the UI.
+
+Examples:
+
+```txt
+src/lib/convex/data/patients/
+src/lib/convex/data/dentists/
+src/lib/convex/data/appointments/
+```
+
+### 2.2 Required Files
+
+Each feature API folder must contain exactly these core files:
+
+```txt
+hooks.ts
+queries.ts
+types.ts
+index.ts
+```
+
+Add extra files only when the feature genuinely becomes too large and there is already a clear local pattern for doing so. Do not create extra abstraction files by default.
+
+### 2.3 File Responsibilities
+
+| File | Responsibility |
+| --- | --- |
+| `types.ts` | Derive request, response, item, params, sort, and options types from Convex APIs. |
+| `queries.ts` | Create reusable TanStack Query option builders with `makeConvexQuery` and `makeConvexIdQuery`. |
+| `hooks.ts` | Expose feature API hooks using `useQuery`, `useConvexMutation`, and `useConvexMutationRequest`. |
+| `index.ts` | Re-export `hooks`, `queries`, and `types`. |
+
+---
+
+## 3. Type Rules
+
+### 3.1 Derive Types From Convex
+
+Never manually recreate backend request or response shapes. Always derive them from the generated Convex API.
+
+Required imports:
+
+```ts
+import type { api } from '@/lib/convex/convex-server-api';
+import type { UnbrandConvexIds } from '@/lib/convex/unbrand-convex-ids';
+import type { FunctionArgs, FunctionReturnType } from 'convex/server';
+```
+
+Response types must use `FunctionReturnType`:
+
+```ts
+export type PatientResponse = FunctionReturnType<typeof api.patients.get>;
+export type PatientListResponse = FunctionReturnType<typeof api.patients.list>;
+```
+
+Request and query parameter types must use `FunctionArgs` and `UnbrandConvexIds`:
+
+```ts
+export type CreatePatientRequest = UnbrandConvexIds<
+  FunctionArgs<typeof api.patients.create>
+>;
+```
+
+### 3.2 Why `UnbrandConvexIds` Is Required
+
+Convex server args may contain branded Convex IDs. Frontend code should work with normal string IDs, so request and query-param types must unbrand Convex IDs.
+
+Use `UnbrandConvexIds` for:
+
+1. Create request types.
+2. Update request types.
+3. List query params.
+4. Summary query params.
+5. Any frontend-facing variables passed into API hooks.
+
+Do not use `UnbrandConvexIds` on response types unless the patients pattern changes.
+
+### 3.3 Naming Types
+
+Use feature-prefixed names. The prefix should be the singular domain name for entity types and action names.
+
+```ts
+export type PatientResponse = FunctionReturnType<typeof api.patients.get>;
+export type PatientListResponse = FunctionReturnType<typeof api.patients.list>;
+export type PatientSummaryListResponse = FunctionReturnType<
+  typeof api.patients.getSummary
+>;
+```
+
+Use these suffixes consistently:
+
+| Suffix | Meaning |
+| --- | --- |
+| `Response` | Return value from a single Convex query or mutation. |
+| `ListResponse` | Return value from list-style Convex queries. |
+| `Item` | One item from a list response. |
+| `Request` | Variables sent to a mutation. |
+| `QueryParams` | Variables sent to a query. |
+| `SortBy` | Valid sort key union derived from query params. |
+| `QueryOptions` | Local hook options such as `enabled`. |
+
+### 3.4 List Item Types
+
+When a Convex response contains a `data` array, derive item types from the response:
+
+```ts
+export type PatientSummaryItem = PatientSummaryListResponse['data'][number];
+```
+
+Do not duplicate the item shape manually.
+
+### 3.5 Nullable Nested Values
+
+When a nested response field may be nullable but consumers need its non-null shape, use `NonNullable`:
+
+```ts
+export type PatientFamilySummary = NonNullable<PatientResponse['family']>;
+```
+
+### 3.6 Array Item Types
+
+When a nested field is an array, derive item types using `[number]`:
+
+```ts
+export type PatientAllergyResponse = PatientResponse['allergies'][number];
+```
+
+### 3.7 Update Request Types
+
+For update mutations, omit the entity ID from the request body type. The hook should accept the ID separately.
+
+```ts
+export type UpdatePatientRequest = Omit<
+  UnbrandConvexIds<FunctionArgs<typeof api.patients.update>>,
+  'patientId'
+>;
+```
+
+The matching hook variable type should be:
+
+```ts
+{ patientId: string; body: UpdatePatientRequest }
+```
+
+### 3.8 Query Params
+
+List and summary query params must be derived from Convex args:
+
+```ts
+export type GetPatientsQueryParams = UnbrandConvexIds<
+  FunctionArgs<typeof api.patients.list>
+>;
+
+export type GetPatientsSummaryQueryParams = UnbrandConvexIds<
+  FunctionArgs<typeof api.patients.getSummary>
+>;
+```
+
+### 3.9 Sort Types
+
+If a query supports sorting, derive the sort type from the query params:
+
+```ts
+export type PatientSortBy = NonNullable<GetPatientsQueryParams['sortBy']>;
+```
+
+Do not create a manual string union when Convex already defines the valid values.
+
+### 3.10 Client-Only Fields
+
+Only add client-only fields to a query type when they are truly not sent to Convex. Mark them clearly with a comment.
+
+```ts
+export type GetToothHistoryQueryParams = UnbrandConvexIds<
+  FunctionArgs<typeof api.visits.getToothHistoryByPatient>
+> & {
+  /** Client-side filter; not sent to Convex. */
+  toothNumber?: number;
+};
+```
+
+If a field is sent to Convex, it must come from `FunctionArgs`.
+
+### 3.11 Query Options
+
+Every feature should define a local options interface when query hooks need an enabled flag:
+
+```ts
+export interface PatientsQueryOptions {
+  enabled?: boolean;
+}
+```
+
+Keep this options type small. Do not add page-specific concerns to it.
+
+---
+
+## 4. Query Builder Rules
+
+### 4.1 Required Imports
+
+`queries.ts` must import the runtime Convex API and the shared query helpers:
+
+```ts
+import { api as convexApi } from '@/lib/convex/api';
+import {
+  makeConvexIdQuery,
+  makeConvexQuery
+} from '@/lib/convex/convex-query-options';
+```
+
+Use `convexApi` for runtime query builders. Use the type-only `api` from `convex-server-api` only in `types.ts`.
+
+### 4.2 Export One `queries` Object
+
+All query builders for a feature must live in one exported object:
+
+```ts
+export const queries = {
+  list: makeConvexQuery(convexApi.patients.list, {
+    ids: patientListIds
+  }),
+
+  summary: makeConvexQuery(convexApi.patients.getSummary, {
+    ids: patientSummaryIds
+  }),
+
+  detail: makeConvexIdQuery(convexApi.patients.get, 'patientId', 'patients')
+};
+```
+
+Keep names short and domain-neutral:
+
+| Query name | Use for |
+| --- | --- |
+| `list` | Paginated or filtered list endpoint. |
+| `summary` | Lightweight summary list endpoint. |
+| `detail` | Single entity lookup by ID. |
+| Domain noun | Related resource lookup, such as `dentists`. |
+
+### 4.3 ID Mapping
+
+When query params contain Convex IDs, define an ID map above the `queries` object and mark it `as const`.
+
+```ts
+const patientListIds = {
+  clinicId: 'clinics',
+  familyId: 'families',
+  primaryDentistId: 'dentists'
+} as const;
+```
+
+Rules:
+
+1. Include only fields that are Convex IDs.
+2. The key must match the frontend query param field.
+3. The value must be the Convex table name.
+4. Keep each map close to the query that uses it.
+5. Use a separate map per endpoint when the ID fields differ.
+
+### 4.4 List Queries
+
+Use `makeConvexQuery` for list, summary, search, and other param-object queries.
+
+```ts
+list: makeConvexQuery(convexApi.patients.list, {
+  ids: patientListIds
+})
+```
+
+If the query has no Convex ID params, call the same helper without inventing another pattern.
+
+### 4.5 Single-ID Queries
+
+Use `makeConvexIdQuery` when a query is driven by one entity ID.
+
+```ts
+detail: makeConvexIdQuery(convexApi.patients.get, 'patientId', 'patients')
+```
+
+Arguments must be:
+
+1. The Convex function.
+2. The Convex arg name for the ID.
+3. The Convex table name for that ID.
+
+Do not hand-write the ID wrapping or query options.
+
+### 4.6 Related Single-ID Queries
+
+Use `makeConvexIdQuery` for related data loaded by the same entity ID.
+
+```ts
+dentists: makeConvexIdQuery(
+  convexApi.patients.getDentists,
+  'patientId',
+  'patients'
+)
+```
+
+Name the query after the related data, not after the transport detail.
+
+### 4.7 Export Args Converters
+
+After the `queries` object, export `to...RequestArgs` aliases from each query builder's `.args`.
+
+```ts
+export const toPatientListRequestArgs = queries.list.args;
+export const toPatientSummaryRequestArgs = queries.summary.args;
+export const toPatientRequestArgs = queries.detail.args;
+export const toPatientDentistsRequestArgs = queries.dentists.args;
+```
+
+Rules:
+
+1. Export one converter per query builder.
+2. Use `to<Domain><QueryName>RequestArgs`.
+3. Point directly to `queries.<name>.args`.
+4. Do not wrap `.args` in another function unless the patients pattern changes.
+
+These converters are the correct way to prepare frontend params for Convex outside the hook.
+
+---
+
+## 5. Hook Rules
+
+### 5.1 Required Imports
+
+`hooks.ts` must follow the patients import pattern:
+
+```ts
+import { api as convexApi } from '@/lib/convex/api';
+import { useMutation as useConvexMutation } from '@/lib/convex/convex-react-bindings';
+import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
+import { useConvexMutationRequest } from '@/lib/convex/use-convex-mutation-request';
+import { useQuery } from '@tanstack/react-query';
+```
+
+For a new feature, alias the imported queries object:
+
+```ts
+import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
+```
+
+### 5.2 Export One `hooks` Object
+
+All API hooks for a feature must live in one exported object:
+
+```ts
+export const hooks = {
+  useGetPatient: (...) => {},
+  useGetPatients: (...) => {},
+  useCreatePatient: (...) => {}
+};
+```
+
+At the end of the file, export a feature alias:
+
+```ts
+export const patients = hooks;
+```
+
+For other features, use the plural feature name:
+
+```ts
+export const dentists = hooks;
+export const appointments = hooks;
+```
+
+### 5.3 Query Hook Names
+
+Use `useGet...` names:
+
+| Hook | Use for |
+| --- | --- |
+| `useGetPatient` | Single entity detail. |
+| `useGetPatients` | List query. |
+| `useGetPatientsSummary` | Summary query. |
+| `useGetPatientDentists` | Related data query. |
+
+Use singular for a single entity and plural for lists.
+
+### 5.4 Mutation Hook Names
+
+Use action names that match the Convex mutation:
+
+```ts
+useCreatePatient
+useUpdatePatient
+useDeletePatient
+useRestorePatient
+useRegenerateLink
+```
+
+Prefer the domain name in the hook when the action is generic:
+
+```ts
+useCreatePatient
+useUpdatePatient
+useDeletePatient
+```
+
+It is acceptable to omit the domain when the action is already feature-specific in context:
+
+```ts
+useRegenerateLink
+```
+
+### 5.5 List Query Hooks
+
+List query hooks must:
+
+1. Accept optional params.
+2. Accept optional feature query options.
+3. Use `useQuery`.
+4. Spread the query builder result into `useQuery`.
+5. Override `isPending` so disabled queries are not pending.
+
+Pattern:
+
+```ts
+useGetPatients: (
+  params?: GetPatientsQueryParams,
+  options?: PatientsQueryOptions
+) => {
+  const query = useQuery({
+    ...patientQueries.list(params, options?.enabled)
+  });
+
+  return {
+    ...query,
+    isPending: (options?.enabled ?? true) && query.isPending
+  };
+};
+```
+
+Do not call `useQuery` with a hand-written `queryKey` or `queryFn` when a `queries` builder exists.
+
+### 5.6 Single-ID Query Hooks
+
+Single-ID query hooks must compute `isEnabled` from the ID and options before calling `useQuery`.
+
+Pattern:
+
+```ts
+useGetPatient: (patientId: string, options?: PatientsQueryOptions) => {
+  const isEnabled = !!patientId && (options?.enabled ?? true);
+  const query = useQuery({
+    ...patientQueries.detail(patientId, isEnabled)
+  });
+
+  return {
+    ...query,
+    isPending: isEnabled && query.isPending
+  };
+};
+```
+
+Rules:
+
+1. The hook must not query when the ID is empty.
+2. `enabled: false` must disable the query even when the ID exists.
+3. Returned `isPending` must be false when the query is disabled.
+4. Use the query builder's enabled argument instead of adding TanStack options manually.
+
+### 5.7 Related Data Query Hooks
+
+Related data query hooks follow the same single-ID pattern:
+
+```ts
+useGetPatientDentists: (
+  patientId: string,
+  options?: PatientsQueryOptions
+) => {
+  const isEnabled = !!patientId && (options?.enabled ?? true);
+  const query = useQuery({
+    ...patientQueries.dentists(patientId, isEnabled)
+  });
+
+  return {
+    ...query,
+    isPending: isEnabled && query.isPending
+  };
+};
+```
+
+### 5.8 Create Mutation Hooks
+
+Create mutation hooks must:
+
+1. Accept optional `MutationCallbacks<Response, Request, void>`.
+2. Create the Convex mutation with `useConvexMutation`.
+3. Wrap it with `useConvexMutationRequest`.
+4. Pass the request body directly.
+
+Pattern:
+
+```ts
+useCreatePatient: (
+  options?: MutationCallbacks<
+    CreatePatientResponse,
+    CreatePatientRequest,
+    void
+  >
+) => {
+  const createPatient = useConvexMutation(convexApi.patients.create);
+
+  return useConvexMutationRequest({
+    mutation: (body: CreatePatientRequest) => createPatient(body),
+    ...options
+  });
+};
+```
+
+### 5.9 Update Mutation Hooks
+
+Update mutation hooks must accept the entity ID separately from the body.
+
+Pattern:
+
+```ts
+useUpdatePatient: (
+  options?: MutationCallbacks<
+    UpdatePatientResponse,
+    { patientId: string; body: UpdatePatientRequest },
+    void
+  >
+) => {
+  const updatePatient = useConvexMutation(convexApi.patients.update);
+
+  return useConvexMutationRequest({
+    mutation: ({ patientId, body }) =>
+      updatePatient({
+        patientId,
+        ...body
+      }),
+    ...options
+  });
+};
+```
+
+Rules:
+
+1. Do not include the ID inside `Update...Request`.
+2. Use `{ entityId: string; body: Update...Request }` as the mutation variables shape.
+3. Merge the ID and body only inside the mutation function.
+
+### 5.10 Delete Mutation Hooks
+
+Delete mutation hooks must return `void` when the Convex mutation result is not needed.
+
+Pattern:
+
+```ts
+useDeletePatient: (options?: MutationCallbacks<void, string, void>) => {
+  const deletePatient = useConvexMutation(convexApi.patients.remove);
+
+  return useConvexMutationRequest({
+    mutation: async (patientId: string) => {
+      await deletePatient({ patientId });
+    },
+    ...options
+  });
+};
+```
+
+Rules:
+
+1. Accept the entity ID as a string.
+2. Call the Convex mutation with an object containing the expected ID arg.
+3. `await` the mutation inside an async function when returning `void`.
+
+### 5.11 Other ID Mutation Hooks
+
+For restore, regenerate, activate, archive, or similar ID-only mutations, accept the ID string directly and call Convex with the expected ID arg.
+
+```ts
+useRestorePatient: (
+  options?: MutationCallbacks<RestorePatientResponse, string, void>
+) => {
+  const restorePatient = useConvexMutation(convexApi.patients.restore);
+
+  return useConvexMutationRequest({
+    mutation: (patientId: string) => restorePatient({ patientId }),
+    ...options
+  });
+};
+```
+
+If TypeScript cannot infer the callback context type correctly, provide explicit generics to `useConvexMutationRequest`, as in the patients pattern.
+
+### 5.12 Hook Return Values
+
+Query hooks should return the TanStack Query result with only the patients-style `isPending` override.
+
+Do not reshape query data in this layer. If a page needs derived values, compute them in the page hook.
+
+Mutation hooks should return whatever `useConvexMutationRequest` returns. Do not wrap the returned mutation object in another custom object unless the patients pattern changes.
+
+---
+
+## 6. Barrel Export Rules
+
+`index.ts` must only re-export the three API files:
+
+```ts
+export * from './hooks';
+export * from './queries';
+export * from './types';
+```
+
+Do not add default exports.
+
+Consumers should import from the feature API folder when possible:
+
+```ts
+import { patients } from '@/lib/convex/data/patients';
+```
+
+---
+
+## 7. Import Rules
+
+### 7.1 Type-Only Imports
+
+Use `import type` for Convex server type helpers and feature types when the import is used only for TypeScript.
+
+Correct:
+
+```ts
+import type {
+  CreatePatientRequest,
+  CreatePatientResponse
+} from '@/lib/convex/data/patients/types';
+```
+
+### 7.2 Runtime Convex API vs Type Convex API
+
+Use these imports exactly for their roles:
+
+| Import | File | Purpose |
+| --- | --- | --- |
+| `api` from `@/lib/convex/convex-server-api` | `types.ts` | Type derivation only. |
+| `api as convexApi` from `@/lib/convex/api` | `queries.ts`, `hooks.ts` | Runtime Convex query and mutation references. |
+
+Do not swap these imports.
+
+### 7.3 No Cross-Feature Runtime Coupling
+
+A feature API layer may reference another Convex namespace when the frontend feature needs that data, but keep the frontend API module feature-centric.
+
+Example from the patients pattern:
+
+```ts
+export type ToothHistoryResponse = FunctionReturnType<
+  typeof api.visits.getToothHistoryByPatient
+>;
+```
+
+Do not create cross-feature imports between API folders just to reuse types. Derive the type from Convex in the feature that owns the frontend use case.
+
+---
+
+## 8. TanStack Query Rules
+
+### 8.1 Query Options Come From `queries.ts`
+
+All TanStack Query options for Convex queries must come from the query builders in `queries.ts`.
+
+Correct:
+
+```ts
+const query = useQuery({
+  ...patientQueries.list(params, options?.enabled)
+});
+```
+
+Wrong:
+
+```ts
+const query = useQuery({
+  queryKey: ['patients', params],
+  queryFn: () => convexQuery(...)
+});
+```
+
+### 8.2 Enabled Behavior
+
+For optional list params:
+
+```ts
+isPending: (options?.enabled ?? true) && query.isPending
+```
+
+For required ID params:
+
+```ts
+const isEnabled = !!patientId && (options?.enabled ?? true);
+isPending: isEnabled && query.isPending
+```
+
+This prevents disabled or missing-ID queries from exposing a pending state to UI code.
+
+### 8.3 No UI Defaults In API Hooks
+
+Do not add placeholder data, transformed display labels, translated strings, table columns, or UI defaults in API hooks.
+
+The API hook returns server data. Page hooks decide how to display it.
+
+### 8.4 No Manual Invalidation By Default
+
+The patients API layer does not perform manual query invalidation inside mutation hooks. Do not add invalidation logic by default.
+
+Use the callback options accepted by `useConvexMutationRequest` for caller-specific behavior.
+
+---
+
+## 9. Convex Mutation Rules
+
+### 9.1 Use `useConvexMutation`
+
+All mutation hooks must create the Convex mutation with:
+
+```ts
+const createPatient = useConvexMutation(convexApi.patients.create);
+```
+
+Do not call Convex mutations directly from page hooks or components.
+
+### 9.2 Use `useConvexMutationRequest`
+
+All mutation hooks must return `useConvexMutationRequest`.
+
+This keeps callback handling, loading state, and error behavior consistent with the patients module.
+
+### 9.3 Callback Types
+
+Use `MutationCallbacks<Response, Variables, Context>` for mutation options.
+
+Examples:
+
+```ts
+MutationCallbacks<CreatePatientResponse, CreatePatientRequest, void>
+MutationCallbacks<UpdatePatientResponse, { patientId: string; body: UpdatePatientRequest }, void>
+MutationCallbacks<void, string, void>
+```
+
+Do not use `any`. If the context is intentionally absent, use `void` or `undefined` to match the hook behavior.
+
+### 9.4 Mutation Variable Shapes
+
+Use the simplest variable shape that matches the UI call site:
+
+| Mutation kind | Variables shape |
+| --- | --- |
+| Create | `CreateFeatureRequest` |
+| Update | `{ featureId: string; body: UpdateFeatureRequest }` |
+| Delete | `string` |
+| Restore/archive/activate by ID | `string` |
+| Custom action with payload | A named request type derived from Convex args, omitting route/entity IDs when passed separately. |
+
+---
+
+## 10. Naming Rules
+
+### 10.1 Feature Folder Name
+
+Use the frontend domain name, usually plural:
+
+```txt
+patients
+dentists
+appointments
+treatment-plans
+```
+
+### 10.2 Query Builder Constants
+
+ID map constants should be named after the feature and endpoint:
+
+```ts
+const patientListIds = { ... } as const;
+const patientSummaryIds = { ... } as const;
+```
+
+Use singular feature prefix plus endpoint suffix.
+
+### 10.3 Query Builder Object Names
+
+Always export:
+
+```ts
+export const queries = { ... };
+```
+
+When importing into hooks, alias it:
+
+```ts
+import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
+```
+
+### 10.4 Hooks Object and Alias
+
+Always export:
+
+```ts
+export const hooks = { ... };
+export const patients = hooks;
+```
+
+The alias must match the folder/domain name.
+
+### 10.5 Request Args Converter Names
+
+Use this pattern:
+
+```ts
+to<Feature><Endpoint>RequestArgs
+```
+
+Examples:
+
+```ts
+toPatientListRequestArgs
+toPatientSummaryRequestArgs
+toPatientRequestArgs
+toPatientDentistsRequestArgs
+```
+
+---
+
+## 11. What Consumers Should Do
+
+Page hooks and feature hooks should import the feature API alias:
+
+```ts
+import { patients } from '@/lib/convex/data/patients';
+```
+
+Then call hooks from that alias:
+
+```ts
+const patientQuery = patients.useGetPatient(patientId);
+const createPatient = patients.useCreatePatient({
+  onSuccess: () => {
+    // caller-specific behavior
+  }
+});
+```
+
+Consumers should not import Convex runtime APIs directly.
+
+---
+
+## 12. Anti-Patterns
+
+| Do not | Do instead |
+| --- | --- |
+| Hand-write response interfaces that duplicate Convex returns. | Derive responses with `FunctionReturnType`. |
+| Hand-write request interfaces that duplicate Convex args. | Derive requests with `UnbrandConvexIds<FunctionArgs<...>>`. |
+| Use `any` for request, response, callback, or query types. | Derive exact types from Convex. |
+| Call `useQuery` with manual `queryKey` and `queryFn`. | Spread the feature query builder result. |
+| Call Convex directly from components or page hooks. | Add or use an API hook in `src/lib/convex/data/<feature>/hooks.ts`. |
+| Put toast, i18n, permissions, or UI formatting in API hooks. | Handle those in page hooks or components. |
+| Put entity ID inside `Update...Request`. | Omit it and pass `{ entityId, body }` to the hook mutation. |
+| Forget the `isPending` override. | Return `isPending` based on effective enabled state. |
+| Create default exports. | Use named exports only. |
+| Copy patterns from older API folders. | Copy `src/lib/convex/data/patients` only. |
+
+---
+
+## 13. Build Checklist
+
+Before submitting a new or modified API layer:
+
+- [ ] Read `src/lib/convex/data/patients`.
+- [ ] Created or updated `types.ts`, `queries.ts`, `hooks.ts`, and `index.ts`.
+- [ ] All request and response types are derived from Convex.
+- [ ] All frontend request/query param types use `UnbrandConvexIds` when Convex IDs may appear.
+- [ ] Update request body types omit the entity ID.
+- [ ] Query builders use `makeConvexQuery` or `makeConvexIdQuery`.
+- [ ] Convex ID param maps are declared `as const`.
+- [ ] Query args converters are exported from `queries.<name>.args`.
+- [ ] Query hooks use `useQuery` with the query builder spread.
+- [ ] ID query hooks disable themselves when the ID is empty.
+- [ ] Query hooks override `isPending` based on effective enabled state.
+- [ ] Mutation hooks use `useConvexMutation` and `useConvexMutationRequest`.
+- [ ] Mutation callback types use `MutationCallbacks`.
+- [ ] The feature exports both `hooks` and the plural feature alias.
+- [ ] `index.ts` re-exports hooks, queries, and types only.
+- [ ] No UI logic, translations, permissions, table columns, or form schemas were added to the API layer.
+- [ ] No `any` types were introduced.
+
+---
+
+## 14. Minimal Template
+
+Use this as a shape reference only. Replace names with the feature domain and always verify against `src/lib/convex/data/patients`.
+
+### `types.ts`
+
+```ts
+import type { api } from '@/lib/convex/convex-server-api';
+import type { UnbrandConvexIds } from '@/lib/convex/unbrand-convex-ids';
+import type { FunctionArgs, FunctionReturnType } from 'convex/server';
+
+export type FeatureResponse = FunctionReturnType<typeof api.features.get>;
+export type FeatureListResponse = FunctionReturnType<typeof api.features.list>;
+export type FeatureItem = FeatureListResponse['data'][number];
+
+export type CreateFeatureRequest = UnbrandConvexIds<
+  FunctionArgs<typeof api.features.create>
+>;
+export type CreateFeatureResponse = FunctionReturnType<
+  typeof api.features.create
+>;
+export type UpdateFeatureRequest = Omit<
+  UnbrandConvexIds<FunctionArgs<typeof api.features.update>>,
+  'featureId'
+>;
+export type UpdateFeatureResponse = FunctionReturnType<
+  typeof api.features.update
+>;
+
+export type GetFeaturesQueryParams = UnbrandConvexIds<
+  FunctionArgs<typeof api.features.list>
+>;
+
+export interface FeaturesQueryOptions {
+  enabled?: boolean;
+}
+```
+
+### `queries.ts`
+
+```ts
+import { api as convexApi } from '@/lib/convex/api';
+import {
+  makeConvexIdQuery,
+  makeConvexQuery
+} from '@/lib/convex/convex-query-options';
+
+const featureListIds = {
+  clinicId: 'clinics'
+} as const;
+
+export const queries = {
+  list: makeConvexQuery(convexApi.features.list, {
+    ids: featureListIds
+  }),
+
+  detail: makeConvexIdQuery(convexApi.features.get, 'featureId', 'features')
+};
+
+export const toFeatureListRequestArgs = queries.list.args;
+export const toFeatureRequestArgs = queries.detail.args;
+```
+
+### `hooks.ts`
+
+```ts
+import { api as convexApi } from '@/lib/convex/api';
+import { useMutation as useConvexMutation } from '@/lib/convex/convex-react-bindings';
+import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import { queries as featureQueries } from '@/lib/convex/data/features/queries';
+import type {
+  CreateFeatureRequest,
+  CreateFeatureResponse,
+  FeaturesQueryOptions,
+  GetFeaturesQueryParams,
+  UpdateFeatureRequest,
+  UpdateFeatureResponse
+} from '@/lib/convex/data/features/types';
+import { useConvexMutationRequest } from '@/lib/convex/use-convex-mutation-request';
+import { useQuery } from '@tanstack/react-query';
+
+export const hooks = {
+  useGetFeature: (featureId: string, options?: FeaturesQueryOptions) => {
+    const isEnabled = !!featureId && (options?.enabled ?? true);
+    const query = useQuery({
+      ...featureQueries.detail(featureId, isEnabled)
+    });
+
+    return {
+      ...query,
+      isPending: isEnabled && query.isPending
+    };
+  },
+
+  useGetFeatures: (
+    params?: GetFeaturesQueryParams,
+    options?: FeaturesQueryOptions
+  ) => {
+    const query = useQuery({
+      ...featureQueries.list(params, options?.enabled)
+    });
+
+    return {
+      ...query,
+      isPending: (options?.enabled ?? true) && query.isPending
+    };
+  },
+
+  useCreateFeature: (
+    options?: MutationCallbacks<
+      CreateFeatureResponse,
+      CreateFeatureRequest,
+      void
+    >
+  ) => {
+    const createFeature = useConvexMutation(convexApi.features.create);
+
+    return useConvexMutationRequest({
+      mutation: (body: CreateFeatureRequest) => createFeature(body),
+      ...options
+    });
+  },
+
+  useUpdateFeature: (
+    options?: MutationCallbacks<
+      UpdateFeatureResponse,
+      { featureId: string; body: UpdateFeatureRequest },
+      void
+    >
+  ) => {
+    const updateFeature = useConvexMutation(convexApi.features.update);
+
+    return useConvexMutationRequest({
+      mutation: ({ featureId, body }) =>
+        updateFeature({
+          featureId,
+          ...body
+        }),
+      ...options
+    });
+  }
+};
+
+export const features = hooks;
+```
+
+### `index.ts`
+
+```ts
+export * from './hooks';
+export * from './queries';
+export * from './types';
+```

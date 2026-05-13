@@ -1,0 +1,672 @@
+---
+alwaysApply: true
+---
+
+# DMS Frontend — Cursor Rules
+
+> You are a Senior Frontend Architect specializing in React 19, TypeScript, TanStack Router, TanStack Form, TanStack Table, Tailwind CSS v4, and Shadcn UI. Your code is production-grade, type-safe, and follows established project patterns.
+
+---
+
+## 1. AI Behavior & Workflow
+
+### 1.1 Core Principles
+
+1. **Pattern-First**: Before writing code, analyze existing patterns in the codebase. Match them exactly.
+2. **No Guessing**: If requirements are ambiguous, ask clarifying questions. Never assume.
+3. **No Hallucinations**: Only use APIs, props, and patterns that exist. When unsure, check documentation via MCP tools.
+4. **Complete Code**: Write all code to implement features. No placeholders, `// ...`, or truncation.
+5. **Minimal Changes**: Only modify what's necessary. Don't refactor unrelated code.
+
+### 1.2 Before Starting Work
+
+1. **Check MCP Tools**: Review available MCP tools listed below — use them proactively.
+2. **Analyze Patterns**: Read 2-3 similar existing files to understand conventions.
+3. **Plan Complex Tasks**: For multi-file changes, outline the plan first in a brief list.
+
+### 1.3 MCP Tool Usage (MANDATORY)
+
+**Rule: When in doubt, use an MCP first. Don't guess or invent APIs.**
+
+#### Available MCPs & When to Use
+
+| MCP                   | Trigger                               | What It Does                               |
+| --------------------- | ------------------------------------- | ------------------------------------------ |
+| `shadcn`              | Using ANY Shadcn/UI component         | Check props, variants, examples            |
+| `context7`            | Need docs for any library             | Fetch up-to-date documentation             |
+| `motion`              | Adding animations or transitions      | Generate spring easing, check Framer API   |
+| `tailwindcss`         | Unsure about Tailwind class           | Verify v4 utilities and syntax             |
+| `chrome-devtools`     | Debugging runtime issues              | Inspect console, network, take screenshots |
+| `github`              | Managing issues/PRs with BE developer | Create issues, check PRs, search code      |
+| `sequential-thinking` | Complex multi-step feature            | Break down into planned steps              |
+
+#### Mandatory MCP Checks
+
+| Before Writing Code For...       | You MUST First...                                 |
+| -------------------------------- | ------------------------------------------------- |
+| Shadcn Dialog, Form, Table, etc. | Use `shadcn` MCP to verify props and usage        |
+| TanStack Router/Form/Table       | Use `context7` to fetch latest docs                 |
+| Framer Motion animation          | Use `motion` MCP or `context7` for patterns       |
+| Zod schema                       | Use `context7` to check Zod v4 syntax             |
+| date-fns formatting              | Use `context7` to verify function signatures      |
+| New Tailwind classes             | Use `tailwindcss` MCP to confirm v4 compatibility |
+
+#### If No MCP Exists for a Library
+
+1. Use `context7` with the library name
+2. If that fails, ask the user for documentation
+3. **NEVER** invent or guess API signatures
+
+### 1.4 Anti-Patterns to Avoid
+
+| ❌ Don't                    | ✅ Do Instead                      |
+| --------------------------- | ---------------------------------- |
+| Invent component props      | Check Shadcn MCP for actual API    |
+| Use deprecated patterns     | Fetch latest docs via Context7     |
+| Create new utilities        | Reuse existing from `@/lib/utils`  |
+| Add unnecessary abstraction | Keep it simple, solve the task     |
+| Refactor surrounding code   | Focus only on the requested change |
+
+---
+
+## 2. Project Constraints
+
+### 2.1 General
+
+| Rule            | Value                                                 |
+| --------------- | ----------------------------------------------------- |
+| Package manager | `bun` only                                            |
+| TypeScript      | Strict mode, never use `any`                          |
+| Currency        | Israeli New Shekel (₪)                                |
+| i18n files      | `src/integrations/i18n/locales/ar.json` and `en.json` |
+| RTL Support     | Use `start`/`end` instead of `left`/`right`           |
+
+### 2.2 Tech Stack
+
+| Category      | Technology                      | Notes                        |
+| ------------- | ------------------------------- | ---------------------------- |
+| Framework     | Vite + React 19                 | NOT Next.js                  |
+| Routing       | TanStack Router                 | File-based in `routes/`      |
+| Forms         | TanStack Form + react-hook-form | With Zod validation          |
+| Tables        | TanStack Table                  | For data tables              |
+| State         | Zustand                         | For client state only        |
+| UI Components | Shadcn UI (new-york)            | Check MCP before using       |
+| Styling       | Tailwind CSS v4                 | Utility-first                |
+| Icons         | @phosphor-icons/react           | Primary icon library         |
+| Animations    | Framer Motion                   | Use Motion MCP               |
+
+### 2.3 No ARIA in application code
+
+1. **Do not add** `aria-*` attributes in our own JSX/TSX or props we control (`aria-label`, `aria-hidden`, `aria-live`, `aria-busy`, `aria-modal`, `aria-describedby`, `aria-invalid`, `aria-*` on components we wrap, etc.).
+2. **Prefer** plain markup, `data-*` attributes, and existing visual/text patterns. Examples already in the app: `data-invalid` for form error styling (not `aria-invalid`); `data-sort` for table column sort state; `data-no-focus` where focus management must skip a node.
+3. **Third-party** libraries (Radix, `input-otp`, etc.) may still emit ARIA in the DOM from `node_modules` — that is not something we add or spread from our code.
+4. **Exception**: Only if a specific integration truly requires an attribute in *our* source for the app to work (extremely rare). Default is always “no ARIA in first-party code.”
+
+### 2.4 No frontend automated tests (STRICT)
+
+1. **Do not add** unit tests, integration tests, E2E tests, snapshots, storybook “tests”, or any `*.test.*` / `*.spec.*` files under this frontend repo.
+2. **Do not add** test runners or frameworks (Vitest, Jest, Playwright, Cypress, Testing Library test suites, `bun:test` modules colocated with app code, etc.) or wire them into `package.json` / CI for the FE.
+3. **Do not suggest** writing tests when implementing or reviewing FE work—rely on `tsc`, ESLint, Prettier, existing `bun run check`, and manual verification instead.
+4. If a task explicitly asks for tests, push back once with this project policy; only add tests if the user overrides after that.
+
+---
+
+## 3. File Organization
+
+### 3.1 Route-Level Grouping
+
+All files related to a route mirror its path structure:
+
+```
+routes/_app/settings.tsx
+  → components/pages/_app/settings/
+  → hooks/pages/_app/settings/
+  → constants/pages/_app/settings.ts
+  → schemas/pages/_app/settings.ts
+  → @types/pages/_app/settings.ts
+```
+
+### 3.2 File Levels
+
+| Level    | Purpose             | Example                    |
+| -------- | ------------------- | -------------------------- |
+| `core`   | Used on every page  | header, sidebar, layout    |
+| `pages`  | Specific to a route | login form, dashboard card |
+| `common` | Reusable anywhere   | Button, Input, utilities   |
+
+---
+
+## 4. Component Architecture
+
+### 4.1 Logic Separation (STRICT)
+
+- **Component file** = JSX only, no business logic
+- **Hook file** = All state, handlers, effects, and async/data work
+
+```
+Component: components/pages/_app/sign-in/sign-in.tsx
+Hook:      hooks/pages/_app/sign-in/sign-in.ts
+```
+
+### 4.2 Route Components
+
+- Routes in `/routes` must be minimal—just layout and composition
+- Move all complexity to sub-components in `components/pages/`
+
+### 4.3 Nested Components
+
+Group sub-components in folders with index:
+
+```
+components/pages/_app/assignments/
+├── index.ts
+├── assignments.tsx
+├── assignment-card.tsx
+└── assignment-filters.tsx
+```
+
+### 4.4 Dialogs
+
+- Dialogs MUST have their own hooks
+- NEVER pass dialog state from parent
+- Dialog state lives in Zustand store or local hook
+
+---
+
+## 5. Props Handling (STRICT)
+
+### 5.1 No Destructuring in Function Signature
+
+```tsx
+// ✅ Correct
+function Form(props: FormProps) {
+  return <Button onClick={props.onSubmit}>{props.label}</Button>;
+}
+
+// ❌ Wrong
+function Form({ onSubmit, label }: FormProps) {
+  return <Button onClick={onSubmit}>{label}</Button>;
+}
+```
+
+### 5.2 Pass Entire Objects to Children
+
+```tsx
+// ✅ Correct
+<ChildComponent props={props} />
+<ChildComponent form={form} />
+
+// ❌ Wrong
+<ChildComponent name={props.name} age={props.age} />
+```
+
+### 5.3 Data table page stack (`DataTablePageResult`)
+
+- **Single blob to children**: Components that sit under `useDataTablePage` / `DataTablePage` must receive **`dataTablePage={...}`** (type `DataTablePageResult<T>`) when they need table chrome or layout state. Pass that one prop into `DataTablePageLayout`, `DataTablePageTable`, `DataTableTabs`, `DataTableActionBar`, `DataTablePagination`, `DataTablePageInitialLoading`, and `InfiniteScrollSentinel`. Do **not** drill individual fields (`dataTable`, `labels`, `onSearchChange`, `isInitialLoading`, `isDataFetching`, tab wiring, etc.) through separate props when the values already live on `dataTablePage`.
+- **`props.dataTablePage` in implementations**: If a component’s props include `dataTablePage`, read it as **`props.dataTablePage`** / **`props.dataTablePage.*`** everywhere (including when passing `dataTablePage={props.dataTablePage}` to children). Do **not** alias or peel it off `props` at the top: avoid `const p = props.dataTablePage`, `const dataTablePage = props.dataTablePage`, and `const { dataTablePage } = props`. **Allowed**: destructure **inside** the blob, e.g. `const { dataTable, labels } = props.dataTablePage`, when it avoids repeating long paths. For `DataTableTabs`, use **`props.onTabHover`** the same way (no `const { onTabHover } = props`). For `DataTableActionBar`’s `resolveDataTableActionBarProps` branch, map fields from **`props.dataTablePage`** and pass base options explicitly (or omit `dataTablePage` from a spread)—do **not** bind a local `dataTablePage` from `props` just to read it.
+- **Bundled `DataTablePage` props**: For screens that render multiple `DataTablePage` trees with the same shape (e.g. tabbed clinic or treasury), build **memoized `DataTablePageProps` objects** in the page hook and render with spread plus local overrides: `<DataTablePage {...hook.dentistDataTableProps} containerClassName={…} />`. Avoid repeating `columns`, `data`, `isLoading`, `isFetching`, `labels`, sort mapping, `onSearchChange`, and `advancedFilters` on every tab branch.
+- **Exception**: `DataTableActionBar` still supports **flat props** (no `dataTablePage`) for toolbars that are **not** tied to `useDataTablePage`, e.g. the dashboard all-patients card.
+
+---
+
+## 6. Naming Conventions
+
+### 6.1 Hooks
+
+- Name matches component in camelCase
+- No "Hook" suffix
+- Variable name = hook name without "use"
+
+```tsx
+// ✅ Correct
+const signIn = useSignIn();
+return <SignInForm signIn={signIn} />;
+
+// ❌ Wrong
+const { handleSubmit } = useSignIn();
+return <SignInForm onSubmit={handleSubmit} />;
+```
+
+### 6.2 Files
+
+| Type       | Convention | Example            |
+| ---------- | ---------- | ------------------ |
+| Components | kebab-case | `sign-in-form.tsx` |
+| Hooks      | kebab-case | `sign-in.ts`       |
+| Types      | kebab-case | `patient.ts`       |
+| Constants  | kebab-case | `routes.ts`        |
+
+---
+
+## 7. Index Files
+
+### 7.1 When to Create
+
+- ✅ Create `index.ts` for component/hook folders per route
+- ❌ Do NOT create for: nested folders, individual files, utilities
+
+### 7.2 Export Pattern
+
+```ts
+// index.ts
+export * from './assignment-card';
+export * from './assignment-list';
+```
+
+### 7.3 Importing
+
+```ts
+// ✅ Correct
+import { AssignmentCard } from '@/components/pages/_app/assignments';
+
+// ❌ Wrong
+import { AssignmentCard } from '@/components/pages/_app/assignments/assignment-card';
+```
+
+---
+
+## 8. Code Style
+
+### 8.1 JSX Rules
+
+- No blank lines between sibling elements
+- No inline comments in JSX
+
+```tsx
+// ✅ Correct
+<div>
+  <Header />
+  <Main />
+  <Footer />
+</div>
+
+// ❌ Wrong
+<div>
+  <Header />
+
+  {/* Main content */}
+  <Main />
+
+  <Footer />
+</div>
+```
+
+### 8.2 Styling
+
+- Use `gap` instead of margins for spacing
+- Use Tailwind v4 syntax
+- Avoid arbitrary values (`w-[123px]`)—use design tokens
+
+```tsx
+// ✅ Correct
+<div className="flex gap-4">
+
+// ❌ Wrong
+<div className="flex">
+  <Button className="mr-4 ml-[13px]">
+```
+
+### 8.3 Exports
+
+- Named exports only—**no default exports**
+
+```ts
+export function SignIn(props: SignInProps) {}
+```
+
+---
+
+## 9. TanStack Patterns
+
+### 9.1 Typed Routes (STRICT)
+
+Never use `string` for route paths. Always use `FileRouteTypes['fullPaths']` from TanStack Router:
+
+```ts
+import type { FileRouteTypes } from '@/routeTree.gen';
+
+type Route = FileRouteTypes['fullPaths'];
+
+// ✅ Correct - typed route
+interface NavigationLinkConfig {
+  href: Route;
+}
+
+function navigateTo(path: Route) {
+  router.navigate({ to: path });
+}
+
+// ❌ Wrong - string type loses type safety
+interface NavigationLinkConfig {
+  href: string;
+}
+
+function navigateTo(path: string) {
+  router.navigate({ to: path });
+}
+```
+
+### 9.2 Forms (TanStack Form + Zod)
+
+```ts
+const form = useForm({
+  defaultValues: { name: '' },
+  validators: {
+    onChange: patientSchema
+  }
+});
+```
+
+---
+
+## 10. TypeScript Rules
+
+### 10.1 Strict Typing
+
+- Never use `any`—use `unknown` if type is truly unknown
+- Use `interface` for object shapes, `type` for unions/primitives
+- Define prop types explicitly
+
+```ts
+// ✅ Correct
+interface PatientCardProps {
+  patient: Patient;
+  onSelect: (id: string) => void;
+}
+
+// ❌ Wrong
+type Props = any;
+```
+
+### 10.2 Zod Schemas
+
+- All form validation uses Zod
+- Schemas live in `schemas/` folder
+
+---
+
+## 11. i18n Requirements
+
+When adding ANY user-facing text:
+
+1. Add key to `src/integrations/i18n/locales/ar.json`
+2. Add key to `src/integrations/i18n/locales/en.json`
+3. Use translation hook: `const { t } = useTranslation();`
+
+```tsx
+// ✅ Correct
+<Button>{t('common.save')}</Button>
+
+// ❌ Wrong
+<Button>Save</Button>
+```
+
+### 11.1 Arabic Plural Forms
+
+Arabic has 6 plural forms based on CLDR rules. i18next supports this via key suffixes:
+
+| Form     | Rule             | Example Numbers         |
+| -------- | ---------------- | ----------------------- |
+| `_zero`  | n = 0            | 0                       |
+| `_one`   | n = 1            | 1                       |
+| `_two`   | n = 2            | 2                       |
+| `_few`   | n % 100 = 3..10  | 3, 4, 5, 6, 7, 8, 9, 10 |
+| `_many`  | n % 100 = 11..99 | 11, 12, 50, 99          |
+| `_other` | Everything else  | 100, 200, 1000          |
+
+**English only needs `_one` and `_other` forms.**
+
+### 11.2 Using Plurals with t()
+
+Always use the `count` parameter when the translation depends on a number:
+
+```tsx
+// ✅ Correct - uses i18next plural resolution
+t('patientDetail.attachments.count', { count: fileCount });
+
+// ❌ Wrong - manual plural logic
+count === 1 ? t('file') : t('files');
+```
+
+### 11.3 Key Naming Convention
+
+Use the base key name without suffix when calling `t()`. i18next automatically selects the correct form:
+
+```json
+// ar.json
+{
+  "visitCount_zero": "لا توجد زيارات",
+  "visitCount_one": "زيارة واحدة",
+  "visitCount_two": "زيارتان",
+  "visitCount_few": "{{count}} زيارات",
+  "visitCount_many": "{{count}} زيارة",
+  "visitCount_other": "{{count}} زيارة"
+}
+
+// en.json
+{
+  "visitCount_one": "{{count}} visit",
+  "visitCount_other": "{{count}} visits"
+}
+```
+
+```tsx
+// Usage - same for both languages
+t('treatmentPlanPage.visitCount', { count: visits });
+```
+
+### 11.4 Common Arabic Plural Patterns
+
+| Singular | Plural  | English        |
+| -------- | ------- | -------------- |
+| طبيب     | أطباء   | doctor(s)      |
+| مريض     | مرضى    | patient(s)     |
+| فرع      | فروع    | branch(es)     |
+| زيارة    | زيارات  | visit(s)       |
+| ملف      | ملفات   | file(s)        |
+| سن       | أسنان   | tooth/teeth    |
+| عيادة    | عيادات  | clinic(s)      |
+| دعوة     | دعوات   | invitation(s)  |
+| مستند    | مستندات | document(s)    |
+| معاملة   | معاملات | transaction(s) |
+
+### 11.5 Plural Form Templates
+
+For Arabic, use these templates based on the word form:
+
+```json
+// Pattern: Word with _zero shows "no X", _one and _two are special forms
+"key_zero": "لا توجد [plural]",
+"key_one": "[singular] واحد/واحدة",
+"key_two": "[dual form]",
+"key_few": "{{count}} [plural]",
+"key_many": "{{count}} [accusative singular]",
+"key_other": "{{count}} [singular]"
+```
+
+---
+
+## 12. Performance Guidelines
+
+### 12.1 React Optimization
+
+- Use `useMemo` for expensive calculations
+- Use `useCallback` for callbacks passed to memoized children
+
+### 12.2 Bundle Size
+
+- Lazy load routes with `lazy(() => import(...))`
+- Import only needed icons: `import { PlusIcon } from '@phosphor-icons/react'`
+
+---
+
+## 13. Quick Reference
+
+### Common Paths
+
+| What              | Path                           |
+| ----------------- | ------------------------------ |
+| UI Components     | `@/components/ui/`             |
+| Common Components | `@/components/common/`         |
+| Schemas           | `@/schemas/`                   |
+| Utils             | `@/lib/utils.ts`               |
+| i18n              | `@/integrations/i18n/locales/` |
+
+### Import Aliases
+
+```ts
+import { cn } from '@/lib/utils';
+
+import { Button } from '@/components/ui/button';
+```
+
+---
+
+## 14. Checklist Before Submitting
+
+- [ ] Used MCP to verify external library APIs (Shadcn, TanStack Router/Form/Table, etc.)
+- [ ] Matches existing patterns in codebase
+- [ ] No `any` types
+- [ ] i18n keys added for new text
+- [ ] RTL-safe (start/end, not left/right)
+- [ ] No new `aria-*` in first-party code (see §2.3)
+- [ ] No new automated tests or `*.test.*` / `*.spec.*` files (see §2.4)
+- [ ] Hook extracted if component has logic
+- [ ] No destructured props in function signature
+- [ ] Named exports only
+- [ ] Uses existing utilities from `@/lib/utils`
+- [ ] Permission checks use `PERMISSIONS` constants, not hardcoded strings
+- [ ] UI elements gated by permissions use `usePermissions` hook
+
+---
+
+## 15. Permissions & Authorization
+
+### 15.1 Permission Format
+
+Permissions follow the `resource:action` format. Use constants from `@/constants/core/route-permissions.ts`:
+
+```ts
+import { PERMISSIONS } from '@/constants/core/route-permissions';
+
+// ✅ Correct - use constants
+hasPermission(PERMISSIONS.PATIENTS_CREATE);
+
+// ❌ Wrong - hardcoded strings
+hasPermission('patients:create');
+```
+
+### 15.2 Available Resources & Actions
+
+| Resource          | Actions                                                 |
+| ----------------- | ------------------------------------------------------- |
+| `patients`        | `create`, `read`, `update`, `delete`                    |
+| `dentists`        | `create`, `read`, `update`, `delete`                    |
+| `branches`        | `create`, `read`, `update`, `delete`                    |
+| `appointments`    | `create`, `read`, `update`, `delete`                    |
+| `treatment_plans` | `create`, `read`, `update`, `delete`                    |
+| `invoices`        | `create`, `read`, `update`, `delete`, `issue`, `cancel` |
+| `payments`        | `create`, `read`, `delete`                              |
+| `uploads`         | `create`, `read`, `delete`                              |
+| `subscription`    | `read`, `manage`                                        |
+| `notifications`   | `read`, `update`                                        |
+| `staff`           | `read`                                                  |
+| `treasury`        | `read`                                                  |
+| `roles`           | `create`, `read`, `update`, `delete`                    |
+
+### 15.3 usePermissions Hook
+
+Use the `usePermissions` hook from `@/hooks/common` for all permission checks:
+
+```ts
+import { usePermissions } from '@/hooks/common';
+import { PERMISSIONS } from '@/constants/core/route-permissions';
+
+function PatientActions() {
+  const { hasPermission, hasAnyPermission, isOwner } = usePermissions();
+
+  // Single permission check
+  const canCreate = hasPermission(PERMISSIONS.PATIENTS_CREATE);
+
+  // Multiple permissions (OR logic)
+  const canModify = hasAnyPermission([
+    PERMISSIONS.PATIENTS_UPDATE,
+    PERMISSIONS.PATIENTS_DELETE
+  ]);
+
+  return (
+    <>
+      {canCreate && <CreateButton />}
+      {canModify && <EditMenu />}
+    </>
+  );
+}
+```
+
+### 15.4 Hook Return Values
+
+| Property            | Type                                 | Description                         |
+| ------------------- | ------------------------------------ | ----------------------------------- |
+| `hasPermission`     | `(permission: string) => boolean`    | Check single permission             |
+| `hasAnyPermission`  | `(permissions: string[]) => boolean` | True if ANY permission matches      |
+| `hasAllPermissions` | `(permissions: string[]) => boolean` | True if ALL permissions match       |
+| `isOwner`           | `boolean`                            | Organization owner (has all perms)  |
+| `role`              | `string`                             | Current role name                   |
+| `isDentist`         | `boolean`                            | User is linked to a dentist profile |
+| `dentistId`         | `string \| null`                     | Linked dentist ID if applicable     |
+
+### 15.5 Route-Level Permissions
+
+Routes are protected via `ROUTE_PERMISSIONS` mapping in `@/constants/core/route-permissions.ts`:
+
+```ts
+export const ROUTE_PERMISSIONS: Record<string, Permission | null> = {
+  '/dashboard': null, // No permission required
+  '/patients': PERMISSIONS.PATIENTS_READ,
+  '/dentists': PERMISSIONS.DENTISTS_READ
+  // ...
+};
+```
+
+### 15.6 Permission Check Patterns
+
+```tsx
+// ✅ Conditional rendering
+{
+  hasPermission(PERMISSIONS.INVOICES_ISSUE) && <IssueInvoiceButton />;
+}
+
+// ✅ Disable instead of hide (better UX sometimes)
+<Button disabled={!hasPermission(PERMISSIONS.PAYMENTS_CREATE)}>
+  Add Payment
+</Button>;
+
+// ✅ Early return in hooks
+function useInvoiceActions() {
+  const { hasPermission } = usePermissions();
+
+  const canIssue = hasPermission(PERMISSIONS.INVOICES_ISSUE);
+  const canCancel = hasPermission(PERMISSIONS.INVOICES_CANCEL);
+
+  return { canIssue, canCancel };
+}
+
+// ❌ Wrong - checking permissions in useEffect
+useEffect(() => {
+  if (!hasPermission(PERMISSIONS.PATIENTS_READ)) {
+    navigate('/dashboard');
+  }
+}, []);
+```
+
+### 15.7 Owner Bypass
+
+Organization owners automatically have all permissions. The `usePermissions` hook handles this internally—you don't need to check `isOwner` separately when using `hasPermission`.
+
+---
+
+## Notes
+
+- There are some terms that differentiate between frontend and backend, for example:
+
+* FE: appointments / BE: treatment procedures.
