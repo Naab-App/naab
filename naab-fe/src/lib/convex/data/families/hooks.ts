@@ -8,6 +8,8 @@ import type {
   GetFamiliesQueryParams,
   ManageFamilyMembersRequest,
   ManageFamilyMembersResponse,
+  RemoveFamilyMemberRequest,
+  RemoveFamilyMemberResponse,
   UpdateFamilyRequest,
   UpdateFamilyResponse
 } from '@/lib/convex/data/families/types';
@@ -87,6 +89,27 @@ export const hooks = {
     return useConvexMutationRequest({
       mutation: ({ familyId, body }) =>
         manageMembers({
+          familyId,
+          ...body
+        }),
+      ...options
+    });
+  },
+
+  useRemoveFamilyMember: (
+    options?: MutationCallbacks<
+      RemoveFamilyMemberResponse,
+      { familyId: string; body: RemoveFamilyMemberRequest },
+      void
+    >
+  ) => {
+    const removeFamilyMember = useConvexMutation(
+      convexApi.families.removeMember
+    );
+
+    return useConvexMutationRequest({
+      mutation: ({ familyId, body }) =>
+        removeFamilyMember({
           familyId,
           ...body
         }),

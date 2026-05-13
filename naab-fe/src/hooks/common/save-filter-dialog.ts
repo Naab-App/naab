@@ -6,7 +6,10 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import {
+  focusAutoFocusTarget,
+  resolveAutoFocus
+} from '@/utils/common/can-auto-focus';
 
 interface UseSaveFilterDialogProps {
   open: boolean;
@@ -38,7 +41,7 @@ export function useSaveFilterDialog(props: UseSaveFilterDialogProps) {
   }, [props.open, props.initialName, form]);
 
   useEffect(() => {
-    if (!props.open || !canAutoFocus()) {
+    if (!resolveAutoFocus(props.open)) {
       return;
     }
 
@@ -46,9 +49,11 @@ export function useSaveFilterDialog(props: UseSaveFilterDialogProps) {
     if (!input) {
       return;
     }
-    const valueLength = input.value.length;
-    input.focus();
-    input.setSelectionRange(valueLength, valueLength);
+
+    if (focusAutoFocusTarget(input)) {
+      const valueLength = input.value.length;
+      input.setSelectionRange(valueLength, valueLength);
+    }
   }, [props.open]);
 
   const handleOpenChange = (open: boolean) => {

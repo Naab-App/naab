@@ -1,4 +1,5 @@
 import { lazy, useCallback, useState } from 'react';
+import { useLoaderData } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { PatientHeader } from '@/components/pages/_app/patient-detail/patient-header/patient-header';
@@ -26,7 +27,8 @@ const LazyPatientDetailDialogs = lazy(() =>
 );
 
 export function PatientDetailPage() {
-  const patientDetail = usePatientDetail({});
+  const patientData = useLoaderData({ from: '/_app/patients_/$patientId' });
+  const patientDetail = usePatientDetail({ patientData });
   const attachmentDropLayer = usePatientAttachmentDropLayer(patientDetail);
   const patientHeader = usePatientHeader({ patientDetail });
   const patientInformationPage = useTabPatientInformationPage({

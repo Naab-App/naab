@@ -1,5 +1,18 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { isConvexQueryKeyForFunctionName } from '@/lib/convex/cache-updates';
+import {
+  type OptimisticCacheRollback,
+  createOptimisticCacheRollback,
+  createOptimisticId,
+  getConvexQueryArgs,
+  getListLimit,
+  isConvexQueryKey,
+  isConvexQueryKeyForFunctionName,
+  isFirstPageArgs,
+  isOptimisticId,
+  isRecord,
+  setQueryDataWithOptionalOptimisticRollback,
+  updatePaginatedMetaTotal
+} from '@/lib/convex/cache-updates';
 import type { CurrentUser } from '@/lib/convex/data/auth';
 import type {
   CreateExportJobRequest,
@@ -8,77 +21,28 @@ import type {
   ExportJobResponse,
   GetExportJobsQueryParams
 } from '@/lib/convex/data/reports/types';
-import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
 const EXPORT_LIST_QUERY_NAME = getFunctionName(convexApi.exports.list);
 const OPTIMISTIC_EXPORT_JOB_ID_PREFIX = 'optimistic-export-job:';
 const DEFAULT_EXPORT_LIST_LIMIT = 50;
 
-interface ExportCacheRollback {
-  queryKey: QueryKey;
-  previous: unknown;
-  optimistic: unknown;
-}
-
 export interface OptimisticExportJobSnapshot {
   optimisticExportJob: ExportJobResponse | null;
   rollback: () => void;
 }
 
-let optimisticExportJobSequence = 0;
-
 function createOptimisticExportJobId(): ExportJobResponse['id'] {
-  optimisticExportJobSequence += 1;
-
-  return `${OPTIMISTIC_EXPORT_JOB_ID_PREFIX}${Date.now()}:${optimisticExportJobSequence}` as ExportJobResponse['id'];
+  return createOptimisticId(
+    OPTIMISTIC_EXPORT_JOB_ID_PREFIX
+  ) as ExportJobResponse['id'];
 }
 
 export function isOptimisticExportJobId(
   id: string | null | undefined
 ): boolean {
-  return !!id && id.startsWith(OPTIMISTIC_EXPORT_JOB_ID_PREFIX);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function getQueryKeyArgs(queryKey: QueryKey): Record<string, unknown> | null {
-  const args = queryKey[2];
-
-  return isRecord(args) ? args : null;
-}
-
-function createRollback(
-  queryClient: QueryClient,
-  rollbacks: ExportCacheRollback[]
-): () => void {
-  return () => {
-    for (const rollback of rollbacks.reverse()) {
-      if (queryClient.getQueryData(rollback.queryKey) !== rollback.optimistic) {
-        continue;
-      }
-
-      queryClient.setQueryData(rollback.queryKey, rollback.previous);
-    }
-  };
-}
-
-function setQueryDataWithRollback<TData>(
-  queryClient: QueryClient,
-  rollbacks: ExportCacheRollback[],
-  queryKey: QueryKey,
-  updater: (previous: TData | undefined) => TData | undefined
-): void {
-  const previous = queryClient.getQueryData<TData>(queryKey);
-  const optimistic = updater(previous);
-  if (optimistic === previous) {
-    return;
-  }
-
-  rollbacks.push({ queryKey, previous, optimistic });
-  queryClient.setQueryData(queryKey, optimistic);
+  return isOptimisticId(id, OPTIMISTIC_EXPORT_JOB_ID_PREFIX);
 }
 
 function createNoopSnapshot(): OptimisticExportJobSnapshot {
@@ -151,7 +115,7 @@ function getCachedBranch(
   }
 
   const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) => query.queryKey[0] === 'convexQuery'
+    predicate: (query) => isConvexQueryKey(query.queryKey)
   });
 
   for (const query of queries) {
@@ -192,44 +156,6 @@ function buildOptimisticExportJob(
     finishedAt: null,
     createdAt: nowIso,
     updatedAt: nowIso
-  };
-}
-
-function isFirstPage(args: GetExportJobsQueryParams): boolean {
-  return (args.page ?? 1) <= 1;
-}
-
-function getPositiveNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
-    ? value
-    : null;
-}
-
-function getListLimit(
-  args: GetExportJobsQueryParams,
-  previous: ExportJobListResponse
-): number {
-  if (typeof args.limit === 'number' && args.limit > 0) {
-    return args.limit;
-  }
-
-  return getPositiveNumber(previous.meta.limit) ?? DEFAULT_EXPORT_LIST_LIMIT;
-}
-
-function updateListMetaTotal(
-  meta: ExportJobListResponse['meta'],
-  delta: number
-): ExportJobListResponse['meta'] {
-  const total = Math.max(0, meta.total + delta);
-  const limit = getPositiveNumber(meta.limit) ?? DEFAULT_EXPORT_LIST_LIMIT;
-  const totalPages = Math.max(Math.ceil(total / limit), 1);
-
-  return {
-    ...meta,
-    total,
-    totalPages,
-    hasNextPage: meta.page < totalPages,
-    hasPrevPage: meta.page > 1
   };
 }
 
@@ -310,14 +236,14 @@ function upsertExportJobInList(
       : {
           ...previous,
           data: previous.data.filter((item) => item.id !== exportJob.id),
-          meta: updateListMetaTotal(previous.meta, -1)
+          meta: updatePaginatedMetaTotal(previous.meta, -1)
         };
   }
 
-  if (existingIndex === -1 && !isFirstPage(args)) {
+  if (existingIndex === -1 && !isFirstPageArgs(args)) {
     return {
       ...previous,
-      meta: updateListMetaTotal(previous.meta, 1)
+      meta: updatePaginatedMetaTotal(previous.meta, 1)
     };
   }
 
@@ -329,7 +255,7 @@ function upsertExportJobInList(
         );
   const data = sortExportJobs(mergedData).slice(
     0,
-    getListLimit(args, previous)
+    getListLimit(args, previous.meta, DEFAULT_EXPORT_LIST_LIMIT)
   );
 
   return {
@@ -337,7 +263,7 @@ function upsertExportJobInList(
     data,
     meta:
       existingIndex === -1
-        ? updateListMetaTotal(previous.meta, 1)
+        ? updatePaginatedMetaTotal(previous.meta, 1)
         : previous.meta
   };
 }
@@ -353,7 +279,7 @@ function removeExportJobFromList(
   return {
     ...previous,
     data: previous.data.filter((item) => item.id !== exportJobId),
-    meta: updateListMetaTotal(previous.meta, -1)
+    meta: updatePaginatedMetaTotal(previous.meta, -1)
   };
 }
 
@@ -381,7 +307,7 @@ export function syncExportJobToCache(
   });
 
   for (const query of queries) {
-    const args = getQueryKeyArgs(query.queryKey);
+    const args = getConvexQueryArgs(query.queryKey);
     if (!args) {
       continue;
     }
@@ -408,28 +334,28 @@ export function applyOptimisticExportJobCreate(
     body,
     currentUser
   );
-  const rollbacks: ExportCacheRollback[] = [];
+  const rollbacks: OptimisticCacheRollback[] = [];
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
       isConvexQueryKeyForFunctionName(query.queryKey, EXPORT_LIST_QUERY_NAME)
   });
 
   for (const query of queries) {
-    const args = getQueryKeyArgs(query.queryKey);
+    const args = getConvexQueryArgs(query.queryKey);
     if (!args) {
       continue;
     }
 
-    setQueryDataWithRollback<ExportJobListResponse>(
+    setQueryDataWithOptionalOptimisticRollback<ExportJobListResponse>(
       queryClient,
-      rollbacks,
       query.queryKey,
       (previous) =>
         upsertExportJobInList(
           previous,
           optimisticExportJob,
           args as GetExportJobsQueryParams
-        )
+        ),
+      rollbacks
     );
   }
 
@@ -439,7 +365,7 @@ export function applyOptimisticExportJobCreate(
 
   return {
     optimisticExportJob,
-    rollback: createRollback(queryClient, rollbacks)
+    rollback: createOptimisticCacheRollback(queryClient, rollbacks)
   };
 }
 
@@ -461,7 +387,7 @@ export function replaceOptimisticExportJobCreate(
   });
 
   for (const query of queries) {
-    const args = getQueryKeyArgs(query.queryKey);
+    const args = getConvexQueryArgs(query.queryKey);
     if (!args) {
       continue;
     }

@@ -100,6 +100,14 @@ export function useTabPatientInformation(
             value: getGenderLabel(patient.gender),
             isPlaceholder: !patient.gender
           },
+          ...(patient.family
+            ? [
+                {
+                  label: t('patientDetail.patientInformation.fields.family'),
+                  ...getTextValue(patient.family.name)
+                }
+              ]
+            : []),
           ...(patient.age != null
             ? [
                 {

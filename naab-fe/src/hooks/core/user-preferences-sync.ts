@@ -1,9 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { hooks as userPreferencesHooks } from '@/lib/convex/data/user-preferences';
 import type { UserPreferencesResponse } from '@/lib/convex/data/user-preferences/types';
-import type { ServerUserPreferences } from '@/stores/user-preferences';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
+import {
+  getServerUserPreferencesSyncKey,
+  type ServerUserPreferences,
+  useUserPreferencesStore
+} from '@/stores/user-preferences';
 
 function toServerUserPreferences(
   preferences: UserPreferencesResponse
@@ -24,6 +27,8 @@ export function useLiveUserPreferences() {
     preferences: preferencesQuery.data
       ? toServerUserPreferences(preferencesQuery.data)
       : null,
+    isAuthenticated,
+    isAuthLoading,
     isLoading
   };
 }
@@ -38,7 +43,7 @@ export function useUserPreferencesSync() {
   );
   const latestPreferencesRef = useRef<ServerUserPreferences | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!preferences) {
       return;
     }
@@ -51,11 +56,66 @@ export function useUserPreferencesSync() {
     syncFromServer(preferences);
   }, [isRemoteSyncPaused, preferences, syncFromServer]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isRemoteSyncPaused || !latestPreferencesRef.current) {
       return;
     }
 
     syncFromServer(latestPreferencesRef.current);
   }, [isRemoteSyncPaused, syncFromServer]);
+}
+
+export function useUserPreferencesSyncStatus(options?: { enabled?: boolean }) {
+  const isEnabled = options?.enabled ?? true;
+  const readyUserIdRef = useRef<string | null>(null);
+  const {
+    preferences,
+    isAuthenticated,
+    isAuthLoading,
+    isLoading: isPreferencesLoading
+  } = useLiveUserPreferences();
+  const currentUserQuery = authHooks.useGetCurrentUser({
+    enabled: isEnabled && isAuthenticated
+  });
+  const lastRemoteSyncUserId = useUserPreferencesStore(
+    (state) => state.lastRemoteSyncUserId
+  );
+  const lastRemoteSyncKey = useUserPreferencesStore(
+    (state) => state.lastRemoteSyncKey
+  );
+
+  if (!isEnabled) {
+    readyUserIdRef.current = null;
+
+    return { isReady: true, isLoading: false };
+  }
+
+  if (isAuthLoading || !isAuthenticated) {
+    if (!isAuthenticated) {
+      readyUserIdRef.current = null;
+    }
+
+    return { isReady: false, isLoading: isAuthLoading };
+  }
+
+  const currentUserId = currentUserQuery.data?._id ?? null;
+  const hasCurrentUserPreferences =
+    !!currentUserId && preferences?.userId === currentUserId;
+  const currentPreferencesSyncKey = preferences
+    ? getServerUserPreferencesSyncKey(preferences)
+    : null;
+  const hasSyncedCurrentPreferences =
+    hasCurrentUserPreferences &&
+    lastRemoteSyncUserId === currentUserId &&
+    lastRemoteSyncKey === currentPreferencesSyncKey;
+  if (hasSyncedCurrentPreferences) {
+    readyUserIdRef.current = currentUserId;
+  }
+
+  const isReady = !!currentUserId && readyUserIdRef.current === currentUserId;
+
+  return {
+    isReady,
+    isLoading: currentUserQuery.isPending || isPreferencesLoading || !isReady
+  };
 }

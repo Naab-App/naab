@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface HeaderSectionProps {
   onQueryChange: (value: string) => void;
@@ -26,7 +27,7 @@ export const HeaderSection = memo(function HeaderSection(
           placeholder={searchPlaceholder}
           value={props.query}
           onChange={(event) => props.onQueryChange(event.currentTarget.value)}
-          autoFocus
+          autoFocus={resolveAutoFocus(true)}
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}

@@ -1,4 +1,14 @@
 import { api as convexApi } from '@/lib/convex/api';
+import {
+  type QueryCacheSnapshot,
+  createOptimisticId,
+  getConvexQueryArgs,
+  isConvexQueryKeyForFunctionName,
+  isConvexQueryKeyForFunctionNames,
+  isRecord,
+  setQueryDataWithSnapshot,
+  updateMetaTotal
+} from '@/lib/convex/cache-updates';
 import type {
   DashboardTodayVisit,
   DashboardTodayVisitsResponse
@@ -23,10 +33,9 @@ import type {
   VisitListResponse,
   VisitResponse
 } from '@/lib/convex/data/visits/types';
-import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
-const CONVEX_QUERY = 'convexQuery';
 const OPTIMISTIC_PAYMENT_ID_PREFIX = 'optimistic-payment:';
 const INVOICE_LIST_QUERY_NAME = getFunctionName(
   convexApi.invoices.listDetailedPage
@@ -45,17 +54,24 @@ const TREATMENT_PLAN_LIST_QUERY_NAME = getFunctionName(
 const TREATMENT_PLAN_DETAIL_QUERY_NAME = getFunctionName(
   convexApi.treatmentPlans.getDetailed
 );
+const INVOICE_PAYMENT_QUERY_NAMES = new Set([
+  INVOICE_LIST_QUERY_NAME,
+  INVOICE_DETAIL_QUERY_NAME
+]);
+const VISIT_PAYMENT_QUERY_NAMES = new Set([
+  VISIT_LIST_QUERY_NAME,
+  VISIT_DETAIL_QUERY_NAME,
+  DASHBOARD_TODAY_VISITS_QUERY_NAME
+]);
+const TREATMENT_PLAN_PAYMENT_QUERY_NAMES = new Set([
+  TREATMENT_PLAN_LIST_QUERY_NAME,
+  TREATMENT_PLAN_DETAIL_QUERY_NAME
+]);
 
-type ConvexQueryKey = readonly [typeof CONVEX_QUERY, string, unknown?];
 type InvoiceWithPayments = InvoiceListItem | InvoiceResponse;
 type OptimisticPaymentMethod = NonNullable<
   AddInvoicePaymentRequest['paymentMethod']
 >;
-
-interface QueryCacheSnapshot {
-  queryKey: QueryKey;
-  data: unknown;
-}
 
 interface PaymentEntryInput {
   optimisticPaymentId: string;
@@ -79,19 +95,6 @@ interface ConfirmedPaymentCacheUpdate {
 export interface OptimisticInvoicePaymentSnapshot {
   optimisticPaymentIds: string[];
   rollback: () => void;
-}
-
-let optimisticPaymentSequence = 0;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isConvexQueryKeyForFunctionName(
-  queryKey: readonly unknown[],
-  queryName: string
-): queryKey is ConvexQueryKey {
-  return queryKey[0] === CONVEX_QUERY && queryKey[1] === queryName;
 }
 
 function parseAmount(value: number | string): number | null {
@@ -120,9 +123,7 @@ function getInvoiceStatus(
 }
 
 function createOptimisticPaymentId() {
-  optimisticPaymentSequence += 1;
-
-  return `${OPTIMISTIC_PAYMENT_ID_PREFIX}${Date.now()}:${optimisticPaymentSequence}`;
+  return createOptimisticId(OPTIMISTIC_PAYMENT_ID_PREFIX);
 }
 
 function toPaymentMethod(
@@ -393,17 +394,6 @@ function applyConfirmedPaymentDeletionToInvoice<
       )
     },
     delta
-  };
-}
-
-function updateMetaTotal(meta: unknown, delta: number): unknown {
-  if (!isRecord(meta) || typeof meta.total !== 'number') {
-    return meta;
-  }
-
-  return {
-    ...meta,
-    total: Math.max(0, meta.total + delta)
   };
 }
 
@@ -736,23 +726,6 @@ function applyPaymentToTreatmentPlanList(
   return didChange ? { ...previous, data } : previous;
 }
 
-function setQueryDataWithSnapshot<TData>(
-  queryClient: QueryClient,
-  snapshots: QueryCacheSnapshot[],
-  queryKey: QueryKey,
-  updater: (previous: TData | undefined) => TData | undefined
-): void {
-  const previous = queryClient.getQueryData<TData>(queryKey);
-  const next = updater(previous);
-
-  if (next === previous) {
-    return;
-  }
-
-  snapshots.push({ queryKey, data: previous });
-  queryClient.setQueryData(queryKey, next);
-}
-
 function updateInvoiceCaches(
   queryClient: QueryClient,
   snapshots: QueryCacheSnapshot[],
@@ -773,7 +746,7 @@ function updateInvoiceCaches(
   });
 
   for (const query of queries) {
-    const args = query.queryKey[2];
+    const args = getConvexQueryArgs(query.queryKey);
     setQueryDataWithSnapshot<InvoiceListResponse>(
       queryClient,
       snapshots,
@@ -790,14 +763,9 @@ function updateVisitCaches(
 ): void {
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, VISIT_LIST_QUERY_NAME) ||
-      isConvexQueryKeyForFunctionName(
+      isConvexQueryKeyForFunctionNames(
         query.queryKey,
-        VISIT_DETAIL_QUERY_NAME
-      ) ||
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        DASHBOARD_TODAY_VISITS_QUERY_NAME
+        VISIT_PAYMENT_QUERY_NAMES
       )
   });
 
@@ -805,9 +773,9 @@ function updateVisitCaches(
     if (
       isConvexQueryKeyForFunctionName(query.queryKey, VISIT_LIST_QUERY_NAME)
     ) {
-      const args = isRecord(query.queryKey[2])
-        ? (query.queryKey[2] as GetVisitsQueryParams)
-        : {};
+      const args =
+        (getConvexQueryArgs(query.queryKey) as GetVisitsQueryParams | null) ??
+        {};
       setQueryDataWithSnapshot<VisitListResponse>(
         queryClient,
         snapshots,
@@ -846,13 +814,9 @@ function updateTreatmentPlanCaches(
 ): void {
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
+      isConvexQueryKeyForFunctionNames(
         query.queryKey,
-        TREATMENT_PLAN_LIST_QUERY_NAME
-      ) ||
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        TREATMENT_PLAN_DETAIL_QUERY_NAME
+        TREATMENT_PLAN_PAYMENT_QUERY_NAMES
       )
   });
 
@@ -891,14 +855,9 @@ function updateVisitCachesWithPaymentDelta(
 ): void {
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, VISIT_LIST_QUERY_NAME) ||
-      isConvexQueryKeyForFunctionName(
+      isConvexQueryKeyForFunctionNames(
         query.queryKey,
-        VISIT_DETAIL_QUERY_NAME
-      ) ||
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        DASHBOARD_TODAY_VISITS_QUERY_NAME
+        VISIT_PAYMENT_QUERY_NAMES
       )
   });
 
@@ -906,9 +865,9 @@ function updateVisitCachesWithPaymentDelta(
     if (
       isConvexQueryKeyForFunctionName(query.queryKey, VISIT_LIST_QUERY_NAME)
     ) {
-      const args = isRecord(query.queryKey[2])
-        ? (query.queryKey[2] as GetVisitsQueryParams)
-        : {};
+      const args =
+        (getConvexQueryArgs(query.queryKey) as GetVisitsQueryParams | null) ??
+        {};
       setQueryDataWithSnapshot<VisitListResponse>(
         queryClient,
         snapshots,
@@ -1006,13 +965,9 @@ function updateTreatmentPlanCachesWithPaymentDelta(
 ): void {
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
+      isConvexQueryKeyForFunctionNames(
         query.queryKey,
-        TREATMENT_PLAN_LIST_QUERY_NAME
-      ) ||
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        TREATMENT_PLAN_DETAIL_QUERY_NAME
+        TREATMENT_PLAN_PAYMENT_QUERY_NAMES
       )
   });
 
@@ -1181,11 +1136,10 @@ export function applyConfirmedInvoicePaymentAmount(
   const snapshots: QueryCacheSnapshot[] = [];
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
+      isConvexQueryKeyForFunctionNames(
         query.queryKey,
-        INVOICE_LIST_QUERY_NAME
-      ) ||
-      isConvexQueryKeyForFunctionName(query.queryKey, INVOICE_DETAIL_QUERY_NAME)
+        INVOICE_PAYMENT_QUERY_NAMES
+      )
   });
 
   for (const query of queries) {
@@ -1218,7 +1172,7 @@ export function applyConfirmedInvoicePaymentAmount(
       continue;
     }
 
-    const args = query.queryKey[2];
+    const args = getConvexQueryArgs(query.queryKey);
     setQueryDataWithSnapshot<InvoiceListResponse>(
       queryClient,
       snapshots,
@@ -1255,11 +1209,10 @@ export function applyConfirmedInvoicePaymentDeletion(
   const snapshots: QueryCacheSnapshot[] = [];
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
+      isConvexQueryKeyForFunctionNames(
         query.queryKey,
-        INVOICE_LIST_QUERY_NAME
-      ) ||
-      isConvexQueryKeyForFunctionName(query.queryKey, INVOICE_DETAIL_QUERY_NAME)
+        INVOICE_PAYMENT_QUERY_NAMES
+      )
   });
 
   for (const query of queries) {
@@ -1291,7 +1244,7 @@ export function applyConfirmedInvoicePaymentDeletion(
       continue;
     }
 
-    const args = query.queryKey[2];
+    const args = getConvexQueryArgs(query.queryKey);
     setQueryDataWithSnapshot<InvoiceListResponse>(
       queryClient,
       snapshots,
@@ -1327,11 +1280,10 @@ export function replaceOptimisticInvoicePaymentIds(
 
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
+      isConvexQueryKeyForFunctionNames(
         query.queryKey,
-        INVOICE_LIST_QUERY_NAME
-      ) ||
-      isConvexQueryKeyForFunctionName(query.queryKey, INVOICE_DETAIL_QUERY_NAME)
+        INVOICE_PAYMENT_QUERY_NAMES
+      )
   });
 
   for (const query of queries) {

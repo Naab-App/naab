@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { hooks as familiesHooks } from '@/lib/convex/data/families';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import { hooks as stockHooks } from '@/lib/convex/data/stock';
@@ -55,6 +56,7 @@ type BreadcrumbLabelKey =
   | 'commandPalette.items.families'
   | 'commandPalette.items.adminUsers'
   | 'breadcrumbs.patient'
+  | 'breadcrumbs.family'
   | 'breadcrumbs.newStock'
   | 'breadcrumbs.editStock'
   | 'breadcrumbs.staffMember';
@@ -167,6 +169,7 @@ export function useBreadcrumbs(): BreadcrumbsHook {
   const primaryPath = `/${primarySegment}`;
   const hasDetailSegment = segments.length > 1;
   const isPatientDetail = primarySegment === 'patients' && hasDetailSegment;
+  const isFamilyDetail = primarySegment === 'families' && hasDetailSegment;
   const isStaffDetail = primarySegment === 'staff' && hasDetailSegment;
   const isStockNew = normalizedPathname === '/stock/new';
   const isStockEdit =
@@ -175,6 +178,7 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     segments[2] === 'edit';
 
   const breadcrumbPatientId = isPatientDetail && segments[1] ? segments[1] : '';
+  const familyId = isFamilyDetail && segments[1] ? segments[1] : '';
   const staffMemberId = isStaffDetail && segments[1] ? segments[1] : '';
   const stockEditId = isStockEdit && segments[1] ? segments[1] : '';
 
@@ -185,6 +189,11 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     }
   );
   const patientBreadcrumbData = patientBreadcrumbQuery.data;
+
+  const familyBreadcrumbQuery = familiesHooks.useGetFamily(familyId, {
+    enabled: isFamilyDetail
+  });
+  const familyBreadcrumbData = familyBreadcrumbQuery.data;
 
   const clinicMembersQuery = staffHooks.useGetStaffMembers(undefined, {
     enabled: isStaffDetail
@@ -242,6 +251,24 @@ export function useBreadcrumbs(): BreadcrumbsHook {
           href: normalizedPathname,
           label: name || translation.t('breadcrumbs.patient'),
           icon: UserIcon,
+          isCurrent: true,
+          isLoading
+        }
+      ];
+    }
+
+    if (isFamilyDetail) {
+      const currentFamilyId = segments[1];
+      if (!currentFamilyId) return [{ ...primaryItem, isCurrent: true }];
+      const name = familyBreadcrumbData?.name ?? null;
+      const isLoading = !!familyId && familyBreadcrumbData === undefined;
+
+      return [
+        primaryItem,
+        {
+          href: normalizedPathname,
+          label: name || translation.t('breadcrumbs.family'),
+          icon: UsersIcon,
           isCurrent: true,
           isLoading
         }

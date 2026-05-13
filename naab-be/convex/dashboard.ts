@@ -14,9 +14,27 @@ import {
 } from "./model/patientActivity";
 import { mapLegacyInvoiceStatus, mapVisitStatus } from "./model/readModels";
 import { now } from "./model/clinical/common";
+import {
+  financialAggregatesReady,
+  getFinancialCounter,
+  listDentistPaymentFactsInPaidAtRange,
+  listPaymentFactsInPaidAtRange,
+} from "./model/financialAggregates";
 
 function formatPatientName(patient: Doc<"patients">): string {
   return patient.fullName.trim();
+}
+
+function toDashboardPatientRow(patient: Doc<"patients">): DashboardPatientRow {
+  return {
+    id: patient._id,
+    fullName: formatPatientName(patient),
+    customId: patient.customId ?? null,
+    phone: patient.phone ?? null,
+    gender: patient.gender ?? null,
+    lastVisitAt: patient.lastVisitAt ?? null,
+    createdAt: patient.createdAt,
+  };
 }
 
 const DEFAULT_LOW_STOCK_THRESHOLD = 5;
@@ -30,6 +48,7 @@ const cashFlowPeriodValidator = v.union(
 
 type CashFlowPeriod = "weekly" | "monthly";
 type PopularTreatmentRow = { title: string; count: number };
+type PaymentFact = Doc<"treasuryPaymentFacts">;
 
 function canReadDashboardInformation(
   permissions: ReadonlySet<string>,
@@ -76,6 +95,23 @@ async function collectClinicPaymentsInPaidAtBounds(
     .collect();
 }
 
+function sumLivePaymentFacts(facts: PaymentFact[]): {
+  total: number;
+  count: number;
+} {
+  let total = 0;
+  let count = 0;
+  for (const fact of facts) {
+    if (fact.invoiceDeletedAt !== undefined || fact.effectiveAmount <= 0) {
+      continue;
+    }
+    total += fact.effectiveAmount;
+    count += 1;
+  }
+
+  return { total, count };
+}
+
 export const getKpiStats = activeClinicQuery({
   args: {},
   handler: async (ctx) => {
@@ -98,7 +134,19 @@ export const getKpiStats = activeClinicQuery({
     let outstandingTotal = 0;
     let outstandingCount = 0;
 
-    if (invoiceScope !== "none") {
+    const useAggregates = await financialAggregatesReady(ctx, ctx.clinicId);
+
+    if (invoiceScope !== "none" && useAggregates) {
+      const counter = await getFinancialCounter(ctx, {
+        clinicId: ctx.clinicId,
+        dentistId,
+      });
+      revenueTotal = (counter?.paymentTotal ?? 0) * commissionFraction;
+      paymentsCount = counter?.paymentCount ?? 0;
+      outstandingTotal = (counter?.outstandingTotal ?? 0) * commissionFraction;
+      outstandingCount =
+        commissionFraction > 0 ? (counter?.outstandingCount ?? 0) : 0;
+    } else if (invoiceScope !== "none") {
       const invoices = await ctx.db
         .query("invoices")
         .withIndex("by_dentist", (q) => q.eq("dentistId", dentistId))
@@ -186,6 +234,23 @@ export const getSalesStats = activeClinicQuery({
       };
     }
 
+    const useAggregates = await financialAggregatesReady(ctx, ctx.clinicId);
+
+    if (scope === "all" && useAggregates) {
+      const [counter, rangeFacts] = await Promise.all([
+        getFinancialCounter(ctx, { clinicId: ctx.clinicId }),
+        listPaymentFactsInPaidAtRange(ctx, ctx.clinicId, startMs, endMs),
+      ]);
+      const rangePayments = sumLivePaymentFacts(rangeFacts);
+
+      return {
+        totalSales: rangePayments.total,
+        totalPayments: rangePayments.count,
+        totalUnpaid: counter?.outstandingTotal ?? 0,
+        period: { start: periodStart, end: periodEnd },
+      };
+    }
+
     if (scope === "all") {
       const invoices = await ctx.db
         .query("invoices")
@@ -237,6 +302,30 @@ export const getSalesStats = activeClinicQuery({
         totalSales: 0,
         totalPayments: 0,
         totalUnpaid: 0,
+        period: { start: periodStart, end: periodEnd },
+      };
+    }
+
+    if (useAggregates) {
+      const [counter, rangeFacts] = await Promise.all([
+        getFinancialCounter(ctx, {
+          clinicId: ctx.clinicId,
+          dentistId,
+        }),
+        listDentistPaymentFactsInPaidAtRange(
+          ctx,
+          ctx.clinicId,
+          dentistId,
+          startMs,
+          endMs,
+        ),
+      ]);
+      const rangePayments = sumLivePaymentFacts(rangeFacts);
+
+      return {
+        totalSales: rangePayments.total * commissionFraction,
+        totalPayments: rangePayments.count,
+        totalUnpaid: (counter?.outstandingTotal ?? 0) * commissionFraction,
         period: { start: periodStart, end: periodEnd },
       };
     }
@@ -407,6 +496,49 @@ export const getCashFlow = activeClinicQuery({
     const rangeStart = periods[0]!.startMs;
     const rangeEnd = periods[periods.length - 1]!.endMs;
 
+    if (await financialAggregatesReady(ctx, ctx.clinicId)) {
+      const rangeFacts = await listDentistPaymentFactsInPaidAtRange(
+        ctx,
+        ctx.clinicId,
+        dentistId,
+        rangeStart,
+        rangeEnd,
+      );
+      const paymentsByPeriod = new Map<string, number>();
+      for (const fact of rangeFacts) {
+        if (fact.invoiceDeletedAt !== undefined || fact.effectiveAmount <= 0) {
+          continue;
+        }
+
+        const bucket = pickBucket(periods, fact.paidAt);
+        if (!bucket) continue;
+
+        const share = fact.effectiveAmount * commissionFraction;
+        paymentsByPeriod.set(
+          bucket.periodStart,
+          (paymentsByPeriod.get(bucket.periodStart) ?? 0) + share,
+        );
+      }
+
+      let total = 0;
+      let totalExpense = 0;
+      const data: CashFlowBucket[] = periods.map((bucket) => {
+        const amount = paymentsByPeriod.get(bucket.periodStart) ?? 0;
+        const expense = 0;
+        total += amount;
+        totalExpense += expense;
+        return {
+          periodStart: bucket.periodStart,
+          periodEnd: bucket.periodEnd,
+          label: bucket.label,
+          amount,
+          expense,
+        };
+      });
+
+      return { data, total, totalExpense };
+    }
+
     const invoices = await ctx.db
       .query("invoices")
       .withIndex("by_dentist", (q) => q.eq("dentistId", dentistId))
@@ -562,6 +694,37 @@ export const listPatients = activeClinicQuery({
       };
     }
 
+    const sortBy = args.sortBy ?? "createdAt";
+    const sortOrder =
+      args.sortOrder ?? (sortBy === "createdAt" ? "desc" : "asc");
+    const canUseIndexedPatientPage =
+      visitScope === "all" &&
+      !args.search?.trim() &&
+      args.activityFilter === undefined &&
+      (sortBy === "createdAt" || sortBy === "fullName");
+
+    if (canUseIndexedPatientPage) {
+      const query =
+        sortBy === "fullName"
+          ? ctx.db
+              .query("patients")
+              .withIndex("by_clinic_deleted_full_name", (q) =>
+                q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
+              )
+          : ctx.db
+              .query("patients")
+              .withIndex("by_clinic_deleted_created_at", (q) =>
+                q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
+              );
+      const result = await query.order(sortOrder).paginate(args.paginationOpts);
+
+      return {
+        ...result,
+        page: result.page.map(toDashboardPatientRow),
+        totalCount: result.page.length + (result.isDone ? 0 : 1),
+      };
+    }
+
     const allPatients =
       visitScope === "all"
         ? await ctx.db
@@ -617,19 +780,10 @@ export const listPatients = activeClinicQuery({
       return true;
     });
 
-    const rows: DashboardPatientRow[] = filteredPatients.map((patient) => ({
-      id: patient._id,
-      fullName: formatPatientName(patient),
-      customId: patient.customId ?? null,
-      phone: patient.phone ?? null,
-      gender: patient.gender ?? null,
-      lastVisitAt: patient.lastVisitAt ?? null,
-      createdAt: patient.createdAt,
-    }));
+    const rows: DashboardPatientRow[] = filteredPatients.map(
+      toDashboardPatientRow,
+    );
 
-    const sortBy = args.sortBy ?? "createdAt";
-    const sortOrder =
-      args.sortOrder ?? (sortBy === "createdAt" ? "desc" : "asc");
     const direction = sortOrder === "asc" ? 1 : -1;
 
     rows.sort((a, b) => {
@@ -949,13 +1103,17 @@ async function getStockOverviewForClinic(
   const branchFilter = args?.branchId
     ? await requireBranchByExternalId(ctx, ctx.clinicId, args.branchId)
     : null;
-  const [stockItems, branches] = await Promise.all([
+  const [stockItems, branches, branchStockRows] = await Promise.all([
     ctx.db
       .query("stockItems")
       .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
       .collect(),
     ctx.db
       .query("branches")
+      .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
+      .collect(),
+    ctx.db
+      .query("branchStock")
       .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
       .collect(),
   ]);
@@ -981,19 +1139,21 @@ async function getStockOverviewForClinic(
   let outOfStock = 0;
   const criticalItems: StockCriticalItem[] = [];
 
+  const stockByItemAndBranch = new Map<string, number>();
+  for (const row of branchStockRows) {
+    stockByItemAndBranch.set(
+      `${row.stockItemId}:${row.branchId}`,
+      row.physicalQuantity,
+    );
+  }
+
   for (const item of activeStockItems) {
     const threshold = item.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
     const assetValue = String(item.assetValue ?? 0);
-    const branchStockRows = await ctx.db
-      .query("branchStock")
-      .withIndex("by_stock_item", (q) => q.eq("stockItemId", item._id))
-      .collect();
-    const stockByBranch = new Map(
-      branchStockRows.map((row) => [row.branchId, row.physicalQuantity]),
-    );
 
     for (const branch of scopedBranches) {
-      const quantity = stockByBranch.get(branch._id) ?? 0;
+      const quantity =
+        stockByItemAndBranch.get(`${item._id}:${branch._id}`) ?? 0;
       total += 1;
       if (quantity <= 0) {
         outOfStock += 1;

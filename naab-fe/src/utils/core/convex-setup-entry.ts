@@ -37,11 +37,11 @@ export async function resolveConvexSetupEntryPath(): Promise<
     if (activeMemberships.length === 1) {
       const onlyClinicId = activeMemberships[0]?.id;
       if (onlyClinicId) {
-        await clinicFunctions.setActiveClinic({
+        const activated = await clinicFunctions.setActiveClinic({
           clinicId: onlyClinicId
         });
 
-        return '/';
+        return activated.activeClinic ? '/' : '/select-clinic';
       }
     }
 

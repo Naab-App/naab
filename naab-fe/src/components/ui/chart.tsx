@@ -265,7 +265,7 @@ ${colorConfig
 
 const ChartTooltip = RechartsPrimitive.Tooltip;
 
-type ChartTooltipExtraProps = {
+interface ChartTooltipExtraProps {
   className?: string;
   color?: string;
   hideLabel?: boolean;
@@ -273,7 +273,7 @@ type ChartTooltipExtraProps = {
   indicator?: 'line' | 'dot' | 'dashed';
   nameKey?: string;
   labelKey?: string;
-};
+}
 
 function ChartTooltipContent(
   props: Omit<TooltipContentProps<number, string>, 'formatter'> &

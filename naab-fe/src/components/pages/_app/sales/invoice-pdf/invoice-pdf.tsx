@@ -27,6 +27,7 @@ interface InvoicePDFProps {
 export function InvoicePDF(props: InvoicePDFProps) {
   const { data } = props;
   const paidAmount = data.paidAmount ?? 0;
+  const clinicName = data.clinicName.trim() || FALLBACK_VALUE;
   const resolvedLocale = resolveLocale(data.language);
   const isRtl = getDirection(resolvedLocale) === 'rtl';
   const styles = createInvoicePdfStyles(isRtl);
@@ -91,9 +92,8 @@ export function InvoicePDF(props: InvoicePDFProps) {
           <View style={styles.headerCenter}>
             {data.clinicLogo ? (
               <Image src={data.clinicLogo} style={styles.logoImage} />
-            ) : (
-              <Text style={[styles.clinicName, td]}>{data.clinicName}</Text>
-            )}
+            ) : null}
+            <Text style={[styles.clinicName, td]}>{clinicName}</Text>
           </View>
           <View style={styles.headerEnd}>
             <Text style={[styles.headerLabel, td]}>

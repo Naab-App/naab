@@ -1,4 +1,3 @@
-import { hooks as branchesHooks } from '@/lib/convex/data/branches/index';
 import { PackageIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
@@ -22,12 +21,15 @@ interface RestockDialogProps {
 export function RestockDialog(props: RestockDialogProps) {
   const { t } = useTranslation();
   const restockDialog = props.restockDialog;
-  const hasPreloadedBranches = props.branches !== undefined;
-
-  const { data: branchesData } = branchesHooks.useGetBranches(undefined, {
-    enabled: restockDialog.isOpen && !hasPreloadedBranches
-  });
-  const branches = props.branches ?? branchesData?.data ?? [];
+  const branches = props.branches ?? restockDialog.branches;
+  const isBranchesLoading =
+    props.branches === undefined && restockDialog.isBranchesLoading;
+  const recordExpenseLabel =
+    restockDialog.totalExpenseAmount > 0
+      ? t('stock.restockDialog.recordExpenseWithAmount', {
+          amount: formatCurrency(restockDialog.totalExpenseAmount)
+        })
+      : t('stock.restockDialog.recordExpense');
 
   return (
     <DialogWrapper
@@ -52,6 +54,7 @@ export function RestockDialog(props: RestockDialogProps) {
           selectedBranchId={restockDialog.selectedBranchId}
           onSelect={restockDialog.handleSelectBranch}
           hasError={restockDialog.showBranchError}
+          isLoading={isBranchesLoading}
         />
         <div className="h-px bg-[repeating-linear-gradient(90deg,var(--border-default)_0px,var(--border-default)_5px,transparent_5px,transparent_9px)]" />
         <div className="flex flex-col gap-y-3">
@@ -81,11 +84,10 @@ export function RestockDialog(props: RestockDialogProps) {
             onClick={(e) => e.stopPropagation()}
           />
           <span className="select-none font-medium">
-            {restockDialog.totalExpenseAmount > 0
-              ? t('stock.restockDialog.recordExpenseWithAmount', {
-                  amount: formatCurrency(restockDialog.totalExpenseAmount)
-                })
-              : t('stock.restockDialog.recordExpense')}
+            {recordExpenseLabel}
+            {restockDialog.isAllBranchesSelected
+              ? ` (${t('stock.filters.allBranches')})`
+              : null}
           </span>
         </div>
         <div className="flex flex-col gap-2">

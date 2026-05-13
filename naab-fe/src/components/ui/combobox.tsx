@@ -19,6 +19,10 @@ import {
 } from '@/components/ui/popover';
 import { useDropdownListNavigation } from '@/hooks/common/dropdown-list-navigation';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
+import {
+  focusAutoFocusTarget,
+  resolveAutoFocus
+} from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
@@ -384,12 +388,12 @@ function Combobox<T>(props: ComboboxProps<T>) {
     }
 
     const shouldAutoFocus = search.autoFocus ?? mode === 'popover';
-    if (!shouldAutoFocus) {
+    if (!resolveAutoFocus(shouldAutoFocus)) {
       return;
     }
 
     const timeoutId = window.setTimeout(() => {
-      searchInputRef.current?.focus();
+      focusAutoFocusTarget(searchInputRef.current);
     }, 0);
 
     return () => window.clearTimeout(timeoutId);
@@ -520,7 +524,7 @@ function Combobox<T>(props: ComboboxProps<T>) {
           className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-text-tertiary transition-colors hover:bg-background-muted hover:text-text-primary"
           onClick={() => {
             search.onValueChange('');
-            searchInputRef.current?.focus();
+            focusAutoFocusTarget(searchInputRef.current);
           }}
         >
           <XIcon className="size-3.5" weight="bold" />

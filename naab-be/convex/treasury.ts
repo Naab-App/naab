@@ -20,6 +20,12 @@ import { isActiveMember } from './model/authz/membership';
 import { findDentistByMember } from './model/authz/dentist';
 import { formatUserDisplayName } from './model/users';
 import { patientName } from './model/clinical/common';
+import {
+  financialAggregatesReady,
+  getFinancialCounter,
+  listFinancialCountersForScope,
+  listPaymentFactsInPaidAtRange
+} from './model/financialAggregates';
 
 const MAX_TRANSACTIONS_RETURNED = 5000;
 
@@ -54,9 +60,7 @@ function parseOptionalRangeMs(
   endDate: string | undefined
 ): { startMs: number | null; endMs: number | null } {
   const startMs =
-    startDate && startDate.trim().length > 0
-      ? Date.parse(startDate)
-      : null;
+    startDate && startDate.trim().length > 0 ? Date.parse(startDate) : null;
   const endMs =
     endDate && endDate.trim().length > 0 ? Date.parse(endDate) : null;
 
@@ -120,29 +124,13 @@ function matchesDentistFilterRule(
 ): boolean {
   switch (rule.field) {
     case 'dentistName':
-      return matchesStringRule(
-        row.dentistName,
-        rule.operator,
-        rule.value
-      );
+      return matchesStringRule(row.dentistName, rule.operator, rule.value);
     case 'commissionRate':
-      return matchesNumberRule(
-        row.commissionRate,
-        rule.operator,
-        rule.value
-      );
+      return matchesNumberRule(row.commissionRate, rule.operator, rule.value);
     case 'procedureCount':
-      return matchesNumberRule(
-        row.procedureCount,
-        rule.operator,
-        rule.value
-      );
+      return matchesNumberRule(row.procedureCount, rule.operator, rule.value);
     case 'totalEarnings':
-      return matchesNumberRule(
-        row.totalEarnings,
-        rule.operator,
-        rule.value
-      );
+      return matchesNumberRule(row.totalEarnings, rule.operator, rule.value);
     default:
       return true;
   }
@@ -154,11 +142,7 @@ function matchesTransactionFilterRule(
 ): boolean {
   switch (rule.field) {
     case 'invoiceNumber':
-      return matchesStringRule(
-        row.invoiceNumber,
-        rule.operator,
-        rule.value
-      );
+      return matchesStringRule(row.invoiceNumber, rule.operator, rule.value);
     case 'totalAmount': {
       const n = parseFloat(row.totalAmount);
       return matchesNumberRule(
@@ -248,9 +232,7 @@ function compareTransactionRows(
     case 'createdAt':
     case 'receivedAt':
     default:
-      return (
-        (Date.parse(left.receivedAt) - Date.parse(right.receivedAt)) * dir
-      );
+      return (Date.parse(left.receivedAt) - Date.parse(right.receivedAt)) * dir;
   }
 }
 
@@ -368,10 +350,37 @@ async function countTreasuryVisitsByDentist(
   liveDentists: Doc<'dentists'>[]
 ): Promise<Map<Id<'dentists'>, number>> {
   const visitCountByDentist = new Map<Id<'dentists'>, number>();
-  const visits = await ctx.db
-    .query('visits')
-    .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
-    .collect();
+  const visits =
+    startMs !== null && endMs !== null
+      ? await ctx.db
+          .query('visits')
+          .withIndex('by_clinic_created_at', (q) =>
+            q
+              .eq('clinicId', ctx.clinicId)
+              .gte('createdAt', startMs)
+              .lte('createdAt', endMs)
+          )
+          .collect()
+      : startMs !== null
+        ? await ctx.db
+            .query('visits')
+            .withIndex('by_clinic_created_at', (q) =>
+              q.eq('clinicId', ctx.clinicId).gte('createdAt', startMs)
+            )
+            .collect()
+        : endMs !== null
+          ? await ctx.db
+              .query('visits')
+              .withIndex('by_clinic_created_at', (q) =>
+                q.eq('clinicId', ctx.clinicId).lte('createdAt', endMs)
+              )
+              .collect()
+          : await ctx.db
+              .query('visits')
+              .withIndex('by_clinic_created_at', (q) =>
+                q.eq('clinicId', ctx.clinicId)
+              )
+              .collect();
 
   for (const visit of visits) {
     if (visit.deletedAt !== undefined) {
@@ -448,6 +457,96 @@ async function aggregateTreasuryPaymentMetrics(
   earningsByDentist: Map<Id<'dentists'>, number>;
   transactions: TransactionRow[];
 }> {
+  if (await financialAggregatesReady(ctx, ctx.clinicId)) {
+    if (
+      startMs === null &&
+      endMs === null &&
+      options.includeTransactionRows === false
+    ) {
+      const [clinicCounter, dentistCounters] = await Promise.all([
+        getFinancialCounter(ctx, { clinicId: ctx.clinicId }),
+        listFinancialCountersForScope(ctx, ctx.clinicId, 'dentist')
+      ]);
+      const earningsByDentist = new Map<Id<'dentists'>, number>();
+      let dentistPayouts = 0;
+
+      for (const counter of dentistCounters) {
+        if (!counter.dentistId) {
+          continue;
+        }
+        const ratePercent = commissionFractionById.get(counter.dentistId) ?? 0;
+        const dentistShareGross = (counter.paymentTotal * ratePercent) / 100;
+        dentistPayouts += dentistShareGross;
+        earningsByDentist.set(counter.dentistId, dentistShareGross);
+      }
+
+      const totalRevenue = clinicCounter?.paymentTotal ?? 0;
+
+      return {
+        totalRevenue,
+        clinicRevenue: totalRevenue - dentistPayouts,
+        dentistPayouts,
+        earningsByDentist,
+        transactions: []
+      };
+    }
+
+    const facts = await listPaymentFactsInPaidAtRange(
+      ctx,
+      ctx.clinicId,
+      startMs,
+      endMs
+    );
+    let totalRevenue = 0;
+    let clinicRevenue = 0;
+    let dentistPayouts = 0;
+    const earningsByDentist = new Map<Id<'dentists'>, number>();
+    const transactions: TransactionRow[] = [];
+
+    for (const fact of facts) {
+      if (fact.invoiceDeletedAt !== undefined || fact.effectiveAmount <= 0) {
+        continue;
+      }
+      if (!inPaidRange(fact.paidAt, startMs, endMs)) {
+        continue;
+      }
+
+      const ratePercent = commissionFractionById.get(fact.dentistId) ?? 0;
+      const amount = fact.effectiveAmount;
+      const dentistShareGross = (amount * ratePercent) / 100;
+      const clinicShareGross = amount - dentistShareGross;
+
+      totalRevenue += amount;
+      dentistPayouts += dentistShareGross;
+      clinicRevenue += clinicShareGross;
+      earningsByDentist.set(
+        fact.dentistId,
+        (earningsByDentist.get(fact.dentistId) ?? 0) + dentistShareGross
+      );
+
+      if (options.includeTransactionRows) {
+        transactions.push({
+          paymentId: fact.paymentId,
+          invoiceId: fact.invoiceId,
+          invoiceNumber: fact.invoiceNumber,
+          patientName: fact.patientName,
+          totalAmount: moneyString(amount),
+          clinicShare: moneyString(clinicShareGross),
+          dentistShare: moneyString(dentistShareGross),
+          receivedAt: new Date(fact.paidAt).toISOString()
+        });
+      }
+    }
+
+    return {
+      totalRevenue,
+      clinicRevenue,
+      dentistPayouts,
+      earningsByDentist,
+      transactions
+    };
+  }
+
   const payments = await loadClinicPaymentsInPaidAtRange(ctx, startMs, endMs);
   const invoiceCache = new Map<Id<'invoices'>, Doc<'invoices'> | null>();
 
@@ -527,10 +626,37 @@ async function sumTreasuryExpenses(
   startMs: number | null,
   endMs: number | null
 ): Promise<number> {
-  const expenses = await ctx.db
-    .query('expenses')
-    .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
-    .collect();
+  const expenses =
+    startMs !== null && endMs !== null
+      ? await ctx.db
+          .query('expenses')
+          .withIndex('by_clinic_created_at', (q) =>
+            q
+              .eq('clinicId', ctx.clinicId)
+              .gte('createdAt', startMs)
+              .lte('createdAt', endMs)
+          )
+          .collect()
+      : startMs !== null
+        ? await ctx.db
+            .query('expenses')
+            .withIndex('by_clinic_created_at', (q) =>
+              q.eq('clinicId', ctx.clinicId).gte('createdAt', startMs)
+            )
+            .collect()
+        : endMs !== null
+          ? await ctx.db
+              .query('expenses')
+              .withIndex('by_clinic_created_at', (q) =>
+                q.eq('clinicId', ctx.clinicId).lte('createdAt', endMs)
+              )
+              .collect()
+          : await ctx.db
+              .query('expenses')
+              .withIndex('by_clinic_created_at', (q) =>
+                q.eq('clinicId', ctx.clinicId)
+              )
+              .collect();
   const visible = expenses.filter((e) => e.deletedAt === undefined);
   let totalExpenses = 0;
   for (const e of visible) {
@@ -549,10 +675,7 @@ export async function buildTreasuryDentistInformation(
   ctx: ClinicQueryCtx,
   args: TreasurySummaryArgs
 ) {
-  const { startMs, endMs } = parseOptionalRangeMs(
-    args.startDate,
-    args.endDate
-  );
+  const { startMs, endMs } = parseOptionalRangeMs(args.startDate, args.endDate);
   const dentistSortOrder: SortOrder = args.dentistSortOrder ?? 'desc';
   const dentistFilterNode = parseFilterNode(args.filter);
   const liveDentists = await listLiveDentistDocsForClinic(ctx);
@@ -584,7 +707,8 @@ export async function buildTreasuryDentistInformation(
     };
   });
 
-  const dentistSortBy: DentistAggRowSort = args.dentistSortBy ?? 'totalEarnings';
+  const dentistSortBy: DentistAggRowSort =
+    args.dentistSortBy ?? 'totalEarnings';
   byDentistAgg.sort((a, b) =>
     compareDentistRows(a, b, dentistSortBy, dentistSortOrder)
   );
@@ -611,10 +735,7 @@ export async function buildTreasuryFinancialSummary(
   ctx: ClinicQueryCtx,
   args: TreasurySummaryArgs
 ) {
-  const { startMs, endMs } = parseOptionalRangeMs(
-    args.startDate,
-    args.endDate
-  );
+  const { startMs, endMs } = parseOptionalRangeMs(args.startDate, args.endDate);
   const transactionSortOrder: SortOrder = args.transactionSortOrder ?? 'desc';
   const filterNode = parseFilterNode(args.filter);
   const liveDentists = await listLiveDentistDocsForClinic(ctx);
@@ -660,10 +781,7 @@ export async function buildTreasurySummary(
   ctx: ClinicQueryCtx,
   args: TreasurySummaryArgs
 ) {
-  const { startMs, endMs } = parseOptionalRangeMs(
-    args.startDate,
-    args.endDate
-  );
+  const { startMs, endMs } = parseOptionalRangeMs(args.startDate, args.endDate);
   const dentistSortOrder: SortOrder = args.dentistSortOrder ?? 'desc';
   const transactionSortOrder: SortOrder = args.transactionSortOrder ?? 'desc';
   const filterNode = parseFilterNode(args.filter);
@@ -698,7 +816,8 @@ export async function buildTreasurySummary(
     };
   });
 
-  const dentistSortBy: DentistAggRowSort = args.dentistSortBy ?? 'totalEarnings';
+  const dentistSortBy: DentistAggRowSort =
+    args.dentistSortBy ?? 'totalEarnings';
   byDentistAgg.sort((a, b) =>
     compareDentistRows(a, b, dentistSortBy, dentistSortOrder)
   );

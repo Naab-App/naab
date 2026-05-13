@@ -1,4 +1,5 @@
 import { useDirection } from '@/hooks/common/direction';
+import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
 import {
   type TextDirection,
   type TextFieldValue,
@@ -33,7 +34,7 @@ export function useTextFieldState(props: TextFieldStatePropsHook) {
   return {
     currentValue,
     hasValue: currentValue.length > 0,
-    resolvedAutoFocus: autoFocus,
+    resolvedAutoFocus: resolveAutoFocus(!!autoFocus),
     resolvedDir: ignoreEffectiveDir
       ? fallbackDirection
       : resolveTextFieldDirection({

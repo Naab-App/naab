@@ -10,6 +10,10 @@ import {
   useState
 } from 'react';
 import { type UseHotkeyOptions, useHotkey } from '@tanstack/react-hotkeys';
+import {
+  focusAutoFocusTarget,
+  resolveAutoFocus
+} from '@/utils/common/can-auto-focus';
 
 interface OtpInputFieldValue {
   value?: string;
@@ -219,12 +223,12 @@ export function useOtpInputField(props: UseOtpInputFieldProps) {
     props.onComplete();
   }, [code, isOtpComplete, props.disabled, props.onComplete]);
   useEffect(() => {
-    if (!props.autoFocus || props.disabled) {
+    if (!resolveAutoFocus(!!props.autoFocus) || props.disabled) {
       return;
     }
 
     const focusInput = () => {
-      props.inputRef.current?.focus();
+      focusAutoFocusTarget(props.inputRef.current);
     };
     const timeoutId = window.setTimeout(() => {
       window.requestAnimationFrame(() => {

@@ -1,17 +1,19 @@
 import type { ReactNode } from 'react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type {
   GetInvoicesQueryParams,
+  InvoiceResponse,
   InvoiceListItem,
   InvoicePayment,
   InvoiceSortBy,
   InvoiceStatus
 } from '@/lib/convex/data/invoices';
 import { hooks as invoiceHooks } from '@/lib/convex/data/invoices';
+import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import {
   CalendarCheckIcon,
   CaretDownIcon,
@@ -27,6 +29,7 @@ import {
 } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
@@ -44,11 +47,13 @@ import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
+import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
 import {
   downloadInvoice as previewInvoice,
-  warmInvoicePreview
+  warmInvoicePreviewResources
 } from '@/utils/pages/_app/sales/download-invoice';
+import { warmPaymentReceiptPreviewResources } from '@/utils/pages/_app/sales/preview-payment';
 
 const INVOICES_SORT_MAPPING: ColumnSortMapping<InvoiceSortBy> = {
   invoiceNumber: 'invoiceNumber',
@@ -144,7 +149,16 @@ function isNewInvoice(createdAt: string): boolean {
 }
 
 function invoiceHasOrderItemsForPreview(invoice: InvoiceListItem): boolean {
-  return (invoice.treatments?.length ?? 0) > 0;
+  const invoiceRecord = invoice as InvoiceListItem & {
+    hasTreatments?: boolean;
+    treatmentCount?: number;
+  };
+
+  return (
+    invoiceRecord.hasTreatments === true ||
+    (invoiceRecord.treatmentCount ?? 0) > 0 ||
+    (invoice.treatments?.length ?? 0) > 0
+  );
 }
 
 export const DEFAULT_SALES_TAB_FILTER: InvoiceTabFilter = 'all';
@@ -160,6 +174,7 @@ interface InvoicesTablePropsHook {
 export function useInvoicesTable(props?: InvoicesTablePropsHook) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { isSingleBranchMode } = useSingleBranchMode();
   const permissions = usePermissions();
   const invoicePermissions = useInvoicePermissions();
@@ -177,6 +192,15 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
   const tableSort = useTableSort(INVOICES_SORT_MAPPING);
 
   const onDeleteInvoice = props?.onDeleteInvoice;
+
+  useEffect(
+    () =>
+      scheduleAfterFirstPaint(() => {
+        warmInvoicePreviewResources();
+        warmPaymentReceiptPreviewResources();
+      }),
+    []
+  );
 
   const queryParams = useMemo<GetInvoicesQueryParams>(
     () => ({
@@ -217,6 +241,37 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
     enabled: shouldFetch
   });
   const listData = invoicesQuery.data;
+  const invoices = listData?.data ?? [];
+
+  const prefetchInvoiceDetail = useCallback(
+    (invoice: InvoiceListItem) => {
+      if (!invoice.id) {
+        return;
+      }
+
+      void queryClient.prefetchQuery(invoiceQueries.detail(invoice.id));
+    },
+    [queryClient]
+  );
+
+  const fetchInvoiceDetail = useCallback(
+    async (invoice: InvoiceListItem): Promise<InvoiceResponse> => {
+      return await queryClient.fetchQuery(invoiceQueries.detail(invoice.id));
+    },
+    [queryClient]
+  );
+
+  useEffect(() => {
+    if (invoices.length === 0) {
+      return;
+    }
+
+    return scheduleAfterFirstPaint(() => {
+      for (const invoice of invoices.slice(0, 20)) {
+        prefetchInvoiceDetail(invoice);
+      }
+    });
+  }, [invoices, prefetchInvoiceDetail]);
 
   const toggleRowExpansion = useCallback((rowId: string) => {
     setExpandedRows((prev) => {
@@ -249,13 +304,17 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
     []
   );
 
-  const handlePreview = useCallback(async (invoice: InvoiceListItem) => {
-    try {
-      await previewInvoice(invoice);
-    } catch (error) {
-      console.error('Failed to preview invoice PDF:', error);
-    }
-  }, []);
+  const handlePreview = useCallback(
+    async (invoice: InvoiceListItem) => {
+      try {
+        const detailedInvoice = await fetchInvoiceDetail(invoice);
+        await previewInvoice(detailedInvoice as InvoiceListItem);
+      } catch (error) {
+        console.error('Failed to preview invoice PDF:', error);
+      }
+    },
+    [fetchInvoiceDetail]
+  );
 
   const handleNavigateToPatient = useCallback(
     (invoice: InvoiceListItem) => {
@@ -488,8 +547,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
           !!(invoice.visitId || invoice.treatmentPlanId);
         const canExpandRow = canExpand(invoice);
         const expanded = expandedRows.has(invoice.id);
-        const hasSubTableItems = (invoice.payments?.length ?? 0) > 0;
-        const showExpandedIcon = expanded && hasSubTableItems;
+        const showExpandedIcon = expanded;
         const canPreviewInvoice = invoiceHasOrderItemsForPreview(invoice);
 
         return [
@@ -520,7 +578,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
             hideInDropdown: !canPreviewInvoice,
             onIntent: () => {
               if (canPreviewInvoice) {
-                warmInvoicePreview(invoice);
+                prefetchInvoiceDetail(invoice);
               }
             },
             onClick: () => {
@@ -592,8 +650,6 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
     ]
   );
 
-  const invoices = listData?.data ?? [];
-
   return {
     columns,
     data: invoices,
@@ -615,6 +671,8 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
     isError: invoicesQuery.isError,
     error: invoicesQuery.error,
     refetch: invoicesQuery.refetch,
-    tableSort
+    tableSort,
+    prefetchInvoiceDetail,
+    fetchInvoiceDetail
   };
 }

@@ -9,6 +9,7 @@ import { criticalAuthResources } from '@/integrations/i18n/critical-auth-resourc
 import type { CredentialResponse } from '@react-oauth/google';
 import ReactDOM from 'react-dom/client';
 import { GoogleIcon } from '@/assets/pages/_auth/sign-in';
+import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
 import { scheduleFocusFirstFormError } from '@/utils/common/form-error-focus';
 import { hapticTap } from '@/utils/common/haptics';
 
@@ -506,7 +507,7 @@ function GuestSignInApp() {
                     type="email"
                     placeholder={content.formContent.emailPlaceholder}
                     autoComplete="email"
-                    autoFocus
+                    autoFocus={resolveAutoFocus(true)}
                     disabled={isLoading}
                     value={formValues.email}
                     aria-invalid={!!formErrors.email}

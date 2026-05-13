@@ -1,5 +1,6 @@
 import type { MutableRefObject } from 'react';
 import { useOtpInputField } from '@/hooks/common/otp-input-field';
+import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { isDataInvalid } from '@/utils/common/data-invalid';
 
@@ -36,6 +37,7 @@ const otpSlotSizeClassNames = {
 };
 
 export function OtpInputField(props: OtpInputFieldProps) {
+  const resolvedAutoFocus = resolveAutoFocus(props.autoFocus ?? true);
   const otpInputField = useOtpInputField({
     field: props.field,
     fieldRef: props.fieldRef,
@@ -43,7 +45,7 @@ export function OtpInputField(props: OtpInputFieldProps) {
     otpLength: props.otpLength,
     onComplete: props.onComplete,
     disabled: props.isVerifying,
-    autoFocus: props.autoFocus ?? true
+    autoFocus: resolvedAutoFocus
   });
   const otpGroupWidth = props.otpGroupWidth ?? 'full';
   const size = props.size ?? 'lg';
@@ -67,7 +69,7 @@ export function OtpInputField(props: OtpInputFieldProps) {
         onBlur={props.field.onBlur}
         type="text"
         maxLength={props.otpLength}
-        autoFocus={props.autoFocus ?? true}
+        autoFocus={resolvedAutoFocus}
         autoComplete="one-time-code"
         inputMode="numeric"
         pattern="[0-9]*"

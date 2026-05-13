@@ -3,7 +3,10 @@ import { hooks as allergiesHooks } from '@/lib/convex/data/allergies';
 import type { PatientAllergyItem } from '@/lib/convex/data/allergies/types';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
-import type { PatientResponse } from '@/lib/convex/data/patients/types';
+import type {
+  PatientFamilySummary,
+  PatientResponse
+} from '@/lib/convex/data/patients/types';
 import type { Id } from '@convex-be/_generated/dataModel';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
@@ -50,6 +53,7 @@ export interface PatientData {
   avatar?: string | null;
   primaryDentistId?: string | null;
   familyId?: string | null;
+  family?: PatientFamilySummary | null;
   organizationId: string;
   createdAt: string;
   updatedAt: string;
@@ -85,6 +89,7 @@ const EMPTY_PATIENT: PatientData = {
   avatar: null,
   primaryDentistId: null,
   familyId: null,
+  family: null,
   organizationId: '',
   createdAt: '',
   updatedAt: '',
@@ -216,6 +221,7 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
             familyId:
               (patientData as PatientResponse & { familyId?: string | null })
                 .familyId ?? null,
+            family: patientData.family ?? null,
             organizationId: patientData.organizationId,
             createdAt: patientData.createdAt,
             updatedAt: patientData.updatedAt,

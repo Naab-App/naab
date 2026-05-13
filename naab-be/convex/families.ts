@@ -1,7 +1,11 @@
 import { v } from 'convex/values';
 import type { Doc, Id } from './_generated/dataModel';
 import type { MutationCtx, QueryCtx } from './_generated/server';
-import { clinicMutation, clinicQuery, requireClinicPermission } from './functions';
+import {
+  clinicMutation,
+  clinicQuery,
+  requireClinicPermission
+} from './functions';
 import {
   buildMeta,
   clampLimit,
@@ -21,14 +25,44 @@ import { sortOrderValidator } from './lib/validators';
 import { now } from './model/clinical/common';
 import { cascadeDeleteFamily } from './model/cascade/families';
 import { requireFamily, requirePatient } from './model/clinical/records';
+import {
+  buildWindowedMeta,
+  pageWindowOffset,
+  pageWindowReadLimit
+} from './lib/pagination';
 
 type FamilyReadCtx = Pick<QueryCtx | MutationCtx, 'db'>;
 type FamilySortBy = 'name' | 'headPatientName' | 'memberCount';
 
 interface FamilyMemberDto {
   id: Id<'patients'>;
+  customId: string | null;
   fullName: string;
+  phone: string | null;
+  email: string | null;
+  photoUrl: string | null;
+  totalInvoiced: number;
+  totalPaid: number;
+  totalUnpaid: number;
+  balance: number;
+  availableBalance: number;
+  visitCount: number;
+  lastVisitAt: string | null;
   isHead: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface FamilyStatsDto {
+  memberCount: number;
+  totalInvoiced: number;
+  totalPaid: number;
+  totalUnpaid: number;
+  balance: number;
+  availableBalance: number;
+  visitCount: number;
+  upcomingVisitCount: number;
+  lastVisitAt: string | null;
 }
 
 interface FamilyDto {
@@ -42,6 +76,11 @@ interface FamilyDto {
   members?: FamilyMemberDto[];
   createdAt: string;
   updatedAt: string;
+}
+
+interface FamilyDetailDto extends Omit<FamilyDto, 'members'> {
+  members: FamilyMemberDto[];
+  stats: FamilyStatsDto;
 }
 
 interface FamilyListResponse {
@@ -124,10 +163,90 @@ function uniqueIds<TId extends string>(ids: TId[]): TId[] {
   return ordered;
 }
 
+function toIsoString(timestamp: number | undefined): string | null {
+  return typeof timestamp === 'number'
+    ? new Date(timestamp).toISOString()
+    : null;
+}
+
+function getLatestTimestamp(
+  left: number | undefined,
+  right: number | undefined
+): number | undefined {
+  if (left === undefined) {
+    return right;
+  }
+  if (right === undefined) {
+    return left;
+  }
+
+  return Math.max(left, right);
+}
+
+function toFamilyMemberDto(
+  family: Doc<'families'>,
+  member: Doc<'patients'>
+): FamilyMemberDto {
+  return {
+    id: member._id,
+    customId: member.customId ?? null,
+    fullName: member.fullName,
+    phone: member.phone ?? null,
+    email: member.email ?? null,
+    photoUrl: member.photoUrl ?? null,
+    totalInvoiced: member.totalInvoiced,
+    totalPaid: member.totalPaid,
+    totalUnpaid: member.totalUnpaid,
+    balance: member.balance,
+    availableBalance: Math.max(member.balance, 0),
+    visitCount: member.visitCount,
+    lastVisitAt: toIsoString(member.lastVisitAt),
+    isHead: member._id === family.headPatientId,
+    createdAt: new Date(member.createdAt).toISOString(),
+    updatedAt: new Date(member.updatedAt).toISOString()
+  };
+}
+
+function buildFamilyStats(
+  liveMembers: Doc<'patients'>[],
+  upcomingVisitCount: number
+): FamilyStatsDto {
+  let lastVisitAt: number | undefined;
+
+  const totals = liveMembers.reduce(
+    (stats, member) => {
+      lastVisitAt = getLatestTimestamp(lastVisitAt, member.lastVisitAt);
+
+      return {
+        totalInvoiced: stats.totalInvoiced + member.totalInvoiced,
+        totalPaid: stats.totalPaid + member.totalPaid,
+        totalUnpaid: stats.totalUnpaid + Math.max(member.totalUnpaid, 0),
+        balance: stats.balance + member.balance,
+        availableBalance: stats.availableBalance + Math.max(member.balance, 0),
+        visitCount: stats.visitCount + member.visitCount
+      };
+    },
+    {
+      totalInvoiced: 0,
+      totalPaid: 0,
+      totalUnpaid: 0,
+      balance: 0,
+      availableBalance: 0,
+      visitCount: 0
+    }
+  );
+
+  return {
+    memberCount: liveMembers.length,
+    ...totals,
+    upcomingVisitCount,
+    lastVisitAt: toIsoString(lastVisitAt)
+  };
+}
+
 function toFamilyDto(
   family: Doc<'families'>,
-  liveMembers: Doc<'patients'>[],
-  options?: { includeMembers?: boolean }
+  liveMembers: Doc<'patients'>[]
 ): FamilyDto {
   const headPatientId = family.headPatientId ?? null;
   const headPatientName =
@@ -144,17 +263,20 @@ function toFamilyDto(
     color: family.color ?? getFallbackFamilyColor(family._id),
     organizationId: family.clinicId,
     memberCount: liveMembers.length,
-    ...(options?.includeMembers
-      ? {
-          members: liveMembers.map((member) => ({
-            id: member._id,
-            fullName: member.fullName,
-            isHead: member._id === family.headPatientId
-          }))
-        }
-      : {}),
     createdAt: new Date(family.createdAt).toISOString(),
     updatedAt: new Date(family.updatedAt).toISOString()
+  };
+}
+
+function toFamilyDetailDto(
+  family: Doc<'families'>,
+  liveMembers: Doc<'patients'>[],
+  upcomingVisitCount: number
+): FamilyDetailDto {
+  return {
+    ...toFamilyDto(family, liveMembers),
+    members: liveMembers.map((member) => toFamilyMemberDto(family, member)),
+    stats: buildFamilyStats(liveMembers, upcomingVisitCount)
   };
 }
 
@@ -163,7 +285,9 @@ function buildFamilyListRows(
   patients: Doc<'patients'>[],
   visits: Doc<'visits'>[]
 ): FamilyListRow[] {
-  const liveFamilies = families.filter((family) => family.deletedAt === undefined);
+  const liveFamilies = families.filter(
+    (family) => family.deletedAt === undefined
+  );
   const groupedMembers = new Map<Id<'families'>, Doc<'patients'>[]>();
   const familyTotalUnpaidByFamily = new Map<Id<'families'>, number>();
   const familyIdByPatient = new Map<Id<'patients'>, Id<'families'>>();
@@ -213,8 +337,8 @@ function buildFamilyListRows(
     const headPatientName =
       headPatientId === null
         ? null
-        : (members.find((member) => member._id === headPatientId)
-            ?.fullName ?? null);
+        : (members.find((member) => member._id === headPatientId)?.fullName ??
+          null);
 
     return {
       family,
@@ -228,7 +352,10 @@ function buildFamilyListRows(
   });
 }
 
-function filterUsesField(node: BackendFilterNode | null, field: string): boolean {
+function filterUsesField(
+  node: BackendFilterNode | null,
+  field: string
+): boolean {
   if (node === null) {
     return false;
   }
@@ -239,7 +366,10 @@ function filterUsesField(node: BackendFilterNode | null, field: string): boolean
   return node.children.some((child) => filterUsesField(child, field));
 }
 
-function matchesSearch(row: FamilyListRow, search: string | undefined): boolean {
+function matchesSearch(
+  row: FamilyListRow,
+  search: string | undefined
+): boolean {
   const needle = search?.trim().toLowerCase();
   if (!needle) {
     return true;
@@ -257,7 +387,10 @@ function matchesSearch(row: FamilyListRow, search: string | undefined): boolean 
   );
 }
 
-function matchesFilterRule(row: FamilyListRow, rule: BackendFilterRule): boolean {
+function matchesFilterRule(
+  row: FamilyListRow,
+  rule: BackendFilterRule
+): boolean {
   switch (rule.field) {
     case 'name':
       return matchesStringRule(row.name, rule.operator, rule.value);
@@ -266,9 +399,17 @@ function matchesFilterRule(row: FamilyListRow, rule: BackendFilterRule): boolean
     case 'memberCount':
       return matchesNumberRule(row.members.length, rule.operator, rule.value);
     case 'familyTotalUnpaid':
-      return matchesNumberRule(row.familyTotalUnpaid, rule.operator, rule.value);
+      return matchesNumberRule(
+        row.familyTotalUnpaid,
+        rule.operator,
+        rule.value
+      );
     case 'upcomingVisitCount':
-      return matchesNumberRule(row.upcomingVisitCount, rule.operator, rule.value);
+      return matchesNumberRule(
+        row.upcomingVisitCount,
+        rule.operator,
+        rule.value
+      );
     default:
       return true;
   }
@@ -313,6 +454,39 @@ async function getLiveMembersForFamily(
   return members.filter((patient) => patient.deletedAt === undefined);
 }
 
+async function countUpcomingVisitsForMembers(
+  ctx: FamilyReadCtx,
+  liveMembers: Doc<'patients'>[]
+): Promise<number> {
+  if (liveMembers.length === 0) {
+    return 0;
+  }
+
+  const referenceTimestamp = now();
+  const visitsByMember = await Promise.all(
+    liveMembers.map((member) =>
+      ctx.db
+        .query('visits')
+        .withIndex('by_patient_status_scheduled_at', (query) =>
+          query
+            .eq('patientId', member._id)
+            .eq('status', 'scheduled')
+            .gt('scheduledAt', referenceTimestamp)
+        )
+        .collect()
+    )
+  );
+
+  return visitsByMember
+    .flat()
+    .filter(
+      (visit) =>
+        visit.deletedAt === undefined &&
+        visit.scheduledAt !== undefined &&
+        visit.scheduledAt > referenceTimestamp
+    ).length;
+}
+
 async function clearPriorFamilyHeadIfNeeded(
   ctx: Pick<MutationCtx, 'db'>,
   patient: Doc<'patients'>,
@@ -342,9 +516,10 @@ async function buildFamilyMutationResponse(
   }
 
   const members = await getLiveMembersForFamily(ctx, family._id);
+  const upcomingVisitCount = await countUpcomingVisitsForMembers(ctx, members);
 
   return {
-    ...toFamilyDto(family, members, { includeMembers: true }),
+    ...toFamilyDetailDto(family, members, upcomingVisitCount),
     familyId: family._id
   };
 }
@@ -367,19 +542,54 @@ export const list = clinicQuery({
     const filterNode = parseFilterNode(args.filter);
     const shouldLoadVisits = filterUsesField(filterNode, 'upcomingVisitCount');
 
+    if (
+      !args.search?.trim() &&
+      filterNode === null &&
+      args.sortBy === undefined
+    ) {
+      const rows = await ctx.db
+        .query('families')
+        .withIndex('by_clinic_deleted_created_at', (query) =>
+          query.eq('clinicId', ctx.clinicId).eq('deletedAt', undefined)
+        )
+        .order('desc')
+        .take(pageWindowReadLimit(page, limit));
+      const offset = pageWindowOffset(page, limit);
+      const pageRows = rows.slice(offset, offset + limit);
+      const membersByFamily = await Promise.all(
+        pageRows.map((family) => getLiveMembersForFamily(ctx, family._id))
+      );
+
+      return {
+        data: pageRows.map((family, index) =>
+          toFamilyDto(family, membersByFamily[index] ?? [])
+        ),
+        meta: buildWindowedMeta(rows.length, page, limit)
+      };
+    }
+
     const [families, patients, visits] = await Promise.all([
       ctx.db
         .query('families')
-        .withIndex('by_clinic', (query) => query.eq('clinicId', ctx.clinicId))
+        .withIndex('by_clinic_deleted_created_at', (query) =>
+          query.eq('clinicId', ctx.clinicId).eq('deletedAt', undefined)
+        )
         .collect(),
       ctx.db
         .query('patients')
-        .withIndex('by_clinic', (query) => query.eq('clinicId', ctx.clinicId))
+        .withIndex('by_clinic_deleted_full_name', (query) =>
+          query.eq('clinicId', ctx.clinicId).eq('deletedAt', undefined)
+        )
         .collect(),
       shouldLoadVisits
         ? ctx.db
             .query('visits')
-            .withIndex('by_clinic', (query) => query.eq('clinicId', ctx.clinicId))
+            .withIndex('by_clinic_status_scheduled_at', (query) =>
+              query
+                .eq('clinicId', ctx.clinicId)
+                .eq('status', 'scheduled')
+                .gt('scheduledAt', now())
+            )
             .collect()
         : Promise.resolve([])
     ]);
@@ -407,12 +617,16 @@ export const get = clinicQuery({
   args: {
     familyId: v.id('families')
   },
-  handler: async (ctx, args): Promise<FamilyDto> => {
+  handler: async (ctx, args): Promise<FamilyDetailDto> => {
     requireClinicPermission(ctx, PERMISSIONS.FAMILIES_READ);
     const family = await requireFamily(ctx, ctx.clinicId, args.familyId);
     const members = await getLiveMembersForFamily(ctx, family._id);
+    const upcomingVisitCount = await countUpcomingVisitsForMembers(
+      ctx,
+      members
+    );
 
-    return toFamilyDto(family, members, { includeMembers: true });
+    return toFamilyDetailDto(family, members, upcomingVisitCount);
   }
 });
 
@@ -434,7 +648,11 @@ export const create = clinicMutation({
     });
 
     if (args.headPatientId) {
-      const patient = await requirePatient(ctx, ctx.clinicId, args.headPatientId);
+      const patient = await requirePatient(
+        ctx,
+        ctx.clinicId,
+        args.headPatientId
+      );
       await clearPriorFamilyHeadIfNeeded(ctx, patient, timestamp, familyId);
       await ctx.db.patch(patient._id, {
         familyId,
@@ -466,7 +684,11 @@ export const update = clinicMutation({
       if (args.headPatientId === null) {
         nextHeadPatientId = undefined;
       } else {
-        const patient = await requirePatient(ctx, ctx.clinicId, args.headPatientId);
+        const patient = await requirePatient(
+          ctx,
+          ctx.clinicId,
+          args.headPatientId
+        );
         await clearPriorFamilyHeadIfNeeded(ctx, patient, timestamp, family._id);
         if (patient.familyId !== family._id) {
           await ctx.db.patch(patient._id, {
@@ -516,7 +738,9 @@ export const manageMembers = clinicMutation({
       )
     );
     const currentMembers = await getLiveMembersForFamily(ctx, family._id);
-    const desiredMemberIds = new Set(desiredMembers.map((patient) => patient._id));
+    const desiredMemberIds = new Set(
+      desiredMembers.map((patient) => patient._id)
+    );
 
     await Promise.all(
       desiredMembers.map((patient) =>
@@ -550,6 +774,43 @@ export const manageMembers = clinicMutation({
       headPatientId: nextHeadPatientId ?? undefined,
       updatedAt: timestamp
     });
+
+    return await buildFamilyMutationResponse(ctx, family._id);
+  }
+});
+
+export const removeMember = clinicMutation({
+  args: {
+    familyId: v.id('families'),
+    patientId: v.id('patients')
+  },
+  handler: async (ctx, args) => {
+    requireClinicPermission(ctx, PERMISSIONS.FAMILIES_MANAGE_MEMBERS);
+    const [family, patient] = await Promise.all([
+      requireFamily(ctx, ctx.clinicId, args.familyId),
+      requirePatient(ctx, ctx.clinicId, args.patientId)
+    ]);
+
+    if (patient.familyId !== family._id) {
+      return await buildFamilyMutationResponse(ctx, family._id);
+    }
+
+    const timestamp = now();
+    await ctx.db.patch(patient._id, {
+      familyId: undefined,
+      updatedAt: timestamp
+    });
+
+    if (family.headPatientId === patient._id) {
+      await ctx.db.patch(family._id, {
+        headPatientId: undefined,
+        updatedAt: timestamp
+      });
+    } else {
+      await ctx.db.patch(family._id, {
+        updatedAt: timestamp
+      });
+    }
 
     return await buildFamilyMutationResponse(ctx, family._id);
   }

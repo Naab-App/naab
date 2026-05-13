@@ -1,10 +1,16 @@
 import { api as convexApi } from '@/lib/convex/api';
 import { makeConvexIdQuery, makeConvexQuery } from '@/lib/convex/query-options';
 
+const familyListIds = {
+  clinicId: 'clinics'
+} as const;
+
 export const familyListPageQuery = convexApi.families.list;
 
 export const queries = {
-  list: makeConvexQuery(convexApi.families.list),
+  list: makeConvexQuery(convexApi.families.list, {
+    ids: familyListIds
+  }),
 
   detail: makeConvexIdQuery(convexApi.families.get, 'familyId', 'families')
 };

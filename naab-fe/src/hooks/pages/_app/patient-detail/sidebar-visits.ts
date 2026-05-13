@@ -525,7 +525,6 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const visitHighlightTimeoutRef = useRef<number | null>(null);
   const treatmentPlanHighlightTimeoutRef = useRef<number | null>(null);
   const creatingTreatmentPlanVisitIdsRef = useRef<Set<string>>(new Set());
-  const pendingCreatedVisitSelectionRef = useRef<string | null>(null);
   const treatmentPlanRenderIdByPlanIdRef = useRef<Map<string, string>>(
     new Map()
   );
@@ -888,7 +887,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
         });
 
         if (createdPlan.createdVisitId) {
-          pendingCreatedVisitSelectionRef.current = createdPlan.createdVisitId;
+          diagram.selectVisit(createdPlan.createdVisitId);
         }
       } catch (error) {
         toast.error(getAppErrorMessage(error));
@@ -1109,20 +1108,6 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     },
     [updateCollapsedTreatmentPlanIds]
   );
-
-  useEffect(() => {
-    const pendingCreatedVisitId = pendingCreatedVisitSelectionRef.current;
-    if (!pendingCreatedVisitId) {
-      return;
-    }
-
-    if (!sortedVisits.some((visit) => visit.id === pendingCreatedVisitId)) {
-      return;
-    }
-
-    pendingCreatedVisitSelectionRef.current = null;
-    diagram.selectVisit(pendingCreatedVisitId);
-  }, [diagram.selectVisit, sortedVisits]);
 
   useEffect(() => {
     if (!diagram.selectedVisitId) {

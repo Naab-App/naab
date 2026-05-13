@@ -43,6 +43,7 @@ export function InvoicePaymentsExpansionRow(
     <>
       <PaymentHistoryRow
         payments={expansionRow.records}
+        isLoading={expansionRow.isLoading}
         colSpan={props.colSpan}
         highlightedPaymentId={props.highlightedPaymentId}
         onPreviewReceipt={expansionRow.handlePreviewReceipt}

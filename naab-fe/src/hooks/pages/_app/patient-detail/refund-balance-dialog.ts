@@ -12,6 +12,10 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { INVOICES_REFUND_REQUIREMENT } from '@/constants/core/invoice-requirements';
 import { usePermissions } from '@/hooks/common/permissions';
+import {
+  focusAutoFocusTarget,
+  resolveAutoFocus
+} from '@/utils/common/can-auto-focus';
 import { formatCurrency } from '@/utils/common/currency';
 
 interface RefundBalanceDialogOptions {
@@ -50,10 +54,15 @@ export function useRefundBalanceDialog(options: RefundBalanceDialogOptions) {
     }
 
     form.reset({ amount: '' });
+    if (!resolveAutoFocus(true)) {
+      return;
+    }
 
     const timeoutId = window.setTimeout(() => {
-      amountInputRef.current?.focus({ preventScroll: true });
-      amountInputRef.current?.select();
+      focusAutoFocusTarget(amountInputRef.current, {
+        preventScroll: true,
+        selection: 'all'
+      });
     }, 0);
 
     return () => {

@@ -15,7 +15,7 @@ import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDialogSubmit } from '@/hooks/common/dialog-submit';
 import { useDialogToastLayerRegistration } from '@/hooks/common/dialog-toast-layer-registration';
 import { useDirection } from '@/hooks/common/direction';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import {
   getFirstOpenOverlayTextField,
@@ -265,10 +265,6 @@ function DialogContent(
     if (!open) {
       return;
     }
-    if (isMobile && !canAutoFocus()) {
-      return;
-    }
-
     let cancelled = false;
     const frameIds: number[] = [];
 
@@ -295,8 +291,9 @@ function DialogContent(
       if (!firstInput) {
         return;
       }
-      firstInput.focus({ preventScroll: true });
-      scheduleSelectEndAfterControlledUpdate(firstInput);
+      if (focusAutoFocusTarget(firstInput, { preventScroll: true })) {
+        scheduleSelectEndAfterControlledUpdate(firstInput);
+      }
     };
 
     const firstFrame = requestAnimationFrame(() => {
@@ -309,15 +306,13 @@ function DialogContent(
       cancelled = true;
       frameIds.forEach((id) => cancelAnimationFrame(id));
     };
-  }, [open, isMobile]);
+  }, [open]);
 
   const handleOpenAutoFocus = React.useCallback(
     (event: Event) => {
-      handleOpenOverlayAutoFocus(event, onOpenAutoFocus, {
-        ignoreCanAutoFocus: !isMobile
-      });
+      handleOpenOverlayAutoFocus(event, onOpenAutoFocus);
     },
-    [isMobile, onOpenAutoFocus]
+    [onOpenAutoFocus]
   );
 
   const handleInteractOutside = React.useCallback(

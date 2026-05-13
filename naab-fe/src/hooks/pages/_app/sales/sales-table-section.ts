@@ -13,13 +13,25 @@ import { usePaymentDetailsDialog } from '@/hooks/pages/_app/sales/payment-detail
 import { openPaymentDialogForSalesInvoice } from '@/hooks/pages/_app/sales/payment-dialog';
 import { useSalesPage } from '@/hooks/pages/_app/sales/sales-page';
 import { cn } from '@/utils/common/cn';
-import { warmInvoicePreview } from '@/utils/pages/_app/sales/download-invoice';
 
 interface SalesTableSectionPropsHook {
   onOpenExportDialog?: () => void;
 }
 
 export type SalesTableSectionHook = ReturnType<typeof useSalesTableSection>;
+
+function invoiceHasTreatments(invoice: InvoiceListItem): boolean {
+  const invoiceRecord = invoice as InvoiceListItem & {
+    hasTreatments?: boolean;
+    treatmentCount?: number;
+  };
+
+  return (
+    invoiceRecord.hasTreatments === true ||
+    (invoiceRecord.treatmentCount ?? 0) > 0 ||
+    (invoice.treatments?.length ?? 0) > 0
+  );
+}
 
 export function useSalesTableSection(props: SalesTableSectionPropsHook) {
   const { t } = useTranslation();
@@ -29,23 +41,25 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
     onOpenExportDialog: props.onOpenExportDialog
   });
   const paymentDetailsDialog = usePaymentDetailsDialog();
+  const prefetchInvoiceDetail = salesTable.prefetchInvoiceDetail;
 
   const openPaymentDetailsDialog = paymentDetailsDialog.openDialog;
   const handleRowClick = useCallback(
     (invoice: InvoiceListItem) => {
-      if ((invoice.treatments?.length ?? 0) === 0) {
+      if (!invoiceHasTreatments(invoice)) {
         toast.info(t('sales.table.toasts.noTreatmentsNoPayment'));
 
         return;
       }
 
+      prefetchInvoiceDetail(invoice);
       if (invoice.status === 'paid') {
         openPaymentDetailsDialog(invoice);
       } else {
         openPaymentDialogForSalesInvoice(invoice);
       }
     },
-    [openPaymentDetailsDialog, t]
+    [openPaymentDetailsDialog, prefetchInvoiceDetail, t]
   );
 
   const isInvoiceRowClickable = useCallback(
@@ -53,11 +67,14 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
     []
   );
 
-  const handleRowHover = useCallback((invoice: InvoiceListItem) => {
-    if ((invoice.treatments?.length ?? 0) > 0) {
-      warmInvoicePreview(invoice);
-    }
-  }, []);
+  const handleRowHover = useCallback(
+    (invoice: InvoiceListItem) => {
+      if (invoiceHasTreatments(invoice)) {
+        prefetchInvoiceDetail(invoice);
+      }
+    },
+    [prefetchInvoiceDetail]
+  );
 
   const shouldIgnoreInvoiceRowClick = useCallback(
     (

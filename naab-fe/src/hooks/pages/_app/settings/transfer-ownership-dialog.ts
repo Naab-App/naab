@@ -11,7 +11,10 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import {
+  focusAutoFocusTarget,
+  resolveAutoFocus
+} from '@/utils/common/can-auto-focus';
 
 export type TransferOwnershipStep = 'select' | 'password';
 
@@ -59,9 +62,9 @@ export function useTransferOwnershipDialog() {
   }, [dialogOpenState.isOpen, passwordForm]);
 
   useEffect(() => {
-    if (step === 'password' && canAutoFocus()) {
+    if (resolveAutoFocus(step === 'password')) {
       const timeoutId = setTimeout(() => {
-        passwordInputRef.current?.focus();
+        focusAutoFocusTarget(passwordInputRef.current);
       }, 100);
 
       return () => clearTimeout(timeoutId);

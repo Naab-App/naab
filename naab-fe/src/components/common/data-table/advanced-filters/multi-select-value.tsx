@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useMemo } from 'react';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Combobox } from '@/components/ui/combobox';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 const VALUE_CONTROL_WIDTH_CLASS = 'flex-1 min-w-36';
@@ -70,7 +70,7 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
   );
 
   const displayText = selectedLabels.join(', ');
-  const shouldAutoFocus = !!props.isFirstValueFocusTarget && canAutoFocus();
+  const shouldAutoFocus = resolveAutoFocus(!!props.isFirstValueFocusTarget);
 
   if (options.length === 0) {
     return null;

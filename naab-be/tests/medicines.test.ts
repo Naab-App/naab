@@ -52,6 +52,7 @@ describe('medicines', () => {
       const nextTemplateId = await ctx.db.insert('prescriptionTemplates', {
         clinicId,
         name: 'Pain bundle',
+        searchText: 'Pain bundle Paracetamol 500mg Ibuprofen 200mg',
         createdAt: timestamp,
         updatedAt: timestamp
       });
@@ -84,9 +85,12 @@ describe('medicines', () => {
     });
     expect(searched.data.map((medicine) => medicine.id)).toContain(templateId);
 
-    const suggestions = await owner.authed.query(api.medicines.listSuggestions, {
-      clinicId
-    });
+    const suggestions = await owner.authed.query(
+      api.medicines.listSuggestions,
+      {
+        clinicId
+      }
+    );
     expect(suggestions.data.map((item) => item.drugName)).toEqual([
       'Ibuprofen',
       'Paracetamol'
@@ -107,12 +111,15 @@ describe('medicines', () => {
         createdAt: eightDaysAgo,
         updatedAt: timestamp
       });
-      const nextRecentTemplateId = await ctx.db.insert('prescriptionTemplates', {
-        clinicId,
-        name: 'Recent medicine',
-        createdAt: sixDaysAgo,
-        updatedAt: timestamp
-      });
+      const nextRecentTemplateId = await ctx.db.insert(
+        'prescriptionTemplates',
+        {
+          clinicId,
+          name: 'Recent medicine',
+          createdAt: sixDaysAgo,
+          updatedAt: timestamp
+        }
+      );
 
       await ctx.db.insert('prescriptionTemplateMedications', {
         clinicId,
@@ -193,7 +200,9 @@ describe('medicines', () => {
     const medications = await t.run(async (ctx) => {
       return await ctx.db
         .query('prescriptionTemplateMedications')
-        .withIndex('by_template', (q) => q.eq('templateId', created.id as never))
+        .withIndex('by_template', (q) =>
+          q.eq('templateId', created.id as never)
+        )
         .collect();
     });
     expect(medications).toHaveLength(1);
@@ -216,7 +225,9 @@ describe('medicines', () => {
     expect(removed.medicineId).toBe(created.id);
 
     const listed = await owner.authed.query(api.medicines.list, { clinicId });
-    expect(listed.data.map((medicine) => medicine.id)).not.toContain(created.id);
+    expect(listed.data.map((medicine) => medicine.id)).not.toContain(
+      created.id
+    );
 
     try {
       await owner.authed.query(api.medicines.get, {

@@ -1,22 +1,20 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
+  applyOptimisticAllergyDelete,
   applyOptimisticAllergyUpdate,
+  replaceOptimisticAllergyDelete,
   replaceOptimisticAllergyUpdate,
   syncAllergyToCache
 } from '@/lib/convex/data/allergies/optimistics';
 import { queries as allergyQueries } from '@/lib/convex/data/allergies/queries';
 import type {
   AllergiesQueryOptions,
-  AssignPatientAllergyRequest,
-  AssignPatientAllergyResponse,
   CreateAllergyRequest,
   CreateAllergyResponse,
   DeleteAllergyResponse,
   GetAllergiesQueryParams,
   SetPatientAllergiesRequest,
   SetPatientAllergiesResponse,
-  UnassignPatientAllergyRequest,
-  UnassignPatientAllergyResponse,
   UpdateAllergyRequest,
   UpdateAllergyResponse
 } from '@/lib/convex/data/allergies/types';
@@ -131,29 +129,32 @@ export const hooks = {
   useDeleteAllergy: (
     options?: MutationCallbacks<DeleteAllergyResponse, string, void>
   ) => {
+    const queryClient = useQueryClient();
     const deleteAllergy = useConvexMutation(convexApi.allergies.remove);
 
     return useConvexMutationRequest({
-      mutation: (allergyId: string) => deleteAllergy({ allergyId }),
-      ...options
-    });
-  },
+      mutation: async (allergyId: string) => {
+        const optimisticDelete = applyOptimisticAllergyDelete(
+          queryClient,
+          allergyId
+        );
 
-  useAssignPatientAllergy: (
-    options?: MutationCallbacks<
-      AssignPatientAllergyResponse,
-      AssignPatientAllergyRequest,
-      void
-    >
-  ) => {
-    const assignPatientAllergy = useConvexMutation(
-      convexApi.patientAllergies.assign
-    );
+        try {
+          const data = await deleteAllergy({ allergyId });
+          replaceOptimisticAllergyDelete(queryClient, data.allergyId);
 
-    return useConvexMutationRequest({
-      mutation: (body: AssignPatientAllergyRequest) =>
-        assignPatientAllergy(body),
-      ...options
+          return data;
+        } catch (error) {
+          optimisticDelete.rollback();
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        replaceOptimisticAllergyDelete(queryClient, data.allergyId);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -196,24 +197,6 @@ export const hooks = {
         );
         await options?.onSuccess?.(data, variables, context);
       }
-    });
-  },
-
-  useUnassignPatientAllergy: (
-    options?: MutationCallbacks<
-      UnassignPatientAllergyResponse,
-      UnassignPatientAllergyRequest,
-      void
-    >
-  ) => {
-    const unassignPatientAllergy = useConvexMutation(
-      convexApi.patientAllergies.unassign
-    );
-
-    return useConvexMutationRequest({
-      mutation: (body: UnassignPatientAllergyRequest) =>
-        unassignPatientAllergy(body),
-      ...options
     });
   }
 };

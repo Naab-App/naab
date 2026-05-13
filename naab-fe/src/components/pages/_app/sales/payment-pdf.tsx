@@ -232,6 +232,7 @@ interface PaymentPDFProps {
 export function PaymentPDF(props: PaymentPDFProps) {
   const { data } = props;
   const isRtl = data.direction === 'rtl';
+  const clinicName = data.clinicName.trim() || FALLBACK_VALUE;
   const styles = createStyles(data.direction);
   const td = styles.textDirection;
   const currencyProps = {
@@ -274,9 +275,8 @@ export function PaymentPDF(props: PaymentPDFProps) {
           <View style={styles.headerCenter}>
             {data.clinicLogo ? (
               <Image src={data.clinicLogo} style={styles.logoImage} />
-            ) : (
-              <Text style={[styles.clinicName, td]}>{data.clinicName}</Text>
-            )}
+            ) : null}
+            <Text style={[styles.clinicName, td]}>{clinicName}</Text>
           </View>
           <View style={styles.headerEnd}>
             <Text style={[styles.headerLabel, td]}>

@@ -3,6 +3,7 @@ import type { MutationCtx } from '../../_generated/server';
 import { AppError, ERROR_CODES } from '../../lib/errors';
 import { now } from '../clinical/common';
 import { requireInvoice } from '../clinical/records';
+import { syncPaymentFactForPayment } from '../financialAggregates';
 import { appendLedgerEntry } from './ledger';
 
 export async function applyLifoRefund(
@@ -60,6 +61,10 @@ export async function applyLifoRefund(
     await ctx.db.patch(payment._id, {
       effectiveAmount: payment.effectiveAmount - take
     });
+    const updatedPayment = await ctx.db.get(payment._id);
+    if (updatedPayment) {
+      await syncPaymentFactForPayment(ctx, updatedPayment);
+    }
 
     await appendLedgerEntry(
       ctx,

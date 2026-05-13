@@ -33,7 +33,10 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 import { useOtpResendCooldownSeconds } from '@/hooks/common/otp-resend-cooldown-seconds';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import {
+  focusAutoFocusTarget,
+  resolveAutoFocus
+} from '@/utils/common/can-auto-focus';
 import { hapticTap } from '@/utils/common/haptics';
 
 const SETTINGS_PASSWORD_OTP_FLOW = 'settings-password-change' as const;
@@ -209,11 +212,11 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
   }, [resendAvailableAt, email]);
 
   useEffect(() => {
-    if (isSendingCode || step !== 'verify' || !canAutoFocus()) {
+    if (isSendingCode || !resolveAutoFocus(step === 'verify')) {
       return;
     }
     const handleClick = () => {
-      otpInputRef.current?.focus();
+      focusAutoFocusTarget(otpInputRef.current);
     };
     document.addEventListener('click', handleClick);
 

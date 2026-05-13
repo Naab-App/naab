@@ -9,6 +9,7 @@ import {
   type SubscriptionPlanId,
   type SubscriptionSourceId
 } from '../lib/subscriptions';
+import { SYSTEM_ROLES } from '../lib/rbac/constants';
 import { findDentistByMember } from '../model/authz/dentist';
 import { isActiveMember, loadMember } from '../model/authz/membership';
 import {
@@ -16,7 +17,11 @@ import {
   insertDefaultMainBranch,
   listActiveClinicBranches
 } from '../model/branches';
+import { buildExportJobSearchText } from '../model/exportSearch';
+import { buildInvoiceSearchText } from '../model/billing/invoiceSearch';
 import { insertDefaultDentistForMember } from '../model/dentistProfile';
+import { buildSearchText } from '../model/searchText';
+import { buildStaffMemberSearchText } from '../model/staffSearch';
 import {
   persistClinicSubscription,
   upsertAccountTrial
@@ -272,6 +277,49 @@ export const backfillOwnerDentists = internalMutation({
   }
 });
 
+export const backfillDentistRoleProfiles = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const members = await ctx.db.query('clinicMembers').collect();
+    const timestamp = Date.now();
+
+    let seeded = 0;
+    let skippedAlreadyDentist = 0;
+    let skippedInactiveMember = 0;
+    let skippedNonDentistRole = 0;
+
+    for (const member of members) {
+      const role = await ctx.db.get(member.roleId);
+      if (role?.name !== SYSTEM_ROLES.DENTIST) {
+        skippedNonDentistRole += 1;
+        continue;
+      }
+      if (member.deletedAt !== undefined || !isActiveMember(member)) {
+        skippedInactiveMember += 1;
+        continue;
+      }
+      if (await findDentistByMember(ctx, member._id)) {
+        skippedAlreadyDentist += 1;
+        continue;
+      }
+
+      await insertDefaultDentistForMember(ctx, {
+        memberId: member._id,
+        at: timestamp
+      });
+      seeded += 1;
+    }
+
+    return {
+      totalMembers: members.length,
+      seeded,
+      skippedAlreadyDentist,
+      skippedInactiveMember,
+      skippedNonDentistRole
+    };
+  }
+});
+
 export const normalizeInvoiceStatuses = internalMutation({
   args: {},
   handler: async (ctx) => {
@@ -310,6 +358,122 @@ export const normalizeInvoiceStatuses = internalMutation({
       upgradedDrafts,
       normalizedCancelled
     };
+  }
+});
+
+export const backfillSearchTextFields = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const counts = {
+      clinicMembers: 0,
+      branches: 0,
+      allergies: 0,
+      treatments: 0,
+      stockItems: 0,
+      prescriptionTemplates: 0,
+      invoices: 0,
+      exportJobs: 0
+    };
+
+    for (const member of await ctx.db.query('clinicMembers').collect()) {
+      const searchText = await buildStaffMemberSearchText(ctx, member);
+      if (member.searchText !== searchText) {
+        await ctx.db.patch(member._id, { searchText });
+        counts.clinicMembers += 1;
+      }
+    }
+
+    for (const branch of await ctx.db.query('branches').collect()) {
+      const searchText = buildSearchText(
+        branch.name,
+        branch.code,
+        branch.phone,
+        branch.email,
+        branch.address,
+        branch.city,
+        branch.state,
+        branch.postalCode,
+        branch.country
+      );
+      if (branch.searchText !== searchText) {
+        await ctx.db.patch(branch._id, { searchText });
+        counts.branches += 1;
+      }
+    }
+
+    for (const allergy of await ctx.db.query('allergies').collect()) {
+      const searchText = buildSearchText(allergy.name, allergy.description);
+      if (allergy.searchText !== searchText) {
+        await ctx.db.patch(allergy._id, { searchText });
+        counts.allergies += 1;
+      }
+    }
+
+    for (const treatment of await ctx.db.query('treatments').collect()) {
+      const searchText = buildSearchText(
+        treatment.name,
+        treatment.code,
+        treatment.description
+      );
+      if (treatment.searchText !== searchText) {
+        await ctx.db.patch(treatment._id, { searchText });
+        counts.treatments += 1;
+      }
+    }
+
+    for (const item of await ctx.db.query('stockItems').collect()) {
+      const searchText = buildSearchText(
+        item.name,
+        item.unit,
+        item.description
+      );
+      if (item.searchText !== searchText) {
+        await ctx.db.patch(item._id, { searchText });
+        counts.stockItems += 1;
+      }
+    }
+
+    for (const template of await ctx.db
+      .query('prescriptionTemplates')
+      .collect()) {
+      const medications = await ctx.db
+        .query('prescriptionTemplateMedications')
+        .withIndex('by_template', (q) => q.eq('templateId', template._id))
+        .collect();
+      const searchText = buildSearchText(
+        template.name,
+        medications.flatMap((medication) => [
+          medication.drugName,
+          medication.dosage,
+          medication.route,
+          medication.frequency,
+          medication.duration,
+          medication.specialInstructions
+        ])
+      );
+      if (template.searchText !== searchText) {
+        await ctx.db.patch(template._id, { searchText });
+        counts.prescriptionTemplates += 1;
+      }
+    }
+
+    for (const invoice of await ctx.db.query('invoices').collect()) {
+      const searchText = await buildInvoiceSearchText(ctx, invoice);
+      if (invoice.searchText !== searchText) {
+        await ctx.db.patch(invoice._id, { searchText });
+        counts.invoices += 1;
+      }
+    }
+
+    for (const job of await ctx.db.query('exportJobs').collect()) {
+      const searchText = await buildExportJobSearchText(ctx, job);
+      if (job.searchText !== searchText) {
+        await ctx.db.patch(job._id, { searchText });
+        counts.exportJobs += 1;
+      }
+    }
+
+    return counts;
   }
 });
 

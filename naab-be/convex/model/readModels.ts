@@ -10,6 +10,7 @@ import { getDentitionForVisit } from "../lib/clinical";
 import {
   getTreatmentPlanSortCreatedAt,
   listLiveVisitsForPlan,
+  patientName as formatPatientName,
 } from "./clinical/common";
 import { formatUserDisplayName } from "./users";
 
@@ -298,11 +299,154 @@ function resolveInvoiceBranchName(
   return visitSummaries.find((visit) => visit.branchName)?.branchName ?? null;
 }
 
+type PaymentReadModel = Awaited<
+  ReturnType<typeof buildPaymentReadModels>
+>[number];
+type VisitSummaryReadModel = Awaited<ReturnType<typeof buildVisitSummary>>;
+type InvoiceTreatmentRow = ReturnType<typeof groupInvoiceTreatmentRows>[number];
+
+async function listInvoiceLiveVisits(
+  ctx: ReadCtx,
+  invoice: Doc<"invoices">,
+) {
+  if (invoice.treatmentPlanId) {
+    return await listLiveVisitsForPlan(ctx, invoice.treatmentPlanId);
+  }
+  if (!invoice.visitId) {
+    return [];
+  }
+
+  const visit = await ctx.db.get(invoice.visitId);
+  return visit && visit.deletedAt === undefined ? [visit] : [];
+}
+
+function resolveInvoiceBranchNameFromBranches(
+  branches: Array<Doc<"branches"> | null>,
+): string | null {
+  const liveBranches = branches.filter(isLiveDoc);
+  const branchIds = new Set(liveBranches.map((branch) => branch._id));
+
+  if (branchIds.size > 1) {
+    return "Multiple";
+  }
+
+  return liveBranches[0]?.name ?? null;
+}
+
+export async function buildInvoiceListRowModel(
+  ctx: ReadCtx,
+  invoice: Doc<"invoices">,
+) {
+  const [patientDoc, plan, dentist] = await Promise.all([
+    ctx.db.get(invoice.patientId),
+    invoice.treatmentPlanId ? ctx.db.get(invoice.treatmentPlanId) : null,
+    getDentistSnapshot(ctx, invoice.dentistId),
+  ]);
+  const patient = toPatientSummary(invoice.patientId, patientDoc);
+  const familyHeadPatient = await getFamilyHeadPatientSummary(ctx, patientDoc);
+  const effectiveBillingPatientId = getEffectiveBillingPatientId(invoice);
+  let billingPatient: ReturnType<typeof toPatientSummary>;
+  if (effectiveBillingPatientId === invoice.patientId) {
+    billingPatient = patient;
+  } else if (
+    familyHeadPatient !== null &&
+    effectiveBillingPatientId === familyHeadPatient.id
+  ) {
+    billingPatient = familyHeadPatient;
+  } else {
+    const payerDoc = await ctx.db.get(effectiveBillingPatientId);
+    billingPatient = toPatientSummary(effectiveBillingPatientId, payerDoc);
+  }
+
+  const visits = await listInvoiceLiveVisits(ctx, invoice);
+  const branches = await Promise.all(
+    visits.map((visit) => ctx.db.get(visit.branchId)),
+  );
+  const primaryVisit = visits[0] ?? null;
+  const primaryBranch = branches[0] ?? null;
+  const branchName = resolveInvoiceBranchNameFromBranches(branches);
+  const title =
+    primaryVisit?.title ??
+    plan?.title ??
+    (invoice.treatmentPlanId ? "Treatment plan invoice" : "Visit invoice");
+  const totalAmount = invoice.totalAmount;
+  const paidAmount = invoice.paidAmount;
+  const balance = Math.max(0, totalAmount - paidAmount);
+  const primaryVisitSummary =
+    primaryVisit && primaryBranch
+      ? {
+          id: primaryVisit._id,
+          title: primaryVisit.title ?? null,
+          dentistName: dentist.name,
+          branchName: primaryBranch.name ?? null,
+        }
+      : primaryVisit
+        ? {
+            id: primaryVisit._id,
+            title: primaryVisit.title ?? null,
+            dentistName: dentist.name,
+            branchName: null,
+          }
+        : null;
+
+  return {
+    id: invoice._id,
+    invoiceNumber: String(invoice.invoiceNumber),
+    patientId: invoice.patientId,
+    dentistId: invoice.dentistId,
+    organizationId: invoice.clinicId,
+    visitId: invoice.visitId ?? null,
+    treatmentPlanId: invoice.treatmentPlanId ?? null,
+    title,
+    totalAmount: String(totalAmount),
+    paidAmount: String(paidAmount),
+    balance: String(balance),
+    status: mapLegacyInvoiceStatus(invoice) ?? "pending",
+    billingTargetType: invoice.treatmentPlanId ? "treatment_plan" : "visit",
+    patient,
+    billingPatient,
+    familyHeadPatient,
+    billingPatientOverrideId: invoice.billingPatientId ?? null,
+    branchName,
+    dentistName: dentist.name,
+    hasTreatments: totalAmount > 0,
+    treatmentCount: totalAmount > 0 ? 1 : 0,
+    paymentCount: paidAmount > 0 ? 1 : 0,
+    visitDetails: primaryVisitSummary,
+    visit: primaryVisitSummary
+      ? {
+          id: primaryVisitSummary.id,
+          title: primaryVisitSummary.title,
+          dentistId: invoice.dentistId,
+          dentistName: primaryVisitSummary.dentistName,
+          commissionRate: dentist.commissionRate,
+          startTime: toIsoTimestamp(primaryVisit?.scheduledAt),
+          scheduledAt: toIsoTimestamp(primaryVisit?.scheduledAt),
+          branchName: primaryVisitSummary.branchName,
+          notes: primaryVisit?.notes ?? null,
+        }
+      : null,
+    treatmentPlan: plan
+      ? {
+          id: plan._id,
+          title: plan.title ?? null,
+        }
+      : null,
+    visits: [] as VisitSummaryReadModel[],
+    treatments: [] as InvoiceTreatmentRow[],
+    payments: [] as PaymentReadModel[],
+    totalDurationMinutes: 0,
+    createdAt: toRequiredIsoTimestamp(invoice.createdAt),
+    updatedAt: toRequiredIsoTimestamp(invoice.updatedAt),
+  };
+}
+
 export async function buildVisitReadModel(ctx: ReadCtx, visit: Doc<"visits">) {
-  const [branch, dentist, toothTreatments, stockItems, invoice] =
+  const [branch, dentist, patient, toothTreatments, stockItems, invoice] =
     await Promise.all([
       ctx.db.get(visit.branchId),
       getDentistSnapshot(ctx, visit.dentistId),
+      ctx.db.get(visit.patientId),
       listVisitToothTreatments(ctx, visit._id),
       listVisitStockItems(ctx, visit._id),
       visit.treatmentPlanId
@@ -322,6 +466,7 @@ export async function buildVisitReadModel(ctx: ReadCtx, visit: Doc<"visits">) {
   return {
     id: visit._id,
     patientId: visit.patientId,
+    patientName: patient ? formatPatientName(patient) : "",
     dentistId: visit.dentistId,
     branchId: branch ? getBranchPublicId(branch) : visit.branchId,
     treatmentPlanId: visit.treatmentPlanId ?? null,
@@ -448,6 +593,10 @@ export async function buildInvoiceReadModel(
     treatmentLines,
     invoice.dentistId,
   );
+  const treatmentCount = treatmentRows.reduce(
+    (sum, row) => sum + row.quantity,
+    0,
+  );
 
   const totalAmount = invoice.totalAmount;
   const paidAmount = invoice.paidAmount;
@@ -478,6 +627,10 @@ export async function buildInvoiceReadModel(
     familyHeadPatient,
     billingPatientOverrideId: invoice.billingPatientId ?? null,
     branchName,
+    dentistName: dentist.name,
+    hasTreatments: treatmentCount > 0,
+    treatmentCount,
+    paymentCount: payments.length,
     visitDetails: primaryVisitSummary
       ? {
           id: primaryVisitSummary.id,
@@ -557,6 +710,14 @@ export async function buildExpenseReadModel(
   ctx: ReadCtx,
   expense: Doc<"expenses">,
 ) {
+  const isAllBranches = expense.allBranches === true;
+  const branchSnapshot = expense.branchSnapshot ?? [];
+  const branchSnapshotNames = branchSnapshot
+    .map((branch) => branch.name.trim())
+    .filter(Boolean);
+  const branchSnapshotPublicIds = branchSnapshot
+    .map((branch) => branch.publicId)
+    .filter(Boolean);
   const [items, branch] = await Promise.all([
     ctx.db
       .query("expenseItems")
@@ -578,7 +739,20 @@ export async function buildExpenseReadModel(
     id: expense._id,
     organizationId: expense.clinicId,
     branchId: branch ? getBranchPublicId(branch) : (expense.branchId ?? null),
-    branchName: branch?.name ?? "",
+    branchName: isAllBranches
+      ? branchSnapshotNames.join(", ")
+      : (branch?.name ?? ""),
+    branchIds: isAllBranches
+      ? branchSnapshotPublicIds
+      : branch
+        ? [getBranchPublicId(branch)]
+        : [],
+    branchNames: isAllBranches
+      ? branchSnapshotNames
+      : branch
+        ? [branch.name]
+        : [],
+    isAllBranches,
     category: expense.category,
     totalAmount: String(expense.totalAmount),
     notes: expense.notes ?? null,

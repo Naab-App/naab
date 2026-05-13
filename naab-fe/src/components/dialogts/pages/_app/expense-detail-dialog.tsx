@@ -28,6 +28,11 @@ export function ExpenseDetailDialog(props: ExpenseDetailDialogProps) {
     expense?.category === 'stock_purchase'
       ? t('clinic.tables.expenses.categoryStockPurchase')
       : t('clinic.tables.expenses.categoryOther');
+  const branchLabel = expense?.isAllBranches
+    ? [expense.branchName, `(${t('stock.filters.allBranches')})`]
+        .filter(Boolean)
+        .join(' ')
+    : expense?.branchName;
 
   return (
     <DialogWrapper
@@ -58,7 +63,7 @@ export function ExpenseDetailDialog(props: ExpenseDetailDialogProps) {
                 as="p"
                 className="text-sm font-medium text-text-primary"
               >
-                {expense.branchName || t('clinic.expenseDetail.noBranch')}
+                {branchLabel || t('clinic.expenseDetail.noBranch')}
               </TruncateText>
               <TruncateText as="p" className="text-xs text-text-tertiary">
                 {categoryLabel}

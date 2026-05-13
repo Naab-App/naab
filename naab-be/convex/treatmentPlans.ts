@@ -16,6 +16,7 @@ import { buildMeta, clampLimit, clampPage } from './lib/listing';
 import { PERMISSIONS } from './lib/rbac/constants';
 import { sortOrderValidator } from './lib/validators';
 import { resolveOwnedDentistTarget, requireDentistScopedAccess } from './model/authz/owned';
+import { syncPatientAccess } from './model/authz/patientAccess';
 import {
   requireDentistForClinic,
   resolveDentistUser,
@@ -33,8 +34,10 @@ import { cascadeDeleteTreatmentPlan } from './model/cascade/treatmentPlans';
 import { requireTreatmentPlan, requireVisit } from './model/clinical/records';
 import {
   ensureInvoice,
+  getInvoiceByTreatmentPlan,
   transferVisitInvoiceToTreatmentPlan
 } from './model/billing/invoices';
+import { refreshInvoiceSearchText } from './model/billing/invoiceSearch';
 import { recomputeInvoice, recomputePatient } from './model/billing/recompute';
 import { notifyVisitAssigned } from './model/notifications';
 import { buildTreatmentPlanReadModel } from './model/readModels';
@@ -139,6 +142,9 @@ async function createTreatmentPlanVisit(
 
   const insertedVisit = await ctx.db.get(visitId);
   if (insertedVisit) {
+    await syncPatientAccess(ctx, ctx.clinicId, insertedVisit.patientId, [
+      dentistId
+    ]);
     await ensureInvoice(ctx, ctx.clinicId, {
       treatmentPlanId: args.treatmentPlanId
     });
@@ -349,6 +355,7 @@ export const create = clinicMutation({
       createdAt: now(),
       updatedAt: now()
     });
+    await syncPatientAccess(ctx, ctx.clinicId, args.patientId, [dentistId]);
 
     if (baseVisit) {
       await ctx.db.patch(baseVisit._id, {
@@ -425,6 +432,16 @@ export const update = clinicMutation({
       notes: args.notes !== undefined ? normalizeString(args.notes) : plan.notes,
       updatedAt: now()
     });
+    if (dentistId !== plan.dentistId) {
+      await syncPatientAccess(ctx, ctx.clinicId, plan.patientId, [
+        plan.dentistId,
+        dentistId
+      ]);
+    }
+    const invoice = await getInvoiceByTreatmentPlan(ctx, plan._id);
+    if (invoice) {
+      await refreshInvoiceSearchText(ctx, invoice._id);
+    }
 
     const updatedPlan = await requireTreatmentPlan(ctx, ctx.clinicId, plan._id);
 

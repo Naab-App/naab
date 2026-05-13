@@ -37,7 +37,8 @@ async function setupStock(): Promise<StockFixture> {
   const { stockItemId } = await owner.authed.mutation(api.stockItems.create, {
     clinicId,
     name: 'Mask',
-    unit: 'box'
+    unit: 'box',
+    assetValue: 100
   });
 
   return { t, clinicId, branchId, owner, stockItemId };
@@ -89,6 +90,118 @@ describe('stockItems — restock', () => {
         .unique()
     );
     expect(stock?.physicalQuantity).toBe(15);
+  });
+
+  test('bulk restock can apply the same increase to every active branch', async () => {
+    const fx = await setupStock();
+    await fx.t.run(async (ctx) => {
+      await ctx.db.insert('branches', {
+        clinicId: fx.clinicId,
+        name: 'West',
+        code: 'WEST',
+        isMain: false,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      });
+    });
+    const branches = await fx.t.run(async (ctx) => {
+      const rows = await ctx.db
+        .query('branches')
+        .withIndex('by_clinic', (q) => q.eq('clinicId', fx.clinicId))
+        .collect();
+
+      return rows.filter((branch) => branch.deletedAt === undefined);
+    });
+
+    const result = await fx.owner.authed.mutation(
+      api.stockItems.bulkRestockForActiveClinic,
+      {
+        allBranches: true,
+        items: [{ stockItemId: fx.stockItemId, quantity: 2 }],
+        notes: 'Monthly refill',
+        recordExpense: true
+      }
+    );
+
+    const stockRows = await fx.t.run(async (ctx) =>
+      Promise.all(
+        branches.map((branch) =>
+          ctx.db
+            .query('branchStock')
+            .withIndex('by_branch_and_stock_item', (q) =>
+              q.eq('branchId', branch._id).eq('stockItemId', fx.stockItemId)
+            )
+            .unique()
+        )
+      )
+    );
+    expect(result.allBranches).toBe(true);
+    expect(result.updatedCount).toBe(branches.length);
+    expect(stockRows.map((row) => row?.physicalQuantity)).toEqual(
+      branches.map(() => 2)
+    );
+
+    expect(result.expenseId).toBeDefined();
+    const expenseId = result.expenseId!;
+    const expenseSnapshot = await fx.t.run(async (ctx) => {
+      const expense = await ctx.db.get(expenseId);
+      const expenseItems = await ctx.db
+        .query('expenseItems')
+        .withIndex('by_expense', (q) => q.eq('expenseId', expenseId))
+        .collect();
+
+      return { expense, expenseItems };
+    });
+    const branchNames = branches.map((branch) => branch.name).sort();
+    expect(expenseSnapshot.expense?.allBranches).toBe(true);
+    expect(expenseSnapshot.expense?.branchId).toBeUndefined();
+    expect(
+      expenseSnapshot.expense?.branchSnapshot
+        ?.map((branch) => branch.name)
+        .sort()
+    ).toEqual(branchNames);
+    expect(expenseSnapshot.expense?.totalAmount).toBe(
+      100 * 2 * branches.length
+    );
+    expect(expenseSnapshot.expense?.notes).toContain('Monthly refill');
+    expect(expenseSnapshot.expense?.notes).toContain('(all branches)');
+    expect(expenseSnapshot.expenseItems[0]?.quantity).toBe(2 * branches.length);
+    expect(expenseSnapshot.expenseItems[0]?.totalCost).toBe(
+      100 * 2 * branches.length
+    );
+
+    const expenses = await fx.owner.authed.query(
+      api.clinicOverview.listFinancialExpenses,
+      {
+        clinicId: fx.clinicId,
+        limit: 10
+      }
+    );
+    const listedExpense = expenses.data.find((row) => row.id === expenseId);
+    expect(listedExpense?.isAllBranches).toBe(true);
+    expect([...new Set(listedExpense?.branchNames ?? [])].sort()).toEqual(
+      branchNames
+    );
+
+    await fx.owner.authed.mutation(api.expenses.remove, {
+      clinicId: fx.clinicId,
+      expenseId
+    });
+    const stockRowsAfterRemove = await fx.t.run(async (ctx) =>
+      Promise.all(
+        branches.map((branch) =>
+          ctx.db
+            .query('branchStock')
+            .withIndex('by_branch_and_stock_item', (q) =>
+              q.eq('branchId', branch._id).eq('stockItemId', fx.stockItemId)
+            )
+            .unique()
+        )
+      )
+    );
+    expect(stockRowsAfterRemove.map((row) => row?.physicalQuantity)).toEqual(
+      branches.map(() => 0)
+    );
   });
 
   test('negative restock deltas are accepted as long as stock stays non-negative', async () => {

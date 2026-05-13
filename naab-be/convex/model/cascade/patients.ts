@@ -3,6 +3,7 @@ import type { MutationCtx } from '../../_generated/server';
 import { now } from '../clinical/common';
 import { recomputePatient } from '../billing/recompute';
 import { requirePatient } from '../clinical/records';
+import { syncPatientAccess } from '../authz/patientAccess';
 import { cascadeDeleteTreatmentPlan } from './treatmentPlans';
 import { cascadeDeleteVisit } from './visits';
 
@@ -57,4 +58,7 @@ export async function cascadeDeletePatient(
     deletedAt: timestamp,
     updatedAt: timestamp
   });
+  await syncPatientAccess(ctx, clinicId, patient._id, [
+    ...(patient.primaryDentistId ? [patient.primaryDentistId] : [])
+  ]);
 }

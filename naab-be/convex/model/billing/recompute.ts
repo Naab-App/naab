@@ -5,6 +5,8 @@ import { applyLifoRefund } from './refunds';
 import { getPatientLedgerBalance } from './ledger';
 import { requirePatient, requireVisit } from '../clinical/records';
 import { listLiveVisitsForPlan } from '../clinical/common';
+import { adjustOutstandingForInvoiceChange } from '../financialAggregates';
+import { refreshInvoiceSearchText } from './invoiceSearch';
 
 type ReadCtx = Pick<QueryCtx, 'db'> | Pick<MutationCtx, 'db'>;
 type WriteCtx = Pick<MutationCtx, 'db'>;
@@ -119,12 +121,22 @@ export async function recomputeInvoice(
     0
   );
 
-  await ctx.db.patch(invoice._id, {
+  const nextInvoice = {
+    ...invoice,
     totalAmount: targetTotal,
     paidAmount,
     refundedAmount,
     updatedAt: Date.now()
+  };
+
+  await ctx.db.patch(invoice._id, {
+    totalAmount: nextInvoice.totalAmount,
+    paidAmount: nextInvoice.paidAmount,
+    refundedAmount: nextInvoice.refundedAmount,
+    updatedAt: nextInvoice.updatedAt
   });
+  await adjustOutstandingForInvoiceChange(ctx, invoice, nextInvoice);
+  await refreshInvoiceSearchText(ctx, invoice._id);
 
   return { totalAmount: targetTotal, paidAmount, refundedAmount };
 }

@@ -17,6 +17,7 @@ import {
   focusFirstFormError,
   scheduleFocusFirstFormError
 } from '@/utils/common/form-error-focus';
+import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
 import { collectFieldErrorEntries } from '@/utils/common/form-error-tree';
 
 function getFormErrorFocusSignature(
@@ -76,6 +77,10 @@ function FormErrorFocus(props: {
       }
 
       if (focusFirstFormError(formElement, fieldNames)) {
+        return;
+      }
+
+      if (!resolveAutoFocus(true)) {
         return;
       }
 

@@ -11,6 +11,7 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDefaultBranchId } from '@/hooks/common/default-branch';
 import { usePermissions } from '@/hooks/common/permissions';
 import { canUseStockRestockAction } from '@/hooks/pages/_app/stock/stock-form-permissions';
+import { ALL_BRANCH_STOCK_SCOPE_VALUE } from '@/stores/stock-branch-scope';
 
 interface RestockItem extends BulkRestockItem {
   name: string;
@@ -47,6 +48,8 @@ export function useRestockDialog() {
     [branchesQuery.data?.data]
   );
   const defaultBranchId = useDefaultBranchId(branches);
+  const isAllBranchesSelected =
+    selectedBranchId === ALL_BRANCH_STOCK_SCOPE_VALUE;
 
   const stockCatalogQuery = stockHooks.useGetStockItems(
     { limit: 1 },
@@ -181,7 +184,11 @@ export function useRestockDialog() {
 
   const handleSubmit = React.useCallback(() => {
     setHasAttemptedSubmit(true);
-    if (!selectedBranchId || items.size === 0) {
+    if (
+      !selectedBranchId ||
+      items.size === 0 ||
+      (isAllBranchesSelected && branches.length === 0)
+    ) {
       return;
     }
 
@@ -192,7 +199,9 @@ export function useRestockDialog() {
 
     void bulkRestock
       .mutateAsync({
-        branchId: selectedBranchId,
+        ...(isAllBranchesSelected
+          ? { allBranches: true }
+          : { branchId: selectedBranchId }),
         items: restockItems,
         notes: notes || undefined,
         recordExpense
@@ -206,6 +215,8 @@ export function useRestockDialog() {
       });
   }, [
     selectedBranchId,
+    isAllBranchesSelected,
+    branches.length,
     items,
     notes,
     recordExpense,
@@ -230,19 +241,28 @@ export function useRestockDialog() {
   }, [items.size, stockCatalogQuery.data?.meta.total]);
 
   const totalExpenseAmount = React.useMemo(() => {
+    const branchMultiplier = isAllBranchesSelected ? branches.length : 1;
+
     return Array.from(items.values()).reduce(
-      (total, item) => total + item.assetValue * item.quantity,
+      (total, item) =>
+        total + item.assetValue * item.quantity * branchMultiplier,
       0
     );
-  }, [items]);
+  }, [branches.length, isAllBranchesSelected, items]);
 
-  const canSubmit = items.size > 0 && selectedBranchId !== '';
+  const canSubmit =
+    items.size > 0 &&
+    selectedBranchId !== '' &&
+    (!isAllBranchesSelected || branches.length > 0);
   const showBranchError = hasAttemptedSubmit && !selectedBranchId;
 
   return {
     isOpen,
     canRefillStock,
+    branches,
+    isBranchesLoading: isOpen && branchesQuery.isPending,
     selectedBranchId,
+    isAllBranchesSelected,
     items: itemsArray,
     itemsMap: items,
     tableContentMinHeight,

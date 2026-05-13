@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { api } from "../convex/_generated/api";
+import { api, internal } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import { PERMISSIONS } from "../convex/lib/rbac/constants";
 import { bootstrapClinic, createAuthedUser, makeTest } from "./helpers";
@@ -241,6 +241,46 @@ describe("dashboard money stats", () => {
 
     expect(result.total).toBe(12);
     expect(result.data.some((bucket) => bucket.amount === 12)).toBe(true);
+  });
+
+  test("uses rebuilt financial aggregates for sales and cash flow", async () => {
+    const t = makeTest();
+    const { owner, clinicId } = await bootstrapClinic(t);
+    const dentist = await addDashboardDentistMember(t, clinicId, {
+      email: "dashboard-aggregate-dentist@example.com",
+      commissionRate: 20,
+    });
+    const branchId = await getFirstBranchId(t, clinicId);
+    await createPaidDashboardInvoice({
+      owner,
+      clinicId,
+      branchId,
+      dentistId: dentist.dentistId,
+      total: 100,
+      paid: 60,
+    });
+
+    await t.mutation(internal.internal.financialAggregates.rebuildClinic, {
+      clinicId,
+    });
+
+    const sales = await dentist.user.authed.query(api.dashboard.getSalesStats, {
+      referenceTimestamp: Date.now(),
+      timezoneOffsetMinutes: 0,
+    });
+    const cashFlow = await dentist.user.authed.query(
+      api.dashboard.getCashFlow,
+      {
+        period: "weekly",
+        referenceTimestamp: Date.now(),
+      },
+    );
+
+    expect(sales.totalSales).toBe(12);
+    expect(sales.totalUnpaid).toBe(8);
+    expect(sales.totalPayments).toBe(1);
+    expect(cashFlow.total).toBe(12);
+    expect(cashFlow.data.some((bucket) => bucket.amount === 12)).toBe(true);
   });
 });
 
@@ -637,9 +677,7 @@ describe("dashboard today visits", () => {
       timezoneOffsetMinutes: 0,
     });
 
-    expect(laterRows.map((row) => row.id)).toEqual([
-      visitIds.futureLater,
-    ]);
+    expect(laterRows.map((row) => row.id)).toEqual([visitIds.futureLater]);
   });
 });
 

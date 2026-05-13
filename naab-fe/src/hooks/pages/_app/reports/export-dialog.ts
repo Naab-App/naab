@@ -43,7 +43,6 @@ export type UseExportDialogHook = ReturnType<typeof useExportDialog>;
 
 interface UseExportDialogParams {
   defaultEntityType?: ExportEntityType;
-  hideEntityTypeSelector?: boolean;
   preloadBranches?: boolean;
 }
 
@@ -121,8 +120,6 @@ export function useExportDialog(params?: UseExportDialogParams) {
     ],
     [t]
   );
-
-  const hideEntityTypeSelector = params?.hideEntityTypeSelector ?? false;
 
   const resetForm = () => {
     setEntityType(params?.defaultEntityType ?? 'expenses');
@@ -301,7 +298,6 @@ export function useExportDialog(params?: UseExportDialogParams) {
     formatOptions,
     durationOptions: DURATION_OPTIONS,
     allBranchesValue: ALL_BRANCHES_VALUE,
-    hideEntityTypeSelector,
     isSubmitting,
     handleSubmit
   };

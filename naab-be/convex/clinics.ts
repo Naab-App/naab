@@ -34,6 +34,7 @@ import {
   insertDefaultDentistForMember,
 } from "./model/dentistProfile";
 import { listActiveClinicBranches } from "./model/branches";
+import { refreshStaffMemberSearchText } from "./model/staffSearch";
 import { assertEmailVerified } from "./model/users";
 
 function requirePassword(value: string): string {
@@ -125,6 +126,7 @@ export const create = authedMutation({
       status: "active",
       joinedAt: now,
     });
+    await refreshStaffMemberSearchText(ctx, ownerMemberId);
 
     await insertDefaultDentistForMember(ctx, {
       memberId: ownerMemberId,
@@ -147,7 +149,17 @@ export const create = authedMutation({
 
     await ctx.db.patch(ctx.userId, { activeClinicId: clinicId });
 
-    return { clinicId };
+    return {
+      clinicId,
+      activeClinic: {
+        id: clinicId,
+        name: args.name,
+        slug: args.slug,
+        logo: logo ?? null,
+        role: SYSTEM_ROLES.OWNER,
+        branchesCount: 1,
+      },
+    };
   },
 });
 
@@ -269,8 +281,22 @@ export const setActive = authedMutation({
     }
 
     await patchActiveClinicSelection(ctx, args.clinicId);
+    const [role, branches] = await Promise.all([
+      ctx.db.get(membership.roleId),
+      listActiveClinicBranches(ctx, clinic._id),
+    ]);
 
-    return { clinicId: args.clinicId };
+    return {
+      clinicId: args.clinicId,
+      activeClinic: {
+        id: clinic._id,
+        name: clinic.name,
+        slug: clinic.slug,
+        logo: clinic.logo ?? null,
+        role: role?.name ?? null,
+        branchesCount: branches.length,
+      },
+    };
   },
 });
 

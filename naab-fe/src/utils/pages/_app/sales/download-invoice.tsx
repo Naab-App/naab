@@ -41,11 +41,17 @@ function loadInvoicePdfModules(): Promise<InvoicePdfModules> {
   invoicePdfModulesPromise ??= Promise.all([
     import('@react-pdf/renderer'),
     import('@/components/pages/_app/sales/invoice-pdf')
-  ]).then(([rendererModule, invoiceModule]) => ({
-    pdf: rendererModule.pdf,
-    InvoicePDF: invoiceModule.InvoicePDF,
-    registerInvoiceFonts: invoiceModule.registerInvoiceFonts
-  }));
+  ])
+    .then(([rendererModule, invoiceModule]) => ({
+      pdf: rendererModule.pdf,
+      InvoicePDF: invoiceModule.InvoicePDF,
+      registerInvoiceFonts: invoiceModule.registerInvoiceFonts
+    }))
+    .catch((error) => {
+      invoicePdfModulesPromise = null;
+
+      throw error;
+    });
 
   return invoicePdfModulesPromise;
 }
@@ -304,4 +310,13 @@ function getInvoicePdfBlob(invoice: InvoiceListItem): Promise<Blob> {
 export function warmInvoicePreview(invoice: InvoiceListItem): void {
   warmPdfPreviewBaseResources();
   void getInvoicePdfBlob(invoice).catch(() => undefined);
+}
+
+export function warmInvoicePreviewResources(): void {
+  warmPdfPreviewBaseResources();
+  void loadInvoicePdfModules()
+    .then(({ registerInvoiceFonts }) => {
+      registerInvoiceFonts();
+    })
+    .catch(() => undefined);
 }

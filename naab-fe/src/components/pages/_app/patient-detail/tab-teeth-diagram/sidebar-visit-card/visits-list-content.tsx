@@ -100,6 +100,8 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                 stockItems={stableStockItems}
                 dentists={diagram.dentistOptions}
                 branches={diagram.branchOptions}
+                isDentistsLoading={diagram.isDentistsLoading}
+                isBranchesLoading={diagram.isBranchesLoading}
                 t={t}
                 locale={locale}
                 useVisits={variant === 'nested' ? true : useVisits}
@@ -275,6 +277,8 @@ function areVisitsListContentPropsEqual(
     previous.diagram.updateVisit === next.diagram.updateVisit &&
     previous.diagram.dentistOptions === next.diagram.dentistOptions &&
     previous.diagram.branchOptions === next.diagram.branchOptions &&
+    previous.diagram.isDentistsLoading === next.diagram.isDentistsLoading &&
+    previous.diagram.isBranchesLoading === next.diagram.isBranchesLoading &&
     previous.diagram.isLoading === next.diagram.isLoading &&
     previous.sidebarListItems === next.sidebarListItems &&
     previous.handlePayInvoice === next.handlePayInvoice &&

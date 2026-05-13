@@ -49,6 +49,7 @@ export interface AdminUser {
   archiveReason: string | null;
   joinedClinicsCount: number;
   currentClinicId: string | null;
+  defaultClinicId: string | null;
   subscription: AdminUserListItem['subscription'];
   trialDaysRemaining: number | null;
 }
@@ -63,8 +64,10 @@ interface AdminUsersPropsHook {
   onOpenExtendTrial: (user: AdminUser) => void;
   onOpenImpersonate: (user: AdminUser) => void;
   onEndTrial: (user: AdminUser) => void;
+  onToggleAdminStatus: (user: AdminUser) => void;
   onToggleSubscriptionEnded: (user: AdminUser, ended: boolean) => void;
   onOpenCreateUser: () => void;
+  impersonatingUserId?: string | null;
   referenceTimestamp: number;
 }
 
@@ -167,6 +170,11 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
         joinedClinicsCount: user.joinedClinicsCount,
         currentClinicId:
           user.currentClinic?.id ?? user.subscription?.clinicId ?? null,
+        defaultClinicId:
+          user.clinics[0]?.id ??
+          user.currentClinic?.id ??
+          user.subscription?.clinicId ??
+          null,
         subscription: user.subscription,
         trialDaysRemaining: resolveTrialDaysRemaining(
           user.subscription,
@@ -324,6 +332,7 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
   const onOpenExtendTrial = props.onOpenExtendTrial;
   const onOpenImpersonate = props.onOpenImpersonate;
   const onEndTrial = props.onEndTrial;
+  const onToggleAdminStatus = props.onToggleAdminStatus;
   const onToggleSubscriptionEnded = props.onToggleSubscriptionEnded;
   const primaryAction = useMemo<DataTableAction>(
     () => ({
@@ -344,12 +353,35 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
           user.subscription,
           props.referenceTimestamp
         );
+        const adminStatusAction = {
+          key: user.isSuperAdmin ? 'remove-admin' : 'make-admin',
+          label: t(
+            user.isSuperAdmin
+              ? 'adminUsers.rowActions.removeAdmin'
+              : 'adminUsers.rowActions.makeAdmin'
+          ),
+          icon: user.isSuperAdmin ? LockKeyIcon : LockKeyOpenIcon,
+          destructive: user.isSuperAdmin,
+          onClick: () => onToggleAdminStatus(user)
+        };
+
+        if (user.isSuperAdmin) {
+          return [adminStatusAction];
+        }
 
         return [
+          adminStatusAction,
           {
             key: 'impersonate-user',
             label: t('adminUsers.rowActions.impersonate'),
             icon: UserSwitchIcon,
+            disabled:
+              props.impersonatingUserId != null ||
+              user.defaultClinicId === null,
+            disabledReason:
+              user.defaultClinicId === null
+                ? t('adminUsers.impersonateDialog.noClinics')
+                : undefined,
             onClick: () => onOpenImpersonate(user)
           },
           {
@@ -396,7 +428,9 @@ export function useAdminUsers(props: AdminUsersPropsHook) {
       onOpenExtendTrial,
       onOpenImpersonate,
       onOpenManagePlan,
+      onToggleAdminStatus,
       onToggleSubscriptionEnded,
+      props.impersonatingUserId,
       props.referenceTimestamp,
       t
     ]

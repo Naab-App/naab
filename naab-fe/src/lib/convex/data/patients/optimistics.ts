@@ -1,7 +1,21 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
+  type OptimisticCacheRollback,
+  createOptimisticCacheRollback,
+  createOptimisticId,
+  getConvexQueryArgs,
+  getListLimit,
+  getRecordId,
+  isConvexQueryKey,
   isConvexQueryKeyForFunctionName,
-  syncEntityInConvexListQueries
+  isFirstPageArgs,
+  isOptimisticId,
+  isRecord,
+  normalizeOptionalText,
+  setQueryDataWithOptionalOptimisticRollback,
+  syncEntityInConvexListQueries,
+  textIncludes,
+  updatePaginatedMetaTotal
 } from '@/lib/convex/cache-updates';
 import type {
   AllergyListItem,
@@ -19,10 +33,9 @@ import type {
   PatientSummaryListResponse,
   UpdatePatientRequest
 } from '@/lib/convex/data/patients/types';
-import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
-const CONVEX_QUERY = 'convexQuery' as const;
 const PATIENT_LIST_QUERY_NAME = getFunctionName(convexApi.patients.list);
 const PATIENT_SUMMARY_QUERY_NAME = getFunctionName(
   convexApi.patients.getSummary
@@ -70,12 +83,6 @@ type PatientCachePatch = {
   fullName?: string;
 } & Partial<Record<PatientProfileKey, unknown>>;
 
-interface PatientCacheRollback {
-  queryKey: QueryKey;
-  previous: unknown;
-  optimistic: unknown;
-}
-
 interface PatientAllergiesListResponse {
   data: PatientAllergyItem[];
 }
@@ -83,24 +90,6 @@ interface PatientAllergiesListResponse {
 export interface OptimisticPatientCreateSnapshot {
   optimisticPatient: PatientResponse;
   rollback: () => void;
-}
-
-let optimisticPatientSequence = 0;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function getRecordId(value: Record<string, unknown>): string | null {
-  if (typeof value.id === 'string') {
-    return value.id;
-  }
-
-  if (typeof value._id === 'string') {
-    return value._id;
-  }
-
-  return null;
 }
 
 function setRecordValue(
@@ -205,7 +194,7 @@ function syncPatientAcrossConvexQueries(
   patch: PatientCachePatch
 ): void {
   const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) => query.queryKey[0] === CONVEX_QUERY
+    predicate: (query) => isConvexQueryKey(query.queryKey)
   });
 
   for (const query of queries) {
@@ -218,39 +207,22 @@ function syncPatientAcrossConvexQueries(
 function applyPatientPatchAcrossConvexQueries(
   queryClient: QueryClient,
   patch: PatientCachePatch
-): PatientCacheRollback[] {
-  const rollbacks: PatientCacheRollback[] = [];
+): OptimisticCacheRollback[] {
+  const rollbacks: OptimisticCacheRollback[] = [];
   const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) => query.queryKey[0] === CONVEX_QUERY
+    predicate: (query) => isConvexQueryKey(query.queryKey)
   });
 
   for (const query of queries) {
-    const previous = query.state.data;
-    const next = syncPatientInCachedValue(previous, patch);
-    if (next === previous) {
-      continue;
-    }
-
-    rollbacks.push({ queryKey: query.queryKey, previous, optimistic: next });
-    queryClient.setQueryData(query.queryKey, next);
+    setQueryDataWithOptionalOptimisticRollback(
+      queryClient,
+      query.queryKey,
+      (previous) => syncPatientInCachedValue(previous, patch),
+      rollbacks
+    );
   }
 
   return rollbacks;
-}
-
-function createRollback(
-  queryClient: QueryClient,
-  rollbacks: PatientCacheRollback[]
-): () => void {
-  return () => {
-    for (const rollback of rollbacks) {
-      if (queryClient.getQueryData(rollback.queryKey) !== rollback.optimistic) {
-        continue;
-      }
-
-      queryClient.setQueryData(rollback.queryKey, rollback.previous);
-    }
-  };
 }
 
 function toPatientProfilePatch(patient: PatientResponse): PatientCachePatch {
@@ -264,30 +236,14 @@ function toPatientProfilePatch(patient: PatientResponse): PatientCachePatch {
   return patch;
 }
 
-function normalizeOptionalText(
-  value: string | null | undefined
-): string | null | undefined {
-  if (value === undefined) {
-    return undefined;
-  }
-
-  if (value === null) {
-    return null;
-  }
-
-  const trimmed = value.trim();
-
-  return trimmed.length > 0 ? trimmed : null;
-}
-
 function createOptimisticPatientId(): PatientResponse['id'] {
-  optimisticPatientSequence += 1;
-
-  return `${OPTIMISTIC_PATIENT_ID_PREFIX}${Date.now()}:${optimisticPatientSequence}` as PatientResponse['id'];
+  return createOptimisticId(
+    OPTIMISTIC_PATIENT_ID_PREFIX
+  ) as PatientResponse['id'];
 }
 
 export function isOptimisticPatientId(id: string | null | undefined): boolean {
-  return !!id && id.startsWith(OPTIMISTIC_PATIENT_ID_PREFIX);
+  return isOptimisticId(id, OPTIMISTIC_PATIENT_ID_PREFIX);
 }
 
 function toCreateText(value: string | null | undefined): string | null {
@@ -362,73 +318,6 @@ function buildOptimisticPatient(body: CreatePatientRequest): PatientResponse {
   };
 }
 
-function setQueryDataWithRollback<TData>(
-  queryClient: QueryClient,
-  rollbacks: PatientCacheRollback[],
-  queryKey: QueryKey,
-  updater: (previous: TData | undefined) => TData | undefined
-): void {
-  const previous = queryClient.getQueryData<TData>(queryKey);
-  const optimistic = updater(previous);
-  if (optimistic === previous) {
-    return;
-  }
-
-  rollbacks.push({ queryKey, previous, optimistic });
-  queryClient.setQueryData(queryKey, optimistic);
-}
-
-function getPositiveNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
-    ? value
-    : null;
-}
-
-function getFirstPageListLimit(
-  args: GetPatientsQueryParams | GetPatientsSummaryQueryParams,
-  meta: unknown,
-  fallback: number
-): number {
-  if (typeof args.limit === 'number' && args.limit > 0) {
-    return args.limit;
-  }
-  if (isRecord(meta)) {
-    return getPositiveNumber(meta.limit) ?? fallback;
-  }
-
-  return fallback;
-}
-
-function incrementListMeta(meta: unknown, total: number): unknown {
-  if (!isRecord(meta)) {
-    return meta;
-  }
-
-  const page = getPositiveNumber(meta.page) ?? 1;
-  const limit = getPositiveNumber(meta.limit) ?? Math.max(total, 1);
-  const totalPages = Math.max(Math.ceil(total / limit), 1);
-
-  return {
-    ...meta,
-    total,
-    page,
-    limit,
-    totalPages,
-    hasNextPage: page < totalPages,
-    hasPrevPage: page > 1
-  };
-}
-
-function isFirstPage(
-  args: GetPatientsQueryParams | GetPatientsSummaryQueryParams
-): boolean {
-  return (args.page ?? 1) <= 1;
-}
-
-function textIncludes(value: string | null | undefined, search: string) {
-  return (value ?? '').toLowerCase().includes(search);
-}
-
 function matchesPatientSearch(patient: PatientResponse, search?: string) {
   const needle = search?.trim().toLowerCase();
   if (!needle) {
@@ -447,7 +336,7 @@ function matchesPatientListArgs(
   patient: PatientResponse,
   args: GetPatientsQueryParams
 ): boolean {
-  if (!isFirstPage(args)) {
+  if (!isFirstPageArgs(args)) {
     return false;
   }
   if (args.filter || args.activityFilter === 'recently_visited') {
@@ -541,15 +430,17 @@ function upsertOptimisticPatientInList(
     existingIndex === -1
       ? [patient, ...previous.data]
       : previous.data.map((item) => (item.id === patient.id ? patient : item));
-  const limit = getFirstPageListLimit(args, previous.meta, mergedData.length);
+  const limit = getListLimit(args, previous.meta, mergedData.length);
   const data = sortPatientListData(mergedData, args).slice(0, limit);
-  const total =
-    existingIndex === -1 ? previous.meta.total + 1 : previous.meta.total;
+  const metaDelta = existingIndex === -1 ? 1 : 0;
 
   return {
     ...previous,
     data,
-    meta: incrementListMeta(previous.meta, total) as PatientListResponse['meta']
+    meta: updatePaginatedMetaTotal(
+      previous.meta,
+      metaDelta
+    ) as PatientListResponse['meta']
   };
 }
 
@@ -557,7 +448,7 @@ function matchesPatientSummaryArgs(
   patient: PatientResponse,
   args: GetPatientsSummaryQueryParams
 ): boolean {
-  return isFirstPage(args) && matchesPatientSearch(patient, args.search);
+  return isFirstPageArgs(args) && matchesPatientSearch(patient, args.search);
 }
 
 function sortPatientSummaryData(
@@ -585,17 +476,16 @@ function upsertOptimisticPatientInSummary(
     existingIndex === -1
       ? [summary, ...previous.data]
       : previous.data.map((item) => (item.id === patient.id ? summary : item));
-  const limit = getFirstPageListLimit(args, previous.meta, mergedData.length);
+  const limit = getListLimit(args, previous.meta, mergedData.length);
   const data = sortPatientSummaryData(mergedData).slice(0, limit);
-  const total =
-    existingIndex === -1 ? previous.meta.total + 1 : previous.meta.total;
+  const metaDelta = existingIndex === -1 ? 1 : 0;
 
   return {
     ...previous,
     data,
-    meta: incrementListMeta(
+    meta: updatePaginatedMetaTotal(
       previous.meta,
-      total
+      metaDelta
     ) as PatientSummaryListResponse['meta']
   };
 }
@@ -603,7 +493,7 @@ function upsertOptimisticPatientInSummary(
 function upsertPatientInCachedLists(
   queryClient: QueryClient,
   patient: PatientResponse,
-  rollbacks?: PatientCacheRollback[]
+  rollbacks?: OptimisticCacheRollback[]
 ): void {
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
@@ -619,7 +509,7 @@ function upsertPatientInCachedLists(
 
   for (const query of queries) {
     const queryKey = query.queryKey;
-    const args = getQueryKeyArgs(queryKey);
+    const args = getConvexQueryArgs(queryKey);
     if (!args) {
       continue;
     }
@@ -632,11 +522,12 @@ function upsertPatientInCachedLists(
           args as GetPatientsQueryParams
         );
 
-      if (rollbacks) {
-        setQueryDataWithRollback(queryClient, rollbacks, queryKey, updater);
-      } else {
-        queryClient.setQueryData(queryKey, updater);
-      }
+      setQueryDataWithOptionalOptimisticRollback(
+        queryClient,
+        queryKey,
+        updater,
+        rollbacks
+      );
       continue;
     }
 
@@ -647,22 +538,17 @@ function upsertPatientInCachedLists(
         args as GetPatientsSummaryQueryParams
       );
 
-    if (rollbacks) {
-      setQueryDataWithRollback(queryClient, rollbacks, queryKey, updater);
-    } else {
-      queryClient.setQueryData(queryKey, updater);
-    }
+    setQueryDataWithOptionalOptimisticRollback(
+      queryClient,
+      queryKey,
+      updater,
+      rollbacks
+    );
   }
 }
 
-function getQueryKeyArgs(queryKey: QueryKey): Record<string, unknown> | null {
-  const args = queryKey[2];
-
-  return isRecord(args) ? args : null;
-}
-
 function isPatientAllergiesQueryForPatient(
-  queryKey: QueryKey,
+  queryKey: readonly unknown[],
   patientId: string
 ): boolean {
   if (
@@ -671,7 +557,7 @@ function isPatientAllergiesQueryForPatient(
     return false;
   }
 
-  const args = getQueryKeyArgs(queryKey);
+  const args = getConvexQueryArgs(queryKey);
 
   return String(args?.patientId ?? '') === patientId;
 }
@@ -809,7 +695,7 @@ function syncPatientAllergyQueries(
   queryClient: QueryClient,
   patientId: string,
   allergies: PatientAllergyItem[],
-  rollbacks?: PatientCacheRollback[]
+  rollbacks?: OptimisticCacheRollback[]
 ): void {
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
@@ -817,22 +703,89 @@ function syncPatientAllergyQueries(
   });
 
   for (const query of queries) {
+    setQueryDataWithOptionalOptimisticRollback<PatientAllergiesListResponse>(
+      queryClient,
+      query.queryKey,
+      (previous) => {
+        if (!isListResponse<PatientAllergyItem>(previous)) {
+          return previous;
+        }
+
+        return {
+          ...previous,
+          data: allergies
+        };
+      },
+      rollbacks
+    );
+  }
+}
+
+function removePatientAllergyFromList(
+  previous: PatientAllergiesListResponse | undefined,
+  allergyId: string
+): PatientAllergiesListResponse | undefined {
+  if (!isListResponse<PatientAllergyItem>(previous)) {
+    return previous;
+  }
+
+  const data = previous.data.filter(
+    (allergy) => String(allergy.allergyId) !== allergyId
+  );
+  if (data.length === previous.data.length) {
+    return previous;
+  }
+
+  return {
+    ...previous,
+    data
+  };
+}
+
+export function removeAllergyFromPatientsCache(
+  queryClient: QueryClient,
+  allergyId: string,
+  rollbacks?: OptimisticCacheRollback[]
+): void {
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(
+        query.queryKey,
+        PATIENT_ALLERGIES_QUERY_NAME
+      )
+  });
+
+  for (const query of queries) {
     const previous = query.state.data;
-    if (!isListResponse<PatientAllergyItem>(previous)) {
+    const next = removePatientAllergyFromList(
+      previous as PatientAllergiesListResponse | undefined,
+      allergyId
+    );
+    if (!next || next === previous) {
       continue;
     }
 
-    const next: PatientAllergiesListResponse = {
-      ...previous,
-      data: allergies
-    };
+    setQueryDataWithOptionalOptimisticRollback<PatientAllergiesListResponse>(
+      queryClient,
+      query.queryKey,
+      (current) => removePatientAllergyFromList(current, allergyId),
+      rollbacks
+    );
 
-    rollbacks?.push({
-      queryKey: query.queryKey,
-      previous,
-      optimistic: next
-    });
-    queryClient.setQueryData(query.queryKey, next);
+    const patientId = getConvexQueryArgs(query.queryKey)?.patientId;
+    if (typeof patientId === 'string') {
+      const patch = toPatientAllergyProfilePatch(
+        patientId,
+        sortPatientAllergies(next.data)
+      );
+      if (rollbacks) {
+        rollbacks.push(
+          ...applyPatientPatchAcrossConvexQueries(queryClient, patch)
+        );
+      } else {
+        syncPatientAcrossConvexQueries(queryClient, patch);
+      }
+    }
   }
 }
 
@@ -927,7 +880,7 @@ export function applyOptimisticPatientCreate(
   body: CreatePatientRequest
 ): OptimisticPatientCreateSnapshot {
   const optimisticPatient = buildOptimisticPatient(body);
-  const rollbacks: PatientCacheRollback[] = [];
+  const rollbacks: OptimisticCacheRollback[] = [];
 
   upsertPatientInCachedLists(queryClient, optimisticPatient, rollbacks);
 
@@ -935,7 +888,7 @@ export function applyOptimisticPatientCreate(
     optimisticPatient,
     rollback:
       rollbacks.length > 0
-        ? createRollback(queryClient, rollbacks)
+        ? createOptimisticCacheRollback(queryClient, rollbacks)
         : () => undefined
   };
 }
@@ -983,7 +936,7 @@ export function applyOptimisticPatientUpdate(
     return null;
   }
 
-  return createRollback(queryClient, rollbacks);
+  return createOptimisticCacheRollback(queryClient, rollbacks);
 }
 
 export function syncPatientAllergiesToCache(
@@ -1009,7 +962,7 @@ export function applyOptimisticPatientAllergiesUpdate(
     patientId,
     body.allergyIds
   );
-  const rollbacks: PatientCacheRollback[] = [];
+  const rollbacks: OptimisticCacheRollback[] = [];
 
   syncPatientAllergyQueries(queryClient, patientId, allergies, rollbacks);
   rollbacks.push(
@@ -1023,5 +976,5 @@ export function applyOptimisticPatientAllergiesUpdate(
     return null;
   }
 
-  return createRollback(queryClient, rollbacks);
+  return createOptimisticCacheRollback(queryClient, rollbacks);
 }

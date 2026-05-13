@@ -25,6 +25,18 @@ export function ProductPicker(props: ProductPickerProps) {
     onSelect: restockDialog.addItem,
     onRemove: restockDialog.removeItem
   });
+  const getEmptyLabel = (isSearchActive: boolean) => {
+    if (productPicker.emptyReason === 'noProducts') {
+      return t('stock.restockDialog.noProductsInSystem');
+    }
+    if (productPicker.emptyReason === 'noVisibleProducts') {
+      return t('stock.restockDialog.noProductsToShow');
+    }
+
+    return isSearchActive
+      ? t('common.dataTable.criteriaEmptyDescription')
+      : t('stock.restockDialog.noProducts');
+  };
 
   return (
     <Combobox
@@ -39,8 +51,8 @@ export function ProductPicker(props: ProductPickerProps) {
       filterItems={false}
       isLoading={productPicker.isLoading}
       loadingLabel={t('common.loading')}
-      emptyLabel={t('stock.restockDialog.noProducts')}
-      noResultsLabel={t('common.dataTable.criteriaEmptyDescription')}
+      emptyLabel={getEmptyLabel(false)}
+      noResultsLabel={getEmptyLabel(true)}
       matchTriggerWidth={false}
       contentClassName="w-80"
       listClassName="max-h-64"

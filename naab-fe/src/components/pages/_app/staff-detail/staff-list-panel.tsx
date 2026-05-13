@@ -12,6 +12,9 @@ interface StaffListPanelProps {
 export function StaffListPanel(props: StaffListPanelProps) {
   const { t } = useTranslation();
   const staffDetail = props.staffDetail;
+  const hasEditableMembers = staffDetail.allMembers.some(
+    (member) => member.role !== 'owner'
+  );
 
   return (
     <div className="flex flex-col h-full border-e border-border-default bg-background-base">
@@ -44,9 +47,9 @@ export function StaffListPanel(props: StaffListPanelProps) {
           })}
           {staffDetail.filteredMembers.length === 0 && (
             <div className="py-8 text-center text-text-tertiary text-sm">
-              {staffDetail.searchQuery.trim() && staffDetail.allMembers.length
+              {staffDetail.searchQuery.trim() && hasEditableMembers
                 ? t('common.dataTable.criteriaEmptyDescription')
-                : t('common.noResults')}
+                : t('staffPermissions.noMembers')}
             </div>
           )}
         </div>

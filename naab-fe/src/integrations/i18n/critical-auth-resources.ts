@@ -208,6 +208,7 @@ export const criticalAppResources = {
     },
     breadcrumbs: {
       patient: 'Patient',
+      family: 'Family',
       newStock: 'New Stock Item',
       editStock: 'Edit Stock Item',
       staffMember: 'Staff Member'
@@ -296,6 +297,7 @@ export const criticalAppResources = {
     },
     breadcrumbs: {
       patient: 'المريض',
+      family: 'العائلة',
       newStock: 'صنف مخزون جديد',
       editStock: 'تعديل صنف المخزون',
       staffMember: 'عضو الفريق'

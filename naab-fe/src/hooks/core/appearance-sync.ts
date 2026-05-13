@@ -1,12 +1,22 @@
 import { useLayoutEffect } from 'react';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
+import {
+  DEFAULT_APPEARANCE,
+  useUserPreferencesStore
+} from '@/stores/user-preferences';
 import {
   applyFontSize,
   applyPrimaryColor,
+  applyPrimaryColorWithoutTransitions,
   stripLegacyDarkSchemeClasses
 } from '@/utils/common/apply-preferences';
 
-export function useAppearanceSync() {
+interface AppearanceSyncOptions {
+  useDefaultAppearance?: boolean;
+  disableTransitions?: boolean;
+}
+
+export function useAppearanceSync(options: AppearanceSyncOptions = {}) {
+  const disableTransitions = options.disableTransitions ?? false;
   const primaryColor = useUserPreferencesStore(
     (store) => store.appearance.primaryColor
   );
@@ -16,13 +26,31 @@ export function useAppearanceSync() {
   const fontSize = useUserPreferencesStore(
     (store) => store.appearance.fontSize
   );
+  const effectivePrimaryColor = options.useDefaultAppearance
+    ? DEFAULT_APPEARANCE.primaryColor
+    : primaryColor;
+  const effectiveForegroundOverride = options.useDefaultAppearance
+    ? DEFAULT_APPEARANCE.foregroundOverride
+    : foregroundOverride;
+  const effectiveFontSize = options.useDefaultAppearance
+    ? DEFAULT_APPEARANCE.fontSize
+    : fontSize;
   useLayoutEffect(() => {
     stripLegacyDarkSchemeClasses();
   }, []);
   useLayoutEffect(() => {
-    applyPrimaryColor(primaryColor, foregroundOverride);
-  }, [primaryColor, foregroundOverride]);
+    if (disableTransitions) {
+      applyPrimaryColorWithoutTransitions(
+        effectivePrimaryColor,
+        effectiveForegroundOverride
+      );
+
+      return;
+    }
+
+    applyPrimaryColor(effectivePrimaryColor, effectiveForegroundOverride);
+  }, [disableTransitions, effectivePrimaryColor, effectiveForegroundOverride]);
   useLayoutEffect(() => {
-    applyFontSize(fontSize);
-  }, [fontSize]);
+    applyFontSize(effectiveFontSize);
+  }, [effectiveFontSize]);
 }

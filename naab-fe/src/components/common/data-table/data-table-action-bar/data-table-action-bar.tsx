@@ -34,6 +34,7 @@ import type { DataTablePageResult } from '@/hooks/common/data-table-page';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { usePermissions } from '@/hooks/common/permissions';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
+import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 const LazyMobileSearchDrawer = lazy(() =>
@@ -46,6 +47,7 @@ interface DataTableActionBarBaseOptions {
   hideEntries?: boolean;
   mobileSearchMode?: 'drawer' | 'inline';
   alwaysVisibleSearch?: boolean;
+  hideSearch?: boolean;
 }
 
 type DataTableActionBarProps<TData> =
@@ -75,6 +77,7 @@ function resolveDataTableActionBarProps<TData>(
       hideEntries: props.hideEntries,
       mobileSearchMode: props.mobileSearchMode,
       alwaysVisibleSearch: props.alwaysVisibleSearch,
+      hideSearch: props.hideSearch ?? props.dataTablePage.hideSearch ?? false,
       dataTable: props.dataTablePage.dataTable,
       action: props.dataTablePage.action,
       entriesKey: props.dataTablePage.labels?.entriesKey,
@@ -90,13 +93,17 @@ function resolveDataTableActionBarProps<TData>(
     };
   }
 
-  return props;
+  return {
+    ...props,
+    hideSearch: props.hideSearch ?? false
+  };
 }
 
 export function DataTableActionBar<TData>(
   props: DataTableActionBarProps<TData>
 ) {
   const p = resolveDataTableActionBarProps(props);
+  const hideSearch = p.hideSearch;
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const permissions = usePermissions();
@@ -199,7 +206,7 @@ export function DataTableActionBar<TData>(
     if (isMobile && !isSearchOpen) {
       setIsSearchOpen(true);
     } else {
-      inputRef.current?.focus();
+      focusAutoFocusTarget(inputRef.current);
     }
   };
 
@@ -211,17 +218,23 @@ export function DataTableActionBar<TData>(
   );
 
   useEffect(() => {
+    if (hideSearch) {
+      clearFocusSearch();
+
+      return undefined;
+    }
+
     setFocusSearch(() => focusSearchRef.current());
 
     return clearFocusSearch;
-  }, [setFocusSearch, clearFocusSearch]);
+  }, [hideSearch, setFocusSearch, clearFocusSearch]);
 
   useEffect(() => {
     if (!isMobile || (!isSearchOpen && !isSearchDrawerOpen)) return;
     if (isMobileDrawerSearch && isSearchDrawerOpen) return;
 
     const animationFrameId = window.requestAnimationFrame(() => {
-      inputRef.current?.focus();
+      focusAutoFocusTarget(inputRef.current);
     });
 
     return () => {
@@ -266,41 +279,42 @@ export function DataTableActionBar<TData>(
               )}
             >
               {p.selectionActions}
-              {shouldShowInlineSearchInput ? (
-                <Input
-                  ref={inputRef}
-                  value={inputValue}
-                  onChange={handleInputChange}
-                  onKeyDown={handleKeyDown}
-                  size="lg"
-                  prefixIcon={
-                    <MagnifyingGlassIcon
-                      className="size-4 text-text-secondary"
-                      weight="regular"
-                    />
-                  }
-                  placeholder={placeholder}
-                  className={cn(
-                    'min-w-0',
-                    !p.alwaysVisibleSearch && !isMobile && !p.hideEntries
-                      ? 'w-64 shrink-0'
-                      : 'flex-1'
-                  )}
-                />
-              ) : (
-                <IconButton
-                  variant="outline"
-                  size="equal"
-                  className="relative max-md:px-3 transition-colors size-10"
-                  icon={MagnifyingGlassIcon}
-                  iconProps={{ weight: 'regular', className: 'size-4.5' }}
-                  tooltip={t('common.dataTable.search')}
-                  onPointerDown={searchOpenPress.onPointerDown}
-                  onPointerUp={searchOpenPress.onPointerUp}
-                  onPointerCancel={searchOpenPress.onPointerCancel}
-                  onClick={searchOpenPress.onClick}
-                />
-              )}
+              {!hideSearch &&
+                (shouldShowInlineSearchInput ? (
+                  <Input
+                    ref={inputRef}
+                    value={inputValue}
+                    onChange={handleInputChange}
+                    onKeyDown={handleKeyDown}
+                    size="lg"
+                    prefixIcon={
+                      <MagnifyingGlassIcon
+                        className="size-4 text-text-secondary"
+                        weight="regular"
+                      />
+                    }
+                    placeholder={placeholder}
+                    className={cn(
+                      'min-w-0',
+                      !p.alwaysVisibleSearch && !isMobile && !p.hideEntries
+                        ? 'w-64 shrink-0'
+                        : 'flex-1'
+                    )}
+                  />
+                ) : (
+                  <IconButton
+                    variant="outline"
+                    size="equal"
+                    className="relative max-md:px-3 transition-colors size-10"
+                    icon={MagnifyingGlassIcon}
+                    iconProps={{ weight: 'regular', className: 'size-4.5' }}
+                    tooltip={t('common.dataTable.search')}
+                    onPointerDown={searchOpenPress.onPointerDown}
+                    onPointerUp={searchOpenPress.onPointerUp}
+                    onPointerCancel={searchOpenPress.onPointerCancel}
+                    onClick={searchOpenPress.onClick}
+                  />
+                ))}
               {p.customFilter}
               {(p.advancedFilters || p.columnSettings) && (
                 <IconButtonTooltipGroup>
@@ -343,7 +357,7 @@ export function DataTableActionBar<TData>(
           </DynamicPopover>
         </div>
       </div>
-      {isMobileDrawerSearch && (
+      {isMobileDrawerSearch && !hideSearch && (
         <DeferredLazyRender isOpen={isSearchDrawerOpen} keepMountedAfterOpen>
           <LazyMobileSearchDrawer
             isOpen={isSearchDrawerOpen}

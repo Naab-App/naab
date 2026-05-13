@@ -75,6 +75,7 @@ export interface CalendarContextValue extends BigCalendarResultHook {
   countValue?: number;
   countLabel?: string;
   patientsCount?: number;
+  scrollToCurrentTimeKey?: string | number;
   selectedEventIds: Set<CalendarEvent['id']>;
   isEventSelected: (eventId: CalendarEvent['id']) => boolean;
   isEventHighlighted: (eventId: CalendarEvent['id']) => boolean;

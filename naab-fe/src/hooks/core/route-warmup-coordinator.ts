@@ -6,10 +6,16 @@ import {
   warmRouteDataForPath
 } from '@/lib/routing/app-route-data-warmers';
 import { warmAppShellData } from '@/lib/routing/app-shell-data-warmers';
+import {
+  runAfterCurrentRouteWarmupPriority,
+  startCurrentRouteWarmup,
+  waitForCurrentRouteWarmupPriority
+} from '@/lib/routing/current-route-warmup-priority';
 import { warmRouteModulesInIdleBatches } from '@/lib/routing/route-module-warmers';
 import type { AnyRouter } from '@tanstack/react-router';
 import { useRouterState } from '@tanstack/react-router';
 import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
+import { APP_RESUME_RECOVERY_EVENT } from '@/utils/core/app-resume-recovery';
 import { isDashboardPath, normalizePathname } from '@/utils/core/pathname';
 import { isAppRouteMatch, isAuthRouteMatch } from '@/utils/core/route-match';
 import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
@@ -28,6 +34,58 @@ function isRouterOnAppRoute(router: AnyRouter): boolean {
 
 function isRouterOnAuthRoute(router: AnyRouter): boolean {
   return router.state.matches.some((match) => isAuthRouteMatch(match.routeId));
+}
+
+function getCurrentRouteSearchRecord(
+  router: AnyRouter
+): Record<string, unknown> {
+  const matches = router.state.matches;
+  const leaf = matches[matches.length - 1];
+  const rawSearch = leaf?.search;
+
+  return rawSearch && typeof rawSearch === 'object' && !Array.isArray(rawSearch)
+    ? (rawSearch as Record<string, unknown>)
+    : {};
+}
+
+function warmActiveAppRouteData(router: AnyRouter): void {
+  if (!isRouterOnAppRoute(router)) {
+    return;
+  }
+
+  void startCurrentRouteWarmup(() =>
+    warmRouteDataForPath(
+      queryClient,
+      router.state.location.pathname,
+      getCurrentRouteSearchRecord(router)
+    )
+  );
+  void runAfterCurrentRouteWarmupPriority(() =>
+    warmAppShellData(queryClient).catch(() => undefined)
+  );
+}
+
+function scheduleAppRouteBackgroundWarmup(router: AnyRouter): () => void {
+  const isWarmupAllowed = () => isRouterOnAppRoute(router);
+
+  return scheduleAfterFirstPaint(() => {
+    void (async () => {
+      if (!isWarmupAllowed()) {
+        return;
+      }
+
+      const activePathname = router.state.location.pathname;
+
+      await waitForCurrentRouteWarmupPriority();
+
+      await Promise.all([
+        warmRemainingRoutesInIdleBatches(activePathname, isWarmupAllowed),
+        warmRouteModulesInIdleBatches(router, activePathname, {
+          isWarmupAllowed
+        })
+      ]);
+    })().catch(() => undefined);
+  });
 }
 
 async function warmRemainingRoutesInIdleBatches(
@@ -107,20 +165,7 @@ export function useRouteWarmupCoordinator(props: RouteWarmupCoordinatorProps) {
       return;
     }
 
-    const matches = props.router.state.matches;
-    const leaf = matches[matches.length - 1];
-    const rawSearch = leaf?.search;
-    const searchRecord =
-      rawSearch && typeof rawSearch === 'object' && !Array.isArray(rawSearch)
-        ? (rawSearch as Record<string, unknown>)
-        : {};
-
-    void warmRouteDataForPath(
-      queryClient,
-      props.router.state.location.pathname,
-      searchRecord
-    ).catch(() => undefined);
-    void warmAppShellData(queryClient).catch(() => undefined);
+    warmActiveAppRouteData(props.router);
   }, [isAppRoute, locationKey, props.router]);
 
   useEffect(() => {
@@ -128,25 +173,31 @@ export function useRouteWarmupCoordinator(props: RouteWarmupCoordinatorProps) {
       return;
     }
 
-    const isWarmupAllowed = () => isRouterOnAppRoute(props.router);
-    const cancelSchedule = scheduleAfterFirstPaint(() => {
-      void (async () => {
-        if (!isWarmupAllowed()) {
-          return;
-        }
+    return scheduleAppRouteBackgroundWarmup(props.router);
+  }, [isAppRoute, props.router]);
 
-        const activePathname = props.router.state.location.pathname;
+  useEffect(() => {
+    if (!isAppRoute) {
+      return;
+    }
 
-        await Promise.all([
-          warmRemainingRoutesInIdleBatches(activePathname, isWarmupAllowed),
-          warmRouteModulesInIdleBatches(props.router, activePathname, {
-            isWarmupAllowed
-          })
-        ]);
-      })().catch(() => undefined);
-    });
+    let cancelSchedule: (() => void) | null = null;
+    const runResumeWarmup = () => {
+      if (!isRouterOnAppRoute(props.router)) {
+        return;
+      }
 
-    return cancelSchedule;
+      warmActiveAppRouteData(props.router);
+      cancelSchedule?.();
+      cancelSchedule = scheduleAppRouteBackgroundWarmup(props.router);
+    };
+
+    window.addEventListener(APP_RESUME_RECOVERY_EVENT, runResumeWarmup);
+
+    return () => {
+      window.removeEventListener(APP_RESUME_RECOVERY_EVENT, runResumeWarmup);
+      cancelSchedule?.();
+    };
   }, [isAppRoute, props.router]);
 
   useEffect(() => {

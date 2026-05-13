@@ -8,6 +8,7 @@ import {
   CheckIcon,
   ClockCountdownIcon,
   CoinsIcon,
+  CreditCardIcon,
   EnvelopeSimpleIcon,
   ReceiptIcon,
   ShieldCheckIcon,
@@ -58,7 +59,9 @@ const notificationVisualsByType: Partial<
   staff_added: [UsersIcon, 'text-emerald-500 bg-emerald-500/10'],
   staff_removed: [UserMinusIcon, 'text-slate-500 bg-slate-500/10'],
   permission_changed: [ShieldCheckIcon, 'text-orange-500 bg-orange-500/10'],
-  clinic_invited: [EnvelopeSimpleIcon, 'text-teal-500 bg-teal-500/10']
+  clinic_invited: [EnvelopeSimpleIcon, 'text-teal-500 bg-teal-500/10'],
+  trial_ending: [ClockCountdownIcon, 'text-amber-500 bg-amber-500/10'],
+  plan_changed: [CreditCardIcon, 'text-cyan-500 bg-cyan-500/10']
 };
 
 function getNotificationVisuals(type: string) {

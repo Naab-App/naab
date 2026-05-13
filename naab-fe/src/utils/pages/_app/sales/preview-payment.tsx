@@ -46,11 +46,17 @@ function loadPaymentPdfModules(): Promise<PaymentPdfModules> {
   paymentPdfModulesPromise ??= Promise.all([
     import('@react-pdf/renderer'),
     import('@/components/pages/_app/sales/payment-pdf')
-  ]).then(([rendererModule, paymentModule]) => ({
-    pdf: rendererModule.pdf,
-    PaymentPDF: paymentModule.PaymentPDF,
-    registerPaymentFonts: paymentModule.registerPaymentFonts
-  }));
+  ])
+    .then(([rendererModule, paymentModule]) => ({
+      pdf: rendererModule.pdf,
+      PaymentPDF: paymentModule.PaymentPDF,
+      registerPaymentFonts: paymentModule.registerPaymentFonts
+    }))
+    .catch((error) => {
+      paymentPdfModulesPromise = null;
+
+      throw error;
+    });
 
   return paymentPdfModulesPromise;
 }
@@ -342,4 +348,13 @@ export function warmPaymentReceiptPreview(
 ): void {
   warmPdfPreviewBaseResources();
   void getPaymentReceiptPdfBlob(options).catch(() => undefined);
+}
+
+export function warmPaymentReceiptPreviewResources(): void {
+  warmPdfPreviewBaseResources();
+  void loadPaymentPdfModules()
+    .then(({ registerPaymentFonts }) => {
+      registerPaymentFonts();
+    })
+    .catch(() => undefined);
 }

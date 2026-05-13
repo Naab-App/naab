@@ -20,7 +20,11 @@ import {
 import { assertAllowedInvoicePayer } from './model/billing/invoicePayer';
 import { appendLedgerEntry } from './model/billing/ledger';
 import { recomputeInvoice, recomputePatient } from './model/billing/recompute';
-import { patientName } from './model/clinical/common';
+import { listLiveVisitsForPlan, patientName } from './model/clinical/common';
+import {
+  deletePaymentFactForPayment,
+  syncPaymentFactForPayment
+} from './model/financialAggregates';
 import { notifyPaymentReceived } from './model/notifications';
 import { buildInvoiceReadModel } from './model/readModels';
 
@@ -29,6 +33,11 @@ type PaymentEntryInput = {
   method: Doc<'payments'>['method'];
   notes?: string;
   paidAt?: number;
+};
+
+type PaymentNotificationRecipient = {
+  userId: Id<'users'>;
+  dentist: Doc<'dentists'>;
 };
 
 async function requireReadableInvoice(
@@ -74,8 +83,8 @@ async function notifyCreatedPayments(
   invoice: Doc<'invoices'>,
   payments: { paymentId: Id<'payments'>; amount: number }[]
 ) {
-  const dentistRef = await resolveDentistUser(ctx, invoice.dentistId);
-  if (!dentistRef || dentistRef.dentist.commissionRate <= 0) {
+  const recipients = await listPaymentNotificationRecipients(ctx, invoice);
+  if (recipients.length === 0) {
     return;
   }
 
@@ -87,22 +96,62 @@ async function notifyCreatedPayments(
     return;
   }
 
+  const patientDisplayName = patientName(patient);
   await Promise.all(
-    payments.map((payment) =>
-      notifyPaymentReceived(ctx, {
-        userId: dentistRef.userId,
-        clinicId: ctx.clinicId,
-        actorUserId: ctx.userId,
-        paymentId: payment.paymentId,
-        invoiceId: invoice._id,
-        patientId: patient._id,
-        patientName: patientName(patient),
-        amount: payment.amount,
-        commissionRate: dentistRef.dentist.commissionRate,
-        clinicCurrency: clinic.currency
-      })
+    recipients.flatMap((recipient) =>
+      payments.map((payment) =>
+        notifyPaymentReceived(ctx, {
+          userId: recipient.userId,
+          clinicId: ctx.clinicId,
+          actorUserId: ctx.userId,
+          paymentId: payment.paymentId,
+          invoiceId: invoice._id,
+          patientId: patient._id,
+          patientName: patientDisplayName,
+          amount: payment.amount,
+          commissionRate: recipient.dentist.commissionRate,
+          clinicCurrency: clinic.currency
+        })
+      )
     )
   );
+}
+
+async function listPaymentNotificationRecipients(
+  ctx: ClinicMutationCtx,
+  invoice: Doc<'invoices'>
+): Promise<PaymentNotificationRecipient[]> {
+  const dentistIds = new Set<Id<'dentists'>>([invoice.dentistId]);
+
+  if (invoice.treatmentPlanId) {
+    const visits = await listLiveVisitsForPlan(ctx, invoice.treatmentPlanId);
+    for (const visit of visits) {
+      dentistIds.add(visit.dentistId);
+    }
+  }
+
+  const resolvedDentists = await Promise.all(
+    Array.from(dentistIds).map((dentistId) =>
+      resolveDentistUser(ctx, dentistId)
+    )
+  );
+  const recipientsByUser = new Map<Id<'users'>, PaymentNotificationRecipient>();
+
+  for (const resolved of resolvedDentists) {
+    if (!resolved || resolved.member.clinicId !== ctx.clinicId) {
+      continue;
+    }
+    if (recipientsByUser.has(resolved.userId)) {
+      continue;
+    }
+
+    recipientsByUser.set(resolved.userId, {
+      userId: resolved.userId,
+      dentist: resolved.dentist
+    });
+  }
+
+  return Array.from(recipientsByUser.values());
 }
 
 async function createPaymentEntries(
@@ -129,6 +178,10 @@ async function createPaymentEntries(
       createdBy: ctx.userId,
       createdAt: Date.now()
     });
+    const payment = await ctx.db.get(paymentId);
+    if (payment) {
+      await syncPaymentFactForPayment(ctx, payment, invoice);
+    }
 
     if (entry.method === 'credit') {
       await appendLedgerEntry(
@@ -304,7 +357,10 @@ export const update = clinicMutation({
       .query('paymentRefunds')
       .withIndex('by_payment', (q) => q.eq('paymentId', payment._id))
       .collect();
-    const refundedAmount = refunds.reduce((sum, refund) => sum + refund.amount, 0);
+    const refundedAmount = refunds.reduce(
+      (sum, refund) => sum + refund.amount,
+      0
+    );
     const effectiveAmount = args.amount - refundedAmount;
     if (effectiveAmount < 0) {
       throw new AppError(ERROR_CODES.INVALID_PAYMENT_AMOUNT);
@@ -330,6 +386,10 @@ export const update = clinicMutation({
       amount: args.amount,
       effectiveAmount
     });
+    const updatedPayment = await ctx.db.get(payment._id);
+    if (updatedPayment) {
+      await syncPaymentFactForPayment(ctx, updatedPayment, invoice);
+    }
 
     if (payment.method === 'credit' && delta !== 0) {
       await appendLedgerEntry(
@@ -385,6 +445,7 @@ export const remove = clinicMutation({
       );
     }
 
+    await deletePaymentFactForPayment(ctx, payment._id);
     await ctx.db.delete(payment._id);
     await recomputeInvoice(ctx, ctx.clinicId, invoice._id, ctx.userId);
     await Promise.all([

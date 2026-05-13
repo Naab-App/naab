@@ -13,7 +13,9 @@ import type {
   CreateAdminUserImpersonationTicketResponse,
   CreateVerifiedPasswordUserRequest,
   CreateVerifiedPasswordUserResponse,
-  GetAdminUsersQueryParams
+  GetAdminUsersQueryParams,
+  SetAdminUserSuperAdminStatusRequest,
+  SetAdminUserSuperAdminStatusResponse
 } from '@/lib/convex/data/admin-users/types';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
@@ -29,6 +31,7 @@ import { useAction } from 'convex/react';
 import { getFunctionName } from 'convex/server';
 
 const ADMIN_USER_QUERY_NAMES = new Set([
+  getFunctionName(convexApi.adminUsers.getCurrentImpersonation),
   getFunctionName(convexApi.adminUsers.list),
   getFunctionName(convexApi.adminUsers.get),
   getFunctionName(convexApi.adminUsers.listClinicsForUser)
@@ -64,6 +67,18 @@ function syncAdminUserToCache(
 }
 
 export const hooks = {
+  useGetCurrentImpersonation: (options?: AdminUsersQueryOptions) => {
+    const isEnabled = options?.enabled ?? true;
+    const query = useQuery({
+      ...adminUserQueries.currentImpersonation(undefined, isEnabled)
+    });
+
+    return {
+      ...query,
+      isPending: isEnabled && query.isPending
+    };
+  },
+
   useGetAdminUser: (userId: string, options?: AdminUsersQueryOptions) => {
     const isEnabled = !!userId && (options?.enabled ?? true);
     const query = useQuery({
@@ -141,6 +156,30 @@ export const hooks = {
       mutation: (body: CreateAdminUserImpersonationTicketRequest) =>
         createImpersonationTicket(body),
       ...options
+    });
+  },
+
+  useSetAdminUserSuperAdminStatus: (
+    options?: MutationCallbacks<
+      SetAdminUserSuperAdminStatusResponse,
+      SetAdminUserSuperAdminStatusRequest,
+      void
+    >
+  ) => {
+    const queryClient = useQueryClient();
+    const setSuperAdminStatus = useConvexMutation(
+      convexApi.adminUsers.setSuperAdminStatus
+    );
+
+    return useConvexMutationRequest({
+      mutation: (body: SetAdminUserSuperAdminStatusRequest) =>
+        setSuperAdminStatus(body),
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncAdminUserToCache(queryClient, data);
+        refreshAdminUserQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 

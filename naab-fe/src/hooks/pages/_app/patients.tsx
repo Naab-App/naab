@@ -5,11 +5,13 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
+import { queryClient } from '@/lib/convex/client';
+import { isOptimisticPatientId } from '@/lib/convex/data/patients/optimistics';
 import type {
   CreatePatientResponse,
   PatientListResponse
 } from '@/lib/convex/data/patients/types';
-import { isOptimisticPatientId } from '@/lib/convex/data/patients/optimistics';
+import { warmRouteDataForPath } from '@/lib/routing/app-route-data-warmers';
 import type { PatientGender } from '@naab/shared/clinical';
 import {
   ChatCircleDotsIcon,
@@ -98,6 +100,7 @@ export function usePatients(props: PatientsPropsHook) {
     permissions.isPermissionsReady &&
     permissions.hasPermission(PERMISSIONS.FAMILIES_MANAGE_MEMBERS);
   const addToFamilyPermissionToastShownRef = useRef(false);
+  const warmedPatientDetailIdsRef = useRef<Set<string>>(new Set());
   const [activityReferenceTimestamp] = useState(
     getPatientActivityReferenceTimestampMs
   );
@@ -542,17 +545,49 @@ export function usePatients(props: PatientsPropsHook) {
     ]
   );
 
+  const warmPatientDetailRoute = useCallback((patientId: string) => {
+    const warmedPatientDetailIds = warmedPatientDetailIdsRef.current;
+    if (warmedPatientDetailIds.has(patientId)) {
+      return;
+    }
+
+    warmedPatientDetailIds.add(patientId);
+
+    void (async () => {
+      try {
+        await Promise.all([
+          warmRouteDataForPath(queryClient, `/patients/${patientId}`, {}),
+          import('@/pages/_app/patient-detail')
+        ]);
+      } catch {
+        warmedPatientDetailIds.delete(patientId);
+      }
+    })();
+  }, []);
+
   const handleRowClick = useCallback(
     (patient: Patient) => {
       if (!patient.isActive || patient.isOptimistic) {
         return;
       }
+      warmPatientDetailRoute(patient.id);
       navigate({
         to: '/patients/$patientId',
         params: { patientId: patient.id }
       });
     },
-    [navigate]
+    [navigate, warmPatientDetailRoute]
+  );
+
+  const handleRowHover = useCallback(
+    (patient: Patient) => {
+      if (!patient.isActive || patient.isOptimistic) {
+        return;
+      }
+
+      warmPatientDetailRoute(patient.id);
+    },
+    [warmPatientDetailRoute]
   );
 
   return {
@@ -573,6 +608,7 @@ export function usePatients(props: PatientsPropsHook) {
     isFetching: props.isFetching ?? false,
     tabFilter: props.tabFilter,
     handleTabFilterChange: props.onTabFilterChange,
-    handleRowClick
+    handleRowClick,
+    handleRowHover
   };
 }

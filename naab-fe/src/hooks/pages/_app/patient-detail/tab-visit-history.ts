@@ -87,20 +87,34 @@ export function useTabVisitHistory(
     () => dentistsSummaryQuery.data?.data ?? [],
     [dentistsSummaryQuery.data?.data]
   );
+  const activeDentistOptions = useMemo(
+    () => dentistOptions.filter((dentist) => dentist.isArchived !== true),
+    [dentistOptions]
+  );
+  const selectableDentistIds = useMemo(
+    () => new Set<string>(activeDentistOptions.map((dentist) => dentist.id)),
+    [activeDentistOptions]
+  );
+  const canSelectDentist = useCallback(
+    (dentistId: string | null | undefined) =>
+      !!dentistId && selectableDentistIds.has(dentistId),
+    [selectableDentistIds]
+  );
   const branchOptions = useMemo(
     () => branchesQuery.data?.data ?? [],
     [branchesQuery.data?.data]
   );
 
   const defaultDentistId = useMemo(() => {
-    if (!currentUserId) return dentistOptions[0]?.id ?? null;
+    if (!currentUserId) return activeDentistOptions[0]?.id ?? null;
 
     return (
-      dentistOptions.find((dentist) => dentist.userId === currentUserId)?.id ??
-      dentistOptions[0]?.id ??
+      activeDentistOptions.find((dentist) => dentist.userId === currentUserId)
+        ?.id ??
+      activeDentistOptions[0]?.id ??
       null
     );
-  }, [currentUserId, dentistOptions]);
+  }, [currentUserId, activeDentistOptions]);
 
   const defaultBranchId = useDefaultBranchId(branchOptions) ?? null;
 
@@ -160,7 +174,8 @@ export function useTabVisitHistory(
         name,
         avatar,
         specialty: doctor.specialization ?? '',
-        color: doctor.color ?? generateDoctorColor(index)
+        color: doctor.color ?? generateDoctorColor(index),
+        isArchived: doctor.isArchived === true
       });
       usersMap.set(doctor.id, {
         id: doctor.id,
@@ -194,7 +209,10 @@ export function useTabVisitHistory(
         name,
         avatar,
         specialty: summaryDentist?.specialization ?? '',
-        color: summaryDentist?.color ?? generateDoctorColor(doctorsMap.size)
+        color: summaryDentist?.color ?? generateDoctorColor(doctorsMap.size),
+        isArchived:
+          summaryDentist?.isArchived === true ||
+          visit.isDentistArchived === true
       });
       usersMap.set(visit.dentistId, {
         id: visit.dentistId,
@@ -282,6 +300,13 @@ export function useTabVisitHistory(
     t
   ]);
 
+  const canCreateInDoctorColumn = useCallback(
+    (doctorId: string) =>
+      canSelectDentist(doctorId) &&
+      visitsTreatmentPlansPermissions.canCreateEditForDentist(doctorId),
+    [canSelectDentist, visitsTreatmentPlansPermissions]
+  );
+
   useEffect(() => {
     const clearMatchedSelection = () => {
       const pendingVisitCreateSelection =
@@ -364,10 +389,6 @@ export function useTabVisitHistory(
       )
         return;
       if (
-        !visitsTreatmentPlansPermissions.canMutateVisitForDentist(newDoctorId)
-      )
-        return;
-      if (
         newDoctorId !== event.dentistId &&
         !visitsTreatmentPlansPermissions.canChangeAssignedDentist
       ) {
@@ -375,7 +396,12 @@ export function useTabVisitHistory(
       }
 
       const toDoctor = doctors.find((doctor) => doctor.id === newDoctorId);
-      if (!toDoctor) return;
+      if (!toDoctor || toDoctor.isArchived === true) return;
+      if (!canSelectDentist(newDoctorId)) return;
+      if (
+        !visitsTreatmentPlansPermissions.canMutateVisitForDentist(newDoctorId)
+      )
+        return;
 
       updateVisitMutation.mutate({
         visitId: event.visitId,
@@ -387,7 +413,12 @@ export function useTabVisitHistory(
         patientId: event.patientId
       });
     },
-    [visitsTreatmentPlansPermissions, doctors, updateVisitMutation, t]
+    [
+      canSelectDentist,
+      visitsTreatmentPlansPermissions,
+      doctors,
+      updateVisitMutation
+    ]
   );
 
   const createVisitFromSlot = useCallback(
@@ -395,6 +426,7 @@ export function useTabVisitHistory(
       const branchId = defaultBranchId;
       const resolvedDentistId = doctorId ?? defaultDentistId;
       if (!branchId || !resolvedDentistId) return;
+      if (!canSelectDentist(resolvedDentistId)) return;
       if (
         !visitsTreatmentPlansPermissions.canCreateEditForDentist(
           resolvedDentistId
@@ -418,6 +450,7 @@ export function useTabVisitHistory(
     },
     [
       visitsTreatmentPlansPermissions,
+      canSelectDentist,
       patientId,
       defaultBranchId,
       defaultDentistId,
@@ -444,6 +477,7 @@ export function useTabVisitHistory(
       const branchId = defaultBranchId;
       const resolvedDentistId = doctorId ?? defaultDentistId;
       if (!branchId || !resolvedDentistId) return;
+      if (!canSelectDentist(resolvedDentistId)) return;
       if (
         !visitsTreatmentPlansPermissions.canCreateEditForDentist(
           resolvedDentistId
@@ -467,6 +501,7 @@ export function useTabVisitHistory(
     },
     [
       visitsTreatmentPlansPermissions,
+      canSelectDentist,
       createVisitMutation,
       defaultBranchId,
       defaultDentistId,
@@ -616,6 +651,7 @@ export function useTabVisitHistory(
     handleEventDrop,
     handleEventResize,
     handleEventDoctorChange,
+    canCreateInDoctorColumn,
     handlePatientArrivalChange,
     handleEventsDelete,
     deleteVisitDialog: {

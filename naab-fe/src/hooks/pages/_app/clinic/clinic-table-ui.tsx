@@ -70,15 +70,20 @@ export function useClinicTableUi() {
         cell: (info) => {
           const expense = info.row.original;
           const categoryKey = getExpenseCategoryLabelKey(expense);
+          const branchLabel = expense.isAllBranches
+            ? [expense.branchName, `(${t('stock.filters.allBranches')})`]
+                .filter(Boolean)
+                .join(' ')
+            : expense.branchName;
 
           return (
             <div className="flex flex-col min-w-0">
               <TruncateText className="font-medium text-text-primary">
                 {t(categoryKey)}
               </TruncateText>
-              {!isSingleBranchMode && expense.branchName && (
+              {!isSingleBranchMode && branchLabel && (
                 <TruncateText className="text-xs text-text-secondary">
-                  {expense.branchName}
+                  {branchLabel}
                 </TruncateText>
               )}
             </div>

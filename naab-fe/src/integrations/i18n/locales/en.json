@@ -829,6 +829,8 @@
     "rowActions": {
       "viewDetails": "View details",
       "impersonate": "Log in as user",
+      "makeAdmin": "Make admin",
+      "removeAdmin": "Remove admin",
       "managePlans": "Manage clinic plans",
       "endSubscription": "End subscription",
       "restoreSubscription": "Restore subscription",
@@ -837,6 +839,10 @@
     },
     "action": {
       "createUser": "Create user"
+    },
+    "adminStatus": {
+      "added": "Admin access granted",
+      "removed": "Admin access removed"
     },
     "createUserDialog": {
       "title": "Create user",
@@ -896,6 +902,7 @@
   "staffPermissions": {
     "title": "Permissions",
     "searchPlaceholder": "Search staff...",
+    "noMembers": "No staff members are here.",
     "selectMember": "Select a staff member to manage permissions",
     "selectMemberToEdit": "Select a staff member from the list to edit their permissions",
     "ownerHasAllPermissions": "The owner has full access to all permissions and cannot be modified.",
@@ -1123,6 +1130,7 @@
     "restockDialog": {
       "title": "Restock Inventory",
       "selectBranch": "Select a branch",
+      "allBranchesDescription": "Apply to every active branch",
       "products": "Products",
       "addProduct": "Add product",
       "productName": "Product name",
@@ -1132,6 +1140,9 @@
       "confirm": "Confirm restock",
       "cancel": "Cancel",
       "noProducts": "No products found",
+      "noProductsInSystem": "No products are here.",
+      "noProductsToShow": "No products to show here.",
+      "noBranchesToShow": "No active branches to show here.",
       "emptyStateTitle": "No products selected",
       "searchPlaceholder": "Search products...",
       "recordExpense": "Record as expense transaction",
@@ -1207,6 +1218,8 @@
       "USER_NOT_FOUND": "No Naab account for this email. Ask them to sign up first.",
       "INVITATION_NOT_FOUND": "Invitation was not found.",
       "CLINIC_SLUG_TAKEN": "This clinic URL is already taken. Please choose a different one.",
+      "BRANCH_NAME_TAKEN": "A branch with this name already exists.",
+      "BRANCH_CODE_TAKEN": "A branch with this generated code already exists.",
       "ROLE_NAME_TAKEN": "A role with this name already exists.",
       "TREATMENT_NAME_TAKEN": "A treatment with this name already exists.",
       "ROLE_ASSIGNED_TO_MEMBERS": "This role cannot be deleted while it is still assigned to members.",
@@ -1378,6 +1391,7 @@
         "nameRequired": "Please enter the branch name",
         "nameMin": "Branch name must be at least 2 characters",
         "nameMax": "Branch name must be at most 100 characters",
+        "nameDuplicate": "A branch with this name already exists",
         "phoneInvalid": "Invalid phone number",
         "addressMax": "Address must be at most 200 characters"
       }
@@ -1532,6 +1546,7 @@
       "patientPicker": {
         "searchPlaceholder": "Search patients...",
         "noResults": "No patients found",
+        "noPatientsInSystem": "No patients are here.",
         "empty": "No patients yet"
       },
       "noPatientsToast": "You currently do not have any patients.",
@@ -1559,6 +1574,7 @@
         "fullName": "Full name",
         "age": "Age",
         "gender": "Gender",
+        "family": "Family",
         "phone": "Phone",
         "email": "Email",
         "availableBalance": "Available balance",
@@ -1753,7 +1769,8 @@
       "title": "Edit Medicine"
     },
     "drugCombobox": {
-      "noResults": "No matching medications"
+      "noResults": "No matching medications",
+      "noMedicationsInSystem": "No medications are here."
     }
   },
   "sidebar": {
@@ -1950,10 +1967,10 @@
     },
     "profile": {
       "appUpdate": "App update",
-      "backendVersion": "Backend version",
-      "backendVersionLoading": "Checking backend version...",
-      "backendVersionError": "FE loaded - backend version request failed",
-      "backendVersionUnavailable": "FE loaded - backend version unavailable",
+      "backendVersion": "Versions",
+      "backendVersionLoading": "checking",
+      "backendVersionError": "request-failed",
+      "backendVersionUnavailable": "unavailable",
       "fullName": "Full name",
       "userId": "User ID",
       "email": "Email",
@@ -1962,7 +1979,7 @@
       "copy": "Copy",
       "idCopied": "User ID copied to clipboard",
       "emailCopied": "Email copied to clipboard",
-      "backendVersionCopied": "Backend version copied to clipboard",
+      "backendVersionCopied": "Versions copied to clipboard",
       "changePhoto": "Change photo",
       "noName": "No name set",
       "roles": {
@@ -2772,8 +2789,8 @@
         "description": "Invoice {{invoiceNumber}} created for {{patientName}}"
       },
       "paymentReceived": {
-        "title": "Payment Received",
-        "description": "Payment of {{amount}} received for {{patientName}}. Your share is {{yourCut}}."
+        "title": "Invoice Paid",
+        "description": "Invoice for {{patientName}} was paid."
       },
       "visitAssigned": {
         "title": "New Visit Assigned",
@@ -2883,6 +2900,7 @@
         "nameRequired": "Treatment name is required",
         "nameMin": "Treatment name must be at least 2 characters",
         "nameMax": "Treatment name must be at most 120 characters",
+        "nameDuplicate": "A treatment with this name already exists",
         "priceRequired": "Price is required",
         "priceMin": "Price cannot be negative",
         "colorRequired": "Color is required",
@@ -2909,6 +2927,7 @@
   },
   "breadcrumbs": {
     "patient": "Patient",
+    "family": "Family",
     "newStock": "New stock item",
     "editStock": "Edit stock item",
     "staffMember": "Staff member"
@@ -2998,6 +3017,8 @@
     "showAllVisits": "Show all visits",
     "noVisits": "No visits yet",
     "noInvoices": "No invoices yet",
+    "noDentistsToShow": "No dentists to show here.",
+    "noActiveBranchesToShow": "No active branches to show here.",
     "dropToCreate": "Drop a treatment on a tooth to start",
     "addedTreatments": "Added",
     "searchTreatments": "Search in treatments...",
@@ -3110,6 +3131,47 @@
       "emptyMessage": "No families yet",
       "emptyDescription": "Create your first family to group patients together."
     },
+    "detail": {
+      "back": "Back to families",
+      "headPatient": "Head: {{name}}",
+      "noHeadPatient": "No head selected",
+      "stats": {
+        "members": "Members",
+        "totalInvoiced": "Total invoiced",
+        "totalPaid": "Total paid",
+        "outstanding": "Outstanding",
+        "upcomingVisits": "Upcoming visits"
+      },
+      "tabs": {
+        "all": "All members",
+        "outstanding": "Outstanding",
+        "recentVisits": "Visited this week"
+      },
+      "columns": {
+        "member": "Member",
+        "phone": "Phone",
+        "totalInvoiced": "Total invoiced",
+        "totalPaid": "Total paid",
+        "outstanding": "Outstanding",
+        "visits": "Visits",
+        "lastVisit": "Last visit"
+      },
+      "action": {
+        "assignMembers": "Assign members"
+      },
+      "labels": {
+        "entries_one": "member",
+        "entries_other": "members",
+        "documents_one": "{{count}} member",
+        "documents_other": "{{count}} members",
+        "emptyMembers": "No members in this family yet",
+        "emptyMembersDescription": "Add patients to this family from the patient profile.",
+        "searchMembers": "Search family members"
+      },
+      "toast": {
+        "memberRemoved": "Family member removed successfully"
+      }
+    },
     "toast": {
       "created": "Family created successfully",
       "updated": "Family updated successfully",
@@ -3141,6 +3203,8 @@
       "addMember": "Add member",
       "searchPatientsPlaceholder": "Search patients",
       "noPatients": "No patients available",
+      "noPatientsInSystem": "No patients are here.",
+      "noAssignablePatients": "No patients to show here.",
       "noPatientsFound": "No patients found",
       "permissionLostToast": "You don't have permission to access this form anymore.",
       "validation": {

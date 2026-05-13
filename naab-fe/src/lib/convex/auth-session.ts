@@ -19,6 +19,7 @@ import {
   SESSION_SYNC_RETRY_DELAY_MS
 } from '@/constants/core/auth-session';
 import { useAuthStore } from '@/stores/auth';
+import { clearPersistedActiveOrganization } from '@/utils/core/active-organization-storage';
 
 const LEGACY_QUERY_CACHE_STORAGE_KEYS = [
   'dms-query-cache-v1',
@@ -160,7 +161,8 @@ export function isClientLogoutInProgress(): boolean {
   return isClientLogoutState;
 }
 
-export function clearPersistedQueryCache(): void {
+export async function clearPersistedQueryCache(): Promise<void> {
+  await queryClient.cancelQueries();
   queryClient.clear();
 
   try {
@@ -174,7 +176,7 @@ export function clearPersistedQueryCache(): void {
     void 0;
   }
 
-  void clearOfflineQueryCache();
+  await clearOfflineQueryCache();
 }
 
 export function clearBetterAuthCookieCache(): void {
@@ -195,7 +197,8 @@ export function clearBetterAuthCookieCache(): void {
 }
 
 async function clearClientAuthState(): Promise<void> {
-  clearPersistedQueryCache();
+  await clearPersistedQueryCache();
+  clearPersistedActiveOrganization();
   clearBetterAuthCookieCache();
 }
 
@@ -395,7 +398,8 @@ export async function performConvexAuthLogout(): Promise<void> {
   try {
     markConvexAuthSessionLoggedOut();
     hasSeededLoggedOutState = true;
-    clearPersistedQueryCache();
+    await clearPersistedQueryCache();
+    clearPersistedActiveOrganization();
 
     await navigateConvexLogoutToSignIn();
     hasStartedSignInNavigation = true;
@@ -407,7 +411,8 @@ export async function performConvexAuthLogout(): Promise<void> {
   } catch (error) {
     if (!hasSeededLoggedOutState) {
       markConvexAuthSessionLoggedOut();
-      clearPersistedQueryCache();
+      await clearPersistedQueryCache();
+      clearPersistedActiveOrganization();
     }
 
     if (!hasStartedSignInNavigation) {
@@ -418,7 +423,8 @@ export async function performConvexAuthLogout(): Promise<void> {
   } finally {
     if (!hasSeededLoggedOutState) {
       markConvexAuthSessionLoggedOut();
-      clearPersistedQueryCache();
+      await clearPersistedQueryCache();
+      clearPersistedActiveOrganization();
     }
 
     if (!hasStartedSignInNavigation) {

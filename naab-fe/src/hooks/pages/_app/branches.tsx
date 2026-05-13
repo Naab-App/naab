@@ -67,16 +67,18 @@ export function useBranches(props: BranchesPropsHook) {
     permissions.isPermissionsReady &&
     permissions.hasPermission(PERMISSIONS.BRANCHES_UPDATE);
 
-  const addBranchDialog = useAddBranchDialog({
-    isPermissionsReady: permissions.isPermissionsReady,
-    canCreateBranches,
-    canUpdateBranches
-  });
-
   const rawBranches = useMemo(
     () => props.branchesData.data ?? [],
     [props.branchesData.data]
   );
+
+  const addBranchDialog = useAddBranchDialog({
+    isPermissionsReady: permissions.isPermissionsReady,
+    canCreateBranches,
+    canUpdateBranches,
+    localBranches: rawBranches
+  });
+
   const data = useMemo<Branch[]>(
     () => rawBranches.map(mapBranch),
     [rawBranches]

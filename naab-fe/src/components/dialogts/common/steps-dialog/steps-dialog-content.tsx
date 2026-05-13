@@ -62,9 +62,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
 
         return;
       }
-      handleOpenOverlayAutoFocus(event, onOpenAutoFocus, {
-        ignoreCanAutoFocus: true
-      });
+      handleOpenOverlayAutoFocus(event, onOpenAutoFocus);
     },
     [onOpenAutoFocus, presentation]
   );

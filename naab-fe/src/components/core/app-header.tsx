@@ -29,6 +29,7 @@ import { useAppUpdateStore } from '@/stores/app-update';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { cn } from '@/utils/common/cn';
+import { requestOpenCommandPalette } from '@/utils/core/command-palette-open';
 
 interface AppHeaderProps {
   showNotifications?: boolean;
@@ -273,10 +274,9 @@ function AppHeaderComponent(props?: AppHeaderProps) {
     () => openFn('mobileSidebar'),
     [openFn]
   );
-  const openCommandPalette = useCallback(
-    () => openFn('commandPalette'),
-    [openFn]
-  );
+  const openCommandPalette = useCallback(() => {
+    requestOpenCommandPalette();
+  }, []);
 
   const handlePanelChange = useCallback((panelId: string | null) => {
     setActivePanelId(panelId);

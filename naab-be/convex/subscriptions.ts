@@ -18,10 +18,12 @@ import {
   SUBSCRIPTION_PLANS,
   subscriptionPlanValidator,
   subscriptionTransitionKindValidator,
+  TRIAL_ENDING_NOTIFICATION_DAYS,
   toMsFromDays,
 } from "./lib/subscriptions";
 import { PERMISSIONS } from "./lib/rbac/constants";
 import { isActiveMember } from "./model/authz/membership";
+import { notifyClinicOwnerTrialEnding } from "./model/notifications";
 import {
   activateClinicPlan,
   cancelClinicPlan,
@@ -219,6 +221,12 @@ async function syncOwnedTrialSubscriptions(
   return updatedSubscriptions;
 }
 
+function isTrialEndingNotificationDay(
+  days: number,
+): days is (typeof TRIAL_ENDING_NOTIFICATION_DAYS)[number] {
+  return TRIAL_ENDING_NOTIFICATION_DAYS.includes(days as never);
+}
+
 async function endAdminAccountTrial(
   ctx: SubscriptionAdminCtx,
   input: {
@@ -329,6 +337,7 @@ export const startTrial = clinicMutation({
       accountUserId: clinic.ownerId,
       plan: args.plan as SubscriptionPlanId,
       source: "owner_trial",
+      actorUserId: ctx.userId,
     });
 
     return {
@@ -354,6 +363,7 @@ export const changePlan = clinicMutation({
       clinicId: ctx.clinicId,
       accountUserId: clinic.ownerId,
       plan: args.plan as SubscriptionPlanId,
+      actorUserId: ctx.userId,
     });
 
     return await buildClinicSubscriptionInfo(ctx, clinic, Date.now());
@@ -411,6 +421,7 @@ export const adminStartTrial = authedMutation({
       plan: args.plan as SubscriptionPlanId,
       source: "admin",
       allowReuse: true,
+      actorUserId: ctx.userId,
     });
 
     return { subscriptionId };
@@ -462,6 +473,7 @@ export const adminActivatePlan = authedMutation({
       periodEndsAt: args.periodEndsAt,
       cancelAtPeriodEnd: args.cancelAtPeriodEnd,
       status: nextStatus,
+      actorUserId: ctx.userId,
     });
 
     if (shouldEndFreeTrial) {
@@ -595,6 +607,71 @@ export const adminEndUserTrial = authedMutation({
       userId: args.userId,
       trialEndsAt: result.trialEndsAt,
       updatedSubscriptions: result.updatedSubscriptions,
+    };
+  },
+});
+
+export const sendTrialEndingReminder = internalMutation({
+  args: {
+    subscriptionId: v.id("clinicSubscriptions"),
+    expectedVersion: v.number(),
+    reminderDays: v.number(),
+  },
+  handler: async (ctx, args) => {
+    if (!isTrialEndingNotificationDay(args.reminderDays)) {
+      return { sent: false, reason: "invalid_reminder_day" as const };
+    }
+
+    const subscription = await ctx.db.get(args.subscriptionId);
+    if (!subscription) {
+      return { sent: false, reason: "missing_subscription" as const };
+    }
+
+    if (subscription.version !== args.expectedVersion) {
+      return { sent: false, reason: "version_mismatch" as const };
+    }
+
+    if (
+      subscription.status !== "trialing" ||
+      subscription.trialEndsAt === undefined ||
+      subscription.deactivatedAt !== undefined
+    ) {
+      return { sent: false, reason: "not_active_trial" as const };
+    }
+
+    const now = Date.now();
+    if (now >= subscription.trialEndsAt) {
+      return { sent: false, reason: "trial_expired" as const };
+    }
+
+    const reminderAt =
+      subscription.trialEndsAt - toMsFromDays(args.reminderDays);
+    if (now < reminderAt) {
+      return { sent: false, reason: "too_early" as const };
+    }
+
+    const clinic = await ctx.db.get(subscription.clinicId);
+    if (!clinic) {
+      return { sent: false, reason: "missing_clinic" as const };
+    }
+
+    const notificationId = await notifyClinicOwnerTrialEnding(ctx, {
+      clinicId: clinic._id,
+      clinicName: clinic.name,
+      ownerUserId: clinic.ownerId,
+      subscriptionId: subscription._id,
+      plan: subscription.plan as SubscriptionPlanId,
+      trialEndsAt: subscription.trialEndsAt,
+      daysRemaining: args.reminderDays,
+    });
+
+    return {
+      sent: notificationId !== null,
+      reason:
+        notificationId === null
+          ? ("missing_owner" as const)
+          : ("sent" as const),
+      notificationId,
     };
   },
 });

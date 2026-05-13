@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
-import { useDialogsStore } from '@/stores/dialogs/store';
+import { requestOpenCommandPalette } from '@/utils/core/command-palette-open';
 
 interface GlobalSearchProps {
   sidebar: SidebarHook;
@@ -14,7 +14,6 @@ interface GlobalSearchProps {
 
 export function GlobalSearch(props: GlobalSearchProps) {
   const { t } = useTranslation();
-  const openFn = useDialogsStore((state) => state.open);
   const touchScreen = useTouchScreen();
   const { sidebar } = props;
 
@@ -23,7 +22,7 @@ export function GlobalSearch(props: GlobalSearchProps) {
       return;
     }
     event.preventDefault();
-    openFn('commandPalette');
+    requestOpenCommandPalette();
   };
 
   const searchTrigger = (

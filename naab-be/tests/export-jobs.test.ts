@@ -52,7 +52,8 @@ async function setupBillableInvoice(
   t: ReturnType<typeof makeTest>,
   owner: Awaited<ReturnType<typeof bootstrapClinic>>['owner'],
   clinicId: Id<'clinics'>,
-  treatmentPrice: number = 200
+  treatmentPrice: number = 200,
+  options?: { branchPublicId?: string }
 ) {
   const setup = await t.run(async (ctx) => {
     const member = await ctx.db
@@ -74,6 +75,7 @@ async function setupBillableInvoice(
     });
     const branchId = await ctx.db.insert('branches', {
       clinicId,
+      ...(options?.branchPublicId ? { publicId: options.branchPublicId } : {}),
       name: 'Main Branch',
       code: 'MAIN',
       isMain: true,
@@ -109,7 +111,7 @@ async function setupBillableInvoice(
     visitId
   });
 
-  return { invoiceId, patientId };
+  return { invoiceId, patientId, branchId: setup.branchId };
 }
 
 describe('exports', () => {
@@ -339,6 +341,60 @@ describe('exports', () => {
     expect(csv).toContain('Payer Patient');
     expect(csv).toContain('Deposit payment');
     expect(csv).toContain('125');
+  });
+
+  test('processExportJob exports branch-filtered payment rows for public branch ids', async () => {
+    const t = makeTest();
+    const { owner, clinicId } = await bootstrapClinic(t);
+    const { invoiceId, patientId, branchId } = await setupBillableInvoice(
+      t,
+      owner,
+      clinicId,
+      200,
+      { branchPublicId: 'public-main-branch' }
+    );
+
+    await owner.authed.mutation(api.payments.create, {
+      clinicId,
+      invoiceId,
+      paidByPatientId: patientId,
+      amount: 75,
+      method: 'cash',
+      notes: 'Branch scoped payment',
+      paidAt: 1_700_000_000_000
+    });
+
+    const createdId = await t.run(async (ctx) => {
+      const timestamp = Date.now();
+
+      return await ctx.db.insert('exportJobs', {
+        clinicId,
+        createdBy: owner.userId,
+        entityType: 'payments',
+        format: 'csv',
+        status: 'pending',
+        duration: 'all_time',
+        branchId,
+        createdAt: timestamp,
+        updatedAt: timestamp
+      });
+    });
+
+    await owner.authed.action(api['internal/exports'].processExportJob, {
+      exportJobId: createdId
+    });
+
+    const completed = await owner.authed.query(api.exports.get, {
+      clinicId,
+      exportJobId: createdId
+    });
+    const csv = await readExportText(t, createdId);
+
+    expect(completed.status).toBe('completed');
+    expect(completed.rowCount).toBe(1);
+    expect(csv).toContain('Branch scoped payment');
+    expect(csv).toContain('Main Branch');
+    expect(csv).toContain('75');
   });
 
   test('download url is available to members with export read access', async () => {

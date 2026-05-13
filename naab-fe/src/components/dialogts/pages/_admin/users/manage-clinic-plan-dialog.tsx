@@ -114,6 +114,7 @@ interface ManageClinicPlanDialogContentProps {
   search: string;
   onSearchChange: (value: string) => void;
   clinics: AdminUserClinicListItem[];
+  hasClinics: boolean;
   isLoading: boolean;
   isProcessing: boolean;
   pendingPlans: Record<string, PlanOption>;
@@ -181,12 +182,12 @@ function ManageClinicPlanDialogContent(
                 <BuildingsIcon className="size-5" weight="duotone" />
               </EmptyMedia>
               <EmptyTitle>
-                {props.search.trim()
+                {props.search.trim() && props.hasClinics
                   ? t('common.dataTable.criteriaEmptyTitle')
                   : t('adminUsers.managePlanDialog.noClinics')}
               </EmptyTitle>
               <EmptyDescription>
-                {props.search.trim()
+                {props.search.trim() && props.hasClinics
                   ? t('common.dataTable.criteriaEmptyDescription')
                   : t('adminUsers.managePlanDialog.noClinicsDescription')}
               </EmptyDescription>
@@ -452,6 +453,7 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
         search={search}
         onSearchChange={setSearch}
         clinics={filteredClinics}
+        hasClinics={allClinics.length > 0}
         isLoading={isClinicsListLoading}
         isProcessing={isProcessing}
         pendingPlans={pendingPlans}

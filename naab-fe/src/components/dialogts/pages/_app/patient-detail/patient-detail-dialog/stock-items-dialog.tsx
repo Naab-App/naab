@@ -133,6 +133,11 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
 
     return draftItems.filter((item) => item.name.toLowerCase().includes(query));
   }, [draftItems, searchQuery]);
+  const isDraftListEmpty = draftItems.length === 0;
+  const emptyDraftListTitle =
+    isDraftListEmpty || !searchQuery.trim()
+      ? t('stock.restockDialog.emptyStateTitle')
+      : t('common.dataTable.criteriaEmptyTitle');
 
   const { handleOpenChange: closeProductPicker } = productPicker;
 
@@ -235,11 +240,7 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
                   <EmptyMedia variant="icon">
                     <CubeIcon className="size-5" weight="duotone" />
                   </EmptyMedia>
-                  <EmptyTitle>
-                    {searchQuery
-                      ? t('common.dataTable.criteriaEmptyDescription')
-                      : t('stock.restockDialog.emptyStateTitle')}
-                  </EmptyTitle>
+                  <EmptyTitle>{emptyDraftListTitle}</EmptyTitle>
                 </EmptyHeader>
               </Empty>
             </div>
@@ -332,6 +333,19 @@ function ProductPickerAction(props: {
   productPicker: ReturnType<typeof useProductPicker>;
   t: TFunction;
 }) {
+  const getEmptyTitle = (isSearchActive: boolean) => {
+    if (props.productPicker.emptyReason === 'noProducts') {
+      return props.t('stock.restockDialog.noProductsInSystem');
+    }
+    if (props.productPicker.emptyReason === 'noVisibleProducts') {
+      return props.t('stock.restockDialog.noProductsToShow');
+    }
+
+    return isSearchActive
+      ? props.t('common.dataTable.criteriaEmptyDescription')
+      : props.t('stock.restockDialog.noProducts');
+  };
+
   return (
     <Combobox
       open={props.productPicker.isOpen}
@@ -352,8 +366,8 @@ function ProductPickerAction(props: {
       filterItems={false}
       isLoading={props.productPicker.isLoading}
       loadingLabel={props.t('common.loading')}
-      emptyLabel={props.t('stock.restockDialog.noProducts')}
-      noResultsLabel={props.t('common.dataTable.criteriaEmptyDescription')}
+      emptyLabel={getEmptyTitle(false)}
+      noResultsLabel={getEmptyTitle(true)}
       align="end"
       sideOffset={8}
       matchTriggerWidth={false}
@@ -377,18 +391,14 @@ function ProductPickerAction(props: {
           {props.t('common.add')}
         </Button>
       )}
-      renderEmpty={() => (
+      renderEmpty={({ isSearchActive }) => (
         <div className="flex items-center justify-center py-6">
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <CubeIcon className="size-5" weight="duotone" />
               </EmptyMedia>
-              <EmptyTitle>
-                {props.productPicker.searchQuery
-                  ? props.t('common.dataTable.criteriaEmptyDescription')
-                  : props.t('stock.restockDialog.noProducts')}
-              </EmptyTitle>
+              <EmptyTitle>{getEmptyTitle(isSearchActive)}</EmptyTitle>
             </EmptyHeader>
           </Empty>
         </div>

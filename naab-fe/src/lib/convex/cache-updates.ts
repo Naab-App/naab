@@ -26,8 +26,276 @@ interface EntityCacheOptions<TItem extends object> {
   getId?: (item: TItem) => string | null | undefined;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export interface OptimisticCacheRollback {
+  queryKey: QueryKey;
+  previous: unknown;
+  optimistic: unknown;
+}
+
+export interface QueryCacheSnapshot {
+  queryKey: QueryKey;
+  data: unknown;
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function getRecordId(value: unknown): string | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  if (typeof value.id === 'string') {
+    return value.id;
+  }
+
+  if (typeof value._id === 'string') {
+    return value._id;
+  }
+
+  return null;
+}
+
+let optimisticIdSequence = 0;
+
+export function createOptimisticId(prefix: string): string {
+  optimisticIdSequence += 1;
+
+  return `${prefix}${Date.now()}:${optimisticIdSequence}`;
+}
+
+export function isOptimisticId(
+  id: string | null | undefined,
+  prefix: string
+): boolean {
+  return !!id && id.startsWith(prefix);
+}
+
+export function normalizeOptionalText(
+  value: string | null | undefined
+): string | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+
+  const trimmed = value.trim();
+
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+export function textIncludes(
+  value: string | null | undefined,
+  search: string
+): boolean {
+  return (value ?? '').toLowerCase().includes(search);
+}
+
+export function compareOptionalStrings(
+  left: string | null | undefined,
+  right: string | null | undefined,
+  order: 'asc' | 'desc'
+): number {
+  const result = (left ?? '').localeCompare(right ?? '', undefined, {
+    sensitivity: 'base'
+  });
+
+  return order === 'asc' ? result : -result;
+}
+
+export function compareNumbersByOrder(
+  left: number,
+  right: number,
+  order: 'asc' | 'desc'
+): number {
+  const result = left - right;
+
+  return order === 'asc' ? result : -result;
+}
+
+export function getPositiveNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : null;
+}
+
+export function isFirstPageArgs(args: { page?: unknown }): boolean {
+  return (typeof args.page === 'number' ? args.page : 1) <= 1;
+}
+
+export function getListLimit(
+  args: { limit?: unknown },
+  meta: { limit?: unknown } | undefined,
+  fallback: number
+): number {
+  return (
+    getPositiveNumber(args.limit) ?? getPositiveNumber(meta?.limit) ?? fallback
+  );
+}
+
+export function updateMetaTotal<TMeta>(meta: TMeta, delta: number): TMeta {
+  if (!isRecord(meta) || typeof meta.total !== 'number') {
+    return meta;
+  }
+
+  return {
+    ...meta,
+    total: Math.max(0, meta.total + delta)
+  };
+}
+
+export function updatePaginatedMetaTotal<
+  TMeta extends {
+    total: number;
+    page?: number;
+    limit?: number;
+    totalPages?: number;
+    hasNextPage?: boolean;
+    hasPrevPage?: boolean;
+  }
+>(meta: TMeta, delta: number): TMeta {
+  const total = Math.max(0, meta.total + delta);
+  const page = getPositiveNumber(meta.page) ?? 1;
+  const limit = getPositiveNumber(meta.limit) ?? Math.max(total, 1);
+  const totalPages = Math.max(Math.ceil(total / limit), 1);
+
+  return {
+    ...meta,
+    total,
+    page,
+    limit,
+    totalPages,
+    hasNextPage: page < totalPages,
+    hasPrevPage: page > 1
+  };
+}
+
+export function getConvexQueryArgs(
+  queryKey: readonly unknown[]
+): Record<string, unknown> | null {
+  const args = queryKey[2];
+
+  return isRecord(args) ? args : null;
+}
+
+export function createOptimisticCacheRollback(
+  queryClient: QueryClient,
+  rollbacks: OptimisticCacheRollback[]
+): () => void {
+  return () => {
+    for (let index = rollbacks.length - 1; index >= 0; index -= 1) {
+      const rollback = rollbacks[index];
+      if (queryClient.getQueryData(rollback.queryKey) !== rollback.optimistic) {
+        continue;
+      }
+
+      queryClient.setQueryData(rollback.queryKey, rollback.previous);
+    }
+  };
+}
+
+export function setQueryDataWithOptimisticRollback<TData>(
+  queryClient: QueryClient,
+  rollbacks: OptimisticCacheRollback[],
+  queryKey: QueryKey,
+  updater: (previous: TData | undefined) => TData | undefined
+): void {
+  const previous = queryClient.getQueryData<TData>(queryKey);
+  const optimistic = updater(previous);
+  if (optimistic === previous) {
+    return;
+  }
+
+  rollbacks.push({ queryKey, previous, optimistic });
+  queryClient.setQueryData(queryKey, optimistic);
+}
+
+export function setQueryDataWithOptionalOptimisticRollback<TData>(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  updater: (previous: TData | undefined) => TData | undefined,
+  rollbacks?: OptimisticCacheRollback[]
+): void {
+  if (rollbacks) {
+    setQueryDataWithOptimisticRollback(
+      queryClient,
+      rollbacks,
+      queryKey,
+      updater
+    );
+
+    return;
+  }
+
+  queryClient.setQueryData(queryKey, updater);
+}
+
+export function setQueryDataWithSnapshot<TData>(
+  queryClient: QueryClient,
+  snapshots: QueryCacheSnapshot[],
+  queryKey: QueryKey,
+  updater: (previous: TData | undefined) => TData | undefined
+): void {
+  const previous = queryClient.getQueryData<TData>(queryKey);
+  const next = updater(previous);
+
+  if (next === previous) {
+    return;
+  }
+
+  snapshots.push({ queryKey, data: previous });
+  queryClient.setQueryData(queryKey, next);
+}
+
+export function takeQueryCacheSnapshots(
+  queryClient: QueryClient,
+  predicate: (queryKey: QueryKey) => boolean
+): QueryCacheSnapshot[] {
+  return queryClient
+    .getQueryCache()
+    .findAll({
+      predicate: (query) => predicate(query.queryKey)
+    })
+    .map((query) => ({
+      queryKey: query.queryKey,
+      data: queryClient.getQueryData(query.queryKey)
+    }));
+}
+
+export function restoreQueryCacheSnapshots(
+  queryClient: QueryClient,
+  snapshots: QueryCacheSnapshot[]
+): void {
+  for (let index = snapshots.length - 1; index >= 0; index -= 1) {
+    const snapshot = snapshots[index]!;
+    queryClient.setQueryData(snapshot.queryKey, snapshot.data);
+  }
+}
+
+export function updateMatchingConvexQueryData<TData>(
+  queryClient: QueryClient,
+  queryName: string,
+  updater: (
+    previous: TData | undefined,
+    args: Record<string, unknown> | null,
+    queryKey: QueryKey
+  ) => TData | undefined,
+  rollbacks?: OptimisticCacheRollback[]
+): void {
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(query.queryKey, queryName)
+  });
+
+  for (const query of queries) {
+    setQueryDataWithOptionalOptimisticRollback<TData>(
+      queryClient,
+      query.queryKey,
+      (previous) =>
+        updater(previous, getConvexQueryArgs(query.queryKey), query.queryKey),
+      rollbacks
+    );
+  }
 }
 
 export function isConvexQueryKeyForFunctionNames(
@@ -38,6 +306,15 @@ export function isConvexQueryKeyForFunctionNames(
     queryKey[0] === CONVEX_QUERY &&
     typeof queryKey[1] === 'string' &&
     names.has(queryKey[1])
+  );
+}
+
+export function takeConvexQuerySnapshotsForFunctionNames(
+  queryClient: QueryClient,
+  names: ReadonlySet<string>
+): QueryCacheSnapshot[] {
+  return takeQueryCacheSnapshots(queryClient, (queryKey) =>
+    isConvexQueryKeyForFunctionNames(queryKey, names)
   );
 }
 
@@ -58,24 +335,14 @@ export function isConvexQueryKeyForFunctionName(
   return queryKey[0] === CONVEX_QUERY && queryKey[1] === name;
 }
 
-function isConvexQueryKey(queryKey: readonly unknown[]): boolean {
+export function isConvexQueryKey(
+  queryKey: readonly unknown[]
+): queryKey is readonly [typeof CONVEX_QUERY, string, unknown] {
   return queryKey[0] === CONVEX_QUERY;
 }
 
 function getDefaultEntityId(value: unknown): string | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  if (typeof value.id === 'string') {
-    return value.id;
-  }
-
-  if (typeof value._id === 'string') {
-    return value._id;
-  }
-
-  return null;
+  return getRecordId(value);
 }
 
 function isEntityRecord(value: unknown): value is EntityRecord {
@@ -221,7 +488,7 @@ function removeEntityFromArray<TItem extends object>(
   return data.filter((entry) => getEntityId(entry, options) !== id);
 }
 
-function updateMetaTotal(meta: unknown, delta: number): unknown {
+function updateEntityListMetaTotal(meta: unknown, delta: number): unknown {
   if (!isRecord(meta) || typeof meta.total !== 'number') {
     return meta;
   }
@@ -338,7 +605,7 @@ export function removeEntityFromConvexListQueries<TItem extends object>(
         return {
           ...previous,
           data,
-          meta: updateMetaTotal(previous.meta, -1)
+          meta: updateEntityListMetaTotal(previous.meta, -1)
         };
       }
     );

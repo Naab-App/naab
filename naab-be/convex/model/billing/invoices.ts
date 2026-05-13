@@ -1,16 +1,22 @@
 import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../../_generated/server';
 import { AppError, ERROR_CODES } from '../../lib/errors';
+import {
+  adjustOutstandingForInvoiceChange,
+  deletePaymentFactForPayment,
+  syncPaymentFactsForInvoice
+} from '../financialAggregates';
 import { requireTreatmentPlan, requireVisit } from '../clinical/records';
+import { refreshInvoiceSearchText } from './invoiceSearch';
 
 type ReadCtx = Pick<QueryCtx, 'db'> | Pick<MutationCtx, 'db'>;
 type WriteCtx = Pick<MutationCtx, 'db'>;
-type InvoiceOwnership = { patientId: Id<'patients'>; dentistId: Id<'dentists'> };
+type InvoiceOwnership = {
+  patientId: Id<'patients'>;
+  dentistId: Id<'dentists'>;
+};
 
-export async function getInvoiceByVisit(
-  ctx: ReadCtx,
-  visitId: Id<'visits'>
-) {
+export async function getInvoiceByVisit(ctx: ReadCtx, visitId: Id<'visits'>) {
   const invoices = await ctx.db
     .query('invoices')
     .withIndex('by_visit', (q) => q.eq('visitId', visitId))
@@ -54,12 +60,13 @@ export async function ensureInvoice(
         owner.treatmentPlanId as Id<'treatmentPlans'>
       );
   if (existing) {
+    await refreshInvoiceSearchText(ctx, existing._id);
     return existing._id;
   }
 
   const timestamp = Date.now();
 
-  return await ctx.db.insert('invoices', {
+  const invoiceId = await ctx.db.insert('invoices', {
     clinicId,
     invoiceNumber: await allocateUniqueInvoiceCode(ctx, clinicId),
     patientId,
@@ -74,6 +81,9 @@ export async function ensureInvoice(
     createdAt: timestamp,
     updatedAt: timestamp
   });
+  await refreshInvoiceSearchText(ctx, invoiceId);
+
+  return invoiceId;
 }
 
 export async function transferVisitInvoiceToTreatmentPlan(
@@ -94,6 +104,12 @@ export async function transferVisitInvoiceToTreatmentPlan(
     dentistId: plan.dentistId,
     updatedAt: Date.now()
   });
+  const updated = await ctx.db.get(invoice._id);
+  await adjustOutstandingForInvoiceChange(ctx, invoice, updated);
+  if (updated) {
+    await syncPaymentFactsForInvoice(ctx, updated);
+  }
+  await refreshInvoiceSearchText(ctx, invoice._id);
 
   return invoice._id;
 }
@@ -102,16 +118,34 @@ export async function softDeleteInvoice(
   ctx: WriteCtx,
   invoiceId: Id<'invoices'>
 ) {
+  const before = await ctx.db.get(invoiceId);
   await ctx.db.patch(invoiceId, {
     deletedAt: Date.now(),
     updatedAt: Date.now()
   });
+  const after = await ctx.db.get(invoiceId);
+  await adjustOutstandingForInvoiceChange(ctx, before, after);
+  if (after) {
+    await syncPaymentFactsForInvoice(ctx, after);
+  }
+  await refreshInvoiceSearchText(ctx, invoiceId);
 }
 
 export async function hardDeleteInvoice(
   ctx: WriteCtx,
   invoiceId: Id<'invoices'>
 ) {
+  const before = await ctx.db.get(invoiceId);
+  if (before) {
+    const payments = await ctx.db
+      .query('payments')
+      .withIndex('by_invoice', (q) => q.eq('invoiceId', before._id))
+      .collect();
+    await Promise.all(
+      payments.map((payment) => deletePaymentFactForPayment(ctx, payment._id))
+    );
+  }
+  await adjustOutstandingForInvoiceChange(ctx, before, null);
   await ctx.db.delete(invoiceId);
 }
 

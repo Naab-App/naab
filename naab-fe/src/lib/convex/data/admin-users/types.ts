@@ -7,6 +7,9 @@ export type AdminUserListResponse = FunctionReturnType<
   typeof api.adminUsers.list
 >;
 export type AdminUserListItem = AdminUserListResponse['data'][number];
+export type CurrentImpersonationResponse = FunctionReturnType<
+  typeof api.adminUsers.getCurrentImpersonation
+>;
 
 export type ArchiveAdminUserRequest = UnbrandConvexIds<
   FunctionArgs<typeof api.adminUsers.archive>
@@ -19,6 +22,12 @@ export type CreateAdminUserImpersonationTicketRequest = UnbrandConvexIds<
 >;
 export type CreateAdminUserImpersonationTicketResponse = FunctionReturnType<
   typeof api.adminUsers.createImpersonationTicket
+>;
+export type SetAdminUserSuperAdminStatusRequest = UnbrandConvexIds<
+  FunctionArgs<typeof api.adminUsers.setSuperAdminStatus>
+>;
+export type SetAdminUserSuperAdminStatusResponse = FunctionReturnType<
+  typeof api.adminUsers.setSuperAdminStatus
 >;
 
 export type CreateVerifiedPasswordUserRequest = UnbrandConvexIds<

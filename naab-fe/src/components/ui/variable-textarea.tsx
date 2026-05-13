@@ -16,6 +16,7 @@ import {
   type VariableDefinition,
   useVariableTextarea
 } from '@/hooks/common/variable-textarea';
+import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { isDataInvalid } from '@/utils/common/data-invalid';
 
@@ -238,7 +239,7 @@ function VariableTextarea(props: VariableTextareaProps) {
 
   React.useEffect(() => {
     if (props.autoFocus) {
-      vt.editorRef.current?.focus();
+      focusAutoFocusTarget(vt.editorRef.current);
     }
   }, [props.autoFocus, vt.editorRef]);
 

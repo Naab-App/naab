@@ -31,6 +31,9 @@ const SEARCH_BUCKETS = [
   'exportJobs'
 ] as const;
 
+const MAX_PATIENT_SEARCH_CANDIDATES = 500;
+const MAX_BUCKET_SEARCH_CANDIDATES = 500;
+
 type SearchBucket = (typeof SEARCH_BUCKETS)[number];
 type NamedSearchResult = { id: string; name: string };
 type SearchResults = {
@@ -80,40 +83,55 @@ function takeMapped<T, R>(rows: T[], limit: number, map: (row: T) => R): R[] {
   return rows.slice(0, limit).map(map);
 }
 
+function readLimitFor(limit: number): number {
+  return Math.min(Math.max(limit * 10, limit), MAX_BUCKET_SEARCH_CANDIDATES);
+}
+
 function uniqueById<T extends { _id: string }>(rows: T[][]): T[] {
   return [...new Map(rows.flat().map((row) => [row._id, row])).values()];
 }
 
 async function getPatientRows(
   ctx: ClinicQueryCtx,
-  search: string
+  search: string,
+  limit: number
 ): Promise<Doc<'patients'>[]> {
+  const readLimit = Math.min(
+    readLimitFor(limit),
+    MAX_PATIENT_SEARCH_CANDIDATES
+  );
+
   if (!search) {
     return await ctx.db
       .query('patients')
-      .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
-      .collect();
+      .withIndex('by_clinic_deleted_full_name', (q) =>
+        q.eq('clinicId', ctx.clinicId).eq('deletedAt', undefined)
+      )
+      .take(readLimit);
   }
 
   const [nameMatches, customIdMatches, phoneMatches] = await Promise.all([
     ctx.db
       .query('patients')
       .withSearchIndex('search_full_name', (q) =>
-        q.search('fullName', search).eq('clinicId', ctx.clinicId)
+        q
+          .search('fullName', search)
+          .eq('clinicId', ctx.clinicId)
+          .eq('deletedAt', undefined)
       )
-      .collect(),
+      .take(readLimit),
     ctx.db
       .query('patients')
       .withIndex('by_clinic_custom_id', (q) =>
         q.eq('clinicId', ctx.clinicId).eq('customId', search)
       )
-      .collect(),
+      .take(readLimit),
     ctx.db
       .query('patients')
       .withIndex('by_clinic_phone', (q) =>
         q.eq('clinicId', ctx.clinicId).eq('phone', search)
       )
-      .collect()
+      .take(readLimit)
   ]);
 
   return uniqueById([nameMatches, customIdMatches, phoneMatches]);
@@ -124,7 +142,7 @@ async function searchPatients(
   search: string,
   limit: number
 ): Promise<SearchResults['patients']> {
-  const rows = await getPatientRows(ctx, search);
+  const rows = await getPatientRows(ctx, search, limit);
   const accessibleRows = await filterAccessiblePatients(ctx, rows);
   const matchesRows = accessibleRows
     .filter((p) => p.deletedAt === undefined)
@@ -142,10 +160,20 @@ async function searchStaff(
   needle: string,
   limit: number
 ): Promise<SearchResults['staff']> {
-  const members = await ctx.db
-    .query('clinicMembers')
-    .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
-    .collect();
+  const members = needle
+    ? await ctx.db
+        .query('clinicMembers')
+        .withSearchIndex('search_text', (q) =>
+          q
+            .search('searchText', needle)
+            .eq('clinicId', ctx.clinicId)
+            .eq('deletedAt', undefined)
+        )
+        .take(readLimitFor(limit))
+    : await ctx.db
+        .query('clinicMembers')
+        .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
+        .take(readLimitFor(limit));
   const activeMembers = members.filter(
     (member) =>
       member.deletedAt === undefined && getMemberStatus(member) === 'active'
@@ -168,7 +196,11 @@ async function searchStaff(
   );
 
   return rows
-    .filter((row) => matches(needle, row.user.name, row.user.email, row.role))
+    .filter(
+      (row) =>
+        needle.length > 0 ||
+        matches(needle, row.user.name, row.user.email, row.role)
+    )
     .sort((a, b) => a.user.name.localeCompare(b.user.name))
     .slice(0, limit);
 }
@@ -178,15 +210,29 @@ async function searchBranches(
   needle: string,
   limit: number
 ): Promise<SearchResults['branches']> {
-  const rows = await ctx.db
-    .query('branches')
-    .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
-    .collect();
+  const rows = needle
+    ? await ctx.db
+        .query('branches')
+        .withSearchIndex('search_text', (q) =>
+          q
+            .search('searchText', needle)
+            .eq('clinicId', ctx.clinicId)
+            .eq('deletedAt', undefined)
+        )
+        .take(readLimitFor(limit))
+    : await ctx.db
+        .query('branches')
+        .withIndex('by_clinic_created_at', (q) =>
+          q.eq('clinicId', ctx.clinicId)
+        )
+        .order('desc')
+        .take(readLimitFor(limit));
   const matchesRows = rows
     .filter(
       (b) =>
         b.deletedAt === undefined &&
-        matches(needle, b.name, b.code, b.phone, b.email, b.address, b.city)
+        (needle.length > 0 ||
+          matches(needle, b.name, b.code, b.phone, b.email, b.address, b.city))
     )
     .sort((a, b) => b.createdAt - a.createdAt);
 
@@ -201,15 +247,27 @@ async function searchTreatments(
   needle: string,
   limit: number
 ): Promise<SearchResults['treatments']> {
-  const rows = await ctx.db
-    .query('treatments')
-    .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
-    .collect();
+  const rows = needle
+    ? await ctx.db
+        .query('treatments')
+        .withSearchIndex('search_text', (q) =>
+          q
+            .search('searchText', needle)
+            .eq('clinicId', ctx.clinicId)
+            .eq('deletedAt', undefined)
+        )
+        .take(readLimitFor(limit))
+    : await ctx.db
+        .query('treatments')
+        .withIndex('by_clinic_sort_order', (q) =>
+          q.eq('clinicId', ctx.clinicId)
+        )
+        .take(readLimitFor(limit));
   const matchesRows = rows
     .filter(
       (t) =>
         t.deletedAt === undefined &&
-        matches(needle, t.name, t.code, t.description)
+        (needle.length > 0 || matches(needle, t.name, t.code, t.description))
     )
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
@@ -221,13 +279,25 @@ async function searchAllergies(
   needle: string,
   limit: number
 ): Promise<SearchResults['allergies']> {
-  const rows = await ctx.db
-    .query('allergies')
-    .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
-    .collect();
+  const rows = needle
+    ? await ctx.db
+        .query('allergies')
+        .withSearchIndex('search_text', (q) =>
+          q
+            .search('searchText', needle)
+            .eq('clinicId', ctx.clinicId)
+            .eq('deletedAt', undefined)
+        )
+        .take(readLimitFor(limit))
+    : await ctx.db
+        .query('allergies')
+        .withIndex('by_clinic_name', (q) => q.eq('clinicId', ctx.clinicId))
+        .take(readLimitFor(limit));
   const matchesRows = rows
     .filter(
-      (a) => a.deletedAt === undefined && matches(needle, a.name, a.description)
+      (a) =>
+        a.deletedAt === undefined &&
+        (needle.length > 0 || matches(needle, a.name, a.description))
     )
     .sort(byName);
 
@@ -239,16 +309,27 @@ async function searchStockItems(
   needle: string,
   limit: number
 ): Promise<SearchResults['stockItems']> {
-  const rows = await ctx.db
-    .query('stockItems')
-    .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
-    .collect();
+  const rows = needle
+    ? await ctx.db
+        .query('stockItems')
+        .withSearchIndex('search_text', (q) =>
+          q
+            .search('searchText', needle)
+            .eq('clinicId', ctx.clinicId)
+            .eq('deletedAt', undefined)
+            .eq('isActive', true)
+        )
+        .take(readLimitFor(limit))
+    : await ctx.db
+        .query('stockItems')
+        .withIndex('by_clinic_name', (q) => q.eq('clinicId', ctx.clinicId))
+        .take(readLimitFor(limit));
   const matchesRows = rows
     .filter(
       (s) =>
         s.deletedAt === undefined &&
         s.isActive &&
-        matches(needle, s.name, s.description)
+        (needle.length > 0 || matches(needle, s.name, s.description))
     )
     .sort(byName);
 
@@ -260,16 +341,41 @@ async function searchMedicines(
   needle: string,
   limit: number
 ): Promise<SearchResults['medicines']> {
-  const [templates, medications] = await Promise.all([
-    ctx.db
-      .query('prescriptionTemplates')
-      .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
-      .collect(),
-    ctx.db
-      .query('prescriptionTemplateMedications')
-      .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
-      .collect()
-  ]);
+  const templates = needle
+    ? await ctx.db
+        .query('prescriptionTemplates')
+        .withSearchIndex('search_text', (q) =>
+          q
+            .search('searchText', needle)
+            .eq('clinicId', ctx.clinicId)
+            .eq('deletedAt', undefined)
+        )
+        .take(readLimitFor(limit))
+    : await ctx.db
+        .query('prescriptionTemplates')
+        .withIndex('by_clinic_name', (q) => q.eq('clinicId', ctx.clinicId))
+        .take(readLimitFor(limit));
+  const medications = needle
+    ? (
+        await Promise.all(
+          templates.map((template) =>
+            ctx.db
+              .query('prescriptionTemplateMedications')
+              .withIndex('by_template', (q) => q.eq('templateId', template._id))
+              .collect()
+          )
+        )
+      ).flat()
+    : (
+        await Promise.all(
+          templates.map((template) =>
+            ctx.db
+              .query('prescriptionTemplateMedications')
+              .withIndex('by_template', (q) => q.eq('templateId', template._id))
+              .collect()
+          )
+        )
+      ).flat();
   const medicationsByTemplate = new Map<
     string,
     Doc<'prescriptionTemplateMedications'>[]
@@ -296,7 +402,7 @@ async function searchMedicines(
         med.specialInstructions
       ]);
 
-      return matches(needle, template.name, ...haystack)
+      return (needle.length > 0 || matches(needle, template.name, ...haystack))
         ? [{ id: template._id, name }]
         : [];
     })
@@ -310,29 +416,37 @@ async function searchExportJobs(
   needle: string,
   limit: number
 ): Promise<SearchResults['exportJobs']> {
-  const jobs = await ctx.db
-    .query('exportJobs')
-    .withIndex('by_clinic_and_created_at', (q) =>
-      q.eq('clinicId', ctx.clinicId)
-    )
-    .order('desc')
-    .collect();
+  const jobs = needle
+    ? await ctx.db
+        .query('exportJobs')
+        .withSearchIndex('search_text', (q) =>
+          q.search('searchText', needle).eq('clinicId', ctx.clinicId)
+        )
+        .take(readLimitFor(limit))
+    : await ctx.db
+        .query('exportJobs')
+        .withIndex('by_clinic_and_created_at', (q) =>
+          q.eq('clinicId', ctx.clinicId)
+        )
+        .order('desc')
+        .take(readLimitFor(limit));
   const rows = jobs.flatMap((job) => {
     const label =
       job.fileName?.trim() && job.fileName.length > 0
         ? job.fileName
         : `${job.entityType} - ${job.format}`;
 
-    return matches(
-      needle,
-      label,
-      job.entityType,
-      job.format,
-      job.status,
-      job.duration,
-      job.fileName,
-      job.search
-    )
+    return (needle.length > 0 ||
+      matches(
+        needle,
+        label,
+        job.entityType,
+        job.format,
+        job.status,
+        job.duration,
+        job.fileName,
+        job.search
+      ))
       ? [{ id: job._id, name: label }]
       : [];
   });

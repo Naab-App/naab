@@ -5,7 +5,12 @@ import {
   hooks as branchesHooks
 } from '@/lib/convex/data/branches';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
-import { getAppErrorMessage, handleConvexError } from '@/lib/errors';
+import {
+  ERROR_CODES,
+  getAppErrorMessage,
+  handleConvexError
+} from '@/lib/errors';
+import type { ErrorCode } from '@/lib/errors';
 import {
   type AddBranchDialogFormSchema,
   createAddBranchFormSchema
@@ -28,6 +33,7 @@ interface UseAddBranchDialogOptions {
   isPermissionsReady: boolean;
   canCreateBranches: boolean;
   canUpdateBranches: boolean;
+  localBranches: BranchToEdit[];
 }
 
 function toOptionalTrimmedValue(value: string | undefined): string | undefined {
@@ -43,6 +49,10 @@ function toNullableTrimmedValue(value: string | undefined): string | null {
   return toOptionalTrimmedValue(value) ?? null;
 }
 
+const BRANCH_FORM_FIELD_OVERRIDES = {
+  [ERROR_CODES.BRANCH_CODE_TAKEN]: 'name'
+} satisfies Partial<Record<ErrorCode, string>>;
+
 export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
   const { t } = useTranslation();
 
@@ -50,13 +60,30 @@ export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
   const [editingBranch, setEditingBranch] = useState<BranchToEdit | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const permissionCloseToastShownRef = useRef(false);
+  const branchDuplicateContextRef = useRef<{
+    existingBranches: { id: string; name: string }[];
+    editingBranchId: string | null;
+  }>({ existingBranches: [], editingBranchId: null });
 
   const isEditMode = !!editingBranch;
   const hasRequiredPermission = isEditMode
     ? options.canUpdateBranches
     : options.canCreateBranches;
 
-  const formSchema = useMemo(() => createAddBranchFormSchema(t), [t]);
+  branchDuplicateContextRef.current = {
+    existingBranches: options.localBranches
+      .filter((branch) => branch.isActive)
+      .map((branch) => ({
+        id: branch.id,
+        name: branch.name
+      })),
+    editingBranchId: editingBranch?.id ?? null
+  };
+
+  const formSchema = useMemo(
+    () => createAddBranchFormSchema(t, () => branchDuplicateContextRef.current),
+    [t]
+  );
   const form = useForm<AddBranchDialogFormSchema>({
     defaultValues: {
       name: '',
@@ -75,7 +102,7 @@ export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
   const setStockBranchScope = useStockBranchScopeStore(
     (state) => state.setStockBranchScope
   );
-  const handleMutationError = useCallback((error: unknown) => {
+  const handleToastMutationError = useCallback((error: unknown) => {
     handleConvexError(error, {
       forceToast: true,
       onUnknown: (unknownError: unknown) => {
@@ -83,6 +110,18 @@ export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
       }
     });
   }, []);
+  const handleFormMutationError = useCallback(
+    (error: unknown) => {
+      handleConvexError(error, {
+        form,
+        fieldOverrides: BRANCH_FORM_FIELD_OVERRIDES,
+        onUnknown: (unknownError: unknown) => {
+          toast.error(getAppErrorMessage(unknownError));
+        }
+      });
+    },
+    [form]
+  );
 
   const openDialog = useCallback(
     (branch?: BranchToEdit) => {
@@ -171,7 +210,7 @@ export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
             branchId: editingBranch.id,
             body
           })
-          .catch(handleMutationError);
+          .catch(handleToastMutationError);
 
         return;
       }
@@ -186,7 +225,7 @@ export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
 
         dialogOpenState.closeDialog();
       } catch (error) {
-        handleMutationError(error);
+        handleFormMutationError(error);
       } finally {
         setIsSubmitting(false);
       }
@@ -214,7 +253,7 @@ export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
 
       dialogOpenState.closeDialog();
     } catch (error) {
-      handleMutationError(error);
+      handleFormMutationError(error);
     } finally {
       setIsSubmitting(false);
     }

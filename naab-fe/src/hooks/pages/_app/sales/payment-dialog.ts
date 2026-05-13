@@ -122,14 +122,33 @@ export function usePaymentDialog() {
   const updateInvoiceBillingPatient =
     invoiceHooks.useUpdateInvoiceBillingPatient();
   const mutationInvoice = updateInvoiceBillingPatient.data;
-  const invoice =
+  const invoiceDetailQuery = invoiceHooks.useGetInvoice(
+    paymentDataInvoice?.id ?? '',
+    {
+      enabled: isOpen && !!paymentDataInvoice?.id
+    }
+  );
+  const detailedInvoice = invoiceDetailQuery.data;
+  const baseInvoice =
+    detailedInvoice &&
     paymentDataInvoice &&
-    mutationInvoice?.id === paymentDataInvoice.id &&
-    isInvoiceAtLeastAsFresh(mutationInvoice, paymentDataInvoice)
+    isInvoiceAtLeastAsFresh(
+      detailedInvoice as InvoiceListItem,
+      paymentDataInvoice
+    )
+      ? (detailedInvoice as InvoiceListItem)
+      : detailedInvoice
+        ? (detailedInvoice as InvoiceListItem)
+        : paymentDataInvoice;
+  const invoice =
+    baseInvoice &&
+    mutationInvoice?.id === baseInvoice.id &&
+    isInvoiceAtLeastAsFresh(mutationInvoice, baseInvoice)
       ? mutationInvoice
-      : paymentDataInvoice;
+      : baseInvoice;
   const invoiceSnapshot = invoice;
-  const isInvoiceLoading = false;
+  const isInvoiceLoading =
+    isOpen && !!paymentDataInvoice?.id && invoiceDetailQuery.isPending;
 
   const openDialog = useCallback((invoiceData: InvoiceListItem) => {
     openPaymentDialogForSalesInvoice(invoiceData);
@@ -554,8 +573,8 @@ export function usePaymentDialog() {
     };
   }, [invoiceSnapshot, paidAmount, paymentResult]);
 
-  useEffect(() => {
-    if (!isPaymentComplete || !invoice || !derivedPaymentResult) {
+  const handlePrintReceiptIntent = useCallback(() => {
+    if (!invoice || !derivedPaymentResult) {
       return;
     }
 
@@ -569,7 +588,13 @@ export function usePaymentDialog() {
         paymentMethod: derivedPaymentResult.paymentMethod
       }
     });
-  }, [derivedPaymentResult, invoice, isPaymentComplete]);
+  }, [derivedPaymentResult, invoice]);
+
+  useEffect(() => {
+    if (isPaymentComplete) {
+      handlePrintReceiptIntent();
+    }
+  }, [handlePrintReceiptIntent, isPaymentComplete]);
 
   const setCashAmountWithRef = (value: string) => {
     cashAmountRef.current = value;
@@ -732,6 +757,7 @@ export function usePaymentDialog() {
     handlePay,
     handlePayWithBackgroundSync,
     handleBackToCalendar,
-    handlePrintReceipt
+    handlePrintReceipt,
+    handlePrintReceiptIntent
   };
 }

@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { STALE_TIME } from '@/lib/convex/query-timing';
 import { warmAppShellData } from '@/lib/routing/app-shell-data-warmers';
+import { runAfterCurrentRouteWarmupPriority } from '@/lib/routing/current-route-warmup-priority';
 import {
   hasReservationsPageWarmMountReady,
   loadReservationsPageModule,
@@ -35,7 +36,10 @@ export const Route = createFileRoute('/_app')({
   errorComponent: false,
   beforeLoad: async ({ context }) => {
     await guardProtectedAppRoute();
-    void warmAppShellData(context.queryClient);
+    void runAfterCurrentRouteWarmupPriority(
+      () => warmAppShellData(context.queryClient),
+      { waitForFutureCurrentRouteWarmup: true }
+    ).catch(() => undefined);
     void warmReservationsPageModule();
   },
   component: RouteComponent

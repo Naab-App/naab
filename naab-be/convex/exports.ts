@@ -27,6 +27,11 @@ import { PERMISSIONS } from './lib/rbac/constants';
 import { invoiceScopeFor } from './model/authz/dentist';
 import { getBranchPublicId, requireBranchByExternalId } from './model/branches';
 import { now } from './model/clinical/common';
+import {
+  buildExportJobSearchText,
+  refreshExportJobSearchText
+} from './model/exportSearch';
+import { normalizeSearchTerm } from './model/searchText';
 
 const DEFAULT_EXPORT_LIST_LIMIT = 50;
 const MAX_EXPORT_LIST_LIMIT = 100;
@@ -185,31 +190,44 @@ export const list = clinicQuery({
     const search = normaliseSearch(args.search);
     const filterNode = parseFilterNode(args.filter);
 
-    const baseQuery = args.entityType
-      ? ctx.db
+    const rows = search
+      ? await ctx.db
           .query('exportJobs')
-          .withIndex('by_clinic_and_entity_type', (q) =>
-            q.eq('clinicId', ctx.clinicId).eq('entityType', args.entityType!)
+          .withSearchIndex('search_text', (q) =>
+            q.search('searchText', search).eq('clinicId', ctx.clinicId)
           )
-      : ctx.db
-          .query('exportJobs')
-          .withIndex('by_clinic_and_created_at', (q) =>
-            q.eq('clinicId', ctx.clinicId)
-          );
+          .collect()
+      : args.entityType
+        ? await ctx.db
+            .query('exportJobs')
+            .withIndex('by_clinic_and_entity_type', (q) =>
+              q.eq('clinicId', ctx.clinicId).eq('entityType', args.entityType!)
+            )
+            .order('desc')
+            .collect()
+        : await ctx.db
+            .query('exportJobs')
+            .withIndex('by_clinic_and_created_at', (q) =>
+              q.eq('clinicId', ctx.clinicId)
+            )
+            .order('desc')
+            .collect();
 
-    const rows = await baseQuery.order('desc').collect();
-
-    const statusFiltered = args.status
-      ? rows.filter((row) => row.status === args.status)
-      : rows;
+    const statusFiltered = rows
+      .filter(
+        (row) =>
+          (args.entityType === undefined || row.entityType === args.entityType) &&
+          (args.status === undefined || row.status === args.status)
+      )
+      .sort((left, right) => right.createdAt - left.createdAt);
 
     const enriched = await Promise.all(
       statusFiltered.map((row) => enrichExportJob(ctx, row))
     );
 
-    const matching = search
-      ? enriched.filter((job) => matchesSearch(job, search))
-      : enriched;
+    const matching = normalizeSearchTerm(args.search)
+      ? enriched
+      : enriched.filter((job) => matchesSearch(job, search));
     const filtered = matching.filter((job) =>
       matchesFilterNode(job, filterNode, matchesExportRule)
     );
@@ -305,6 +323,12 @@ export const create = clinicMutation({
       createdAt: timestamp,
       updatedAt: timestamp
     });
+    const insertedJob = await ctx.db.get(exportJobId);
+    if (insertedJob) {
+      await ctx.db.patch(exportJobId, {
+        searchText: await buildExportJobSearchText(ctx, insertedJob)
+      });
+    }
 
     await ctx.scheduler.runAfter(0, internal.internal.exports.processExportJob, {
       exportJobId
@@ -345,6 +369,7 @@ export const cancel = clinicMutation({
       updatedAt: timestamp,
       finishedAt: timestamp
     });
+    await refreshExportJobSearchText(ctx, job._id);
 
     const refreshed = await ctx.db.get(job._id);
     if (!refreshed) {

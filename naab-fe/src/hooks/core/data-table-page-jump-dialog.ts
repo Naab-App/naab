@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
+import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
 
 export function useDataTablePageJumpDialog() {
   const { t } = useTranslation();
@@ -37,8 +38,7 @@ export function useDataTablePageJumpDialog() {
     setValue(String(Math.min(pageJumpTarget.currentPage, maxPage)));
     const frameId = window.requestAnimationFrame(() => {
       inputRef.current?.setCustomValidity('');
-      inputRef.current?.focus();
-      inputRef.current?.select();
+      focusAutoFocusTarget(inputRef.current, { selection: 'all' });
     });
 
     return () => window.cancelAnimationFrame(frameId);

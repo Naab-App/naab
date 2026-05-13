@@ -113,6 +113,13 @@ export function applyPrimaryColorWithTransition(
   _coords?: ColorTransitionCoords,
   foregroundOverride: ForegroundOverride = 'auto'
 ): void {
+  applyPrimaryColorWithoutTransitions(color, foregroundOverride);
+}
+
+export function applyPrimaryColorWithoutTransitions(
+  color: string,
+  foregroundOverride: ForegroundOverride = 'auto'
+): void {
   withoutTransitions(() => {
     applyPrimaryColor(color, foregroundOverride);
   });

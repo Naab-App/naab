@@ -22,6 +22,10 @@ import {
 } from '@/components/ui/popover';
 import { useDropdownListNavigation } from '@/hooks/common/dropdown-list-navigation';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
+import {
+  focusAutoFocusTarget,
+  resolveAutoFocus
+} from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 interface InputComboboxMultiSelectRenderTagContext {
@@ -109,7 +113,7 @@ function useInputComboboxMultiSelect<T>(
           : [...previous, id]
       );
       setSearch('');
-      requestAnimationFrame(() => inputRef.current?.focus());
+      requestAnimationFrame(() => focusAutoFocusTarget(inputRef.current));
     },
     [onSelectedIdsChange]
   );
@@ -119,7 +123,7 @@ function useInputComboboxMultiSelect<T>(
       onSelectedIdsChange((previous: string[]) =>
         previous.filter((x) => x !== id)
       );
-      requestAnimationFrame(() => inputRef.current?.focus());
+      requestAnimationFrame(() => focusAutoFocusTarget(inputRef.current));
     },
     [onSelectedIdsChange]
   );
@@ -192,6 +196,7 @@ function InputComboboxMultiSelect<T>(props: InputComboboxMultiSelectProps<T>) {
   } = props;
 
   const touchScreen = useTouchScreen();
+  const shouldAutoFocusSearch = resolveAutoFocus(true);
   const c = useInputComboboxMultiSelect(comboboxOptions);
   const [listContainerElement, setListContainerElement] =
     useState<HTMLDivElement | null>(null);
@@ -421,7 +426,7 @@ function InputComboboxMultiSelect<T>(props: InputComboboxMultiSelectProps<T>) {
               onKeyDown={handleSearchKeyDown}
               placeholder={placeholder}
               className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
-              autoFocus
+              autoFocus={shouldAutoFocusSearch}
             />
           </div>
           <div

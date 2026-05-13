@@ -1,7 +1,6 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { CreateAdminUserDialog } from '@/components/dialogts/pages/_admin/users/create-admin-user-dialog';
 import { ExtendTrialDialog } from '@/components/dialogts/pages/_admin/users/extend-trial-dialog';
-import { ImpersonateUserDialog } from '@/components/dialogts/pages/_admin/users/impersonate-user-dialog';
 import { ManageClinicPlanDialog } from '@/components/dialogts/pages/_admin/users/manage-clinic-plan-dialog';
 import type { AdminUsersPageResultHook } from '@/hooks/pages/_admin/users-page';
 
@@ -39,15 +38,6 @@ export function AdminUsersTable(props: AdminUsersPageResultHook) {
           isOpen={props.extendTrialDialog.isOpen}
           user={props.extendTrialDialog.user}
           onClose={props.extendTrialDialog.closeDialog}
-        />
-      )}
-      {props.impersonateDialog.user && (
-        <ImpersonateUserDialog
-          isOpen={props.impersonateDialog.isOpen}
-          user={props.impersonateDialog.user}
-          isProcessing={props.impersonateDialog.isProcessing}
-          onClose={props.impersonateDialog.closeDialog}
-          onConfirm={props.impersonateDialog.confirm}
         />
       )}
       <CreateAdminUserDialog dialog={props.createAdminUserDialog} />

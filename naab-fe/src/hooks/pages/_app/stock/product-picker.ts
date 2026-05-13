@@ -5,6 +5,7 @@ import {
 } from '@/lib/convex/data/stock';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
+import { ALL_BRANCH_STOCK_SCOPE_VALUE } from '@/stores/stock-branch-scope';
 
 interface ProductPickerPropsHook {
   branchId: string;
@@ -13,6 +14,11 @@ interface ProductPickerPropsHook {
   onRemove: (id: string) => void;
   excludeOutOfStock?: boolean;
 }
+
+export type ProductPickerEmptyReason =
+  | 'noProducts'
+  | 'noVisibleProducts'
+  | 'noResults';
 
 const PAGE_SIZE = 250;
 
@@ -28,20 +34,38 @@ export function useProductPicker(props: ProductPickerPropsHook) {
     { wait: SEARCH_INPUT_DEBOUNCE_MS },
     () => null
   );
+  const isAllBranchesScope = props.branchId === ALL_BRANCH_STOCK_SCOPE_VALUE;
+  const queryBranchId = isAllBranchesScope
+    ? undefined
+    : props.branchId || undefined;
 
-  const listParams = React.useMemo(
+  const listParamsWithoutSearch = React.useMemo(
     () => ({
       page: 1,
       limit: PAGE_SIZE,
-      search: debouncedSearch || undefined,
-      branchId: props.branchId || undefined,
+      branchId: queryBranchId,
       ...(props.excludeOutOfStock ? { excludeOutOfStock: 'true' as const } : {})
     }),
-    [debouncedSearch, props.branchId, props.excludeOutOfStock]
+    [props.excludeOutOfStock, queryBranchId]
+  );
+  const listParams = React.useMemo(
+    () => ({
+      ...listParamsWithoutSearch,
+      search: debouncedSearch || undefined
+    }),
+    [debouncedSearch, listParamsWithoutSearch]
   );
   const stockListQuery = stockHooks.useGetStockItems(listParams, {
     enabled: isOpen && !!props.branchId
   });
+  const allProductsCountQuery = stockHooks.useGetStockItems(
+    { page: 1, limit: 1 },
+    { enabled: isOpen && !!props.branchId }
+  );
+  const visibleProductsCountQuery = stockHooks.useGetStockItems(
+    { ...listParamsWithoutSearch, limit: 1 },
+    { enabled: isOpen && !!props.branchId }
+  );
 
   const filteredItems = React.useMemo(() => {
     const rows = stockListQuery.data?.data ?? [];
@@ -85,13 +109,24 @@ export function useProductPicker(props: ProductPickerPropsHook) {
 
   const isSearching = inputValue !== debouncedSearch;
   const listLoading = !!(isOpen && props.branchId) && stockListQuery.isPending;
+  const isCountLoading =
+    allProductsCountQuery.isPending || visibleProductsCountQuery.isPending;
+  const allProductsCount = allProductsCountQuery.data?.meta.total;
+  const visibleProductsCount = visibleProductsCountQuery.data?.meta.total;
+  const emptyReason: ProductPickerEmptyReason =
+    allProductsCount === 0
+      ? 'noProducts'
+      : visibleProductsCount === 0
+        ? 'noVisibleProducts'
+        : 'noResults';
 
   return {
     isOpen,
     searchQuery: inputValue,
     filteredItems,
-    isLoading: listLoading && filteredItems.length === 0,
+    isLoading: (listLoading || isCountLoading) && filteredItems.length === 0,
     isFetching: listLoading || isSearching,
+    emptyReason,
     selectedIds: props.selectedIds,
     setSearchQuery,
     handleSelect,

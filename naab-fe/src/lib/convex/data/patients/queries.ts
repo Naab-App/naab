@@ -4,6 +4,7 @@ import { makeConvexIdQuery, makeConvexQuery } from '@/lib/convex/query-options';
 const patientListIds = {
   clinicId: 'clinics',
   familyId: 'families',
+  excludeFamilyId: 'families',
   primaryDentistId: 'dentists'
 } as const;
 const patientSummaryIds = { clinicId: 'clinics' } as const;

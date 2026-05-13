@@ -42,6 +42,10 @@ import {
 import { warmConnection } from '@/utils/common/network-warmup';
 import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 import {
+  recoverAppAfterResume,
+  startAppResumeRecovery
+} from '@/utils/core/app-resume-recovery';
+import {
   CURRENT_APP_VERSION,
   cleanupAppUpdateReloadSearchParam,
   setServiceWorkerUpdateRunner,
@@ -72,6 +76,7 @@ const initialAuthPagePreloaders: Partial<
   '/forgot-password': () => import('@/pages/_auth/forgot-password'),
   '/set-new-password': () => import('@/pages/_auth/set-new-password')
 };
+const OFFLINE_CACHE_RESTORE_TIMEOUT_MS = 1500;
 
 if (convexDeploymentUrl) {
   warmConnection(convexDeploymentUrl);
@@ -96,10 +101,15 @@ async function warmNotificationPopoverData(): Promise<void> {
 }
 
 async function initializeReactScanInDev() {
-  if (import.meta.env.DEV) {
-    const { scan } = await import('react-scan');
+  if (!import.meta.env.DEV) {
+    return;
+  }
 
+  try {
+    const { scan } = await import('react-scan');
     scan(getInitialReactScanOptionsInDev());
+  } catch {
+    void 0;
   }
 }
 
@@ -111,6 +121,25 @@ function preloadInitialAuthPage() {
   }
 }
 
+function AppStartupPending() {
+  return createElement(
+    'main',
+    { className: 'flex h-dvh items-center justify-center overflow-hidden' },
+    createElement('div', {
+      className: 'h-1 w-32 rounded-full bg-muted animate-pulse'
+    })
+  );
+}
+
+function restoreOfflineQueryCacheForStartup() {
+  return Promise.race([
+    restoreOfflineQueryCache(queryClient),
+    new Promise<boolean>((resolve) => {
+      window.setTimeout(() => resolve(false), OFFLINE_CACHE_RESTORE_TIMEOUT_MS);
+    })
+  ]).catch(() => false);
+}
+
 const router = createRouter({
   routeTree,
   context: { queryClient },
@@ -118,9 +147,9 @@ const router = createRouter({
   defaultStructuralSharing: true,
   defaultPreload: false,
   defaultStaleTime: 1000 * 60 * 5,
-  defaultPendingMs: Number.POSITIVE_INFINITY,
+  defaultPendingMs: 300,
   defaultPendingMinMs: 0,
-  defaultPendingComponent: () => null,
+  defaultPendingComponent: AppStartupPending,
   defaultViewTransition: false,
   disableGlobalCatchBoundary: true,
   defaultErrorComponent: RouteErrorFallback,
@@ -263,16 +292,22 @@ function mountApp() {
 
 async function initApp() {
   registerAssetPreloadRecovery();
-  await restoreOfflineQueryCache(queryClient).catch(() => undefined);
+  const didRestoreOfflineCache = await restoreOfflineQueryCacheForStartup();
   preloadInitialAuthPage();
   await preloadInitialLocale().catch(() => undefined);
   applyInitialDocumentLocale();
   mountApp();
   startOfflineQueryCachePersistence(queryClient);
+  startAppResumeRecovery();
   clearAssetReloadSessionFlags();
   cleanupAssetReloadSearchParam();
   cleanupAppUpdateReloadSearchParam();
   scheduleNonCriticalStartupTasks();
+  if (didRestoreOfflineCache) {
+    scheduleAfterFirstPaint(() => {
+      recoverAppAfterResume('offline-cache-restore', { force: true });
+    });
+  }
 }
 
 void (async () => {

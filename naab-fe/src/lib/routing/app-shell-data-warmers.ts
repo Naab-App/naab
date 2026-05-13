@@ -3,6 +3,7 @@ import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
 import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import { queries as subscriptionQueries } from '@/lib/convex/data/subscriptions/queries';
+import { queries as userPreferencesQueries } from '@/lib/convex/data/user-preferences/queries';
 import type {
   FetchQueryOptions,
   QueryClient,
@@ -13,6 +14,10 @@ import {
   CREATE_VISIT_DIALOG_DENTIST_SUMMARY_LIMIT,
   CREATE_VISIT_DIALOG_PATIENT_SUMMARY_LIMIT
 } from '@/constants/core/create-visit-dialog';
+import {
+  type ServerUserPreferences,
+  useUserPreferencesStore
+} from '@/stores/user-preferences';
 
 function prefetchQuery<TQueryFnData, TError, TData, TQueryKey extends QueryKey>(
   queryClient: QueryClient,
@@ -59,6 +64,25 @@ export async function warmUpgradeReminderData(
   ]);
 }
 
+export async function warmUserPreferencesData(
+  queryClient: QueryClient
+): Promise<void> {
+  const preferences = await queryClient
+    .fetchQuery(userPreferencesQueries.current())
+    .catch(() => null);
+
+  if (!preferences) {
+    return;
+  }
+
+  const store = useUserPreferencesStore.getState();
+  if (store.isRemoteSyncPaused) {
+    return;
+  }
+
+  store.syncFromServer(preferences as ServerUserPreferences);
+}
+
 export async function warmSelectClinicRouteData(
   queryClient: QueryClient
 ): Promise<void> {
@@ -72,6 +96,7 @@ export async function warmAppShellData(
   queryClient: QueryClient
 ): Promise<void> {
   await Promise.all([
+    warmUserPreferencesData(queryClient),
     warmUpgradeReminderData(queryClient),
     warmCreateVisitDialogData(queryClient)
   ]);

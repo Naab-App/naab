@@ -12,7 +12,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import {
+  focusAutoFocusTarget,
+  resolveAutoFocus
+} from '@/utils/common/can-auto-focus';
 
 interface EditNameDialogOptions {
   currentName: string;
@@ -42,7 +45,7 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
   }, [dialogOpenState.isOpen, options.currentName, form]);
 
   useEffect(() => {
-    if (!dialogOpenState.isOpen || !canAutoFocus()) {
+    if (!resolveAutoFocus(dialogOpenState.isOpen)) {
       return;
     }
 
@@ -50,9 +53,10 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
     if (!input) {
       return;
     }
-    const valueLength = input.value.length;
-    input.focus();
-    input.setSelectionRange(valueLength, valueLength);
+    if (focusAutoFocusTarget(input)) {
+      const valueLength = input.value.length;
+      input.setSelectionRange(valueLength, valueLength);
+    }
   }, [dialogOpenState.isOpen]);
 
   const updateUser = useMutation(convexApi.settings.updateCurrentUser);

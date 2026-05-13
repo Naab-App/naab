@@ -255,14 +255,13 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
                     placeholder={t(
                       'patientDetail.prescriptions.dialog.drugNamePlaceholder'
                     )}
-                    emptyLabel={t('medicinesPage.drugCombobox.noResults')}
+                    emptyLabel={t(
+                      'medicinesPage.drugCombobox.noMedicationsInSystem'
+                    )}
                     noMatchLabel={t(
                       'common.dataTable.criteriaEmptyDescription'
                     )}
-                    disabled={
-                      medicationSuggestions.isLoading ||
-                      medicationOptions.length === 0
-                    }
+                    disabled={medicationSuggestions.isLoading}
                     renderTag={(medication, ctx) => (
                       <button
                         type="button"

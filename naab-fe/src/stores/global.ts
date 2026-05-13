@@ -9,7 +9,6 @@ import {
 } from '@/integrations/i18n/config';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { useAppearanceSync } from '@/hooks/core/appearance-sync';
 import { usePwaShellBehavior } from '@/hooks/core/pwa-shell-behavior';
 import { useRemoteSessionRevocation } from '@/hooks/core/remote-session-revocation';
 import { useThemeSync } from '@/hooks/core/theme-sync';
@@ -126,7 +125,6 @@ export const useGlobalStore = create<GlobalStore>()(
 export function GlobalInitializer() {
   useUserPreferencesSync();
   useThemeSync();
-  useAppearanceSync();
   useTouchFocusReset();
   usePwaShellBehavior();
   useRemoteSessionRevocation();

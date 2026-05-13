@@ -183,6 +183,29 @@ describe('invoices — create', () => {
     );
   });
 
+  test('list page returns lightweight rows while detail hydrates invoice lines', async () => {
+    const fx = await buildBillable();
+    const { invoiceId } = await fx.owner.authed.mutation(api.invoices.create, {
+      clinicId: fx.clinicId,
+      visitId: fx.visitId
+    });
+
+    const listed = await fx.owner.authed.query(api.invoices.listDetailedPage, {
+      clinicId: fx.clinicId
+    });
+    const row = listed.data.find((item) => item.id === invoiceId);
+    const detailed = await fx.owner.authed.query(api.invoices.getDetailed, {
+      clinicId: fx.clinicId,
+      invoiceId
+    });
+
+    expect(row?.hasTreatments).toBe(true);
+    expect(row?.treatmentCount).toBe(1);
+    expect(row?.treatments).toEqual([]);
+    expect(row?.payments).toEqual([]);
+    expect(detailed.treatments).toHaveLength(1);
+  });
+
   test('read model shows Multiple when a plan invoice spans branches', async () => {
     const fx = await buildBillable();
     const secondBranchId = await fx.t.run(async (ctx) =>

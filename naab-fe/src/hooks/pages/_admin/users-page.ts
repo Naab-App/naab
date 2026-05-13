@@ -8,10 +8,7 @@ import {
   clearPersistedQueryCache,
   waitForConvexAuthSessionUser
 } from '@/lib/convex/auth-session';
-import {
-  queryClient,
-  refreshConvexClientAuthFromStoredTokens
-} from '@/lib/convex/client';
+import { refreshConvexClientAuthFromStoredTokens } from '@/lib/convex/client';
 import {
   type AdminUserListResponse,
   type AdminUserSortBy,
@@ -21,7 +18,7 @@ import {
 } from '@/lib/convex/data/admin-users';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { hooks as subscriptionsHooks } from '@/lib/convex/data/subscriptions';
-import { handleAppError } from '@/lib/errors';
+import { getAppErrorMessage, handleAppError } from '@/lib/errors';
 import type { AdminUsersTabFilter } from '@/schemas/routes/_admin/users';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +28,7 @@ import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { type AdminUser, useAdminUsers } from '@/hooks/pages/_admin/users';
 import { useCreateAdminUserDialog } from '@/hooks/pages/_admin/users/create-admin-user-dialog';
+import { writePersistedActiveOrganizationId } from '@/utils/core/active-organization-storage';
 
 const DEFAULT_TAB_FILTER: AdminUsersTabFilter = 'all';
 
@@ -94,12 +92,13 @@ export function useAdminUsersPage() {
   const [extendTrialUser, setExtendTrialUser] = useState<AdminUser | null>(
     null
   );
-  const [impersonateUser, setImpersonateUser] = useState<AdminUser | null>(
+  const [impersonatingUserId, setImpersonatingUserId] = useState<string | null>(
     null
   );
   const authActions = authHooks.useAuthActions();
   const createImpersonationTicket =
     adminUsersHooks.useCreateAdminUserImpersonationTicket();
+  const setSuperAdminStatus = adminUsersHooks.useSetAdminUserSuperAdminStatus();
   const endUserTrial = subscriptionsHooks.useAdminEndUserTrial();
   const setUserSubscriptionEnded =
     subscriptionsHooks.useAdminSetUserSubscriptionEnded();
@@ -122,19 +121,24 @@ export function useAdminUsersPage() {
     setExtendTrialUser(null);
   }, []);
 
-  const openImpersonate = useCallback((user: AdminUser) => {
-    setImpersonateUser(user);
-  }, []);
-
-  const closeImpersonate = useCallback(() => {
-    setImpersonateUser(null);
-  }, []);
-
-  const confirmImpersonation = useCallback(
-    async (clinicId: string) => {
-      if (!impersonateUser) {
+  const startImpersonation = useCallback(
+    async (user: AdminUser) => {
+      if (impersonatingUserId !== null) {
         return;
       }
+
+      const clinicId = user.defaultClinicId ?? user.currentClinicId;
+      if (!clinicId) {
+        toast.error(t('adminUsers.impersonateDialog.noClinics'));
+
+        return;
+      }
+
+      setImpersonatingUserId(user.id);
+      const toastId = toast.defaultLayer.loading(
+        t('adminUsers.impersonateDialog.confirm'),
+        { duration: Number.POSITIVE_INFINITY }
+      );
 
       try {
         if (!saveAdminImpersonationReturnSession()) {
@@ -144,7 +148,7 @@ export function useAdminUsersPage() {
         }
 
         const ticket = await createImpersonationTicket.mutateAsync({
-          targetUserId: impersonateUser.id,
+          targetUserId: user.id,
           clinicId
         });
         const result = await authActions.signIn('admin-impersonation', {
@@ -155,25 +159,30 @@ export function useAdminUsersPage() {
         }
 
         clearConvexAuthSession();
-        await queryClient.cancelQueries();
         refreshConvexClientAuthFromStoredTokens();
-        clearPersistedQueryCache();
+        await clearPersistedQueryCache();
 
-        const impersonatedSession = await waitForConvexAuthSessionUser(
-          impersonateUser.id
-        );
-        if (impersonatedSession.user?.id !== impersonateUser.id) {
+        const impersonatedSession = await waitForConvexAuthSessionUser(user.id);
+        if (impersonatedSession.user?.id !== user.id) {
           throw new Error(t('adminUsers.impersonateDialog.startError'));
         }
-        toast.success(t('adminUsers.impersonateDialog.saved'));
-        setImpersonateUser(null);
+        writePersistedActiveOrganizationId(clinicId, user.id);
+        toast.defaultLayer.success(t('adminUsers.impersonateDialog.saved'), {
+          id: toastId,
+          duration: 4000
+        });
         await navigate({ to: '/dashboard', replace: true });
       } catch (error) {
         removeAdminImpersonationReturnSession();
-        handleAppError(error);
+        toast.defaultLayer.error(getAppErrorMessage(error), {
+          id: toastId,
+          duration: 5000
+        });
+      } finally {
+        setImpersonatingUserId(null);
       }
     },
-    [authActions, createImpersonationTicket, impersonateUser, navigate, t]
+    [authActions, createImpersonationTicket, impersonatingUserId, navigate, t]
   );
 
   const handleEndTrial = useCallback(
@@ -186,6 +195,30 @@ export function useAdminUsersPage() {
       }
     },
     [endUserTrial, t]
+  );
+
+  const handleToggleAdminStatus = useCallback(
+    async (user: AdminUser) => {
+      const nextIsSuperAdmin = !user.isSuperAdmin;
+
+      try {
+        await setSuperAdminStatus.mutateAsync({
+          userId: user.id,
+          isSuperAdmin: nextIsSuperAdmin,
+          referenceTimestamp
+        });
+        toast.success(
+          t(
+            nextIsSuperAdmin
+              ? 'adminUsers.adminStatus.added'
+              : 'adminUsers.adminStatus.removed'
+          )
+        );
+      } catch (error) {
+        handleAppError(error);
+      }
+    },
+    [referenceTimestamp, setSuperAdminStatus, t]
   );
 
   const handleToggleSubscriptionEnded = useCallback(
@@ -223,10 +256,12 @@ export function useAdminUsersPage() {
     onTabFilterChange: tablePage.onTabFilterChange,
     onOpenManagePlan: openManagePlan,
     onOpenExtendTrial: openExtendTrial,
-    onOpenImpersonate: openImpersonate,
+    onOpenImpersonate: startImpersonation,
     onEndTrial: handleEndTrial,
+    onToggleAdminStatus: handleToggleAdminStatus,
     onToggleSubscriptionEnded: handleToggleSubscriptionEnded,
     onOpenCreateUser: createAdminUserDialog.openDialog,
+    impersonatingUserId,
     referenceTimestamp
   });
 
@@ -247,11 +282,7 @@ export function useAdminUsersPage() {
       closeDialog: closeExtendTrial
     },
     impersonateDialog: {
-      user: impersonateUser,
-      isOpen: !!impersonateUser,
-      isProcessing: createImpersonationTicket.isPending,
-      closeDialog: closeImpersonate,
-      confirm: confirmImpersonation
+      isProcessing: impersonatingUserId !== null
     },
     createAdminUserDialog
   };

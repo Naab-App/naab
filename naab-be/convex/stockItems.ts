@@ -35,6 +35,7 @@ import { hasAnyPermission } from './model/authz/permissions';
 import { now } from './model/clinical/common';
 import { requireStockItem } from './model/clinical/records';
 import { adjustBranchStock } from './model/inventory/stock';
+import { buildSearchText, normalizeSearchTerm } from './model/searchText';
 
 type ReadCtx = Pick<QueryCtx | MutationCtx, 'db'>;
 type WriteCtx = Pick<MutationCtx, 'db' | 'scheduler'>;
@@ -93,12 +94,15 @@ interface BranchStockListResponse {
 interface BulkRestockResponse {
   success: boolean;
   updatedCount: number;
-  branchId: string;
+  branchId?: string;
+  branchIds?: string[];
+  allBranches?: boolean;
   expenseId?: Id<'expenses'>;
 }
 
 const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 const DEFAULT_BULK_RESTOCK_TITLE = 'Stock restock';
+const ALL_BRANCHES_EXPENSE_SUFFIX = '(all branches)';
 
 const stockSortByValidator = v.union(
   v.literal('name'),
@@ -195,21 +199,40 @@ async function listActiveClinicBranches(
   return branches.filter((branch) => branch.deletedAt === undefined);
 }
 
+function buildExpenseBranchSnapshot(branches: Doc<'branches'>[]) {
+  return branches.map((branch) => ({
+    branchId: branch._id,
+    publicId: getBranchPublicId(branch),
+    name: branch.name
+  }));
+}
+
+function appendAllBranchesExpenseNote(
+  notes: string | undefined,
+  branches: Doc<'branches'>[]
+): string {
+  const branchNames = branches
+    .map((branch) => branch.name.trim())
+    .filter(Boolean)
+    .join(', ');
+  const allBranchesLine = branchNames
+    ? `Branches at restock time: ${branchNames} ${ALL_BRANCHES_EXPENSE_SUFFIX}`
+    : `Branches at restock time ${ALL_BRANCHES_EXPENSE_SUFFIX}`;
+  const trimmedNotes = notes?.trim();
+
+  return trimmedNotes
+    ? `${trimmedNotes}\n\n${allBranchesLine}`
+    : allBranchesLine;
+}
+
 async function listClinicBranchStock(
   ctx: Pick<QueryCtx | MutationCtx, 'db'>,
   clinicId: Id<'clinics'>
 ): Promise<Doc<'branchStock'>[]> {
-  const branches = await listActiveClinicBranches(ctx, clinicId);
-  const perBranch = await Promise.all(
-    branches.map((branch) =>
-      ctx.db
-        .query('branchStock')
-        .withIndex('by_branch', (q) => q.eq('branchId', branch._id))
-        .collect()
-    )
-  );
-
-  return perBranch.flat().filter((row) => row.clinicId === clinicId);
+  return await ctx.db
+    .query('branchStock')
+    .withIndex('by_clinic', (q) => q.eq('clinicId', clinicId))
+    .collect();
 }
 
 function aggregateQuantity(
@@ -328,6 +351,38 @@ function matchesStockSearch(
     .includes(needle);
 }
 
+function buildStockItemSearchText(item: {
+  name: string;
+  unit?: string;
+  description?: string;
+}) {
+  return buildSearchText(item.name, item.unit, item.description);
+}
+
+async function listStockItemCandidates(
+  ctx: ReadCtx,
+  clinicId: Id<'clinics'>,
+  search: string | undefined
+) {
+  const searchTerm = normalizeSearchTerm(search);
+  if (!searchTerm) {
+    return await ctx.db
+      .query('stockItems')
+      .withIndex('by_clinic', (q) => q.eq('clinicId', clinicId))
+      .collect();
+  }
+
+  return await ctx.db
+    .query('stockItems')
+    .withSearchIndex('search_text', (q) =>
+      q
+        .search('searchText', searchTerm)
+        .eq('clinicId', clinicId)
+        .eq('deletedAt', undefined)
+    )
+    .collect();
+}
+
 function compareStockItems(
   left: StockListItemDto,
   right: StockListItemDto,
@@ -413,11 +468,9 @@ async function listPageForClinic(
       : clampLimit(args.limit, 50);
   const sortOrder = args.sortOrder ?? 'desc';
   const filterNode = parseFilterNode(args.filter);
+  const searchTerm = normalizeSearchTerm(args.search);
   const [stockItems, branchStockRows] = await Promise.all([
-    ctx.db
-      .query('stockItems')
-      .withIndex('by_clinic', (q) => q.eq('clinicId', clinicId))
-      .collect(),
+    listStockItemCandidates(ctx, clinicId, args.search),
     listClinicBranchStock(ctx, clinicId)
   ]);
   const liveItems = stockItems.filter((item) => item.deletedAt === undefined);
@@ -428,7 +481,7 @@ async function listPageForClinic(
   );
   const filtered = rows.filter(
     (item) =>
-      matchesStockSearch(item, args.search) &&
+      (searchTerm !== null || matchesStockSearch(item, args.search)) &&
       (args.status === undefined || item.status === args.status) &&
       (args.excludeOutOfStock !== 'true' || item.quantity > 0) &&
       matchesFilterNode(item, filterNode, matchesStockRule)
@@ -465,13 +518,17 @@ async function createStockItemRecord(
   }
 ): Promise<Id<'stockItems'>> {
   const timestamp = now();
+  const name = args.name.trim();
+  const unit = args.unit ?? undefined;
+  const description = args.description ?? undefined;
   const stockItemId = await ctx.db.insert('stockItems', {
     clinicId,
-    name: args.name.trim(),
-    unit: args.unit ?? undefined,
-    description: args.description ?? undefined,
+    name,
+    unit,
+    description,
     imageStorageId: args.imageStorageId ?? undefined,
     isActive: args.isActive ?? true,
+    searchText: buildStockItemSearchText({ name, unit, description }),
     lowStockThreshold: args.lowStockThreshold,
     assetValue: args.assetValue,
     createdAt: timestamp,
@@ -528,15 +585,25 @@ async function updateStockItemRecord(
     await scheduleDeleteStockImage(ctx, stockItem.imageStorageId);
   }
 
+  const nextName = args.name === undefined ? stockItem.name : args.name.trim();
+  const nextUnit =
+    args.unit === undefined ? stockItem.unit : args.unit ?? undefined;
+  const nextDescription =
+    args.description === undefined
+      ? stockItem.description
+      : (args.description ?? undefined);
+
   await ctx.db.patch(stockItem._id, {
-    name: args.name === undefined ? stockItem.name : args.name.trim(),
-    unit: args.unit === undefined ? stockItem.unit : args.unit ?? undefined,
-    description:
-      args.description === undefined
-        ? stockItem.description
-        : (args.description ?? undefined),
+    name: nextName,
+    unit: nextUnit,
+    description: nextDescription,
     imageStorageId: nextImageStorageId,
     isActive: args.isActive ?? stockItem.isActive,
+    searchText: buildStockItemSearchText({
+      name: nextName,
+      unit: nextUnit,
+      description: nextDescription
+    }),
     lowStockThreshold: args.lowStockThreshold ?? stockItem.lowStockThreshold,
     assetValue: args.assetValue ?? stockItem.assetValue,
     updatedAt: now()
@@ -589,13 +656,23 @@ async function performBulkRestock(
   ctx: WriteCtx,
   clinicId: Id<'clinics'>,
   args: {
-    branchId: string;
+    branchId?: string;
+    allBranches?: boolean;
     items: { stockItemId: string; quantity: number }[];
     notes?: string;
     recordExpense?: boolean;
   }
 ): Promise<BulkRestockResponse> {
-  const branch = await requireBranchByExternalId(ctx, clinicId, args.branchId);
+  const isAllBranches = args.allBranches === true;
+  const targetBranches = isAllBranches
+    ? await listActiveClinicBranches(ctx, clinicId)
+    : args.branchId
+      ? [await requireBranchByExternalId(ctx, clinicId, args.branchId)]
+      : [];
+  if (targetBranches.length === 0) {
+    throw new AppError(ERROR_CODES.BRANCH_NOT_FOUND);
+  }
+
   const items = args.items.filter((item) => item.quantity > 0);
   const createdAt = now();
 
@@ -616,16 +693,27 @@ async function performBulkRestock(
 
   let expenseId: Id<'expenses'> | undefined;
   if (args.recordExpense && resolvedItems.length > 0) {
+    const branchCount = targetBranches.length;
     const totalAmount = resolvedItems.reduce(
-      (sum, item) => sum + (item.stockItem.assetValue ?? 0) * item.quantity,
+      (sum, item) =>
+        sum + (item.stockItem.assetValue ?? 0) * item.quantity * branchCount,
       0
     );
     expenseId = await ctx.db.insert('expenses', {
       clinicId,
-      branchId: branch._id,
+      ...(isAllBranches
+        ? {
+            allBranches: true,
+            branchSnapshot: buildExpenseBranchSnapshot(targetBranches)
+          }
+        : { branchId: targetBranches[0]!._id }),
       category: 'stock_purchase',
-      title: DEFAULT_BULK_RESTOCK_TITLE,
-      notes: args.notes,
+      title: isAllBranches
+        ? `${DEFAULT_BULK_RESTOCK_TITLE} ${ALL_BRANCHES_EXPENSE_SUFFIX}`
+        : DEFAULT_BULK_RESTOCK_TITLE,
+      notes: isAllBranches
+        ? appendAllBranchesExpenseNote(args.notes, targetBranches)
+        : args.notes,
       totalAmount,
       createdAt,
       updatedAt: createdAt
@@ -638,36 +726,45 @@ async function performBulkRestock(
         expenseId,
         stockItemId: item.stockItem._id,
         description: item.stockItem.name,
-        quantity: item.quantity,
+        quantity: item.quantity * branchCount,
         unitCost,
-        totalCost: unitCost * item.quantity,
+        totalCost: unitCost * item.quantity * branchCount,
         createdAt,
         updatedAt: createdAt
       });
-      await adjustBranchStock(
-        ctx,
-        clinicId,
-        branch._id,
-        item.stockItem._id,
-        item.quantity
-      );
+      for (const branch of targetBranches) {
+        await adjustBranchStock(
+          ctx,
+          clinicId,
+          branch._id,
+          item.stockItem._id,
+          item.quantity
+        );
+      }
     }
   } else {
     for (const item of resolvedItems) {
-      await adjustBranchStock(
-        ctx,
-        clinicId,
-        branch._id,
-        item.stockItem._id,
-        item.quantity
-      );
+      for (const branch of targetBranches) {
+        await adjustBranchStock(
+          ctx,
+          clinicId,
+          branch._id,
+          item.stockItem._id,
+          item.quantity
+        );
+      }
     }
   }
 
   return {
     success: true,
-    updatedCount: resolvedItems.length,
-    branchId: getBranchPublicId(branch),
+    updatedCount: resolvedItems.length * targetBranches.length,
+    ...(isAllBranches
+      ? {
+          allBranches: true,
+          branchIds: targetBranches.map((branch) => getBranchPublicId(branch))
+        }
+      : { branchId: getBranchPublicId(targetBranches[0]!) }),
     ...(expenseId ? { expenseId } : {})
   };
 }
@@ -726,11 +823,7 @@ export const getBranchStock = clinicQuery({
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.STOCK_READ);
-    const branch = await requireBranchByExternalId(
-      ctx,
-      ctx.clinicId,
-      args.branchId
-    );
+    const branch = await requireBranchByExternalId(ctx, ctx.clinicId, args.branchId);
     const rows = await ctx.db
       .query('branchStock')
       .withIndex('by_branch', (q) => q.eq('branchId', branch._id))
@@ -840,7 +933,11 @@ export const restock = clinicMutation({
   },
   handler: async (ctx, args) => {
     requireBranchStockEditPermission(ctx);
-    const branch = await requireBranchByExternalId(ctx, ctx.clinicId, args.branchId);
+    const branch = await requireBranchByExternalId(
+      ctx,
+      ctx.clinicId,
+      args.branchId
+    );
     const branchStockId = await adjustBranchStock(
       ctx,
       ctx.clinicId,
@@ -1086,7 +1183,8 @@ export const updateBranchStockForActiveClinic = activeClinicMutation({
 
 export const bulkRestockForActiveClinic = activeClinicMutation({
   args: {
-    branchId: v.string(),
+    branchId: v.optional(v.string()),
+    allBranches: v.optional(v.boolean()),
     items: v.array(
       v.object({
         stockItemId: v.string(),

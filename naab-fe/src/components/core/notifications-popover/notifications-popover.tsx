@@ -28,6 +28,7 @@ import {
 import { useDirection } from '@/hooks/common/direction';
 import { useOpenAssignedVisitNotification } from '@/hooks/core/open-assigned-visit-notification';
 import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
+import { requestOpenUpgradePricingDialog } from '@/utils/core/upgrade-pricing-dialog';
 
 const PATIENT_ACTION_URL_PATTERN = /^\/patients\/([^/?#]+)/;
 const STAFF_ACTION_URL_PATTERN = /^\/staff\/([^/?#]+)/;
@@ -344,6 +345,11 @@ async function navigateToTypedNotificationTarget(
 
       return true;
     }
+
+    case 'trial_ending':
+      requestOpenUpgradePricingDialog();
+
+      return true;
 
     case 'staff_removed':
       await navigate({ to: '/staff' });

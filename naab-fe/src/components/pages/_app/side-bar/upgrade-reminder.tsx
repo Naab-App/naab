@@ -60,8 +60,20 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
     });
   }, []);
 
+  const pricingDialogContent = (
+    <DeferredLazyRender
+      isOpen={pricingDialog.open}
+      keepMountedAfterOpen
+      preloadAfterIdle
+      preloadModule={loadPricingDialogModule}
+      warmMountAfterIdle
+    >
+      <LazyPricingDialog pricingDialog={pricingDialog} />
+    </DeferredLazyRender>
+  );
+
   if (!shouldShow) {
-    return null;
+    return pricingDialog.open ? pricingDialogContent : null;
   }
 
   const shouldRenderSparkles =
@@ -177,15 +189,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
           )}
         </AnimatePresence>
       )}
-      <DeferredLazyRender
-        isOpen={pricingDialog.open}
-        keepMountedAfterOpen
-        preloadAfterIdle
-        preloadModule={loadPricingDialogModule}
-        warmMountAfterIdle
-      >
-        <LazyPricingDialog pricingDialog={pricingDialog} />
-      </DeferredLazyRender>
+      {pricingDialogContent}
     </>
   );
 }

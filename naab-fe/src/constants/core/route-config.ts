@@ -32,6 +32,10 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
     type: 'protected',
     permission: { permission: PERMISSIONS.FAMILIES_READ }
   },
+  '/families/$familyId': {
+    type: 'protected',
+    permission: { permission: PERMISSIONS.FAMILIES_READ }
+  },
   '/patients': {
     type: 'protected',
     permission: { permission: PERMISSIONS.PATIENTS_READ }

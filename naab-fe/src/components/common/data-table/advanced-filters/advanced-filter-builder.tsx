@@ -29,7 +29,10 @@ import {
   type AdvancedFiltersResultHook,
   useAdvancedFiltersSelector
 } from '@/hooks/common/advanced-filters';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import {
+  focusAutoFocusTarget,
+  resolveAutoFocus
+} from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
 
@@ -313,7 +316,7 @@ function FilterBuilderContent(
   };
 
   useLayoutEffect(() => {
-    if (!canAutoFocus()) {
+    if (!resolveAutoFocus(true)) {
       return;
     }
 
@@ -322,9 +325,11 @@ function FilterBuilderContent(
     const outerFrame = requestAnimationFrame(() => {
       innerFrame = requestAnimationFrame(() => {
         if (cancelled) return;
-        document
-          .querySelector<HTMLElement>('[data-advanced-filter-first-value]')
-          ?.focus();
+        focusAutoFocusTarget(
+          document.querySelector<HTMLElement>(
+            '[data-advanced-filter-first-value]'
+          )
+        );
       });
     });
 

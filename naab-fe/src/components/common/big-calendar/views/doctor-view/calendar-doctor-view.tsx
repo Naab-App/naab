@@ -1,11 +1,4 @@
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef
-} from 'react';
+import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type {
   CalendarDoctor,
@@ -65,12 +58,19 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
   const containerRef = useRef<HTMLDivElement>(null);
   const stickyHeaderRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const hasScrolledToNow = useRef(false);
+  const lastScrollToNowTargetRef = useRef<{
+    key: string | number | undefined;
+    timeZone: string;
+  } | null>(null);
 
   const locale = i18n.language === 'ar' ? ar : enUS;
   const isRtlLayout = i18n.dir() === 'rtl';
   const selectedTimeZone = calendar.timeZone;
   const doctors = calendar.doctors ?? EMPTY_DOCTORS;
+  const visibleDoctorIds = useMemo(
+    () => new Set(doctors.map((doctor) => doctor.id)),
+    [doctors]
+  );
   const selectedDate = calendar.selectedDate;
   const selectedDateParts = useMemo(
     () => ({
@@ -128,6 +128,10 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     if (!selectedDayWindow) return EMPTY_EVENTS;
 
     return calendar.events.filter((event) => {
+      if (!event.dentistId || !visibleDoctorIds.has(event.dentistId)) {
+        return false;
+      }
+
       const eventStart = parseISO(event.startDate);
       const eventEnd = parseISO(event.endDate);
 
@@ -135,7 +139,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
         eventStart < selectedDayWindow.end && eventEnd > selectedDayWindow.start
       );
     });
-  }, [calendar.events, selectedDayWindow]);
+  }, [calendar.events, selectedDayWindow, visibleDoctorIds]);
 
   const { hours, earliestEventHour } = useMemo(
     () =>
@@ -452,14 +456,18 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     [canCreateInDoctorColumnRule, onTimeSlotWithDoctorPress]
   );
 
-  useEffect(() => {
-    if (!selectedTimeZone) return;
-    hasScrolledToNow.current = false;
-  }, [selectedTimeZone]);
-
   useLayoutEffect(() => {
-    if (hasScrolledToNow.current || !layout.viewportElement) return;
+    if (!layout.viewportElement) return;
     if (!selectedTimeZone) return;
+
+    const previousTarget = lastScrollToNowTargetRef.current;
+    if (
+      previousTarget !== null &&
+      previousTarget.key === calendar.scrollToCurrentTimeKey &&
+      previousTarget.timeZone === selectedTimeZone
+    ) {
+      return;
+    }
 
     const nowParts = getTimePartsInTimeZone(new Date(), selectedTimeZone);
     const targetMinutes = nowParts.hour * 60 + nowParts.minute;
@@ -481,8 +489,12 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
       Math.max(0, targetScrollTop)
     );
     layout.syncScrollState();
-    hasScrolledToNow.current = true;
+    lastScrollToNowTargetRef.current = {
+      key: calendar.scrollToCurrentTimeKey,
+      timeZone: selectedTimeZone
+    };
   }, [
+    calendar.scrollToCurrentTimeKey,
     earliestEventHour,
     layout.syncScrollState,
     layout.viewportElement,

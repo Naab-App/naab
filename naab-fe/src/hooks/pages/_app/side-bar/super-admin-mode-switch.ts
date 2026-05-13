@@ -4,6 +4,7 @@ import {
   restoreAdminImpersonationReturnSession
 } from '@/lib/convex/admin-impersonation-session';
 import { clearPersistedQueryCache } from '@/lib/convex/auth-session';
+import { adminUsers as adminUsersHooks } from '@/lib/convex/data/admin-users';
 import { useSession } from '@/lib/convex/data/auth';
 import { useNavigate } from '@tanstack/react-router';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
@@ -21,7 +22,11 @@ export function useSuperAdminModeSwitch(props: SuperAdminModeSwitchPropsHook) {
   const navigate = useNavigate();
   const session = useSession();
   const isSuperAdmin = session.data?.user.isSuperAdmin === true;
-  const isImpersonating = hasAdminImpersonationReturnSession();
+  const impersonationQuery = adminUsersHooks.useGetCurrentImpersonation({
+    enabled: !session.isLoading
+  });
+  const isImpersonating =
+    hasAdminImpersonationReturnSession() || !!impersonationQuery.data;
   const onNavigate = props.onNavigate;
 
   const handleSwitchToSuperAdminMode = useCallback(() => {
@@ -32,7 +37,7 @@ export function useSuperAdminModeSwitch(props: SuperAdminModeSwitchPropsHook) {
   const handleReturnToSuperAdminMode = useCallback(async () => {
     onNavigate?.();
     if (await restoreAdminImpersonationReturnSession()) {
-      clearPersistedQueryCache();
+      await clearPersistedQueryCache();
       window.location.assign('/users');
 
       return;

@@ -162,12 +162,11 @@ export function useBilling(options: UseBillingOptions = {}) {
     [currentPlanId]
   );
 
-  const { columns, data, action, labels, searchFields } =
-    useBillingHistoryTable({
-      t,
-      i18n,
-      subscriptionData
-    });
+  const { columns, data, action, labels } = useBillingHistoryTable({
+    t,
+    i18n,
+    subscriptionData
+  });
 
   return {
     plans,
@@ -176,7 +175,6 @@ export function useBilling(options: UseBillingOptions = {}) {
     data,
     action,
     labels,
-    searchFields,
     isLoading: isEnabled && subscriptionData.isLoading,
     subscriptionStatus: subscriptionData.status,
     isTrialing: subscriptionData.isTrialing,

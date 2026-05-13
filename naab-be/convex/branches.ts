@@ -31,6 +31,7 @@ import {
   normalizeOptionalBranchField,
   requireBranchByExternalId,
 } from "./model/branches";
+import { buildSearchText, normalizeSearchTerm } from "./model/searchText";
 
 type BranchReadCtx = Pick<QueryCtx | MutationCtx, "db">;
 type BranchAccessCtx = (QueryCtx | MutationCtx) & {
@@ -94,6 +95,30 @@ function toBranchDto(branch: Doc<"branches">) {
 }
 
 export type BranchDto = ReturnType<typeof toBranchDto>;
+
+function buildBranchSearchText(branch: {
+  name: string;
+  code: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  postalCode?: string;
+  country?: string;
+}) {
+  return buildSearchText(
+    branch.name,
+    branch.code,
+    branch.phone,
+    branch.email,
+    branch.address,
+    branch.city,
+    branch.state,
+    branch.postalCode,
+    branch.country,
+  );
+}
 
 type BranchSortBy = "name" | "phone" | "address" | "isActive" | "createdAt";
 
@@ -282,6 +307,40 @@ async function enforceLastActiveMainBranchGuard(
   }
 }
 
+async function listBranchCandidates(
+  ctx: BranchReadCtx,
+  clinicId: Id<"clinics">,
+  search: string | undefined,
+  includeInactive: boolean | undefined,
+) {
+  const searchTerm = normalizeSearchTerm(search);
+  if (!searchTerm) {
+    return await ctx.db
+      .query("branches")
+      .withIndex("by_clinic", (q) => q.eq("clinicId", clinicId))
+      .collect();
+  }
+
+  if (includeInactive) {
+    return await ctx.db
+      .query("branches")
+      .withSearchIndex("search_text", (q) =>
+        q.search("searchText", searchTerm).eq("clinicId", clinicId),
+      )
+      .collect();
+  }
+
+  return await ctx.db
+    .query("branches")
+    .withSearchIndex("search_text", (q) =>
+      q
+        .search("searchText", searchTerm)
+        .eq("clinicId", clinicId)
+        .eq("deletedAt", undefined),
+    )
+    .collect();
+}
+
 export const list = authedQuery({
   args: {
     clinicId: v.optional(v.id("clinics")),
@@ -325,10 +384,13 @@ export const listPage = authedQuery({
     const page = clampPage(args.page);
     const sortOrder = args.sortOrder ?? "desc";
     const filterNode = parseFilterNode(args.filter);
-    const branches = await ctx.db
-      .query("branches")
-      .withIndex("by_clinic", (q) => q.eq("clinicId", access.clinicId))
-      .collect();
+    const searchTerm = normalizeSearchTerm(args.search);
+    const branches = await listBranchCandidates(
+      ctx,
+      access.clinicId,
+      args.search,
+      args.includeInactive,
+    );
 
     const visible = args.includeInactive
       ? branches
@@ -337,7 +399,7 @@ export const listPage = authedQuery({
       .map(toBranchDto)
       .filter(
         (branch) =>
-          matchesSearch(branch, args.search) &&
+          (searchTerm !== null || matchesSearch(branch, args.search)) &&
           (args.isActive === undefined || branch.isActive === args.isActive) &&
           (args.isMain === undefined || branch.isMain === args.isMain) &&
           (args.hasInformation === undefined ||
@@ -418,6 +480,17 @@ export const create = authedMutation({
       state: normalizeOptionalBranchField(args.state),
       postalCode: normalizeOptionalBranchField(args.postalCode),
       country: normalizeOptionalBranchField(args.country),
+      searchText: buildBranchSearchText({
+        name,
+        code,
+        phone: normalizeOptionalBranchField(args.phone),
+        email: normalizeOptionalBranchField(args.email),
+        address: normalizeOptionalBranchField(args.address),
+        city: normalizeOptionalBranchField(args.city),
+        state: normalizeOptionalBranchField(args.state),
+        postalCode: normalizeOptionalBranchField(args.postalCode),
+        country: normalizeOptionalBranchField(args.country),
+      }),
       isMain: args.isMain ?? false,
       deletedAt: args.isActive === false ? timestamp : undefined,
       createdAt: timestamp,
@@ -533,6 +606,7 @@ export const update = authedMutation({
       }
     }
 
+    patch.searchText = buildBranchSearchText({ ...branch, ...patch });
     await ctx.db.patch(branch._id, patch);
 
     const refreshed = await ctx.db.get(branch._id);

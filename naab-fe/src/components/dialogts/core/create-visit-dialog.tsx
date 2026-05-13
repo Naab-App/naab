@@ -118,12 +118,20 @@ export function CreateVisitDialog(props: CreateVisitDialogProps) {
         'Search patients...'
       )}
       emptyMessage={
-        props.createVisitDialog.patientList.searchQuery
-          ? t('common.dataTable.criteriaEmptyDescription')
-          : t(
-              'patientDetail.createVisitDialog.patientPicker.empty',
-              'No patients available'
+        props.createVisitDialog.patientList.emptyReason === 'noPatients'
+          ? t(
+              'patientDetail.createVisitDialog.patientPicker.noPatientsInSystem',
+              'No patients are here.'
             )
+          : props.createVisitDialog.patientList.searchQuery
+            ? t(
+                'patientDetail.createVisitDialog.patientPicker.noResults',
+                'No patients found'
+              )
+            : t(
+                'patientDetail.createVisitDialog.patientPicker.empty',
+                'No patients available'
+              )
       }
     />
   );

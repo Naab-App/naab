@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface EditClinicNameDialogProps {
   clinic: ClinicSettingsHook;
@@ -22,7 +22,7 @@ interface EditClinicNameDialogProps {
 export function EditClinicNameDialog(props: EditClinicNameDialogProps) {
   const { t } = useTranslation();
   const dialog = props.clinic.editNameDialog;
-  const shouldAutoFocus = canAutoFocus();
+  const shouldAutoFocus = resolveAutoFocus(true);
 
   return (
     <DialogWrapper

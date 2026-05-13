@@ -21,6 +21,7 @@ import { PERMISSIONS } from './lib/rbac/constants';
 import { sortOrderValidator } from './lib/validators';
 import { now } from './model/clinical/common';
 import { requireAllergy } from './model/clinical/records';
+import { buildSearchText, normalizeSearchTerm } from './model/searchText';
 
 export type AllergySortBy =
   | 'name'
@@ -55,6 +56,13 @@ function toAllergyDTO(allergy: Doc<'allergies'>): AllergyDTO {
     organizationId: allergy.clinicId,
     updatedAt: new Date(allergy.updatedAt).toISOString()
   };
+}
+
+function buildAllergySearchText(allergy: {
+  name: string;
+  description?: string;
+}) {
+  return buildSearchText(allergy.name, allergy.description);
 }
 
 function compareStrings(a: string, b: string, order: 'asc' | 'desc'): number {
@@ -179,15 +187,26 @@ export const list = clinicQuery({
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.ALLERGIES_READ);
-    const rawRows = await ctx.db
-      .query('allergies')
-      .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
-      .collect();
+    const searchTerm = normalizeSearchTerm(args.search);
+    const rawRows = searchTerm
+      ? await ctx.db
+          .query('allergies')
+          .withSearchIndex('search_text', (q) =>
+            q
+              .search('searchText', searchTerm)
+              .eq('clinicId', ctx.clinicId)
+              .eq('deletedAt', undefined)
+          )
+          .collect()
+      : await ctx.db
+          .query('allergies')
+          .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
+          .collect();
     const liveRows = rawRows.filter((row) => row.deletedAt === undefined);
     const filtered = applyFilters(liveRows, {
       dangerLevel: args.dangerLevel,
       filter: args.filter,
-      search: args.search
+      search: searchTerm ? undefined : args.search
     });
     const sortOrder =
       args.sortOrder ?? (args.sortBy === undefined ? 'desc' : 'asc');
@@ -226,6 +245,7 @@ export const create = clinicMutation({
       dangerLevel: args.dangerLevel,
       description,
       name: trimmedName,
+      searchText: buildAllergySearchText({ name: trimmedName, description }),
       updatedAt: timestamp
     });
     const created = await ctx.db.get(allergyId);
@@ -259,6 +279,7 @@ export const update = clinicMutation({
     if (args.dangerLevel !== undefined) {
       patch.dangerLevel = args.dangerLevel;
     }
+    patch.searchText = buildAllergySearchText({ ...allergy, ...patch });
 
     await ctx.db.patch(allergy._id, patch);
     const refreshed = await ctx.db.get(allergy._id);

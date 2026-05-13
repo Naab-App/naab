@@ -329,9 +329,12 @@ export const createVerifiedPasswordUser = action({
     const firstName = requireAdminCreatedNamePart(args.firstName, "first");
     const lastName = requireAdminCreatedNamePart(args.lastName, "last");
     validatePasswordRequirements(args.password);
-    await ctx.runQuery(internal.adminUsers.internalAssertNewUserEmailAvailable, {
-      email,
-    });
+    await ctx.runQuery(
+      internal.adminUsers.internalAssertNewUserEmailAvailable,
+      {
+        email,
+      },
+    );
     const created = await createAccount(ctx, {
       provider: "password",
       account: { id: email, secret: args.password },
@@ -776,6 +779,42 @@ export const createImpersonationTicket = authedMutation({
     });
 
     return { ticket };
+  },
+});
+
+export const setSuperAdminStatus = authedMutation({
+  args: {
+    userId: v.id("users"),
+    isSuperAdmin: v.boolean(),
+    referenceTimestamp: v.optional(v.number()),
+  },
+  returns: adminUserValidator,
+  handler: async (ctx, args) => {
+    assertSuperAdmin(ctx);
+
+    const user = await ctx.db.get(args.userId);
+    if (!user || !isActivatedUser(user)) {
+      throw new AppError(ERROR_CODES.USER_NOT_FOUND);
+    }
+
+    if (user.isSuperAdmin === args.isSuperAdmin) {
+      return await toAdminUserDto(ctx, user, args.referenceTimestamp ?? 0);
+    }
+
+    if (!args.isSuperAdmin) {
+      await assertNotLastSuperAdmin(ctx, user);
+    }
+
+    await ctx.db.patch(user._id, {
+      isSuperAdmin: args.isSuperAdmin ? true : undefined,
+    });
+
+    const updatedUser = await ctx.db.get(user._id);
+    if (!updatedUser) {
+      throw new AppError(ERROR_CODES.USER_NOT_FOUND);
+    }
+
+    return await toAdminUserDto(ctx, updatedUser, args.referenceTimestamp ?? 0);
   },
 });
 

@@ -19,6 +19,7 @@ import { useRouter } from '@tanstack/react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
+import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
 
 function useStableSessionProfile() {
   const currentUser = authHooks.useGetCurrentUser().data;
@@ -90,7 +91,7 @@ export function useCreateClinic() {
   const canGoToSelectClinic = hasExistingClinics && !isCreatingFirstClinic;
 
   useEffect(() => {
-    inputRef.current?.focus();
+    focusAutoFocusTarget(inputRef.current);
   }, []);
 
   useEffect(() => {
@@ -142,9 +143,15 @@ export function useCreateClinic() {
     hadExistingClinicsBeforeSubmitRef.current = hasExistingClinics;
     setIsSubmitting(true);
     try {
-      await createClinic.mutateAsync({ name: values.clinicName, slug });
+      const createdClinic = await createClinic.mutateAsync({
+        name: values.clinicName,
+        slug
+      });
       setIsNavigating(true);
-      await executeConvexClinicSwitch({ router });
+      await executeConvexClinicSwitch({
+        router,
+        activeClinic: createdClinic.activeClinic
+      });
       await router.navigate({ to: '/', replace: true });
     } catch (error) {
       setIsSubmitting(false);

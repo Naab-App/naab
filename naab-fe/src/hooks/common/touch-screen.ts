@@ -1,31 +1,19 @@
 import { useEffect, useState } from 'react';
-
-interface TouchScreenState {
-  isPrimaryTouch: boolean;
-  hasTouchCapability: boolean;
-}
-
-function detectTouchScreen(): TouchScreenState {
-  if (typeof window === 'undefined') {
-    return { isPrimaryTouch: false, hasTouchCapability: false };
-  }
-
-  const isPrimaryTouch =
-    window.matchMedia('(pointer: coarse)').matches &&
-    window.matchMedia('(hover: none)').matches;
-
-  const hasTouchCapability =
-    window.matchMedia('(any-pointer: coarse)').matches ||
-    navigator.maxTouchPoints > 0;
-
-  return { isPrimaryTouch, hasTouchCapability };
-}
+import {
+  type TouchScreenState,
+  detectTouchScreen
+} from '@/utils/common/touch-screen';
 
 export function useTouchScreen(): TouchScreenState {
   const [state, setState] = useState(detectTouchScreen);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function'
+    ) {
+      return;
+    }
 
     const pointerQuery = window.matchMedia('(pointer: coarse)');
     const hoverQuery = window.matchMedia('(hover: none)');

@@ -19,6 +19,7 @@ import { PERMISSIONS } from './lib/rbac/constants';
 import { sortOrderValidator } from './lib/validators';
 import { now } from './model/clinical/common';
 import { requirePrescriptionTemplate } from './model/clinical/records';
+import { buildSearchText, normalizeSearchTerm } from './model/searchText';
 
 type MedicineReadCtx = Pick<QueryCtx | MutationCtx, 'db'>;
 
@@ -58,6 +59,26 @@ function normalizeOptional(value: string | null | undefined): string | undefined
 
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function buildMedicineSearchText(medicine: {
+  templateName: string;
+  drugName: string;
+  dosage?: string;
+  route?: string;
+  frequency?: string;
+  duration?: string;
+  specialInstructions?: string;
+}) {
+  return buildSearchText(
+    medicine.templateName,
+    medicine.drugName,
+    medicine.dosage,
+    medicine.route,
+    medicine.frequency,
+    medicine.duration,
+    medicine.specialInstructions
+  );
 }
 
 async function loadTemplateMedications(
@@ -256,10 +277,21 @@ export const list = clinicQuery({
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.MEDICINES_READ);
 
-    const templates = await ctx.db
-      .query('prescriptionTemplates')
-      .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
-      .collect();
+    const searchTerm = normalizeSearchTerm(args.search);
+    const templates = searchTerm
+      ? await ctx.db
+          .query('prescriptionTemplates')
+          .withSearchIndex('search_text', (q) =>
+            q
+              .search('searchText', searchTerm)
+              .eq('clinicId', ctx.clinicId)
+              .eq('deletedAt', undefined)
+          )
+          .collect()
+      : await ctx.db
+          .query('prescriptionTemplates')
+          .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
+          .collect();
     const activeTemplates = templates.filter(
       (template) => template.deletedAt === undefined
     );
@@ -280,7 +312,8 @@ export const list = clinicQuery({
     const currentTime = now();
     const filtered = medicineRows.filter((row) => {
       return (
-        matchesSearch(row.template, row.medications, args.search) &&
+        (searchTerm !== null ||
+          matchesSearch(row.template, row.medications, args.search)) &&
         matchesTab(row.medicine, args.tab, currentTime) &&
         matchesFilterNode(row.medicine, filterNode, matchesMedicineFilterRule)
       );
@@ -363,9 +396,23 @@ export const create = clinicMutation({
     }
 
     const timestamp = now();
+    const dosage = normalizeOptional(args.dosage);
+    const route = normalizeOptional(args.route);
+    const frequency = normalizeOptional(args.frequency);
+    const duration = normalizeOptional(args.duration);
+    const specialInstructions = normalizeOptional(args.specialInstructions);
     const templateId = await ctx.db.insert('prescriptionTemplates', {
       clinicId: ctx.clinicId,
       name: drugName,
+      searchText: buildMedicineSearchText({
+        templateName: drugName,
+        drugName,
+        dosage,
+        route,
+        frequency,
+        duration,
+        specialInstructions
+      }),
       createdAt: timestamp,
       updatedAt: timestamp
     });
@@ -374,11 +421,11 @@ export const create = clinicMutation({
       clinicId: ctx.clinicId,
       templateId,
       drugName,
-      dosage: normalizeOptional(args.dosage),
-      route: normalizeOptional(args.route),
-      frequency: normalizeOptional(args.frequency),
-      duration: normalizeOptional(args.duration),
-      specialInstructions: normalizeOptional(args.specialInstructions),
+      dosage,
+      route,
+      frequency,
+      duration,
+      specialInstructions,
       sortOrder: 0,
       createdAt: timestamp,
       updatedAt: timestamp
@@ -424,8 +471,22 @@ export const update = clinicMutation({
     }
 
     const timestamp = now();
+    const dosage = normalizeOptional(args.dosage);
+    const route = normalizeOptional(args.route);
+    const frequency = normalizeOptional(args.frequency);
+    const duration = normalizeOptional(args.duration);
+    const specialInstructions = normalizeOptional(args.specialInstructions);
     await ctx.db.patch(template._id, {
       name: nextDrugName,
+      searchText: buildMedicineSearchText({
+        templateName: nextDrugName,
+        drugName: nextDrugName,
+        dosage,
+        route,
+        frequency,
+        duration,
+        specialInstructions
+      }),
       updatedAt: timestamp
     });
 
@@ -437,11 +498,11 @@ export const update = clinicMutation({
       clinicId: ctx.clinicId,
       templateId: template._id,
       drugName: nextDrugName,
-      dosage: normalizeOptional(args.dosage),
-      route: normalizeOptional(args.route),
-      frequency: normalizeOptional(args.frequency),
-      duration: normalizeOptional(args.duration),
-      specialInstructions: normalizeOptional(args.specialInstructions),
+      dosage,
+      route,
+      frequency,
+      duration,
+      specialInstructions,
       sortOrder: 0,
       createdAt: timestamp,
       updatedAt: timestamp

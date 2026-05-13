@@ -228,7 +228,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   });
 
   const dentistOptions = useMemo(
-    () => dentistsSummaryQuery.data?.data ?? [],
+    () =>
+      (dentistsSummaryQuery.data?.data ?? []).filter(
+        (dentist) => dentist.isArchived !== true
+      ),
     [dentistsSummaryQuery.data?.data]
   );
   const branchOptions = useMemo(
@@ -1502,6 +1505,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     defaultDentistId,
     defaultBranchId,
     branchOptions,
+    isDentistsLoading: dentistsSummaryQuery.isPending,
+    isBranchesLoading: branchesQuery.isPending,
     setVisitFilters,
 
     pendingChanges,

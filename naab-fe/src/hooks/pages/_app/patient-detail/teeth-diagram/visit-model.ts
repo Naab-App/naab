@@ -268,6 +268,7 @@ function areVisitsEqual(left: VisitResponse, right: VisitResponse): boolean {
   return (
     left.id === right.id &&
     left.patientId === right.patientId &&
+    left.patientName === right.patientName &&
     left.dentistId === right.dentistId &&
     left.branchId === right.branchId &&
     (left.treatmentPlanId ?? null) === (right.treatmentPlanId ?? null) &&
@@ -328,6 +329,10 @@ export function buildOptimisticVisits(
   const previousVisitsById = new Map(
     (options.previousVisits ?? []).map((visit) => [visit.id, visit])
   );
+  const patientName =
+    options.serverVisits[0]?.patientName ??
+    options.previousVisits?.[0]?.patientName ??
+    '';
   const effectiveChanges =
     options.syncCompleted && options.savingSnapshot
       ? reconcileSyncedChanges(
@@ -552,6 +557,7 @@ export function buildOptimisticVisits(
     const nextVisit = {
       id: pv.tempId,
       patientId: pv.data.patientId,
+      patientName,
       dentistId: pv.data.dentistId,
       branchId: pv.data.branchId,
       treatmentPlanId: pv.data.treatmentPlanId ?? null,

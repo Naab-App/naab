@@ -1,3 +1,4 @@
+import { getOfflineQueryCacheScope } from '@/lib/offline/query-cache-scope';
 import {
   type DehydratedState,
   type QueryClient,
@@ -9,12 +10,13 @@ const DB_NAME = 'naab-offline-cache';
 const DB_VERSION = 1;
 const STORE_NAME = 'query-cache';
 const QUERY_CACHE_KEY = 'react-query:v1';
-const CACHE_BUSTER = 'query-cache-v1';
+const CACHE_BUSTER = 'query-cache-v2';
 const MAX_CACHE_AGE_MS = 1000 * 60 * 60 * 24 * 7;
 const SAVE_THROTTLE_MS = 2500;
 
 interface PersistedOfflineQueryCache {
   buster: string;
+  scope: string;
   savedAt: number;
   clientState: DehydratedState;
 }
@@ -90,6 +92,7 @@ function isPersistedOfflineQueryCache(
 
   return (
     record.buster === CACHE_BUSTER &&
+    typeof record.scope === 'string' &&
     typeof record.savedAt === 'number' &&
     !!record.clientState &&
     typeof record.clientState === 'object' &&
@@ -132,23 +135,32 @@ function isCacheExpired(cache: PersistedOfflineQueryCache): boolean {
 
 export async function restoreOfflineQueryCache(
   queryClient: QueryClient
-): Promise<void> {
+): Promise<boolean> {
   if (!canUseIndexedDb()) {
-    return;
+    return false;
+  }
+
+  const scope = getOfflineQueryCacheScope();
+  if (!scope) {
+    await deletePersistedCache().catch(() => undefined);
+
+    return false;
   }
 
   const cache = await readPersistedCache().catch(() => null);
   if (!cache) {
-    return;
+    return false;
   }
 
-  if (isCacheExpired(cache)) {
+  if (isCacheExpired(cache) || cache.scope !== scope) {
     await deletePersistedCache().catch(() => undefined);
 
-    return;
+    return false;
   }
 
   hydrate(queryClient, cache.clientState);
+
+  return true;
 }
 
 export async function clearOfflineQueryCache(): Promise<void> {
@@ -164,6 +176,13 @@ async function saveOfflineQueryCache(queryClient: QueryClient): Promise<void> {
     return;
   }
 
+  const scope = getOfflineQueryCacheScope();
+  if (!scope) {
+    await deletePersistedCache().catch(() => undefined);
+
+    return;
+  }
+
   const clientState = dehydrate(queryClient, {
     shouldDehydrateQuery: (query) =>
       query.state.status === 'success' && query.state.data !== undefined
@@ -175,6 +194,7 @@ async function saveOfflineQueryCache(queryClient: QueryClient): Promise<void> {
 
   await writePersistedCache({
     buster: CACHE_BUSTER,
+    scope,
     savedAt: Date.now(),
     clientState
   });

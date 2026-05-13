@@ -1,3 +1,4 @@
+import { createOptimisticId, isOptimisticId } from '@/lib/convex/cache-updates';
 import {
   removeVisitFromCache,
   replaceVisitInCache,
@@ -11,10 +12,8 @@ import type { QueryClient } from '@tanstack/react-query';
 
 export const OPTIMISTIC_VISIT_ID_PREFIX = 'optimistic-visit:';
 
-let optimisticVisitSequence = 0;
-
 export function isOptimisticVisitId(id: string | null | undefined): boolean {
-  return !!id && id.startsWith(OPTIMISTIC_VISIT_ID_PREFIX);
+  return isOptimisticId(id, OPTIMISTIC_VISIT_ID_PREFIX);
 }
 
 export function isOptimisticVisit(
@@ -24,9 +23,7 @@ export function isOptimisticVisit(
 }
 
 function createOptimisticVisitId() {
-  optimisticVisitSequence += 1;
-
-  return `${OPTIMISTIC_VISIT_ID_PREFIX}${Date.now()}:${optimisticVisitSequence}`;
+  return createOptimisticId(OPTIMISTIC_VISIT_ID_PREFIX);
 }
 
 function buildOptimisticVisit(body: CreateVisitRequest): VisitResponse {
@@ -36,6 +33,7 @@ function buildOptimisticVisit(body: CreateVisitRequest): VisitResponse {
   return {
     id: createOptimisticVisitId(),
     patientId: body.patientId,
+    patientName: body.title?.trim() ?? '',
     dentistId: body.dentistId,
     branchId: body.branchId,
     treatmentPlanId: body.treatmentPlanId ?? null,

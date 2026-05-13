@@ -903,6 +903,100 @@ describe('visits — list scoping', () => {
 
     expect(visits.data.map((visit) => visit.id)).toEqual([visitIds.future]);
     expect(visits.data.map((visit) => visit.id)).not.toContain(visitIds.past);
+    expect(visits.data[0]?.patientName).toBe('Pat Ient');
+  });
+
+  test('paginates upcoming visits by scheduled time before detail hydration', async () => {
+    const fx = await buildClinical();
+    const currentTimestamp = Date.UTC(2026, 0, 15, 10, 0, 0, 0);
+    const visitIds = await fx.t.run(async (ctx) => {
+      const insertVisit = async (
+        title: string,
+        scheduledAt: number
+      ): Promise<Id<'visits'>> =>
+        await ctx.db.insert('visits', {
+          clinicId: fx.clinicId,
+          patientId: fx.patientId,
+          dentistId: fx.ownerDentistId,
+          branchId: fx.branchId,
+          title,
+          status: 'scheduled',
+          scheduledAt,
+          endTime: scheduledAt + 30 * 60 * 1000,
+          totalPrice: 0,
+          createdAt: currentTimestamp,
+          updatedAt: currentTimestamp
+        });
+
+      return {
+        first: await insertVisit(
+          'First future visit',
+          currentTimestamp + 30 * 60 * 1000
+        ),
+        second: await insertVisit(
+          'Second future visit',
+          currentTimestamp + 60 * 60 * 1000
+        )
+      };
+    });
+
+    const visits = await fx.owner.authed.query(api.visits.listDetailed, {
+      clinicId: fx.clinicId,
+      upcomingOnly: true,
+      currentTimestamp,
+      sortBy: 'scheduledAt',
+      sortOrder: 'asc',
+      page: 1,
+      limit: 1
+    });
+
+    expect(visits.data.map((visit) => visit.id)).toEqual([visitIds.first]);
+    expect(visits.meta.hasNextPage).toBe(true);
+  });
+
+  test('created-at pagination skips deleted visits before slicing the page', async () => {
+    const fx = await buildClinical();
+    const baseTimestamp = Date.UTC(2026, 0, 15, 10, 0, 0, 0);
+    const visitIds = await fx.t.run(async (ctx) => {
+      const active = await ctx.db.insert('visits', {
+        clinicId: fx.clinicId,
+        patientId: fx.patientId,
+        dentistId: fx.ownerDentistId,
+        branchId: fx.branchId,
+        title: 'Active visit',
+        status: 'scheduled',
+        totalPrice: 0,
+        createdAt: baseTimestamp,
+        updatedAt: baseTimestamp
+      });
+      const deleted = await ctx.db.insert('visits', {
+        clinicId: fx.clinicId,
+        patientId: fx.patientId,
+        dentistId: fx.ownerDentistId,
+        branchId: fx.branchId,
+        title: 'Deleted visit',
+        status: 'scheduled',
+        totalPrice: 0,
+        deletedAt: baseTimestamp + 1,
+        createdAt: baseTimestamp + 1,
+        updatedAt: baseTimestamp + 1
+      });
+
+      return { active, deleted };
+    });
+
+    const visits = await fx.owner.authed.query(api.visits.listDetailed, {
+      clinicId: fx.clinicId,
+      sortBy: 'createdAt',
+      sortOrder: 'desc',
+      page: 1,
+      limit: 1
+    });
+
+    expect(visits.data.map((visit) => visit.id)).toEqual([visitIds.active]);
+    expect(visits.data.map((visit) => visit.id)).not.toContain(
+      visitIds.deleted
+    );
   });
 
   test('a dentist with my_visits:read only sees their own visits', async () => {

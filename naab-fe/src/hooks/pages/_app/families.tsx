@@ -3,9 +3,10 @@ import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { getFamily } from '@/lib/convex/client-functions';
+import { queryClient } from '@/lib/convex/client';
 import { hooks as familiesHooks } from '@/lib/convex/data/families';
 import type { FamilyListItem } from '@/lib/convex/data/families/types';
+import { warmRouteDataForPath } from '@/lib/routing/app-route-data-warmers';
 import {
   getAppErrorMessage,
   handleAppError,
@@ -22,6 +23,7 @@ import {
   PlusIcon,
   UsersFourIcon
 } from '@phosphor-icons/react';
+import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -65,13 +67,6 @@ interface DeleteDialogState {
   confirm: () => void;
 }
 
-interface FamilyDetailsDialogState {
-  isOpen: boolean;
-  selectedFamilyId: string | null;
-  open: (familyId: string) => void;
-  close: () => void;
-}
-
 export type FamiliesHook = ReturnType<typeof useFamilies>;
 
 function getInitialFormValues(): FamilyFormSchema {
@@ -84,6 +79,7 @@ function getFormValuesFromFamily(family: FamilyRow): FamilyFormSchema {
 
 export function useFamilies(props: FamiliesPropsHook) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const permissions = usePermissions();
   const createFamilyMutation = familiesHooks.useCreateFamily();
   const updateFamilyMutation = familiesHooks.useUpdateFamily();
@@ -104,7 +100,7 @@ export function useFamilies(props: FamiliesPropsHook) {
 
   const familyFormPermissionToastShownRef = useRef(false);
   const deletePermissionToastShownRef = useRef(false);
-  const detailsPermissionToastShownRef = useRef(false);
+  const warmedFamilyDetailIdsRef = useRef<Set<string>>(new Set());
 
   const data: FamilyRow[] = useMemo(
     () =>
@@ -122,8 +118,6 @@ export function useFamilies(props: FamiliesPropsHook) {
   const [selectedFamily, setSelectedFamily] = useState<FamilyRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FamilyRow | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const [detailsFamilyId, setDetailsFamilyId] = useState<string | null>(null);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
   const formSchema = useMemo(() => createFamilyFormSchema(t), [t]);
 
@@ -263,44 +257,6 @@ export function useFamilies(props: FamiliesPropsHook) {
     t
   ]);
 
-  const openDetailsDialog = useCallback((familyId: string) => {
-    setDetailsFamilyId(familyId);
-    setIsDetailsOpen(true);
-  }, []);
-
-  const closeDetailsDialog = useCallback(() => {
-    setIsDetailsOpen(false);
-    setTimeout(() => {
-      setDetailsFamilyId(null);
-    }, 300);
-  }, []);
-
-  useEffect(() => {
-    if (!isDetailsOpen) {
-      detailsPermissionToastShownRef.current = false;
-
-      return;
-    }
-    if (!permissions.isPermissionsReady || canReadFamilies) {
-      if (canReadFamilies) {
-        detailsPermissionToastShownRef.current = false;
-      }
-
-      return;
-    }
-    closeDetailsDialog();
-    if (!detailsPermissionToastShownRef.current) {
-      detailsPermissionToastShownRef.current = true;
-      toast.error(t('errors.permissionDenied'));
-    }
-  }, [
-    canReadFamilies,
-    closeDetailsDialog,
-    isDetailsOpen,
-    permissions.isPermissionsReady,
-    t
-  ]);
-
   const baseColumns: ColumnDef<FamilyRow>[] = useMemo(
     () => [
       {
@@ -401,19 +357,49 @@ export function useFamilies(props: FamiliesPropsHook) {
     searchPlaceholder: t('common.dataTable.searchPlaceholders.families')
   };
 
+  const warmFamilyDetailRoute = useCallback((familyId: string) => {
+    const warmedFamilyDetailIds = warmedFamilyDetailIdsRef.current;
+    if (warmedFamilyDetailIds.has(familyId)) {
+      return;
+    }
+
+    warmedFamilyDetailIds.add(familyId);
+
+    void (async () => {
+      try {
+        await Promise.all([
+          warmRouteDataForPath(queryClient, `/families/${familyId}`, {}),
+          import('@/pages/_app/family-detail')
+        ]);
+      } catch {
+        warmedFamilyDetailIds.delete(familyId);
+      }
+    })();
+  }, []);
+
   const handleRowClick = useCallback(
     (family: FamilyRow) => {
       if (!canReadFamilies) {
         return;
       }
-      openDetailsDialog(family.id);
+      warmFamilyDetailRoute(family.id);
+      navigate({
+        to: '/families/$familyId',
+        params: { familyId: family.id }
+      });
     },
-    [canReadFamilies, openDetailsDialog]
+    [canReadFamilies, navigate, warmFamilyDetailRoute]
   );
 
-  const handleRowHover = useCallback((family: FamilyRow) => {
-    void getFamily(family.id).catch(() => undefined);
-  }, []);
+  const handleRowHover = useCallback(
+    (family: FamilyRow) => {
+      if (!canReadFamilies) {
+        return;
+      }
+      warmFamilyDetailRoute(family.id);
+    },
+    [canReadFamilies, warmFamilyDetailRoute]
+  );
 
   const familyDialogState: FamilyDialogState = {
     isOpen: isDialogOpen,
@@ -437,13 +423,6 @@ export function useFamilies(props: FamiliesPropsHook) {
     confirm: confirmDelete
   };
 
-  const detailsDialogState: FamilyDetailsDialogState = {
-    isOpen: isDetailsOpen,
-    selectedFamilyId: detailsFamilyId,
-    open: openDetailsDialog,
-    close: closeDetailsDialog
-  };
-
   return {
     columns,
     data,
@@ -459,7 +438,6 @@ export function useFamilies(props: FamiliesPropsHook) {
     handleRowHover,
     canReadFamilies,
     familyDialog: familyDialogState,
-    deleteDialog: deleteDialogState,
-    detailsDialog: detailsDialogState
+    deleteDialog: deleteDialogState
   };
 }

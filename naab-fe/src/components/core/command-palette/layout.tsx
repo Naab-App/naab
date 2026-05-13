@@ -15,7 +15,11 @@ import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDialogToastLayerRegistration } from '@/hooks/common/dialog-toast-layer-registration';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
+import {
+  requestOpenCommandPalette,
+  requestToggleCommandPalette
+} from '@/utils/core/command-palette-open';
 
 const OVERLAY_ANIMATION = {
   initial: { opacity: 0 },
@@ -35,8 +39,6 @@ const COMMAND_PALETTE_DIALOG_ID = 'command-palette';
 const LETTER_OR_NUMBER_KEY_PATTERN = /^[\p{L}\p{N}]$/u;
 const EDITABLE_SELECTOR =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="searchbox"], [role="combobox"]';
-const BLOCKING_DIALOG_SELECTOR =
-  '[data-dms-dialog-open="true"], [data-slot="steps-dialog-content"], [data-dms-command-palette-root="true"]';
 const RESERVED_KEYS_SELECTOR = '[data-dms-reserved-keys]';
 
 function getKeyboardEventTarget(event: KeyboardEvent) {
@@ -72,20 +74,6 @@ function isTypeToSearchKey(event: KeyboardEvent) {
   }
 
   return LETTER_OR_NUMBER_KEY_PATTERN.test(event.key);
-}
-
-function hasOpenBlockingDialogInDom() {
-  const dialogElements = Array.from(
-    document.querySelectorAll<HTMLElement>(BLOCKING_DIALOG_SELECTOR)
-  );
-
-  return dialogElements.some((element) => {
-    if (element.closest('[data-dms-command-palette-root="true"]')) {
-      return false;
-    }
-
-    return element.getClientRects().length > 0;
-  });
 }
 
 function isKeyReservedInDom(key: string) {
@@ -130,18 +118,7 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
       }
 
       flushSync(() => {
-        const dialogsStore = useDialogsStore.getState();
-        if (dialogsStore.isOpen('commandPalette')) {
-          dialogsStore.close('commandPalette');
-
-          return;
-        }
-
-        if (dialogsStore.hasOpenDialogs()) {
-          dialogsStore.closeAll();
-        }
-
-        dialogsStore.open('commandPalette');
+        requestToggleCommandPalette();
       });
     },
     {
@@ -220,15 +197,9 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
         return;
       }
 
-      const dialogsStore = useDialogsStore.getState();
-
       if (
         !useUserPreferencesStore.getState().appearance.openCommandPaletteOnType
       ) {
-        return;
-      }
-
-      if (dialogsStore.isOpen('commandPalette')) {
         return;
       }
 
@@ -241,18 +212,17 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
         return;
       }
 
-      if (hasOpenBlockingDialogInDom()) {
+      if (isKeyReservedInDom(event.key)) {
         return;
       }
 
-      if (isKeyReservedInDom(event.key)) {
+      const didOpen = requestOpenCommandPalette({ initialQuery: event.key });
+      if (!didOpen) {
         return;
       }
 
       event.preventDefault();
       event.stopPropagation();
-
-      dialogsStore.open('commandPalette', { initialQuery: event.key });
     };
 
     document.addEventListener('keydown', handleKeyDown, { capture: true });
@@ -302,9 +272,9 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
   }, [isOpen, close, floatingLayerContainer]);
 
   useLayoutEffect(() => {
-    if (!isOpen || !canAutoFocus()) return;
+    if (!isOpen) return;
     const input = contentRef.current?.querySelector<HTMLInputElement>('input');
-    input?.focus({ preventScroll: true });
+    focusAutoFocusTarget(input, { preventScroll: true });
   }, [isOpen]);
 
   if (!isOpen) {

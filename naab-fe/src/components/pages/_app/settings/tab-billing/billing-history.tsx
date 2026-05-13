@@ -18,7 +18,7 @@ export function BillingHistory(props: BillingHistoryProps) {
       data={props.billing.data}
       action={props.billing.action}
       labels={props.billing.labels}
-      searchFields={props.billing.searchFields}
+      hideSearch
       containerClassName="px-0"
       savedFiltersFeature="settings-billing-subscriptions"
     />

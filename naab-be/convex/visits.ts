@@ -16,12 +16,18 @@ import {
 } from "./functions";
 import { AppError, ERROR_CODES } from "./lib/errors";
 import { buildMeta, clampLimit, clampPage } from "./lib/listing";
+import {
+  buildWindowedMeta,
+  pageWindowOffset,
+  pageWindowReadLimit,
+} from "./lib/pagination";
 import { PERMISSIONS } from "./lib/rbac/constants";
 import { sortOrderValidator } from "./lib/validators";
 import {
   resolveOwnedDentistTarget,
   requireDentistScopedAccess,
 } from "./model/authz/owned";
+import { syncPatientAccess } from "./model/authz/patientAccess";
 import {
   requireDentistForClinic,
   resolveDentistUser,
@@ -50,6 +56,7 @@ import {
   getInvoiceByTreatmentPlan,
   getInvoiceByVisit,
 } from "./model/billing/invoices";
+import { refreshInvoiceSearchText } from "./model/billing/invoiceSearch";
 import {
   adjustBranchStock,
   requireSufficientStock,
@@ -72,6 +79,24 @@ type DetailedVisitStatus =
   | "no_show";
 
 type InvoiceStatusFilter = "pending" | "partial" | "paid";
+
+interface DetailedVisitListArgs {
+  patientId?: Id<"patients">;
+  dentistId?: Id<"dentists">;
+  status?: DetailedVisitStatus;
+  date?: string;
+  start?: string;
+  end?: string;
+  excludeFinished?: boolean;
+  upcomingOnly?: boolean;
+  unpaidOnly?: boolean;
+  invoiceStatus?: InvoiceStatusFilter;
+  currentTimestamp?: number;
+  page?: number;
+  limit?: number;
+  sortBy?: "createdAt" | "scheduledAt" | "status";
+  sortOrder?: "asc" | "desc";
+}
 
 function getVisitReadStatus(
   visit: Pick<Doc<"visits">, "status" | "scheduledAt">,
@@ -233,6 +258,358 @@ function compareRawVisitsForDetailedList(
   return sortOrder === "asc" ? comparison : -comparison;
 }
 
+function maxDefined(values: Array<number | null | undefined>): number | null {
+  const numbers = values.filter(
+    (value): value is number => typeof value === "number",
+  );
+
+  return numbers.length === 0 ? null : Math.max(...numbers);
+}
+
+function minDefined(values: Array<number | null | undefined>): number | null {
+  const numbers = values.filter(
+    (value): value is number => typeof value === "number",
+  );
+
+  return numbers.length === 0 ? null : Math.min(...numbers);
+}
+
+function dateRangeForFilter(date: string | undefined): {
+  startMs: number | null;
+  endExclusiveMs: number | null;
+} {
+  if (!date) {
+    return { startMs: null, endExclusiveMs: null };
+  }
+
+  const startMs = Date.parse(`${date}T00:00:00.000Z`);
+  if (!Number.isFinite(startMs)) {
+    return { startMs: null, endExclusiveMs: null };
+  }
+
+  return {
+    startMs,
+    endExclusiveMs: startMs + 24 * 60 * 60 * 1000,
+  };
+}
+
+function endInclusiveToExclusive(value: number | null): number | null {
+  if (value === null) {
+    return null;
+  }
+
+  return value >= Number.MAX_SAFE_INTEGER ? value : value + 1;
+}
+
+function canUseIndexedCreatedVisitPage(args: DetailedVisitListArgs): boolean {
+  const sortBy = args.sortBy ?? "createdAt";
+
+  return (
+    sortBy === "createdAt" &&
+    args.status === undefined &&
+    args.date === undefined &&
+    args.start === undefined &&
+    args.end === undefined &&
+    args.excludeFinished !== true &&
+    args.upcomingOnly !== true &&
+    args.unpaidOnly !== true &&
+    args.invoiceStatus === undefined &&
+    (args.page !== undefined || args.limit !== undefined)
+  );
+}
+
+function canUseIndexedScheduledVisitPage(args: DetailedVisitListArgs): boolean {
+  const sortBy = args.sortBy ?? "createdAt";
+  if (
+    sortBy !== "scheduledAt" ||
+    args.excludeFinished === true ||
+    args.unpaidOnly === true ||
+    args.invoiceStatus !== undefined ||
+    (args.page === undefined && args.limit === undefined)
+  ) {
+    return false;
+  }
+
+  if (args.upcomingOnly === true) {
+    return args.status === undefined || args.status === "scheduled";
+  }
+
+  return (
+    (args.status !== undefined && args.status !== "draft") ||
+    args.date !== undefined ||
+    args.start !== undefined ||
+    args.end !== undefined
+  );
+}
+
+function resolveDetailedVisitDentistKey(
+  ctx: ClinicQueryCtx,
+  args: DetailedVisitListArgs,
+): Id<"dentists"> | null | "empty" {
+  const scope = visitScopeFor(ctx);
+  if (scope === "none") {
+    throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
+  }
+
+  const includeEditableOthersForPatient =
+    args.patientId !== undefined && canListEditableOtherVisits(ctx);
+  if (
+    scope !== "all" &&
+    !includeEditableOthersForPatient &&
+    ctx.dentistId === null
+  ) {
+    return "empty";
+  }
+
+  if (
+    args.dentistId !== undefined &&
+    scope !== "all" &&
+    !includeEditableOthersForPatient &&
+    args.dentistId !== ctx.dentistId
+  ) {
+    return "empty";
+  }
+
+  return args.dentistId !== undefined
+    ? args.dentistId
+    : scope === "all" || includeEditableOthersForPatient
+      ? null
+      : ctx.dentistId;
+}
+
+async function hydrateIndexedVisitPage(
+  ctx: ClinicQueryCtx,
+  rows: Doc<"visits">[],
+  page: number,
+  limit: number,
+) {
+  const offset = pageWindowOffset(page, limit);
+  const pageVisits = rows.slice(offset, offset + limit);
+  const data = await Promise.all(
+    pageVisits.map((visit) => buildVisitReadModel(ctx, visit)),
+  );
+
+  return {
+    data,
+    meta: buildWindowedMeta(rows.length, page, limit),
+  };
+}
+
+function emptyIndexedVisitPage(page: number, limit: number) {
+  return {
+    data: [],
+    meta: buildMeta(0, page, limit),
+  };
+}
+
+async function buildIndexedCreatedVisitList(
+  ctx: ClinicQueryCtx,
+  args: DetailedVisitListArgs,
+) {
+  const page = clampPage(args.page);
+  const limit = clampLimit(args.limit, 50, 500);
+  const sortOrder = args.sortOrder ?? "desc";
+  const readLimit = pageWindowReadLimit(page, limit);
+  const dentistKey = resolveDetailedVisitDentistKey(ctx, args);
+  if (dentistKey === "empty") {
+    return emptyIndexedVisitPage(page, limit);
+  }
+
+  if (args.patientId !== undefined) {
+    if (dentistKey !== null || args.dentistId !== undefined) {
+      return null;
+    }
+
+    const patient = await ctx.db.get(args.patientId);
+    if (!patient || patient.clinicId !== ctx.clinicId) {
+      return emptyIndexedVisitPage(page, limit);
+    }
+
+    const rows = await ctx.db
+      .query("visits")
+      .withIndex("by_patient_deleted_created_at", (q) =>
+        q.eq("patientId", args.patientId!).eq("deletedAt", undefined),
+      )
+      .order(sortOrder)
+      .take(readLimit);
+
+    return hydrateIndexedVisitPage(ctx, rows, page, limit);
+  }
+
+  if (dentistKey !== null) {
+    const rows = await ctx.db
+      .query("visits")
+      .withIndex("by_clinic_dentist_deleted_created_at", (q) =>
+        q
+          .eq("clinicId", ctx.clinicId)
+          .eq("dentistId", dentistKey)
+          .eq("deletedAt", undefined),
+      )
+      .order(sortOrder)
+      .take(readLimit);
+
+    return hydrateIndexedVisitPage(ctx, rows, page, limit);
+  }
+
+  const rows = await ctx.db
+    .query("visits")
+    .withIndex("by_clinic_deleted_created_at", (q) =>
+      q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
+    )
+    .order(sortOrder)
+    .take(readLimit);
+
+  return hydrateIndexedVisitPage(ctx, rows, page, limit);
+}
+
+function scheduledRangeForIndexedVisitList(
+  args: DetailedVisitListArgs,
+  startMs: number | null,
+  endMs: number | null,
+  upcomingCutoffMs: number | null,
+) {
+  const dateRange = dateRangeForFilter(args.date);
+  const lowerBound = maxDefined([
+    0,
+    startMs,
+    dateRange.startMs,
+    args.upcomingOnly === true && upcomingCutoffMs !== null
+      ? upcomingCutoffMs + 1
+      : null,
+  ]);
+  const upperExclusive = minDefined([
+    endInclusiveToExclusive(endMs),
+    dateRange.endExclusiveMs,
+  ]);
+
+  return { lowerBound, upperExclusive };
+}
+
+async function buildIndexedScheduledVisitList(
+  ctx: ClinicQueryCtx,
+  args: DetailedVisitListArgs,
+  startMs: number | null,
+  endMs: number | null,
+  upcomingCutoffMs: number | null,
+) {
+  const page = clampPage(args.page);
+  const limit = clampLimit(args.limit, 50, 500);
+  const sortOrder = args.sortOrder ?? "desc";
+  const readLimit = pageWindowReadLimit(page, limit);
+  const dentistKey = resolveDetailedVisitDentistKey(ctx, args);
+  if (dentistKey === "empty") {
+    return emptyIndexedVisitPage(page, limit);
+  }
+  if (args.patientId !== undefined) {
+    return null;
+  }
+
+  const rawStatus = args.upcomingOnly === true ? "scheduled" : args.status;
+  if (rawStatus === "draft") {
+    return null;
+  }
+  const { lowerBound, upperExclusive } = scheduledRangeForIndexedVisitList(
+    args,
+    startMs,
+    endMs,
+    upcomingCutoffMs,
+  );
+
+  if (dentistKey !== null && rawStatus !== undefined) {
+    const rows = await ctx.db
+      .query("visits")
+      .withIndex("by_clinic_dentist_deleted_status_scheduled_at", (q) => {
+        const base = q
+          .eq("clinicId", ctx.clinicId)
+          .eq("dentistId", dentistKey)
+          .eq("deletedAt", undefined)
+          .eq("status", rawStatus);
+        return upperExclusive === null
+          ? base.gte("scheduledAt", lowerBound ?? 0)
+          : base.gte("scheduledAt", lowerBound ?? 0).lt("scheduledAt", upperExclusive);
+      })
+      .order(sortOrder)
+      .take(readLimit);
+
+    return hydrateIndexedVisitPage(ctx, rows, page, limit);
+  }
+
+  if (dentistKey !== null) {
+    const rows = await ctx.db
+      .query("visits")
+      .withIndex("by_clinic_dentist_deleted_scheduled_at", (q) => {
+        const base = q
+          .eq("clinicId", ctx.clinicId)
+          .eq("dentistId", dentistKey)
+          .eq("deletedAt", undefined);
+        return upperExclusive === null
+          ? base.gte("scheduledAt", lowerBound ?? 0)
+          : base.gte("scheduledAt", lowerBound ?? 0).lt("scheduledAt", upperExclusive);
+      })
+      .order(sortOrder)
+      .take(readLimit);
+
+    return hydrateIndexedVisitPage(ctx, rows, page, limit);
+  }
+
+  if (rawStatus !== undefined) {
+    const rows = await ctx.db
+      .query("visits")
+      .withIndex("by_clinic_deleted_status_scheduled_at", (q) => {
+        const base = q
+          .eq("clinicId", ctx.clinicId)
+          .eq("deletedAt", undefined)
+          .eq("status", rawStatus);
+        return upperExclusive === null
+          ? base.gte("scheduledAt", lowerBound ?? 0)
+          : base.gte("scheduledAt", lowerBound ?? 0).lt("scheduledAt", upperExclusive);
+      })
+      .order(sortOrder)
+      .take(readLimit);
+
+    return hydrateIndexedVisitPage(ctx, rows, page, limit);
+  }
+
+  const rows = await ctx.db
+    .query("visits")
+    .withIndex("by_clinic_deleted_scheduled_at", (q) => {
+      const base = q
+        .eq("clinicId", ctx.clinicId)
+        .eq("deletedAt", undefined);
+      return upperExclusive === null
+        ? base.gte("scheduledAt", lowerBound ?? 0)
+        : base.gte("scheduledAt", lowerBound ?? 0).lt("scheduledAt", upperExclusive);
+    })
+    .order(sortOrder)
+    .take(readLimit);
+
+  return hydrateIndexedVisitPage(ctx, rows, page, limit);
+}
+
+async function tryBuildIndexedDetailedVisitList(
+  ctx: ClinicQueryCtx,
+  args: DetailedVisitListArgs,
+  startMs: number | null,
+  endMs: number | null,
+  upcomingCutoffMs: number | null,
+) {
+  if (canUseIndexedCreatedVisitPage(args)) {
+    return await buildIndexedCreatedVisitList(ctx, args);
+  }
+
+  if (canUseIndexedScheduledVisitPage(args)) {
+    return await buildIndexedScheduledVisitList(
+      ctx,
+      args,
+      startMs,
+      endMs,
+      upcomingCutoffMs,
+    );
+  }
+
+  return null;
+}
+
 async function getInvoiceDocForVisit(
   ctx: ClinicQueryCtx,
   visit: Doc<"visits">,
@@ -294,27 +671,22 @@ async function getReadableVisit(
 
 async function buildDetailedVisitList(
   ctx: ClinicQueryCtx,
-  args: {
-    patientId?: Id<"patients">;
-    dentistId?: Id<"dentists">;
-    status?: DetailedVisitStatus;
-    date?: string;
-    start?: string;
-    end?: string;
-    excludeFinished?: boolean;
-    upcomingOnly?: boolean;
-    unpaidOnly?: boolean;
-    invoiceStatus?: InvoiceStatusFilter;
-    currentTimestamp?: number;
-    page?: number;
-    limit?: number;
-    sortBy?: "createdAt" | "scheduledAt" | "status";
-    sortOrder?: "asc" | "desc";
-  },
+  args: DetailedVisitListArgs,
 ) {
   const startMs = toTimestamp(args.start);
   const endMs = toTimestamp(args.end);
   const upcomingCutoffMs = args.currentTimestamp ?? startMs;
+
+  const indexed = await tryBuildIndexedDetailedVisitList(
+    ctx,
+    args,
+    startMs,
+    endMs,
+    upcomingCutoffMs,
+  );
+  if (indexed !== null) {
+    return indexed;
+  }
 
   let candidates = await loadVisibleVisitCandidatesForDetailedList(ctx, {
     patientId: args.patientId,
@@ -521,6 +893,9 @@ async function createVisitRecord(
 
   const insertedVisit = await ctx.db.get(visitId);
   if (insertedVisit) {
+    await syncPatientAccess(ctx, ctx.clinicId, insertedVisit.patientId, [
+      dentistId,
+    ]);
     await ensureInvoice(
       ctx,
       ctx.clinicId,
@@ -682,6 +1057,19 @@ async function applyVisitUpdateRecord(
         : visit.status,
     updatedAt: now(),
   });
+  if (dentistChanged) {
+    await syncPatientAccess(ctx, ctx.clinicId, visit.patientId, [
+      visit.dentistId,
+      dentistId,
+    ]);
+  }
+  const refreshedForSearch = await ctx.db.get(visit._id);
+  if (refreshedForSearch) {
+    const invoice = await getInvoiceDocForVisit(ctx, refreshedForSearch);
+    if (invoice) {
+      await refreshInvoiceSearchText(ctx, invoice._id);
+    }
+  }
 
   if (terminalStatus && terminalStatus !== visit.status) {
     if (visit.status !== "scheduled") {

@@ -1,5 +1,12 @@
 import type * as React from 'react';
-import { memo, useEffect, useMemo, useState } from 'react';
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { Avatar as AvatarPrimitive } from 'radix-ui';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -118,13 +125,30 @@ interface AvatarFallbackProps
     React.ComponentProps<typeof AvatarPrimitive.Fallback>,
     VariantProps<typeof avatarFallbackTextVariants> {
   colorClassName?: string;
+  importantColor?: string;
 }
 
 function AvatarFallback(props: AvatarFallbackProps) {
-  const { className, size, colorClassName, ...rest } = props;
+  const { className, size, colorClassName, importantColor, style, ...rest } =
+    props;
+  const fallbackRef = useRef<HTMLSpanElement | null>(null);
+
+  useLayoutEffect(() => {
+    const fallback = fallbackRef.current;
+    if (!fallback || !importantColor) {
+      return;
+    }
+
+    fallback.style.setProperty('color', importantColor, 'important');
+
+    return () => {
+      fallback.style.removeProperty('color');
+    };
+  }, [importantColor, style]);
 
   return (
     <AvatarPrimitive.Fallback
+      ref={fallbackRef}
       data-slot="avatar-fallback"
       className={cn(
         'flex size-full items-center justify-center rounded-full',
@@ -132,6 +156,7 @@ function AvatarFallback(props: AvatarFallbackProps) {
         avatarFallbackTextVariants({ size }),
         className
       )}
+      style={style}
       {...rest}
     />
   );
@@ -242,6 +267,7 @@ const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
           size={props.size}
           colorClassName={dynamicForeground ? undefined : colorClassName}
           className={props.fallbackClassName}
+          importantColor={dynamicForeground}
           style={fallbackStyle}
         >
           {initials}

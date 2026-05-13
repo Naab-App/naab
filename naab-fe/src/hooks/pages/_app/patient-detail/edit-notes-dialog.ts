@@ -10,6 +10,10 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
+import {
+  focusAutoFocusTarget,
+  resolveAutoFocus
+} from '@/utils/common/can-auto-focus';
 import { selectEndOfInputValue } from '@/utils/common/select-end-of-input-value';
 
 interface EditNotesDialogOptions {
@@ -44,6 +48,9 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
     }
 
     form.reset({ notes: options.currentNotes });
+    if (!resolveAutoFocus(true)) {
+      return;
+    }
 
     let cancelled = false;
 
@@ -57,8 +64,9 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
         return;
       }
 
-      textarea.focus({ preventScroll: true });
-      selectEndOfInputValue(textarea);
+      if (focusAutoFocusTarget(textarea, { preventScroll: true })) {
+        selectEndOfInputValue(textarea);
+      }
     };
 
     const outerTimeoutId = window.setTimeout(() => {

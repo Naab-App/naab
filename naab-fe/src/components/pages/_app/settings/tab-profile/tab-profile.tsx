@@ -23,13 +23,15 @@ export function TabProfile(props: TabProfileProps) {
       ? t('settings.password.changeAction')
       : t('settings.password.setAction');
   const backendVersionValue =
-    props.profile.backendVersionStatus === 'ready'
+    props.profile.backendVersionStatus === 'ready' &&
+    props.profile.backendVersion
       ? props.profile.backendVersion
       : props.profile.backendVersionStatus === 'loading'
         ? t('settings.profile.backendVersionLoading')
         : props.profile.backendVersionStatus === 'error'
           ? t('settings.profile.backendVersionError')
           : t('settings.profile.backendVersionUnavailable');
+  const appVersionsValue = `${props.profile.frontendVersion}|${backendVersionValue}`;
   const canCopyBackendVersion =
     props.profile.backendVersionStatus === 'ready' &&
     !!props.profile.backendVersion;
@@ -87,7 +89,7 @@ export function TabProfile(props: TabProfileProps) {
       />
       <ProfileRow
         label={t('settings.profile.backendVersion')}
-        value={backendVersionValue}
+        value={appVersionsValue}
         action={
           canCopyBackendVersion
             ? {

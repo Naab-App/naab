@@ -23,6 +23,7 @@ import { sortOrderValidator as listSortOrderValidator } from './lib/validators';
 import { loadMemberContext } from './model/authz/memberContext';
 import { now } from './model/clinical/common';
 import { requireTreatment } from './model/clinical/records';
+import { buildSearchText, normalizeSearchTerm } from './model/searchText';
 
 const DEFAULT_TREATMENT_COLOR = '#888888';
 const HEX_COLOR_REGEX = /^#[0-9A-F]{6}$/i;
@@ -94,6 +95,14 @@ function normalizeSortOrder(value?: number | null): number {
   }
 
   return normalized;
+}
+
+function buildTreatmentSearchText(treatment: {
+  name: string;
+  code?: string;
+  description?: string;
+}) {
+  return buildSearchText(treatment.name, treatment.code, treatment.description);
 }
 
 function toTreatmentDto(treatment: Doc<'treatments'>) {
@@ -279,12 +288,24 @@ async function requireTreatmentAccess(
 
 async function listVisibleTreatments(
   ctx: TreatmentReadCtx,
-  clinicId: Id<'clinics'>
+  clinicId: Id<'clinics'>,
+  search?: string
 ): Promise<Doc<'treatments'>[]> {
-  const treatments = await ctx.db
-    .query('treatments')
-    .withIndex('by_clinic', (q) => q.eq('clinicId', clinicId))
-    .collect();
+  const searchTerm = normalizeSearchTerm(search);
+  const treatments = searchTerm
+    ? await ctx.db
+        .query('treatments')
+        .withSearchIndex('search_text', (q) =>
+          q
+            .search('searchText', searchTerm)
+            .eq('clinicId', clinicId)
+            .eq('deletedAt', undefined)
+        )
+        .collect()
+    : await ctx.db
+        .query('treatments')
+        .withIndex('by_clinic', (q) => q.eq('clinicId', clinicId))
+        .collect();
 
   return treatments.filter((treatment) => treatment.deletedAt === undefined);
 }
@@ -351,12 +372,13 @@ async function requireActiveTreatment(
 
 async function listReadableTreatmentDtos(
   ctx: TreatmentAccessCtx,
-  clinicId?: Id<'clinics'>
+  clinicId?: Id<'clinics'>,
+  search?: string
 ) {
   const access = await requireTreatmentAccess(ctx, clinicId);
   requireClinicPermission(access, PERMISSIONS.TREATMENTS_READ);
 
-  return (await listVisibleTreatments(ctx, access.clinicId)).map(toTreatmentDto);
+  return (await listVisibleTreatments(ctx, access.clinicId, search)).map(toTreatmentDto);
 }
 
 function filterTreatmentDtos(
@@ -391,8 +413,8 @@ export const list = authedQuery({
   },
   handler: async (ctx, args) => {
     const filtered = filterTreatmentDtos(
-      await listReadableTreatmentDtos(ctx, args.clinicId),
-      args
+      await listReadableTreatmentDtos(ctx, args.clinicId, args.search),
+      { ...args, search: undefined }
     );
 
     const sortBy = args.sortBy ?? 'createdAt';
@@ -418,8 +440,8 @@ export const listPage = authedQuery({
     const page = clampPage(args.page);
     const filterNode = parseFilterNode(args.filter);
     let filtered = filterTreatmentDtos(
-      await listReadableTreatmentDtos(ctx, args.clinicId),
-      args
+      await listReadableTreatmentDtos(ctx, args.clinicId, args.search),
+      { ...args, search: undefined }
     );
 
     filtered = filtered.filter((treatment) =>
@@ -451,7 +473,7 @@ export const summary = authedQuery({
   handler: async (ctx, args): Promise<TreatmentSummaryListResponse> => {
     const access = await requireTreatmentAccess(ctx, args.clinicId);
     requireClinicPermission(access, PERMISSIONS.TREATMENTS_READ);
-    let filtered = (await listVisibleTreatments(ctx, access.clinicId)).map(
+    let filtered = (await listVisibleTreatments(ctx, access.clinicId, args.search)).map(
       toTreatmentSummaryDto
     );
 
@@ -459,17 +481,6 @@ export const summary = authedQuery({
       filtered = filtered.filter(
         (treatment) => treatment.isActive === args.isActive
       );
-    }
-
-    if (args.search && args.search.trim().length > 0) {
-      const searchLower = args.search.trim().toLowerCase();
-      filtered = filtered.filter((treatment) => {
-        if (treatment.name.toLowerCase().includes(searchLower)) {
-          return true;
-        }
-
-        return treatment.code?.toLowerCase().includes(searchLower) ?? false;
-      });
     }
 
     filtered.sort((left, right) => {
@@ -544,6 +555,7 @@ export const create = authedMutation({
       color,
       sortOrder,
       isActive: args.isActive ?? true,
+      searchText: buildTreatmentSearchText({ name, code, description }),
       createdAt: timestamp,
       updatedAt: timestamp
     });
@@ -627,6 +639,7 @@ export const update = authedMutation({
       color,
       sortOrder,
       isActive: args.isActive ?? treatment.isActive,
+      searchText: buildTreatmentSearchText({ name, code, description }),
       updatedAt: now()
     });
 

@@ -1,13 +1,15 @@
 import {
   type ComponentPropsWithoutRef,
   type ElementType,
+  type ForwardedRef,
+  type ReactElement,
+  type ReactNode,
   forwardRef,
   useCallback,
   useEffect,
   useRef,
   useState
 } from 'react';
-import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import type { TruncateTextElement } from '@/@types/common/components/truncate-text';
 import { cn } from '@/utils/common/cn';
 

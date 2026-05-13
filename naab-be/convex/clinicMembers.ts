@@ -27,6 +27,7 @@ import {
   loadClinicMemberById
 } from './model/authz/membership';
 import { loadRoleForClinic } from './model/authz/roles';
+import { insertDefaultDentistForMember } from './model/dentistProfile';
 import {
   cancelMemberInvitation,
   createMemberInvitation
@@ -35,6 +36,8 @@ import {
   notifyClinicAdminsOfStaffChange,
   notifyClinicInvited
 } from './model/notifications';
+import { normalizeSearchTerm } from './model/searchText';
+import { refreshStaffMemberSearchText } from './model/staffSearch';
 import { formatUserDisplayName } from './model/users';
 
 type StaffRoleFilter =
@@ -258,10 +261,21 @@ export const list = clinicQuery({
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.STAFF_READ);
-    const members = await ctx.db
-      .query('clinicMembers')
-      .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
-      .collect();
+    const searchTerm = normalizeSearchTerm(args.search);
+    const members = searchTerm
+      ? await ctx.db
+          .query('clinicMembers')
+          .withSearchIndex('search_text', (q) =>
+            q
+              .search('searchText', searchTerm)
+              .eq('clinicId', ctx.clinicId)
+              .eq('deletedAt', undefined)
+          )
+          .collect()
+      : await ctx.db
+          .query('clinicMembers')
+          .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
+          .collect();
 
     const activeMembers = members.filter(
       (member) => member.deletedAt === undefined
@@ -273,7 +287,7 @@ export const list = clinicQuery({
     const filtered = rows.filter(
       (row) =>
         matchesStaffRole(row, args.role) &&
-        matchesStaffSearch(row, args.search) &&
+        (searchTerm !== null || matchesStaffSearch(row, args.search)) &&
         matchesFilterNode(row, filterNode, matchesStaffFilterRule)
     );
 
@@ -315,6 +329,14 @@ export const updateRole = clinicMutation({
     if (member.roleId !== nextRole._id) {
       await ctx.db.patch(member._id, { roleId: nextRole._id });
       await clearMemberPermissionOverrides(ctx, member._id);
+      await refreshStaffMemberSearchText(ctx, member._id);
+    }
+
+    if (nextRole.name === SYSTEM_ROLES.DENTIST) {
+      await insertDefaultDentistForMember(ctx, {
+        memberId: member._id,
+        at: Date.now()
+      });
     }
 
     return {

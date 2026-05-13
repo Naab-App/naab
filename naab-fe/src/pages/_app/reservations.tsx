@@ -46,8 +46,10 @@ export function ReservationsPage() {
         onEventsDelete={reservations.handleEventsDelete}
         showViewSwitcher={false}
         showFullScreenButton={true}
+        renderers={reservations.calendarRenderers}
         countValue={reservations.visitsInSelectedTimelineCount}
         patientsCount={reservations.patientsCount}
+        scrollToCurrentTimeKey={reservations.currentTimeScrollKey}
       />
       <DeferredLazyRender
         isOpen={reservations.deleteVisitDialog.isOpen}

@@ -17,7 +17,7 @@ import { useDirection } from '@/hooks/common/direction';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useSidebarNavStore } from '@/stores/sidebar-nav';
 import { cn } from '@/utils/common/cn';
-import { isRoutePathActive } from '@/utils/core/pathname';
+import { isRoutePathActive, normalizePathname } from '@/utils/core/pathname';
 
 export const isPathActive = isRoutePathActive;
 
@@ -102,6 +102,12 @@ export function resolveNavigationLinkShouldAnimate(
 
 function normalizeNavigationIntentPath(href: string): string {
   return href !== '/' && href.endsWith('/') ? href.slice(0, -1) : href;
+}
+
+function isExactPath(currentPathname: string, targetPathname: string): boolean {
+  return (
+    normalizePathname(currentPathname) === normalizePathname(targetPathname)
+  );
 }
 
 function warmNavigationIntentPath(
@@ -226,10 +232,17 @@ function NavigationLinkComponent(props: NavigationLinkProps) {
       { mode: 'toggle' }
     );
   }, [props.linkKey, setExpandedKeysWithContext]);
+  const shouldSkipParentNavigation = useCallback(() => {
+    return (
+      !!href &&
+      isSelfActive &&
+      isExactPath(router.state.location.pathname, href)
+    );
+  }, [href, isSelfActive, router]);
 
   const handleParentLinkMouseDown = useCallback(
     (event: React.MouseEvent) => {
-      if (isSelfActive) {
+      if (shouldSkipParentNavigation()) {
         suppressParentPointerClickRef.current = true;
         event.preventDefault();
 
@@ -247,10 +260,10 @@ function NavigationLinkComponent(props: NavigationLinkProps) {
     [
       canHandlePointerNavigation,
       href,
-      isSelfActive,
       navigate,
       onNavigate,
-      router
+      router,
+      shouldSkipParentNavigation
     ]
   );
 
@@ -262,7 +275,7 @@ function NavigationLinkComponent(props: NavigationLinkProps) {
 
         return;
       }
-      if (isSelfActive) {
+      if (shouldSkipParentNavigation()) {
         event.preventDefault();
 
         return;
@@ -275,7 +288,13 @@ function NavigationLinkComponent(props: NavigationLinkProps) {
       onNavigate?.();
       void navigate({ to: href });
     },
-    [canHandlePointerNavigation, href, isSelfActive, navigate, onNavigate]
+    [
+      canHandlePointerNavigation,
+      href,
+      navigate,
+      onNavigate,
+      shouldSkipParentNavigation
+    ]
   );
 
   const handleParentButtonMouseDown = useCallback(() => {

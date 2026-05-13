@@ -30,6 +30,7 @@ interface BranchPickerPopoverProps {
   visit: VisitResponse;
   branches: TeethDiagramHook['branchOptions'];
   currentBranch: TeethDiagramHook['branchOptions'][number] | undefined;
+  isLoading?: boolean;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onSelect: (branchId: string) => void;
@@ -57,6 +58,9 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
       onValueChange={props.onSelect}
       getItemValue={(branch) => branch.id}
       getItemLabel={(branch) => branch.name}
+      isLoading={props.isLoading}
+      loadingLabel={props.t('common.loading')}
+      emptyLabel={props.t('teethDiagram.noActiveBranchesToShow')}
       matchTriggerWidth
       align={props.contentAlign ?? 'start'}
       contentClassName={cn('overflow-x-hidden', props.contentClassName)}

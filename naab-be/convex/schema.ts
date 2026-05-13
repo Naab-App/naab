@@ -62,6 +62,7 @@ export default defineSchema({
     lastName: v.optional(v.string()),
     activeClinicId: v.optional(v.id("clinics")),
     lastSeenAt: v.optional(v.number()),
+    notificationsReadAt: v.optional(v.number()),
     archivedAt: v.optional(v.number()),
     archivedByUserId: v.optional(v.id("users")),
     archiveReason: v.optional(v.string()),
@@ -129,6 +130,7 @@ export default defineSchema({
     state: v.optional(v.string()),
     postalCode: v.optional(v.string()),
     country: v.optional(v.string()),
+    searchText: v.optional(v.string()),
     isMain: v.boolean(),
     deletedAt: v.optional(v.number()),
     createdAt: v.number(),
@@ -136,8 +138,13 @@ export default defineSchema({
   })
     .index("by_clinic", ["clinicId"])
     .index("by_public_id", ["publicId"])
+    .index("by_clinic_created_at", ["clinicId", "createdAt"])
     .index("by_clinic_code", ["clinicId", "code"])
-    .index("by_clinic_name", ["clinicId", "name"]),
+    .index("by_clinic_name", ["clinicId", "name"])
+    .searchIndex("search_text", {
+      searchField: "searchText",
+      filterFields: ["clinicId", "deletedAt"],
+    }),
   clinicMembers: defineTable({
     userId: v.id("users"),
     clinicId: v.id("clinics"),
@@ -147,11 +154,16 @@ export default defineSchema({
     invitedAt: v.optional(v.number()),
     acceptedAt: v.optional(v.number()),
     joinedAt: v.number(),
+    searchText: v.optional(v.string()),
     deletedAt: v.optional(v.number()),
   })
     .index("by_user_and_clinic", ["userId", "clinicId"])
     .index("by_clinic", ["clinicId"])
-    .index("by_user", ["userId"]),
+    .index("by_user", ["userId"])
+    .searchIndex("search_text", {
+      searchField: "searchText",
+      filterFields: ["clinicId", "deletedAt"],
+    }),
   permissions: defineTable({
     name: v.string(),
     resource: v.string(),
@@ -284,6 +296,11 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_clinic", ["clinicId"])
+    .index("by_clinic_deleted_created_at", [
+      "clinicId",
+      "deletedAt",
+      "createdAt",
+    ])
     .index("by_clinic_head", ["clinicId", "headPatientId"]),
   patients: defineTable({
     clinicId: v.id("clinics"),
@@ -319,6 +336,12 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_clinic", ["clinicId"])
+    .index("by_clinic_deleted_created_at", [
+      "clinicId",
+      "deletedAt",
+      "createdAt",
+    ])
+    .index("by_clinic_deleted_full_name", ["clinicId", "deletedAt", "fullName"])
     .index("by_family", ["familyId"])
     .index("by_clinic_phone", ["clinicId", "phone"])
     .index("by_clinic_custom_id", ["clinicId", "customId"])
@@ -331,17 +354,42 @@ export default defineSchema({
       searchField: "fullName",
       filterFields: ["clinicId", "deletedAt"],
     }),
+  patientAccessStates: defineTable({
+    clinicId: v.id("clinics"),
+    rebuiltAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_clinic", ["clinicId"]),
+  dentistPatientAccess: defineTable({
+    clinicId: v.id("clinics"),
+    dentistId: v.id("dentists"),
+    patientId: v.id("patients"),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_clinic", ["clinicId"])
+    .index("by_patient", ["patientId"])
+    .index("by_clinic_dentist", ["clinicId", "dentistId"])
+    .index("by_clinic_dentist_patient", [
+      "clinicId",
+      "dentistId",
+      "patientId",
+    ]),
   allergies: defineTable({
     clinicId: v.id("clinics"),
     name: v.string(),
     description: v.optional(v.string()),
     dangerLevel: v.optional(allergyDangerLevelValidator),
+    searchText: v.optional(v.string()),
     deletedAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_clinic", ["clinicId"])
-    .index("by_clinic_name", ["clinicId", "name"]),
+    .index("by_clinic_name", ["clinicId", "name"])
+    .searchIndex("search_text", {
+      searchField: "searchText",
+      filterFields: ["clinicId", "deletedAt"],
+    }),
   patientAllergies: defineTable({
     clinicId: v.id("clinics"),
     patientId: v.id("patients"),
@@ -377,13 +425,19 @@ export default defineSchema({
     color: v.optional(v.string()),
     sortOrder: v.optional(v.number()),
     isActive: v.boolean(),
+    searchText: v.optional(v.string()),
     deletedAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_clinic", ["clinicId"])
+    .index("by_clinic_sort_order", ["clinicId", "sortOrder"])
     .index("by_clinic_name", ["clinicId", "name"])
-    .index("by_clinic_code", ["clinicId", "code"]),
+    .index("by_clinic_code", ["clinicId", "code"])
+    .searchIndex("search_text", {
+      searchField: "searchText",
+      filterFields: ["clinicId", "deletedAt", "isActive"],
+    }),
   treatmentPlans: defineTable({
     clinicId: v.id("clinics"),
     patientId: v.id("patients"),
@@ -426,10 +480,60 @@ export default defineSchema({
   })
     .index("by_clinic", ["clinicId"])
     .index("by_clinic_created_at", ["clinicId", "createdAt"])
+    .index("by_clinic_deleted_created_at", [
+      "clinicId",
+      "deletedAt",
+      "createdAt",
+    ])
+    .index("by_clinic_deleted_scheduled_at", [
+      "clinicId",
+      "deletedAt",
+      "scheduledAt",
+    ])
+    .index("by_clinic_deleted_status_scheduled_at", [
+      "clinicId",
+      "deletedAt",
+      "status",
+      "scheduledAt",
+    ])
     .index("by_patient", ["patientId"])
     .index("by_patient_created_at", ["patientId", "createdAt"])
+    .index("by_patient_deleted_created_at", [
+      "patientId",
+      "deletedAt",
+      "createdAt",
+    ])
     .index("by_dentist", ["dentistId"])
     .index("by_dentist_scheduled_at", ["dentistId", "scheduledAt"])
+    .index("by_clinic_dentist_deleted_created_at", [
+      "clinicId",
+      "dentistId",
+      "deletedAt",
+      "createdAt",
+    ])
+    .index("by_clinic_dentist_deleted_scheduled_at", [
+      "clinicId",
+      "dentistId",
+      "deletedAt",
+      "scheduledAt",
+    ])
+    .index("by_clinic_dentist_deleted_status_scheduled_at", [
+      "clinicId",
+      "dentistId",
+      "deletedAt",
+      "status",
+      "scheduledAt",
+    ])
+    .index("by_clinic_status_scheduled_at", [
+      "clinicId",
+      "status",
+      "scheduledAt",
+    ])
+    .index("by_patient_status_scheduled_at", [
+      "patientId",
+      "status",
+      "scheduledAt",
+    ])
     .index("by_clinic_dentist_status", ["clinicId", "dentistId", "status"])
     .index("by_treatment_plan", ["treatmentPlanId"])
     .index("by_branch", ["branchId"]),
@@ -467,6 +571,7 @@ export default defineSchema({
     description: v.optional(v.string()),
     imageStorageId: v.optional(v.string()),
     isActive: v.boolean(),
+    searchText: v.optional(v.string()),
     lowStockThreshold: v.optional(v.number()),
     assetValue: v.optional(v.number()),
     deletedAt: v.optional(v.number()),
@@ -474,7 +579,11 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_clinic", ["clinicId"])
-    .index("by_clinic_name", ["clinicId", "name"]),
+    .index("by_clinic_name", ["clinicId", "name"])
+    .searchIndex("search_text", {
+      searchField: "searchText",
+      filterFields: ["clinicId", "deletedAt", "isActive"],
+    }),
   branchStock: defineTable({
     clinicId: v.id("clinics"),
     branchId: v.id("branches"),
@@ -483,12 +592,24 @@ export default defineSchema({
     createdAt: v.number(),
     updatedAt: v.number(),
   })
+    .index("by_clinic", ["clinicId"])
     .index("by_branch", ["branchId"])
     .index("by_stock_item", ["stockItemId"])
+    .index("by_clinic_stock_item", ["clinicId", "stockItemId"])
     .index("by_branch_and_stock_item", ["branchId", "stockItemId"]),
   expenses: defineTable({
     clinicId: v.id("clinics"),
     branchId: v.optional(v.id("branches")),
+    allBranches: v.optional(v.boolean()),
+    branchSnapshot: v.optional(
+      v.array(
+        v.object({
+          branchId: v.id("branches"),
+          publicId: v.string(),
+          name: v.string(),
+        }),
+      ),
+    ),
     category: expenseCategoryValidator,
     title: v.string(),
     notes: v.optional(v.string()),
@@ -498,6 +619,7 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_clinic", ["clinicId"])
+    .index("by_clinic_created_at", ["clinicId", "createdAt"])
     .index("by_branch", ["branchId"])
     .index("by_clinic_and_category", ["clinicId", "category"]),
   expenseItems: defineTable({
@@ -513,6 +635,40 @@ export default defineSchema({
   })
     .index("by_expense", ["expenseId"])
     .index("by_stock_item", ["stockItemId"]),
+  financialAggregateStates: defineTable({
+    clinicId: v.id("clinics"),
+    rebuiltAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_clinic", ["clinicId"]),
+  financialCounters: defineTable({
+    clinicId: v.id("clinics"),
+    scope: v.union(v.literal("clinic"), v.literal("dentist")),
+    dentistId: v.optional(v.id("dentists")),
+    outstandingTotal: v.number(),
+    outstandingCount: v.number(),
+    paymentTotal: v.number(),
+    paymentCount: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_clinic_scope", ["clinicId", "scope"])
+    .index("by_clinic_scope_dentist", ["clinicId", "scope", "dentistId"]),
+  treasuryPaymentFacts: defineTable({
+    clinicId: v.id("clinics"),
+    paymentId: v.id("payments"),
+    invoiceId: v.id("invoices"),
+    patientId: v.id("patients"),
+    dentistId: v.id("dentists"),
+    invoiceNumber: v.string(),
+    patientName: v.string(),
+    paidAt: v.number(),
+    effectiveAmount: v.number(),
+    invoiceDeletedAt: v.optional(v.number()),
+    updatedAt: v.number(),
+  })
+    .index("by_payment", ["paymentId"])
+    .index("by_invoice", ["invoiceId"])
+    .index("by_clinic_paid_at", ["clinicId", "paidAt"])
+    .index("by_clinic_dentist_paid_at", ["clinicId", "dentistId", "paidAt"]),
   invoices: defineTable({
     clinicId: v.id("clinics"),
     // Legacy rows may still hold a numeric sequence; new invoices use a 4-char code.
@@ -526,6 +682,7 @@ export default defineSchema({
     totalAmount: v.number(),
     paidAmount: v.number(),
     refundedAmount: v.number(),
+    searchText: v.optional(v.string()),
     issuedAt: v.optional(v.number()),
     cancelledAt: v.optional(v.number()),
     cancellationReason: v.optional(v.string()),
@@ -539,7 +696,11 @@ export default defineSchema({
     .index("by_patient", ["patientId"])
     .index("by_visit", ["visitId"])
     .index("by_treatment_plan", ["treatmentPlanId"])
-    .index("by_dentist", ["dentistId"]),
+    .index("by_dentist", ["dentistId"])
+    .searchIndex("search_text", {
+      searchField: "searchText",
+      filterFields: ["clinicId", "deletedAt", "dentistId", "patientId"],
+    }),
   payments: defineTable({
     clinicId: v.id("clinics"),
     invoiceId: v.id("invoices"),
@@ -619,12 +780,17 @@ export default defineSchema({
   prescriptionTemplates: defineTable({
     clinicId: v.id("clinics"),
     name: v.string(),
+    searchText: v.optional(v.string()),
     deletedAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_clinic", ["clinicId"])
-    .index("by_clinic_name", ["clinicId", "name"]),
+    .index("by_clinic_name", ["clinicId", "name"])
+    .searchIndex("search_text", {
+      searchField: "searchText",
+      filterFields: ["clinicId", "deletedAt"],
+    }),
   prescriptionTemplateMedications: defineTable({
     clinicId: v.id("clinics"),
     templateId: v.id("prescriptionTemplates"),
@@ -650,6 +816,7 @@ export default defineSchema({
     branchId: v.optional(v.id("branches")),
     filtersJson: v.optional(v.string()),
     search: v.optional(v.string()),
+    searchText: v.optional(v.string()),
     storageId: v.optional(v.string()),
     fileName: v.optional(v.string()),
     fileSizeBytes: v.optional(v.number()),
@@ -663,7 +830,11 @@ export default defineSchema({
     .index("by_clinic", ["clinicId"])
     .index("by_clinic_and_created_at", ["clinicId", "createdAt"])
     .index("by_clinic_and_entity_type", ["clinicId", "entityType"])
-    .index("by_status", ["status"]),
+    .index("by_status", ["status"])
+    .searchIndex("search_text", {
+      searchField: "searchText",
+      filterFields: ["clinicId", "entityType", "status"],
+    }),
   bugReports: defineTable({
     clinicId: v.id("clinics"),
     reportedByUserId: v.id("users"),

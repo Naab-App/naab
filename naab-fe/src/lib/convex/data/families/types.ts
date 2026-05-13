@@ -4,6 +4,7 @@ import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 
 export type FamilyResponse = FunctionReturnType<typeof api.families.get>;
 export type FamilyMember = NonNullable<FamilyResponse['members']>[number];
+export type FamilyStats = FamilyResponse['stats'];
 
 export type FamilyListResponse = FunctionReturnType<typeof api.families.list>;
 export type FamilyListItem = FamilyListResponse['data'][number];
@@ -29,6 +30,14 @@ export type ManageFamilyMembersRequest = Omit<
 >;
 export type ManageFamilyMembersResponse = FunctionReturnType<
   typeof api.families.manageMembers
+>;
+
+export type RemoveFamilyMemberRequest = Omit<
+  UnbrandConvexIds<FunctionArgs<typeof api.families.removeMember>>,
+  'familyId'
+>;
+export type RemoveFamilyMemberResponse = FunctionReturnType<
+  typeof api.families.removeMember
 >;
 
 export type DeleteFamilyResponse = FunctionReturnType<

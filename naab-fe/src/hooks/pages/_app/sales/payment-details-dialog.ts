@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { type InvoiceListItem } from '@/lib/convex/data/invoices';
+import {
+  hooks as invoiceHooks,
+  type InvoiceListItem
+} from '@/lib/convex/data/invoices';
 import {
   type InvoiceTreatment,
   normalizeInvoiceTreatmentQuantity
@@ -53,9 +56,14 @@ export function usePaymentDetailsDialog() {
   const [isOpen, setIsOpen] = useState(false);
   const [invoice, setInvoice] = useState<InvoiceListItem | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
+  const invoiceDetailQuery = invoiceHooks.useGetInvoice(invoice?.id ?? '', {
+    enabled: isOpen && !!invoice?.id
+  });
 
-  const invoiceSnapshot = invoice;
-  const invoiceDetailPending = false;
+  const invoiceSnapshot =
+    (invoiceDetailQuery.data as InvoiceListItem | undefined) ?? invoice;
+  const invoiceDetailPending =
+    isOpen && !!invoice?.id && invoiceDetailQuery.isPending;
 
   const subtotal = invoiceSnapshot
     ? parseNumeric(invoiceSnapshot.totalAmount)
@@ -108,15 +116,21 @@ export function usePaymentDetailsDialog() {
       : new Date();
   const showPaidAtTime = shouldShowPaymentTime(payments);
 
-  useEffect(() => {
-    if (!isOpen || !invoiceSnapshot) {
+  const handlePrintReceiptIntent = useCallback(() => {
+    if (!invoiceSnapshot) {
       return;
     }
 
     warmPaymentReceiptPreview({
       invoice: invoiceSnapshot
     });
-  }, [invoiceSnapshot, isOpen]);
+  }, [invoiceSnapshot]);
+
+  useEffect(() => {
+    if (isOpen) {
+      handlePrintReceiptIntent();
+    }
+  }, [handlePrintReceiptIntent, isOpen]);
 
   const openDialog = useCallback((invoiceData: InvoiceListItem) => {
     setInvoice(invoiceData);
@@ -156,6 +170,7 @@ export function usePaymentDetailsDialog() {
     isLoading: invoiceDetailPending,
     openDialog,
     closeDialog,
-    handlePrintReceipt
+    handlePrintReceipt,
+    handlePrintReceiptIntent
   };
 }

@@ -13,10 +13,6 @@ const OPTIONAL_METADATA_NOTIFICATION_TYPES = {
   staff_added: 'staffAdded',
   staff_removed: 'staffRemoved'
 } as const;
-const CURRENCY_FRACTION_DIGITS = {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2
-} as const;
 
 function getMetadataRecord(
   notification: Pick<NotificationResponse, 'metadata'>
@@ -42,24 +38,6 @@ function getMetadataNumber(
   const value = getMetadataRecord(notification)?.[key];
 
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
-function formatNotificationCurrency(
-  amount: number,
-  currency: string | null,
-  language: string
-): string {
-  const normalizedLanguage = language.startsWith('ar') ? 'ar' : 'en';
-
-  try {
-    return new Intl.NumberFormat(normalizedLanguage, {
-      ...CURRENCY_FRACTION_DIGITS,
-      style: 'currency',
-      currency: currency || 'ILS'
-    }).format(amount);
-  } catch {
-    return amount.toLocaleString(normalizedLanguage, CURRENCY_FRACTION_DIGITS);
-  }
 }
 
 function notificationKey(type: string, part: 'description' | 'title'): string {
@@ -107,38 +85,17 @@ export function getNotificationCopy(
   const affectedUserName = getMetadataString(notification, 'affectedUserName');
   const inviterName = getMetadataString(notification, 'inviterName');
   const clinicName = getMetadataString(notification, 'clinicName');
-  const amount = getMetadataNumber(notification, 'amount');
-  const yourCut = getMetadataNumber(notification, 'yourCut');
   const count = getMetadataNumber(notification, 'count');
-  const currency = getMetadataString(notification, 'currency');
 
   switch (notification.type) {
     case 'payment_received': {
-      const type = 'paymentReceived';
-      const title = options.t(notificationKey(type, 'title'));
-      if (patientName && amount !== null && yourCut !== null) {
-        return {
-          title,
-          body: options.t(notificationKey(type, 'description'), {
-            patientName,
-            amount: formatNotificationCurrency(
-              amount,
-              currency,
-              options.language
-            ),
-            yourCut: formatNotificationCurrency(
-              yourCut,
-              currency,
-              options.language
-            )
-          })
-        };
-      }
-
-      return {
-        title,
-        body: notification.body
-      };
+      return copyWithOptionalMetadata(
+        notification,
+        options,
+        'paymentReceived',
+        patientName,
+        'patientName'
+      );
     }
 
     case 'visit_assigned':

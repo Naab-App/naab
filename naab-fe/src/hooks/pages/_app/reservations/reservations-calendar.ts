@@ -15,7 +15,7 @@ import type {
 } from '@/@types/common/big-calendar';
 import { getInvoice } from '@/lib/convex/client-functions';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
-import type { DentistListResponse } from '@/lib/convex/data/dentists/types';
+import type { DentistSummaryListResponse } from '@/lib/convex/data/dentists/types';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import {
   type UpdateVisitRequest,
@@ -209,8 +209,33 @@ function getInitialSelectedDate(
   return target?.scheduledAt ? new Date(target.scheduledAt) : new Date();
 }
 
-type ApiDentist = DentistListResponse['data'][number];
+type ApiDentist = DentistSummaryListResponse['data'][number];
 type ApiVisit = VisitListResponse['data'][number];
+type ApiVisitWithPatientName = ApiVisit & {
+  patientName?: string | null;
+  patient?: { fullName?: string | null } | null;
+};
+
+function getTrimmedName(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+
+  return trimmed && trimmed.length > 0 ? trimmed : null;
+}
+
+function resolveVisitPatientName(
+  visit: ApiVisit,
+  patientNameById?: ReadonlyMap<string, string>
+): string {
+  const visitWithPatientName = visit as ApiVisitWithPatientName;
+
+  return (
+    getTrimmedName(visitWithPatientName.patientName) ??
+    getTrimmedName(visitWithPatientName.patient?.fullName) ??
+    (visit.patientId ? patientNameById?.get(visit.patientId) : undefined) ??
+    getTrimmedName(visit.title) ??
+    ''
+  );
+}
 
 function transformDentistToCalendarDoctor(
   dentist: ApiDentist,
@@ -228,10 +253,11 @@ function transformDentistToCalendarDoctor(
 
 function transformVisitToCalendarEvent(
   visit: ApiVisit,
-  isReadOnly = false
+  isReadOnly = false,
+  patientNameById?: ReadonlyMap<string, string>
 ): CalendarEvent {
   const isOptimistic = isOptimisticVisit(visit);
-  const patientName = visit.title ?? 'Unknown Patient';
+  const patientName = resolveVisitPatientName(visit, patientNameById);
   const patientArrived = visit.patientArrived ?? !!visit.patientArrivedAt;
   const startDate = visit.scheduledAt ?? new Date().toISOString();
   const endDate =
@@ -337,6 +363,9 @@ export function useReservationsCalendar() {
   >(() => new Set());
   const highlightTimeoutRef = useRef<number | null>(null);
   const [isFullScreen, setIsFullScreen] = useState(false);
+  const [currentTimeScrollKey, setCurrentTimeScrollKey] = useState(() =>
+    initialIsReservationsRouteActiveRef.current ? 1 : 0
+  );
   const selectedDentistId = isReservationsRouteActive
     ? activeRouteSearch?.dentistId
     : cachedDentistId;
@@ -391,6 +420,21 @@ export function useReservationsCalendar() {
       setSelectedDate(routeDate);
     }
   }, [activeRouteSearch?.date, isReservationsRouteActive]);
+
+  const wasReservationsRouteActiveForScrollRef = useRef(
+    isReservationsRouteActive
+  );
+  useLayoutEffect(() => {
+    const wasReservationsRouteActive =
+      wasReservationsRouteActiveForScrollRef.current;
+    wasReservationsRouteActiveForScrollRef.current = isReservationsRouteActive;
+
+    if (!isReservationsRouteActive || wasReservationsRouteActive) {
+      return;
+    }
+
+    setCurrentTimeScrollKey((key) => key + 1);
+  }, [isReservationsRouteActive]);
 
   const wasReservationsRouteActiveRef = useRef(isReservationsRouteActive);
   useEffect(() => {
@@ -447,7 +491,7 @@ export function useReservationsCalendar() {
     [currentUserDentistId, selectedDentistId]
   );
 
-  const dentistsQuery = dentistsHooks.useGetDentists(
+  const dentistsQuery = dentistsHooks.useGetDentistsSummary(
     {
       page: 1,
       limit: 200,
@@ -462,18 +506,47 @@ export function useReservationsCalendar() {
     { enabled: true }
   );
   const patientsCount = patientsList.data?.meta.total;
+  const patientNameById = useMemo(() => {
+    const map = new Map<string, string>();
+
+    for (const patient of patientsList.data?.data ?? []) {
+      const name = getTrimmedName(patient.fullName);
+      if (name) {
+        map.set(patient.id, name);
+      }
+    }
+
+    return map;
+  }, [patientsList.data?.data]);
+  const calendarRenderers = useMemo(
+    () =>
+      dentistsQuery.isPending
+        ? {
+            doctorViewEmptyState: {
+              title: t('common.loading'),
+              description: undefined
+            }
+          }
+        : undefined,
+    [dentistsQuery.isPending, t]
+  );
 
   const doctors = useMemo(() => {
     const doctorsMap = new Map<string, CalendarDoctor>();
 
-    (dentistsData?.data ?? []).forEach((dentist, index) => {
-      doctorsMap.set(
-        dentist.id,
-        transformDentistToCalendarDoctor(dentist, index)
-      );
-    });
+    (dentistsData?.data ?? [])
+      .filter((dentist) => dentist.isArchived !== true)
+      .forEach((dentist) => {
+        doctorsMap.set(
+          dentist.id,
+          transformDentistToCalendarDoctor(dentist, doctorsMap.size)
+        );
+      });
 
     (visitsData?.data ?? []).forEach((visit) => {
+      if (visit.isDentistArchived === true) {
+        return;
+      }
       if (doctorsMap.has(visit.dentistId)) {
         return;
       }
@@ -484,7 +557,7 @@ export function useReservationsCalendar() {
         avatar: null,
         specialty: '',
         color: generateDoctorColor(doctorsMap.size),
-        isArchived: visit.isDentistArchived === true
+        isArchived: false
       });
     });
 
@@ -545,13 +618,14 @@ export function useReservationsCalendar() {
           visit.dentistId
         );
 
-      return transformVisitToCalendarEvent(visit, isReadOnly);
+      return transformVisitToCalendarEvent(visit, isReadOnly, patientNameById);
     });
   }, [
     visitsTreatmentPlansPermissions,
     visitsTreatmentPlansPermissions.canViewAllScope,
     visitsTreatmentPlansPermissions.canViewOwnScope,
     currentUserDentistId,
+    patientNameById,
     visitsData
   ]);
 
@@ -1018,6 +1092,7 @@ export function useReservationsCalendar() {
     isFullScreen,
     visibleHours: DEFAULT_VISIBLE_HOURS,
     workingHours: DEFAULT_WORKING_HOURS,
+    currentTimeScrollKey,
     isLoading: visitsQuery.isLoading,
     handleSelectedDateChange,
     handleFullScreenToggle,
@@ -1042,6 +1117,7 @@ export function useReservationsCalendar() {
       closeDialog: deleteDialog.close,
       confirmDelete: deleteDialog.confirm
     },
+    calendarRenderers,
     patientsCount,
     visitsInSelectedTimelineCount
   };

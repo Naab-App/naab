@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { api } from "../convex/_generated/api";
+import type { Id } from "../convex/_generated/dataModel";
 import { ERROR_CODES } from "../convex/lib/errors";
 import { PERMISSIONS } from "../convex/lib/rbac/constants";
 import {
@@ -27,6 +28,43 @@ function makeRawPatientSeed(fullName: string, clinicId: string) {
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
+}
+
+async function createPatientReadDentist(
+  t: ReturnType<typeof makeTest>,
+  owner: Awaited<ReturnType<typeof bootstrapClinic>>["owner"],
+  clinicId: Id<"clinics">,
+  email: string,
+) {
+  const user = await createAuthedUser(t, {
+    email,
+    name: email.split("@")[0] ?? "Dentist",
+  });
+  const { roleId } = await owner.authed.mutation(api.roles.createCustom, {
+    clinicId,
+    name: `pr-${Math.random().toString(36).slice(2, 8)}`,
+    permissionNames: [PERMISSIONS.PATIENTS_READ],
+  });
+  const dentistId = await t.run(async (ctx) => {
+    await ctx.db.patch(user.userId, { activeClinicId: clinicId });
+    const memberId = await ctx.db.insert("clinicMembers", {
+      userId: user.userId,
+      clinicId,
+      roleId,
+      status: "active",
+      joinedAt: Date.now(),
+    });
+
+    return await ctx.db.insert("dentists", {
+      memberId,
+      color: "#123456",
+      commissionRate: 0,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+  });
+
+  return { user, dentistId };
 }
 
 describe("patients — create", () => {
@@ -219,6 +257,97 @@ describe("patients — get / list", () => {
     } catch (error) {
       expectAppErrorCode(error, ERROR_CODES.PATIENT_NOT_FOUND);
     }
+  });
+
+  test("restricted patient list uses maintained dentist access rows", async () => {
+    const t = makeTest();
+    const { owner, clinicId } = await bootstrapClinic(t);
+    const primary = await createPatientReadDentist(
+      t,
+      owner,
+      clinicId,
+      "patient-access-primary@example.com",
+    );
+    const other = await createPatientReadDentist(
+      t,
+      owner,
+      clinicId,
+      "patient-access-other@example.com",
+    );
+    const branchId = await t.run(async (ctx) =>
+      ctx.db.insert("branches", {
+        clinicId,
+        name: "Main",
+        code: "MAIN",
+        isMain: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      }),
+    );
+    await t.run(async (ctx) =>
+      ctx.db.insert("patientAccessStates", {
+        clinicId,
+        rebuiltAt: Date.now(),
+        updatedAt: Date.now(),
+      }),
+    );
+    const patient = await owner.authed.mutation(api.patients.create, {
+      clinicId,
+      fullName: "Restricted Visible",
+    });
+
+    let visible = await primary.user.authed.query(api.patients.list, {
+      clinicId,
+    });
+    expect(visible.data.map((row) => row.id)).not.toContain(patient.id);
+
+    const { visitId } = await owner.authed.mutation(api.visits.create, {
+      clinicId,
+      patientId: patient.id,
+      dentistId: primary.dentistId,
+      branchId,
+    });
+
+    visible = await primary.user.authed.query(api.patients.list, { clinicId });
+    expect(visible.data.map((row) => row.id)).toContain(patient.id);
+
+    await owner.authed.mutation(api.visits.update, {
+      clinicId,
+      visitId,
+      dentistId: other.dentistId,
+    });
+
+    visible = await primary.user.authed.query(api.patients.list, { clinicId });
+    expect(visible.data.map((row) => row.id)).not.toContain(patient.id);
+  });
+
+  test("primary dentist patient access is maintained after rebuild state exists", async () => {
+    const t = makeTest();
+    const { owner, clinicId } = await bootstrapClinic(t);
+    const dentist = await createPatientReadDentist(
+      t,
+      owner,
+      clinicId,
+      "patient-access-primary-dentist@example.com",
+    );
+    await t.run(async (ctx) =>
+      ctx.db.insert("patientAccessStates", {
+        clinicId,
+        rebuiltAt: Date.now(),
+        updatedAt: Date.now(),
+      }),
+    );
+    const patient = await owner.authed.mutation(api.patients.create, {
+      clinicId,
+      fullName: "Primary Dentist Patient",
+      primaryDentistId: dentist.dentistId,
+    });
+
+    const visible = await dentist.user.authed.query(api.patients.list, {
+      clinicId,
+    });
+
+    expect(visible.data.map((row) => row.id)).toContain(patient.id);
   });
 });
 

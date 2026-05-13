@@ -237,13 +237,18 @@ export function useSelectClinic() {
 
   const activateClinicAndNavigate = useCallback(
     async (clinicId: string) => {
-      if (clinicId !== activeClinicId) {
-        await switchClinic.mutateAsync({ clinicId });
+      let activeSelection = activeClinic;
+      if (clinicId !== activeClinicId || !activeSelection) {
+        activeSelection = (await switchClinic.mutateAsync({ clinicId }))
+          .activeClinic;
       }
-      await executeConvexClinicSwitch({ router });
+      await executeConvexClinicSwitch({
+        router,
+        activeClinic: activeSelection
+      });
       await router.navigate({ to: '/', replace: true });
     },
-    [activeClinicId, router, switchClinic]
+    [activeClinic, activeClinicId, router, switchClinic]
   );
 
   const handleContinue = useCallback(async () => {

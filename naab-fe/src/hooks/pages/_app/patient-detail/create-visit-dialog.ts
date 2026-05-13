@@ -158,7 +158,10 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
     [branchesQuery.data?.data]
   );
   const dentistOptions = useMemo(
-    () => dentistsSummaryQuery.data?.data ?? [],
+    () =>
+      (dentistsSummaryQuery.data?.data ?? []).filter(
+        (dentist) => dentist.isArchived !== true
+      ),
     [dentistsSummaryQuery.data?.data]
   );
 
@@ -309,6 +312,10 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
 
   const patientsQuery = usePatientSummaryList(
     debouncedPatientSearch || undefined,
+    !!(isOpen && !props.isPatientContext)
+  );
+  const patientCountQuery = usePatientSummaryList(
+    undefined,
     !!(isOpen && !props.isPatientContext)
   );
 
@@ -588,13 +595,17 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
     canModifyVisit,
     patientList: {
       items: patientItems,
-      isLoading: patientsQuery.isLoading && patientItems.length === 0,
+      isLoading:
+        (patientsQuery.isLoading || patientCountQuery.isLoading) &&
+        patientItems.length === 0,
       isFetching: patientsQuery.isLoading || isPatientSearching,
       isFetchingNextPage: patientsQuery.isLoadingNextPage,
       hasNextPage: patientsQuery.hasNextPage,
       fetchNextPage: patientsQuery.fetchNextPage,
       searchQuery: patientSearchInput,
-      setSearchQuery: setPatientSearchQuery
+      setSearchQuery: setPatientSearchQuery,
+      emptyReason:
+        patientCountQuery.raw?.meta.total === 0 ? 'noPatients' : 'noResults'
     }
   };
 }

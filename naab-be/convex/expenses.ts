@@ -332,16 +332,32 @@ export const remove = clinicMutation({
       .query('expenseItems')
       .withIndex('by_expense', (q) => q.eq('expenseId', expense._id))
       .collect();
-    if (expense.category === 'stock_purchase' && expense.branchId) {
+    const stockPurchaseBranchIds =
+      expense.allBranches && expense.branchSnapshot?.length
+        ? expense.branchSnapshot.map((branch) => branch.branchId)
+        : expense.branchId
+          ? [expense.branchId]
+          : [];
+
+    if (
+      expense.category === 'stock_purchase' &&
+      stockPurchaseBranchIds.length > 0
+    ) {
       for (const item of items) {
         if (item.stockItemId && item.quantity) {
-          await adjustBranchStock(
-            ctx,
-            ctx.clinicId,
-            expense.branchId,
-            item.stockItemId,
-            -item.quantity
-          );
+          const quantityPerBranch = expense.allBranches
+            ? item.quantity / stockPurchaseBranchIds.length
+            : item.quantity;
+
+          for (const branchId of stockPurchaseBranchIds) {
+            await adjustBranchStock(
+              ctx,
+              ctx.clinicId,
+              branchId,
+              item.stockItemId,
+              -quantityPerBranch
+            );
+          }
         }
       }
     }

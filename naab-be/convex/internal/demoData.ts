@@ -36,6 +36,7 @@ import {
 } from '../model/dentistProfile';
 import { adjustBranchStock } from '../model/inventory/stock';
 import { createNotification } from '../model/notifications';
+import { refreshStaffMemberSearchText } from '../model/staffSearch';
 import { activateClinicPlan } from '../model/subscriptions';
 import { formatUserDisplayName } from '../model/users';
 
@@ -547,6 +548,7 @@ async function createStaff(
       joinedAt: timestamp,
       acceptedAt: timestamp
     });
+    await refreshStaffMemberSearchText(ctx, memberId);
     memberIds.set(user.key as DemoUserKey, memberId);
 
     const staffConfig = DEMO_USERS.find((candidate) => candidate.key === user.key);

@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { FlexibleParseResult } from '@/schemas/common/date-time-picker';
+import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 export interface EditableDateTimeSegmentRef {
@@ -58,7 +59,7 @@ export const EditableDateTimeSegment = React.forwardRef<
   }));
 
   React.useEffect(() => {
-    if (!autoFocusInitialized.current && autoFocus) {
+    if (!autoFocusInitialized.current && resolveAutoFocus(!!autoFocus)) {
       autoFocusInitialized.current = true;
       setIsEditing(true);
       setEditValue(value);

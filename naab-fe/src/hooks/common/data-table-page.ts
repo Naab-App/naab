@@ -55,6 +55,7 @@ export interface DataTablePageResult<TData> {
   tableContentMinHeight: number | undefined;
   tabsConfig: DataTableTabsConfig<TData> | undefined;
   tabsDataTable: DataTableHook<TData>;
+  hideSearch: boolean;
 }
 
 function useRetainedTableData<TData>(
@@ -760,6 +761,7 @@ export function useDataTablePage<
     containerClassName: props.containerClassName,
     coreProps,
     customFilter: props.customFilter,
+    hideSearch: props.hideSearch ?? false,
     dataTable,
     hasMoreRows: mobileScroll.hasMore,
     isLoading,

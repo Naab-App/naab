@@ -2,6 +2,7 @@ import type { Id } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
 import { now } from '../clinical/common';
 import { requireTreatmentPlan } from '../clinical/records';
+import { syncPatientAccess } from '../authz/patientAccess';
 import { recomputeInvoice } from '../billing/recompute';
 import {
   getInvoiceByTreatmentPlan,
@@ -30,6 +31,7 @@ export async function cascadeDeleteTreatmentPlan(
     deletedAt: now(),
     updatedAt: now()
   });
+  await syncPatientAccess(ctx, clinicId, plan.patientId, [plan.dentistId]);
 
   const invoice = await getInvoiceByTreatmentPlan(ctx, plan._id);
   if (invoice) {

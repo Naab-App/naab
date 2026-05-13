@@ -44,6 +44,7 @@ import { Route as AdminUsersRouteImport } from './routes/_admin.users'
 import { Route as AppStockNewRouteImport } from './routes/_app/stock_.new'
 import { Route as AppStaffMemberIdRouteImport } from './routes/_app/staff_.$memberId'
 import { Route as AppPatientsPatientIdRouteImport } from './routes/_app/patients_.$patientId'
+import { Route as AppFamiliesFamilyIdRouteImport } from './routes/_app/families_.$familyId'
 import { Route as AppStockStockIdEditRouteImport } from './routes/_app/stock_.$stockId.edit'
 
 const AuthRoute = AuthRouteImport.update({
@@ -219,6 +220,11 @@ const AppPatientsPatientIdRoute = AppPatientsPatientIdRouteImport.update({
   path: '/patients/$patientId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppFamiliesFamilyIdRoute = AppFamiliesFamilyIdRouteImport.update({
+  id: '/families_/$familyId',
+  path: '/families/$familyId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppStockStockIdEditRoute = AppStockStockIdEditRouteImport.update({
   id: '/stock_/$stockId/edit',
   path: '/stock/$stockId/edit',
@@ -255,6 +261,7 @@ export interface FileRoutesByFullPath {
   '/verify-email': typeof AuthVerifyEmailRoute
   '/verify-otp': typeof AuthVerifyOtpRoute
   '/session-replay/$sessionReplayId': typeof SessionReplaySessionReplayIdRoute
+  '/families/$familyId': typeof AppFamiliesFamilyIdRoute
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
   '/staff/$memberId': typeof AppStaffMemberIdRoute
   '/stock/new': typeof AppStockNewRoute
@@ -290,6 +297,7 @@ export interface FileRoutesByTo {
   '/verify-email': typeof AuthVerifyEmailRoute
   '/verify-otp': typeof AuthVerifyOtpRoute
   '/session-replay/$sessionReplayId': typeof SessionReplaySessionReplayIdRoute
+  '/families/$familyId': typeof AppFamiliesFamilyIdRoute
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
   '/staff/$memberId': typeof AppStaffMemberIdRoute
   '/stock/new': typeof AppStockNewRoute
@@ -329,6 +337,7 @@ export interface FileRoutesById {
   '/_auth/verify-otp': typeof AuthVerifyOtpRoute
   '/session-replay/$sessionReplayId': typeof SessionReplaySessionReplayIdRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/families_/$familyId': typeof AppFamiliesFamilyIdRoute
   '/_app/patients_/$patientId': typeof AppPatientsPatientIdRoute
   '/_app/staff_/$memberId': typeof AppStaffMemberIdRoute
   '/_app/stock_/new': typeof AppStockNewRoute
@@ -366,6 +375,7 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/verify-otp'
     | '/session-replay/$sessionReplayId'
+    | '/families/$familyId'
     | '/patients/$patientId'
     | '/staff/$memberId'
     | '/stock/new'
@@ -401,6 +411,7 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/verify-otp'
     | '/session-replay/$sessionReplayId'
+    | '/families/$familyId'
     | '/patients/$patientId'
     | '/staff/$memberId'
     | '/stock/new'
@@ -439,6 +450,7 @@ export interface FileRouteTypes {
     | '/_auth/verify-otp'
     | '/session-replay/$sessionReplayId'
     | '/_app/'
+    | '/_app/families_/$familyId'
     | '/_app/patients_/$patientId'
     | '/_app/staff_/$memberId'
     | '/_app/stock_/new'
@@ -699,6 +711,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPatientsPatientIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/families_/$familyId': {
+      id: '/_app/families_/$familyId'
+      path: '/families/$familyId'
+      fullPath: '/families/$familyId'
+      preLoaderRoute: typeof AppFamiliesFamilyIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/stock_/$stockId/edit': {
       id: '/_app/stock_/$stockId/edit'
       path: '/stock/$stockId/edit'
@@ -738,6 +757,7 @@ interface AppRouteChildren {
   AppTreasuryRoute: typeof AppTreasuryRoute
   AppTreatmentsRoute: typeof AppTreatmentsRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppFamiliesFamilyIdRoute: typeof AppFamiliesFamilyIdRoute
   AppPatientsPatientIdRoute: typeof AppPatientsPatientIdRoute
   AppStaffMemberIdRoute: typeof AppStaffMemberIdRoute
   AppStockNewRoute: typeof AppStockNewRoute
@@ -763,6 +783,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppTreasuryRoute: AppTreasuryRoute,
   AppTreatmentsRoute: AppTreatmentsRoute,
   AppIndexRoute: AppIndexRoute,
+  AppFamiliesFamilyIdRoute: AppFamiliesFamilyIdRoute,
   AppPatientsPatientIdRoute: AppPatientsPatientIdRoute,
   AppStaffMemberIdRoute: AppStaffMemberIdRoute,
   AppStockNewRoute: AppStockNewRoute,

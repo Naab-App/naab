@@ -2,6 +2,11 @@ import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../../_generated/server';
 import { AppError, ERROR_CODES } from '../../lib/errors';
 import { PERMISSIONS } from '../../lib/rbac/constants';
+import {
+  hasDentistPatientAccess,
+  isPatientAccessTableReady,
+  listDentistPatientAccessIds
+} from './patientAccess';
 import { hasPermission } from './permissions';
 
 type ReadCtx = Pick<QueryCtx | MutationCtx, 'db'>;
@@ -26,7 +31,7 @@ export function isPatientCreatedByUser(
   return patient.createdByUserId === userId;
 }
 
-async function getDentistPatientIds(
+async function getDentistPatientIdsFromRelations(
   ctx: Pick<PatientAccessCtx, 'db' | 'clinicId' | 'dentistId'>
 ): Promise<Set<Id<'patients'>>> {
   if (ctx.dentistId === null) {
@@ -63,6 +68,24 @@ async function getDentistPatientIds(
   return patientIds;
 }
 
+async function getDentistPatientIds(
+  ctx: Pick<PatientAccessCtx, 'db' | 'clinicId' | 'dentistId'>
+): Promise<Set<Id<'patients'>>> {
+  if (ctx.dentistId === null) {
+    return new Set();
+  }
+
+  if (await isPatientAccessTableReady(ctx, ctx.clinicId)) {
+    return await listDentistPatientAccessIds(
+      ctx,
+      ctx.clinicId,
+      ctx.dentistId
+    );
+  }
+
+  return await getDentistPatientIdsFromRelations(ctx);
+}
+
 export async function filterAccessiblePatients<
   TPatient extends Doc<'patients'>
 >(
@@ -97,6 +120,16 @@ export async function canAccessPatient(
   }
   if (ctx.dentistId === null) {
     return false;
+  }
+
+  const accessReady = await isPatientAccessTableReady(ctx, ctx.clinicId);
+  if (accessReady) {
+    return await hasDentistPatientAccess(
+      ctx,
+      ctx.clinicId,
+      ctx.dentistId,
+      patient._id
+    );
   }
 
   if (patient.primaryDentistId === ctx.dentistId) {

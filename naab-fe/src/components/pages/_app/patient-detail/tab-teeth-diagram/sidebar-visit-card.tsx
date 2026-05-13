@@ -214,6 +214,8 @@ function SidebarVisitCardHeader(props: SidebarVisitCardHeaderProps) {
 interface SidebarVisitCardSummaryProps {
   dentists: TeethDiagramHook['dentistOptions'];
   branches: TeethDiagramHook['branchOptions'];
+  isDentistsLoading: boolean;
+  isBranchesLoading: boolean;
   sidebarVisitCard: ReturnType<typeof useSidebarVisitCard>;
   t: TFunction;
   visit: VisitResponse;
@@ -272,6 +274,7 @@ function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
           visit={props.visit}
           branches={props.branches}
           currentBranch={props.sidebarVisitCard.currentBranch}
+          isLoading={props.isBranchesLoading}
           isOpen={props.sidebarVisitCard.isBranchPopoverOpen}
           onOpenChange={props.sidebarVisitCard.setIsBranchPopoverOpen}
           onSelect={props.sidebarVisitCard.handleBranchSelect}
@@ -293,6 +296,7 @@ function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
           visit={props.visit}
           dentists={props.dentists}
           currentDentist={props.sidebarVisitCard.currentDentist}
+          isLoading={props.isDentistsLoading}
           isOpen={props.sidebarVisitCard.isDentistPopoverOpen}
           onOpenChange={props.sidebarVisitCard.setIsDentistPopoverOpen}
           onSelect={props.sidebarVisitCard.handleDentistSelect}
@@ -340,6 +344,8 @@ interface SidebarVisitCardProps {
   stockItems: VisitStockItem[];
   dentists: TeethDiagramHook['dentistOptions'];
   branches: TeethDiagramHook['branchOptions'];
+  isDentistsLoading: boolean;
+  isBranchesLoading: boolean;
   t: TFunction;
   locale: string;
   useVisits?: boolean;
@@ -457,6 +463,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
             <SidebarVisitCardSummary
               dentists={props.dentists}
               branches={props.branches}
+              isDentistsLoading={props.isDentistsLoading}
+              isBranchesLoading={props.isBranchesLoading}
               sidebarVisitCard={sidebarVisitCard}
               t={props.t}
               visit={visit}

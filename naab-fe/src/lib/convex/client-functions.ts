@@ -121,13 +121,9 @@ export async function clearActiveClinic(): Promise<ClearActiveClinicResponse> {
 export async function switchClinic(
   body: SwitchClinicRequest
 ): Promise<SwitchClinicResponse> {
-  await setActiveClinic({ clinicId: body.organizationId });
-  const next = await getActiveClinicSelection();
-  if (!next) {
-    throw new Error('No active clinic after switch');
-  }
+  const next = await setActiveClinic({ clinicId: body.organizationId });
 
-  return { activeOrganization: next };
+  return { activeOrganization: next.activeClinic };
 }
 
 export async function deleteClinic(): Promise<never> {

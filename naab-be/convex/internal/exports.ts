@@ -23,7 +23,9 @@ import { PERMISSIONS } from "../lib/rbac/constants";
 import { invoiceScopeFor } from "../model/authz/dentist";
 import { loadMemberContext } from "../model/authz/memberContext";
 import { hasPermission } from "../model/authz/permissions";
+import { listLiveVisitsForPlan } from "../model/clinical/common";
 import { createNotification } from "../model/notifications";
+import { refreshExportJobSearchText } from "../model/exportSearch";
 import {
   buildExpenseReadModel,
   buildInvoiceReadModel,
@@ -58,6 +60,7 @@ interface ExportScope {
 interface InvoiceBundle {
   raw: Doc<"invoices">;
   detailed: Awaited<ReturnType<typeof buildInvoiceReadModel>>;
+  branchIds: Id<"branches">[];
   branchNames: string[];
   rawPayments: Doc<"payments">[];
 }
@@ -308,14 +311,27 @@ async function listInvoiceBundles(
         .collect(),
     ),
   );
+  const invoiceVisits = await Promise.all(
+    rawInvoices.map(async (invoice) => {
+      if (invoice.treatmentPlanId) {
+        return await listLiveVisitsForPlan(ctx, invoice.treatmentPlanId);
+      }
+
+      if (!invoice.visitId) {
+        return [];
+      }
+
+      const visit = await ctx.db.get(invoice.visitId);
+
+      return visit && visit.deletedAt === undefined ? [visit] : [];
+    }),
+  );
   const detailedInvoices = await Promise.all(
     rawInvoices.map((invoice) => buildInvoiceReadModel(ctx, invoice)),
   );
   const branchIds = Array.from(
     new Set(
-      detailedInvoices.flatMap((invoice) =>
-        invoice.visits.map((visit) => visit.branchId as Id<"branches">),
-      ),
+      invoiceVisits.flatMap((visits) => visits.map((visit) => visit.branchId)),
     ),
   );
   const branches = await Promise.all(
@@ -327,13 +343,14 @@ async function listInvoiceBundles(
 
   return rawInvoices.map((raw, index) => {
     const detailed = detailedInvoices[index]!;
+    const visits = invoiceVisits[index]!;
+    const invoiceBranchIds = Array.from(
+      new Set(visits.map((visit) => visit.branchId)),
+    );
     const branchNames = Array.from(
       new Set(
-        detailed.visits
-          .map(
-            (visit) =>
-              branchNameById.get(visit.branchId as Id<"branches">) ?? null,
-          )
+        invoiceBranchIds
+          .map((branchId) => branchNameById.get(branchId) ?? null)
           .filter((name): name is string => !!name),
       ),
     );
@@ -341,6 +358,7 @@ async function listInvoiceBundles(
     return {
       raw,
       detailed,
+      branchIds: invoiceBranchIds,
       branchNames,
       rawPayments: rawPayments[index]!,
     };
@@ -430,10 +448,7 @@ async function buildInvoicesDataset(
   const rows = bundles
     .filter(
       (bundle) =>
-        !scope.job.branchId ||
-        bundle.detailed.visits.some(
-          (visit) => visit.branchId === scope.job.branchId,
-        ),
+        !scope.job.branchId || bundle.branchIds.includes(scope.job.branchId),
     )
     .map((bundle) => {
       const dentistName =
@@ -502,10 +517,7 @@ async function buildPaymentsDataset(
   const rows = bundles
     .filter(
       (bundle) =>
-        !scope.job.branchId ||
-        bundle.detailed.visits.some(
-          (visit) => visit.branchId === scope.job.branchId,
-        ),
+        !scope.job.branchId || bundle.branchIds.includes(scope.job.branchId),
     )
     .flatMap((bundle) => {
       const rawPaymentById = new Map(
@@ -605,6 +617,7 @@ export const markStatus = internalMutation({
     }
 
     await ctx.db.patch(exportJob._id, patch);
+    await refreshExportJobSearchText(ctx, exportJob._id);
   },
 });
 
@@ -631,6 +644,7 @@ export const beginProcessing = internalMutation({
       startedAt: exportJob.startedAt ?? now,
       updatedAt: now,
     });
+    await refreshExportJobSearchText(ctx, exportJob._id);
 
     return true;
   },
@@ -664,6 +678,7 @@ export const finalizeSuccess = internalMutation({
       finishedAt: now,
       updatedAt: now,
     });
+    await refreshExportJobSearchText(ctx, exportJob._id);
     await createNotification(ctx, {
       userId: exportJob.createdBy,
       clinicId: exportJob.clinicId,
@@ -706,6 +721,7 @@ export const finalizeFailure = internalMutation({
       finishedAt: now,
       updatedAt: now,
     });
+    await refreshExportJobSearchText(ctx, exportJob._id);
 
     return true;
   },

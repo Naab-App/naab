@@ -25,8 +25,7 @@ const LazyDeleteInvoiceDialog = lazy(() =>
 
 export function SalesPage() {
   const exportDialog = useExportDialog({
-    defaultEntityType: 'invoices',
-    hideEntityTypeSelector: true
+    defaultEntityType: 'invoices'
   });
   const salesTableSection = useSalesTableSection({
     onOpenExportDialog: exportDialog.openDialog

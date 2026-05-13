@@ -8,11 +8,14 @@ import {
   DEFAULT_STARTER_TRIAL_PLAN,
   getCurrentClinicSubscription,
   mergeConsumedTrialPlans,
+  TRIAL_ENDING_NOTIFICATION_DAYS,
   type SubscriptionPlanId,
   type SubscriptionSourceId,
   type SubscriptionStatusId,
   type SubscriptionTransitionKind,
+  toMsFromDays,
 } from "../lib/subscriptions";
+import { notifyClinicOwnerPlanChanged } from "./notifications";
 
 type SubscriptionWriterCtx = Pick<MutationCtx, "db" | "scheduler">;
 
@@ -29,6 +32,7 @@ interface PersistClinicSubscriptionInput {
   gracePeriodEndsAt?: number;
   trialConsumedPlans?: SubscriptionPlanId[];
   deactivatedAt?: number;
+  actorUserId?: Id<"users"> | null;
 }
 
 interface AccountTrialWindow {
@@ -71,6 +75,35 @@ async function scheduleTransition(
   );
 }
 
+async function scheduleTrialEndingReminders(
+  ctx: SubscriptionWriterCtx,
+  input: {
+    subscriptionId: Id<"clinicSubscriptions">;
+    expectedVersion: number;
+    trialEndsAt: number;
+    now: number;
+  },
+) {
+  await Promise.all(
+    TRIAL_ENDING_NOTIFICATION_DAYS.map(async (reminderDays) => {
+      const reminderAt = input.trialEndsAt - toMsFromDays(reminderDays);
+      if (reminderAt < input.now) {
+        return null;
+      }
+
+      return await ctx.scheduler.runAt(
+        reminderAt,
+        internal.subscriptions.sendTrialEndingReminder,
+        {
+          subscriptionId: input.subscriptionId,
+          expectedVersion: input.expectedVersion,
+          reminderDays,
+        },
+      );
+    }),
+  );
+}
+
 export async function persistClinicSubscription(
   ctx: SubscriptionWriterCtx,
   input: PersistClinicSubscriptionInput,
@@ -94,6 +127,9 @@ export async function persistClinicSubscription(
   if (current) {
     await cancelScheduledTransition(ctx, current.scheduledTransitionId);
   }
+
+  const shouldNotifyPlanChanged =
+    current !== null && current.plan !== input.plan;
 
   const basePatch = {
     plan: input.plan,
@@ -127,20 +163,42 @@ export async function persistClinicSubscription(
     });
   }
 
-  if (!transitionKind || nextTransitionAt === undefined) {
-    return subscriptionId;
+  if (transitionKind && nextTransitionAt !== undefined) {
+    const scheduledTransitionId = await scheduleTransition(ctx, {
+      subscriptionId,
+      expectedVersion: version,
+      transitionAt: nextTransitionAt,
+      transitionKind,
+    });
+
+    await ctx.db.patch(subscriptionId, {
+      scheduledTransitionId: scheduledTransitionId as string,
+    });
   }
 
-  const scheduledTransitionId = await scheduleTransition(ctx, {
-    subscriptionId,
-    expectedVersion: version,
-    transitionAt: nextTransitionAt,
-    transitionKind,
-  });
+  if (input.status === "trialing" && input.trialEndsAt !== undefined) {
+    await scheduleTrialEndingReminders(ctx, {
+      subscriptionId,
+      expectedVersion: version,
+      trialEndsAt: input.trialEndsAt,
+      now,
+    });
+  }
 
-  await ctx.db.patch(subscriptionId, {
-    scheduledTransitionId: scheduledTransitionId as string,
-  });
+  if (shouldNotifyPlanChanged && current) {
+    const clinic = await ctx.db.get(input.clinicId);
+    if (clinic) {
+      await notifyClinicOwnerPlanChanged(ctx, {
+        clinicId: input.clinicId,
+        clinicName: clinic.name,
+        ownerUserId: clinic.ownerId,
+        actorUserId: input.actorUserId ?? null,
+        subscriptionId,
+        previousPlan: current.plan as SubscriptionPlanId,
+        nextPlan: input.plan,
+      });
+    }
+  }
 
   return subscriptionId;
 }
@@ -258,6 +316,7 @@ async function persistClinicTrialFromAccountTrial(
       "system_trial" | "owner_trial" | "admin"
     >;
     accountTrial: AccountTrialWindow;
+    actorUserId?: Id<"users"> | null;
   },
 ) {
   const current = await getCurrentClinicSubscription(ctx, input.clinicId);
@@ -273,6 +332,7 @@ async function persistClinicTrialFromAccountTrial(
       current?.trialConsumedPlans as SubscriptionPlanId[] | undefined,
       input.plan,
     ),
+    actorUserId: input.actorUserId,
   });
 }
 
@@ -287,6 +347,7 @@ export async function grantClinicPlanTrial(
       "system_trial" | "owner_trial" | "admin"
     >;
     allowReuse?: boolean;
+    actorUserId?: Id<"users"> | null;
   },
 ) {
   const accountTrial = await resolveAccountTrialForGrant(ctx, input);
@@ -299,6 +360,7 @@ export async function grantClinicPlanTrial(
     plan: input.plan,
     source: input.source,
     accountTrial,
+    actorUserId: input.actorUserId,
   });
 }
 
@@ -312,6 +374,7 @@ export async function grantClinicPlanTrialIfAvailable(
       SubscriptionSourceId,
       "system_trial" | "owner_trial" | "admin"
     >;
+    actorUserId?: Id<"users"> | null;
   },
 ) {
   const accountTrial = await resolveAccountTrialForGrant(ctx, input);
@@ -324,6 +387,7 @@ export async function grantClinicPlanTrialIfAvailable(
     plan: input.plan,
     source: input.source,
     accountTrial,
+    actorUserId: input.actorUserId,
   });
 }
 
@@ -337,6 +401,7 @@ export async function activateClinicPlan(
     cancelAtPeriodEnd?: boolean;
     stripeSubscriptionId?: string;
     status?: Extract<SubscriptionStatusId, "active" | "past_due" | "canceled">;
+    actorUserId?: Id<"users"> | null;
   },
 ) {
   return await persistClinicSubscription(ctx, {
@@ -347,6 +412,7 @@ export async function activateClinicPlan(
     periodEndsAt: input.periodEndsAt,
     cancelAtPeriodEnd: input.cancelAtPeriodEnd,
     stripeSubscriptionId: input.stripeSubscriptionId,
+    actorUserId: input.actorUserId,
   });
 }
 
@@ -380,6 +446,7 @@ export async function changeClinicSubscriptionPlan(
     clinicId: Id<"clinics">;
     accountUserId: Id<"users">;
     plan: SubscriptionPlanId;
+    actorUserId?: Id<"users"> | null;
   },
 ) {
   const now = Date.now();
@@ -404,6 +471,7 @@ export async function changeClinicSubscriptionPlan(
       accountUserId: input.accountUserId,
       plan: input.plan,
       source: "owner_trial",
+      actorUserId: input.actorUserId,
     });
 
     if (trialSubscriptionId) {
@@ -418,6 +486,7 @@ export async function changeClinicSubscriptionPlan(
     periodEndsAt: resolvePlanPeriodEnd(current, now),
     cancelAtPeriodEnd: false,
     status: "active",
+    actorUserId: input.actorUserId,
   });
 }
 

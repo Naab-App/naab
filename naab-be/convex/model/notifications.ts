@@ -2,9 +2,9 @@ import { v, type Value } from 'convex/values';
 import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
 import { SYSTEM_ROLES } from '../lib/rbac/constants';
+import type { SubscriptionPlanId } from '../lib/subscriptions';
 
 export const notificationContextIdValidator = v.union(v.string(), v.null());
-
 
 export const notificationCreateFields = {
   clinicId: v.union(v.id('clinics'), v.null()),
@@ -16,7 +16,6 @@ export const notificationCreateFields = {
   entityType: v.union(v.string(), v.null()),
   entityId: notificationContextIdValidator
 } as const;
-
 
 export type NotificationMetadata = Record<string, Value>;
 
@@ -104,8 +103,111 @@ export async function createNotificationsForUsers(
   );
 }
 
-export const FIVE_MINUTES_MS = 5 * 60 * 1000;
+function subscriptionPlanDisplayName(plan: SubscriptionPlanId): string {
+  return plan.charAt(0) + plan.slice(1).toLowerCase();
+}
 
+async function findNotificationByGroupKey(
+  ctx: NotificationReaderCtx,
+  userId: Id<'users'>,
+  groupKey: string
+): Promise<Doc<'notifications'> | null> {
+  return await ctx.db
+    .query('notifications')
+    .withIndex('by_user_and_group_key_and_updated_at', (q) =>
+      q.eq('userId', userId).eq('groupKey', groupKey)
+    )
+    .first();
+}
+
+export type TrialEndingNotificationInput = {
+  clinicId: Id<'clinics'>;
+  clinicName: string;
+  ownerUserId: Id<'users'>;
+  subscriptionId: Id<'clinicSubscriptions'>;
+  plan: SubscriptionPlanId;
+  trialEndsAt: number;
+  daysRemaining: number;
+};
+
+export async function notifyClinicOwnerTrialEnding(
+  ctx: NotificationWriterCtx,
+  input: TrialEndingNotificationInput
+): Promise<Id<'notifications'> | null> {
+  const groupKey = `trial_ending:${input.clinicId}:${input.trialEndsAt}:${input.daysRemaining}`;
+  const existing = await findNotificationByGroupKey(
+    ctx,
+    input.ownerUserId,
+    groupKey
+  );
+
+  if (existing) {
+    return existing._id;
+  }
+
+  const dayLabel =
+    input.daysRemaining === 1 ? '1 day' : `${input.daysRemaining} days`;
+
+  return await createNotification(ctx, {
+    userId: input.ownerUserId,
+    clinicId: input.clinicId,
+    actorUserId: null,
+    type: 'trial_ending',
+    title: `${input.clinicName} trial ends in ${dayLabel}`,
+    body: 'Choose a plan to keep using Naab after the trial ends.',
+    actionUrl: '/settings?tab=billing',
+    entityType: 'subscription',
+    entityId: input.subscriptionId as string,
+    groupKey,
+    metadata: {
+      clinicId: input.clinicId as string,
+      clinicName: input.clinicName,
+      subscriptionId: input.subscriptionId as string,
+      plan: input.plan,
+      trialEndsAt: input.trialEndsAt,
+      daysRemaining: input.daysRemaining
+    }
+  });
+}
+
+export type PlanChangedNotificationInput = {
+  clinicId: Id<'clinics'>;
+  clinicName: string;
+  ownerUserId: Id<'users'>;
+  actorUserId: Id<'users'> | null;
+  subscriptionId: Id<'clinicSubscriptions'>;
+  previousPlan: SubscriptionPlanId;
+  nextPlan: SubscriptionPlanId;
+};
+
+export async function notifyClinicOwnerPlanChanged(
+  ctx: NotificationWriterCtx,
+  input: PlanChangedNotificationInput
+): Promise<Id<'notifications'> | null> {
+  const previousPlan = subscriptionPlanDisplayName(input.previousPlan);
+  const nextPlan = subscriptionPlanDisplayName(input.nextPlan);
+
+  return await createNotification(ctx, {
+    userId: input.ownerUserId,
+    clinicId: input.clinicId,
+    actorUserId: input.actorUserId,
+    type: 'plan_changed',
+    title: `Plan changed for ${input.clinicName}`,
+    body: `Your clinic plan changed from ${previousPlan} to ${nextPlan}.`,
+    actionUrl: null,
+    entityType: 'subscription',
+    entityId: input.subscriptionId as string,
+    metadata: {
+      clinicId: input.clinicId as string,
+      clinicName: input.clinicName,
+      subscriptionId: input.subscriptionId as string,
+      previousPlan: input.previousPlan,
+      nextPlan: input.nextPlan
+    }
+  });
+}
+
+export const FIVE_MINUTES_MS = 5 * 60 * 1000;
 
 async function findLiveGroupedNotification(
   ctx: NotificationReaderCtx,
@@ -139,7 +241,6 @@ export type VisitShiftInput = {
   previousScheduledAt: number | null;
   nextScheduledAt: number | null;
 };
-
 
 export function buildShiftGroupKey(userId: Id<'users'>): string {
   return `visit_shift:${userId}`;
@@ -339,13 +440,11 @@ export async function notifyPaymentReceived(
   ctx: NotificationWriterCtx,
   input: PaymentNotifyInput
 ): Promise<Id<'notifications'> | null> {
-  if (input.commissionRate <= 0) {
-    return null;
-  }
   if (input.actorUserId !== null && input.actorUserId === input.userId) {
     return null;
   }
 
+  const actionUrl = `/sales?highlightId=${input.invoiceId as string}&paymentId=${input.paymentId as string}`;
   const cut =
     Math.round(((input.amount * input.commissionRate) / 100) * 100) / 100;
 
@@ -354,9 +453,9 @@ export async function notifyPaymentReceived(
     clinicId: input.clinicId,
     actorUserId: input.actorUserId,
     type: 'payment_received',
-    title: `Payment received for ${input.patientName}`,
+    title: `Invoice paid for ${input.patientName}`,
     body: null,
-    actionUrl: `/patients/${input.patientId}`,
+    actionUrl,
     entityType: 'payment',
     entityId: input.paymentId as string,
     metadata: {
@@ -364,6 +463,9 @@ export async function notifyPaymentReceived(
       invoiceId: input.invoiceId as string,
       patientId: input.patientId as string,
       patientName: input.patientName,
+      recordedByUserId: input.actorUserId
+        ? (input.actorUserId as string)
+        : null,
       amount: input.amount,
       commissionRate: input.commissionRate,
       yourCut: cut,

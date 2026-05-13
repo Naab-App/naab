@@ -164,6 +164,7 @@ export interface BigCalendarProps {
   countLabel?: string;
   patientsCount?: number;
   highlightedEventIds?: ReadonlySet<CalendarEvent['id']>;
+  scrollToCurrentTimeKey?: string | number;
 }
 
 export interface BigCalendarPropsHook {

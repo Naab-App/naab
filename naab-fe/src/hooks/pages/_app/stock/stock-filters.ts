@@ -2,10 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import {
-  getPreferredBranchIdForStockActions,
-  useDefaultBranchScope
-} from '@/hooks/common/default-branch';
+import { useDefaultBranchScope } from '@/hooks/common/default-branch';
 import {
   ALL_BRANCH_STOCK_SCOPE_VALUE,
   useStockBranchScopeStore
@@ -43,13 +40,7 @@ export function useStockFilters() {
     return branchScopeForSelect;
   }, [branchScopeForSelect]);
 
-  const restockTargetBranchId = useMemo(() => {
-    if (branchScopeForSelect === ALL_BRANCH_STOCK_SCOPE_VALUE) {
-      return getPreferredBranchIdForStockActions(branches) ?? '';
-    }
-
-    return branchScopeForSelect;
-  }, [branchScopeForSelect, branches]);
+  const restockTargetBranchId = branchScopeForSelect;
 
   useEffect(() => {
     if (!branchId && branches.length > 0) {

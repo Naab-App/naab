@@ -1,5 +1,19 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { isConvexQueryKeyForFunctionName } from '@/lib/convex/cache-updates';
+import {
+  type OptimisticCacheRollback,
+  createOptimisticCacheRollback,
+  getConvexQueryArgs,
+  getListLimit,
+  getRecordId,
+  isConvexQueryKey,
+  isConvexQueryKeyForFunctionName,
+  isFirstPageArgs,
+  isRecord,
+  normalizeOptionalText,
+  setQueryDataWithOptionalOptimisticRollback,
+  textIncludes,
+  updatePaginatedMetaTotal
+} from '@/lib/convex/cache-updates';
 import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
 import type {
   BranchCollectionResponse,
@@ -17,68 +31,9 @@ import { getFunctionName } from 'convex/server';
 const BRANCH_LIST_QUERY_NAME = getFunctionName(convexApi.branches.listPage);
 const BRANCH_COLLECTION_QUERY_NAME = getFunctionName(convexApi.branches.list);
 
-interface BranchCacheRollback {
-  queryKey: QueryKey;
-  previous: unknown;
-  optimistic: unknown;
-}
-
 export interface OptimisticBranchUpdateSnapshot {
   optimisticBranch: BranchResponse | null;
   rollback: () => void;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function getQueryKeyArgs(queryKey: QueryKey): Record<string, unknown> | null {
-  const args = queryKey[2];
-
-  return isRecord(args) ? args : null;
-}
-
-function createRollback(
-  queryClient: QueryClient,
-  rollbacks: BranchCacheRollback[]
-): () => void {
-  return () => {
-    for (const rollback of rollbacks.reverse()) {
-      if (queryClient.getQueryData(rollback.queryKey) !== rollback.optimistic) {
-        continue;
-      }
-
-      queryClient.setQueryData(rollback.queryKey, rollback.previous);
-    }
-  };
-}
-
-function setQueryDataWithRollback<TData>(
-  queryClient: QueryClient,
-  rollbacks: BranchCacheRollback[],
-  queryKey: QueryKey,
-  updater: (previous: TData | undefined) => TData | undefined
-): void {
-  const previous = queryClient.getQueryData<TData>(queryKey);
-  const optimistic = updater(previous);
-  if (optimistic === previous) {
-    return;
-  }
-
-  rollbacks.push({ queryKey, previous, optimistic });
-  queryClient.setQueryData(queryKey, optimistic);
-}
-
-function normalizeOptionalText(
-  value: string | null | undefined
-): string | null {
-  if (value === undefined || value === null) {
-    return null;
-  }
-
-  const trimmed = value.trim();
-
-  return trimmed.length > 0 ? trimmed : null;
 }
 
 function applyBranchUpdate(
@@ -175,13 +130,6 @@ function getCachedBranch(
   return null;
 }
 
-function textIncludes(
-  value: string | null | undefined,
-  search: string
-): boolean {
-  return (value ?? '').toLowerCase().includes(search);
-}
-
 function matchesBranchSearch(
   branch: BranchListItem,
   search: string | undefined
@@ -275,47 +223,6 @@ function sortBranchListData(
   });
 }
 
-function getPositiveNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
-    ? value
-    : null;
-}
-
-function updateBranchListMetaTotal(
-  meta: BranchListResponse['meta'],
-  delta: number
-): BranchListResponse['meta'] {
-  const total = Math.max(0, meta.total + delta);
-  const page = getPositiveNumber(meta.page) ?? 1;
-  const limit = getPositiveNumber(meta.limit) ?? Math.max(total, 1);
-  const totalPages = Math.max(Math.ceil(total / limit), 1);
-
-  return {
-    ...meta,
-    total,
-    page,
-    limit,
-    totalPages,
-    hasNextPage: page < totalPages,
-    hasPrevPage: page > 1
-  };
-}
-
-function getBranchListLimit(
-  args: GetBranchesQueryParams,
-  previous: BranchListResponse
-): number {
-  if (typeof args.limit === 'number' && args.limit > 0) {
-    return args.limit;
-  }
-
-  return getPositiveNumber(previous.meta.limit) ?? previous.data.length;
-}
-
-function isFirstPage(args: GetBranchesQueryParams): boolean {
-  return (args.page ?? 1) <= 1;
-}
-
 function upsertBranchInList(
   previous: BranchListResponse | undefined,
   branch: BranchResponse,
@@ -340,14 +247,14 @@ function upsertBranchInList(
       : {
           ...previous,
           data: previous.data.filter((item) => item.id !== branch.id),
-          meta: updateBranchListMetaTotal(previous.meta, -1)
+          meta: updatePaginatedMetaTotal(previous.meta, -1)
         };
   }
 
-  if (existingIndex === -1 && !isFirstPage(args)) {
+  if (existingIndex === -1 && !isFirstPageArgs(args)) {
     return {
       ...previous,
-      meta: updateBranchListMetaTotal(previous.meta, 1)
+      meta: updatePaginatedMetaTotal(previous.meta, 1)
     };
   }
 
@@ -357,7 +264,7 @@ function upsertBranchInList(
       : previous.data.map((item) => (item.id === branch.id ? branch : item));
   const sortedData = sortBranchListData(data, args).slice(
     0,
-    getBranchListLimit(args, previous)
+    getListLimit(args, previous.meta, previous.data.length)
   );
 
   return {
@@ -365,7 +272,7 @@ function upsertBranchInList(
     data: sortedData,
     meta:
       existingIndex === -1
-        ? updateBranchListMetaTotal(previous.meta, 1)
+        ? updatePaginatedMetaTotal(previous.meta, 1)
         : previous.meta
   };
 }
@@ -409,18 +316,6 @@ function upsertBranchInCollection(
       : previous.map((item) => (item.id === branch.id ? branch : item));
 
   return sortBranchCollection(data);
-}
-
-function getRecordId(value: Record<string, unknown>): string | null {
-  if (typeof value.id === 'string') {
-    return value.id;
-  }
-
-  if (typeof value._id === 'string') {
-    return value._id;
-  }
-
-  return null;
 }
 
 function setRecordValue(
@@ -529,11 +424,11 @@ function syncBranchInCachedValue(
 function syncBranchAcrossConvexQueries(
   queryClient: QueryClient,
   branch: BranchResponse,
-  rollbacks?: BranchCacheRollback[]
+  rollbacks?: OptimisticCacheRollback[]
 ): void {
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
-      query.queryKey[0] === 'convexQuery' &&
+      isConvexQueryKey(query.queryKey) &&
       !isConvexQueryKeyForFunctionName(
         query.queryKey,
         BRANCH_LIST_QUERY_NAME
@@ -548,18 +443,19 @@ function syncBranchAcrossConvexQueries(
     const updater = (previous: unknown) =>
       syncBranchInCachedValue(previous, branch);
 
-    if (rollbacks) {
-      setQueryDataWithRollback(queryClient, rollbacks, query.queryKey, updater);
-    } else {
-      queryClient.setQueryData(query.queryKey, updater);
-    }
+    setQueryDataWithOptionalOptimisticRollback(
+      queryClient,
+      query.queryKey,
+      updater,
+      rollbacks
+    );
   }
 }
 
 function syncBranchLists(
   queryClient: QueryClient,
   branch: BranchResponse,
-  rollbacks?: BranchCacheRollback[]
+  rollbacks?: OptimisticCacheRollback[]
 ): void {
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
@@ -567,7 +463,7 @@ function syncBranchLists(
   });
 
   for (const query of queries) {
-    const args = getQueryKeyArgs(query.queryKey);
+    const args = getConvexQueryArgs(query.queryKey);
     if (!args) {
       continue;
     }
@@ -575,18 +471,19 @@ function syncBranchLists(
     const updater = (previous: BranchListResponse | undefined) =>
       upsertBranchInList(previous, branch, args as GetBranchesQueryParams);
 
-    if (rollbacks) {
-      setQueryDataWithRollback(queryClient, rollbacks, query.queryKey, updater);
-    } else {
-      queryClient.setQueryData(query.queryKey, updater);
-    }
+    setQueryDataWithOptionalOptimisticRollback(
+      queryClient,
+      query.queryKey,
+      updater,
+      rollbacks
+    );
   }
 }
 
 function syncBranchCollections(
   queryClient: QueryClient,
   branch: BranchResponse,
-  rollbacks?: BranchCacheRollback[]
+  rollbacks?: OptimisticCacheRollback[]
 ): void {
   const queries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
@@ -597,7 +494,7 @@ function syncBranchCollections(
   });
 
   for (const query of queries) {
-    const args = getQueryKeyArgs(query.queryKey);
+    const args = getConvexQueryArgs(query.queryKey);
     if (!args) {
       continue;
     }
@@ -609,11 +506,12 @@ function syncBranchCollections(
         args as GetBranchCollectionQueryParams
       );
 
-    if (rollbacks) {
-      setQueryDataWithRollback(queryClient, rollbacks, query.queryKey, updater);
-    } else {
-      queryClient.setQueryData(query.queryKey, updater);
-    }
+    setQueryDataWithOptionalOptimisticRollback(
+      queryClient,
+      query.queryKey,
+      updater,
+      rollbacks
+    );
   }
 }
 
@@ -668,14 +566,14 @@ export function applyOptimisticBranchUpdate(
   }
 
   const optimisticBranch = applyBranchUpdate(cachedBranch, body);
-  const rollbacks: BranchCacheRollback[] = [];
+  const rollbacks: OptimisticCacheRollback[] = [];
   const detailQueryKey = getBranchDetailQueryKey(branchId);
   if (detailQueryKey) {
-    setQueryDataWithRollback<BranchResponse>(
+    setQueryDataWithOptionalOptimisticRollback<BranchResponse>(
       queryClient,
-      rollbacks,
       detailQueryKey,
-      () => optimisticBranch
+      () => optimisticBranch,
+      rollbacks
     );
   }
 
@@ -687,7 +585,7 @@ export function applyOptimisticBranchUpdate(
     optimisticBranch,
     rollback:
       rollbacks.length > 0
-        ? createRollback(queryClient, rollbacks)
+        ? createOptimisticCacheRollback(queryClient, rollbacks)
         : () => undefined
   };
 }

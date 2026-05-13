@@ -78,10 +78,18 @@ export function useInvoicePaymentsExpansionRow(
   const { t } = useTranslation();
   const permissions = usePermissions();
   const invoicePermissions = useInvoicePermissions();
-  const payments = props.payments ?? [];
-  const hasFreshPayments = true;
+  const invoiceDetailQuery = invoiceHooks.useGetInvoice(
+    props.invoice?.id ?? '',
+    {
+      enabled: !!props.invoice?.id
+    }
+  );
+  const invoice =
+    (invoiceDetailQuery.data as InvoiceListItem | undefined) ?? props.invoice;
+  const payments = invoice?.payments ?? props.payments ?? [];
+  const hasFreshPayments = !!invoiceDetailQuery.data || !props.invoice?.id;
   const canRefundPayment = invoicePermissions.canRefundForDentist(
-    props.invoice?.dentistId
+    invoice?.dentistId
   );
 
   const deletePayment = invoiceHooks.useDeleteInvoicePayment();
@@ -181,10 +189,10 @@ export function useInvoicePaymentsExpansionRow(
     if (isNaN(parsedAmount) || parsedAmount <= 0) return;
 
     if (
-      props.invoice &&
+      invoice &&
       pendingUpdateAmount &&
       paymentEditWouldOverpayInvoice(
-        props.invoice,
+        invoice,
         pendingUpdateAmount.currentAmount,
         parsedAmount
       )
@@ -243,7 +251,7 @@ export function useInvoicePaymentsExpansionRow(
 
   const handlePreviewReceipt = useCallback(
     async (paymentId: string) => {
-      if (!props.invoice) return;
+      if (!invoice) return;
 
       const payment = payments.find((p: InvoicePayment) => p.id === paymentId);
       if (payment && !isPrintableInvoicePayment(payment)) {
@@ -251,19 +259,19 @@ export function useInvoicePaymentsExpansionRow(
       }
       try {
         await previewPaymentReceipt({
-          invoice: props.invoice,
+          invoice,
           paymentHint: payment ? { paymentId: payment.id } : { paymentId }
         });
       } catch (error) {
         console.error('Failed to preview payment receipt:', error);
       }
     },
-    [props.invoice, payments]
+    [invoice, payments]
   );
 
   const handlePreviewReceiptIntent = useCallback(
     (paymentId: string) => {
-      if (!props.invoice) return;
+      if (!invoice) return;
 
       const payment = payments.find((p: InvoicePayment) => p.id === paymentId);
       if (payment && !isPrintableInvoicePayment(payment)) {
@@ -271,11 +279,11 @@ export function useInvoicePaymentsExpansionRow(
       }
 
       warmPaymentReceiptPreview({
-        invoice: props.invoice,
+        invoice,
         paymentHint: payment ? { paymentId: payment.id } : { paymentId }
       });
     },
-    [props.invoice, payments]
+    [invoice, payments]
   );
 
   return {
@@ -298,6 +306,7 @@ export function useInvoicePaymentsExpansionRow(
     handleConfirmUpdateAmount,
     isUpdateAmountValid,
     handlePreviewReceipt,
-    handlePreviewReceiptIntent
+    handlePreviewReceiptIntent,
+    isLoading: !!props.invoice?.id && invoiceDetailQuery.isPending
   };
 }

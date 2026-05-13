@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -106,8 +106,24 @@ export function useTreatments(props: TreatmentsPropsHook) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedTreatment, setSelectedTreatment] =
     useState<TreatmentRow | null>(null);
+  const treatmentDuplicateContextRef = useRef<{
+    existingTreatments: { id: string; name: string }[];
+    editingTreatmentId: string | null;
+  }>({ existingTreatments: [], editingTreatmentId: null });
 
-  const formSchema = useMemo(() => createTreatmentFormSchema(t), [t]);
+  treatmentDuplicateContextRef.current = {
+    existingTreatments: data.map((treatment) => ({
+      id: treatment.id,
+      name: treatment.name
+    })),
+    editingTreatmentId: selectedTreatment?.id ?? null
+  };
+
+  const formSchema = useMemo(
+    () =>
+      createTreatmentFormSchema(t, () => treatmentDuplicateContextRef.current),
+    [t]
+  );
 
   const form = useForm<TreatmentFormInputSchema, unknown, TreatmentFormSchema>({
     defaultValues: getTreatmentCreateFormDefaults(),

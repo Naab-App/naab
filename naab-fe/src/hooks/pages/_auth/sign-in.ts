@@ -12,6 +12,10 @@ import {
   warmSelectClinicRouteData
 } from '@/lib/routing/app-shell-data-warmers';
 import {
+  runAfterCurrentRouteWarmupPriority,
+  startCurrentRouteWarmup
+} from '@/lib/routing/current-route-warmup-priority';
+import {
   type SignInFormSchema,
   createSignInFormSchema
 } from '@/schemas/pages/_auth/sign-in';
@@ -65,9 +69,13 @@ async function warmSetupEntryRoute(
     return;
   }
 
-  await Promise.all([
-    warmAppShellData(queryClient),
+  const routeWarmup = startCurrentRouteWarmup(() =>
     warmRouteDataForPath(queryClient, target, {})
+  );
+
+  await Promise.all([
+    routeWarmup,
+    runAfterCurrentRouteWarmupPriority(() => warmAppShellData(queryClient))
   ]).catch(() => undefined);
 }
 

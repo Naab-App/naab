@@ -38,6 +38,8 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
             variant="outline"
             className="flex-1 text-base"
             size="xl"
+            onFocus={props.paymentDialog.handlePrintReceiptIntent}
+            onMouseEnter={props.paymentDialog.handlePrintReceiptIntent}
             onClick={paymentSuccessStep.handlePrintReceipt}
           >
             {paymentSuccessStep.isPrinting ? (

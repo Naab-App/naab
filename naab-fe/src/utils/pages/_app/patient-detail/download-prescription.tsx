@@ -1,11 +1,11 @@
 import type { DownloadPrescriptionOptions } from '@/@types/pages/_app/patient-detail/download-prescription';
-import type { PrescriptionPDFData } from '@/components/pages/_app/patient-detail/prescription-pdf';
 import {
+  type Locale,
   ensureLocaleLoaded,
   i18n,
-  resolveLocale,
-  type Locale
+  resolveLocale
 } from '@/integrations/i18n/config';
+import type { PrescriptionPDFData } from '@/components/pages/_app/patient-detail/prescription-pdf';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import {
@@ -33,11 +33,17 @@ function loadPrescriptionPdfModules(): Promise<PrescriptionPdfModules> {
   prescriptionPdfModulesPromise ??= Promise.all([
     import('@react-pdf/renderer'),
     import('@/components/pages/_app/patient-detail/prescription-pdf')
-  ]).then(([rendererModule, prescriptionModule]) => ({
-    pdf: rendererModule.pdf,
-    PrescriptionPDF: prescriptionModule.PrescriptionPDF,
-    registerPrescriptionFonts: prescriptionModule.registerPrescriptionFonts
-  }));
+  ])
+    .then(([rendererModule, prescriptionModule]) => ({
+      pdf: rendererModule.pdf,
+      PrescriptionPDF: prescriptionModule.PrescriptionPDF,
+      registerPrescriptionFonts: prescriptionModule.registerPrescriptionFonts
+    }))
+    .catch((error) => {
+      prescriptionPdfModulesPromise = null;
+
+      throw error;
+    });
 
   return prescriptionPdfModulesPromise;
 }
@@ -217,4 +223,13 @@ export function warmPrescriptionPreview(
 ): void {
   warmPdfPreviewBaseResources();
   void getPrescriptionPdfBlob(options).catch(() => undefined);
+}
+
+export function warmPrescriptionPreviewResources(): void {
+  warmPdfPreviewBaseResources();
+  void loadPrescriptionPdfModules()
+    .then(({ registerPrescriptionFonts }) => {
+      registerPrescriptionFonts();
+    })
+    .catch(() => undefined);
 }

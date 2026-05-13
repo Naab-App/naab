@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 const VALUE_CONTROL_WIDTH_CLASS = 'flex-1 min-w-36';
@@ -41,7 +41,7 @@ function EnumSingleSelectValue(props: EnumSingleSelectValueProps) {
   const resolvedOption =
     props.options.find((option) => option.value === String(props.value)) ??
     props.options[0];
-  const shouldAutoFocus = !!props.isFirstValueFocusTarget && canAutoFocus();
+  const shouldAutoFocus = resolveAutoFocus(!!props.isFirstValueFocusTarget);
 
   useLayoutEffect(() => {
     if (resolvedOption.value !== String(props.value)) {
@@ -82,7 +82,7 @@ export function ValueInput(props: ValueInputProps) {
   const { t } = useTranslation();
   const isMultiSelect =
     props.operator === 'isAnyOf' || props.operator === 'isNoneOf';
-  const shouldAutoFocus = !!props.isFirstValueFocusTarget && canAutoFocus();
+  const shouldAutoFocus = resolveAutoFocus(!!props.isFirstValueFocusTarget);
   const firstValueMark = shouldAutoFocus
     ? ({ 'data-advanced-filter-first-value': '' } as const)
     : {};

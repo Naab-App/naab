@@ -11,8 +11,9 @@ import { AppError, ERROR_CODES } from './lib/errors';
 import { buildMeta, clampLimit, clampPage, isDefined } from './lib/listing';
 import { PERMISSIONS, SYSTEM_ROLES } from './lib/rbac/constants';
 import { sortOrderValidator } from './lib/validators';
-import { now } from './model/clinical/common';
 import { findDentistByMember } from './model/authz/dentist';
+import { hasAllPermissions, hasPermission } from './model/authz/permissions';
+import { now } from './model/clinical/common';
 import { insertDefaultDentistForMember } from './model/dentistProfile';
 import {
   getMemberStatus,
@@ -24,6 +25,7 @@ import { formatUserDisplayName } from './model/users';
 
 type DentistCtx = ClinicQueryCtx | ClinicMutationCtx;
 type DentistDoc = Doc<'dentists'>;
+type DentistSummaryScope = 'all' | 'own';
 
 interface DentistLoadOptions {
   includeArchived?: boolean;
@@ -139,6 +141,31 @@ async function listLiveDentists(ctx: DentistCtx) {
   );
 
   return dentists.filter(isDefined);
+}
+
+function resolveDentistSummaryScope(ctx: DentistCtx): DentistSummaryScope {
+  if (
+    hasPermission(ctx.permissions, PERMISSIONS.DENTISTS_READ) ||
+    hasPermission(ctx.permissions, PERMISSIONS.STAFF_READ) ||
+    hasAllPermissions(ctx.permissions, [
+      PERMISSIONS.OTHER_VISITS_READ,
+      PERMISSIONS.OTHER_TREATMENT_PLANS_READ
+    ])
+  ) {
+    return 'all';
+  }
+
+  if (
+    ctx.dentistId !== null &&
+    hasAllPermissions(ctx.permissions, [
+      PERMISSIONS.MY_VISITS_READ,
+      PERMISSIONS.MY_TREATMENT_PLANS_READ
+    ])
+  ) {
+    return 'own';
+  }
+
+  throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
 }
 
 async function buildArchivedDentistDto(
@@ -291,12 +318,17 @@ export const summary = clinicQuery({
     mustInclude: v.optional(v.id('dentists'))
   },
   handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.DENTISTS_READ);
+    const scope = resolveDentistSummaryScope(ctx);
 
     const page = clampPage(args.page);
     const limit = clampLimit(args.limit, 20);
+    const liveDentists = await listLiveDentists(ctx);
+    const scopedDentists =
+      scope === 'own'
+        ? liveDentists.filter((dentist) => dentist._id === ctx.dentistId)
+        : liveDentists;
     const dentists = await Promise.all(
-      (await listLiveDentists(ctx)).map((dentist) => buildDentistSummaryDto(ctx, dentist))
+      scopedDentists.map((dentist) => buildDentistSummaryDto(ctx, dentist))
     );
 
     const needle = args.search?.trim().toLowerCase() ?? '';
@@ -312,7 +344,9 @@ export const summary = clinicQuery({
     if (args.mustInclude) {
       const mustInclude =
         dentists.find((dentist) => dentist.id === args.mustInclude) ??
-        (await buildArchivedDentistSummaryDto(ctx, args.mustInclude));
+        (scope === 'all'
+          ? await buildArchivedDentistSummaryDto(ctx, args.mustInclude)
+          : null);
       if (mustInclude && !filtered.some((dentist) => dentist.id === mustInclude.id)) {
         filtered = [mustInclude, ...filtered];
       }

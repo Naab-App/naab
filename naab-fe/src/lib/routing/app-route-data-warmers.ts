@@ -431,7 +431,7 @@ export function warmReservationsRouteData(
     createPrefetchTask(queryClient, visitQueries.list(range)),
     createPrefetchTask(
       queryClient,
-      dentistQueries.list({
+      dentistQueries.summary({
         page: 1,
         limit: 200,
         ...(search.dentistId ? { mustInclude: search.dentistId } : {})
@@ -707,7 +707,10 @@ export function warmPatientDetailRouteData(
       () => undefined
     );
     const tasks: PrefetchTask[] = [
-      createPrefetchTask(queryClient, patientQueries.detail(patientId, true))
+      createPrefetchTask(queryClient, clinicQueries.active()),
+      createPrefetchTask(queryClient, patientQueries.detail(patientId, true)),
+      createPrefetchTask(queryClient, allergyQueries.patient({ patientId })),
+      createPrefetchTask(queryClient, visitQueries.punctuality(patientId, true))
     ];
 
     if (hasPermission(permissionData, PERMISSIONS.UPLOADS_READ)) {
@@ -721,6 +724,16 @@ export function warmPatientDetailRouteData(
 
     await prefetchRouteQueries(tasks);
   })();
+}
+
+export function warmFamilyDetailRouteData(
+  queryClient: QueryClient,
+  familyId: string
+): Promise<void> {
+  return prefetchRouteQueries([
+    createPrefetchTask(queryClient, clinicQueries.active()),
+    createPrefetchTask(queryClient, familyQueries.detail(familyId, true))
+  ]);
 }
 
 export function warmStaffMemberDetailRouteData(
@@ -837,6 +850,13 @@ export async function warmRouteDataForPath(
   const patientDetailMatch = path.match(/^\/patients\/([^/]+)$/);
   if (patientDetailMatch?.[1]) {
     await warmPatientDetailRouteData(queryClient, patientDetailMatch[1]);
+
+    return;
+  }
+
+  const familyDetailMatch = path.match(/^\/families\/([^/]+)$/);
+  if (familyDetailMatch?.[1]) {
+    await warmFamilyDetailRouteData(queryClient, familyDetailMatch[1]);
 
     return;
   }

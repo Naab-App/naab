@@ -26,9 +26,11 @@ import {
   getPrescriptionDialogPermission,
   getPrescriptionEditPermission
 } from '@/hooks/pages/_app/patient-detail/prescription-permissions';
+import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 import {
   downloadPrescription as previewPrescription,
-  warmPrescriptionPreview
+  warmPrescriptionPreview,
+  warmPrescriptionPreviewResources
 } from '@/utils/pages/_app/patient-detail/download-prescription';
 
 interface PrescriptionsTablePropsHook extends Pick<
@@ -68,6 +70,11 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
   const hasDialogPermission = isEditDialog
     ? canEditPrescriptions
     : canCreatePrescriptions;
+
+  useEffect(
+    () => scheduleAfterFirstPaint(warmPrescriptionPreviewResources),
+    []
+  );
 
   const deleteMutation = prescriptionsHooks.useDeletePrescription({
     onSuccess: () => {

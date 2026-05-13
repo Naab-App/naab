@@ -9,6 +9,11 @@ import { convexClient } from '@/lib/convex/client';
 import { clinicFunctions } from '@/lib/convex/client-functions';
 import { redirect } from '@tanstack/react-router';
 import { type Route, getRouteType } from '@/constants/core/route-config';
+import {
+  clearPersistedActiveOrganization,
+  readPersistedActiveOrganizationId,
+  writePersistedActiveOrganizationId
+} from '@/utils/core/active-organization-storage';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
 
 export type { SessionProperties } from '@/@types/core/utils/route-guards';
@@ -16,121 +21,6 @@ export type { SessionProperties } from '@/@types/core/utils/route-guards';
 type ConvexAuthSession = Awaited<
   ReturnType<typeof fetchFreshConvexAuthSession>
 >;
-
-const OFFLINE_ACTIVE_ORGANIZATION_STORAGE_KEY =
-  'naab:offline-active-organization:v1';
-const OFFLINE_ACTIVE_ORGANIZATION_VERSION = 1;
-const OFFLINE_ACTIVE_ORGANIZATION_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 7;
-
-interface PersistedActiveOrganization {
-  version: typeof OFFLINE_ACTIVE_ORGANIZATION_VERSION;
-  savedAt: number;
-  userId: string | null;
-  activeOrganizationId: string;
-}
-
-function readActiveOrganizationStorage(): string | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-
-  try {
-    return window.localStorage.getItem(OFFLINE_ACTIVE_ORGANIZATION_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function writeActiveOrganizationStorage(value: PersistedActiveOrganization) {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  try {
-    window.localStorage.setItem(
-      OFFLINE_ACTIVE_ORGANIZATION_STORAGE_KEY,
-      JSON.stringify(value)
-    );
-  } catch {
-    void 0;
-  }
-}
-
-function clearActiveOrganizationStorage() {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  try {
-    window.localStorage.removeItem(OFFLINE_ACTIVE_ORGANIZATION_STORAGE_KEY);
-  } catch {
-    void 0;
-  }
-}
-
-function isPersistedActiveOrganization(
-  value: unknown
-): value is PersistedActiveOrganization {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return false;
-  }
-
-  const record = value as Partial<PersistedActiveOrganization>;
-
-  return (
-    record.version === OFFLINE_ACTIVE_ORGANIZATION_VERSION &&
-    typeof record.savedAt === 'number' &&
-    (typeof record.userId === 'string' || record.userId === null) &&
-    typeof record.activeOrganizationId === 'string' &&
-    record.activeOrganizationId.length > 0
-  );
-}
-
-function readPersistedActiveOrganizationId(
-  userId?: string
-): string | undefined {
-  const raw = readActiveOrganizationStorage();
-  if (!raw) {
-    return undefined;
-  }
-
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!isPersistedActiveOrganization(parsed)) {
-      clearActiveOrganizationStorage();
-
-      return undefined;
-    }
-
-    if (Date.now() - parsed.savedAt > OFFLINE_ACTIVE_ORGANIZATION_MAX_AGE_MS) {
-      clearActiveOrganizationStorage();
-
-      return undefined;
-    }
-
-    if (userId && parsed.userId && parsed.userId !== userId) {
-      return undefined;
-    }
-
-    return parsed.activeOrganizationId;
-  } catch {
-    clearActiveOrganizationStorage();
-
-    return undefined;
-  }
-}
-
-function writePersistedActiveOrganizationId(
-  activeOrganizationId: string,
-  userId?: string
-) {
-  writeActiveOrganizationStorage({
-    version: OFFLINE_ACTIVE_ORGANIZATION_VERSION,
-    savedAt: Date.now(),
-    userId: userId ?? null,
-    activeOrganizationId
-  });
-}
 
 function toSessionUser(
   user: {
@@ -194,7 +84,7 @@ async function fetchConvexActiveOrganizationId(
     if (activeOrganizationId) {
       writePersistedActiveOrganizationId(activeOrganizationId, userId);
     } else {
-      clearActiveOrganizationStorage();
+      clearPersistedActiveOrganization();
     }
 
     return activeOrganizationId;

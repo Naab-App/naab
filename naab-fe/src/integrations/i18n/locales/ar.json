@@ -844,6 +844,8 @@
     "rowActions": {
       "viewDetails": "عرض التفاصيل",
       "impersonate": "الدخول كمستخدم",
+      "makeAdmin": "جعله مسؤولاً",
+      "removeAdmin": "إزالة المسؤول",
       "managePlans": "إدارة باقات العيادات",
       "endSubscription": "إنهاء الاشتراك",
       "restoreSubscription": "استعادة الاشتراك",
@@ -852,6 +854,10 @@
     },
     "action": {
       "createUser": "إنشاء مستخدم"
+    },
+    "adminStatus": {
+      "added": "تم منح صلاحية المسؤول",
+      "removed": "تمت إزالة صلاحية المسؤول"
     },
     "createUserDialog": {
       "title": "إنشاء مستخدم",
@@ -931,6 +937,7 @@
   "staffPermissions": {
     "title": "الصلاحيات",
     "searchPlaceholder": "أدخل اسم العضو",
+    "noMembers": "لا يوجد أعضاء فريق هنا.",
     "selectMember": "اختر عضواً من الفريق لإدارة صلاحياته",
     "selectMemberToEdit": "اختر عضواً من القائمة لتعديل صلاحياته",
     "ownerHasAllPermissions": "المالك لديه صلاحيات كاملة ولا يمكن تعديلها.",
@@ -1174,6 +1181,7 @@
     "restockDialog": {
       "title": "تعبئة المخزون",
       "selectBranch": "اختر فرعاً",
+      "allBranchesDescription": "تطبيق على كل الفروع النشطة",
       "products": "المنتجات",
       "addProduct": "إضافة منتج",
       "productName": "اسم المنتج",
@@ -1183,6 +1191,9 @@
       "confirm": "تأكيد التعبئة",
       "cancel": "إلغاء",
       "noProducts": "لا توجد منتجات",
+      "noProductsInSystem": "لا توجد منتجات هنا.",
+      "noProductsToShow": "لا توجد منتجات لعرضها هنا.",
+      "noBranchesToShow": "لا توجد فروع نشطة لعرضها هنا.",
       "emptyStateTitle": "لم يتم اختيار منتجات",
       "searchPlaceholder": "أدخل اسم المنتج",
       "recordExpense": "تسجيل كمصروف",
@@ -1258,6 +1269,8 @@
       "USER_NOT_FOUND": "لا يوجد حساب Naab لهذا البريد. اطلب منه إنشاء حساب أولاً.",
       "INVITATION_NOT_FOUND": "لم يتم العثور على الدعوة.",
       "CLINIC_SLUG_TAKEN": "عنوان العيادة هذا مستخدم بالفعل. يرجى اختيار عنوان مختلف.",
+      "BRANCH_NAME_TAKEN": "يوجد فرع بهذا الاسم بالفعل.",
+      "BRANCH_CODE_TAKEN": "يوجد فرع بهذا الرمز المُولّد بالفعل.",
       "ROLE_NAME_TAKEN": "يوجد دور بهذا الاسم بالفعل.",
       "TREATMENT_NAME_TAKEN": "يوجد علاج بهذا الاسم بالفعل.",
       "ROLE_ASSIGNED_TO_MEMBERS": "لا يمكن حذف هذا الدور لأنه لا يزال مُعيناً لبعض الأعضاء.",
@@ -1437,6 +1450,7 @@
         "nameRequired": "الرجاء إدخال اسم الفرع",
         "nameMin": "يجب أن يكون اسم الفرع حرفين على الأقل",
         "nameMax": "يجب ألا يتجاوز اسم الفرع 100 حرف",
+        "nameDuplicate": "يوجد فرع بهذا الاسم بالفعل",
         "phoneInvalid": "رقم الهاتف غير صالح",
         "addressMax": "يجب ألا يتجاوز العنوان 200 حرف"
       }
@@ -1599,6 +1613,7 @@
       "patientPicker": {
         "searchPlaceholder": "ابحث عن المرضى...",
         "noResults": "لا يوجد مرضى",
+        "noPatientsInSystem": "لا يوجد مرضى هنا.",
         "empty": "لا يوجد مرضى بعد"
       },
       "noPatientsToast": "لا يوجد لديك أي مرضى حاليًا.",
@@ -1626,6 +1641,7 @@
         "fullName": "الاسم الكامل",
         "age": "العمر",
         "gender": "الجنس",
+        "family": "العائلة",
         "phone": "الهاتف",
         "email": "البريد الإلكتروني",
         "address": "العنوان",
@@ -1840,7 +1856,8 @@
       "title": "تعديل الدواء"
     },
     "drugCombobox": {
-      "noResults": "لا يوجد دواء مطابق"
+      "noResults": "لا يوجد دواء مطابق",
+      "noMedicationsInSystem": "لا توجد أدوية هنا."
     }
   },
   "sidebar": {
@@ -2041,10 +2058,10 @@
     },
     "profile": {
       "appUpdate": "تحديث التطبيق",
-      "backendVersion": "إصدار النظام",
-      "backendVersionLoading": "جارٍ قراءة إصدار النظام...",
-      "backendVersionError": "واجهة المستخدم تعمل - فشل طلب إصدار النظام",
-      "backendVersionUnavailable": "واجهة المستخدم تعمل - إصدار النظام غير متاح",
+      "backendVersion": "الإصدارات",
+      "backendVersionLoading": "جارٍ-القراءة",
+      "backendVersionError": "فشل-الطلب",
+      "backendVersionUnavailable": "غير-متاح",
       "fullName": "الاسم الكامل",
       "userId": "معرف المستخدم",
       "email": "البريد الإلكتروني",
@@ -2053,7 +2070,7 @@
       "copy": "نسخ",
       "idCopied": "تم نسخ معرف المستخدم",
       "emailCopied": "تم نسخ البريد الإلكتروني",
-      "backendVersionCopied": "تم نسخ إصدار النظام",
+      "backendVersionCopied": "تم نسخ الإصدارات",
       "changePhoto": "تغيير الصورة",
       "noName": "لم يتم تعيين اسم",
       "roles": {
@@ -2919,8 +2936,8 @@
         "description": "تم إنشاء الفاتورة {{invoiceNumber}} للمريض {{patientName}}"
       },
       "paymentReceived": {
-        "title": "تم استلام دفعة",
-        "description": "تم استلام دفعة بقيمة {{amount}} للمريض {{patientName}}. حصتك هي {{yourCut}}."
+        "title": "تم دفع الفاتورة",
+        "description": "تم دفع فاتورة المريض {{patientName}}."
       },
       "visitAssigned": {
         "title": "تم تعيين زيارة جديدة",
@@ -3042,6 +3059,7 @@
         "nameRequired": "اسم العلاج مطلوب",
         "nameMin": "اسم العلاج يجب أن يكون حرفين على الأقل",
         "nameMax": "اسم العلاج يجب ألا يتجاوز 120 حرفاً",
+        "nameDuplicate": "يوجد علاج بهذا الاسم بالفعل",
         "priceRequired": "السعر مطلوب",
         "priceMin": "السعر لا يمكن أن يكون سالباً",
         "colorRequired": "اللون مطلوب",
@@ -3068,6 +3086,7 @@
   },
   "breadcrumbs": {
     "patient": "المريض",
+    "family": "العائلة",
     "newStock": "صنف مخزون جديد",
     "editStock": "تعديل صنف المخزون",
     "staffMember": "عضو الفريق"
@@ -3162,6 +3181,8 @@
     "showAllVisits": "عرض جميع الزيارات",
     "noVisits": "لا توجد زيارات بعد",
     "noInvoices": "لا توجد فواتير بعد",
+    "noDentistsToShow": "لا يوجد أطباء أسنان لعرضهم هنا.",
+    "noActiveBranchesToShow": "لا توجد فروع نشطة لعرضها هنا.",
     "dropToCreate": "انقر على سن لإضافة علاج",
     "addTreatment": "إضافة علاج",
     "creditToPatientAccountToast": "تم إرسال {{amount}} إلى حساب المريض.",
@@ -3285,6 +3306,55 @@
       "emptyMessage": "لا توجد عائلات بعد",
       "emptyDescription": "قم بإنشاء أول عائلة"
     },
+    "detail": {
+      "back": "العودة إلى العائلات",
+      "headPatient": "مسؤول العائلة: {{name}}",
+      "noHeadPatient": "لم يتم تحديد مسؤول",
+      "stats": {
+        "members": "الأعضاء",
+        "totalInvoiced": "إجمالي الفواتير",
+        "totalPaid": "إجمالي المدفوع",
+        "outstanding": "المتبقي",
+        "upcomingVisits": "الزيارات القادمة"
+      },
+      "tabs": {
+        "all": "جميع الأعضاء",
+        "outstanding": "عليهم مستحقات",
+        "recentVisits": "زيارات هذا الأسبوع"
+      },
+      "columns": {
+        "member": "العضو",
+        "phone": "الهاتف",
+        "totalInvoiced": "إجمالي الفواتير",
+        "totalPaid": "إجمالي المدفوع",
+        "outstanding": "المتبقي",
+        "visits": "الزيارات",
+        "lastVisit": "آخر زيارة"
+      },
+      "action": {
+        "assignMembers": "إضافة أعضاء"
+      },
+      "labels": {
+        "entries_zero": "أعضاء",
+        "entries_one": "عضو",
+        "entries_two": "عضوان",
+        "entries_few": "أعضاء",
+        "entries_many": "عضواً",
+        "entries_other": "عضو",
+        "documents_zero": "{{count}} أعضاء",
+        "documents_one": "{{count}} عضو",
+        "documents_two": "{{count}} عضوان",
+        "documents_few": "{{count}} أعضاء",
+        "documents_many": "{{count}} عضواً",
+        "documents_other": "{{count}} عضو",
+        "emptyMembers": "لا يوجد أعضاء في هذه العائلة بعد",
+        "emptyMembersDescription": "أضف المرضى إلى هذه العائلة من ملف المريض.",
+        "searchMembers": "ابحث عن أعضاء العائلة"
+      },
+      "toast": {
+        "memberRemoved": "تمت إزالة عضو العائلة بنجاح"
+      }
+    },
     "toast": {
       "created": "تم إنشاء العائلة بنجاح",
       "updated": "تم تحديث العائلة بنجاح",
@@ -3319,6 +3389,8 @@
       "addMember": "إضافة عضو",
       "searchPatientsPlaceholder": "ابحث عن المرضى",
       "noPatients": "لا يوجد مرضى بعد",
+      "noPatientsInSystem": "لا يوجد مرضى هنا.",
+      "noAssignablePatients": "لا يوجد مرضى لعرضهم هنا.",
       "noPatientsFound": "لم يتم العثور على مرضى",
       "permissionLostToast": "لم تعد لديك صلاحية الوصول إلى هذا النموذج.",
       "validation": {

@@ -11,8 +11,11 @@ import { useDeleteAccountDialog } from '@/hooks/pages/_app/settings/delete-accou
 import { useEditNameDialog } from '@/hooks/pages/_app/settings/edit-name-dialog';
 import { usePasswordDialog } from '@/hooks/pages/_app/settings/password-dialog';
 import { writeClipboardText } from '@/utils/common/clipboard';
+import { CURRENT_APP_VERSION } from '@/utils/core/app-version';
 
 export type ProfileHook = ReturnType<typeof useProfile>;
+
+const FRONTEND_VERSION_DISPLAY = `fe-${CURRENT_APP_VERSION}`;
 
 export function useProfile() {
   const { t } = useTranslation();
@@ -123,9 +126,12 @@ export function useProfile() {
   }, [profileData.email, t]);
 
   const backendVersionStr = backendVersion.data?.version ?? null;
+  const appVersionsStr = backendVersionStr
+    ? `${FRONTEND_VERSION_DISPLAY}|${backendVersionStr}`
+    : FRONTEND_VERSION_DISPLAY;
   const handleCopyBackendVersion = useCallback(() => {
-    if (backendVersionStr) {
-      void writeClipboardText(backendVersionStr).then((didCopy) => {
+    if (appVersionsStr) {
+      void writeClipboardText(appVersionsStr).then((didCopy) => {
         if (!didCopy) return;
         toast.success(t('settings.profile.backendVersionCopied'));
         setIsBackendVersionCopied(true);
@@ -137,7 +143,7 @@ export function useProfile() {
         }, COPY_FEEDBACK_MS);
       });
     }
-  }, [backendVersionStr, t]);
+  }, [appVersionsStr, t]);
 
   const handleOpenPasswordDialog = useCallback(() => {
     if (!profileData.email) {
@@ -152,7 +158,8 @@ export function useProfile() {
     editNameDialog,
     deleteAccountDialog,
     passwordDialog,
-    backendVersion: backendVersion.data?.version ?? null,
+    frontendVersion: FRONTEND_VERSION_DISPLAY,
+    backendVersion: backendVersionStr,
     backendVersionStatus,
     isBackendVersionLoading: !!currentUser && backendVersion.isPending,
     hasPassword,

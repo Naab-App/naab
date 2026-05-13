@@ -1,9 +1,14 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { isConvexQueryKeyForFunctionName } from '@/lib/convex/cache-updates';
 import {
-  isLikelyConvexDocumentId,
-  type UnbrandConvexIds
-} from '@/lib/convex/ids';
+  type OptimisticCacheRollback,
+  createOptimisticCacheRollback,
+  createOptimisticId,
+  getConvexQueryArgs,
+  isConvexQueryKeyForFunctionName,
+  isOptimisticId,
+  normalizeOptionalText,
+  setQueryDataWithOptionalOptimisticRollback
+} from '@/lib/convex/cache-updates';
 import { queries as prescriptionQueries } from '@/lib/convex/data/prescriptions/queries';
 import type {
   CreatePrescriptionRequest,
@@ -14,7 +19,11 @@ import type {
   UpdatePrescriptionRequest,
   UpdatePrescriptionResponse
 } from '@/lib/convex/data/prescriptions/types';
-import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import {
+  type UnbrandConvexIds,
+  isLikelyConvexDocumentId
+} from '@/lib/convex/ids';
+import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
 const PRESCRIPTION_LIST_QUERY_NAME = getFunctionName(
@@ -29,91 +38,29 @@ type PrescriptionMedicationInput =
   | CreatePrescriptionRequest['medications'][number]
   | NonNullable<UpdatePrescriptionRequest['medications']>[number];
 
-interface PrescriptionCacheRollback {
-  queryKey: QueryKey;
-  previous: unknown;
-  optimistic: unknown;
-}
-
 export interface OptimisticPrescriptionSnapshot {
   optimisticPrescription: PrescriptionResponse | null;
   rollback: () => void;
 }
 
-let optimisticPrescriptionSequence = 0;
-let optimisticPrescriptionMedicationSequence = 0;
-
 function createOptimisticPrescriptionId(): PrescriptionId {
-  optimisticPrescriptionSequence += 1;
-
-  return `${OPTIMISTIC_PRESCRIPTION_ID_PREFIX}${Date.now()}:${optimisticPrescriptionSequence}` as PrescriptionId;
+  return createOptimisticId(
+    OPTIMISTIC_PRESCRIPTION_ID_PREFIX
+  ) as PrescriptionId;
 }
 
 function createOptimisticMedicationId(
   prescriptionId: string
 ): PrescriptionMedicationResponse['id'] {
-  optimisticPrescriptionMedicationSequence += 1;
-
-  return `${OPTIMISTIC_PRESCRIPTION_MEDICATION_ID_PREFIX}${prescriptionId}:${Date.now()}:${optimisticPrescriptionMedicationSequence}` as PrescriptionMedicationResponse['id'];
+  return createOptimisticId(
+    `${OPTIMISTIC_PRESCRIPTION_MEDICATION_ID_PREFIX}${prescriptionId}:`
+  ) as PrescriptionMedicationResponse['id'];
 }
 
 export function isOptimisticPrescriptionId(
   id: string | null | undefined
 ): boolean {
-  return !!id && id.startsWith(OPTIMISTIC_PRESCRIPTION_ID_PREFIX);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function getQueryKeyArgs(queryKey: QueryKey): Record<string, unknown> | null {
-  const args = queryKey[2];
-
-  return isRecord(args) ? args : null;
-}
-
-function createRollback(
-  queryClient: QueryClient,
-  rollbacks: PrescriptionCacheRollback[]
-): () => void {
-  return () => {
-    for (const rollback of rollbacks.reverse()) {
-      if (queryClient.getQueryData(rollback.queryKey) !== rollback.optimistic) {
-        continue;
-      }
-
-      queryClient.setQueryData(rollback.queryKey, rollback.previous);
-    }
-  };
-}
-
-function setQueryDataWithRollback<TData>(
-  queryClient: QueryClient,
-  rollbacks: PrescriptionCacheRollback[],
-  queryKey: QueryKey,
-  updater: (previous: TData | undefined) => TData | undefined
-): void {
-  const previous = queryClient.getQueryData<TData>(queryKey);
-  const optimistic = updater(previous);
-  if (optimistic === previous) {
-    return;
-  }
-
-  rollbacks.push({ queryKey, previous, optimistic });
-  queryClient.setQueryData(queryKey, optimistic);
-}
-
-function normalizeOptionalText(
-  value: string | null | undefined
-): string | null {
-  if (value === undefined || value === null) {
-    return null;
-  }
-
-  const trimmed = value.trim();
-
-  return trimmed.length > 0 ? trimmed : null;
+  return isOptimisticId(id, OPTIMISTIC_PRESCRIPTION_ID_PREFIX);
 }
 
 function resolveMedicationDrugName(
@@ -307,20 +254,16 @@ function getPrescriptionDetailQueryKey(prescriptionId: string) {
 function syncPrescriptionToCache(
   queryClient: QueryClient,
   prescription: PrescriptionResponse,
-  rollbacks?: PrescriptionCacheRollback[]
+  rollbacks?: OptimisticCacheRollback[]
 ): void {
   const detailQueryKey = getPrescriptionDetailQueryKey(prescription.id);
   if (detailQueryKey) {
-    if (rollbacks) {
-      setQueryDataWithRollback(
-        queryClient,
-        rollbacks,
-        detailQueryKey,
-        () => prescription
-      );
-    } else {
-      queryClient.setQueryData(detailQueryKey, prescription);
-    }
+    setQueryDataWithOptionalOptimisticRollback(
+      queryClient,
+      detailQueryKey,
+      () => prescription,
+      rollbacks
+    );
   }
 
   const queries = queryClient.getQueryCache().findAll({
@@ -332,7 +275,7 @@ function syncPrescriptionToCache(
   });
 
   for (const query of queries) {
-    const args = getQueryKeyArgs(query.queryKey);
+    const args = getConvexQueryArgs(query.queryKey);
     if (!args) {
       continue;
     }
@@ -344,11 +287,12 @@ function syncPrescriptionToCache(
         args as UnbrandConvexIds<GetPrescriptionsQueryParams>
       );
 
-    if (rollbacks) {
-      setQueryDataWithRollback(queryClient, rollbacks, query.queryKey, updater);
-    } else {
-      queryClient.setQueryData(query.queryKey, updater);
-    }
+    setQueryDataWithOptionalOptimisticRollback(
+      queryClient,
+      query.queryKey,
+      updater,
+      rollbacks
+    );
   }
 }
 
@@ -366,7 +310,7 @@ function replaceOptimisticPrescriptionInCache(
   });
 
   for (const query of queries) {
-    const args = getQueryKeyArgs(query.queryKey);
+    const args = getConvexQueryArgs(query.queryKey);
     if (!args) {
       continue;
     }
@@ -457,7 +401,7 @@ export function applyOptimisticPrescriptionCreate(
   body: CreatePrescriptionRequest
 ): OptimisticPrescriptionSnapshot {
   const optimisticPrescription = buildOptimisticPrescription(body);
-  const rollbacks: PrescriptionCacheRollback[] = [];
+  const rollbacks: OptimisticCacheRollback[] = [];
 
   syncPrescriptionToCache(queryClient, optimisticPrescription, rollbacks);
 
@@ -465,7 +409,7 @@ export function applyOptimisticPrescriptionCreate(
     optimisticPrescription,
     rollback:
       rollbacks.length > 0
-        ? createRollback(queryClient, rollbacks)
+        ? createOptimisticCacheRollback(queryClient, rollbacks)
         : () => undefined
   };
 }
@@ -509,7 +453,7 @@ export function applyOptimisticPrescriptionUpdate(
     cachedPrescription,
     body
   );
-  const rollbacks: PrescriptionCacheRollback[] = [];
+  const rollbacks: OptimisticCacheRollback[] = [];
 
   syncPrescriptionToCache(queryClient, optimisticPrescription, rollbacks);
 
@@ -517,7 +461,7 @@ export function applyOptimisticPrescriptionUpdate(
     optimisticPrescription,
     rollback:
       rollbacks.length > 0
-        ? createRollback(queryClient, rollbacks)
+        ? createOptimisticCacheRollback(queryClient, rollbacks)
         : () => undefined
   };
 }

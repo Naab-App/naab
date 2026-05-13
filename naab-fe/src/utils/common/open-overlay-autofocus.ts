@@ -1,12 +1,11 @@
 import { OPEN_OVERLAY_FIRST_INPUT_SELECTOR } from '@/constants/common/open-overlay-autofocus';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import {
+  canAutoFocus,
+  focusAutoFocusTarget
+} from '@/utils/common/can-auto-focus';
 import { scheduleSelectEndAfterControlledUpdate } from '@/utils/common/select-end-of-input-value';
 
 export { OPEN_OVERLAY_FIRST_INPUT_SELECTOR } from '@/constants/common/open-overlay-autofocus';
-
-interface HandleOpenOverlayAutoFocusOptions {
-  ignoreCanAutoFocus?: boolean;
-}
 
 export function getFirstOpenOverlayTextField(
   container: HTMLElement
@@ -28,8 +27,9 @@ export function getFirstOpenOverlayTextField(
 }
 
 function focusTextField(element: HTMLElement): void {
-  element.focus({ preventScroll: true });
-  scheduleSelectEndAfterControlledUpdate(element);
+  if (focusAutoFocusTarget(element, { preventScroll: true })) {
+    scheduleSelectEndAfterControlledUpdate(element);
+  }
 }
 
 function isFocused(element: HTMLElement): boolean {
@@ -70,8 +70,7 @@ function scheduleFocusRetry(container: HTMLElement): void {
 
 export function handleOpenOverlayAutoFocus(
   event: Event,
-  userOnOpenAutoFocus?: (event: Event) => void,
-  options?: HandleOpenOverlayAutoFocusOptions
+  userOnOpenAutoFocus?: (event: Event) => void
 ): void {
   userOnOpenAutoFocus?.(event);
 
@@ -84,7 +83,7 @@ export function handleOpenOverlayAutoFocus(
     return;
   }
 
-  if (!options?.ignoreCanAutoFocus && !canAutoFocus()) {
+  if (!canAutoFocus()) {
     event.preventDefault();
 
     return;

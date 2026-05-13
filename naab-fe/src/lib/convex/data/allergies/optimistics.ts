@@ -1,5 +1,14 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { isConvexQueryKeyForFunctionName } from '@/lib/convex/cache-updates';
+import {
+  type OptimisticCacheRollback,
+  compareOptionalStrings,
+  createOptimisticCacheRollback,
+  isConvexQueryKeyForFunctionName,
+  normalizeOptionalText,
+  setQueryDataWithOptimisticRollback,
+  setQueryDataWithOptionalOptimisticRollback,
+  updateMatchingConvexQueryData
+} from '@/lib/convex/cache-updates';
 import { queries as allergyQueries } from '@/lib/convex/data/allergies/queries';
 import type {
   AllergyListItem,
@@ -9,74 +18,20 @@ import type {
   UpdateAllergyRequest,
   UpdateAllergyResponse
 } from '@/lib/convex/data/allergies/types';
+import { removeAllergyFromPatientsCache } from '@/lib/convex/data/patients/optimistics';
 import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
 const ALLERGY_LIST_QUERY_NAME = getFunctionName(convexApi.allergies.list);
 
-interface AllergyCacheRollback {
-  queryKey: QueryKey;
-  previous: unknown;
-  optimistic: unknown;
-}
-
 export interface OptimisticAllergyUpdateSnapshot {
   optimisticAllergy: AllergyResponse | null;
   rollback: () => void;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function getQueryKeyArgs(queryKey: QueryKey): Record<string, unknown> | null {
-  const args = queryKey[2];
-
-  return isRecord(args) ? args : null;
-}
-
-function createRollback(
-  queryClient: QueryClient,
-  rollbacks: AllergyCacheRollback[]
-): () => void {
-  return () => {
-    for (const rollback of rollbacks.reverse()) {
-      if (queryClient.getQueryData(rollback.queryKey) !== rollback.optimistic) {
-        continue;
-      }
-
-      queryClient.setQueryData(rollback.queryKey, rollback.previous);
-    }
-  };
-}
-
-function setQueryDataWithRollback<TData>(
-  queryClient: QueryClient,
-  rollbacks: AllergyCacheRollback[],
-  queryKey: QueryKey,
-  updater: (previous: TData | undefined) => TData | undefined
-): void {
-  const previous = queryClient.getQueryData<TData>(queryKey);
-  const optimistic = updater(previous);
-  if (optimistic === previous) {
-    return;
-  }
-
-  rollbacks.push({ queryKey, previous, optimistic });
-  queryClient.setQueryData(queryKey, optimistic);
-}
-
-function normalizeOptionalText(
-  value: string | null | undefined
-): string | null {
-  if (value === undefined || value === null) {
-    return null;
-  }
-
-  const trimmed = value.trim();
-
-  return trimmed.length > 0 ? trimmed : null;
+export interface OptimisticAllergyDeleteSnapshot {
+  rollback: () => void;
 }
 
 function applyAllergyUpdate(
@@ -96,7 +51,7 @@ function applyAllergyUpdate(
   };
 }
 
-function getAllergyDetailQueryKey(allergyId: string) {
+function getAllergyDetailQueryKey(allergyId: string): QueryKey | null {
   return isLikelyConvexDocumentId(allergyId)
     ? allergyQueries.detail(allergyId).queryKey
     : null;
@@ -120,7 +75,7 @@ function getCachedAllergy(
   });
 
   for (const query of queries) {
-    const list = queryClient.getQueryData<AllergyListResponse>(query.queryKey);
+    const list = query.state.data as AllergyListResponse | undefined;
     const allergy = list?.data.find((item) => item.id === allergyId);
     if (allergy) {
       return allergy;
@@ -163,18 +118,6 @@ function matchesAllergyListArgs(
   return true;
 }
 
-function compareStrings(
-  left: string | null | undefined,
-  right: string | null | undefined,
-  order: 'asc' | 'desc'
-): number {
-  const result = (left ?? '').localeCompare(right ?? '', undefined, {
-    sensitivity: 'base'
-  });
-
-  return order === 'asc' ? result : -result;
-}
-
 function compareDangerLevels(
   left: AllergyListItem['dangerLevel'],
   right: AllergyListItem['dangerLevel'],
@@ -200,9 +143,13 @@ function sortAllergyListData(
   return [...data].sort((left, right) => {
     switch (sortBy) {
       case 'name':
-        return compareStrings(left.name, right.name, sortOrder);
+        return compareOptionalStrings(left.name, right.name, sortOrder);
       case 'description':
-        return compareStrings(left.description, right.description, sortOrder);
+        return compareOptionalStrings(
+          left.description,
+          right.description,
+          sortOrder
+        );
       case 'dangerLevel':
         return compareDangerLevels(
           left.dangerLevel,
@@ -211,7 +158,11 @@ function sortAllergyListData(
         );
       case 'createdAt':
       default:
-        return compareStrings(left.createdAt, right.createdAt, sortOrder);
+        return compareOptionalStrings(
+          left.createdAt,
+          right.createdAt,
+          sortOrder
+        );
     }
   });
 }
@@ -254,164 +205,56 @@ function upsertAllergyInList(
   };
 }
 
-function getRecordId(value: Record<string, unknown>): string | null {
-  if (typeof value.id === 'string') {
-    return value.id;
+function removeAllergyFromList(
+  previous: AllergyListResponse | undefined,
+  allergyId: string
+): AllergyListResponse | undefined {
+  if (!previous) {
+    return previous;
   }
 
-  if (typeof value._id === 'string') {
-    return value._id;
+  const data = previous.data.filter((allergy) => allergy.id !== allergyId);
+  if (data.length === previous.data.length) {
+    return previous;
   }
 
-  return null;
-}
-
-function setRecordValue(
-  original: Record<string, unknown>,
-  current: Record<string, unknown>,
-  key: string,
-  value: unknown
-): Record<string, unknown> {
-  if (current[key] === value) {
-    return current;
-  }
-
-  const next = current === original ? { ...current } : current;
-  next[key] = value;
-
-  return next;
-}
-
-function patchAllergyFields(
-  record: Record<string, unknown>,
-  allergy: AllergyResponse
-): Record<string, unknown> {
-  let next = record;
-
-  if (typeof next.name === 'string') {
-    next = setRecordValue(record, next, 'name', allergy.name);
-  }
-  if (Object.prototype.hasOwnProperty.call(next, 'description')) {
-    next = setRecordValue(record, next, 'description', allergy.description);
-  }
-  if (Object.prototype.hasOwnProperty.call(next, 'dangerLevel')) {
-    next = setRecordValue(record, next, 'dangerLevel', allergy.dangerLevel);
-  }
-
-  return next;
-}
-
-function syncAllergyInRecord(
-  value: Record<string, unknown>,
-  allergy: AllergyResponse
-): Record<string, unknown> {
-  let next = value;
-
-  for (const [key, child] of Object.entries(value)) {
-    const syncedChild = syncAllergyInCachedValue(child, allergy);
-    if (syncedChild !== child) {
-      next = setRecordValue(value, next, key, syncedChild);
-    }
-  }
-
-  if (getRecordId(next) === allergy.id) {
-    next = patchAllergyFields(next, allergy);
-  }
-
-  if (next.allergyId === allergy.id) {
-    next = patchAllergyFields(next, allergy);
-  }
-
-  if (Array.isArray(next.allergies)) {
-    const hasDangerAllergy = next.allergies.some(
-      (item) => isRecord(item) && item.dangerLevel === 'danger'
-    );
-    if (
-      Object.prototype.hasOwnProperty.call(next, 'hasDangerAllergy') &&
-      next.hasDangerAllergy !== hasDangerAllergy
-    ) {
-      next = setRecordValue(value, next, 'hasDangerAllergy', hasDangerAllergy);
-    }
-  }
-
-  return next;
-}
-
-function syncAllergyInCachedValue(
-  value: unknown,
-  allergy: AllergyResponse
-): unknown {
-  if (Array.isArray(value)) {
-    let didChange = false;
-    const data = value.map((entry) => {
-      const syncedEntry = syncAllergyInCachedValue(entry, allergy);
-      if (syncedEntry !== entry) {
-        didChange = true;
-      }
-
-      return syncedEntry;
-    });
-
-    return didChange ? data : value;
-  }
-
-  if (!isRecord(value)) {
-    return value;
-  }
-
-  const syncedRecord = syncAllergyInRecord(value, allergy);
-
-  return syncedRecord === value ? value : syncedRecord;
-}
-
-function syncAllergyAcrossConvexQueries(
-  queryClient: QueryClient,
-  allergy: AllergyResponse,
-  rollbacks?: AllergyCacheRollback[]
-): void {
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      query.queryKey[0] === 'convexQuery' &&
-      !isConvexQueryKeyForFunctionName(query.queryKey, ALLERGY_LIST_QUERY_NAME)
-  });
-
-  for (const query of queries) {
-    const updater = (previous: unknown) =>
-      syncAllergyInCachedValue(previous, allergy);
-
-    if (rollbacks) {
-      setQueryDataWithRollback(queryClient, rollbacks, query.queryKey, updater);
-    } else {
-      queryClient.setQueryData(query.queryKey, updater);
-    }
-  }
+  return {
+    ...previous,
+    data
+  };
 }
 
 function syncAllergyLists(
   queryClient: QueryClient,
   allergy: AllergyResponse,
-  rollbacks?: AllergyCacheRollback[]
+  rollbacks?: OptimisticCacheRollback[]
 ): void {
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, ALLERGY_LIST_QUERY_NAME)
-  });
+  updateMatchingConvexQueryData<AllergyListResponse>(
+    queryClient,
+    ALLERGY_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? upsertAllergyInList(
+            previous,
+            allergy,
+            args as GetAllergiesQueryParams
+          )
+        : previous,
+    rollbacks
+  );
+}
 
-  for (const query of queries) {
-    const args = getQueryKeyArgs(query.queryKey);
-    if (!args) {
-      continue;
-    }
-
-    const updater = (previous: AllergyListResponse | undefined) =>
-      upsertAllergyInList(previous, allergy, args as GetAllergiesQueryParams);
-
-    if (rollbacks) {
-      setQueryDataWithRollback(queryClient, rollbacks, query.queryKey, updater);
-    } else {
-      queryClient.setQueryData(query.queryKey, updater);
-    }
-  }
+function removeAllergyLists(
+  queryClient: QueryClient,
+  allergyId: string,
+  rollbacks?: OptimisticCacheRollback[]
+): void {
+  updateMatchingConvexQueryData<AllergyListResponse>(
+    queryClient,
+    ALLERGY_LIST_QUERY_NAME,
+    (previous) => removeAllergyFromList(previous, allergyId),
+    rollbacks
+  );
 }
 
 function createNoopSnapshot(): OptimisticAllergyUpdateSnapshot {
@@ -419,6 +262,15 @@ function createNoopSnapshot(): OptimisticAllergyUpdateSnapshot {
     optimisticAllergy: null,
     rollback: () => undefined
   };
+}
+
+function canApplyOptimisticAllergyUpdate(
+  cachedAllergy: AllergyResponse,
+  body: UpdateAllergyRequest
+): boolean {
+  return (
+    body.name === undefined || body.name.trim() === cachedAllergy.name.trim()
+  );
 }
 
 export function syncAllergyToCache(
@@ -431,7 +283,25 @@ export function syncAllergyToCache(
   }
 
   syncAllergyLists(queryClient, allergy);
-  syncAllergyAcrossConvexQueries(queryClient, allergy);
+}
+
+export function removeAllergyFromCache(
+  queryClient: QueryClient,
+  allergyId: string,
+  rollbacks?: OptimisticCacheRollback[]
+): void {
+  const detailQueryKey = getAllergyDetailQueryKey(allergyId);
+  if (detailQueryKey) {
+    setQueryDataWithOptionalOptimisticRollback<AllergyResponse | undefined>(
+      queryClient,
+      detailQueryKey,
+      () => undefined,
+      rollbacks
+    );
+  }
+
+  removeAllergyLists(queryClient, allergyId, rollbacks);
+  removeAllergyFromPatientsCache(queryClient, allergyId, rollbacks);
 }
 
 export function shouldOptimisticallyUpdateAllergy(
@@ -440,14 +310,10 @@ export function shouldOptimisticallyUpdateAllergy(
   body: UpdateAllergyRequest
 ): boolean {
   const cachedAllergy = getCachedAllergy(queryClient, allergyId);
-  if (!cachedAllergy) {
-    return false;
-  }
-  if (body.name === undefined) {
-    return true;
-  }
 
-  return body.name.trim() === cachedAllergy.name.trim();
+  return cachedAllergy
+    ? canApplyOptimisticAllergyUpdate(cachedAllergy, body)
+    : false;
 }
 
 export function applyOptimisticAllergyUpdate(
@@ -456,18 +322,15 @@ export function applyOptimisticAllergyUpdate(
   body: UpdateAllergyRequest
 ): OptimisticAllergyUpdateSnapshot {
   const cachedAllergy = getCachedAllergy(queryClient, allergyId);
-  if (
-    !cachedAllergy ||
-    !shouldOptimisticallyUpdateAllergy(queryClient, allergyId, body)
-  ) {
+  if (!cachedAllergy || !canApplyOptimisticAllergyUpdate(cachedAllergy, body)) {
     return createNoopSnapshot();
   }
 
   const optimisticAllergy = applyAllergyUpdate(cachedAllergy, body);
-  const rollbacks: AllergyCacheRollback[] = [];
+  const rollbacks: OptimisticCacheRollback[] = [];
   const detailQueryKey = getAllergyDetailQueryKey(allergyId);
   if (detailQueryKey) {
-    setQueryDataWithRollback<AllergyResponse>(
+    setQueryDataWithOptimisticRollback<AllergyResponse>(
       queryClient,
       rollbacks,
       detailQueryKey,
@@ -476,13 +339,27 @@ export function applyOptimisticAllergyUpdate(
   }
 
   syncAllergyLists(queryClient, optimisticAllergy, rollbacks);
-  syncAllergyAcrossConvexQueries(queryClient, optimisticAllergy, rollbacks);
 
   return {
     optimisticAllergy,
     rollback:
       rollbacks.length > 0
-        ? createRollback(queryClient, rollbacks)
+        ? createOptimisticCacheRollback(queryClient, rollbacks)
+        : () => undefined
+  };
+}
+
+export function applyOptimisticAllergyDelete(
+  queryClient: QueryClient,
+  allergyId: string
+): OptimisticAllergyDeleteSnapshot {
+  const rollbacks: OptimisticCacheRollback[] = [];
+  removeAllergyFromCache(queryClient, allergyId, rollbacks);
+
+  return {
+    rollback:
+      rollbacks.length > 0
+        ? createOptimisticCacheRollback(queryClient, rollbacks)
         : () => undefined
   };
 }
@@ -493,4 +370,11 @@ export function replaceOptimisticAllergyUpdate(
   data: UpdateAllergyResponse
 ): void {
   syncAllergyToCache(queryClient, data);
+}
+
+export function replaceOptimisticAllergyDelete(
+  queryClient: QueryClient,
+  allergyId: string
+): void {
+  removeAllergyFromCache(queryClient, allergyId);
 }

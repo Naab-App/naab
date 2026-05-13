@@ -269,6 +269,123 @@ describe('clinics', () => {
     });
   });
 
+  test('backfillDentistRoleProfiles seeds dentist rows for active dentist-role members', async () => {
+    const t = makeTest();
+    const { userId } = await createAuthedUser(t);
+    const dentistRoleId = await insertSystemRole(t, 'dentist');
+    const adminRoleId = await insertSystemRole(t, 'admin');
+
+    const legacy = await t.run(async (ctx) => {
+      const ts = Date.now();
+      const clinicId = await ctx.db.insert('clinics', {
+        name: 'Legacy Dentist Roles',
+        slug: 'legacy-dentist-roles',
+        currency: 'ILS',
+        ownerId: userId,
+        createdAt: ts,
+        updatedAt: ts
+      });
+      const dentistUserId = await ctx.db.insert('users', {
+        name: 'Dentist No Profile',
+        email: 'dentist-no-profile@example.com'
+      });
+      const profiledDentistUserId = await ctx.db.insert('users', {
+        name: 'Dentist With Profile',
+        email: 'dentist-with-profile@example.com'
+      });
+      const pendingDentistUserId = await ctx.db.insert('users', {
+        name: 'Pending Dentist',
+        email: 'pending-dentist@example.com'
+      });
+      const adminUserId = await ctx.db.insert('users', {
+        name: 'Admin Member',
+        email: 'admin-member@example.com'
+      });
+      const dentistMemberId = await ctx.db.insert('clinicMembers', {
+        userId: dentistUserId,
+        clinicId,
+        roleId: dentistRoleId,
+        status: 'active',
+        joinedAt: ts
+      });
+      const profiledDentistMemberId = await ctx.db.insert('clinicMembers', {
+        userId: profiledDentistUserId,
+        clinicId,
+        roleId: dentistRoleId,
+        status: 'active',
+        joinedAt: ts
+      });
+      await ctx.db.insert('clinicMembers', {
+        userId: pendingDentistUserId,
+        clinicId,
+        roleId: dentistRoleId,
+        status: 'pending',
+        joinedAt: ts
+      });
+      await ctx.db.insert('clinicMembers', {
+        userId: adminUserId,
+        clinicId,
+        roleId: adminRoleId,
+        status: 'active',
+        joinedAt: ts
+      });
+      await ctx.db.insert('dentists', {
+        memberId: profiledDentistMemberId,
+        color: '#4f46e5',
+        commissionRate: 0,
+        createdAt: ts,
+        updatedAt: ts
+      });
+
+      return { dentistMemberId, profiledDentistMemberId };
+    });
+
+    const firstRun = await t.mutation(
+      internal['internal/migrations'].backfillDentistRoleProfiles,
+      {}
+    );
+
+    expect(firstRun).toEqual({
+      totalMembers: 4,
+      seeded: 1,
+      skippedAlreadyDentist: 1,
+      skippedInactiveMember: 1,
+      skippedNonDentistRole: 1
+    });
+
+    const after = await t.run(async (ctx) => {
+      const seededRows = await ctx.db
+        .query('dentists')
+        .withIndex('by_member', (q) => q.eq('memberId', legacy.dentistMemberId))
+        .collect();
+      const existingRows = await ctx.db
+        .query('dentists')
+        .withIndex('by_member', (q) =>
+          q.eq('memberId', legacy.profiledDentistMemberId)
+        )
+        .collect();
+
+      return { seededRows, existingRows };
+    });
+
+    expect(after.seededRows).toHaveLength(1);
+    expect(after.seededRows[0]?.deletedAt).toBeUndefined();
+    expect(after.existingRows).toHaveLength(1);
+
+    const secondRun = await t.mutation(
+      internal['internal/migrations'].backfillDentistRoleProfiles,
+      {}
+    );
+
+    expect(secondRun).toEqual({
+      totalMembers: 4,
+      seeded: 0,
+      skippedAlreadyDentist: 2,
+      skippedInactiveMember: 1,
+      skippedNonDentistRole: 1
+    });
+  });
+
   test('listForSelection marks the active clinic correctly', async () => {
     const t = makeTest();
     const ownerRoleId = await insertSystemRole(t, 'owner');

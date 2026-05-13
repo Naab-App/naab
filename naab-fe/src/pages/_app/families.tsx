@@ -9,9 +9,6 @@ const loadFamilyDialogModule = () =>
 const loadDeleteFamilyDialogModule = () =>
   import('@/components/dialogts/pages/_app/families/families-dialog/delete-family-dialog');
 
-const loadFamilyDetailsDialogModule = () =>
-  import('@/components/dialogts/pages/_app/families/families-dialog/family-details-dialog');
-
 const LazyFamilyDialog = lazy(() =>
   loadFamilyDialogModule().then((module) => ({
     default: module.FamilyDialog
@@ -20,11 +17,6 @@ const LazyFamilyDialog = lazy(() =>
 const LazyDeleteFamilyDialog = lazy(() =>
   loadDeleteFamilyDialogModule().then((module) => ({
     default: module.DeleteFamilyDialog
-  }))
-);
-const LazyFamilyDetailsDialog = lazy(() =>
-  loadFamilyDetailsDialogModule().then((module) => ({
-    default: module.FamilyDetailsDialog
   }))
 );
 
@@ -52,19 +44,6 @@ export function FamiliesPage() {
         warmMountAfterIdle
       >
         <LazyDeleteFamilyDialog deleteDialog={families.deleteDialog} />
-      </DeferredLazyRender>
-      <DeferredLazyRender
-        isOpen={families.detailsDialog.isOpen}
-        keepMountedAfterOpen
-        preloadAfterIdle
-        preloadModule={loadFamilyDetailsDialogModule}
-        warmMountAfterIdle
-      >
-        <LazyFamilyDetailsDialog
-          isOpen={families.detailsDialog.isOpen}
-          familyId={families.detailsDialog.selectedFamilyId}
-          onClose={families.detailsDialog.close}
-        />
       </DeferredLazyRender>
     </>
   );

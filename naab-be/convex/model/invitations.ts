@@ -14,6 +14,7 @@ import {
   DEFAULT_INVITED_DENTIST_COMMISSION_RATE,
   insertDefaultDentistForMember
 } from './dentistProfile';
+import { refreshStaffMemberSearchText } from './staffSearch';
 
 type WriteCtx = MutationCtx;
 
@@ -85,6 +86,7 @@ export async function createMemberInvitation(
     invitedAt: now,
     joinedAt: now
   });
+  await refreshStaffMemberSearchText(ctx, memberId);
 
   if (role.name === SYSTEM_ROLES.DENTIST) {
     await insertDefaultDentistForMember(ctx, {

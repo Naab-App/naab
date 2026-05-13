@@ -1,3 +1,5 @@
+import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
+
 const preferredFocusableFormControlSelectors = [
   '[data-focus-target]:not([data-focus-target="false"])',
   'input:not([disabled]):not([type="hidden"])',
@@ -151,9 +153,7 @@ function findFirstInvalidControl(
 }
 
 function focusControl(element: HTMLElement): boolean {
-  try {
-    element.focus();
-  } catch {
+  if (!focusAutoFocusTarget(element)) {
     return false;
   }
 

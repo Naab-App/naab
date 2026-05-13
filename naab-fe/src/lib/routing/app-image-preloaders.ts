@@ -37,7 +37,7 @@ export async function warmAppImageQueries(
     prefetchImageQuery(queryClient, staffQueries.list()),
     prefetchImageQuery(
       queryClient,
-      dentistQueries.list({ page: 1, limit: 200 })
+      dentistQueries.summary({ page: 1, limit: 200 })
     ),
     prefetchImageQuery(
       queryClient,

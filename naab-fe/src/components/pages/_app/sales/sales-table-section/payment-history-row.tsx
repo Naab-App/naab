@@ -18,6 +18,7 @@ import { formatDateTime } from '@/utils/common/date-format';
 
 interface PaymentHistoryRowProps {
   payments: PaymentRecord[];
+  isLoading?: boolean;
   colSpan: number;
   highlightedPaymentId?: string;
   onRefund?: (paymentId: string) => void;
@@ -148,7 +149,9 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
             className="text-center text-[15px] py-3 text-text-secondary"
           >
             <TruncateText>
-              {t('sales.table.paymentHistory.noPayments')}
+              {props.isLoading
+                ? t('common.loading')
+                : t('sales.table.paymentHistory.noPayments')}
             </TruncateText>
           </TableCell>
         </TableRow>

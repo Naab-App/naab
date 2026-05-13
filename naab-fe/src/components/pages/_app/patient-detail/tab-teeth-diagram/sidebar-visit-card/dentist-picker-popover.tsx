@@ -11,6 +11,7 @@ interface DentistPickerPopoverProps {
   visit: VisitResponse;
   dentists: TeethDiagramHook['dentistOptions'];
   currentDentist: TeethDiagramHook['dentistOptions'][number] | undefined;
+  isLoading?: boolean;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onSelect: (dentistId: string) => void;
@@ -38,6 +39,9 @@ export function DentistPickerPopover(props: DentistPickerPopoverProps) {
       onValueChange={props.onSelect}
       getItemValue={(dentist) => dentist.id}
       getItemLabel={(dentist) => dentist.user.name}
+      isLoading={props.isLoading}
+      loadingLabel={props.t('common.loading')}
+      emptyLabel={props.t('teethDiagram.noDentistsToShow')}
       matchTriggerWidth
       align={props.contentAlign ?? 'start'}
       contentClassName={cn('overflow-x-hidden', props.contentClassName)}

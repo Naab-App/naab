@@ -41,6 +41,8 @@ export function PaymentDetailsDialog(props: PaymentDetailsDialogProps) {
             variant="outline"
             className="flex-1 text-base"
             size="xl"
+            onFocus={props.paymentDetailsDialog.handlePrintReceiptIntent}
+            onMouseEnter={props.paymentDetailsDialog.handlePrintReceiptIntent}
             onClick={() => {
               void props.paymentDetailsDialog.handlePrintReceipt();
             }}

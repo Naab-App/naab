@@ -74,6 +74,7 @@ export const subscriptionTransitionKindValidator = literalUnion(
 
 export const DEFAULT_STARTER_TRIAL_PLAN: SubscriptionPlanId = "STARTER";
 export const DEFAULT_MANUAL_BILLING_CYCLE_DAYS = 30;
+export const TRIAL_ENDING_NOTIFICATION_DAYS = [7, 3, 1] as const;
 
 export const TRIAL_DAYS_BY_PLAN: Record<SubscriptionPlanId, number> = {
   STARTER: 14,

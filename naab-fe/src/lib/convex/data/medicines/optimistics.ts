@@ -1,6 +1,16 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { isConvexQueryKeyForFunctionName } from '@/lib/convex/cache-updates';
-import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
+import {
+  type OptimisticCacheRollback,
+  compareNumbersByOrder,
+  compareOptionalStrings,
+  createOptimisticCacheRollback,
+  createOptimisticId,
+  getConvexQueryArgs,
+  isConvexQueryKeyForFunctionName,
+  isOptimisticId,
+  normalizeOptionalText,
+  setQueryDataWithOptionalOptimisticRollback
+} from '@/lib/convex/cache-updates';
 import { queries as medicineQueries } from '@/lib/convex/data/medicines/queries';
 import type {
   CreateMedicineRequest,
@@ -14,7 +24,8 @@ import type {
   UpdateMedicineRequest,
   UpdateMedicineResponse
 } from '@/lib/convex/data/medicines/types';
-import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
+import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
 const MEDICINE_LIST_QUERY_NAME = getFunctionName(convexApi.medicines.list);
@@ -24,80 +35,19 @@ const MEDICINE_SUGGESTIONS_QUERY_NAME = getFunctionName(
 const OPTIMISTIC_MEDICINE_ID_PREFIX = 'optimistic-medicine:';
 const RECENTLY_ADDED_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
-interface MedicineCacheRollback {
-  queryKey: QueryKey;
-  previous: unknown;
-  optimistic: unknown;
-}
-
 export interface OptimisticMedicineSnapshot {
   optimisticMedicine: MedicineResponse | null;
   rollback: () => void;
 }
 
-let optimisticMedicineSequence = 0;
-
 function createOptimisticMedicineId(): MedicineResponse['id'] {
-  optimisticMedicineSequence += 1;
-
-  return `${OPTIMISTIC_MEDICINE_ID_PREFIX}${Date.now()}:${optimisticMedicineSequence}` as MedicineResponse['id'];
+  return createOptimisticId(
+    OPTIMISTIC_MEDICINE_ID_PREFIX
+  ) as MedicineResponse['id'];
 }
 
 export function isOptimisticMedicineId(id: string | null | undefined): boolean {
-  return !!id && id.startsWith(OPTIMISTIC_MEDICINE_ID_PREFIX);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function getQueryKeyArgs(queryKey: QueryKey): Record<string, unknown> | null {
-  const args = queryKey[2];
-
-  return isRecord(args) ? args : null;
-}
-
-function createRollback(
-  queryClient: QueryClient,
-  rollbacks: MedicineCacheRollback[]
-): () => void {
-  return () => {
-    for (const rollback of rollbacks.reverse()) {
-      if (queryClient.getQueryData(rollback.queryKey) !== rollback.optimistic) {
-        continue;
-      }
-
-      queryClient.setQueryData(rollback.queryKey, rollback.previous);
-    }
-  };
-}
-
-function setQueryDataWithRollback<TData>(
-  queryClient: QueryClient,
-  rollbacks: MedicineCacheRollback[],
-  queryKey: QueryKey,
-  updater: (previous: TData | undefined) => TData | undefined
-): void {
-  const previous = queryClient.getQueryData<TData>(queryKey);
-  const optimistic = updater(previous);
-  if (optimistic === previous) {
-    return;
-  }
-
-  rollbacks.push({ queryKey, previous, optimistic });
-  queryClient.setQueryData(queryKey, optimistic);
-}
-
-function normalizeOptionalText(
-  value: string | null | undefined
-): string | null {
-  if (value === undefined || value === null) {
-    return null;
-  }
-
-  const trimmed = value.trim();
-
-  return trimmed.length > 0 ? trimmed : null;
+  return isOptimisticId(id, OPTIMISTIC_MEDICINE_ID_PREFIX);
 }
 
 function buildOptimisticMedicine(
@@ -215,24 +165,6 @@ function matchesMedicineListArgs(
   return true;
 }
 
-function compareStrings(
-  left: string | null | undefined,
-  right: string | null | undefined,
-  order: 'asc' | 'desc'
-): number {
-  const result = (left ?? '').localeCompare(right ?? '', undefined, {
-    sensitivity: 'base'
-  });
-
-  return order === 'asc' ? result : -result;
-}
-
-function compareNumbers(left: number, right: number, order: 'asc' | 'desc') {
-  const result = left - right;
-
-  return order === 'asc' ? result : -result;
-}
-
 function sortMedicineListData(
   data: MedicineListItem[],
   args: GetMedicinesQueryParams
@@ -244,24 +176,28 @@ function sortMedicineListData(
   return [...data].sort((left, right) => {
     switch (sortBy) {
       case 'name':
-        return compareStrings(left.name, right.name, sortOrder);
+        return compareOptionalStrings(left.name, right.name, sortOrder);
       case 'dosage':
-        return compareStrings(left.dosage, right.dosage, sortOrder);
+        return compareOptionalStrings(left.dosage, right.dosage, sortOrder);
       case 'route':
-        return compareStrings(left.route, right.route, sortOrder);
+        return compareOptionalStrings(left.route, right.route, sortOrder);
       case 'frequency':
-        return compareStrings(left.frequency, right.frequency, sortOrder);
+        return compareOptionalStrings(
+          left.frequency,
+          right.frequency,
+          sortOrder
+        );
       case 'duration':
-        return compareStrings(left.duration, right.duration, sortOrder);
+        return compareOptionalStrings(left.duration, right.duration, sortOrder);
       case 'updatedAt':
-        return compareNumbers(
+        return compareNumbersByOrder(
           Date.parse(left.updatedAt),
           Date.parse(right.updatedAt),
           sortOrder
         );
       case 'createdAt':
       default:
-        return compareNumbers(
+        return compareNumbersByOrder(
           Date.parse(left.createdAt),
           Date.parse(right.createdAt),
           sortOrder
@@ -378,20 +314,16 @@ function getMedicineDetailQueryKey(medicineId: string) {
 function syncMedicineToCache(
   queryClient: QueryClient,
   medicine: MedicineResponse,
-  rollbacks?: MedicineCacheRollback[]
+  rollbacks?: OptimisticCacheRollback[]
 ): void {
   const detailQueryKey = getMedicineDetailQueryKey(medicine.id);
   if (detailQueryKey) {
-    if (rollbacks) {
-      setQueryDataWithRollback(
-        queryClient,
-        rollbacks,
-        detailQueryKey,
-        () => medicine
-      );
-    } else {
-      queryClient.setQueryData(detailQueryKey, medicine);
-    }
+    setQueryDataWithOptionalOptimisticRollback(
+      queryClient,
+      detailQueryKey,
+      () => medicine,
+      rollbacks
+    );
   }
 
   const queries = queryClient.getQueryCache().findAll({
@@ -410,7 +342,7 @@ function syncMedicineToCache(
     if (
       isConvexQueryKeyForFunctionName(query.queryKey, MEDICINE_LIST_QUERY_NAME)
     ) {
-      const args = getQueryKeyArgs(query.queryKey);
+      const args = getConvexQueryArgs(query.queryKey);
       if (!args) {
         continue;
       }
@@ -421,27 +353,24 @@ function syncMedicineToCache(
           args as GetMedicinesQueryParams
         );
 
-      if (rollbacks) {
-        setQueryDataWithRollback(
-          queryClient,
-          rollbacks,
-          query.queryKey,
-          updater
-        );
-      } else {
-        queryClient.setQueryData(query.queryKey, updater);
-      }
+      setQueryDataWithOptionalOptimisticRollback(
+        queryClient,
+        query.queryKey,
+        updater,
+        rollbacks
+      );
       continue;
     }
 
     const updater = (previous: MedicationSuggestionListResponse | undefined) =>
       upsertMedicineInSuggestions(previous, medicine);
 
-    if (rollbacks) {
-      setQueryDataWithRollback(queryClient, rollbacks, query.queryKey, updater);
-    } else {
-      queryClient.setQueryData(query.queryKey, updater);
-    }
+    setQueryDataWithOptionalOptimisticRollback(
+      queryClient,
+      query.queryKey,
+      updater,
+      rollbacks
+    );
   }
 }
 
@@ -456,7 +385,7 @@ function replaceOptimisticMedicineInCache(
   });
 
   for (const query of queries) {
-    const args = getQueryKeyArgs(query.queryKey);
+    const args = getConvexQueryArgs(query.queryKey);
     if (!args) {
       continue;
     }
@@ -515,7 +444,7 @@ export function applyOptimisticMedicineCreate(
   clinicId: MedicineResponse['clinicId'] | null
 ): OptimisticMedicineSnapshot {
   const optimisticMedicine = buildOptimisticMedicine(body, clinicId);
-  const rollbacks: MedicineCacheRollback[] = [];
+  const rollbacks: OptimisticCacheRollback[] = [];
 
   syncMedicineToCache(queryClient, optimisticMedicine, rollbacks);
 
@@ -523,7 +452,7 @@ export function applyOptimisticMedicineCreate(
     optimisticMedicine,
     rollback:
       rollbacks.length > 0
-        ? createRollback(queryClient, rollbacks)
+        ? createOptimisticCacheRollback(queryClient, rollbacks)
         : () => undefined
   };
 }
@@ -556,7 +485,7 @@ export function applyOptimisticMedicineUpdate(
   }
 
   const optimisticMedicine = applyMedicineUpdate(cachedMedicine, body);
-  const rollbacks: MedicineCacheRollback[] = [];
+  const rollbacks: OptimisticCacheRollback[] = [];
 
   syncMedicineToCache(queryClient, optimisticMedicine, rollbacks);
 
@@ -564,7 +493,7 @@ export function applyOptimisticMedicineUpdate(
     optimisticMedicine,
     rollback:
       rollbacks.length > 0
-        ? createRollback(queryClient, rollbacks)
+        ? createOptimisticCacheRollback(queryClient, rollbacks)
         : () => undefined
   };
 }

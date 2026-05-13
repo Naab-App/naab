@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { AppError, ERROR_CODES } from "../lib/errors";
+import { buildSearchText } from "./searchText";
 
 type ReadCtx = Pick<QueryCtx | MutationCtx, "db">;
 type WriteCtx = Pick<MutationCtx, "db">;
@@ -97,11 +98,13 @@ export async function insertDefaultMainBranch(
     timestamp: number;
   },
 ): Promise<Id<"branches">> {
+  const name = deriveDefaultBranchName(input.clinicName);
   return await ctx.db.insert("branches", {
     clinicId: input.clinicId,
     publicId: createBranchPublicId(),
-    name: deriveDefaultBranchName(input.clinicName),
+    name,
     code: DEFAULT_MAIN_BRANCH_CODE,
+    searchText: buildSearchText(name, DEFAULT_MAIN_BRANCH_CODE),
     isMain: true,
     createdAt: input.timestamp,
     updatedAt: input.timestamp,

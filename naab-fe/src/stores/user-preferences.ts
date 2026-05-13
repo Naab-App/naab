@@ -82,6 +82,8 @@ interface UserPreferencesState {
   appearance: AppearancePreferences;
   dirtyFields: DirtyAppearanceFields;
   isRemoteSyncPaused: boolean;
+  lastRemoteSyncUserId: string | null;
+  lastRemoteSyncKey: string | null;
   setCalendarView: (view: CalendarView) => void;
   setCalendarRangeDays: (rangeDays: RangeDays) => void;
   setCalendarTimeZone: (timeZone: string, mode?: CalendarTimeZoneMode) => void;
@@ -102,7 +104,7 @@ interface UserPreferencesState {
 
 const STORAGE_KEY = 'user-preferences';
 
-const DEFAULT_APPEARANCE: AppearancePreferences = {
+export const DEFAULT_APPEARANCE: AppearancePreferences = {
   primaryColor: '#2e6acd',
   foregroundOverride: 'auto',
   fontSize: 'medium',
@@ -120,6 +122,25 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
   useVisits: true,
   alwaysShowNumpad: false
 };
+
+export function getServerUserPreferencesSyncKey(
+  serverPreferences: ServerUserPreferences
+): string {
+  const { appearance } = serverPreferences;
+
+  return [
+    serverPreferences.userId,
+    serverPreferences.updatedAt ?? '',
+    serverPreferences.createdAt ?? '',
+    appearance.primaryColor,
+    appearance.foregroundOverride,
+    appearance.fontSize,
+    appearance.theme,
+    appearance.language,
+    appearance.calendarZoom,
+    appearance.useVisits ? '1' : '0'
+  ].join('|');
+}
 
 const DEFAULT_DIRTY_FIELDS: DirtyAppearanceFields = {
   theme: false,
@@ -186,6 +207,8 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
       appearance: DEFAULT_APPEARANCE,
       dirtyFields: DEFAULT_DIRTY_FIELDS,
       isRemoteSyncPaused: false,
+      lastRemoteSyncUserId: null,
+      lastRemoteSyncKey: null,
       setCalendarView: (view) =>
         set((state) => ({
           calendar: { ...state.calendar, view }
@@ -330,7 +353,9 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
             ...serverPreferences.calendar,
             timeZone
           },
-          dirtyFields: DEFAULT_DIRTY_FIELDS
+          dirtyFields: DEFAULT_DIRTY_FIELDS,
+          lastRemoteSyncUserId: serverPreferences.userId,
+          lastRemoteSyncKey: getServerUserPreferencesSyncKey(serverPreferences)
         }));
       }
     }),

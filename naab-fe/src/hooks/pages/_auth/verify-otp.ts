@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-otp';
 import { useOtpResendCooldownSeconds } from '@/hooks/common/otp-resend-cooldown-seconds';
+import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
 import { hapticTap } from '@/utils/common/haptics';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
 
@@ -72,8 +73,9 @@ export function useVerifyOtp() {
   const clearRejectedOtpCode = useCallback(() => {
     form.reset(FORM_DEFAULT_VALUES);
     window.requestAnimationFrame(() => {
-      inputRef.current?.focus();
-      inputRef.current?.setSelectionRange(0, 0);
+      if (focusAutoFocusTarget(inputRef.current)) {
+        inputRef.current?.setSelectionRange(0, 0);
+      }
     });
   }, [form]);
 

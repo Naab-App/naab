@@ -65,6 +65,7 @@ function convexTodayRowToVisitResponse(
   return {
     id: row.id,
     patientId: row.patientId,
+    patientName: row.patientName,
     dentistId: row.dentistId,
     branchId: row.branchId,
     organizationId: row.organizationId,
