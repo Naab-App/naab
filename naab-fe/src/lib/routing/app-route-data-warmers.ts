@@ -16,7 +16,6 @@ import {
   getSalesStatsQueryParams,
   salesStatsQueryOptions
 } from '@/lib/convex/data/sales-stats/queries';
-import { queries as settingsQueries } from '@/lib/convex/data/settings/queries';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
 import { queries as subscriptionQueries } from '@/lib/convex/data/subscriptions/queries';
@@ -668,7 +667,6 @@ export async function warmSettingsRouteData(
   const tasks: PrefetchTask[] = [
     createPrefetchTask(queryClient, authQueries.currentUser()),
     createPrefetchTask(queryClient, authQueries.authAccounts()),
-    createPrefetchTask(queryClient, settingsQueries.backendVersion()),
     createPrefetchTask(queryClient, clinicQueries.active())
   ];
 

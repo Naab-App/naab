@@ -12,6 +12,7 @@ const APP_VERSION_MANIFEST_HREF = '/version.json';
 const APP_UPDATE_RELOAD_PARAM_KEY = '__app_update';
 const RELOAD_PREP_TIMEOUT_MS = 1500;
 const VERSION_CHECK_COOLDOWN_MS = 60_000;
+const VERSION_MANIFEST_FETCH_TIMEOUT_MS = 12_000;
 
 export const CURRENT_APP_VERSION = import.meta.env.VITE_BUILD_HASH || 'dev';
 
@@ -48,20 +49,37 @@ function resolveManifestUrl(href: string): string {
 }
 
 async function fetchLatestAppVersion(href: string): Promise<string | null> {
-  const response = await fetch(resolveManifestUrl(href), {
-    cache: 'no-store',
-    credentials: 'same-origin',
-    headers: {
-      'Cache-Control': 'no-cache',
-      Pragma: 'no-cache'
+  const controller = new AbortController();
+  const timeoutId =
+    typeof window !== 'undefined'
+      ? window.setTimeout(() => {
+          controller.abort();
+        }, VERSION_MANIFEST_FETCH_TIMEOUT_MS)
+      : null;
+
+  try {
+    const response = await fetch(resolveManifestUrl(href), {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      signal: controller.signal,
+      headers: {
+        'Cache-Control': 'no-cache',
+        Pragma: 'no-cache'
+      }
+    });
+
+    if (!response.ok) {
+      return null;
     }
-  });
 
-  if (!response.ok) {
+    return readVersionFromManifest(await response.json());
+  } catch {
     return null;
+  } finally {
+    if (timeoutId !== null) {
+      window.clearTimeout(timeoutId);
+    }
   }
-
-  return readVersionFromManifest(await response.json());
 }
 
 async function runAppVersionCheck(
