@@ -1,8 +1,6 @@
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { SchedulePage } from '@/pages/_app/schedule';
 
 export const Route = createFileRoute('/_app/schedule')({
-  component: lazyRouteComponent(
-    () => import('@/pages/_app/schedule'),
-    'SchedulePage'
-  )
+  component: SchedulePage
 });

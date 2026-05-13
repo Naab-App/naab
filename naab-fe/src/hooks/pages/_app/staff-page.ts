@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   StaffPageDentistRow,
   StaffPageMemberRow,
   StaffPagePendingRow
 } from '@/@types/pages/pages/_app/staff';
-import { queryClient } from '@/lib/convex/client';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import type {
@@ -12,7 +11,6 @@ import type {
   StaffMemberRow,
   StaffSortBy
 } from '@/lib/convex/data/staff';
-import { warmRouteDataForPath } from '@/lib/routing/app-route-data-warmers';
 import type { StaffSearch } from '@/schemas/routes/_app/staff';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -153,7 +151,6 @@ export function useStaffPage() {
   const [staffScrollTargetId, setStaffScrollTargetId] = useState(
     readStaffNotificationScrollTargetId
   );
-  const warmedPermissionRouteMemberIdsRef = useRef<Set<string>>(new Set());
   const staffFilterFields = useMemo(() => getStaffFilterFields(t), [t]);
   const tableSort = useTableSort(STAFF_SORT_MAPPING);
 
@@ -224,27 +221,6 @@ export function useStaffPage() {
     [dentists]
   );
 
-  const warmStaffPermissionRoute = useCallback((memberId: string) => {
-    const warmedMemberIds = warmedPermissionRouteMemberIdsRef.current;
-
-    if (warmedMemberIds.has(memberId)) {
-      return;
-    }
-
-    warmedMemberIds.add(memberId);
-
-    void (async () => {
-      try {
-        await Promise.all([
-          warmRouteDataForPath(queryClient, `/staff/${memberId}`, {}),
-          import('@/pages/_app/staff-detail')
-        ]);
-      } catch {
-        warmedMemberIds.delete(memberId);
-      }
-    })();
-  }, []);
-
   const handleTabFilterChange = useCallback(
     (value: string) => {
       navigate({
@@ -263,20 +239,12 @@ export function useStaffPage() {
 
   const handleActiveStaffClick = useCallback(
     (staff: StaffMember) => {
-      warmStaffPermissionRoute(staff.memberId);
       navigate({
         to: '/staff/$memberId',
         params: { memberId: staff.memberId }
       });
     },
-    [navigate, warmStaffPermissionRoute]
-  );
-
-  const handleActiveStaffHover = useCallback(
-    (staff: StaffMember) => {
-      warmStaffPermissionRoute(staff.memberId);
-    },
-    [warmStaffPermissionRoute]
+    [navigate]
   );
 
   const staff = useStaff({
@@ -289,7 +257,7 @@ export function useStaffPage() {
     tabFilter,
     onTabFilterChange: handleTabFilterChange,
     onActiveStaffClick: handleActiveStaffClick,
-    onActiveStaffHover: handleActiveStaffHover
+    onActiveStaffHover: undefined
   });
   const staffHighlightTargetId = memberId ?? staffScrollTargetId;
   const highlightedRowId = useMemo(

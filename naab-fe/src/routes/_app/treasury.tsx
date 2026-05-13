@@ -1,10 +1,8 @@
 import { treasurySearchSchema } from '@/schemas/routes/_app/treasury';
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { TreasuryPage } from '@/pages/_app/treasury';
 
 export const Route = createFileRoute('/_app/treasury')({
   validateSearch: treasurySearchSchema,
-  component: lazyRouteComponent(
-    () => import('@/pages/_app/treasury'),
-    'TreasuryPage'
-  )
+  component: TreasuryPage
 });

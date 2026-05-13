@@ -1,6 +1,6 @@
 // sort-imports-ignore
 import { scan } from 'react-scan';
-import { Suspense, createElement, lazy, useEffect, useState } from 'react';
+import { createElement, useEffect, useState } from 'react';
 import {
   ensureLocaleLoaded,
   getBootstrapLocale,
@@ -8,28 +8,18 @@ import {
   i18n
 } from '@/integrations/i18n/config';
 import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
-import {
-  convexDeploymentUrl,
-  queryClient,
-  readStoredConvexAuthTokens
-} from '@/lib/convex/client';
-import { GC_TIME } from '@/lib/convex/query-timing';
+import { queryClient, readStoredConvexAuthTokens } from '@/lib/convex/client';
 import { isPermissionError } from '@/lib/errors';
-import {
-  createGlobalInteractiveBackgroundModuleWarmupLoaders,
-  warmBackgroundModules,
-  warmRouteInteractiveModules
-} from '@/lib/routing/background-module-warmup-loaders';
 import { setRouterInstance } from '@/lib/routing/router';
 import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
+import { NavigationProgress } from '@/components/core/navigation-progress';
 import { NotFound } from '@/components/core/not-found';
+import { RouteErrorFallback } from '@/components/core/route-error-fallback';
 import { RootProviders } from '@/components/core/root-providers';
-import { RouteWarmupCoordinator } from '@/components/core/route-warmup-coordinator';
 import { getRouteType } from '@/constants/core/route-config';
 import { isInvalidActiveOrganizationError } from '@/utils/common/active-organization-error';
-import { warmConnection } from '@/utils/common/network-warmup';
 import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 import {
   cleanupAssetReloadSearchParam,
@@ -38,10 +28,7 @@ import {
   isRecoverableAssetLoadError,
   registerAssetPreloadRecovery
 } from '@/utils/core/asset-reload-recovery';
-import { isConnectionWarmupAllowed } from '@/utils/core/connection-warmup';
 import { normalizePathname } from '@/utils/core/pathname';
-import { isAppRouteMatch } from '@/utils/core/route-match';
-import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
 import { getInitialReactScanOptionsInDev } from '@/entrypoints/react-scan-options';
 
 initializeReactScanInDev();
@@ -49,63 +36,11 @@ initializeReactScanInDev();
 const loadCriticalAppLocale = ensureLocaleLoaded;
 const loadCriticalAuthLocale = ensureLocaleLoaded;
 
-const LazyNavigationProgress = lazy(() =>
-  import('@/components/core/navigation-progress').then((m) => ({
-    default: m.NavigationProgress
-  }))
-);
-const LazyRouteErrorFallback = lazy(() =>
-  import('@/components/core/route-error-fallback').then((m) => ({
-    default: m.RouteErrorFallback
-  }))
-);
-
-const globalInteractiveBackgroundModuleWarmupLoaders =
-  createGlobalInteractiveBackgroundModuleWarmupLoaders(
-    warmNotificationPopoverData
-  );
-
 const POST_LOAD_SW_DELAY_MS = 15_000;
-const POST_LOAD_WARMUP_DELAY_MS = 30_000;
 const NAVIGATION_PROGRESS_DELAY_AFTER_PAINT_MS = 15_000;
 const NAVIGATION_PROGRESS_IDLE_FALLBACK_MS = 30_000;
 const PROTECTED_APP_MOUNT_DELAY_AFTER_PAINT_MS = 8000;
 const PROTECTED_APP_MOUNT_IDLE_FALLBACK_MS = 10000;
-
-const initialAuthPagePreloaders: Partial<
-  Record<string, () => Promise<unknown>>
-> = {
-  '/sign-up': () => import('@/pages/_auth/sign-up'),
-  '/forgot-password': () => import('@/pages/_auth/forgot-password'),
-  '/set-new-password': () => import('@/pages/_auth/set-new-password')
-};
-
-if (convexDeploymentUrl) {
-  warmConnection(convexDeploymentUrl);
-}
-
-function isProtectedAppRouteActive(): boolean {
-  return router.state.matches.some((match) => isAppRouteMatch(match.routeId));
-}
-
-async function warmNotificationPopoverData(): Promise<void> {
-  if (!isProtectedAppRouteActive()) {
-    return;
-  }
-
-  const [{ queries: notificationQueries }, { NOTIFICATIONS_POPOVER_LIMIT }] =
-    await Promise.all([
-      import('@/lib/convex/data/notifications/queries'),
-      import('@/constants/core/notifications-popover')
-    ]);
-  const queryOptions = notificationQueries.list({
-    limit: NOTIFICATIONS_POPOVER_LIMIT
-  });
-
-  await queryClient
-    .prefetchQuery({ ...queryOptions, gcTime: GC_TIME.SHORT })
-    .catch(() => undefined);
-}
 
 function showErrorToast(messageKey: string): void {
   void import('@/components/ui/toast').then(({ toast }) => {
@@ -122,14 +57,6 @@ function initializeReactScanInDev() {
   }
 }
 
-function preloadInitialAuthPage() {
-  if (typeof window !== 'undefined') {
-    void initialAuthPagePreloaders[
-      normalizePathname(window.location.pathname)
-    ]?.().catch(handleRecoverableAssetLoadError);
-  }
-}
-
 const router = createRouter({
   routeTree,
   context: { queryClient },
@@ -142,12 +69,7 @@ const router = createRouter({
   defaultPendingComponent: () => null,
   defaultViewTransition: false,
   disableGlobalCatchBoundary: true,
-  defaultErrorComponent: (props) =>
-    createElement(
-      Suspense,
-      { fallback: null },
-      createElement(LazyRouteErrorFallback, props)
-    ),
+  defaultErrorComponent: RouteErrorFallback,
   defaultNotFoundComponent: NotFound,
   defaultOnCatch: (error) => {
     if (isRecoverableAssetLoadError(error)) {
@@ -200,7 +122,7 @@ function applyInitialDocumentLocale() {
   syncDocumentMeta(locale);
 }
 
-async function preloadInitialLocale() {
+async function loadInitialLocale() {
   const locale = getBootstrapLocale();
   await ensureLocaleLoaded(locale);
 
@@ -334,7 +256,7 @@ function waitForInitialProtectedAppMountSlot(): Promise<void> {
   });
 }
 
-async function preloadInitialLocaleForRoute() {
+async function loadInitialLocaleForRoute() {
   const locale = getBootstrapLocale();
 
   if (shouldUseCriticalAuthLocaleForInitialRoute()) {
@@ -351,7 +273,7 @@ async function preloadInitialLocaleForRoute() {
     return;
   }
 
-  await preloadInitialLocale();
+  await loadInitialLocale();
 }
 
 function handleServiceWorkerNeedRefresh() {
@@ -428,36 +350,6 @@ function scheduleAfterPageLoad(
 
 function scheduleNonCriticalStartupTasks() {
   scheduleAfterPageLoad(registerServiceWorker, POST_LOAD_SW_DELAY_MS);
-  scheduleAfterPageLoad(() => {
-    void import('@/utils/common/query-cache-image-preloader')
-      .then((module) => {
-        module.startQueryCacheImagePreloader(queryClient);
-      })
-      .catch(() => undefined);
-  }, POST_LOAD_WARMUP_DELAY_MS);
-  scheduleAfterPageLoad(() => {
-    void import('@/lib/routing/app-image-preloaders')
-      .then((module) => {
-        if (!isProtectedAppRouteActive()) {
-          return undefined;
-        }
-
-        return module.warmAppImageQueries(queryClient);
-      })
-      .catch(() => undefined);
-  }, POST_LOAD_WARMUP_DELAY_MS);
-  scheduleAfterPageLoad(() => {
-    void (async () => {
-      await warmBackgroundModules({
-        globalInteractiveBackgroundModuleWarmupLoaders,
-        waitForWarmupSlot
-      });
-      await warmRouteInteractiveModules({
-        isConnectionWarmupAllowed,
-        waitForWarmupSlot
-      });
-    })();
-  }, POST_LOAD_WARMUP_DELAY_MS);
 }
 
 function DeferredNavigationProgress() {
@@ -507,11 +399,7 @@ function DeferredNavigationProgress() {
     return null;
   }
 
-  return createElement(
-    Suspense,
-    { fallback: null },
-    createElement(LazyNavigationProgress, { router })
-  );
+  return createElement(NavigationProgress, { router });
 }
 
 function mountApp() {
@@ -525,7 +413,6 @@ function mountApp() {
     createElement(
       RootProviders,
       null,
-      createElement(RouteWarmupCoordinator, { router }),
       createElement(DeferredNavigationProgress),
       createElement(RouterProvider, { router })
     )
@@ -534,8 +421,7 @@ function mountApp() {
 
 export async function initApp() {
   registerAssetPreloadRecovery();
-  preloadInitialAuthPage();
-  await preloadInitialLocaleForRoute().catch(() => undefined);
+  await loadInitialLocaleForRoute().catch(() => undefined);
   applyInitialDocumentLocale();
   await waitForInitialProtectedAppMountSlot();
   mountApp();

@@ -1,16 +1,6 @@
-import { lazy } from 'react';
-import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
+import { AddBranchDialog } from '@/components/dialogts/pages/_app/add-branch-dialog';
 import { BranchesTable } from '@/components/pages/_app/branches-table';
 import { useBranchesPage } from '@/hooks/pages/_app/branches-page';
-
-const loadAddBranchDialogModule = () =>
-  import('@/components/dialogts/pages/_app/add-branch-dialog');
-
-const LazyAddBranchDialog = lazy(() =>
-  loadAddBranchDialogModule().then((module) => ({
-    default: module.AddBranchDialog
-  }))
-);
 
 export function BranchesPage() {
   const branchesPage = useBranchesPage();
@@ -18,17 +8,9 @@ export function BranchesPage() {
   return (
     <>
       <BranchesTable {...branchesPage} />
-      <DeferredLazyRender
-        isOpen={branchesPage.branches.addBranchDialog.isOpen}
-        keepMountedAfterOpen
-        preloadAfterIdle
-        preloadModule={loadAddBranchDialogModule}
-        warmMountAfterIdle
-      >
-        <LazyAddBranchDialog
-          addBranchDialog={branchesPage.branches.addBranchDialog}
-        />
-      </DeferredLazyRender>
+      <AddBranchDialog
+        addBranchDialog={branchesPage.branches.addBranchDialog}
+      />
     </>
   );
 }

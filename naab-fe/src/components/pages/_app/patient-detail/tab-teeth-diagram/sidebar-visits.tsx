@@ -1,4 +1,3 @@
-import { lazy } from 'react';
 import type { StockItemListItem } from '@/lib/convex/data/stock';
 import {
   CalendarBlankIcon,
@@ -6,7 +5,7 @@ import {
   ReceiptIcon,
   XIcon
 } from '@phosphor-icons/react';
-import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
+import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog';
 import { SidebarLoadingOverlay } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-loading-overlay';
 import { VisitsListContent } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/visits-list-content';
 import { Button } from '@/components/ui/button';
@@ -22,15 +21,6 @@ import type { SidebarVisitsHook } from '@/hooks/pages/_app/patient-detail/sideba
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
-
-const loadDeleteConfirmationDialogModule = () =>
-  import('@/components/dialogts/common/delete-confirmation-dialog');
-
-const LazyDeleteConfirmationDialog = lazy(() =>
-  loadDeleteConfirmationDialogModule().then((module) => ({
-    default: module.DeleteConfirmationDialog
-  }))
-);
 
 interface SidebarVisitsProps {
   sidebarVisits: SidebarVisitsHook;
@@ -92,7 +82,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
   } = props.sidebarVisits;
 
   const deleteDialog = (
-    <LazyDeleteConfirmationDialog
+    <DeleteConfirmationDialog
       open={!!pendingDeleteVisit}
       onOpenChange={(open) => {
         if (!open) setPendingDeleteVisit(null);
@@ -121,7 +111,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
   );
 
   const treatmentPlanDeleteDialog = (
-    <LazyDeleteConfirmationDialog
+    <DeleteConfirmationDialog
       open={!!pendingDeleteTreatmentPlan}
       onOpenChange={(open) => {
         if (!open) setPendingDeleteTreatmentPlan(null);
@@ -152,7 +142,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
           </p>
         </div>
       ) : null}
-    </LazyDeleteConfirmationDialog>
+    </DeleteConfirmationDialog>
   );
 
   if (!useDrawerMode) {
@@ -176,24 +166,8 @@ export function SidebarVisits(props: SidebarVisitsProps) {
             </div>
           )}
         </div>
-        <DeferredLazyRender
-          isOpen={!!pendingDeleteVisit}
-          keepMountedAfterOpen
-          preloadAfterIdle
-          preloadModule={loadDeleteConfirmationDialogModule}
-          warmMountAfterIdle
-        >
-          {deleteDialog}
-        </DeferredLazyRender>
-        <DeferredLazyRender
-          isOpen={!!pendingDeleteTreatmentPlan}
-          keepMountedAfterOpen
-          preloadAfterIdle
-          preloadModule={loadDeleteConfirmationDialogModule}
-          warmMountAfterIdle
-        >
-          {treatmentPlanDeleteDialog}
-        </DeferredLazyRender>
+        {deleteDialog}
+        {treatmentPlanDeleteDialog}
       </>
     );
   }
@@ -272,24 +246,8 @@ export function SidebarVisits(props: SidebarVisitsProps) {
           </div>
         </DrawerContent>
       </Drawer>
-      <DeferredLazyRender
-        isOpen={!!pendingDeleteVisit}
-        keepMountedAfterOpen
-        preloadAfterIdle
-        preloadModule={loadDeleteConfirmationDialogModule}
-        warmMountAfterIdle
-      >
-        {deleteDialog}
-      </DeferredLazyRender>
-      <DeferredLazyRender
-        isOpen={!!pendingDeleteTreatmentPlan}
-        keepMountedAfterOpen
-        preloadAfterIdle
-        preloadModule={loadDeleteConfirmationDialogModule}
-        warmMountAfterIdle
-      >
-        {treatmentPlanDeleteDialog}
-      </DeferredLazyRender>
+      {deleteDialog}
+      {treatmentPlanDeleteDialog}
     </>
   );
 }

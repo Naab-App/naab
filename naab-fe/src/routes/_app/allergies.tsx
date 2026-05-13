@@ -1,10 +1,8 @@
 import { allergiesSearchSchema } from '@/schemas/routes/_app/allergies';
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { AllergiesPage } from '@/pages/_app/allergies';
 
 export const Route = createFileRoute('/_app/allergies')({
-  component: lazyRouteComponent(
-    () => import('@/pages/_app/allergies'),
-    'AllergiesPage'
-  ),
+  component: AllergiesPage,
   validateSearch: allergiesSearchSchema
 });

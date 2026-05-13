@@ -1,19 +1,9 @@
-import { lazy } from 'react';
 import { useLoaderData } from '@tanstack/react-router';
-import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import { ScrollableCardStrip } from '@/components/common/scrollable-card-strip';
 import { StatCard } from '@/components/common/stat-card/stat-card';
+import { FamilyDetailsDialog } from '@/components/dialogts/pages/_app/families/families-dialog/family-details-dialog';
 import { useFamilyDetail } from '@/hooks/pages/_app/family-detail';
-
-const loadFamilyDetailsDialogModule = () =>
-  import('@/components/dialogts/pages/_app/families/families-dialog/family-details-dialog');
-
-const LazyFamilyDetailsDialog = lazy(() =>
-  loadFamilyDetailsDialogModule().then((module) => ({
-    default: module.FamilyDetailsDialog
-  }))
-);
 
 export function FamilyDetailPage() {
   const familyData = useLoaderData({ from: '/_app/families_/$familyId' });
@@ -65,19 +55,11 @@ export function FamilyDetailPage() {
           containerClassName="px-4 md:px-6"
         />
       </div>
-      <DeferredLazyRender
+      <FamilyDetailsDialog
         isOpen={familyDetail.isAssignMembersDialogOpen}
-        keepMountedAfterOpen
-        preloadAfterIdle
-        preloadModule={loadFamilyDetailsDialogModule}
-        warmMountAfterIdle
-      >
-        <LazyFamilyDetailsDialog
-          isOpen={familyDetail.isAssignMembersDialogOpen}
-          familyId={family.id}
-          onClose={familyDetail.closeAssignMembersDialog}
-        />
-      </DeferredLazyRender>
+        familyId={family.id}
+        onClose={familyDetail.closeAssignMembersDialog}
+      />
     </div>
   );
 }

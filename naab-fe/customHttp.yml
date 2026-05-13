@@ -7,10 +7,6 @@ customHeaders:
     headers:
       - key: 'Cache-Control'
         value: 'no-cache, no-store, must-revalidate'
-  - pattern: '/app-assets-manifest.json'
-    headers:
-      - key: 'Cache-Control'
-        value: 'no-cache, no-store, must-revalidate'
   - pattern: '/version.json'
     headers:
       - key: 'Cache-Control'

@@ -1,11 +1,11 @@
-import { lazy, memo, useMemo, useState } from 'react';
-import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
+import { memo, useMemo, useState } from 'react';
 import {
   DynamicTooltipProvider,
   createDynamicTooltipHandle
 } from '@/components/common/dynamic-tooltip-stable';
 import { ClinicSwitcher } from '@/components/pages/_app/side-bar/clinic-switcher';
 import { GlobalSearch } from '@/components/pages/_app/side-bar/global-search';
+import { MobileSidebarDrawer } from '@/components/pages/_app/side-bar/mobile-sidebar-drawer';
 import {
   CLINIC_LINKS,
   NavigationLinks,
@@ -53,13 +53,6 @@ const DEFAULT_LINK_CONFIGS = {
   settingsLinks: SETTINGS_LINKS
 };
 const SIDEBAR_TOOLTIP_DELAY_MS = 1000;
-const LazyMobileSidebarDrawer = lazy(() =>
-  import('@/components/pages/_app/side-bar/mobile-sidebar-drawer').then(
-    (module) => ({
-      default: module.MobileSidebarDrawer
-    })
-  )
-);
 
 interface SidebarNavigationLinksSectionProps extends SidebarLinkConfigs {
   sidebar: SidebarHook;
@@ -130,25 +123,23 @@ function MobileSidebarLayer(props: MobileSidebarLayerProps) {
   });
 
   return (
-    <DeferredLazyRender isOpen={props.isOpen} keepMountedAfterOpen>
-      <LazyMobileSidebarDrawer
-        direction={props.direction}
-        drawerDirection={props.drawerDirection}
-        mobileSidebar={props.mobileSidebar}
-        isOpen={props.isOpen}
-        onClose={props.onClose}
-        navigationLinks={mobileNavigationLinks}
-        tooltipSide={props.tooltipSide}
-        upgradeReminder={mobileUpgradeReminder}
-        superAdminModeSwitch={mobileSuperAdminModeSwitch}
-        clinicSwitcher={props.clinicSwitcher}
-        showClinicSwitcher={props.showClinicSwitcher}
-        showSuperAdminModeSwitch={props.showSuperAdminModeSwitch}
-        userModeSwitch={mobileUserModeSwitch}
-        showUserModeSwitch={props.showUserModeSwitch}
-        showUpgradeReminder={props.showUpgradeReminder}
-      />
-    </DeferredLazyRender>
+    <MobileSidebarDrawer
+      direction={props.direction}
+      drawerDirection={props.drawerDirection}
+      mobileSidebar={props.mobileSidebar}
+      isOpen={props.isOpen}
+      onClose={props.onClose}
+      navigationLinks={mobileNavigationLinks}
+      tooltipSide={props.tooltipSide}
+      upgradeReminder={mobileUpgradeReminder}
+      superAdminModeSwitch={mobileSuperAdminModeSwitch}
+      clinicSwitcher={props.clinicSwitcher}
+      showClinicSwitcher={props.showClinicSwitcher}
+      showSuperAdminModeSwitch={props.showSuperAdminModeSwitch}
+      userModeSwitch={mobileUserModeSwitch}
+      showUserModeSwitch={props.showUserModeSwitch}
+      showUpgradeReminder={props.showUpgradeReminder}
+    />
   );
 }
 

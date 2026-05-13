@@ -1,11 +1,12 @@
-import { lazy, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CaretRightIcon, LightningIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
+import { PricingDialog } from '@/components/dialogts/common/pricing-dialog/pricing-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { SparklesCore } from '@/components/ui/sparkles';
 import type { UpgradeReminderHook } from '@/hooks/pages/_app/side-bar/upgrade-reminder';
 import { cn } from '@/utils/common/cn';
 import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
@@ -15,21 +16,6 @@ const cardAnimationVariants = {
   visible: { opacity: 1 },
   exit: { opacity: 0 }
 };
-
-const LazySparklesCore = lazy(() =>
-  import('@/components/ui/sparkles').then((module) => ({
-    default: module.SparklesCore
-  }))
-);
-
-const loadPricingDialogModule = () =>
-  import('@/components/dialogts/common/pricing-dialog/pricing-dialog');
-
-const LazyPricingDialog = lazy(() =>
-  loadPricingDialogModule().then((module) => ({
-    default: module.PricingDialog
-  }))
-);
 
 interface UpgradeReminderProps {
   upgradeReminder: UpgradeReminderHook;
@@ -60,17 +46,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
     });
   }, []);
 
-  const pricingDialogContent = (
-    <DeferredLazyRender
-      isOpen={pricingDialog.open}
-      keepMountedAfterOpen
-      preloadAfterIdle
-      preloadModule={loadPricingDialogModule}
-      warmMountAfterIdle
-    >
-      <LazyPricingDialog pricingDialog={pricingDialog} />
-    </DeferredLazyRender>
-  );
+  const pricingDialogContent = <PricingDialog pricingDialog={pricingDialog} />;
 
   if (!shouldShow) {
     return pricingDialog.open ? pricingDialogContent : null;
@@ -88,8 +64,8 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
       onClick={handleOpenPricing}
     >
       <div className="absolute top-0 start-0 w-28 h-28 pointer-events-none opacity-60">
-        <DeferredLazyRender isOpen={shouldRenderSparkles}>
-          <LazySparklesCore
+        {shouldRenderSparkles ? (
+          <SparklesCore
             id="upgrade-reminder-sparkles"
             background="transparent"
             minSize={0.5}
@@ -99,7 +75,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
             particleColor={sparkleColor}
             speed={2}
           />
-        </DeferredLazyRender>
+        ) : null}
         <div className="absolute inset-0 bg-linear-to-bl from-transparent via-background-base/40 to-background-base pointer-events-none" />
       </div>
       <CardHeader className="flex gap-x-2 w-full">

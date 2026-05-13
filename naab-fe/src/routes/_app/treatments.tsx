@@ -1,10 +1,8 @@
 import { treatmentsSearchSchema } from '@/schemas/routes/_app/treatments';
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { TreatmentsPage } from '@/pages/_app/treatments';
 
 export const Route = createFileRoute('/_app/treatments')({
-  component: lazyRouteComponent(
-    () => import('@/pages/_app/treatments'),
-    'TreatmentsPage'
-  ),
+  component: TreatmentsPage,
   validateSearch: treatmentsSearchSchema
 });

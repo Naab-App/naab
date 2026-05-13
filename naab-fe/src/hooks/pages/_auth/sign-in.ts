@@ -3,18 +3,8 @@ import {
   setClientLogoutState,
   waitForAuthenticatedConvexAuthSession
 } from '@/lib/convex/auth-session';
-import { queryClient } from '@/lib/convex/client';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { handleConvexError } from '@/lib/errors';
-import { warmRouteDataForPath } from '@/lib/routing/app-route-data-warmers';
-import {
-  warmAppShellData,
-  warmSelectClinicRouteData
-} from '@/lib/routing/app-shell-data-warmers';
-import {
-  runAfterCurrentRouteWarmupPriority,
-  startCurrentRouteWarmup
-} from '@/lib/routing/current-route-warmup-priority';
 import {
   type SignInFormSchema,
   createSignInFormSchema
@@ -24,14 +14,10 @@ import type { CredentialResponse } from '@react-oauth/google';
 import { useRouter, useRouterState, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { getRouteType } from '@/constants/core/route-config';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
 import { useAuthOAuthError } from '@/hooks/pages/_auth/auth-oauth-error';
 import { useGoogleLoginErrorHandler } from '@/hooks/pages/_auth/google-login-error-handler';
-import {
-  type ConvexSetupEntryPath,
-  resolveConvexSetupEntryPath
-} from '@/utils/core/convex-setup-entry';
+import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
 
 export type SignInHook = ReturnType<typeof useSignIn>;
 
@@ -52,31 +38,6 @@ function readPrefilledEmailFromLocationState(state: unknown): string | null {
   const trimmedEmail = prefilledEmail.trim();
 
   return trimmedEmail.length > 0 ? trimmedEmail : null;
-}
-
-async function warmSetupEntryRoute(
-  target: ConvexSetupEntryPath | '/'
-): Promise<void> {
-  const routeType = getRouteType(target);
-
-  if (target === '/select-clinic') {
-    await warmSelectClinicRouteData(queryClient).catch(() => undefined);
-
-    return;
-  }
-
-  if (routeType !== 'protected') {
-    return;
-  }
-
-  const routeWarmup = startCurrentRouteWarmup(() =>
-    warmRouteDataForPath(queryClient, target, {})
-  );
-
-  await Promise.all([
-    routeWarmup,
-    runAfterCurrentRouteWarmupPriority(() => warmAppShellData(queryClient))
-  ]).catch(() => undefined);
 }
 
 export function useSignIn() {
@@ -160,7 +121,6 @@ export function useSignIn() {
       }
 
       const target = await resolveConvexSetupEntryPath();
-      await warmSetupEntryRoute(target);
       router.navigate({
         to: target,
         replace: true
@@ -195,7 +155,6 @@ export function useSignIn() {
         }
 
         const target = await resolveConvexSetupEntryPath();
-        await warmSetupEntryRoute(target);
         router.navigate({
           to: target,
           replace: true

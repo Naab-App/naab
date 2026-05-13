@@ -1,10 +1,8 @@
 import { familiesSearchSchema } from '@/schemas/routes/_app/families';
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { FamiliesPage } from '@/pages/_app/families';
 
 export const Route = createFileRoute('/_app/families')({
-  component: lazyRouteComponent(
-    () => import('@/pages/_app/families'),
-    'FamiliesPage'
-  ),
+  component: FamiliesPage,
   validateSearch: familiesSearchSchema
 });

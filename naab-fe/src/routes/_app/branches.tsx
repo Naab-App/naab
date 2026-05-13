@@ -1,10 +1,8 @@
 import { branchesSearchSchema } from '@/schemas/routes/_app/branches';
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { BranchesPage } from '@/pages/_app/branches';
 
 export const Route = createFileRoute('/_app/branches')({
-  component: lazyRouteComponent(
-    () => import('@/pages/_app/branches'),
-    'BranchesPage'
-  ),
+  component: BranchesPage,
   validateSearch: branchesSearchSchema
 });

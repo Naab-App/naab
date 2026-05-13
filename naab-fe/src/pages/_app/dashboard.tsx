@@ -1,9 +1,9 @@
-import { lazy } from 'react';
-import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import {
   PermissionGate,
   usePermissionGate
 } from '@/components/common/permission-gate';
+import { DeleteVisitDialog } from '@/components/dialogts/common/delete-visit-dialog';
+import { RestockDialog } from '@/components/dialogts/common/restock-dialog/restock-dialog';
 import { AllPatientsTableSection } from '@/components/pages/_app/dashboard/all-patients-table-section/all-patients-table-section';
 import { KpiCardsSection } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-cards-section';
 import { PopularTreatmentsSection } from '@/components/pages/_app/dashboard/popular-treatments-section/popular-treatments-section';
@@ -15,23 +15,6 @@ import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useStockAvailabilitySection } from '@/hooks/pages/_app/dashboard/stock-availability-section';
 import { useTodayVisitsSection } from '@/hooks/pages/_app/dashboard/today-visits-section';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-
-const loadDeleteVisitDialogModule = () =>
-  import('@/components/dialogts/common/delete-visit-dialog');
-
-const loadRestockDialogModule = () =>
-  import('@/components/dialogts/common/restock-dialog/restock-dialog');
-
-const LazyDeleteVisitDialog = lazy(() =>
-  loadDeleteVisitDialogModule().then((module) => ({
-    default: module.DeleteVisitDialog
-  }))
-);
-const LazyRestockDialog = lazy(() =>
-  loadRestockDialogModule().then((module) => ({
-    default: module.RestockDialog
-  }))
-);
 
 export function DashboardPage() {
   const canReadDashboard = usePermissionGate({
@@ -86,28 +69,10 @@ export function DashboardPage() {
       <div className="order-4 xl:col-start-1">
         <AllPatientsTableSection />
       </div>
-      <DeferredLazyRender
-        isOpen={todayVisits.deleteVisitDialog.isOpen}
-        keepMountedAfterOpen
-        preloadAfterIdle
-        preloadModule={loadDeleteVisitDialogModule}
-        warmMountAfterIdle
-      >
-        <LazyDeleteVisitDialog dialog={todayVisits.deleteVisitDialog} />
-      </DeferredLazyRender>
-      <DeferredLazyRender
-        isOpen={
-          canReadDashboard && stockAvailabilitySection.restockDialog.isOpen
-        }
-        keepMountedAfterOpen
-        preloadAfterIdle
-        preloadModule={loadRestockDialogModule}
-        warmMountAfterIdle
-      >
-        <LazyRestockDialog
-          restockDialog={stockAvailabilitySection.restockDialog}
-        />
-      </DeferredLazyRender>
+      <DeleteVisitDialog dialog={todayVisits.deleteVisitDialog} />
+      {canReadDashboard ? (
+        <RestockDialog restockDialog={stockAvailabilitySection.restockDialog} />
+      ) : null}
     </div>
   );
 }

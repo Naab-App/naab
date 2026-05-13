@@ -3,10 +3,8 @@ import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { queryClient } from '@/lib/convex/client';
 import { hooks as familiesHooks } from '@/lib/convex/data/families';
 import type { FamilyListItem } from '@/lib/convex/data/families/types';
-import { warmRouteDataForPath } from '@/lib/routing/app-route-data-warmers';
 import {
   getAppErrorMessage,
   handleAppError,
@@ -100,7 +98,6 @@ export function useFamilies(props: FamiliesPropsHook) {
 
   const familyFormPermissionToastShownRef = useRef(false);
   const deletePermissionToastShownRef = useRef(false);
-  const warmedFamilyDetailIdsRef = useRef<Set<string>>(new Set());
 
   const data: FamilyRow[] = useMemo(
     () =>
@@ -357,48 +354,17 @@ export function useFamilies(props: FamiliesPropsHook) {
     searchPlaceholder: t('common.dataTable.searchPlaceholders.families')
   };
 
-  const warmFamilyDetailRoute = useCallback((familyId: string) => {
-    const warmedFamilyDetailIds = warmedFamilyDetailIdsRef.current;
-    if (warmedFamilyDetailIds.has(familyId)) {
-      return;
-    }
-
-    warmedFamilyDetailIds.add(familyId);
-
-    void (async () => {
-      try {
-        await Promise.all([
-          warmRouteDataForPath(queryClient, `/families/${familyId}`, {}),
-          import('@/pages/_app/family-detail')
-        ]);
-      } catch {
-        warmedFamilyDetailIds.delete(familyId);
-      }
-    })();
-  }, []);
-
   const handleRowClick = useCallback(
     (family: FamilyRow) => {
       if (!canReadFamilies) {
         return;
       }
-      warmFamilyDetailRoute(family.id);
       navigate({
         to: '/families/$familyId',
         params: { familyId: family.id }
       });
     },
-    [canReadFamilies, navigate, warmFamilyDetailRoute]
-  );
-
-  const handleRowHover = useCallback(
-    (family: FamilyRow) => {
-      if (!canReadFamilies) {
-        return;
-      }
-      warmFamilyDetailRoute(family.id);
-    },
-    [canReadFamilies, warmFamilyDetailRoute]
+    [canReadFamilies, navigate]
   );
 
   const familyDialogState: FamilyDialogState = {
@@ -435,7 +401,7 @@ export function useFamilies(props: FamiliesPropsHook) {
     tabFilter: props.tabFilter,
     handleTabFilterChange: props.onTabFilterChange,
     handleRowClick,
-    handleRowHover,
+    handleRowHover: undefined,
     canReadFamilies,
     familyDialog: familyDialogState,
     deleteDialog: deleteDialogState

@@ -7,7 +7,6 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig, loadEnv } from 'vite';
 import { compression } from 'vite-plugin-compression2';
 import { VitePWA } from 'vite-plugin-pwa';
-import { appAssetsManifestPlugin } from './scripts/build/app-assets-manifest';
 import { appVersionManifestPlugin } from './scripts/build/app-version-manifest';
 
 export default defineConfig(({ mode }) => {
@@ -31,7 +30,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       tanstackRouter({
         target: 'react',
-        autoCodeSplitting: false
+        autoCodeSplitting: true
       }),
       viteReact({
         babel: {
@@ -39,7 +38,6 @@ export default defineConfig(({ mode }) => {
         }
       }),
       tailwindcss(),
-      appAssetsManifestPlugin(),
       appVersionManifestPlugin(buildHash),
       compression({ algorithms: ['gzip'] }),
       compression({
@@ -71,7 +69,6 @@ export default defineConfig(({ mode }) => {
           globIgnores: [
             '**/stats.html',
             '**/index.html',
-            '**/app-assets-manifest.json',
             '**/version.json',
             '**/asset-recovery.js'
           ],
@@ -149,7 +146,6 @@ export default defineConfig(({ mode }) => {
         } else if (
           pathname === '/' ||
           pathname === '/index.html' ||
-          pathname === '/app-assets-manifest.json' ||
           pathname === '/version.json' ||
           pathname === '/asset-recovery.js'
         ) {
@@ -191,36 +187,6 @@ export default defineConfig(({ mode }) => {
       target: 'esnext',
       minify: 'esbuild',
       sourcemap: isPreviewBuild,
-      rollupOptions: {
-        output: {
-          manualChunks: (id: string) => {
-            const normalizedId = id.replaceAll('\\', '/');
-
-            if (
-              normalizedId.includes('/node_modules/react/') ||
-              normalizedId.includes('/node_modules/react-dom/') ||
-              normalizedId.includes('/node_modules/scheduler/') ||
-              normalizedId.includes('/node_modules/use-sync-external-store/')
-            ) {
-              return 'vendor-react';
-            }
-
-            if (
-              normalizedId.includes('/node_modules/@tanstack/react-router/') ||
-              normalizedId.includes('/node_modules/@tanstack/react-table/')
-            ) {
-              return 'vendor-tanstack';
-            }
-
-            if (
-              normalizedId.includes('/node_modules/radix-ui/') ||
-              normalizedId.includes('/node_modules/motion/')
-            ) {
-              return 'vendor-ui';
-            }
-          }
-        }
-      },
       chunkSizeWarningLimit: 2000
     }
   };

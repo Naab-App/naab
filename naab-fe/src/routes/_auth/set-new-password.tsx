@@ -4,17 +4,11 @@ import {
   writeResetPasswordContext
 } from '@/lib/auth/reset-password-context';
 import { setNewPasswordSearchSchema } from '@/schemas/routes/_auth/set-new-password';
-import {
-  createFileRoute,
-  lazyRouteComponent,
-  redirect
-} from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
+import { SetNewPasswordPage } from '@/pages/_auth/set-new-password';
 
 export const Route = createFileRoute('/_auth/set-new-password')({
-  component: lazyRouteComponent(
-    () => import('@/pages/_auth/set-new-password'),
-    'SetNewPasswordPage'
-  ),
+  component: SetNewPasswordPage,
   validateSearch: setNewPasswordSearchSchema,
   beforeLoad: ({ search }) => {
     if (search.email && search.otp) {

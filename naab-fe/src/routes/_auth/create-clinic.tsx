@@ -1,8 +1,6 @@
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { CreateClinicPage } from '@/pages/_auth/create-clinic';
 
 export const Route = createFileRoute('/_auth/create-clinic')({
-  component: lazyRouteComponent(
-    () => import('@/pages/_auth/create-clinic'),
-    'CreateClinicPage'
-  )
+  component: CreateClinicPage
 });

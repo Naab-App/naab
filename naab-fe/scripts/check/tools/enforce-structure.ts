@@ -166,7 +166,7 @@ async function checkDeepImports() {
   }
 }
 
-async function checkLazyRoutes() {
+async function checkAutomaticRouteCodeSplitting() {
   const routeFiles = await globFiles('src/routes/**/*.tsx');
   const LAYOUT_PATTERN = /(?:^|[\\/])(?:__root|_[a-z]+)\.tsx$/;
 
@@ -178,13 +178,13 @@ async function checkLazyRoutes() {
     const hasComponent = /component\s*:/.test(content);
     if (!hasComponent) continue;
 
-    const hasLazy =
+    const hasManualLazyRoute =
       /lazyRouteComponent/.test(content) || /lazy\s*\(/.test(content);
-    if (!hasLazy) {
+    if (hasManualLazyRoute) {
       report(
-        'lazy-route-loading',
+        'automatic-route-code-splitting',
         file,
-        'Route component should use lazyRouteComponent() or lazy() for code splitting'
+        'Route components should be statically attached; TanStack Router autoCodeSplitting owns route splitting'
       );
     }
   }
@@ -276,7 +276,7 @@ await Promise.all([
   checkKebabCaseFilenames(),
   checkIndexFiles(),
   checkDeepImports(),
-  checkLazyRoutes(),
+  checkAutomaticRouteCodeSplitting(),
   checkArbitraryTailwindValues()
 ]);
 

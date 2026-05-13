@@ -1,17 +1,7 @@
-import { lazy } from 'react';
-import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
+import { ExportDialog } from '@/components/dialogts/common/export-dialog';
 import { ReportsTable } from '@/components/pages/_app/reports-table';
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
 import { useReportsPage } from '@/hooks/pages/_app/reports/reports-page';
-
-const loadExportDialogModule = () =>
-  import('@/components/dialogts/common/export-dialog');
-
-const LazyExportDialog = lazy(() =>
-  loadExportDialogModule().then((module) => ({
-    default: module.ExportDialog
-  }))
-);
 
 export function ReportsPage() {
   const exportDialog = useExportDialog();
@@ -26,15 +16,7 @@ export function ReportsPage() {
         highlightedRowId={reportsPage.highlightedRowId}
         onHighlightHandled={reportsPage.onHighlightHandled}
       />
-      <DeferredLazyRender
-        isOpen={exportDialog.isOpen}
-        keepMountedAfterOpen
-        preloadAfterIdle
-        preloadModule={loadExportDialogModule}
-        warmMountAfterIdle
-      >
-        <LazyExportDialog exportDialog={exportDialog} />
-      </DeferredLazyRender>
+      <ExportDialog exportDialog={exportDialog} />
     </div>
   );
 }

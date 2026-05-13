@@ -1,8 +1,6 @@
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { OAuthCallbackPage } from '@/pages/_auth/oauth-callback';
 
 export const Route = createFileRoute('/_auth/oauth-callback')({
-  component: lazyRouteComponent(
-    () => import('@/pages/_auth/oauth-callback'),
-    'OAuthCallbackPage'
-  )
+  component: OAuthCallbackPage
 });

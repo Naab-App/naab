@@ -1,16 +1,6 @@
-import { lazy } from 'react';
-import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
+import { TreatmentDialog } from '@/components/dialogts/pages/_app/treatment-dialog';
 import { TreatmentsTable } from '@/components/pages/_app/treatments-table';
 import { useTreatmentsPage } from '@/hooks/pages/_app/treatments-page';
-
-const loadTreatmentDialogModule = () =>
-  import('@/components/dialogts/pages/_app/treatment-dialog');
-
-const LazyTreatmentDialog = lazy(() =>
-  loadTreatmentDialogModule().then((module) => ({
-    default: module.TreatmentDialog
-  }))
-);
 
 export function TreatmentsPage() {
   const treatmentsPage = useTreatmentsPage();
@@ -18,17 +8,9 @@ export function TreatmentsPage() {
   return (
     <>
       <TreatmentsTable {...treatmentsPage} />
-      <DeferredLazyRender
-        isOpen={treatmentsPage.treatments.treatmentDialog.isOpen}
-        keepMountedAfterOpen
-        preloadAfterIdle
-        preloadModule={loadTreatmentDialogModule}
-        warmMountAfterIdle
-      >
-        <LazyTreatmentDialog
-          treatmentDialog={treatmentsPage.treatments.treatmentDialog}
-        />
-      </DeferredLazyRender>
+      <TreatmentDialog
+        treatmentDialog={treatmentsPage.treatments.treatmentDialog}
+      />
     </>
   );
 }

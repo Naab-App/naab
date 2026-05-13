@@ -1,5 +1,6 @@
 import { clinicSearchSchema } from '@/schemas/routes/_app/clinic';
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { ClinicPage } from '@/pages/_app/clinic';
 import { assertRoutePermission } from '@/utils/core/route-permission-gates';
 
 export const Route = createFileRoute('/_app/clinic')({
@@ -7,8 +8,5 @@ export const Route = createFileRoute('/_app/clinic')({
   beforeLoad: async (options) => {
     await assertRoutePermission(options.context.queryClient, '/clinic');
   },
-  component: lazyRouteComponent(
-    () => import('@/pages/_app/clinic'),
-    'ClinicPage'
-  )
+  component: ClinicPage
 });

@@ -43,10 +43,6 @@ function getCacheControl(pathname: string): string {
     return 'no-cache, no-store, must-revalidate';
   }
 
-  if (pathname === '/app-assets-manifest.json') {
-    return 'no-cache, no-store, must-revalidate';
-  }
-
   if (pathname === '/version.json') {
     return 'no-cache, no-store, must-revalidate';
   }

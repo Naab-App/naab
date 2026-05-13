@@ -1,15 +1,9 @@
 import { verifyOtpSearchSchema } from '@/schemas/routes/_auth/verify-otp';
-import {
-  createFileRoute,
-  lazyRouteComponent,
-  redirect
-} from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
+import { VerifyOtpPage } from '@/pages/_auth/verify-otp';
 
 export const Route = createFileRoute('/_auth/verify-otp')({
-  component: lazyRouteComponent(
-    () => import('@/pages/_auth/verify-otp'),
-    'VerifyOtpPage'
-  ),
+  component: VerifyOtpPage,
   validateSearch: verifyOtpSearchSchema,
   beforeLoad: ({ search }) => {
     if (!search.email) {

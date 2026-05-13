@@ -1,10 +1,8 @@
 import { reservationsSearchSchema } from '@/schemas/routes/_app/reservations';
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { ReservationsPage } from '@/pages/_app/reservations';
 
 export const Route = createFileRoute('/_app/reservations')({
-  component: lazyRouteComponent(
-    () => import('@/components/core/reservations-route-placeholder'),
-    'ReservationsRoutePlaceholder'
-  ),
+  component: ReservationsPage,
   validateSearch: reservationsSearchSchema
 });

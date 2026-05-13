@@ -1,7 +1,7 @@
-import { lazy, useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useLoaderData } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
-import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
+import { PatientDetailDialogs } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/patient-detail-dialogs';
 import { PatientHeader } from '@/components/pages/_app/patient-detail/patient-header/patient-header';
 import { PatientTabs } from '@/components/pages/_app/patient-detail/patient-tabs';
 import { GlobalDropOverlay } from '@/components/pages/_app/patient-detail/tab-patient-information/global-drop-overlay';
@@ -15,16 +15,6 @@ import { useStandaloneTreatmentDialog } from '@/hooks/pages/_app/patient-detail/
 import { useTabPatientInformationPage } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
 import { useTabTeethDiagram } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import { useTabVisitHistory } from '@/hooks/pages/_app/patient-detail/tab-visit-history';
-import { useDialogsStore } from '@/stores/dialogs/store';
-
-const loadPatientDetailDialogsModule = () =>
-  import('@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/patient-detail-dialogs');
-
-const LazyPatientDetailDialogs = lazy(() =>
-  loadPatientDetailDialogsModule().then((module) => ({
-    default: module.PatientDetailDialogs
-  }))
-);
 
 export function PatientDetailPage() {
   const patientData = useLoaderData({ from: '/_app/patients_/$patientId' });
@@ -53,30 +43,8 @@ export function PatientDetailPage() {
   const openStockItemsDialog = useCallback(() => {
     setStockItemsDialogOpen(true);
   }, []);
-  const isSendSmsDialogOpen = useDialogsStore((state) =>
-    state.isOpen('sendSms')
-  );
   const isPatientInformationTab =
     patientDetail.activeTab === 'patient-information';
-  const isPatientDetailDialogOpen =
-    patientDetail.isUploadDialogOpen ||
-    patientDetail.editPatientDialog.isOpen ||
-    patientDetail.isEditNotesOpen ||
-    patientHeader.isDeletePatientOpen ||
-    patientHeader.isQrDialogOpen ||
-    patientHeader.isAddToFamilyOpen ||
-    patientInformationPage.refundBalanceDialog.isOpen ||
-    isSendSmsDialogOpen ||
-    patientInformationPage.attachmentsSection.imageDialogOpen ||
-    patientInformationPage.attachmentsSection.bulkDeleteDialogOpen ||
-    patientInformationPage.patientAttachments.isDeleteDialogOpen ||
-    !!tabTeethDiagram.diagram.priceOverrideDialog ||
-    stockItemsDialogOpen ||
-    tabVisitHistory.deleteVisitDialog.isOpen ||
-    patientInvoicesPage.deleteInvoiceDialog.isOpen ||
-    prescriptionsTable.dialogOpen ||
-    !!prescriptionsTable.deleteTarget ||
-    standaloneTreatmentDialog.isOpen;
 
   if (!patientDetail.isPatientReady) {
     return (
@@ -119,27 +87,19 @@ export function PatientDetailPage() {
           onOpenStockDialog={openStockItemsDialog}
         />
       </div>
-      <DeferredLazyRender
-        isOpen={isPatientDetailDialogOpen}
-        keepMountedAfterOpen
-        preloadAfterIdle
-        preloadModule={loadPatientDetailDialogsModule}
-        warmMountAfterIdle
-      >
-        <LazyPatientDetailDialogs
-          patientDetail={patientDetail}
-          patientHeader={patientHeader}
-          attachmentDropLayer={attachmentDropLayer}
-          patientInformationPage={patientInformationPage}
-          tabTeethDiagram={tabTeethDiagram}
-          tabVisitHistory={tabVisitHistory}
-          patientInvoicesPage={patientInvoicesPage}
-          prescriptionsTable={prescriptionsTable}
-          standaloneTreatmentDialog={standaloneTreatmentDialog}
-          stockItemsDialogOpen={stockItemsDialogOpen}
-          setStockItemsDialogOpen={setStockItemsDialogOpen}
-        />
-      </DeferredLazyRender>
+      <PatientDetailDialogs
+        patientDetail={patientDetail}
+        patientHeader={patientHeader}
+        attachmentDropLayer={attachmentDropLayer}
+        patientInformationPage={patientInformationPage}
+        tabTeethDiagram={tabTeethDiagram}
+        tabVisitHistory={tabVisitHistory}
+        patientInvoicesPage={patientInvoicesPage}
+        prescriptionsTable={prescriptionsTable}
+        standaloneTreatmentDialog={standaloneTreatmentDialog}
+        stockItemsDialogOpen={stockItemsDialogOpen}
+        setStockItemsDialogOpen={setStockItemsDialogOpen}
+      />
     </div>
   );
 }

@@ -1,16 +1,14 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { queryClient } from '@/lib/convex/client';
 import { hooks as familiesHooks } from '@/lib/convex/data/families';
 import type {
   FamilyMember,
   FamilyResponse
 } from '@/lib/convex/data/families/types';
-import { warmRouteDataForPath } from '@/lib/routing/app-route-data-warmers';
 import { handleAppError, handleConvexError } from '@/lib/errors';
 import {
   CalendarCheckIcon,
@@ -139,7 +137,6 @@ export function useFamilyDetail(props: FamilyDetailPropsHook) {
   const routeParams = useParams({ from: '/_app/families_/$familyId' });
   const familyId = routeParams.familyId;
   const permissions = usePermissions();
-  const warmedPatientDetailIdsRef = useRef<Set<string>>(new Set());
   const [isAssignMembersDialogOpen, setIsAssignMembersDialogOpen] =
     useState(false);
 
@@ -258,48 +255,17 @@ export function useFamilyDetail(props: FamilyDetailPropsHook) {
     [openAssignMembersDialog, t]
   );
 
-  const warmPatientDetailRoute = useCallback((patientId: string) => {
-    const warmedPatientDetailIds = warmedPatientDetailIdsRef.current;
-    if (warmedPatientDetailIds.has(patientId)) {
-      return;
-    }
-
-    warmedPatientDetailIds.add(patientId);
-
-    void (async () => {
-      try {
-        await Promise.all([
-          warmRouteDataForPath(queryClient, `/patients/${patientId}`, {}),
-          import('@/pages/_app/patient-detail')
-        ]);
-      } catch {
-        warmedPatientDetailIds.delete(patientId);
-      }
-    })();
-  }, []);
-
   const handleMemberClick = useCallback(
     (member: FamilyDetailMemberRow) => {
       if (!canReadPatients) {
         return;
       }
-      warmPatientDetailRoute(member.id);
       navigate({
         to: '/patients/$patientId',
         params: { patientId: member.id }
       });
     },
-    [canReadPatients, navigate, warmPatientDetailRoute]
-  );
-
-  const handleMemberHover = useCallback(
-    (member: FamilyDetailMemberRow) => {
-      if (!canReadPatients) {
-        return;
-      }
-      warmPatientDetailRoute(member.id);
-    },
-    [canReadPatients, warmPatientDetailRoute]
+    [canReadPatients, navigate]
   );
 
   const handleSetAsHead = useCallback(
@@ -556,7 +522,7 @@ export function useFamilyDetail(props: FamilyDetailPropsHook) {
       isMembersFetching: familyQuery.isFetching,
       searchFields: FAMILY_DETAIL_MEMBER_SEARCH_FIELDS,
       handleMemberClick,
-      handleMemberHover,
+      handleMemberHover: undefined,
       isMemberRowClickable: () => canReadPatients
     }),
     [
@@ -569,7 +535,6 @@ export function useFamilyDetail(props: FamilyDetailPropsHook) {
       familyQuery.isFetching,
       familyQuery.isPending,
       handleMemberClick,
-      handleMemberHover,
       isAssignMembersDialogOpen,
       members,
       memberTabFilter,

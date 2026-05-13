@@ -7,20 +7,12 @@ import {
   i18n
 } from '@/integrations/i18n/config';
 import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
-import { convexDeploymentUrl, queryClient } from '@/lib/convex/client';
-import { queries as notificationQueries } from '@/lib/convex/data/notifications/queries';
-import { GC_TIME } from '@/lib/convex/query-timing';
+import { queryClient } from '@/lib/convex/client';
 import { isPermissionError } from '@/lib/errors';
 import {
   restoreOfflineQueryCache,
   startOfflineQueryCachePersistence
 } from '@/lib/offline/query-cache-persistence';
-import { warmAppAssetsInIdleBatches } from '@/lib/routing/app-asset-warmers';
-import {
-  createGlobalInteractiveBackgroundModuleWarmupLoaders,
-  warmBackgroundModules,
-  warmRouteInteractiveModules
-} from '@/lib/routing/background-module-warmup-loaders';
 import { setRouterInstance } from '@/lib/routing/router';
 import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
@@ -32,14 +24,11 @@ import { NavigationProgress } from '@/components/core/navigation-progress';
 import { NotFound } from '@/components/core/not-found';
 import { RootProviders } from '@/components/core/root-providers';
 import { RouteErrorFallback } from '@/components/core/route-error-fallback';
-import { RouteWarmupCoordinator } from '@/components/core/route-warmup-coordinator';
-import { NOTIFICATIONS_POPOVER_LIMIT } from '@/constants/core/notifications-popover';
 import { useAppUpdateStore } from '@/stores/app-update';
 import {
   isInvalidActiveOrganizationError,
   recoverInvalidActiveOrganization
 } from '@/utils/common/active-organization-recovery';
-import { warmConnection } from '@/utils/common/network-warmup';
 import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 import {
   recoverAppAfterResume,
@@ -58,47 +47,8 @@ import {
   isRecoverableAssetLoadError,
   registerAssetPreloadRecovery
 } from '@/utils/core/asset-reload-recovery';
-import { isConnectionWarmupAllowed } from '@/utils/core/connection-warmup';
-import { normalizePathname } from '@/utils/core/pathname';
-import { isAppRouteMatch } from '@/utils/core/route-match';
-import { waitForWarmupSlot } from '@/utils/core/warmup-slot';
 
-const globalInteractiveBackgroundModuleWarmupLoaders =
-  createGlobalInteractiveBackgroundModuleWarmupLoaders(
-    warmNotificationPopoverData
-  );
-
-const initialAuthPagePreloaders: Partial<
-  Record<string, () => Promise<unknown>>
-> = {
-  '/sign-in': () => import('@/pages/_auth/sign-in'),
-  '/sign-up': () => import('@/pages/_auth/sign-up'),
-  '/forgot-password': () => import('@/pages/_auth/forgot-password'),
-  '/set-new-password': () => import('@/pages/_auth/set-new-password')
-};
 const OFFLINE_CACHE_RESTORE_TIMEOUT_MS = 1500;
-
-if (convexDeploymentUrl) {
-  warmConnection(convexDeploymentUrl);
-}
-
-function isProtectedAppRouteActive(): boolean {
-  return router.state.matches.some((match) => isAppRouteMatch(match.routeId));
-}
-
-async function warmNotificationPopoverData(): Promise<void> {
-  if (!isProtectedAppRouteActive()) {
-    return;
-  }
-
-  const queryOptions = notificationQueries.list({
-    limit: NOTIFICATIONS_POPOVER_LIMIT
-  });
-
-  await queryClient
-    .prefetchQuery({ ...queryOptions, gcTime: GC_TIME.SHORT })
-    .catch(() => undefined);
-}
 
 async function initializeReactScanInDev() {
   if (!import.meta.env.DEV) {
@@ -110,14 +60,6 @@ async function initializeReactScanInDev() {
     scan(getInitialReactScanOptionsInDev());
   } catch {
     void 0;
-  }
-}
-
-function preloadInitialAuthPage() {
-  if (typeof window !== 'undefined') {
-    void initialAuthPagePreloaders[
-      normalizePathname(window.location.pathname)
-    ]?.().catch(handleRecoverableAssetLoadError);
   }
 }
 
@@ -203,7 +145,7 @@ function applyInitialDocumentLocale() {
   syncDocumentMeta(locale);
 }
 
-async function preloadInitialLocale() {
+async function loadInitialLocale() {
   const locale = getBootstrapLocale();
   await ensureLocaleLoaded(locale);
 
@@ -229,43 +171,11 @@ function registerServiceWorker() {
   }
 }
 
-async function startCachedImageWarmup() {
-  const [{ warmAppImageQueries }, { startQueryCacheImagePreloader }] =
-    await Promise.all([
-      import('@/lib/routing/app-image-preloaders'),
-      import('@/utils/common/query-cache-image-preloader')
-    ]);
-
-  startQueryCacheImagePreloader(queryClient, {
-    concurrency: 4,
-    idleTimeoutMs: 3000,
-    maxImages: 300
-  });
-
-  if (isProtectedAppRouteActive()) {
-    void warmAppImageQueries(queryClient).catch(() => undefined);
-  }
-}
-
 function scheduleNonCriticalStartupTasks() {
   scheduleAfterFirstPaint(() => {
     startAppVersionUpdateChecks();
   });
   scheduleAfterFirstPaint(registerServiceWorker);
-  scheduleAfterFirstPaint(() => {
-    void (async () => {
-      await warmAppAssetsInIdleBatches();
-      await startCachedImageWarmup().catch(() => undefined);
-      await warmBackgroundModules({
-        globalInteractiveBackgroundModuleWarmupLoaders,
-        waitForWarmupSlot
-      });
-      await warmRouteInteractiveModules({
-        isConnectionWarmupAllowed,
-        waitForWarmupSlot
-      });
-    })();
-  });
 }
 
 function mountApp() {
@@ -283,7 +193,6 @@ function mountApp() {
         RootProviders,
         null,
         createElement(NavigationProgress, { router }),
-        createElement(RouteWarmupCoordinator, { router }),
         createElement(RouterProvider, { router })
       )
     )
@@ -293,8 +202,7 @@ function mountApp() {
 async function initApp() {
   registerAssetPreloadRecovery();
   const didRestoreOfflineCache = await restoreOfflineQueryCacheForStartup();
-  preloadInitialAuthPage();
-  await preloadInitialLocale().catch(() => undefined);
+  await loadInitialLocale().catch(() => undefined);
   applyInitialDocumentLocale();
   mountApp();
   startOfflineQueryCachePersistence(queryClient);

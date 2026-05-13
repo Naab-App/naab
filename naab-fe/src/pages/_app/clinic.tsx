@@ -1,18 +1,8 @@
-import { lazy } from 'react';
-import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
+import { ExpenseDetailDialog } from '@/components/dialogts/pages/_app/expense-detail-dialog';
 import { ClinicStatsSection } from '@/components/pages/_app/clinic/clinic-stats-section';
 import { ClinicTableSection } from '@/components/pages/_app/clinic/clinic-table-section';
 import { useClinicPage } from '@/hooks/pages/_app/clinic/clinic-page';
 import { useExpenseDetailDialog } from '@/hooks/pages/_app/clinic/expense-detail-dialog';
-
-const loadExpenseDetailDialogModule = () =>
-  import('@/components/dialogts/pages/_app/expense-detail-dialog');
-
-const LazyExpenseDetailDialog = lazy(() =>
-  loadExpenseDetailDialogModule().then((module) => ({
-    default: module.ExpenseDetailDialog
-  }))
-);
 
 export function ClinicPage() {
   const clinicPage = useClinicPage();
@@ -29,15 +19,7 @@ export function ClinicPage() {
         clinicPage={clinicPage}
         expenseDetailDialog={expenseDetailDialog}
       />
-      <DeferredLazyRender
-        isOpen={expenseDetailDialog.isOpen}
-        keepMountedAfterOpen
-        preloadAfterIdle
-        preloadModule={loadExpenseDetailDialogModule}
-        warmMountAfterIdle
-      >
-        <LazyExpenseDetailDialog expenseDetailDialog={expenseDetailDialog} />
-      </DeferredLazyRender>
+      <ExpenseDetailDialog expenseDetailDialog={expenseDetailDialog} />
     </div>
   );
 }

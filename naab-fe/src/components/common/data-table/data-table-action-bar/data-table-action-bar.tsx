@@ -1,10 +1,11 @@
-import { lazy, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useTranslation } from 'react-i18next';
 import { EntriesCounter } from './entries-counter';
+import { MobileSearchDrawer } from './mobile-search-drawer';
 import {
   AdvancedFilterPanelContent,
   AdvancedFilterTrigger
@@ -13,7 +14,6 @@ import {
   ColumnSettingsPopover,
   ColumnSettingsPopoverContent
 } from '@/components/common/data-table/column-settings-popover/column-settings-popover';
-import { DeferredLazyRender } from '@/components/common/deferred-lazy-render';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
 import {
   DynamicPopover,
@@ -36,12 +36,6 @@ import { usePermissions } from '@/hooks/common/permissions';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
-
-const LazyMobileSearchDrawer = lazy(() =>
-  import('./mobile-search-drawer').then((module) => ({
-    default: module.MobileSearchDrawer
-  }))
-);
 
 interface DataTableActionBarBaseOptions {
   hideEntries?: boolean;
@@ -358,18 +352,16 @@ export function DataTableActionBar<TData>(
         </div>
       </div>
       {isMobileDrawerSearch && !hideSearch && (
-        <DeferredLazyRender isOpen={isSearchDrawerOpen} keepMountedAfterOpen>
-          <LazyMobileSearchDrawer
-            isOpen={isSearchDrawerOpen}
-            onOpenChange={handleSearchDrawerOpenChange}
-            inputValue={inputValue}
-            onInputChange={handleInputChange}
-            onKeyDown={handleKeyDown}
-            onSubmit={handleSearchSubmit}
-            inputRef={inputRef}
-            placeholder={placeholder}
-          />
-        </DeferredLazyRender>
+        <MobileSearchDrawer
+          isOpen={isSearchDrawerOpen}
+          onOpenChange={handleSearchDrawerOpenChange}
+          inputValue={inputValue}
+          onInputChange={handleInputChange}
+          onKeyDown={handleKeyDown}
+          onSubmit={handleSearchSubmit}
+          inputRef={inputRef}
+          placeholder={placeholder}
+        />
       )}
     </>
   );

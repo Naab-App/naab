@@ -1,14 +1,7 @@
 import { memo, useCallback, useRef } from 'react';
 import type { NavigationLinkData } from '@/@types/pages/_app/side-bar/navigation-links/navigation-link';
-import { queryClient } from '@/lib/convex/client';
-import {
-  defaultWarmSearchForPath,
-  warmRouteDataForPath
-} from '@/lib/routing/app-route-data-warmers';
-import { requestReservationsPageWarmMount } from '@/lib/routing/reservations-page-module';
 import type { IconProps } from '@phosphor-icons/react';
 import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
-import type { AnyRouter } from '@tanstack/react-router';
 import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip-stable';
 import { ExpandChevron } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/expand-chevron';
 import { NestedLinksList } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/nested-links-list';
@@ -36,7 +29,6 @@ const CHEVRON_ROTATION_TRANSITION_INSTANT = {
 } as const;
 const CHEVRON_PRESENCE_TRANSITION = CHEVRON_ROTATION_TRANSITION;
 const CHEVRON_PRESENCE_TRANSITION_INSTANT = CHEVRON_ROTATION_TRANSITION_INSTANT;
-const navigationIntentWarmups = new Map<string, Promise<void>>();
 
 interface NavigationLinkProps {
   navigationLink: NavigationLinkData;
@@ -100,49 +92,10 @@ export function resolveNavigationLinkShouldAnimate(
   return options.shouldAnimateExpansion;
 }
 
-function normalizeNavigationIntentPath(href: string): string {
-  return href !== '/' && href.endsWith('/') ? href.slice(0, -1) : href;
-}
-
 function isExactPath(currentPathname: string, targetPathname: string): boolean {
   return (
     normalizePathname(currentPathname) === normalizePathname(targetPathname)
   );
-}
-
-function warmNavigationIntentPath(
-  router: AnyRouter,
-  href: string | undefined
-): void {
-  if (!href) {
-    return;
-  }
-
-  const path = normalizeNavigationIntentPath(href);
-  if (navigationIntentWarmups.has(path)) {
-    return;
-  }
-
-  if (path === '/reservations') {
-    void requestReservationsPageWarmMount();
-  }
-
-  const search = defaultWarmSearchForPath(path);
-  const preloadRoute = router.preloadRoute as unknown as (options: {
-    to: string;
-    search: Record<string, unknown>;
-  }) => Promise<unknown> | unknown;
-  const warmup = Promise.all([
-    Promise.resolve(preloadRoute({ to: path, search })).catch(() => undefined),
-    warmRouteDataForPath(queryClient, path, search)
-  ])
-    .then(() => undefined)
-    .catch(() => undefined)
-    .finally(() => {
-      navigationIntentWarmups.delete(path);
-    });
-
-  navigationIntentWarmups.set(path, warmup);
 }
 
 function NavigationLinkComponent(props: NavigationLinkProps) {
@@ -250,7 +203,6 @@ function NavigationLinkComponent(props: NavigationLinkProps) {
       }
       if (!href || !canHandlePointerNavigation(event)) return;
 
-      warmNavigationIntentPath(router, href);
       suppressParentPointerClickRef.current = true;
       event.preventDefault();
       useSidebarNavStore.getState().markPendingSidebarNavigation();
@@ -262,7 +214,6 @@ function NavigationLinkComponent(props: NavigationLinkProps) {
       href,
       navigate,
       onNavigate,
-      router,
       shouldSkipParentNavigation
     ]
   );
@@ -310,14 +261,13 @@ function NavigationLinkComponent(props: NavigationLinkProps) {
     (event: React.MouseEvent<HTMLAnchorElement>, childHref: string) => {
       if (!canHandlePointerNavigation(event)) return;
 
-      warmNavigationIntentPath(router, childHref);
       suppressChildPointerClickRef.current = true;
       event.preventDefault();
       useSidebarNavStore.getState().markPendingSidebarNavigation();
       onNavigate?.();
       void navigate({ to: childHref });
     },
-    [canHandlePointerNavigation, navigate, onNavigate, router]
+    [canHandlePointerNavigation, navigate, onNavigate]
   );
 
   const handleChildClick = useCallback(
