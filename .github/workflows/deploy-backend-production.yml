@@ -92,7 +92,7 @@ jobs:
           changed_files="$(git diff --name-only "$base" "$GITHUB_SHA")"
           echo "$changed_files"
 
-          if grep -Eq '^naab-be/(Dockerfile|docker-compose\.prod\.yml)$' <<< "$changed_files"; then
+          if grep -Eq '^(naab-be/(Dockerfile|docker-compose\.prod\.yml)|\.github/workflows/deploy-backend-production\.yml)$' <<< "$changed_files"; then
             echo "ec2_runtime_changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "ec2_runtime_changed=false" >> "$GITHUB_OUTPUT"
