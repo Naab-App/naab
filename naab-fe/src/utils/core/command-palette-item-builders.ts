@@ -254,16 +254,12 @@ function buildTabCommandPaletteItems<TTab extends string>(
     icon: config.icon,
     onSelect: () => {
       config.onSelectTab(tabItem.tab);
-    },
-    onPrefetch: config.onPrefetchTab
-      ? () => config.onPrefetchTab?.(tabItem.tab)
-      : undefined
+    }
   }));
 }
 
 export function buildSettingsItems(
   onSelectTab: (tab: SettingsTab) => void,
-  onPrefetchTab?: (tab: SettingsTab) => void,
   options: { canAccessBilling?: boolean } = {}
 ): CommandPaletteItem[] {
   const canAccessBilling = options.canAccessBilling ?? true;
@@ -281,14 +277,12 @@ export function buildSettingsItems(
     idPrefix: 'settings',
     tabs,
     icon: GearIcon,
-    onSelectTab,
-    onPrefetchTab
+    onSelectTab
   });
 }
 
 export function buildSalesItems(
-  onSelectTab: (tab: InvoiceTabFilter) => void,
-  onPrefetchTab?: (tab: InvoiceTabFilter) => void
+  onSelectTab: (tab: InvoiceTabFilter) => void
 ): CommandPaletteItem[] {
   const tabs: Array<{ tab: InvoiceTabFilter; labelKey: string }> = [
     { tab: 'all', labelKey: 'sales.tabs.all' },
@@ -301,8 +295,7 @@ export function buildSalesItems(
     idPrefix: 'sales',
     tabs,
     icon: ChartLineUpIcon,
-    onSelectTab,
-    onPrefetchTab
+    onSelectTab
   });
 }
 
@@ -354,7 +347,6 @@ export function buildInvoiceItems(params: {
 export function buildPatientTabsItems(params: {
   patientId: string;
   onSelectTab: (tab: PatientDetailTab) => void;
-  onPrefetchTab?: (tab: PatientDetailTab) => void;
   /**
    * When false, omits teeth-diagram and visit-history.
    * When undefined, includes all tabs (permissions not loaded).
@@ -401,9 +393,6 @@ export function buildPatientTabsItems(params: {
     icon: tabItem.icon,
     onSelect: () => {
       params.onSelectTab(tabItem.tab);
-    },
-    onPrefetch: params.onPrefetchTab
-      ? () => params.onPrefetchTab?.(tabItem.tab)
-      : undefined
+    }
   }));
 }

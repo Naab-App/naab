@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { queries as savedFilterQueries } from '@/lib/convex/data/saved-filters';
-import { GC_TIME } from '@/lib/convex/query-timing';
 import { FunnelIcon } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AdvancedFilterBuilder } from '@/components/common/data-table/advanced-filters/advanced-filter-builder';
 import { Badge } from '@/components/ui/badge';
@@ -24,7 +21,6 @@ interface AdvancedFilterTriggerProps {
 
 export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const { isBelow } = useBreakpoint();
   const { close } = useDynamicPopover();
   const {
@@ -43,28 +39,9 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
     props.advancedFilters,
     (snapshot) => snapshot.activeRuleCount
   );
-  const feature = useAdvancedFiltersSelector(
-    props.advancedFilters,
-    (snapshot) => snapshot.feature
-  );
-
-  const prefetchSavedFilters = useCallback(() => {
-    if (!feature) {
-      return;
-    }
-
-    void queryClient
-      .prefetchQuery({
-        ...savedFilterQueries.list({ feature }),
-        gcTime: GC_TIME.SHORT
-      })
-      .catch(() => undefined);
-  }, [feature, queryClient]);
-
   const prepareFilters = useCallback(() => {
-    prefetchSavedFilters();
     props.advancedFilters.initialize();
-  }, [prefetchSavedFilters, props.advancedFilters]);
+  }, [props.advancedFilters]);
 
   const handleOpenRequest = useCallback(() => {
     if (!isPanelOpen) {

@@ -1,6 +1,2 @@
-export { downloadInvoice } from '@/utils/pages/_app/sales/download-invoice';
-export {
-  previewPaymentReceipt,
-  warmPaymentReceiptPreview,
-  warmPaymentReceiptPreviewResources
-} from '@/utils/pages/_app/sales/preview-payment';
+export { downloadInvoiceOnDemand as downloadInvoice } from '@/utils/pages/_app/sales/download-invoice-loader';
+export { previewPaymentReceiptOnDemand as previewPaymentReceipt } from '@/utils/pages/_app/sales/preview-payment-loader';

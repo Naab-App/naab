@@ -116,15 +116,6 @@ export async function fetchCachedRemoteAssetBlob(
   return promise;
 }
 
-export async function prefetchCachedRemoteAsset(
-  url: string,
-  options?: RemoteAssetClientOptions
-): Promise<void> {
-  if (shouldUseRemoteAssetQuery(url)) {
-    await fetchCachedRemoteAssetBlob(url, options);
-  }
-}
-
 export function isRemoteAssetCached(
   url: string | null | undefined,
   _options?: RemoteAssetClientOptions

@@ -4,6 +4,8 @@ import type {
   TranslationResource
 } from '@/@types/core/integrations/i18n/config';
 import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
+import arTranslation from '@/integrations/i18n/locales/ar.json';
+import enTranslation from '@/integrations/i18n/locales/en.json';
 import i18n from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { initReactI18next } from 'react-i18next';
@@ -73,16 +75,12 @@ const detectionOptions = {
   convertDetectedLanguage: (lng: string) => resolveLocale(lng)
 };
 
-const localeLoaders: Record<
-  Locale,
-  () => Promise<{ default: TranslationResource }>
-> = {
-  en: () => import('@/integrations/i18n/locales/en.json'),
-  ar: () => import('@/integrations/i18n/locales/ar.json')
+const localeBundles: Record<Locale, TranslationResource> = {
+  en: enTranslation,
+  ar: arTranslation
 };
 
 const loadedLocales = new Set<Locale>();
-const localeLoadPromises = new Map<Locale, Promise<void>>();
 let initializationPromise: Promise<void> | null = null;
 
 async function ensureInitialized(): Promise<void> {
@@ -99,34 +97,18 @@ function registerLocaleBundle(
   loadedLocales.add(locale);
 }
 
-async function loadLocaleBundle(locale: Locale): Promise<void> {
+function loadLocaleBundle(locale: Locale): void {
   if (loadedLocales.has(locale)) {
     return;
   }
 
-  const pendingPromise = localeLoadPromises.get(locale);
-  if (pendingPromise) {
-    await pendingPromise;
-
-    return;
-  }
-
-  const loadPromise = localeLoaders[locale]()
-    .then((module) => {
-      registerLocaleBundle(locale, module.default);
-    })
-    .finally(() => {
-      localeLoadPromises.delete(locale);
-    });
-
-  localeLoadPromises.set(locale, loadPromise);
-  await loadPromise;
+  registerLocaleBundle(locale, localeBundles[locale]);
 }
 
 export async function ensureLocaleLoaded(locale: Locale): Promise<void> {
   const resolvedLocale = ENFORCE_ENGLISH_ONLY ? 'en' : resolveLocale(locale);
   await ensureInitialized();
-  await loadLocaleBundle(resolvedLocale);
+  loadLocaleBundle(resolvedLocale);
 }
 
 if (!i18n.isInitialized) {

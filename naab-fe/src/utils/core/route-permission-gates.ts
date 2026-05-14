@@ -1,5 +1,5 @@
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
-import { GC_TIME, STALE_TIME } from '@/lib/convex/query-timing';
+import { GC_TIME } from '@/lib/convex/query-timing';
 import type { QueryClient } from '@tanstack/react-query';
 import { redirect } from '@tanstack/react-router';
 import type { Route } from '@/constants/core/route-config';
@@ -61,24 +61,4 @@ export async function assertRoutePermission(
     to: resolveDeniedRouteRedirectPath(permissionData, pathname),
     replace: true
   });
-}
-
-export async function canWarmRouteDataForPath(
-  queryClient: QueryClient,
-  pathname: string
-): Promise<boolean> {
-  const routePermission = getRoutePermission(pathname);
-  if (!routePermission) {
-    return true;
-  }
-
-  const permissionData = await queryClient
-    .fetchQuery({
-      ...staffQueries.context(undefined, true),
-      staleTime: STALE_TIME.SHORT,
-      gcTime: GC_TIME.SHORT
-    })
-    .catch(() => undefined);
-
-  return canAccess(permissionData, routePermission);
 }

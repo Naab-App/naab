@@ -3,13 +3,6 @@ import { fetchCachedRemoteAssetBlob } from '@/utils/common/remote-assets';
 const PDF_MIME_TYPE = 'application/pdf';
 const OBJECT_URL_REVOKE_DELAY_MS = 60_000;
 const PRINT_IFRAME_ID = 'pdf-print-preview-iframe';
-const PDF_FONT_ASSET_URLS = [
-  '/fonts/Tajawal-Regular.woff',
-  '/fonts/Tajawal-Medium.woff',
-  '/fonts/Tajawal-Bold.woff'
-] as const;
-
-let pdfFontAssetsWarmPromise: Promise<void> | null = null;
 
 function toPdfBlob(blob: Blob): Blob {
   if (blob.type === PDF_MIME_TYPE) {
@@ -72,29 +65,6 @@ export function printPdfBlob(blob: Blob) {
 
   iframe.src = objectUrl;
   scheduleObjectUrlCleanup(objectUrl);
-}
-
-export function warmPdfFontAssets(): Promise<void> {
-  if (typeof window === 'undefined' || typeof fetch === 'undefined') {
-    return Promise.resolve();
-  }
-
-  pdfFontAssetsWarmPromise ??= Promise.all(
-    PDF_FONT_ASSET_URLS.map((url) =>
-      fetch(url, { cache: 'force-cache' }).catch(() => null)
-    )
-  ).then(() => undefined);
-
-  return pdfFontAssetsWarmPromise;
-}
-
-export function warmPdfPreviewInfrastructure(): void {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  getOrCreatePrintIframe();
-  void warmPdfFontAssets();
 }
 
 export async function printPdfFromUrl(url: string): Promise<void> {

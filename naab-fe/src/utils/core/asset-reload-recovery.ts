@@ -19,8 +19,6 @@ const ASSET_RELOAD_BUILD_TOKEN = import.meta.env.VITE_BUILD_HASH || 'dev';
 const RECENT_ASSET_FAILURE_WINDOW_MS = 15_000;
 const dynamicImportFailurePattern =
   /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS|Loading chunk \S+ failed|Failed to load module script/i;
-const assetWarmupFailurePattern =
-  /Asset warmup failed for \/assets\/.*: (?:404|410)/i;
 const tanstackPreloadAfterAssetFailurePattern =
   /Cannot read properties of undefined \(reading ['"]_nonReactive['"]\)/i;
 
@@ -179,10 +177,7 @@ async function reloadToLatestBuildOnce(): Promise<boolean> {
 export function isRecoverableAssetLoadError(error: unknown): boolean {
   const message = getErrorMessage(error);
 
-  if (
-    dynamicImportFailurePattern.test(message) ||
-    assetWarmupFailurePattern.test(message)
-  ) {
+  if (dynamicImportFailurePattern.test(message)) {
     return true;
   }
 
@@ -197,7 +192,6 @@ export function isRecoverableAssetLoadError(error: unknown): boolean {
 
   return (
     dynamicImportFailurePattern.test(stack) ||
-    assetWarmupFailurePattern.test(stack) ||
     (tanstackPreloadAfterAssetFailurePattern.test(stack) &&
       hasRecentHashedAssetFailure())
   );

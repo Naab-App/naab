@@ -13,10 +13,7 @@ import { toast } from 'sonner';
 import type { VisitDetails } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { parseNumeric } from '@/utils/common/currency';
-import {
-  previewPaymentReceipt,
-  warmPaymentReceiptPreview
-} from '@/utils/pages/sales';
+import { previewPaymentReceipt } from '@/utils/pages/sales';
 
 export interface Visit {
   id: string;
@@ -427,6 +424,7 @@ export function usePaymentDialog() {
       console.error('Failed to preview payment receipt PDF:', error);
     }
   };
+  const handlePrintReceiptIntent = handlePrintReceipt;
 
   const toggleShowDetails = () => {
     setShowDetails(!showDetails);
@@ -572,29 +570,6 @@ export function usePaymentDialog() {
       paidAt
     };
   }, [invoiceSnapshot, paidAmount, paymentResult]);
-
-  const handlePrintReceiptIntent = useCallback(() => {
-    if (!invoice || !derivedPaymentResult) {
-      return;
-    }
-
-    warmPaymentReceiptPreview({
-      invoice,
-      paymentHint: {
-        paidAt: derivedPaymentResult.paidAt,
-        amountPaid: derivedPaymentResult.amountPaid,
-        amountReceived: derivedPaymentResult.amountReceived,
-        changeMoney: derivedPaymentResult.changeMoney,
-        paymentMethod: derivedPaymentResult.paymentMethod
-      }
-    });
-  }, [derivedPaymentResult, invoice]);
-
-  useEffect(() => {
-    if (isPaymentComplete) {
-      handlePrintReceiptIntent();
-    }
-  }, [handlePrintReceiptIntent, isPaymentComplete]);
 
   const setCashAmountWithRef = (value: string) => {
     cashAmountRef.current = value;

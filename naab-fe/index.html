@@ -209,59 +209,10 @@
     />
     <meta name="apple-mobile-web-app-title" content="Naab" />
     <link rel="manifest" href="/manifest.json" />
-    <script>
-      (() => {
-        let convexUrl = '%VITE_CONVEX_URL%';
-        try {
-          if (convexUrl === '%VITE_CONVEX_URL%') {
-            convexUrl = '';
-          }
-          if (!convexUrl) {
-            return;
-          }
-
-          let u = new URL(convexUrl);
-          const hostname = u.hostname;
-          if (
-            hostname === 'localhost' ||
-            hostname === '127.0.0.1' ||
-            hostname === '[::1]' ||
-            hostname === '::1'
-          ) {
-            u.hostname = window.location.hostname;
-          }
-
-          const apiOrigin = u.origin;
-          const dnsPrefetchHref = `//${u.hostname}`;
-          const ensureLink = (rel, href, crossOrigin) => {
-            const selector = `link[rel="${rel}"][href="${href}"]`;
-            if (document.head.querySelector(selector)) {
-              return;
-            }
-
-            const link = document.createElement('link');
-            link.rel = rel;
-            link.href = href;
-            if (crossOrigin) {
-              link.crossOrigin = 'anonymous';
-            }
-            document.head.appendChild(link);
-          };
-
-          ensureLink('dns-prefetch', dnsPrefetchHref, false);
-          ensureLink('preconnect', apiOrigin, true);
-        } catch {}
-      })();
-    </script>
     <script src="/asset-recovery.js"></script>
   </head>
   <body>
     <div id="app"></div>
-    <script type="module">
-      if (import.meta.env.DEV) {
-        await import('/src/entrypoints/react-scan-install-hook.ts');
-      }
-    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

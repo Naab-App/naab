@@ -60,7 +60,6 @@ export interface DataTablePageProps<
   containerClassName?: string;
   tabFilter?: TTab;
   onTabFilterChange?: (value: TTab) => void;
-  onTabPrefetch?: (value: TTab) => Promise<void>;
   customFilterFn?: (item: TData, filterValue: string) => boolean;
   customFilter?: ReactNode;
   /** When true, the search input and mobile search UI are not shown. */

@@ -32,6 +32,10 @@ export interface OptimisticCacheRollback {
   optimistic: unknown;
 }
 
+export interface OptimisticMutationSnapshot {
+  rollback: () => void;
+}
+
 export interface QueryCacheSnapshot {
   queryKey: QueryKey;
   data: unknown;
@@ -194,6 +198,26 @@ export function createOptimisticCacheRollback(
   };
 }
 
+export function createOptionalOptimisticCacheRollback(
+  queryClient: QueryClient,
+  rollbacks: OptimisticCacheRollback[]
+): () => void {
+  return rollbacks.length > 0
+    ? createOptimisticCacheRollback(queryClient, rollbacks)
+    : () => undefined;
+}
+
+export function createOptimisticMutationSnapshot<TSnapshot extends object>(
+  queryClient: QueryClient,
+  rollbacks: OptimisticCacheRollback[],
+  snapshot: TSnapshot
+): TSnapshot & OptimisticMutationSnapshot {
+  return {
+    ...snapshot,
+    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
+  };
+}
+
 export function setQueryDataWithOptimisticRollback<TData>(
   queryClient: QueryClient,
   rollbacks: OptimisticCacheRollback[],
@@ -298,6 +322,32 @@ export function updateMatchingConvexQueryData<TData>(
   }
 }
 
+export function updateMatchingConvexQueryDataWithSnapshots<TData>(
+  queryClient: QueryClient,
+  snapshots: QueryCacheSnapshot[],
+  queryName: string,
+  updater: (
+    previous: TData | undefined,
+    args: Record<string, unknown> | null,
+    queryKey: QueryKey
+  ) => TData | undefined
+): void {
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(query.queryKey, queryName)
+  });
+
+  for (const query of queries) {
+    setQueryDataWithSnapshot<TData>(
+      queryClient,
+      snapshots,
+      query.queryKey,
+      (previous) =>
+        updater(previous, getConvexQueryArgs(query.queryKey), query.queryKey)
+    );
+  }
+}
+
 export function isConvexQueryKeyForFunctionNames(
   queryKey: readonly unknown[],
   names: ReadonlySet<string>
@@ -307,6 +357,76 @@ export function isConvexQueryKeyForFunctionNames(
     typeof queryKey[1] === 'string' &&
     names.has(queryKey[1])
   );
+}
+
+export function updateMatchingConvexQueryDataForFunctionNames<TData>(
+  queryClient: QueryClient,
+  names: ReadonlySet<string>,
+  updater: (
+    previous: TData | undefined,
+    args: Record<string, unknown> | null,
+    queryKey: QueryKey,
+    queryName: string
+  ) => TData | undefined,
+  rollbacks?: OptimisticCacheRollback[]
+): void {
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionNames(query.queryKey, names)
+  });
+
+  for (const query of queries) {
+    const queryName =
+      typeof query.queryKey[1] === 'string' ? query.queryKey[1] : '';
+    setQueryDataWithOptionalOptimisticRollback<TData>(
+      queryClient,
+      query.queryKey,
+      (previous) =>
+        updater(
+          previous,
+          getConvexQueryArgs(query.queryKey),
+          query.queryKey,
+          queryName
+        ),
+      rollbacks
+    );
+  }
+}
+
+export function updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
+  TData
+>(
+  queryClient: QueryClient,
+  snapshots: QueryCacheSnapshot[],
+  names: ReadonlySet<string>,
+  updater: (
+    previous: TData | undefined,
+    args: Record<string, unknown> | null,
+    queryKey: QueryKey,
+    queryName: string
+  ) => TData | undefined
+): void {
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionNames(query.queryKey, names)
+  });
+
+  for (const query of queries) {
+    const queryName =
+      typeof query.queryKey[1] === 'string' ? query.queryKey[1] : '';
+    setQueryDataWithSnapshot<TData>(
+      queryClient,
+      snapshots,
+      query.queryKey,
+      (previous) =>
+        updater(
+          previous,
+          getConvexQueryArgs(query.queryKey),
+          query.queryKey,
+          queryName
+        )
+    );
+  }
 }
 
 export function takeConvexQuerySnapshotsForFunctionNames(

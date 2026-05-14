@@ -3,7 +3,7 @@ import {
   type OptimisticCacheRollback,
   createOptimisticCacheRollback,
   createOptimisticId,
-  getConvexQueryArgs,
+  createOptionalOptimisticCacheRollback,
   getListLimit,
   isConvexQueryKey,
   isConvexQueryKeyForFunctionName,
@@ -11,6 +11,7 @@ import {
   isOptimisticId,
   isRecord,
   setQueryDataWithOptionalOptimisticRollback,
+  updateMatchingConvexQueryData,
   updatePaginatedMetaTotal
 } from '@/lib/convex/cache-updates';
 import type { CurrentUser } from '@/lib/convex/data/auth';
@@ -376,29 +377,19 @@ export function syncExportJobToCache(
     );
   }
 
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, EXPORT_LIST_QUERY_NAME)
-  });
-
-  for (const query of queries) {
-    const args = getConvexQueryArgs(query.queryKey);
-    if (!args) {
-      continue;
-    }
-
-    setQueryDataWithOptionalOptimisticRollback<ExportJobListResponse>(
-      queryClient,
-      query.queryKey,
-      (previous) =>
-        upsertExportJobInList(
-          previous,
-          exportJob,
-          args as GetExportJobsQueryParams
-        ),
-      rollbacks
-    );
-  }
+  updateMatchingConvexQueryData<ExportJobListResponse>(
+    queryClient,
+    EXPORT_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? upsertExportJobInList(
+            previous,
+            exportJob,
+            args as GetExportJobsQueryParams
+          )
+        : previous,
+    rollbacks
+  );
 }
 
 export function applyOptimisticExportJobCreate(
@@ -412,29 +403,19 @@ export function applyOptimisticExportJobCreate(
     currentUser
   );
   const rollbacks: OptimisticCacheRollback[] = [];
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, EXPORT_LIST_QUERY_NAME)
-  });
-
-  for (const query of queries) {
-    const args = getConvexQueryArgs(query.queryKey);
-    if (!args) {
-      continue;
-    }
-
-    setQueryDataWithOptionalOptimisticRollback<ExportJobListResponse>(
-      queryClient,
-      query.queryKey,
-      (previous) =>
-        upsertExportJobInList(
-          previous,
-          optimisticExportJob,
-          args as GetExportJobsQueryParams
-        ),
-      rollbacks
-    );
-  }
+  updateMatchingConvexQueryData<ExportJobListResponse>(
+    queryClient,
+    EXPORT_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? upsertExportJobInList(
+            previous,
+            optimisticExportJob,
+            args as GetExportJobsQueryParams
+          )
+        : previous,
+    rollbacks
+  );
 
   if (rollbacks.length === 0) {
     return createNoopSnapshot();
@@ -458,28 +439,19 @@ export function replaceOptimisticExportJobCreate(
   }
 
   snapshot.rollback();
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, EXPORT_LIST_QUERY_NAME)
-  });
-
-  for (const query of queries) {
-    const args = getConvexQueryArgs(query.queryKey);
-    if (!args) {
-      continue;
-    }
-
-    queryClient.setQueryData<ExportJobListResponse>(
-      query.queryKey,
-      (previous) =>
-        replaceExportJobInList(
-          previous,
-          snapshot.optimisticExportJob!.id,
-          data,
-          args as GetExportJobsQueryParams
-        )
-    );
-  }
+  updateMatchingConvexQueryData<ExportJobListResponse>(
+    queryClient,
+    EXPORT_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? replaceExportJobInList(
+            previous,
+            snapshot.optimisticExportJob!.id,
+            data,
+            args as GetExportJobsQueryParams
+          )
+        : previous
+  );
 }
 
 export function applyOptimisticExportJobCancel(
@@ -501,9 +473,6 @@ export function applyOptimisticExportJobCancel(
 
   return {
     optimisticExportJob,
-    rollback:
-      rollbacks.length > 0
-        ? createOptimisticCacheRollback(queryClient, rollbacks)
-        : () => undefined
+    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
   };
 }

@@ -190,7 +190,6 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
             <CachedImage
               src={currentImage}
               alt={t('stock.form.productImage')}
-              loading="lazy"
               className="size-full object-contain"
             />
           ) : (

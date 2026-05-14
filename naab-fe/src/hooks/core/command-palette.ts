@@ -16,16 +16,11 @@ import type {
   CommandPaletteUnifiedEntitySearchEntityBucket,
   CommandPaletteUnifiedEntitySearchQueryParams
 } from '@/lib/convex/data/command-palette';
-import { queries as commandPaletteQueries } from '@/lib/convex/data/command-palette/queries';
 import {
   type GetInvoicesQueryParams,
   type InvoiceListItem,
   hooks as invoiceHooks
 } from '@/lib/convex/data/invoices';
-import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
-import { GC_TIME } from '@/lib/convex/query-timing';
-import { warmSettingsBillingRouteData } from '@/lib/routing/app-route-data-warmers';
-import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
@@ -80,9 +75,6 @@ const DRILLDOWN_SEARCH_LIMIT = 200;
 const fetchNextPage = async () => undefined;
 
 type EntitySearchBucket = keyof CommandPaletteUnifiedEntitySearchEntityBucket;
-type UnifiedSearchBucket = NonNullable<
-  CommandPaletteUnifiedEntitySearchQueryParams['buckets']
->[number];
 
 const ENTITY_SEARCH_BUCKETS: Record<EntityActionType, EntitySearchBucket> = {
   branches: 'branches',
@@ -135,41 +127,9 @@ function createFilteredSingleGroup(options: {
   });
 }
 
-function createDrilldownPrefetchParams(
-  buckets: UnifiedSearchBucket[]
-): CommandPaletteUnifiedEntitySearchQueryParams {
-  return {
-    search: '',
-    limitPerGroup: DRILLDOWN_SEARCH_LIMIT,
-    buckets
-  };
-}
-
-function getNavigationItemUnifiedSearchPrefetchParams(
-  item: CommandPaletteItem
-): CommandPaletteUnifiedEntitySearchQueryParams | undefined {
-  if (item.id === 'navigation.patients') {
-    return createDrilldownPrefetchParams(['patients']);
-  }
-
-  if (item.id === 'navigation.staff') {
-    return createDrilldownPrefetchParams(['staff']);
-  }
-
-  const entityNavItem = ENTITY_LIST_NAV_ITEMS.find((n) => n.id === item.id);
-  if (!entityNavItem) {
-    return undefined;
-  }
-
-  return createDrilldownPrefetchParams([
-    ENTITY_SEARCH_BUCKETS[entityNavItem.entityType] as UnifiedSearchBucket
-  ]);
-}
-
 export function useCommandPalette() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const queryClient = useQueryClient();
 
   const closeDialog = useDialogsStore((state) => state.close);
   const setEnterPressed = useDialogsStore((state) => state.setEnterPressed);
@@ -181,46 +141,6 @@ export function useCommandPalette() {
   const close = useCallback(() => closeDialog('commandPalette'), [closeDialog]);
   const permissions = usePermissions();
   const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
-
-  const prefetchUnifiedEntitySearch = useCallback(
-    (params: CommandPaletteUnifiedEntitySearchQueryParams) => {
-      void queryClient
-        .prefetchQuery({
-          ...commandPaletteQueries.unifiedEntitySearch(params),
-          gcTime: GC_TIME.SHORT
-        })
-        .catch(() => undefined);
-    },
-    [queryClient]
-  );
-
-  const prefetchSalesInvoices = useCallback(() => {
-    void queryClient
-      .prefetchQuery({
-        ...invoiceQueries.list({ limit: DRILLDOWN_SEARCH_LIMIT }),
-        gcTime: GC_TIME.SHORT
-      })
-      .catch(() => undefined);
-  }, [queryClient]);
-
-  const withItemPrefetch = useCallback(
-    (
-      item: CommandPaletteItem,
-      unifiedSearchParams?: CommandPaletteUnifiedEntitySearchQueryParams
-    ): CommandPaletteItem => ({
-      ...item,
-      onPrefetch: () => {
-        item.onPrefetch?.();
-        if (unifiedSearchParams) {
-          prefetchUnifiedEntitySearch(unifiedSearchParams);
-        }
-        if (item.id === 'navigation.sales') {
-          prefetchSalesInvoices();
-        }
-      }
-    }),
-    [prefetchSalesInvoices, prefetchUnifiedEntitySearch]
-  );
 
   interface LevelStackEntry {
     level: CommandPaletteLevelState;
@@ -240,7 +160,6 @@ export function useCommandPalette() {
   const currentLevelStackIndex = Math.max(levelStack.length - 1, 0);
   const initialAutoOpenQuery = commandPaletteOpenOptions?.initialQuery;
   const autoOpenBypassConsumedRef = useRef(false);
-  const prefetchedItemIdsRef = useRef(new Set<string>());
   const levelScrollTopsRef = useRef<number[]>([0]);
   const currentLevelStackIndexRef = useRef(currentLevelStackIndex);
   currentLevelStackIndexRef.current = currentLevelStackIndex;
@@ -250,7 +169,6 @@ export function useCommandPalette() {
     if (!isOpen) {
       return;
     }
-    prefetchedItemIdsRef.current.clear();
     levelScrollTopsRef.current = [0];
     setLevelStack([
       {
@@ -739,14 +657,9 @@ export function useCommandPalette() {
             search: { tab }
           });
         },
-        (tab) => {
-          if (tab === 'billing' && canAccessBillingSettings) {
-            void warmSettingsBillingRouteData(queryClient);
-          }
-        },
         { canAccessBilling: canAccessBillingSettings }
       ),
-    [canAccessBillingSettings, close, queryClient, router]
+    [canAccessBillingSettings, close, router]
   );
 
   const settingsGroupItems = useMemo<CommandPaletteItem[]>(
@@ -823,22 +736,17 @@ export function useCommandPalette() {
           );
         })
         .map((item) => {
-          const itemWithPrefetch = withItemPrefetch(
-            item,
-            getNavigationItemUnifiedSearchPrefetchParams(item)
-          );
-
           if (item.id === 'navigation.patients') {
-            return { ...itemWithPrefetch, onOpenSubLevel: openPatientsLevel };
+            return { ...item, onOpenSubLevel: openPatientsLevel };
           }
           if (item.id === 'navigation.settings') {
-            return { ...itemWithPrefetch, onOpenSubLevel: openSettingsLevel };
+            return { ...item, onOpenSubLevel: openSettingsLevel };
           }
           if (item.id === 'navigation.sales') {
-            return { ...itemWithPrefetch, onOpenSubLevel: openSalesLevel };
+            return { ...item, onOpenSubLevel: openSalesLevel };
           }
           if (item.id === 'navigation.staff') {
-            return { ...itemWithPrefetch, onOpenSubLevel: openStaffLevel };
+            return { ...item, onOpenSubLevel: openStaffLevel };
           }
 
           const entityNavItem = ENTITY_LIST_NAV_ITEMS.find(
@@ -846,13 +754,13 @@ export function useCommandPalette() {
           );
           if (entityNavItem) {
             return {
-              ...itemWithPrefetch,
+              ...item,
               onOpenSubLevel: () =>
                 openEntityListLevel(entityNavItem.entityType)
             };
           }
 
-          return itemWithPrefetch;
+          return item;
         });
 
       const sortedItems = filteredItems.sort((a, b) => {
@@ -878,8 +786,7 @@ export function useCommandPalette() {
     openStaffLevel,
     openEntityListLevel,
     permissions.canAccess,
-    permissions.isPermissionsReady,
-    withItemPrefetch
+    permissions.isPermissionsReady
   ]);
 
   const rawGroups = useMemo<CommandPaletteGroup[]>(() => {
@@ -1159,24 +1066,12 @@ export function useCommandPalette() {
     selectedIdRef.current = selectedId;
   }, []);
 
-  const onSelectedItemIntent = useCallback((selectedId: string | undefined) => {
-    if (!selectedId || prefetchedItemIdsRef.current.has(selectedId)) {
+  const onSelectedItemIntent = useCallback(
+    (_selectedId: string | undefined) => {
       return;
-    }
-
-    const selected = flatItemsRef.current.find(
-      (item) => item.id === selectedId
-    );
-    if (!selected) {
-      return;
-    }
-    if (!selected.onPrefetch) {
-      return;
-    }
-
-    prefetchedItemIdsRef.current.add(selectedId);
-    selected.onPrefetch?.();
-  }, []);
+    },
+    []
+  );
 
   useEffect(() => {
     if (!selectedIdRef.current) {

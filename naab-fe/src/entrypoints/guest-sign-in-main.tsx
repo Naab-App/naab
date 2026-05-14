@@ -5,8 +5,17 @@ import {
   useRef,
   useState
 } from 'react';
+import {
+  readErrorCode,
+  signInWithGoogle,
+  signInWithPassword
+} from '@/entrypoints/guest-auth-actions';
 import { criticalAuthResources } from '@/integrations/i18n/critical-auth-resources';
-import type { CredentialResponse } from '@react-oauth/google';
+import {
+  type CredentialResponse,
+  GoogleLogin,
+  GoogleOAuthProvider
+} from '@react-oauth/google';
 import ReactDOM from 'react-dom/client';
 import { GoogleIcon } from '@/assets/pages/_auth/sign-in';
 import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
@@ -14,7 +23,6 @@ import { scheduleFocusFirstFormError } from '@/utils/common/form-error-focus';
 import { hapticTap } from '@/utils/common/haptics';
 
 type Locale = keyof typeof criticalAuthResources;
-type GoogleOAuthModule = typeof import('@react-oauth/google');
 
 interface FormValues {
   email: string;
@@ -29,8 +37,6 @@ const SUPPORTED_LANGUAGES: Locale[] = ['en', 'ar'];
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const isGoogleOAuthEnabled =
   import.meta.env.VITE_ENABLE_GOOGLE_OAUTH === 'true';
-
-let googleOAuthModulePromise: Promise<GoogleOAuthModule> | null = null;
 
 function normalizeLocale(value: unknown): Locale | null {
   if (typeof value !== 'string') {
@@ -208,21 +214,7 @@ function AuthGoogleButton(props: {
   onStart: () => void;
   onDone: () => void;
 }) {
-  const [googleModule, setGoogleModule] = useState<GoogleOAuthModule | null>(
-    null
-  );
   const content = criticalAuthResources[props.locale].signIn.formContent;
-
-  const loadGoogleModule = useCallback(() => {
-    if (!isGoogleOAuthEnabled || googleModule) {
-      return;
-    }
-
-    googleOAuthModulePromise ??= import('@react-oauth/google');
-    void googleOAuthModulePromise.then(setGoogleModule).catch(() => {
-      props.onError(criticalAuthResources[props.locale].errors.oauth.default);
-    });
-  }, [googleModule, props]);
 
   const handleSuccess = useCallback(
     (credentialResponse: CredentialResponse) => {
@@ -233,10 +225,7 @@ function AuthGoogleButton(props: {
       }
 
       props.onStart();
-      void import('@/entrypoints/guest-auth-actions')
-        .then((module) =>
-          module.signInWithGoogle(credentialResponse.credential!)
-        )
+      void signInWithGoogle(credentialResponse.credential)
         .then((result) => {
           if (result.signingIn) {
             redirectAfterSignIn();
@@ -261,9 +250,6 @@ function AuthGoogleButton(props: {
   if (!isGoogleOAuthEnabled) {
     return null;
   }
-
-  const GoogleOAuthProvider = googleModule?.GoogleOAuthProvider;
-  const GoogleLogin = googleModule?.GoogleLogin;
 
   return (
     <>
@@ -290,38 +276,33 @@ function AuthGoogleButton(props: {
           type="button"
           disabled={props.disabled}
           className="relative flex h-10 w-full items-center justify-center gap-x-2 overflow-hidden rounded-lg border border-border-default bg-background-base px-4 py-2 text-sm font-medium outline-none transition-all duration-100 hover:bg-background-surface focus-visible:ring-0.4 focus-visible:ring-border-default/50 disabled:opacity-50"
-          onPointerEnter={loadGoogleModule}
-          onFocus={loadGoogleModule}
-          onClick={loadGoogleModule}
         >
           <GoogleIcon className="shrink-0" aria-label={content.googleLogoAlt} />
           <span className="min-w-0 truncate">{content.googleButton}</span>
         </button>
-        {GoogleOAuthProvider && GoogleLogin ? (
-          <div className="absolute inset-0 z-10 flex items-center justify-center overflow-hidden opacity-0 [&>div]:h-full [&>div]:w-full">
-            <GoogleOAuthProvider
-              clientId={import.meta.env.VITE_GOOGLE_OAUTH_CLIENT_ID}
-            >
-              <GoogleLogin
-                onSuccess={handleSuccess}
-                onError={() =>
-                  props.onError(
-                    criticalAuthResources[props.locale].errors.oauth.default
-                  )
-                }
-                auto_select={false}
-                use_fedcm_for_prompt
-                use_fedcm_for_button
-                theme="outline"
-                size="large"
-                text="signin_with"
-                shape="rectangular"
-                logo_alignment="left"
-                width="400"
-              />
-            </GoogleOAuthProvider>
-          </div>
-        ) : null}
+        <div className="absolute inset-0 z-10 flex items-center justify-center overflow-hidden opacity-0 [&>div]:h-full [&>div]:w-full">
+          <GoogleOAuthProvider
+            clientId={import.meta.env.VITE_GOOGLE_OAUTH_CLIENT_ID}
+          >
+            <GoogleLogin
+              onSuccess={handleSuccess}
+              onError={() =>
+                props.onError(
+                  criticalAuthResources[props.locale].errors.oauth.default
+                )
+              }
+              auto_select={false}
+              use_fedcm_for_prompt
+              use_fedcm_for_button
+              theme="outline"
+              size="large"
+              text="signin_with"
+              shape="rectangular"
+              logo_alignment="left"
+              width="400"
+            />
+          </GoogleOAuthProvider>
+        </div>
       </div>
     </>
   );
@@ -402,13 +383,10 @@ function GuestSignInApp() {
       }
 
       setIsLoading(true);
-      void import('@/entrypoints/guest-auth-actions')
-        .then((module) =>
-          module.signInWithPassword({
-            email: submittedValues.email,
-            password: submittedValues.password
-          })
-        )
+      void signInWithPassword({
+        email: submittedValues.email,
+        password: submittedValues.password
+      })
         .then((result) => {
           if (result.signingIn) {
             redirectAfterSignIn();
@@ -418,9 +396,8 @@ function GuestSignInApp() {
 
           window.location.assign(buildVerifyOtpUrl(submittedValues.email));
         })
-        .catch(async (error) => {
-          const module = await import('@/entrypoints/guest-auth-actions');
-          const code = module.readErrorCode(error);
+        .catch((error) => {
+          const code = readErrorCode(error);
           const errorMessage =
             (code &&
               criticalAuthResources[locale].errors.codes[

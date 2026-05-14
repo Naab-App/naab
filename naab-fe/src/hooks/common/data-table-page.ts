@@ -46,7 +46,6 @@ export interface DataTablePageResult<TData> {
   isMobile: boolean;
   labels: DataTablePageProps<TData, unknown>['labels'];
   onSearchChange: DataTablePageProps<TData, unknown>['onSearchChange'];
-  onTabPrefetch: DataTablePageProps<TData, unknown>['onTabPrefetch'];
   scrollContainerRef: RefObject<HTMLDivElement | null>;
   sentinelRef: RefObject<HTMLDivElement | null>;
   selectionActions: ReactNode;
@@ -557,12 +556,6 @@ export function useDataTablePage<
     },
     [dataTable, hasControlledTabs, props.onTabFilterChange, props.tabFilter]
   );
-  const handleTabPrefetch = useCallback(
-    (value: string) =>
-      props.onTabPrefetch?.(value as TTab) ?? Promise.resolve(),
-    [props.onTabPrefetch]
-  );
-
   useLayoutEffect(() => {
     if (!hasControlledTabs) {
       return;
@@ -769,7 +762,6 @@ export function useDataTablePage<
     isMobile,
     labels,
     onSearchChange: props.onSearchChange,
-    onTabPrefetch: props.onTabPrefetch ? handleTabPrefetch : undefined,
     scrollContainerRef,
     sentinelRef: mobileScroll.sentinelRef,
     selectionActions,

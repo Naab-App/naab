@@ -26,12 +26,7 @@ import {
   getPrescriptionDialogPermission,
   getPrescriptionEditPermission
 } from '@/hooks/pages/_app/patient-detail/prescription-permissions';
-import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
-import {
-  downloadPrescription as previewPrescription,
-  warmPrescriptionPreview,
-  warmPrescriptionPreviewResources
-} from '@/utils/pages/_app/patient-detail/download-prescription';
+import { downloadPrescriptionOnDemand as previewPrescription } from '@/utils/pages/_app/patient-detail/download-prescription-loader';
 
 interface PrescriptionsTablePropsHook extends Pick<
   PatientPrescriptionsPageResult,
@@ -70,11 +65,6 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
   const hasDialogPermission = isEditDialog
     ? canEditPrescriptions
     : canCreatePrescriptions;
-
-  useEffect(
-    () => scheduleAfterFirstPaint(warmPrescriptionPreviewResources),
-    []
-  );
 
   const deleteMutation = prescriptionsHooks.useDeletePrescription({
     onSuccess: () => {
@@ -174,19 +164,6 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
     [props.patientDetail.patient, t]
   );
 
-  const handlePreviewIntent = useCallback(
-    (prescription: PrescriptionResponse) => {
-      warmPrescriptionPreview({
-        prescription,
-        patientName: props.patientDetail.patient.fullName,
-        patientPhone: props.patientDetail.patient.phone,
-        patientAge: props.patientDetail.patient.age,
-        patientGender: props.patientDetail.patient.gender
-      });
-    },
-    [props.patientDetail.patient]
-  );
-
   const columns = useMemo<ColumnDef<PrescriptionResponse, unknown>[]>(
     () => [
       {
@@ -277,7 +254,6 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
           key: 'preview',
           label: t('patientDetail.prescriptions.previewPdf'),
           icon: EyeIcon,
-          onIntent: () => handlePreviewIntent(row),
           onClick: () => {
             void handlePreview(row);
           }
@@ -291,7 +267,7 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
         }
       ]
     } satisfies DataTableRowActionsConfig<PrescriptionResponse>;
-  }, [t, openEditDialog, openDeleteDialog, handlePreview, handlePreviewIntent]);
+  }, [t, openEditDialog, openDeleteDialog, handlePreview]);
 
   const action = useMemo<DataTableAction>(
     () => ({

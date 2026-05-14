@@ -6,7 +6,7 @@ interface CachedImageSrcPropsHook {
 }
 
 const loadedImageSrcs = new Set<string>();
-const inFlightImagePrefetches = new Map<string, Promise<void>>();
+const inFlightImageLoads = new Map<string, Promise<void>>();
 
 function normalizeImageSrc(src: string | null | undefined): string | null {
   if (!src) {
@@ -98,9 +98,7 @@ function decodeImageSrc(
   });
 }
 
-export function prefetchImageSrc(
-  src: string | null | undefined
-): Promise<void> {
+function loadImageSrc(src: string | null | undefined): Promise<void> {
   const normalizedSrc = normalizeImageSrc(src);
 
   if (
@@ -112,41 +110,20 @@ export function prefetchImageSrc(
     return Promise.resolve();
   }
 
-  const existingPrefetch = inFlightImagePrefetches.get(normalizedSrc);
-  if (existingPrefetch) {
-    return existingPrefetch;
+  const existingLoad = inFlightImageLoads.get(normalizedSrc);
+  if (existingLoad) {
+    return existingLoad;
   }
 
-  const prefetchPromise = decodeImageSrc(normalizedSrc, normalizedSrc).finally(
+  const loadPromise = decodeImageSrc(normalizedSrc, normalizedSrc).finally(
     () => {
-      inFlightImagePrefetches.delete(normalizedSrc);
+      inFlightImageLoads.delete(normalizedSrc);
     }
   );
 
-  inFlightImagePrefetches.set(normalizedSrc, prefetchPromise);
+  inFlightImageLoads.set(normalizedSrc, loadPromise);
 
-  return prefetchPromise;
-}
-
-export async function prefetchImageSrcs(
-  srcs: Iterable<string | null | undefined>,
-  options?: { concurrency?: number }
-): Promise<void> {
-  const queue = Array.from(srcs);
-  const concurrency = Math.max(1, options?.concurrency ?? 6);
-  let nextIndex = 0;
-
-  const runWorker = async () => {
-    while (nextIndex < queue.length) {
-      const src = queue[nextIndex];
-      nextIndex += 1;
-      await prefetchImageSrc(src).catch(() => undefined);
-    }
-  };
-
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, queue.length) }, runWorker)
-  );
+  return loadPromise;
 }
 
 export function isImageSrcCached(src: string | null | undefined): boolean {
@@ -203,7 +180,7 @@ export function useCachedImageSrc(
 
     let isCancelled = false;
 
-    void prefetchImageSrc(normalizedSrc).finally(() => {
+    void loadImageSrc(normalizedSrc).finally(() => {
       if (isCancelled) {
         return;
       }

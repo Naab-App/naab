@@ -7,11 +7,7 @@ import { onlineManager } from '@tanstack/react-query';
 
 export const APP_RESUME_RECOVERY_EVENT = 'naab:app-resume-recovery';
 
-type AppResumeRecoveryReason =
-  | 'offline-cache-restore'
-  | 'long-idle'
-  | 'pageshow'
-  | 'online';
+type AppResumeRecoveryReason = 'long-idle' | 'pageshow' | 'online';
 
 interface AppResumeRecoveryOptions {
   force?: boolean;

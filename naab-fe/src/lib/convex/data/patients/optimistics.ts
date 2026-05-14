@@ -3,6 +3,7 @@ import {
   type OptimisticCacheRollback,
   createOptimisticCacheRollback,
   createOptimisticId,
+  createOptimisticMutationSnapshot,
   getConvexQueryArgs,
   getListLimit,
   getRecordId,
@@ -15,6 +16,7 @@ import {
   setQueryDataWithOptionalOptimisticRollback,
   syncEntityInConvexListQueries,
   textIncludes,
+  updateMatchingConvexQueryDataForFunctionNames,
   updatePaginatedMetaTotal
 } from '@/lib/convex/cache-updates';
 import type {
@@ -45,6 +47,10 @@ const PATIENT_ALLERGIES_QUERY_NAME = getFunctionName(
   convexApi.patientAllergies.listForPatient
 );
 const OPTIMISTIC_PATIENT_ID_PREFIX = 'optimistic-patient:';
+const PATIENT_CACHED_LIST_QUERY_NAMES = new Set([
+  PATIENT_LIST_QUERY_NAME,
+  PATIENT_SUMMARY_QUERY_NAME
+]);
 
 const PATIENT_PROFILE_KEYS = [
   'customId',
@@ -495,56 +501,32 @@ function upsertPatientInCachedLists(
   patient: PatientResponse,
   rollbacks?: OptimisticCacheRollback[]
 ): void {
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        PATIENT_LIST_QUERY_NAME
-      ) ||
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        PATIENT_SUMMARY_QUERY_NAME
-      )
-  });
+  updateMatchingConvexQueryDataForFunctionNames<
+    PatientListResponse | PatientSummaryListResponse
+  >(
+    queryClient,
+    PATIENT_CACHED_LIST_QUERY_NAMES,
+    (previous, args, _queryKey, queryName) => {
+      if (!args) {
+        return previous;
+      }
 
-  for (const query of queries) {
-    const queryKey = query.queryKey;
-    const args = getConvexQueryArgs(queryKey);
-    if (!args) {
-      continue;
-    }
-
-    if (isConvexQueryKeyForFunctionName(queryKey, PATIENT_LIST_QUERY_NAME)) {
-      const updater = (previous: PatientListResponse | undefined) =>
-        upsertOptimisticPatientInList(
-          previous,
+      if (queryName === PATIENT_LIST_QUERY_NAME) {
+        return upsertOptimisticPatientInList(
+          previous as PatientListResponse | undefined,
           patient,
           args as GetPatientsQueryParams
         );
+      }
 
-      setQueryDataWithOptionalOptimisticRollback(
-        queryClient,
-        queryKey,
-        updater,
-        rollbacks
-      );
-      continue;
-    }
-
-    const updater = (previous: PatientSummaryListResponse | undefined) =>
-      upsertOptimisticPatientInSummary(
-        previous,
+      return upsertOptimisticPatientInSummary(
+        previous as PatientSummaryListResponse | undefined,
         patient,
         args as GetPatientsSummaryQueryParams
       );
-
-    setQueryDataWithOptionalOptimisticRollback(
-      queryClient,
-      queryKey,
-      updater,
-      rollbacks
-    );
-  }
+    },
+    rollbacks
+  );
 }
 
 function isPatientAllergiesQueryForPatient(
@@ -884,13 +866,9 @@ export function applyOptimisticPatientCreate(
 
   upsertPatientInCachedLists(queryClient, optimisticPatient, rollbacks);
 
-  return {
-    optimisticPatient,
-    rollback:
-      rollbacks.length > 0
-        ? createOptimisticCacheRollback(queryClient, rollbacks)
-        : () => undefined
-  };
+  return createOptimisticMutationSnapshot(queryClient, rollbacks, {
+    optimisticPatient
+  });
 }
 
 export function replaceOptimisticPatientCreate(

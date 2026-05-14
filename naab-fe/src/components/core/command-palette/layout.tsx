@@ -6,20 +6,13 @@ import {
   useRef,
   useState
 } from 'react';
-import { flushSync } from 'react-dom';
-import { useHotkey } from '@tanstack/react-hotkeys';
 import { AnimatePresence, motion } from 'motion/react';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { FloatingLayerProvider } from '@/components/ui/floating-layer';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDialogToastLayerRegistration } from '@/hooks/common/dialog-toast-layer-registration';
 import { useDialogsStore } from '@/stores/dialogs/store';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
-import {
-  requestOpenCommandPalette,
-  requestToggleCommandPalette
-} from '@/utils/core/command-palette-open';
 
 const OVERLAY_ANIMATION = {
   initial: { opacity: 0 },
@@ -36,59 +29,6 @@ const CONTENT_ANIMATION = {
 };
 
 const COMMAND_PALETTE_DIALOG_ID = 'command-palette';
-const LETTER_OR_NUMBER_KEY_PATTERN = /^[\p{L}\p{N}]$/u;
-const EDITABLE_SELECTOR =
-  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="searchbox"], [role="combobox"]';
-const RESERVED_KEYS_SELECTOR = '[data-dms-reserved-keys]';
-
-function getKeyboardEventTarget(event: KeyboardEvent) {
-  if (event.target instanceof HTMLElement) {
-    return event.target;
-  }
-
-  return document.activeElement instanceof HTMLElement
-    ? document.activeElement
-    : null;
-}
-
-function isEditableElement(element: HTMLElement | null) {
-  if (!element) {
-    return false;
-  }
-
-  return element.closest(EDITABLE_SELECTOR) !== null;
-}
-
-function isTypeToSearchKey(event: KeyboardEvent) {
-  if (event.repeat) {
-    return false;
-  }
-
-  const isAltGraph = event.getModifierState?.('AltGraph') ?? false;
-  if (event.metaKey) {
-    return false;
-  }
-
-  if (!isAltGraph && (event.ctrlKey || event.altKey)) {
-    return false;
-  }
-
-  return LETTER_OR_NUMBER_KEY_PATTERN.test(event.key);
-}
-
-function isKeyReservedInDom(key: string) {
-  const zones = document.querySelectorAll<HTMLElement>(RESERVED_KEYS_SELECTOR);
-  const lowerKey = key.toLowerCase();
-  for (const zone of zones) {
-    const reserved =
-      zone.dataset.dmsReservedKeys?.toLowerCase().split(',') ?? [];
-    if (reserved.includes(lowerKey)) {
-      return true;
-    }
-  }
-
-  return false;
-}
 
 interface CommandPaletteLayoutProps extends PropsWithChildren {
   isDefaultRootView: boolean;
@@ -109,46 +49,6 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
     useState<HTMLDivElement | null>(null);
 
   const close = useCallback(() => closeFn('commandPalette'), [closeFn]);
-
-  useHotkey(
-    'Mod+K',
-    (event: KeyboardEvent) => {
-      if (event.isComposing) {
-        return;
-      }
-
-      flushSync(() => {
-        requestToggleCommandPalette();
-      });
-    },
-    {
-      preventDefault: true,
-      stopPropagation: true,
-      ignoreInputs: false
-    }
-  );
-
-  useHotkey(
-    'Escape',
-    (event: KeyboardEvent) => {
-      const dialogsStore = useDialogsStore.getState();
-      if (!dialogsStore.isOpen('commandPalette')) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-      dialogsStore.close('commandPalette');
-    },
-    {
-      enabled: isOpen,
-      preventDefault: true,
-      stopPropagation: true,
-      requireReset: false,
-      ignoreInputs: false,
-      conflictBehavior: 'allow'
-    }
-  );
 
   useLayoutEffect(() => {
     const wasOpen = wasOpenRef.current;
@@ -190,47 +90,6 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
   }, [isOpen, props.isDefaultRootView, lockedHeight]);
 
   useDialogToastLayerRegistration(isOpen, COMMAND_PALETTE_DIALOG_ID, close);
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) {
-        return;
-      }
-
-      if (
-        !useUserPreferencesStore.getState().appearance.openCommandPaletteOnType
-      ) {
-        return;
-      }
-
-      const target = getKeyboardEventTarget(event);
-      if (isEditableElement(target)) {
-        return;
-      }
-
-      if (!isTypeToSearchKey(event)) {
-        return;
-      }
-
-      if (isKeyReservedInDom(event.key)) {
-        return;
-      }
-
-      const didOpen = requestOpenCommandPalette({ initialQuery: event.key });
-      if (!didOpen) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-    };
-
-    document.addEventListener('keydown', handleKeyDown, { capture: true });
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown, { capture: true });
-    };
-  }, []);
 
   useEffect(() => {
     if (!isOpen) {

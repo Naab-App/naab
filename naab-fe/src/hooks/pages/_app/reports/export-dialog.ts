@@ -43,7 +43,6 @@ export type UseExportDialogHook = ReturnType<typeof useExportDialog>;
 
 interface UseExportDialogParams {
   defaultEntityType?: ExportEntityType;
-  preloadBranches?: boolean;
 }
 
 const ALL_BRANCHES_VALUE = '__all_branches__';
@@ -73,9 +72,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
   const [hasUserSelectedBranch, setHasUserSelectedBranch] = useState(false);
   const permissionCloseToastShownRef = useRef(false);
 
-  const branchesQuery = reportsHooks.useGetReportBranches({
-    enabled: isOpen || (params?.preloadBranches ?? true)
-  });
+  const branchesQuery = reportsHooks.useGetReportBranches({ enabled: isOpen });
   const branches = branchesQuery.data ?? [];
   const singleBranchModeBranch = getSingleBranchModeBranch(branches);
   const isSingleBranchMode = !!singleBranchModeBranch;

@@ -12,7 +12,6 @@ import type {
   CurrentUserResponse,
   WaitForConvexAuthSessionOptions
 } from '@/lib/convex/data/auth/types';
-import { clearOfflineQueryCache } from '@/lib/offline/query-cache-persistence';
 import { getRouterInstance, navigateTo } from '@/lib/routing/router';
 import {
   SESSION_SYNC_MAX_ATTEMPTS,
@@ -21,10 +20,6 @@ import {
 import { useAuthStore } from '@/stores/auth';
 import { clearPersistedActiveOrganization } from '@/utils/core/active-organization-storage';
 
-const LEGACY_QUERY_CACHE_STORAGE_KEYS = [
-  'dms-query-cache-v1',
-  'dms-query-cache-v2'
-] as const;
 const OFFLINE_AUTH_SESSION_STORAGE_KEY = 'naab:offline-auth-session:v1';
 const OFFLINE_AUTH_SESSION_VERSION = 2;
 const OFFLINE_AUTH_SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 7;
@@ -164,19 +159,6 @@ export function isClientLogoutInProgress(): boolean {
 export async function clearPersistedQueryCache(): Promise<void> {
   await queryClient.cancelQueries();
   queryClient.clear();
-
-  try {
-    if (typeof window !== 'undefined') {
-      for (const cacheKey of LEGACY_QUERY_CACHE_STORAGE_KEYS) {
-        window.sessionStorage.removeItem(cacheKey);
-        window.localStorage.removeItem(cacheKey);
-      }
-    }
-  } catch {
-    void 0;
-  }
-
-  await clearOfflineQueryCache();
 }
 
 export function clearBetterAuthCookieCache(): void {

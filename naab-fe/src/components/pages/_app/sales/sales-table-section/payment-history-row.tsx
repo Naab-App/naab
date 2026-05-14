@@ -24,7 +24,6 @@ interface PaymentHistoryRowProps {
   onRefund?: (paymentId: string) => void;
   onUpdateAmount?: (paymentId: string) => void;
   onPreviewReceipt?: (paymentId: string) => void;
-  onPreviewReceiptIntent?: (paymentId: string) => void;
   onHighlightHandled?: () => void;
 }
 
@@ -224,10 +223,6 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
                       variant="ghost"
                       size="equal"
                       className="size-7 p-0 text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50"
-                      onFocus={() => props.onPreviewReceiptIntent?.(payment.id)}
-                      onMouseEnter={() =>
-                        props.onPreviewReceiptIntent?.(payment.id)
-                      }
                       onClick={(e) => {
                         e.stopPropagation();
                         props.onPreviewReceipt?.(payment.id);

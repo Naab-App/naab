@@ -17,7 +17,6 @@ export function LanguageTabIcon(props: LanguageTabIconProps) {
       <CachedImage
         src={`https://purecatamphetamine.github.io/country-flag-icons/3x2/${props.option.countryCode}.svg`}
         alt={props.option.nativeLabel}
-        loading="lazy"
         className="size-full object-cover"
       />
     </div>

@@ -7,6 +7,11 @@ import type {
   InvoiceListItem,
   InvoicePayment
 } from '@/lib/convex/data/invoices';
+import { pdf } from '@react-pdf/renderer';
+import {
+  InvoicePDF,
+  registerInvoiceFonts
+} from '@/components/pages/_app/sales/invoice-pdf';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 import { parseNumeric } from '@/utils/common/currency';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
@@ -14,9 +19,8 @@ import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/no
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import {
   getCachedPdfActiveClinicSelection,
-  getCachedPdfClinicLogo,
-  warmPdfActiveClinicSelection,
-  warmPdfPreviewBaseResources
+  loadPdfActiveClinicSelection,
+  loadPdfClinicLogo
 } from '@/utils/common/pdf-preview-resources';
 import {
   getInvoiceStatusLabel,
@@ -24,37 +28,7 @@ import {
   isPrintableInvoicePayment
 } from '@/utils/pages/_app/sales/invoice-payment-utils';
 
-type InvoicePdfModule =
-  typeof import('@/components/pages/_app/sales/invoice-pdf');
-type ReactPdfRendererModule = typeof import('@react-pdf/renderer');
-
-interface InvoicePdfModules {
-  pdf: ReactPdfRendererModule['pdf'];
-  InvoicePDF: InvoicePdfModule['InvoicePDF'];
-  registerInvoiceFonts: InvoicePdfModule['registerInvoiceFonts'];
-}
-
-let invoicePdfModulesPromise: Promise<InvoicePdfModules> | null = null;
 const invoicePdfBlobCache = new Map<string, Promise<Blob>>();
-
-function loadInvoicePdfModules(): Promise<InvoicePdfModules> {
-  invoicePdfModulesPromise ??= Promise.all([
-    import('@react-pdf/renderer'),
-    import('@/components/pages/_app/sales/invoice-pdf')
-  ])
-    .then(([rendererModule, invoiceModule]) => ({
-      pdf: rendererModule.pdf,
-      InvoicePDF: invoiceModule.InvoicePDF,
-      registerInvoiceFonts: invoiceModule.registerInvoiceFonts
-    }))
-    .catch((error) => {
-      invoicePdfModulesPromise = null;
-
-      throw error;
-    });
-
-  return invoicePdfModulesPromise;
-}
 
 function getInvoicePreviewCacheKey(
   invoice: InvoiceListItem,
@@ -132,29 +106,22 @@ function getPatientPhone(
 }
 
 export async function downloadInvoice(invoice: InvoiceListItem) {
-  warmPdfPreviewBaseResources();
-
   const blob = await getInvoicePdfBlob(invoice);
   printPdfBlob(blob);
 }
 
 async function buildInvoicePdfBlob(invoice: InvoiceListItem): Promise<Blob> {
-  warmPdfPreviewBaseResources();
-
   const locale = resolveLocale(i18n.resolvedLanguage ?? i18n.language);
-  const [{ pdf, InvoicePDF, registerInvoiceFonts }] = await Promise.all([
-    loadInvoicePdfModules(),
-    ensureLocaleLoaded(locale)
-  ]);
+  await ensureLocaleLoaded(locale);
 
   registerInvoiceFonts();
 
-  const activeClinic = await warmPdfActiveClinicSelection();
+  const activeClinic = await loadPdfActiveClinicSelection();
   const effectiveInvoice = invoice;
   const t = i18n.getFixedT(locale);
   const effectivePatientId = effectiveInvoice.patientId ?? invoice.patientId;
   void effectivePatientId;
-  const clinicLogo = getCachedPdfClinicLogo(activeClinic?.logo);
+  const clinicLogo = await loadPdfClinicLogo(activeClinic?.logo);
   const patientDetail = null;
 
   const patientDetailRecord = patientDetail as Record<string, unknown> | null;
@@ -305,18 +272,4 @@ function getInvoicePdfBlob(invoice: InvoiceListItem): Promise<Blob> {
   invoicePdfBlobCache.set(cacheKey, promise);
 
   return promise;
-}
-
-export function warmInvoicePreview(invoice: InvoiceListItem): void {
-  warmPdfPreviewBaseResources();
-  void getInvoicePdfBlob(invoice).catch(() => undefined);
-}
-
-export function warmInvoicePreviewResources(): void {
-  warmPdfPreviewBaseResources();
-  void loadInvoicePdfModules()
-    .then(({ registerInvoiceFonts }) => {
-      registerInvoiceFonts();
-    })
-    .catch(() => undefined);
 }

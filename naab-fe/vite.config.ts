@@ -68,11 +68,9 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,json,ico,png,svg,webp,woff,woff2}'],
           globIgnores: [
             '**/stats.html',
-            '**/index.html',
-            '**/version.json',
-            '**/asset-recovery.js'
+            '**/version.json'
           ],
-          navigateFallback: undefined,
+          navigateFallback: '/index.html',
           runtimeCaching: [
             {
               urlPattern: /\/assets\/.*\.(?:js|css)$/i,

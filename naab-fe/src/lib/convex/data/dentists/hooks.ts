@@ -1,4 +1,8 @@
 import { api as convexApi } from '@/lib/convex/api';
+import {
+  applyOptimisticDentistUpdate,
+  syncDentistUpdateToCache
+} from '@/lib/convex/data/dentists/optimistics';
 import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
 import type {
   CreateDentistRequest,
@@ -19,7 +23,7 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export const hooks = {
   useGetDentists: (
@@ -111,15 +115,36 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const updateDentist = useConvexMutation(convexApi.dentists.update);
 
     return useConvexMutationRequest({
-      mutation: ({ dentistId, body }) =>
-        updateDentist({
+      mutation: async ({ dentistId, body }) => {
+        const optimisticDentist = applyOptimisticDentistUpdate(
+          queryClient,
           dentistId,
-          ...body
-        }),
-      ...options
+          body
+        );
+
+        try {
+          const data = await updateDentist({
+            dentistId,
+            ...body
+          });
+          syncDentistUpdateToCache(queryClient, data);
+
+          return data;
+        } catch (error) {
+          optimisticDentist.rollback();
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncDentistUpdateToCache(queryClient, data);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 

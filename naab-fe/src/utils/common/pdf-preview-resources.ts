@@ -1,5 +1,4 @@
 import { clinicFunctions } from '@/lib/convex/client-functions';
-import { warmPdfPreviewInfrastructure } from '@/utils/common/pdf-preview';
 import {
   fetchCachedImageDataUri,
   getCachedImageDataUri
@@ -10,15 +9,15 @@ type ActiveClinicSelection = Awaited<
 >;
 
 let activeClinicSelection: ActiveClinicSelection | null = null;
-let activeClinicSelectionWarmPromise: Promise<ActiveClinicSelection | null> | null =
+let activeClinicSelectionPromise: Promise<ActiveClinicSelection | null> | null =
   null;
 
 export function getCachedPdfActiveClinicSelection(): ActiveClinicSelection | null {
   return activeClinicSelection;
 }
 
-export function warmPdfActiveClinicSelection(): Promise<ActiveClinicSelection | null> {
-  activeClinicSelectionWarmPromise ??= clinicFunctions
+export function loadPdfActiveClinicSelection(): Promise<ActiveClinicSelection | null> {
+  activeClinicSelectionPromise ??= clinicFunctions
     .getActiveClinicSelection()
     .then((clinic) => {
       activeClinicSelection = clinic ?? null;
@@ -26,31 +25,30 @@ export function warmPdfActiveClinicSelection(): Promise<ActiveClinicSelection | 
       return activeClinicSelection;
     })
     .catch(() => {
-      activeClinicSelectionWarmPromise = null;
+      activeClinicSelectionPromise = null;
 
       return activeClinicSelection;
     });
 
-  return activeClinicSelectionWarmPromise;
+  return activeClinicSelectionPromise;
 }
 
-export function warmPdfClinicLogo(logo: string | null | undefined): void {
+export async function loadPdfClinicLogo(
+  logo: string | null | undefined
+): Promise<string | null> {
   if (!logo) {
-    return;
+    return null;
   }
 
-  void fetchCachedImageDataUri(logo, { grayscale: true });
+  try {
+    return await fetchCachedImageDataUri(logo, { grayscale: true });
+  } catch {
+    return getCachedImageDataUri(logo, { grayscale: true }) ?? null;
+  }
 }
 
 export function getCachedPdfClinicLogo(
   logo: string | null | undefined
 ): string | null {
   return getCachedImageDataUri(logo, { grayscale: true }) ?? null;
-}
-
-export function warmPdfPreviewBaseResources(): void {
-  warmPdfPreviewInfrastructure();
-  void warmPdfActiveClinicSelection().then((clinic) => {
-    warmPdfClinicLogo(clinic?.logo);
-  });
 }

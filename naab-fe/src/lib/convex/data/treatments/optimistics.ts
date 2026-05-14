@@ -1,13 +1,12 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
   type OptimisticCacheRollback,
-  createOptimisticCacheRollback,
-  getConvexQueryArgs,
+  createOptionalOptimisticCacheRollback,
   invalidateConvexQueriesForFunctionNames,
   isConvexQueryKeyForFunctionNames,
   isRecord,
   normalizeOptionalText,
-  setQueryDataWithOptimisticRollback,
+  updateMatchingConvexQueryDataForFunctionNames,
   updateMetaTotal
 } from '@/lib/convex/cache-updates';
 import type {
@@ -285,23 +284,11 @@ export function syncTreatmentToCache(
   treatment: UpdateTreatmentResponse
 ): void {
   const treatmentItem = treatment as TreatmentCacheItem;
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionNames(
-        query.queryKey,
-        TREATMENT_CONVEX_QUERY_NAMES
-      )
-  });
-
-  for (const query of queries) {
-    queryClient.setQueryData<TreatmentCacheData>(query.queryKey, (previous) =>
-      updateTreatmentCacheData(
-        previous,
-        treatmentItem,
-        getConvexQueryArgs(query.queryKey)
-      )
-    );
-  }
+  updateMatchingConvexQueryDataForFunctionNames<TreatmentCacheData>(
+    queryClient,
+    TREATMENT_CONVEX_QUERY_NAMES,
+    (previous, args) => updateTreatmentCacheData(previous, treatmentItem, args)
+  );
 }
 
 export function applyOptimisticTreatmentUpdate(
@@ -319,31 +306,17 @@ export function applyOptimisticTreatmentUpdate(
 
   const optimisticTreatment = buildOptimisticTreatment(current, body);
   const rollbacks: OptimisticCacheRollback[] = [];
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionNames(
-        query.queryKey,
-        TREATMENT_CONVEX_QUERY_NAMES
-      )
-  });
-
-  for (const query of queries) {
-    setQueryDataWithOptimisticRollback<TreatmentCacheData>(
-      queryClient,
-      rollbacks,
-      query.queryKey,
-      (previous) =>
-        updateTreatmentCacheData(
-          previous,
-          optimisticTreatment,
-          getConvexQueryArgs(query.queryKey)
-        )
-    );
-  }
+  updateMatchingConvexQueryDataForFunctionNames<TreatmentCacheData>(
+    queryClient,
+    TREATMENT_CONVEX_QUERY_NAMES,
+    (previous, args) =>
+      updateTreatmentCacheData(previous, optimisticTreatment, args),
+    rollbacks
+  );
 
   return {
     applied: rollbacks.length > 0,
-    rollback: createOptimisticCacheRollback(queryClient, rollbacks)
+    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
   };
 }
 

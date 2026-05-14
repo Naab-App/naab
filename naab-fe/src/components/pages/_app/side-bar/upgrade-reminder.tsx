@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { CaretRightIcon, LightningIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +8,6 @@ import { Progress } from '@/components/ui/progress';
 import { SparklesCore } from '@/components/ui/sparkles';
 import type { UpgradeReminderHook } from '@/hooks/pages/_app/side-bar/upgrade-reminder';
 import { cn } from '@/utils/common/cn';
-import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 
 const cardAnimationVariants = {
   hidden: { opacity: 0 },
@@ -38,22 +36,13 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
     trialDays,
     trialProgress
   } = props.upgradeReminder;
-  const [isSparklesReady, setIsSparklesReady] = useState(false);
-
-  useEffect(() => {
-    return scheduleAfterFirstPaint(() => {
-      setIsSparklesReady(true);
-    });
-  }, []);
-
   const pricingDialogContent = <PricingDialog pricingDialog={pricingDialog} />;
 
   if (!shouldShow) {
     return pricingDialog.open ? pricingDialogContent : null;
   }
 
-  const shouldRenderSparkles =
-    isSparklesReady && (sidebar.isMobile || sidebar.isOpen);
+  const shouldRenderSparkles = sidebar.isMobile || sidebar.isOpen;
 
   const cardContent = (
     <Card

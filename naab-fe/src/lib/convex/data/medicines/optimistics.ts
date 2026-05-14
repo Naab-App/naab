@@ -3,13 +3,13 @@ import {
   type OptimisticCacheRollback,
   compareNumbersByOrder,
   compareOptionalStrings,
-  createOptimisticCacheRollback,
   createOptimisticId,
-  getConvexQueryArgs,
+  createOptimisticMutationSnapshot,
   isConvexQueryKeyForFunctionName,
   isOptimisticId,
   normalizeOptionalText,
-  setQueryDataWithOptionalOptimisticRollback
+  setQueryDataWithOptionalOptimisticRollback,
+  updateMatchingConvexQueryData
 } from '@/lib/convex/cache-updates';
 import { queries as medicineQueries } from '@/lib/convex/data/medicines/queries';
 import type {
@@ -326,52 +326,25 @@ function syncMedicineToCache(
     );
   }
 
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        MEDICINE_LIST_QUERY_NAME
-      ) ||
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        MEDICINE_SUGGESTIONS_QUERY_NAME
-      )
-  });
-
-  for (const query of queries) {
-    if (
-      isConvexQueryKeyForFunctionName(query.queryKey, MEDICINE_LIST_QUERY_NAME)
-    ) {
-      const args = getConvexQueryArgs(query.queryKey);
-      if (!args) {
-        continue;
-      }
-      const updater = (previous: MedicineListResponse | undefined) =>
-        upsertMedicineInList(
-          previous,
-          medicine,
-          args as GetMedicinesQueryParams
-        );
-
-      setQueryDataWithOptionalOptimisticRollback(
-        queryClient,
-        query.queryKey,
-        updater,
-        rollbacks
-      );
-      continue;
-    }
-
-    const updater = (previous: MedicationSuggestionListResponse | undefined) =>
-      upsertMedicineInSuggestions(previous, medicine);
-
-    setQueryDataWithOptionalOptimisticRollback(
-      queryClient,
-      query.queryKey,
-      updater,
-      rollbacks
-    );
-  }
+  updateMatchingConvexQueryData<MedicineListResponse>(
+    queryClient,
+    MEDICINE_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? upsertMedicineInList(
+            previous,
+            medicine,
+            args as GetMedicinesQueryParams
+          )
+        : previous,
+    rollbacks
+  );
+  updateMatchingConvexQueryData<MedicationSuggestionListResponse>(
+    queryClient,
+    MEDICINE_SUGGESTIONS_QUERY_NAME,
+    (previous) => upsertMedicineInSuggestions(previous, medicine),
+    rollbacks
+  );
 }
 
 function replaceOptimisticMedicineInCache(
@@ -379,26 +352,19 @@ function replaceOptimisticMedicineInCache(
   optimisticMedicineId: string,
   medicine: MedicineResponse
 ): void {
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, MEDICINE_LIST_QUERY_NAME)
-  });
-
-  for (const query of queries) {
-    const args = getConvexQueryArgs(query.queryKey);
-    if (!args) {
-      continue;
-    }
-
-    queryClient.setQueryData<MedicineListResponse>(query.queryKey, (previous) =>
-      replaceMedicineInList(
-        previous,
-        optimisticMedicineId,
-        medicine,
-        args as GetMedicinesQueryParams
-      )
-    );
-  }
+  updateMatchingConvexQueryData<MedicineListResponse>(
+    queryClient,
+    MEDICINE_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? replaceMedicineInList(
+            previous,
+            optimisticMedicineId,
+            medicine,
+            args as GetMedicinesQueryParams
+          )
+        : previous
+  );
 
   syncMedicineToCache(queryClient, medicine);
 }
@@ -448,13 +414,9 @@ export function applyOptimisticMedicineCreate(
 
   syncMedicineToCache(queryClient, optimisticMedicine, rollbacks);
 
-  return {
-    optimisticMedicine,
-    rollback:
-      rollbacks.length > 0
-        ? createOptimisticCacheRollback(queryClient, rollbacks)
-        : () => undefined
-  };
+  return createOptimisticMutationSnapshot(queryClient, rollbacks, {
+    optimisticMedicine
+  });
 }
 
 export function replaceOptimisticMedicineCreate(
@@ -489,13 +451,9 @@ export function applyOptimisticMedicineUpdate(
 
   syncMedicineToCache(queryClient, optimisticMedicine, rollbacks);
 
-  return {
-    optimisticMedicine,
-    rollback:
-      rollbacks.length > 0
-        ? createOptimisticCacheRollback(queryClient, rollbacks)
-        : () => undefined
-  };
+  return createOptimisticMutationSnapshot(queryClient, rollbacks, {
+    optimisticMedicine
+  });
 }
 
 export function replaceOptimisticMedicineUpdate(

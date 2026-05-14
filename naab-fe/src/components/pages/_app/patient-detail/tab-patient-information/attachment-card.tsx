@@ -94,7 +94,6 @@ export function AttachmentCard(props: AttachmentCardProps) {
             src={previewImageSrc}
             alt={props.attachment.name}
             className="aspect-square size-full min-w-0 min-h-0 object-cover"
-            loading="lazy"
           />
         </div>
       ) : (

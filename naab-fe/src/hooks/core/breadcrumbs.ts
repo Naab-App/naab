@@ -36,7 +36,6 @@ interface BreadcrumbsHook {
   items: BreadcrumbItem[];
   direction: 'ltr' | 'rtl';
   navigate: (href: string) => void;
-  prefetch: (href: string) => void;
 }
 
 type BreadcrumbLabelKey =
@@ -351,12 +350,10 @@ export function useBreadcrumbs(): BreadcrumbsHook {
 
   const items = trimTrailingLoadingItems(buildItems());
   const navigate = (href: string) => router.navigate({ to: href });
-  const prefetch = (_href: string) => undefined;
 
   return {
     items,
     direction,
-    navigate,
-    prefetch
+    navigate
   };
 }

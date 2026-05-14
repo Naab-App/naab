@@ -1,10 +1,10 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
   type OptimisticCacheRollback,
-  createOptimisticCacheRollback,
+  createOptionalOptimisticCacheRollback,
   getConvexQueryArgs,
   isConvexQueryKeyForFunctionName,
-  setQueryDataWithOptionalOptimisticRollback
+  updateMatchingConvexQueryData
 } from '@/lib/convex/cache-updates';
 import type {
   NotificationListResponse,
@@ -111,23 +111,13 @@ function updateNotificationListQueries(
     unreadOnly: boolean
   ) => NotificationListResponse | undefined
 ): void {
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        NOTIFICATION_LIST_QUERY_NAME
-      )
-  });
-
-  for (const query of queries) {
-    setQueryDataWithOptionalOptimisticRollback<NotificationListResponse>(
-      queryClient,
-      query.queryKey,
-      (previous) =>
-        updater(previous, isUnreadOnlyNotificationList(query.queryKey)),
-      rollbacks
-    );
-  }
+  updateMatchingConvexQueryData<NotificationListResponse>(
+    queryClient,
+    NOTIFICATION_LIST_QUERY_NAME,
+    (previous, _args, queryKey) =>
+      updater(previous, isUnreadOnlyNotificationList(queryKey)),
+    rollbacks
+  );
 }
 
 function updateUnreadCountQueries(
@@ -137,22 +127,12 @@ function updateUnreadCountQueries(
     previous: UnreadNotificationsCountResponse | undefined
   ) => UnreadNotificationsCountResponse | undefined
 ): void {
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        UNREAD_NOTIFICATION_COUNT_QUERY_NAME
-      )
-  });
-
-  for (const query of queries) {
-    setQueryDataWithOptionalOptimisticRollback<UnreadNotificationsCountResponse>(
-      queryClient,
-      query.queryKey,
-      updater,
-      rollbacks
-    );
-  }
+  updateMatchingConvexQueryData<UnreadNotificationsCountResponse>(
+    queryClient,
+    UNREAD_NOTIFICATION_COUNT_QUERY_NAME,
+    (previous) => updater(previous),
+    rollbacks
+  );
 }
 
 function getCachedNotification(
@@ -187,10 +167,7 @@ function createSnapshot(
   rollbacks: OptimisticCacheRollback[]
 ): OptimisticNotificationReadSnapshot {
   return {
-    rollback:
-      rollbacks.length > 0
-        ? createOptimisticCacheRollback(queryClient, rollbacks)
-        : () => undefined
+    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
   };
 }
 

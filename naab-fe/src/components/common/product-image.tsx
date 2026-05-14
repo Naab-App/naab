@@ -52,7 +52,6 @@ export function ProductImage(props: ProductImageProps) {
         <CachedImage
           src={props.imageUrl}
           alt={props.name}
-          loading="lazy"
           className="size-full object-cover"
         />
       ) : (

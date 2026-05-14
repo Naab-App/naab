@@ -1,5 +1,4 @@
 import { StrictMode, createElement } from 'react';
-import { getInitialReactScanOptionsInDev } from '@/entrypoints/react-scan-options';
 import {
   ensureLocaleLoaded,
   getBootstrapLocale,
@@ -9,10 +8,6 @@ import {
 import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
 import { queryClient } from '@/lib/convex/client';
 import { isPermissionError } from '@/lib/errors';
-import {
-  restoreOfflineQueryCache,
-  startOfflineQueryCachePersistence
-} from '@/lib/offline/query-cache-persistence';
 import { setRouterInstance } from '@/lib/routing/router';
 import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
@@ -29,11 +24,7 @@ import {
   isInvalidActiveOrganizationError,
   recoverInvalidActiveOrganization
 } from '@/utils/common/active-organization-recovery';
-import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
-import {
-  recoverAppAfterResume,
-  startAppResumeRecovery
-} from '@/utils/core/app-resume-recovery';
+import { startAppResumeRecovery } from '@/utils/core/app-resume-recovery';
 import {
   CURRENT_APP_VERSION,
   cleanupAppUpdateReloadSearchParam,
@@ -48,21 +39,6 @@ import {
   registerAssetPreloadRecovery
 } from '@/utils/core/asset-reload-recovery';
 
-const OFFLINE_CACHE_RESTORE_TIMEOUT_MS = 1500;
-
-async function initializeReactScanInDev() {
-  if (!import.meta.env.DEV) {
-    return;
-  }
-
-  try {
-    const { scan } = await import('react-scan');
-    scan(getInitialReactScanOptionsInDev());
-  } catch {
-    void 0;
-  }
-}
-
 function AppStartupPending() {
   return createElement(
     'main',
@@ -71,15 +47,6 @@ function AppStartupPending() {
       className: 'h-1 w-32 rounded-full bg-muted animate-pulse'
     })
   );
-}
-
-function restoreOfflineQueryCacheForStartup() {
-  return Promise.race([
-    restoreOfflineQueryCache(queryClient),
-    new Promise<boolean>((resolve) => {
-      window.setTimeout(() => resolve(false), OFFLINE_CACHE_RESTORE_TIMEOUT_MS);
-    })
-  ]).catch(() => false);
 }
 
 const router = createRouter({
@@ -171,11 +138,9 @@ function registerServiceWorker() {
   }
 }
 
-function scheduleNonCriticalStartupTasks() {
-  scheduleAfterFirstPaint(() => {
-    startAppVersionUpdateChecks();
-  });
-  scheduleAfterFirstPaint(registerServiceWorker);
+function startNonCriticalStartupTasks() {
+  startAppVersionUpdateChecks();
+  registerServiceWorker();
 }
 
 function mountApp() {
@@ -201,24 +166,14 @@ function mountApp() {
 
 async function initApp() {
   registerAssetPreloadRecovery();
-  const didRestoreOfflineCache = await restoreOfflineQueryCacheForStartup();
   await loadInitialLocale().catch(() => undefined);
   applyInitialDocumentLocale();
   mountApp();
-  startOfflineQueryCachePersistence(queryClient);
   startAppResumeRecovery();
   clearAssetReloadSessionFlags();
   cleanupAssetReloadSearchParam();
   cleanupAppUpdateReloadSearchParam();
-  scheduleNonCriticalStartupTasks();
-  if (didRestoreOfflineCache) {
-    scheduleAfterFirstPaint(() => {
-      recoverAppAfterResume('offline-cache-restore', { force: true });
-    });
-  }
+  startNonCriticalStartupTasks();
 }
 
-void (async () => {
-  await initializeReactScanInDev();
-  await initApp();
-})();
+void initApp();

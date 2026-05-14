@@ -14,10 +14,17 @@ import {
   hasPermission
 } from '@/utils/core/permission-evaluator';
 
-export function usePermissions() {
-  const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
+interface UsePermissionsOptions {
+  enabled?: boolean;
+}
+
+export function usePermissions(options?: UsePermissionsOptions) {
+  const isEnabled = options?.enabled ?? true;
+  const activeClinic = clinicHooks.useGetActiveClinicSelection({
+    enabled: isEnabled
+  }).data;
   const permissionsQuery = staffHooks.useGetStaffContext({
-    enabled: !!activeClinic?.id
+    enabled: isEnabled && !!activeClinic?.id
   });
   const permissionsData = permissionsQuery.data;
 
@@ -39,6 +46,7 @@ export function usePermissions() {
     : 0;
 
   const isPermissionsReady =
+    isEnabled &&
     activeClinic !== undefined &&
     activeClinic !== null &&
     permissionsData !== undefined;

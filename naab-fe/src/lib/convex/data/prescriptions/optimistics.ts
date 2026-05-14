@@ -1,13 +1,13 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
   type OptimisticCacheRollback,
-  createOptimisticCacheRollback,
   createOptimisticId,
-  getConvexQueryArgs,
+  createOptimisticMutationSnapshot,
   isConvexQueryKeyForFunctionName,
   isOptimisticId,
   normalizeOptionalText,
-  setQueryDataWithOptionalOptimisticRollback
+  setQueryDataWithOptionalOptimisticRollback,
+  updateMatchingConvexQueryData
 } from '@/lib/convex/cache-updates';
 import { queries as prescriptionQueries } from '@/lib/convex/data/prescriptions/queries';
 import type {
@@ -266,34 +266,19 @@ function syncPrescriptionToCache(
     );
   }
 
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        PRESCRIPTION_LIST_QUERY_NAME
-      )
-  });
-
-  for (const query of queries) {
-    const args = getConvexQueryArgs(query.queryKey);
-    if (!args) {
-      continue;
-    }
-
-    const updater = (previous: PrescriptionResponse[] | undefined) =>
-      upsertPrescriptionInList(
-        previous,
-        prescription,
-        args as UnbrandConvexIds<GetPrescriptionsQueryParams>
-      );
-
-    setQueryDataWithOptionalOptimisticRollback(
-      queryClient,
-      query.queryKey,
-      updater,
-      rollbacks
-    );
-  }
+  updateMatchingConvexQueryData<PrescriptionResponse[]>(
+    queryClient,
+    PRESCRIPTION_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? upsertPrescriptionInList(
+            previous,
+            prescription,
+            args as UnbrandConvexIds<GetPrescriptionsQueryParams>
+          )
+        : previous,
+    rollbacks
+  );
 }
 
 function replaceOptimisticPrescriptionInCache(
@@ -301,31 +286,19 @@ function replaceOptimisticPrescriptionInCache(
   optimisticPrescriptionId: string,
   prescription: PrescriptionResponse
 ): void {
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        PRESCRIPTION_LIST_QUERY_NAME
-      )
-  });
-
-  for (const query of queries) {
-    const args = getConvexQueryArgs(query.queryKey);
-    if (!args) {
-      continue;
-    }
-
-    queryClient.setQueryData<PrescriptionResponse[]>(
-      query.queryKey,
-      (previous) =>
-        replacePrescriptionInList(
-          previous,
-          optimisticPrescriptionId,
-          prescription,
-          args as UnbrandConvexIds<GetPrescriptionsQueryParams>
-        )
-    );
-  }
+  updateMatchingConvexQueryData<PrescriptionResponse[]>(
+    queryClient,
+    PRESCRIPTION_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? replacePrescriptionInList(
+            previous,
+            optimisticPrescriptionId,
+            prescription,
+            args as UnbrandConvexIds<GetPrescriptionsQueryParams>
+          )
+        : previous
+  );
 
   syncPrescriptionToCache(queryClient, prescription);
 }
@@ -405,13 +378,9 @@ export function applyOptimisticPrescriptionCreate(
 
   syncPrescriptionToCache(queryClient, optimisticPrescription, rollbacks);
 
-  return {
-    optimisticPrescription,
-    rollback:
-      rollbacks.length > 0
-        ? createOptimisticCacheRollback(queryClient, rollbacks)
-        : () => undefined
-  };
+  return createOptimisticMutationSnapshot(queryClient, rollbacks, {
+    optimisticPrescription
+  });
 }
 
 export function replaceOptimisticPrescriptionCreate(
@@ -457,13 +426,9 @@ export function applyOptimisticPrescriptionUpdate(
 
   syncPrescriptionToCache(queryClient, optimisticPrescription, rollbacks);
 
-  return {
-    optimisticPrescription,
-    rollback:
-      rollbacks.length > 0
-        ? createOptimisticCacheRollback(queryClient, rollbacks)
-        : () => undefined
-  };
+  return createOptimisticMutationSnapshot(queryClient, rollbacks, {
+    optimisticPrescription
+  });
 }
 
 export function keepOptimisticPrescriptionUpdate(

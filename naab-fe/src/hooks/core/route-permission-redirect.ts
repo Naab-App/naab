@@ -4,9 +4,16 @@ import { getRoutePermission } from '@/constants/core/route-config';
 import { usePermissions } from '@/hooks/common/permissions';
 import { resolveDeniedRouteRedirectPath } from '@/utils/core/route-permission-gates';
 
-export function useRoutePermissionRedirect() {
+interface RoutePermissionRedirectOptions {
+  enabled?: boolean;
+}
+
+export function useRoutePermissionRedirect(
+  options?: RoutePermissionRedirectOptions
+) {
   const router = useRouter();
-  const permissions = usePermissions();
+  const isEnabled = options?.enabled ?? true;
+  const permissions = usePermissions({ enabled: isEnabled });
   const currentPathname = useRouterState({
     select: (state) => state.location.pathname
   });
@@ -15,12 +22,13 @@ export function useRoutePermissionRedirect() {
     [currentPathname]
   );
   const isDenied =
+    isEnabled &&
     permissions.isPermissionsReady &&
     !!routePermission &&
     !permissions.canAccess(routePermission);
 
   useEffect(() => {
-    if (!isDenied) {
+    if (!isEnabled || !isDenied) {
       return;
     }
 
@@ -31,7 +39,13 @@ export function useRoutePermissionRedirect() {
       ),
       replace: true
     });
-  }, [currentPathname, isDenied, permissions.permissionsData, router]);
+  }, [
+    currentPathname,
+    isDenied,
+    isEnabled,
+    permissions.permissionsData,
+    router
+  ]);
 
   return {
     isDenied

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { Outlet } from '@tanstack/react-router';
+import shadowShaderSrc from '@/assets/pages/_auth/shadow-shader.webp';
 import { QuickActions } from '@/components/common/quick-actions';
 import { GuestQuickActions } from '@/components/pages/_auth/guest-quick-actions';
 import { cn } from '@/utils/common/cn';
@@ -12,66 +12,9 @@ interface AuthLayoutShellProps {
 }
 
 function AuthShaderBackground() {
-  const [imageSrc, setImageSrc] = useState<string | null>(null);
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    let isMounted = true;
-    let frameId = 0;
-    let timeoutId = 0;
-
-    const showImage = (src: string) => {
-      if (!isMounted) {
-        return;
-      }
-
-      setImageSrc(src);
-      frameId = window.requestAnimationFrame(() => {
-        if (isMounted) {
-          setIsVisible(true);
-        }
-      });
-    };
-
-    const image = new Image();
-    const loadImage = () => {
-      image.decoding = 'async';
-      image.setAttribute('fetchpriority', 'low');
-      image.onload = () => {
-        const decodedImage =
-          typeof image.decode === 'function'
-            ? image.decode().catch(() => undefined)
-            : Promise.resolve();
-
-        void decodedImage.then(() => showImage(image.src));
-      };
-
-      void import('@/assets/pages/_auth/shadow-shader.webp')
-        .then(({ default: src }) => {
-          if (isMounted) {
-            image.src = src;
-          }
-        })
-        .catch(() => undefined);
-    };
-
-    frameId = window.requestAnimationFrame(() => {
-      timeoutId = window.setTimeout(loadImage, 0);
-    });
-
-    return () => {
-      isMounted = false;
-      window.cancelAnimationFrame(frameId);
-      window.clearTimeout(timeoutId);
-      image.onload = null;
-    };
-  }, []);
-
-  const backgroundStyle = imageSrc
-    ? {
-        backgroundImage: `url("${imageSrc}")`
-      }
-    : undefined;
+  const backgroundStyle = {
+    backgroundImage: `url("${shadowShaderSrc}")`
+  };
   const shaderLayerClassName =
     'absolute inset-0 bg-cover bg-center bg-no-repeat';
 
@@ -79,8 +22,7 @@ function AuthShaderBackground() {
     <div
       aria-hidden="true"
       className={cn(
-        'absolute inset-0 z-0 pointer-events-none opacity-0 transition-opacity duration-1000 ease-out',
-        isVisible && 'opacity-100'
+        'absolute inset-0 z-0 pointer-events-none opacity-100 transition-opacity duration-1000 ease-out'
       )}
     >
       <div className={shaderLayerClassName} style={backgroundStyle} />

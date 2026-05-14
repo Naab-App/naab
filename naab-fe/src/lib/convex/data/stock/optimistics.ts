@@ -3,8 +3,9 @@ import {
   type OptimisticCacheRollback,
   compareNumbersByOrder,
   compareOptionalStrings,
-  createOptimisticCacheRollback,
   createOptimisticId,
+  createOptimisticMutationSnapshot,
+  createOptionalOptimisticCacheRollback,
   getConvexQueryArgs,
   getListLimit,
   isConvexQueryKey,
@@ -14,6 +15,7 @@ import {
   isRecord,
   normalizeOptionalText,
   setQueryDataWithOptionalOptimisticRollback,
+  updateMatchingConvexQueryData,
   updatePaginatedMetaTotal
 } from '@/lib/convex/cache-updates';
 import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
@@ -418,31 +420,19 @@ function syncStockItemToCache(
     );
   }
 
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, STOCK_LIST_QUERY_NAME)
-  });
-
-  for (const query of queries) {
-    const args = getConvexQueryArgs(query.queryKey);
-    if (!args) {
-      continue;
-    }
-
-    const updater = (previous: StockItemListResponse | undefined) =>
-      upsertStockItemInList(
-        previous,
-        stockItem,
-        args as GetStockItemsQueryParams
-      );
-
-    setQueryDataWithOptionalOptimisticRollback(
-      queryClient,
-      query.queryKey,
-      updater,
-      rollbacks
-    );
-  }
+  updateMatchingConvexQueryData<StockItemListResponse>(
+    queryClient,
+    STOCK_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? upsertStockItemInList(
+            previous,
+            stockItem,
+            args as GetStockItemsQueryParams
+          )
+        : previous,
+    rollbacks
+  );
 }
 
 function removeStockItemFromCacheWithRollback(
@@ -467,38 +457,20 @@ function removeStockItemFromCacheWithRollback(
     >(queryClient, branchStocksQueryKey, () => undefined, rollbacks);
   }
 
-  const stockListQueries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, STOCK_LIST_QUERY_NAME)
-  });
+  updateMatchingConvexQueryData<StockItemListResponse>(
+    queryClient,
+    STOCK_LIST_QUERY_NAME,
+    (previous) => removeStockItemFromList(previous, stockItemId),
+    rollbacks
+  );
 
-  for (const query of stockListQueries) {
-    setQueryDataWithOptionalOptimisticRollback<StockItemListResponse>(
-      queryClient,
-      query.queryKey,
-      (previous) => removeStockItemFromList(previous, stockItemId),
-      rollbacks
-    );
-  }
-
-  const overviewQueries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        DASHBOARD_STOCK_OVERVIEW_QUERY_NAME
-      )
-  });
-
-  for (const query of overviewQueries) {
-    const args = getConvexQueryArgs(query.queryKey) ?? {};
-    setQueryDataWithOptionalOptimisticRollback<DashboardStockOverview>(
-      queryClient,
-      query.queryKey,
-      (previous) =>
-        removeStockItemFromDashboardOverview(previous, stockItemId, args),
-      rollbacks
-    );
-  }
+  updateMatchingConvexQueryData<DashboardStockOverview>(
+    queryClient,
+    DASHBOARD_STOCK_OVERVIEW_QUERY_NAME,
+    (previous, args) =>
+      removeStockItemFromDashboardOverview(previous, stockItemId, args ?? {}),
+    rollbacks
+  );
 }
 
 function replaceOptimisticStockItemInCache(
@@ -506,28 +478,19 @@ function replaceOptimisticStockItemInCache(
   optimisticStockItemId: string,
   stockItem: StockItemResponse
 ): void {
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, STOCK_LIST_QUERY_NAME)
-  });
-
-  for (const query of queries) {
-    const args = getConvexQueryArgs(query.queryKey);
-    if (!args) {
-      continue;
-    }
-
-    queryClient.setQueryData<StockItemListResponse>(
-      query.queryKey,
-      (previous) =>
-        replaceStockItemInList(
-          previous,
-          optimisticStockItemId,
-          stockItem,
-          args as GetStockItemsQueryParams
-        )
-    );
-  }
+  updateMatchingConvexQueryData<StockItemListResponse>(
+    queryClient,
+    STOCK_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? replaceStockItemInList(
+            previous,
+            optimisticStockItemId,
+            stockItem,
+            args as GetStockItemsQueryParams
+          )
+        : previous
+  );
 
   syncStockItemToCache(queryClient, stockItem);
 }
@@ -957,30 +920,20 @@ function updateStockItemFieldsInCache(
     );
   }
 
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, STOCK_LIST_QUERY_NAME)
-  });
-
-  for (const query of queries) {
-    const args = getConvexQueryArgs(query.queryKey);
-    if (!args) {
-      continue;
-    }
-
-    setQueryDataWithOptionalOptimisticRollback<StockItemListResponse>(
-      queryClient,
-      query.queryKey,
-      (previous) =>
-        updateStockItemInList(
-          previous,
-          stockItemId,
-          body,
-          args as GetStockItemsQueryParams
-        ),
-      rollbacks
-    );
-  }
+  updateMatchingConvexQueryData<StockItemListResponse>(
+    queryClient,
+    STOCK_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? updateStockItemInList(
+            previous,
+            stockItemId,
+            body,
+            args as GetStockItemsQueryParams
+          )
+        : previous,
+    rollbacks
+  );
 
   return optimisticStockItem;
 }
@@ -1381,60 +1334,39 @@ function applyBranchQuantityChange(
     );
   }
 
-  const stockListQueries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, STOCK_LIST_QUERY_NAME)
-  });
+  updateMatchingConvexQueryData<StockItemListResponse>(
+    queryClient,
+    STOCK_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? updateStockQuantityInList(
+            queryClient,
+            previous,
+            stockItem,
+            stockItemId,
+            branchId,
+            previousBranchQuantity,
+            nextBranchQuantity,
+            args as GetStockItemsQueryParams
+          )
+        : previous,
+    rollbacks
+  );
 
-  for (const query of stockListQueries) {
-    const args = getConvexQueryArgs(query.queryKey);
-    if (!args) {
-      continue;
-    }
-
-    setQueryDataWithOptionalOptimisticRollback<StockItemListResponse>(
-      queryClient,
-      query.queryKey,
-      (previous) =>
-        updateStockQuantityInList(
-          queryClient,
-          previous,
-          stockItem,
-          stockItemId,
-          branchId,
-          previousBranchQuantity,
-          nextBranchQuantity,
-          args as GetStockItemsQueryParams
-        ),
-      rollbacks
-    );
-  }
-
-  const overviewQueries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        DASHBOARD_STOCK_OVERVIEW_QUERY_NAME
-      )
-  });
-
-  for (const query of overviewQueries) {
-    const args = getConvexQueryArgs(query.queryKey) ?? {};
-    setQueryDataWithOptionalOptimisticRollback<DashboardStockOverview>(
-      queryClient,
-      query.queryKey,
-      (previous) =>
-        updateDashboardOverviewQuantity(
-          previous,
-          stockItem,
-          stockItemId,
-          branchId,
-          nextBranchQuantity,
-          args
-        ),
-      rollbacks
-    );
-  }
+  updateMatchingConvexQueryData<DashboardStockOverview>(
+    queryClient,
+    DASHBOARD_STOCK_OVERVIEW_QUERY_NAME,
+    (previous, args) =>
+      updateDashboardOverviewQuantity(
+        previous,
+        stockItem,
+        stockItemId,
+        branchId,
+        nextBranchQuantity,
+        args ?? {}
+      ),
+    rollbacks
+  );
 }
 
 export function applyOptimisticStockItemCreate(
@@ -1446,13 +1378,9 @@ export function applyOptimisticStockItemCreate(
 
   syncStockItemToCache(queryClient, optimisticStockItem, rollbacks);
 
-  return {
-    optimisticStockItem,
-    rollback:
-      rollbacks.length > 0
-        ? createOptimisticCacheRollback(queryClient, rollbacks)
-        : () => undefined
-  };
+  return createOptimisticMutationSnapshot(queryClient, rollbacks, {
+    optimisticStockItem
+  });
 }
 
 export function replaceOptimisticStockItemCreate(
@@ -1489,13 +1417,9 @@ export function applyOptimisticStockItemUpdate(
     rollbacks
   );
 
-  return {
-    optimisticStockItem,
-    rollback:
-      rollbacks.length > 0
-        ? createOptimisticCacheRollback(queryClient, rollbacks)
-        : () => undefined
-  };
+  return createOptimisticMutationSnapshot(queryClient, rollbacks, {
+    optimisticStockItem
+  });
 }
 
 export function replaceOptimisticStockItemUpdate(
@@ -1514,9 +1438,9 @@ export function applyOptimisticStockItemDelete(
 
   removeStockItemFromCacheWithRollback(queryClient, stockItemId, rollbacks);
 
-  return rollbacks.length > 0
-    ? { rollback: createOptimisticCacheRollback(queryClient, rollbacks) }
-    : createNoopQuantitySnapshot();
+  return {
+    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
+  };
 }
 
 export function applyOptimisticBranchStockAdd(
@@ -1536,9 +1460,9 @@ export function applyOptimisticBranchStockAdd(
     rollbacks
   );
 
-  return rollbacks.length > 0
-    ? { rollback: createOptimisticCacheRollback(queryClient, rollbacks) }
-    : createNoopQuantitySnapshot();
+  return {
+    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
+  };
 }
 
 export function applyOptimisticBranchStockUpdate(
@@ -1557,9 +1481,9 @@ export function applyOptimisticBranchStockUpdate(
     rollbacks
   );
 
-  return rollbacks.length > 0
-    ? { rollback: createOptimisticCacheRollback(queryClient, rollbacks) }
-    : createNoopQuantitySnapshot();
+  return {
+    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
+  };
 }
 
 export function applyOptimisticBulkRestock(
@@ -1591,7 +1515,7 @@ export function applyOptimisticBulkRestock(
     }
   }
 
-  return rollbacks.length > 0
-    ? { rollback: createOptimisticCacheRollback(queryClient, rollbacks) }
-    : createNoopQuantitySnapshot();
+  return {
+    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
+  };
 }

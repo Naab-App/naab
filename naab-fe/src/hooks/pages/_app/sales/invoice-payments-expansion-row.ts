@@ -21,10 +21,7 @@ import {
   getInvoicePaymentTimestamp,
   isPrintableInvoicePayment
 } from '@/utils/pages/_app/sales/invoice-payment-utils';
-import {
-  previewPaymentReceipt,
-  warmPaymentReceiptPreview
-} from '@/utils/pages/_app/sales/preview-payment';
+import { previewPaymentReceipt } from '@/utils/pages/sales';
 
 interface InvoicePaymentsExpansionRowPropsHook {
   payments?: InvoicePayment[];
@@ -269,23 +266,6 @@ export function useInvoicePaymentsExpansionRow(
     [invoice, payments]
   );
 
-  const handlePreviewReceiptIntent = useCallback(
-    (paymentId: string) => {
-      if (!invoice) return;
-
-      const payment = payments.find((p: InvoicePayment) => p.id === paymentId);
-      if (payment && !isPrintableInvoicePayment(payment)) {
-        return;
-      }
-
-      warmPaymentReceiptPreview({
-        invoice,
-        paymentHint: payment ? { paymentId: payment.id } : { paymentId }
-      });
-    },
-    [invoice, payments]
-  );
-
   return {
     t,
     records,
@@ -306,7 +286,6 @@ export function useInvoicePaymentsExpansionRow(
     handleConfirmUpdateAmount,
     isUpdateAmountValid,
     handlePreviewReceipt,
-    handlePreviewReceiptIntent,
     isLoading: !!props.invoice?.id && invoiceDetailQuery.isPending
   };
 }

@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type {
   GetInvoicesQueryParams,
-  InvoiceResponse,
   InvoiceListItem,
   InvoicePayment,
+  InvoiceResponse,
   InvoiceSortBy,
   InvoiceStatus
 } from '@/lib/convex/data/invoices';
@@ -27,9 +27,9 @@ import {
   TrashIcon,
   UserIcon
 } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
@@ -47,13 +47,8 @@ import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
-import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
 import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
-import {
-  downloadInvoice as previewInvoice,
-  warmInvoicePreviewResources
-} from '@/utils/pages/_app/sales/download-invoice';
-import { warmPaymentReceiptPreviewResources } from '@/utils/pages/_app/sales/preview-payment';
+import { downloadInvoice as previewInvoice } from '@/utils/pages/sales';
 
 const INVOICES_SORT_MAPPING: ColumnSortMapping<InvoiceSortBy> = {
   invoiceNumber: 'invoiceNumber',
@@ -193,15 +188,6 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
 
   const onDeleteInvoice = props?.onDeleteInvoice;
 
-  useEffect(
-    () =>
-      scheduleAfterFirstPaint(() => {
-        warmInvoicePreviewResources();
-        warmPaymentReceiptPreviewResources();
-      }),
-    []
-  );
-
   const queryParams = useMemo<GetInvoicesQueryParams>(
     () => ({
       ...(props?.patientId ? { patientId: props.patientId } : {}),
@@ -243,35 +229,12 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
   const listData = invoicesQuery.data;
   const invoices = listData?.data ?? [];
 
-  const prefetchInvoiceDetail = useCallback(
-    (invoice: InvoiceListItem) => {
-      if (!invoice.id) {
-        return;
-      }
-
-      void queryClient.prefetchQuery(invoiceQueries.detail(invoice.id));
-    },
-    [queryClient]
-  );
-
   const fetchInvoiceDetail = useCallback(
     async (invoice: InvoiceListItem): Promise<InvoiceResponse> => {
       return await queryClient.fetchQuery(invoiceQueries.detail(invoice.id));
     },
     [queryClient]
   );
-
-  useEffect(() => {
-    if (invoices.length === 0) {
-      return;
-    }
-
-    return scheduleAfterFirstPaint(() => {
-      for (const invoice of invoices.slice(0, 20)) {
-        prefetchInvoiceDetail(invoice);
-      }
-    });
-  }, [invoices, prefetchInvoiceDetail]);
 
   const toggleRowExpansion = useCallback((rowId: string) => {
     setExpandedRows((prev) => {
@@ -576,11 +539,6 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
               ? undefined
               : t('sales.table.actions.previewDisabledNoItems'),
             hideInDropdown: !canPreviewInvoice,
-            onIntent: () => {
-              if (canPreviewInvoice) {
-                prefetchInvoiceDetail(invoice);
-              }
-            },
             onClick: () => {
               if (!canPreviewInvoice) {
                 return;
@@ -672,7 +630,6 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
     error: invoicesQuery.error,
     refetch: invoicesQuery.refetch,
     tableSort,
-    prefetchInvoiceDetail,
     fetchInvoiceDetail
   };
 }

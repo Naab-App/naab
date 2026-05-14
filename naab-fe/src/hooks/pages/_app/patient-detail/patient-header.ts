@@ -6,12 +6,7 @@ import {
   useRef,
   useState
 } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { convexClient } from '@/lib/convex/client';
-import {
-  hooks as patientsHooks,
-  toPatientRequestArgs
-} from '@/lib/convex/data/patients';
+import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { handleAppError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +15,6 @@ import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { BadgeStackItem } from '@/hooks/common/badge-stack';
 import { useBadgeStack } from '@/hooks/common/badge-stack';
-import { prefetchImageSrc } from '@/hooks/common/cached-image-src';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
@@ -30,8 +24,6 @@ import { useSendSmsDialog } from '@/stores/dialogs/selectors';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { writeClipboardText } from '@/utils/common/clipboard';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
-import { scheduleAfterFirstPaint } from '@/utils/common/schedule-after-first-paint';
-import { getPatientQrCodeUrl } from '@/utils/pages/patient-qr-code';
 
 type ContactAction = 'call' | 'email' | null;
 
@@ -47,7 +39,6 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
   const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
   const [isAddToFamilyOpen, setIsAddToFamilyOpen] = useState(false);
   const [isPhoneCopied, setIsPhoneCopied] = useState(false);
-  const prefetchedQrTokenRef = useRef<string | null>(null);
   const phoneCallPointerTypeRef = useRef<string | null>(null);
   const phoneCopiedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
@@ -243,14 +234,8 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     t
   ]);
   const openQrDialog = useCallback(() => {
-    const qrCodeUrl = getPatientQrCodeUrl(patient?.linkToken);
-
-    if (qrCodeUrl) {
-      void prefetchImageSrc(qrCodeUrl).catch(() => undefined);
-    }
-
     setIsQrDialogOpen(true);
-  }, [patient?.linkToken]);
+  }, []);
   const openAddToFamilyDialog = useCallback(
     () => setIsAddToFamilyOpen(true),
     []
@@ -260,57 +245,6 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     []
   );
   const canAddToFamily = !patient?.familyId;
-
-  const prefetchQrDialog = useCallback(async () => {
-    const patientId = props.patientDetail.patientId;
-    if (!patientId) {
-      return;
-    }
-
-    let linkToken = patient?.linkToken?.trim() ?? '';
-
-    if (!linkToken) {
-      try {
-        if (!convexClient) {
-          return;
-        }
-
-        const patientData = await convexClient.query(
-          convexApi.patients.get,
-          toPatientRequestArgs(patientId)
-        );
-        linkToken = patientData?.linkToken?.trim() ?? '';
-      } catch {
-        return;
-      }
-    }
-
-    if (!linkToken || prefetchedQrTokenRef.current === linkToken) {
-      return;
-    }
-    const qrCodeUrl = getPatientQrCodeUrl(linkToken);
-
-    if (!qrCodeUrl) {
-      return;
-    }
-
-    void prefetchImageSrc(qrCodeUrl).catch(() => undefined);
-    prefetchedQrTokenRef.current = linkToken;
-  }, [props.patientDetail.patientId, patient?.linkToken]);
-
-  useEffect(() => {
-    const linkToken = patient?.linkToken?.trim();
-    const qrCodeUrl = getPatientQrCodeUrl(linkToken);
-
-    if (!linkToken || !qrCodeUrl) {
-      return undefined;
-    }
-
-    return scheduleAfterFirstPaint(() => {
-      prefetchedQrTokenRef.current = linkToken;
-      void prefetchImageSrc(qrCodeUrl).catch(() => undefined);
-    });
-  }, [patient?.linkToken]);
 
   const handleQrDialogOpenChange = useCallback((open: boolean) => {
     setIsQrDialogOpen(open);
@@ -428,7 +362,6 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
       closeDeletePatientDialog,
       openUploadDialog,
       openQrDialog,
-      prefetchQrDialog,
       handleQrDialogOpenChange,
       handleOpenCreateVisit,
       handleContactAction,
@@ -475,7 +408,6 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
       patientEmail,
       patientPhone,
       phoneActionLabel,
-      prefetchQrDialog,
       props.patientDetail
     ]
   );

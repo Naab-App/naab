@@ -5,48 +5,21 @@ import {
   i18n,
   resolveLocale
 } from '@/integrations/i18n/config';
+import { pdf } from '@react-pdf/renderer';
+import {
+  PrescriptionPDF,
+  registerPrescriptionFonts
+} from '@/components/pages/_app/patient-detail/prescription-pdf';
 import type { PrescriptionPDFData } from '@/components/pages/_app/patient-detail/prescription-pdf';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import {
   getCachedPdfActiveClinicSelection,
-  getCachedPdfClinicLogo,
-  warmPdfActiveClinicSelection,
-  warmPdfPreviewBaseResources
+  loadPdfActiveClinicSelection,
+  loadPdfClinicLogo
 } from '@/utils/common/pdf-preview-resources';
 
-type PrescriptionPdfModule =
-  typeof import('@/components/pages/_app/patient-detail/prescription-pdf');
-type ReactPdfRendererModule = typeof import('@react-pdf/renderer');
-
-interface PrescriptionPdfModules {
-  pdf: ReactPdfRendererModule['pdf'];
-  PrescriptionPDF: PrescriptionPdfModule['PrescriptionPDF'];
-  registerPrescriptionFonts: PrescriptionPdfModule['registerPrescriptionFonts'];
-}
-
-let prescriptionPdfModulesPromise: Promise<PrescriptionPdfModules> | null =
-  null;
 const prescriptionPdfBlobCache = new Map<string, Promise<Blob>>();
-
-function loadPrescriptionPdfModules(): Promise<PrescriptionPdfModules> {
-  prescriptionPdfModulesPromise ??= Promise.all([
-    import('@react-pdf/renderer'),
-    import('@/components/pages/_app/patient-detail/prescription-pdf')
-  ])
-    .then(([rendererModule, prescriptionModule]) => ({
-      pdf: rendererModule.pdf,
-      PrescriptionPDF: prescriptionModule.PrescriptionPDF,
-      registerPrescriptionFonts: prescriptionModule.registerPrescriptionFonts
-    }))
-    .catch((error) => {
-      prescriptionPdfModulesPromise = null;
-
-      throw error;
-    });
-
-  return prescriptionPdfModulesPromise;
-}
 
 function getPrescriptionPreviewCacheKey(
   options: DownloadPrescriptionOptions,
@@ -121,8 +94,6 @@ function getPatientInfoLine(options: {
 export async function downloadPrescription(
   options: DownloadPrescriptionOptions
 ) {
-  warmPdfPreviewBaseResources();
-
   const blob = await getPrescriptionPdfBlob(options);
   printPdfBlob(blob);
 }
@@ -131,19 +102,13 @@ async function buildPrescriptionPdfBlob(
   options: DownloadPrescriptionOptions,
   locale: Locale
 ): Promise<Blob> {
-  warmPdfPreviewBaseResources();
-
-  const [{ pdf, PrescriptionPDF, registerPrescriptionFonts }] =
-    await Promise.all([
-      loadPrescriptionPdfModules(),
-      ensureLocaleLoaded(locale)
-    ]);
+  await ensureLocaleLoaded(locale);
 
   registerPrescriptionFonts();
 
-  const activeClinic = await warmPdfActiveClinicSelection();
+  const activeClinic = await loadPdfActiveClinicSelection();
   const effectivePrescription = options.prescription;
-  const clinicLogo = getCachedPdfClinicLogo(activeClinic?.logo);
+  const clinicLogo = await loadPdfClinicLogo(activeClinic?.logo);
   const medicationCount = effectivePrescription.medications?.length ?? 0;
   const t = i18n.getFixedT(locale);
 
@@ -216,20 +181,4 @@ function getPrescriptionPdfBlob(
   prescriptionPdfBlobCache.set(cacheKey, promise);
 
   return promise;
-}
-
-export function warmPrescriptionPreview(
-  options: DownloadPrescriptionOptions
-): void {
-  warmPdfPreviewBaseResources();
-  void getPrescriptionPdfBlob(options).catch(() => undefined);
-}
-
-export function warmPrescriptionPreviewResources(): void {
-  warmPdfPreviewBaseResources();
-  void loadPrescriptionPdfModules()
-    .then(({ registerPrescriptionFonts }) => {
-      registerPrescriptionFonts();
-    })
-    .catch(() => undefined);
 }

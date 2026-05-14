@@ -1,4 +1,4 @@
-import { CommandPalette } from '@/components/core/command-palette/command-palette';
+import { CommandPaletteManager } from '@/components/core/command-palette/command-palette-manager';
 import { SessionRecordingManager } from '@/components/core/session-recording-manager';
 import { AddPatientDialogManager } from '@/components/dialogts/core/add-patient-dialog-manager';
 import { CreateVisitDialogManager } from '@/components/dialogts/core/create-visit-dialog-manager';
@@ -7,13 +7,13 @@ import { KeyboardShortcutsDialog } from '@/components/dialogts/core/keyboard-sho
 import { useKbdPressEffect } from '@/hooks/core/kbd-press-effect';
 import { useOrganizationCacheBoundary } from '@/hooks/core/organization-cache-boundary';
 
-export function DeferredLayoutManagers() {
+export function LayoutManagers() {
   useKbdPressEffect();
   useOrganizationCacheBoundary();
 
   return (
     <>
-      <CommandPalette />
+      <CommandPaletteManager />
       <AddPatientDialogManager />
       <CreateVisitDialogManager />
       <DataTablePageJumpDialog />

@@ -1,17 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
-  hooks as invoiceHooks,
-  type InvoiceListItem
+  type InvoiceListItem,
+  hooks as invoiceHooks
 } from '@/lib/convex/data/invoices';
 import {
   type InvoiceTreatment,
   normalizeInvoiceTreatmentQuantity
 } from '@/hooks/pages/_app/sales/payment-dialog';
 import { parseNumeric } from '@/utils/common/currency';
-import {
-  previewPaymentReceipt,
-  warmPaymentReceiptPreview
-} from '@/utils/pages/sales';
+import { previewPaymentReceipt } from '@/utils/pages/sales';
 
 function getPaymentMinuteKey(receivedAt: string) {
   const date = new Date(receivedAt);
@@ -116,22 +113,6 @@ export function usePaymentDetailsDialog() {
       : new Date();
   const showPaidAtTime = shouldShowPaymentTime(payments);
 
-  const handlePrintReceiptIntent = useCallback(() => {
-    if (!invoiceSnapshot) {
-      return;
-    }
-
-    warmPaymentReceiptPreview({
-      invoice: invoiceSnapshot
-    });
-  }, [invoiceSnapshot]);
-
-  useEffect(() => {
-    if (isOpen) {
-      handlePrintReceiptIntent();
-    }
-  }, [handlePrintReceiptIntent, isOpen]);
-
   const openDialog = useCallback((invoiceData: InvoiceListItem) => {
     setInvoice(invoiceData);
     setIsOpen(true);
@@ -155,6 +136,7 @@ export function usePaymentDetailsDialog() {
       setIsPrinting(false);
     }
   }, [invoiceSnapshot]);
+  const handlePrintReceiptIntent = handlePrintReceipt;
 
   return {
     isOpen,

@@ -1,4 +1,5 @@
 import { resolveConvexDeploymentUrl } from '@/lib/convex/resolve-deployment-url';
+import { ConvexHttpClient } from 'convex/browser';
 
 const CONVEX_AUTH_JWT_STORAGE_KEY = '__convexAuthJWT';
 const CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY = '__convexAuthRefreshToken';
@@ -78,7 +79,6 @@ async function callSignIn(
   provider: 'password' | 'google',
   params: Record<string, unknown>
 ): Promise<ConvexAuthSignInResult> {
-  const { ConvexHttpClient } = await import('convex/browser');
   const client = new ConvexHttpClient(requireDeploymentUrl());
   const verifier = readStorageValue(CONVEX_AUTH_VERIFIER_STORAGE_KEY);
   removeStorageValue(CONVEX_AUTH_VERIFIER_STORAGE_KEY);

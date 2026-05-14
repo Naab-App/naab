@@ -1,8 +1,8 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
   type OptimisticCacheRollback,
-  createOptimisticCacheRollback,
   createOptimisticId,
+  createOptionalOptimisticCacheRollback,
   getConvexQueryArgs,
   invalidateConvexQueriesForFunctionNames,
   isConvexQueryKeyForFunctionName,
@@ -291,9 +291,7 @@ function createRollback(
   queryClient: QueryClient,
   rollbacks: OptimisticCacheRollback[]
 ) {
-  return rollbacks.length > 0
-    ? createOptimisticCacheRollback(queryClient, rollbacks)
-    : () => undefined;
+  return createOptionalOptimisticCacheRollback(queryClient, rollbacks);
 }
 
 function buildOptimisticUser(

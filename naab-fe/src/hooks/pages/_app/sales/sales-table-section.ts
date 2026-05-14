@@ -41,7 +41,6 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
     onOpenExportDialog: props.onOpenExportDialog
   });
   const paymentDetailsDialog = usePaymentDetailsDialog();
-  const prefetchInvoiceDetail = salesTable.prefetchInvoiceDetail;
 
   const openPaymentDetailsDialog = paymentDetailsDialog.openDialog;
   const handleRowClick = useCallback(
@@ -52,28 +51,18 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
         return;
       }
 
-      prefetchInvoiceDetail(invoice);
       if (invoice.status === 'paid') {
         openPaymentDetailsDialog(invoice);
       } else {
         openPaymentDialogForSalesInvoice(invoice);
       }
     },
-    [openPaymentDetailsDialog, prefetchInvoiceDetail, t]
+    [openPaymentDetailsDialog, t]
   );
 
   const isInvoiceRowClickable = useCallback(
     (_invoice: InvoiceListItem) => true,
     []
-  );
-
-  const handleRowHover = useCallback(
-    (invoice: InvoiceListItem) => {
-      if (invoiceHasTreatments(invoice)) {
-        prefetchInvoiceDetail(invoice);
-      }
-    },
-    [prefetchInvoiceDetail]
   );
 
   const shouldIgnoreInvoiceRowClick = useCallback(
@@ -124,7 +113,6 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
       advancedFilters: salesTable.advancedFilters,
       onSearchChange: salesTable.onSearchChange,
       onRowClick: handleRowClick,
-      onRowHover: handleRowHover,
       isRowClickable: isInvoiceRowClickable,
       shouldIgnoreRowClick: shouldIgnoreInvoiceRowClick,
       getRowClassName: getInvoiceRowClassName,
@@ -143,7 +131,6 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
     [
       getInvoiceRowClassName,
       handleRowClick,
-      handleRowHover,
       isInvoiceRowClickable,
       isInvoiceRowExpanded,
       salesTable.action,
@@ -174,7 +161,6 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
     salesTable,
     dataTablePageProps,
     handleRowClick,
-    handleRowHover,
     isInvoiceRowClickable,
     shouldIgnoreInvoiceRowClick,
     getInvoiceRowClassName,

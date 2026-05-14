@@ -35,7 +35,6 @@ export function PhoneInputCountryItem(props: PhoneInputCountryItemProps) {
           src={`https://purecatamphetamine.github.io/country-flag-icons/3x2/${props.country.code}.svg`}
           alt={props.label}
           className="h-full w-full object-cover"
-          loading="lazy"
         />
       </div>
       <div className="flex flex-1 items-center gap-2 overflow-hidden">

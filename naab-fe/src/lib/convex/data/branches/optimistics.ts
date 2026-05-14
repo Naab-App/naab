@@ -1,8 +1,7 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
   type OptimisticCacheRollback,
-  createOptimisticCacheRollback,
-  getConvexQueryArgs,
+  createOptimisticMutationSnapshot,
   getListLimit,
   getRecordId,
   isConvexQueryKey,
@@ -12,6 +11,7 @@ import {
   normalizeOptionalText,
   setQueryDataWithOptionalOptimisticRollback,
   textIncludes,
+  updateMatchingConvexQueryData,
   updatePaginatedMetaTotal
 } from '@/lib/convex/cache-updates';
 import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
@@ -457,27 +457,15 @@ function syncBranchLists(
   branch: BranchResponse,
   rollbacks?: OptimisticCacheRollback[]
 ): void {
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, BRANCH_LIST_QUERY_NAME)
-  });
-
-  for (const query of queries) {
-    const args = getConvexQueryArgs(query.queryKey);
-    if (!args) {
-      continue;
-    }
-
-    const updater = (previous: BranchListResponse | undefined) =>
-      upsertBranchInList(previous, branch, args as GetBranchesQueryParams);
-
-    setQueryDataWithOptionalOptimisticRollback(
-      queryClient,
-      query.queryKey,
-      updater,
-      rollbacks
-    );
-  }
+  updateMatchingConvexQueryData<BranchListResponse>(
+    queryClient,
+    BRANCH_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? upsertBranchInList(previous, branch, args as GetBranchesQueryParams)
+        : previous,
+    rollbacks
+  );
 }
 
 function syncBranchCollections(
@@ -485,34 +473,19 @@ function syncBranchCollections(
   branch: BranchResponse,
   rollbacks?: OptimisticCacheRollback[]
 ): void {
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        BRANCH_COLLECTION_QUERY_NAME
-      )
-  });
-
-  for (const query of queries) {
-    const args = getConvexQueryArgs(query.queryKey);
-    if (!args) {
-      continue;
-    }
-
-    const updater = (previous: BranchCollectionResponse | undefined) =>
-      upsertBranchInCollection(
-        previous,
-        branch,
-        args as GetBranchCollectionQueryParams
-      );
-
-    setQueryDataWithOptionalOptimisticRollback(
-      queryClient,
-      query.queryKey,
-      updater,
-      rollbacks
-    );
-  }
+  updateMatchingConvexQueryData<BranchCollectionResponse>(
+    queryClient,
+    BRANCH_COLLECTION_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? upsertBranchInCollection(
+            previous,
+            branch,
+            args as GetBranchCollectionQueryParams
+          )
+        : previous,
+    rollbacks
+  );
 }
 
 function createNoopSnapshot(): OptimisticBranchUpdateSnapshot {
@@ -581,13 +554,9 @@ export function applyOptimisticBranchUpdate(
   syncBranchCollections(queryClient, optimisticBranch, rollbacks);
   syncBranchAcrossConvexQueries(queryClient, optimisticBranch, rollbacks);
 
-  return {
-    optimisticBranch,
-    rollback:
-      rollbacks.length > 0
-        ? createOptimisticCacheRollback(queryClient, rollbacks)
-        : () => undefined
-  };
+  return createOptimisticMutationSnapshot(queryClient, rollbacks, {
+    optimisticBranch
+  });
 }
 
 export function replaceOptimisticBranchUpdate(

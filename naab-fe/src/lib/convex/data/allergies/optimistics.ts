@@ -2,7 +2,8 @@ import { api as convexApi } from '@/lib/convex/api';
 import {
   type OptimisticCacheRollback,
   compareOptionalStrings,
-  createOptimisticCacheRollback,
+  createOptimisticMutationSnapshot,
+  createOptionalOptimisticCacheRollback,
   isConvexQueryKeyForFunctionName,
   normalizeOptionalText,
   setQueryDataWithOptimisticRollback,
@@ -340,13 +341,9 @@ export function applyOptimisticAllergyUpdate(
 
   syncAllergyLists(queryClient, optimisticAllergy, rollbacks);
 
-  return {
-    optimisticAllergy,
-    rollback:
-      rollbacks.length > 0
-        ? createOptimisticCacheRollback(queryClient, rollbacks)
-        : () => undefined
-  };
+  return createOptimisticMutationSnapshot(queryClient, rollbacks, {
+    optimisticAllergy
+  });
 }
 
 export function applyOptimisticAllergyDelete(
@@ -357,10 +354,7 @@ export function applyOptimisticAllergyDelete(
   removeAllergyFromCache(queryClient, allergyId, rollbacks);
 
   return {
-    rollback:
-      rollbacks.length > 0
-        ? createOptimisticCacheRollback(queryClient, rollbacks)
-        : () => undefined
+    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
   };
 }
 

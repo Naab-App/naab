@@ -73,6 +73,7 @@ export function useEditDentistDialog() {
       const hasColorChange = color !== selectedDentist.color;
 
       if (hasCommissionChange || hasColorChange) {
+        dialogOpenState.closeDialog();
         try {
           await updateDentist.mutateAsync({
             dentistId: selectedDentist.dentistId,
@@ -85,6 +86,8 @@ export function useEditDentistDialog() {
         } catch (error) {
           handleConvexError(error);
         }
+
+        return;
       }
 
       dialogOpenState.closeDialog();
