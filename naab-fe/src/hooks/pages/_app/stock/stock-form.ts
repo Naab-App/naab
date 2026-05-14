@@ -37,7 +37,7 @@ export function useStockFormImage(props: StockFormImagePropsHook) {
   const [isDeleting, setIsDeleting] = useState(false);
   const generateUploadUrl = stockHooks.useGenerateStockUploadUrl();
 
-  const handleUpload = async (file: File, _previewUrl: string) => {
+  const handleUpload = async (file: File, previewUrl: string) => {
     setIsUploading(true);
     try {
       const contentType = file.type || 'application/octet-stream';
@@ -45,7 +45,6 @@ export function useStockFormImage(props: StockFormImagePropsHook) {
         contentType
       });
       await uploadFileToS3PresignedUrl(uploadUrl, file, contentType);
-      const previewUrl = URL.createObjectURL(file);
 
       props.onImageChange({
         imageUrl: previewUrl,

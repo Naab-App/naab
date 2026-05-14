@@ -1,7 +1,10 @@
 import { useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { syncClinicProfileMutationToCache } from '@/lib/convex/cache-updates';
-import { clinicFunctions } from '@/lib/convex/client-functions';
+import {
+  applyOptimisticClinicProfileUpdateToCache,
+  syncClinicProfileMutationToCache
+} from '@/lib/convex/cache-updates';
+import { clinicsClient } from '@/lib/convex/clinics-client-functions';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
 import type {
@@ -161,7 +164,22 @@ export const hooks = {
     );
 
     return useConvexMutationRequest({
-      mutation: ({ clinicId, body }) => updateClinic({ clinicId, ...body }),
+      mutation: async ({ clinicId, body }) => {
+        const snapshot = applyOptimisticClinicProfileUpdateToCache(
+          queryClient,
+          {
+            id: clinicId,
+            ...body
+          }
+        );
+
+        try {
+          return await updateClinic({ clinicId, ...body });
+        } catch (error) {
+          snapshot.rollback();
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
         await syncClinicProfileMutationToCache(queryClient, data);
@@ -174,7 +192,7 @@ export const hooks = {
     options?: MutationCallbacks<DeleteClinicResponse, string, void>
   ) => {
     return useAsyncRequest({
-      request: clinicFunctions.deleteClinic,
+      request: clinicsClient.deleteClinic,
       ...options
     });
   },
@@ -198,7 +216,7 @@ export const hooks = {
     options?: MutationCallbacks<SwitchClinicResponse, SwitchClinicRequest, void>
   ) => {
     return useAsyncRequest({
-      request: clinicFunctions.switchClinic,
+      request: clinicsClient.switchClinic,
       ...options
     });
   },
@@ -235,7 +253,7 @@ export const hooks = {
     >
   ) => {
     return useAsyncRequest({
-      request: clinicFunctions.checkClinicSlug,
+      request: clinicsClient.checkClinicSlug,
       ...options
     });
   },
@@ -244,7 +262,7 @@ export const hooks = {
     options?: MutationCallbacks<InviteByCodeResponse, InviteByCodeRequest, void>
   ) => {
     return useAsyncRequest({
-      request: clinicFunctions.inviteByCode,
+      request: clinicsClient.inviteByCode,
       ...options
     });
   },

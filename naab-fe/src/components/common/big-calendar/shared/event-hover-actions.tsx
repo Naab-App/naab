@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
+import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import {
   ChecksIcon,
   ReceiptIcon,
@@ -44,7 +45,8 @@ export function hasCalendarEventQuickActions(
     isVisitPatientAttendanceToggleable(status) &&
     !isReadOnly;
 
-  const hasPayableInvoice = !!event.invoiceId;
+  const hasPayableInvoice =
+    !!event.invoiceId && !isOptimisticInvoiceId(event.invoiceId);
   const canPayInvoice = hasPayableInvoice && event.invoiceStatus !== 'paid';
 
   return (
@@ -92,7 +94,8 @@ export const EventHoverActions = memo(function EventHoverActions(
     isVisitPatientAttendanceToggleable(status) &&
     !isReadOnly;
 
-  const hasPayableInvoice = !!props.event.invoiceId;
+  const hasPayableInvoice =
+    !!props.event.invoiceId && !isOptimisticInvoiceId(props.event.invoiceId);
   const canPayInvoice =
     hasPayableInvoice && props.event.invoiceStatus !== 'paid';
 

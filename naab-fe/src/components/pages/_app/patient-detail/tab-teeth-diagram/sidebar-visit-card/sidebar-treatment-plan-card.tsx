@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
+import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import { CaretRightIcon, TrashIcon } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -45,6 +46,7 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
   const canPayTreatmentPlanFooter =
     props.canPayInvoice &&
     canResolveInvoiceForPay &&
+    !isOptimisticInvoiceId(props.paymentInvoice?.id) &&
     props.invoiceStatus !== 'paid' &&
     parseNumeric(props.totalPrice) > 0;
   const chevronRotation = props.isCollapsed

@@ -5,6 +5,7 @@ import {
   compareOptionalStrings,
   createOptimisticId,
   createOptimisticMutationSnapshot,
+  createOptionalOptimisticCacheRollback,
   isConvexQueryKeyForFunctionName,
   isOptimisticId,
   normalizeOptionalText,
@@ -37,6 +38,10 @@ const RECENTLY_ADDED_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface OptimisticMedicineSnapshot {
   optimisticMedicine: MedicineResponse | null;
+  rollback: () => void;
+}
+
+export interface OptimisticMedicineDeleteSnapshot {
   rollback: () => void;
 }
 
@@ -264,6 +269,25 @@ function replaceMedicineInList(
   return upsertMedicineInList(withoutOptimisticMedicine, medicine, args);
 }
 
+function removeMedicineFromList(
+  previous: MedicineListResponse | undefined,
+  medicineId: string
+): MedicineListResponse | undefined {
+  if (!previous) {
+    return previous;
+  }
+
+  const data = previous.data.filter((medicine) => medicine.id !== medicineId);
+  if (data.length === previous.data.length) {
+    return previous;
+  }
+
+  return {
+    ...previous,
+    data
+  };
+}
+
 function toMedicationSuggestion(
   medicine: MedicineResponse
 ): MedicationSuggestion {
@@ -369,6 +393,29 @@ function replaceOptimisticMedicineInCache(
   syncMedicineToCache(queryClient, medicine);
 }
 
+function removeMedicineFromCache(
+  queryClient: QueryClient,
+  medicineId: string,
+  rollbacks?: OptimisticCacheRollback[]
+): void {
+  const detailQueryKey = getMedicineDetailQueryKey(medicineId);
+  if (detailQueryKey) {
+    setQueryDataWithOptionalOptimisticRollback<MedicineResponse | undefined>(
+      queryClient,
+      detailQueryKey,
+      () => undefined,
+      rollbacks
+    );
+  }
+
+  updateMatchingConvexQueryData<MedicineListResponse>(
+    queryClient,
+    MEDICINE_LIST_QUERY_NAME,
+    (previous) => removeMedicineFromList(previous, medicineId),
+    rollbacks
+  );
+}
+
 function getMedicineFromCache(
   queryClient: QueryClient,
   medicineId: string
@@ -462,4 +509,23 @@ export function replaceOptimisticMedicineUpdate(
   data: UpdateMedicineResponse
 ): void {
   syncMedicineToCache(queryClient, data);
+}
+
+export function applyOptimisticMedicineDelete(
+  queryClient: QueryClient,
+  medicineId: string
+): OptimisticMedicineDeleteSnapshot {
+  const rollbacks: OptimisticCacheRollback[] = [];
+  removeMedicineFromCache(queryClient, medicineId, rollbacks);
+
+  return {
+    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
+  };
+}
+
+export function replaceOptimisticMedicineDelete(
+  queryClient: QueryClient,
+  medicineId: string
+): void {
+  removeMedicineFromCache(queryClient, medicineId);
 }

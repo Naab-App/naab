@@ -2,7 +2,9 @@ import { api as convexApi } from '@/lib/convex/api';
 import {
   type QueryCacheSnapshot,
   createOptimisticId,
+  isOptimisticId,
   isRecord,
+  restoreQueryCacheSnapshots,
   setQueryDataWithSnapshot,
   updateMatchingConvexQueryDataForFunctionNamesWithSnapshots,
   updateMatchingConvexQueryDataWithSnapshots,
@@ -35,6 +37,7 @@ import type {
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
+export const OPTIMISTIC_INVOICE_ID_PREFIX = 'optimistic-invoice:';
 const OPTIMISTIC_PAYMENT_ID_PREFIX = 'optimistic-payment:';
 const INVOICE_LIST_QUERY_NAME = getFunctionName(
   convexApi.invoices.listDetailedPage
@@ -96,6 +99,10 @@ export interface OptimisticInvoicePaymentSnapshot {
   rollback: () => void;
 }
 
+export interface OptimisticInvoiceMutationSnapshot {
+  rollback: () => void;
+}
+
 function parseAmount(value: number | string): number | null {
   const parsed =
     typeof value === 'number' ? value : Number.parseFloat(String(value));
@@ -123,6 +130,14 @@ function getInvoiceStatus(
 
 function createOptimisticPaymentId() {
   return createOptimisticId(OPTIMISTIC_PAYMENT_ID_PREFIX);
+}
+
+export function createOptimisticInvoiceId() {
+  return createOptimisticId(OPTIMISTIC_INVOICE_ID_PREFIX);
+}
+
+export function isOptimisticInvoiceId(id: string | null | undefined): boolean {
+  return isOptimisticId(id, OPTIMISTIC_INVOICE_ID_PREFIX);
 }
 
 function toPaymentMethod(
@@ -602,6 +617,10 @@ function matchesVisitListInvoiceFilters(
     return false;
   }
   if (args.unpaidOnly) {
+    if (!visit.invoiceId) {
+      return (parseAmount(visit.totalPrice) ?? 0) > 0;
+    }
+
     return visit.invoiceStatus !== 'paid';
   }
 
@@ -716,6 +735,209 @@ function applyPaymentToTreatmentPlanList(
   const data = previous.data.map((plan) => {
     const next = applyPaymentToTreatmentPlanInvoice(plan, patch);
     if (next !== plan) {
+      didChange = true;
+    }
+
+    return next;
+  });
+
+  return didChange ? { ...previous, data } : previous;
+}
+
+function removeInvoiceFromInvoiceList(
+  previous: InvoiceListResponse | undefined,
+  invoiceId: string
+): InvoiceListResponse | undefined {
+  if (!previous) {
+    return previous;
+  }
+
+  let removedCount = 0;
+  const data = previous.data.filter((invoice) => {
+    if (invoice.id !== invoiceId) {
+      return true;
+    }
+
+    removedCount += 1;
+
+    return false;
+  });
+
+  return removedCount > 0
+    ? {
+        ...previous,
+        data,
+        meta: updateMetaTotal(
+          previous.meta,
+          -removedCount
+        ) as InvoiceListResponse['meta']
+      }
+    : previous;
+}
+
+function clearInvoiceFromVisit<
+  TVisit extends VisitResponse | DashboardTodayVisit
+>(visit: TVisit, invoiceId: string): TVisit {
+  if (visit.invoiceId !== invoiceId) {
+    return visit;
+  }
+
+  return {
+    ...visit,
+    invoiceId: null,
+    invoiceStatus: null,
+    invoicePaidAmount: null
+  };
+}
+
+function clearInvoiceFromVisitList(
+  previous: VisitListResponse | undefined,
+  invoiceId: string,
+  args: GetVisitsQueryParams
+): VisitListResponse | undefined {
+  if (!previous) {
+    return previous;
+  }
+
+  let didChange = false;
+  let removedCount = 0;
+  const data = previous.data.flatMap((visit) => {
+    const next = clearInvoiceFromVisit(visit, invoiceId);
+    if (next === visit) {
+      return [visit];
+    }
+
+    didChange = true;
+    if (!matchesVisitListInvoiceFilters(next, args)) {
+      removedCount += 1;
+
+      return [];
+    }
+
+    return [next];
+  });
+
+  return didChange
+    ? {
+        ...previous,
+        data,
+        meta: updateMetaTotal(
+          previous.meta,
+          -removedCount
+        ) as VisitListResponse['meta']
+      }
+    : previous;
+}
+
+function clearInvoiceFromDashboardTodayVisits(
+  previous: DashboardTodayVisitsResponse | undefined,
+  invoiceId: string
+): DashboardTodayVisitsResponse | undefined {
+  if (!previous) {
+    return previous;
+  }
+
+  let didChange = false;
+  const data = previous.map((visit) => {
+    const next = clearInvoiceFromVisit(visit, invoiceId);
+    if (next !== visit) {
+      didChange = true;
+    }
+
+    return next;
+  });
+
+  return didChange ? data : previous;
+}
+
+function clearInvoiceFromTreatmentPlan<
+  TPlan extends TreatmentPlanListItem | TreatmentPlanResponse
+>(plan: TPlan, invoiceId: string): TPlan {
+  if (!plan.invoice || plan.invoice.id !== invoiceId) {
+    return plan;
+  }
+
+  return {
+    ...plan,
+    invoice: null
+  };
+}
+
+function clearInvoiceFromTreatmentPlanList(
+  previous: TreatmentPlansListResponse | undefined,
+  invoiceId: string
+): TreatmentPlansListResponse | undefined {
+  if (!previous) {
+    return previous;
+  }
+
+  let didChange = false;
+  const data = previous.data.map((plan) => {
+    const next = clearInvoiceFromTreatmentPlan(plan, invoiceId);
+    if (next !== plan) {
+      didChange = true;
+    }
+
+    return next;
+  });
+
+  return didChange ? { ...previous, data } : previous;
+}
+
+function getOptimisticBillingPatient(
+  invoice: InvoiceWithPayments,
+  billingPatientId: string | null
+) {
+  if (!billingPatientId || invoice.patient.id === billingPatientId) {
+    return invoice.patient;
+  }
+
+  if (invoice.familyHeadPatient?.id === billingPatientId) {
+    return invoice.familyHeadPatient;
+  }
+
+  return null;
+}
+
+function applyBillingPatientToInvoice<TInvoice extends InvoiceWithPayments>(
+  invoice: TInvoice,
+  invoiceId: string,
+  billingPatientId: string | null
+): TInvoice {
+  if (invoice.id !== invoiceId) {
+    return invoice;
+  }
+
+  const billingPatient = getOptimisticBillingPatient(invoice, billingPatientId);
+  if (!billingPatient) {
+    return invoice;
+  }
+
+  return {
+    ...invoice,
+    billingPatient,
+    billingPatientOverrideId:
+      billingPatient.id === invoice.patient.id ? null : billingPatient.id
+  };
+}
+
+function applyBillingPatientToInvoiceList(
+  previous: InvoiceListResponse | undefined,
+  invoiceId: string,
+  billingPatientId: string | null
+): InvoiceListResponse | undefined {
+  if (!previous) {
+    return previous;
+  }
+
+  let didChange = false;
+  const data = previous.data.map((invoice) => {
+    const next = applyBillingPatientToInvoice(
+      invoice,
+      invoiceId,
+      billingPatientId
+    );
+    if (next !== invoice) {
       didChange = true;
     }
 
@@ -1004,6 +1226,123 @@ function toSplitPaymentPatch(
     invoiceId,
     paidByPatientId: body.paidByPatientId,
     entries
+  };
+}
+
+export function applyOptimisticInvoiceDelete(
+  queryClient: QueryClient,
+  invoiceId: string
+): OptimisticInvoiceMutationSnapshot {
+  const snapshots: QueryCacheSnapshot[] = [];
+
+  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
+    InvoiceResponse | InvoiceListResponse
+  >(
+    queryClient,
+    snapshots,
+    INVOICE_PAYMENT_QUERY_NAMES,
+    (previous, _args, _queryKey, queryName) => {
+      if (queryName === INVOICE_DETAIL_QUERY_NAME) {
+        const invoice = previous as InvoiceResponse | undefined;
+
+        return invoice?.id === invoiceId ? undefined : invoice;
+      }
+
+      return removeInvoiceFromInvoiceList(
+        previous as InvoiceListResponse | undefined,
+        invoiceId
+      );
+    }
+  );
+
+  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
+    VisitListResponse | VisitResponse | DashboardTodayVisitsResponse
+  >(
+    queryClient,
+    snapshots,
+    VISIT_PAYMENT_QUERY_NAMES,
+    (previous, args, _queryKey, queryName) => {
+      if (queryName === VISIT_LIST_QUERY_NAME) {
+        return clearInvoiceFromVisitList(
+          previous as VisitListResponse | undefined,
+          invoiceId,
+          (args as GetVisitsQueryParams | null) ?? {}
+        );
+      }
+
+      if (queryName === VISIT_DETAIL_QUERY_NAME) {
+        return previous
+          ? clearInvoiceFromVisit(previous as VisitResponse, invoiceId)
+          : previous;
+      }
+
+      return clearInvoiceFromDashboardTodayVisits(
+        previous as DashboardTodayVisitsResponse | undefined,
+        invoiceId
+      );
+    }
+  );
+
+  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
+    TreatmentPlansListResponse | TreatmentPlanResponse
+  >(
+    queryClient,
+    snapshots,
+    TREATMENT_PLAN_PAYMENT_QUERY_NAMES,
+    (previous, _args, _queryKey, queryName) => {
+      if (queryName === TREATMENT_PLAN_LIST_QUERY_NAME) {
+        return clearInvoiceFromTreatmentPlanList(
+          previous as TreatmentPlansListResponse | undefined,
+          invoiceId
+        );
+      }
+
+      return previous
+        ? clearInvoiceFromTreatmentPlan(
+            previous as TreatmentPlanResponse,
+            invoiceId
+          )
+        : previous;
+    }
+  );
+
+  return {
+    rollback: () => restoreQueryCacheSnapshots(queryClient, snapshots)
+  };
+}
+
+export function applyOptimisticInvoiceBillingPatient(
+  queryClient: QueryClient,
+  invoiceId: string,
+  billingPatientId: string | null
+): OptimisticInvoiceMutationSnapshot {
+  const snapshots: QueryCacheSnapshot[] = [];
+
+  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
+    InvoiceResponse | InvoiceListResponse
+  >(
+    queryClient,
+    snapshots,
+    INVOICE_PAYMENT_QUERY_NAMES,
+    (previous, _args, _queryKey, queryName) => {
+      if (queryName === INVOICE_DETAIL_QUERY_NAME) {
+        const invoice = previous as InvoiceResponse | undefined;
+
+        return invoice
+          ? applyBillingPatientToInvoice(invoice, invoiceId, billingPatientId)
+          : invoice;
+      }
+
+      return applyBillingPatientToInvoiceList(
+        previous as InvoiceListResponse | undefined,
+        invoiceId,
+        billingPatientId
+      );
+    }
+  );
+
+  return {
+    rollback: () => restoreQueryCacheSnapshots(queryClient, snapshots)
   };
 }
 

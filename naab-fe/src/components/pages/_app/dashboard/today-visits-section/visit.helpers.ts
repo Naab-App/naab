@@ -6,6 +6,7 @@ import type {
   VisitDisplayLabels,
   VisitTimingState
 } from '@/@types/pages/_app/dashboard/today-visits-section/visit.helpers';
+import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import { format } from 'date-fns';
 import { isVisitPatientAttendanceToggleable } from '@/utils/common/visit-status';
 
@@ -60,6 +61,7 @@ export function getVisitActionState(
   const canPayInvoice =
     todayVisits.canPayInvoice &&
     !!visit.invoiceId &&
+    !isOptimisticInvoiceId(visit.invoiceId) &&
     visit.invoiceStatus !== 'paid';
   const canDelete = todayVisits.canDeleteVisit && !visit.isReadOnly;
 

@@ -1,10 +1,6 @@
 import { flushSync } from 'react-dom';
 import { api as convexApi } from '@/lib/convex/api';
-import {
-  convexClient,
-  queryClient,
-  requireConvexClient
-} from '@/lib/convex/client';
+import { convexClient, requireConvexClient } from '@/lib/convex/client';
 import { getRegisteredConvexSignOutAction } from '@/lib/convex/data/auth/hooks';
 import { toCurrentUserRequestArgs } from '@/lib/convex/data/auth/queries';
 import type {
@@ -12,6 +8,7 @@ import type {
   CurrentUserResponse,
   WaitForConvexAuthSessionOptions
 } from '@/lib/convex/data/auth/types';
+import { clearPersistedQueryCache } from '@/lib/convex/query-persistence';
 import { getRouterInstance, navigateTo } from '@/lib/routing/router';
 import {
   SESSION_SYNC_MAX_ATTEMPTS,
@@ -19,6 +16,8 @@ import {
 } from '@/constants/core/auth-session';
 import { useAuthStore } from '@/stores/auth';
 import { clearPersistedActiveOrganization } from '@/utils/core/active-organization-storage';
+
+export { clearPersistedQueryCache };
 
 const OFFLINE_AUTH_SESSION_STORAGE_KEY = 'naab:offline-auth-session:v1';
 const OFFLINE_AUTH_SESSION_VERSION = 2;
@@ -154,11 +153,6 @@ export function setClientLogoutState(value: boolean): void {
 
 export function isClientLogoutInProgress(): boolean {
   return isClientLogoutState;
-}
-
-export async function clearPersistedQueryCache(): Promise<void> {
-  await queryClient.cancelQueries();
-  queryClient.clear();
 }
 
 export function clearBetterAuthCookieCache(): void {

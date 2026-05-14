@@ -3,8 +3,9 @@ import { removeEntityFromConvexListQueries } from '@/lib/convex/cache-updates';
 import type { SetPatientAllergiesResponse } from '@/lib/convex/data/allergies/types';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
-  applyOptimisticPatientCreate,
   applyOptimisticPatientAllergiesUpdate,
+  applyOptimisticPatientBalanceRefund,
+  applyOptimisticPatientCreate,
   applyOptimisticPatientUpdate,
   replaceOptimisticPatientCreate,
   syncPatientAllergiesToCache,
@@ -49,6 +50,10 @@ interface UpdatePatientWithAllergiesVariables {
   body: UpdatePatientRequest;
   allergyIds: string[];
 }
+
+type CreatePatientVariables = CreatePatientRequest & {
+  optimisticAllergyIds?: string[];
+};
 
 interface UpdatePatientWithAllergiesResponse {
   patient: UpdatePatientResponse;
@@ -147,7 +152,7 @@ export const hooks = {
   useCreatePatient: (
     options?: MutationCallbacks<
       CreatePatientResponse,
-      CreatePatientRequest,
+      CreatePatientVariables,
       void
     >
   ) => {
@@ -155,14 +160,16 @@ export const hooks = {
     const createPatient = useConvexMutation(convexApi.patients.create);
 
     return useConvexMutationRequest({
-      mutation: async (body: CreatePatientRequest) => {
+      mutation: async (body: CreatePatientVariables) => {
+        const { optimisticAllergyIds, ...createBody } = body;
         const optimisticPatient = applyOptimisticPatientCreate(
           queryClient,
-          body
+          createBody,
+          { allergyIds: optimisticAllergyIds }
         );
 
         try {
-          const patient = await createPatient(body);
+          const patient = await createPatient(createBody);
           replaceOptimisticPatientCreate(
             queryClient,
             optimisticPatient,
@@ -331,11 +338,23 @@ export const hooks = {
     );
 
     return useConvexMutationRequest({
-      mutation: ({ patientId, body }) =>
-        refundPatientBalance({
+      mutation: async ({ patientId, body }) => {
+        const rollbackOptimisticRefund = applyOptimisticPatientBalanceRefund(
+          queryClient,
           patientId,
-          amount: body.amount
-        }),
+          body.amount
+        );
+
+        try {
+          return await refundPatientBalance({
+            patientId,
+            amount: body.amount
+          });
+        } catch (error) {
+          rollbackOptimisticRefund?.();
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
         syncPatientToCache(queryClient, data);

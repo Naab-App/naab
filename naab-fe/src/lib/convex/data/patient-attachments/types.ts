@@ -37,6 +37,15 @@ export type CreatePatientAttachmentRequest = UnbrandConvexIds<
 export type CreatePatientAttachmentResponse = UnbrandConvexIds<
   FunctionReturnType<typeof api.patientAttachments.confirmUpload>
 >;
+export interface CreatePatientAttachmentOptimisticInput {
+  contentType?: string;
+  size?: number;
+  url?: string | null;
+}
+export type CreatePatientAttachmentMutationRequest =
+  CreatePatientAttachmentRequest & {
+    optimistic?: CreatePatientAttachmentOptimisticInput;
+  };
 
 export type UpdatePatientAttachmentRequest = Omit<
   UnbrandConvexIds<FunctionArgs<typeof api.patientAttachments.update>>,

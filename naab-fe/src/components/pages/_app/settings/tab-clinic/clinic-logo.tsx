@@ -36,8 +36,10 @@ export function ClinicLogo(props: ClinicLogoProps) {
         accept={clinic.logoUpload.accept}
         disabled={isUploadDisabled}
         isUploading={clinic.logoUpload.isUploading}
+        isDeleting={clinic.logoUpload.isDeleting}
         onValidate={clinic.logoUpload.validateFile}
         onUpload={clinic.logoUpload.uploadLogo}
+        onDelete={clinic.logoUpload.deleteLogo}
         onError={(error) => handleAppError(error)}
       />
       <div className="flex flex-col">

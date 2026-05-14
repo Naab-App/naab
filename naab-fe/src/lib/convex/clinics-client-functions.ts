@@ -117,7 +117,7 @@ export async function inviteByCode(
   throw new Error('Invite by code is not available.');
 }
 
-export const clinicFunctions = {
+export const clinicsClient = {
   getClinics,
   getActiveClinic,
   getActiveClinicSelection,

@@ -24,11 +24,13 @@ import type {
   PatientAllergyItem,
   SetPatientAllergiesRequest
 } from '@/lib/convex/data/allergies/types';
+import { applyOptimisticPatientFamilyChange } from '@/lib/convex/data/families/optimistics';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import type {
   CreatePatientRequest,
   GetPatientsQueryParams,
   GetPatientsSummaryQueryParams,
+  PatientFamilySummary,
   PatientListResponse,
   PatientResponse,
   PatientSummaryItem,
@@ -77,6 +79,13 @@ const PATIENT_PROFILE_KEYS = [
   'linkCode',
   'linkToken',
   'isActive',
+  'balance',
+  'totalInvoiced',
+  'totalPaid',
+  'totalUnpaid',
+  'availableBalance',
+  'visitCount',
+  'lastVisitAt',
   'allergies',
   'hasDangerAllergy',
   'createdAt',
@@ -96,6 +105,10 @@ interface PatientAllergiesListResponse {
 export interface OptimisticPatientCreateSnapshot {
   optimisticPatient: PatientResponse;
   rollback: () => void;
+}
+
+interface OptimisticPatientCreateOptions {
+  allergyIds?: string[];
 }
 
 function setRecordValue(
@@ -673,6 +686,18 @@ function toPatientAllergyProfilePatch(
   };
 }
 
+function applyPatientCachePatch(
+  queryClient: QueryClient,
+  patch: PatientCachePatch
+): (() => void) | null {
+  const rollbacks = applyPatientPatchAcrossConvexQueries(queryClient, patch);
+  if (rollbacks.length === 0) {
+    return null;
+  }
+
+  return createOptimisticCacheRollback(queryClient, rollbacks);
+}
+
 function syncPatientAllergyQueries(
   queryClient: QueryClient,
   patientId: string,
@@ -833,10 +858,6 @@ function toOptimisticPatientPatch(
     patch.notes = body.notes === null ? null : body.notes;
   }
 
-  if (body.familyId !== undefined) {
-    patch.familyId = body.familyId;
-  }
-
   if (body.primaryDentistId !== undefined) {
     patch.primaryDentistId = body.primaryDentistId;
   }
@@ -859,10 +880,24 @@ function toPatientSummaryItem(patient: PatientResponse): PatientSummaryItem {
 
 export function applyOptimisticPatientCreate(
   queryClient: QueryClient,
-  body: CreatePatientRequest
+  body: CreatePatientRequest,
+  options?: OptimisticPatientCreateOptions
 ): OptimisticPatientCreateSnapshot {
   const optimisticPatient = buildOptimisticPatient(body);
   const rollbacks: OptimisticCacheRollback[] = [];
+  const allergyIds = options?.allergyIds?.filter(Boolean) ?? [];
+
+  if (allergyIds.length > 0) {
+    const allergies = toOptimisticPatientAllergyItems(
+      queryClient,
+      optimisticPatient.id,
+      allergyIds
+    );
+    optimisticPatient.allergies = allergies;
+    optimisticPatient.hasDangerAllergy = allergies.some(
+      (allergy) => allergy.dangerLevel === 'danger'
+    );
+  }
 
   upsertPatientInCachedLists(queryClient, optimisticPatient, rollbacks);
 
@@ -905,16 +940,82 @@ export function applyOptimisticPatientUpdate(
   body: UpdatePatientRequest
 ): (() => void) | null {
   const patch = toOptimisticPatientPatch(patientId, body);
-  if (!patch) {
+  const rollbackFamilyUpdate =
+    body.familyId !== undefined
+      ? applyOptimisticPatientFamilyChange(
+          queryClient,
+          patientId,
+          body.familyId
+        )
+      : null;
+  const rollbackPatientUpdate = patch
+    ? applyPatientCachePatch(queryClient, patch)
+    : null;
+
+  if (!rollbackPatientUpdate && !rollbackFamilyUpdate) {
     return null;
   }
 
-  const rollbacks = applyPatientPatchAcrossConvexQueries(queryClient, patch);
-  if (rollbacks.length === 0) {
+  return () => {
+    rollbackPatientUpdate?.();
+    rollbackFamilyUpdate?.();
+  };
+}
+
+export function applyOptimisticPatientBalanceRefund(
+  queryClient: QueryClient,
+  patientId: string,
+  amount: number
+): (() => void) | null {
+  if (!Number.isFinite(amount) || amount <= 0) {
     return null;
   }
 
-  return createOptimisticCacheRollback(queryClient, rollbacks);
+  const patient = queryClient.getQueryData<PatientResponse>(
+    patientQueries.detail(patientId).queryKey
+  );
+  if (!patient) {
+    return null;
+  }
+
+  const nextBalance = patient.balance - amount;
+
+  return applyPatientCachePatch(queryClient, {
+    id: patientId,
+    balance: nextBalance,
+    availableBalance: Math.max(nextBalance, 0),
+    updatedAt: new Date().toISOString()
+  });
+}
+
+export function applyOptimisticPatientFamilyUpdate(
+  queryClient: QueryClient,
+  patientId: string,
+  family: PatientFamilySummary | null,
+  options?: { syncFamily?: boolean }
+): (() => void) | null {
+  const rollbackFamilyUpdate =
+    options?.syncFamily === false
+      ? null
+      : applyOptimisticPatientFamilyChange(
+          queryClient,
+          patientId,
+          family?.id ?? null
+        );
+  const rollbackPatientUpdate = applyPatientCachePatch(queryClient, {
+    id: patientId,
+    familyId: family?.id ?? null,
+    family
+  });
+
+  if (!rollbackPatientUpdate && !rollbackFamilyUpdate) {
+    return null;
+  }
+
+  return () => {
+    rollbackPatientUpdate?.();
+    rollbackFamilyUpdate?.();
+  };
 }
 
 export function syncPatientAllergiesToCache(

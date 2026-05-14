@@ -1,6 +1,14 @@
 import { api as convexApi } from '@/lib/convex/api';
 import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/cache-updates';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import {
+  applyOptimisticSavedFilterCreate,
+  applyOptimisticSavedFilterDelete,
+  applyOptimisticSavedFilterUpdate,
+  replaceOptimisticSavedFilterCreate,
+  replaceOptimisticSavedFilterDelete,
+  replaceOptimisticSavedFilterUpdate
+} from '@/lib/convex/data/saved-filters/optimistics';
 import { queries as savedFilterQueries } from '@/lib/convex/data/saved-filters/queries';
 import type {
   CreateSavedFilterRequest,
@@ -74,7 +82,28 @@ export const hooks = {
     const createSavedFilter = useConvexMutation(convexApi.savedFilters.create);
 
     return useConvexMutationRequest({
-      mutation: (body: CreateSavedFilterRequest) => createSavedFilter(body),
+      mutation: async (body: CreateSavedFilterRequest) => {
+        const optimisticSavedFilter = applyOptimisticSavedFilterCreate(
+          queryClient,
+          body
+        );
+
+        try {
+          const data = await createSavedFilter(body);
+          replaceOptimisticSavedFilterCreate(
+            queryClient,
+            optimisticSavedFilter,
+            data
+          );
+
+          return data;
+        } catch (error) {
+          optimisticSavedFilter.rollback();
+          refreshSavedFilterQueries(queryClient);
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
         refreshSavedFilterQueries(queryClient);
@@ -94,11 +123,32 @@ export const hooks = {
     const updateSavedFilter = useConvexMutation(convexApi.savedFilters.update);
 
     return useConvexMutationRequest({
-      mutation: ({ filterId, body }) =>
-        updateSavedFilter({
+      mutation: async ({ filterId, body }) => {
+        const optimisticSavedFilter = applyOptimisticSavedFilterUpdate(
+          queryClient,
           filterId,
-          ...body
-        }),
+          body
+        );
+
+        try {
+          const data = await updateSavedFilter({
+            filterId,
+            ...body
+          });
+          replaceOptimisticSavedFilterUpdate(
+            queryClient,
+            optimisticSavedFilter,
+            data
+          );
+
+          return data;
+        } catch (error) {
+          optimisticSavedFilter.rollback();
+          refreshSavedFilterQueries(queryClient);
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
         refreshSavedFilterQueries(queryClient);
@@ -114,7 +164,28 @@ export const hooks = {
     const deleteSavedFilter = useConvexMutation(convexApi.savedFilters.remove);
 
     return useConvexMutationRequest({
-      mutation: (filterId: string) => deleteSavedFilter({ filterId }),
+      mutation: async (filterId: string) => {
+        const optimisticDelete = applyOptimisticSavedFilterDelete(
+          queryClient,
+          filterId
+        );
+
+        try {
+          const data = await deleteSavedFilter({ filterId });
+          replaceOptimisticSavedFilterDelete(
+            queryClient,
+            optimisticDelete,
+            data
+          );
+
+          return data;
+        } catch (error) {
+          optimisticDelete.rollback();
+          refreshSavedFilterQueries(queryClient);
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
         refreshSavedFilterQueries(queryClient);

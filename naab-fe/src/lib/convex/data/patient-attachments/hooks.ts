@@ -1,11 +1,22 @@
 import { useMemo, useRef } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import {
+  applyOptimisticPatientAttachmentBulkDelete,
+  applyOptimisticPatientAttachmentCreate,
+  applyOptimisticPatientAttachmentDelete,
+  applyOptimisticPatientAttachmentUpdate,
+  invalidatePatientAttachmentConvexQueries,
+  removePatientAttachmentFromCache,
+  removePatientAttachmentsFromCache,
+  replaceOptimisticPatientAttachmentCreate,
+  syncPatientAttachmentToCache
+} from '@/lib/convex/data/patient-attachments/optimistics';
 import { queries as patientAttachmentQueries } from '@/lib/convex/data/patient-attachments/queries';
 import type {
   BulkDeletePatientAttachmentsRequest,
   BulkDeletePatientAttachmentsResponse,
-  CreatePatientAttachmentRequest,
+  CreatePatientAttachmentMutationRequest,
   CreatePatientAttachmentResponse,
   DeletePatientAttachmentResponse,
   GeneratePatientAttachmentUploadUrlRequest,
@@ -23,7 +34,7 @@ import {
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
 import { castConvexArgs } from '@/lib/convex/ids';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAction } from 'convex/react';
 import type { FunctionArgs } from 'convex/server';
 import { PATIENT_ATTACHMENTS_PAGE_SIZE } from '@/constants/pages/_app/patient-detail';
@@ -191,20 +202,48 @@ export const hooks = {
   useCreatePatientAttachment: (
     options?: MutationCallbacks<
       CreatePatientAttachmentResponse,
-      CreatePatientAttachmentRequest,
+      CreatePatientAttachmentMutationRequest,
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const confirmUpload = useAction(convexApi.patientAttachments.confirmUpload);
 
     return useConvexMutationRequest({
-      mutation: (body: CreatePatientAttachmentRequest) =>
-        confirmUpload(
-          castConvexArgs<
-            FunctionArgs<typeof convexApi.patientAttachments.confirmUpload>
-          >(body)
-        ),
-      ...options
+      mutation: async (variables: CreatePatientAttachmentMutationRequest) => {
+        const { optimistic, ...body } = variables;
+        const optimisticAttachment = applyOptimisticPatientAttachmentCreate(
+          queryClient,
+          body,
+          optimistic
+        );
+
+        try {
+          const attachment = await confirmUpload(
+            castConvexArgs<
+              FunctionArgs<typeof convexApi.patientAttachments.confirmUpload>
+            >(body)
+          );
+          replaceOptimisticPatientAttachmentCreate(
+            queryClient,
+            optimisticAttachment,
+            attachment
+          );
+
+          return attachment;
+        } catch (error) {
+          optimisticAttachment.rollback();
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncPatientAttachmentToCache(queryClient, data, {
+          insertMissing: true
+        });
+        void invalidatePatientAttachmentConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -218,30 +257,65 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const updateAttachment = useConvexMutation(
       convexApi.patientAttachments.update
     );
 
     return useConvexMutationRequest({
-      mutation: ({ attachmentId, body }) =>
-        updateAttachment({
+      mutation: async ({ attachmentId, body }) => {
+        const rollbackOptimisticUpdate = applyOptimisticPatientAttachmentUpdate(
+          queryClient,
           attachmentId,
-          ...body
-        }),
-      ...options
+          body
+        );
+
+        try {
+          return await updateAttachment({
+            attachmentId,
+            ...body
+          });
+        } catch (error) {
+          rollbackOptimisticUpdate?.();
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncPatientAttachmentToCache(queryClient, data);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
   useDeletePatientAttachment: (
     options?: MutationCallbacks<DeletePatientAttachmentResponse, string, void>
   ) => {
+    const queryClient = useQueryClient();
     const deleteAttachment = useConvexMutation(
       convexApi.patientAttachments.remove
     );
 
     return useConvexMutationRequest({
-      mutation: (attachmentId: string) => deleteAttachment({ attachmentId }),
-      ...options
+      mutation: async (attachmentId: string) => {
+        const optimisticDelete = applyOptimisticPatientAttachmentDelete(
+          queryClient,
+          attachmentId
+        );
+
+        try {
+          return await deleteAttachment({ attachmentId });
+        } catch (error) {
+          optimisticDelete.rollback();
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        removePatientAttachmentFromCache(queryClient, data.attachmentId);
+        void invalidatePatientAttachmentConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -252,28 +326,41 @@ export const hooks = {
       undefined
     >
   ) => {
+    const queryClient = useQueryClient();
     const deleteAttachment = useConvexMutation(
       convexApi.patientAttachments.remove
     );
 
     return useConvexMutationRequest({
       mutation: async (body: BulkDeletePatientAttachmentsRequest) => {
+        const optimisticDelete = applyOptimisticPatientAttachmentBulkDelete(
+          queryClient,
+          body.attachmentIds
+        );
         const results = await Promise.allSettled(
           body.attachmentIds.map((attachmentId) =>
             deleteAttachment({ attachmentId })
           )
         );
-        const deletedCount = results.filter(
-          (result) => result.status === 'fulfilled'
-        ).length;
+        const deletedAttachmentIds = results.flatMap((result, index) =>
+          result.status === 'fulfilled' ? [body.attachmentIds[index]!] : []
+        );
 
-        if (deletedCount !== body.attachmentIds.length) {
+        if (deletedAttachmentIds.length !== body.attachmentIds.length) {
+          optimisticDelete.rollback();
+          removePatientAttachmentsFromCache(queryClient, deletedAttachmentIds);
+          void invalidatePatientAttachmentConvexQueries(queryClient);
           throw new Error('Failed to delete one or more patient attachments');
         }
 
-        return { deletedCount };
+        return { deletedCount: deletedAttachmentIds.length };
       },
-      ...options
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        removePatientAttachmentsFromCache(queryClient, variables.attachmentIds);
+        void invalidatePatientAttachmentConvexQueries(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   }
 };

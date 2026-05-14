@@ -5,6 +5,10 @@ import {
   restoreQueryCacheSnapshots,
   takeConvexQuerySnapshotsForFunctionNames
 } from '@/lib/convex/cache-updates';
+import {
+  createOptimisticInvoiceId,
+  isOptimisticInvoiceId
+} from '@/lib/convex/data/invoices/optimistics';
 import { removeTreatmentPlanFromCache } from '@/lib/convex/data/treatment-plans/cache-updates';
 import type {
   CreateTreatmentPlanMutationVariables,
@@ -45,6 +49,7 @@ const TREATMENT_PLAN_SNAPSHOT_QUERY_NAMES = new Set([
 
 export interface OptimisticTreatmentPlanCreateSnapshot {
   optimisticTreatmentPlanId: string | null;
+  optimisticInvoiceId: string | null;
   optimisticVisitId: string | null;
   baseVisitId: string | null;
   baseVisit: VisitResponse | null;
@@ -72,6 +77,7 @@ function createOptimisticTreatmentPlanVisitId(): string {
 function createNoopSnapshot(): OptimisticTreatmentPlanCreateSnapshot {
   return {
     optimisticTreatmentPlanId: null,
+    optimisticInvoiceId: null,
     optimisticVisitId: null,
     baseVisitId: null,
     baseVisit: null,
@@ -103,6 +109,15 @@ function applyCreatedTreatmentPlanInvoice(
   data: CreateTreatmentPlanResponse
 ): VisitResponse {
   if (!data.invoice) {
+    if (isOptimisticInvoiceId(visit.invoiceId)) {
+      return {
+        ...visit,
+        invoiceId: null,
+        invoiceStatus: null,
+        invoicePaidAmount: null
+      };
+    }
+
     return visit;
   }
 
@@ -150,6 +165,7 @@ function buildOptimisticAdditionalVisit(
   body: CreateTreatmentPlanMutationVariables,
   baseVisit: VisitResponse,
   optimisticTreatmentPlanId: string,
+  optimisticInvoiceId: string,
   optimisticVisitId: string,
   nowIso: string
 ): VisitResponse | null {
@@ -186,9 +202,9 @@ function buildOptimisticAdditionalVisit(
     isDentistArchived: baseVisit.isDentistArchived,
     toothTreatments: [],
     stockItems: [],
-    invoiceId: baseVisit.invoiceId,
-    invoiceStatus: baseVisit.invoiceStatus,
-    invoicePaidAmount: baseVisit.invoicePaidAmount,
+    invoiceId: optimisticInvoiceId,
+    invoiceStatus: baseVisit.invoiceStatus ?? 'pending',
+    invoicePaidAmount: baseVisit.invoicePaidAmount ?? 0,
     createdAt: nowIso,
     updatedAt: nowIso,
     isOptimistic: true
@@ -199,7 +215,7 @@ export function applyOptimisticTreatmentPlanCreate(
   queryClient: QueryClient,
   body: CreateTreatmentPlanMutationVariables
 ): OptimisticTreatmentPlanCreateSnapshot {
-  if (!body.baseVisitId || !body.additionalVisit) {
+  if (!body.baseVisitId) {
     return createNoopSnapshot();
   }
 
@@ -213,29 +229,38 @@ export function applyOptimisticTreatmentPlanCreate(
     VISIT_SNAPSHOT_QUERY_NAMES
   );
   const optimisticTreatmentPlanId = createOptimisticTreatmentPlanId();
-  const optimisticVisitId = createOptimisticTreatmentPlanVisitId();
+  const optimisticInvoiceId =
+    baseVisit.invoiceId ?? createOptimisticInvoiceId();
+  const optimisticVisitId = body.additionalVisit
+    ? createOptimisticTreatmentPlanVisitId()
+    : null;
   const nowIso = new Date().toISOString();
-  const optimisticVisit = buildOptimisticAdditionalVisit(
-    body,
-    baseVisit,
-    optimisticTreatmentPlanId,
-    optimisticVisitId,
-    nowIso
-  );
-
-  if (!optimisticVisit) {
-    return createNoopSnapshot();
-  }
+  const optimisticVisit = optimisticVisitId
+    ? buildOptimisticAdditionalVisit(
+        body,
+        baseVisit,
+        optimisticTreatmentPlanId,
+        optimisticInvoiceId,
+        optimisticVisitId,
+        nowIso
+      )
+    : null;
 
   syncVisitResponseToCache(queryClient, {
     ...baseVisit,
     treatmentPlanId: optimisticTreatmentPlanId,
+    invoiceId: optimisticInvoiceId,
+    invoiceStatus: baseVisit.invoiceStatus ?? 'pending',
+    invoicePaidAmount: baseVisit.invoicePaidAmount ?? 0,
     updatedAt: nowIso
   });
-  syncVisitResponseToCache(queryClient, optimisticVisit);
+  if (optimisticVisit) {
+    syncVisitResponseToCache(queryClient, optimisticVisit);
+  }
 
   return {
     optimisticTreatmentPlanId,
+    optimisticInvoiceId,
     optimisticVisitId,
     baseVisitId: baseVisit.id,
     baseVisit,

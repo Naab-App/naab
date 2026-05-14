@@ -20,6 +20,7 @@ import ReactDOM from 'react-dom/client';
 import { GoogleIcon } from '@/assets/pages/_auth/sign-in';
 import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
 import { scheduleFocusFirstFormError } from '@/utils/common/form-error-focus';
+import { shouldUseGoogleFedCm } from '@/utils/common/google-fedcm';
 import { hapticTap } from '@/utils/common/haptics';
 
 type Locale = keyof typeof criticalAuthResources;
@@ -215,6 +216,7 @@ function AuthGoogleButton(props: {
   onDone: () => void;
 }) {
   const content = criticalAuthResources[props.locale].signIn.formContent;
+  const useGoogleFedCm = shouldUseGoogleFedCm();
 
   const handleSuccess = useCallback(
     (credentialResponse: CredentialResponse) => {
@@ -292,8 +294,8 @@ function AuthGoogleButton(props: {
                 )
               }
               auto_select={false}
-              use_fedcm_for_prompt
-              use_fedcm_for_button
+              use_fedcm_for_prompt={useGoogleFedCm}
+              use_fedcm_for_button={useGoogleFedCm}
               theme="outline"
               size="large"
               text="signin_with"

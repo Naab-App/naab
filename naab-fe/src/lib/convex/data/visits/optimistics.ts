@@ -1,4 +1,5 @@
 import { createOptimisticId, isOptimisticId } from '@/lib/convex/cache-updates';
+import { createOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import {
   removeVisitFromCache,
   replaceVisitInCache,
@@ -29,6 +30,9 @@ function createOptimisticVisitId() {
 function buildOptimisticVisit(body: CreateVisitRequest): VisitResponse {
   const nowIso = new Date().toISOString();
   const scheduledAt = body.scheduledAt ?? null;
+  const optimisticInvoiceId = body.treatmentPlanId
+    ? null
+    : createOptimisticInvoiceId();
 
   return {
     id: createOptimisticVisitId(),
@@ -56,9 +60,9 @@ function buildOptimisticVisit(body: CreateVisitRequest): VisitResponse {
     isDentistArchived: false,
     toothTreatments: [],
     stockItems: [],
-    invoiceId: null,
-    invoiceStatus: null,
-    invoicePaidAmount: null,
+    invoiceId: optimisticInvoiceId,
+    invoiceStatus: optimisticInvoiceId ? 'pending' : null,
+    invoicePaidAmount: optimisticInvoiceId ? 0 : null,
     createdAt: nowIso,
     updatedAt: nowIso,
     isOptimistic: true

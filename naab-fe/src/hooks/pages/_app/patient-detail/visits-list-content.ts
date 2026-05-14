@@ -3,6 +3,7 @@ import type {
   StableVisitCardActions,
   VisitsListContentProps
 } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/visits-list-content';
+import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import type { VisitResponse } from '@/lib/convex/data/visits';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 
@@ -49,6 +50,7 @@ export function canPayVisitInvoice(visit: {
   return (
     !!visit.invoiceId &&
     visit.invoiceStatus !== 'paid' &&
+    !isOptimisticInvoiceId(visit.invoiceId) &&
     !visit.id.startsWith('temp-')
   );
 }

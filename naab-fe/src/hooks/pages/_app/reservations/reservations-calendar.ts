@@ -16,6 +16,7 @@ import type {
 import { getInvoice } from '@/lib/convex/client-functions';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import type { DentistSummaryListResponse } from '@/lib/convex/data/dentists/types';
+import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import {
   type UpdateVisitRequest,
@@ -257,6 +258,9 @@ function transformVisitToCalendarEvent(
   patientNameById?: ReadonlyMap<string, string>
 ): CalendarEvent {
   const isOptimistic = isOptimisticVisit(visit);
+  const invoiceId = isOptimisticInvoiceId(visit.invoiceId)
+    ? null
+    : (visit.invoiceId ?? null);
   const patientName = resolveVisitPatientName(visit, patientNameById);
   const patientArrived = visit.patientArrived ?? !!visit.patientArrivedAt;
   const startDate = visit.scheduledAt ?? new Date().toISOString();
@@ -287,7 +291,7 @@ function transformVisitToCalendarEvent(
       name: visit.dentistName ?? '',
       picturePath: null
     },
-    invoiceId: visit.invoiceId ?? null,
+    invoiceId,
     invoiceStatus: visit.invoiceStatus ?? null,
     isReadOnly: isReadOnly || isOptimistic,
     readOnlyReasons: [],
@@ -1064,6 +1068,7 @@ export function useReservationsCalendar() {
 
   const handlePayInvoicePress = useCallback(async (event: CalendarEvent) => {
     if (!event.invoiceId) return;
+    if (isOptimisticInvoiceId(event.invoiceId)) return;
     if (event.invoiceStatus === 'paid') {
       return;
     }

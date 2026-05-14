@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { applySettingsUpdateToCurrentUserCache } from '@/lib/convex/cache-updates';
+import {
+  applyOptimisticCurrentUserPatchToCache,
+  applySettingsUpdateToCurrentUserCache
+} from '@/lib/convex/cache-updates';
 import { useMutation } from '@/lib/convex/hooks';
 import { handleAppError } from '@/lib/errors';
 import {
@@ -19,6 +22,25 @@ import {
 
 interface EditNameDialogOptions {
   currentName: string;
+}
+
+function buildOptimisticNamePatch(value: string) {
+  const name = value.trim();
+  const parts = name.split(/\s+/).filter((part) => part.length > 0);
+
+  if (parts.length <= 1) {
+    return {
+      name,
+      firstName: name,
+      lastName: undefined
+    };
+  }
+
+  return {
+    name,
+    firstName: parts.slice(0, -1).join(' '),
+    lastName: parts.at(-1)
+  };
 }
 
 export function useEditNameDialog(options: EditNameDialogOptions) {
@@ -65,11 +87,17 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
 
   const onSubmit = form.handleSubmit((values) => {
     handleClose();
+    const optimisticUpdate = applyOptimisticCurrentUserPatchToCache(
+      queryClient,
+      buildOptimisticNamePatch(values.name)
+    );
+
     void (async () => {
       try {
         const updated = await updateUser({ name: values.name });
         applySettingsUpdateToCurrentUserCache(queryClient, updated);
       } catch (error) {
+        optimisticUpdate.rollback();
         handleAppError(error);
       }
     })();

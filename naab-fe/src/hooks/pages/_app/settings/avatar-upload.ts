@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
+import { applyOptimisticCurrentUserImageToCache } from '@/lib/convex/cache-updates';
 import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   uploadImageAsset,
@@ -12,6 +14,7 @@ interface UserAvatarUploadPropsHook {
 
 export function useUserAvatarUpload(props: UserAvatarUploadPropsHook) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const { accept, validateFile } = useImageUploadValidation({
@@ -23,12 +26,17 @@ export function useUserAvatarUpload(props: UserAvatarUploadPropsHook) {
   const removeCurrentUserAvatar = uploadsHooks.useRemoveCurrentUserAvatar();
 
   const uploadAvatar = useCallback(
-    async (file: File, _previewUrl: string) => {
+    async (file: File, previewUrl: string) => {
       if (!props.userId) {
         throw new Error(t('errors.default'));
       }
 
       setIsUploading(true);
+      const optimisticUpdate = applyOptimisticCurrentUserImageToCache(
+        queryClient,
+        previewUrl
+      );
+
       try {
         return await uploadImageAsset({
           file,
@@ -38,6 +46,9 @@ export function useUserAvatarUpload(props: UserAvatarUploadPropsHook) {
           saveImage: saveCurrentUserAvatar.mutateAsync,
           getImageUrl: (result) => result.imageUrl
         });
+      } catch (error) {
+        optimisticUpdate.rollback();
+        throw error;
       } finally {
         setIsUploading(false);
       }
@@ -45,6 +56,7 @@ export function useUserAvatarUpload(props: UserAvatarUploadPropsHook) {
     [
       generateUploadUrl.mutateAsync,
       props.userId,
+      queryClient,
       saveCurrentUserAvatar.mutateAsync,
       t,
       validateFile
@@ -55,12 +67,20 @@ export function useUserAvatarUpload(props: UserAvatarUploadPropsHook) {
 
   const deleteAvatar = useCallback(async () => {
     setIsDeleting(true);
+    const optimisticUpdate = applyOptimisticCurrentUserImageToCache(
+      queryClient,
+      undefined
+    );
+
     try {
       await removeCurrentUserAvatar.mutateAsync({});
+    } catch (error) {
+      optimisticUpdate.rollback();
+      throw error;
     } finally {
       setIsDeleting(false);
     }
-  }, [removeCurrentUserAvatar.mutateAsync]);
+  }, [queryClient, removeCurrentUserAvatar.mutateAsync]);
 
   return {
     accept,

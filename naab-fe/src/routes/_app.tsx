@@ -13,6 +13,7 @@ import { useDocumentTitle } from '@/hooks/core/document-title';
 import { useRoutePermissionRedirect } from '@/hooks/core/route-permission-redirect';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/utils/common/cn';
+import { startRouteCodeWarmup } from '@/utils/core/route-code-warmup';
 import { guardProtectedAppRoute } from '@/utils/core/route-guards';
 
 export const Route = createFileRoute('/_app')({
@@ -116,6 +117,7 @@ function useProtectedAppRouteAccess(): ProtectedAppRouteAccessState {
 }
 
 function RouteComponent() {
+  const router = useRouter();
   useDocumentTitle();
   const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
   const protectedAppRouteAccess = useProtectedAppRouteAccess();
@@ -129,6 +131,23 @@ function RouteComponent() {
         ? 'app-shell-scroll-dashboard'
         : 'overflow-x-hidden overflow-y-auto'
   });
+
+  useEffect(() => {
+    if (
+      !isRouteAccessReady ||
+      routePermissionRedirect.isDenied ||
+      isLoggingOut
+    ) {
+      return;
+    }
+
+    startRouteCodeWarmup(router);
+  }, [
+    isLoggingOut,
+    isRouteAccessReady,
+    routePermissionRedirect.isDenied,
+    router
+  ]);
 
   if (isLoggingOut || routePermissionRedirect.isDenied) {
     return (

@@ -5,6 +5,7 @@ import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
 import type {
   ActiveClinicResponse,
   ClinicDetailResponse,
+  ClinicListResponse,
   UpdateClinicResponse
 } from '@/lib/convex/data/clinics/types';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
@@ -808,6 +809,64 @@ export type SettingsUpdateCurrentUserSnapshot = FunctionReturnType<
   typeof convexApi.settings.updateCurrentUser
 >;
 
+type CurrentUserCachePatch = Partial<
+  Pick<CurrentUser, 'name' | 'firstName' | 'lastName' | 'image'>
+>;
+
+function hasCurrentUserPatchValue<TKey extends keyof CurrentUserCachePatch>(
+  patch: CurrentUserCachePatch,
+  key: TKey
+): patch is CurrentUserCachePatch &
+  Required<Pick<CurrentUserCachePatch, TKey>> {
+  return Object.prototype.hasOwnProperty.call(patch, key);
+}
+
+export function applyOptimisticCurrentUserPatchToCache(
+  queryClient: QueryClient,
+  patch: CurrentUserCachePatch
+): OptimisticMutationSnapshot {
+  const rollbacks: OptimisticCacheRollback[] = [];
+  const { queryKey } = authQueries.currentUser(undefined, true);
+
+  setQueryDataWithOptimisticRollback<CurrentUser | null>(
+    queryClient,
+    rollbacks,
+    queryKey,
+    (prev) => {
+      if (prev == null) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        ...(hasCurrentUserPatchValue(patch, 'name')
+          ? { name: patch.name }
+          : {}),
+        ...(hasCurrentUserPatchValue(patch, 'firstName')
+          ? { firstName: patch.firstName }
+          : {}),
+        ...(hasCurrentUserPatchValue(patch, 'lastName')
+          ? { lastName: patch.lastName }
+          : {}),
+        ...(hasCurrentUserPatchValue(patch, 'image')
+          ? { image: patch.image }
+          : {})
+      } as CurrentUser;
+    }
+  );
+
+  return {
+    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
+  };
+}
+
+export function applyOptimisticCurrentUserImageToCache(
+  queryClient: QueryClient,
+  image: string | undefined
+): OptimisticMutationSnapshot {
+  return applyOptimisticCurrentUserPatchToCache(queryClient, { image });
+}
+
 export function applySettingsUpdateToCurrentUserCache(
   queryClient: QueryClient,
   snapshot: SettingsUpdateCurrentUserSnapshot
@@ -836,47 +895,140 @@ export function applyCurrentUserImageToCache(
   });
 }
 
-export function mergeActiveClinicAfterProfileUpdate(
+interface ClinicProfileCachePatch {
+  id: string;
+  name?: string;
+  slug?: string;
+  logo?: string | null;
+}
+
+const CLINIC_PROFILE_CONVEX_QUERY_NAMES = new Set([
+  getFunctionName(convexApi.clinics.getActive),
+  getFunctionName(convexApi.clinics.get),
+  getFunctionName(convexApi.clinics.listForSelection)
+]);
+
+const CLINIC_SELECTION_LIST_QUERY_NAME = getFunctionName(
+  convexApi.clinics.listForSelection
+);
+
+function hasPatchValue<TKey extends keyof ClinicProfileCachePatch>(
+  patch: ClinicProfileCachePatch,
+  key: TKey
+): patch is ClinicProfileCachePatch &
+  Required<Pick<ClinicProfileCachePatch, TKey>> {
+  return Object.prototype.hasOwnProperty.call(patch, key);
+}
+
+function mergeActiveClinicProfilePatch(
   queryClient: QueryClient,
-  snapshot: UpdateClinicResponse
+  patch: ClinicProfileCachePatch
 ): void {
   const { queryKey } = clinicQueries.active(undefined, true);
   queryClient.setQueryData(
     queryKey,
     (prev: ActiveClinicResponse | null | undefined) => {
-      if (prev == null || prev.id !== snapshot.id) {
+      if (prev == null || prev.id !== patch.id) {
         return prev;
       }
 
       return {
         ...prev,
-        ...snapshot,
-        branchesCount: prev.branchesCount
+        ...(patch.name !== undefined ? { name: patch.name } : {}),
+        ...(patch.slug !== undefined ? { slug: patch.slug } : {}),
+        ...(hasPatchValue(patch, 'logo') ? { logo: patch.logo } : {})
       };
     }
   );
+}
+
+function mergeClinicDetailProfilePatch(
+  queryClient: QueryClient,
+  patch: ClinicProfileCachePatch
+): void {
+  const { queryKey } = clinicQueries.detail(undefined, true);
+  queryClient.setQueryData(
+    queryKey,
+    (prev: ClinicDetailResponse | undefined) => {
+      if (prev == null || String(prev._id) !== String(patch.id)) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        ...(patch.name !== undefined ? { name: patch.name } : {}),
+        ...(patch.slug !== undefined ? { slug: patch.slug } : {}),
+        ...(hasPatchValue(patch, 'logo')
+          ? { logo: patch.logo ?? undefined }
+          : {})
+      } as ClinicDetailResponse;
+    }
+  );
+}
+
+function mergeClinicSelectionListProfilePatch(
+  queryClient: QueryClient,
+  patch: ClinicProfileCachePatch
+): void {
+  updateMatchingConvexQueryData<ClinicListResponse>(
+    queryClient,
+    CLINIC_SELECTION_LIST_QUERY_NAME,
+    (previous) => {
+      if (!previous) {
+        return previous;
+      }
+
+      let didChange = false;
+      const next = previous.map((clinic) => {
+        if (clinic.id !== patch.id) {
+          return clinic;
+        }
+
+        didChange = true;
+
+        return {
+          ...clinic,
+          ...(patch.name !== undefined ? { name: patch.name } : {}),
+          ...(patch.slug !== undefined ? { slug: patch.slug } : {}),
+          ...(hasPatchValue(patch, 'logo') ? { logo: patch.logo } : {})
+        };
+      });
+
+      return didChange ? next : previous;
+    }
+  );
+}
+
+export function applyOptimisticClinicProfileUpdateToCache(
+  queryClient: QueryClient,
+  patch: ClinicProfileCachePatch
+): OptimisticMutationSnapshot {
+  const snapshots = takeConvexQuerySnapshotsForFunctionNames(
+    queryClient,
+    CLINIC_PROFILE_CONVEX_QUERY_NAMES
+  );
+
+  mergeActiveClinicProfilePatch(queryClient, patch);
+  mergeClinicDetailProfilePatch(queryClient, patch);
+  mergeClinicSelectionListProfilePatch(queryClient, patch);
+
+  return {
+    rollback: () => restoreQueryCacheSnapshots(queryClient, snapshots)
+  };
+}
+
+export function mergeActiveClinicAfterProfileUpdate(
+  queryClient: QueryClient,
+  snapshot: UpdateClinicResponse
+): void {
+  mergeActiveClinicProfilePatch(queryClient, snapshot);
 }
 
 export function mergeClinicDetailAfterProfileUpdate(
   queryClient: QueryClient,
   snapshot: UpdateClinicResponse
 ): void {
-  const { queryKey } = clinicQueries.detail(undefined, true);
-  queryClient.setQueryData(
-    queryKey,
-    (prev: ClinicDetailResponse | undefined) => {
-      if (prev == null || String(prev._id) !== String(snapshot.id)) {
-        return prev;
-      }
-
-      return {
-        ...prev,
-        name: snapshot.name,
-        slug: snapshot.slug,
-        logo: snapshot.logo ?? undefined
-      } as ClinicDetailResponse;
-    }
-  );
+  mergeClinicDetailProfilePatch(queryClient, snapshot);
 }
 
 export async function syncClinicProfileMutationToCache(
@@ -895,33 +1047,26 @@ export function mergeActiveClinicLogoFromUpload(
   queryClient: QueryClient,
   logoUrl: string | null
 ): void {
-  const logo = logoUrl;
-  const { queryKey } = clinicQueries.active(undefined, true);
-  queryClient.setQueryData(
-    queryKey,
-    (prev: ActiveClinicResponse | null | undefined) => {
-      if (prev == null) {
-        return prev;
-      }
-
-      return { ...prev, logo };
-    }
+  const activeClinic = queryClient.getQueryData<ActiveClinicResponse | null>(
+    clinicQueries.active(undefined, true).queryKey
   );
-
-  const { queryKey: detailKey } = clinicQueries.detail(undefined, true);
-  queryClient.setQueryData(
-    detailKey,
-    (prev: ClinicDetailResponse | undefined) => {
-      if (prev == null) {
-        return prev;
-      }
-
-      return {
-        ...prev,
-        logo: logo ?? undefined
-      } as ClinicDetailResponse;
-    }
+  const detailClinic = queryClient.getQueryData<ClinicDetailResponse>(
+    clinicQueries.detail(undefined, true).queryKey
   );
+  const clinicId = activeClinic?.id ?? detailClinic?._id;
+
+  if (!clinicId) {
+    return;
+  }
+
+  const patch = {
+    id: String(clinicId),
+    logo: logoUrl
+  };
+
+  mergeActiveClinicProfilePatch(queryClient, patch);
+  mergeClinicDetailProfilePatch(queryClient, patch);
+  mergeClinicSelectionListProfilePatch(queryClient, patch);
 }
 
 export async function syncClinicLogoUploadToCache(

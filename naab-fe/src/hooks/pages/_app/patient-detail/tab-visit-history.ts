@@ -11,6 +11,7 @@ import { useSession } from '@/lib/convex/data/auth';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
+import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import {
   isOptimisticVisit,
@@ -231,6 +232,9 @@ export function useTabVisitHistory(
       .filter((visit) => !!visit.scheduledAt)
       .map((visit) => {
         const isOptimistic = isOptimisticVisit(visit);
+        const invoiceId = isOptimisticInvoiceId(visit.invoiceId)
+          ? null
+          : (visit.invoiceId ?? null);
         const user = usersMap.get(visit.dentistId) ?? fallbackUser;
         const startDate = visit.scheduledAt as string;
         const endDate =
@@ -260,7 +264,7 @@ export function useTabVisitHistory(
           dentistId: visit.dentistId,
           visitId: isOptimistic ? null : visit.id,
           status: visit.status,
-          invoiceId: visit.invoiceId ?? null,
+          invoiceId,
           invoiceStatus: visit.invoiceStatus ?? null,
           isReadOnly:
             isOptimistic ||
@@ -616,6 +620,7 @@ export function useTabVisitHistory(
   const handlePayInvoicePress = useCallback(
     async (event: CalendarEvent) => {
       if (!event.invoiceId) return;
+      if (isOptimisticInvoiceId(event.invoiceId)) return;
       if (event.invoiceStatus === 'paid') {
         return;
       }

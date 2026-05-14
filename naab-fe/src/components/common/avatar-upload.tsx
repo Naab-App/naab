@@ -164,25 +164,28 @@ export const AvatarUpload = memo(function AvatarUpload(
           className="rounded-full"
         />
       </div>
-      {avatarUpload.currentImage && props.onDelete && !isUploadInProgress && (
-        <IconButton
-          variant="ghost"
-          size="equal"
-          roundness="full"
-          className={cn(
-            'absolute -top-1 -end-1 size-6 bg-red-50 border border-red-200 shadow-sm hover:bg-red-100 transition-all duration-200 z-10 p-[5px]',
-            touchScreen.hasTouchCapability
-              ? 'opacity-100 pointer-events-auto'
-              : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto'
-          )}
-          onClick={(e) => {
-            e.stopPropagation();
-            avatarUpload.openDeleteDialog();
-          }}
-          icon={<XIcon className="size-4 text-error" weight="bold" />}
-          tooltip={t('common.tooltips.deletePhoto')}
-        />
-      )}
+      {avatarUpload.currentImage &&
+        props.onDelete &&
+        !avatarUpload.isDisabled &&
+        !isUploadInProgress && (
+          <IconButton
+            variant="ghost"
+            size="equal"
+            roundness="full"
+            className={cn(
+              'absolute -top-1 -end-1 size-6 bg-red-50 border border-red-200 shadow-sm hover:bg-red-100 transition-all duration-200 z-10 p-[5px]',
+              touchScreen.hasTouchCapability
+                ? 'opacity-100 pointer-events-auto'
+                : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto'
+            )}
+            onClick={(e) => {
+              e.stopPropagation();
+              avatarUpload.openDeleteDialog();
+            }}
+            icon={<XIcon className="size-4 text-error" weight="bold" />}
+            tooltip={t('common.tooltips.deletePhoto')}
+          />
+        )}
       <DeleteConfirmationDialog
         open={avatarUpload.isDeleteDialogOpen}
         onOpenChange={(open) => !open && avatarUpload.closeDeleteDialog()}

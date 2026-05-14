@@ -3,7 +3,9 @@ import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/cache-upda
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
   applyOptimisticPrescriptionCreate,
+  applyOptimisticPrescriptionDelete,
   applyOptimisticPrescriptionUpdate,
+  keepOptimisticPrescriptionDelete,
   keepOptimisticPrescriptionUpdate,
   replaceOptimisticPrescriptionCreate
 } from '@/lib/convex/data/prescriptions/optimistics';
@@ -170,14 +172,35 @@ export const hooks = {
   useDeletePrescription: (
     options?: MutationCallbacks<DeletePrescriptionResponse, string, void>
   ) => {
+    const queryClient = useQueryClient();
     const deletePrescription = useConvexMutation(
       convexApi.prescriptions.remove
     );
 
     return useConvexMutationRequest({
-      mutation: (prescriptionId: string) =>
-        deletePrescription({ prescriptionId }),
-      ...options
+      mutation: async (prescriptionId: string) => {
+        const optimisticDelete = applyOptimisticPrescriptionDelete(
+          queryClient,
+          prescriptionId
+        );
+
+        try {
+          const data = await deletePrescription({ prescriptionId });
+          keepOptimisticPrescriptionDelete(queryClient, data);
+
+          return data;
+        } catch (error) {
+          optimisticDelete.rollback();
+          refreshPrescriptionQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        refreshPrescriptionQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   }
 };

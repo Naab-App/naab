@@ -1,5 +1,5 @@
 import type { ConvexSetupEntryPath } from '@/@types/core/utils/convex-setup-entry';
-import { clinicFunctions } from '@/lib/convex/client-functions';
+import { clinicsClient } from '@/lib/convex/clinics-client-functions';
 import type { ClinicSelectionItem } from '@/lib/convex/data/clinics';
 
 export type { ConvexSetupEntryPath } from '@/@types/core/utils/convex-setup-entry';
@@ -19,14 +19,14 @@ function toSetupEntryPath(
 export async function fetchConvexClinicsForSelection(): Promise<
   ClinicSelectionItem[]
 > {
-  return await clinicFunctions.getClinics();
+  return await clinicsClient.getClinics();
 }
 
 export async function resolveConvexSetupEntryPath(): Promise<
   ConvexSetupEntryPath | '/'
 > {
   try {
-    const activeClinic = await clinicFunctions.getActiveClinicSelection();
+    const activeClinic = await clinicsClient.getActiveClinicSelection();
     if (activeClinic) {
       return '/';
     }
@@ -37,7 +37,7 @@ export async function resolveConvexSetupEntryPath(): Promise<
     if (activeMemberships.length === 1) {
       const onlyClinicId = activeMemberships[0]?.id;
       if (onlyClinicId) {
-        const activated = await clinicFunctions.setActiveClinic({
+        const activated = await clinicsClient.setActiveClinic({
           clinicId: onlyClinicId
         });
 

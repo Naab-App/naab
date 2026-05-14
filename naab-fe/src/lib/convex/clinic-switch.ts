@@ -2,7 +2,7 @@ import {
   clearPersistedQueryCache,
   syncFreshConvexAuthSession
 } from '@/lib/convex/auth-session';
-import { clinicFunctions } from '@/lib/convex/client-functions';
+import { clinicsClient } from '@/lib/convex/clinics-client-functions';
 import type { ActiveClinicResponse } from '@/lib/convex/data/clinics';
 import type { AnyRouter } from '@tanstack/react-router';
 import { invalidateClinicSwitchRoutes } from '@/utils/common/invalidate-clinic-switch-routes';
@@ -26,7 +26,7 @@ export async function executeConvexClinicSwitch(
   }
 
   const activeClinic =
-    deps.activeClinic ?? (await clinicFunctions.getActiveClinicSelection());
+    deps.activeClinic ?? (await clinicsClient.getActiveClinicSelection());
 
   if (!activeClinic) {
     throw new Error('Failed to activate clinic');

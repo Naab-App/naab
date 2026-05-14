@@ -6,6 +6,7 @@ import { GoogleIcon } from '@/assets/pages/_auth/sign-in';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/utils/common/cn';
+import { shouldUseGoogleFedCm } from '@/utils/common/google-fedcm';
 import { getGoogleLocale } from '@/utils/common/google-locale';
 
 interface AuthGoogleButtonProps {
@@ -48,6 +49,7 @@ export function AuthGoogleButton(props: AuthGoogleButtonProps) {
   }
 
   const isShellActive = isShellHovered || isShellFocused;
+  const useGoogleFedCm = shouldUseGoogleFedCm();
 
   return (
     <>
@@ -98,8 +100,8 @@ export function AuthGoogleButton(props: AuthGoogleButtonProps) {
                 onSuccess: props.onSuccess,
                 onError: props.onError,
                 auto_select: false,
-                use_fedcm_for_prompt: true,
-                use_fedcm_for_button: true,
+                use_fedcm_for_prompt: useGoogleFedCm,
+                use_fedcm_for_button: useGoogleFedCm,
                 theme: 'outline',
                 size: 'large',
                 text: props.googleText,

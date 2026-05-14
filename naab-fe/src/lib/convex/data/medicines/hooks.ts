@@ -3,8 +3,10 @@ import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/cache-upda
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import {
   applyOptimisticMedicineCreate,
+  applyOptimisticMedicineDelete,
   applyOptimisticMedicineUpdate,
   replaceOptimisticMedicineCreate,
+  replaceOptimisticMedicineDelete,
   replaceOptimisticMedicineUpdate
 } from '@/lib/convex/data/medicines/optimistics';
 import { queries as medicineQueries } from '@/lib/convex/data/medicines/queries';
@@ -224,11 +226,34 @@ export const hooks = {
   useDeleteMedicine: (
     options?: MutationCallbacks<DeleteMedicineResponse, string, void>
   ) => {
+    const queryClient = useQueryClient();
     const deleteMedicine = useConvexMutation(convexApi.medicines.remove);
 
     return useConvexMutationRequest({
-      mutation: (medicineId: string) => deleteMedicine({ medicineId }),
-      ...options
+      mutation: async (medicineId: string) => {
+        const optimisticDelete = applyOptimisticMedicineDelete(
+          queryClient,
+          medicineId
+        );
+
+        try {
+          const data = await deleteMedicine({ medicineId });
+          replaceOptimisticMedicineDelete(queryClient, data.medicineId);
+
+          return data;
+        } catch (error) {
+          optimisticDelete.rollback();
+          refreshMedicineQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        replaceOptimisticMedicineDelete(queryClient, data.medicineId);
+        refreshMedicineQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   }
 };

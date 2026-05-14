@@ -1,6 +1,15 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
+  applyOptimisticDentistCreate,
+  applyOptimisticDentistPromote,
+  applyOptimisticDentistRemove,
   applyOptimisticDentistUpdate,
+  refreshDentistDerivedQueriesInBackground,
+  replaceOptimisticDentistCreate,
+  replaceOptimisticDentistPromote,
+  syncDentistCreateToCache,
+  syncDentistPromoteToCache,
+  syncDentistRemoveToCache,
   syncDentistUpdateToCache
 } from '@/lib/convex/data/dentists/optimistics';
 import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
@@ -100,11 +109,35 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const createDentist = useConvexMutation(convexApi.dentists.create);
 
     return useConvexMutationRequest({
-      mutation: (body: CreateDentistRequest) => createDentist(body),
-      ...options
+      mutation: async (body: CreateDentistRequest) => {
+        const optimisticDentist = applyOptimisticDentistCreate(
+          queryClient,
+          body
+        );
+
+        try {
+          const data = await createDentist(body);
+          replaceOptimisticDentistCreate(queryClient, optimisticDentist, data);
+          refreshDentistDerivedQueriesInBackground(queryClient);
+
+          return data;
+        } catch (error) {
+          optimisticDentist.rollback();
+          refreshDentistDerivedQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncDentistCreateToCache(queryClient, data);
+        refreshDentistDerivedQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -151,11 +184,35 @@ export const hooks = {
   useDeleteDentist: (
     options?: MutationCallbacks<DeleteDentistResponse, string, void>
   ) => {
+    const queryClient = useQueryClient();
     const deleteDentist = useConvexMutation(convexApi.dentists.remove);
 
     return useConvexMutationRequest({
-      mutation: (dentistId: string) => deleteDentist({ dentistId }),
-      ...options
+      mutation: async (dentistId: string) => {
+        const optimisticDentist = applyOptimisticDentistRemove(
+          queryClient,
+          dentistId
+        );
+
+        try {
+          const data = await deleteDentist({ dentistId });
+          syncDentistRemoveToCache(queryClient, data.dentistId);
+          refreshDentistDerivedQueriesInBackground(queryClient);
+
+          return data;
+        } catch (error) {
+          optimisticDentist.rollback();
+          refreshDentistDerivedQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncDentistRemoveToCache(queryClient, data.dentistId);
+        refreshDentistDerivedQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   },
 
@@ -177,11 +234,35 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const promoteMember = useConvexMutation(convexApi.dentists.promoteMember);
 
     return useConvexMutationRequest({
-      mutation: (body: PromoteMemberRequest) => promoteMember(body),
-      ...options
+      mutation: async (body: PromoteMemberRequest) => {
+        const optimisticDentist = applyOptimisticDentistPromote(
+          queryClient,
+          body
+        );
+
+        try {
+          const data = await promoteMember(body);
+          replaceOptimisticDentistPromote(queryClient, optimisticDentist, data);
+          refreshDentistDerivedQueriesInBackground(queryClient);
+
+          return data;
+        } catch (error) {
+          optimisticDentist.rollback();
+          refreshDentistDerivedQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
+      ...options,
+      onSuccess: async (data, variables, context) => {
+        syncDentistPromoteToCache(queryClient, data);
+        refreshDentistDerivedQueriesInBackground(queryClient);
+        await options?.onSuccess?.(data, variables, context);
+      }
     });
   }
 };

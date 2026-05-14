@@ -4,8 +4,12 @@ import { Provider as I18nProvider } from '@/integrations/i18n/root-provider';
 import { queryClient } from '@/lib/convex/client';
 import { ConvexAuthActionRegistrar } from '@/lib/convex/data/auth';
 import { ConvexRootProvider } from '@/lib/convex/provider';
+import {
+  queryPersistenceOptions,
+  resumePersistedQueryMutations
+} from '@/lib/convex/query-persistence';
 import { HotkeysProvider } from '@tanstack/react-hotkeys';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { ThemeProvider } from 'next-themes';
 import { RootErrorBoundary } from '@/components/core/root-error-boundary';
 import { SignOutConfirmationDialog } from '@/components/dialogts/common/sign-out-confirmation-dialog';
@@ -61,7 +65,11 @@ export function RootProviders(props: RootProvidersProps) {
         >
           <I18nProvider>
             <ConvexRootProvider>
-              <QueryClientProvider client={queryClient}>
+              <PersistQueryClientProvider
+                client={queryClient}
+                persistOptions={queryPersistenceOptions}
+                onSuccess={resumePersistedQueryMutations}
+              >
                 <GlobalDialogSubmitHotkey />
                 <GlobalFormErrorFocus />
                 <ConvexAuthActionRegistrar />
@@ -70,7 +78,7 @@ export function RootProviders(props: RootProvidersProps) {
                 <DialogLayerToaster />
                 <SignOutConfirmationDialog />
                 <RootErrorBoundary>{props.children}</RootErrorBoundary>
-              </QueryClientProvider>
+              </PersistQueryClientProvider>
             </ConvexRootProvider>
           </I18nProvider>
         </ThemeProvider>

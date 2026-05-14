@@ -1,11 +1,11 @@
-import { clinicFunctions } from '@/lib/convex/client-functions';
+import { clinicsClient } from '@/lib/convex/clinics-client-functions';
 import {
   fetchCachedImageDataUri,
   getCachedImageDataUri
 } from '@/utils/common/remote-assets';
 
 type ActiveClinicSelection = Awaited<
-  ReturnType<typeof clinicFunctions.getActiveClinicSelection>
+  ReturnType<typeof clinicsClient.getActiveClinicSelection>
 >;
 
 let activeClinicSelection: ActiveClinicSelection | null = null;
@@ -17,7 +17,7 @@ export function getCachedPdfActiveClinicSelection(): ActiveClinicSelection | nul
 }
 
 export function loadPdfActiveClinicSelection(): Promise<ActiveClinicSelection | null> {
-  activeClinicSelectionPromise ??= clinicFunctions
+  activeClinicSelectionPromise ??= clinicsClient
     .getActiveClinicSelection()
     .then((clinic) => {
       activeClinicSelection = clinic ?? null;

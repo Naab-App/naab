@@ -1,4 +1,5 @@
 import type { CalendarEvent } from '@/@types/common/big-calendar';
+import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { isVisitPatientAttendanceToggleable } from '@/utils/common/visit-status';
 
@@ -27,7 +28,8 @@ export function useEventContextMenu(
     isVisitPatientAttendanceToggleable(status) &&
     !isReadOnly;
 
-  const hasPayableInvoice = !!event.invoiceId;
+  const hasPayableInvoice =
+    !!event.invoiceId && !isOptimisticInvoiceId(event.invoiceId);
   const canPayInvoice =
     !!calendar.onPayInvoicePress &&
     hasPayableInvoice &&

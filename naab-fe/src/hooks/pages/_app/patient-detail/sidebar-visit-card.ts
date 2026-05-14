@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
+import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import type { VisitResponse } from '@/lib/convex/data/visits';
 import { addMinutes } from 'date-fns';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
@@ -240,6 +241,7 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
   const canPayInvoice =
     !!paymentInvoice &&
     !isInvoicePaid &&
+    !isOptimisticInvoiceId(paymentInvoice.id) &&
     !isTemp &&
     !hasZeroPrice &&
     !!onPayInvoice;

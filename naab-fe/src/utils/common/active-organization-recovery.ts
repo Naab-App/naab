@@ -1,5 +1,5 @@
 import { convexClient } from '@/lib/convex/client';
-import { clinicFunctions } from '@/lib/convex/client-functions';
+import { clinicsClient } from '@/lib/convex/clinics-client-functions';
 import { AppError } from '@/lib/errors';
 import { getRouterInstance } from '@/lib/routing/router';
 import { invalidateClinicSwitchRoutes } from '@/utils/common/invalidate-clinic-switch-routes';
@@ -25,7 +25,7 @@ export async function recoverInvalidActiveOrganization(): Promise<void> {
   return (invalidActiveOrganizationRecoveryPromise ??= (async () => {
     try {
       if (convexClient) {
-        await clinicFunctions.clearActiveClinic();
+        await clinicsClient.clearActiveClinic();
       }
     } catch {
       void 0;

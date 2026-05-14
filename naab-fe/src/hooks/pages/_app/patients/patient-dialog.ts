@@ -273,7 +273,10 @@ export function usePatientDialog(options?: PatientDialogOptions) {
             fullName,
             ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
             ...(values.gender ? { gender: values.gender } : {}),
-            ...(dateOfBirth ? { dateOfBirth } : {})
+            ...(dateOfBirth ? { dateOfBirth } : {}),
+            ...(allergyIdsToAssign.length > 0
+              ? { optimisticAllergyIds: allergyIdsToAssign }
+              : {})
           });
           if (allergyIdsToAssign.length > 0 && created.id) {
             try {

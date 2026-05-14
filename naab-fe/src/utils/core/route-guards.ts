@@ -6,7 +6,7 @@ import {
   performSignInEntryCleanup
 } from '@/lib/convex/auth-session';
 import { convexClient } from '@/lib/convex/client';
-import { clinicFunctions } from '@/lib/convex/client-functions';
+import { clinicsClient } from '@/lib/convex/clinics-client-functions';
 import { redirect } from '@tanstack/react-router';
 import { type Route, getRouteType } from '@/constants/core/route-config';
 import {
@@ -76,7 +76,7 @@ async function fetchConvexActiveOrganizationId(
   }
 
   try {
-    const activeClinic = await clinicFunctions.getActiveClinicSelection();
+    const activeClinic = await clinicsClient.getActiveClinicSelection();
     const activeOrganizationId = activeClinic
       ? String(activeClinic.id)
       : undefined;

@@ -188,7 +188,12 @@ export function useUploadAttachmentsDialog(
         const createdAttachment = await createAttachment({
           patientId: options.patientId,
           storageId,
-          fileName: uploadOptions?.fileName ?? file.name
+          fileName: uploadOptions?.fileName ?? file.name,
+          optimistic: {
+            contentType,
+            size: file.size,
+            url: blobUrl || null
+          }
         });
 
         if (trackPending) {

@@ -1,6 +1,7 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
   invalidateInvoiceConvexQueries,
+  invalidateTreatmentPlanConvexQueries,
   invalidateVisitConvexQueries
 } from '@/lib/convex/cache-updates';
 import {
@@ -10,6 +11,8 @@ import {
 import {
   applyConfirmedInvoicePaymentAmount,
   applyConfirmedInvoicePaymentDeletion,
+  applyOptimisticInvoiceBillingPatient,
+  applyOptimisticInvoiceDelete,
   applyOptimisticInvoicePayment,
   replaceOptimisticInvoicePaymentIds
 } from '@/lib/convex/data/invoices/optimistics';
@@ -80,6 +83,10 @@ function refreshVisitQueriesInBackground(queryClient: QueryClient) {
   void invalidateVisitConvexQueries(queryClient);
 }
 
+function refreshTreatmentPlanQueriesInBackground(queryClient: QueryClient) {
+  void invalidateTreatmentPlanConvexQueries(queryClient);
+}
+
 function refreshPatientQueriesInBackground(queryClient: QueryClient) {
   void queryClient.invalidateQueries({
     predicate: (query) => isPatientConvexQueryKey(query.queryKey)
@@ -144,11 +151,31 @@ export const hooks = {
     const deleteInvoice = useConvexMutation(convexApi.invoices.remove);
 
     return useConvexMutationRequest({
-      mutation: (body: DeleteInvoiceRequest) => deleteInvoice(body),
+      mutation: async (body: DeleteInvoiceRequest) => {
+        const optimisticDelete = applyOptimisticInvoiceDelete(
+          queryClient,
+          body.invoiceId
+        );
+
+        try {
+          return await deleteInvoice(body);
+        } catch (error) {
+          optimisticDelete.rollback();
+          refreshInvoiceQueriesInBackground(queryClient);
+          refreshVisitQueriesInBackground(queryClient);
+          refreshTreatmentPlanQueriesInBackground(queryClient);
+          refreshPatientQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
         removeInvoiceFromCache(queryClient, data.invoiceId);
         refreshInvoiceQueriesInBackground(queryClient);
+        refreshVisitQueriesInBackground(queryClient);
+        refreshTreatmentPlanQueriesInBackground(queryClient);
+        refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -167,11 +194,25 @@ export const hooks = {
     );
 
     return useConvexMutationRequest({
-      mutation: ({ invoiceId, body }) =>
-        updateBillingPatient({
+      mutation: async ({ invoiceId, body }) => {
+        const optimisticBillingPatient = applyOptimisticInvoiceBillingPatient(
+          queryClient,
           invoiceId,
-          billingPatientId: body.billingPatientId
-        }),
+          body.billingPatientId
+        );
+
+        try {
+          return await updateBillingPatient({
+            invoiceId,
+            billingPatientId: body.billingPatientId
+          });
+        } catch (error) {
+          optimisticBillingPatient.rollback();
+          refreshInvoiceQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
         syncInvoiceToCache(queryClient, data);

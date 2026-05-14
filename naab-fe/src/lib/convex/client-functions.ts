@@ -10,24 +10,6 @@ import type {
   GetBranchCollectionQueryParams,
   GetBranchesQueryParams
 } from '@/lib/convex/data/branches/types';
-import {
-  toActiveClinicRequestArgs,
-  toClinicDetailRequestArgs,
-  toClinicListRequestArgs
-} from '@/lib/convex/data/clinics/queries';
-import type {
-  CheckClinicSlugRequest,
-  CheckClinicSlugResponse,
-  ClearActiveClinicResponse,
-  ClinicListResponse,
-  GetActiveClinicResponse,
-  InviteByCodeRequest,
-  InviteByCodeResponse,
-  SetActiveClinicRequest,
-  SetActiveClinicResponse,
-  SwitchClinicRequest,
-  SwitchClinicResponse
-} from '@/lib/convex/data/clinics/types';
 import { toFamilyRequestArgs } from '@/lib/convex/data/families/queries';
 import type { FamilyResponse } from '@/lib/convex/data/families/types';
 import { toInvoiceRequestArgs } from '@/lib/convex/data/invoices/queries';
@@ -53,8 +35,6 @@ import type {
   SyncVisitInvoicesResponse,
   VisitListResponse
 } from '@/lib/convex/data/visits/types';
-import { castConvexArgs } from '@/lib/convex/ids';
-import type { FunctionArgs } from 'convex/server';
 
 const TERMINAL_EXPORT_JOB_STATUSES = new Set<ExportJobResponse['status']>([
   'completed',
@@ -86,91 +66,6 @@ export async function getBranchCollection(
     convexApi.branches.list,
     toBranchCollectionRequestArgs(params)
   );
-}
-
-export async function getClinics(): Promise<ClinicListResponse> {
-  return await requireConvexClient().query(
-    convexApi.clinics.listForSelection,
-    toClinicListRequestArgs()
-  );
-}
-
-export async function getActiveClinicSelection() {
-  return await requireConvexClient().query(
-    convexApi.clinics.getActive,
-    toActiveClinicRequestArgs()
-  );
-}
-
-export async function setActiveClinic(
-  body: SetActiveClinicRequest
-): Promise<SetActiveClinicResponse> {
-  return await requireConvexClient().mutation(
-    convexApi.clinics.setActive,
-    castConvexArgs<FunctionArgs<typeof convexApi.clinics.setActive>>(body)
-  );
-}
-
-export async function clearActiveClinic(): Promise<ClearActiveClinicResponse> {
-  return await requireConvexClient().mutation(
-    convexApi.clinics.clearActive,
-    {}
-  );
-}
-
-export async function switchClinic(
-  body: SwitchClinicRequest
-): Promise<SwitchClinicResponse> {
-  const next = await setActiveClinic({ clinicId: body.organizationId });
-
-  return { activeOrganization: next.activeClinic };
-}
-
-export async function deleteClinic(): Promise<never> {
-  throw new Error('Deleting a clinic is not available.');
-}
-
-export async function checkClinicSlug(
-  body: CheckClinicSlugRequest
-): Promise<CheckClinicSlugResponse> {
-  return await requireConvexClient().query(convexApi.clinics.checkSlug, body);
-}
-
-export async function inviteByCode(
-  _body: InviteByCodeRequest
-): Promise<InviteByCodeResponse> {
-  void _body;
-  throw new Error('Invite by code is not available.');
-}
-
-export async function getActiveClinic(): Promise<GetActiveClinicResponse> {
-  const active = await getActiveClinicSelection();
-  if (!active) {
-    throw new Error('No active clinic selected');
-  }
-
-  const [doc, branches] = await Promise.all([
-    requireConvexClient().query(
-      convexApi.clinics.get,
-      toClinicDetailRequestArgs()
-    ),
-    getBranchCollection({ clinicId: active.id })
-  ]);
-  const mappedBranches = branches.map((branch) => ({
-    id: branch.id,
-    name: branch.name,
-    code: branch.code,
-    isMain: branch.isMain
-  }));
-
-  return {
-    id: String(doc._id),
-    name: doc.name,
-    slug: doc.slug,
-    logo: doc.logo ?? null,
-    branchesCount: mappedBranches.length,
-    branches: mappedBranches
-  };
 }
 
 export async function getFamily(familyId: string): Promise<FamilyResponse> {
@@ -294,18 +189,6 @@ export async function waitForExportJobCompletion(
 export const branchFunctions = {
   getBranches,
   getBranchCollection
-};
-
-export const clinicFunctions = {
-  getClinics,
-  getActiveClinic,
-  getActiveClinicSelection,
-  setActiveClinic,
-  clearActiveClinic,
-  switchClinic,
-  deleteClinic,
-  checkClinicSlug,
-  inviteByCode
 };
 
 export const invoiceFunctions = {

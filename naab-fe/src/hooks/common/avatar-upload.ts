@@ -17,6 +17,12 @@ interface AvatarUploadPropsHook {
   onDelete?: () => Promise<void> | void;
 }
 
+interface RetainedPreview {
+  previewUrl: string;
+  confirmedImageUrl: string | null;
+  acceptNextImageUrlChange: boolean;
+}
+
 function isBlobUrl(url: string | null | undefined): url is string {
   return typeof url === 'string' && url.startsWith('blob:');
 }
@@ -26,19 +32,19 @@ export function useAvatarUpload(props: AvatarUploadPropsHook) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isLocallyProcessing, setIsLocallyProcessing] = useState(false);
+  const [isOptimisticallyDeleted, setIsOptimisticallyDeleted] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const previousImageUrlRef = useRef(props.imageUrl ?? null);
-  const retainedPreviewRef = useRef<{
-    imageUrl: string | null;
-    previewUrl: string;
-  } | null>(null);
+  const retainedPreviewRef = useRef<RetainedPreview | null>(null);
   const blobUrlRef = useRef<string | null>(null);
 
   const disabled = props.disabled ?? false;
   const isUploading = props.isUploading ?? false;
   const isDeleting = props.isDeleting ?? false;
   const isDisabled = disabled || isUploading || isLocallyProcessing;
-  const currentImage = previewUrl ?? props.imageUrl ?? null;
+  const currentImage = isOptimisticallyDeleted
+    ? null
+    : (previewUrl ?? props.imageUrl ?? null);
 
   const initials = useMemo(() => {
     if (!props.name) return '';
@@ -77,22 +83,52 @@ export function useAvatarUpload(props: AvatarUploadPropsHook) {
 
     previousImageUrlRef.current = nextImageUrl;
 
+    if (isOptimisticallyDeleted) {
+      if (nextImageUrl !== null) {
+        setIsOptimisticallyDeleted(false);
+      }
+
+      return;
+    }
+
     if (!previewUrl || isLocallyProcessing) {
       return;
     }
 
     const retainedPreview = retainedPreviewRef.current;
-    if (
-      retainedPreview?.previewUrl === previewUrl &&
-      retainedPreview.imageUrl === nextImageUrl
-    ) {
-      return;
+    if (retainedPreview?.previewUrl === previewUrl) {
+      if (retainedPreview.confirmedImageUrl === nextImageUrl) {
+        if (retainedPreview.acceptNextImageUrlChange) {
+          retainedPreviewRef.current = {
+            ...retainedPreview,
+            acceptNextImageUrlChange: false
+          };
+        }
+
+        return;
+      }
+
+      if (retainedPreview.acceptNextImageUrlChange) {
+        retainedPreviewRef.current = {
+          ...retainedPreview,
+          confirmedImageUrl: nextImageUrl,
+          acceptNextImageUrlChange: false
+        };
+
+        return;
+      }
     }
 
     retainedPreviewRef.current = null;
     revokePreviousBlob();
     setPreviewUrl(null);
-  }, [isLocallyProcessing, props.imageUrl, previewUrl, revokePreviousBlob]);
+  }, [
+    isLocallyProcessing,
+    isOptimisticallyDeleted,
+    props.imageUrl,
+    previewUrl,
+    revokePreviousBlob
+  ]);
 
   const handlePickFile = useCallback(() => {
     if (isDisabled) return;
@@ -132,8 +168,10 @@ export function useAvatarUpload(props: AvatarUploadPropsHook) {
 
       retainedPreviewRef.current = null;
       revokePreviousBlob();
+      const imageUrlBeforeUpload = previousImageUrlRef.current;
       const nextPreviewUrl = URL.createObjectURL(file);
       blobUrlRef.current = nextPreviewUrl;
+      setIsOptimisticallyDeleted(false);
       setPreviewUrl(nextPreviewUrl);
       setIsLocallyProcessing(true);
 
@@ -143,12 +181,15 @@ export function useAvatarUpload(props: AvatarUploadPropsHook) {
 
       try {
         const uploadedImageUrl = await props.onUpload(file, nextPreviewUrl);
+        const didImageUrlChangeDuringUpload =
+          previousImageUrlRef.current !== imageUrlBeforeUpload;
         retainedPreviewRef.current = {
-          imageUrl:
+          confirmedImageUrl:
             typeof uploadedImageUrl === 'string' && uploadedImageUrl
               ? uploadedImageUrl
-              : null,
-          previewUrl: nextPreviewUrl
+              : previousImageUrlRef.current,
+          previewUrl: nextPreviewUrl,
+          acceptNextImageUrlChange: !didImageUrlChangeDuringUpload
         };
         toast.success(t('fileUpload.photoUploaded'), {
           id: toastId,
@@ -184,16 +225,24 @@ export function useAvatarUpload(props: AvatarUploadPropsHook) {
   }, [isDeleting]);
 
   const handleConfirmDelete = useCallback(async () => {
-    try {
-      await props.onDelete?.();
-      retainedPreviewRef.current = null;
-      revokePreviousBlob();
-      setPreviewUrl(null);
-      setIsDeleteDialogOpen(false);
-    } catch {
-      void 0;
+    if (!props.onDelete) {
+      return;
     }
-  }, [props, revokePreviousBlob]);
+
+    const wasOptimisticallyDeleted = isOptimisticallyDeleted;
+    retainedPreviewRef.current = null;
+    revokePreviousBlob();
+    setPreviewUrl(null);
+    setIsOptimisticallyDeleted(true);
+
+    try {
+      await props.onDelete();
+      setIsDeleteDialogOpen(false);
+    } catch (error) {
+      setIsOptimisticallyDeleted(wasOptimisticallyDeleted);
+      props.onError?.(error);
+    }
+  }, [isOptimisticallyDeleted, props, revokePreviousBlob]);
 
   return {
     inputRef,

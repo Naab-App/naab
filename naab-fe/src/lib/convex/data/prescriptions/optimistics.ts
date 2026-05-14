@@ -3,6 +3,7 @@ import {
   type OptimisticCacheRollback,
   createOptimisticId,
   createOptimisticMutationSnapshot,
+  createOptionalOptimisticCacheRollback,
   isConvexQueryKeyForFunctionName,
   isOptimisticId,
   normalizeOptionalText,
@@ -13,6 +14,7 @@ import { queries as prescriptionQueries } from '@/lib/convex/data/prescriptions/
 import type {
   CreatePrescriptionRequest,
   CreatePrescriptionResponse,
+  DeletePrescriptionResponse,
   GetPrescriptionsQueryParams,
   PrescriptionMedicationResponse,
   PrescriptionResponse,
@@ -40,6 +42,10 @@ type PrescriptionMedicationInput =
 
 export interface OptimisticPrescriptionSnapshot {
   optimisticPrescription: PrescriptionResponse | null;
+  rollback: () => void;
+}
+
+export interface OptimisticPrescriptionDeleteSnapshot {
   rollback: () => void;
 }
 
@@ -245,6 +251,19 @@ function replacePrescriptionInList(
   );
 }
 
+function removePrescriptionLists(
+  queryClient: QueryClient,
+  prescriptionId: string,
+  rollbacks?: OptimisticCacheRollback[]
+): void {
+  updateMatchingConvexQueryData<PrescriptionResponse[]>(
+    queryClient,
+    PRESCRIPTION_LIST_QUERY_NAME,
+    (previous) => removePrescriptionFromList(previous, prescriptionId),
+    rollbacks
+  );
+}
+
 function getPrescriptionDetailQueryKey(prescriptionId: string) {
   return isLikelyConvexDocumentId(prescriptionId)
     ? prescriptionQueries.detail(prescriptionId).queryKey
@@ -335,6 +354,21 @@ function getPrescriptionFromCache(
   }
 
   return null;
+}
+
+function removePrescriptionFromCache(
+  queryClient: QueryClient,
+  prescriptionId: string,
+  rollbacks?: OptimisticCacheRollback[]
+): void {
+  const detailQueryKey = getPrescriptionDetailQueryKey(prescriptionId);
+  if (detailQueryKey) {
+    setQueryDataWithOptionalOptimisticRollback<
+      PrescriptionResponse | undefined
+    >(queryClient, detailQueryKey, () => undefined, rollbacks);
+  }
+
+  removePrescriptionLists(queryClient, prescriptionId, rollbacks);
 }
 
 function applyPrescriptionUpdate(
@@ -438,4 +472,23 @@ export function keepOptimisticPrescriptionUpdate(
 ): void {
   // The mutation returns only an id, so the optimistic read model stays in cache
   // until prescription queries are invalidated and reconciled from Convex.
+}
+
+export function applyOptimisticPrescriptionDelete(
+  queryClient: QueryClient,
+  prescriptionId: string
+): OptimisticPrescriptionDeleteSnapshot {
+  const rollbacks: OptimisticCacheRollback[] = [];
+  removePrescriptionFromCache(queryClient, prescriptionId, rollbacks);
+
+  return {
+    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
+  };
+}
+
+export function keepOptimisticPrescriptionDelete(
+  queryClient: QueryClient,
+  data: DeletePrescriptionResponse
+): void {
+  removePrescriptionFromCache(queryClient, data.prescriptionId);
 }

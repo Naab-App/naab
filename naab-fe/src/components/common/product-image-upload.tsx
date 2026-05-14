@@ -17,6 +17,12 @@ interface ProductImageUploadProps {
   className?: string;
 }
 
+interface RetainedPreview {
+  previewUrl: string;
+  confirmedImageUrl: string | null;
+  acceptNextImageUrlChange: boolean;
+}
+
 export function ProductImageUpload(props: ProductImageUploadProps) {
   const { t } = useTranslation();
   const touchScreen = useTouchScreen();
@@ -26,6 +32,7 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
   const [isLocallyProcessing, setIsLocallyProcessing] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const previousImageUrlRef = useRef(props.imageUrl);
+  const retainedPreviewRef = useRef<RetainedPreview | null>(null);
 
   const isUploading = props.isUploading ?? false;
   const isUploadDisabled = props.disabled || isUploading || isLocallyProcessing;
@@ -34,13 +41,42 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
   const isUploadInProgress = isLocallyProcessing || isUploading;
 
   useEffect(() => {
-    if (previousImageUrlRef.current !== props.imageUrl) {
-      previousImageUrlRef.current = props.imageUrl;
-      if (previewUrl) {
-        setPreviewUrl(null);
+    const nextImageUrl = props.imageUrl ?? null;
+    if (previousImageUrlRef.current !== nextImageUrl) {
+      previousImageUrlRef.current = nextImageUrl;
+
+      if (!previewUrl || isLocallyProcessing) {
+        return;
       }
+
+      const retainedPreview = retainedPreviewRef.current;
+      if (retainedPreview?.previewUrl === previewUrl) {
+        if (retainedPreview.confirmedImageUrl === nextImageUrl) {
+          if (retainedPreview.acceptNextImageUrlChange) {
+            retainedPreviewRef.current = {
+              ...retainedPreview,
+              acceptNextImageUrlChange: false
+            };
+          }
+
+          return;
+        }
+
+        if (retainedPreview.acceptNextImageUrlChange) {
+          retainedPreviewRef.current = {
+            ...retainedPreview,
+            confirmedImageUrl: nextImageUrl,
+            acceptNextImageUrlChange: false
+          };
+
+          return;
+        }
+      }
+
+      retainedPreviewRef.current = null;
+      setPreviewUrl(null);
     }
-  }, [props.imageUrl, previewUrl]);
+  }, [isLocallyProcessing, props.imageUrl, previewUrl]);
 
   useEffect(() => {
     return () => {
@@ -70,7 +106,9 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
     async (file: File) => {
       if (!file.type.startsWith('image/')) return;
 
+      const imageUrlBeforeUpload = previousImageUrlRef.current ?? null;
       const nextPreviewUrl = URL.createObjectURL(file);
+      retainedPreviewRef.current = null;
       setPreviewUrl(nextPreviewUrl);
       setIsLocallyProcessing(true);
 
@@ -80,11 +118,19 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
 
       try {
         await props.onUpload(file, nextPreviewUrl);
+        const didImageUrlChangeDuringUpload =
+          (previousImageUrlRef.current ?? null) !== imageUrlBeforeUpload;
+        retainedPreviewRef.current = {
+          previewUrl: nextPreviewUrl,
+          confirmedImageUrl: previousImageUrlRef.current ?? null,
+          acceptNextImageUrlChange: !didImageUrlChangeDuringUpload
+        };
         toast.success(t('fileUpload.imageUploaded'), {
           id: toastId,
           duration: 4000
         });
       } catch {
+        retainedPreviewRef.current = null;
         setPreviewUrl(null);
         toast.error(t('fileUpload.imageUploadFailed'), {
           id: toastId,
@@ -153,6 +199,7 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
       if (previewUrl?.startsWith('blob:')) {
         URL.revokeObjectURL(previewUrl);
       }
+      retainedPreviewRef.current = null;
       setPreviewUrl(null);
       props.onDelete?.();
     },

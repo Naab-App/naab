@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import { getFamily } from '@/lib/convex/client-functions';
 import { hooks as familiesHooks } from '@/lib/convex/data/families';
 import type { FamilyListItem } from '@/lib/convex/data/families/types';
+import { applyOptimisticPatientFamilyUpdate } from '@/lib/convex/data/patients/optimistics';
+import type { PatientFamilySummary } from '@/lib/convex/data/patients/types';
 import { handleAppError } from '@/lib/errors';
 import { CheckIcon, UsersFourIcon } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
@@ -196,6 +199,7 @@ const ADD_TO_FAMILY_LIST_LIMIT = 100;
 
 export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -251,9 +255,18 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       currentFamilyId && currentFamilyId !== selectedFamilyId
         ? currentFamilyId
         : null;
+    let rollbackPatientFamilyUpdate: (() => void) | null = null;
 
     try {
       setIsSaving(true);
+      rollbackPatientFamilyUpdate = applyOptimisticPatientFamilyUpdate(
+        queryClient,
+        props.patientId,
+        {
+          id: selectedFamilyId,
+          name: selectedFamily.name
+        } as PatientFamilySummary
+      );
 
       const [currentFamilyDetail, familyDetail] = await Promise.all([
         previousFamilyId ? getFamily(previousFamilyId) : Promise.resolve(null),
@@ -319,6 +332,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       setSearch('');
       setSelectedId(null);
     } catch (error) {
+      rollbackPatientFamilyUpdate?.();
       handleAppError(error);
     } finally {
       setIsSaving(false);

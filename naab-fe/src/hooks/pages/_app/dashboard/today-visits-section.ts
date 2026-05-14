@@ -9,6 +9,7 @@ import type {
   InvoiceListItem,
   InvoiceStatus
 } from '@/lib/convex/data/invoices';
+import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import type {
   VisitListResponse,
   VisitResponse,
@@ -363,6 +364,7 @@ export function useTodayVisitsSection() {
   const handlePayInvoice = useCallback(
     async (visit: TodayVisit) => {
       if (!visit.invoiceId) return;
+      if (isOptimisticInvoiceId(visit.invoiceId)) return;
       if (visit.invoiceStatus === 'paid') {
         return;
       }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
+import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import type { TreatmentPlanListItem } from '@/lib/convex/data/treatment-plans';
 import { hooks as treatmentPlansHooks } from '@/lib/convex/data/treatment-plans';
 import { isOptimisticTreatmentPlanId } from '@/lib/convex/data/treatment-plans/optimistics';
@@ -698,6 +699,9 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       if (invoice.status === 'paid') {
         return;
       }
+      if (isOptimisticInvoiceId(invoice.id)) {
+        return;
+      }
 
       flushSync(() => {
         openDialog('payment', {
@@ -1257,7 +1261,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   );
   const canPayInvoiceForTreatmentPlan = useCallback(
     (item: Extract<SidebarListItem, { type: 'treatment-plan' }>): boolean =>
-      item.canViewInvoice,
+      item.canViewInvoice && !isOptimisticInvoiceId(item.invoiceId),
     []
   );
 

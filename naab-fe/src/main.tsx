@@ -39,6 +39,17 @@ import {
   registerAssetPreloadRecovery
 } from '@/utils/core/asset-reload-recovery';
 
+type IdleCapableWindow = Window &
+  typeof globalThis & {
+    requestIdleCallback?: (
+      callback: () => void,
+      options?: { timeout?: number }
+    ) => number;
+  };
+
+const STARTUP_IDLE_TASK_TIMEOUT_MS = 10_000;
+const STARTUP_IDLE_TASK_FALLBACK_DELAY_MS = 2_500;
+
 function AppStartupPending() {
   return createElement(
     'main',
@@ -54,7 +65,8 @@ const router = createRouter({
   context: { queryClient },
   scrollRestoration: true,
   defaultStructuralSharing: true,
-  defaultPreload: false,
+  defaultPreload: 'intent',
+  defaultPreloadDelay: 75,
   defaultStaleTime: 1000 * 60 * 5,
   defaultPendingMs: 300,
   defaultPendingMinMs: 0,
@@ -138,9 +150,33 @@ function registerServiceWorker() {
   }
 }
 
+function scheduleStartupIdleTask(task: () => void): void {
+  const runOnIdle = () => {
+    const idleWindow = window as IdleCapableWindow;
+
+    if (typeof idleWindow.requestIdleCallback === 'function') {
+      idleWindow.requestIdleCallback(task, {
+        timeout: STARTUP_IDLE_TASK_TIMEOUT_MS
+      });
+
+      return;
+    }
+
+    window.setTimeout(task, STARTUP_IDLE_TASK_FALLBACK_DELAY_MS);
+  };
+
+  if (document.readyState === 'complete') {
+    runOnIdle();
+
+    return;
+  }
+
+  window.addEventListener('load', runOnIdle, { once: true });
+}
+
 function startNonCriticalStartupTasks() {
   startAppVersionUpdateChecks();
-  registerServiceWorker();
+  scheduleStartupIdleTask(registerServiceWorker);
 }
 
 function mountApp() {
