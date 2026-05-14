@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLoaderData } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { PatientDetailDialogs } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/patient-detail-dialogs';
@@ -15,6 +16,7 @@ import { useStandaloneTreatmentDialog } from '@/hooks/pages/_app/patient-detail/
 import { useTabPatientInformationPage } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
 import { useTabTeethDiagram } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import { useTabVisitHistory } from '@/hooks/pages/_app/patient-detail/tab-visit-history';
+import { prefetchEquipmentStockPickerQueries } from '@/hooks/pages/_app/stock/equipment-stock-picker-prefetch';
 
 export function PatientDetailPage() {
   const patientData = useLoaderData({ from: '/_app/patients_/$patientId' });
@@ -39,10 +41,47 @@ export function PatientDetailPage() {
     ...patientPrescriptionsPage
   });
   const standaloneTreatmentDialog = useStandaloneTreatmentDialog();
+  const queryClient = useQueryClient();
   const [stockItemsDialogOpen, setStockItemsDialogOpen] = useState(false);
+  const resolveEquipmentStockDialogBranchId = useCallback(() => {
+    const diagram = tabTeethDiagram.diagram;
+
+    return (
+      diagram.selectedVisit?.branchId ?? diagram.branchOptions[0]?.id ?? ''
+    );
+  }, [tabTeethDiagram.diagram]);
+  const prefetchEquipmentStockForDialog = useCallback(() => {
+    prefetchEquipmentStockPickerQueries(
+      queryClient,
+      resolveEquipmentStockDialogBranchId()
+    );
+  }, [queryClient, resolveEquipmentStockDialogBranchId]);
   const openStockItemsDialog = useCallback(() => {
+    prefetchEquipmentStockForDialog();
     setStockItemsDialogOpen(true);
-  }, []);
+  }, [prefetchEquipmentStockForDialog]);
+  const teethDiagramEquipmentBranchIds = useMemo(() => {
+    const diagram = tabTeethDiagram.diagram;
+    const fromVisits = diagram.visits
+      .map((visit) => visit.branchId)
+      .filter((id): id is string => typeof id === 'string' && id.length > 0);
+    const fallback = diagram.branchOptions[0]?.id;
+    const merged = new Set(fromVisits);
+    if (fallback) {
+      merged.add(fallback);
+    }
+
+    return Array.from(merged).sort();
+  }, [tabTeethDiagram.diagram]);
+  useEffect(() => {
+    if (patientDetail.activeTab !== 'teeth-diagram') {
+      return;
+    }
+
+    for (const branchId of teethDiagramEquipmentBranchIds) {
+      prefetchEquipmentStockPickerQueries(queryClient, branchId);
+    }
+  }, [patientDetail.activeTab, queryClient, teethDiagramEquipmentBranchIds]);
   const isPatientInformationTab =
     patientDetail.activeTab === 'patient-information';
 
@@ -85,6 +124,7 @@ export function PatientDetailPage() {
           prescriptionsTable={prescriptionsTable}
           standaloneTreatmentDialog={standaloneTreatmentDialog}
           onOpenStockDialog={openStockItemsDialog}
+          onPrefetchEquipmentStockDialog={prefetchEquipmentStockForDialog}
         />
       </div>
       <PatientDetailDialogs

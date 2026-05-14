@@ -70,6 +70,16 @@ export function ProductPicker(props: ProductPickerProps) {
           variant="primary"
           size="sm"
           disabled={!restockDialog.selectedBranchId}
+          onPointerEnter={() => {
+            if (restockDialog.selectedBranchId) {
+              restockDialog.prefetchProductPicker();
+            }
+          }}
+          onFocus={() => {
+            if (restockDialog.selectedBranchId) {
+              restockDialog.prefetchProductPicker();
+            }
+          }}
         >
           {t('stock.restockDialog.addProduct')}
         </Button>

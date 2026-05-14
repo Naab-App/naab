@@ -28,6 +28,7 @@ import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { type AdminUser, useAdminUsers } from '@/hooks/pages/_admin/users';
 import { useCreateAdminUserDialog } from '@/hooks/pages/_admin/users/create-admin-user-dialog';
+import { getAdminUsersReferenceTimestampMs } from '@/utils/common/admin-users-reference-timestamp';
 import { writePersistedActiveOrganizationId } from '@/utils/core/active-organization-storage';
 
 const DEFAULT_TAB_FILTER: AdminUsersTabFilter = 'all';
@@ -59,7 +60,10 @@ export function useAdminUsersPage() {
   const navigate = useNavigate();
   const { tab, filters } = useSearch({ from: '/_admin/users' });
   const filterFields = useMemo(() => getAdminUsersFilterFields(t), [t]);
-  const [referenceTimestamp] = useState(() => Date.now());
+  const referenceTimestamp = useMemo(
+    () => getAdminUsersReferenceTimestampMs(),
+    []
+  );
   const extraParams = useMemo<Partial<GetAdminUsersQueryParams>>(
     () => ({ referenceTimestamp }),
     [referenceTimestamp]

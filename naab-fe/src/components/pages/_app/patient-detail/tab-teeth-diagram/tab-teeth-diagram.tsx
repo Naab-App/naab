@@ -17,6 +17,7 @@ interface TabTeethDiagramProps {
   tabTeethDiagram: TabTeethDiagramHook;
   standaloneTreatmentDialog: StandaloneTreatmentDialogHook;
   onOpenStockDialog: () => void;
+  onPrefetchEquipmentStockDialog?: () => void;
 }
 
 interface TreatmentDragOverlayLayerProps {
@@ -85,6 +86,9 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
                   tabTeethDiagram.handleUpdateStockItemQuantity
                 }
                 onOpenStockDialog={props.onOpenStockDialog}
+                onPrefetchEquipmentStockDialog={
+                  props.onPrefetchEquipmentStockDialog
+                }
                 standaloneTreatmentDialog={props.standaloneTreatmentDialog}
               >
                 <CenterPanel

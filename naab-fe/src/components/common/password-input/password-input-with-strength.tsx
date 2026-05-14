@@ -97,6 +97,7 @@ export const PasswordInputWithStrength = forwardRef<
         ref={setInputRef}
         value={value}
         aria-describedby={ariaDescribedBy || undefined}
+        data-invalid={dataInvalidProp}
       />
       <ul
         id={listId}

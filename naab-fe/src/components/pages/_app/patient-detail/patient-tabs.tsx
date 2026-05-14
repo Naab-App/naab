@@ -28,6 +28,7 @@ interface PatientTabsProps {
   prescriptionsTable: PrescriptionsTableHook;
   standaloneTreatmentDialog: StandaloneTreatmentDialogHook;
   onOpenStockDialog: () => void;
+  onPrefetchEquipmentStockDialog?: () => void;
 }
 
 function PatientTabsComponent(props: PatientTabsProps) {
@@ -92,6 +93,7 @@ function PatientTabsComponent(props: PatientTabsProps) {
         tabTeethDiagram={props.tabTeethDiagram}
         standaloneTreatmentDialog={props.standaloneTreatmentDialog}
         onOpenStockDialog={props.onOpenStockDialog}
+        onPrefetchEquipmentStockDialog={props.onPrefetchEquipmentStockDialog}
       />
     ) : (
       patientInformationTab
@@ -157,7 +159,9 @@ function arePatientTabsPropsEqual(
       return (
         prev.tabTeethDiagram === next.tabTeethDiagram &&
         prev.standaloneTreatmentDialog === next.standaloneTreatmentDialog &&
-        prev.onOpenStockDialog === next.onOpenStockDialog
+        prev.onOpenStockDialog === next.onOpenStockDialog &&
+        prev.onPrefetchEquipmentStockDialog ===
+          next.onPrefetchEquipmentStockDialog
       );
     case 'visit-history':
       return (

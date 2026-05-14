@@ -2,6 +2,7 @@ import { Outlet } from '@tanstack/react-router';
 import shadowShaderSrc from '@/assets/pages/_auth/shadow-shader.webp';
 import { QuickActions } from '@/components/common/quick-actions';
 import { GuestQuickActions } from '@/components/pages/_auth/guest-quick-actions';
+import { useAuthShaderBackground } from '@/hooks/pages/_auth/auth-shader-background';
 import { cn } from '@/utils/common/cn';
 
 interface AuthLayoutShellProps {
@@ -12,6 +13,7 @@ interface AuthLayoutShellProps {
 }
 
 function AuthShaderBackground() {
+  const authShaderBackground = useAuthShaderBackground(shadowShaderSrc);
   const backgroundStyle = {
     backgroundImage: `url("${shadowShaderSrc}")`
   };
@@ -20,9 +22,9 @@ function AuthShaderBackground() {
 
   return (
     <div
-      aria-hidden="true"
       className={cn(
-        'absolute inset-0 z-0 pointer-events-none opacity-100 transition-opacity duration-1000 ease-out'
+        'absolute inset-0 z-0 pointer-events-none transition-opacity duration-1000 ease-out',
+        authShaderBackground.isLoaded ? 'opacity-100' : 'opacity-0'
       )}
     >
       <div className={shaderLayerClassName} style={backgroundStyle} />

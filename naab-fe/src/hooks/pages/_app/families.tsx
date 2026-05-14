@@ -29,6 +29,7 @@ import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
+import { useFamilyDetailPreload } from '@/hooks/pages/_app/families/family-detail-preload';
 
 export interface FamilyRow {
   id: string;
@@ -79,6 +80,7 @@ export function useFamilies(props: FamiliesPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const permissions = usePermissions();
+  const familyDetailPreload = useFamilyDetailPreload();
   const createFamilyMutation = familiesHooks.useCreateFamily();
   const updateFamilyMutation = familiesHooks.useUpdateFamily();
   const deleteFamilyMutation = familiesHooks.useDeleteFamily();
@@ -386,6 +388,17 @@ export function useFamilies(props: FamiliesPropsHook) {
     [canReadFamilies, navigate]
   );
 
+  const handleRowHover = useCallback(
+    (family: FamilyRow) => {
+      if (!canReadFamilies) {
+        return;
+      }
+
+      familyDetailPreload(family.id);
+    },
+    [canReadFamilies, familyDetailPreload]
+  );
+
   const familyDialogState: FamilyDialogState = {
     isOpen: isDialogOpen,
     isEditMode: selectedFamily !== null,
@@ -420,7 +433,7 @@ export function useFamilies(props: FamiliesPropsHook) {
     tabFilter: props.tabFilter,
     handleTabFilterChange: props.onTabFilterChange,
     handleRowClick,
-    handleRowHover: undefined,
+    handleRowHover,
     canReadFamilies,
     familyDialog: familyDialogState,
     deleteDialog: deleteDialogState

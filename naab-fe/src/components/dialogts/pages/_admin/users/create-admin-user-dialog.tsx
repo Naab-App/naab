@@ -28,7 +28,6 @@ export function CreateAdminUserDialog(props: CreateAdminUserDialogProps) {
       open={props.dialog.isOpen}
       onOpenChange={props.dialog.handleOpenChange}
       title={t('adminUsers.createUserDialog.title')}
-      subtitle={t('adminUsers.createUserDialog.subtitle')}
       icon={UserPlusIcon}
       isLoading={props.dialog.isProcessing}
       cancelLabel={t('common.cancel')}
@@ -123,7 +122,6 @@ export function CreateAdminUserDialog(props: CreateAdminUserDialogProps) {
                     {...field}
                   />
                 </FormControl>
-                <FormMessage />
               </FormItem>
             )}
           />

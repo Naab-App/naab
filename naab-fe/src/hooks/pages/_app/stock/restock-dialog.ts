@@ -5,11 +5,16 @@ import {
   type StockItemListItem,
   hooks as stockHooks
 } from '@/lib/convex/data/stock';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDefaultBranchId } from '@/hooks/common/default-branch';
 import { usePermissions } from '@/hooks/common/permissions';
+import {
+  prefetchRestockDialogWarmQueries,
+  prefetchStockProductPickerConvexQueries
+} from '@/hooks/pages/_app/stock/equipment-stock-picker-prefetch';
 import { canUseStockRestockAction } from '@/hooks/pages/_app/stock/stock-form-permissions';
 import { ALL_BRANCH_STOCK_SCOPE_VALUE } from '@/stores/stock-branch-scope';
 
@@ -31,6 +36,7 @@ export type RestockDialogHook = ReturnType<typeof useRestockDialog>;
 
 export function useRestockDialog() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const permissions = usePermissions();
   const [isOpen, setIsOpen] = React.useState(false);
   const [selectedBranchId, setSelectedBranchId] = React.useState<string>('');
@@ -73,13 +79,14 @@ export function useRestockDialog() {
       return;
     }
 
+    prefetchRestockDialogWarmQueries(queryClient, defaultBranchId ?? '');
     setSelectedBranchId(defaultBranchId ?? '');
     setItems(new Map());
     setNotes('');
     setRecordExpense(true);
     setHasAttemptedSubmit(false);
     setIsOpen(true);
-  }, [canRefillStock, defaultBranchId, t]);
+  }, [canRefillStock, defaultBranchId, queryClient, t]);
 
   const handleOpenWithItem = React.useCallback(
     (item: MinimalStockItem, branchId?: string) => {
@@ -89,6 +96,10 @@ export function useRestockDialog() {
         return;
       }
 
+      prefetchRestockDialogWarmQueries(
+        queryClient,
+        branchId ?? defaultBranchId ?? ''
+      );
       setSelectedBranchId(branchId ?? defaultBranchId ?? '');
       setNotes('');
       setRecordExpense(true);
@@ -108,7 +119,7 @@ export function useRestockDialog() {
       );
       setIsOpen(true);
     },
-    [canRefillStock, defaultBranchId, t]
+    [canRefillStock, defaultBranchId, queryClient, t]
   );
 
   React.useEffect(() => {
@@ -125,8 +136,13 @@ export function useRestockDialog() {
       return;
     }
 
+    prefetchStockProductPickerConvexQueries(
+      queryClient,
+      defaultBranchId,
+      false
+    );
     setSelectedBranchId(defaultBranchId);
-  }, [defaultBranchId, isOpen, selectedBranchId]);
+  }, [defaultBranchId, isOpen, queryClient, selectedBranchId]);
 
   const handleClose = React.useCallback(() => {
     setIsOpen(false);
@@ -177,10 +193,22 @@ export function useRestockDialog() {
     []
   );
 
-  const handleSelectBranch = React.useCallback((branchId: string) => {
-    setSelectedBranchId(branchId);
-    setHasAttemptedSubmit(false);
-  }, []);
+  const handleSelectBranch = React.useCallback(
+    (branchId: string) => {
+      prefetchStockProductPickerConvexQueries(queryClient, branchId, false);
+      setSelectedBranchId(branchId);
+      setHasAttemptedSubmit(false);
+    },
+    [queryClient]
+  );
+
+  const prefetchProductPicker = React.useCallback(() => {
+    prefetchStockProductPickerConvexQueries(
+      queryClient,
+      selectedBranchId,
+      false
+    );
+  }, [queryClient, selectedBranchId]);
 
   const handleSubmit = React.useCallback(() => {
     setHasAttemptedSubmit(true);
@@ -280,6 +308,7 @@ export function useRestockDialog() {
     handleOpen,
     handleOpenWithItem,
     handleClose,
+    prefetchProductPicker,
     handleSelectBranch,
     addItem,
     removeItem,

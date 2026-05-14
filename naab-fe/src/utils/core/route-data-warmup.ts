@@ -1,8 +1,11 @@
 import { queryClient } from '@/lib/convex/client';
+import { queries as adminUsersQueries } from '@/lib/convex/data/admin-users/queries';
+import type { GetAdminUsersQueryParams } from '@/lib/convex/data/admin-users/types';
 import type { GetAllergiesQueryParams } from '@/lib/convex/data/allergies';
 import { queries as allergyQueries } from '@/lib/convex/data/allergies/queries';
 import type { GetBranchesQueryParams } from '@/lib/convex/data/branches';
 import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
+import type { BranchListResponse } from '@/lib/convex/data/branches/types';
 import type { GetClinicFinancialExpensesQueryParams } from '@/lib/convex/data/clinic';
 import { queries as clinicOverviewQueries } from '@/lib/convex/data/clinic/queries';
 import type { ActiveClinicResponse } from '@/lib/convex/data/clinics';
@@ -38,9 +41,15 @@ import type { GetTreatmentsQueryParams } from '@/lib/convex/data/treatments';
 import { queries as treatmentQueries } from '@/lib/convex/data/treatments/queries';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
 import { isRefreshableConvexQueryKey } from '@/lib/convex/query-keys';
+import { ADMIN_USERS_TAB_VALUES } from '@/schemas/routes/_admin/users';
 import type { FetchQueryOptions, QueryKey } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
-import { ALL_BRANCH_STOCK_SCOPE_VALUE } from '@/stores/stock-branch-scope';
+import { getSingleBranchModeBranch } from '@/hooks/common/default-branch';
+import {
+  ALL_BRANCH_STOCK_SCOPE_VALUE,
+  useStockBranchScopeStore
+} from '@/stores/stock-branch-scope';
+import { getAdminUsersReferenceTimestampMs } from '@/utils/common/admin-users-reference-timestamp';
 import {
   combineSerializedBackendFilters,
   serializeBackendRuleFilter,
@@ -53,7 +62,7 @@ import {
   type PatientActivityFilter,
   getPatientActivityReferenceTimestampMs
 } from '@/utils/common/patient-activity-filter';
-import { isAppRouteMatch } from '@/utils/core/route-match';
+import { isDataWarmupShellRouterActive } from '@/utils/core/route-match';
 
 type SearchRecord = Record<string, unknown>;
 type WarmupQueryOptions = FetchQueryOptions<unknown, Error, unknown, QueryKey>;
@@ -79,7 +88,8 @@ export type StaticRouteDataWarmupPath =
   | '/stock'
   | '/stock/new'
   | '/treasury'
-  | '/treatments';
+  | '/treatments'
+  | '/users';
 
 interface RouteDataWarmupContext {
   path: StaticRouteDataWarmupPath;
@@ -136,12 +146,19 @@ const STATIC_ROUTE_DATA_WARMUP_PATHS = [
   '/medicines',
   '/allergies',
   '/settings',
+  '/users',
   '/profile'
 ] as const satisfies readonly StaticRouteDataWarmupPath[];
 
 const STATIC_ROUTE_DATA_WARMUP_PATH_SET = new Set<string>(
   STATIC_ROUTE_DATA_WARMUP_PATHS
 );
+
+export interface RouteDataWarmupStartOptions {
+  includeSuperAdminWarmupRoutes?: boolean;
+}
+
+let routeDataWarmupStartOptions: RouteDataWarmupStartOptions = {};
 
 let activeRouteDataWarmupKey: string | null = null;
 let activeRouteDataWarmupRunId = 0;
@@ -158,6 +175,7 @@ export function resetRouteDataWarmup(): void {
   activeRouteDataWarmupRunId += 1;
   activeRouteDataWarmupKey = null;
   startedRouteDataWarmupKey = null;
+  routeDataWarmupStartOptions = {};
 }
 
 function asWarmupQueryOptions(options: unknown): WarmupQueryOptions {
@@ -322,6 +340,73 @@ function buildStockListParams(search: SearchRecord): GetStockItemsQueryParams {
   return withFilter(params, getSerializedFilterFromSearch(search));
 }
 
+function resolveDefaultStockBranchScope(
+  branches: ReadonlyArray<{ id: string; isMain?: boolean | null }>,
+  clinicId: string
+): string {
+  const single = getSingleBranchModeBranch(branches);
+  if (single) {
+    return single.id;
+  }
+  const preference =
+    (clinicId
+      ? useStockBranchScopeStore.getState().scopesByClinicId[clinicId]
+      : undefined) ?? ALL_BRANCH_STOCK_SCOPE_VALUE;
+  if (
+    preference !== ALL_BRANCH_STOCK_SCOPE_VALUE &&
+    branches.some((branch) => branch.id === preference)
+  ) {
+    return preference;
+  }
+
+  return ALL_BRANCH_STOCK_SCOPE_VALUE;
+}
+
+function buildStockWarmupSearch(
+  branches: ReadonlyArray<{ id: string; isMain?: boolean | null }>,
+  clinicId: string,
+  urlSearch: SearchRecord
+): SearchRecord {
+  if (pickString(urlSearch.branchId)) {
+    return urlSearch;
+  }
+  if (!clinicId || branches.length === 0) {
+    return urlSearch;
+  }
+  const scope = resolveDefaultStockBranchScope(branches, clinicId);
+  if (scope === ALL_BRANCH_STOCK_SCOPE_VALUE) {
+    return urlSearch;
+  }
+
+  return { ...urlSearch, branchId: scope };
+}
+
+async function getStockRouteDataWarmupQueries(
+  context: RouteDataWarmupContext
+): Promise<WarmupQueryOptions[]> {
+  const branchOptions = asWarmupQueryOptions(
+    branchQueries.list({ isActive: true })
+  );
+  await fetchWarmupQuery(branchOptions);
+
+  const branches =
+    queryClient.getQueryData<BranchListResponse>(branchOptions.queryKey)
+      ?.data ?? [];
+
+  const clinicId = (await getActiveClinicIdForWarmup()) ?? '';
+  const warmupSearch = buildStockWarmupSearch(
+    branches,
+    clinicId,
+    context.search
+  );
+
+  return [
+    asWarmupQueryOptions(branchQueries.list({ isActive: true })),
+    asWarmupQueryOptions(stockQueries.list(buildStockListParams(warmupSearch))),
+    asWarmupQueryOptions(stockQueries.list({ limit: 1 }))
+  ];
+}
+
 function buildInvoiceListParams(search: SearchRecord): GetInvoicesQueryParams {
   const tab = pickEnum(
     search.tab,
@@ -358,6 +443,25 @@ function buildStaffListParams(
   if (tab !== 'all') {
     params.role = tab;
   }
+
+  return withFilter(params, getSerializedFilterFromSearch(search));
+}
+
+function buildAdminUsersListParams(
+  search: SearchRecord,
+  referenceTimestamp: number
+): GetAdminUsersQueryParams {
+  const tab = pickEnum(search.tab, ADMIN_USERS_TAB_VALUES, 'all');
+  const tabParams =
+    tab === 'old'
+      ? { ageGroup: 'old' as const, includeArchived: true }
+      : tab === 'new'
+        ? { ageGroup: 'new' as const, includeArchived: true }
+        : { includeArchived: true };
+  const params: GetAdminUsersQueryParams = {
+    ...tabParams,
+    referenceTimestamp
+  };
 
   return withFilter(params, getSerializedFilterFromSearch(search));
 }
@@ -670,11 +774,7 @@ const ROUTE_DATA_WARMUP_ENTRIES: RouteDataWarmupEntry[] = [
   },
   {
     path: '/stock',
-    getQueries: ({ search }) => [
-      asWarmupQueryOptions(branchQueries.list({ isActive: true })),
-      asWarmupQueryOptions(stockQueries.list(buildStockListParams(search))),
-      asWarmupQueryOptions(stockQueries.list({ limit: 1 }))
-    ]
+    getQueries: getStockRouteDataWarmupQueries
   },
   {
     path: '/stock/new',
@@ -756,6 +856,27 @@ const ROUTE_DATA_WARMUP_ENTRIES: RouteDataWarmupEntry[] = [
     getQueries: getSettingsQueries
   },
   {
+    path: '/users',
+    getQueries: ({ search }) => {
+      const referenceTimestamp = getAdminUsersReferenceTimestampMs();
+
+      return [
+        asWarmupQueryOptions(
+          adminUsersQueries.list(
+            buildAdminUsersListParams(search, referenceTimestamp)
+          )
+        ),
+        asWarmupQueryOptions(
+          adminUsersQueries.list({
+            includeArchived: true,
+            referenceTimestamp,
+            limit: 1
+          })
+        )
+      ];
+    }
+  },
+  {
     path: '/profile',
     getQueries: () => []
   }
@@ -795,12 +916,16 @@ export function buildRouteDataWarmupQueue(
     ? getCurrentStaticRouteDataWarmupPath(currentPath)
     : undefined;
   const queue: StaticRouteDataWarmupPath[] = [];
+  const warmupPaths =
+    routeDataWarmupStartOptions.includeSuperAdminWarmupRoutes === true
+      ? STATIC_ROUTE_DATA_WARMUP_PATHS
+      : STATIC_ROUTE_DATA_WARMUP_PATHS.filter((path) => path !== '/users');
 
   if (currentStaticPath) {
     queue.push(currentStaticPath);
   }
 
-  for (const path of STATIC_ROUTE_DATA_WARMUP_PATHS) {
+  for (const path of warmupPaths) {
     if (path !== currentStaticPath) {
       queue.push(path);
     }
@@ -853,10 +978,6 @@ function isBrowserOnline(): boolean {
   return typeof navigator === 'undefined' ? true : navigator.onLine;
 }
 
-function isAppRouteActive(router: AnyRouter): boolean {
-  return router.state.matches.some((match) => isAppRouteMatch(match.routeId));
-}
-
 function getCurrentSearch(router: AnyRouter): SearchRecord {
   return router.state.location.search as SearchRecord;
 }
@@ -897,7 +1018,7 @@ function shouldPauseRouteDataWarmup(router: AnyRouter): boolean {
   return (
     !isVisibleDocument() ||
     !isBrowserOnline() ||
-    !isAppRouteActive(router) ||
+    !isDataWarmupShellRouterActive(router) ||
     router.state.status !== 'idle' ||
     router.state.isLoading
   );
@@ -947,12 +1068,16 @@ function getNextRouteDataWarmupPath(
 
 export function startRouteDataWarmup(
   router: AnyRouter,
-  warmupKey: string
+  warmupKey: string,
+  options?: RouteDataWarmupStartOptions
 ): void {
-  if (
-    typeof window === 'undefined' ||
-    startedRouteDataWarmupKey === warmupKey
-  ) {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  routeDataWarmupStartOptions = options ?? {};
+
+  if (startedRouteDataWarmupKey === warmupKey) {
     return;
   }
 

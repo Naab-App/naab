@@ -82,13 +82,17 @@ function RouteComponent() {
       return;
     }
 
-    startRouteDataWarmup(router, routeDataWarmupKey);
+    startRouteDataWarmup(router, routeDataWarmupKey, {
+      includeSuperAdminWarmupRoutes:
+        session.data != null && session.data.user.isSuperAdmin === true
+    });
   }, [
     isLoggingOut,
     isProtectedAppPathname,
     routeDataWarmupKey,
     routePermissionRedirect.isDenied,
-    router
+    router,
+    session.data?.user.isSuperAdmin
   ]);
 
   if (

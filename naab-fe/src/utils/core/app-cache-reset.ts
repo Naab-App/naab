@@ -1,5 +1,5 @@
 import { clearPersistedQueryCache } from '@/lib/convex/query-persistence';
-import { getRouterInstance } from '@/lib/routing/router';
+import { clearFrontendCachesForAppReload } from '@/utils/core/clear-frontend-caches-for-reload';
 import { reloadAppToLatestVersion } from '@/utils/core/app-version';
 
 export function isAppCacheResetEnabled(): boolean {
@@ -16,37 +16,12 @@ async function ignoreCacheResetError(
   }
 }
 
-async function clearRouterCache(): Promise<void> {
-  const router = getRouterInstance();
-
-  if (!router) {
-    return;
-  }
-
-  router.clearCache();
-  await router.invalidate({
-    sync: true,
-    forcePending: true
-  });
-}
-
-async function clearBrowserCacheStorage(): Promise<void> {
-  if (typeof window === 'undefined' || typeof caches === 'undefined') {
-    return;
-  }
-
-  await Promise.allSettled(
-    (await caches.keys()).map((cacheKey) => caches.delete(cacheKey))
-  );
-}
-
 export async function resetAppCacheAndReload(): Promise<void> {
   if (typeof window === 'undefined' || !isAppCacheResetEnabled()) {
     return;
   }
 
   await ignoreCacheResetError(clearPersistedQueryCache);
-  await ignoreCacheResetError(clearRouterCache);
-  await ignoreCacheResetError(clearBrowserCacheStorage);
+  await clearFrontendCachesForAppReload();
   await reloadAppToLatestVersion();
 }

@@ -1,4 +1,5 @@
 import { useAppUpdateStore } from '@/stores/app-update';
+import { clearFrontendCachesForAppReload } from '@/utils/core/clear-frontend-caches-for-reload';
 
 interface AppVersionCheckOptions {
   currentVersion?: string;
@@ -228,6 +229,8 @@ export async function reloadAppToLatestVersion(): Promise<void> {
   }
 
   appUpdateStore.setIsReloading(true);
+
+  await clearFrontendCachesForAppReload();
 
   await Promise.race([
     Promise.allSettled([

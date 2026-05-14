@@ -1,6 +1,11 @@
 import { flushSync } from 'react-dom';
 import { api as convexApi } from '@/lib/convex/api';
-import { convexClient, requireConvexClient } from '@/lib/convex/client';
+import {
+  clearStoredConvexAuthTokens,
+  convexClient,
+  refreshConvexClientAuthFromStoredTokens,
+  requireConvexClient
+} from '@/lib/convex/client';
 import { getRegisteredConvexSignOutAction } from '@/lib/convex/data/auth/hooks';
 import { toCurrentUserRequestArgs } from '@/lib/convex/data/auth/queries';
 import type {
@@ -173,6 +178,9 @@ export function clearBetterAuthCookieCache(): void {
 }
 
 async function clearClientAuthState(): Promise<void> {
+  clearStoredConvexAuthTokens();
+  refreshConvexClientAuthFromStoredTokens();
+  clearConvexAuthSession();
   await clearPersistedQueryCache();
   clearPersistedActiveOrganization();
   clearBetterAuthCookieCache();

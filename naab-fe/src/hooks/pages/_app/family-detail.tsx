@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -26,6 +26,7 @@ import {
   WalletIcon
 } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -35,6 +36,7 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
+import { prefetchFamilyAssignMembersDialogQueries } from '@/hooks/pages/_app/families/family-assign-members-dialog-prefetch';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
@@ -151,6 +153,7 @@ export type FamilyDetailHook = ReturnType<typeof useFamilyDetail>;
 export function useFamilyDetail(props: FamilyDetailPropsHook) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const routeParams = useParams({ from: '/_app/families_/$familyId' });
   const tab = useSearch({
     from: '/_app/families_/$familyId',
@@ -186,6 +189,14 @@ export function useFamilyDetail(props: FamilyDetailPropsHook) {
   const canReadPatients =
     permissions.isPermissionsReady &&
     permissions.hasPermission(PERMISSIONS.PATIENTS_READ);
+
+  useEffect(() => {
+    if (!familyId.length || !canManageMembers) {
+      return;
+    }
+
+    prefetchFamilyAssignMembersDialogQueries(queryClient, familyId);
+  }, [canManageMembers, familyId, queryClient]);
 
   const statCards = useMemo<FamilyDetailStatCard[]>(
     () => [
@@ -264,8 +275,16 @@ export function useFamilyDetail(props: FamilyDetailPropsHook) {
 
       return;
     }
+
+    prefetchFamilyAssignMembersDialogQueries(queryClient, familyId);
     setIsAssignMembersDialogOpen(true);
-  }, [canManageMembers, permissions.isPermissionsReady, t]);
+  }, [
+    canManageMembers,
+    familyId,
+    permissions.isPermissionsReady,
+    queryClient,
+    t
+  ]);
 
   const closeAssignMembersDialog = useCallback(() => {
     setIsAssignMembersDialogOpen(false);

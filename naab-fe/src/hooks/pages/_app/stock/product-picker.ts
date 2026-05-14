@@ -5,6 +5,7 @@ import {
 } from '@/lib/convex/data/stock';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
+import { EQUIPMENT_STOCK_PICKER_PAGE_SIZE } from '@/hooks/pages/_app/stock/equipment-stock-picker-prefetch';
 import { ALL_BRANCH_STOCK_SCOPE_VALUE } from '@/stores/stock-branch-scope';
 
 interface ProductPickerPropsHook {
@@ -19,8 +20,6 @@ export type ProductPickerEmptyReason =
   | 'noProducts'
   | 'noVisibleProducts'
   | 'noResults';
-
-const PAGE_SIZE = 250;
 
 export function useProductPicker(props: ProductPickerPropsHook) {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -42,7 +41,7 @@ export function useProductPicker(props: ProductPickerPropsHook) {
   const listParamsWithoutSearch = React.useMemo(
     () => ({
       page: 1,
-      limit: PAGE_SIZE,
+      limit: EQUIPMENT_STOCK_PICKER_PAGE_SIZE,
       branchId: queryBranchId,
       ...(props.excludeOutOfStock ? { excludeOutOfStock: 'true' as const } : {})
     }),

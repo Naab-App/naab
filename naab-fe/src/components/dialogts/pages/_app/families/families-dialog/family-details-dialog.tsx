@@ -40,6 +40,7 @@ import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDebounce } from '@/hooks/common/debounce';
 import { usePermissions } from '@/hooks/common/permissions';
+import { FAMILY_ASSIGN_MEMBERS_PICKER_PAGE_SIZE } from '@/hooks/pages/_app/families/family-assign-members-dialog-prefetch';
 import { cn } from '@/utils/common/cn';
 
 interface FamilyDetailsDialogProps {
@@ -48,7 +49,6 @@ interface FamilyDetailsDialogProps {
   onClose: () => void;
 }
 
-const PICKER_PAGE_SIZE = 100;
 const LOAD_MORE_SCROLL_THRESHOLD_PX = 160;
 const LOAD_MORE_ROW_THRESHOLD = 6;
 
@@ -137,7 +137,7 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
       patientQueries.list(
         {
           page,
-          limit: PICKER_PAGE_SIZE,
+          limit: FAMILY_ASSIGN_MEMBERS_PICKER_PAGE_SIZE,
           search: normalizedPatientSearch,
           excludeFamilyId: props.familyId ?? undefined,
           sortBy: 'fullName',

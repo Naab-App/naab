@@ -48,6 +48,7 @@ interface TeethDiagramWorkspaceProps {
     quantity: number
   ) => void;
   onOpenStockDialog: () => void;
+  onPrefetchEquipmentStockDialog?: () => void;
   standaloneTreatmentDialog: StandaloneTreatmentDialogHook;
   children: ReactNode;
 }
@@ -170,6 +171,7 @@ interface TeethDiagramWorkspaceVisitActionsProps {
   canDeleteVisit: boolean;
   branchId: string;
   onOpenStockDialog: () => void;
+  onPrefetchEquipmentStockDialog?: () => void;
   onRequestDeleteCurrentVisit: () => void;
   attachMedicalEquipmentLabel: string;
   deleteLabel: string;
@@ -194,6 +196,20 @@ function TeethDiagramWorkspaceVisitActions(
           'h-[38px] min-h-[38px] flex-1'
         )}
         disabled={noVisitSelected || !props.branchId}
+        onPointerEnter={() => {
+          if (noVisitSelected || !props.branchId) {
+            return;
+          }
+
+          props.onPrefetchEquipmentStockDialog?.();
+        }}
+        onFocus={() => {
+          if (noVisitSelected || !props.branchId) {
+            return;
+          }
+
+          props.onPrefetchEquipmentStockDialog?.();
+        }}
         onClick={props.onOpenStockDialog}
       >
         <span className="min-w-0 whitespace-nowrap text-start" dir="auto">
@@ -242,6 +258,8 @@ function areVisitActionsPropsEqual(
     previousProps.canDeleteVisit === nextProps.canDeleteVisit &&
     previousProps.branchId === nextProps.branchId &&
     previousProps.onOpenStockDialog === nextProps.onOpenStockDialog &&
+    previousProps.onPrefetchEquipmentStockDialog ===
+      nextProps.onPrefetchEquipmentStockDialog &&
     previousProps.onRequestDeleteCurrentVisit ===
       nextProps.onRequestDeleteCurrentVisit &&
     previousProps.attachMedicalEquipmentLabel ===
@@ -370,6 +388,7 @@ export function TeethDiagramWorkspace(props: TeethDiagramWorkspaceProps) {
         canDeleteVisit={canDeleteVisit}
         branchId={branchId}
         onOpenStockDialog={props.onOpenStockDialog}
+        onPrefetchEquipmentStockDialog={props.onPrefetchEquipmentStockDialog}
         onRequestDeleteCurrentVisit={handleRequestDeleteCurrentVisit}
         attachMedicalEquipmentLabel={attachMedicalEquipmentLabel}
         deleteLabel={deleteLabel}
@@ -382,6 +401,7 @@ export function TeethDiagramWorkspace(props: TeethDiagramWorkspaceProps) {
     deleteLabel,
     handleRequestDeleteCurrentVisit,
     props.onOpenStockDialog,
+    props.onPrefetchEquipmentStockDialog,
     selectedVisit?.id,
     useVisits
   ]);

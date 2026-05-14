@@ -846,7 +846,6 @@
     },
     "createUserDialog": {
       "title": "Create user",
-      "subtitle": "They can sign in right away—their email is marked as verified.",
       "confirm": "Create user",
       "saved": "User created successfully"
     },
