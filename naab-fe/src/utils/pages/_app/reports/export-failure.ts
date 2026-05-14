@@ -1,13 +1,16 @@
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
+import {
+  type ExportFailureReasonJob,
+  getExportFailureReason
+} from '@/utils/pages/_app/reports/export-failure-reason';
 
 const EXPORT_FAILURE_TOAST_ID_PREFIX = 'export-failure-';
 
 const shownExportFailureToastIds = new Set<string>();
 
-interface ExportFailureJob {
+interface ExportFailureJob extends ExportFailureReasonJob {
   id?: string;
-  errorMessage?: string | null;
 }
 
 interface ExportFailureToastOptions {
@@ -17,18 +20,7 @@ interface ExportFailureToastOptions {
   useDefaultLayer?: boolean;
 }
 
-export function getExportFailureReason(
-  exportJob: ExportFailureJob,
-  t: TFunction
-): string {
-  const message = exportJob.errorMessage?.trim();
-
-  if (message) {
-    return message;
-  }
-
-  return t('reports.exportDialog.states.failed.emptyDescription');
-}
+export { getExportFailureReason };
 
 export function showExportFailureToast(
   exportJob: ExportFailureJob,

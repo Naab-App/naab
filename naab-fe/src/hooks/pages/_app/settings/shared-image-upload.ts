@@ -85,14 +85,16 @@ export async function uploadImageAsset<Result>(
     throw new Error(validationMessage);
   }
 
-  const { uploadUrl, storageId } = await options.generateUploadUrl({
-    category: options.category,
-    contentType: options.file.type || 'application/octet-stream'
-  });
+  const { uploadUrl, storageId, uploadHeaders } =
+    await options.generateUploadUrl({
+      category: options.category,
+      contentType: options.file.type || 'application/octet-stream'
+    });
   await uploadFileToS3PresignedUrl(
     uploadUrl,
     options.file,
-    options.file.type || 'application/octet-stream'
+    options.file.type || 'application/octet-stream',
+    uploadHeaders
   );
   const result = await options.saveImage({ storageId });
   const imageUrl = options.getImageUrl(result);

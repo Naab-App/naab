@@ -12,6 +12,8 @@ import {
   buildUserAvatarKey,
 } from "./lib/s3Keys";
 import {
+  IMMUTABLE_PUBLIC_ASSET_CACHE_CONTROL,
+  buildPresignedPutObjectHeaders,
   headObject,
   presignPutObject,
   publicUrlForS3ObjectKey,
@@ -50,6 +52,7 @@ const uploadConfigValidator = v.object({
 const uploadUrlResultValidator = v.object({
   uploadUrl: v.string(),
   storageId: v.string(),
+  uploadHeaders: v.record(v.string(), v.string()),
 });
 
 const storedImageResultValidator = v.object({
@@ -175,12 +178,18 @@ export const generateUploadUrl = action({
       }
     }
 
-    const uploadUrl = await presignPutObject({
+    const uploadOptions = {
       key,
       contentType: args.contentType,
-    });
+      cacheControl: IMMUTABLE_PUBLIC_ASSET_CACHE_CONTROL,
+    };
+    const uploadUrl = await presignPutObject(uploadOptions);
 
-    return { uploadUrl, storageId: key };
+    return {
+      uploadUrl,
+      storageId: key,
+      uploadHeaders: buildPresignedPutObjectHeaders(uploadOptions),
+    };
   },
 });
 

@@ -2073,6 +2073,12 @@
       "backendVersionCopied": "تم نسخ الإصدارات",
       "changePhoto": "تغيير الصورة",
       "noName": "لم يتم تعيين اسم",
+      "cacheReset": {
+        "label": "ذاكرة التطبيق",
+        "description": "يمسح بيانات التطبيق المخزنة على هذا الجهاز، ثم يعيد تحميل ناب.",
+        "action": "مسح وتحديث",
+        "reloading": "جارٍ التحديث..."
+      },
       "roles": {
         "owner": "مالك العيادة",
         "admin": "مدير العيادة",
@@ -2788,7 +2794,14 @@
         "failed": {
           "title": "فشل التصدير",
           "description": "تعذر إكمال التصدير.",
-          "emptyDescription": "تعذر إكمال التصدير."
+          "emptyDescription": "تعذر إكمال التصدير.",
+          "reasons": {
+            "accessUnavailable": "لم يعد الوصول إلى التصدير متاحًا.",
+            "requesterNotMember": "لم يعد منشئ التصدير عضوًا في العيادة.",
+            "jobNotFound": "تعذر العثور على عملية التصدير.",
+            "generationFailed": "تعذر إنشاء ملف التصدير.",
+            "emptyDataset": "لا توجد سجلات تطابق فلاتر التصدير المحددة."
+          }
         }
       }
     }

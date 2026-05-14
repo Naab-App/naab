@@ -21,6 +21,7 @@ import { cn } from '@/utils/common/cn';
 /** `!text-*` so menu/popover `[&_span]:text-inherit` cannot override fallback color. */
 const AVATAR_COLOR = 'bg-primary !text-primary-foreground';
 const AVATAR_COLOR_SOFT = 'bg-primary/10 !text-primary ring-1 ring-primary/20';
+const AVATAR_IMAGE_FALLBACK_DELAY_MS = 200;
 
 export function getAvatarColorFromName(_name: string): string {
   return AVATAR_COLOR;
@@ -255,6 +256,8 @@ const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
         <AvatarImage
           src={props.imageUrl}
           alt={props.name}
+          loading="eager"
+          decoding="sync"
           onLoadingStatusChange={(status) => {
             setImageLoadingStatus(status as AvatarImageLoadingStatus);
           }}
@@ -267,6 +270,11 @@ const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
           size={props.size}
           colorClassName={dynamicForeground ? undefined : colorClassName}
           className={props.fallbackClassName}
+          delayMs={
+            props.imageUrl && imageLoadingStatus !== 'error'
+              ? AVATAR_IMAGE_FALLBACK_DELAY_MS
+              : undefined
+          }
           importantColor={dynamicForeground}
           style={fallbackStyle}
         >

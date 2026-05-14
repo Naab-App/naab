@@ -1,4 +1,5 @@
 import { convexDeploymentUrl, queryClient } from '@/lib/convex/client';
+import { isRefreshableConvexQueryKey } from '@/lib/convex/query-keys';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import {
   type PersistQueryClientProviderProps,
@@ -61,4 +62,8 @@ export async function clearPersistedQueryCache(): Promise<void> {
 
 export async function resumePersistedQueryMutations(): Promise<void> {
   await queryClient.resumePausedMutations();
+  await queryClient.invalidateQueries({
+    predicate: (query) => isRefreshableConvexQueryKey(query.queryKey),
+    refetchType: 'none'
+  });
 }

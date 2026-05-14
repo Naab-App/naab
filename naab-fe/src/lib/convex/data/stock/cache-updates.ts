@@ -17,6 +17,26 @@ const STOCK_LIST_QUERY_NAME = getFunctionName(
   convexApi.stockItems.listPageForActiveClinic
 );
 
+function upsertBranchStockByBranch(
+  data: BranchStockResponse[],
+  branchStock: BranchStockResponse
+) {
+  const existingIndex = data.findIndex(
+    (entry) =>
+      entry.id === branchStock.id || entry.branchId === branchStock.branchId
+  );
+  const nextData =
+    existingIndex === -1
+      ? [...data, branchStock]
+      : data.map((entry, index) =>
+          index === existingIndex ? branchStock : entry
+        );
+
+  return [...nextData].sort((left, right) =>
+    left.branchName.localeCompare(right.branchName)
+  );
+}
+
 export function syncStockItemToCache(
   queryClient: QueryClient,
   stockItem: StockItemResponse
@@ -60,6 +80,23 @@ export function syncBranchStockToCache(
   stockItemId: string,
   branchStock: BranchStockResponse
 ) {
+  queryClient.setQueryData<StockItemResponse>(
+    stockQueries.detail(stockItemId).queryKey,
+    (previous) => {
+      if (!previous) {
+        return previous;
+      }
+
+      return {
+        ...previous,
+        branchStocks: upsertBranchStockByBranch(
+          previous.branchStocks,
+          branchStock
+        )
+      };
+    }
+  );
+
   queryClient.setQueryData<BranchStockListResponse>(
     stockQueries.branchStocks(stockItemId).queryKey,
     (previous) => {
@@ -67,17 +104,7 @@ export function syncBranchStockToCache(
         return previous;
       }
 
-      const existingIndex = previous.data.findIndex(
-        (entry) => entry.id === branchStock.id
-      );
-      const data =
-        existingIndex === -1
-          ? [...previous.data, branchStock]
-          : previous.data.map((entry) =>
-              entry.id === branchStock.id ? branchStock : entry
-            );
-
-      return { data };
+      return { data: upsertBranchStockByBranch(previous.data, branchStock) };
     }
   );
 }

@@ -62,15 +62,17 @@ export function usePatientAvatarUpload(props: PatientAvatarUploadPropsHook) {
 
       setIsUploading(true);
       try {
-        const { uploadUrl, storageId } = await generateUploadUrl.mutateAsync({
-          category: 'patient-photo',
-          contentType: file.type || 'application/octet-stream',
-          patientId: props.patientId
-        });
+        const { uploadUrl, storageId, uploadHeaders } =
+          await generateUploadUrl.mutateAsync({
+            category: 'patient-photo',
+            contentType: file.type || 'application/octet-stream',
+            patientId: props.patientId
+          });
         await uploadFileToS3PresignedUrl(
           uploadUrl,
           file,
-          file.type || 'application/octet-stream'
+          file.type || 'application/octet-stream',
+          uploadHeaders
         );
         const result = await savePatientPhoto.mutateAsync({
           patientId: props.patientId,

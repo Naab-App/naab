@@ -91,7 +91,7 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
     [canUpdateTreatments, form, openDialog, permissions.isPermissionsReady, t]
   );
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmitting = false;
 
   useEffect(() => {
     if (!isOpen || !permissions.isPermissionsReady) {
@@ -119,7 +119,7 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
     t
   ]);
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const onSubmit = form.handleSubmit((values) => {
     const payload = {
       name: values.name.trim(),
       price: values.price ?? 0,
@@ -127,24 +127,31 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
       isActive: selectedTreatment ? values.isActive : true
     };
 
-    setIsSubmitting(true);
-    try {
-      if (selectedTreatment) {
-        await updateMutation.mutateAsync({
+    closeDialog();
+
+    if (selectedTreatment) {
+      updateMutation.mutate(
+        {
           treatmentId: selectedTreatment.id,
           body: payload
-        });
-        toast.success(t('treatments.toasts.updateSuccess'));
-      } else {
-        await createMutation.mutateAsync(payload);
-        toast.success(t('treatments.toasts.createSuccess'));
-      }
-      closeDialog();
-    } catch (error) {
-      handleConvexError(error, { form });
-    } finally {
-      setIsSubmitting(false);
+        },
+        {
+          onSuccess: () => {
+            toast.success(t('treatments.toasts.updateSuccess'));
+          },
+          onError: (error) => handleConvexError(error, { forceToast: true })
+        }
+      );
+
+      return;
     }
+
+    createMutation.mutate(payload, {
+      onSuccess: () => {
+        toast.success(t('treatments.toasts.createSuccess'));
+      },
+      onError: (error) => handleConvexError(error, { forceToast: true })
+    });
   });
 
   return {

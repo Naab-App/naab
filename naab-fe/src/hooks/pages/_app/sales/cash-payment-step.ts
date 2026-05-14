@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import type { CashPaymentFormSchema } from '@/schemas/pages/_app/sales/cash-payment-step';
 import {
   CASH_PAYMENT_MAX_AMOUNT,
@@ -13,29 +13,34 @@ interface CashPaymentStepPropsHook {
   paymentDialog: UsePaymentDialogHook;
 }
 
+function parseCashAmount(value: string) {
+  return parseFloat(value) || 0;
+}
+
 export function useCashPaymentStep(props: CashPaymentStepPropsHook) {
   const { t } = useTranslation();
   const [hasError, setHasError] = useState(false);
 
   const schema = useMemo(() => createCashPaymentSchema(t), [t]);
+  const initialAmount = parseCashAmount(props.paymentDialog.cashAmount);
 
   const form = useForm<CashPaymentFormSchema>({
     defaultValues: {
-      amount: 0
+      amount: initialAmount
     },
     resolver: zodResolver(schema),
     mode: 'onSubmit',
     reValidateMode: 'onSubmit'
   });
 
-  useEffect(() => {
-    const numericValue = parseFloat(props.paymentDialog.cashAmount) || 0;
+  useLayoutEffect(() => {
+    const numericValue = parseCashAmount(props.paymentDialog.cashAmount);
     form.setValue('amount', numericValue, { shouldValidate: false });
   }, [props.paymentDialog.cashAmount, form]);
 
   const handleAmountChange = useCallback(
     (value: string) => {
-      const numericValue = parseFloat(value) || 0;
+      const numericValue = parseCashAmount(value);
       form.setValue('amount', numericValue);
       props.paymentDialog.setCashAmount(value);
 
@@ -47,15 +52,26 @@ export function useCashPaymentStep(props: CashPaymentStepPropsHook) {
     [form, props.paymentDialog, hasError]
   );
 
-  const validate = useCallback(async (): Promise<boolean> => {
-    const isValid = await form.trigger('amount');
+  const validate = useCallback((): boolean => {
+    const amount = form.getValues('amount');
+    const result = schema.safeParse({ amount });
+    const isValid = result.success;
     setHasError(!isValid);
 
-    return isValid;
-  }, [form]);
+    if (isValid) {
+      form.clearErrors('amount');
+    } else {
+      form.setError('amount', {
+        type: 'manual',
+        message: result.error.issues[0]?.message
+      });
+    }
 
-  const handleSubmit = useCallback(async (): Promise<boolean> => {
-    const isValid = await validate();
+    return isValid;
+  }, [form, schema]);
+
+  const handleSubmit = useCallback((): boolean => {
+    const isValid = validate();
 
     if (!isValid) {
       return false;

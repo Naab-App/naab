@@ -74,7 +74,7 @@ export function MedicineDialog(props: MedicineDialogProps) {
     }
   }, [props.isOpen, props.medicine, form]);
 
-  const handleSubmit = form.handleSubmit(async (values) => {
+  const handleSubmit = form.handleSubmit((values) => {
     const payload = {
       drugName: values.drugName.trim(),
       dosage: values.dosage?.trim() || null,
@@ -84,28 +84,41 @@ export function MedicineDialog(props: MedicineDialogProps) {
       specialInstructions: values.specialInstructions?.trim() || null
     };
 
-    try {
-      if (isEditMode && props.medicine) {
-        await updateMedicine.mutateAsync({
-          medicineId: props.medicine.id,
-          body: payload
-        });
-        toast.success(t('medicinesPage.toast.updated'));
-      } else {
-        await createMedicine.mutateAsync(payload);
-        toast.success(t('medicinesPage.toast.created'));
-      }
+    props.onClose();
 
-      props.onClose();
-    } catch (error) {
+    const handleError = (error: unknown) => {
       handleConvexError(error, {
-        form,
+        forceToast: true,
         fieldOverrides: {
           [ERROR_CODES.MEDICINE_TEMPLATE_MEDICATIONS_REQUIRED]: 'drugName',
           [ERROR_CODES.MEDICINE_TEMPLATE_NAME_REQUIRED]: 'drugName'
         }
       });
+    };
+
+    if (isEditMode && props.medicine) {
+      updateMedicine.mutate(
+        {
+          medicineId: props.medicine.id,
+          body: payload
+        },
+        {
+          onSuccess: () => {
+            toast.success(t('medicinesPage.toast.updated'));
+          },
+          onError: handleError
+        }
+      );
+
+      return;
     }
+
+    createMedicine.mutate(payload, {
+      onSuccess: () => {
+        toast.success(t('medicinesPage.toast.created'));
+      },
+      onError: handleError
+    });
   });
 
   return (

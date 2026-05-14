@@ -1982,6 +1982,12 @@
       "backendVersionCopied": "Versions copied to clipboard",
       "changePhoto": "Change photo",
       "noName": "No name set",
+      "cacheReset": {
+        "label": "App cache",
+        "description": "Delete cached app data on this device, then reload Naab.",
+        "action": "Clear & refresh",
+        "reloading": "Refreshing..."
+      },
       "roles": {
         "owner": "Owner",
         "admin": "Admin",
@@ -2665,7 +2671,14 @@
         "failed": {
           "title": "Export Failed",
           "description": "The export could not be completed.",
-          "emptyDescription": "The export could not be completed."
+          "emptyDescription": "The export could not be completed.",
+          "reasons": {
+            "accessUnavailable": "Export access is no longer available.",
+            "requesterNotMember": "Export requester is no longer a clinic member.",
+            "jobNotFound": "Export job was not found.",
+            "generationFailed": "Export generation failed.",
+            "emptyDataset": "No records match the selected export filters."
+          }
         }
       }
     }

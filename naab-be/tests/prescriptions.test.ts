@@ -136,6 +136,25 @@ describe('prescriptions — dentist-scoped permissions', () => {
       dentistId: dentist.dentistId!,
       medications: [{ name: 'Amoxicillin' }]
     });
+    expect(prescription.id).toBe(prescription.prescriptionId);
+    expect(prescription.medications).toHaveLength(1);
+    expect(prescription.medications[0]?.id).toEqual(expect.any(String));
+
+    const updatedPrescription = await owner.authed.mutation(
+      api.prescriptions.update,
+      {
+        clinicId,
+        prescriptionId: prescription.prescriptionId,
+        medications: [{ name: 'Amoxicillin' }, { name: 'Ibuprofen' }]
+      }
+    );
+    expect(updatedPrescription.id).toBe(prescription.prescriptionId);
+    expect(updatedPrescription.medications.map((item) => item.drugName)).toEqual(
+      ['Amoxicillin', 'Ibuprofen']
+    );
+    expect(
+      new Set(updatedPrescription.medications.map((item) => item.id)).size
+    ).toBe(2);
 
     for (const write of [
       () =>

@@ -11,6 +11,8 @@ import { AppError, ERROR_CODES } from "./errors";
 const PRESIGNED_PUT_TTL_SECONDS = 60 * 15;
 const PRESIGNED_GET_TTL_SECONDS = 60 * 15;
 const TEST_S3_PUBLIC_BASE_URL = "https://s3.test";
+export const IMMUTABLE_PUBLIC_ASSET_CACHE_CONTROL =
+  "public, max-age=31536000, immutable";
 
 let cachedClient: S3Client | null = null;
 
@@ -49,6 +51,21 @@ export interface AwsS3Config {
   bucket: string;
   accessKeyId: string;
   secretAccessKey: string;
+}
+
+export function buildPresignedPutObjectHeaders(args: {
+  contentType: string;
+  cacheControl?: string;
+}): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Content-Type": args.contentType || "application/octet-stream",
+  };
+
+  if (args.cacheControl) {
+    headers["Cache-Control"] = args.cacheControl;
+  }
+
+  return headers;
 }
 
 export function buildDefaultS3PublicBaseUrl(args: {
@@ -196,11 +213,14 @@ export async function presignPutObject(args: {
 
   const bucket = getS3BucketName();
   const client = getS3Client();
+  const headers = buildPresignedPutObjectHeaders(args);
   const command = new PutObjectCommand({
     Bucket: bucket,
     Key: args.key,
-    ContentType: args.contentType,
-    ...(args.cacheControl ? { CacheControl: args.cacheControl } : {}),
+    ContentType: headers["Content-Type"],
+    ...(headers["Cache-Control"]
+      ? { CacheControl: headers["Cache-Control"] }
+      : {}),
   });
   return await getSignedUrl(client, command, {
     expiresIn: PRESIGNED_PUT_TTL_SECONDS,

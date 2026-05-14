@@ -59,6 +59,16 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
     },
     [openPaymentDetailsDialog, t]
   );
+  const handleRowHover = useCallback(
+    (invoice: InvoiceListItem) => {
+      if (!invoiceHasTreatments(invoice)) {
+        return;
+      }
+
+      salesTable.prefetchInvoiceDetail(invoice);
+    },
+    [salesTable.prefetchInvoiceDetail]
+  );
 
   const isInvoiceRowClickable = useCallback(
     (_invoice: InvoiceListItem) => true,
@@ -113,6 +123,7 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
       advancedFilters: salesTable.advancedFilters,
       onSearchChange: salesTable.onSearchChange,
       onRowClick: handleRowClick,
+      onRowHover: handleRowHover,
       isRowClickable: isInvoiceRowClickable,
       shouldIgnoreRowClick: shouldIgnoreInvoiceRowClick,
       getRowClassName: getInvoiceRowClassName,
@@ -131,6 +142,7 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
     [
       getInvoiceRowClassName,
       handleRowClick,
+      handleRowHover,
       isInvoiceRowClickable,
       isInvoiceRowExpanded,
       salesTable.action,
@@ -161,6 +173,7 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
     salesTable,
     dataTablePageProps,
     handleRowClick,
+    handleRowHover,
     isInvoiceRowClickable,
     shouldIgnoreInvoiceRowClick,
     getInvoiceRowClassName,

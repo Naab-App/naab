@@ -32,6 +32,7 @@ import { usePermissions } from '@/hooks/common/permissions';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 import { useUploadAttachmentsDialogUi } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
+import { usePatientDetailPreload } from '@/hooks/pages/_app/patients/patient-detail-preload';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useSendSmsDialog } from '@/stores/dialogs/selectors';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
@@ -86,6 +87,7 @@ export type PatientsHook = ReturnType<typeof usePatients>;
 export function usePatients(props: PatientsPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const patientDetailPreload = usePatientDetailPreload();
   const permissions = usePermissions();
   const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
   const canCreatePatients =
@@ -554,6 +556,16 @@ export function usePatients(props: PatientsPropsHook) {
     },
     [navigate]
   );
+  const handleRowHover = useCallback(
+    (patient: Patient) => {
+      if (!patient.isActive || patient.isOptimistic) {
+        return;
+      }
+
+      patientDetailPreload(patient.id);
+    },
+    [patientDetailPreload]
+  );
 
   return {
     columns,
@@ -574,6 +586,6 @@ export function usePatients(props: PatientsPropsHook) {
     tabFilter: props.tabFilter,
     handleTabFilterChange: props.onTabFilterChange,
     handleRowClick,
-    handleRowHover: undefined
+    handleRowHover
   };
 }

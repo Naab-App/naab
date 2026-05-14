@@ -162,23 +162,25 @@ export function useInviteMemberDialog() {
       return;
     }
 
-    try {
-      setIsMutating(true);
-      const role = invitableRoles.find((item) => item.id === values.roleId);
-      await inviteMember.mutateAsync({
+    const role = invitableRoles.find((item) => item.id === values.roleId);
+    setIsOpen(false);
+    setIsSuccessClosing(false);
+    setIsMutating(true);
+    void inviteMember
+      .mutateAsync({
         email: values.email.trim(),
         roleId: values.roleId,
         roleName: role?.name ?? null
+      })
+      .then(() => {
+        toast.success(t('staff.inviteMemberDialog.invitationSent'));
+      })
+      .catch((error) => {
+        handleConvexError(error, { forceToast: true });
+      })
+      .finally(() => {
+        setIsMutating(false);
       });
-
-      setIsSuccessClosing(true);
-      setIsOpen(false);
-      toast.success(t('staff.inviteMemberDialog.invitationSent'));
-    } catch (error) {
-      handleConvexError(error, { form });
-    } finally {
-      setIsMutating(false);
-    }
   });
 
   const isSubmitting = isMutating || isSuccessClosing;

@@ -27,7 +27,12 @@ import {
   type SortOrder
 } from './lib/listing';
 import { PERMISSIONS } from './lib/rbac/constants';
-import { presignPutObject, publicUrlForS3ObjectKey } from './lib/s3';
+import {
+  IMMUTABLE_PUBLIC_ASSET_CACHE_CONTROL,
+  buildPresignedPutObjectHeaders,
+  presignPutObject,
+  publicUrlForS3ObjectKey
+} from './lib/s3';
 import { buildStockImageKey } from './lib/s3Keys';
 import { sortOrderValidator } from './lib/validators';
 import { getBranchPublicId, requireBranchByExternalId } from './model/branches';
@@ -98,6 +103,7 @@ interface BulkRestockResponse {
   branchIds?: string[];
   allBranches?: boolean;
   expenseId?: Id<'expenses'>;
+  branchStocks: BranchStockRowDto[];
 }
 
 const DEFAULT_LOW_STOCK_THRESHOLD = 5;
@@ -128,7 +134,8 @@ const branchStocksValidator = v.optional(
 
 const stockPresignResultValidator = v.object({
   uploadUrl: v.string(),
-  storageId: v.string()
+  storageId: v.string(),
+  uploadHeaders: v.record(v.string(), v.string())
 });
 
 function requireBranchStockEditPermission(ctx: {
@@ -675,6 +682,8 @@ async function performBulkRestock(
 
   const items = args.items.filter((item) => item.quantity > 0);
   const createdAt = now();
+  const branchById = buildBranchMap(targetBranches);
+  const branchStocks: BranchStockRowDto[] = [];
 
   const resolvedItems = await Promise.all(
     items.map(async (item) => {
@@ -690,6 +699,27 @@ async function performBulkRestock(
       };
     })
   );
+
+  const restockBranch = async (
+    item: (typeof resolvedItems)[number],
+    branch: Doc<'branches'>
+  ) => {
+    const branchStockId = await adjustBranchStock(
+      ctx,
+      clinicId,
+      branch._id,
+      item.stockItem._id,
+      item.quantity
+    );
+    const branchStock = await ctx.db.get(branchStockId);
+    if (!branchStock) {
+      throw new AppError(ERROR_CODES.INTERNAL);
+    }
+
+    branchStocks.push(
+      toBranchStockRow(branchStock, branchById, normalizeThreshold(item.stockItem))
+    );
+  };
 
   let expenseId: Id<'expenses'> | undefined;
   if (args.recordExpense && resolvedItems.length > 0) {
@@ -733,25 +763,13 @@ async function performBulkRestock(
         updatedAt: createdAt
       });
       for (const branch of targetBranches) {
-        await adjustBranchStock(
-          ctx,
-          clinicId,
-          branch._id,
-          item.stockItem._id,
-          item.quantity
-        );
+        await restockBranch(item, branch);
       }
     }
   } else {
     for (const item of resolvedItems) {
       for (const branch of targetBranches) {
-        await adjustBranchStock(
-          ctx,
-          clinicId,
-          branch._id,
-          item.stockItem._id,
-          item.quantity
-        );
+        await restockBranch(item, branch);
       }
     }
   }
@@ -765,7 +783,8 @@ async function performBulkRestock(
           branchIds: targetBranches.map((branch) => getBranchPublicId(branch))
         }
       : { branchId: getBranchPublicId(targetBranches[0]!) }),
-    ...(expenseId ? { expenseId } : {})
+    ...(expenseId ? { expenseId } : {}),
+    branchStocks
   };
 }
 
@@ -857,12 +876,18 @@ export const generateUploadUrl = action({
       }
     );
     const key = buildStockImageKey(clinicId, args.contentType);
-    const uploadUrl = await presignPutObject({
+    const uploadOptions = {
       key,
-      contentType: args.contentType
-    });
+      contentType: args.contentType,
+      cacheControl: IMMUTABLE_PUBLIC_ASSET_CACHE_CONTROL
+    };
+    const uploadUrl = await presignPutObject(uploadOptions);
 
-    return { uploadUrl, storageId: key };
+    return {
+      uploadUrl,
+      storageId: key,
+      uploadHeaders: buildPresignedPutObjectHeaders(uploadOptions)
+    };
   }
 });
 
@@ -1031,12 +1056,18 @@ export const generateUploadUrlForActiveClinic = action({
       }
     );
     const key = buildStockImageKey(clinicId, args.contentType);
-    const uploadUrl = await presignPutObject({
+    const uploadOptions = {
       key,
-      contentType: args.contentType
-    });
+      contentType: args.contentType,
+      cacheControl: IMMUTABLE_PUBLIC_ASSET_CACHE_CONTROL
+    };
+    const uploadUrl = await presignPutObject(uploadOptions);
 
-    return { uploadUrl, storageId: key };
+    return {
+      uploadUrl,
+      storageId: key,
+      uploadHeaders: buildPresignedPutObjectHeaders(uploadOptions)
+    };
   }
 });
 

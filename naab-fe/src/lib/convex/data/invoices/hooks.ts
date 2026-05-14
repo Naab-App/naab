@@ -9,12 +9,13 @@ import {
   syncInvoiceToCache
 } from '@/lib/convex/data/invoices/cache-updates';
 import {
-  applyConfirmedInvoicePaymentAmount,
-  applyConfirmedInvoicePaymentDeletion,
   applyOptimisticInvoiceBillingPatient,
   applyOptimisticInvoiceDelete,
   applyOptimisticInvoicePayment,
-  replaceOptimisticInvoicePaymentIds
+  applyOptimisticInvoicePaymentAmount,
+  applyOptimisticInvoicePaymentDeletion,
+  replaceOptimisticInvoicePaymentIds,
+  syncInvoicePaymentSummaryToRelatedCaches
 } from '@/lib/convex/data/invoices/optimistics';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import type {
@@ -259,12 +260,15 @@ export const hooks = {
           replaceOptimisticInvoicePaymentIds(queryClient, optimisticPayment, [
             data.paymentId
           ]);
+          syncInvoiceToCache(queryClient, data.invoice);
+          syncInvoicePaymentSummaryToRelatedCaches(queryClient, data.invoice);
 
           return data;
         } catch (error) {
           optimisticPayment.rollback();
           refreshInvoiceQueriesInBackground(queryClient);
           refreshVisitQueriesInBackground(queryClient);
+          refreshTreatmentPlanQueriesInBackground(queryClient);
           refreshPatientQueriesInBackground(queryClient);
 
           throw error;
@@ -274,6 +278,7 @@ export const hooks = {
       onSuccess: async (data, variables, context) => {
         refreshInvoiceQueriesInBackground(queryClient);
         refreshVisitQueriesInBackground(queryClient);
+        refreshTreatmentPlanQueriesInBackground(queryClient);
         refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
@@ -323,12 +328,15 @@ export const hooks = {
             optimisticPayment,
             data.paymentIds
           );
+          syncInvoiceToCache(queryClient, data.invoice);
+          syncInvoicePaymentSummaryToRelatedCaches(queryClient, data.invoice);
 
           return data;
         } catch (error) {
           optimisticPayment.rollback();
           refreshInvoiceQueriesInBackground(queryClient);
           refreshVisitQueriesInBackground(queryClient);
+          refreshTreatmentPlanQueriesInBackground(queryClient);
           refreshPatientQueriesInBackground(queryClient);
 
           throw error;
@@ -338,6 +346,7 @@ export const hooks = {
       onSuccess: async (data, variables, context) => {
         refreshInvoiceQueriesInBackground(queryClient);
         refreshVisitQueriesInBackground(queryClient);
+        refreshTreatmentPlanQueriesInBackground(queryClient);
         refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
@@ -356,20 +365,38 @@ export const hooks = {
 
     return useConvexMutationRequest({
       mutation: async ({ paymentId, body }) => {
-        return await updatePayment({
+        const amount = parseAmount(body.amount);
+        const optimisticPaymentAmount = applyOptimisticInvoicePaymentAmount(
+          queryClient,
           paymentId,
-          amount: parseAmount(body.amount)
-        });
+          amount
+        );
+
+        try {
+          const data = await updatePayment({
+            paymentId,
+            amount
+          });
+          syncInvoiceToCache(queryClient, data.invoice);
+          syncInvoicePaymentSummaryToRelatedCaches(queryClient, data.invoice);
+
+          return data;
+        } catch (error) {
+          optimisticPaymentAmount.rollback();
+          refreshInvoiceQueriesInBackground(queryClient);
+          refreshVisitQueriesInBackground(queryClient);
+          refreshTreatmentPlanQueriesInBackground(queryClient);
+          refreshPatientQueriesInBackground(queryClient);
+
+          throw error;
+        }
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        applyConfirmedInvoicePaymentAmount(
-          queryClient,
-          data.paymentId,
-          variables.body.amount
-        );
         refreshInvoiceQueriesInBackground(queryClient);
         refreshVisitQueriesInBackground(queryClient);
+        refreshTreatmentPlanQueriesInBackground(queryClient);
+        refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -382,12 +409,34 @@ export const hooks = {
     const deletePayment = useConvexMutation(convexApi.payments.remove);
 
     return useConvexMutationRequest({
-      mutation: (paymentId: string) => deletePayment({ paymentId }),
+      mutation: async (paymentId: string) => {
+        const optimisticPaymentDeletion = applyOptimisticInvoicePaymentDeletion(
+          queryClient,
+          paymentId
+        );
+
+        try {
+          const data = await deletePayment({ paymentId });
+          syncInvoiceToCache(queryClient, data.invoice);
+          syncInvoicePaymentSummaryToRelatedCaches(queryClient, data.invoice);
+
+          return data;
+        } catch (error) {
+          optimisticPaymentDeletion.rollback();
+          refreshInvoiceQueriesInBackground(queryClient);
+          refreshVisitQueriesInBackground(queryClient);
+          refreshTreatmentPlanQueriesInBackground(queryClient);
+          refreshPatientQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
-        applyConfirmedInvoicePaymentDeletion(queryClient, data.paymentId);
         refreshInvoiceQueriesInBackground(queryClient);
         refreshVisitQueriesInBackground(queryClient);
+        refreshTreatmentPlanQueriesInBackground(queryClient);
+        refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });

@@ -384,24 +384,14 @@ export function replaceOptimisticStaffInvite(
     }
 
     let didReplace = false;
-    const rows = previous.map((row) => {
+    const rows = previous.flatMap((row) => {
       if (row.memberId !== snapshot.optimisticMemberId) {
-        return row;
+        return [row];
       }
 
       didReplace = true;
 
-      return {
-        ...row,
-        memberId: data.memberId as StaffMemberRow['memberId'],
-        userId: data.userId as StaffMemberRow['userId'],
-        user: row.user
-          ? {
-              ...row.user,
-              _id: data.userId as NonNullable<StaffMemberRow['user']>['_id']
-            }
-          : row.user
-      };
+      return shouldKeepUpdatedRowInList(data, queryKey) ? [data] : [];
     });
 
     return didReplace ? sortRowsForQuery(rows, queryKey) : previous;
@@ -467,9 +457,7 @@ export function syncStaffRoleUpdateToCache(
         return [row];
       }
 
-      const updated = patchStaffRoleRow(row, data);
-
-      return shouldKeepUpdatedRowInList(updated, queryKey) ? [updated] : [];
+      return shouldKeepUpdatedRowInList(data, queryKey) ? [data] : [];
     });
 
     return sortRowsForQuery(rows, queryKey);

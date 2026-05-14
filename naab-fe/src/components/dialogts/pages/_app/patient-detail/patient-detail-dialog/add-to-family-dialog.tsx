@@ -257,6 +257,10 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
         : null;
     let rollbackPatientFamilyUpdate: (() => void) | null = null;
 
+    props.onClose();
+    setSearch('');
+    setSelectedId(null);
+
     try {
       setIsSaving(true);
       rollbackPatientFamilyUpdate = applyOptimisticPatientFamilyUpdate(
@@ -327,10 +331,6 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
             : 'families.toast.memberAdded'
         )
       );
-
-      props.onClose();
-      setSearch('');
-      setSelectedId(null);
     } catch (error) {
       rollbackPatientFamilyUpdate?.();
       handleAppError(error);

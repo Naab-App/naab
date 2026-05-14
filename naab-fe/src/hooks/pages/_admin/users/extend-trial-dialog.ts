@@ -45,23 +45,26 @@ export function useExtendTrialDialog(props: UseExtendTrialDialogProps) {
     }
   };
 
-  const handleConfirm = async () => {
+  const handleConfirm = () => {
     if (!canSubmit) {
       return;
     }
 
-    try {
-      await extendUserTrial.mutateAsync({
+    handleClose();
+    extendUserTrial.mutate(
+      {
         userId: props.user.id,
         days: parsedDays
-      });
-      toast.success(
-        t('adminUsers.extendTrialDialog.saved', { count: parsedDays })
-      );
-      handleClose();
-    } catch (error) {
-      handleAppError(error);
-    }
+      },
+      {
+        onSuccess: () => {
+          toast.success(
+            t('adminUsers.extendTrialDialog.saved', { count: parsedDays })
+          );
+        },
+        onError: (error) => handleAppError(error)
+      }
+    );
   };
 
   return {

@@ -153,27 +153,46 @@ export function useFamilies(props: FamiliesPropsHook) {
     [canUpdateFamilies, form]
   );
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const onSubmit = form.handleSubmit((values) => {
     const payload = { name: values.name.trim() };
     const family = selectedFamily;
 
-    try {
-      if (family) {
-        await updateFamilyMutation.mutateAsync({
+    closeDialog();
+
+    if (family) {
+      updateFamilyMutation.mutate(
+        {
           familyId: family.id,
           body: { name: payload.name }
-        });
-        toast.success(t('families.toast.updated'));
-      } else {
-        await createFamilyMutation.mutateAsync({ name: payload.name });
-        toast.success(t('families.toast.created'));
-      }
-      closeDialog();
-    } catch (error) {
-      handleConvexError(error, {
-        onUnknown: (unknown) => handleAppError(unknown)
-      });
+        },
+        {
+          onSuccess: () => {
+            toast.success(t('families.toast.updated'));
+          },
+          onError: (error) =>
+            handleConvexError(error, {
+              forceToast: true,
+              onUnknown: (unknown) => handleAppError(unknown)
+            })
+        }
+      );
+
+      return;
     }
+
+    createFamilyMutation.mutate(
+      { name: payload.name },
+      {
+        onSuccess: () => {
+          toast.success(t('families.toast.created'));
+        },
+        onError: (error) =>
+          handleConvexError(error, {
+            forceToast: true,
+            onUnknown: (unknown) => handleAppError(unknown)
+          })
+      }
+    );
   });
 
   useEffect(() => {

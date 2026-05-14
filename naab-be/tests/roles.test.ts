@@ -526,6 +526,38 @@ describe('clinicMembers — updateRole', () => {
     }
   });
 
+  test('promoting a member to dentist returns the seeded dentist profile', async () => {
+    const t = makeTest();
+    const { owner, clinicId } = await bootstrapClinic(t);
+    const adminRoleId = await getSystemRoleId(t, SYSTEM_ROLES.ADMIN);
+    const dentistRoleId = await getSystemRoleId(t, SYSTEM_ROLES.DENTIST);
+
+    const memberUser = await createAuthedUser(t, {
+      email: 'member@example.com',
+      name: 'Member'
+    });
+    const memberId = await t.run(async (ctx) =>
+      ctx.db.insert('clinicMembers', {
+        userId: memberUser.userId,
+        clinicId,
+        roleId: adminRoleId,
+        status: 'active',
+        joinedAt: Date.now()
+      })
+    );
+
+    const result = await owner.authed.mutation(api.clinicMembers.updateRole, {
+      clinicId,
+      memberId,
+      roleId: dentistRoleId
+    });
+
+    expect(result.memberId).toBe(memberId);
+    expect(result.role).toBe(SYSTEM_ROLES.DENTIST);
+    expect(result.dentistId).not.toBeNull();
+    expect(result.commissionRate).toBe(0);
+  });
+
   test('changing a member role clears individual permission overrides', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);

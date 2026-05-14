@@ -134,7 +134,7 @@ export function useTreatments(props: TreatmentsPropsHook) {
 
   const createTreatmentMutation = treatmentsHooks.useCreateTreatment();
   const updateTreatmentMutation = treatmentsHooks.useUpdateTreatment();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmitting = false;
 
   const openCreateDialog = useCallback(() => {
     if (permissions.isPermissionsReady && !canCreateTreatments) {
@@ -198,7 +198,7 @@ export function useTreatments(props: TreatmentsPropsHook) {
     t
   ]);
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const onSubmit = form.handleSubmit((values) => {
     const payload = {
       name: values.name.trim(),
       price: values.price ?? 0,
@@ -206,24 +206,31 @@ export function useTreatments(props: TreatmentsPropsHook) {
       isActive: selectedTreatment ? values.isActive : true
     };
 
-    try {
-      setIsSubmitting(true);
-      if (selectedTreatment) {
-        await updateTreatmentMutation.mutateAsync({
+    closeDialog();
+
+    if (selectedTreatment) {
+      updateTreatmentMutation.mutate(
+        {
           treatmentId: selectedTreatment.id,
           body: payload
-        });
-        toast.success(t('treatments.toasts.updateSuccess'));
-      } else {
-        await createTreatmentMutation.mutateAsync(payload);
-        toast.success(t('treatments.toasts.createSuccess'));
-      }
-      closeDialog();
-    } catch (error) {
-      handleConvexError(error, { form });
-    } finally {
-      setIsSubmitting(false);
+        },
+        {
+          onSuccess: () => {
+            toast.success(t('treatments.toasts.updateSuccess'));
+          },
+          onError: (error) => handleConvexError(error, { forceToast: true })
+        }
+      );
+
+      return;
     }
+
+    createTreatmentMutation.mutate(payload, {
+      onSuccess: () => {
+        toast.success(t('treatments.toasts.createSuccess'));
+      },
+      onError: (error) => handleConvexError(error, { forceToast: true })
+    });
   });
 
   const baseColumns: ColumnDef<TreatmentRow>[] = [

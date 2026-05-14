@@ -19,6 +19,7 @@ import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
 import type {
   AddBranchStockRequest,
   AddBranchStockResponse,
+  BranchStockResponse,
   BulkRestockOptimisticRequest,
   BulkRestockRequest,
   BulkRestockResponse,
@@ -69,6 +70,37 @@ function invalidateStockConvexQueries(queryClient: QueryClient): Promise<void> {
 
 function refreshStockQueriesInBackground(queryClient: QueryClient) {
   void invalidateStockConvexQueries(queryClient);
+}
+
+function syncBranchStocksFromMutationResponse(
+  queryClient: QueryClient,
+  data: unknown
+): void {
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    !('branchStocks' in data) ||
+    !Array.isArray(data.branchStocks)
+  ) {
+    return;
+  }
+
+  for (const branchStock of data.branchStocks) {
+    if (!branchStock || typeof branchStock !== 'object') {
+      continue;
+    }
+
+    const stockItemId = (branchStock as { stockItemId?: unknown }).stockItemId;
+    if (typeof stockItemId !== 'string') {
+      continue;
+    }
+
+    syncBranchStockToCache(
+      queryClient,
+      stockItemId,
+      branchStock as BranchStockResponse
+    );
+  }
 }
 
 export const hooks = {
@@ -284,10 +316,13 @@ export const hooks = {
         );
 
         try {
-          return await addBranchStock({
+          const data = await addBranchStock({
             stockItemId,
             ...body
           });
+          syncBranchStockToCache(queryClient, stockItemId, data);
+
+          return data;
         } catch (error) {
           optimisticStock.rollback();
           refreshStockQueriesInBackground(queryClient);
@@ -296,10 +331,9 @@ export const hooks = {
         }
       },
       ...options,
-      onSuccess: async (data, variables, context) => {
-        syncBranchStockToCache(queryClient, variables.stockItemId, data);
+      onSuccess: async (_data, _variables, context) => {
         refreshStockQueriesInBackground(queryClient);
-        await options?.onSuccess?.(data, variables, context);
+        await options?.onSuccess?.(_data, _variables, context);
       }
     });
   },
@@ -326,11 +360,14 @@ export const hooks = {
         );
 
         try {
-          return await updateBranchStock({
+          const data = await updateBranchStock({
             stockItemId,
             branchId,
             ...body
           });
+          syncBranchStockToCache(queryClient, stockItemId, data);
+
+          return data;
         } catch (error) {
           optimisticStock.rollback();
           refreshStockQueriesInBackground(queryClient);
@@ -339,10 +376,9 @@ export const hooks = {
         }
       },
       ...options,
-      onSuccess: async (data, variables, context) => {
-        syncBranchStockToCache(queryClient, variables.stockItemId, data);
+      onSuccess: async (_data, _variables, context) => {
         refreshStockQueriesInBackground(queryClient);
-        await options?.onSuccess?.(data, variables, context);
+        await options?.onSuccess?.(_data, _variables, context);
       }
     });
   },
@@ -365,7 +401,10 @@ export const hooks = {
         const { branchIds: _branchIds, ...mutationBody } = body;
 
         try {
-          return await bulkRestock(mutationBody as BulkRestockRequest);
+          const data = await bulkRestock(mutationBody as BulkRestockRequest);
+          syncBranchStocksFromMutationResponse(queryClient, data);
+
+          return data;
         } catch (error) {
           optimisticStock.rollback();
           refreshStockQueriesInBackground(queryClient);

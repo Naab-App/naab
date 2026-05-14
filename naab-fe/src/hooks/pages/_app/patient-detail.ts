@@ -167,7 +167,7 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
   const deletePatientMutation = patientsHooks.useDeletePatient();
   const deletePatient = deletePatientMutation.mutateAsync;
 
-  const handleDeletePatient = useCallback(async () => {
+  const handleDeletePatient = useCallback(() => {
     if (!patientId) {
       return;
     }
@@ -176,13 +176,14 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
 
       return;
     }
-    try {
-      await deletePatient(patientId);
-      toast.success(t('patientDetail.deleteSuccess'));
-      navigate({ to: '/patients' });
-    } catch {
-      toast.error(t('errors.default'));
-    }
+    void deletePatient(patientId)
+      .then(() => {
+        toast.success(t('patientDetail.deleteSuccess'));
+      })
+      .catch(() => {
+        toast.error(t('errors.default'));
+      });
+    void navigate({ to: '/patients' });
   }, [
     canDeletePatient,
     deletePatient,

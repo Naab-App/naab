@@ -210,6 +210,10 @@ function DynamicPopoverDesktopContent(
   const hasCompletedInitialPlacement = React.useRef(false);
   const resizeRafRef = React.useRef<number | null>(null);
   const previousActivePanelRef = React.useRef<PanelId | null>(null);
+  const containerLayoutTransitionRef = React.useRef<{
+    from: PanelId;
+    to: PanelId;
+  } | null>(null);
 
   const align = internalProps.props.align ?? 'end';
   const sideOffset = internalProps.props.sideOffset ?? 0;
@@ -575,6 +579,21 @@ function DynamicPopoverDesktopContent(
         : fallbackActiveLayout;
   const layoutLeft = activeLayout?.left ?? 0;
   const layoutTop = activeLayout?.top ?? 0;
+  const switchingFromPanel = previousActivePanelRef.current;
+  const isStartingPanelSwitch =
+    state.activePanel !== null &&
+    switchingFromPanel !== null &&
+    switchingFromPanel !== state.activePanel;
+
+  if (!state.activePanel) {
+    containerLayoutTransitionRef.current = null;
+  } else if (isStartingPanelSwitch) {
+    containerLayoutTransitionRef.current = {
+      from: switchingFromPanel,
+      to: state.activePanel
+    };
+  }
+
   const shouldAnimateSize =
     hasBeenMeasured.current &&
     activeLayout !== null &&
@@ -582,8 +601,7 @@ function DynamicPopoverDesktopContent(
   const shouldAnimateContainerLayout =
     shouldAnimateSize &&
     hasCompletedInitialPlacement.current &&
-    state.previousPanel !== null &&
-    state.previousPanel !== state.activePanel;
+    containerLayoutTransitionRef.current?.to === state.activePanel;
   const containerLayoutTransitionConfig = shouldAnimateContainerLayout
     ? CONTENT_TRANSITION
     : INSTANT_TRANSITION;
@@ -631,6 +649,13 @@ function DynamicPopoverDesktopContent(
             ...(!isLayoutReady || state.isTemporarilyHidden
               ? { pointerEvents: 'none' as const }
               : { pointerEvents: 'auto' })
+          }}
+          onAnimationComplete={() => {
+            if (
+              containerLayoutTransitionRef.current?.to === state.activePanel
+            ) {
+              containerLayoutTransitionRef.current = null;
+            }
           }}
         >
           <div className="relative">

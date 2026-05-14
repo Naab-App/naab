@@ -103,6 +103,11 @@ export interface OptimisticInvoiceMutationSnapshot {
   rollback: () => void;
 }
 
+export interface OptimisticInvoicePaymentMutationSnapshot extends OptimisticInvoiceMutationSnapshot {
+  invoiceId: string | null;
+  delta: number;
+}
+
 function parseAmount(value: number | string): number | null {
   const parsed =
     typeof value === 'number' ? value : Number.parseFloat(String(value));
@@ -744,6 +749,41 @@ function applyPaymentToTreatmentPlanList(
   return didChange ? { ...previous, data } : previous;
 }
 
+function applyInvoiceSummaryToVisit<
+  TVisit extends VisitResponse | DashboardTodayVisit
+>(visit: TVisit, invoice: InvoiceResponse): TVisit {
+  if (visit.invoiceId !== invoice.id) {
+    return visit;
+  }
+
+  return {
+    ...visit,
+    invoicePaidAmount: invoice.paidAmount,
+    invoiceStatus: invoice.status
+  };
+}
+
+function applyInvoiceSummaryToTreatmentPlanInvoice<
+  TPlan extends TreatmentPlanListItem | TreatmentPlanResponse
+>(plan: TPlan, invoice: InvoiceResponse): TPlan {
+  if (!plan.invoice || plan.invoice.id !== invoice.id) {
+    return plan;
+  }
+
+  return {
+    ...plan,
+    invoice: {
+      ...plan.invoice,
+      invoiceNumber: invoice.invoiceNumber,
+      totalAmount: invoice.totalAmount,
+      paidAmount: invoice.paidAmount,
+      balance: invoice.balance,
+      status: invoice.status,
+      updatedAt: invoice.updatedAt
+    }
+  };
+}
+
 function removeInvoiceFromInvoiceList(
   previous: InvoiceListResponse | undefined,
   invoiceId: string
@@ -1165,6 +1205,152 @@ function updateTreatmentPlanCachesWithPaymentDelta(
   );
 }
 
+function createInvoicePaymentMutationSnapshot(
+  queryClient: QueryClient,
+  snapshots: QueryCacheSnapshot[],
+  update: ConfirmedPaymentCacheUpdate | null
+): OptimisticInvoicePaymentMutationSnapshot {
+  return {
+    invoiceId: update?.invoiceId ?? null,
+    delta: update?.delta ?? 0,
+    rollback: () => restoreQueryCacheSnapshots(queryClient, snapshots)
+  };
+}
+
+function applyInvoicePaymentAmountToCaches(
+  queryClient: QueryClient,
+  paymentId: string,
+  amount: number | string
+): OptimisticInvoicePaymentMutationSnapshot {
+  const parsedAmount = parseAmount(amount);
+  const snapshots: QueryCacheSnapshot[] = [];
+  if (parsedAmount === null || parsedAmount <= 0) {
+    return createInvoicePaymentMutationSnapshot(queryClient, snapshots, null);
+  }
+
+  const paymentUpdateRef: { current: ConfirmedPaymentCacheUpdate | null } = {
+    current: null
+  };
+  const captureUpdate = (update: ConfirmedPaymentCacheUpdate) => {
+    paymentUpdateRef.current ??= update;
+  };
+  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
+    InvoiceResponse | InvoiceListResponse
+  >(
+    queryClient,
+    snapshots,
+    INVOICE_PAYMENT_QUERY_NAMES,
+    (previous, args, _queryKey, queryName) => {
+      if (queryName === INVOICE_DETAIL_QUERY_NAME) {
+        const invoice = previous as InvoiceResponse | undefined;
+        if (!invoice) {
+          return invoice;
+        }
+
+        const result = applyConfirmedPaymentAmountToInvoice(
+          invoice,
+          paymentId,
+          parsedAmount
+        );
+        if (!result) {
+          return invoice;
+        }
+
+        captureUpdate({ invoiceId: invoice.id, delta: result.delta });
+
+        return result.invoice;
+      }
+
+      return applyConfirmedPaymentAmountToInvoiceList(
+        previous as InvoiceListResponse | undefined,
+        paymentId,
+        parsedAmount,
+        args,
+        captureUpdate
+      );
+    }
+  );
+
+  const paymentUpdate = paymentUpdateRef.current;
+  if (paymentUpdate && paymentUpdate.delta !== 0) {
+    updateVisitCachesWithPaymentDelta(queryClient, snapshots, paymentUpdate);
+    updateTreatmentPlanCachesWithPaymentDelta(
+      queryClient,
+      snapshots,
+      paymentUpdate
+    );
+  }
+
+  return createInvoicePaymentMutationSnapshot(
+    queryClient,
+    snapshots,
+    paymentUpdate
+  );
+}
+
+function applyInvoicePaymentDeletionToCaches(
+  queryClient: QueryClient,
+  paymentId: string
+): OptimisticInvoicePaymentMutationSnapshot {
+  const paymentUpdateRef: { current: ConfirmedPaymentCacheUpdate | null } = {
+    current: null
+  };
+  const captureUpdate = (update: ConfirmedPaymentCacheUpdate) => {
+    paymentUpdateRef.current ??= update;
+  };
+  const snapshots: QueryCacheSnapshot[] = [];
+  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
+    InvoiceResponse | InvoiceListResponse
+  >(
+    queryClient,
+    snapshots,
+    INVOICE_PAYMENT_QUERY_NAMES,
+    (previous, args, _queryKey, queryName) => {
+      if (queryName === INVOICE_DETAIL_QUERY_NAME) {
+        const invoice = previous as InvoiceResponse | undefined;
+        if (!invoice) {
+          return invoice;
+        }
+
+        const result = applyConfirmedPaymentDeletionToInvoice(
+          invoice,
+          paymentId
+        );
+        if (!result) {
+          return invoice;
+        }
+
+        captureUpdate({ invoiceId: invoice.id, delta: result.delta });
+
+        return result.invoice;
+      }
+
+      return applyConfirmedPaymentDeletionToInvoiceList(
+        previous as InvoiceListResponse | undefined,
+        paymentId,
+        args,
+        captureUpdate
+      );
+    }
+  );
+
+  const paymentUpdate = paymentUpdateRef.current;
+  if (paymentUpdate && paymentUpdate.delta !== 0) {
+    updateVisitCachesWithPaymentDelta(queryClient, snapshots, paymentUpdate);
+    updateTreatmentPlanCachesWithPaymentDelta(
+      queryClient,
+      snapshots,
+      paymentUpdate
+    );
+  }
+
+  return createInvoicePaymentMutationSnapshot(
+    queryClient,
+    snapshots,
+    paymentUpdate
+  );
+}
+
 function toSinglePaymentPatch(
   invoiceId: string,
   body: AddInvoicePaymentRequest
@@ -1383,115 +1569,138 @@ export function applyConfirmedInvoicePaymentAmount(
   paymentId: string,
   amount: number | string
 ): void {
-  const parsedAmount = parseAmount(amount);
-  if (parsedAmount === null || parsedAmount <= 0) {
-    return;
-  }
-
-  let confirmedUpdate: ConfirmedPaymentCacheUpdate | null = null;
-  const captureUpdate = (update: ConfirmedPaymentCacheUpdate) => {
-    confirmedUpdate ??= update;
-  };
-  const snapshots: QueryCacheSnapshot[] = [];
-  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
-    InvoiceResponse | InvoiceListResponse
-  >(
-    queryClient,
-    snapshots,
-    INVOICE_PAYMENT_QUERY_NAMES,
-    (previous, args, _queryKey, queryName) => {
-      if (queryName === INVOICE_DETAIL_QUERY_NAME) {
-        const invoice = previous as InvoiceResponse | undefined;
-        if (!invoice) {
-          return invoice;
-        }
-
-        const result = applyConfirmedPaymentAmountToInvoice(
-          invoice,
-          paymentId,
-          parsedAmount
-        );
-        if (!result) {
-          return invoice;
-        }
-
-        captureUpdate({ invoiceId: invoice.id, delta: result.delta });
-
-        return result.invoice;
-      }
-
-      return applyConfirmedPaymentAmountToInvoiceList(
-        previous as InvoiceListResponse | undefined,
-        paymentId,
-        parsedAmount,
-        args,
-        captureUpdate
-      );
-    }
-  );
-
-  if (confirmedUpdate) {
-    updateVisitCachesWithPaymentDelta(queryClient, snapshots, confirmedUpdate);
-    updateTreatmentPlanCachesWithPaymentDelta(
-      queryClient,
-      snapshots,
-      confirmedUpdate
-    );
-  }
+  void applyInvoicePaymentAmountToCaches(queryClient, paymentId, amount);
 }
 
 export function applyConfirmedInvoicePaymentDeletion(
   queryClient: QueryClient,
   paymentId: string
 ): void {
-  let confirmedUpdate: ConfirmedPaymentCacheUpdate | null = null;
-  const captureUpdate = (update: ConfirmedPaymentCacheUpdate) => {
-    confirmedUpdate ??= update;
-  };
-  const snapshots: QueryCacheSnapshot[] = [];
+  void applyInvoicePaymentDeletionToCaches(queryClient, paymentId);
+}
+
+export function syncInvoicePaymentSummaryToRelatedCaches(
+  queryClient: QueryClient,
+  invoice: InvoiceResponse
+): void {
   updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
-    InvoiceResponse | InvoiceListResponse
+    VisitListResponse | VisitResponse | DashboardTodayVisitsResponse
   >(
     queryClient,
-    snapshots,
-    INVOICE_PAYMENT_QUERY_NAMES,
+    [],
+    VISIT_PAYMENT_QUERY_NAMES,
     (previous, args, _queryKey, queryName) => {
-      if (queryName === INVOICE_DETAIL_QUERY_NAME) {
-        const invoice = previous as InvoiceResponse | undefined;
-        if (!invoice) {
-          return invoice;
+      if (queryName === VISIT_LIST_QUERY_NAME) {
+        const visitList = previous as VisitListResponse | undefined;
+        if (!visitList) {
+          return visitList;
         }
 
-        const result = applyConfirmedPaymentDeletionToInvoice(
-          invoice,
-          paymentId
-        );
-        if (!result) {
-          return invoice;
-        }
+        const queryArgs = (args as GetVisitsQueryParams | null) ?? {};
+        let didChange = false;
+        let removedCount = 0;
+        const data = visitList.data.flatMap((visit) => {
+          const next = applyInvoiceSummaryToVisit(visit, invoice);
+          if (next === visit) {
+            return [visit];
+          }
 
-        captureUpdate({ invoiceId: invoice.id, delta: result.delta });
+          didChange = true;
+          if (!matchesVisitListInvoiceFilters(next, queryArgs)) {
+            removedCount += 1;
 
-        return result.invoice;
+            return [];
+          }
+
+          return [next];
+        });
+
+        return didChange
+          ? {
+              ...visitList,
+              data,
+              meta: updateMetaTotal(
+                visitList.meta,
+                -removedCount
+              ) as VisitListResponse['meta']
+            }
+          : visitList;
       }
 
-      return applyConfirmedPaymentDeletionToInvoiceList(
-        previous as InvoiceListResponse | undefined,
-        paymentId,
-        args,
-        captureUpdate
-      );
+      if (queryName === VISIT_DETAIL_QUERY_NAME) {
+        return previous
+          ? applyInvoiceSummaryToVisit(previous as VisitResponse, invoice)
+          : previous;
+      }
+
+      const todayVisits = previous as DashboardTodayVisitsResponse | undefined;
+      if (!todayVisits) {
+        return todayVisits;
+      }
+
+      let didChange = false;
+      const data = todayVisits.map((visit) => {
+        const next = applyInvoiceSummaryToVisit(visit, invoice);
+        if (next !== visit) {
+          didChange = true;
+        }
+
+        return next;
+      });
+
+      return didChange ? data : todayVisits;
     }
   );
 
-  if (confirmedUpdate) {
-    updateVisitCachesWithPaymentDelta(queryClient, snapshots, confirmedUpdate);
-    updateTreatmentPlanCachesWithPaymentDelta(
-      queryClient,
-      snapshots,
-      confirmedUpdate
-    );
-  }
+  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
+    TreatmentPlansListResponse | TreatmentPlanResponse
+  >(
+    queryClient,
+    [],
+    TREATMENT_PLAN_PAYMENT_QUERY_NAMES,
+    (previous, _args, _queryKey, queryName) => {
+      if (queryName === TREATMENT_PLAN_LIST_QUERY_NAME) {
+        const list = previous as TreatmentPlansListResponse | undefined;
+        if (!list) {
+          return list;
+        }
+
+        let didChange = false;
+        const data = list.data.map((plan) => {
+          const next = applyInvoiceSummaryToTreatmentPlanInvoice(plan, invoice);
+          if (next !== plan) {
+            didChange = true;
+          }
+
+          return next;
+        });
+
+        return didChange ? { ...list, data } : list;
+      }
+
+      return previous
+        ? applyInvoiceSummaryToTreatmentPlanInvoice(
+            previous as TreatmentPlanResponse,
+            invoice
+          )
+        : previous;
+    }
+  );
+}
+
+export function applyOptimisticInvoicePaymentAmount(
+  queryClient: QueryClient,
+  paymentId: string,
+  amount: number | string
+): OptimisticInvoicePaymentMutationSnapshot {
+  return applyInvoicePaymentAmountToCaches(queryClient, paymentId, amount);
+}
+
+export function applyOptimisticInvoicePaymentDeletion(
+  queryClient: QueryClient,
+  paymentId: string
+): OptimisticInvoicePaymentMutationSnapshot {
+  return applyInvoicePaymentDeletionToCaches(queryClient, paymentId);
 }
 
 export function replaceOptimisticInvoicePaymentIds(

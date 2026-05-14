@@ -32,7 +32,7 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
   const amountDue = props.paymentDialog.directPaymentAmountDue;
   const change = props.paymentDialog.paymentChangeAmount;
 
-  const handlePayClick = async () => {
+  const handlePayClick = () => {
     if (
       props.paymentDialog.isInvoiceLoading ||
       !props.paymentDialog.hasPayableAmount
@@ -40,12 +40,14 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
       return false;
     }
 
-    const isValid = await cashPaymentStep.validate();
+    const isValid = cashPaymentStep.validate();
     if (!isValid) {
       return false;
     }
-    props.paymentDialog.handlePayWithBackgroundSync();
-    goNext();
+    const didStartPayment = props.paymentDialog.handlePayWithBackgroundSync();
+    if (didStartPayment) {
+      goNext();
+    }
 
     return false;
   };

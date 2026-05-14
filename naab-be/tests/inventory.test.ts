@@ -140,6 +140,13 @@ describe('stockItems — restock', () => {
     expect(stockRows.map((row) => row?.physicalQuantity)).toEqual(
       branches.map(() => 2)
     );
+    expect(result.branchStocks).toHaveLength(branches.length);
+    expect(result.branchStocks.map((row) => row.quantity)).toEqual(
+      branches.map(() => 2)
+    );
+    expect(new Set(result.branchStocks.map((row) => row.id))).toEqual(
+      new Set(stockRows.map((row) => row!._id))
+    );
 
     expect(result.expenseId).toBeDefined();
     const expenseId = result.expenseId!;

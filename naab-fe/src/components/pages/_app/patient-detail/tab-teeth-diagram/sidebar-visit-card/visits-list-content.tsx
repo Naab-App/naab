@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import type { VisitsListContentProps } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/visits-list-content';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
+import { isOptimisticTreatmentPlanId } from '@/lib/convex/data/treatment-plans/optimistics';
 import type { VisitResponse } from '@/lib/convex/data/visits';
 import {
   CalendarBlankIcon,
@@ -201,6 +202,10 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
               );
             }
 
+            const isOptimisticTreatmentPlan = isOptimisticTreatmentPlanId(
+              item.plan.id
+            );
+
             return (
               <div key={item.renderId} className="w-full">
                 <SidebarTreatmentPlanCard
@@ -216,7 +221,12 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                   paymentInvoice={item.paymentInvoice}
                   canDelete={
                     canDeleteTreatmentPlan &&
-                    !item.plan.id.startsWith('local-treatment-plan-')
+                    !item.plan.id.startsWith('local-treatment-plan-') &&
+                    !isOptimisticTreatmentPlan
+                  }
+                  canCreateVisit={
+                    canCreateTreatmentPlanFromVisit &&
+                    !isOptimisticTreatmentPlan
                   }
                   isHighlighted={highlightedTreatmentPlanId === item.plan.id}
                   setCardRef={(element) => {

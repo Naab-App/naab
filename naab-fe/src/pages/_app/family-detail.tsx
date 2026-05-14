@@ -43,7 +43,8 @@ export function FamilyDetailPage() {
           isLoading={familyDetail.isMembersLoading}
           isFetching={familyDetail.isMembersFetching}
           tabs={familyDetail.tabs}
-          customFilterFn={familyDetail.memberTabFilter}
+          tabFilter={familyDetail.memberTabFilter}
+          onTabFilterChange={familyDetail.handleMemberTabFilterChange}
           action={familyDetail.assignMembersAction}
           rowActions={familyDetail.rowActions}
           labels={familyDetail.tableLabels}
@@ -52,7 +53,6 @@ export function FamilyDetailPage() {
           isRowClickable={familyDetail.isMemberRowClickable}
           searchFields={familyDetail.searchFields}
           pageSize={12}
-          containerClassName="px-4 md:px-6"
         />
       </div>
       <FamilyDetailsDialog

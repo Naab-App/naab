@@ -5,6 +5,7 @@ import {
 } from '@/lib/convex/cache-updates';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
+  type OptimisticTreatmentPlanCreateSnapshot,
   applyOptimisticTreatmentPlanCreate,
   applyOptimisticTreatmentPlanDelete,
   replaceOptimisticTreatmentPlanCreate
@@ -30,6 +31,17 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
+
+type CreateTreatmentPlanCallbacks = MutationCallbacks<
+  CreateTreatmentPlanResponse,
+  CreateTreatmentPlanMutationVariables,
+  void
+> & {
+  onOptimistic?: (
+    snapshot: OptimisticTreatmentPlanCreateSnapshot,
+    variables: CreateTreatmentPlanMutationVariables
+  ) => void;
+};
 
 function refreshTreatmentPlanQueriesInBackground(queryClient: QueryClient) {
   void invalidateTreatmentPlanConvexQueries(queryClient);
@@ -73,17 +85,12 @@ export const hooks = {
     };
   },
 
-  useCreateTreatmentPlan: (
-    options?: MutationCallbacks<
-      CreateTreatmentPlanResponse,
-      CreateTreatmentPlanMutationVariables,
-      void
-    >
-  ) => {
+  useCreateTreatmentPlan: (options?: CreateTreatmentPlanCallbacks) => {
     const queryClient = useQueryClient();
     const createTreatmentPlan = useConvexMutation(
       convexApi.treatmentPlans.create
     );
+    const { onOptimistic, ...mutationOptions } = options ?? {};
 
     return useConvexMutationRequest({
       mutation: async (body) => {
@@ -93,6 +100,7 @@ export const hooks = {
         );
 
         try {
+          onOptimistic?.(optimisticTreatmentPlan, body);
           const data = await createTreatmentPlan(body);
           replaceOptimisticTreatmentPlanCreate(
             queryClient,
@@ -109,11 +117,11 @@ export const hooks = {
           throw error;
         }
       },
-      ...options,
+      ...mutationOptions,
       onSuccess: async (data, variables, context) => {
         refreshTreatmentPlanQueriesInBackground(queryClient);
         refreshVisitQueriesInBackground(queryClient);
-        await options?.onSuccess?.(data, variables, context);
+        await mutationOptions.onSuccess?.(data, variables, context);
       }
     });
   },

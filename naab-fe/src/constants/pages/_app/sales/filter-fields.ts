@@ -9,11 +9,6 @@ export function getInvoiceFilterFields(t: TFunction): FilterFieldDefinition[] {
       type: 'string'
     },
     {
-      id: 'title',
-      label: t('sales.table.columns.title'),
-      type: 'string'
-    },
-    {
       id: 'status',
       label: t('sales.table.columns.status'),
       type: 'enum',

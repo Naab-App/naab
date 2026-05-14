@@ -236,8 +236,8 @@ describe('visits — create', () => {
     ).toBe(scheduledAt);
     expect(createdPlan.sortCreatedAt).toBe(new Date(1_000).toISOString());
     expect(createdPlan.visits.map((visit) => visit.id)).toEqual([
-      createdPlan.createdVisitId,
-      visitId
+      visitId,
+      createdPlan.createdVisitId
     ]);
   });
 

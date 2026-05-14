@@ -56,19 +56,22 @@ export function useCreateAdminUserDialog() {
     setIsOpen(true);
   }, []);
 
-  const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      await createVerifiedUser.mutateAsync({
+  const onSubmit = form.handleSubmit((values) => {
+    closeDialog();
+    createVerifiedUser.mutate(
+      {
         firstName: values.firstName.trim(),
         lastName: values.lastName.trim(),
         email: values.email.trim(),
         password: values.password
-      });
-      toast.success(t('adminUsers.createUserDialog.saved'));
-      closeDialog();
-    } catch (error) {
-      handleConvexError(error, { form });
-    }
+      },
+      {
+        onSuccess: () => {
+          toast.success(t('adminUsers.createUserDialog.saved'));
+        },
+        onError: (error) => handleConvexError(error, { forceToast: true })
+      }
+    );
   });
 
   const isProcessing = createVerifiedUser.isPending;

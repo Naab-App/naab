@@ -11,6 +11,7 @@ import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useSidebarNavStore } from '@/stores/sidebar-nav';
 import { cn } from '@/utils/common/cn';
 import { isRoutePathActive, normalizePathname } from '@/utils/core/pathname';
+import { requestRouteLayoutWarmup } from '@/utils/core/route-layout-warmup';
 
 export const isPathActive = isRoutePathActive;
 
@@ -193,6 +194,14 @@ function NavigationLinkComponent(props: NavigationLinkProps) {
     );
   }, [href, isSelfActive, router]);
 
+  const handleParentLinkIntent = useCallback(() => {
+    if (!href) {
+      return;
+    }
+
+    requestRouteLayoutWarmup(href);
+  }, [href]);
+
   const handleParentLinkMouseDown = useCallback(
     (event: React.MouseEvent) => {
       if (shouldSkipParentNavigation()) {
@@ -299,6 +308,8 @@ function NavigationLinkComponent(props: NavigationLinkProps) {
         'w-full justify-start rounded-lg overflow-hidden px-[11px]'
       )}
       onMouseDown={handleParentLinkMouseDown}
+      onFocus={handleParentLinkIntent}
+      onPointerEnter={handleParentLinkIntent}
       onClick={handleParentLinkClick}
     >
       <NavigationLinkIcon icon={NavigationIcon} />
@@ -338,15 +349,12 @@ function NavigationLinkComponent(props: NavigationLinkProps) {
 
   return (
     <div className="flex flex-col">
-      {isSidebarOpen ? (
-        parentElement
-      ) : (
-        <DynamicTooltipTrigger
-          className="w-full"
-          label={label}
-          render={parentElement}
-        />
-      )}
+      <DynamicTooltipTrigger
+        className="w-full"
+        disabled={isSidebarOpen}
+        label={label}
+        render={parentElement}
+      />
       {hasChildren && (
         <NestedLinksList
           links={nestedLinks}

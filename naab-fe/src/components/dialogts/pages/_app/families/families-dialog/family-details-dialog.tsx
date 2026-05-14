@@ -52,6 +52,30 @@ const PICKER_PAGE_SIZE = 100;
 const LOAD_MORE_SCROLL_THRESHOLD_PX = 160;
 const LOAD_MORE_ROW_THRESHOLD = 6;
 
+function getSelectedPatientRowRadiusClassName(args: {
+  isSelected: boolean;
+  isPreviousSelected: boolean;
+  isNextSelected: boolean;
+}) {
+  if (!args.isSelected) {
+    return 'rounded-lg';
+  }
+
+  if (args.isPreviousSelected && args.isNextSelected) {
+    return 'rounded-none';
+  }
+
+  if (args.isPreviousSelected) {
+    return 'rounded-t-none rounded-b-lg';
+  }
+
+  if (args.isNextSelected) {
+    return 'rounded-t-lg rounded-b-none';
+  }
+
+  return 'rounded-lg';
+}
+
 export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
   const { t } = useTranslation();
   const permissions = usePermissions();
@@ -293,6 +317,8 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
       addedPatientIds[0] ??
       null;
 
+    props.onClose();
+    setSelectedPatientIds(new Set());
     setIsSavingMembers(true);
 
     try {
@@ -304,8 +330,6 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
         }
       });
       toast.success(t('families.toast.memberUpdated'));
-      setSelectedPatientIds(new Set());
-      props.onClose();
     } catch (error) {
       handleConvexError(error, {
         onUnknown: (unknown) => handleAppError(unknown)
@@ -433,12 +457,25 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
                   if (!patient) return null;
 
                   const isSelected = selectedPatientIds.has(patient.id);
+                  const previousPatient = patientItems[virtualItem.index - 1];
+                  const nextPatient = patientItems[virtualItem.index + 1];
 
                   return (
                     <PatientSelectionRow
                       key={patient.id}
                       patient={patient}
                       isSelected={isSelected}
+                      selectionRadiusClassName={getSelectedPatientRowRadiusClassName(
+                        {
+                          isSelected,
+                          isPreviousSelected: previousPatient
+                            ? selectedPatientIds.has(previousPatient.id)
+                            : false,
+                          isNextSelected: nextPatient
+                            ? selectedPatientIds.has(nextPatient.id)
+                            : false
+                        }
+                      )}
                       isDisabled={isSavingMembers}
                       style={{
                         height: `${virtualItem.size}px`,
@@ -466,6 +503,7 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
 interface PatientSelectionRowProps {
   patient: FamilyCandidatePatient;
   isSelected: boolean;
+  selectionRadiusClassName: string;
   isDisabled: boolean;
   style: CSSProperties;
   onToggle: () => void;
@@ -486,7 +524,8 @@ function PatientSelectionRow(props: PatientSelectionRowProps) {
       onClick={props.onToggle}
       style={props.style}
       className={cn(
-        'absolute start-0 top-0 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start outline-hidden transition-colors',
+        'absolute start-0 top-0 flex w-full items-center gap-3 px-3 py-2.5 text-start outline-hidden transition-colors',
+        props.selectionRadiusClassName,
         props.isSelected
           ? 'bg-secondary text-secondary-foreground'
           : 'bg-transparent text-text-primary hover:bg-background-surface active:bg-background-elevated',

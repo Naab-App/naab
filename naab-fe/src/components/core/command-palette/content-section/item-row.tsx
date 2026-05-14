@@ -8,6 +8,7 @@ interface ItemRowProps {
   itemRow: {
     item: CommandPaletteItem;
     label: string;
+    onIntent: () => void;
     onSelect: () => void;
   };
 }
@@ -21,6 +22,8 @@ export function ItemRow(props: ItemRowProps) {
   return (
     <Command.Item
       value={itemRow.item.id}
+      onFocus={itemRow.onIntent}
+      onPointerEnter={itemRow.onIntent}
       onSelect={itemRow.onSelect}
       className="group flex items-center justify-between gap-x-3 rounded-lg px-3 py-3 text-md font-medium border border-transparent cursor-pointer data-[selected=true]:bg-secondary data-[selected=true]:border-[#0000000d]"
     >

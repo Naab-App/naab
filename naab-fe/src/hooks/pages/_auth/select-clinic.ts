@@ -237,6 +237,12 @@ export function useSelectClinic() {
 
   const activateClinicAndNavigate = useCallback(
     async (clinicId: string) => {
+      if (clinicId === activeClinicId && activeClinic) {
+        await router.navigate({ to: '/', replace: true });
+
+        return;
+      }
+
       let activeSelection = activeClinic;
       if (clinicId !== activeClinicId || !activeSelection) {
         activeSelection = (await switchClinic.mutateAsync({ clinicId }))

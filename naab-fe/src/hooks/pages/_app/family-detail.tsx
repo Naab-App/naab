@@ -10,6 +10,10 @@ import type {
   FamilyResponse
 } from '@/lib/convex/data/families/types';
 import { handleAppError, handleConvexError } from '@/lib/errors';
+import type {
+  FamilyDetailMemberSpecificTabFilter,
+  FamilyDetailMemberTabFilter
+} from '@/schemas/routes/_app/family-detail';
 import {
   CalendarCheckIcon,
   ClockCounterClockwiseIcon,
@@ -22,7 +26,7 @@ import {
   WalletIcon
 } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
-import { useNavigate, useParams } from '@tanstack/react-router';
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -61,8 +65,7 @@ export interface FamilyDetailMemberRow {
   visitCount: number;
   lastVisitAt: string | null;
   isHead: boolean;
-  hasOutstandingBalance: boolean;
-  hasRecentVisitThisWeek: boolean;
+  tabFilters: FamilyDetailMemberSpecificTabFilter[];
 }
 
 const FAMILY_DETAIL_MEMBER_SEARCH_FIELDS: (keyof FamilyDetailMemberRow)[] = [
@@ -70,6 +73,8 @@ const FAMILY_DETAIL_MEMBER_SEARCH_FIELDS: (keyof FamilyDetailMemberRow)[] = [
   'phone',
   'email'
 ];
+
+const DEFAULT_FAMILY_DETAIL_MEMBER_TAB: FamilyDetailMemberTabFilter = 'all';
 
 interface WeekRange {
   start: Date;
@@ -111,6 +116,19 @@ function toMemberRow(
   member: FamilyMember,
   currentWeekRange: WeekRange
 ): FamilyDetailMemberRow {
+  const hasOutstandingBalance = member.totalUnpaid > 0;
+  const hasRecentVisitThisWeek = isDateInRange(
+    member.lastVisitAt,
+    currentWeekRange
+  );
+  const tabFilters: FamilyDetailMemberSpecificTabFilter[] = [];
+  if (hasOutstandingBalance) {
+    tabFilters.push('outstanding');
+  }
+  if (hasRecentVisitThisWeek) {
+    tabFilters.push('recentVisits');
+  }
+
   return {
     id: member.id,
     customId: member.customId,
@@ -124,8 +142,7 @@ function toMemberRow(
     visitCount: member.visitCount,
     lastVisitAt: member.lastVisitAt,
     isHead: member.isHead,
-    hasOutstandingBalance: member.totalUnpaid > 0,
-    hasRecentVisitThisWeek: isDateInRange(member.lastVisitAt, currentWeekRange)
+    tabFilters
   };
 }
 
@@ -135,6 +152,10 @@ export function useFamilyDetail(props: FamilyDetailPropsHook) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const routeParams = useParams({ from: '/_app/families_/$familyId' });
+  const tab = useSearch({
+    from: '/_app/families_/$familyId',
+    select: (search) => search.tab
+  });
   const familyId = routeParams.familyId;
   const permissions = usePermissions();
   const [isAssignMembersDialogOpen, setIsAssignMembersDialogOpen] =
@@ -203,7 +224,7 @@ export function useFamilyDetail(props: FamilyDetailPropsHook) {
 
   const tabs = useMemo<DataTableTabsConfig<FamilyDetailMemberRow>>(
     () => ({
-      field: 'id',
+      field: 'tabFilters',
       tabs: [
         {
           label: t('families.detail.tabs.outstanding'),
@@ -218,18 +239,23 @@ export function useFamilyDetail(props: FamilyDetailPropsHook) {
     [t]
   );
 
-  const memberTabFilter = useCallback(
-    (member: FamilyDetailMemberRow, filterValue: string) => {
-      if (filterValue === 'outstanding') {
-        return member.hasOutstandingBalance;
-      }
-      if (filterValue === 'recentVisits') {
-        return member.hasRecentVisitThisWeek;
+  const memberTabFilter = tab ?? DEFAULT_FAMILY_DETAIL_MEMBER_TAB;
+  const handleMemberTabFilterChange = useCallback(
+    (value: FamilyDetailMemberTabFilter) => {
+      if (value === memberTabFilter) {
+        return;
       }
 
-      return true;
+      navigate({
+        to: '/families/$familyId',
+        params: { familyId },
+        search: (previous) => ({
+          ...previous,
+          tab: value === DEFAULT_FAMILY_DETAIL_MEMBER_TAB ? undefined : value
+        })
+      });
     },
-    []
+    [familyId, memberTabFilter, navigate]
   );
 
   const openAssignMembersDialog = useCallback(() => {
@@ -340,9 +366,15 @@ export function useFamilyDetail(props: FamilyDetailPropsHook) {
                     {member.name}
                   </TruncateText>
                   {member.isHead && (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-amber-200/70 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-400">
-                      <CrownIcon className="size-3" weight="fill" />
-                      {t('families.dialog.head')}
+                    <span
+                      className="inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-amber-200/70 bg-amber-50 text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-400"
+                      aria-label={t('families.dialog.head')}
+                    >
+                      <CrownIcon
+                        className="size-3.5"
+                        weight="fill"
+                        aria-hidden="true"
+                      />
                     </span>
                   )}
                 </div>
@@ -514,6 +546,7 @@ export function useFamilyDetail(props: FamilyDetailPropsHook) {
       statCards,
       tabs,
       memberTabFilter,
+      handleMemberTabFilterChange,
       assignMembersAction,
       tableLabels,
       isAssignMembersDialogOpen,
@@ -534,10 +567,11 @@ export function useFamilyDetail(props: FamilyDetailPropsHook) {
       familyId,
       familyQuery.isFetching,
       familyQuery.isPending,
+      handleMemberTabFilterChange,
       handleMemberClick,
       isAssignMembersDialogOpen,
-      members,
       memberTabFilter,
+      members,
       rowActions,
       statCards,
       tabs,

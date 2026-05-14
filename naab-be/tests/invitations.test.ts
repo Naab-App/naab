@@ -27,7 +27,12 @@ describe('invitations — invite', () => {
       roleId: adminRoleId
     });
 
-    const membership = await t.run(async (ctx) => await ctx.db.get(result.memberId));
+    const membership = await t.run(
+      async (ctx) => await ctx.db.get(result.memberId)
+    );
+    expect(result.status).toBe('pending');
+    expect(result.userId).toBe(invitee.userId);
+    expect(result.user?.email).toBe('invitee@example.com');
     expect(membership?.status).toBe('pending');
     expect(membership?.userId).toBe(invitee.userId);
     expect(membership?.invitedBy).toBe(owner.userId);
@@ -88,6 +93,8 @@ describe('invitations — invite', () => {
 
     expect(snapshot.dentists).toHaveLength(1);
     expect(snapshot.dentists[0]?.commissionRate).toBe(0);
+    expect(result.dentistId).toBe(snapshot.dentists[0]?._id);
+    expect(result.commissionRate).toBe(0);
     expect(inviteeRow?.status).toBe('pending');
     expect(inviteeRow?.dentistId).toBe(snapshot.dentists[0]?._id);
     expect(inviteeRow?.commissionRate).toBe(0);

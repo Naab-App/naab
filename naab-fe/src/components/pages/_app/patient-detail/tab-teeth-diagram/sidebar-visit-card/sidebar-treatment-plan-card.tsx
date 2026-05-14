@@ -28,6 +28,7 @@ interface SidebarTreatmentPlanCardProps {
   invoiceId: string | null;
   invoiceStatus: string | null;
   paymentInvoice?: InvoiceListItem | null;
+  canCreateVisit?: boolean;
   onToggleCollapse: () => void;
   onCreateVisit: () => void;
   onPayInvoice?: (invoice: InvoiceListItem) => Promise<void> | void;
@@ -117,12 +118,14 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
         >
           <div className="space-y-3 px-4 pt-1 pb-4">
             {props.children}
-            <SidebarGhostAction
-              label={props.t('teethDiagram.addNewVisitGhost')}
-              onClick={() => {
-                props.onCreateVisit();
-              }}
-            />
+            {props.canCreateVisit !== false ? (
+              <SidebarGhostAction
+                label={props.t('teethDiagram.addNewVisitGhost')}
+                onClick={() => {
+                  props.onCreateVisit();
+                }}
+              />
+            ) : null}
           </div>
         </div>
       </div>

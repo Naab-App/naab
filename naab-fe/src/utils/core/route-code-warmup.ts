@@ -1,4 +1,5 @@
 import type { AnyRouter } from '@tanstack/react-router';
+import { startRouteAssetWarmup } from '@/utils/core/route-asset-warmup';
 import { isAppRouteMatch } from '@/utils/core/route-match';
 
 type WarmableRoute = Parameters<AnyRouter['loadRouteChunk']>[0];
@@ -18,7 +19,16 @@ type NavigatorWithConnection = Navigator & {
   };
 };
 
-const ROUTE_WARMUP_PRIORITY_PATHS = [
+const ROUTE_WARMUP_PRIORITY_KEYS = [
+  '/_auth',
+  '/sign-in',
+  '/sign-up',
+  '/forgot-password',
+  '/set-new-password',
+  '/verify-email',
+  '/verify-otp',
+  '/select-clinic',
+  '/create-clinic',
   '/patients',
   '/patients/$patientId',
   '/reservations',
@@ -32,7 +42,7 @@ const ROUTE_WARMUP_PRIORITY_PATHS = [
   '/staff/$memberId'
 ];
 
-const ROUTE_WARMUP_SKIP_PATHS = new Set(['/', '/dashboard']);
+const ROUTE_WARMUP_SKIP_KEYS = new Set(['__root__', '/', '/dashboard']);
 const ROUTE_WARMUP_IDLE_TIMEOUT_MS = 5_000;
 const ROUTE_WARMUP_FALLBACK_DELAY_MS = 1_500;
 const ROUTE_WARMUP_PAUSE_DELAY_MS = 1_000;
@@ -99,8 +109,17 @@ function buildRouteWarmupQueue(router: AnyRouter): WarmableRoute[] {
     string,
     WarmableRoute | undefined
   >;
+  const routesById = router.routesById as Record<
+    string,
+    WarmableRoute | undefined
+  >;
   const queue: WarmableRoute[] = [];
   const queuedRoutes = new Set<WarmableRoute>();
+
+  const shouldSkipRoute = (key: string, route: WarmableRoute) =>
+    ROUTE_WARMUP_SKIP_KEYS.has(key) ||
+    ROUTE_WARMUP_SKIP_KEYS.has(route.id) ||
+    ROUTE_WARMUP_SKIP_KEYS.has(route.fullPath);
 
   const pushRoute = (route: WarmableRoute | undefined) => {
     if (!route || queuedRoutes.has(route)) {
@@ -111,12 +130,26 @@ function buildRouteWarmupQueue(router: AnyRouter): WarmableRoute[] {
     queue.push(route);
   };
 
-  for (const path of ROUTE_WARMUP_PRIORITY_PATHS) {
-    pushRoute(routesByPath[path]);
+  for (const key of ROUTE_WARMUP_PRIORITY_KEYS) {
+    const route = routesByPath[key] ?? routesById[key];
+
+    if (!route || shouldSkipRoute(key, route)) {
+      continue;
+    }
+
+    pushRoute(route);
+  }
+
+  for (const [id, route] of Object.entries(routesById)) {
+    if (!route || shouldSkipRoute(id, route)) {
+      continue;
+    }
+
+    pushRoute(route);
   }
 
   for (const [path, route] of Object.entries(routesByPath)) {
-    if (ROUTE_WARMUP_SKIP_PATHS.has(path)) {
+    if (!route || shouldSkipRoute(path, route)) {
       continue;
     }
 
@@ -149,6 +182,7 @@ export function startRouteCodeWarmup(router: AnyRouter): void {
   }
 
   didStartRouteCodeWarmup = true;
+  startRouteAssetWarmup();
 
   const queue = buildRouteWarmupQueue(router);
 

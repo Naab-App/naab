@@ -197,6 +197,7 @@ export function useRestockDialog() {
       quantity: item.quantity
     }));
 
+    handleClose();
     void bulkRestock
       .mutateAsync({
         ...(isAllBranchesSelected
@@ -211,7 +212,6 @@ export function useRestockDialog() {
       })
       .then(() => {
         toast.success(t('stock.restockDialog.success'));
-        handleClose();
       })
       .catch(() => {
         toast.error(t('stock.restockDialog.error'));

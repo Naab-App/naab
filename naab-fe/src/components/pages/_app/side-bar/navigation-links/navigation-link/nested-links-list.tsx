@@ -1,4 +1,4 @@
-import { memo, type CSSProperties } from 'react';
+import { type CSSProperties, memo } from 'react';
 import type { NestedLink } from '@/@types/pages/_app/side-bar/navigation-links/navigation-link/nested-links-list';
 import { useRouterState } from '@tanstack/react-router';
 import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip-stable';
@@ -151,15 +151,12 @@ const NestedLinkItem = memo(function NestedLinkItem(
 
   return (
     <div>
-      {props.isSidebarOpen ? (
-        nestedLink
-      ) : (
-        <DynamicTooltipTrigger
-          className="w-full"
-          label={props.child.label}
-          render={nestedLink}
-        />
-      )}
+      <DynamicTooltipTrigger
+        className="w-full"
+        disabled={props.isSidebarOpen}
+        label={props.child.label}
+        render={nestedLink}
+      />
     </div>
   );
 });

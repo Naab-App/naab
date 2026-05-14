@@ -235,6 +235,12 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
     },
     [queryClient]
   );
+  const prefetchInvoiceDetail = useCallback(
+    (invoice: InvoiceListItem) => {
+      void queryClient.prefetchQuery(invoiceQueries.detail(invoice.id));
+    },
+    [queryClient]
+  );
 
   const toggleRowExpansion = useCallback((rowId: string) => {
     setExpandedRows((prev) => {
@@ -630,6 +636,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
     error: invoicesQuery.error,
     refetch: invoicesQuery.refetch,
     tableSort,
-    fetchInvoiceDetail
+    fetchInvoiceDetail,
+    prefetchInvoiceDetail
   };
 }

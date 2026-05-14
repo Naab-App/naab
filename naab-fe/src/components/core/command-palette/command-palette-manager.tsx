@@ -1,20 +1,13 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useHotkey } from '@tanstack/react-hotkeys';
+import { CommandPalette } from '@/components/core/command-palette/command-palette';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   requestOpenCommandPalette,
   requestToggleCommandPalette
 } from '@/utils/core/command-palette-open';
-
-const CommandPalette = lazy(() =>
-  import('@/components/core/command-palette/command-palette').then(
-    (module) => ({
-      default: module.CommandPalette
-    })
-  )
-);
 
 const UNMOUNT_AFTER_CLOSE_MS = 220;
 const LETTER_OR_NUMBER_KEY_PATTERN = /^[\p{L}\p{N}]$/u;
@@ -178,9 +171,5 @@ export function CommandPaletteManager() {
     return null;
   }
 
-  return (
-    <Suspense fallback={null}>
-      <CommandPalette />
-    </Suspense>
-  );
+  return <CommandPalette />;
 }

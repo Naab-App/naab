@@ -41,10 +41,16 @@ export function useStockFormImage(props: StockFormImagePropsHook) {
     setIsUploading(true);
     try {
       const contentType = file.type || 'application/octet-stream';
-      const { uploadUrl, storageId } = await generateUploadUrl.mutateAsync({
-        contentType
-      });
-      await uploadFileToS3PresignedUrl(uploadUrl, file, contentType);
+      const { uploadUrl, storageId, uploadHeaders } =
+        await generateUploadUrl.mutateAsync({
+          contentType
+        });
+      await uploadFileToS3PresignedUrl(
+        uploadUrl,
+        file,
+        contentType,
+        uploadHeaders
+      );
 
       props.onImageChange({
         imageUrl: previewUrl,

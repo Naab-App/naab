@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ContextMenu as ContextMenuPrimitive } from 'radix-ui';
 import {
   FloatingListSlabLayer,
@@ -20,6 +21,14 @@ interface ContextMenuHighlightContextValue {
 
 const ContextMenuHighlightContext =
   React.createContext<ContextMenuHighlightContextValue | null>(null);
+
+const IMMEDIATE_CONTEXT_MENU_EVENT_KEY =
+  '__naabImmediateContextMenuEvent' as const;
+const NATIVE_CONTEXT_MENU_SUPPRESS_MS = 2_500;
+
+type ImmediateContextMenuEvent = MouseEvent & {
+  [IMMEDIATE_CONTEXT_MENU_EVENT_KEY]?: true;
+};
 
 function useContextMenuHighlight() {
   return React.useContext(ContextMenuHighlightContext);
@@ -74,8 +83,150 @@ function ContextMenu(
 function ContextMenuTrigger(
   props: React.ComponentProps<typeof ContextMenuPrimitive.Trigger>
 ) {
+  const {
+    disabled,
+    onContextMenuCapture,
+    onPointerDownCapture,
+    ...triggerProps
+  } = props;
+  const shouldSuppressNativeContextMenu = useRef(false);
+  const clearSuppressionTimerRef = useRef<number | null>(null);
+  const nativeContextMenuSuppressorRef = useRef<
+    ((event: MouseEvent) => void) | null
+  >(null);
+
+  const clearNativeContextMenuSuppression = useCallback(() => {
+    shouldSuppressNativeContextMenu.current = false;
+
+    if (clearSuppressionTimerRef.current !== null) {
+      window.clearTimeout(clearSuppressionTimerRef.current);
+      clearSuppressionTimerRef.current = null;
+    }
+
+    if (nativeContextMenuSuppressorRef.current) {
+      document.removeEventListener(
+        'contextmenu',
+        nativeContextMenuSuppressorRef.current,
+        { capture: true }
+      );
+      nativeContextMenuSuppressorRef.current = null;
+    }
+  }, []);
+
+  const suppressNextNativeContextMenu = useCallback(() => {
+    shouldSuppressNativeContextMenu.current = true;
+
+    if (clearSuppressionTimerRef.current !== null) {
+      window.clearTimeout(clearSuppressionTimerRef.current);
+    }
+
+    if (!nativeContextMenuSuppressorRef.current) {
+      nativeContextMenuSuppressorRef.current = (event: MouseEvent) => {
+        const immediateEvent = event as ImmediateContextMenuEvent;
+
+        if (immediateEvent[IMMEDIATE_CONTEXT_MENU_EVENT_KEY]) {
+          return;
+        }
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        clearNativeContextMenuSuppression();
+      };
+
+      document.addEventListener(
+        'contextmenu',
+        nativeContextMenuSuppressorRef.current,
+        { capture: true }
+      );
+    }
+
+    clearSuppressionTimerRef.current = window.setTimeout(() => {
+      clearNativeContextMenuSuppression();
+    }, NATIVE_CONTEXT_MENU_SUPPRESS_MS);
+  }, [clearNativeContextMenuSuppression]);
+
+  const handleContextMenuCapture = useCallback(
+    (event: React.MouseEvent<HTMLSpanElement>) => {
+      const nativeEvent = event.nativeEvent as ImmediateContextMenuEvent;
+      if (!nativeEvent[IMMEDIATE_CONTEXT_MENU_EVENT_KEY]) {
+        if (shouldSuppressNativeContextMenu.current) {
+          clearNativeContextMenuSuppression();
+          event.preventDefault();
+          event.stopPropagation();
+
+          return;
+        }
+      }
+
+      onContextMenuCapture?.(event);
+    },
+    [clearNativeContextMenuSuppression, onContextMenuCapture]
+  );
+
+  const handlePointerDownCapture = useCallback(
+    (event: React.PointerEvent<HTMLSpanElement>) => {
+      onPointerDownCapture?.(event);
+
+      if (
+        event.defaultPrevented ||
+        disabled ||
+        event.pointerType !== 'mouse' ||
+        event.button !== 2
+      ) {
+        return;
+      }
+
+      const immediateContextMenuEvent = new MouseEvent('contextmenu', {
+        altKey: event.altKey,
+        bubbles: true,
+        button: 2,
+        buttons: event.buttons,
+        cancelable: true,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        ctrlKey: event.ctrlKey,
+        detail: event.detail,
+        metaKey: event.metaKey,
+        screenX: event.screenX,
+        screenY: event.screenY,
+        shiftKey: event.shiftKey,
+        view: window
+      }) as ImmediateContextMenuEvent;
+
+      Object.defineProperty(
+        immediateContextMenuEvent,
+        IMMEDIATE_CONTEXT_MENU_EVENT_KEY,
+        {
+          value: true
+        }
+      );
+
+      const trigger = event.currentTarget;
+
+      suppressNextNativeContextMenu();
+      flushSync(() => {
+        trigger.dispatchEvent(immediateContextMenuEvent);
+      });
+      event.preventDefault();
+    },
+    [disabled, onPointerDownCapture, suppressNextNativeContextMenu]
+  );
+
+  React.useEffect(
+    () => () => {
+      clearNativeContextMenuSuppression();
+    },
+    [clearNativeContextMenuSuppression]
+  );
+
   return (
-    <ContextMenuPrimitive.Trigger data-slot="context-menu-trigger" {...props} />
+    <ContextMenuPrimitive.Trigger
+      data-slot="context-menu-trigger"
+      disabled={disabled}
+      onContextMenuCapture={handleContextMenuCapture}
+      onPointerDownCapture={handlePointerDownCapture}
+      {...triggerProps}
+    />
   );
 }
 
@@ -112,7 +263,7 @@ function MountedContextMenuContent(
             onCloseAutoFocus?.(e);
           }}
           className={cn(
-            'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 data-[state=open]:duration-200 data-[state=open]:ease-out z-50 min-w-52 origin-(--radix-context-menu-content-transform-origin) overflow-hidden rounded-xl border p-1 shadow-lg',
+            'bg-background-base text-popover-foreground z-50 min-w-52 origin-(--radix-context-menu-content-transform-origin) overflow-hidden rounded-xl border p-1 shadow-lg',
             className
           )}
           {...contentProps}

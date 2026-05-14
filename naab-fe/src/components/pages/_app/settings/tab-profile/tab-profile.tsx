@@ -5,6 +5,10 @@ import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile
 import { COPY_CONTROL_TRANSITION_CLASSNAME } from '@/constants/common/copy-control';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
 import { useAppUpdateStore } from '@/stores/app-update';
+import {
+  isAppCacheResetEnabled,
+  resetAppCacheAndReload
+} from '@/utils/core/app-cache-reset';
 import { reloadAppToLatestVersion } from '@/utils/core/app-version';
 
 interface TabProfileProps {
@@ -14,6 +18,8 @@ interface TabProfileProps {
 export function TabProfile(props: TabProfileProps) {
   const { t } = useTranslation();
   const updateAvailable = useAppUpdateStore((s) => s.updateAvailable);
+  const isReloading = useAppUpdateStore((s) => s.isReloading);
+  const showCacheResetRow = isAppCacheResetEnabled();
   const formatRole = (role: string) => {
     return t(`settings.profile.roles.${role}` as never);
   };
@@ -103,6 +109,22 @@ export function TabProfile(props: TabProfileProps) {
             : undefined
         }
       />
+      {showCacheResetRow && (
+        <SettingsDescriptionRow
+          title={t('settings.profile.cacheReset.label')}
+          description={t('settings.profile.cacheReset.description')}
+          bordered
+          action={{
+            label: isReloading
+              ? t('settings.profile.cacheReset.reloading')
+              : t('settings.profile.cacheReset.action'),
+            onClick: () => void resetAppCacheAndReload(),
+            disabled: isReloading,
+            loading: isReloading,
+            variant: 'outline'
+          }}
+        />
+      )}
       <ProfileRow
         label={t('settings.profile.role')}
         value={

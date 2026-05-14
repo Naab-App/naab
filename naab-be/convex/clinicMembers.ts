@@ -63,7 +63,7 @@ const staffSortByValidator = v.union(
   v.literal('role')
 );
 async function buildStaffRow(
-  ctx: ClinicQueryCtx,
+  ctx: ClinicQueryCtx | ClinicMutationCtx,
   member: Doc<'clinicMembers'>
 ) {
   const [user, role, dentist, overrides] = await Promise.all([
@@ -339,11 +339,16 @@ export const updateRole = clinicMutation({
       });
     }
 
-    return {
-      memberId: member._id,
-      roleId: nextRole._id,
-      role: nextRole.name
-    };
+    const updatedMember = await loadClinicMemberById(
+      ctx,
+      ctx.clinicId,
+      member._id
+    );
+    if (!updatedMember) {
+      throw new AppError(ERROR_CODES.CLINIC_MEMBER_NOT_FOUND);
+    }
+
+    return await buildStaffRow(ctx, updatedMember);
   }
 });
 
@@ -435,7 +440,16 @@ export const invite = clinicMutation({
       });
     }
 
-    return result;
+    const invitedMember = await loadClinicMemberById(
+      ctx,
+      ctx.clinicId,
+      result.memberId
+    );
+    if (!invitedMember) {
+      throw new AppError(ERROR_CODES.CLINIC_MEMBER_NOT_FOUND);
+    }
+
+    return await buildStaffRow(ctx, invitedMember);
   }
 });
 

@@ -55,6 +55,14 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 
+type CreateVisitCallbacks = MutationCallbacks<
+  CreateVisitResponse,
+  CreateVisitRequest,
+  void
+> & {
+  onOptimistic?: (visit: VisitResponse, variables: CreateVisitRequest) => void;
+};
+
 function parseOptionalTimestamp(value: string | null | undefined) {
   if (value === undefined) {
     return undefined;
@@ -190,17 +198,17 @@ export const hooks = {
     };
   },
 
-  useCreateVisit: (
-    options?: MutationCallbacks<CreateVisitResponse, CreateVisitRequest, void>
-  ) => {
+  useCreateVisit: (options?: CreateVisitCallbacks) => {
     const queryClient = useQueryClient();
     const createVisit = useConvexMutation(convexApi.visits.create);
+    const { onOptimistic, ...mutationOptions } = options ?? {};
 
     return useConvexMutationRequest({
       mutation: async (body: CreateVisitRequest) => {
         const optimisticVisit = applyOptimisticVisitCreate(queryClient, body);
 
         try {
+          onOptimistic?.(optimisticVisit, body);
           const data = await createVisit(toCreateVisitArgs(body));
           replaceOptimisticVisitCreate(
             queryClient,
@@ -216,11 +224,11 @@ export const hooks = {
           throw error;
         }
       },
-      ...options,
+      ...mutationOptions,
       onSuccess: async (data, variables, context) => {
         syncVisitResponseToCache(queryClient, data.visit);
         refreshVisitQueriesInBackground(queryClient);
-        await options?.onSuccess?.(data, variables, context);
+        await mutationOptions.onSuccess?.(data, variables, context);
       }
     });
   },

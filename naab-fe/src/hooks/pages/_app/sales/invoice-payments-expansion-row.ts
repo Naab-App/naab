@@ -157,11 +157,14 @@ export function useInvoicePaymentsExpansionRow(
       return;
     }
 
+    const paymentId = pendingRefund.paymentId;
+    setRefundDialogOpen(false);
+    setPendingRefund(null);
+
     void deletePayment
-      .mutateAsync(pendingRefund.paymentId)
+      .mutateAsync(paymentId)
       .then(() => {
         toast.success(t('sales.table.paymentHistory.refundSuccess'));
-        setRefundDialogOpen(false);
       })
       .catch((error: unknown) => {
         handleAppError(error);
@@ -185,6 +188,8 @@ export function useInvoicePaymentsExpansionRow(
     const parsedAmount = parseFloat(newAmount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) return;
 
+    const paymentId = pendingUpdateAmount.paymentId;
+
     if (
       invoice &&
       pendingUpdateAmount &&
@@ -199,19 +204,23 @@ export function useInvoicePaymentsExpansionRow(
       return;
     }
 
+    setUpdateDialogOpen(false);
+    setPendingUpdateAmount(null);
+    setNewAmount('');
+    setUpdateAmountError(null);
+
     void updatePaymentAmount
       .mutateAsync({
-        paymentId: pendingUpdateAmount.paymentId,
+        paymentId,
         body: { amount: parsedAmount }
       })
       .then(() => {
         toast.success(t('sales.table.paymentHistory.updateAmountSuccess'));
-        setUpdateDialogOpen(false);
       })
       .catch((error: unknown) => {
         const appError = getAppError(error);
         if (appError.isCode(ERROR_CODES.INVOICE_OVERPAYMENT)) {
-          setUpdateAmountError(getAppErrorMessage(error));
+          toast.error(getAppErrorMessage(error));
 
           return;
         }
@@ -236,8 +245,16 @@ export function useInvoicePaymentsExpansionRow(
   const handleUpdateDialogOpenChange = (open: boolean) => {
     setUpdateDialogOpen(open);
     if (!open) {
+      setPendingUpdateAmount(null);
       setNewAmount('');
       setUpdateAmountError(null);
+    }
+  };
+
+  const handleRefundDialogOpenChange = (open: boolean) => {
+    setRefundDialogOpen(open);
+    if (!open) {
+      setPendingRefund(null);
     }
   };
 
@@ -273,7 +290,7 @@ export function useInvoicePaymentsExpansionRow(
     canDeletePayment: canRefundPayment,
     canUpdatePayment: true,
     refundDialogOpen,
-    setRefundDialogOpen,
+    setRefundDialogOpen: handleRefundDialogOpenChange,
     pendingRefund,
     updateDialogOpen,
     handleUpdateDialogOpenChange,

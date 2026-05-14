@@ -56,15 +56,10 @@ interface DefaultEventBadgeProps {
 
 export function DefaultEventBadge(props: DefaultEventBadgeProps) {
   const calendar = useCalendarContext();
-  const isDragging = calendar.activeEventId !== null;
   const pixelsPerHour = calendar.pixelsPerHour;
   const badgeRef = useRef<HTMLDivElement>(null);
   const [heightTier, setHeightTier] = useState<BadgeHeightTier>('large');
   const [badgeSize, setBadgeSize] = useState({ height: 0, width: 0 });
-
-  const isDraggingRef = useRef(isDragging);
-  const wasDraggingRef = useRef(isDragging);
-  isDraggingRef.current = isDragging;
 
   const measureTierFromRef = useCallback(() => {
     const element = badgeRef.current;
@@ -79,9 +74,8 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
   }, []);
 
   useLayoutEffect(() => {
-    if (isDragging) return;
     measureTierFromRef();
-  }, [isDragging, measureTierFromRef, pixelsPerHour]);
+  }, [measureTierFromRef, pixelsPerHour]);
 
   useEffect(() => {
     const element = badgeRef.current;
@@ -90,20 +84,12 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
     measureTierFromRef();
 
     const observer = new ResizeObserver(() => {
-      if (isDraggingRef.current) return;
       measureTierFromRef();
     });
     observer.observe(element);
 
     return () => observer.disconnect();
   }, [props.event.id, measureTierFromRef]);
-
-  useEffect(() => {
-    if (wasDraggingRef.current && !isDragging) {
-      measureTierFromRef();
-    }
-    wasDraggingRef.current = isDragging;
-  }, [isDragging, measureTierFromRef]);
 
   const layout = resolveBadgeLayout({
     height: badgeSize.height,
@@ -190,23 +176,30 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
                 classes.condensedRowGap
               )}
             >
-              <TruncateText
-                as="p"
-                className={cn('min-w-0 flex-1 max-w-full', classes.titleText)}
-              >
-                {props.displayTitle}
-              </TruncateText>
-              <span
+              <div
                 className={cn(
-                  'shrink-0 whitespace-nowrap',
-                  props.isLate
-                    ? 'text-slate-500 dark:text-slate-400'
-                    : 'text-text-secondary',
-                  classes.metaText
+                  'flex min-w-0 flex-1 items-center',
+                  classes.condensedRowGap
                 )}
               >
-                {props.compactTimeLabel}
-              </span>
+                <TruncateText
+                  as="p"
+                  className={cn('min-w-0 shrink', classes.titleText)}
+                >
+                  {props.displayTitle}
+                </TruncateText>
+                <span
+                  className={cn(
+                    'shrink-0 whitespace-nowrap',
+                    props.isLate
+                      ? 'text-slate-500 dark:text-slate-400'
+                      : 'text-text-secondary',
+                    classes.metaText
+                  )}
+                >
+                  {props.compactTimeLabel}
+                </span>
+              </div>
               {props.showPersonBadge && (
                 <Badge
                   variant="outline"

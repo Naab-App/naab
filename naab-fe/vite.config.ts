@@ -8,6 +8,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { compression } from 'vite-plugin-compression2';
 import { VitePWA } from 'vite-plugin-pwa';
 import { appVersionManifestPlugin } from './scripts/build/app-version-manifest';
+import { ensureConvexDistPlugin } from './scripts/build/ensure-convex-dist';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -28,6 +29,7 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_BUILD_HASH': JSON.stringify(buildHash)
     },
     plugins: [
+      ensureConvexDistPlugin(),
       tanstackRouter({
         target: 'react',
         autoCodeSplitting: true
@@ -132,7 +134,7 @@ export default defineConfig(({ mode }) => {
     preview: {
       host: true,
       port: Number(env.VITE_PREVIEW_PORT || 4300),
-      strictPort: true
+      strictPort: false
     },
     // Align with `server.ts`: Vite's preview static server does not set cache headers; Lighthouse
     // will flag "Use efficient cache lifetimes" for /assets/* without this.

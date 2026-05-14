@@ -43,6 +43,12 @@ export function generatePatientLinkToken(): string {
     .slice(2)}`;
 }
 
+function getVisitStartSortTimestamp(
+  visit: Pick<Doc<'visits'>, 'scheduledAt' | 'createdAt'>
+) {
+  return visit.scheduledAt ?? visit.createdAt;
+}
+
 export async function listLiveVisitsForPlan(
   ctx: ReadCtx,
   treatmentPlanId: Id<'treatmentPlans'>
@@ -56,8 +62,9 @@ export async function listLiveVisitsForPlan(
     .filter((visit) => visit.deletedAt === undefined)
     .sort(
       (left, right) =>
-        right.createdAt - left.createdAt ||
-        right._creationTime - left._creationTime
+        getVisitStartSortTimestamp(left) - getVisitStartSortTimestamp(right) ||
+        left.createdAt - right.createdAt ||
+        left._creationTime - right._creationTime
     );
 }
 

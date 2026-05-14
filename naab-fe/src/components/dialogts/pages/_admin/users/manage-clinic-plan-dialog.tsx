@@ -315,8 +315,6 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
   );
   const [shouldEndFreeTrialOnSave, setShouldEndFreeTrialOnSave] =
     useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-
   const debouncedSearch = useDebounce(search, SEARCH_INPUT_DEBOUNCE_MS);
 
   const clinicsQuery = adminUsersHooks.useGetAdminUserClinics(props.user.id, {
@@ -326,7 +324,7 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
 
   const allClinics = clinicsQuery.data ?? [];
   const isClinicsListLoading = props.isOpen && clinicsQuery.isPending;
-  const isProcessing = isSaving || adminActivatePlan.isPending;
+  const isProcessing = adminActivatePlan.isPending;
 
   const filteredClinics = useMemo(() => {
     const needle = debouncedSearch.trim().toLowerCase();
@@ -398,34 +396,38 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
     setPendingPlans((prev) => ({ ...prev, [clinicId]: plan }));
   };
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!canSave) return;
 
-    try {
-      setIsSaving(true);
-      await Promise.all(
-        dirtyClinics.map((clinic) =>
-          adminActivatePlan.mutateAsync({
-            clinicId: clinic.id,
-            plan: pendingPlans[clinic.id],
-            endFreeTrial:
-              isActiveFreeTrial(clinic.subscription) && shouldEndFreeTrialOnSave
-          })
-        )
-      );
+    const dirtyClinicsToSave = dirtyClinics;
+    const pendingPlansToSave = pendingPlans;
+    const shouldEndFreeTrial = shouldEndFreeTrialOnSave;
 
-      toast.success(
-        t('adminUsers.managePlanDialog.saved', { count: dirtyClinics.length })
-      );
-      props.onClose();
-      setSearch('');
-      setPendingPlans({});
-      setShouldEndFreeTrialOnSave(false);
-    } catch (error) {
-      handleAppError(error);
-    } finally {
-      setIsSaving(false);
-    }
+    props.onClose();
+    setSearch('');
+    setPendingPlans({});
+    setShouldEndFreeTrialOnSave(false);
+
+    void Promise.all(
+      dirtyClinicsToSave.map((clinic) =>
+        adminActivatePlan.mutateAsync({
+          clinicId: clinic.id,
+          plan: pendingPlansToSave[clinic.id],
+          endFreeTrial:
+            isActiveFreeTrial(clinic.subscription) && shouldEndFreeTrial
+        })
+      )
+    )
+      .then(() => {
+        toast.success(
+          t('adminUsers.managePlanDialog.saved', {
+            count: dirtyClinicsToSave.length
+          })
+        );
+      })
+      .catch((error) => {
+        handleAppError(error);
+      });
   };
 
   const handleOpenChange = (open: boolean) => {

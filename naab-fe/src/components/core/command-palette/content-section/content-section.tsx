@@ -178,6 +178,7 @@ export function ContentSection(props: ContentSectionProps) {
                   itemRow={{
                     item,
                     label: itemLabel,
+                    onIntent: () => props.commandPalette.onItemIntent(itemId),
                     onSelect: () => props.commandPalette.onSelectItem(item)
                   }}
                 />

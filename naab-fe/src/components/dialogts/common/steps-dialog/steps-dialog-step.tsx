@@ -255,7 +255,7 @@ export function StepsDialogStep(props: StepsDialogStepProps) {
         data-slot="steps-dialog-body"
         data-vaul-no-drag=""
         className={cn(
-          'min-h-0 overflow-x-hidden overflow-y-auto',
+          'hide-scrollbar min-h-0 overflow-x-hidden overflow-y-auto',
           props.className
         )}
       >

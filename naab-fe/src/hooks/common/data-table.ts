@@ -23,6 +23,7 @@ import {
   getTableSortParams
 } from '@/hooks/common/sorting';
 import { areArraysEqual } from '@/utils/common/arrays';
+import { doesDataTableTabFieldMatchFilter } from '@/utils/common/data-table-tab-filter';
 
 export interface ServerPaginationConfig {
   page: number;
@@ -105,8 +106,8 @@ export function resolveClientFilteredData<TData>(
       result = result.filter((row) => customFilterFn(row, options.tabFilter));
     } else if (options.tabs) {
       const tabs = options.tabs;
-      result = result.filter(
-        (row) => String(row[tabs.field]) === options.tabFilter
+      result = result.filter((row) =>
+        doesDataTableTabFieldMatchFilter(row[tabs.field], options.tabFilter)
       );
     }
   }

@@ -1,160 +1,102 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useSession } from '@/lib/convex/data/auth';
 import { STALE_TIME } from '@/lib/convex/query-timing';
 import {
   Outlet,
   createFileRoute,
-  isRedirect,
   useRouter,
   useRouterState
 } from '@tanstack/react-router';
 import { AppHeader } from '@/components/core/app-header';
+import { WarmRouteStage } from '@/components/core/warm-route-stage';
 import { Sidebar } from '@/components/pages/_app/side-bar/sidebar';
+import { getRouteType } from '@/constants/core/route-config';
 import { useDocumentTitle } from '@/hooks/core/document-title';
 import { useRoutePermissionRedirect } from '@/hooks/core/route-permission-redirect';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/utils/common/cn';
 import { startRouteCodeWarmup } from '@/utils/core/route-code-warmup';
+import {
+  resetRouteDataWarmup,
+  startRouteDataWarmup
+} from '@/utils/core/route-data-warmup';
 import { guardProtectedAppRoute } from '@/utils/core/route-guards';
 
 export const Route = createFileRoute('/_app')({
   staleTime: STALE_TIME.DEFAULT,
   errorComponent: false,
+  beforeLoad: async () => {
+    await guardProtectedAppRoute();
+  },
   component: RouteComponent
 });
 
-type ProtectedAppRouteAccessState = 'checking' | 'ready' | 'redirecting';
-const APP_ROUTE_PENDING_CARD_COUNT = 4;
-
-function AppRouteContentPending() {
+function AppRouteAccessPending() {
   return (
-    <div className="flex min-h-full flex-1 flex-col gap-4 p-4 sm:p-6">
-      <div className="h-5 w-48 max-w-full animate-pulse rounded-md bg-muted" />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: APP_ROUTE_PENDING_CARD_COUNT }).map(
-          (_, index) => (
-            <div
-              key={index}
-              className="h-24 animate-pulse rounded-lg border border-border-default bg-background-surface"
-            />
-          )
-        )}
-      </div>
-      <div className="min-h-0 flex-1 animate-pulse rounded-lg border border-border-default bg-background-surface" />
-    </div>
+    <main className="flex h-dvh items-center justify-center overflow-hidden">
+      <div className="h-1 w-32 animate-pulse rounded-full bg-muted" />
+    </main>
   );
-}
-
-function useProtectedAppRouteAccess(): ProtectedAppRouteAccessState {
-  const router = useRouter();
-  const [accessState, setAccessState] =
-    useState<ProtectedAppRouteAccessState>('checking');
-  const [accessError, setAccessError] = useState<unknown>(null);
-
-  useEffect(() => {
-    if (accessState !== 'checking') {
-      return;
-    }
-
-    let isActive = true;
-
-    const finishReady = () => {
-      if (isActive) {
-        setAccessState('ready');
-      }
-    };
-
-    const handleAccessError = (error: unknown) => {
-      if (!isActive) {
-        return;
-      }
-
-      if (isRedirect(error)) {
-        const redirectOptions = error.options as Parameters<
-          typeof router.navigate
-        >[0];
-
-        setAccessState('redirecting');
-        void router.navigate(redirectOptions).then(
-          () => {
-            if (isActive) {
-              setAccessState('checking');
-            }
-          },
-          (navigationError: unknown) => {
-            if (isActive) {
-              setAccessError(navigationError);
-            }
-          }
-        );
-
-        return;
-      }
-
-      setAccessError(error);
-    };
-
-    setAccessError(null);
-
-    try {
-      void Promise.resolve(guardProtectedAppRoute()).then(
-        finishReady,
-        handleAccessError
-      );
-    } catch (error) {
-      handleAccessError(error);
-    }
-
-    return () => {
-      isActive = false;
-    };
-  }, [accessState, router]);
-
-  if (accessError) {
-    throw accessError;
-  }
-
-  return accessState;
 }
 
 function RouteComponent() {
   const router = useRouter();
   useDocumentTitle();
   const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
-  const protectedAppRouteAccess = useProtectedAppRouteAccess();
-  const isRouteAccessReady = protectedAppRouteAccess === 'ready';
+  const session = useSession();
+  const currentPathname = useRouterState({
+    select: (s) => s.location.pathname
+  });
+  const isProtectedAppPathname = getRouteType(currentPathname) === 'protected';
   const routePermissionRedirect = useRoutePermissionRedirect({
-    enabled: isRouteAccessReady
+    enabled: isProtectedAppPathname
   });
-  const shellScrollClass = useRouterState({
-    select: (s) =>
-      s.location.pathname === '/'
-        ? 'app-shell-scroll-dashboard'
-        : 'overflow-x-hidden overflow-y-auto'
-  });
+  const shellScrollClass =
+    currentPathname === '/'
+      ? 'app-shell-scroll-dashboard'
+      : 'overflow-x-hidden overflow-y-auto';
+  const routeDataWarmupKey =
+    session.isPending || !session.data?.user.id
+      ? null
+      : [
+          session.data.user.id,
+          session.data.session.activeOrganizationId ?? 'no-organization'
+        ].join(':');
 
   useEffect(() => {
-    if (
-      !isRouteAccessReady ||
-      routePermissionRedirect.isDenied ||
-      isLoggingOut
-    ) {
+    if (isLoggingOut) {
+      resetRouteDataWarmup();
+
+      return;
+    }
+
+    if (!isProtectedAppPathname || routePermissionRedirect.isDenied) {
       return;
     }
 
     startRouteCodeWarmup(router);
+
+    if (!routeDataWarmupKey) {
+      resetRouteDataWarmup();
+
+      return;
+    }
+
+    startRouteDataWarmup(router, routeDataWarmupKey);
   }, [
     isLoggingOut,
-    isRouteAccessReady,
+    isProtectedAppPathname,
+    routeDataWarmupKey,
     routePermissionRedirect.isDenied,
     router
   ]);
 
-  if (isLoggingOut || routePermissionRedirect.isDenied) {
-    return (
-      <main className="flex overflow-y-hidden h-dvh items-center justify-center">
-        <div className="h-1 w-32 rounded-full bg-muted animate-pulse" />
-      </main>
-    );
+  if (
+    !isProtectedAppPathname ||
+    isLoggingOut ||
+    routePermissionRedirect.isDenied
+  ) {
+    return <AppRouteAccessPending />;
   }
 
   return (
@@ -168,11 +110,8 @@ function RouteComponent() {
             'relative flex min-h-0 min-w-0 flex-1 flex-col'
           )}
         >
-          {isRouteAccessReady && !routePermissionRedirect.isDenied ? (
-            <Outlet />
-          ) : (
-            <AppRouteContentPending />
-          )}
+          <WarmRouteStage enabled={isProtectedAppPathname} />
+          <Outlet />
         </div>
       </div>
     </main>

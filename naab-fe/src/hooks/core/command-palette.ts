@@ -16,11 +16,14 @@ import type {
   CommandPaletteUnifiedEntitySearchEntityBucket,
   CommandPaletteUnifiedEntitySearchQueryParams
 } from '@/lib/convex/data/command-palette';
+import { queries as commandPaletteQueries } from '@/lib/convex/data/command-palette/queries';
 import {
   type GetInvoicesQueryParams,
   type InvoiceListItem,
   hooks as invoiceHooks
 } from '@/lib/convex/data/invoices';
+import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
@@ -61,6 +64,7 @@ import {
   formatReportExportCommandPaletteItem,
   getCommandPaletteBreadcrumb
 } from '@/utils/core/command-palette-item-builders';
+import { requestRouteLayoutWarmup } from '@/utils/core/route-layout-warmup';
 
 export type CommandPaletteHook = ReturnType<typeof useCommandPalette>;
 
@@ -72,9 +76,13 @@ const ROOT_LEVEL: CommandPaletteRootLevel = {
 const MIN_SEARCH_LENGTH = 1;
 const GLOBAL_SEARCH_LIMIT = 5;
 const DRILLDOWN_SEARCH_LIMIT = 200;
+const NESTED_STEP_PREFETCH_STALE_TIME_MS = 30_000;
 const fetchNextPage = async () => undefined;
 
 type EntitySearchBucket = keyof CommandPaletteUnifiedEntitySearchEntityBucket;
+type UnifiedSearchBucket = NonNullable<
+  CommandPaletteUnifiedEntitySearchQueryParams['buckets']
+>[number];
 
 const ENTITY_SEARCH_BUCKETS: Record<EntityActionType, EntitySearchBucket> = {
   branches: 'branches',
@@ -130,6 +138,7 @@ function createFilteredSingleGroup(options: {
 export function useCommandPalette() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const closeDialog = useDialogsStore((state) => state.close);
   const setEnterPressed = useDialogsStore((state) => state.setEnterPressed);
@@ -1036,6 +1045,75 @@ export function useCommandPalette() {
     [flatItems]
   );
 
+  const prefetchUnifiedSearchBucket = useCallback(
+    (bucket: UnifiedSearchBucket) => {
+      void queryClient
+        .prefetchQuery({
+          ...commandPaletteQueries.unifiedEntitySearch({
+            search: '',
+            limitPerGroup: DRILLDOWN_SEARCH_LIMIT,
+            buckets: [bucket]
+          }),
+          staleTime: NESTED_STEP_PREFETCH_STALE_TIME_MS
+        })
+        .catch(() => undefined);
+    },
+    [queryClient]
+  );
+
+  const prefetchNestedStepData = useCallback(
+    (item: CommandPaletteItem | undefined) => {
+      if (!item?.onOpenSubLevel) {
+        return;
+      }
+
+      if (item.id === 'navigation.patients') {
+        prefetchUnifiedSearchBucket('patients');
+
+        return;
+      }
+
+      if (item.id === 'navigation.staff') {
+        prefetchUnifiedSearchBucket('staff');
+
+        return;
+      }
+
+      if (item.id === 'navigation.sales') {
+        void queryClient
+          .prefetchQuery({
+            ...invoiceQueries.list({ limit: DRILLDOWN_SEARCH_LIMIT }),
+            staleTime: NESTED_STEP_PREFETCH_STALE_TIME_MS
+          })
+          .catch(() => undefined);
+
+        return;
+      }
+
+      const entityNavItem = ENTITY_LIST_NAV_ITEMS.find(
+        (navItem) => navItem.id === item.id
+      );
+      if (!entityNavItem) {
+        return;
+      }
+
+      prefetchUnifiedSearchBucket(
+        ENTITY_SEARCH_BUCKETS[entityNavItem.entityType]
+      );
+    },
+    [prefetchUnifiedSearchBucket, queryClient]
+  );
+
+  const onItemIntent = useCallback(
+    (itemId: string | undefined) => {
+      const item = flatItemsRef.current.find((row) => row.id === itemId);
+
+      requestRouteLayoutWarmup(item?.to);
+      prefetchNestedStepData(item);
+    },
+    [prefetchNestedStepData]
+  );
+
   useEffect(() => {
     const handleKeyUp = (event: KeyboardEvent) => {
       if (event.key === 'Enter') {
@@ -1067,10 +1145,10 @@ export function useCommandPalette() {
   }, []);
 
   const onSelectedItemIntent = useCallback(
-    (_selectedId: string | undefined) => {
-      return;
+    (selectedId: string | undefined) => {
+      onItemIntent(selectedId);
     },
-    []
+    [onItemIntent]
   );
 
   useEffect(() => {
@@ -1191,6 +1269,7 @@ export function useCommandPalette() {
     selectionRestoreSelectedId: selectionRestore.selectedId,
     onSelectedIdChange,
     onSelectedItemIntent,
+    onItemIntent,
     subLevelItemIds,
     onSelectItem,
     isFetching,

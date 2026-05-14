@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { api } from '../convex/_generated/api';
 import { ERROR_CODES } from '../convex/lib/errors';
 import { SYSTEM_ROLES } from '../convex/lib/rbac/constants';
+import { IMMUTABLE_PUBLIC_ASSET_CACHE_CONTROL } from '../convex/lib/s3';
 import {
   bootstrapClinic,
   createAuthedUser,
@@ -15,6 +16,22 @@ function storageKey(fileName: string): string {
 }
 
 describe('uploads - current user avatar', () => {
+  test('generates immutable cache headers for image uploads', async () => {
+    const t = makeTest();
+    const { owner, clinicId } = await bootstrapClinic(t);
+
+    const upload = await owner.authed.action(api.uploads.generateUploadUrl, {
+      clinicId,
+      category: 'user-avatar',
+      contentType: 'image/png'
+    });
+
+    expect(upload.uploadHeaders).toEqual({
+      'Content-Type': 'image/png',
+      'Cache-Control': IMMUTABLE_PUBLIC_ASSET_CACHE_CONTROL
+    });
+  });
+
   test('replaces the current user avatar with S3 object keys', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
@@ -264,6 +281,21 @@ describe('patientAttachments', () => {
 });
 
 describe('stockItems - images', () => {
+  test('generates immutable cache headers for stock image uploads', async () => {
+    const t = makeTest();
+    const { owner, clinicId } = await bootstrapClinic(t);
+
+    const upload = await owner.authed.action(api.stockItems.generateUploadUrl, {
+      clinicId,
+      contentType: 'image/webp'
+    });
+
+    expect(upload.uploadHeaders).toEqual({
+      'Content-Type': 'image/webp',
+      'Cache-Control': IMMUTABLE_PUBLIC_ASSET_CACHE_CONTROL
+    });
+  });
+
   test('stores image urls from S3 object keys', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);

@@ -1,5 +1,11 @@
 import { v } from 'convex/values';
-import { clinicMutation, clinicQuery, type ClinicQueryCtx } from './functions';
+import type { Id } from './_generated/dataModel';
+import {
+  clinicMutation,
+  clinicQuery,
+  type ClinicMutationCtx,
+  type ClinicQueryCtx
+} from './functions';
 import { AppError, ERROR_CODES } from './lib/errors';
 import {
   type BackendFilterRule,
@@ -34,6 +40,22 @@ function resolveMedicationDrugName(medication: {
   }
 
   return drugName;
+}
+
+async function buildPrescriptionMutationResponse(
+  ctx: ClinicMutationCtx,
+  prescriptionId: Id<'prescriptions'>
+) {
+  const prescription = await requirePrescription(
+    ctx,
+    ctx.clinicId,
+    prescriptionId
+  );
+
+  return {
+    ...(await buildPrescriptionReadModel(ctx, prescription)),
+    prescriptionId
+  };
 }
 
 async function listVisiblePrescriptions(ctx: ClinicQueryCtx) {
@@ -262,7 +284,7 @@ export const create = clinicMutation({
       })
     );
 
-    return { prescriptionId };
+    return await buildPrescriptionMutationResponse(ctx, prescriptionId);
   }
 });
 
@@ -346,7 +368,7 @@ export const update = clinicMutation({
       );
     }
 
-    return { prescriptionId: prescription._id };
+    return await buildPrescriptionMutationResponse(ctx, prescription._id);
   }
 });
 

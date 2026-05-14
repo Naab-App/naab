@@ -423,19 +423,16 @@ export function replaceOptimisticPrescriptionCreate(
   data: CreatePrescriptionResponse
 ): void {
   if (!snapshot.optimisticPrescription) {
+    syncPrescriptionToCache(queryClient, data as PrescriptionResponse);
+
     return;
   }
-
-  const prescription = {
-    ...snapshot.optimisticPrescription,
-    id: data.prescriptionId
-  } as PrescriptionResponse;
 
   snapshot.rollback();
   replaceOptimisticPrescriptionInCache(
     queryClient,
     snapshot.optimisticPrescription.id,
-    prescription
+    data as PrescriptionResponse
   );
 }
 
@@ -466,12 +463,11 @@ export function applyOptimisticPrescriptionUpdate(
 }
 
 export function keepOptimisticPrescriptionUpdate(
-  _queryClient: QueryClient,
+  queryClient: QueryClient,
   _snapshot: OptimisticPrescriptionSnapshot,
-  _data: UpdatePrescriptionResponse
+  data: UpdatePrescriptionResponse
 ): void {
-  // The mutation returns only an id, so the optimistic read model stays in cache
-  // until prescription queries are invalidated and reconciled from Convex.
+  syncPrescriptionToCache(queryClient, data as PrescriptionResponse);
 }
 
 export function applyOptimisticPrescriptionDelete(

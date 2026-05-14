@@ -8,6 +8,7 @@ import { ConnectionCheckOverlay } from '@/components/core/connection-check-overl
 import { Layout } from '@/components/core/layout';
 import { SubscriptionAccessOverlay } from '@/components/core/subscription-access-overlay';
 import { SubscriptionEndedOverlay } from '@/components/core/subscription-ended-overlay';
+import { getRouteType } from '@/constants/core/route-config';
 import { useAppearanceSync } from '@/hooks/core/appearance-sync';
 import { useLanguageSync } from '@/hooks/core/language-sync';
 import { useUserPreferencesSyncStatus } from '@/hooks/core/user-preferences-sync';
@@ -22,9 +23,14 @@ function RootShell() {
     select: (state) =>
       state.resolvedLocation?.pathname ?? state.location.pathname
   });
-  const isAppRoute = useRouterState({
+  const currentPathname = useRouterState({
+    select: (state) => state.location.pathname
+  });
+  const hasAppRouteMatch = useRouterState({
     select: (state) => state.matches.some((m) => isAppRouteMatch(m.routeId))
   });
+  const isAppRoute =
+    hasAppRouteMatch && getRouteType(currentPathname) === 'protected';
   const userPreferencesSync = useUserPreferencesSyncStatus({
     enabled: isAppRoute
   });

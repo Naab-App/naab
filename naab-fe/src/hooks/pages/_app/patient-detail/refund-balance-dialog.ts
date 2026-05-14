@@ -113,7 +113,7 @@ export function useRefundBalanceDialog(options: RefundBalanceDialogOptions) {
   }, []);
 
   const submitHandler = useCallback(
-    async (values: RefundBalanceDialogFormSchema) => {
+    (values: RefundBalanceDialogFormSchema) => {
       if (!canRefund) {
         setIsOpen(false);
         toast.error(t('errors.permissionDenied'));
@@ -131,21 +131,22 @@ export function useRefundBalanceDialog(options: RefundBalanceDialogOptions) {
         return;
       }
 
-      try {
-        await refundBalance({
-          patientId: options.patientId,
-          body: { amount }
+      setIsOpen(false);
+      form.reset({ amount: '' });
+      void refundBalance({
+        patientId: options.patientId,
+        body: { amount }
+      })
+        .then(() => {
+          toast.success(
+            t('patientDetail.refundBalanceDialog.success', {
+              amount: formatCurrency(amount)
+            })
+          );
+        })
+        .catch((error) => {
+          toast.error(getAppErrorMessage(error));
         });
-        toast.success(
-          t('patientDetail.refundBalanceDialog.success', {
-            amount: formatCurrency(amount)
-          })
-        );
-        setIsOpen(false);
-        form.reset({ amount: '' });
-      } catch (error) {
-        toast.error(getAppErrorMessage(error));
-      }
     },
     [availableBalance, canRefund, form, options.patientId, refundBalance, t]
   );

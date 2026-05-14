@@ -87,6 +87,22 @@ function getVisitCreatedTimestamp(visit: Pick<VisitResponse, 'createdAt'>) {
   return getTimestamp(visit.createdAt);
 }
 
+function getVisitStartTimestamp(
+  visit: Pick<VisitResponse, 'scheduledAt' | 'createdAt'>
+) {
+  return getTimestamp(visit.scheduledAt) || getVisitCreatedTimestamp(visit);
+}
+
+function compareVisitsByStartTime(
+  left: Pick<VisitResponse, 'scheduledAt' | 'createdAt'>,
+  right: Pick<VisitResponse, 'scheduledAt' | 'createdAt'>
+) {
+  return (
+    getVisitStartTimestamp(left) - getVisitStartTimestamp(right) ||
+    getVisitCreatedTimestamp(left) - getVisitCreatedTimestamp(right)
+  );
+}
+
 function buildFiltersFromSet(
   activeFilters: Set<VisitFilter>,
   defaultDentistId: string | null
@@ -586,7 +602,13 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     [patientDetail.patientId]
   );
   const createTreatmentPlanMutation =
-    treatmentPlansHooks.useCreateTreatmentPlan();
+    treatmentPlansHooks.useCreateTreatmentPlan({
+      onOptimistic: (optimisticTreatmentPlan) => {
+        if (optimisticTreatmentPlan.optimisticVisitId) {
+          diagram.selectVisit(optimisticTreatmentPlan.optimisticVisitId);
+        }
+      }
+    });
   const deleteTreatmentPlanMutation =
     treatmentPlansHooks.useDeleteTreatmentPlan({
       onSuccess: () => {
@@ -742,10 +764,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   }, [clearAllFilters, t]);
 
   const handleCreateVisit = useCallback(
-    (options?: {
-      treatmentPlanId?: string | null;
-      selectNewVisit?: boolean;
-    }) => {
+    (options?: { treatmentPlanId?: string | null }) => {
       const result = diagram.createVisit(options);
 
       const scheduledAt = result?.scheduledAt ?? null;
@@ -768,7 +787,11 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
   const handleCreateVisitInTreatmentPlan = useCallback(
     (treatmentPlanId: string) => {
-      return handleCreateVisit({ treatmentPlanId, selectNewVisit: false });
+      if (isOptimisticTreatmentPlanId(treatmentPlanId)) {
+        return;
+      }
+
+      return handleCreateVisit({ treatmentPlanId });
     },
     [handleCreateVisit]
   );
@@ -941,7 +964,13 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
   const handleRequestDeleteTreatmentPlan = useCallback(
     (payload: PendingDeleteTreatmentPlan) => {
-      if (payload.planId.startsWith('local-treatment-plan-')) return;
+      if (
+        payload.planId.startsWith('local-treatment-plan-') ||
+        isOptimisticTreatmentPlanId(payload.planId)
+      ) {
+        return;
+      }
+
       setPendingDeleteTreatmentPlan(payload);
     },
     []
@@ -1014,11 +1043,11 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
     const treatmentPlanItems = Array.from(groupedVisits.entries()).map(
       ([planId, visits]) => {
-        const sortedPlanVisits = [...visits].sort(
-          (a, b) => getVisitCreatedTimestamp(b) - getVisitCreatedTimestamp(a)
-        );
+        const sortedPlanVisits = [...visits].sort(compareVisitsByStartTime);
         const fallbackSeedVisit =
-          sortedPlanVisits[sortedPlanVisits.length - 1] ?? sortedPlanVisits[0];
+          [...visits].sort(
+            (a, b) => getVisitCreatedTimestamp(a) - getVisitCreatedTimestamp(b)
+          )[0] ?? sortedPlanVisits[0];
         const renderId =
           treatmentPlanRenderIdByPlanIdRef.current.get(planId) ?? planId;
         const fallbackTitle = isOptimisticTreatmentPlanId(planId)
@@ -1261,7 +1290,9 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   );
   const canPayInvoiceForTreatmentPlan = useCallback(
     (item: Extract<SidebarListItem, { type: 'treatment-plan' }>): boolean =>
-      item.canViewInvoice && !isOptimisticInvoiceId(item.invoiceId),
+      item.canViewInvoice &&
+      !isOptimisticInvoiceId(item.invoiceId) &&
+      !isOptimisticTreatmentPlanId(item.plan.id),
     []
   );
 
