@@ -89,6 +89,7 @@ import type * as model_clinical_common from "../model/clinical/common.js";
 import type * as model_clinical_records from "../model/clinical/records.js";
 import type * as model_dentistProfile from "../model/dentistProfile.js";
 import type * as model_exportSearch from "../model/exportSearch.js";
+import type * as model_exportStatus from "../model/exportStatus.js";
 import type * as model_financialAggregates from "../model/financialAggregates.js";
 import type * as model_inventory_stock from "../model/inventory/stock.js";
 import type * as model_invitations from "../model/invitations.js";
@@ -212,6 +213,7 @@ declare const fullApi: ApiFromModules<{
   "model/clinical/records": typeof model_clinical_records;
   "model/dentistProfile": typeof model_dentistProfile;
   "model/exportSearch": typeof model_exportSearch;
+  "model/exportStatus": typeof model_exportStatus;
   "model/financialAggregates": typeof model_financialAggregates;
   "model/inventory/stock": typeof model_inventory_stock;
   "model/invitations": typeof model_invitations;

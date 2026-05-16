@@ -103,6 +103,7 @@ const currentUserValidator = v.object({
   lastName: v.optional(v.string()),
   activeClinicId: v.optional(v.id('clinics')),
   lastSeenAt: v.optional(v.number()),
+  notificationsReadAt: v.optional(v.number()),
   archivedAt: v.optional(v.number()),
   archivedByUserId: v.optional(v.id('users')),
   archiveReason: v.optional(v.string())
