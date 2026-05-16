@@ -57,7 +57,7 @@ export function ScrollableCardStrip(props: ScrollableCardStripProps) {
         className={cn(
           '@container flex w-full min-w-0 overflow-x-auto snap-x snap-proximity hide-scrollbar [--stat-gap:0.375rem] md:[--stat-gap:1rem] gap-(--stat-gap)',
           shouldEnableDragScroll &&
-            'cursor-grab select-none data-[drag-scroll-active=true]:cursor-grabbing data-[drag-scroll-enabled=true]:[&>*]:!cursor-grab data-[drag-scroll-active=true]:[&>*]:!cursor-grabbing',
+            'cursor-grab select-none data-[drag-scroll-active=true]:cursor-grabbing [&[data-drag-scroll-enabled=true]>*]:!cursor-grab [&[data-drag-scroll-enabled=true][data-drag-scroll-active=true]>*]:!cursor-grabbing',
           props.className
         )}
       >
