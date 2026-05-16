@@ -12,6 +12,7 @@ interface StockItemProps {
   item: LowStockBranchItem;
   onRestock?: (item: LowStockBranchItem) => void;
   showQuantity: boolean;
+  showBranchName?: boolean;
   branches?: BranchLookup[];
 }
 
@@ -36,7 +37,7 @@ export function StockItem(props: StockItemProps) {
             {props.item.stockItemName}
           </TruncateText>
         </div>
-        {displayBranchName && (
+        {props.showBranchName !== false && displayBranchName && (
           <div className="flex min-w-0 items-center">
             <TruncateText className="w-fit max-w-fit text-text-tertiary text-xs">
               {displayBranchName}

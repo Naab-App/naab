@@ -86,11 +86,43 @@ describe('demo data seed', () => {
         .withIndex('by_clinic', (q) => q.eq('clinicId', seeded.clinicId))
         .collect();
       const roles = await Promise.all(members.map((member) => ctx.db.get(member.roleId)));
+      const demoAuthChecks = await Promise.all(
+        seeded.credentials.map(async (credential) => {
+          const user = await ctx.db.get(credential.userId);
+          const account = await ctx.db
+            .query('authAccounts')
+            .withIndex('providerAndAccountId', (q) =>
+              q.eq('provider', 'password').eq('providerAccountId', credential.email)
+            )
+            .unique();
+          const member = await ctx.db
+            .query('clinicMembers')
+            .withIndex('by_user_and_clinic', (q) =>
+              q.eq('userId', credential.userId).eq('clinicId', seeded.clinicId)
+            )
+            .unique();
+          const role = member ? await ctx.db.get(member.roleId) : null;
+
+          return {
+            email: credential.email,
+            userId: credential.userId,
+            userEmail: user?.email,
+            userEmailVerified: typeof user?.emailVerificationTime === 'number',
+            userArchived: typeof user?.archivedAt === 'number',
+            accountUserId: account?.userId,
+            accountEmailVerified: account?.emailVerified,
+            memberStatus: member?.status,
+            memberDeleted: typeof member?.deletedAt === 'number',
+            roleName: role?.name
+          };
+        })
+      );
 
       return {
         clinic,
         subscription,
-        roles: roles.map((role) => role?.name).sort()
+        roles: roles.map((role) => role?.name).sort(),
+        demoAuthChecks
       };
     });
 
@@ -105,6 +137,21 @@ describe('demo data seed', () => {
       SYSTEM_ROLES.OWNER,
       SYSTEM_ROLES.RECEPTIONIST
     ].sort());
+    for (const credential of seeded.credentials) {
+      const check = snapshot.demoAuthChecks.find((item) => item.email === credential.email);
+      expect(check).toMatchObject({
+        email: credential.email,
+        userId: credential.userId,
+        userEmail: credential.email,
+        userEmailVerified: true,
+        userArchived: false,
+        accountUserId: credential.userId,
+        accountEmailVerified: credential.email,
+        memberStatus: 'active',
+        memberDeleted: false,
+        roleName: credential.role
+      });
+    }
   });
 
   test('reset reseeding keeps one demo clinic and stable counts', async () => {

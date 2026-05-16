@@ -9,6 +9,7 @@ import {
   resumePersistedQueryMutations
 } from '@/lib/convex/query-persistence';
 import { HotkeysProvider } from '@tanstack/react-hotkeys';
+import { useIsRestoring } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { ThemeProvider } from 'next-themes';
 import { RootErrorBoundary } from '@/components/core/root-error-boundary';
@@ -52,6 +53,24 @@ function GlobalFormErrorFocus() {
   return null;
 }
 
+function QueryPersistencePending() {
+  return (
+    <main className="flex h-dvh items-center justify-center overflow-hidden">
+      <div className="h-1 w-32 animate-pulse rounded-full bg-muted" />
+    </main>
+  );
+}
+
+function QueryPersistenceGate(props: RootProvidersProps) {
+  const isRestoring = useIsRestoring();
+
+  if (isRestoring) {
+    return <QueryPersistencePending />;
+  }
+
+  return props.children;
+}
+
 export function RootProviders(props: RootProvidersProps) {
   return (
     <HotkeysProvider defaultOptions={HOTKEY_DEFAULT_OPTIONS}>
@@ -70,14 +89,16 @@ export function RootProviders(props: RootProvidersProps) {
                 persistOptions={queryPersistenceOptions}
                 onSuccess={resumePersistedQueryMutations}
               >
-                <GlobalDialogSubmitHotkey />
-                <GlobalFormErrorFocus />
-                <ConvexAuthActionRegistrar />
-                <GlobalInitializer />
-                <Toaster />
-                <DialogLayerToaster />
-                <SignOutConfirmationDialog />
-                <RootErrorBoundary>{props.children}</RootErrorBoundary>
+                <QueryPersistenceGate>
+                  <GlobalDialogSubmitHotkey />
+                  <GlobalFormErrorFocus />
+                  <ConvexAuthActionRegistrar />
+                  <GlobalInitializer />
+                  <Toaster />
+                  <DialogLayerToaster />
+                  <SignOutConfirmationDialog />
+                  <RootErrorBoundary>{props.children}</RootErrorBoundary>
+                </QueryPersistenceGate>
               </PersistQueryClientProvider>
             </ConvexRootProvider>
           </I18nProvider>

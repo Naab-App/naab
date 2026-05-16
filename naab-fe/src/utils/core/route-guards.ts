@@ -2,8 +2,7 @@ import type { SessionProperties } from '@/@types/core/utils/route-guards';
 import {
   fetchFreshConvexAuthSession,
   getCachedConvexAuthSession,
-  isClientLogoutInProgress,
-  performSignInEntryCleanup
+  isClientLogoutInProgress
 } from '@/lib/convex/auth-session';
 import { convexClient } from '@/lib/convex/client';
 import { clinicsClient } from '@/lib/convex/clinics-client-functions';
@@ -167,31 +166,6 @@ async function redirectToConvexSetupEntry(): Promise<never> {
   throw redirect({ to: target, replace: true });
 }
 
-async function redirectAuthenticatedGuest(
-  session: SessionProperties
-): Promise<void> {
-  if (session.isAuthenticated && session.isEmailVerified) {
-    await redirectToConvexSetupEntry();
-  }
-}
-
-async function guardSignInRoute(): Promise<void> {
-  const cachedSession = getConvexSessionPropertiesFromCache();
-  const session = cachedSession?.isAuthenticated
-    ? cachedSession
-    : await fetchConvexSessionProperties();
-
-  if (session.isAuthenticated) {
-    if (session.isEmailVerified) {
-      await redirectToConvexSetupEntry();
-    }
-
-    return;
-  }
-
-  await performSignInEntryCleanup();
-}
-
 function guardConvexRoute(routePath: Route): void | Promise<void> {
   const routeType = getRouteType(routePath);
   const cachedSession = getConvexSessionPropertiesFromCache();
@@ -199,13 +173,8 @@ function guardConvexRoute(routePath: Route): void | Promise<void> {
   switch (routeType) {
     case 'public':
       return;
-    case 'guest': {
-      if (cachedSession) {
-        return redirectAuthenticatedGuest(cachedSession);
-      }
-
-      return fetchConvexSessionProperties().then(redirectAuthenticatedGuest);
-    }
+    case 'guest':
+      return;
     case 'setup': {
       if (cachedSession) {
         assertAuthenticated(cachedSession);
@@ -230,14 +199,6 @@ function guardConvexRoute(routePath: Route): void | Promise<void> {
 }
 
 export function guardAuthRoute(routePath: Route): void | Promise<void> {
-  if (routePath === '/sign-in') {
-    if (isClientLogoutInProgress()) {
-      return;
-    }
-
-    return guardSignInRoute();
-  }
-
   if (isClientLogoutInProgress() || routePath === '/oauth-callback') {
     return;
   }

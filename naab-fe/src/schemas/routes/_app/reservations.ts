@@ -5,6 +5,7 @@ import {
 } from '@/schemas/common/search-params';
 
 const calendarDayPattern = /^\d{4}-\d{2}-\d{2}$/;
+const calendarViews = new Set(['range', 'month', 'doctor']);
 
 function isValidCalendarDay(value: string): boolean {
   if (!calendarDayPattern.test(value)) {
@@ -34,7 +35,18 @@ function optionalCalendarDaySearchParam(value: unknown): string | undefined {
   return parsedValue;
 }
 
+function optionalCalendarViewSearchParam(value: unknown): string | undefined {
+  const parsedValue = optionalStringSearchParam(value);
+
+  if (parsedValue === undefined || !calendarViews.has(parsedValue)) {
+    return undefined;
+  }
+
+  return parsedValue;
+}
+
 export const reservationsSearchSchema = createSearchValidator({
   dentistId: optionalUuidSearchParam,
-  date: optionalCalendarDaySearchParam
+  date: optionalCalendarDaySearchParam,
+  view: optionalCalendarViewSearchParam
 });

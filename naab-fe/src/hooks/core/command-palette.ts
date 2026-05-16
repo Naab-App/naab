@@ -64,7 +64,7 @@ import {
   formatReportExportCommandPaletteItem,
   getCommandPaletteBreadcrumb
 } from '@/utils/core/command-palette-item-builders';
-import { requestRouteLayoutWarmup } from '@/utils/core/route-layout-warmup';
+import { requestRouteIntentWarmup } from '@/utils/core/route-intent-warmup';
 
 export type CommandPaletteHook = ReturnType<typeof useCommandPalette>;
 
@@ -1104,14 +1104,21 @@ export function useCommandPalette() {
     [prefetchUnifiedSearchBucket, queryClient]
   );
 
+  const warmItemIntent = useCallback(
+    (item: CommandPaletteItem | undefined) => {
+      requestRouteIntentWarmup(router, item?.to);
+      prefetchNestedStepData(item);
+    },
+    [prefetchNestedStepData, router]
+  );
+
   const onItemIntent = useCallback(
     (itemId: string | undefined) => {
       const item = flatItemsRef.current.find((row) => row.id === itemId);
 
-      requestRouteLayoutWarmup(item?.to);
-      prefetchNestedStepData(item);
+      warmItemIntent(item);
     },
-    [prefetchNestedStepData]
+    [warmItemIntent]
   );
 
   useEffect(() => {
@@ -1146,9 +1153,26 @@ export function useCommandPalette() {
 
   const onSelectedItemIntent = useCallback(
     (selectedId: string | undefined) => {
-      onItemIntent(selectedId);
+      const items = flatItemsRef.current;
+      const selectedIndex = items.findIndex((item) => item.id === selectedId);
+
+      if (selectedIndex === -1) {
+        return;
+      }
+
+      const likelyNextItems = [
+        items[selectedIndex],
+        items[selectedIndex - 1],
+        items[selectedIndex + 1]
+      ];
+
+      likelyNextItems.forEach((item) => {
+        if (item) {
+          warmItemIntent(item);
+        }
+      });
     },
-    [onItemIntent]
+    [warmItemIntent]
   );
 
   useEffect(() => {
@@ -1185,6 +1209,7 @@ export function useCommandPalette() {
       }
 
       if (!item.to) return;
+      requestRouteIntentWarmup(router, item.to);
       close();
       router.navigate({ to: item.to });
     },

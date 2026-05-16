@@ -52,7 +52,7 @@ function EmptyMedia(
 
   return (
     <div
-      className="relative mb-6"
+      className="relative mb-5"
       data-slot="empty-media"
       data-variant={variant}
     >
@@ -83,7 +83,10 @@ function EmptyTitle(props: { children: React.ReactNode }) {
   const { children } = props;
 
   return (
-    <div className="font-heading text-xl leading-none" data-slot="empty-title">
+    <div
+      className="font-heading text-xl leading-[1.35]"
+      data-slot="empty-title"
+    >
       {children}
     </div>
   );

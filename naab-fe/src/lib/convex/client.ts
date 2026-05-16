@@ -1,3 +1,7 @@
+import {
+  isConvexQueryKey,
+  replayRecentMutationResultsToMatchingConvexCache
+} from '@/lib/convex/cache-updates';
 import { GC_TIME } from '@/lib/convex/query-timing';
 import { resolveConvexDeploymentUrl } from '@/lib/convex/resolve-deployment-url';
 import { ConvexQueryClient } from '@convex-dev/react-query';
@@ -194,6 +198,44 @@ export const queryClient = new QueryClient({
   }
 });
 
+let isReplayingRecentMutationResults = false;
+let isRecentMutationReplayScheduled = false;
+
+function replayRecentMutationResults(): void {
+  if (isReplayingRecentMutationResults) {
+    return;
+  }
+
+  isReplayingRecentMutationResults = true;
+  try {
+    replayRecentMutationResultsToMatchingConvexCache(queryClient);
+  } finally {
+    isReplayingRecentMutationResults = false;
+  }
+}
+
+function scheduleRecentMutationReplay(): void {
+  if (isRecentMutationReplayScheduled) {
+    return;
+  }
+
+  isRecentMutationReplayScheduled = true;
+  queueMicrotask(() => {
+    isRecentMutationReplayScheduled = false;
+    replayRecentMutationResults();
+  });
+}
+
 if (convexQueryClient) {
   convexQueryClient.connect(queryClient);
+  queryClient.getQueryCache().subscribe((event) => {
+    if (isReplayingRecentMutationResults || event.type !== 'updated') {
+      return;
+    }
+    if (!isConvexQueryKey(event.query.queryKey)) {
+      return;
+    }
+
+    scheduleRecentMutationReplay();
+  });
 }

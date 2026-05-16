@@ -21,7 +21,10 @@ export function FamilyDetailPage() {
   return (
     <div className="flex h-full min-h-0 w-full flex-col overflow-hidden">
       <section className="shrink-0 py-4">
-        <ScrollableCardStrip className="[--stat-gap:1rem] gap-[var(--stat-gap)] px-4 scroll-ps-4 scroll-pe-4 md:px-6 md:scroll-ps-6 md:scroll-pe-6">
+        <ScrollableCardStrip
+          dragScroll
+          className="[--stat-gap:1rem] gap-[var(--stat-gap)] px-4 scroll-ps-4 scroll-pe-4 md:px-6 md:scroll-ps-6 md:scroll-pe-6"
+        >
           {familyDetail.statCards.map((card) => (
             <StatCard
               key={card.title}

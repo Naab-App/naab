@@ -13,7 +13,8 @@ export function ReservationsPage() {
         isInteractive={reservations.isActive}
         users={reservations.users}
         doctors={reservations.doctors}
-        view="doctor"
+        view={reservations.calendarView}
+        onViewChange={reservations.handleCalendarViewChange}
         selectedDate={reservations.selectedDate}
         onSelectedDateChange={reservations.handleSelectedDateChange}
         visibleHours={reservations.visibleHours}
@@ -34,7 +35,7 @@ export function ReservationsPage() {
         onEventResize={reservations.handleEventResize}
         onEventDoctorChange={reservations.handleEventDoctorChange}
         onEventsDelete={reservations.handleEventsDelete}
-        showViewSwitcher={false}
+        showViewSwitcher={true}
         showFullScreenButton={true}
         renderers={reservations.calendarRenderers}
         countValue={reservations.visitsInSelectedTimelineCount}

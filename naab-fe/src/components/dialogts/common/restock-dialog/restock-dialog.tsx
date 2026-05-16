@@ -24,6 +24,10 @@ export function RestockDialog(props: RestockDialogProps) {
   const branches = props.branches ?? restockDialog.branches;
   const isBranchesLoading =
     props.branches === undefined && restockDialog.isBranchesLoading;
+  const isSingleBranchMode =
+    props.branches !== undefined
+      ? props.branches.length === 1
+      : restockDialog.isSingleBranchMode;
   const recordExpenseLabel =
     restockDialog.totalExpenseAmount > 0
       ? t('stock.restockDialog.recordExpenseWithAmount', {
@@ -49,14 +53,18 @@ export function RestockDialog(props: RestockDialogProps) {
       confirmDisabled={!restockDialog.canSubmit}
     >
       <div className="flex flex-col gap-4 px-6">
-        <BranchSelector
-          branches={branches}
-          selectedBranchId={restockDialog.selectedBranchId}
-          onSelect={restockDialog.handleSelectBranch}
-          hasError={restockDialog.showBranchError}
-          isLoading={isBranchesLoading}
-        />
-        <div className="h-px bg-[repeating-linear-gradient(90deg,var(--border-default)_0px,var(--border-default)_5px,transparent_5px,transparent_9px)]" />
+        {!isSingleBranchMode && (
+          <>
+            <BranchSelector
+              branches={branches}
+              selectedBranchId={restockDialog.selectedBranchId}
+              onSelect={restockDialog.handleSelectBranch}
+              hasError={restockDialog.showBranchError}
+              isLoading={isBranchesLoading}
+            />
+            <div className="h-px bg-[repeating-linear-gradient(90deg,var(--border-default)_0px,var(--border-default)_5px,transparent_5px,transparent_9px)]" />
+          </>
+        )}
         <div className="flex flex-col gap-y-3">
           <div className="flex items-center justify-between">
             <Label>{t('stock.restockDialog.products')}</Label>

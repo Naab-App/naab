@@ -28,7 +28,6 @@ export function getReportFilterFields(t: TFunction): FilterFieldDefinition[] {
       type: 'enum',
       options: [
         { label: t('reports.status.pending'), value: 'pending' },
-        { label: t('reports.status.processing'), value: 'processing' },
         { label: t('reports.status.completed'), value: 'completed' },
         { label: t('reports.status.failed'), value: 'failed' },
         { label: t('reports.status.cancelled'), value: 'cancelled' }

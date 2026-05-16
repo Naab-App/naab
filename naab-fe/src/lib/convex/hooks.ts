@@ -4,7 +4,10 @@ import type {
   MutateCallbacks,
   UseAsyncRequestOptions
 } from '@/@types/common/lib/async-request';
-import { syncMutationResultToMatchingConvexCache } from '@/lib/convex/cache-updates';
+import {
+  rememberMutationResultForConvexCacheReplay,
+  syncMutationResultToMatchingConvexCache
+} from '@/lib/convex/cache-updates';
 import {
   convexQueryClient,
   queryClient as globalQueryClient
@@ -63,8 +66,9 @@ function wrapMutation<M extends FunctionReference<'mutation'>>(
 ): ReactMutationLoose<M> {
   const wrapped = async (args: UnbrandConvexIds<FunctionArgs<M>>) => {
     const result = await m(args as FunctionArgs<M>);
-    // Watch results can lag the mutation response by a tick; keep the response
-    // as the final local cache write so updated fields don't visually revert.
+    // Watch results can lag the mutation response; keep successful mutations
+    // available for short replay over stale watch snapshots.
+    rememberMutationResultForConvexCacheReplay(result);
     flushConvexQueryCache();
     syncMutationResultToMatchingConvexCache(globalQueryClient, result);
 

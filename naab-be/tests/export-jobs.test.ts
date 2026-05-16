@@ -189,6 +189,42 @@ describe('exports', () => {
     expect(cancelled.status).toBe('cancelled');
   });
 
+  test('processing jobs are exposed as pending in reports', async () => {
+    const t = makeTest();
+    const { owner, clinicId } = await bootstrapClinic(t);
+
+    const exportJobId = await t.run(async (ctx) => {
+      const timestamp = Date.now();
+
+      return await ctx.db.insert('exportJobs', {
+        clinicId,
+        createdBy: owner.userId,
+        entityType: 'expenses',
+        format: 'csv',
+        status: 'processing',
+        duration: 'all_time',
+        startedAt: timestamp,
+        createdAt: timestamp,
+        updatedAt: timestamp
+      });
+    });
+
+    const detail = await owner.authed.query(api.exports.get, {
+      clinicId,
+      exportJobId
+    });
+    const pendingJobs = await owner.authed.query(api.exports.list, {
+      clinicId,
+      status: 'pending'
+    });
+
+    expect(detail.status).toBe('pending');
+    expect(pendingJobs.data.some((job) => job.id === exportJobId)).toBe(true);
+    expect(
+      pendingJobs.data.find((job) => job.id === exportJobId)?.status
+    ).toBe('pending');
+  });
+
   test('processExportJob completes a csv export and exposes a download url', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);

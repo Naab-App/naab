@@ -2620,7 +2620,6 @@
     },
     "status": {
       "pending": "Pending",
-      "processing": "Processing",
       "completed": "Completed",
       "failed": "Failed",
       "cancelled": "Cancelled"
@@ -2635,7 +2634,7 @@
     },
     "exportDialog": {
       "title": "Create Export",
-      "description": "Select export options and start background processing.",
+      "description": "Select export options and start the export.",
       "fields": {
         "entityType": "What to export",
         "format": "Format",

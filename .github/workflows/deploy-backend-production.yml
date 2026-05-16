@@ -18,8 +18,8 @@ on:
     inputs:
       mode:
         description: |
-          deploy: Convex deploy + RBAC seed (same as a path-triggered push).
-          deploy_and_seed_demo: same as deploy, then run the demo clinic seeder (bun run seed:demo).
+          deploy: Convex deploy + RBAC seed only (no demo reseed).
+          deploy_and_seed_demo: Convex deploy + RBAC seed, then run the demo clinic seeder (bun run seed:demo). This is the default and matches path-triggered production deploys.
           seed_demo_only: only run the demo seeder via AWS SSM admin key (no backend build, EC2 rollout, or Convex deploy). Use when production already has the right deploy.
         required: true
         type: choice
@@ -27,7 +27,7 @@ on:
           - deploy
           - deploy_and_seed_demo
           - seed_demo_only
-        default: deploy
+        default: deploy_and_seed_demo
 
 permissions:
   contents: read
@@ -244,7 +244,7 @@ jobs:
           bun scripts/convex-cli.mjs run --push internal/rbac:seed "{}"
 
       - name: Seed demo clinic
-        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.mode == 'deploy_and_seed_demo' || inputs.mode == 'seed_demo_only') }}
+        if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'deploy_and_seed_demo' || inputs.mode == 'seed_demo_only')) }}
         working-directory: naab-be
         env:
           CI: "1"

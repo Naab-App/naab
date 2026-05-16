@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { getBranchPublicId } from "./branches";
+import { toPublicExportJobStatus } from "./exportStatus";
 import { buildSearchText } from "./searchText";
 import { formatUserDisplayName } from "./users";
 
@@ -23,7 +24,7 @@ export async function buildExportJobSearchText(
     branch ? getBranchPublicId(branch) : null,
     job.entityType,
     job.format,
-    job.status,
+    toPublicExportJobStatus(job.status),
     job.duration,
     job.fileName,
     job.search,

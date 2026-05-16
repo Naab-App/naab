@@ -639,7 +639,6 @@ export const beginProcessing = internalMutation({
 
     const now = Date.now();
     await ctx.db.patch(exportJob._id, {
-      status: "processing",
       errorMessage: undefined,
       startedAt: exportJob.startedAt ?? now,
       updatedAt: now,

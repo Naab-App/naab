@@ -22,8 +22,7 @@ export function createReportsRowActions(
 ): DataTableRowAction<ExportJobResponse>[] {
   const canCancel =
     params.exportJob.createdByUserId === params.currentUserId &&
-    (params.exportJob.status === 'pending' ||
-      params.exportJob.status === 'processing');
+    params.exportJob.status === 'pending';
   const canDownload = params.exportJob.status === 'completed';
   const isDownloading = params.downloadingExportId === params.exportJob.id;
   const downloadInlineVariant: DataTableInlineButtonVariant | undefined =

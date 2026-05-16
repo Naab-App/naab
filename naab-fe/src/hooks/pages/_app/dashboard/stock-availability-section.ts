@@ -188,6 +188,7 @@ export function useStockAvailabilitySection(
     },
     criticalItems,
     branches,
+    isSingleBranchMode: branchMode.isSingleBranchMode,
     segments,
     handleRestock
   };

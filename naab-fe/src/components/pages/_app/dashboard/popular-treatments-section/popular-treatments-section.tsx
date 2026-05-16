@@ -38,7 +38,7 @@ export function PopularTreatmentsSection() {
 
   return (
     <Card
-      className={cn('w-full', isClickable && 'cursor-pointer')}
+      className={cn('w-full select-none', isClickable && 'cursor-pointer')}
       {...(isClickable ? expandTogglePress : {})}
     >
       <CardHeader className="flex flex-row items-center justify-between p-0 md:p-0">

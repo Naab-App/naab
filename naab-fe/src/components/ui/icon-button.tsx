@@ -269,7 +269,6 @@ function IconButton(props: IconButtonProps) {
         disabled={disabled || loading}
         id={tooltipTriggerId}
         label={tooltip}
-        openDelay={ICON_BUTTON_TOOLTIP_DELAY_MS}
         render={button}
       />
     );

@@ -31,6 +31,10 @@ import {
   buildExportJobSearchText,
   refreshExportJobSearchText
 } from './model/exportSearch';
+import {
+  toPublicExportJobStatus,
+  type PublicExportJobStatus
+} from './model/exportStatus';
 import { normalizeSearchTerm } from './model/searchText';
 
 const DEFAULT_EXPORT_LIST_LIMIT = 50;
@@ -43,7 +47,7 @@ export interface ExportJobDto {
   createdByName: string | null;
   entityType: Doc<'exportJobs'>['entityType'];
   format: Doc<'exportJobs'>['format'];
-  status: Doc<'exportJobs'>['status'];
+  status: PublicExportJobStatus;
   duration: Doc<'exportJobs'>['duration'];
   branchId: string | null;
   branchName: string | null;
@@ -86,7 +90,7 @@ async function enrichExportJob(
     createdByName: createdByName && createdByName.length > 0 ? createdByName : null,
     entityType: job.entityType,
     format: job.format,
-    status: job.status,
+    status: toPublicExportJobStatus(job.status),
     duration: job.duration,
     branchId: branch ? getBranchPublicId(branch) : null,
     branchName: branch?.name ?? null,
@@ -189,6 +193,10 @@ export const list = clinicQuery({
     const page = clampPage(args.page);
     const search = normaliseSearch(args.search);
     const filterNode = parseFilterNode(args.filter);
+    const requestedStatus =
+      args.status === undefined
+        ? undefined
+        : toPublicExportJobStatus(args.status);
 
     const rows = search
       ? await ctx.db
@@ -217,7 +225,8 @@ export const list = clinicQuery({
       .filter(
         (row) =>
           (args.entityType === undefined || row.entityType === args.entityType) &&
-          (args.status === undefined || row.status === args.status)
+          (requestedStatus === undefined ||
+            toPublicExportJobStatus(row.status) === requestedStatus)
       )
       .sort((left, right) => right.createdAt - left.createdAt);
 

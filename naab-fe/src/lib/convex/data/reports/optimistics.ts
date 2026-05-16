@@ -32,8 +32,7 @@ const EXPORT_LIST_QUERY_NAME = getFunctionName(convexApi.exports.list);
 const OPTIMISTIC_EXPORT_JOB_ID_PREFIX = 'optimistic-export-job:';
 const DEFAULT_EXPORT_LIST_LIMIT = 50;
 const CANCELLABLE_EXPORT_JOB_STATUSES = new Set<ExportJobResponse['status']>([
-  'pending',
-  'processing'
+  'pending'
 ]);
 
 export interface OptimisticExportJobSnapshot {

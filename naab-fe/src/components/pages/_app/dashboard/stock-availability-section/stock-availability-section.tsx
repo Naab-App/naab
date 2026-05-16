@@ -16,6 +16,7 @@ export function StockAvailabilitySection(props: StockAvailabilitySectionProps) {
     stockOverviewQuery,
     criticalItems,
     branches,
+    isSingleBranchMode,
     segments,
     handleRestock
   } = props.stockAvailabilitySection;
@@ -47,6 +48,7 @@ export function StockAvailabilitySection(props: StockAvailabilitySectionProps) {
             items={criticalItems}
             onRestock={handleRestock}
             showQuantity={showQuantity}
+            isSingleBranchMode={isSingleBranchMode}
             branches={branches}
           />
         )}

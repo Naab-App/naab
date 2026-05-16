@@ -4,7 +4,7 @@
   "packageManager": "bun@1.3.12",
   "workspaces": ["naab-fe", "naab-be", "packages/*"],
   "scripts": {
-    "dev": "turbo run dev --parallel",
+    "dev": "turbo run dev --filter=naab-fe --filter=naab-be-convex",
     "dev:fe": "turbo run dev --filter=naab-fe",
     "dev:be": "turbo run dev --filter=naab-be-convex",
     "preview": "turbo run preview --filter=naab-fe",

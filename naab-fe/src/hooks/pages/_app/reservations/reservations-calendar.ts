@@ -10,6 +10,8 @@ import type {
   CalendarDoctor,
   CalendarEvent,
   CalendarUser,
+  CalendarView,
+  RangeDays,
   VisibleHours,
   WorkingHours
 } from '@/@types/common/big-calendar';
@@ -26,7 +28,13 @@ import {
 } from '@/lib/convex/data/visits';
 import { getAppErrorMessage } from '@/lib/errors';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
-import { addMinutes, startOfDay } from 'date-fns';
+import {
+  addDays,
+  addMinutes,
+  addMonths,
+  startOfDay,
+  startOfMonth
+} from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { RESERVATIONS_NOTIFICATION_HIGHLIGHT_STORAGE_KEY } from '@/constants/core/notifications-popover';
@@ -59,6 +67,7 @@ const DOCTOR_COLORS = [
   '#2563eb'
 ];
 const DEFAULT_VISIT_DURATION_MINUTES = 30;
+const RESERVATIONS_DEFAULT_VIEW: CalendarView = 'doctor';
 const calendarDaySearchParamPattern = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 interface ReservationsNotificationHighlightTarget {
@@ -69,6 +78,7 @@ interface ReservationsNotificationHighlightTarget {
 interface ActiveReservationsRouteSearch {
   dentistId?: string;
   date?: string;
+  view?: CalendarView;
 }
 
 function getMustIncludeDentistId(
@@ -107,6 +117,14 @@ function parseCalendarDaySearchParam(value: string | null): Date | null {
   return date;
 }
 
+function parseCalendarViewSearchParam(
+  value: string | null
+): CalendarView | null {
+  return value === 'range' || value === 'month' || value === 'doctor'
+    ? value
+    : null;
+}
+
 function formatCalendarDaySearchParam(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -134,7 +152,11 @@ function getActiveReservationsRouteSearch(
       typeof searchRecord.dentistId === 'string'
         ? searchRecord.dentistId
         : undefined,
-    date: typeof searchRecord.date === 'string' ? searchRecord.date : undefined
+    date: typeof searchRecord.date === 'string' ? searchRecord.date : undefined,
+    view:
+      typeof searchRecord.view === 'string'
+        ? (parseCalendarViewSearchParam(searchRecord.view) ?? undefined)
+        : undefined
   };
 }
 
@@ -152,6 +174,18 @@ function readInitialCalendarDateFromSearch(): Date | null {
 
   return parseCalendarDaySearchParam(
     new URLSearchParams(window.location.search).get('date')
+  );
+}
+
+function readInitialCalendarViewFromSearch(): CalendarView {
+  if (!isReservationsWindowPathname()) {
+    return RESERVATIONS_DEFAULT_VIEW;
+  }
+
+  return (
+    parseCalendarViewSearchParam(
+      new URLSearchParams(window.location.search).get('view')
+    ) ?? RESERVATIONS_DEFAULT_VIEW
   );
 }
 
@@ -208,6 +242,35 @@ function getInitialSelectedDate(
   }
 
   return target?.scheduledAt ? new Date(target.scheduledAt) : new Date();
+}
+
+function getVisitQueryWindow(
+  selectedDate: Date,
+  view: CalendarView,
+  rangeDays: RangeDays
+): { start: Date; end: Date } {
+  const dayStart = startOfDay(selectedDate);
+
+  if (view === 'month') {
+    const monthStart = startOfMonth(selectedDate);
+
+    return {
+      start: addDays(monthStart, -1),
+      end: addDays(addMonths(monthStart, 1), 1)
+    };
+  }
+
+  if (view === 'range') {
+    return {
+      start: addDays(dayStart, -1),
+      end: addDays(dayStart, rangeDays + 1)
+    };
+  }
+
+  return {
+    start: addDays(dayStart, -1),
+    end: addDays(dayStart, 2)
+  };
 }
 
 type ApiDentist = DentistSummaryListResponse['data'][number];
@@ -321,6 +384,7 @@ export function useReservationsCalendar() {
     isReservationsWindowPathname()
   );
   const initialCalendarDateRef = useRef(readInitialCalendarDateFromSearch());
+  const initialCalendarViewRef = useRef(readInitialCalendarViewFromSearch());
   const initialRouteDateParamRef = useRef(
     initialCalendarDateRef.current
       ? formatCalendarDaySearchParam(initialCalendarDateRef.current)
@@ -355,6 +419,9 @@ export function useReservationsCalendar() {
       initialHighlightTargetRef.current,
       initialCalendarDateRef.current
     )
+  );
+  const [calendarView, setCalendarView] = useState<CalendarView>(
+    initialCalendarViewRef.current
   );
   const lastAppliedRouteDateRef = useRef<string | null>(
     initialRouteDateParamRef.current
@@ -395,12 +462,6 @@ export function useReservationsCalendar() {
     [visitsTreatmentPlansPermissions]
   );
 
-  const baseDate = startOfDay(selectedDate);
-  const start = new Date(baseDate);
-  start.setDate(start.getDate() - 7);
-  const end = new Date(baseDate);
-  end.setDate(end.getDate() + 30);
-
   useEffect(() => {
     if (isReservationsRouteActive) {
       setCachedDentistId(activeRouteSearch?.dentistId);
@@ -424,6 +485,14 @@ export function useReservationsCalendar() {
       setSelectedDate(routeDate);
     }
   }, [activeRouteSearch?.date, isReservationsRouteActive]);
+
+  useLayoutEffect(() => {
+    if (!isReservationsRouteActive) {
+      return;
+    }
+
+    setCalendarView(activeRouteSearch?.view ?? RESERVATIONS_DEFAULT_VIEW);
+  }, [activeRouteSearch?.view, isReservationsRouteActive]);
 
   const wasReservationsRouteActiveForScrollRef = useRef(
     isReservationsRouteActive
@@ -484,10 +553,21 @@ export function useReservationsCalendar() {
     };
   }, []);
 
-  const visitsQuery = visitsHooks.useGetVisits({
-    start: start.toISOString(),
-    end: end.toISOString()
-  });
+  const visitQueryWindow = useMemo(
+    () =>
+      getVisitQueryWindow(selectedDate, calendarView, storedCalendar.rangeDays),
+    [calendarView, selectedDate, storedCalendar.rangeDays]
+  );
+
+  const visitsQuery = visitsHooks.useGetVisits(
+    {
+      start: visitQueryWindow.start.toISOString(),
+      end: visitQueryWindow.end.toISOString(),
+      sortBy: 'scheduledAt',
+      sortOrder: 'asc'
+    },
+    { staleWhileRevalidate: true }
+  );
   const visitsData = visitsQuery.data;
 
   const mustIncludeDentistId = useMemo(
@@ -682,12 +762,18 @@ export function useReservationsCalendar() {
         events,
         selectedDate,
         'all',
-        'doctor',
+        calendarView,
         0,
         storedCalendar.rangeDays,
         resolvedCalendarTimeZone
       ).length,
-    [events, resolvedCalendarTimeZone, selectedDate, storedCalendar.rangeDays]
+    [
+      calendarView,
+      events,
+      resolvedCalendarTimeZone,
+      selectedDate,
+      storedCalendar.rangeDays
+    ]
   );
 
   const users: CalendarUser[] = useMemo(() => {
@@ -751,6 +837,22 @@ export function useReservationsCalendar() {
         search: (previousSearch) => ({
           ...previousSearch,
           date: nextDateParam
+        })
+      });
+    },
+    [navigate]
+  );
+
+  const handleCalendarViewChange = useCallback(
+    (view: CalendarView) => {
+      setCalendarView(view);
+
+      void navigate({
+        to: '/reservations',
+        replace: true,
+        search: (previousSearch) => ({
+          ...previousSearch,
+          view: view === RESERVATIONS_DEFAULT_VIEW ? undefined : view
         })
       });
     },
@@ -1093,12 +1195,14 @@ export function useReservationsCalendar() {
     highlightedEventIds,
     users,
     doctors,
+    calendarView,
     selectedDate,
     isFullScreen,
     visibleHours: DEFAULT_VISIBLE_HOURS,
     workingHours: DEFAULT_WORKING_HOURS,
     currentTimeScrollKey,
     isLoading: visitsQuery.isLoading,
+    handleCalendarViewChange,
     handleSelectedDateChange,
     handleFullScreenToggle,
     handleTimeSlotWithDoctorPress: handleTimeSlotWithDoctorPress,

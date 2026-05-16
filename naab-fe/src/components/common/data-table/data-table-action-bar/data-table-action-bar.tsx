@@ -37,6 +37,8 @@ import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
+const HEADER_ACTION_TOOLTIP_DELAY_MS = 2000;
+
 interface DataTableActionBarBaseOptions {
   hideEntries?: boolean;
   mobileSearchMode?: 'drawer' | 'inline';
@@ -311,7 +313,10 @@ export function DataTableActionBar<TData>(
                 ))}
               {p.customFilter}
               {(p.advancedFilters || p.columnSettings) && (
-                <IconButtonTooltipGroup>
+                <IconButtonTooltipGroup
+                  openDelay={HEADER_ACTION_TOOLTIP_DELAY_MS}
+                  resetOpenDelayOnTriggerChange
+                >
                   {p.advancedFilters && (
                     <AdvancedFilterTrigger
                       advancedFilters={p.advancedFilters}

@@ -11,7 +11,7 @@ import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useSidebarNavStore } from '@/stores/sidebar-nav';
 import { cn } from '@/utils/common/cn';
 import { isRoutePathActive, normalizePathname } from '@/utils/core/pathname';
-import { requestRouteLayoutWarmup } from '@/utils/core/route-layout-warmup';
+import { requestRouteIntentWarmup } from '@/utils/core/route-intent-warmup';
 
 export const isPathActive = isRoutePathActive;
 
@@ -199,8 +199,8 @@ function NavigationLinkComponent(props: NavigationLinkProps) {
       return;
     }
 
-    requestRouteLayoutWarmup(href);
-  }, [href]);
+    requestRouteIntentWarmup(router, href);
+  }, [href, router]);
 
   const handleParentLinkMouseDown = useCallback(
     (event: React.MouseEvent) => {

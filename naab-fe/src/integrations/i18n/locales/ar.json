@@ -222,7 +222,7 @@
     "unknownDoctor": "طبيب غير معروف",
     "deletePhotoDialog": {
       "title": "حذف الصورة",
-      "description": "هل أنت متأكد من حذف هذه الصورة؟ لا يمكن التراجع لاحقاً.",
+      "description": "هل أنت متأكد من حذف هذه الصورة؟",
       "cancelButton": "إلغاء",
       "confirmButton": "حذف"
     },
@@ -671,7 +671,7 @@
       "deleteButton": "حذف",
       "deleteConfirmTitle": "إزالة الطبيب",
       "deleteConfirmDescription": "هل أنت متأكد من إزالة {{name}} من عيادتك؟",
-      "deleteWarning": "هذا الإجراء سيزيل الطبيب من عيادتك ويحذف ملفه الشخصي. لا يمكن التراجع عن هذا الإجراء.",
+      "deleteWarning": "هذا الإجراء سيزيل الطبيب من عيادتك ويحذف ملفه الشخصي.",
       "updateSuccess": "تم تحديث الطبيب بنجاح",
       "deleteSuccess": "تم إزالة الطبيب بنجاح",
       "validation": {
@@ -1519,8 +1519,8 @@
     "deleteVisitDialog": {
       "title": "حذف الزيارة",
       "titleMultiple": "حذف {{count}} زيارات",
-      "description": "هل أنت متأكد من حذف هذه الزيارة؟ لا يمكن التراجع عن هذا الإجراء.",
-      "descriptionMultiple": "هل أنت متأكد من حذف {{count}} زيارة؟ لا يمكن التراجع عن هذا الإجراء.",
+      "description": "هل أنت متأكد من حذف هذه الزيارة؟",
+      "descriptionMultiple": "هل أنت متأكد من حذف {{count}} زيارة؟",
       "confirmButton": "حذف الزيارة",
       "confirmButtonMultiple": "حذف {{count}} زيارات"
     },
@@ -1679,14 +1679,14 @@
       },
       "deleteDialog": {
         "title": "حذف المرفق",
-        "description": "هل أنت متأكد من حذف \"{{name}}\"؟ لا يمكن التراجع عن هذا الإجراء.",
+        "description": "هل أنت متأكد من حذف \"{{name}}\"؟",
         "cancelButton": "إلغاء",
         "confirmButton": "حذف"
       },
       "deleteSelectedButton": "حذف المحدد ({{count}})",
       "bulkDeleteDialog": {
         "title": "حذف المرفقات",
-        "description": "هل أنت متأكد من حذف {{count}} من المرفقات؟ لا يمكن التراجع عن هذا الإجراء.",
+        "description": "هل أنت متأكد من حذف {{count}} من المرفقات؟",
         "cancelButton": "إلغاء",
         "confirmButton": "حذف"
       },
@@ -1792,7 +1792,7 @@
       },
       "deleteDialog": {
         "title": "حذف الروشتة",
-        "description": "هل أنت متأكد من حذف هذه الروشتة؟ لا يمكن التراجع عن هذا الإجراء.",
+        "description": "هل أنت متأكد من حذف هذه الروشتة؟",
         "confirm": "حذف",
         "cancel": "إلغاء",
         "success": "تم حذف الروشتة بنجاح"
@@ -1847,7 +1847,7 @@
     },
     "deleteDialog": {
       "title": "حذف الدواء",
-      "description": "هل أنت متأكد من حذف هذا الدواء؟ لا يمكن التراجع عن هذا الإجراء.",
+      "description": "هل أنت متأكد من حذف هذا الدواء؟",
       "confirm": "حذف",
       "cancel": "إلغاء"
     },
@@ -2743,7 +2743,6 @@
     },
     "status": {
       "pending": "قيد الانتظار",
-      "processing": "قيد المعالجة",
       "completed": "مكتمل",
       "failed": "فشل",
       "cancelled": "تم الإلغاء"
@@ -2758,7 +2757,7 @@
     },
     "exportDialog": {
       "title": "إنشاء تصدير",
-      "description": "اختر إعدادات التصدير وابدأ المعالجة في الخلفية.",
+      "description": "اختر إعدادات التصدير وابدأ التصدير.",
       "fields": {
         "entityType": "ما الذي تريد تصديره",
         "format": "الصيغة",
@@ -3244,13 +3243,13 @@
     },
     "deleteInvoiceDialog": {
       "title": "حذف الفاتورة",
-      "description": "هل أنت متأكد أنك تريد حذف فاتورة المريض {{name}}؟ لا يمكن التراجع عن هذا الإجراء.",
+      "description": "هل أنت متأكد أنك تريد حذف فاتورة المريض {{name}}؟",
       "confirmButton": "حذف الفاتورة"
     },
     "treatmentPlanCollapseToggle": "طي أو توسيع خطة العلاج",
     "deleteTreatmentPlanDialog": {
       "title": "حذف خطة العلاج",
-      "description": "سيؤدي هذا إلى حذف \"{{title}}\" وجميع الزيارات داخلها والفاتورة المرتبطة. لا يمكن التراجع عن ذلك.",
+      "description": "سيؤدي هذا إلى حذف \"{{title}}\" وجميع الزيارات داخلها والفاتورة المرتبطة.",
       "descriptionPaidBalance": "سيتم إضافة {{amount}} إلى رصيد حساب هذا المريض.",
       "confirmButton": "حذف خطة العلاج",
       "success": "تم حذف خطة العلاج"
@@ -3298,7 +3297,7 @@
     "action": {
       "addFamily": "إضافة عائلة",
       "addToFamily": "إضافة إلى عائلة",
-      "setAsHead": "تعيين كمسؤول العائلة"
+      "setAsHead": "تعيين كمسؤول"
     },
     "labels": {
       "entries_zero": "عائلات",

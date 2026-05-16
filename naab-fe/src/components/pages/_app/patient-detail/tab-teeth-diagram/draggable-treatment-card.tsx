@@ -168,7 +168,7 @@ const DraggableTreatmentCardInner = forwardRef<
       onKeyDown={handleKeyDown}
       className={cn(
         layout === 'figma-row'
-          ? 'relative flex h-11 w-full min-w-0 shrink-0 items-center overflow-hidden rounded-lg px-2 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+          ? 'relative flex h-[52px] w-full min-w-0 shrink-0 items-center overflow-hidden rounded-lg px-2 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
           : 'group relative flex flex-col gap-5 rounded-xl border border-border-default/60 bg-background-default px-3 py-2.5 transition-[box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
         layout !== 'figma-row' &&
           !isInteractionDisabled &&
@@ -193,9 +193,9 @@ const DraggableTreatmentCardInner = forwardRef<
                 : 'opacity-100'
             )}
           >
-            <div className="flex min-w-0 flex-1 items-center gap-1">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <span
-                className="size-3 shrink-0 rounded-full shadow-[0px_0px_0px_1px_rgba(0,0,0,0.05)]"
+                className="size-4 shrink-0 rounded-full shadow-[0px_0px_0px_1px_rgba(0,0,0,0.05)]"
                 style={{ backgroundColor: treatment.color }}
               />
               <TruncateText className="min-w-0 text-sm font-medium leading-6 text-text-primary">

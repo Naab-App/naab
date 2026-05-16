@@ -49,51 +49,6 @@ export function BranchSelector(props: BranchSelectorProps) {
     return branch.address || t('switchClinic.modal.noAddress');
   };
 
-  if (branchOptions.length === 1) {
-    return (
-      <div
-        className={cn(
-          'flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-xl border px-4 py-3 text-start',
-          props.hasError ? 'border-error' : 'border-border-default'
-        )}
-      >
-        <div
-          className={cn(
-            'size-10 rounded-lg flex items-center justify-center shrink-0',
-            props.hasError ? 'bg-error/10' : 'bg-secondary'
-          )}
-        >
-          <BuildingsIcon
-            className="size-5 text-text-secondary"
-            weight="duotone"
-          />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
-          {selectedBranch ? (
-            <>
-              <TruncateText
-                as="p"
-                className="w-fit min-w-0 max-w-80 text-start text-sm font-medium text-text-primary"
-              >
-                {selectedBranch.name}
-              </TruncateText>
-              <TruncateText
-                as="p"
-                className="w-fit min-w-0 max-w-80 text-start text-xs text-text-tertiary"
-              >
-                {getBranchSubtitle(selectedBranch)}
-              </TruncateText>
-            </>
-          ) : (
-            <p className="text-sm text-text-tertiary">
-              {t('stock.restockDialog.selectBranch')}
-            </p>
-          )}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <Combobox
       items={branchOptions}

@@ -320,13 +320,19 @@ function canUseIndexedCreatedVisitPage(args: DetailedVisitListArgs): boolean {
 
 function canUseIndexedScheduledVisitPage(args: DetailedVisitListArgs): boolean {
   const sortBy = args.sortBy ?? "createdAt";
+  const hasPagination = args.page !== undefined || args.limit !== undefined;
+  const hasBoundedScheduledWindow =
+    args.date !== undefined || args.end !== undefined;
   if (
     sortBy !== "scheduledAt" ||
     args.excludeFinished === true ||
     args.unpaidOnly === true ||
-    args.invoiceStatus !== undefined ||
-    (args.page === undefined && args.limit === undefined)
+    args.invoiceStatus !== undefined
   ) {
+    return false;
+  }
+
+  if (!hasPagination && !hasBoundedScheduledWindow) {
     return false;
   }
 
@@ -392,6 +398,20 @@ async function hydrateIndexedVisitPage(
   return {
     data,
     meta: buildWindowedMeta(rows.length, page, limit),
+  };
+}
+
+async function hydrateIndexedVisitList(
+  ctx: ClinicQueryCtx,
+  rows: Doc<"visits">[],
+) {
+  const data = await Promise.all(
+    rows.map((visit) => buildVisitReadModel(ctx, visit)),
+  );
+
+  return {
+    data,
+    meta: buildMeta(rows.length, 1, Math.max(rows.length, 1)),
   };
 }
 
@@ -492,10 +512,11 @@ async function buildIndexedScheduledVisitList(
   endMs: number | null,
   upcomingCutoffMs: number | null,
 ) {
+  const hasPagination = args.page !== undefined || args.limit !== undefined;
   const page = clampPage(args.page);
-  const limit = clampLimit(args.limit, 50, 500);
+  const limit = hasPagination ? clampLimit(args.limit, 50, 500) : 1;
   const sortOrder = args.sortOrder ?? "desc";
-  const readLimit = pageWindowReadLimit(page, limit);
+  const readLimit = hasPagination ? pageWindowReadLimit(page, limit) : null;
   const dentistKey = resolveDetailedVisitDentistKey(ctx, args);
   if (dentistKey === "empty") {
     return emptyIndexedVisitPage(page, limit);
@@ -516,7 +537,7 @@ async function buildIndexedScheduledVisitList(
   );
 
   if (dentistKey !== null && rawStatus !== undefined) {
-    const rows = await ctx.db
+    const query = ctx.db
       .query("visits")
       .withIndex("by_clinic_dentist_deleted_status_scheduled_at", (q) => {
         const base = q
@@ -526,16 +547,21 @@ async function buildIndexedScheduledVisitList(
           .eq("status", rawStatus);
         return upperExclusive === null
           ? base.gte("scheduledAt", lowerBound ?? 0)
-          : base.gte("scheduledAt", lowerBound ?? 0).lt("scheduledAt", upperExclusive);
+          : base
+              .gte("scheduledAt", lowerBound ?? 0)
+              .lt("scheduledAt", upperExclusive);
       })
-      .order(sortOrder)
-      .take(readLimit);
+      .order(sortOrder);
+    const rows =
+      readLimit === null ? await query.collect() : await query.take(readLimit);
 
-    return hydrateIndexedVisitPage(ctx, rows, page, limit);
+    return hasPagination
+      ? hydrateIndexedVisitPage(ctx, rows, page, limit)
+      : hydrateIndexedVisitList(ctx, rows);
   }
 
   if (dentistKey !== null) {
-    const rows = await ctx.db
+    const query = ctx.db
       .query("visits")
       .withIndex("by_clinic_dentist_deleted_scheduled_at", (q) => {
         const base = q
@@ -544,16 +570,21 @@ async function buildIndexedScheduledVisitList(
           .eq("deletedAt", undefined);
         return upperExclusive === null
           ? base.gte("scheduledAt", lowerBound ?? 0)
-          : base.gte("scheduledAt", lowerBound ?? 0).lt("scheduledAt", upperExclusive);
+          : base
+              .gte("scheduledAt", lowerBound ?? 0)
+              .lt("scheduledAt", upperExclusive);
       })
-      .order(sortOrder)
-      .take(readLimit);
+      .order(sortOrder);
+    const rows =
+      readLimit === null ? await query.collect() : await query.take(readLimit);
 
-    return hydrateIndexedVisitPage(ctx, rows, page, limit);
+    return hasPagination
+      ? hydrateIndexedVisitPage(ctx, rows, page, limit)
+      : hydrateIndexedVisitList(ctx, rows);
   }
 
   if (rawStatus !== undefined) {
-    const rows = await ctx.db
+    const query = ctx.db
       .query("visits")
       .withIndex("by_clinic_deleted_status_scheduled_at", (q) => {
         const base = q
@@ -562,28 +593,36 @@ async function buildIndexedScheduledVisitList(
           .eq("status", rawStatus);
         return upperExclusive === null
           ? base.gte("scheduledAt", lowerBound ?? 0)
-          : base.gte("scheduledAt", lowerBound ?? 0).lt("scheduledAt", upperExclusive);
+          : base
+              .gte("scheduledAt", lowerBound ?? 0)
+              .lt("scheduledAt", upperExclusive);
       })
-      .order(sortOrder)
-      .take(readLimit);
+      .order(sortOrder);
+    const rows =
+      readLimit === null ? await query.collect() : await query.take(readLimit);
 
-    return hydrateIndexedVisitPage(ctx, rows, page, limit);
+    return hasPagination
+      ? hydrateIndexedVisitPage(ctx, rows, page, limit)
+      : hydrateIndexedVisitList(ctx, rows);
   }
 
-  const rows = await ctx.db
+  const query = ctx.db
     .query("visits")
     .withIndex("by_clinic_deleted_scheduled_at", (q) => {
-      const base = q
-        .eq("clinicId", ctx.clinicId)
-        .eq("deletedAt", undefined);
+      const base = q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined);
       return upperExclusive === null
         ? base.gte("scheduledAt", lowerBound ?? 0)
-        : base.gte("scheduledAt", lowerBound ?? 0).lt("scheduledAt", upperExclusive);
+        : base
+            .gte("scheduledAt", lowerBound ?? 0)
+            .lt("scheduledAt", upperExclusive);
     })
-    .order(sortOrder)
-    .take(readLimit);
+    .order(sortOrder);
+  const rows =
+    readLimit === null ? await query.collect() : await query.take(readLimit);
 
-  return hydrateIndexedVisitPage(ctx, rows, page, limit);
+  return hasPagination
+    ? hydrateIndexedVisitPage(ctx, rows, page, limit)
+    : hydrateIndexedVisitList(ctx, rows);
 }
 
 async function tryBuildIndexedDetailedVisitList(

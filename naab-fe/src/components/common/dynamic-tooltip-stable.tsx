@@ -100,6 +100,8 @@ interface DynamicTooltipContextValue {
   closeTooltip: () => void;
   scheduleClose: () => void;
   cancelClose: () => void;
+  resetOpenDelayOnTriggerChange: boolean;
+  getTriggerIdForTarget: (target: EventTarget | null) => string | null;
   containsInteractiveTarget: (target: EventTarget | null) => boolean;
 }
 
@@ -141,6 +143,7 @@ export interface DynamicTooltipProviderProps {
   motionAxis?: DynamicTooltipMotionAxis;
   openDelay?: number;
   closeDelay?: number;
+  resetOpenDelayOnTriggerChange?: boolean;
 }
 
 const SIZE_TRANSITION = { type: 'spring', bounce: 0, duration: 0.25 } as const;
@@ -524,6 +527,8 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
   const sideOffset = props.sideOffset ?? 4;
   const openDelay = props.openDelay ?? DEFAULT_TOOLTIP_OPEN_MS;
   const closeDelay = props.closeDelay ?? DEFAULT_TOOLTIP_CLOSE_MS;
+  const resetOpenDelayOnTriggerChange =
+    props.resetOpenDelayOnTriggerChange ?? false;
   const collisionPadding = props.collisionPadding ?? DEFAULT_COLLISION_PADDING;
   const motionAxis = resolveMotionAxis(props.motionAxis, side);
   const widthAnchor = resolveWidthAnchor(side, align, isRtl);
@@ -703,6 +708,20 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
     [closeTooltip]
   );
 
+  const getTriggerIdForTarget = useCallback((target: EventTarget | null) => {
+    if (!isElementTarget(target)) {
+      return null;
+    }
+
+    for (const [triggerId, registration] of triggerRegistryRef.current) {
+      if (registration.element.contains(target)) {
+        return triggerId;
+      }
+    }
+
+    return null;
+  }, []);
+
   const containsInteractiveTarget = useCallback(
     (target: EventTarget | null) => {
       if (!isElementTarget(target)) {
@@ -713,15 +732,9 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
         return true;
       }
 
-      for (const registration of triggerRegistryRef.current.values()) {
-        if (registration.element.contains(target)) {
-          return true;
-        }
-      }
-
-      return false;
+      return getTriggerIdForTarget(target) != null;
     },
-    []
+    [getTriggerIdForTarget]
   );
 
   const controller = useMemo<DynamicTooltipController>(
@@ -835,6 +848,8 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
       closeTooltip,
       scheduleClose,
       cancelClose: clearCloseTimer,
+      resetOpenDelayOnTriggerChange,
+      getTriggerIdForTarget,
       containsInteractiveTarget
     }),
     [
@@ -843,9 +858,11 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
       closeTooltip,
       containsInteractiveTarget,
       dynamicTooltipHandle,
+      getTriggerIdForTarget,
       isOpen,
       openDelay,
       registerTrigger,
+      resetOpenDelayOnTriggerChange,
       scheduleClose,
       unregisterTrigger,
       updateActiveTrigger
@@ -950,7 +967,9 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
     activateTrigger,
     activeTriggerId,
     containsInteractiveTarget,
+    getTriggerIdForTarget,
     registerTrigger,
+    resetOpenDelayOnTriggerChange,
     scheduleClose,
     unregisterTrigger
   } = dynamicTooltipContext;
@@ -1085,10 +1104,23 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
   const activateTriggerWithDelay = useCallback(() => {
     clearOpenTimer();
 
-    if (dynamicTooltipContext.isOpen || openDelay <= 0) {
+    const isActiveTrigger = activeTriggerId === triggerId;
+    const shouldResetOpenDelay =
+      resetOpenDelayOnTriggerChange &&
+      dynamicTooltipContext.isOpen &&
+      !isActiveTrigger;
+
+    if (
+      openDelay <= 0 ||
+      (dynamicTooltipContext.isOpen && !shouldResetOpenDelay)
+    ) {
       activateTrigger(triggerId);
 
       return;
+    }
+
+    if (shouldResetOpenDelay) {
+      scheduleClose();
     }
 
     openTimerRef.current = setTimeout(() => {
@@ -1097,9 +1129,12 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
     }, openDelay);
   }, [
     activateTrigger,
+    activeTriggerId,
     clearOpenTimer,
     dynamicTooltipContext.isOpen,
     openDelay,
+    resetOpenDelayOnTriggerChange,
+    scheduleClose,
     triggerId
   ]);
 
@@ -1115,11 +1150,31 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
   const handlePointerLeave = useCallback(
     (event: PointerEvent<HTMLElement>) => {
       clearOpenTimer();
+
+      const relatedTriggerId = getTriggerIdForTarget(event.relatedTarget);
+
+      if (
+        resetOpenDelayOnTriggerChange &&
+        relatedTriggerId != null &&
+        relatedTriggerId !== triggerId
+      ) {
+        scheduleClose();
+
+        return;
+      }
+
       if (!containsInteractiveTarget(event.relatedTarget)) {
         scheduleClose();
       }
     },
-    [clearOpenTimer, containsInteractiveTarget, scheduleClose]
+    [
+      clearOpenTimer,
+      containsInteractiveTarget,
+      getTriggerIdForTarget,
+      resetOpenDelayOnTriggerChange,
+      scheduleClose,
+      triggerId
+    ]
   );
 
   const handleFocus = useCallback(

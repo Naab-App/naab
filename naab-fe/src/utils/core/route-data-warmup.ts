@@ -3,6 +3,7 @@ import { queries as adminUsersQueries } from '@/lib/convex/data/admin-users/quer
 import type { GetAdminUsersQueryParams } from '@/lib/convex/data/admin-users/types';
 import type { GetAllergiesQueryParams } from '@/lib/convex/data/allergies';
 import { queries as allergyQueries } from '@/lib/convex/data/allergies/queries';
+import { queries as authQueries } from '@/lib/convex/data/auth/queries';
 import type { GetBranchesQueryParams } from '@/lib/convex/data/branches';
 import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
 import type { BranchListResponse } from '@/lib/convex/data/branches/types';
@@ -17,12 +18,16 @@ import {
 import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
 import type { GetFamiliesQueryParams } from '@/lib/convex/data/families';
 import { queries as familyQueries } from '@/lib/convex/data/families/queries';
+import type { FamilyResponse } from '@/lib/convex/data/families/types';
 import type { GetInvoicesQueryParams } from '@/lib/convex/data/invoices';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import type { GetMedicinesQueryParams } from '@/lib/convex/data/medicines';
 import { queries as medicineQueries } from '@/lib/convex/data/medicines/queries';
+import { queries as patientAttachmentQueries } from '@/lib/convex/data/patient-attachments/queries';
 import type { GetPatientsQueryParams } from '@/lib/convex/data/patients';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
+import type { PatientResponse } from '@/lib/convex/data/patients/types';
+import { queries as prescriptionQueries } from '@/lib/convex/data/prescriptions/queries';
 import type { GetExportJobsQueryParams } from '@/lib/convex/data/reports';
 import { queries as reportQueries } from '@/lib/convex/data/reports/queries';
 import {
@@ -37,8 +42,10 @@ import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
 import { queries as subscriptionQueries } from '@/lib/convex/data/subscriptions/queries';
 import type { GetTreasurySummaryQueryParams } from '@/lib/convex/data/treasury';
 import { queries as treasuryQueries } from '@/lib/convex/data/treasury/queries';
+import { queries as treatmentPlanQueries } from '@/lib/convex/data/treatment-plans/queries';
 import type { GetTreatmentsQueryParams } from '@/lib/convex/data/treatments';
 import { queries as treatmentQueries } from '@/lib/convex/data/treatments/queries';
+import { queries as userPreferenceQueries } from '@/lib/convex/data/user-preferences/queries';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
 import { isRefreshableConvexQueryKey } from '@/lib/convex/query-keys';
 import { ADMIN_USERS_TAB_VALUES } from '@/schemas/routes/_admin/users';
@@ -163,6 +170,7 @@ let routeDataWarmupStartOptions: RouteDataWarmupStartOptions = {};
 let activeRouteDataWarmupKey: string | null = null;
 let activeRouteDataWarmupRunId = 0;
 let startedRouteDataWarmupKey: string | null = null;
+let requestedRouteDataWarmupKeys = new Set<string>();
 
 function isActiveRouteDataWarmupRun(runId: number, warmupKey: string): boolean {
   return (
@@ -175,6 +183,7 @@ export function resetRouteDataWarmup(): void {
   activeRouteDataWarmupRunId += 1;
   activeRouteDataWarmupKey = null;
   startedRouteDataWarmupKey = null;
+  requestedRouteDataWarmupKeys = new Set<string>();
   routeDataWarmupStartOptions = {};
 }
 
@@ -387,7 +396,9 @@ async function getStockRouteDataWarmupQueries(
   const branchOptions = asWarmupQueryOptions(
     branchQueries.list({ isActive: true })
   );
-  await fetchWarmupQuery(branchOptions);
+  if (!hasCachedWarmupQueryData(branchOptions.queryKey)) {
+    await fetchWarmupQuery(branchOptions);
+  }
 
   const branches =
     queryClient.getQueryData<BranchListResponse>(branchOptions.queryKey)
@@ -509,6 +520,8 @@ function getCalendarDateFromSearch(search: SearchRecord): Date {
 function getVisitRangeForSearch(search: SearchRecord): {
   start: string;
   end: string;
+  sortBy: 'scheduledAt';
+  sortOrder: 'asc';
 } {
   const baseDate = getCalendarDateFromSearch(search);
   baseDate.setHours(0, 0, 0, 0);
@@ -521,7 +534,9 @@ function getVisitRangeForSearch(search: SearchRecord): {
 
   return {
     start: start.toISOString(),
-    end: end.toISOString()
+    end: end.toISOString(),
+    sortBy: 'scheduledAt',
+    sortOrder: 'asc'
   };
 }
 
@@ -558,11 +573,36 @@ async function fetchWarmupQuery(options: WarmupQueryOptions): Promise<unknown> {
   });
 }
 
+function hasCachedWarmupQueryData(queryKey: QueryKey): boolean {
+  return queryClient.getQueryState(queryKey)?.status === 'success';
+}
+
+export async function ensureRouteQueryData<TData = unknown>(
+  options: WarmupQueryOptions
+): Promise<TData | undefined> {
+  if (!isRefreshableConvexQueryKey(options.queryKey)) {
+    return undefined;
+  }
+
+  if (hasCachedWarmupQueryData(options.queryKey)) {
+    return queryClient.getQueryData<TData>(options.queryKey);
+  }
+
+  return (await queryClient.fetchQuery({
+    ...options,
+    staleTime: Infinity,
+    gcTime: ROUTE_DATA_WARMUP_GC_TIME_MS
+  })) as TData;
+}
+
 async function getActiveClinicIdForWarmup(): Promise<string | null> {
   const activeClinicOptions = asWarmupQueryOptions(clinicQueries.active());
   const cachedActiveClinic = queryClient.getQueryData<ActiveClinicResponse>(
     activeClinicOptions.queryKey
   );
+  if (cachedActiveClinic?.id) {
+    return cachedActiveClinic.id;
+  }
 
   try {
     const activeClinic = (await fetchWarmupQuery(
@@ -951,6 +991,143 @@ export async function getRouteDataWarmupQueriesForPath(
   );
 }
 
+function getProtectedAppRouteBaselineQueries(): WarmupQueryOptions[] {
+  return [
+    asWarmupQueryOptions(authQueries.currentUser()),
+    asWarmupQueryOptions(userPreferenceQueries.current()),
+    asWarmupQueryOptions(clinicQueries.active()),
+    asWarmupQueryOptions(staffQueries.context()),
+    asWarmupQueryOptions(subscriptionQueries.active())
+  ];
+}
+
+function getAdminRouteBaselineQueries(): WarmupQueryOptions[] {
+  return [
+    asWarmupQueryOptions(authQueries.currentUser()),
+    asWarmupQueryOptions(userPreferenceQueries.current()),
+    asWarmupQueryOptions(clinicQueries.active())
+  ];
+}
+
+async function ensureRouteQueriesData(
+  queries: WarmupQueryOptions[]
+): Promise<void> {
+  const missingQueries = dedupeQueries(queries).filter(
+    (query) => !hasCachedWarmupQueryData(query.queryKey)
+  );
+  await fetchQueriesWithConcurrencyStrict(missingQueries);
+}
+
+function getStaticRouteBaselineQueries(
+  path: StaticRouteDataWarmupPath
+): WarmupQueryOptions[] {
+  return path === '/users'
+    ? getAdminRouteBaselineQueries()
+    : getProtectedAppRouteBaselineQueries();
+}
+
+export async function ensureStaticRouteDataLoaded(
+  path: StaticRouteDataWarmupPath,
+  search: SearchRecord = {}
+): Promise<void> {
+  const routeQueries = await getRouteDataWarmupQueriesForPath(path, search);
+
+  await ensureRouteQueriesData([
+    ...getStaticRouteBaselineQueries(path),
+    ...routeQueries
+  ]);
+}
+
+export function createStaticRouteDataLoader(path: StaticRouteDataWarmupPath) {
+  return ({ deps, search }: { deps?: SearchRecord; search?: SearchRecord }) =>
+    ensureStaticRouteDataLoaded(path, deps ?? search ?? {});
+}
+
+export function staticRouteDataLoaderDeps({
+  search
+}: {
+  search: SearchRecord;
+}): SearchRecord {
+  return search;
+}
+
+export async function loadPatientDetailRouteData(
+  patientId: string
+): Promise<PatientResponse | null | undefined> {
+  const detailQuery = asWarmupQueryOptions(patientQueries.detail(patientId));
+  const patientScopedQueries: WarmupQueryOptions[] = [
+    detailQuery,
+    asWarmupQueryOptions(allergyQueries.patient({ patientId })),
+    asWarmupQueryOptions(visitQueries.punctuality(patientId)),
+    asWarmupQueryOptions(patientQueries.dentists(patientId)),
+    asWarmupQueryOptions(visitQueries.list({ patientId })),
+    asWarmupQueryOptions(visitQueries.list({ patientId, limit: 500 })),
+    asWarmupQueryOptions(visitQueries.toothHistory(patientId)),
+    asWarmupQueryOptions(invoiceQueries.list({ patientId })),
+    asWarmupQueryOptions(invoiceQueries.list({ patientId, limit: 1 })),
+    asWarmupQueryOptions(prescriptionQueries.list({ patientId })),
+    asWarmupQueryOptions(patientAttachmentQueries.list({ patientId })),
+    asWarmupQueryOptions(treatmentPlanQueries.list({ patientId }))
+  ];
+  const sharedDetailQueries: WarmupQueryOptions[] = [
+    asWarmupQueryOptions(allergyQueries.list()),
+    asWarmupQueryOptions(dentistQueries.summary({ page: 1, limit: 100 })),
+    asWarmupQueryOptions(branchQueries.list({ limit: 100, isActive: true })),
+    asWarmupQueryOptions(treatmentQueries.summary()),
+    asWarmupQueryOptions(treatmentQueries.summary({ isActive: true }))
+  ];
+
+  await ensureRouteQueriesData([
+    ...getProtectedAppRouteBaselineQueries(),
+    ...patientScopedQueries,
+    ...sharedDetailQueries
+  ]);
+
+  return queryClient.getQueryData<PatientResponse | null>(detailQuery.queryKey);
+}
+
+export async function loadFamilyDetailRouteData(
+  familyId: string
+): Promise<FamilyResponse | null | undefined> {
+  const detailQuery = asWarmupQueryOptions(familyQueries.detail(familyId));
+
+  await ensureRouteQueriesData([
+    ...getProtectedAppRouteBaselineQueries(),
+    detailQuery,
+    asWarmupQueryOptions(patientQueries.list({ page: 1, limit: 1 })),
+    asWarmupQueryOptions(
+      patientQueries.list({
+        page: 1,
+        limit: 500,
+        excludeFamilyId: familyId,
+        includeInactive: true
+      })
+    )
+  ]);
+
+  return queryClient.getQueryData<FamilyResponse | null>(detailQuery.queryKey);
+}
+
+export async function ensureStaffDetailRouteData(
+  memberId: string
+): Promise<void> {
+  await ensureRouteQueriesData([
+    ...getProtectedAppRouteBaselineQueries(),
+    asWarmupQueryOptions(staffQueries.list({})),
+    asWarmupQueryOptions(dentistQueries.summary({ page: 1, limit: 100 })),
+    asWarmupQueryOptions(staffQueries.permissionGroups()),
+    asWarmupQueryOptions(staffQueries.memberPermissions(memberId))
+  ]);
+}
+
+export async function ensureStockEditRouteData(stockId: string): Promise<void> {
+  await ensureRouteQueriesData([
+    ...getProtectedAppRouteBaselineQueries(),
+    asWarmupQueryOptions(stockQueries.detail(stockId)),
+    asWarmupQueryOptions(branchQueries.list())
+  ]);
+}
+
 function isRouteDataWarmupAllowedByConnection(): boolean {
   if (typeof navigator === 'undefined') {
     return true;
@@ -1054,6 +1231,63 @@ async function fetchQueriesWithConcurrency(
   );
 
   await Promise.all(workers);
+}
+
+async function fetchQueriesWithConcurrencyStrict(
+  queries: WarmupQueryOptions[]
+): Promise<void> {
+  let cursor = 0;
+
+  const workers = Array.from(
+    { length: Math.min(ROUTE_DATA_WARMUP_CONCURRENCY, queries.length) },
+    async () => {
+      while (cursor < queries.length) {
+        const query = queries[cursor];
+        cursor += 1;
+
+        if (!query) {
+          continue;
+        }
+
+        await ensureRouteQueryData(query);
+      }
+    }
+  );
+
+  await Promise.all(workers);
+}
+
+function getRouteDataWarmupRequestKey(
+  path: StaticRouteDataWarmupPath,
+  search: SearchRecord
+): string {
+  const orderedSearch = Object.keys(search)
+    .sort()
+    .reduce<SearchRecord>((acc, key) => {
+      acc[key] = search[key];
+
+      return acc;
+    }, {});
+
+  return `${path}:${JSON.stringify(orderedSearch)}`;
+}
+
+export function requestRouteDataWarmup(
+  path: StaticRouteDataWarmupPath,
+  search: SearchRecord = {}
+): void {
+  const requestKey = getRouteDataWarmupRequestKey(path, search);
+  if (requestedRouteDataWarmupKeys.has(requestKey)) {
+    return;
+  }
+
+  requestedRouteDataWarmupKeys.add(requestKey);
+
+  void getRouteDataWarmupQueriesForPath(path, search)
+    .then(fetchQueriesWithConcurrency)
+    .catch(() => {
+      requestedRouteDataWarmupKeys.delete(requestKey);
+    });
 }
 
 function getNextRouteDataWarmupPath(

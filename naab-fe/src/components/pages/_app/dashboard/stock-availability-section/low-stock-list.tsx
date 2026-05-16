@@ -10,6 +10,7 @@ interface LowStockListProps {
   items: LowStockBranchItem[];
   onRestock?: (item: LowStockBranchItem) => void;
   showQuantity: boolean;
+  isSingleBranchMode?: boolean;
   branches?: BranchLookup[];
 }
 
@@ -32,6 +33,7 @@ export function LowStockList(props: LowStockListProps) {
             item={item}
             onRestock={props.onRestock}
             showQuantity={props.showQuantity}
+            showBranchName={!props.isSingleBranchMode}
             branches={props.branches}
           />
         ))}

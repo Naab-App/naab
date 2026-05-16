@@ -8,7 +8,6 @@ import {
   useRouterState
 } from '@tanstack/react-router';
 import { AppHeader } from '@/components/core/app-header';
-import { WarmRouteStage } from '@/components/core/warm-route-stage';
 import { Sidebar } from '@/components/pages/_app/side-bar/sidebar';
 import { getRouteType } from '@/constants/core/route-config';
 import { useDocumentTitle } from '@/hooks/core/document-title';
@@ -114,7 +113,6 @@ function RouteComponent() {
             'relative flex min-h-0 min-w-0 flex-1 flex-col'
           )}
         >
-          <WarmRouteStage enabled={isProtectedAppPathname} />
           <Outlet />
         </div>
       </div>

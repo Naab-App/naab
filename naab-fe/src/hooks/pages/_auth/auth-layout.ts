@@ -2,16 +2,9 @@ import { useCallback, useEffect } from 'react';
 import { performConvexAuthLogout } from '@/lib/convex/auth-session';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { getRouteType } from '@/constants/core/route-config';
 import { useAuthStore } from '@/stores/auth';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
-
-const GUEST_AUTH_PATHS = new Set([
-  '/sign-in',
-  '/sign-up',
-  '/forgot-password',
-  '/set-new-password',
-  '/verify-otp'
-]);
 
 function isConvexAuthSetupSurface(pathname: string): boolean {
   return (
@@ -22,7 +15,7 @@ function isConvexAuthSetupSurface(pathname: string): boolean {
   );
 }
 
-export function useAuthLayout() {
+export function useAuthenticatedGuestRedirect() {
   const navigate = useNavigate();
   const pathname = useRouterState({
     select: (state) => state.location.pathname
@@ -30,29 +23,12 @@ export function useAuthLayout() {
   const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
   const { isLoading: isAuthLoading, isAuthenticated } =
     authHooks.useAuthState();
-  const currentUser = authHooks.useGetCurrentUser().data;
+  const currentUser = authHooks.useGetCurrentUser({
+    enabled: isAuthenticated
+  }).data;
   const isEmailVerified = !!currentUser?.emailVerificationTime;
-
-  useEffect(() => {
-    if (isAuthLoading || isLoggingOut) {
-      return;
-    }
-    if (isAuthenticated) {
-      return;
-    }
-    if (!isConvexAuthSetupSurface(pathname)) {
-      return;
-    }
-
-    void performConvexAuthLogout();
-  }, [isAuthLoading, isAuthenticated, isLoggingOut, pathname]);
-
-  const shouldShowSignOut =
-    pathname.startsWith('/select-clinic') ||
-    pathname.startsWith('/create-clinic') ||
-    pathname === '/' ||
-    pathname.startsWith('/dashboard');
-  const shouldRedirectGuest = GUEST_AUTH_PATHS.has(pathname);
+  const shouldRedirectGuest =
+    getRouteType(pathname) === 'guest' && pathname !== '/oauth-callback';
 
   useEffect(() => {
     if (!shouldRedirectGuest) {
@@ -88,6 +64,35 @@ export function useAuthLayout() {
     navigate,
     shouldRedirectGuest
   ]);
+}
+
+export function useAuthLayout() {
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname
+  });
+  const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
+  const { isLoading: isAuthLoading, isAuthenticated } =
+    authHooks.useAuthState();
+
+  useEffect(() => {
+    if (isAuthLoading || isLoggingOut) {
+      return;
+    }
+    if (isAuthenticated) {
+      return;
+    }
+    if (!isConvexAuthSetupSurface(pathname)) {
+      return;
+    }
+
+    void performConvexAuthLogout();
+  }, [isAuthLoading, isAuthenticated, isLoggingOut, pathname]);
+
+  const shouldShowSignOut =
+    pathname.startsWith('/select-clinic') ||
+    pathname.startsWith('/create-clinic') ||
+    pathname === '/' ||
+    pathname.startsWith('/dashboard');
 
   const handleSignOut = useCallback(() => {
     void performConvexAuthLogout();

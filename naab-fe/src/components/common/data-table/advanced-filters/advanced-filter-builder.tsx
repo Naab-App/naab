@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/tooltip';
 import {
   type AdvancedFiltersResultHook,
+  type SavedFilterActivationSource,
   useAdvancedFiltersSelector
 } from '@/hooks/common/advanced-filters';
 import {
@@ -89,6 +90,23 @@ function buildSavedFilterData(
     serialized: serializeFilterForBackend(root),
     ...(savedFilterContext ? { context: savedFilterContext } : {})
   };
+}
+
+function restoreSavedFilterNameOnFailedOptimisticRename(
+  advancedFilters: AdvancedFiltersResultHook,
+  previousSavedFilter: NonNullable<AdvancedFiltersResultHook['savedFilter']>,
+  optimisticName: string,
+  source: SavedFilterActivationSource
+) {
+  const currentSavedFilter = advancedFilters.getSnapshot().savedFilter;
+  if (
+    currentSavedFilter?.id !== previousSavedFilter.id ||
+    currentSavedFilter.name !== optimisticName
+  ) {
+    return;
+  }
+
+  advancedFilters.setSavedFilter(previousSavedFilter, source);
 }
 
 function FilterEmptyState(props: {
@@ -245,13 +263,29 @@ function FilterBuilderContent(
     const filterData = buildSavedFilterData(props.advancedFilters, root);
 
     if (savedFilter) {
+      const previousSavedFilter = savedFilter;
+      const optimisticName = name.trim();
+      const source = savedFilterSource ?? 'manual';
+
+      props.advancedFilters.setSavedFilter(
+        { id: savedFilter.id, name: optimisticName },
+        source
+      );
       updateMutation.mutate(
         {
           filterId: savedFilter.id,
           body: { name, filterData }
         },
         {
-          onSuccess: () => handleSaveDialogOpenChange(false)
+          onSuccess: () => handleSaveDialogOpenChange(false),
+          onError: () => {
+            restoreSavedFilterNameOnFailedOptimisticRename(
+              props.advancedFilters,
+              previousSavedFilter,
+              optimisticName,
+              source
+            );
+          }
         }
       );
     } else {

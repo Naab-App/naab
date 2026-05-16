@@ -27,6 +27,15 @@ interface EntityCacheOptions<TItem extends object> {
   getId?: (item: TItem) => string | null | undefined;
 }
 
+interface RecentMutationCacheReplay {
+  result: unknown;
+  expiresAt: number;
+}
+
+const RECENT_MUTATION_CACHE_REPLAY_WINDOW_MS = 5_000;
+const MAX_RECENT_MUTATION_CACHE_REPLAYS = 25;
+let recentMutationCacheReplays: RecentMutationCacheReplay[] = [];
+
 export interface OptimisticCacheRollback {
   queryKey: QueryKey;
   previous: unknown;
@@ -757,6 +766,44 @@ export function syncMutationResultToMatchingConvexCache(
     queryClient.setQueryData(query.queryKey, (previous) =>
       syncCacheValueWithEntities(previous, entityById)
     );
+  }
+}
+
+function pruneRecentMutationCacheReplays(nowMs: number): void {
+  recentMutationCacheReplays = recentMutationCacheReplays.filter(
+    (replay) => replay.expiresAt > nowMs
+  );
+}
+
+export function rememberMutationResultForConvexCacheReplay(
+  result: unknown,
+  nowMs = Date.now()
+): void {
+  if (collectEntityRecords(result).length === 0) {
+    return;
+  }
+
+  pruneRecentMutationCacheReplays(nowMs);
+  recentMutationCacheReplays.push({
+    result,
+    expiresAt: nowMs + RECENT_MUTATION_CACHE_REPLAY_WINDOW_MS
+  });
+
+  if (recentMutationCacheReplays.length > MAX_RECENT_MUTATION_CACHE_REPLAYS) {
+    recentMutationCacheReplays = recentMutationCacheReplays.slice(
+      -MAX_RECENT_MUTATION_CACHE_REPLAYS
+    );
+  }
+}
+
+export function replayRecentMutationResultsToMatchingConvexCache(
+  queryClient: QueryClient,
+  nowMs = Date.now()
+): void {
+  pruneRecentMutationCacheReplays(nowMs);
+
+  for (const replay of recentMutationCacheReplays) {
+    syncMutationResultToMatchingConvexCache(queryClient, replay.result);
   }
 }
 

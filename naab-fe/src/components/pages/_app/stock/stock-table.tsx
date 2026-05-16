@@ -34,7 +34,8 @@ export function StockTable(props: StockTableProps) {
       advancedFilters={props.advancedFilters}
       onSearchChange={props.onSearchChange}
       onRowClick={props.stock.handleRowClick}
-      isRowClickable={() => props.stock.canUpdateStock}
+      onRowHover={props.stock.handleRowHover}
+      isRowClickable={props.stock.isRowClickable}
       highlightedRowId={props.highlightedRowId}
       onHighlightHandled={props.onHighlightHandled}
       searchResetToken={props.highlightedRowId}

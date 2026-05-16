@@ -1,6 +1,6 @@
 import type { AnyRouter } from '@tanstack/react-router';
 import { startRouteAssetWarmup } from '@/utils/core/route-asset-warmup';
-import { isAppRouteMatch } from '@/utils/core/route-match';
+import { isRouteCodeWarmupShellRouterActive } from '@/utils/core/route-match';
 
 type WarmableRoute = Parameters<AnyRouter['loadRouteChunk']>[0];
 
@@ -20,7 +20,11 @@ type NavigatorWithConnection = Navigator & {
 };
 
 const ROUTE_WARMUP_PRIORITY_KEYS = [
+  '/_app',
   '/_auth',
+  '/_admin',
+  '/',
+  '/dashboard',
   '/sign-in',
   '/sign-up',
   '/forgot-password',
@@ -39,10 +43,11 @@ const ROUTE_WARMUP_PRIORITY_KEYS = [
   '/families',
   '/families/$familyId',
   '/staff',
-  '/staff/$memberId'
+  '/staff/$memberId',
+  '/users'
 ];
 
-const ROUTE_WARMUP_SKIP_KEYS = new Set(['__root__', '/', '/dashboard']);
+const ROUTE_WARMUP_SKIP_KEYS = new Set(['__root__']);
 const ROUTE_WARMUP_IDLE_TIMEOUT_MS = 5_000;
 const ROUTE_WARMUP_FALLBACK_DELAY_MS = 1_500;
 const ROUTE_WARMUP_PAUSE_DELAY_MS = 1_000;
@@ -70,10 +75,6 @@ function isVisibleDocument(): boolean {
   return (
     typeof document === 'undefined' || document.visibilityState === 'visible'
   );
-}
-
-function isAppRouteActive(router: AnyRouter): boolean {
-  return router.state.matches.some((match) => isAppRouteMatch(match.routeId));
 }
 
 function scheduleIdle(callback: () => void): void {
@@ -130,6 +131,16 @@ function buildRouteWarmupQueue(router: AnyRouter): WarmableRoute[] {
     queue.push(route);
   };
 
+  for (const match of router.state.matches) {
+    const route = routesById[match.routeId] ?? routesByPath[match.routeId];
+
+    if (!route || shouldSkipRoute(match.routeId, route)) {
+      continue;
+    }
+
+    pushRoute(route);
+  }
+
   for (const key of ROUTE_WARMUP_PRIORITY_KEYS) {
     const route = routesByPath[key] ?? routesById[key];
 
@@ -162,7 +173,7 @@ function buildRouteWarmupQueue(router: AnyRouter): WarmableRoute[] {
 function shouldPauseRouteWarmup(router: AnyRouter): boolean {
   return (
     !isVisibleDocument() ||
-    !isAppRouteActive(router) ||
+    !isRouteCodeWarmupShellRouterActive(router) ||
     router.state.status !== 'idle' ||
     router.state.isLoading
   );

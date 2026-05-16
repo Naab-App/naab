@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -18,6 +18,7 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
+import { useStockDetailPreload } from '@/hooks/pages/_app/stock/stock-detail-preload';
 import { canUseStockRestockAction } from '@/hooks/pages/_app/stock/stock-form-permissions';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
@@ -47,6 +48,7 @@ export type StockHook = ReturnType<typeof useStock>;
 export function useStock(props: StockPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const stockDetailPreload = useStockDetailPreload();
   const { tabFilter, onTabFilterChange: handleTabFilterChange } = props;
   const permissions = usePermissions();
   const canUpdateStock =
@@ -201,13 +203,32 @@ export function useStock(props: StockPropsHook) {
     [onRestockClick, t]
   );
 
-  const handleRowClick = (item: StockItem) => {
-    if (!canUpdateStock) {
-      return;
-    }
+  const handleRowClick = useCallback(
+    (item: StockItem) => {
+      if (!canUpdateStock) {
+        return;
+      }
 
-    navigate({ to: '/stock/$stockId/edit', params: { stockId: item.id } });
-  };
+      navigate({ to: '/stock/$stockId/edit', params: { stockId: item.id } });
+    },
+    [canUpdateStock, navigate]
+  );
+
+  const handleRowHover = useCallback(
+    (item: StockItem) => {
+      if (!canUpdateStock) {
+        return;
+      }
+
+      stockDetailPreload(item.id);
+    },
+    [canUpdateStock, stockDetailPreload]
+  );
+
+  const isRowClickable = useCallback(
+    (_item: StockItem) => canUpdateStock,
+    [canUpdateStock]
+  );
 
   return {
     columns,
@@ -221,6 +242,8 @@ export function useStock(props: StockPropsHook) {
     canUpdateStock,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick
+    handleRowClick,
+    handleRowHover,
+    isRowClickable
   };
 }

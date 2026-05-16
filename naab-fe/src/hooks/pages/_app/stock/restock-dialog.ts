@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import {
   type BulkRestockItem,
   type StockItemListItem,
@@ -38,6 +39,7 @@ export function useRestockDialog() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const permissions = usePermissions();
+  const activeClinicData = clinicHooks.useGetActiveClinicSelection().data;
   const [isOpen, setIsOpen] = React.useState(false);
   const [selectedBranchId, setSelectedBranchId] = React.useState<string>('');
   const [items, setItems] = React.useState<Map<string, RestockItem>>(new Map());
@@ -53,6 +55,10 @@ export function useRestockDialog() {
     () => branchesQuery.data?.data ?? [],
     [branchesQuery.data?.data]
   );
+  const isSingleBranchMode =
+    (branchesQuery.data?.meta.total ??
+      activeClinicData?.branchesCount ??
+      branches.length) === 1;
   const defaultBranchId = useDefaultBranchId(branches);
   const isAllBranchesSelected =
     selectedBranchId === ALL_BRANCH_STOCK_SCOPE_VALUE;
@@ -291,6 +297,7 @@ export function useRestockDialog() {
     isOpen,
     canRefillStock,
     branches,
+    isSingleBranchMode,
     isBranchesLoading: isOpen && branchesQuery.isPending,
     selectedBranchId,
     isAllBranchesSelected,
