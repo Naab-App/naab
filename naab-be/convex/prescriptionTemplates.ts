@@ -298,7 +298,7 @@ export const list = clinicQuery({
     );
 
     const page = Math.max(1, args.page ?? 1);
-    const limit = Math.max(1, Math.min(100, args.limit ?? 50));
+    const limit = Math.max(1, Math.min(100, args.limit ?? 10));
     const total = sorted.length;
     const offset = (page - 1) * limit;
     const pageSlice = sorted.slice(offset, offset + limit);

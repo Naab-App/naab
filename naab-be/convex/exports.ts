@@ -37,7 +37,7 @@ import {
 } from './model/exportStatus';
 import { normalizeSearchTerm } from './model/searchText';
 
-const DEFAULT_EXPORT_LIST_LIMIT = 50;
+const DEFAULT_EXPORT_LIST_LIMIT = 10;
 const MAX_EXPORT_LIST_LIMIT = 100;
 
 export interface ExportJobDto {

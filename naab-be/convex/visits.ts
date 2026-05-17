@@ -427,7 +427,7 @@ async function buildIndexedCreatedVisitList(
   args: DetailedVisitListArgs,
 ) {
   const page = clampPage(args.page);
-  const limit = clampLimit(args.limit, 50, 500);
+  const limit = clampLimit(args.limit, 10, 500);
   const sortOrder = args.sortOrder ?? "desc";
   const readLimit = pageWindowReadLimit(page, limit);
   const dentistKey = resolveDetailedVisitDentistKey(ctx, args);
@@ -514,7 +514,7 @@ async function buildIndexedScheduledVisitList(
 ) {
   const hasPagination = args.page !== undefined || args.limit !== undefined;
   const page = clampPage(args.page);
-  const limit = hasPagination ? clampLimit(args.limit, 50, 500) : 1;
+  const limit = hasPagination ? clampLimit(args.limit, 10, 500) : 1;
   const sortOrder = args.sortOrder ?? "desc";
   const readLimit = hasPagination ? pageWindowReadLimit(page, limit) : null;
   const dentistKey = resolveDetailedVisitDentistKey(ctx, args);
@@ -782,7 +782,7 @@ async function buildDetailedVisitList(
   const limit =
     args.limit === undefined && args.page === undefined
       ? Math.max(candidates.length, 1)
-      : clampLimit(args.limit, 50, 500);
+      : clampLimit(args.limit, 10, 500);
 
   if (!needsInvoicePrefilter) {
     const sorted = [...candidates].sort((left, right) =>

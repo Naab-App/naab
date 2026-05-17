@@ -537,7 +537,7 @@ export const list = clinicQuery({
     requireClinicPermission(ctx, PERMISSIONS.FAMILIES_READ);
 
     const page = clampPage(args.page);
-    const limit = clampLimit(args.limit, 50);
+    const limit = clampLimit(args.limit, 10);
     const sortOrder = args.sortOrder ?? 'asc';
     const filterNode = parseFilterNode(args.filter);
     const shouldLoadVisits = filterUsesField(filterNode, 'upcomingVisitCount');

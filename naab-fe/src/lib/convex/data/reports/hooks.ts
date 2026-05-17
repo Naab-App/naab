@@ -31,7 +31,7 @@ import {
 } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
-const DEFAULT_EXPORT_LIST_LIMIT = 50;
+const DEFAULT_EXPORT_LIST_LIMIT = 10;
 const EXPORT_QUERY_NAMES = new Set([
   getFunctionName(convexApi.exports.list),
   getFunctionName(convexApi.exports.get)

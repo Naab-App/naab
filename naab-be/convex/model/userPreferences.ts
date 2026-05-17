@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
 import { literalUnion } from "../lib/validators";
 
 export const languagePreferenceValidator = literalUnion(["en", "ar", "system"]);
@@ -21,8 +22,27 @@ export const calendarTimeZoneModeValidator = literalUnion(["system", "manual"]);
 
 export const tableColumnPreferenceValidator = v.object({
   columnId: v.string(),
-  visible: v.boolean(),
+  visible: v.optional(v.boolean()),
 });
+
+/**
+ * Strips deprecated `visible` from stored/API table preferences so clients only
+ * ever see column order. Kept optional on the validator for existing DB documents.
+ */
+export function tablePreferencesWithoutColumnVisibility(
+  tablePreferences: NonNullable<Doc<"userPreferences">["tablePreferences"]>,
+): Record<string, { columnOrder: Array<{ columnId: string }> }> {
+  return Object.fromEntries(
+    Object.entries(tablePreferences).map(([tableId, preference]) => [
+      tableId,
+      {
+        columnOrder: preference.columnOrder.map((column) => ({
+          columnId: column.columnId,
+        })),
+      },
+    ]),
+  );
+}
 
 export const tablePreferenceValidator = v.object({
   columnOrder: v.array(tableColumnPreferenceValidator),

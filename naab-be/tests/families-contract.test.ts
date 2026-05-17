@@ -81,7 +81,7 @@ describe("families contract", () => {
     expect(result.meta).toEqual({
       total: 2,
       page: 1,
-      limit: 50,
+      limit: 10,
       totalPages: 1,
       hasNextPage: false,
       hasPrevPage: false,

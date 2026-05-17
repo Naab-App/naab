@@ -4,8 +4,7 @@ import type {
   ColumnDef,
   ColumnFiltersState,
   PaginationState,
-  SortingState,
-  VisibilityState
+  SortingState
 } from '@tanstack/react-table';
 import {
   getCoreRowModel,
@@ -61,7 +60,6 @@ interface DataTablePropsHook<TData, TValue> {
   columnSortMapping?: ColumnSortMapping;
   advancedFilterData?: (data: TData[]) => TData[];
   clientSortedColumnIds?: string[];
-  columnVisibility?: VisibilityState;
   columnOrder?: string[];
 }
 
@@ -169,7 +167,6 @@ export function useDataTable<TData, TValue = unknown>(
     columnSortMapping,
     advancedFilterData,
     clientSortedColumnIds,
-    columnVisibility,
     columnOrder
   } = props;
 
@@ -288,7 +285,6 @@ export function useDataTable<TData, TValue = unknown>(
       sorting,
       columnFilters,
       pagination,
-      columnVisibility,
       columnOrder
     },
     onSortingChange: handleSortingChange,
@@ -438,7 +434,6 @@ export function useDataTable<TData, TValue = unknown>(
       sorting,
       columnFilters,
       pagination,
-      columnVisibility,
       columnOrder,
       serverPageCount,
       isServerPaginated,

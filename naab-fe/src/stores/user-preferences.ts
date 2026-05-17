@@ -18,7 +18,6 @@ export type CalendarTimeZoneMode = 'system' | 'manual';
 
 export interface TableColumnPreference {
   columnId: string;
-  visible: boolean;
 }
 
 export interface TablePreference {

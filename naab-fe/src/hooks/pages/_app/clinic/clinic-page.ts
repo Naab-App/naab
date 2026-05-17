@@ -262,7 +262,7 @@ export function useClinicPage() {
   );
 
   const expenseQueryParams = useMemo(() => {
-    const params: GetClinicFinancialExpensesQueryParams = { limit: 50 };
+    const params: GetClinicFinancialExpensesQueryParams = { limit: 10 };
     if (expenseSearch) {
       params.search = expenseSearch;
     }

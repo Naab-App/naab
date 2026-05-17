@@ -18,6 +18,7 @@ import {
   themeModeValidator,
   unsavedChangesBehaviourValidator,
   USER_PREFERENCE_DEFAULTS,
+  tablePreferencesWithoutColumnVisibility,
 } from "./model/userPreferences";
 
 type UserPreferenceDoc = Doc<"userPreferences">;
@@ -85,9 +86,9 @@ function toPreferenceResponse(
         preferences?.calendarTimeZoneMode ??
         USER_PREFERENCE_DEFAULTS.calendar.timeZoneMode,
     },
-    tablePreferences:
-      preferences?.tablePreferences ??
-      USER_PREFERENCE_DEFAULTS.tablePreferences,
+    tablePreferences: preferences?.tablePreferences
+      ? tablePreferencesWithoutColumnVisibility(preferences.tablePreferences)
+      : USER_PREFERENCE_DEFAULTS.tablePreferences,
     createdAt: preferences?.createdAt ?? null,
     updatedAt: preferences?.updatedAt ?? null,
   };
@@ -136,8 +137,20 @@ export const updateMy = authedMutation({
     tablePreferences: v.optional(tablePreferencesValidator),
   },
   handler: async (ctx, args) => {
+    const argsForWrite =
+      args.tablePreferences === undefined
+        ? args
+        : {
+            ...args,
+            tablePreferences: tablePreferencesWithoutColumnVisibility(
+              args.tablePreferences,
+            ),
+          };
+
     const existingPreferences = await getStoredUserPreferences(ctx, ctx.userId);
-    const hasUpdates = Object.values(args).some((value) => value !== undefined);
+    const hasUpdates = Object.values(argsForWrite).some(
+      (value) => value !== undefined,
+    );
 
     if (!existingPreferences) {
       if (!hasUpdates) {
@@ -170,7 +183,7 @@ export const updateMy = authedMutation({
         calendarTimeZone: USER_PREFERENCE_DEFAULTS.calendar.timeZone,
         calendarTimeZoneMode: USER_PREFERENCE_DEFAULTS.calendar.timeZoneMode,
         tablePreferences: { ...USER_PREFERENCE_DEFAULTS.tablePreferences },
-        ...args,
+        ...argsForWrite,
         createdAt: now,
         updatedAt: now,
       });
@@ -184,7 +197,7 @@ export const updateMy = authedMutation({
     }
 
     await ctx.db.patch(existingPreferences._id, {
-      ...args,
+      ...argsForWrite,
       updatedAt: Date.now(),
     });
     const updatedPreferences = await ctx.db.get(existingPreferences._id);

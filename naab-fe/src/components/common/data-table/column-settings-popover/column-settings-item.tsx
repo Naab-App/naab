@@ -9,7 +9,6 @@ interface ColumnSettingsItemProps {
     column: {
       id: string;
       header: string;
-      visible: boolean;
     };
     sortableDisabled?: boolean;
   };

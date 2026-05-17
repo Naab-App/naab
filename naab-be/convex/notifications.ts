@@ -7,7 +7,7 @@ import {
 } from './functions';
 import { AppError, ERROR_CODES } from './lib/errors';
 
-const DEFAULT_NOTIFICATION_LIMIT = 50;
+const DEFAULT_NOTIFICATION_LIMIT = 10;
 const MAX_NOTIFICATION_LIMIT = 100;
 
 function clampNotificationLimit(limit: number | undefined): number {

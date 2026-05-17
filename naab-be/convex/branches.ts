@@ -412,7 +412,7 @@ export const listPage = authedQuery({
     const limit =
       args.limit === undefined && args.page === undefined
         ? Math.max(sorted.length, 1)
-        : clampLimit(args.limit, 50);
+        : clampLimit(args.limit, 10);
     const offset = (page - 1) * limit;
 
     return {

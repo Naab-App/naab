@@ -499,7 +499,7 @@ function buildTreasurySummaryParams(
 function buildClinicExpenseParams(
   search: SearchRecord
 ): GetClinicFinancialExpensesQueryParams {
-  return withFilter({ limit: 50 }, getSerializedFilterFromSearch(search));
+  return withFilter({ limit: 10 }, getSerializedFilterFromSearch(search));
 }
 
 function getCalendarDateFromSearch(search: SearchRecord): Date {

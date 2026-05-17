@@ -53,7 +53,7 @@ describe("userPreferences", () => {
       sidebar: "remember",
       tablePreferences: {
         dashboard: {
-          columnOrder: [{ columnId: "name", visible: true }],
+          columnOrder: [{ columnId: "name" }],
         },
       },
     });

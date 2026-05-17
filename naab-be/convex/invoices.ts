@@ -450,7 +450,7 @@ export const listDetailedPage = clinicQuery({
     const limit =
       args.limit === undefined && args.page === undefined
         ? Number.MAX_SAFE_INTEGER
-        : clampLimit(args.limit, 50);
+        : clampLimit(args.limit, 10);
     const sortOrder = args.sortOrder ?? 'desc';
     const filterNode = parseFilterNode(args.filter);
     const sortBy = args.sortBy;

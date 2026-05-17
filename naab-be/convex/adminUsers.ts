@@ -882,7 +882,7 @@ export const list = authedQuery({
     assertSuperAdmin(ctx);
 
     const page = clampPage(args.page);
-    const limit = clampLimit(args.limit, 50, 200);
+    const limit = clampLimit(args.limit, 10, 200);
     const sortBy: AdminUserSortBy = args.sortBy ?? "joinedAt";
     const sortOrder = args.sortOrder ?? "desc";
     const filterNode = parseFilterNode(args.filter);

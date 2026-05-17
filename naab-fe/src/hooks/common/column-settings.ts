@@ -4,7 +4,7 @@ import {
   scheduleUserPreferencesUpdate
 } from '@/lib/convex/user-preferences-sync';
 import { useDebouncer } from '@tanstack/react-pacer';
-import type { ColumnDef, VisibilityState } from '@tanstack/react-table';
+import type { ColumnDef } from '@tanstack/react-table';
 import { useLiveUserPreferences } from '@/hooks/core/user-preferences-sync';
 import type { TablePreferences } from '@/stores/user-preferences';
 import { getTableColumnIdOrEmpty } from '@/utils/common/table-column-id';
@@ -14,7 +14,6 @@ const DEBOUNCE_DELAY = 600;
 interface ColumnInfo {
   id: string;
   header: string;
-  visible: boolean;
 }
 
 interface ColumnSettingsPropsHook<TData> {
@@ -25,7 +24,6 @@ interface ColumnSettingsPropsHook<TData> {
 export interface ColumnSettingsResultHook {
   columns: ColumnInfo[];
   columnOrder: string[];
-  columnVisibility: VisibilityState;
   totalCount: number;
   isDefaultLayout: boolean;
   isLoading: boolean;
@@ -56,8 +54,7 @@ function buildDefaultColumns<TData>(
   return rawColumns
     .map((col) => ({
       id: getTableColumnIdOrEmpty(col),
-      header: getColumnHeader(col),
-      visible: true
+      header: getColumnHeader(col)
     }))
     .filter((col) => !isUtilityColumn(col.id, col.header));
 }
@@ -81,8 +78,7 @@ function mergeWithSavedPreferences(
     const defaultCol = defaultMap.get(saved.columnId);
     if (defaultCol) {
       orderedColumns.push({
-        ...defaultCol,
-        visible: true
+        ...defaultCol
       });
     }
   }
@@ -108,10 +104,7 @@ function areColumnLayoutsEqual(
     const leftColumn = left[i];
     const rightColumn = right[i];
 
-    if (
-      leftColumn?.id !== rightColumn?.id ||
-      leftColumn?.visible !== rightColumn?.visible
-    ) {
+    if (leftColumn?.id !== rightColumn?.id) {
       return false;
     }
   }
@@ -143,8 +136,7 @@ export function useColumnSettings<TData>(
         ...tablePreferences,
         [tableId]: {
           columnOrder: newColumns.map((col) => ({
-            columnId: col.id,
-            visible: true
+            columnId: col.id
           }))
         }
       };
@@ -229,13 +221,6 @@ export function useColumnSettings<TData>(
     () => localColumns.map((column) => column.id),
     [localColumns]
   );
-  const columnVisibility = useMemo<VisibilityState>(
-    () =>
-      Object.fromEntries(
-        localColumns.map((column) => [column.id, column.visible])
-      ),
-    [localColumns]
-  );
   const totalCount = localColumns.length;
   const isDefaultLayout = useMemo(
     () => areColumnLayoutsEqual(localColumns, defaultColumns),
@@ -245,7 +230,6 @@ export function useColumnSettings<TData>(
   return {
     columns: localColumns,
     columnOrder,
-    columnVisibility,
     totalCount,
     isDefaultLayout,
     isLoading: isPreferencesLoading,

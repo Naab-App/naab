@@ -6,7 +6,6 @@ declare module '@tanstack/react-table' {
     align?: 'start' | 'center' | 'end';
     actionsWidth?: number;
     minWidth?: number;
-    columnSettingsDefaultVisible?: boolean;
 
     filterable?: boolean;
     filterType?: FilterFieldType;

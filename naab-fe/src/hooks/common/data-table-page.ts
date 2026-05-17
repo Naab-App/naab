@@ -15,7 +15,7 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import type { ColumnDef, VisibilityState } from '@tanstack/react-table';
+import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
@@ -249,17 +249,6 @@ export function useDataTablePage<
     tableId: props.tableId ?? 'default',
     columns: props.columns as ColumnDef<TData, unknown>[]
   });
-  const columnVisibility = useMemo<VisibilityState | undefined>(() => {
-    if (!props.tableId || columnSettings.isLoading) {
-      return undefined;
-    }
-
-    return columnSettings.columnVisibility;
-  }, [
-    props.tableId,
-    columnSettings.columnVisibility,
-    columnSettings.isLoading
-  ]);
   const columnOrder = useMemo<string[] | undefined>(() => {
     if (!props.tableId || columnSettings.isLoading) {
       return undefined;
@@ -304,7 +293,6 @@ export function useDataTablePage<
     serverSideSearch: props.serverSideSearch,
     columnSortMapping: props.columnSortMapping,
     clientSortedColumnIds: props.clientSortedColumnIds,
-    columnVisibility,
     columnOrder
   });
   const {

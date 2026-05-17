@@ -109,8 +109,7 @@ export function buildTablePreferencesUpdate(
   for (const [tableId, preference] of Object.entries(tablePreferences)) {
     nextTablePreferences[tableId] = {
       columnOrder: preference.columnOrder.map((column) => ({
-        columnId: column.columnId,
-        visible: column.visible
+        columnId: column.columnId
       }))
     };
   }

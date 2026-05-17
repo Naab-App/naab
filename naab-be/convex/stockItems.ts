@@ -472,7 +472,7 @@ async function listPageForClinic(
   const limit =
     args.limit === undefined && args.page === undefined
       ? Number.MAX_SAFE_INTEGER
-      : clampLimit(args.limit, 50);
+      : clampLimit(args.limit, 10);
   const sortOrder = args.sortOrder ?? 'desc';
   const filterNode = parseFilterNode(args.filter);
   const searchTerm = normalizeSearchTerm(args.search);
