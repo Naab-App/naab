@@ -1,7 +1,7 @@
 import {
   type ToothSvgSpec,
   renderToothSvgSpec
-} from '@/utils/common/tooth-schema/render-tooth-svg-spec';
+} from '@/utils/common/tooth-schema/tooth-svg-renderer';
 import type { RenderToothSvgParams } from '@/utils/common/tooth-schema/types';
 
 const TOOTH_SPECS = {

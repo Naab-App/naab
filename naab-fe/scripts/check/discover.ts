@@ -12,11 +12,7 @@ export async function discoverSourceFiles(): Promise<string[]> {
   const files: string[] = [];
 
   for await (const path of glob.scan({ cwd: '.', onlyFiles: true })) {
-    if (
-      !SOURCE_FILE_IGNORES.some((segment) => path.includes(segment)) &&
-      !path.includes('.test.') &&
-      !path.includes('.spec.')
-    ) {
+    if (!SOURCE_FILE_IGNORES.some((segment) => path.includes(segment))) {
       files.push(path);
     }
   }
