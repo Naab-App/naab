@@ -53,6 +53,37 @@ interface ConvexQueryFactoryOptions<
   mapArgs?: (params: Params | undefined) => FunctionArgs<Query>;
 }
 
+function normalizeConvexQueryArgValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(normalizeConvexQueryArgValue);
+  }
+
+  if (
+    value === null ||
+    typeof value !== 'object' ||
+    Object.getPrototypeOf(value) !== Object.prototype
+  ) {
+    return value;
+  }
+
+  const normalized: Record<string, unknown> = {};
+  const entries = Object.entries(value as Record<string, unknown>).sort(
+    ([left], [right]) => left.localeCompare(right)
+  );
+
+  for (const [key, entryValue] of entries) {
+    if (entryValue !== undefined) {
+      normalized[key] = normalizeConvexQueryArgValue(entryValue);
+    }
+  }
+
+  return normalized;
+}
+
+function normalizeConvexQueryArgs<Args extends object>(args: Args): Args {
+  return normalizeConvexQueryArgValue(args) as Args;
+}
+
 export function toConvexQueryArgs<
   ConvexArgs extends object,
   Params extends object = Extract<UnbrandConvexIds<ConvexArgs>, object>
@@ -79,7 +110,10 @@ export function convexQueryOptions<Query extends QueryReference>(
   query: Query,
   args: FunctionArgs<Query> | 'skip'
 ): QueryOptions<Query> {
-  return convexQuery(query, args as never) as QueryOptions<Query>;
+  const normalizedArgs =
+    args === 'skip' ? args : normalizeConvexQueryArgs(args);
+
+  return convexQuery(query, normalizedArgs as never) as QueryOptions<Query>;
 }
 
 export function makeConvexQuery<

@@ -48,6 +48,7 @@ import { queries as treatmentQueries } from '@/lib/convex/data/treatments/querie
 import { queries as userPreferenceQueries } from '@/lib/convex/data/user-preferences/queries';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
 import { isRefreshableConvexQueryKey } from '@/lib/convex/query-keys';
+import { GC_TIME } from '@/lib/convex/query-timing';
 import { ADMIN_USERS_TAB_VALUES } from '@/schemas/routes/_admin/users';
 import type { FetchQueryOptions, QueryKey } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
@@ -128,7 +129,7 @@ type NavigatorWithConnection = Navigator & {
 const ROUTE_DATA_WARMUP_IDLE_TIMEOUT_MS = 5_000;
 const ROUTE_DATA_WARMUP_FALLBACK_DELAY_MS = 1_500;
 const ROUTE_DATA_WARMUP_PAUSE_DELAY_MS = 1_000;
-const ROUTE_DATA_WARMUP_GC_TIME_MS = 5 * 60 * 1000;
+const ROUTE_DATA_WARMUP_GC_TIME_MS = GC_TIME.DEFAULT;
 const ROUTE_DATA_WARMUP_CONCURRENCY = 2;
 const DASHBOARD_PATIENTS_PAGE_SIZE = 10;
 const RESERVATION_VISIT_RANGE_PAST_DAYS = 7;
@@ -564,6 +565,10 @@ function getTodayVisitsReferenceTimestampMs(
 async function fetchWarmupQuery(options: WarmupQueryOptions): Promise<unknown> {
   if (!isRefreshableConvexQueryKey(options.queryKey)) {
     return undefined;
+  }
+
+  if (hasCachedWarmupQueryData(options.queryKey)) {
+    return queryClient.getQueryData(options.queryKey);
   }
 
   return await queryClient.fetchQuery({
@@ -1039,8 +1044,11 @@ export async function ensureStaticRouteDataLoaded(
 }
 
 export function createStaticRouteDataLoader(path: StaticRouteDataWarmupPath) {
-  return ({ deps, search }: { deps?: SearchRecord; search?: SearchRecord }) =>
-    ensureStaticRouteDataLoaded(path, deps ?? search ?? {});
+  return ({ deps, search }: { deps?: SearchRecord; search?: SearchRecord }) => {
+    void ensureStaticRouteDataLoaded(path, deps ?? search ?? {}).catch(
+      () => undefined
+    );
+  };
 }
 
 export function staticRouteDataLoaderDeps({
@@ -1295,9 +1303,11 @@ function getNextRouteDataWarmupPath(
   warmedPaths: Set<StaticRouteDataWarmupPath>
 ): StaticRouteDataWarmupPath | undefined {
   const currentPath = getCurrentPathname(router);
-  const queue = buildRouteDataWarmupQueue(currentPath);
+  const currentStaticPath = getCurrentStaticRouteDataWarmupPath(currentPath);
 
-  return queue.find((path) => !warmedPaths.has(path));
+  return currentStaticPath && !warmedPaths.has(currentStaticPath)
+    ? currentStaticPath
+    : undefined;
 }
 
 export function startRouteDataWarmup(

@@ -2,10 +2,17 @@ import {
   isConvexQueryKey,
   replayRecentMutationResultsToMatchingConvexCache
 } from '@/lib/convex/cache-updates';
-import { GC_TIME } from '@/lib/convex/query-timing';
+import {
+  CONVEX_INACTIVE_SUBSCRIPTION_PRUNE_MS,
+  GC_TIME
+} from '@/lib/convex/query-timing';
 import { resolveConvexDeploymentUrl } from '@/lib/convex/resolve-deployment-url';
 import { ConvexQueryClient } from '@convex-dev/react-query';
-import { QueryClient, keepPreviousData } from '@tanstack/react-query';
+import {
+  type Query,
+  QueryClient,
+  keepPreviousData
+} from '@tanstack/react-query';
 import { ConvexHttpClient } from 'convex/browser';
 import { ConvexReactClient } from 'convex/react';
 
@@ -226,8 +233,128 @@ function scheduleRecentMutationReplay(): void {
   });
 }
 
+function isSubscribableConvexQueryKey(
+  queryKey: readonly unknown[]
+): queryKey is readonly ['convexQuery', unknown, unknown, ...unknown[]] {
+  return queryKey[0] === 'convexQuery' && queryKey[2] !== 'skip';
+}
+
+function installInactiveConvexSubscriptionPruning(
+  convexQueryClient: ConvexQueryClient,
+  queryClient: QueryClient
+): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  const prunedSubscriptionHashes = new Set<string>();
+  const pruneTimers = new Map<string, number>();
+
+  const clearPruneTimer = (queryHash: string) => {
+    const timer = pruneTimers.get(queryHash);
+    if (timer === undefined) {
+      return;
+    }
+
+    window.clearTimeout(timer);
+    pruneTimers.delete(queryHash);
+  };
+
+  const createSubscription = (query: Query) => {
+    if (!isSubscribableConvexQueryKey(query.queryKey)) {
+      return;
+    }
+
+    clearPruneTimer(query.queryHash);
+
+    const existing = convexQueryClient.subscriptions[query.queryHash];
+    if (existing && !prunedSubscriptionHashes.has(query.queryHash)) {
+      return;
+    }
+
+    const [, func, args] = query.queryKey;
+    const watch = convexQueryClient.convexClient.watchQuery(
+      func as never,
+      args as never,
+      {}
+    );
+    const unsubscribe = watch.onUpdate(() => {
+      convexQueryClient.onUpdateQueryKeyHash(query.queryHash);
+    });
+
+    convexQueryClient.subscriptions[query.queryHash] = {
+      queryKey: query.queryKey as never,
+      watch,
+      unsubscribe
+    };
+    prunedSubscriptionHashes.delete(query.queryHash);
+  };
+
+  const pruneSubscription = (query: Query) => {
+    const subscription = convexQueryClient.subscriptions[query.queryHash];
+    if (!subscription || prunedSubscriptionHashes.has(query.queryHash)) {
+      return;
+    }
+
+    subscription.unsubscribe();
+    prunedSubscriptionHashes.add(query.queryHash);
+    convexQueryClient.subscriptions[query.queryHash] = {
+      queryKey: subscription.queryKey,
+      watch: {
+        localQueryResult: () => queryClient.getQueryData(query.queryKey)
+      } as never,
+      unsubscribe: () => undefined
+    };
+  };
+
+  const schedulePruneIfInactive = (query: Query) => {
+    if (
+      !isSubscribableConvexQueryKey(query.queryKey) ||
+      query.getObserversCount() > 0 ||
+      prunedSubscriptionHashes.has(query.queryHash) ||
+      pruneTimers.has(query.queryHash)
+    ) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      pruneTimers.delete(query.queryHash);
+      if (query.getObserversCount() === 0) {
+        pruneSubscription(query);
+      }
+    }, CONVEX_INACTIVE_SUBSCRIPTION_PRUNE_MS);
+
+    pruneTimers.set(query.queryHash, timer);
+  };
+
+  queryClient.getQueryCache().subscribe((event) => {
+    if (!isSubscribableConvexQueryKey(event.query.queryKey)) {
+      return;
+    }
+
+    switch (event.type) {
+      case 'observerAdded':
+        clearPruneTimer(event.query.queryHash);
+        createSubscription(event.query);
+        break;
+      case 'added':
+      case 'updated':
+      case 'observerRemoved':
+        schedulePruneIfInactive(event.query);
+        break;
+      case 'removed':
+        clearPruneTimer(event.query.queryHash);
+        prunedSubscriptionHashes.delete(event.query.queryHash);
+        break;
+      default:
+        break;
+    }
+  });
+}
+
 if (convexQueryClient) {
   convexQueryClient.connect(queryClient);
+  installInactiveConvexSubscriptionPruning(convexQueryClient, queryClient);
   queryClient.getQueryCache().subscribe((event) => {
     if (isReplayingRecentMutationResults || event.type !== 'updated') {
       return;

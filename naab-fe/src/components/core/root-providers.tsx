@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { Provider as I18nProvider } from '@/integrations/i18n/root-provider';
 import { queryClient } from '@/lib/convex/client';
 import { ConvexAuthActionRegistrar } from '@/lib/convex/data/auth';
@@ -32,6 +32,22 @@ const HOTKEY_DEFAULT_OPTIONS = {
     conflictBehavior: 'warn'
   }
 } as const;
+
+const QueryDevtools = import.meta.env.DEV
+  ? lazy(async () => {
+      const { ReactQueryDevtools } =
+        await import('@tanstack/react-query-devtools');
+
+      return { default: ReactQueryDevtools };
+    })
+  : import.meta.env.MODE === 'preview'
+    ? lazy(async () => {
+        const { ReactQueryDevtools } =
+          await import('@tanstack/react-query-devtools/production');
+
+        return { default: ReactQueryDevtools };
+      })
+    : null;
 
 interface RootProvidersProps {
   children: ReactNode;
@@ -71,6 +87,18 @@ function QueryPersistenceGate(props: RootProvidersProps) {
   return props.children;
 }
 
+function ReactQueryDevtoolsGate() {
+  if (QueryDevtools === null) {
+    return null;
+  }
+
+  return (
+    <Suspense fallback={null}>
+      <QueryDevtools buttonPosition="bottom-left" initialIsOpen={false} />
+    </Suspense>
+  );
+}
+
 export function RootProviders(props: RootProvidersProps) {
   return (
     <HotkeysProvider defaultOptions={HOTKEY_DEFAULT_OPTIONS}>
@@ -99,6 +127,7 @@ export function RootProviders(props: RootProvidersProps) {
                   <SignOutConfirmationDialog />
                   <RootErrorBoundary>{props.children}</RootErrorBoundary>
                 </QueryPersistenceGate>
+                <ReactQueryDevtoolsGate />
               </PersistQueryClientProvider>
             </ConvexRootProvider>
           </I18nProvider>

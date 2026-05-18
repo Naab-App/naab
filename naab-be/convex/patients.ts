@@ -439,12 +439,15 @@ function canUseIndexedPatientPage(args: {
   sortBy?: PatientSortBy;
 }): boolean {
   const sortBy = args.sortBy ?? "createdAt";
+  const canUseActivePage =
+    args.includeInactive !== true && args.isActive !== false;
+  const canUseAllPage =
+    args.includeInactive === true && args.isActive === undefined;
 
   return (
     !args.search?.trim() &&
     !args.filter &&
-    args.includeInactive !== true &&
-    args.isActive !== false &&
+    (canUseActivePage || canUseAllPage) &&
     args.activityFilter === undefined &&
     args.gender === undefined &&
     args.familyId === undefined &&
@@ -644,18 +647,32 @@ export const list = clinicQuery({
       args.referenceTimestamp ?? args.currentTimestamp ?? now();
 
     if (canReadAllPatients(ctx) && canUseIndexedPatientPage(args)) {
+      const includeInactive =
+        args.includeInactive === true && args.isActive === undefined;
       const query =
         sortBy === "fullName"
-          ? ctx.db
-              .query("patients")
-              .withIndex("by_clinic_deleted_full_name", (q) =>
-                q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
-              )
-          : ctx.db
-              .query("patients")
-              .withIndex("by_clinic_deleted_created_at", (q) =>
-                q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
-              );
+          ? includeInactive
+            ? ctx.db
+                .query("patients")
+                .withIndex("by_clinic_full_name", (q) =>
+                  q.eq("clinicId", ctx.clinicId),
+                )
+            : ctx.db
+                .query("patients")
+                .withIndex("by_clinic_deleted_full_name", (q) =>
+                  q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
+                )
+          : includeInactive
+            ? ctx.db
+                .query("patients")
+                .withIndex("by_clinic_created_at", (q) =>
+                  q.eq("clinicId", ctx.clinicId),
+                )
+            : ctx.db
+                .query("patients")
+                .withIndex("by_clinic_deleted_created_at", (q) =>
+                  q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
+                );
       const rows = await query
         .order(sortOrder)
         .take(pageWindowReadLimit(page, limit));

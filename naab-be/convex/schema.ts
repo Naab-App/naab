@@ -336,6 +336,8 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_clinic", ["clinicId"])
+    .index("by_clinic_created_at", ["clinicId", "createdAt"])
+    .index("by_clinic_full_name", ["clinicId", "fullName"])
     .index("by_clinic_deleted_created_at", [
       "clinicId",
       "deletedAt",
