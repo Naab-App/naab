@@ -51,13 +51,13 @@ import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlig
 import { downloadInvoice as previewInvoice } from '@/utils/pages/sales';
 
 const INVOICES_SORT_MAPPING: ColumnSortMapping<InvoiceSortBy> = {
-  invoiceNumber: 'invoiceNumber',
+  invoiceNumber: { field: 'invoiceNumber', type: 'number' },
   patient: 'patientName',
   dentist: 'dentistName',
   branchName: 'branchName',
-  createdAt: 'createdAt',
-  totalAmount: 'totalAmount',
-  balance: 'balance',
+  createdAt: { field: 'createdAt', type: 'date' },
+  totalAmount: { field: 'totalAmount', type: 'number' },
+  balance: { field: 'balance', type: 'number' },
   status: 'status'
 };
 

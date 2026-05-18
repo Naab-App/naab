@@ -1,6 +1,7 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import type { TableSortHook } from '@/hooks/common/sorting';
 import type { FamiliesHook } from '@/hooks/pages/_app/families';
 
@@ -9,6 +10,7 @@ interface FamiliesTableProps {
   advancedFilters: AdvancedFiltersResultHook;
   onSearchChange: (value: string) => void;
   tableSort: TableSortHook;
+  serverPagination?: ServerPaginationConfig;
   isSourceEmpty?: boolean;
 }
 
@@ -35,6 +37,7 @@ export function FamiliesTable(props: FamiliesTableProps) {
       isRowClickable={() => props.families.canReadFamilies}
       columnSortMapping={props.tableSort.columnSortMapping}
       onSortingChange={props.tableSort.onSortingChange}
+      serverPagination={props.serverPagination}
       manualTabFilter
     />
   );

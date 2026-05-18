@@ -47,6 +47,8 @@ export interface AppearancePreferences {
   hideNumbers: boolean;
   /** Local-only (not synced to Convex). Hides tooth FDI labels on diagrams. */
   hideToothNumbers: boolean;
+  /** Local-only (not synced to Convex). Disables TanStack Query cache persistence on this device. */
+  queryPersistenceDisabled: boolean;
   openCommandPaletteOnType: boolean;
   unsavedChangesBehaviour: UnsavedChangesBehaviour;
   calendarZoom: number;
@@ -63,7 +65,7 @@ export interface DirtyAppearanceFields {
 /** Appearance fields synced from Convex (not persisted on server locally-only fields omitted). */
 export type SyncedAppearancePreferences = Omit<
   AppearancePreferences,
-  'languageDetected' | 'hideToothNumbers'
+  'languageDetected' | 'hideToothNumbers' | 'queryPersistenceDisabled'
 >;
 
 export interface ServerUserPreferences {
@@ -114,6 +116,7 @@ export const DEFAULT_APPEARANCE: AppearancePreferences = {
   sidebarLastOpen: true,
   hideNumbers: false,
   hideToothNumbers: false,
+  queryPersistenceDisabled: false,
   openCommandPaletteOnType: true,
   unsavedChangesBehaviour: 'ask',
   calendarZoom: 1,

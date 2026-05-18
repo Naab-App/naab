@@ -64,18 +64,18 @@ interface BuildFinanceDataTablePropsOptions<TData> {
 export const FINANCE_DENTIST_SORT_MAPPING: ColumnSortMapping<FinanceDentistSortBy> =
   {
     dentistName: 'dentistName',
-    commissionRate: 'commissionRate',
-    procedureCount: 'visitCount',
-    totalEarnings: 'totalEarnings'
+    commissionRate: { field: 'commissionRate', type: 'number' },
+    procedureCount: { field: 'visitCount', type: 'number' },
+    totalEarnings: { field: 'totalEarnings', type: 'number' }
   };
 
 export const FINANCE_TRANSACTION_SORT_MAPPING: ColumnSortMapping<FinanceTransactionSortBy> =
   {
     invoiceNumber: 'invoiceNumber',
-    totalAmount: 'totalAmount',
-    clinicShare: 'clinicShare',
-    dentistShare: 'dentistShare',
-    receivedAt: 'receivedAt'
+    totalAmount: { field: 'totalAmount', type: 'number' },
+    clinicShare: { field: 'clinicShare', type: 'number' },
+    dentistShare: { field: 'dentistShare', type: 'number' },
+    receivedAt: { field: 'receivedAt', type: 'date' }
   };
 
 export function buildFinanceSummaryQueryParams<

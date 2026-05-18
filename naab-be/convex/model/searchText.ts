@@ -1,3 +1,8 @@
+import {
+  normalizeSearchText,
+  searchTextIncludes,
+} from "@naab/shared/search-text";
+
 type SearchTextValue =
   | string
   | number
@@ -20,7 +25,7 @@ export function buildSearchText(...values: SearchTextValue[]): string {
       return;
     }
 
-    const text = String(value).trim().toLowerCase();
+    const text = normalizeSearchText(value);
     if (text.length > 0) {
       parts.push(text);
     }
@@ -34,6 +39,8 @@ export function buildSearchText(...values: SearchTextValue[]): string {
 }
 
 export function normalizeSearchTerm(value: string | undefined): string | null {
-  const normalized = value?.trim().toLowerCase();
+  const normalized = normalizeSearchText(value);
   return normalized && normalized.length > 0 ? normalized : null;
 }
+
+export { normalizeSearchText, searchTextIncludes };

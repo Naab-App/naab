@@ -1,3 +1,4 @@
+import { selectNextFamilyHeadPatientId } from '@naab/shared/family-head';
 import type { Id } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
 import { now } from '../clinical/common';
@@ -53,6 +54,35 @@ export async function cascadeDeletePatient(
   
   
   await recomputePatient(ctx, clinicId, patient._id);
+
+  if (patient.familyId) {
+    const family = await ctx.db.get(patient.familyId);
+    if (family?.headPatientId === patient._id) {
+      const members = await ctx.db
+        .query('patients')
+        .withIndex('by_family', (q) => q.eq('familyId', family._id))
+        .collect();
+      const selectedHeadPatientId = selectNextFamilyHeadPatientId(
+        members
+          .filter(
+            (member) =>
+              member.deletedAt === undefined && member._id !== patient._id
+          )
+          .map((member) => ({
+            id: member._id,
+            fullName: member.fullName
+          }))
+      );
+      const nextHeadPatientId = selectedHeadPatientId
+        ? (selectedHeadPatientId as Id<'patients'>)
+        : undefined;
+
+      await ctx.db.patch(family._id, {
+        headPatientId: nextHeadPatientId,
+        updatedAt: timestamp
+      });
+    }
+  }
 
   await ctx.db.patch(patient._id, {
     deletedAt: timestamp,

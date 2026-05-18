@@ -17,18 +17,26 @@ const VIEW_ICONS: Record<CalendarView, Icon> = {
   doctor: UsersThreeIcon
 };
 
-const VIEW_ORDER: CalendarView[] = ['range', 'month', 'doctor'];
+const VIEW_ORDER: readonly CalendarView[] = ['range', 'month', 'doctor'];
 const MOBILE_VIEW_ORDER = VIEW_ORDER.filter((view) => view !== 'month');
 
 export interface ViewSwitcherProps {
   view: BigCalendarResultHook['view'];
   setView: BigCalendarResultHook['setView'];
+  availableViews?: readonly CalendarView[];
 }
 
 export function ViewSwitcher(props: ViewSwitcherProps) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
-  const visibleViews = isMobile ? MOBILE_VIEW_ORDER : VIEW_ORDER;
+  const availableViews = props.availableViews ?? VIEW_ORDER;
+  const visibleViews = (isMobile ? MOBILE_VIEW_ORDER : VIEW_ORDER).filter(
+    (view) => availableViews.includes(view)
+  );
+
+  if (visibleViews.length <= 1) {
+    return null;
+  }
 
   return (
     <div className="inline-flex first:rounded-e-none last:rounded-s-none [&:not(:first-child):not(:last-child)]:rounded-none xl:gap-1">

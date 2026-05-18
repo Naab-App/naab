@@ -1,6 +1,8 @@
+import { Fragment } from 'react';
 import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
 import {
   CalendarCheckIcon,
+  DatabaseIcon,
   DevicesIcon,
   EyeIcon,
   EyeSlashIcon,
@@ -48,6 +50,14 @@ const BOOLEAN_APPEARANCE_SECTIONS = {
       { value: 'disabled', Icon: ProhibitIcon }
     ]
   },
+  queryPersistenceDisabled: {
+    keyPrefix: 'settings.appearance.queryPersistence',
+    trueValue: 'disabled',
+    options: [
+      { value: 'enabled', Icon: DatabaseIcon },
+      { value: 'disabled', Icon: ProhibitIcon }
+    ]
+  },
   useVisits: {
     keyPrefix: 'settings.appearance.useVisits',
     trueValue: 'enabled',
@@ -75,14 +85,11 @@ function renderBooleanSection(
   onChange: (value: boolean) => void
 ) {
   return (
-    <>
-      <BooleanAppearanceOptionSection
-        {...section}
-        value={value}
-        onChange={onChange}
-      />
-      <Separator />
-    </>
+    <BooleanAppearanceOptionSection
+      {...section}
+      value={value}
+      onChange={onChange}
+    />
   );
 }
 
@@ -95,6 +102,113 @@ export function TabAppearance(props: TabAppearanceProps) {
   const { t } = useTranslation();
   const { isAbove } = useBreakpoint();
   const showSidebarPreference = isAbove('lg');
+  const appearanceSections = [
+    {
+      key: 'color',
+      content: <ColorPickerSection settings={settings} />
+    },
+    {
+      key: 'font-size',
+      content: (
+        <FontSizeSection
+          value={settings.formState.fontSize}
+          onChange={settings.handleFontSizeChange}
+        />
+      )
+    },
+    ...(!ENFORCE_ENGLISH_ONLY
+      ? [
+          {
+            key: 'language',
+            content: (
+              <LanguageSection
+                value={settings.formState.language}
+                onChange={settings.handleLanguageChange}
+              />
+            )
+          }
+        ]
+      : []),
+    {
+      key: 'hide-numbers',
+      content: renderBooleanSection(
+        BOOLEAN_APPEARANCE_SECTIONS.hideNumbers,
+        settings.formState.hideNumbers,
+        settings.handleHideNumbersChange
+      )
+    },
+    {
+      key: 'hide-tooth-numbers',
+      content: renderBooleanSection(
+        BOOLEAN_APPEARANCE_SECTIONS.hideToothNumbers,
+        settings.formState.hideToothNumbers,
+        settings.handleHideToothNumbersChange
+      )
+    },
+    {
+      key: 'command-palette-on-type',
+      content: renderBooleanSection(
+        BOOLEAN_APPEARANCE_SECTIONS.commandPaletteOnType,
+        settings.formState.openCommandPaletteOnType,
+        settings.handleOpenCommandPaletteOnTypeChange
+      )
+    },
+    {
+      key: 'query-persistence-disabled',
+      content: renderBooleanSection(
+        BOOLEAN_APPEARANCE_SECTIONS.queryPersistenceDisabled,
+        settings.formState.queryPersistenceDisabled,
+        settings.handleQueryPersistenceDisabledChange
+      )
+    },
+    {
+      key: 'calendar-zoom',
+      content: (
+        <CalendarZoomSection
+          value={settings.formState.calendarZoom}
+          onChange={settings.handleCalendarZoomChange}
+        />
+      )
+    },
+    {
+      key: 'use-visits',
+      content: renderBooleanSection(
+        BOOLEAN_APPEARANCE_SECTIONS.useVisits,
+        settings.formState.useVisits,
+        settings.handleUseVisitsChange
+      )
+    },
+    {
+      key: 'unsaved-changes',
+      content: (
+        <UnsavedChangesSection
+          value={settings.formState.unsavedChangesBehaviour}
+          onChange={settings.handleUnsavedChangesBehaviourChange}
+        />
+      )
+    },
+    {
+      key: 'always-show-numpad',
+      content: renderBooleanSection(
+        BOOLEAN_APPEARANCE_SECTIONS.alwaysShowNumpad,
+        settings.formState.alwaysShowNumpad,
+        settings.handleAlwaysShowNumpadChange
+      )
+    },
+    ...(showSidebarPreference
+      ? [
+          {
+            key: 'sidebar',
+            content: (
+              <SidebarSection
+                value={settings.formState.sidebar}
+                onChange={settings.handleSidebarChange}
+              />
+            )
+          }
+        ]
+      : [])
+  ];
 
   return (
     <>
@@ -106,70 +220,18 @@ export function TabAppearance(props: TabAppearanceProps) {
         >
           <div
             className={cn(
-              'flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_[data-slot=tabs-trigger]]:focus-visible:ring-0 [&_[data-slot=tabs-trigger]]:focus-visible:ring-offset-0',
+              'min-h-0 flex-1 overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_[data-slot=tabs-trigger]]:focus-visible:ring-0 [&_[data-slot=tabs-trigger]]:focus-visible:ring-offset-0',
               'ps-[1.375rem] pe-4 md:ps-4 md:pe-[1.375rem]'
             )}
           >
-            <ColorPickerSection settings={settings} />
-            <Separator />
-            <FontSizeSection
-              value={settings.formState.fontSize}
-              onChange={settings.handleFontSizeChange}
-            />
-            <Separator />
-            {!ENFORCE_ENGLISH_ONLY && (
-              <>
-                <LanguageSection
-                  value={settings.formState.language}
-                  onChange={settings.handleLanguageChange}
-                />
-                <Separator />
-              </>
-            )}
-            {renderBooleanSection(
-              BOOLEAN_APPEARANCE_SECTIONS.hideNumbers,
-              settings.formState.hideNumbers,
-              settings.handleHideNumbersChange
-            )}
-            {renderBooleanSection(
-              BOOLEAN_APPEARANCE_SECTIONS.hideToothNumbers,
-              settings.formState.hideToothNumbers,
-              settings.handleHideToothNumbersChange
-            )}
-            {renderBooleanSection(
-              BOOLEAN_APPEARANCE_SECTIONS.commandPaletteOnType,
-              settings.formState.openCommandPaletteOnType,
-              settings.handleOpenCommandPaletteOnTypeChange
-            )}
-            <CalendarZoomSection
-              value={settings.formState.calendarZoom}
-              onChange={settings.handleCalendarZoomChange}
-            />
-            <Separator />
-            {renderBooleanSection(
-              BOOLEAN_APPEARANCE_SECTIONS.useVisits,
-              settings.formState.useVisits,
-              settings.handleUseVisitsChange
-            )}
-            <UnsavedChangesSection
-              value={settings.formState.unsavedChangesBehaviour}
-              onChange={settings.handleUnsavedChangesBehaviourChange}
-            />
-            <Separator />
-            {renderBooleanSection(
-              BOOLEAN_APPEARANCE_SECTIONS.alwaysShowNumpad,
-              settings.formState.alwaysShowNumpad,
-              settings.handleAlwaysShowNumpadChange
-            )}
-            {showSidebarPreference && (
-              <>
-                <SidebarSection
-                  value={settings.formState.sidebar}
-                  onChange={settings.handleSidebarChange}
-                />
-                <Separator />
-              </>
-            )}
+            <div className="flex min-w-[42rem] shrink-0 flex-col">
+              {appearanceSections.map((section, index) => (
+                <Fragment key={section.key}>
+                  {index > 0 && <Separator />}
+                  {section.content}
+                </Fragment>
+              ))}
+            </div>
           </div>
           <div className="shrink-0 w-full border-t border-border-default bg-background-base py-3 overflow-hidden transition-[background-color] duration-300">
             <div

@@ -43,6 +43,8 @@ interface SectionContentChartProps {
 
 interface ChartTooltipPoint {
   originalDate?: string;
+  periodEnd?: string;
+  isWeekly?: boolean;
   isMonthly?: boolean;
   label?: string;
   profit?: number | string;
@@ -57,6 +59,40 @@ const REFETCH_SPINNER_TRANSITION = {
   duration: 0.2,
   ease: [0.16, 1, 0.3, 1] as const
 };
+
+function parseChartDate(value?: string): Date | null {
+  if (!value) return null;
+
+  const date = new Date(`${value}T00:00:00`);
+
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function formatTooltipPointLabel(
+  point: ChartTooltipPoint,
+  dailyFormatter: Intl.DateTimeFormat,
+  monthlyFormatter: Intl.DateTimeFormat
+): string {
+  const startDate = parseChartDate(point.originalDate);
+  if (!startDate) {
+    return point.label ?? '';
+  }
+
+  if (point.isMonthly) {
+    return monthlyFormatter.format(startDate);
+  }
+
+  if (!point.isWeekly) {
+    return dailyFormatter.format(startDate);
+  }
+
+  const endDate = parseChartDate(point.periodEnd);
+  if (!endDate) {
+    return dailyFormatter.format(startDate);
+  }
+
+  return `${dailyFormatter.format(startDate)} - ${dailyFormatter.format(endDate)}`;
+}
 
 export function SectionContentChart(props: SectionContentChartProps) {
   const { t } = useTranslation();
@@ -109,14 +145,11 @@ export function SectionContentChart(props: SectionContentChartProps) {
         if (!el) return;
 
         if (labelRef.current) {
-          let formattedLabel = point.label ?? '';
-          if (point.originalDate) {
-            const date = new Date(`${point.originalDate}T00:00:00`);
-            const formatter = point.isMonthly
-              ? tooltipMonthlyDateFormatter
-              : tooltipDailyDateFormatter;
-            formattedLabel = formatter.format(date);
-          }
+          const formattedLabel = formatTooltipPointLabel(
+            point,
+            tooltipDailyDateFormatter,
+            tooltipMonthlyDateFormatter
+          );
           labelRef.current.textContent = formattedLabel;
         }
 

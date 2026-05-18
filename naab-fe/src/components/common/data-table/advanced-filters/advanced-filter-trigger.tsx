@@ -119,7 +119,7 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
         {isFilterActive && ruleCount > 0 && (
           <Badge
             variant="default"
-            className="absolute -top-1 -end-1 z-10 size-4 p-0 flex items-center justify-center text-[10px] leading-none bg-primary text-white rounded-full border border-background-base"
+            className="absolute -top-1 -end-1 z-10 flex h-4 min-w-4 items-center justify-center rounded-full border border-background-base bg-primary px-1 py-0 text-[10px] leading-none text-primary-foreground tabular-nums"
           >
             {ruleCount}
           </Badge>

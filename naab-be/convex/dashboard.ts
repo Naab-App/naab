@@ -12,8 +12,13 @@ import {
   matchesPatientActivity,
   patientActivityFilterValidator,
 } from "./model/patientActivity";
+import {
+  getInvoiceByTreatmentPlan,
+  getInvoiceByVisit,
+} from "./model/billing/invoices";
 import { mapLegacyInvoiceStatus, mapVisitStatus } from "./model/readModels";
 import { now } from "./model/clinical/common";
+import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
 import {
   financialAggregatesReady,
   getFinancialCounter,
@@ -699,7 +704,7 @@ export const listPatients = activeClinicQuery({
       args.sortOrder ?? (sortBy === "createdAt" ? "desc" : "asc");
     const canUseIndexedPatientPage =
       visitScope === "all" &&
-      !args.search?.trim() &&
+      normalizeSearchTerm(args.search) === null &&
       args.activityFilter === undefined &&
       (sortBy === "createdAt" || sortBy === "fullName");
 
@@ -753,16 +758,16 @@ export const listPatients = activeClinicQuery({
       (patient) => patient.deletedAt === undefined,
     );
 
-    const search = args.search?.trim().toLowerCase() ?? "";
+    const search = normalizeSearchTerm(args.search);
     const filteredPatients = livePatients.filter((patient) => {
-      if (search) {
+      if (search !== null) {
         const candidates = [
           patient.fullName,
           patient.phone ?? "",
           patient.customId ?? "",
           patient.email ?? "",
         ];
-        if (!candidates.some((c) => c.toLowerCase().includes(search))) {
+        if (!candidates.some((c) => searchTextIncludes(c, search))) {
           return false;
         }
       }
@@ -871,6 +876,7 @@ type TodayVisitRow = {
   dentistId: Id<"dentists">;
   branchId: string;
   organizationId: Id<"clinics">;
+  treatmentPlanId: Id<"treatmentPlans"> | null;
   patientName: string;
   dentistName: string;
   status: ReturnType<typeof mapVisitStatus>;
@@ -894,10 +900,9 @@ async function hydrateTodayVisit(
     ctx.db.get(visit.patientId),
     ctx.db.get(visit.dentistId),
     ctx.db.get(visit.branchId),
-    ctx.db
-      .query("invoices")
-      .withIndex("by_visit", (q) => q.eq("visitId", visit._id))
-      .unique(),
+    visit.treatmentPlanId
+      ? getInvoiceByTreatmentPlan(ctx, visit.treatmentPlanId)
+      : getInvoiceByVisit(ctx, visit._id),
   ]);
   const dentistMember = dentist ? await ctx.db.get(dentist.memberId) : null;
   const dentistUser = dentistMember
@@ -919,6 +924,7 @@ async function hydrateTodayVisit(
     dentistId: visit.dentistId,
     branchId: branch ? getBranchPublicId(branch) : visit.branchId,
     organizationId: visit.clinicId,
+    treatmentPlanId: visit.treatmentPlanId ?? null,
     patientName: patient ? formatPatientName(patient) : "",
     dentistName,
     status: mapVisitStatus(visit),

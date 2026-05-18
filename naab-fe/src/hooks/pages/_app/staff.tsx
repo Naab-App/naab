@@ -164,11 +164,6 @@ export function useStaff(props: StaffPropsHook) {
     return map;
   }, [props.dentistsData]);
 
-  const dentistUserIdSet = useMemo(
-    () => new Set(dentistByUserId.keys()),
-    [dentistByUserId]
-  );
-
   const allStaff: StaffMember[] = useMemo(() => {
     const members: StaffMember[] = membersArray.map(
       (member: UseMembersData) => {
@@ -375,28 +370,33 @@ export function useStaff(props: StaffPropsHook) {
         meta: { align: 'start' },
         cell: (info) => {
           const staff = info.row.original;
-          const isAlsoDentist =
-            staff.role !== 'dentist' && dentistUserIdSet.has(staff.odataUserId);
-          const rolesToShow: StaffRole[] = isAlsoDentist
-            ? [staff.role, 'dentist']
-            : [staff.role];
+          const meta = roleMeta[staff.role] ?? roleMeta.member;
 
           return (
             <div className="flex flex-wrap items-center justify-start gap-1.5">
-              {rolesToShow.map((roleKey) => {
-                const meta = roleMeta[roleKey] ?? roleMeta.dentist;
-
-                return (
-                  <Badge
-                    key={`${staff.id}-${roleKey}`}
-                    variant={meta.variant}
-                    className="capitalize"
-                  >
-                    {meta.label}
-                  </Badge>
-                );
-              })}
+              <Badge variant={meta.variant} className="capitalize">
+                {meta.label}
+              </Badge>
             </div>
+          );
+        }
+      },
+      {
+        id: 'isDentist',
+        header: t('staff.columns.dentist'),
+        meta: { align: 'center' },
+        cell: (info) => {
+          const isDentist = isStaffDentist(info.row.original);
+
+          return (
+            <Badge
+              variant={isDentist ? 'success' : 'secondary'}
+              className="min-w-10"
+            >
+              {t(
+                isDentist ? 'staff.dentistStatus.yes' : 'staff.dentistStatus.no'
+              )}
+            </Badge>
           );
         }
       },
@@ -461,7 +461,7 @@ export function useStaff(props: StaffPropsHook) {
         meta: { align: 'end' }
       } as ColumnDef<StaffMember>
     ];
-  }, [dateLocale, dentistUserIdSet, t]);
+  }, [dateLocale, t]);
 
   const tabs = useMemo<DataTableTabsConfig<StaffMember>>(
     () => ({

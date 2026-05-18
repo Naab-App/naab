@@ -1,7 +1,14 @@
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import type { SuperAdminModeSwitchHook } from '@/hooks/pages/_app/side-bar/super-admin-mode-switch';
+
+const switchAnimationVariants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1 },
+  exit: { opacity: 0 }
+};
 
 interface SuperAdminModeSwitchProps {
   superAdminModeSwitch: SuperAdminModeSwitchHook;
@@ -39,9 +46,22 @@ export function SuperAdminModeSwitch(props: SuperAdminModeSwitchProps) {
     return <div className="shrink-0">{button}</div>;
   }
 
-  if (!props.superAdminModeSwitch.sidebar.isOpen) {
-    return null;
-  }
-
-  return <div className="shrink-0">{button}</div>;
+  return (
+    <AnimatePresence>
+      {props.superAdminModeSwitch.sidebar.isOpen && (
+        <motion.div
+          className="shrink-0"
+          variants={switchAnimationVariants}
+          initial={
+            props.superAdminModeSwitch.shouldAnimateOnExpand ? 'hidden' : false
+          }
+          animate="visible"
+          exit="exit"
+          transition={{ duration: 0.15, ease: 'easeOut' }}
+        >
+          {button}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
 }

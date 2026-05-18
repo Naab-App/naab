@@ -45,6 +45,7 @@ import {
 import { sortOrderValidator } from "./lib/validators";
 import { validatePasswordRequirements } from "./model/auth/password";
 import { isActiveMember } from "./model/authz/membership";
+import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
 import { formatUserDisplayName } from "./model/users";
 
 type AdminUserReadCtx = Pick<AuthedQueryCtx | AuthedMutationCtx, "db">;
@@ -380,11 +381,8 @@ function toFilterSubject(user: Doc<"users">): AdminUserFilterSubject {
 }
 
 function matchesTextSearch(user: Doc<"users">, search: string | undefined) {
-  if (!search) {
-    return true;
-  }
-  const needle = search.trim().toLowerCase();
-  if (needle.length === 0) {
+  const needle = normalizeSearchTerm(search);
+  if (needle === null) {
     return true;
   }
 
@@ -394,7 +392,7 @@ function matchesTextSearch(user: Doc<"users">, search: string | undefined) {
     user.phone,
     user.firstName,
     user.lastName,
-  ].some((value) => value?.toLowerCase().includes(needle));
+  ].some((value) => searchTextIncludes(value, needle));
 }
 
 function matchesAdminUserFilterRule(

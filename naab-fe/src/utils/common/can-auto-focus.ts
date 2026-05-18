@@ -1,5 +1,5 @@
-import { hasTouchScreenCapability } from '@/utils/common/touch-screen';
 import { selectEndOfInputValue } from '@/utils/common/select-end-of-input-value';
+import { hasTouchScreenCapability } from '@/utils/common/touch-screen';
 
 interface AutoFocusTargetOptions extends FocusOptions {
   selection?: 'all' | 'end';

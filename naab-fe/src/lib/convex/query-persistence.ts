@@ -6,6 +6,7 @@ import {
   removeOldestQuery
 } from '@tanstack/react-query-persist-client';
 import { createStore, del, get, set } from 'idb-keyval';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 const QUERY_CACHE_SCHEMA_VERSION = 1;
 const QUERY_CACHE_MAX_AGE = Infinity;
@@ -25,9 +26,22 @@ const queryCacheStore =
 
 const indexedDbStorage = queryCacheStore
   ? {
-      getItem: async (key: string): Promise<string | null> =>
-        (await get<string>(key, queryCacheStore)) ?? null,
+      getItem: async (key: string): Promise<string | null> => {
+        if (isQueryPersistenceDisabled()) {
+          await del(key, queryCacheStore);
+
+          return null;
+        }
+
+        return (await get<string>(key, queryCacheStore)) ?? null;
+      },
       setItem: async (key: string, value: string): Promise<void> => {
+        if (isQueryPersistenceDisabled()) {
+          await del(key, queryCacheStore);
+
+          return;
+        }
+
         await set(key, value, queryCacheStore);
       },
       removeItem: async (key: string): Promise<void> => {
@@ -35,6 +49,10 @@ const indexedDbStorage = queryCacheStore
       }
     }
   : undefined;
+
+function isQueryPersistenceDisabled(): boolean {
+  return useUserPreferencesStore.getState().appearance.queryPersistenceDisabled;
+}
 
 export const queryCachePersister = createAsyncStoragePersister({
   storage: indexedDbStorage,

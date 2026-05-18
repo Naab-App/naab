@@ -70,7 +70,7 @@ function convexTodayRowToVisitResponse(
     dentistId: row.dentistId,
     branchId: row.branchId,
     organizationId: row.organizationId,
-    treatmentPlanId: null,
+    treatmentPlanId: row.treatmentPlanId ?? null,
     title: row.title,
     notes: row.notes,
     treatmentPriceOverrides: {},
@@ -141,6 +141,7 @@ function convexTodayRowToTodayVisit(
     endTime,
     treatment: row.notes ?? '',
     status: raw.status,
+    treatmentPlanId: raw.treatmentPlanId ?? null,
     invoiceId: row.invoiceId,
     invoiceStatus: raw.invoiceStatus ?? null,
     isReadOnly: false,
@@ -158,6 +159,7 @@ export interface TodayVisit {
   endTime: Date;
   treatment: string;
   status: VisitStatus;
+  treatmentPlanId?: string | null;
   invoiceId?: string | null;
   invoiceStatus?: InvoiceStatus | null;
   isReadOnly?: boolean;

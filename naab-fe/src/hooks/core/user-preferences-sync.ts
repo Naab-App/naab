@@ -3,8 +3,8 @@ import { auth as authHooks } from '@/lib/convex/data/auth';
 import { hooks as userPreferencesHooks } from '@/lib/convex/data/user-preferences';
 import type { UserPreferencesResponse } from '@/lib/convex/data/user-preferences/types';
 import {
-  getServerUserPreferencesSyncKey,
   type ServerUserPreferences,
+  getServerUserPreferencesSyncKey,
   useUserPreferencesStore
 } from '@/stores/user-preferences';
 
@@ -22,11 +22,14 @@ export function useLiveUserPreferences() {
   });
   const isLoading =
     isAuthLoading || (isAuthenticated && preferencesQuery.isPending);
+  const hasError = isAuthenticated && preferencesQuery.isError;
 
   return {
     preferences: preferencesQuery.data
       ? toServerUserPreferences(preferencesQuery.data)
       : null,
+    preferencesError: preferencesQuery.error,
+    hasError,
     isAuthenticated,
     isAuthLoading,
     isLoading
@@ -70,6 +73,7 @@ export function useUserPreferencesSyncStatus(options?: { enabled?: boolean }) {
   const readyUserIdRef = useRef<string | null>(null);
   const {
     preferences,
+    hasError: hasPreferencesError,
     isAuthenticated,
     isAuthLoading,
     isLoading: isPreferencesLoading
@@ -99,6 +103,10 @@ export function useUserPreferencesSyncStatus(options?: { enabled?: boolean }) {
   }
 
   const currentUserId = currentUserQuery.data?._id ?? null;
+  if (hasPreferencesError && currentUserId) {
+    readyUserIdRef.current = currentUserId;
+  }
+
   const hasCurrentUserPreferences =
     !!currentUserId && preferences?.userId === currentUserId;
   const currentPreferencesSyncKey = preferences
@@ -116,6 +124,8 @@ export function useUserPreferencesSyncStatus(options?: { enabled?: boolean }) {
 
   return {
     isReady,
-    isLoading: currentUserQuery.isPending || isPreferencesLoading || !isReady
+    isLoading:
+      currentUserQuery.isPending ||
+      (hasPreferencesError ? !currentUserId : isPreferencesLoading || !isReady)
   };
 }

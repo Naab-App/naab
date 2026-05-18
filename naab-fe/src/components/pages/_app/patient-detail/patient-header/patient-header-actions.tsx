@@ -13,7 +13,6 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
-import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import { COPY_CONTROL_TRANSITION_CLASSNAME } from '@/constants/common/copy-control';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
 import { cn } from '@/utils/common/cn';
@@ -65,35 +64,19 @@ function PatientHeaderActionsComponent(props: PatientHeaderActionsProps) {
         </Button>
       )}
       {visiblePriorityActionKeys.has('call') && (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant={
-                  props.patientHeader.isPhoneCopied ? 'success' : 'outline'
-                }
-                size="equal"
-                className={cn(
-                  'sm:w-auto sm:px-3',
-                  COPY_CONTROL_TRANSITION_CLASSNAME
-                )}
-                prefixIcon={PhoneIcon}
-                onPointerDown={props.patientHeader.handlePhoneCallPointerDown}
-                onPointerCancel={
-                  props.patientHeader.handlePhoneCallPointerCancel
-                }
-                onClick={props.patientHeader.handlePhoneCallClick}
-              />
-            }
-          >
-            <span className="hidden sm:inline">
-              {props.patientHeader.phoneActionLabel}
-            </span>
-          </TooltipTrigger>
-          <TooltipPopup>
-            <span dir="ltr">{props.patientHeader.patientPhone}</span>
-          </TooltipPopup>
-        </Tooltip>
+        <Button
+          variant={props.patientHeader.isPhoneCopied ? 'success' : 'outline'}
+          size="equal"
+          className={cn('sm:w-auto sm:px-3', COPY_CONTROL_TRANSITION_CLASSNAME)}
+          prefixIcon={PhoneIcon}
+          onPointerDown={props.patientHeader.handlePhoneCallPointerDown}
+          onPointerCancel={props.patientHeader.handlePhoneCallPointerCancel}
+          onClick={props.patientHeader.handlePhoneCallClick}
+        >
+          <span className="hidden sm:inline">
+            {props.patientHeader.phoneActionLabel}
+          </span>
+        </Button>
       )}
       {visiblePriorityActionKeys.has('uploadFiles') && (
         <Button

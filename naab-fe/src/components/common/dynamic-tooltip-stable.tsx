@@ -1178,13 +1178,20 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
   );
 
   const handleFocus = useCallback(
-    (_event: FocusEvent<HTMLElement>) => {
-      if (!props.disabled) {
-        clearOpenTimer();
-        activateTrigger(triggerId);
+    (event: FocusEvent<HTMLElement>) => {
+      if (props.disabled) {
+        return;
       }
+
+      clearOpenTimer();
+
+      if (!event.currentTarget.matches(':focus-visible')) {
+        return;
+      }
+
+      activateTriggerWithDelay();
     },
-    [activateTrigger, clearOpenTimer, props.disabled, triggerId]
+    [activateTriggerWithDelay, clearOpenTimer, props.disabled]
   );
 
   const handleBlur = useCallback(

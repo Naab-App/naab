@@ -32,6 +32,10 @@ interface RecentMutationCacheReplay {
   expiresAt: number;
 }
 
+interface SyncMutationCacheOptions {
+  skipIfTargetNewer?: boolean;
+}
+
 const RECENT_MUTATION_CACHE_REPLAY_WINDOW_MS = 5_000;
 const MAX_RECENT_MUTATION_CACHE_REPLAYS = 25;
 let recentMutationCacheReplays: RecentMutationCacheReplay[] = [];
@@ -527,15 +531,63 @@ function collectEntityRecords(value: unknown): EntityRecord[] {
   return entities;
 }
 
+function getComparableUpdatedAt(value: unknown): number | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const updatedAt = value.updatedAt;
+  if (typeof updatedAt === 'number' && Number.isFinite(updatedAt)) {
+    return updatedAt;
+  }
+  if (typeof updatedAt !== 'string') {
+    return null;
+  }
+
+  const timestamp = Date.parse(updatedAt);
+
+  return Number.isFinite(timestamp) ? timestamp : null;
+}
+
+function shouldSkipStaleEntityMerge(
+  existing: unknown,
+  incoming: EntityRecord,
+  options?: SyncMutationCacheOptions
+): boolean {
+  if (options?.skipIfTargetNewer !== true) {
+    return false;
+  }
+
+  const existingUpdatedAt = getComparableUpdatedAt(existing);
+  const incomingUpdatedAt = getComparableUpdatedAt(incoming);
+
+  return (
+    existingUpdatedAt !== null &&
+    incomingUpdatedAt !== null &&
+    existingUpdatedAt > incomingUpdatedAt
+  );
+}
+
+function mergeEntityRecord(
+  existing: EntityRecord,
+  incoming: EntityRecord,
+  options?: SyncMutationCacheOptions
+): EntityRecord {
+  return shouldSkipStaleEntityMerge(existing, incoming, options)
+    ? existing
+    : { ...existing, ...incoming };
+}
+
 function syncCacheValueWithEntities(
   value: unknown,
-  entities: ReadonlyMap<string, EntityRecord>
+  entities: ReadonlyMap<string, EntityRecord>,
+  options?: SyncMutationCacheOptions
 ): unknown {
   if (isEntityRecord(value)) {
     const entityId = getDefaultEntityId(value);
     const entity = entityId ? entities.get(entityId) : undefined;
 
-    return entity ? { ...value, ...entity } : value;
+    return entity ? mergeEntityRecord(value, entity, options) : value;
   }
 
   if (Array.isArray(value)) {
@@ -549,7 +601,7 @@ function syncCacheValueWithEntities(
 
       didChange = true;
 
-      return { ...entry, ...entity };
+      return mergeEntityRecord(entry, entity, options);
     });
 
     return didChange ? data : value;
@@ -566,7 +618,7 @@ function syncCacheValueWithEntities(
 
       didChange = true;
 
-      return { ...entry, ...entity };
+      return mergeEntityRecord(entry, entity, options);
     });
 
     return didChange ? { ...value, data } : value;
@@ -744,7 +796,8 @@ export function removeEntityFromConvexListQueries<TItem extends object>(
 
 export function syncMutationResultToMatchingConvexCache(
   queryClient: QueryClient,
-  result: unknown
+  result: unknown,
+  options?: SyncMutationCacheOptions
 ): void {
   const entities = collectEntityRecords(result);
   if (entities.length === 0) {
@@ -764,7 +817,7 @@ export function syncMutationResultToMatchingConvexCache(
 
   for (const query of queries) {
     queryClient.setQueryData(query.queryKey, (previous) =>
-      syncCacheValueWithEntities(previous, entityById)
+      syncCacheValueWithEntities(previous, entityById, options)
     );
   }
 }
@@ -803,13 +856,20 @@ export function replayRecentMutationResultsToMatchingConvexCache(
   pruneRecentMutationCacheReplays(nowMs);
 
   for (const replay of recentMutationCacheReplays) {
-    syncMutationResultToMatchingConvexCache(queryClient, replay.result);
+    syncMutationResultToMatchingConvexCache(queryClient, replay.result, {
+      skipIfTargetNewer: true
+    });
   }
 }
 
 const VISIT_CONVEX_QUERY_NAMES = new Set([
   getFunctionName(convexApi.visits.listDetailed),
   getFunctionName(convexApi.visits.getDetailed),
+  getFunctionName(convexApi.visits.getToothHistoryByPatient),
+  getFunctionName(convexApi.visits.getPatientPunctuality),
+  getFunctionName(convexApi.dashboard.getTodayVisits)
+]);
+const VISIT_DERIVED_CONVEX_QUERY_NAMES = new Set([
   getFunctionName(convexApi.visits.getToothHistoryByPatient),
   getFunctionName(convexApi.visits.getPatientPunctuality),
   getFunctionName(convexApi.dashboard.getTodayVisits)
@@ -821,6 +881,15 @@ export function invalidateVisitConvexQueries(
   return invalidateConvexQueriesForFunctionNames(
     queryClient,
     VISIT_CONVEX_QUERY_NAMES
+  );
+}
+
+export function invalidateVisitDerivedConvexQueries(
+  queryClient: QueryClient
+): Promise<void> {
+  return invalidateConvexQueriesForFunctionNames(
+    queryClient,
+    VISIT_DERIVED_CONVEX_QUERY_NAMES
   );
 }
 

@@ -219,7 +219,7 @@ function QuantityStepper(props: QuantityStepperProps) {
     onChange,
     longPressDelayMs = 300,
     longPressIntervalMs = 100,
-    dir = 'ltr',
+    dir,
     ...divProps
   } = props;
 
@@ -351,7 +351,7 @@ function QuantityStepper(props: QuantityStepperProps) {
       >
         <MinusIcon className={stepperIconVariants({ size })} weight="bold" />
       </button>
-      <div className="relative inline-flex items-center min-w-5">
+      <div className="relative inline-flex items-center min-w-5" dir="ltr">
         <span
           className={cn(
             stepperValueVariants({ size }),

@@ -1,0 +1,243 @@
+diff --git a/dist/hotkey-manager.cjs b/dist/hotkey-manager.cjs
+index b580c254efd1abd10dc67e7c6e8cc4c99596871b..5f0bc26142d14816a335d13f083abf03f9836c92 100644
+--- a/dist/hotkey-manager.cjs
++++ b/dist/hotkey-manager.cjs
+@@ -305,6 +305,7 @@ var HotkeyManager = class HotkeyManager {
+ 		const releasedKey = require_constants.normalizeKeyName(event.key);
+ 		const parsedKeyNormalized = parsed.key.length === 1 ? parsed.key.toUpperCase() : parsed.key;
+ 		if ((releasedKey.length === 1 ? releasedKey.toUpperCase() : releasedKey) === parsedKeyNormalized) return true;
++		if (require_match.physicalMainKeyMatches(event, parsed.key)) return true;
+ 		if (parsed.ctrl && releasedKey === "Control") return true;
+ 		if (parsed.shift && releasedKey === "Shift") return true;
+ 		if (parsed.alt && releasedKey === "Alt") return true;
+diff --git a/dist/hotkey-manager.js b/dist/hotkey-manager.js
+index 2b55fa5017ed0506a6889616719e90744060e442..1427be166ce0b23ab322505238c8c40af6a1f5c7 100644
+--- a/dist/hotkey-manager.js
++++ b/dist/hotkey-manager.js
+@@ -1,7 +1,7 @@
+ import { detectPlatform, normalizeKeyName } from "./constants.js";
+ import { parseHotkey, rawHotkeyToParsedHotkey } from "./parse.js";
+ import { formatHotkey } from "./format.js";
+-import { matchesKeyboardEvent } from "./match.js";
++import { matchesKeyboardEvent, physicalMainKeyMatches } from "./match.js";
+ import { defaultHotkeyOptions, getDefaultIgnoreInputs, handleConflict, isEventForTarget, shouldIgnoreInputEvent } from "./manager.utils.js";
+ import { Store } from "@tanstack/store";
+ 
+@@ -305,6 +305,7 @@ var HotkeyManager = class HotkeyManager {
+ 		const releasedKey = normalizeKeyName(event.key);
+ 		const parsedKeyNormalized = parsed.key.length === 1 ? parsed.key.toUpperCase() : parsed.key;
+ 		if ((releasedKey.length === 1 ? releasedKey.toUpperCase() : releasedKey) === parsedKeyNormalized) return true;
++		if (physicalMainKeyMatches(event, parsed.key)) return true;
+ 		if (parsed.ctrl && releasedKey === "Control") return true;
+ 		if (parsed.shift && releasedKey === "Shift") return true;
+ 		if (parsed.alt && releasedKey === "Alt") return true;
+diff --git a/dist/match.cjs b/dist/match.cjs
+index bc426e19cd7f37cb0ec7edf6b8ae1021def205f1..501aa5cd630feac258cbabfd26e00d2cbe05495f 100644
+--- a/dist/match.cjs
++++ b/dist/match.cjs
+@@ -2,6 +2,14 @@ const require_constants = require('./constants.cjs');
+ const require_parse = require('./parse.cjs');
+ 
+ //#region src/match.ts
++function physicalMainKeyMatches(event, hotkeyKey) {
++	if (hotkeyKey.length === 1 && /^[A-Za-z]$/.test(hotkeyKey) && event.code?.startsWith("Key")) {
++		const codeLetter = event.code.slice(3);
++		if (codeLetter.length === 1 && /^[A-Za-z]$/.test(codeLetter)) return codeLetter.toUpperCase() === hotkeyKey.toUpperCase();
++	}
++	if (hotkeyKey.length === 1 && /^[0-9]$/.test(hotkeyKey)) return event.code === `Digit${hotkeyKey}` || event.code === `Numpad${hotkeyKey}`;
++	return event.code in require_constants.PUNCTUATION_CODE_MAP ? require_constants.PUNCTUATION_CODE_MAP[event.code] === hotkeyKey : false;
++}
+ /**
+ * Checks if a KeyboardEvent matches a hotkey.
+ *
+@@ -40,19 +48,10 @@ function matchesKeyboardEvent(event, hotkey, platform = require_constants.detect
+ 	const hotkeyKey = parsed.key;
+ 	if (eventKey !== "Dead" && eventKey.length === 1 && hotkeyKey.length === 1) {
+ 		if (eventKey.toUpperCase() === hotkeyKey.toUpperCase()) return true;
+-		if (require_constants.isSingleLetterKey(eventKey) && (/^[A-Za-z]$/.test(eventKey) || !event.altKey)) return false;
++		if (require_constants.isSingleLetterKey(eventKey) && /^[A-Za-z]$/.test(eventKey)) return false;
+ 	}
+ 	if (event.code && (eventKey === "Dead" || eventKey.length === 1 && hotkeyKey.length === 1)) {
+-		if (event.code.startsWith("Key")) {
+-			const codeLetter = event.code.slice(3);
+-			if (codeLetter.length === 1 && /^[A-Za-z]$/.test(codeLetter)) return codeLetter.toUpperCase() === hotkeyKey.toUpperCase();
+-		}
+-		if (event.code.startsWith("Digit")) {
+-			const codeDigit = event.code.slice(5);
+-			if (codeDigit.length === 1 && /^[0-9]$/.test(codeDigit)) return codeDigit === hotkeyKey;
+-		}
+-		if (event.code in require_constants.PUNCTUATION_CODE_MAP) return require_constants.PUNCTUATION_CODE_MAP[event.code] === hotkeyKey;
+-		return false;
++		return physicalMainKeyMatches(event, hotkeyKey);
+ 	}
+ 	return eventKey === hotkeyKey;
+ }
+@@ -150,4 +149,5 @@ function formatParsedHotkey(parsed) {
+ exports.createHotkeyHandler = createHotkeyHandler;
+ exports.createMultiHotkeyHandler = createMultiHotkeyHandler;
+ exports.matchesKeyboardEvent = matchesKeyboardEvent;
++exports.physicalMainKeyMatches = physicalMainKeyMatches;
+ //# sourceMappingURL=match.cjs.map
+diff --git a/dist/match.js b/dist/match.js
+index 3351bcf859bbe955419cb3dfed70b769e0a58144..9b6dc022dc811c9b8b43127b8d668a3c4d077f52 100644
+--- a/dist/match.js
++++ b/dist/match.js
+@@ -2,6 +2,14 @@ import { PUNCTUATION_CODE_MAP, detectPlatform, isSingleLetterKey, normalizeKeyNa
+ import { parseHotkey } from "./parse.js";
+ 
+ //#region src/match.ts
++function physicalMainKeyMatches(event, hotkeyKey) {
++	if (hotkeyKey.length === 1 && /^[A-Za-z]$/.test(hotkeyKey) && event.code?.startsWith("Key")) {
++		const codeLetter = event.code.slice(3);
++		if (codeLetter.length === 1 && /^[A-Za-z]$/.test(codeLetter)) return codeLetter.toUpperCase() === hotkeyKey.toUpperCase();
++	}
++	if (hotkeyKey.length === 1 && /^[0-9]$/.test(hotkeyKey)) return event.code === `Digit${hotkeyKey}` || event.code === `Numpad${hotkeyKey}`;
++	return event.code in PUNCTUATION_CODE_MAP ? PUNCTUATION_CODE_MAP[event.code] === hotkeyKey : false;
++}
+ /**
+ * Checks if a KeyboardEvent matches a hotkey.
+ *
+@@ -40,19 +48,10 @@ function matchesKeyboardEvent(event, hotkey, platform = detectPlatform()) {
+ 	const hotkeyKey = parsed.key;
+ 	if (eventKey !== "Dead" && eventKey.length === 1 && hotkeyKey.length === 1) {
+ 		if (eventKey.toUpperCase() === hotkeyKey.toUpperCase()) return true;
+-		if (isSingleLetterKey(eventKey) && (/^[A-Za-z]$/.test(eventKey) || !event.altKey)) return false;
++		if (isSingleLetterKey(eventKey) && /^[A-Za-z]$/.test(eventKey)) return false;
+ 	}
+ 	if (event.code && (eventKey === "Dead" || eventKey.length === 1 && hotkeyKey.length === 1)) {
+-		if (event.code.startsWith("Key")) {
+-			const codeLetter = event.code.slice(3);
+-			if (codeLetter.length === 1 && /^[A-Za-z]$/.test(codeLetter)) return codeLetter.toUpperCase() === hotkeyKey.toUpperCase();
+-		}
+-		if (event.code.startsWith("Digit")) {
+-			const codeDigit = event.code.slice(5);
+-			if (codeDigit.length === 1 && /^[0-9]$/.test(codeDigit)) return codeDigit === hotkeyKey;
+-		}
+-		if (event.code in PUNCTUATION_CODE_MAP) return PUNCTUATION_CODE_MAP[event.code] === hotkeyKey;
+-		return false;
++		return physicalMainKeyMatches(event, hotkeyKey);
+ 	}
+ 	return eventKey === hotkeyKey;
+ }
+@@ -147,5 +146,5 @@ function formatParsedHotkey(parsed) {
+ }
+ 
+ //#endregion
+-export { createHotkeyHandler, createMultiHotkeyHandler, matchesKeyboardEvent };
++export { createHotkeyHandler, createMultiHotkeyHandler, matchesKeyboardEvent, physicalMainKeyMatches };
+ //# sourceMappingURL=match.js.map
+diff --git a/src/hotkey-manager.ts b/src/hotkey-manager.ts
+index 5d78a7926af60669514fa015258781357b02237f..c044900680d388ebaf0c1e237d0b5e2238c6e74f 100644
+--- a/src/hotkey-manager.ts
++++ b/src/hotkey-manager.ts
+@@ -2,7 +2,7 @@ import { Store } from '@tanstack/store'
+ import { detectPlatform, normalizeKeyName } from './constants'
+ import { formatHotkey } from './format'
+ import { parseHotkey, rawHotkeyToParsedHotkey } from './parse'
+-import { matchesKeyboardEvent } from './match'
++import { matchesKeyboardEvent, physicalMainKeyMatches } from './match'
+ import {
+   defaultHotkeyOptions,
+   getDefaultIgnoreInputs,
+@@ -648,6 +648,10 @@ export class HotkeyManager {
+       return true
+     }
+ 
++    if (physicalMainKeyMatches(event, parsed.key)) {
++      return true
++    }
++
+     // Reset if any required modifier is released
+     // Use normalized key names and check against canonical modifier names
+     if (parsed.ctrl && releasedKey === 'Control') {
+diff --git a/src/match.ts b/src/match.ts
+index 46b61f1df254737b5815c5b39685f65ec2a7bc31..34aabad014f102aaf74e36ac4f97c4142e996bb7 100644
+--- a/src/match.ts
++++ b/src/match.ts
+@@ -12,6 +12,30 @@ import type {
+   ParsedHotkey,
+ } from './hotkey'
+ 
++export function physicalMainKeyMatches(
++  event: KeyboardEvent,
++  hotkeyKey: string,
++): boolean {
++  if (
++    hotkeyKey.length === 1 &&
++    /^[A-Za-z]$/.test(hotkeyKey) &&
++    event.code?.startsWith('Key')
++  ) {
++    const codeLetter = event.code.slice(3)
++    if (codeLetter.length === 1 && /^[A-Za-z]$/.test(codeLetter)) {
++      return codeLetter.toUpperCase() === hotkeyKey.toUpperCase()
++    }
++  }
++
++  if (hotkeyKey.length === 1 && /^[0-9]$/.test(hotkeyKey)) {
++    return event.code === `Digit${hotkeyKey}` || event.code === `Numpad${hotkeyKey}`
++  }
++
++  return event.code in PUNCTUATION_CODE_MAP
++    ? PUNCTUATION_CODE_MAP[event.code] === hotkeyKey
++    : false
++}
++
+ /**
+  * Checks if a KeyboardEvent matches a hotkey.
+  *
+@@ -72,19 +96,11 @@ export function matchesKeyboardEvent(
+       return true
+     }
+ 
+-    // If event.key is a letter, we usually trust the keyboard layout.
+-    // For ASCII letters: always trust layout (Dvorak, Colemak, AZERTY support).
+-    // For non-ASCII letters without Alt: trust layout (e.g., Cyrillic keyboards).
+-    //
+-    // For non-ASCII letters WITH Alt held down: fall through to the event.code
+-    // fallback. macOS Option+letter combinations produce non-ASCII letters as
+-    // event.key (e.g., Option+A → 'å', Option+' → 'æ', Option+P → 'π'), but
+-    // event.code still reflects the physical key. We want Alt+A to match even
+-    // when Option+A fires event.key='å'.
+-    if (
+-      isSingleLetterKey(eventKey) &&
+-      (/^[A-Za-z]$/.test(eventKey) || !event.altKey)
+-    ) {
++    // For ASCII letters, trust the layout match above. For non-ASCII letters,
++    // continue to physical code fallback so shortcuts remain usable when the
++    // active keyboard layout emits localized characters (e.g. Arabic Ctrl+ك
++    // should still match Ctrl+K when the physical key is KeyK).
++    if (isSingleLetterKey(eventKey) && /^[A-Za-z]$/.test(eventKey)) {
+       return false
+     }
+   }
+@@ -97,29 +113,7 @@ export function matchesKeyboardEvent(
+     event.code &&
+     (eventKey === 'Dead' || (eventKey.length === 1 && hotkeyKey.length === 1))
+   ) {
+-    // fallback for letter keys (common with mac option + letter)
+-    if (event.code.startsWith('Key')) {
+-      const codeLetter = event.code.slice(3)
+-      if (codeLetter.length === 1 && /^[A-Za-z]$/.test(codeLetter)) {
+-        return codeLetter.toUpperCase() === hotkeyKey.toUpperCase()
+-      }
+-    }
+-
+-    // fallback for number keys (common with mac option + num)
+-    if (event.code.startsWith('Digit')) {
+-      const codeDigit = event.code.slice(5)
+-      if (codeDigit.length === 1 && /^[0-9]$/.test(codeDigit)) {
+-        return codeDigit === hotkeyKey
+-      }
+-    }
+-    // Fallback for punctuation keys (e.g., Minus, Slash, BracketLeft).
+-    // On macOS, Option+punctuation produces composed characters (e.g., Option+- → '–'),
+-    // but event.code still reports the physical key.
+-    if (event.code in PUNCTUATION_CODE_MAP) {
+-      return PUNCTUATION_CODE_MAP[event.code] === hotkeyKey
+-    }
+-
+-    return false
++    return physicalMainKeyMatches(event, hotkeyKey)
+   }
+ 
+   // For special keys, compare exactly (after normalization)

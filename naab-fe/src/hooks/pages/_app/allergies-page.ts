@@ -98,6 +98,7 @@ export function useAllergiesPage() {
     isSourceEmpty: tablePage.isSourceEmpty,
     highlightedRowId: highlight.highlightedRowId,
     onHighlightHandled: highlight.onHighlightHandled,
-    tableSort: tablePage.tableSort
+    tableSort: tablePage.tableSort,
+    serverPagination: tablePage.serverPagination
   };
 }

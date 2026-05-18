@@ -1,6 +1,7 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import type { TableSortHook } from '@/hooks/common/sorting';
 import type { AllergiesHook } from '@/hooks/pages/_app/allergies';
 
@@ -9,6 +10,7 @@ interface AllergiesTableProps {
   advancedFilters: AdvancedFiltersResultHook;
   onSearchChange: (value: string) => void;
   tableSort: TableSortHook;
+  serverPagination?: ServerPaginationConfig;
   isSourceEmpty?: boolean;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
@@ -40,6 +42,7 @@ export function AllergiesTable(props: AllergiesTableProps) {
       getRowId={(row) => row.id}
       columnSortMapping={props.tableSort.columnSortMapping}
       onSortingChange={props.tableSort.onSortingChange}
+      serverPagination={props.serverPagination}
       manualTabFilter
     />
   );

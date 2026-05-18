@@ -1,5 +1,6 @@
 import type { RowData } from '@tanstack/react-table';
 import type { FilterFieldOption, FilterFieldType } from './advanced-filters';
+import type { DataTableSortType } from '@/hooks/common/sorting';
 
 declare module '@tanstack/react-table' {
   interface ColumnMeta<TData extends RowData, TValue> {
@@ -12,5 +13,6 @@ declare module '@tanstack/react-table' {
     filterLabel?: string;
     filterOptions?: FilterFieldOption[];
     filterIcon?: React.ElementType;
+    sortType?: DataTableSortType;
   }
 }

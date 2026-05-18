@@ -67,7 +67,10 @@ const DOCTOR_COLORS = [
   '#2563eb'
 ];
 const DEFAULT_VISIT_DURATION_MINUTES = 30;
-const RESERVATIONS_DEFAULT_VIEW: CalendarView = 'doctor';
+type ReservationsCalendarView = Exclude<CalendarView, 'range'>;
+
+const RESERVATIONS_DEFAULT_VIEW: ReservationsCalendarView = 'doctor';
+const RESERVATIONS_FILTER_RANGE_DAYS: RangeDays = 1;
 const calendarDaySearchParamPattern = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 interface ReservationsNotificationHighlightTarget {
@@ -78,7 +81,7 @@ interface ReservationsNotificationHighlightTarget {
 interface ActiveReservationsRouteSearch {
   dentistId?: string;
   date?: string;
-  view?: CalendarView;
+  view?: ReservationsCalendarView;
 }
 
 function getMustIncludeDentistId(
@@ -119,10 +122,8 @@ function parseCalendarDaySearchParam(value: string | null): Date | null {
 
 function parseCalendarViewSearchParam(
   value: string | null
-): CalendarView | null {
-  return value === 'range' || value === 'month' || value === 'doctor'
-    ? value
-    : null;
+): ReservationsCalendarView | null {
+  return value === 'month' || value === 'doctor' ? value : null;
 }
 
 function formatCalendarDaySearchParam(date: Date): string {
@@ -177,7 +178,7 @@ function readInitialCalendarDateFromSearch(): Date | null {
   );
 }
 
-function readInitialCalendarViewFromSearch(): CalendarView {
+function readInitialCalendarViewFromSearch(): ReservationsCalendarView {
   if (!isReservationsWindowPathname()) {
     return RESERVATIONS_DEFAULT_VIEW;
   }
@@ -246,8 +247,7 @@ function getInitialSelectedDate(
 
 function getVisitQueryWindow(
   selectedDate: Date,
-  view: CalendarView,
-  rangeDays: RangeDays
+  view: ReservationsCalendarView
 ): { start: Date; end: Date } {
   const dayStart = startOfDay(selectedDate);
 
@@ -257,13 +257,6 @@ function getVisitQueryWindow(
     return {
       start: addDays(monthStart, -1),
       end: addDays(addMonths(monthStart, 1), 1)
-    };
-  }
-
-  if (view === 'range') {
-    return {
-      start: addDays(dayStart, -1),
-      end: addDays(dayStart, rangeDays + 1)
     };
   }
 
@@ -420,7 +413,7 @@ export function useReservationsCalendar() {
       initialCalendarDateRef.current
     )
   );
-  const [calendarView, setCalendarView] = useState<CalendarView>(
+  const [calendarView, setCalendarView] = useState<ReservationsCalendarView>(
     initialCalendarViewRef.current
   );
   const lastAppliedRouteDateRef = useRef<string | null>(
@@ -554,9 +547,8 @@ export function useReservationsCalendar() {
   }, []);
 
   const visitQueryWindow = useMemo(
-    () =>
-      getVisitQueryWindow(selectedDate, calendarView, storedCalendar.rangeDays),
-    [calendarView, selectedDate, storedCalendar.rangeDays]
+    () => getVisitQueryWindow(selectedDate, calendarView),
+    [calendarView, selectedDate]
   );
 
   const visitsQuery = visitsHooks.useGetVisits(
@@ -764,16 +756,10 @@ export function useReservationsCalendar() {
         'all',
         calendarView,
         0,
-        storedCalendar.rangeDays,
+        RESERVATIONS_FILTER_RANGE_DAYS,
         resolvedCalendarTimeZone
       ).length,
-    [
-      calendarView,
-      events,
-      resolvedCalendarTimeZone,
-      selectedDate,
-      storedCalendar.rangeDays
-    ]
+    [calendarView, events, resolvedCalendarTimeZone, selectedDate]
   );
 
   const users: CalendarUser[] = useMemo(() => {
@@ -845,14 +831,22 @@ export function useReservationsCalendar() {
 
   const handleCalendarViewChange = useCallback(
     (view: CalendarView) => {
-      setCalendarView(view);
+      const reservationsView = parseCalendarViewSearchParam(view);
+      if (!reservationsView) {
+        return;
+      }
+
+      setCalendarView(reservationsView);
 
       void navigate({
         to: '/reservations',
         replace: true,
         search: (previousSearch) => ({
           ...previousSearch,
-          view: view === RESERVATIONS_DEFAULT_VIEW ? undefined : view
+          view:
+            reservationsView === RESERVATIONS_DEFAULT_VIEW
+              ? undefined
+              : reservationsView
         })
       });
     },

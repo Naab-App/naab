@@ -673,6 +673,7 @@
       "name": "Name",
       "email": "Email",
       "role": "Role",
+      "dentist": "Dentist",
       "status": "Status",
       "commission": "Commission",
       "joinedAt": "Joined"
@@ -693,6 +694,10 @@
       "dentist": "Dentist",
       "receptionist": "Receptionist",
       "member": "Member"
+    },
+    "dentistStatus": {
+      "yes": "Yes",
+      "no": "No"
     },
     "status": {
       "active": "Active",
@@ -1639,6 +1644,7 @@
     "prescriptions": {
       "title": "Prescriptions",
       "addPrescription": "Add prescription",
+      "addDisabledNoMedicines": "Add medicines first.",
       "noPrescriptions": "No prescriptions yet",
       "noPrescriptionsDescription": "Create a new prescription for the patient by clicking the button above.",
       "labels": {
@@ -2070,6 +2076,12 @@
       "commandPaletteOnType": {
         "title": "Open search while typing",
         "description": "Typing letters or numbers outside inputs opens command palette",
+        "enabled": "Enabled",
+        "disabled": "Disabled"
+      },
+      "queryPersistence": {
+        "title": "Query cache persistence",
+        "description": "Save and restore TanStack Query cached values after a hard refresh on this device",
         "enabled": "Enabled",
         "disabled": "Disabled"
       },

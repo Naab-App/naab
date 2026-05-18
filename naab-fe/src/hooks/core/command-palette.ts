@@ -965,25 +965,9 @@ export function useCommandPalette() {
     (currentLevel.type === 'entityList' &&
       normalizeQuery(currentLevel.query).length > 0);
 
-  const retainedGroupsRef = useRef<{
-    key: string;
-    groups: CommandPaletteGroup[];
-  } | null>(null);
-
-  const isWaitingForSearchData =
-    (isUnifiedSearchLoading && unifiedSearch.data === undefined) ||
-    (isSalesInvoicesLoading && salesInvoicesQuery.data === undefined);
-
-  const shouldKeepPreviousResults =
-    hasActiveSearchQuery &&
-    retainedGroupsRef.current !== null &&
-    (isSearchTransitioning ||
-      isFetchingVisibleResults ||
-      isWaitingForSearchData);
-  const shouldUpdateRetainedGroups =
-    !isSearchTransitioning &&
-    !isFetchingVisibleResults &&
-    !isWaitingForSearchData;
+  const retainedGroupsByLevelRef = useRef(
+    new Map<string, CommandPaletteGroup[]>()
+  );
 
   const levelRetentionKey = useMemo(() => {
     switch (currentLevel.type) {
@@ -995,6 +979,22 @@ export function useCommandPalette() {
         return currentLevel.type;
     }
   }, [currentLevel]);
+
+  const isWaitingForSearchData =
+    (isUnifiedSearchLoading && unifiedSearch.data === undefined) ||
+    (isSalesInvoicesLoading && salesInvoicesQuery.data === undefined);
+
+  const shouldKeepPreviousResults =
+    hasActiveSearchQuery &&
+    retainedGroupsByLevelRef.current.has(levelRetentionKey) &&
+    (isSearchTransitioning ||
+      isFetchingVisibleResults ||
+      isWaitingForSearchData);
+  const shouldUpdateRetainedGroups =
+    !isSearchTransitioning &&
+    !isFetchingVisibleResults &&
+    !isWaitingForSearchData;
+
   const listScrollRestorationKey = `${currentLevelStackIndex}:${levelRetentionKey}:${currentLevel.query}`;
   const listScrollTop = levelScrollTopsRef.current[currentLevelStackIndex] ?? 0;
 
@@ -1002,10 +1002,7 @@ export function useCommandPalette() {
     if (!shouldUpdateRetainedGroups) {
       return;
     }
-    retainedGroupsRef.current = {
-      key: levelRetentionKey,
-      groups: rawGroups
-    };
+    retainedGroupsByLevelRef.current.set(levelRetentionKey, rawGroups);
   }, [levelRetentionKey, rawGroups, shouldUpdateRetainedGroups]);
 
   const groups = useMemo<CommandPaletteGroup[]>(() => {
@@ -1021,12 +1018,9 @@ export function useCommandPalette() {
       return rawGroups;
     }
 
-    const retained = retainedGroupsRef.current;
-    if (retained?.key === levelRetentionKey) {
-      return retained.groups;
-    }
+    const retained = retainedGroupsByLevelRef.current.get(levelRetentionKey);
 
-    return rawGroups;
+    return retained ?? rawGroups;
   }, [currentLevel, levelRetentionKey, rawGroups, shouldKeepPreviousResults]);
 
   const flatItems = useMemo(

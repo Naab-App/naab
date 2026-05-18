@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
   hasAdminImpersonationReturnSession,
   restoreAdminImpersonationReturnSession
@@ -28,6 +28,19 @@ export function useSuperAdminModeSwitch(props: SuperAdminModeSwitchPropsHook) {
   const isImpersonating =
     hasAdminImpersonationReturnSession() || !!impersonationQuery.data;
   const onNavigate = props.onNavigate;
+  const hasBeenCollapsedRef = useRef(false);
+  const prevIsOpenRef = useRef(props.sidebar.isOpen);
+
+  useEffect(() => {
+    const isOpen = props.sidebar.isOpen;
+    if (prevIsOpenRef.current && !isOpen) {
+      hasBeenCollapsedRef.current = true;
+    }
+    prevIsOpenRef.current = isOpen;
+  }, [props.sidebar.isOpen]);
+
+  const shouldAnimateOnExpand =
+    hasBeenCollapsedRef.current && props.sidebar.isOpen;
 
   const handleSwitchToSuperAdminMode = useCallback(() => {
     onNavigate?.();
@@ -51,6 +64,7 @@ export function useSuperAdminModeSwitch(props: SuperAdminModeSwitchPropsHook) {
     isSuperAdmin: isSuperAdmin || isImpersonating,
     isImpersonating,
     isLoading: session.isLoading,
+    shouldAnimateOnExpand,
     handleSwitchToSuperAdminMode,
     handleReturnToSuperAdminMode,
     shouldShowUpgradeReminder:

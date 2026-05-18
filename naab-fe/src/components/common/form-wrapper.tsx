@@ -13,11 +13,11 @@ import {
   type RetainedSubmitErrors,
   RetainedSubmitErrorsProvider
 } from '@/components/ui/form';
+import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
 import {
   focusFirstFormError,
   scheduleFocusFirstFormError
 } from '@/utils/common/form-error-focus';
-import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
 import { collectFieldErrorEntries } from '@/utils/common/form-error-tree';
 
 function getFormErrorFocusSignature(

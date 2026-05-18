@@ -16,7 +16,7 @@ import { serializeBackendRuleFilter } from '@/utils/common/filter-serializer';
 const COLUMN_SORT_MAPPING: ColumnSortMapping<FamilySortBy> = {
   name: 'name',
   headPatientName: 'headPatientName',
-  memberCount: 'memberCount'
+  memberCount: { field: 'memberCount', type: 'number' }
 };
 
 const FAMILIES_CONVEX_MAX_LIMIT = 100;
@@ -99,6 +99,7 @@ export function useFamiliesPage() {
     advancedFilters: tablePage.advancedFilters,
     onSearchChange: tablePage.onSearchChange,
     isSourceEmpty: tablePage.isSourceEmpty,
-    tableSort: tablePage.tableSort
+    tableSort: tablePage.tableSort,
+    serverPagination: tablePage.serverPagination
   };
 }

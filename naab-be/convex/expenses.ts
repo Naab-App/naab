@@ -1,13 +1,13 @@
-import { v } from 'convex/values';
+import { v } from "convex/values";
 import {
   clinicMutation,
   clinicQuery,
   requireClinicPermission,
-  type ClinicQueryCtx
-} from './functions';
-import { AppError, ERROR_CODES } from './lib/errors';
-import { expenseCategoryValidator } from './lib/clinical';
-import type { BackendFilterRule } from './lib/listing';
+  type ClinicQueryCtx,
+} from "./functions";
+import { AppError, ERROR_CODES } from "./lib/errors";
+import { expenseCategoryValidator } from "./lib/clinical";
+import type { BackendFilterRule } from "./lib/listing";
 import {
   buildMeta,
   clampLimit,
@@ -19,15 +19,16 @@ import {
   matchesStringRule,
   parseFilterNode,
   type ListMeta,
-  type SortOrder
-} from './lib/listing';
-import { PERMISSIONS } from './lib/rbac/constants';
-import { sortOrderValidator as listSortOrderValidator } from './lib/validators';
-import { requireBranchByExternalId } from './model/branches';
-import { now } from './model/clinical/common';
-import { requireExpense } from './model/clinical/records';
-import { adjustBranchStock } from './model/inventory/stock';
-import { buildExpenseReadModel } from './model/readModels';
+  type SortOrder,
+} from "./lib/listing";
+import { PERMISSIONS } from "./lib/rbac/constants";
+import { sortOrderValidator as listSortOrderValidator } from "./lib/validators";
+import { requireBranchByExternalId } from "./model/branches";
+import { now } from "./model/clinical/common";
+import { requireExpense } from "./model/clinical/records";
+import { adjustBranchStock } from "./model/inventory/stock";
+import { buildExpenseReadModel } from "./model/readModels";
+import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
 
 type ExpenseReadModel = Awaited<ReturnType<typeof buildExpenseReadModel>>;
 
@@ -37,25 +38,25 @@ export interface ExpenseListResponse {
 }
 
 const listSortByValidator = v.union(
-  v.literal('category'),
-  v.literal('totalAmount'),
-  v.literal('createdAt')
+  v.literal("category"),
+  v.literal("totalAmount"),
+  v.literal("createdAt"),
 );
 
 export interface ExpenseDetailedPageArgs {
   page?: number;
   limit?: number;
-  category?: 'stock_purchase' | 'other';
+  category?: "stock_purchase" | "other";
   search?: string;
   filter?: string;
-  sortBy?: 'category' | 'totalAmount' | 'createdAt';
+  sortBy?: "category" | "totalAmount" | "createdAt";
   sortOrder?: SortOrder;
 }
 
 async function collectVisibleExpenses(ctx: ClinicQueryCtx) {
   const expenses = await ctx.db
-    .query('expenses')
-    .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
+    .query("expenses")
+    .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
     .collect();
 
   return expenses.filter((expense) => expense.deletedAt === undefined);
@@ -69,43 +70,49 @@ async function listVisibleExpenses(ctx: ClinicQueryCtx) {
 
 function matchesExpenseSearch(
   expense: ExpenseReadModel,
-  search: string | undefined
+  search: string | undefined,
 ): boolean {
-  const needle = search?.trim().toLowerCase();
-  if (!needle) {
+  const needle = normalizeSearchTerm(search);
+  if (needle === null) {
     return true;
   }
 
-  const itemNames = (expense.items ?? []).map((item) => item.stockItemName ?? '');
+  const itemNames = (expense.items ?? []).map(
+    (item) => item.stockItemName ?? "",
+  );
 
-  return [
-    expense.notes ?? '',
-    expense.category,
-    expense.totalAmount,
-    expense.branchName ?? '',
-    ...itemNames
-  ]
-    .join(' ')
-    .toLowerCase()
-    .includes(needle);
+  return searchTextIncludes(
+    [
+      expense.notes ?? "",
+      expense.category,
+      expense.totalAmount,
+      expense.branchName ?? "",
+      ...itemNames,
+    ].join(" "),
+    needle,
+  );
 }
 
 function matchesExpenseRule(
   expense: ExpenseReadModel,
-  rule: BackendFilterRule
+  rule: BackendFilterRule,
 ): boolean {
   switch (rule.field) {
-    case 'category':
+    case "category":
       return matchesStringRule(expense.category, rule.operator, rule.value);
-    case 'totalAmount':
+    case "totalAmount":
       return matchesNumberRule(
         Number(expense.totalAmount),
         rule.operator,
-        rule.value
+        rule.value,
       );
-    case 'notes':
-      return matchesStringRule(expense.notes ?? null, rule.operator, rule.value);
-    case 'createdAt':
+    case "notes":
+      return matchesStringRule(
+        expense.notes ?? null,
+        rule.operator,
+        rule.value,
+      );
+    case "createdAt":
       return matchesDateRule(expense.createdAt, rule.operator, rule.value);
     default:
       return true;
@@ -115,25 +122,25 @@ function matchesExpenseRule(
 function compareExpenses(
   left: ExpenseReadModel,
   right: ExpenseReadModel,
-  sortBy: 'category' | 'totalAmount' | 'createdAt' | undefined,
-  sortOrder: SortOrder
+  sortBy: "category" | "totalAmount" | "createdAt" | undefined,
+  sortOrder: SortOrder,
 ): number {
   if (!sortBy) {
-    return sortOrder === 'asc'
+    return sortOrder === "asc"
       ? left.createdAt.localeCompare(right.createdAt)
       : right.createdAt.localeCompare(left.createdAt);
   }
 
   switch (sortBy) {
-    case 'category':
+    case "category":
       return compareStrings(left.category, right.category, sortOrder);
-    case 'totalAmount': {
+    case "totalAmount": {
       const diff = Number(left.totalAmount) - Number(right.totalAmount);
-      return sortOrder === 'asc' ? diff : -diff;
+      return sortOrder === "asc" ? diff : -diff;
     }
-    case 'createdAt':
+    case "createdAt":
     default:
-      return sortOrder === 'asc'
+      return sortOrder === "asc"
         ? left.createdAt.localeCompare(right.createdAt)
         : right.createdAt.localeCompare(left.createdAt);
   }
@@ -141,7 +148,7 @@ function compareExpenses(
 
 export const list = clinicQuery({
   args: {},
-  handler: (ctx) => listVisibleExpenses(ctx)
+  handler: (ctx) => listVisibleExpenses(ctx),
 });
 
 export const listDetailed = clinicQuery({
@@ -150,34 +157,34 @@ export const listDetailed = clinicQuery({
     const expenses = await listVisibleExpenses(ctx);
 
     return await Promise.all(
-      expenses.map((expense) => buildExpenseReadModel(ctx, expense))
+      expenses.map((expense) => buildExpenseReadModel(ctx, expense)),
     );
-  }
+  },
 });
 
 export async function buildExpenseDetailedPage(
   ctx: ClinicQueryCtx,
-  args: ExpenseDetailedPageArgs
+  args: ExpenseDetailedPageArgs,
 ): Promise<ExpenseListResponse> {
   const page = clampPage(args.page);
   const limit =
     args.limit === undefined && args.page === undefined
       ? Number.MAX_SAFE_INTEGER
       : clampLimit(args.limit, 10);
-  const sortOrder = args.sortOrder ?? 'desc';
+  const sortOrder = args.sortOrder ?? "desc";
   const filterNode = parseFilterNode(args.filter);
   const expenses = await collectVisibleExpenses(ctx);
   const detailed = await Promise.all(
-    expenses.map((expense) => buildExpenseReadModel(ctx, expense))
+    expenses.map((expense) => buildExpenseReadModel(ctx, expense)),
   );
   const filtered = detailed.filter(
     (expense) =>
       (args.category === undefined || expense.category === args.category) &&
       matchesExpenseSearch(expense, args.search) &&
-      matchesFilterNode(expense, filterNode, matchesExpenseRule)
+      matchesFilterNode(expense, filterNode, matchesExpenseRule),
   );
   const sorted = [...filtered].sort((left, right) =>
-    compareExpenses(left, right, args.sortBy, sortOrder)
+    compareExpenses(left, right, args.sortBy, sortOrder),
   );
   const offset = (page - 1) * limit;
   const data =
@@ -189,7 +196,7 @@ export async function buildExpenseDetailedPage(
 
   return {
     data,
-    meta: buildMeta(filtered.length, page, metaLimit)
+    meta: buildMeta(filtered.length, page, metaLimit),
   };
 }
 
@@ -201,25 +208,25 @@ export const listDetailedPage = clinicQuery({
     search: v.optional(v.string()),
     filter: v.optional(v.string()),
     sortBy: v.optional(listSortByValidator),
-    sortOrder: v.optional(listSortOrderValidator)
+    sortOrder: v.optional(listSortOrderValidator),
   },
   handler: async (ctx, args): Promise<ExpenseListResponse> => {
     requireClinicPermission(ctx, PERMISSIONS.EXPENSES_READ);
 
     return await buildExpenseDetailedPage(ctx, args);
-  }
+  },
 });
 
 export const get = clinicQuery({
   args: {
-    expenseId: v.id('expenses')
+    expenseId: v.id("expenses"),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.EXPENSES_READ);
     const expense = await requireExpense(ctx, ctx.clinicId, args.expenseId);
 
     return await buildExpenseReadModel(ctx, expense);
-  }
+  },
 });
 
 export const create = clinicMutation({
@@ -231,13 +238,13 @@ export const create = clinicMutation({
     totalAmount: v.optional(v.number()),
     items: v.array(
       v.object({
-        stockItemId: v.optional(v.id('stockItems')),
+        stockItemId: v.optional(v.id("stockItems")),
         description: v.optional(v.string()),
         quantity: v.optional(v.number()),
         unitCost: v.optional(v.number()),
-        totalCost: v.optional(v.number())
-      })
-    )
+        totalCost: v.optional(v.number()),
+      }),
+    ),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.EXPENSES_CREATE);
@@ -257,21 +264,19 @@ export const create = clinicMutation({
         description: item.description,
         quantity: item.quantity,
         unitCost: item.unitCost,
-        totalCost
+        totalCost,
       };
     });
     const totalFromItems = normalizedItems.reduce(
       (sum, item) => sum + item.totalCost,
-      0
+      0,
     );
     const totalAmount =
       normalizedItems.length > 0 ? totalFromItems : (args.totalAmount ?? 0);
     const title =
-      args.title?.trim() ||
-      args.notes?.trim()?.slice(0, 200) ||
-      'Expense';
+      args.title?.trim() || args.notes?.trim()?.slice(0, 200) || "Expense";
 
-    const expenseId = await ctx.db.insert('expenses', {
+    const expenseId = await ctx.db.insert("expenses", {
       clinicId: ctx.clinicId,
       branchId: branch?._id,
       category: args.category,
@@ -279,12 +284,12 @@ export const create = clinicMutation({
       notes: args.notes,
       totalAmount,
       createdAt,
-      updatedAt: createdAt
+      updatedAt: createdAt,
     });
 
     await Promise.all(
       normalizedItems.map(async (item) => {
-        await ctx.db.insert('expenseItems', {
+        await ctx.db.insert("expenseItems", {
           clinicId: ctx.clinicId,
           expenseId,
           stockItemId: item.stockItemId,
@@ -293,10 +298,10 @@ export const create = clinicMutation({
           unitCost: item.unitCost,
           totalCost: item.totalCost,
           createdAt,
-          updatedAt: createdAt
+          updatedAt: createdAt,
         });
         if (
-          args.category === 'stock_purchase' &&
+          args.category === "stock_purchase" &&
           branch &&
           item.stockItemId &&
           item.quantity
@@ -306,10 +311,10 @@ export const create = clinicMutation({
             ctx.clinicId,
             branch._id,
             item.stockItemId,
-            item.quantity
+            item.quantity,
           );
         }
-      })
+      }),
     );
 
     const created = await ctx.db.get(expenseId);
@@ -318,19 +323,19 @@ export const create = clinicMutation({
     }
 
     return await buildExpenseReadModel(ctx, created);
-  }
+  },
 });
 
 export const remove = clinicMutation({
   args: {
-    expenseId: v.id('expenses')
+    expenseId: v.id("expenses"),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.EXPENSES_DELETE);
     const expense = await requireExpense(ctx, ctx.clinicId, args.expenseId);
     const items = await ctx.db
-      .query('expenseItems')
-      .withIndex('by_expense', (q) => q.eq('expenseId', expense._id))
+      .query("expenseItems")
+      .withIndex("by_expense", (q) => q.eq("expenseId", expense._id))
       .collect();
     const stockPurchaseBranchIds =
       expense.allBranches && expense.branchSnapshot?.length
@@ -340,7 +345,7 @@ export const remove = clinicMutation({
           : [];
 
     if (
-      expense.category === 'stock_purchase' &&
+      expense.category === "stock_purchase" &&
       stockPurchaseBranchIds.length > 0
     ) {
       for (const item of items) {
@@ -355,7 +360,7 @@ export const remove = clinicMutation({
               ctx.clinicId,
               branchId,
               item.stockItemId,
-              -quantityPerBranch
+              -quantityPerBranch,
             );
           }
         }
@@ -364,8 +369,8 @@ export const remove = clinicMutation({
 
     await ctx.db.patch(expense._id, {
       deletedAt: now(),
-      updatedAt: now()
+      updatedAt: now(),
     });
     return { expenseId: expense._id };
-  }
+  },
 });

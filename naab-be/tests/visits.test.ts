@@ -583,6 +583,45 @@ describe('visits — tooth treatments', () => {
     const visit = await fx.t.run(async (ctx) => await ctx.db.get(visitId));
     expect(visit?.totalPrice).toBe(70);
   });
+
+  test('batchSync returns only changed visits instead of the full patient visit list', async () => {
+    const fx = await buildClinical(120);
+    const createdVisits = await Promise.all(
+      [1, 2, 3].map(() =>
+        fx.owner.authed.mutation(api.visits.create, {
+          clinicId: fx.clinicId,
+          patientId: fx.patientId,
+          dentistId: fx.ownerDentistId,
+          branchId: fx.branchId
+        })
+      )
+    );
+    const targetVisitId = createdVisits[1]!.visitId;
+
+    const response = await fx.owner.authed.mutation(api.visits.batchSync, {
+      clinicId: fx.clinicId,
+      patientId: fx.patientId,
+      operations: {
+        addTreatments: [
+          {
+            visitId: targetVisitId,
+            body: {
+              treatmentId: fx.treatmentId,
+              toothNumber: 11
+            }
+          }
+        ]
+      },
+      syncInvoices: true
+    });
+
+    expect(response.changedVisits.map((visit) => visit.id)).toEqual([
+      targetVisitId
+    ]);
+    expect(response.changedVisits[0]?.toothTreatments).toHaveLength(1);
+    expect(response.removedVisitIds).toEqual([]);
+    expect('data' in response).toBe(false);
+  });
 });
 
 describe('visits — status transitions', () => {

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { medicines as medicinesApi } from '@/lib/convex/data/medicines';
 import type {
   GetPrescriptionsQueryParams,
   PrescriptionResponse
@@ -32,6 +33,7 @@ export function usePatientPrescriptionsPage(
   const sourcePrescriptionsQuery = prescriptionsHooks.useGetPrescriptions({
     patientId
   });
+  const medicinesCatalogQuery = medicinesApi.useGetMedicines();
 
   const baseRows = useMemo(
     () => prescriptionsQuery.data ?? [],
@@ -44,6 +46,9 @@ export function usePatientPrescriptionsPage(
     isSourceEmpty:
       sourcePrescriptionsQuery.data !== undefined &&
       sourcePrescriptionsQuery.data.length === 0,
+    isMedicineCatalogEmpty:
+      medicinesCatalogQuery.data !== undefined &&
+      medicinesCatalogQuery.medicines.length === 0,
     isLoading: prescriptionsQuery.isLoading,
     isFetching: prescriptionsQuery.isFetching
   };

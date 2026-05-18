@@ -1903,6 +1903,19 @@ export const batchSync = clinicMutation({
     const placeholderVisitIds = new Map<string, Id<"visits">>();
     const createdVisitIds: Id<"visits">[] = [];
     const createdVisitIdsByClientTempId: Record<string, Id<"visits">> = {};
+    const changedVisitIds = new Set<Id<"visits">>();
+    const removedVisitIds = new Set<Id<"visits">>();
+
+    const markVisitChanged = (visitId: Id<"visits">) => {
+      if (!removedVisitIds.has(visitId)) {
+        changedVisitIds.add(visitId);
+      }
+    };
+
+    const markVisitRemoved = (visitId: Id<"visits">) => {
+      removedVisitIds.add(visitId);
+      changedVisitIds.delete(visitId);
+    };
 
     for (const [index, visit] of (
       args.operations.createVisits ?? []
@@ -1922,6 +1935,7 @@ export const batchSync = clinicMutation({
       const placeholder = `__temp_${index}__`;
       placeholderVisitIds.set(placeholder, created.visitId);
       createdVisitIds.push(created.visitId);
+      markVisitChanged(created.visitId);
       if (visit.clientTempId) {
         createdVisitIdsByClientTempId[visit.clientTempId] = created.visitId;
       }
@@ -1951,12 +1965,14 @@ export const batchSync = clinicMutation({
               : null,
         patientArrived: update.body.patientArrived,
       });
+      markVisitChanged(update.visitId);
     }
 
     for (const visitId of args.operations.deleteVisitIds ?? []) {
       await removeVisitRecord(ctx, visitId, {
         schedulePatientRecompute: false,
       });
+      markVisitRemoved(visitId);
     }
 
     for (const treatment of args.operations.addTreatments ?? []) {
@@ -1972,17 +1988,20 @@ export const batchSync = clinicMutation({
             ? undefined
             : treatment.body.priceOverride,
       });
+      markVisitChanged(resolvedVisitId);
     }
 
     for (const treatmentId of args.operations.removeTreatmentIds ?? []) {
-      await removeVisitToothTreatmentRecord(ctx, treatmentId);
+      const result = await removeVisitToothTreatmentRecord(ctx, treatmentId);
+      markVisitChanged(result.visitId);
     }
 
     for (const treatment of args.operations.updateTreatments ?? []) {
-      await updateVisitToothTreatmentRecord(ctx, {
+      const result = await updateVisitToothTreatmentRecord(ctx, {
         visitToothTreatmentId: treatment.toothTreatmentId,
         priceOverride: treatment.priceOverride,
       });
+      markVisitChanged(result.visitId);
     }
 
     for (const stockItem of args.operations.addStockItems ?? []) {
@@ -1994,30 +2013,45 @@ export const batchSync = clinicMutation({
         stockItemId: stockItem.stockItemId,
         quantity: stockItem.quantity,
       });
+      markVisitChanged(resolvedVisitId);
     }
 
     for (const stockItemId of args.operations.removeStockItemIds ?? []) {
-      await removeVisitStockItemRecord(ctx, stockItemId);
+      const result = await removeVisitStockItemRecord(ctx, stockItemId);
+      markVisitChanged(result.visitId);
     }
 
     for (const stockItem of args.operations.updateStockItems ?? []) {
-      await updateVisitStockItemRecord(ctx, {
+      const result = await updateVisitStockItemRecord(ctx, {
         visitStockItemId: stockItem.id,
         quantity: stockItem.quantity,
       });
+      markVisitChanged(result.visitId);
     }
 
     await recomputePatient(ctx, ctx.clinicId, args.patientId);
 
-    const detailed = await buildDetailedVisitList(ctx, {
-      patientId: args.patientId,
-      limit: 500,
-      sortBy: "scheduledAt",
-      sortOrder: "asc",
-    });
+    const changedVisits = (
+      await Promise.all(
+        Array.from(changedVisitIds).map(async (visitId) => {
+          if (removedVisitIds.has(visitId)) {
+            return null;
+          }
+
+          const visit = await ctx.db.get(visitId);
+          if (!visit || visit.deletedAt !== undefined) {
+            return null;
+          }
+
+          return buildVisitReadModel(ctx, visit);
+        }),
+      )
+    ).filter((visit) => visit !== null);
 
     return {
-      data: detailed.data,
+      patientId: args.patientId,
+      changedVisits,
+      removedVisitIds: Array.from(removedVisitIds),
       createdVisitIds,
       createdVisitIdsByClientTempId,
     };

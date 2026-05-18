@@ -309,6 +309,7 @@ export default defineSchema({
     fullName: v.string(),
     phone: v.optional(v.string()),
     email: v.optional(v.string()),
+    searchText: v.optional(v.string()),
     dateOfBirth: v.optional(v.string()),
     gender: v.optional(patientGenderValidator),
     isChild: v.optional(v.boolean()),
@@ -352,6 +353,10 @@ export default defineSchema({
     .index("by_link_code", ["linkCode"])
     .index("by_link_token", ["linkToken"])
     .index("by_user_id", ["userId"])
+    .searchIndex("search_text", {
+      searchField: "searchText",
+      filterFields: ["clinicId", "deletedAt"],
+    })
     .searchIndex("search_full_name", {
       searchField: "fullName",
       filterFields: ["clinicId", "deletedAt"],
@@ -371,11 +376,7 @@ export default defineSchema({
     .index("by_clinic", ["clinicId"])
     .index("by_patient", ["patientId"])
     .index("by_clinic_dentist", ["clinicId", "dentistId"])
-    .index("by_clinic_dentist_patient", [
-      "clinicId",
-      "dentistId",
-      "patientId",
-    ]),
+    .index("by_clinic_dentist_patient", ["clinicId", "dentistId", "patientId"]),
   allergies: defineTable({
     clinicId: v.id("clinics"),
     name: v.string(),

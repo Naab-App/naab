@@ -1,6 +1,6 @@
+import { useCallback, useMemo } from 'react';
 import { hooks as savedFiltersHooks } from '@/lib/convex/data/saved-filters';
 import type { SavedFilterResponse } from '@/lib/convex/data/saved-filters';
-import { useCallback, useMemo } from 'react';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import {
   type SavedFilterActivationSource,
@@ -36,7 +36,7 @@ export function resolveDataTableSavedFilterLabel(
 export function shouldClearSavedFilterOnTabChange(
   source: SavedFilterActivationSource | null
 ): boolean {
-  return source === 'tab';
+  return source !== null;
 }
 
 export function resolveDataTableTabs(props: {

@@ -1,40 +1,41 @@
-import { getAuthSessionId, getAuthUserId } from '@convex-dev/auth/server';
-import { v } from 'convex/values';
-import { internal } from './_generated/api';
-import type { Doc, Id } from './_generated/dataModel';
-import { action } from './_generated/server';
+import { getAuthSessionId, getAuthUserId } from "@convex-dev/auth/server";
+import { v } from "convex/values";
+import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
+import { action } from "./_generated/server";
 import {
   authedQuery,
   clinicMutation,
   clinicQuery,
   type AuthedQueryCtx,
   type ClinicMutationCtx,
-  type ClinicQueryCtx
-} from './functions';
-import { AppError, ERROR_CODES } from './lib/errors';
+  type ClinicQueryCtx,
+} from "./functions";
+import { AppError, ERROR_CODES } from "./lib/errors";
 import {
   buildMeta,
   clampLimit,
   clampPage,
   listMetaValidator,
-  type ListMeta
-} from './lib/listing';
-import { PERMISSIONS } from './lib/rbac/constants';
-import { buildBugReportReplayKey } from './lib/s3Keys';
-import { presignPutObject, publicUrlForS3ObjectKey } from './lib/s3';
-import { now } from './model/clinical/common';
-import { getInitialNotionSyncStatus } from './model/bugReports/notion';
+  type ListMeta,
+} from "./lib/listing";
+import { PERMISSIONS } from "./lib/rbac/constants";
+import { buildBugReportReplayKey } from "./lib/s3Keys";
+import { presignPutObject, publicUrlForS3ObjectKey } from "./lib/s3";
+import { now } from "./model/clinical/common";
+import { getInitialNotionSyncStatus } from "./model/bugReports/notion";
+import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
 
 type ReplayUploadInputContentType =
-  | 'application/json'
-  | 'application/gzip'
-  | 'application/x-gzip';
+  | "application/json"
+  | "application/gzip"
+  | "application/x-gzip";
 type ReplayStoredContentType = NonNullable<
-  Doc<'bugReports'>['replayContentType']
+  Doc<"bugReports">["replayContentType"]
 >;
 
 interface BugReportSummaryDto {
-  id: Id<'bugReports'>;
+  id: Id<"bugReports">;
   title: string;
   description: string | null;
   currentUrl: string;
@@ -50,8 +51,8 @@ interface BugReportSummaryDto {
 }
 
 interface BugReportDetailDto extends BugReportSummaryDto {
-  organizationId: Id<'clinics'>;
-  reportedByUserId: Id<'users'> | null;
+  organizationId: Id<"clinics">;
+  reportedByUserId: Id<"users"> | null;
   userAgent: string;
   metadata: unknown | null;
 }
@@ -62,7 +63,7 @@ interface BugReportListResponse {
 }
 
 interface ReplayBookmarkDto {
-  id: Id<'bugReportReplayBookmarks'>;
+  id: Id<"bugReportReplayBookmarks">;
   offsetMs: number;
   title: string;
   description: string | null;
@@ -70,10 +71,10 @@ interface ReplayBookmarkDto {
 }
 
 interface SuperAdminBugReportListItem {
-  id: Id<'bugReports'>;
-  organizationId: Id<'clinics'>;
+  id: Id<"bugReports">;
+  organizationId: Id<"clinics">;
   organizationName: string;
-  reportedByUserId: Id<'users'> | null;
+  reportedByUserId: Id<"users"> | null;
   reportedByName: string;
   reportedByEmail: string;
   title: string;
@@ -110,38 +111,22 @@ const BOOKMARK_TITLE_MAX_LENGTH = 255;
 const BOOKMARK_DESCRIPTION_MAX_LENGTH = 2000;
 const USER_AGENT_MAX_LENGTH = 2000;
 const URL_MAX_LENGTH = 2000;
-const FALLBACK_BUG_REPORT_TITLE = 'Session replay';
-const FALLBACK_BOOKMARK_TITLE = 'Bookmark';
+const FALLBACK_BUG_REPORT_TITLE = "Session replay";
+const FALLBACK_BOOKMARK_TITLE = "Bookmark";
 
 const replayUploadContentTypeValidator = v.union(
-  v.literal('application/json'),
-  v.literal('application/gzip'),
-  v.literal('application/x-gzip')
+  v.literal("application/json"),
+  v.literal("application/gzip"),
+  v.literal("application/x-gzip"),
 );
 
 const replayStoredContentTypeValidator = v.union(
-  v.literal('application/json'),
-  v.literal('application/gzip')
+  v.literal("application/json"),
+  v.literal("application/gzip"),
 );
 
 const bugReportSummaryValidator = v.object({
-  id: v.id('bugReports'),
-  title: v.string(),
-  description: v.union(v.string(), v.null()),
-  currentUrl: v.string(),
-  reportedByName: v.string(),
-  reportedByEmail: v.string(),
-  recordedAt: v.string(),
-  durationMs: v.number(),
-  eventCount: v.number(),
-  replayContentType: v.union(replayStoredContentTypeValidator, v.null()),
-  replaySizeBytes: v.union(v.number(), v.null()),
-  createdAt: v.string(),
-  updatedAt: v.string()
-});
-
-const bugReportDetailValidator = v.object({
-  id: v.id('bugReports'),
+  id: v.id("bugReports"),
   title: v.string(),
   description: v.union(v.string(), v.null()),
   currentUrl: v.string(),
@@ -154,54 +139,70 @@ const bugReportDetailValidator = v.object({
   replaySizeBytes: v.union(v.number(), v.null()),
   createdAt: v.string(),
   updatedAt: v.string(),
-  organizationId: v.id('clinics'),
-  reportedByUserId: v.union(v.id('users'), v.null()),
+});
+
+const bugReportDetailValidator = v.object({
+  id: v.id("bugReports"),
+  title: v.string(),
+  description: v.union(v.string(), v.null()),
+  currentUrl: v.string(),
+  reportedByName: v.string(),
+  reportedByEmail: v.string(),
+  recordedAt: v.string(),
+  durationMs: v.number(),
+  eventCount: v.number(),
+  replayContentType: v.union(replayStoredContentTypeValidator, v.null()),
+  replaySizeBytes: v.union(v.number(), v.null()),
+  createdAt: v.string(),
+  updatedAt: v.string(),
+  organizationId: v.id("clinics"),
+  reportedByUserId: v.union(v.id("users"), v.null()),
   userAgent: v.string(),
-  metadata: v.any()
+  metadata: v.any(),
 });
 
 const bugReportListResponseValidator = v.object({
   data: v.array(bugReportSummaryValidator),
-  meta: listMetaValidator
+  meta: listMetaValidator,
 });
 
 const replayBookmarkValidator = v.object({
-  id: v.id('bugReportReplayBookmarks'),
+  id: v.id("bugReportReplayBookmarks"),
   offsetMs: v.number(),
   title: v.string(),
   description: v.union(v.string(), v.null()),
-  createdAt: v.string()
+  createdAt: v.string(),
 });
 
 const replayUrlResponseValidator = v.object({
-  url: v.union(v.string(), v.null())
+  url: v.union(v.string(), v.null()),
 });
 
 const replayBookmarkListResponseValidator = v.object({
-  bookmarks: v.array(replayBookmarkValidator)
+  bookmarks: v.array(replayBookmarkValidator),
 });
 
 const replayBookmarkCreateResponseValidator = v.object({
-  bookmark: replayBookmarkValidator
+  bookmark: replayBookmarkValidator,
 });
 
 const uploadUrlResponseValidator = v.object({
   uploadUrl: v.string(),
-  storageId: v.string()
+  storageId: v.string(),
 });
 
 const bugReportPaginationValidator = v.object({
   page: v.number(),
   limit: v.number(),
   total: v.number(),
-  totalPages: v.number()
+  totalPages: v.number(),
 });
 
 const superAdminBugReportListItemValidator = v.object({
-  id: v.id('bugReports'),
-  organizationId: v.id('clinics'),
+  id: v.id("bugReports"),
+  organizationId: v.id("clinics"),
   organizationName: v.string(),
-  reportedByUserId: v.union(v.id('users'), v.null()),
+  reportedByUserId: v.union(v.id("users"), v.null()),
   reportedByName: v.string(),
   reportedByEmail: v.string(),
   title: v.string(),
@@ -210,16 +211,16 @@ const superAdminBugReportListItemValidator = v.object({
   durationMs: v.number(),
   eventCount: v.number(),
   replaySizeBytes: v.number(),
-  createdAt: v.string()
+  createdAt: v.string(),
 });
 
 const superAdminBugReportListResponseValidator = v.object({
   data: v.array(superAdminBugReportListItemValidator),
-  pagination: bugReportPaginationValidator
+  pagination: bugReportPaginationValidator,
 });
 
 const superAdminBugReportDetailValidator = v.object({
-  id: v.id('bugReports'),
+  id: v.id("bugReports"),
   title: v.string(),
   description: v.union(v.string(), v.null()),
   currentUrl: v.string(),
@@ -232,12 +233,12 @@ const superAdminBugReportDetailValidator = v.object({
   replaySizeBytes: v.union(v.number(), v.null()),
   createdAt: v.string(),
   updatedAt: v.string(),
-  organizationId: v.id('clinics'),
-  reportedByUserId: v.union(v.id('users'), v.null()),
+  organizationId: v.id("clinics"),
+  reportedByUserId: v.union(v.id("users"), v.null()),
   userAgent: v.string(),
   metadata: v.any(),
   organizationName: v.string(),
-  replayUrl: v.string()
+  replayUrl: v.string(),
 });
 
 function iso(timestamp: number): string {
@@ -247,9 +248,9 @@ function iso(timestamp: number): string {
 function clampString(
   value: string | undefined | null,
   maxLength: number,
-  fallback: string
+  fallback: string,
 ): string {
-  const trimmed = value?.trim() ?? '';
+  const trimmed = value?.trim() ?? "";
   if (trimmed.length === 0) {
     return fallback;
   }
@@ -259,9 +260,9 @@ function clampString(
 
 function optionalString(
   value: string | undefined | null,
-  maxLength: number
+  maxLength: number,
 ): string | undefined {
-  const trimmed = value?.trim() ?? '';
+  const trimmed = value?.trim() ?? "";
   if (trimmed.length === 0) {
     return undefined;
   }
@@ -270,7 +271,7 @@ function optionalString(
 }
 
 function clampPositiveInt(value: number | undefined, minimum: number): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
     return minimum;
   }
 
@@ -278,7 +279,7 @@ function clampPositiveInt(value: number | undefined, minimum: number): number {
 }
 
 function clampNonNegativeInt(value: number | undefined): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
     return 0;
   }
 
@@ -286,8 +287,7 @@ function clampNonNegativeInt(value: number | undefined): number {
 }
 
 function normalizeSearch(value: string | undefined): string | null {
-  const trimmed = value?.trim().toLowerCase() ?? '';
-  return trimmed.length > 0 ? trimmed : null;
+  return normalizeSearchTerm(value);
 }
 
 function parseRecordedAt(input: string): number {
@@ -296,28 +296,31 @@ function parseRecordedAt(input: string): number {
 }
 
 function normalizeReplayContentType(
-  contentType: string | undefined | null
+  contentType: string | undefined | null,
 ): ReplayStoredContentType | null {
-  const normalized = contentType?.split(';')[0]?.trim().toLowerCase() ?? '';
+  const normalized = contentType?.split(";")[0]?.trim().toLowerCase() ?? "";
 
-  if (normalized === 'application/json') {
-    return 'application/json';
+  if (normalized === "application/json") {
+    return "application/json";
   }
-  if (normalized === 'application/gzip' || normalized === 'application/x-gzip') {
-    return 'application/gzip';
+  if (
+    normalized === "application/gzip" ||
+    normalized === "application/x-gzip"
+  ) {
+    return "application/gzip";
   }
 
   return null;
 }
 
-function replayFieldsFromDoc(report: Doc<'bugReports'>): {
+function replayFieldsFromDoc(report: Doc<"bugReports">): {
   replayContentType: ReplayStoredContentType | null;
   replaySizeBytes: number | null;
 } {
   return {
     replayContentType: report.replayContentType ?? null,
     replaySizeBytes:
-      report.replaySizeBytes !== undefined ? report.replaySizeBytes : null
+      report.replaySizeBytes !== undefined ? report.replaySizeBytes : null,
   };
 }
 
@@ -326,32 +329,32 @@ function buildPagination(total: number, page: number, limit: number) {
     page,
     limit,
     total,
-    totalPages: Math.max(1, Math.ceil(total / Math.max(1, limit)))
+    totalPages: Math.max(1, Math.ceil(total / Math.max(1, limit))),
   };
 }
 
 function matchesReportSearch(
-  report: Doc<'bugReports'>,
-  search: string | null
+  report: Doc<"bugReports">,
+  search: string | null,
 ): boolean {
   if (!search) {
     return true;
   }
 
-  return [
-    report.title,
-    report.description ?? '',
-    report.currentUrl,
-    report.reportedByName,
-    report.reportedByEmail
-  ]
-    .join(' ')
-    .toLowerCase()
-    .includes(search);
+  return searchTextIncludes(
+    [
+      report.title,
+      report.description ?? "",
+      report.currentUrl,
+      report.reportedByName,
+      report.reportedByEmail,
+    ].join(" "),
+    search,
+  );
 }
 
-function deriveReporterName(user: Doc<'users'>): string {
-  const fullName = `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
+function deriveReporterName(user: Doc<"users">): string {
+  const fullName = `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim();
   if (fullName.length > 0) {
     return fullName;
   }
@@ -366,10 +369,10 @@ function deriveReporterName(user: Doc<'users'>): string {
     return email;
   }
 
-  return 'Unknown user';
+  return "Unknown user";
 }
 
-function toBugReportSummary(report: Doc<'bugReports'>): BugReportSummaryDto {
+function toBugReportSummary(report: Doc<"bugReports">): BugReportSummaryDto {
   const replay = replayFieldsFromDoc(report);
   return {
     id: report._id,
@@ -384,40 +387,48 @@ function toBugReportSummary(report: Doc<'bugReports'>): BugReportSummaryDto {
     replayContentType: replay.replayContentType,
     replaySizeBytes: replay.replaySizeBytes,
     createdAt: iso(report.createdAt),
-    updatedAt: iso(report.updatedAt)
+    updatedAt: iso(report.updatedAt),
   };
 }
 
-function toBugReportDetail(report: Doc<'bugReports'>): BugReportDetailDto {
+function toBugReportDetail(report: Doc<"bugReports">): BugReportDetailDto {
   return {
     ...toBugReportSummary(report),
     organizationId: report.clinicId,
     reportedByUserId: report.reportedByUserId ?? null,
     userAgent: report.userAgent,
-    metadata: report.metadata ?? null
+    metadata: report.metadata ?? null,
   };
 }
 
-function toReplayBookmark(bookmark: Doc<'bugReportReplayBookmarks'>): ReplayBookmarkDto {
+function toReplayBookmark(
+  bookmark: Doc<"bugReportReplayBookmarks">,
+): ReplayBookmarkDto {
   return {
     id: bookmark._id,
     offsetMs: bookmark.offsetMs,
     title: bookmark.title,
     description: bookmark.description ?? null,
-    createdAt: iso(bookmark.createdAt)
+    createdAt: iso(bookmark.createdAt),
   };
 }
 
-function assertSuperAdmin(ctx: { currentUser: { isSuperAdmin?: boolean } }): void {
+function assertSuperAdmin(ctx: {
+  currentUser: { isSuperAdmin?: boolean };
+}): void {
   if (!ctx.currentUser.isSuperAdmin) {
     throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
   }
 }
 
 async function requireBugReportById(
-  ctx: Pick<ClinicQueryCtx, 'db'> | Pick<ClinicMutationCtx, 'db'> | Pick<AuthedQueryCtx, 'db'> | { db: ClinicQueryCtx['db'] },
-  bugReportId: Id<'bugReports'>
-): Promise<Doc<'bugReports'>> {
+  ctx:
+    | Pick<ClinicQueryCtx, "db">
+    | Pick<ClinicMutationCtx, "db">
+    | Pick<AuthedQueryCtx, "db">
+    | { db: ClinicQueryCtx["db"] },
+  bugReportId: Id<"bugReports">,
+): Promise<Doc<"bugReports">> {
   const report = await ctx.db.get(bugReportId);
   if (!report) {
     throw new AppError(ERROR_CODES.BUG_REPORT_NOT_FOUND);
@@ -427,9 +438,11 @@ async function requireBugReportById(
 }
 
 async function requireClinicBugReport(
-  ctx: Pick<ClinicQueryCtx, 'db' | 'clinicId'> | Pick<ClinicMutationCtx, 'db' | 'clinicId'>,
-  bugReportId: Id<'bugReports'>
-): Promise<Doc<'bugReports'>> {
+  ctx:
+    | Pick<ClinicQueryCtx, "db" | "clinicId">
+    | Pick<ClinicMutationCtx, "db" | "clinicId">,
+  bugReportId: Id<"bugReports">,
+): Promise<Doc<"bugReports">> {
   const report = await requireBugReportById(ctx, bugReportId);
   if (report.clinicId !== ctx.clinicId) {
     throw new AppError(ERROR_CODES.BUG_REPORT_NOT_FOUND);
@@ -458,9 +471,7 @@ function validateClientReplayUploadArgs(args: {
   return { contentType, size };
 }
 
-function replayUrlForStorageKey(
-  key: string | undefined | null
-): string | null {
+function replayUrlForStorageKey(key: string | undefined | null): string | null {
   if (!key) {
     return null;
   }
@@ -469,17 +480,17 @@ function replayUrlForStorageKey(
 }
 
 async function getClinicName(
-  ctx: Pick<AuthedQueryCtx, 'db'>,
-  clinicId: Id<'clinics'>
+  ctx: Pick<AuthedQueryCtx, "db">,
+  clinicId: Id<"clinics">,
 ): Promise<string> {
   const clinic = await ctx.db.get(clinicId);
-  return clinic?.name ?? 'Unknown clinic';
+  return clinic?.name ?? "Unknown clinic";
 }
 
 export const generateUploadUrl = action({
   args: {
-    clinicId: v.optional(v.id('clinics')),
-    contentType: replayUploadContentTypeValidator
+    clinicId: v.optional(v.id("clinics")),
+    contentType: replayUploadContentTypeValidator,
   },
   returns: uploadUrlResponseValidator,
   handler: async (ctx, args) => {
@@ -495,8 +506,8 @@ export const generateUploadUrl = action({
         userId,
         authSessionId: authSessionId ?? null,
         clinicIdArg: args.clinicId,
-        permission: PERMISSIONS.DASHBOARD_READ
-      }
+        permission: PERMISSIONS.DASHBOARD_READ,
+      },
     );
 
     const normalizedType = normalizeReplayContentType(args.contentType);
@@ -507,11 +518,11 @@ export const generateUploadUrl = action({
     const key = buildBugReportReplayKey(clinicId);
     const uploadUrl = await presignPutObject({
       key,
-      contentType: args.contentType
+      contentType: args.contentType,
     });
 
     return { uploadUrl, storageId: key };
-  }
+  },
 });
 
 export const create = clinicMutation({
@@ -526,7 +537,7 @@ export const create = clinicMutation({
     storageId: v.optional(v.string()),
     replayContentType: v.optional(replayUploadContentTypeValidator),
     replaySizeBytes: v.optional(v.number()),
-    metadata: v.optional(v.any())
+    metadata: v.optional(v.any()),
   },
   returns: bugReportDetailValidator,
   handler: async (ctx, args): Promise<BugReportDetailDto> => {
@@ -538,15 +549,23 @@ export const create = clinicMutation({
     const timestamp = now();
 
     if (args.storageId === undefined) {
-      const bugReportId = await ctx.db.insert('bugReports', {
+      const bugReportId = await ctx.db.insert("bugReports", {
         clinicId: ctx.clinicId,
         reportedByUserId: ctx.userId,
         reportedByName: deriveReporterName(ctx.currentUser),
         reportedByEmail: reporterEmail,
-        title: clampString(args.title, TITLE_MAX_LENGTH, FALLBACK_BUG_REPORT_TITLE),
+        title: clampString(
+          args.title,
+          TITLE_MAX_LENGTH,
+          FALLBACK_BUG_REPORT_TITLE,
+        ),
         description: optionalString(args.description, DESCRIPTION_MAX_LENGTH),
-        currentUrl: clampString(args.currentUrl, URL_MAX_LENGTH, 'about:blank'),
-        userAgent: clampString(args.userAgent, USER_AGENT_MAX_LENGTH, 'Unknown agent'),
+        currentUrl: clampString(args.currentUrl, URL_MAX_LENGTH, "about:blank"),
+        userAgent: clampString(
+          args.userAgent,
+          USER_AGENT_MAX_LENGTH,
+          "Unknown agent",
+        ),
         recordedAt: parseRecordedAt(args.recordedAt),
         durationMs: clampNonNegativeInt(args.durationMs),
         eventCount: clampNonNegativeInt(args.eventCount),
@@ -554,7 +573,7 @@ export const create = clinicMutation({
         notionSyncStatus: getInitialNotionSyncStatus(),
         notionSyncAttempts: 0,
         createdAt: timestamp,
-        updatedAt: timestamp
+        updatedAt: timestamp,
       });
 
       const created = await ctx.db.get(bugReportId);
@@ -562,11 +581,11 @@ export const create = clinicMutation({
         throw new AppError(ERROR_CODES.BUG_REPORT_NOT_FOUND);
       }
 
-      if (created.notionSyncStatus === 'pending') {
+      if (created.notionSyncStatus === "pending") {
         await ctx.scheduler.runAfter(
           0,
           internal.internal.bugReports.syncBugReportToNotion,
-          { bugReportId }
+          { bugReportId },
         );
       }
 
@@ -575,18 +594,26 @@ export const create = clinicMutation({
 
     const replay = validateClientReplayUploadArgs({
       replayContentType: args.replayContentType,
-      replaySizeBytes: args.replaySizeBytes
+      replaySizeBytes: args.replaySizeBytes,
     });
 
-    const bugReportId = await ctx.db.insert('bugReports', {
+    const bugReportId = await ctx.db.insert("bugReports", {
       clinicId: ctx.clinicId,
       reportedByUserId: ctx.userId,
       reportedByName: deriveReporterName(ctx.currentUser),
       reportedByEmail: reporterEmail,
-      title: clampString(args.title, TITLE_MAX_LENGTH, FALLBACK_BUG_REPORT_TITLE),
+      title: clampString(
+        args.title,
+        TITLE_MAX_LENGTH,
+        FALLBACK_BUG_REPORT_TITLE,
+      ),
       description: optionalString(args.description, DESCRIPTION_MAX_LENGTH),
-      currentUrl: clampString(args.currentUrl, URL_MAX_LENGTH, 'about:blank'),
-      userAgent: clampString(args.userAgent, USER_AGENT_MAX_LENGTH, 'Unknown agent'),
+      currentUrl: clampString(args.currentUrl, URL_MAX_LENGTH, "about:blank"),
+      userAgent: clampString(
+        args.userAgent,
+        USER_AGENT_MAX_LENGTH,
+        "Unknown agent",
+      ),
       recordedAt: parseRecordedAt(args.recordedAt),
       durationMs: clampNonNegativeInt(args.durationMs),
       eventCount: clampPositiveInt(args.eventCount, 1),
@@ -597,7 +624,7 @@ export const create = clinicMutation({
       notionSyncStatus: getInitialNotionSyncStatus(),
       notionSyncAttempts: 0,
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
     });
 
     const created = await ctx.db.get(bugReportId);
@@ -605,23 +632,23 @@ export const create = clinicMutation({
       throw new AppError(ERROR_CODES.BUG_REPORT_NOT_FOUND);
     }
 
-    if (created.notionSyncStatus === 'pending') {
+    if (created.notionSyncStatus === "pending") {
       await ctx.scheduler.runAfter(
         0,
         internal.internal.bugReports.syncBugReportToNotion,
-        { bugReportId }
+        { bugReportId },
       );
     }
 
     return toBugReportDetail(created);
-  }
+  },
 });
 
 export const list = clinicQuery({
   args: {
     page: v.optional(v.number()),
     limit: v.optional(v.number()),
-    search: v.optional(v.string())
+    search: v.optional(v.string()),
   },
   returns: bugReportListResponseValidator,
   handler: async (ctx, args): Promise<BugReportListResponse> => {
@@ -629,11 +656,11 @@ export const list = clinicQuery({
     const limit = clampLimit(args.limit, DEFAULT_LIMIT, MAX_LIMIT);
     const search = normalizeSearch(args.search);
     const rows = await ctx.db
-      .query('bugReports')
-      .withIndex('by_clinic_and_created_at', (q) =>
-        q.eq('clinicId', ctx.clinicId)
+      .query("bugReports")
+      .withIndex("by_clinic_and_created_at", (q) =>
+        q.eq("clinicId", ctx.clinicId),
       )
-      .order('desc')
+      .order("desc")
       .collect();
 
     const filtered = rows.filter((row) => matchesReportSearch(row, search));
@@ -641,25 +668,25 @@ export const list = clinicQuery({
 
     return {
       data: filtered.slice(offset, offset + limit).map(toBugReportSummary),
-      meta: buildMeta(filtered.length, page, limit)
+      meta: buildMeta(filtered.length, page, limit),
     };
-  }
+  },
 });
 
 export const get = clinicQuery({
   args: {
-    bugReportId: v.id('bugReports')
+    bugReportId: v.id("bugReports"),
   },
   returns: bugReportDetailValidator,
   handler: async (ctx, args): Promise<BugReportDetailDto> => {
     const report = await requireClinicBugReport(ctx, args.bugReportId);
     return toBugReportDetail(report);
-  }
+  },
 });
 
 export const getReplayUrl = clinicQuery({
   args: {
-    bugReportId: v.id('bugReports')
+    bugReportId: v.id("bugReports"),
   },
   returns: replayUrlResponseValidator,
   handler: async (ctx, args): Promise<{ url: string | null }> => {
@@ -669,22 +696,22 @@ export const getReplayUrl = clinicQuery({
     }
 
     return {
-      url: replayUrlForStorageKey(report.replayStorageId)
+      url: replayUrlForStorageKey(report.replayStorageId),
     };
-  }
+  },
 });
 
 export const listReplayBookmarks = clinicQuery({
   args: {
-    bugReportId: v.id('bugReports')
+    bugReportId: v.id("bugReports"),
   },
   returns: replayBookmarkListResponseValidator,
   handler: async (ctx, args) => {
     await requireClinicBugReport(ctx, args.bugReportId);
     const rows = await ctx.db
-      .query('bugReportReplayBookmarks')
-      .withIndex('by_bug_report_and_created_at', (q) =>
-        q.eq('bugReportId', args.bugReportId)
+      .query("bugReportReplayBookmarks")
+      .withIndex("by_bug_report_and_created_at", (q) =>
+        q.eq("bugReportId", args.bugReportId),
       )
       .collect();
 
@@ -693,15 +720,15 @@ export const listReplayBookmarks = clinicQuery({
       .map(toReplayBookmark);
 
     return { bookmarks };
-  }
+  },
 });
 
 export const createReplayBookmark = clinicMutation({
   args: {
-    bugReportId: v.id('bugReports'),
+    bugReportId: v.id("bugReports"),
     offsetMs: v.number(),
     title: v.string(),
-    description: v.optional(v.union(v.string(), v.null()))
+    description: v.optional(v.union(v.string(), v.null())),
   },
   returns: replayBookmarkCreateResponseValidator,
   handler: async (ctx, args) => {
@@ -712,9 +739,9 @@ export const createReplayBookmark = clinicMutation({
     }
 
     const existing = await ctx.db
-      .query('bugReportReplayBookmarks')
-      .withIndex('by_clinic_and_bug_report', (q) =>
-        q.eq('clinicId', ctx.clinicId).eq('bugReportId', report._id)
+      .query("bugReportReplayBookmarks")
+      .withIndex("by_clinic_and_bug_report", (q) =>
+        q.eq("clinicId", ctx.clinicId).eq("bugReportId", report._id),
       )
       .collect();
 
@@ -722,14 +749,21 @@ export const createReplayBookmark = clinicMutation({
       throw new AppError(ERROR_CODES.BUG_REPORT_BOOKMARK_LIMIT_REACHED);
     }
 
-    const bookmarkId = await ctx.db.insert('bugReportReplayBookmarks', {
+    const bookmarkId = await ctx.db.insert("bugReportReplayBookmarks", {
       clinicId: ctx.clinicId,
       bugReportId: report._id,
       createdByUserId: ctx.userId,
       offsetMs,
-      title: clampString(args.title, BOOKMARK_TITLE_MAX_LENGTH, FALLBACK_BOOKMARK_TITLE),
-      description: optionalString(args.description, BOOKMARK_DESCRIPTION_MAX_LENGTH),
-      createdAt: now()
+      title: clampString(
+        args.title,
+        BOOKMARK_TITLE_MAX_LENGTH,
+        FALLBACK_BOOKMARK_TITLE,
+      ),
+      description: optionalString(
+        args.description,
+        BOOKMARK_DESCRIPTION_MAX_LENGTH,
+      ),
+      createdAt: now(),
     });
 
     const bookmark = await ctx.db.get(bookmarkId);
@@ -738,7 +772,7 @@ export const createReplayBookmark = clinicMutation({
     }
 
     return { bookmark: toReplayBookmark(bookmark) };
-  }
+  },
 });
 
 export const adminList = authedQuery({
@@ -746,8 +780,8 @@ export const adminList = authedQuery({
     page: v.optional(v.number()),
     limit: v.optional(v.number()),
     search: v.optional(v.string()),
-    organizationId: v.optional(v.id('clinics')),
-    reportedByUserId: v.optional(v.id('users'))
+    organizationId: v.optional(v.id("clinics")),
+    reportedByUserId: v.optional(v.id("users")),
   },
   returns: superAdminBugReportListResponseValidator,
   handler: async (ctx, args): Promise<SuperAdminBugReportListResponse> => {
@@ -758,23 +792,30 @@ export const adminList = authedQuery({
     const search = normalizeSearch(args.search);
     const rows = args.organizationId
       ? await ctx.db
-          .query('bugReports')
-          .withIndex('by_clinic_and_created_at', (q) =>
-            q.eq('clinicId', args.organizationId!)
+          .query("bugReports")
+          .withIndex("by_clinic_and_created_at", (q) =>
+            q.eq("clinicId", args.organizationId!),
           )
-          .order('desc')
+          .order("desc")
           .collect()
-      : await ctx.db.query('bugReports').withIndex('by_created_at').order('desc').collect();
+      : await ctx.db
+          .query("bugReports")
+          .withIndex("by_created_at")
+          .order("desc")
+          .collect();
 
     const matching = rows.filter((row) => {
-      if (args.reportedByUserId && row.reportedByUserId !== args.reportedByUserId) {
+      if (
+        args.reportedByUserId &&
+        row.reportedByUserId !== args.reportedByUserId
+      ) {
         return false;
       }
 
       return matchesReportSearch(row, search);
     });
 
-    const clinicNameCache = new Map<Id<'clinics'>, string>();
+    const clinicNameCache = new Map<Id<"clinics">, string>();
     const hydrated = await Promise.all(
       matching.map(async (row) => {
         const cached = clinicNameCache.get(row.clinicId);
@@ -795,23 +836,23 @@ export const adminList = authedQuery({
           durationMs: row.durationMs,
           eventCount: row.eventCount,
           replaySizeBytes: row.replaySizeBytes ?? 0,
-          createdAt: iso(row.createdAt)
+          createdAt: iso(row.createdAt),
         };
-      })
+      }),
     );
 
     const offset = (page - 1) * limit;
 
     return {
       data: hydrated.slice(offset, offset + limit),
-      pagination: buildPagination(hydrated.length, page, limit)
+      pagination: buildPagination(hydrated.length, page, limit),
     };
-  }
+  },
 });
 
 export const adminGet = authedQuery({
   args: {
-    bugReportId: v.id('bugReports')
+    bugReportId: v.id("bugReports"),
   },
   returns: superAdminBugReportDetailValidator,
   handler: async (ctx, args): Promise<SuperAdminBugReportDetail> => {
@@ -820,12 +861,12 @@ export const adminGet = authedQuery({
     const report = await requireBugReportById(ctx, args.bugReportId);
     const replayUrl =
       report.replayStorageId !== undefined
-        ? (replayUrlForStorageKey(report.replayStorageId) ?? '')
-        : '';
+        ? (replayUrlForStorageKey(report.replayStorageId) ?? "")
+        : "";
     return {
       ...toBugReportDetail(report),
       organizationName: await getClinicName(ctx, report.clinicId),
-      replayUrl
+      replayUrl,
     };
-  }
+  },
 });

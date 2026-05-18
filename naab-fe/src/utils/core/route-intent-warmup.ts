@@ -1,9 +1,9 @@
 import type { AnyRouter } from '@tanstack/react-router';
+import { normalizePathname } from '@/utils/core/pathname';
 import {
   getCurrentStaticRouteDataWarmupPath,
   requestRouteDataWarmup
 } from '@/utils/core/route-data-warmup';
-import { normalizePathname } from '@/utils/core/pathname';
 
 type RoutePreloadOptions = Parameters<AnyRouter['preloadRoute']>[0];
 type SearchRecord = Record<string, unknown>;

@@ -19,7 +19,7 @@ interface CalendarZoomSectionProps {
 }
 
 const CALENDAR_ZOOM_NUMBER_FORMAT: Format = {
-  minimumFractionDigits: 0,
+  minimumFractionDigits: 2,
   maximumFractionDigits: 2,
   useGrouping: false
 };

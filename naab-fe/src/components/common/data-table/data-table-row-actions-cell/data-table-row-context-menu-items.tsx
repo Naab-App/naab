@@ -16,7 +16,7 @@ export function DataTableRowContextMenuItems<TData>(
   props: DataTableRowContextMenuItemsProps<TData>
 ) {
   const dropdownActions = props.actions.filter(
-    (action) => !action.hideInDropdown
+    (action) => !action.hideInDropdown && !action.disabled
   );
 
   return (
@@ -29,8 +29,6 @@ export function DataTableRowContextMenuItems<TData>(
           <ContextMenuItem
             icon={renderActionIcon(action.icon)}
             destructive={action.destructive}
-            disabled={action.disabled}
-            title={action.disabled ? action.disabledReason : undefined}
             onFocus={() => action.onIntent?.(props.row)}
             onMouseEnter={() => action.onIntent?.(props.row)}
             onSelect={() => {

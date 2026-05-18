@@ -17,7 +17,7 @@ import { useSingleBranchMode } from '@/hooks/common/default-branch';
 import { useDentistEarningsColumns } from '@/hooks/common/table-columns/dentist-earnings-columns';
 import { useRecentTransactionsColumns } from '@/hooks/common/table-columns/recent-transactions-columns';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
-import { formatDate } from '@/utils/common/date-format';
+import { formatDateTime } from '@/utils/common/date-format';
 
 function getExpenseCategoryLabelKey(expense: Expense): string {
   if (expense.category === 'stock_purchase') {
@@ -102,6 +102,17 @@ export function useClinicTableUi() {
         )
       },
       {
+        accessorKey: 'createdAt',
+        header: t('clinic.tables.expenses.columns.date'),
+        size: 180,
+        meta: { align: 'start' },
+        cell: (info) => (
+          <span className="text-sm text-text-secondary">
+            {formatDateTime(i18n.language, info.getValue<string>())}
+          </span>
+        )
+      },
+      {
         accessorKey: 'notes',
         header: t('clinic.tables.expenses.columns.notes'),
         size: 200,
@@ -109,17 +120,6 @@ export function useClinicTableUi() {
           <TruncateText className="text-text-secondary">
             {info.getValue<string>() || '-'}
           </TruncateText>
-        )
-      },
-      {
-        accessorKey: 'createdAt',
-        header: t('clinic.tables.expenses.columns.date'),
-        size: 150,
-        meta: { align: 'start' },
-        cell: (info) => (
-          <span className="text-sm text-text-secondary">
-            {formatDate(i18n.language, info.getValue<string>())}
-          </span>
         )
       }
     ],

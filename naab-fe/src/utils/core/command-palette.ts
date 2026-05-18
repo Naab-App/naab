@@ -3,6 +3,7 @@ import type {
   FilterGroupsParams,
   GetDeepSearchItemsParams
 } from '@/@types/core/utils/command-palette';
+import { normalizeSearchText } from '@naab/shared/search-text';
 import type {
   CommandPaletteGroup,
   CommandPaletteItem
@@ -11,7 +12,7 @@ import type {
 export type { CommandPaletteTranslate } from '@/@types/core/utils/command-palette';
 
 export function normalizeQuery(value: string): string {
-  return value.trim().toLowerCase();
+  return normalizeSearchText(value);
 }
 
 export function stripQuery(value: string): string {

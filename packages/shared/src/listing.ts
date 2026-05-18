@@ -1,4 +1,8 @@
-export type SortOrder = 'asc' | 'desc';
+import { normalizeSearchText } from "./search-text";
+
+export { normalizeSearchText, searchTextIncludes } from "./search-text";
+
+export type SortOrder = "asc" | "desc";
 
 export interface ListMeta {
   total: number;
@@ -10,15 +14,15 @@ export interface ListMeta {
 }
 
 export interface BackendFilterRule {
-  kind: 'rule';
+  kind: "rule";
   field: string;
   operator: string;
   value?: unknown;
 }
 
 export interface BackendFilterGroup {
-  kind: 'group';
-  op: 'and' | 'or';
+  kind: "group";
+  op: "and" | "or";
   children: BackendFilterNode[];
 }
 
@@ -29,7 +33,7 @@ export function isDefined<T>(value: T): value is NonNullable<T> {
 }
 
 export function clampPage(page: number | undefined): number {
-  if (typeof page !== 'number' || !Number.isFinite(page)) {
+  if (typeof page !== "number" || !Number.isFinite(page)) {
     return 1;
   }
 
@@ -39,9 +43,9 @@ export function clampPage(page: number | undefined): number {
 export function clampLimit(
   limit: number | undefined,
   defaultLimit: number,
-  maxLimit = 100
+  maxLimit = 100,
 ): number {
-  if (typeof limit !== 'number' || !Number.isFinite(limit)) {
+  if (typeof limit !== "number" || !Number.isFinite(limit)) {
     return defaultLimit;
   }
 
@@ -51,7 +55,7 @@ export function clampLimit(
 export function buildMeta(
   total: number,
   page: number,
-  limit: number
+  limit: number,
 ): ListMeta {
   const totalPages = Math.max(Math.ceil(total / limit), 1);
 
@@ -61,28 +65,28 @@ export function buildMeta(
     limit,
     totalPages,
     hasNextPage: page < totalPages,
-    hasPrevPage: page > 1
+    hasPrevPage: page > 1,
   };
 }
 
 export function compareStrings(
   left: string,
   right: string,
-  sortOrder: SortOrder
+  sortOrder: SortOrder,
 ): number {
   const comparison = left.localeCompare(right, undefined, {
-    sensitivity: 'base'
+    sensitivity: "base",
   });
 
-  return sortOrder === 'asc' ? comparison : -comparison;
+  return sortOrder === "asc" ? comparison : -comparison;
 }
 
 export function parseNumber(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) {
+  if (typeof value === "number" && Number.isFinite(value)) {
     return value;
   }
 
-  if (typeof value === 'string' && value.trim().length > 0) {
+  if (typeof value === "string" && value.trim().length > 0) {
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
   }
@@ -91,24 +95,24 @@ export function parseNumber(value: unknown): number | null {
 }
 
 export function normalizeString(value: unknown): string | null {
-  if (typeof value !== 'string') {
+  if (typeof value !== "string") {
     return null;
   }
 
-  const normalized = value.trim().toLowerCase();
-  return normalized.length > 0 ? normalized : '';
+  const normalized = normalizeSearchText(value);
+  return normalized.length > 0 ? normalized : "";
 }
 
 function parseBoolean(value: unknown): boolean | null {
-  if (typeof value === 'boolean') {
+  if (typeof value === "boolean") {
     return value;
   }
 
-  if (typeof value === 'string') {
-    if (value === 'true') {
+  if (typeof value === "string") {
+    if (value === "true") {
       return true;
     }
-    if (value === 'false') {
+    if (value === "false") {
       return false;
     }
   }
@@ -117,11 +121,11 @@ function parseBoolean(value: unknown): boolean | null {
 }
 
 function parseDateMs(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) {
+  if (typeof value === "number" && Number.isFinite(value)) {
     return value;
   }
 
-  if (typeof value !== 'string' || value.trim().length === 0) {
+  if (typeof value !== "string" || value.trim().length === 0) {
     return null;
   }
 
@@ -130,7 +134,7 @@ function parseDateMs(value: unknown): number | null {
 }
 
 function normalizeDateToken(value: unknown): string | null {
-  if (typeof value !== 'string' || value.trim().length === 0) {
+  if (typeof value !== "string" || value.trim().length === 0) {
     return null;
   }
 
@@ -149,37 +153,37 @@ function normalizeDateToken(value: unknown): string | null {
 export function matchesStringRule(
   value: string | null | undefined,
   operator: string,
-  rawExpected: unknown
+  rawExpected: unknown,
 ): boolean {
-  const actual = value?.trim().toLowerCase() ?? '';
+  const actual = normalizeSearchText(value);
   const expected = normalizeString(rawExpected);
 
   switch (operator) {
-    case 'contains':
+    case "contains":
       return expected === null ? true : actual.includes(expected);
-    case 'notContains':
+    case "notContains":
       return expected === null ? true : !actual.includes(expected);
-    case 'startsWith':
+    case "startsWith":
       return expected === null ? true : actual.startsWith(expected);
-    case 'endsWith':
+    case "endsWith":
       return expected === null ? true : actual.endsWith(expected);
-    case 'eq':
+    case "eq":
       return expected === null ? false : actual === expected;
-    case 'neq':
-    case 'ne':
+    case "neq":
+    case "ne":
       return expected === null ? true : actual !== expected;
-    case 'isEmpty':
+    case "isEmpty":
       return actual.length === 0;
-    case 'isNotEmpty':
+    case "isNotEmpty":
       return actual.length > 0;
-    case 'in':
+    case "in":
       return Array.isArray(rawExpected)
         ? rawExpected
             .map((entry) => normalizeString(entry))
             .filter((entry): entry is string => entry !== null)
             .includes(actual)
         : true;
-    case 'notIn':
+    case "notIn":
       return Array.isArray(rawExpected)
         ? !rawExpected
             .map((entry) => normalizeString(entry))
@@ -194,21 +198,21 @@ export function matchesStringRule(
 export function matchesNumberRule(
   value: number | null | undefined,
   operator: string,
-  rawExpected: unknown
+  rawExpected: unknown,
 ): boolean {
-  if (operator === 'isEmpty') {
+  if (operator === "isEmpty") {
     return value === null || value === undefined;
   }
-  if (operator === 'isNotEmpty') {
+  if (operator === "isNotEmpty") {
     return value !== null && value !== undefined;
   }
   if (value === null || value === undefined) {
     return true;
   }
-  if (operator === 'in' && Array.isArray(rawExpected)) {
+  if (operator === "in" && Array.isArray(rawExpected)) {
     return rawExpected.some((entry) => parseNumber(entry) === value);
   }
-  if (operator === 'notIn' && Array.isArray(rawExpected)) {
+  if (operator === "notIn" && Array.isArray(rawExpected)) {
     return !rawExpected.some((entry) => parseNumber(entry) === value);
   }
 
@@ -218,18 +222,18 @@ export function matchesNumberRule(
   }
 
   switch (operator) {
-    case 'eq':
+    case "eq":
       return value === expected;
-    case 'neq':
-    case 'ne':
+    case "neq":
+    case "ne":
       return value !== expected;
-    case 'gt':
+    case "gt":
       return value > expected;
-    case 'gte':
+    case "gte":
       return value >= expected;
-    case 'lt':
+    case "lt":
       return value < expected;
-    case 'lte':
+    case "lte":
       return value <= expected;
     default:
       return true;
@@ -239,12 +243,12 @@ export function matchesNumberRule(
 export function matchesBooleanRule(
   value: boolean | null | undefined,
   operator: string,
-  rawExpected: unknown
+  rawExpected: unknown,
 ): boolean {
-  if (operator === 'isEmpty') {
+  if (operator === "isEmpty") {
     return value === null || value === undefined;
   }
-  if (operator === 'isNotEmpty') {
+  if (operator === "isNotEmpty") {
     return value !== null && value !== undefined;
   }
   if (value === null || value === undefined) {
@@ -257,16 +261,16 @@ export function matchesBooleanRule(
   }
 
   switch (operator) {
-    case 'eq':
+    case "eq":
       return value === expected;
-    case 'neq':
-    case 'ne':
+    case "neq":
+    case "ne":
       return value !== expected;
-    case 'in':
+    case "in":
       return Array.isArray(rawExpected)
         ? rawExpected.some((entry) => parseBoolean(entry) === value)
         : true;
-    case 'notIn':
+    case "notIn":
       return Array.isArray(rawExpected)
         ? !rawExpected.some((entry) => parseBoolean(entry) === value)
         : true;
@@ -278,12 +282,12 @@ export function matchesBooleanRule(
 export function matchesDateRule(
   value: string | null | undefined,
   operator: string,
-  rawExpected: unknown
+  rawExpected: unknown,
 ): boolean {
-  if (operator === 'isEmpty') {
+  if (operator === "isEmpty") {
     return value === null || value === undefined || value.length === 0;
   }
-  if (operator === 'isNotEmpty') {
+  if (operator === "isNotEmpty") {
     return value !== null && value !== undefined && value.length > 0;
   }
   if (!value) {
@@ -295,7 +299,7 @@ export function matchesDateRule(
     return true;
   }
 
-  if (operator === 'eq' || operator === 'neq' || operator === 'ne') {
+  if (operator === "eq" || operator === "neq" || operator === "ne") {
     const actualToken = normalizeDateToken(value);
 
     if (Array.isArray(rawExpected)) {
@@ -305,7 +309,7 @@ export function matchesDateRule(
       const matches =
         actualToken !== null && expectedTokens.includes(actualToken);
 
-      return operator === 'eq' ? matches : !matches;
+      return operator === "eq" ? matches : !matches;
     }
 
     const expectedToken = normalizeDateToken(rawExpected);
@@ -313,7 +317,7 @@ export function matchesDateRule(
       return true;
     }
 
-    return operator === 'eq'
+    return operator === "eq"
       ? actualToken === expectedToken
       : actualToken !== expectedToken;
   }
@@ -324,13 +328,13 @@ export function matchesDateRule(
   }
 
   switch (operator) {
-    case 'gt':
+    case "gt":
       return actualMs > expectedMs;
-    case 'gte':
+    case "gte":
       return actualMs >= expectedMs;
-    case 'lt':
+    case "lt":
       return actualMs < expectedMs;
-    case 'lte':
+    case "lte":
       return actualMs <= expectedMs;
     default:
       return true;
@@ -338,23 +342,23 @@ export function matchesDateRule(
 }
 
 export function isBackendFilterNode(
-  value: unknown
+  value: unknown,
 ): value is BackendFilterNode {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
     return false;
   }
 
   const candidate = value as Record<string, unknown>;
-  if (candidate.kind === 'rule') {
+  if (candidate.kind === "rule") {
     return (
-      typeof candidate.field === 'string' &&
-      typeof candidate.operator === 'string'
+      typeof candidate.field === "string" &&
+      typeof candidate.operator === "string"
     );
   }
 
-  if (candidate.kind === 'group') {
+  if (candidate.kind === "group") {
     return (
-      (candidate.op === 'and' || candidate.op === 'or') &&
+      (candidate.op === "and" || candidate.op === "or") &&
       Array.isArray(candidate.children) &&
       candidate.children.every((child) => isBackendFilterNode(child))
     );
@@ -364,7 +368,7 @@ export function isBackendFilterNode(
 }
 
 export function parseFilterNode(
-  filter: string | undefined
+  filter: string | undefined,
 ): BackendFilterNode | null {
   if (!filter) {
     return null;
@@ -381,13 +385,13 @@ export function parseFilterNode(
 export function matchesFilterNode<TItem>(
   item: TItem,
   node: BackendFilterNode | null,
-  matchesRule: (item: TItem, rule: BackendFilterRule) => boolean
+  matchesRule: (item: TItem, rule: BackendFilterRule) => boolean,
 ): boolean {
   if (node === null) {
     return true;
   }
 
-  if (node.kind === 'rule') {
+  if (node.kind === "rule") {
     return matchesRule(item, node);
   }
 
@@ -395,11 +399,11 @@ export function matchesFilterNode<TItem>(
     return true;
   }
 
-  return node.op === 'and'
+  return node.op === "and"
     ? node.children.every((child) =>
-        matchesFilterNode(item, child, matchesRule)
+        matchesFilterNode(item, child, matchesRule),
       )
     : node.children.some((child) =>
-        matchesFilterNode(item, child, matchesRule)
+        matchesFilterNode(item, child, matchesRule),
       );
 }

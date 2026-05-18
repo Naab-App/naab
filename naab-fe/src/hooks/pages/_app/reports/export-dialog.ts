@@ -9,6 +9,7 @@ import type {
   ExportEntityType,
   ExportFileFormat
 } from '@/lib/convex/data/reports';
+import { syncExportJobToCache } from '@/lib/convex/data/reports';
 import { hooks as reportsHooks } from '@/lib/convex/data/reports';
 import {
   CoinsIcon,
@@ -17,6 +18,7 @@ import {
   ReceiptIcon,
   WalletIcon
 } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { CardSelectOption } from '@/components/common/card-select';
@@ -57,6 +59,7 @@ const DURATION_OPTIONS: ExportDuration[] = [
 
 export function useExportDialog(params?: UseExportDialogParams) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const permissions = usePermissions();
   const canCreateReports =
     permissions.isPermissionsReady &&
@@ -214,6 +217,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
     try {
       const exportJob = await createExportJob.mutateAsync(payload);
       const finalJob = await waitForExportJobCompletion(exportJob.id);
+      syncExportJobToCache(queryClient, finalJob);
 
       if (finalJob.status === 'completed') {
         toast.defaultLayer.success(

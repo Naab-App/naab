@@ -35,9 +35,9 @@ const DEFAULT_TAB_FILTER: AdminUsersTabFilter = 'all';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<AdminUserSortBy> = {
   name: 'name',
-  joinedAt: 'joinedAt',
-  lastSeenAt: 'lastSeenAt',
-  archivedAt: 'isArchived'
+  joinedAt: { field: 'joinedAt', type: 'date' },
+  lastSeenAt: { field: 'lastSeenAt', type: 'date' },
+  archivedAt: { field: 'isArchived', type: 'boolean' }
 };
 
 function adminUsersTabToParams(
@@ -275,6 +275,7 @@ export function useAdminUsersPage() {
     onSearchChange: tablePage.onSearchChange,
     isSourceEmpty: tablePage.isSourceEmpty,
     tableSort: tablePage.tableSort,
+    serverPagination: tablePage.serverPagination,
     managePlanDialog: {
       user: managePlanUser,
       isOpen: !!managePlanUser,

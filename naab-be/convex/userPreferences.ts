@@ -98,10 +98,23 @@ async function getStoredUserPreferences(
   ctx: UserPreferenceCtx,
   userId: Id<"users">,
 ): Promise<UserPreferenceDoc | null> {
-  return await ctx.db
+  const preferences = await ctx.db
     .query("userPreferences")
     .withIndex("by_user", (q) => q.eq("userId", userId))
-    .unique();
+    .collect();
+
+  return (
+    [...preferences].sort((left, right) => {
+      const leftUpdatedAt = left.updatedAt ?? left._creationTime;
+      const rightUpdatedAt = right.updatedAt ?? right._creationTime;
+
+      if (leftUpdatedAt !== rightUpdatedAt) {
+        return rightUpdatedAt - leftUpdatedAt;
+      }
+
+      return right._creationTime - left._creationTime;
+    })[0] ?? null
+  );
 }
 
 export const getMy = authedQuery({

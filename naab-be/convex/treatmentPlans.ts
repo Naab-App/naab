@@ -1,49 +1,53 @@
-import { v } from 'convex/values';
-import type { Doc, Id } from './_generated/dataModel';
+import { v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
 import {
   clinicMutation,
   clinicQuery,
   type ClinicMutationCtx,
-  type ClinicQueryCtx
-} from './functions';
-import { AppError, ERROR_CODES } from './lib/errors';
+  type ClinicQueryCtx,
+} from "./functions";
+import { AppError, ERROR_CODES } from "./lib/errors";
 import {
   type DentitionMode,
   getDentitionForPatient,
-  visitDentitionValidator
-} from './lib/clinical';
-import { buildMeta, clampLimit, clampPage } from './lib/listing';
-import { PERMISSIONS } from './lib/rbac/constants';
-import { sortOrderValidator } from './lib/validators';
-import { resolveOwnedDentistTarget, requireDentistScopedAccess } from './model/authz/owned';
-import { syncPatientAccess } from './model/authz/patientAccess';
+  visitDentitionValidator,
+} from "./lib/clinical";
+import { buildMeta, clampLimit, clampPage } from "./lib/listing";
+import { PERMISSIONS } from "./lib/rbac/constants";
+import { sortOrderValidator } from "./lib/validators";
+import {
+  resolveOwnedDentistTarget,
+  requireDentistScopedAccess,
+} from "./model/authz/owned";
+import { syncPatientAccess } from "./model/authz/patientAccess";
 import {
   requireDentistForClinic,
   resolveDentistUser,
-  treatmentPlanScopeFor
-} from './model/authz/dentist';
-import { requireAccessiblePatient } from './model/authz/patients';
-import { requireBranchByExternalId } from './model/branches';
+  treatmentPlanScopeFor,
+} from "./model/authz/dentist";
+import { requireAccessiblePatient } from "./model/authz/patients";
+import { requireBranchByExternalId } from "./model/branches";
 import {
   getTreatmentPlanSortCreatedAt,
   listLiveVisitsForPlan,
   now,
-  patientName as formatPatientName
-} from './model/clinical/common';
-import { cascadeDeleteTreatmentPlan } from './model/cascade/treatmentPlans';
-import { requireTreatmentPlan, requireVisit } from './model/clinical/records';
+  patientName as formatPatientName,
+} from "./model/clinical/common";
+import { cascadeDeleteTreatmentPlan } from "./model/cascade/treatmentPlans";
+import { requireTreatmentPlan, requireVisit } from "./model/clinical/records";
 import {
   ensureInvoice,
   getInvoiceByTreatmentPlan,
-  transferVisitInvoiceToTreatmentPlan
-} from './model/billing/invoices';
-import { refreshInvoiceSearchText } from './model/billing/invoiceSearch';
-import { recomputeInvoice, recomputePatient } from './model/billing/recompute';
-import { notifyVisitAssigned } from './model/notifications';
-import { buildTreatmentPlanReadModel } from './model/readModels';
+  transferVisitInvoiceToTreatmentPlan,
+} from "./model/billing/invoices";
+import { refreshInvoiceSearchText } from "./model/billing/invoiceSearch";
+import { recomputeInvoice, recomputePatient } from "./model/billing/recompute";
+import { notifyVisitAssigned } from "./model/notifications";
+import { buildTreatmentPlanReadModel } from "./model/readModels";
+import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
 
 function normalizeString(value: string | null | undefined) {
-  if (typeof value !== 'string') {
+  if (typeof value !== "string") {
     return undefined;
   }
 
@@ -53,22 +57,22 @@ function normalizeString(value: string | null | undefined) {
 
 function resolveCreateVisitStatus(
   scheduledAt: number | undefined,
-  explicitStatus: 'draft' | 'scheduled' | undefined
-): 'scheduled' {
-  if (explicitStatus === 'draft' || scheduledAt === undefined) {
-    return 'scheduled';
+  explicitStatus: "draft" | "scheduled" | undefined,
+): "scheduled" {
+  if (explicitStatus === "draft" || scheduledAt === undefined) {
+    return "scheduled";
   }
 
-  return 'scheduled';
+  return "scheduled";
 }
 
 async function fireVisitAssignmentNotification(
   ctx: ClinicMutationCtx,
   params: {
-    visit: Doc<'visits'>;
-    dentistId: Id<'dentists'>;
-    patient: Doc<'patients'>;
-  }
+    visit: Doc<"visits">;
+    dentistId: Id<"dentists">;
+    patient: Doc<"patients">;
+  },
 ): Promise<void> {
   const resolved = await resolveDentistUser(ctx, params.dentistId);
   if (!resolved) {
@@ -85,42 +89,42 @@ async function fireVisitAssignmentNotification(
     visitId: params.visit._id,
     patientId: params.patient._id,
     patientName: formatPatientName(params.patient),
-    scheduledAt: params.visit.scheduledAt ?? null
+    scheduledAt: params.visit.scheduledAt ?? null,
   });
 }
 
 async function createTreatmentPlanVisit(
   ctx: ClinicMutationCtx,
   args: {
-    patientId: Id<'patients'>;
-    treatmentPlanId: Id<'treatmentPlans'>;
-    dentistId: Id<'dentists'>;
+    patientId: Id<"patients">;
+    treatmentPlanId: Id<"treatmentPlans">;
+    dentistId: Id<"dentists">;
     branchId: string;
     title?: string | null;
     notes?: string | null;
     scheduledAt?: number | null;
     endTime?: number | null;
-    status?: 'draft' | 'scheduled';
+    status?: "draft" | "scheduled";
     dentition?: DentitionMode;
-  }
+  },
 ) {
   const dentistId = resolveOwnedDentistTarget(
     ctx,
     args.dentistId,
     PERMISSIONS.MY_VISITS_CREATE,
-    PERMISSIONS.OTHER_VISITS_CREATE
+    PERMISSIONS.OTHER_VISITS_CREATE,
   );
   const [patient, branch, plan] = await Promise.all([
     requireAccessiblePatient(ctx, args.patientId),
     requireBranchByExternalId(ctx, ctx.clinicId, args.branchId),
-    requireTreatmentPlan(ctx, ctx.clinicId, args.treatmentPlanId)
+    requireTreatmentPlan(ctx, ctx.clinicId, args.treatmentPlanId),
   ]);
 
   if (plan.dentistId !== dentistId || plan.patientId !== args.patientId) {
     throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
   }
 
-  const visitId = await ctx.db.insert('visits', {
+  const visitId = await ctx.db.insert("visits", {
     clinicId: ctx.clinicId,
     patientId: args.patientId,
     dentistId,
@@ -131,27 +135,27 @@ async function createTreatmentPlanVisit(
     dentition: args.dentition ?? getDentitionForPatient(patient),
     status: resolveCreateVisitStatus(
       args.scheduledAt ?? undefined,
-      args.status
+      args.status,
     ),
     scheduledAt: args.scheduledAt ?? undefined,
     endTime: args.endTime ?? undefined,
     totalPrice: 0,
     createdAt: now(),
-    updatedAt: now()
+    updatedAt: now(),
   });
 
   const insertedVisit = await ctx.db.get(visitId);
   if (insertedVisit) {
     await syncPatientAccess(ctx, ctx.clinicId, insertedVisit.patientId, [
-      dentistId
+      dentistId,
     ]);
     await ensureInvoice(ctx, ctx.clinicId, {
-      treatmentPlanId: args.treatmentPlanId
+      treatmentPlanId: args.treatmentPlanId,
     });
     await fireVisitAssignmentNotification(ctx, {
       visit: insertedVisit,
       dentistId,
-      patient
+      patient,
     });
   }
 
@@ -164,10 +168,10 @@ function canListEditableOtherTreatmentPlans(ctx: ClinicQueryCtx): boolean {
 
 async function listVisibleTreatmentPlans(
   ctx: ClinicQueryCtx,
-  options?: { includeEditableOthers?: boolean }
+  options?: { includeEditableOthers?: boolean },
 ) {
   const scope = treatmentPlanScopeFor(ctx);
-  if (scope === 'none') {
+  if (scope === "none") {
     throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
   }
   const includeEditableOthers =
@@ -175,15 +179,15 @@ async function listVisibleTreatmentPlans(
     canListEditableOtherTreatmentPlans(ctx);
 
   const plans = await ctx.db
-    .query('treatmentPlans')
-    .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
+    .query("treatmentPlans")
+    .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
     .collect();
 
   return plans.filter((plan) => {
     if (plan.deletedAt !== undefined) {
       return false;
     }
-    if (scope === 'all') {
+    if (scope === "all") {
       return true;
     }
     if (includeEditableOthers) {
@@ -196,7 +200,7 @@ async function listVisibleTreatmentPlans(
 
 async function getTreatmentPlanCreatedSortKey(
   ctx: ClinicQueryCtx,
-  plan: Doc<'treatmentPlans'>
+  plan: Doc<"treatmentPlans">,
 ) {
   const visits = await listLiveVisitsForPlan(ctx, plan._id);
 
@@ -205,14 +209,14 @@ async function getTreatmentPlanCreatedSortKey(
 
 async function getReadableTreatmentPlan(
   ctx: ClinicQueryCtx,
-  treatmentPlanId: Doc<'treatmentPlans'>['_id']
+  treatmentPlanId: Doc<"treatmentPlans">["_id"],
 ) {
   const plan = await requireTreatmentPlan(ctx, ctx.clinicId, treatmentPlanId);
   requireDentistScopedAccess(
     ctx,
     plan.dentistId,
     PERMISSIONS.MY_TREATMENT_PLANS_READ,
-    PERMISSIONS.OTHER_TREATMENT_PLANS_READ
+    PERMISSIONS.OTHER_TREATMENT_PLANS_READ,
   );
 
   return plan;
@@ -220,60 +224,60 @@ async function getReadableTreatmentPlan(
 
 export const list = clinicQuery({
   args: {},
-  handler: (ctx) => listVisibleTreatmentPlans(ctx)
+  handler: (ctx) => listVisibleTreatmentPlans(ctx),
 });
 
 export const get = clinicQuery({
   args: {
-    treatmentPlanId: v.id('treatmentPlans')
+    treatmentPlanId: v.id("treatmentPlans"),
   },
   handler: async (ctx, args) =>
-    await getReadableTreatmentPlan(ctx, args.treatmentPlanId)
+    await getReadableTreatmentPlan(ctx, args.treatmentPlanId),
 });
 
 export const listDetailed = clinicQuery({
   args: {
-    patientId: v.optional(v.id('patients')),
+    patientId: v.optional(v.id("patients")),
     search: v.optional(v.string()),
     page: v.optional(v.number()),
     limit: v.optional(v.number()),
-    sortBy: v.optional(v.union(v.literal('createdAt'), v.literal('title'))),
-    sortOrder: v.optional(sortOrderValidator)
+    sortBy: v.optional(v.union(v.literal("createdAt"), v.literal("title"))),
+    sortOrder: v.optional(sortOrderValidator),
   },
   handler: async (ctx, args) => {
     const plans = await listVisibleTreatmentPlans(ctx, {
-      includeEditableOthers: args.patientId !== undefined
+      includeEditableOthers: args.patientId !== undefined,
     });
-    const search = args.search?.trim().toLowerCase() ?? '';
+    const search = normalizeSearchTerm(args.search);
     const filtered = plans.filter((plan) => {
       if (args.patientId && plan.patientId !== args.patientId) {
         return false;
       }
-      if (search.length === 0) {
+      if (search === null) {
         return true;
       }
 
-      return (plan.title ?? '').toLowerCase().includes(search);
+      return searchTextIncludes(plan.title, search);
     });
-    const sortBy = args.sortBy ?? 'createdAt';
-    const sortOrder = args.sortOrder ?? 'desc';
+    const sortBy = args.sortBy ?? "createdAt";
+    const sortOrder = args.sortOrder ?? "desc";
     const rows = await Promise.all(
       filtered.map(async (plan) => ({
         plan,
         createdSortKey:
-          sortBy === 'createdAt'
+          sortBy === "createdAt"
             ? await getTreatmentPlanCreatedSortKey(ctx, plan)
-            : plan.createdAt
-      }))
+            : plan.createdAt,
+      })),
     );
     rows.sort((left, right) => {
       const comparison =
-        sortBy === 'title'
-          ? (left.plan.title ?? '').localeCompare(right.plan.title ?? '')
+        sortBy === "title"
+          ? (left.plan.title ?? "").localeCompare(right.plan.title ?? "")
           : left.createdSortKey - right.createdSortKey ||
             left.plan._creationTime - right.plan._creationTime;
 
-      return sortOrder === 'asc' ? comparison : -comparison;
+      return sortOrder === "asc" ? comparison : -comparison;
     });
     const page = clampPage(args.page);
     const limit =
@@ -286,31 +290,31 @@ export const listDetailed = clinicQuery({
       data: await Promise.all(
         rows
           .slice(offset, offset + limit)
-          .map((row) => buildTreatmentPlanReadModel(ctx, row.plan))
+          .map((row) => buildTreatmentPlanReadModel(ctx, row.plan)),
       ),
-      meta: buildMeta(rows.length, page, limit)
+      meta: buildMeta(rows.length, page, limit),
     };
-  }
+  },
 });
 
 export const getDetailed = clinicQuery({
   args: {
-    treatmentPlanId: v.id('treatmentPlans')
+    treatmentPlanId: v.id("treatmentPlans"),
   },
   handler: async (ctx, args) => {
     const plan = await getReadableTreatmentPlan(ctx, args.treatmentPlanId);
 
     return await buildTreatmentPlanReadModel(ctx, plan);
-  }
+  },
 });
 
 export const create = clinicMutation({
   args: {
-    patientId: v.id('patients'),
-    dentistId: v.optional(v.id('dentists')),
+    patientId: v.id("patients"),
+    dentistId: v.optional(v.id("dentists")),
     title: v.optional(v.string()),
     notes: v.optional(v.string()),
-    baseVisitId: v.optional(v.union(v.id('visits'), v.null())),
+    baseVisitId: v.optional(v.union(v.id("visits"), v.null())),
     additionalVisit: v.optional(
       v.union(
         v.object({
@@ -319,12 +323,14 @@ export const create = clinicMutation({
           notes: v.optional(v.union(v.string(), v.null())),
           scheduledAt: v.optional(v.union(v.number(), v.null())),
           endTime: v.optional(v.union(v.number(), v.null())),
-          status: v.optional(v.union(v.literal('draft'), v.literal('scheduled'))),
-          dentition: v.optional(visitDentitionValidator)
+          status: v.optional(
+            v.union(v.literal("draft"), v.literal("scheduled")),
+          ),
+          dentition: v.optional(visitDentitionValidator),
         }),
-        v.null()
-      )
-    )
+        v.null(),
+      ),
+    ),
   },
   handler: async (ctx, args) => {
     const baseVisit =
@@ -339,34 +345,38 @@ export const create = clinicMutation({
       ctx,
       args.dentistId ?? baseVisit?.dentistId,
       PERMISSIONS.MY_TREATMENT_PLANS_CREATE,
-      PERMISSIONS.OTHER_TREATMENT_PLANS_CREATE
+      PERMISSIONS.OTHER_TREATMENT_PLANS_CREATE,
     );
     await Promise.all([
       requireAccessiblePatient(ctx, args.patientId),
-      requireDentistForClinic(ctx, ctx.clinicId, dentistId)
+      requireDentistForClinic(ctx, ctx.clinicId, dentistId),
     ]);
-    const treatmentPlanId = await ctx.db.insert('treatmentPlans', {
+    const treatmentPlanId = await ctx.db.insert("treatmentPlans", {
       clinicId: ctx.clinicId,
       patientId: args.patientId,
       dentistId,
-      title: normalizeString(args.title) ?? 'Treatment plan',
+      title: normalizeString(args.title) ?? "Treatment plan",
       notes: normalizeString(args.notes),
-      status: 'active',
+      status: "active",
       createdAt: now(),
-      updatedAt: now()
+      updatedAt: now(),
     });
     await syncPatientAccess(ctx, ctx.clinicId, args.patientId, [dentistId]);
 
     if (baseVisit) {
       await ctx.db.patch(baseVisit._id, {
         treatmentPlanId,
-        updatedAt: now()
+        updatedAt: now(),
       });
-      const plan = await requireTreatmentPlan(ctx, ctx.clinicId, treatmentPlanId);
+      const plan = await requireTreatmentPlan(
+        ctx,
+        ctx.clinicId,
+        treatmentPlanId,
+      );
       const invoiceId = await transferVisitInvoiceToTreatmentPlan(
         ctx,
         baseVisit,
-        plan
+        plan,
       );
       await recomputeInvoice(ctx, ctx.clinicId, invoiceId, ctx.userId);
     } else {
@@ -384,7 +394,7 @@ export const create = clinicMutation({
           scheduledAt: args.additionalVisit.scheduledAt,
           endTime: args.additionalVisit.endTime,
           status: args.additionalVisit.status,
-          dentition: args.additionalVisit.dentition
+          dentition: args.additionalVisit.dentition,
         })
       : null;
     await recomputePatient(ctx, ctx.clinicId, args.patientId);
@@ -395,25 +405,29 @@ export const create = clinicMutation({
     return {
       ...readModel,
       treatmentPlanId,
-      createdVisitId
+      createdVisitId,
     };
-  }
+  },
 });
 
 export const update = clinicMutation({
   args: {
-    treatmentPlanId: v.id('treatmentPlans'),
-    dentistId: v.optional(v.id('dentists')),
+    treatmentPlanId: v.id("treatmentPlans"),
+    dentistId: v.optional(v.id("dentists")),
     title: v.optional(v.union(v.string(), v.null())),
-    notes: v.optional(v.union(v.string(), v.null()))
+    notes: v.optional(v.union(v.string(), v.null())),
   },
   handler: async (ctx, args) => {
-    const plan = await requireTreatmentPlan(ctx, ctx.clinicId, args.treatmentPlanId);
+    const plan = await requireTreatmentPlan(
+      ctx,
+      ctx.clinicId,
+      args.treatmentPlanId,
+    );
     requireDentistScopedAccess(
       ctx,
       plan.dentistId,
       PERMISSIONS.MY_TREATMENT_PLANS_UPDATE,
-      PERMISSIONS.OTHER_TREATMENT_PLANS_UPDATE
+      PERMISSIONS.OTHER_TREATMENT_PLANS_UPDATE,
     );
     let dentistId = plan.dentistId;
     if (args.dentistId !== undefined) {
@@ -421,21 +435,25 @@ export const update = clinicMutation({
         ctx,
         args.dentistId,
         PERMISSIONS.MY_TREATMENT_PLANS_UPDATE,
-        PERMISSIONS.OTHER_TREATMENT_PLANS_UPDATE
+        PERMISSIONS.OTHER_TREATMENT_PLANS_UPDATE,
       );
       await requireDentistForClinic(ctx, ctx.clinicId, dentistId);
     }
 
     await ctx.db.patch(plan._id, {
       dentistId,
-      title: args.title !== undefined ? normalizeString(args.title) ?? '' : plan.title,
-      notes: args.notes !== undefined ? normalizeString(args.notes) : plan.notes,
-      updatedAt: now()
+      title:
+        args.title !== undefined
+          ? (normalizeString(args.title) ?? "")
+          : plan.title,
+      notes:
+        args.notes !== undefined ? normalizeString(args.notes) : plan.notes,
+      updatedAt: now(),
     });
     if (dentistId !== plan.dentistId) {
       await syncPatientAccess(ctx, ctx.clinicId, plan.patientId, [
         plan.dentistId,
-        dentistId
+        dentistId,
       ]);
     }
     const invoice = await getInvoiceByTreatmentPlan(ctx, plan._id);
@@ -446,46 +464,54 @@ export const update = clinicMutation({
     const updatedPlan = await requireTreatmentPlan(ctx, ctx.clinicId, plan._id);
 
     return await buildTreatmentPlanReadModel(ctx, updatedPlan);
-  }
+  },
 });
 
 export const cancel = clinicMutation({
   args: {
-    treatmentPlanId: v.id('treatmentPlans'),
-    cancellationReason: v.optional(v.string())
+    treatmentPlanId: v.id("treatmentPlans"),
+    cancellationReason: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const plan = await requireTreatmentPlan(ctx, ctx.clinicId, args.treatmentPlanId);
+    const plan = await requireTreatmentPlan(
+      ctx,
+      ctx.clinicId,
+      args.treatmentPlanId,
+    );
     requireDentistScopedAccess(
       ctx,
       plan.dentistId,
       PERMISSIONS.MY_TREATMENT_PLANS_UPDATE,
-      PERMISSIONS.OTHER_TREATMENT_PLANS_UPDATE
+      PERMISSIONS.OTHER_TREATMENT_PLANS_UPDATE,
     );
     await ctx.db.patch(plan._id, {
-      status: 'cancelled',
+      status: "cancelled",
       cancelledAt: now(),
       cancellationReason: args.cancellationReason,
-      updatedAt: now()
+      updatedAt: now(),
     });
     return { treatmentPlanId: plan._id };
-  }
+  },
 });
 
 export const remove = clinicMutation({
   args: {
-    treatmentPlanId: v.id('treatmentPlans')
+    treatmentPlanId: v.id("treatmentPlans"),
   },
   handler: async (ctx, args) => {
-    const plan = await requireTreatmentPlan(ctx, ctx.clinicId, args.treatmentPlanId);
+    const plan = await requireTreatmentPlan(
+      ctx,
+      ctx.clinicId,
+      args.treatmentPlanId,
+    );
     requireDentistScopedAccess(
       ctx,
       plan.dentistId,
       PERMISSIONS.MY_TREATMENT_PLANS_DELETE,
-      PERMISSIONS.OTHER_TREATMENT_PLANS_DELETE
+      PERMISSIONS.OTHER_TREATMENT_PLANS_DELETE,
     );
     await cascadeDeleteTreatmentPlan(ctx, ctx.clinicId, plan._id, ctx.userId);
     await recomputePatient(ctx, ctx.clinicId, plan.patientId);
     return { treatmentPlanId: plan._id };
-  }
+  },
 });

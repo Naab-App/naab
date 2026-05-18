@@ -35,7 +35,7 @@ export function DataTableRowActionsCell<TData>(
 
   if (props.rowActions.mode === 'menu') {
     const menuActions = props.actions.filter(
-      (action) => !action.hideInDropdown
+      (action) => !action.hideInDropdown && !action.disabled
     );
     if (menuActions.length === 0) {
       return null;
@@ -67,8 +67,6 @@ export function DataTableRowActionsCell<TData>(
               {action.separatorBefore && index > 0 ? <MenuSeparator /> : null}
               <MenuItem
                 className="cursor-pointer"
-                disabled={action.disabled}
-                title={action.disabled ? action.disabledReason : undefined}
                 variant={action.destructive ? 'destructive' : 'default'}
                 onFocus={() => action.onIntent?.(props.row)}
                 onMouseEnter={() => action.onIntent?.(props.row)}

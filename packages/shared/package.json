@@ -13,6 +13,10 @@
       "types": "./src/errors.ts",
       "default": "./src/errors.ts"
     },
+    "./family-head": {
+      "types": "./src/family-head.ts",
+      "default": "./src/family-head.ts"
+    },
     "./invoice-display": {
       "types": "./src/invoice-display.ts",
       "default": "./src/invoice-display.ts"
@@ -20,6 +24,10 @@
     "./listing": {
       "types": "./src/listing.ts",
       "default": "./src/listing.ts"
+    },
+    "./search-text": {
+      "types": "./src/search-text.ts",
+      "default": "./src/search-text.ts"
     },
     "./rbac": {
       "types": "./src/rbac.ts",

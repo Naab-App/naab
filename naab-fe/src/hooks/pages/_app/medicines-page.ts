@@ -18,7 +18,7 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping<MedicineSortBy> = {
   route: 'route',
   frequency: 'frequency',
   duration: 'duration',
-  updatedAt: 'updatedAt'
+  updatedAt: { field: 'updatedAt', type: 'date' }
 };
 
 export type MedicinesPageResultHook = ReturnType<typeof useMedicinesPage>;

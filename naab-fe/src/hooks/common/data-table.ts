@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
+import {
+  normalizeSearchText,
+  searchTextIncludes
+} from '@naab/shared/search-text';
 import type {
   ColumnDef,
   ColumnFiltersState,
@@ -97,6 +101,7 @@ export function resolveClientFilteredData<TData>(
   options: ClientFilteredDataOptions<TData>
 ): TData[] {
   let result = options.data;
+  const normalizedSearchQuery = normalizeSearchText(options.searchQuery);
 
   if (!options.skipClientTabFilter && options.tabFilter !== 'all') {
     if (options.customFilterFn) {
@@ -116,18 +121,17 @@ export function resolveClientFilteredData<TData>(
 
   if (
     !options.skipClientSearch &&
-    options.searchQuery &&
+    normalizedSearchQuery.length > 0 &&
     options.searchFields &&
     options.searchFields.length > 0
   ) {
     const searchFields = options.searchFields;
-    const lowerQuery = options.searchQuery.toLowerCase();
     result = result.filter((row) =>
       searchFields.some((field) => {
         const value = row[field];
         if (value == null) return false;
 
-        return String(value).toLowerCase().includes(lowerQuery);
+        return searchTextIncludes(String(value), normalizedSearchQuery);
       })
     );
   }
@@ -177,13 +181,11 @@ export function useDataTable<TData, TValue = unknown>(
 
   const effectiveColumns = useMemo(
     () =>
-      columnSortMapping
-        ? applyColumnSortMapping(
-            columns,
-            columnSortMapping,
-            clientSortedColumnIds ?? []
-          )
-        : columns,
+      applyColumnSortMapping(
+        columns,
+        columnSortMapping,
+        clientSortedColumnIds ?? []
+      ),
     [columns, columnSortMapping, clientSortedColumnIds]
   );
 
@@ -198,6 +200,8 @@ export function useDataTable<TData, TValue = unknown>(
   const [stableServerTotal, setStableServerTotal] = useState<number>(
     serverPagination?.total ?? 0
   );
+  const serverTotal = isServerPaginated ? stableServerTotal : 0;
+  const hasCompleteServerData = isServerPaginated && serverTotal <= data.length;
 
   useEffect(() => {
     if (!serverPagination) {
@@ -273,10 +277,11 @@ export function useDataTable<TData, TValue = unknown>(
     []
   );
 
-  const serverTotal = isServerPaginated ? stableServerTotal : 0;
   const serverPageCount = isServerPaginated
     ? Math.ceil(serverTotal / pagination.pageSize)
     : undefined;
+  const shouldSortManually =
+    (isServerPaginated || isTableSortMapped) && !hasCompleteServerData;
 
   const table = useReactTable({
     data: filteredData,
@@ -293,7 +298,7 @@ export function useDataTable<TData, TValue = unknown>(
     autoResetPageIndex: isServerPaginated ? false : autoResetPageIndex,
     sortDescFirst,
     manualPagination: isServerPaginated,
-    manualSorting: isServerPaginated || isTableSortMapped,
+    manualSorting: shouldSortManually,
     pageCount: serverPageCount,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -420,12 +425,20 @@ export function useDataTable<TData, TValue = unknown>(
       return {};
     }
     const [active] = sorting;
-    if (active && clientSortedColumnIds?.includes(active.id)) {
+    if (
+      active &&
+      (clientSortedColumnIds?.includes(active.id) || hasCompleteServerData)
+    ) {
       return {};
     }
 
     return getTableSortParams(sorting, columnSortMapping);
-  }, [sorting, columnSortMapping, clientSortedColumnIds]);
+  }, [
+    sorting,
+    columnSortMapping,
+    clientSortedColumnIds,
+    hasCompleteServerData
+  ]);
   const tableRenderState = useMemo(
     () => ({}),
     [
@@ -438,6 +451,8 @@ export function useDataTable<TData, TValue = unknown>(
       serverPageCount,
       isServerPaginated,
       isTableSortMapped,
+      hasCompleteServerData,
+      shouldSortManually,
       sortDescFirst
     ]
   );

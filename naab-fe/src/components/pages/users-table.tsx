@@ -24,6 +24,7 @@ export function AdminUsersTable(props: AdminUsersPageResultHook) {
         onTabFilterChange={props.adminUsers.handleTabFilterChange}
         columnSortMapping={props.tableSort.columnSortMapping}
         onSortingChange={props.tableSort.onSortingChange}
+        serverPagination={props.serverPagination}
         manualTabFilter
       />
       {props.managePlanDialog.user && (

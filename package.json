@@ -28,5 +28,8 @@
   "overrides": {
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3"
+  },
+  "patchedDependencies": {
+    "@tanstack/hotkeys@0.8.0": "naab-fe/patches/@tanstack%2Fhotkeys@0.8.0.patch"
   }
 }

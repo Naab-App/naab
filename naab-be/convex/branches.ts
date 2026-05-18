@@ -31,7 +31,11 @@ import {
   normalizeOptionalBranchField,
   requireBranchByExternalId,
 } from "./model/branches";
-import { buildSearchText, normalizeSearchTerm } from "./model/searchText";
+import {
+  buildSearchText,
+  normalizeSearchTerm,
+  searchTextIncludes,
+} from "./model/searchText";
 
 type BranchReadCtx = Pick<QueryCtx | MutationCtx, "db">;
 type BranchAccessCtx = (QueryCtx | MutationCtx) & {
@@ -71,7 +75,6 @@ async function requireBranchAccess(
     ...memberContext,
   };
 }
-
 
 function toBranchDto(branch: Doc<"branches">) {
   return {
@@ -138,22 +141,22 @@ const listSortByValidator = v.union(
 const listSortOrderValidator = v.union(v.literal("asc"), v.literal("desc"));
 
 function matchesSearch(branch: BranchDto, search: string | undefined): boolean {
-  const needle = search?.trim().toLowerCase();
-  if (!needle) {
+  const needle = normalizeSearchTerm(search);
+  if (needle === null) {
     return true;
   }
 
-  return [
-    branch.name,
-    branch.code,
-    branch.phone ?? "",
-    branch.address ?? "",
-    branch.email ?? "",
-    branch.city ?? "",
-  ]
-    .join(" ")
-    .toLowerCase()
-    .includes(needle);
+  return searchTextIncludes(
+    [
+      branch.name,
+      branch.code,
+      branch.phone ?? "",
+      branch.address ?? "",
+      branch.email ?? "",
+      branch.city ?? "",
+    ].join(" "),
+    needle,
+  );
 }
 
 function hasBranchInformation(branch: BranchDto): boolean {
@@ -269,7 +272,6 @@ async function assertBranchCodeAvailable(
   }
 }
 
-
 async function enforceMinimumOneActiveBranch(
   ctx: BranchReadCtx,
   branch: Doc<"branches">,
@@ -287,7 +289,6 @@ async function enforceMinimumOneActiveBranch(
     throw new AppError(ERROR_CODES.BRANCH_DELETE_LAST_ONLY);
   }
 }
-
 
 async function enforceLastActiveMainBranchGuard(
   ctx: BranchReadCtx,
@@ -587,9 +588,6 @@ export const update = authedMutation({
 
     if (args.isActive !== undefined) {
       if (args.isActive === false) {
-        
-        
-        
         if (branch.deletedAt === undefined) {
           await enforceMinimumOneActiveBranch(ctx, branch);
         }

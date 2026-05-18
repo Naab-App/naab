@@ -1,7 +1,8 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
   invalidateInvoiceConvexQueries,
-  invalidateVisitConvexQueries
+  invalidateVisitConvexQueries,
+  invalidateVisitDerivedConvexQueries
 } from '@/lib/convex/cache-updates';
 import { syncVisitInvoices } from '@/lib/convex/client-functions';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
@@ -134,6 +135,10 @@ function refreshVisitQueriesInBackground(queryClient: QueryClient) {
 function refreshVisitAndInvoiceQueriesInBackground(queryClient: QueryClient) {
   void invalidateVisitConvexQueries(queryClient);
   void invalidateInvoiceConvexQueries(queryClient);
+}
+
+function refreshVisitDerivedQueriesInBackground(queryClient: QueryClient) {
+  void invalidateVisitDerivedConvexQueries(queryClient);
 }
 
 export const hooks = {
@@ -424,12 +429,14 @@ export const hooks = {
       }) => batchSyncVisits(request as Parameters<typeof batchSyncVisits>[0]),
       ...options,
       onSuccess: async (data, variables, context) => {
-        syncVisitResponsesToCache(queryClient, data.data);
-        for (const visitId of variables.operations.deleteVisitIds ?? []) {
+        syncVisitResponsesToCache(queryClient, data.changedVisits);
+        const removedVisitIds =
+          data.removedVisitIds ?? variables.operations.deleteVisitIds ?? [];
+        for (const visitId of removedVisitIds) {
           removeVisitFromCache(queryClient, visitId);
           removeDashboardTodayVisitFromCache(queryClient, visitId);
         }
-        refreshVisitQueriesInBackground(queryClient);
+        refreshVisitDerivedQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });

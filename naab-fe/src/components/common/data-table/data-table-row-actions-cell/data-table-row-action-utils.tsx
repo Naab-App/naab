@@ -84,6 +84,6 @@ export function shouldShowDataTableRowContextMenu<TData>(
 ): boolean {
   return !!(
     rowActions?.enableRowContextMenu &&
-    actions.some((action) => !action.hideInDropdown)
+    actions.some((action) => !action.hideInDropdown && !action.disabled)
   );
 }

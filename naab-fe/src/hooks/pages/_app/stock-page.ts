@@ -17,9 +17,9 @@ import { useStockFilters } from '@/hooks/pages/_app/stock/stock-filters';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<StockSortBy> = {
   name: 'name',
-  quantity: 'quantity',
-  assetValue: 'assetValue',
-  status: 'quantity'
+  quantity: { field: 'quantity', type: 'number' },
+  assetValue: { field: 'assetValue', type: 'number' },
+  status: { field: 'quantity', type: 'number' }
 };
 
 const DEFAULT_TAB_FILTER: StockStatusTab = 'all';
@@ -95,6 +95,7 @@ export function useStockPage() {
       (stockCatalogQuery.data !== undefined &&
         stockCatalogQuery.data.meta.total === 0),
     tableSort: tablePage.tableSort,
+    serverPagination: tablePage.serverPagination,
     highlightedRowId: highlight.highlightedRowId,
     onHighlightHandled: highlight.onHighlightHandled,
     restockDialog

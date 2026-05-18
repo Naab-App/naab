@@ -21,9 +21,9 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping<PatientSortBy> = {
   name: 'fullName',
   family: 'familyName',
   phone: 'phone',
-  totalAmount: 'totalInvoiced',
-  totalPaid: 'totalPaid',
-  totalUnpaid: 'totalUnpaid'
+  totalAmount: { field: 'totalInvoiced', type: 'number' },
+  totalPaid: { field: 'totalPaid', type: 'number' },
+  totalUnpaid: { field: 'totalUnpaid', type: 'number' }
 };
 
 function patientsTabToParams(
@@ -86,6 +86,7 @@ export function usePatientsPage() {
     advancedFilters: tablePage.advancedFilters,
     onSearchChange: tablePage.onSearchChange,
     isSourceEmpty: tablePage.isSourceEmpty,
-    tableSort: tablePage.tableSort
+    tableSort: tablePage.tableSort,
+    serverPagination: tablePage.serverPagination
   };
 }

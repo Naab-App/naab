@@ -16,9 +16,9 @@ import { useTreatments } from '@/hooks/pages/_app/treatments';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<TreatmentSortBy> = {
   name: 'name',
-  price: 'price',
+  price: { field: 'price', type: 'number' },
   color: 'color',
-  status: 'isActive'
+  status: { field: 'isActive', type: 'boolean' }
 };
 
 const DEFAULT_TAB_FILTER: TreatmentTabFilter = 'all';
@@ -88,6 +88,7 @@ export function useTreatmentsPage() {
     isSourceEmpty: tablePage.isSourceEmpty,
     highlightedRowId: highlight.highlightedRowId,
     onHighlightHandled: highlight.onHighlightHandled,
-    tableSort: tablePage.tableSort
+    tableSort: tablePage.tableSort,
+    serverPagination: tablePage.serverPagination
   };
 }

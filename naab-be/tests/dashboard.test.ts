@@ -679,6 +679,83 @@ describe("dashboard today visits", () => {
 
     expect(laterRows.map((row) => row.id)).toEqual([visitIds.futureLater]);
   });
+
+  test("uses treatment plan invoice targets for treatment plan visits", async () => {
+    const t = makeTest();
+    const { owner, clinicId } = await bootstrapClinic(t);
+    const { id: patientId } = await owner.authed.mutation(api.patients.create, {
+      clinicId,
+      fullName: "Plan Patient",
+    });
+
+    const { dentistId, branchId } = await t.run(async (ctx) => {
+      const member = await ctx.db
+        .query("clinicMembers")
+        .withIndex("by_user_and_clinic", (q) =>
+          q.eq("userId", owner.userId).eq("clinicId", clinicId),
+        )
+        .unique();
+      if (!member) {
+        throw new Error("owner member missing");
+      }
+
+      const dentist = await ctx.db
+        .query("dentists")
+        .withIndex("by_member", (q) => q.eq("memberId", member._id))
+        .unique();
+      if (!dentist) {
+        throw new Error("owner dentist missing");
+      }
+
+      const branch = await ctx.db
+        .query("branches")
+        .withIndex("by_clinic", (q) => q.eq("clinicId", clinicId))
+        .first();
+      if (!branch) {
+        throw new Error("branch missing");
+      }
+
+      return { dentistId: dentist._id, branchId: branch._id };
+    });
+    const currentTimestamp = Date.UTC(2026, 0, 15, 10, 0, 0, 0);
+    const scheduledAt = currentTimestamp + 60 * 60 * 1000;
+    const treatmentPlan = await owner.authed.mutation(
+      api.treatmentPlans.create,
+      {
+        clinicId,
+        patientId,
+        dentistId,
+        title: "Plan invoice target",
+      },
+    );
+    const planInvoiceId = treatmentPlan.invoice?.id;
+    if (!planInvoiceId) {
+      throw new Error("treatment plan invoice missing");
+    }
+    const { visitId } = await owner.authed.mutation(api.visits.create, {
+      clinicId,
+      patientId,
+      dentistId,
+      branchId,
+      treatmentPlanId: treatmentPlan.treatmentPlanId,
+      scheduledAt,
+      endTime: scheduledAt + 30 * 60 * 1000,
+    });
+
+    const rows = await owner.authed.query(api.dashboard.getTodayVisits, {
+      currentTimestamp,
+      referenceTimestamp: Date.UTC(2026, 0, 15, 12, 0, 0, 0),
+      timezoneOffsetMinutes: 0,
+    });
+    const row = rows.find((item) => item.id === visitId);
+
+    expect(row).toMatchObject({
+      id: visitId,
+      treatmentPlanId: treatmentPlan.treatmentPlanId,
+      invoiceId: planInvoiceId,
+      invoiceStatus: "pending",
+    });
+  });
 });
 
 async function insertTreatment(

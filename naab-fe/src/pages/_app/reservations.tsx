@@ -2,6 +2,8 @@ import { BigCalendar } from '@/components/common/big-calendar/big-calendar';
 import { DeleteVisitDialog } from '@/components/dialogts/common/delete-visit-dialog';
 import { useReservationsCalendar } from '@/hooks/pages/_app/reservations/reservations-calendar';
 
+const RESERVATIONS_AVAILABLE_VIEWS = ['month', 'doctor'] as const;
+
 export function ReservationsPage() {
   const reservations = useReservationsCalendar();
 
@@ -14,6 +16,7 @@ export function ReservationsPage() {
         users={reservations.users}
         doctors={reservations.doctors}
         view={reservations.calendarView}
+        availableViews={RESERVATIONS_AVAILABLE_VIEWS}
         onViewChange={reservations.handleCalendarViewChange}
         selectedDate={reservations.selectedDate}
         onSelectedDateChange={reservations.handleSelectedDateChange}

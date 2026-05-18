@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { selectNextFamilyHeadPatientId } from "@naab/shared/family-head";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import {
@@ -48,6 +49,8 @@ import {
   generatePatientLinkToken,
   now,
 } from "./model/clinical/common";
+import { buildPatientSearchText } from "./model/patientSearch";
+import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
 import { requireFamily } from "./model/clinical/records";
 import {
   matchesPatientActivity,
@@ -247,16 +250,38 @@ function matchesTextSearch(
   patient: Doc<"patients">,
   search: string | undefined,
 ): boolean {
-  if (!search) return true;
-  const needle = search.trim().toLowerCase();
-  if (needle.length === 0) return true;
+  const needle = normalizeSearchTerm(search);
+  if (needle === null) return true;
 
-  return (
-    patient.fullName.toLowerCase().includes(needle) ||
-    (patient.phone ?? "").toLowerCase().includes(needle) ||
-    (patient.email ?? "").toLowerCase().includes(needle) ||
-    (patient.customId ?? "").toLowerCase().includes(needle)
+  return searchTextIncludes(
+    patient.searchText ?? buildPatientSearchText(patient),
+    needle,
   );
+}
+
+async function selectNextFamilyHeadIdAfterPatientLeaves(
+  ctx: PatientReadCtx,
+  familyId: Id<"families">,
+  leavingPatientId: Id<"patients">,
+): Promise<Id<"patients"> | undefined> {
+  const members = await ctx.db
+    .query("patients")
+    .withIndex("by_family", (q) => q.eq("familyId", familyId))
+    .collect();
+
+  const nextPatientId = selectNextFamilyHeadPatientId(
+    members
+      .filter(
+        (member) =>
+          member.deletedAt === undefined && member._id !== leavingPatientId,
+      )
+      .map((member) => ({
+        id: member._id,
+        fullName: member.fullName,
+      })),
+  );
+
+  return nextPatientId ? (nextPatientId as Id<"patients">) : undefined;
 }
 
 function applyActiveFilter(
@@ -445,7 +470,7 @@ function canUseIndexedPatientPage(args: {
     args.includeInactive === true && args.isActive === undefined;
 
   return (
-    !args.search?.trim() &&
+    normalizeSearchTerm(args.search) === null &&
     !args.filter &&
     (canUseActivePage || canUseAllPage) &&
     args.activityFilter === undefined &&
@@ -761,17 +786,17 @@ export const getSummary = clinicQuery({
     const page = clampPage(args.page);
     const limit = clampLimit(args.limit, 20);
 
-    const needle = args.search?.trim();
+    const searchTerm = normalizeSearchTerm(args.search);
     let matches: Doc<"patients">[];
     const canUseWindowedSummary = canReadAllPatients(ctx);
     const readLimit = pageWindowReadLimit(page, limit);
 
-    if (needle && needle.length > 0) {
+    if (searchTerm !== null) {
       const query = ctx.db
         .query("patients")
-        .withSearchIndex("search_full_name", (q) =>
+        .withSearchIndex("search_text", (q) =>
           q
-            .search("fullName", needle)
+            .search("searchText", searchTerm)
             .eq("clinicId", ctx.clinicId)
             .eq("deletedAt", undefined),
         );
@@ -947,6 +972,12 @@ export const create = clinicMutation({
       fullName,
       phone: args.phone?.trim() || undefined,
       email: args.email?.trim() || undefined,
+      searchText: buildPatientSearchText({
+        fullName,
+        phone: args.phone?.trim() || undefined,
+        email: args.email?.trim() || undefined,
+        customId: customId && customId.length > 0 ? customId : undefined,
+      }),
       dateOfBirth: args.dateOfBirth ?? undefined,
       gender: args.gender,
       isChild: args.isChild ?? false,
@@ -1101,6 +1132,15 @@ export const update = clinicMutation({
       }
     }
 
+    if (
+      args.fullName !== undefined ||
+      args.customId !== undefined ||
+      args.phone !== undefined ||
+      args.email !== undefined
+    ) {
+      patch.searchText = buildPatientSearchText({ ...patient, ...patch });
+    }
+
     if (args.isActive !== undefined) {
       if (args.isActive === true && patient.deletedAt !== undefined) {
         patch.deletedAt = undefined;
@@ -1120,8 +1160,14 @@ export const update = clinicMutation({
       if (patient.familyId) {
         const priorFamily = await ctx.db.get(patient.familyId);
         if (priorFamily?.headPatientId === patient._id) {
+          const nextHeadPatientId =
+            await selectNextFamilyHeadIdAfterPatientLeaves(
+              ctx,
+              priorFamily._id,
+              patient._id,
+            );
           await ctx.db.patch(priorFamily._id, {
-            headPatientId: undefined,
+            headPatientId: nextHeadPatientId,
             updatedAt: now(),
           });
         }
@@ -1141,7 +1187,7 @@ export const update = clinicMutation({
         ctx,
         ctx.clinicId,
         patient._id,
-        patient.primaryDentistId ? [patient.primaryDentistId] : []
+        patient.primaryDentistId ? [patient.primaryDentistId] : [],
       );
     }
 
@@ -1165,8 +1211,14 @@ export const remove = clinicMutation({
     if (patient.familyId) {
       const family = await ctx.db.get(patient.familyId);
       if (family?.headPatientId === patient._id) {
+        const nextHeadPatientId =
+          await selectNextFamilyHeadIdAfterPatientLeaves(
+            ctx,
+            family._id,
+            patient._id,
+          );
         await ctx.db.patch(family._id, {
-          headPatientId: undefined,
+          headPatientId: nextHeadPatientId,
           updatedAt: now(),
         });
       }

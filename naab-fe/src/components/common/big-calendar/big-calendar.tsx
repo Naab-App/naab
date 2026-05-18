@@ -2,7 +2,8 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type {
   BigCalendarProps,
-  CalendarEvent
+  CalendarEvent,
+  CalendarView
 } from '@/@types/common/big-calendar';
 import {
   DndContext,
@@ -54,6 +55,26 @@ import {
 import { cn } from '@/utils/common/cn';
 import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
 
+const CALENDAR_VIEW_ORDER: readonly CalendarView[] = [
+  'range',
+  'month',
+  'doctor'
+];
+
+function resolveAvailableViews(
+  views: BigCalendarProps['availableViews']
+): readonly CalendarView[] {
+  if (!views) {
+    return CALENDAR_VIEW_ORDER;
+  }
+
+  const orderedViews = CALENDAR_VIEW_ORDER.filter((view) =>
+    views.includes(view)
+  );
+
+  return orderedViews.length > 0 ? orderedViews : CALENDAR_VIEW_ORDER;
+}
+
 function BigCalendarComponent(props: BigCalendarProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -77,6 +98,18 @@ function BigCalendarComponent(props: BigCalendarProps) {
   const { isFullScreen, onFullScreenToggle, onEventPress } = props;
   const isInteractive = props.isInteractive ?? true;
   const effectiveRangeDays = isMobile ? 1 : props.rangeDays;
+  const availableViews = useMemo(
+    () => resolveAvailableViews(props.availableViews),
+    [props.availableViews]
+  );
+  const fallbackView = availableViews[0] ?? 'range';
+  const mobileFallbackView =
+    availableViews.find((view) => view !== 'month') ?? fallbackView;
+  const dayDrillDownView = availableViews.includes('range')
+    ? 'range'
+    : availableViews.includes('doctor')
+      ? 'doctor'
+      : fallbackView;
 
   const sensors = useSensors(
     useSensor(MouseSensor, {
@@ -256,7 +289,8 @@ function BigCalendarComponent(props: BigCalendarProps) {
       },
       viewSwitcherProps: {
         view: calendarState.view,
-        setView: calendarState.setView
+        setView: calendarState.setView,
+        availableViews
       },
       fullScreenButtonProps: {
         isFullScreen: props.isFullScreen,
@@ -286,7 +320,8 @@ function BigCalendarComponent(props: BigCalendarProps) {
       calendarState.goToPrevious,
       calendarState.goToNext,
       calendarState.setRangeDays,
-      calendarState.setView
+      calendarState.setView,
+      availableViews
     ]
   );
 
@@ -335,10 +370,27 @@ function BigCalendarComponent(props: BigCalendarProps) {
   const { view: calendarView, setView: setCalendarView } = calendarState;
 
   useEffect(() => {
-    if (isMobile && calendarView === 'month') {
-      setCalendarView('range');
+    if (!availableViews.includes(calendarView)) {
+      setCalendarView(isMobile ? mobileFallbackView : fallbackView);
+
+      return;
     }
-  }, [isMobile, calendarView, setCalendarView]);
+
+    if (
+      isMobile &&
+      calendarView === 'month' &&
+      mobileFallbackView !== 'month'
+    ) {
+      setCalendarView(mobileFallbackView);
+    }
+  }, [
+    availableViews,
+    calendarView,
+    fallbackView,
+    isMobile,
+    mobileFallbackView,
+    setCalendarView
+  ]);
 
   const reservedKeys = useCalendarHotkeys({
     enabled: isInteractive,
@@ -507,6 +559,8 @@ function BigCalendarComponent(props: BigCalendarProps) {
       classNames: props.classNames,
       renderers: props.renderers,
       showViewSwitcher: props.showViewSwitcher ?? true,
+      availableViews,
+      dayDrillDownView,
       showDateNavigator: props.showDateNavigator ?? true,
       showFullScreenButton: props.showFullScreenButton ?? false,
       showCountSection: props.showCountSection,
@@ -581,6 +635,8 @@ function BigCalendarComponent(props: BigCalendarProps) {
       props.classNames,
       props.renderers,
       props.showViewSwitcher,
+      availableViews,
+      dayDrillDownView,
       props.showDateNavigator,
       props.showFullScreenButton,
       props.showCountSection,

@@ -65,10 +65,17 @@ function CalendarMonthViewInner() {
   const navigateToDay = useCallback(
     (date: Date) => {
       calendar.setSelectedDate(date);
-      calendar.setRangeDays(1);
-      calendar.setView('range');
+      if (calendar.dayDrillDownView === 'range') {
+        calendar.setRangeDays(1);
+      }
+      calendar.setView(calendar.dayDrillDownView);
     },
-    [calendar.setSelectedDate, calendar.setRangeDays, calendar.setView]
+    [
+      calendar.dayDrillDownView,
+      calendar.setSelectedDate,
+      calendar.setRangeDays,
+      calendar.setView
+    ]
   );
 
   return (

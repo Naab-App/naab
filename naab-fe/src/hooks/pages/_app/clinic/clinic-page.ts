@@ -37,8 +37,8 @@ import { useClinicTableUi } from '@/hooks/pages/_app/clinic/clinic-table-ui';
 
 const CLINIC_EXPENSE_SORT_MAPPING: ColumnSortMapping<ExpenseSortBy> = {
   category: 'category',
-  totalAmount: 'totalAmount',
-  createdAt: 'createdAt'
+  totalAmount: { field: 'totalAmount', type: 'number' },
+  createdAt: { field: 'createdAt', type: 'date' }
 };
 
 export type ClinicTabFilter = 'top-doctors' | 'transactions' | 'expenses';

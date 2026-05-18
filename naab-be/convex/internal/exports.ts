@@ -26,6 +26,7 @@ import { hasPermission } from "../model/authz/permissions";
 import { listLiveVisitsForPlan } from "../model/clinical/common";
 import { createNotification } from "../model/notifications";
 import { refreshExportJobSearchText } from "../model/exportSearch";
+import { normalizeSearchTerm, searchTextIncludes } from "../model/searchText";
 import {
   buildExpenseReadModel,
   buildInvoiceReadModel,
@@ -114,12 +115,7 @@ function buildFileName(job: ExportJob): string {
 }
 
 function normaliseSearch(value: string | undefined): null | string {
-  if (!value) {
-    return null;
-  }
-
-  const trimmed = value.trim().toLowerCase();
-  return trimmed.length > 0 ? trimmed : null;
+  return normalizeSearchTerm(value);
 }
 
 function rowMatchesSearch(row: ExportRow, search: null | string): boolean {
@@ -127,11 +123,7 @@ function rowMatchesSearch(row: ExportRow, search: null | string): boolean {
     return true;
   }
 
-  return Object.values(row).some((value) =>
-    String(value ?? "")
-      .toLowerCase()
-      .includes(search),
-  );
+  return Object.values(row).some((value) => searchTextIncludes(value, search));
 }
 
 function rowMatchesRule(row: ExportRow, rule: BackendFilterRule): boolean {

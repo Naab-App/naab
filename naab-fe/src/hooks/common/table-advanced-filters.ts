@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type { ColumnDef } from '@tanstack/react-table';
 import { deriveFilterFields } from '@/components/common/data-table/advanced-filters/derive-filter-fields';
@@ -20,10 +20,25 @@ export function useTableAdvancedFilters<TData, TValue = unknown>(
   filterFields?: FilterFieldDefinition[],
   feature?: string
 ): TableAdvancedFiltersResultHook<TData> {
-  const resolvedFilterFields = useMemo(
+  const inferredFilterFields = useMemo(
     () => filterFields ?? deriveFilterFields(columns, data),
     [filterFields, columns, data]
   );
+  const [retainedInferredFilterFields, setRetainedInferredFilterFields] =
+    useState<FilterFieldDefinition[]>([]);
+  const resolvedFilterFields =
+    filterFields ??
+    (inferredFilterFields.length > 0
+      ? inferredFilterFields
+      : retainedInferredFilterFields);
+
+  useEffect(() => {
+    if (filterFields !== undefined || inferredFilterFields.length === 0) {
+      return;
+    }
+
+    setRetainedInferredFilterFields(inferredFilterFields);
+  }, [filterFields, inferredFilterFields]);
 
   const advancedFilters = useAdvancedFilters({
     fields: resolvedFilterFields,

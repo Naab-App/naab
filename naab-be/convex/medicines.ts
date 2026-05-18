@@ -1,58 +1,62 @@
-import { v } from 'convex/values';
-import type { Doc, Id } from './_generated/dataModel';
-import type { MutationCtx, QueryCtx } from './_generated/server';
+import { v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import {
   clinicMutation,
   clinicQuery,
-  requireClinicPermission
-} from './functions';
-import { AppError, ERROR_CODES } from './lib/errors';
+  requireClinicPermission,
+} from "./functions";
+import { AppError, ERROR_CODES } from "./lib/errors";
 import {
   type BackendFilterRule,
   matchesDateRule,
   matchesFilterNode,
   matchesNumberRule,
   matchesStringRule,
-  parseFilterNode
-} from './lib/listing';
-import { PERMISSIONS } from './lib/rbac/constants';
-import { sortOrderValidator } from './lib/validators';
-import { now } from './model/clinical/common';
-import { requirePrescriptionTemplate } from './model/clinical/records';
-import { buildSearchText, normalizeSearchTerm } from './model/searchText';
+  parseFilterNode,
+} from "./lib/listing";
+import { PERMISSIONS } from "./lib/rbac/constants";
+import { sortOrderValidator } from "./lib/validators";
+import { now } from "./model/clinical/common";
+import { requirePrescriptionTemplate } from "./model/clinical/records";
+import {
+  buildSearchText,
+  normalizeSearchTerm,
+  searchTextIncludes,
+} from "./model/searchText";
 
-type MedicineReadCtx = Pick<QueryCtx | MutationCtx, 'db'>;
+type MedicineReadCtx = Pick<QueryCtx | MutationCtx, "db">;
 
 export type MedicineSortBy =
-  | 'createdAt'
-  | 'dosage'
-  | 'duration'
-  | 'frequency'
-  | 'name'
-  | 'route'
-  | 'updatedAt';
+  | "createdAt"
+  | "dosage"
+  | "duration"
+  | "frequency"
+  | "name"
+  | "route"
+  | "updatedAt";
 
-export type MedicineTab = 'recently';
+export type MedicineTab = "recently";
 
 const RECENTLY_ADDED_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 const medicineSortByValidator = v.union(
-  v.literal('createdAt'),
-  v.literal('dosage'),
-  v.literal('duration'),
-  v.literal('frequency'),
-  v.literal('name'),
-  v.literal('route'),
-  v.literal('updatedAt')
+  v.literal("createdAt"),
+  v.literal("dosage"),
+  v.literal("duration"),
+  v.literal("frequency"),
+  v.literal("name"),
+  v.literal("route"),
+  v.literal("updatedAt"),
 );
 
-const medicineTabValidator = v.union(
-  v.literal('recently')
-);
+const medicineTabValidator = v.union(v.literal("recently"));
 
 const optionalNullableString = v.optional(v.union(v.string(), v.null()));
 
-function normalizeOptional(value: string | null | undefined): string | undefined {
+function normalizeOptional(
+  value: string | null | undefined,
+): string | undefined {
   if (value === null || value === undefined) {
     return undefined;
   }
@@ -77,25 +81,25 @@ function buildMedicineSearchText(medicine: {
     medicine.route,
     medicine.frequency,
     medicine.duration,
-    medicine.specialInstructions
+    medicine.specialInstructions,
   );
 }
 
 async function loadTemplateMedications(
   ctx: MedicineReadCtx,
-  templateId: Id<'prescriptionTemplates'>
-): Promise<Doc<'prescriptionTemplateMedications'>[]> {
+  templateId: Id<"prescriptionTemplates">,
+): Promise<Doc<"prescriptionTemplateMedications">[]> {
   const medications = await ctx.db
-    .query('prescriptionTemplateMedications')
-    .withIndex('by_template', (q) => q.eq('templateId', templateId))
+    .query("prescriptionTemplateMedications")
+    .withIndex("by_template", (q) => q.eq("templateId", templateId))
     .collect();
 
   return medications.sort((left, right) => left.sortOrder - right.sortOrder);
 }
 
 function toMedicineDto(
-  template: Doc<'prescriptionTemplates'>,
-  medications: Doc<'prescriptionTemplateMedications'>[]
+  template: Doc<"prescriptionTemplates">,
+  medications: Doc<"prescriptionTemplateMedications">[],
 ) {
   const primaryMedication = medications[0];
 
@@ -110,21 +114,21 @@ function toMedicineDto(
     specialInstructions: primaryMedication?.specialInstructions ?? null,
     medicationCount: medications.length,
     createdAt: new Date(template.createdAt).toISOString(),
-    updatedAt: new Date(template.updatedAt).toISOString()
+    updatedAt: new Date(template.updatedAt).toISOString(),
   };
 }
 
 function matchesSearch(
-  template: Doc<'prescriptionTemplates'>,
-  medications: Doc<'prescriptionTemplateMedications'>[],
-  search: string | undefined
+  template: Doc<"prescriptionTemplates">,
+  medications: Doc<"prescriptionTemplateMedications">[],
+  search: string | undefined,
 ): boolean {
-  const needle = search?.trim().toLowerCase();
-  if (!needle) {
+  const needle = normalizeSearchTerm(search);
+  if (needle === null) {
     return true;
   }
 
-  if (template.name.toLowerCase().includes(needle)) {
+  if (searchTextIncludes(template.name, needle)) {
     return true;
   }
 
@@ -135,17 +139,17 @@ function matchesSearch(
       medication.route,
       medication.frequency,
       medication.duration,
-      medication.specialInstructions
+      medication.specialInstructions,
     ];
 
-    return fields.some((field) => field?.toLowerCase().includes(needle));
+    return fields.some((field) => searchTextIncludes(field, needle));
   });
 }
 
 function matchesTab(
   medicine: ReturnType<typeof toMedicineDto>,
   tab: MedicineTab | undefined,
-  currentTime: number
+  currentTime: number,
 ): boolean {
   if (tab === undefined) {
     return true;
@@ -159,34 +163,34 @@ function matchesTab(
 
 function matchesMedicineFilterRule(
   medicine: ReturnType<typeof toMedicineDto>,
-  rule: BackendFilterRule
+  rule: BackendFilterRule,
 ): boolean {
   switch (rule.field) {
-    case 'name':
+    case "name":
       return matchesStringRule(medicine.name, rule.operator, rule.value);
-    case 'dosage':
+    case "dosage":
       return matchesStringRule(medicine.dosage, rule.operator, rule.value);
-    case 'route':
+    case "route":
       return matchesStringRule(medicine.route, rule.operator, rule.value);
-    case 'frequency':
+    case "frequency":
       return matchesStringRule(medicine.frequency, rule.operator, rule.value);
-    case 'duration':
+    case "duration":
       return matchesStringRule(medicine.duration, rule.operator, rule.value);
-    case 'specialInstructions':
+    case "specialInstructions":
       return matchesStringRule(
         medicine.specialInstructions,
         rule.operator,
-        rule.value
+        rule.value,
       );
-    case 'medicationCount':
+    case "medicationCount":
       return matchesNumberRule(
         medicine.medicationCount,
         rule.operator,
-        rule.value
+        rule.value,
       );
-    case 'createdAt':
+    case "createdAt":
       return matchesDateRule(medicine.createdAt, rule.operator, rule.value);
-    case 'updatedAt':
+    case "updatedAt":
       return matchesDateRule(medicine.updatedAt, rule.operator, rule.value);
     default:
       return true;
@@ -196,56 +200,56 @@ function matchesMedicineFilterRule(
 function compareStrings(
   left: string | null | undefined,
   right: string | null | undefined,
-  order: 'asc' | 'desc'
+  order: "asc" | "desc",
 ): number {
-  const result = (left ?? '').localeCompare(right ?? '', undefined, {
-    sensitivity: 'base'
+  const result = (left ?? "").localeCompare(right ?? "", undefined, {
+    sensitivity: "base",
   });
 
-  return order === 'asc' ? result : -result;
+  return order === "asc" ? result : -result;
 }
 
 function compareNumbers(
   left: number,
   right: number,
-  order: 'asc' | 'desc'
+  order: "asc" | "desc",
 ): number {
   const result = left - right;
-  return order === 'asc' ? result : -result;
+  return order === "asc" ? result : -result;
 }
 
 function applySorting(
   rows: ReturnType<typeof toMedicineDto>[],
   sortBy: MedicineSortBy | undefined,
-  sortOrder: 'asc' | 'desc'
+  sortOrder: "asc" | "desc",
 ): ReturnType<typeof toMedicineDto>[] {
-  const field = sortBy ?? 'createdAt';
+  const field = sortBy ?? "createdAt";
   const copy = [...rows];
 
   copy.sort((left, right) => {
     switch (field) {
-      case 'name':
+      case "name":
         return compareStrings(left.name, right.name, sortOrder);
-      case 'dosage':
+      case "dosage":
         return compareStrings(left.dosage, right.dosage, sortOrder);
-      case 'route':
+      case "route":
         return compareStrings(left.route, right.route, sortOrder);
-      case 'frequency':
+      case "frequency":
         return compareStrings(left.frequency, right.frequency, sortOrder);
-      case 'duration':
+      case "duration":
         return compareStrings(left.duration, right.duration, sortOrder);
-      case 'createdAt':
+      case "createdAt":
         return compareNumbers(
           new Date(left.createdAt).getTime(),
           new Date(right.createdAt).getTime(),
-          sortOrder
+          sortOrder,
         );
-      case 'updatedAt':
+      case "updatedAt":
       default:
         return compareNumbers(
           new Date(left.updatedAt).getTime(),
           new Date(right.updatedAt).getTime(),
-          sortOrder
+          sortOrder,
         );
     }
   });
@@ -254,7 +258,7 @@ function applySorting(
 }
 
 function toMedicationSuggestion(
-  medication: Doc<'prescriptionTemplateMedications'>
+  medication: Doc<"prescriptionTemplateMedications">,
 ) {
   return {
     drugName: medication.drugName,
@@ -262,7 +266,7 @@ function toMedicationSuggestion(
     route: medication.route ?? null,
     frequency: medication.frequency ?? null,
     duration: medication.duration ?? null,
-    specialInstructions: medication.specialInstructions ?? null
+    specialInstructions: medication.specialInstructions ?? null,
   };
 }
 
@@ -272,7 +276,7 @@ export const list = clinicQuery({
     filter: v.optional(v.string()),
     sortBy: v.optional(medicineSortByValidator),
     sortOrder: v.optional(sortOrderValidator),
-    tab: v.optional(medicineTabValidator)
+    tab: v.optional(medicineTabValidator),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.MEDICINES_READ);
@@ -280,20 +284,20 @@ export const list = clinicQuery({
     const searchTerm = normalizeSearchTerm(args.search);
     const templates = searchTerm
       ? await ctx.db
-          .query('prescriptionTemplates')
-          .withSearchIndex('search_text', (q) =>
+          .query("prescriptionTemplates")
+          .withSearchIndex("search_text", (q) =>
             q
-              .search('searchText', searchTerm)
-              .eq('clinicId', ctx.clinicId)
-              .eq('deletedAt', undefined)
+              .search("searchText", searchTerm)
+              .eq("clinicId", ctx.clinicId)
+              .eq("deletedAt", undefined),
           )
           .collect()
       : await ctx.db
-          .query('prescriptionTemplates')
-          .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
+          .query("prescriptionTemplates")
+          .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
           .collect();
     const activeTemplates = templates.filter(
-      (template) => template.deletedAt === undefined
+      (template) => template.deletedAt === undefined,
     );
 
     const medicineRows = await Promise.all(
@@ -303,9 +307,9 @@ export const list = clinicQuery({
         return {
           template,
           medications,
-          medicine: toMedicineDto(template, medications)
+          medicine: toMedicineDto(template, medications),
         };
-      })
+      }),
     );
 
     const filterNode = parseFilterNode(args.filter);
@@ -323,10 +327,10 @@ export const list = clinicQuery({
       data: applySorting(
         filtered.map((row) => row.medicine),
         args.sortBy,
-        args.sortOrder ?? (args.sortBy === undefined ? 'desc' : 'asc')
-      )
+        args.sortOrder ?? (args.sortBy === undefined ? "desc" : "asc"),
+      ),
     };
-  }
+  },
 });
 
 export const listSuggestions = clinicQuery({
@@ -335,8 +339,8 @@ export const listSuggestions = clinicQuery({
     requireClinicPermission(ctx, PERMISSIONS.MEDICINES_READ);
 
     const medications = await ctx.db
-      .query('prescriptionTemplateMedications')
-      .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
+      .query("prescriptionTemplateMedications")
+      .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
       .collect();
 
     const uniqueByDrugName = new Map<
@@ -355,27 +359,27 @@ export const listSuggestions = clinicQuery({
 
     return {
       data: [...uniqueByDrugName.values()].sort((left, right) =>
-        left.drugName.localeCompare(right.drugName)
-      )
+        left.drugName.localeCompare(right.drugName),
+      ),
     };
-  }
+  },
 });
 
 export const get = clinicQuery({
   args: {
-    medicineId: v.id('prescriptionTemplates')
+    medicineId: v.id("prescriptionTemplates"),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.MEDICINES_READ);
     const template = await requirePrescriptionTemplate(
       ctx,
       ctx.clinicId,
-      args.medicineId
+      args.medicineId,
     );
     const medications = await loadTemplateMedications(ctx, template._id);
 
     return toMedicineDto(template, medications);
-  }
+  },
 });
 
 export const create = clinicMutation({
@@ -385,7 +389,7 @@ export const create = clinicMutation({
     route: optionalNullableString,
     frequency: optionalNullableString,
     duration: optionalNullableString,
-    specialInstructions: optionalNullableString
+    specialInstructions: optionalNullableString,
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.MEDICINES_CREATE);
@@ -401,7 +405,7 @@ export const create = clinicMutation({
     const frequency = normalizeOptional(args.frequency);
     const duration = normalizeOptional(args.duration);
     const specialInstructions = normalizeOptional(args.specialInstructions);
-    const templateId = await ctx.db.insert('prescriptionTemplates', {
+    const templateId = await ctx.db.insert("prescriptionTemplates", {
       clinicId: ctx.clinicId,
       name: drugName,
       searchText: buildMedicineSearchText({
@@ -411,13 +415,13 @@ export const create = clinicMutation({
         route,
         frequency,
         duration,
-        specialInstructions
+        specialInstructions,
       }),
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
     });
 
-    await ctx.db.insert('prescriptionTemplateMedications', {
+    await ctx.db.insert("prescriptionTemplateMedications", {
       clinicId: ctx.clinicId,
       templateId,
       drugName,
@@ -428,7 +432,7 @@ export const create = clinicMutation({
       specialInstructions,
       sortOrder: 0,
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
     });
 
     const template = await ctx.db.get(templateId);
@@ -438,18 +442,18 @@ export const create = clinicMutation({
 
     const medications = await loadTemplateMedications(ctx, templateId);
     return toMedicineDto(template, medications);
-  }
+  },
 });
 
 export const update = clinicMutation({
   args: {
-    medicineId: v.id('prescriptionTemplates'),
+    medicineId: v.id("prescriptionTemplates"),
     drugName: v.optional(v.string()),
     dosage: optionalNullableString,
     route: optionalNullableString,
     frequency: optionalNullableString,
     duration: optionalNullableString,
-    specialInstructions: optionalNullableString
+    specialInstructions: optionalNullableString,
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.MEDICINES_UPDATE);
@@ -457,9 +461,12 @@ export const update = clinicMutation({
     const template = await requirePrescriptionTemplate(
       ctx,
       ctx.clinicId,
-      args.medicineId
+      args.medicineId,
     );
-    const existingMedications = await loadTemplateMedications(ctx, template._id);
+    const existingMedications = await loadTemplateMedications(
+      ctx,
+      template._id,
+    );
     const existingPrimaryMedication = existingMedications[0];
     const nextDrugName =
       args.drugName?.trim() ??
@@ -485,16 +492,16 @@ export const update = clinicMutation({
         route,
         frequency,
         duration,
-        specialInstructions
+        specialInstructions,
       }),
-      updatedAt: timestamp
+      updatedAt: timestamp,
     });
 
     for (const medication of existingMedications) {
       await ctx.db.delete(medication._id);
     }
 
-    await ctx.db.insert('prescriptionTemplateMedications', {
+    await ctx.db.insert("prescriptionTemplateMedications", {
       clinicId: ctx.clinicId,
       templateId: template._id,
       drugName: nextDrugName,
@@ -505,7 +512,7 @@ export const update = clinicMutation({
       specialInstructions,
       sortOrder: 0,
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
     });
 
     const refreshedTemplate = await ctx.db.get(template._id);
@@ -515,29 +522,29 @@ export const update = clinicMutation({
 
     const medications = await loadTemplateMedications(ctx, template._id);
     return toMedicineDto(refreshedTemplate, medications);
-  }
+  },
 });
 
 export const remove = clinicMutation({
   args: {
-    medicineId: v.id('prescriptionTemplates')
+    medicineId: v.id("prescriptionTemplates"),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.MEDICINES_DELETE);
     const template = await requirePrescriptionTemplate(
       ctx,
       ctx.clinicId,
-      args.medicineId
+      args.medicineId,
     );
     const timestamp = now();
 
     await ctx.db.patch(template._id, {
       deletedAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
     });
 
     return {
-      medicineId: template._id
+      medicineId: template._id,
     };
-  }
+  },
 });

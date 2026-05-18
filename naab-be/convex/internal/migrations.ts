@@ -1,66 +1,67 @@
-import { v } from 'convex/values';
-import { internalMutation } from '../_generated/server';
-import type { Doc } from '../_generated/dataModel';
+import { v } from "convex/values";
+import { internalMutation } from "../_generated/server";
+import type { Doc } from "../_generated/dataModel";
 import {
   calculateTrialEndTimestamp,
   DEFAULT_STARTER_TRIAL_PLAN,
   getCurrentClinicSubscription,
   mergeConsumedTrialPlans,
   type SubscriptionPlanId,
-  type SubscriptionSourceId
-} from '../lib/subscriptions';
-import { SYSTEM_ROLES } from '../lib/rbac/constants';
-import { findDentistByMember } from '../model/authz/dentist';
-import { isActiveMember, loadMember } from '../model/authz/membership';
+  type SubscriptionSourceId,
+} from "../lib/subscriptions";
+import { SYSTEM_ROLES } from "../lib/rbac/constants";
+import { findDentistByMember } from "../model/authz/dentist";
+import { isActiveMember, loadMember } from "../model/authz/membership";
 import {
   createBranchPublicId,
   insertDefaultMainBranch,
-  listActiveClinicBranches
-} from '../model/branches';
-import { buildExportJobSearchText } from '../model/exportSearch';
-import { buildInvoiceSearchText } from '../model/billing/invoiceSearch';
-import { insertDefaultDentistForMember } from '../model/dentistProfile';
-import { buildSearchText } from '../model/searchText';
-import { buildStaffMemberSearchText } from '../model/staffSearch';
+  listActiveClinicBranches,
+} from "../model/branches";
+import { buildExportJobSearchText } from "../model/exportSearch";
+import { buildInvoiceSearchText } from "../model/billing/invoiceSearch";
+import { insertDefaultDentistForMember } from "../model/dentistProfile";
+import { buildPatientSearchText } from "../model/patientSearch";
+import { buildSearchText } from "../model/searchText";
+import { buildStaffMemberSearchText } from "../model/staffSearch";
 import {
   persistClinicSubscription,
-  upsertAccountTrial
-} from '../model/subscriptions';
+  upsertAccountTrial,
+} from "../model/subscriptions";
 
 const PAID_SUBSCRIPTION_SOURCES = new Set<SubscriptionSourceId>([
-  'manual',
-  'stripe',
-  'admin'
+  "manual",
+  "stripe",
+  "admin",
 ]);
 
 function shouldPreservePaidSubscription(
-  subscription: Doc<'clinicSubscriptions'> | null
+  subscription: Doc<"clinicSubscriptions"> | null,
 ): boolean {
   if (!subscription || subscription.deactivatedAt !== undefined) {
     return false;
   }
 
   return (
-    (subscription.status === 'active' || subscription.status === 'past_due') &&
+    (subscription.status === "active" || subscription.status === "past_due") &&
     PAID_SUBSCRIPTION_SOURCES.has(subscription.source as SubscriptionSourceId)
   );
 }
 
 export const grantSuperAdminByEmail = internalMutation({
   args: {
-    email: v.string()
+    email: v.string(),
   },
   returns: v.object({
-    userId: v.id('users'),
+    userId: v.id("users"),
     email: v.string(),
     wasSuperAdmin: v.boolean(),
-    isSuperAdmin: v.boolean()
+    isSuperAdmin: v.boolean(),
   }),
   handler: async (ctx, args) => {
     const email = args.email.trim().toLowerCase();
     const user = await ctx.db
-      .query('users')
-      .withIndex('email', (q) => q.eq('email', email))
+      .query("users")
+      .withIndex("email", (q) => q.eq("email", email))
       .unique();
 
     if (!user) {
@@ -71,7 +72,7 @@ export const grantSuperAdminByEmail = internalMutation({
 
     if (!wasSuperAdmin) {
       await ctx.db.patch(user._id, {
-        isSuperAdmin: true
+        isSuperAdmin: true,
       });
     }
 
@@ -79,21 +80,21 @@ export const grantSuperAdminByEmail = internalMutation({
       userId: user._id,
       email,
       wasSuperAdmin,
-      isSuperAdmin: true
+      isSuperAdmin: true,
     };
-  }
+  },
 });
 
 export const resetAccountTrialsForCurrentOwners = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const clinics = await ctx.db.query('clinics').collect();
+    const clinics = await ctx.db.query("clinics").collect();
     const timestamp = Date.now();
     const trialEndsAt = calculateTrialEndTimestamp(
       DEFAULT_STARTER_TRIAL_PLAN,
-      timestamp
+      timestamp,
     );
-    const ownerIds = new Set<Doc<'clinics'>['ownerId']>();
+    const ownerIds = new Set<Doc<"clinics">["ownerId"]>();
 
     for (const clinic of clinics) {
       ownerIds.add(clinic.ownerId);
@@ -103,9 +104,9 @@ export const resetAccountTrialsForCurrentOwners = internalMutation({
       await upsertAccountTrial(ctx, {
         userId: ownerId,
         plan: DEFAULT_STARTER_TRIAL_PLAN,
-        source: 'system_trial',
+        source: "system_trial",
         startedAt: timestamp,
-        endsAt: trialEndsAt
+        endsAt: trialEndsAt,
       });
     }
 
@@ -125,14 +126,14 @@ export const resetAccountTrialsForCurrentOwners = internalMutation({
       await persistClinicSubscription(ctx, {
         clinicId: clinic._id,
         plan,
-        status: 'trialing',
-        source: 'system_trial',
+        status: "trialing",
+        source: "system_trial",
         trialStartedAt: timestamp,
         trialEndsAt,
         trialConsumedPlans: mergeConsumedTrialPlans(
           subscription?.trialConsumedPlans as SubscriptionPlanId[] | undefined,
-          plan
-        )
+          plan,
+        ),
       });
       resetSubscriptions += 1;
     }
@@ -141,16 +142,15 @@ export const resetAccountTrialsForCurrentOwners = internalMutation({
       ownersReset: ownerIds.size,
       totalClinics: clinics.length,
       resetSubscriptions,
-      preservedPaidSubscriptions
+      preservedPaidSubscriptions,
     };
-  }
+  },
 });
-
 
 export const backfillClinicBranches = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const clinics = await ctx.db.query('clinics').collect();
+    const clinics = await ctx.db.query("clinics").collect();
     const timestamp = Date.now();
 
     let seeded = 0;
@@ -166,7 +166,7 @@ export const backfillClinicBranches = internalMutation({
       await insertDefaultMainBranch(ctx, {
         clinicId: clinic._id,
         clinicName: clinic.name,
-        timestamp
+        timestamp,
       });
       seeded += 1;
     }
@@ -174,16 +174,15 @@ export const backfillClinicBranches = internalMutation({
     return {
       totalClinics: clinics.length,
       seeded,
-      skipped
+      skipped,
     };
-  }
+  },
 });
-
 
 export const backfillBranchPublicIds = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const branches = await ctx.db.query('branches').collect();
+    const branches = await ctx.db.query("branches").collect();
 
     let updated = 0;
     let skipped = 0;
@@ -195,7 +194,7 @@ export const backfillBranchPublicIds = internalMutation({
       }
 
       await ctx.db.patch(branch._id, {
-        publicId: createBranchPublicId()
+        publicId: createBranchPublicId(),
       });
       updated += 1;
     }
@@ -203,24 +202,23 @@ export const backfillBranchPublicIds = internalMutation({
     return {
       totalBranches: branches.length,
       updated,
-      skipped
+      skipped,
     };
-  }
+  },
 });
-
 
 export const backfillInvoiceNumbersAsStrings = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const invoices = await ctx.db.query('invoices').collect();
+    const invoices = await ctx.db.query("invoices").collect();
     const timestamp = Date.now();
     let updated = 0;
 
     for (const invoice of invoices) {
-      if (typeof invoice.invoiceNumber === 'number') {
+      if (typeof invoice.invoiceNumber === "number") {
         await ctx.db.patch(invoice._id, {
           invoiceNumber: String(invoice.invoiceNumber),
-          updatedAt: timestamp
+          updatedAt: timestamp,
         });
         updated += 1;
       }
@@ -228,16 +226,15 @@ export const backfillInvoiceNumbersAsStrings = internalMutation({
 
     return {
       totalInvoices: invoices.length,
-      updated
+      updated,
     };
-  }
+  },
 });
-
 
 export const backfillOwnerDentists = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const clinics = await ctx.db.query('clinics').collect();
+    const clinics = await ctx.db.query("clinics").collect();
     const timestamp = Date.now();
 
     let seeded = 0;
@@ -262,7 +259,7 @@ export const backfillOwnerDentists = internalMutation({
 
       await insertDefaultDentistForMember(ctx, {
         memberId: member._id,
-        at: timestamp
+        at: timestamp,
       });
       seeded += 1;
     }
@@ -272,15 +269,15 @@ export const backfillOwnerDentists = internalMutation({
       seeded,
       skippedAlreadyDentist,
       skippedNoMember,
-      skippedInactiveMember
+      skippedInactiveMember,
     };
-  }
+  },
 });
 
 export const backfillDentistRoleProfiles = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const members = await ctx.db.query('clinicMembers').collect();
+    const members = await ctx.db.query("clinicMembers").collect();
     const timestamp = Date.now();
 
     let seeded = 0;
@@ -305,7 +302,7 @@ export const backfillDentistRoleProfiles = internalMutation({
 
       await insertDefaultDentistForMember(ctx, {
         memberId: member._id,
-        at: timestamp
+        at: timestamp,
       });
       seeded += 1;
     }
@@ -315,25 +312,25 @@ export const backfillDentistRoleProfiles = internalMutation({
       seeded,
       skippedAlreadyDentist,
       skippedInactiveMember,
-      skippedNonDentistRole
+      skippedNonDentistRole,
     };
-  }
+  },
 });
 
 export const normalizeInvoiceStatuses = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const invoices = await ctx.db.query('invoices').collect();
+    const invoices = await ctx.db.query("invoices").collect();
     const timestamp = Date.now();
     let upgradedDrafts = 0;
     let normalizedCancelled = 0;
 
     for (const invoice of invoices) {
       const lifecycleStatus = invoice.status as string;
-      if (lifecycleStatus === 'cancelled') {
+      if (lifecycleStatus === "cancelled") {
         const patch: Record<string, unknown> = {
-          status: 'issued',
-          updatedAt: timestamp
+          status: "issued",
+          updatedAt: timestamp,
         };
         if (invoice.deletedAt === undefined) {
           patch.deletedAt = timestamp;
@@ -343,11 +340,11 @@ export const normalizeInvoiceStatuses = internalMutation({
         continue;
       }
 
-      if (lifecycleStatus === 'draft') {
+      if (lifecycleStatus === "draft") {
         await ctx.db.patch(invoice._id, {
-          status: 'issued',
+          status: "issued",
           issuedAt: invoice.issuedAt ?? timestamp,
-          updatedAt: timestamp
+          updatedAt: timestamp,
         });
         upgradedDrafts += 1;
       }
@@ -356,9 +353,9 @@ export const normalizeInvoiceStatuses = internalMutation({
     return {
       totalInvoices: invoices.length,
       upgradedDrafts,
-      normalizedCancelled
+      normalizedCancelled,
     };
-  }
+  },
 });
 
 export const backfillSearchTextFields = internalMutation({
@@ -370,12 +367,13 @@ export const backfillSearchTextFields = internalMutation({
       allergies: 0,
       treatments: 0,
       stockItems: 0,
+      patients: 0,
       prescriptionTemplates: 0,
       invoices: 0,
-      exportJobs: 0
+      exportJobs: 0,
     };
 
-    for (const member of await ctx.db.query('clinicMembers').collect()) {
+    for (const member of await ctx.db.query("clinicMembers").collect()) {
       const searchText = await buildStaffMemberSearchText(ctx, member);
       if (member.searchText !== searchText) {
         await ctx.db.patch(member._id, { searchText });
@@ -383,7 +381,7 @@ export const backfillSearchTextFields = internalMutation({
       }
     }
 
-    for (const branch of await ctx.db.query('branches').collect()) {
+    for (const branch of await ctx.db.query("branches").collect()) {
       const searchText = buildSearchText(
         branch.name,
         branch.code,
@@ -393,7 +391,7 @@ export const backfillSearchTextFields = internalMutation({
         branch.city,
         branch.state,
         branch.postalCode,
-        branch.country
+        branch.country,
       );
       if (branch.searchText !== searchText) {
         await ctx.db.patch(branch._id, { searchText });
@@ -401,7 +399,7 @@ export const backfillSearchTextFields = internalMutation({
       }
     }
 
-    for (const allergy of await ctx.db.query('allergies').collect()) {
+    for (const allergy of await ctx.db.query("allergies").collect()) {
       const searchText = buildSearchText(allergy.name, allergy.description);
       if (allergy.searchText !== searchText) {
         await ctx.db.patch(allergy._id, { searchText });
@@ -409,11 +407,11 @@ export const backfillSearchTextFields = internalMutation({
       }
     }
 
-    for (const treatment of await ctx.db.query('treatments').collect()) {
+    for (const treatment of await ctx.db.query("treatments").collect()) {
       const searchText = buildSearchText(
         treatment.name,
         treatment.code,
-        treatment.description
+        treatment.description,
       );
       if (treatment.searchText !== searchText) {
         await ctx.db.patch(treatment._id, { searchText });
@@ -421,11 +419,11 @@ export const backfillSearchTextFields = internalMutation({
       }
     }
 
-    for (const item of await ctx.db.query('stockItems').collect()) {
+    for (const item of await ctx.db.query("stockItems").collect()) {
       const searchText = buildSearchText(
         item.name,
         item.unit,
-        item.description
+        item.description,
       );
       if (item.searchText !== searchText) {
         await ctx.db.patch(item._id, { searchText });
@@ -433,12 +431,20 @@ export const backfillSearchTextFields = internalMutation({
       }
     }
 
+    for (const patient of await ctx.db.query("patients").collect()) {
+      const searchText = buildPatientSearchText(patient);
+      if (patient.searchText !== searchText) {
+        await ctx.db.patch(patient._id, { searchText });
+        counts.patients += 1;
+      }
+    }
+
     for (const template of await ctx.db
-      .query('prescriptionTemplates')
+      .query("prescriptionTemplates")
       .collect()) {
       const medications = await ctx.db
-        .query('prescriptionTemplateMedications')
-        .withIndex('by_template', (q) => q.eq('templateId', template._id))
+        .query("prescriptionTemplateMedications")
+        .withIndex("by_template", (q) => q.eq("templateId", template._id))
         .collect();
       const searchText = buildSearchText(
         template.name,
@@ -448,8 +454,8 @@ export const backfillSearchTextFields = internalMutation({
           medication.route,
           medication.frequency,
           medication.duration,
-          medication.specialInstructions
-        ])
+          medication.specialInstructions,
+        ]),
       );
       if (template.searchText !== searchText) {
         await ctx.db.patch(template._id, { searchText });
@@ -457,7 +463,7 @@ export const backfillSearchTextFields = internalMutation({
       }
     }
 
-    for (const invoice of await ctx.db.query('invoices').collect()) {
+    for (const invoice of await ctx.db.query("invoices").collect()) {
       const searchText = await buildInvoiceSearchText(ctx, invoice);
       if (invoice.searchText !== searchText) {
         await ctx.db.patch(invoice._id, { searchText });
@@ -465,7 +471,7 @@ export const backfillSearchTextFields = internalMutation({
       }
     }
 
-    for (const job of await ctx.db.query('exportJobs').collect()) {
+    for (const job of await ctx.db.query("exportJobs").collect()) {
       const searchText = await buildExportJobSearchText(ctx, job);
       if (job.searchText !== searchText) {
         await ctx.db.patch(job._id, { searchText });
@@ -474,14 +480,14 @@ export const backfillSearchTextFields = internalMutation({
     }
 
     return counts;
-  }
+  },
 });
 
 /** Strip legacy sku/category/vendor from stockItems. Deploy and run once while schema still lists those fields as optional, then remove them from schema and deploy again. */
 export const stripStockItemCatalogMetadata = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const items = await ctx.db.query('stockItems').collect();
+    const items = await ctx.db.query("stockItems").collect();
     let updated = 0;
 
     for (const item of items) {
@@ -496,11 +502,11 @@ export const stripStockItemCatalogMetadata = internalMutation({
         assetValue: item.assetValue,
         deletedAt: item.deletedAt,
         createdAt: item.createdAt,
-        updatedAt: item.updatedAt
+        updatedAt: item.updatedAt,
       });
       updated += 1;
     }
 
     return { total: items.length, updated };
-  }
+  },
 });

@@ -30,7 +30,12 @@ import { downloadPrescriptionOnDemand as previewPrescription } from '@/utils/pag
 
 interface PrescriptionsTablePropsHook extends Pick<
   PatientPrescriptionsPageResult,
-  'data' | 'onSearchChange' | 'isSourceEmpty' | 'isLoading' | 'isFetching'
+  | 'data'
+  | 'onSearchChange'
+  | 'isSourceEmpty'
+  | 'isMedicineCatalogEmpty'
+  | 'isLoading'
+  | 'isFetching'
 > {
   patientDetail: PatientDetailHook;
 }
@@ -83,9 +88,20 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
       return;
     }
 
+    if (props.isMedicineCatalogEmpty) {
+      toast.error(t('patientDetail.prescriptions.addDisabledNoMedicines'));
+
+      return;
+    }
+
     setEditingPrescription(null);
     setDialogOpen(true);
-  }, [canCreatePrescriptions, permissions.isPermissionsReady, t]);
+  }, [
+    canCreatePrescriptions,
+    permissions.isPermissionsReady,
+    props.isMedicineCatalogEmpty,
+    t
+  ]);
 
   const openEditDialog = useCallback(
     (prescription: PrescriptionResponse) => {
@@ -274,9 +290,13 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
       label: t('patientDetail.prescriptions.addPrescription'),
       onClick: openCreateDialog,
       icon: PlusIcon,
+      disabled: props.isMedicineCatalogEmpty,
+      disabledReason: props.isMedicineCatalogEmpty
+        ? t('patientDetail.prescriptions.addDisabledNoMedicines')
+        : undefined,
       permission: getPrescriptionDialogPermission('create')
     }),
-    [t, openCreateDialog]
+    [t, openCreateDialog, props.isMedicineCatalogEmpty]
   );
 
   const labels = useMemo(

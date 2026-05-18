@@ -6,6 +6,7 @@ import {
   getDirection,
   resolveLanguagePreference
 } from '@/integrations/i18n/config';
+import { clearPersistedQueryCache } from '@/lib/convex/query-persistence';
 import {
   buildAppearancePreferencesUpdate,
   commitUserPreferencesUpdate
@@ -52,6 +53,7 @@ function getAppearanceDefaults(
     sidebar: appearance.sidebar,
     hideNumbers: appearance.hideNumbers,
     hideToothNumbers: appearance.hideToothNumbers,
+    queryPersistenceDisabled: appearance.queryPersistenceDisabled,
     openCommandPaletteOnType: appearance.openCommandPaletteOnType,
     unsavedChangesBehaviour: appearance.unsavedChangesBehaviour,
     calendarZoom: appearance.calendarZoom,
@@ -355,6 +357,15 @@ export function useSettings() {
     [form, setAppearance]
   );
 
+  const handleQueryPersistenceDisabledChange = useCallback(
+    (queryPersistenceDisabled: boolean) => {
+      form.setValue('queryPersistenceDisabled', queryPersistenceDisabled, {
+        shouldDirty: true
+      });
+    },
+    [form]
+  );
+
   const handleUnsavedChangesBehaviourChange = useCallback(
     (unsavedChangesBehaviour: UnsavedChangesBehaviour) => {
       form.setValue('unsavedChangesBehaviour', unsavedChangesBehaviour, {
@@ -406,6 +417,10 @@ export function useSettings() {
         }
 
         setAppearance(nextAppearance);
+        if (nextAppearance.queryPersistenceDisabled) {
+          await clearPersistedQueryCache();
+        }
+
         await commitUserPreferencesUpdate(
           buildAppearancePreferencesUpdate(
             useUserPreferencesStore.getState().appearance
@@ -554,6 +569,7 @@ export function useSettings() {
     handleHideNumbersChange,
     handleHideToothNumbersChange,
     handleOpenCommandPaletteOnTypeChange,
+    handleQueryPersistenceDisabledChange,
     handleUnsavedChangesBehaviourChange,
     handleCalendarZoomChange,
     handleUseVisitsChange,

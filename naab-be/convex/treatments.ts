@@ -1,8 +1,12 @@
-import { v } from 'convex/values';
-import type { Doc, Id } from './_generated/dataModel';
-import type { MutationCtx, QueryCtx } from './_generated/server';
-import { authedMutation, authedQuery, requireClinicPermission } from './functions';
-import type { BackendFilterRule } from './lib/listing';
+import { v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import {
+  authedMutation,
+  authedQuery,
+  requireClinicPermission,
+} from "./functions";
+import type { BackendFilterRule } from "./lib/listing";
 import {
   buildMeta,
   clampLimit,
@@ -15,34 +19,38 @@ import {
   matchesStringRule,
   parseFilterNode,
   type ListMeta,
-  type SortOrder
-} from './lib/listing';
-import { AppError, ERROR_CODES } from './lib/errors';
-import { PERMISSIONS } from './lib/rbac/constants';
-import { sortOrderValidator as listSortOrderValidator } from './lib/validators';
-import { loadMemberContext } from './model/authz/memberContext';
-import { now } from './model/clinical/common';
-import { requireTreatment } from './model/clinical/records';
-import { buildSearchText, normalizeSearchTerm } from './model/searchText';
+  type SortOrder,
+} from "./lib/listing";
+import { AppError, ERROR_CODES } from "./lib/errors";
+import { PERMISSIONS } from "./lib/rbac/constants";
+import { sortOrderValidator as listSortOrderValidator } from "./lib/validators";
+import { loadMemberContext } from "./model/authz/memberContext";
+import { now } from "./model/clinical/common";
+import { requireTreatment } from "./model/clinical/records";
+import {
+  buildSearchText,
+  normalizeSearchTerm,
+  searchTextIncludes,
+} from "./model/searchText";
 
-const DEFAULT_TREATMENT_COLOR = '#888888';
+const DEFAULT_TREATMENT_COLOR = "#888888";
 const HEX_COLOR_REGEX = /^#[0-9A-F]{6}$/i;
 
-type TreatmentReadCtx = Pick<QueryCtx | MutationCtx, 'db'>;
+type TreatmentReadCtx = Pick<QueryCtx | MutationCtx, "db">;
 type TreatmentAccessCtx = (QueryCtx | MutationCtx) & {
-  currentUser: Doc<'users'>;
-  userId: Id<'users'>;
+  currentUser: Doc<"users">;
+  userId: Id<"users">;
 };
 
 type TreatmentSortBy =
-  | 'name'
-  | 'code'
-  | 'isActive'
-  | 'price'
-  | 'color'
-  | 'sortOrder'
-  | 'createdAt'
-  | 'updatedAt';
+  | "name"
+  | "code"
+  | "isActive"
+  | "price"
+  | "color"
+  | "sortOrder"
+  | "createdAt"
+  | "updatedAt";
 
 function toIsoString(timestamp: number): string {
   return new Date(timestamp).toISOString();
@@ -77,8 +85,9 @@ function normalizePrice(value: number): number {
 }
 
 function normalizeColor(value?: string | null): string {
-  const normalized = (normalizeOptionalString(value) ?? DEFAULT_TREATMENT_COLOR)
-    .toUpperCase();
+  const normalized = (
+    normalizeOptionalString(value) ?? DEFAULT_TREATMENT_COLOR
+  ).toUpperCase();
 
   if (!HEX_COLOR_REGEX.test(normalized)) {
     throw new AppError(ERROR_CODES.TREATMENT_COLOR_INVALID);
@@ -105,7 +114,7 @@ function buildTreatmentSearchText(treatment: {
   return buildSearchText(treatment.name, treatment.code, treatment.description);
 }
 
-function toTreatmentDto(treatment: Doc<'treatments'>) {
+function toTreatmentDto(treatment: Doc<"treatments">) {
   return {
     id: String(treatment._id),
     organizationId: String(treatment.clinicId),
@@ -115,25 +124,23 @@ function toTreatmentDto(treatment: Doc<'treatments'>) {
     color: treatment.color ?? DEFAULT_TREATMENT_COLOR,
     price: String(treatment.price),
     sortOrder: treatment.sortOrder ?? 0,
-    isActive:
-      treatment.deletedAt === undefined ? treatment.isActive : false,
+    isActive: treatment.deletedAt === undefined ? treatment.isActive : false,
     createdAt: toIsoString(treatment.createdAt),
-    updatedAt: toIsoString(treatment.updatedAt)
+    updatedAt: toIsoString(treatment.updatedAt),
   };
 }
 
-function toTreatmentSummaryDto(treatment: Doc<'treatments'>) {
+function toTreatmentSummaryDto(treatment: Doc<"treatments">) {
   return {
     id: String(treatment._id),
     name: treatment.name,
     code: treatment.code ?? null,
     color: treatment.color ?? DEFAULT_TREATMENT_COLOR,
     price: String(treatment.price),
-    isActive:
-      treatment.deletedAt === undefined ? treatment.isActive : false,
+    isActive: treatment.deletedAt === undefined ? treatment.isActive : false,
     sortOrder: treatment.sortOrder ?? 0,
     createdAt: toIsoString(treatment.createdAt),
-    updatedAt: toIsoString(treatment.updatedAt)
+    updatedAt: toIsoString(treatment.updatedAt),
   };
 }
 
@@ -150,27 +157,24 @@ interface TreatmentSummaryListResponse {
 }
 
 const listSortByValidator = v.union(
-  v.literal('name'),
-  v.literal('code'),
-  v.literal('isActive'),
-  v.literal('price'),
-  v.literal('color'),
-  v.literal('sortOrder'),
-  v.literal('createdAt'),
-  v.literal('updatedAt')
+  v.literal("name"),
+  v.literal("code"),
+  v.literal("isActive"),
+  v.literal("price"),
+  v.literal("color"),
+  v.literal("sortOrder"),
+  v.literal("createdAt"),
+  v.literal("updatedAt"),
 );
 
-function matchesSearch(
-  treatment: TreatmentDto,
-  searchLower: string
-): boolean {
-  if (treatment.name.toLowerCase().includes(searchLower)) return true;
-  if (treatment.code && treatment.code.toLowerCase().includes(searchLower)) {
+function matchesSearch(treatment: TreatmentDto, searchLower: string): boolean {
+  if (searchTextIncludes(treatment.name, searchLower)) return true;
+  if (treatment.code && searchTextIncludes(treatment.code, searchLower)) {
     return true;
   }
   if (
     treatment.description &&
-    treatment.description.toLowerCase().includes(searchLower)
+    searchTextIncludes(treatment.description, searchLower)
   ) {
     return true;
   }
@@ -181,33 +185,33 @@ function compareTreatments(
   a: TreatmentDto,
   b: TreatmentDto,
   sortBy: TreatmentSortBy,
-  sortOrder: SortOrder
+  sortOrder: SortOrder,
 ): number {
   switch (sortBy) {
-    case 'name':
+    case "name":
       return compareStrings(a.name, b.name, sortOrder);
-    case 'code':
-      return compareStrings(a.code ?? '', b.code ?? '', sortOrder);
-    case 'isActive':
-      return sortOrder === 'asc'
+    case "code":
+      return compareStrings(a.code ?? "", b.code ?? "", sortOrder);
+    case "isActive":
+      return sortOrder === "asc"
         ? Number(a.isActive) - Number(b.isActive)
         : Number(b.isActive) - Number(a.isActive);
-    case 'price':
-      return sortOrder === 'asc'
+    case "price":
+      return sortOrder === "asc"
         ? Number(a.price) - Number(b.price)
         : Number(b.price) - Number(a.price);
-    case 'color':
-      return compareStrings(a.color ?? '', b.color ?? '', sortOrder);
-    case 'sortOrder':
-      return sortOrder === 'asc'
+    case "color":
+      return compareStrings(a.color ?? "", b.color ?? "", sortOrder);
+    case "sortOrder":
+      return sortOrder === "asc"
         ? a.sortOrder - b.sortOrder
         : b.sortOrder - a.sortOrder;
-    case 'createdAt':
-      return sortOrder === 'asc'
+    case "createdAt":
+      return sortOrder === "asc"
         ? toTimestamp(a.createdAt) - toTimestamp(b.createdAt)
         : toTimestamp(b.createdAt) - toTimestamp(a.createdAt);
-    case 'updatedAt':
-      return sortOrder === 'asc'
+    case "updatedAt":
+      return sortOrder === "asc"
         ? toTimestamp(a.updatedAt) - toTimestamp(b.updatedAt)
         : toTimestamp(b.updatedAt) - toTimestamp(a.updatedAt);
     default:
@@ -217,45 +221,37 @@ function compareTreatments(
 
 function matchesTreatmentRule(
   treatment: TreatmentDto,
-  rule: BackendFilterRule
+  rule: BackendFilterRule,
 ): boolean {
   switch (rule.field) {
-    case 'name':
+    case "name":
       return matchesStringRule(treatment.name, rule.operator, rule.value);
-    case 'code':
-      return matchesStringRule(treatment.code ?? null, rule.operator, rule.value);
-    case 'description':
+    case "code":
+      return matchesStringRule(
+        treatment.code ?? null,
+        rule.operator,
+        rule.value,
+      );
+    case "description":
       return matchesStringRule(
         treatment.description ?? null,
         rule.operator,
-        rule.value
+        rule.value,
       );
-    case 'isActive':
+    case "isActive":
       return matchesBooleanRule(treatment.isActive, rule.operator, rule.value);
-    case 'price':
+    case "price":
       return matchesNumberRule(
         Number(treatment.price),
         rule.operator,
-        rule.value
+        rule.value,
       );
-    case 'sortOrder':
-      return matchesNumberRule(
-        treatment.sortOrder,
-        rule.operator,
-        rule.value
-      );
-    case 'createdAt':
-      return matchesDateRule(
-        treatment.createdAt,
-        rule.operator,
-        rule.value
-      );
-    case 'updatedAt':
-      return matchesDateRule(
-        treatment.updatedAt,
-        rule.operator,
-        rule.value
-      );
+    case "sortOrder":
+      return matchesNumberRule(treatment.sortOrder, rule.operator, rule.value);
+    case "createdAt":
+      return matchesDateRule(treatment.createdAt, rule.operator, rule.value);
+    case "updatedAt":
+      return matchesDateRule(treatment.updatedAt, rule.operator, rule.value);
     default:
       return true;
   }
@@ -263,7 +259,7 @@ function matchesTreatmentRule(
 
 async function requireTreatmentAccess(
   ctx: TreatmentAccessCtx,
-  inputClinicId?: Id<'clinics'>
+  inputClinicId?: Id<"clinics">,
 ) {
   const clinicId = inputClinicId ?? ctx.currentUser.activeClinicId;
   if (!clinicId) {
@@ -282,29 +278,29 @@ async function requireTreatmentAccess(
 
   return {
     clinicId,
-    ...memberContext
+    ...memberContext,
   };
 }
 
 async function listVisibleTreatments(
   ctx: TreatmentReadCtx,
-  clinicId: Id<'clinics'>,
-  search?: string
-): Promise<Doc<'treatments'>[]> {
+  clinicId: Id<"clinics">,
+  search?: string,
+): Promise<Doc<"treatments">[]> {
   const searchTerm = normalizeSearchTerm(search);
   const treatments = searchTerm
     ? await ctx.db
-        .query('treatments')
-        .withSearchIndex('search_text', (q) =>
+        .query("treatments")
+        .withSearchIndex("search_text", (q) =>
           q
-            .search('searchText', searchTerm)
-            .eq('clinicId', clinicId)
-            .eq('deletedAt', undefined)
+            .search("searchText", searchTerm)
+            .eq("clinicId", clinicId)
+            .eq("deletedAt", undefined),
         )
         .collect()
     : await ctx.db
-        .query('treatments')
-        .withIndex('by_clinic', (q) => q.eq('clinicId', clinicId))
+        .query("treatments")
+        .withIndex("by_clinic", (q) => q.eq("clinicId", clinicId))
         .collect();
 
   return treatments.filter((treatment) => treatment.deletedAt === undefined);
@@ -312,16 +308,16 @@ async function listVisibleTreatments(
 
 async function assertTreatmentNameAvailable(
   ctx: TreatmentReadCtx,
-  clinicId: Id<'clinics'>,
+  clinicId: Id<"clinics">,
   name: string,
-  excludeTreatmentId?: Id<'treatments'>
+  excludeTreatmentId?: Id<"treatments">,
 ) {
   const treatments = await listVisibleTreatments(ctx, clinicId);
   const normalizedName = name.toLowerCase();
   const clash = treatments.find(
     (treatment) =>
       treatment._id !== excludeTreatmentId &&
-      treatment.name.toLowerCase() === normalizedName
+      treatment.name.toLowerCase() === normalizedName,
   );
 
   if (clash) {
@@ -331,25 +327,24 @@ async function assertTreatmentNameAvailable(
 
 async function assertTreatmentCodeAvailable(
   ctx: TreatmentReadCtx,
-  clinicId: Id<'clinics'>,
+  clinicId: Id<"clinics">,
   code: string | undefined,
-  excludeTreatmentId?: Id<'treatments'>
+  excludeTreatmentId?: Id<"treatments">,
 ) {
   if (!code) {
     return;
   }
 
   const existing = await ctx.db
-    .query('treatments')
-    .withIndex('by_clinic_code', (q) =>
-      q.eq('clinicId', clinicId).eq('code', code)
+    .query("treatments")
+    .withIndex("by_clinic_code", (q) =>
+      q.eq("clinicId", clinicId).eq("code", code),
     )
     .collect();
 
   const clash = existing.find(
     (treatment) =>
-      treatment.deletedAt === undefined &&
-      treatment._id !== excludeTreatmentId
+      treatment.deletedAt === undefined && treatment._id !== excludeTreatmentId,
   );
 
   if (clash) {
@@ -359,8 +354,8 @@ async function assertTreatmentCodeAvailable(
 
 async function requireActiveTreatment(
   ctx: TreatmentReadCtx,
-  clinicId: Id<'clinics'>,
-  treatmentId: Id<'treatments'>
+  clinicId: Id<"clinics">,
+  treatmentId: Id<"treatments">,
 ) {
   const treatment = await requireTreatment(ctx, clinicId, treatmentId);
   if (treatment.deletedAt !== undefined) {
@@ -372,31 +367,36 @@ async function requireActiveTreatment(
 
 async function listReadableTreatmentDtos(
   ctx: TreatmentAccessCtx,
-  clinicId?: Id<'clinics'>,
-  search?: string
+  clinicId?: Id<"clinics">,
+  search?: string,
 ) {
   const access = await requireTreatmentAccess(ctx, clinicId);
   requireClinicPermission(access, PERMISSIONS.TREATMENTS_READ);
 
-  return (await listVisibleTreatments(ctx, access.clinicId, search)).map(toTreatmentDto);
+  return (await listVisibleTreatments(ctx, access.clinicId, search)).map(
+    toTreatmentDto,
+  );
 }
 
 function filterTreatmentDtos(
   treatments: TreatmentDto[],
-  filters: { isActive?: boolean; search?: string }
+  filters: { isActive?: boolean; search?: string },
 ) {
   let filtered = treatments;
 
   if (filters.isActive !== undefined) {
     filtered = filtered.filter(
-      (treatment) => treatment.isActive === filters.isActive
+      (treatment) => treatment.isActive === filters.isActive,
     );
   }
 
   if (filters.search && filters.search.trim().length > 0) {
-    const searchLower = filters.search.trim().toLowerCase();
+    const searchLower = normalizeSearchTerm(filters.search);
+    if (searchLower === null) {
+      return filtered;
+    }
     filtered = filtered.filter((treatment) =>
-      matchesSearch(treatment, searchLower)
+      matchesSearch(treatment, searchLower),
     );
   }
 
@@ -405,51 +405,53 @@ function filterTreatmentDtos(
 
 export const list = authedQuery({
   args: {
-    clinicId: v.optional(v.id('clinics')),
+    clinicId: v.optional(v.id("clinics")),
     search: v.optional(v.string()),
     isActive: v.optional(v.boolean()),
     sortBy: v.optional(listSortByValidator),
-    sortOrder: v.optional(listSortOrderValidator)
+    sortOrder: v.optional(listSortOrderValidator),
   },
   handler: async (ctx, args) => {
     const filtered = filterTreatmentDtos(
       await listReadableTreatmentDtos(ctx, args.clinicId, args.search),
-      { ...args, search: undefined }
+      { ...args, search: undefined },
     );
 
-    const sortBy = args.sortBy ?? 'createdAt';
-    const sortOrder = args.sortOrder ?? (sortBy === 'createdAt' ? 'desc' : 'asc');
+    const sortBy = args.sortBy ?? "createdAt";
+    const sortOrder =
+      args.sortOrder ?? (sortBy === "createdAt" ? "desc" : "asc");
     filtered.sort((a, b) => compareTreatments(a, b, sortBy, sortOrder));
 
     return filtered;
-  }
+  },
 });
 
 export const listPage = authedQuery({
   args: {
-    clinicId: v.optional(v.id('clinics')),
+    clinicId: v.optional(v.id("clinics")),
     page: v.optional(v.number()),
     limit: v.optional(v.number()),
     search: v.optional(v.string()),
     filter: v.optional(v.string()),
     isActive: v.optional(v.boolean()),
     sortBy: v.optional(listSortByValidator),
-    sortOrder: v.optional(listSortOrderValidator)
+    sortOrder: v.optional(listSortOrderValidator),
   },
   handler: async (ctx, args): Promise<TreatmentListResponse> => {
     const page = clampPage(args.page);
     const filterNode = parseFilterNode(args.filter);
     let filtered = filterTreatmentDtos(
       await listReadableTreatmentDtos(ctx, args.clinicId, args.search),
-      { ...args, search: undefined }
+      { ...args, search: undefined },
     );
 
     filtered = filtered.filter((treatment) =>
-      matchesFilterNode(treatment, filterNode, matchesTreatmentRule)
+      matchesFilterNode(treatment, filterNode, matchesTreatmentRule),
     );
 
-    const sortBy = args.sortBy ?? 'createdAt';
-    const sortOrder = args.sortOrder ?? (sortBy === 'createdAt' ? 'desc' : 'asc');
+    const sortBy = args.sortBy ?? "createdAt";
+    const sortOrder =
+      args.sortOrder ?? (sortBy === "createdAt" ? "desc" : "asc");
     filtered.sort((a, b) => compareTreatments(a, b, sortBy, sortOrder));
     const limit =
       args.limit === undefined && args.page === undefined
@@ -459,27 +461,27 @@ export const listPage = authedQuery({
 
     return {
       data: filtered.slice(offset, offset + limit),
-      meta: buildMeta(filtered.length, page, limit)
+      meta: buildMeta(filtered.length, page, limit),
     };
-  }
+  },
 });
 
 export const summary = authedQuery({
   args: {
-    clinicId: v.optional(v.id('clinics')),
+    clinicId: v.optional(v.id("clinics")),
     search: v.optional(v.string()),
-    isActive: v.optional(v.boolean())
+    isActive: v.optional(v.boolean()),
   },
   handler: async (ctx, args): Promise<TreatmentSummaryListResponse> => {
     const access = await requireTreatmentAccess(ctx, args.clinicId);
     requireClinicPermission(access, PERMISSIONS.TREATMENTS_READ);
-    let filtered = (await listVisibleTreatments(ctx, access.clinicId, args.search)).map(
-      toTreatmentSummaryDto
-    );
+    let filtered = (
+      await listVisibleTreatments(ctx, access.clinicId, args.search)
+    ).map(toTreatmentSummaryDto);
 
     if (args.isActive !== undefined) {
       filtered = filtered.filter(
-        (treatment) => treatment.isActive === args.isActive
+        (treatment) => treatment.isActive === args.isActive,
       );
     }
 
@@ -496,17 +498,17 @@ export const summary = authedQuery({
         return updatedDiff;
       }
 
-      return compareStrings(left.name, right.name, 'asc');
+      return compareStrings(left.name, right.name, "asc");
     });
 
     return { data: filtered };
-  }
+  },
 });
 
 export const get = authedQuery({
   args: {
-    clinicId: v.optional(v.id('clinics')),
-    treatmentId: v.id('treatments')
+    clinicId: v.optional(v.id("clinics")),
+    treatmentId: v.id("treatments"),
   },
   handler: async (ctx, args) => {
     const access = await requireTreatmentAccess(ctx, args.clinicId);
@@ -514,23 +516,23 @@ export const get = authedQuery({
     const treatment = await requireActiveTreatment(
       ctx,
       access.clinicId,
-      args.treatmentId
+      args.treatmentId,
     );
 
     return toTreatmentDto(treatment);
-  }
+  },
 });
 
 export const create = authedMutation({
   args: {
-    clinicId: v.optional(v.id('clinics')),
+    clinicId: v.optional(v.id("clinics")),
     name: v.string(),
     code: v.optional(v.union(v.string(), v.null())),
     description: v.optional(v.union(v.string(), v.null())),
     price: v.number(),
     color: v.optional(v.union(v.string(), v.null())),
     sortOrder: v.optional(v.number()),
-    isActive: v.optional(v.boolean())
+    isActive: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const access = await requireTreatmentAccess(ctx, args.clinicId);
@@ -546,7 +548,7 @@ export const create = authedMutation({
     await assertTreatmentNameAvailable(ctx, access.clinicId, name);
     await assertTreatmentCodeAvailable(ctx, access.clinicId, code);
 
-    const treatmentId = await ctx.db.insert('treatments', {
+    const treatmentId = await ctx.db.insert("treatments", {
       clinicId: access.clinicId,
       name,
       code,
@@ -557,33 +559,33 @@ export const create = authedMutation({
       isActive: args.isActive ?? true,
       searchText: buildTreatmentSearchText({ name, code, description }),
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
     });
 
     const treatment = await requireActiveTreatment(
       ctx,
       access.clinicId,
-      treatmentId
+      treatmentId,
     );
 
     return {
       ...toTreatmentDto(treatment),
-      treatmentId: treatment._id
+      treatmentId: treatment._id,
     };
-  }
+  },
 });
 
 export const update = authedMutation({
   args: {
-    clinicId: v.optional(v.id('clinics')),
-    treatmentId: v.id('treatments'),
+    clinicId: v.optional(v.id("clinics")),
+    treatmentId: v.id("treatments"),
     name: v.optional(v.string()),
     code: v.optional(v.union(v.string(), v.null())),
     description: v.optional(v.union(v.string(), v.null())),
     price: v.optional(v.number()),
     color: v.optional(v.union(v.string(), v.null())),
     sortOrder: v.optional(v.number()),
-    isActive: v.optional(v.boolean())
+    isActive: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const access = await requireTreatmentAccess(ctx, args.clinicId);
@@ -591,7 +593,7 @@ export const update = authedMutation({
     const treatment = await requireActiveTreatment(
       ctx,
       access.clinicId,
-      args.treatmentId
+      args.treatmentId,
     );
 
     const name =
@@ -607,18 +609,20 @@ export const update = authedMutation({
     const price =
       args.price !== undefined ? normalizePrice(args.price) : treatment.price;
     const color =
-      args.color !== undefined ? normalizeColor(args.color) : normalizeColor(treatment.color);
+      args.color !== undefined
+        ? normalizeColor(args.color)
+        : normalizeColor(treatment.color);
     const sortOrder =
       args.sortOrder !== undefined
         ? normalizeSortOrder(args.sortOrder)
-        : treatment.sortOrder ?? 0;
+        : (treatment.sortOrder ?? 0);
 
     if (name !== treatment.name) {
       await assertTreatmentNameAvailable(
         ctx,
         access.clinicId,
         name,
-        treatment._id
+        treatment._id,
       );
     }
 
@@ -627,7 +631,7 @@ export const update = authedMutation({
         ctx,
         access.clinicId,
         code,
-        treatment._id
+        treatment._id,
       );
     }
 
@@ -640,26 +644,26 @@ export const update = authedMutation({
       sortOrder,
       isActive: args.isActive ?? treatment.isActive,
       searchText: buildTreatmentSearchText({ name, code, description }),
-      updatedAt: now()
+      updatedAt: now(),
     });
 
     const updatedTreatment = await requireActiveTreatment(
       ctx,
       access.clinicId,
-      treatment._id
+      treatment._id,
     );
 
     return {
       ...toTreatmentDto(updatedTreatment),
-      treatmentId: updatedTreatment._id
+      treatmentId: updatedTreatment._id,
     };
-  }
+  },
 });
 
 export const remove = authedMutation({
   args: {
-    clinicId: v.optional(v.id('clinics')),
-    treatmentId: v.id('treatments')
+    clinicId: v.optional(v.id("clinics")),
+    treatmentId: v.id("treatments"),
   },
   handler: async (ctx, args) => {
     const access = await requireTreatmentAccess(ctx, args.clinicId);
@@ -667,13 +671,13 @@ export const remove = authedMutation({
     const treatment = await requireActiveTreatment(
       ctx,
       access.clinicId,
-      args.treatmentId
+      args.treatmentId,
     );
     await ctx.db.patch(treatment._id, {
       deletedAt: now(),
       updatedAt: now(),
-      isActive: false
+      isActive: false,
     });
     return { treatmentId: treatment._id };
-  }
+  },
 });

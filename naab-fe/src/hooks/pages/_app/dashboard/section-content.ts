@@ -316,6 +316,7 @@ export function useSectionContent(props: SectionContentPropsHook) {
 
   const chartData = useMemo(() => {
     if (!cashFlowData?.data) return [];
+    const isWeeklyPeriod = period === 'weekly';
     const isMonthlyPeriod = period === 'monthly';
     const formatter = isMonthlyPeriod
       ? monthlyDateFormatter
@@ -324,6 +325,8 @@ export function useSectionContent(props: SectionContentPropsHook) {
       return {
         label: formatPeriodLabel(item.periodStart, item.label, formatter),
         originalDate: item.periodStart,
+        periodEnd: item.periodEnd,
+        isWeekly: isWeeklyPeriod,
         isMonthly: isMonthlyPeriod,
         profit: item.amount
       };

@@ -290,7 +290,7 @@ function MountedContextMenuContent(
 function ContextMenuItem(
   props: React.ComponentProps<typeof ContextMenuPrimitive.Item> & {
     destructive?: boolean;
-    icon?: React.ReactNode;
+    icon: React.ReactNode;
   }
 ) {
   const {
@@ -341,11 +341,9 @@ function ContextMenuItem(
       }}
       {...itemProps}
     >
-      {icon && (
-        <span className="flex size-4.5 shrink-0 items-center justify-center text-inherit transition-colors duration-200 [&_svg]:size-4.5 [&_svg]:text-inherit">
-          {icon}
-        </span>
-      )}
+      <span className="flex size-4.5 shrink-0 items-center justify-center text-inherit transition-colors duration-200 [&_svg]:size-4.5 [&_svg]:text-inherit">
+        {icon}
+      </span>
       <span className="flex-1">{children}</span>
     </ContextMenuPrimitive.Item>
   );

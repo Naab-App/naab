@@ -97,6 +97,7 @@ export interface BigCalendarProps {
   isInteractive?: boolean;
   view?: CalendarView;
   defaultView?: CalendarView;
+  availableViews?: readonly CalendarView[];
   onViewChange?: (view: CalendarView) => void;
   rangeDays?: RangeDays;
   defaultRangeDays?: RangeDays;

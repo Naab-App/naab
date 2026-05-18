@@ -28,6 +28,7 @@ export function PatientsTable(props: PatientsPageResultHook) {
         onTabFilterChange={props.patients.handleTabFilterChange}
         columnSortMapping={props.tableSort.columnSortMapping}
         onSortingChange={props.tableSort.onSortingChange}
+        serverPagination={props.serverPagination}
         manualTabFilter
       />
       <SendSmsDialog />

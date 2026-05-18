@@ -2,6 +2,7 @@ import { DataTablePage } from '@/components/common/data-table/data-table-page/da
 import { StockBranchFilter } from '@/components/pages/_app/stock/stock-branch-filter';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import type { TableSortHook } from '@/hooks/common/sorting';
 import type { StockHook } from '@/hooks/pages/_app/stock';
 import type { StockFiltersHook } from '@/hooks/pages/_app/stock/stock-filters';
@@ -12,6 +13,7 @@ interface StockTableProps {
   advancedFilters: AdvancedFiltersResultHook;
   onSearchChange: (value: string) => void;
   tableSort: TableSortHook;
+  serverPagination?: ServerPaginationConfig;
   isSourceEmpty?: boolean;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
@@ -44,6 +46,7 @@ export function StockTable(props: StockTableProps) {
       onTabFilterChange={props.stock.handleTabFilterChange}
       columnSortMapping={props.tableSort.columnSortMapping}
       onSortingChange={props.tableSort.onSortingChange}
+      serverPagination={props.serverPagination}
       manualTabFilter
       customFilter={
         props.stockFilters.isSingleBranchMode ? null : (

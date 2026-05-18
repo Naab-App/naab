@@ -1,13 +1,13 @@
-import { v } from 'convex/values';
-import type { Doc } from './_generated/dataModel';
+import { v } from "convex/values";
+import type { Doc } from "./_generated/dataModel";
 import {
   clinicMutation,
   clinicQuery,
   requireClinicPermission,
   type ClinicMutationCtx,
-  type ClinicQueryCtx
-} from './functions';
-import { AppError, ERROR_CODES } from './lib/errors';
+  type ClinicQueryCtx,
+} from "./functions";
+import { AppError, ERROR_CODES } from "./lib/errors";
 import {
   type BackendFilterRule,
   compareStrings,
@@ -17,63 +17,63 @@ import {
   matchesNumberRule,
   matchesStringRule,
   parseFilterNode,
-  type SortOrder
-} from './lib/listing';
-import { PERMISSIONS, SYSTEM_ROLES } from './lib/rbac/constants';
-import { sortOrderValidator as staffSortOrderValidator } from './lib/validators';
-import { findDentistByMember } from './model/authz/dentist';
+  type SortOrder,
+} from "./lib/listing";
+import { PERMISSIONS, SYSTEM_ROLES } from "./lib/rbac/constants";
+import { sortOrderValidator as staffSortOrderValidator } from "./lib/validators";
+import { findDentistByMember } from "./model/authz/dentist";
 import {
   getMemberStatus,
-  loadClinicMemberById
-} from './model/authz/membership';
-import { loadRoleForClinic } from './model/authz/roles';
-import { insertDefaultDentistForMember } from './model/dentistProfile';
+  loadClinicMemberById,
+} from "./model/authz/membership";
+import { loadRoleForClinic } from "./model/authz/roles";
+import { insertDefaultDentistForMember } from "./model/dentistProfile";
 import {
   cancelMemberInvitation,
-  createMemberInvitation
-} from './model/invitations';
+  createMemberInvitation,
+} from "./model/invitations";
 import {
   notifyClinicAdminsOfStaffChange,
-  notifyClinicInvited
-} from './model/notifications';
-import { normalizeSearchTerm } from './model/searchText';
-import { refreshStaffMemberSearchText } from './model/staffSearch';
-import { formatUserDisplayName } from './model/users';
+  notifyClinicInvited,
+} from "./model/notifications";
+import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
+import { refreshStaffMemberSearchText } from "./model/staffSearch";
+import { formatUserDisplayName } from "./model/users";
 
 type StaffRoleFilter =
-  | 'owner'
-  | 'admin'
-  | 'dentist'
-  | 'receptionist'
-  | 'member';
-type StaffSortBy = 'commissionRate' | 'createdAt' | 'email' | 'name' | 'role';
+  | "owner"
+  | "admin"
+  | "dentist"
+  | "receptionist"
+  | "member";
+type StaffSortBy = "commissionRate" | "createdAt" | "email" | "name" | "role";
 
 const staffRoleValidator = v.union(
-  v.literal('owner'),
-  v.literal('admin'),
-  v.literal('dentist'),
-  v.literal('receptionist'),
-  v.literal('member')
+  v.literal("owner"),
+  v.literal("admin"),
+  v.literal("dentist"),
+  v.literal("receptionist"),
+  v.literal("member"),
 );
 const staffSortByValidator = v.union(
-  v.literal('commissionRate'),
-  v.literal('createdAt'),
-  v.literal('email'),
-  v.literal('name'),
-  v.literal('role')
+  v.literal("commissionRate"),
+  v.literal("createdAt"),
+  v.literal("email"),
+  v.literal("name"),
+  v.literal("role"),
 );
 async function buildStaffRow(
   ctx: ClinicQueryCtx | ClinicMutationCtx,
-  member: Doc<'clinicMembers'>
+  member: Doc<"clinicMembers">,
 ) {
   const [user, role, dentist, overrides] = await Promise.all([
     ctx.db.get(member.userId),
     ctx.db.get(member.roleId),
     findDentistByMember(ctx, member._id),
     ctx.db
-      .query('memberPermissionOverrides')
-      .withIndex('by_member', (q) => q.eq('memberId', member._id))
-      .collect()
+      .query("memberPermissionOverrides")
+      .withIndex("by_member", (q) => q.eq("memberId", member._id))
+      .collect(),
   ]);
 
   const overrideDetails = await Promise.all(
@@ -86,9 +86,9 @@ async function buildStaffRow(
       return {
         id: override._id,
         permission: permission.name,
-        effect: override.effect
+        effect: override.effect,
       };
-    })
+    }),
   );
 
   return {
@@ -105,17 +105,17 @@ async function buildStaffRow(
     dentistId: dentist?._id ?? null,
     color: dentist?.color ?? null,
     commissionRate: dentist?.commissionRate ?? null,
-    overrides: overrideDetails.filter(isDefined)
+    overrides: overrideDetails.filter(isDefined),
   };
 }
 
 async function clearMemberPermissionOverrides(
-  ctx: Pick<ClinicMutationCtx, 'db'>,
-  memberId: Doc<'clinicMembers'>['_id']
+  ctx: Pick<ClinicMutationCtx, "db">,
+  memberId: Doc<"clinicMembers">["_id"],
 ) {
   const overrides = await ctx.db
-    .query('memberPermissionOverrides')
-    .withIndex('by_member', (q) => q.eq('memberId', memberId))
+    .query("memberPermissionOverrides")
+    .withIndex("by_member", (q) => q.eq("memberId", memberId))
     .collect();
 
   for (const override of overrides) {
@@ -127,7 +127,7 @@ type StaffListRow = Awaited<ReturnType<typeof buildStaffRow>>;
 
 function getStaffName(row: StaffListRow): string {
   if (!row.user) {
-    return '';
+    return "";
   }
 
   const displayName = formatUserDisplayName(row.user).trim();
@@ -135,25 +135,25 @@ function getStaffName(row: StaffListRow): string {
     return displayName;
   }
 
-  return row.user?.email?.trim() ?? '';
+  return row.user?.email?.trim() ?? "";
 }
 
 function getStaffEmail(row: StaffListRow): string {
-  return row.user?.email?.trim() ?? '';
+  return row.user?.email?.trim() ?? "";
 }
 
 function toStaffRole(value: string | null | undefined): StaffRoleFilter {
   switch (value?.trim().toLowerCase()) {
-    case 'owner':
-      return 'owner';
-    case 'admin':
-      return 'admin';
-    case 'dentist':
-      return 'dentist';
-    case 'receptionist':
-      return 'receptionist';
+    case "owner":
+      return "owner";
+    case "admin":
+      return "admin";
+    case "dentist":
+      return "dentist";
+    case "receptionist":
+      return "receptionist";
     default:
-      return 'member';
+      return "member";
   }
 }
 
@@ -163,14 +163,14 @@ function getStaffCreatedAt(row: StaffListRow): number {
 
 function matchesStaffRole(
   row: StaffListRow,
-  role: StaffRoleFilter | undefined
+  role: StaffRoleFilter | undefined,
 ): boolean {
   if (!role) {
     return true;
   }
 
-  if (role === 'dentist') {
-    return toStaffRole(row.role) === 'dentist' || row.dentistId !== null;
+  if (role === "dentist") {
+    return toStaffRole(row.role) === "dentist" || row.dentistId !== null;
   }
 
   return toStaffRole(row.role) === role;
@@ -178,40 +178,40 @@ function matchesStaffRole(
 
 function matchesStaffSearch(
   row: StaffListRow,
-  search: string | undefined
+  search: string | undefined,
 ): boolean {
-  const needle = search?.trim().toLowerCase();
-  if (!needle) {
+  const needle = normalizeSearchTerm(search);
+  if (needle === null) {
     return true;
   }
 
   return [getStaffName(row), getStaffEmail(row), toStaffRole(row.role)].some(
-    (value) => value.toLowerCase().includes(needle)
+    (value) => searchTextIncludes(value, needle),
   );
 }
 
 function matchesStaffFilterRule(
   row: StaffListRow,
-  rule: BackendFilterRule
+  rule: BackendFilterRule,
 ): boolean {
   switch (rule.field) {
-    case 'name':
+    case "name":
       return matchesStringRule(getStaffName(row), rule.operator, rule.value);
-    case 'email':
+    case "email":
       return matchesStringRule(getStaffEmail(row), rule.operator, rule.value);
-    case 'role':
+    case "role":
       return matchesStringRule(
         toStaffRole(row.role),
         rule.operator,
-        rule.value
+        rule.value,
       );
-    case 'commissionRate':
+    case "commissionRate":
       return matchesNumberRule(row.commissionRate, rule.operator, rule.value);
-    case 'createdAt':
+    case "createdAt":
       return matchesDateRule(
         new Date(getStaffCreatedAt(row)).toISOString(),
         rule.operator,
-        rule.value
+        rule.value,
       );
     default:
       return true;
@@ -222,31 +222,31 @@ function compareStaffRows(
   left: StaffListRow,
   right: StaffListRow,
   sortBy: StaffSortBy,
-  sortOrder: SortOrder
+  sortOrder: SortOrder,
 ): number {
   switch (sortBy) {
-    case 'name':
+    case "name":
       return compareStrings(getStaffName(left), getStaffName(right), sortOrder);
-    case 'email':
+    case "email":
       return compareStrings(
         getStaffEmail(left),
         getStaffEmail(right),
-        sortOrder
+        sortOrder,
       );
-    case 'role':
+    case "role":
       return compareStrings(
         toStaffRole(left.role),
         toStaffRole(right.role),
-        sortOrder
+        sortOrder,
       );
-    case 'commissionRate': {
+    case "commissionRate": {
       const diff = (left.commissionRate ?? 0) - (right.commissionRate ?? 0);
-      return sortOrder === 'asc' ? diff : -diff;
+      return sortOrder === "asc" ? diff : -diff;
     }
-    case 'createdAt':
+    case "createdAt":
     default: {
       const diff = getStaffCreatedAt(left) - getStaffCreatedAt(right);
-      return sortOrder === 'asc' ? diff : -diff;
+      return sortOrder === "asc" ? diff : -diff;
     }
   }
 }
@@ -257,54 +257,54 @@ export const list = clinicQuery({
     search: v.optional(v.string()),
     filter: v.optional(v.string()),
     sortBy: v.optional(staffSortByValidator),
-    sortOrder: v.optional(staffSortOrderValidator)
+    sortOrder: v.optional(staffSortOrderValidator),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.STAFF_READ);
     const searchTerm = normalizeSearchTerm(args.search);
     const members = searchTerm
       ? await ctx.db
-          .query('clinicMembers')
-          .withSearchIndex('search_text', (q) =>
+          .query("clinicMembers")
+          .withSearchIndex("search_text", (q) =>
             q
-              .search('searchText', searchTerm)
-              .eq('clinicId', ctx.clinicId)
-              .eq('deletedAt', undefined)
+              .search("searchText", searchTerm)
+              .eq("clinicId", ctx.clinicId)
+              .eq("deletedAt", undefined),
           )
           .collect()
       : await ctx.db
-          .query('clinicMembers')
-          .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
+          .query("clinicMembers")
+          .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
           .collect();
 
     const activeMembers = members.filter(
-      (member) => member.deletedAt === undefined
+      (member) => member.deletedAt === undefined,
     );
     const filterNode = parseFilterNode(args.filter);
     const rows = await Promise.all(
-      activeMembers.map((member) => buildStaffRow(ctx, member))
+      activeMembers.map((member) => buildStaffRow(ctx, member)),
     );
     const filtered = rows.filter(
       (row) =>
         matchesStaffRole(row, args.role) &&
         (searchTerm !== null || matchesStaffSearch(row, args.search)) &&
-        matchesFilterNode(row, filterNode, matchesStaffFilterRule)
+        matchesFilterNode(row, filterNode, matchesStaffFilterRule),
     );
 
-    const sortBy = args.sortBy ?? 'createdAt';
+    const sortBy = args.sortBy ?? "createdAt";
     const sortOrder =
-      args.sortOrder ?? (args.sortBy === undefined ? 'desc' : 'asc');
+      args.sortOrder ?? (args.sortBy === undefined ? "desc" : "asc");
 
     return [...filtered].sort((left, right) =>
-      compareStaffRows(left, right, sortBy, sortOrder)
+      compareStaffRows(left, right, sortBy, sortOrder),
     );
-  }
+  },
 });
 
 export const updateRole = clinicMutation({
   args: {
-    memberId: v.id('clinicMembers'),
-    roleId: v.id('roles')
+    memberId: v.id("clinicMembers"),
+    roleId: v.id("roles"),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.STAFF_MANAGE);
@@ -315,7 +315,7 @@ export const updateRole = clinicMutation({
 
     const [currentRole, nextRole] = await Promise.all([
       ctx.db.get(member.roleId),
-      loadRoleForClinic(ctx, ctx.clinicId, args.roleId)
+      loadRoleForClinic(ctx, ctx.clinicId, args.roleId),
     ]);
 
     if (currentRole?.name === SYSTEM_ROLES.OWNER) {
@@ -335,26 +335,26 @@ export const updateRole = clinicMutation({
     if (nextRole.name === SYSTEM_ROLES.DENTIST) {
       await insertDefaultDentistForMember(ctx, {
         memberId: member._id,
-        at: Date.now()
+        at: Date.now(),
       });
     }
 
     const updatedMember = await loadClinicMemberById(
       ctx,
       ctx.clinicId,
-      member._id
+      member._id,
     );
     if (!updatedMember) {
       throw new AppError(ERROR_CODES.CLINIC_MEMBER_NOT_FOUND);
     }
 
     return await buildStaffRow(ctx, updatedMember);
-  }
+  },
 });
 
 export const remove = clinicMutation({
   args: {
-    memberId: v.id('clinicMembers')
+    memberId: v.id("clinicMembers"),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.STAFF_MANAGE);
@@ -380,7 +380,7 @@ export const remove = clinicMutation({
     if (dentist) {
       await ctx.db.patch(dentist._id, {
         deletedAt: now,
-        updatedAt: now
+        updatedAt: now,
       });
     }
 
@@ -390,11 +390,11 @@ export const remove = clinicMutation({
       affectedUserId: member.userId,
       affectedUserName: formatUserDisplayName(removedUser),
       roleName: role?.name ?? null,
-      changeType: 'removed'
+      changeType: "removed",
     });
 
     return { memberId: member._id };
-  }
+  },
 });
 
 export const getContext = clinicQuery({
@@ -405,14 +405,14 @@ export const getContext = clinicQuery({
     isOwner: ctx.isOwner,
     dentistId: ctx.dentistId,
     dentistColor: ctx.dentistColor,
-    commissionRate: ctx.commissionRate
-  })
+    commissionRate: ctx.commissionRate,
+  }),
 });
 
 export const invite = clinicMutation({
   args: {
     email: v.string(),
-    roleId: v.id('roles')
+    roleId: v.id("roles"),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.STAFF_INVITE);
@@ -420,14 +420,14 @@ export const invite = clinicMutation({
       clinicId: ctx.clinicId,
       inviterId: ctx.userId,
       email: args.email,
-      roleId: args.roleId
+      roleId: args.roleId,
     });
 
     const [clinic, inviter, role, invitedUser] = await Promise.all([
       ctx.db.get(ctx.clinicId),
       ctx.db.get(ctx.userId),
       ctx.db.get(args.roleId),
-      ctx.db.get(result.userId)
+      ctx.db.get(result.userId),
     ]);
     if (clinic && invitedUser) {
       await notifyClinicInvited(ctx, {
@@ -436,32 +436,32 @@ export const invite = clinicMutation({
         inviterUserId: ctx.userId,
         inviterName: formatUserDisplayName(inviter),
         clinicName: clinic.name,
-        roleName: role?.name ?? null
+        roleName: role?.name ?? null,
       });
     }
 
     const invitedMember = await loadClinicMemberById(
       ctx,
       ctx.clinicId,
-      result.memberId
+      result.memberId,
     );
     if (!invitedMember) {
       throw new AppError(ERROR_CODES.CLINIC_MEMBER_NOT_FOUND);
     }
 
     return await buildStaffRow(ctx, invitedMember);
-  }
+  },
 });
 
 export const cancelInvite = clinicMutation({
   args: {
-    memberId: v.id('clinicMembers')
+    memberId: v.id("clinicMembers"),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.STAFF_INVITE);
     return await cancelMemberInvitation(ctx, {
       clinicId: ctx.clinicId,
-      memberId: args.memberId
+      memberId: args.memberId,
     });
-  }
+  },
 });

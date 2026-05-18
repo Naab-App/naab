@@ -25,6 +25,7 @@ import type {
   PatientFamilySummary,
   PatientResponse
 } from '@/lib/convex/data/patients/types';
+import { selectNextFamilyHeadPatientId } from '@naab/shared/family-head';
 import { type QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
@@ -246,6 +247,58 @@ function getHeadPatientName(
   return (
     members.find((member) => String(member.id) === headPatientId)?.fullName ??
     null
+  );
+}
+
+function resolveOptimisticFamilyHeadPatientId(
+  queryClient: QueryClient,
+  currentMembers: FamilyMember[],
+  memberPatientIds: string[],
+  preferredHeadPatientId: string | null
+): string | null {
+  if (
+    preferredHeadPatientId !== null &&
+    memberPatientIds.includes(preferredHeadPatientId)
+  ) {
+    return preferredHeadPatientId;
+  }
+
+  const currentById = new Map(
+    currentMembers.map((member) => [String(member.id), member])
+  );
+
+  return selectNextFamilyHeadPatientId(
+    memberPatientIds.map((patientId) => {
+      const current = currentById.get(patientId);
+      const cached = current ? null : findCachedPatient(queryClient, patientId);
+
+      return {
+        id: patientId,
+        fullName: current?.fullName ?? cached?.fullName ?? ''
+      };
+    })
+  );
+}
+
+function resolveHeadAfterMemberRemoval(
+  members: FamilyMember[],
+  currentHeadPatientId: string | null,
+  removedPatientIds: Set<string>
+): string | null {
+  if (
+    currentHeadPatientId !== null &&
+    !removedPatientIds.has(currentHeadPatientId)
+  ) {
+    return currentHeadPatientId;
+  }
+
+  return selectNextFamilyHeadPatientId(
+    members
+      .filter((member) => !removedPatientIds.has(String(member.id)))
+      .map((member) => ({
+        id: String(member.id),
+        fullName: member.fullName
+      }))
   );
 }
 
@@ -629,14 +682,15 @@ function removePatientsFromFamilyCaches(
   const currentHeadPatientId = currentDetail?.headPatientId
     ? String(currentDetail.headPatientId)
     : null;
-  const nextHeadPatientId =
-    currentHeadPatientId && !patientIds.has(currentHeadPatientId)
-      ? currentHeadPatientId
-      : null;
   const nextMembers =
     currentDetail?.members.filter(
       (member) => !patientIds.has(String(member.id))
     ) ?? [];
+  const nextHeadPatientId = resolveHeadAfterMemberRemoval(
+    currentDetail?.members ?? [],
+    currentHeadPatientId,
+    patientIds
+  );
 
   updateFamilyDetail(
     queryClient,
@@ -649,15 +703,15 @@ function removePatientsFromFamilyCaches(
       const members = previous.members.filter(
         (member) => !patientIds.has(String(member.id))
       );
-      const headPatientId =
-        previous.headPatientId &&
-        !patientIds.has(String(previous.headPatientId))
-          ? previous.headPatientId
-          : null;
+      const headPatientId = resolveHeadAfterMemberRemoval(
+        previous.members,
+        previous.headPatientId ? String(previous.headPatientId) : null,
+        patientIds
+      );
 
       return {
         ...previous,
-        headPatientId,
+        headPatientId: headPatientId as FamilyResponse['headPatientId'],
         headPatientName: getHeadPatientName(members, headPatientId),
         memberCount: members.length,
         members: members.map((member) => ({
@@ -714,9 +768,15 @@ function addPatientToFamilyCaches(
       ...currentDetail.members.map((member) => String(member.id)),
       patientId
     ]);
-    const headPatientId = currentDetail.headPatientId
+    const preferredHeadPatientId = currentDetail.headPatientId
       ? String(currentDetail.headPatientId)
       : null;
+    const headPatientId = resolveOptimisticFamilyHeadPatientId(
+      queryClient,
+      currentDetail.members,
+      memberPatientIds,
+      preferredHeadPatientId
+    );
 
     applyFamilyMembershipPatch(
       queryClient,
@@ -793,6 +853,20 @@ export function applyOptimisticManageFamilyMembers(
   );
   const memberPatientIds = normalizeManageMemberIds(body);
   const memberPatientIdSet = new Set(memberPatientIds);
+  const preferredHeadPatientId =
+    body.headPatientId === undefined
+      ? currentDetail?.headPatientId
+        ? String(currentDetail.headPatientId)
+        : null
+      : body.headPatientId
+        ? String(body.headPatientId)
+        : null;
+  const headPatientId = resolveOptimisticFamilyHeadPatientId(
+    queryClient,
+    currentDetail?.members ?? [],
+    memberPatientIds,
+    preferredHeadPatientId
+  );
   const removedPatientIds = [...currentIds].filter(
     (patientId) => !memberPatientIdSet.has(patientId)
   );
@@ -814,7 +888,7 @@ export function applyOptimisticManageFamilyMembers(
     queryClient,
     familyId,
     memberPatientIds,
-    body.headPatientId ? String(body.headPatientId) : null,
+    headPatientId,
     rollbacks
   );
 
@@ -855,17 +929,9 @@ export function applyOptimisticRemoveFamilyMember(
   const memberPatientIds = currentMembers
     .map((member) => String(member.id))
     .filter((patientId) => patientId !== String(body.patientId));
-  const currentHeadPatientId =
-    getCachedFamily(queryClient, familyId)?.headPatientId ?? null;
-  const headPatientId =
-    currentHeadPatientId &&
-    String(currentHeadPatientId) !== String(body.patientId)
-      ? String(currentHeadPatientId)
-      : null;
 
   return applyOptimisticManageFamilyMembers(queryClient, familyId, {
-    memberPatientIds,
-    headPatientId
+    memberPatientIds
   });
 }
 

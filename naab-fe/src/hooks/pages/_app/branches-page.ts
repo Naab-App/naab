@@ -18,8 +18,8 @@ const BRANCHES_SORT_MAPPING: ColumnSortMapping<BranchSortBy> = {
   name: 'name',
   phone: 'phone',
   address: 'address',
-  createdAt: 'createdAt',
-  status: 'isActive'
+  createdAt: { field: 'createdAt', type: 'date' },
+  status: { field: 'isActive', type: 'boolean' }
 };
 
 const DEFAULT_TAB_FILTER: BranchTabFilter = 'all';
@@ -101,6 +101,7 @@ export function useBranchesPage() {
       (branchCatalogQuery.data !== undefined &&
         branchCatalogQuery.data.meta.total === 0),
     tableSort: tablePage.tableSort,
+    serverPagination: tablePage.serverPagination,
     highlightedRowId: highlight.highlightedRowId,
     onHighlightHandled: highlight.onHighlightHandled
   };

@@ -5,7 +5,7 @@ import {
 } from '@/schemas/common/search-params';
 
 const calendarDayPattern = /^\d{4}-\d{2}-\d{2}$/;
-const calendarViews = new Set(['range', 'month', 'doctor']);
+const calendarViews = new Set(['month', 'doctor']);
 
 function isValidCalendarDay(value: string): boolean {
   if (!calendarDayPattern.test(value)) {

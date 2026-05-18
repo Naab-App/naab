@@ -1,18 +1,23 @@
-import { v } from 'convex/values';
-import type { Doc, Id } from './_generated/dataModel';
-import type { MutationCtx, QueryCtx } from './_generated/server';
+import { v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import {
   clinicMutation,
   clinicQuery,
-  requireClinicPermission
-} from './functions';
-import { AppError, ERROR_CODES } from './lib/errors';
-import { PERMISSIONS } from './lib/rbac/constants';
-import { sortOrderValidator } from './lib/validators';
-import { now } from './model/clinical/common';
-import { requirePrescriptionTemplate } from './model/clinical/records';
+  requireClinicPermission,
+} from "./functions";
+import { AppError, ERROR_CODES } from "./lib/errors";
+import { PERMISSIONS } from "./lib/rbac/constants";
+import { sortOrderValidator } from "./lib/validators";
+import { now } from "./model/clinical/common";
+import { requirePrescriptionTemplate } from "./model/clinical/records";
+import {
+  buildSearchText,
+  normalizeSearchTerm,
+  searchTextIncludes,
+} from "./model/searchText";
 
-type TemplateReadCtx = Pick<QueryCtx | MutationCtx, 'db'>;
+type TemplateReadCtx = Pick<QueryCtx | MutationCtx, "db">;
 
 const templateMedicationInput = v.object({
   drugName: v.string(),
@@ -21,12 +26,14 @@ const templateMedicationInput = v.object({
   frequency: v.optional(v.union(v.string(), v.null())),
   duration: v.optional(v.union(v.string(), v.null())),
   specialInstructions: v.optional(v.union(v.string(), v.null())),
-  sortOrder: v.optional(v.number())
+  sortOrder: v.optional(v.number()),
 });
 
 const MAX_MEDICATIONS = 50;
 
-function normalizeOptional(value: string | null | undefined): string | undefined {
+function normalizeOptional(
+  value: string | null | undefined,
+): string | undefined {
   if (value === null || value === undefined) {
     return undefined;
   }
@@ -35,11 +42,36 @@ function normalizeOptional(value: string | null | undefined): string | undefined
   return trimmed.length === 0 ? undefined : trimmed;
 }
 
-function toMedicationDto(
-  med: Doc<'prescriptionTemplateMedications'>
-): {
-  id: Id<'prescriptionTemplateMedications'>;
-  templateId: Id<'prescriptionTemplates'>;
+function buildTemplateSearchText(
+  template: Pick<Doc<"prescriptionTemplates">, "name">,
+  medications: Array<
+    Pick<
+      Doc<"prescriptionTemplateMedications">,
+      | "drugName"
+      | "dosage"
+      | "route"
+      | "frequency"
+      | "duration"
+      | "specialInstructions"
+    >
+  >,
+): string {
+  return buildSearchText(
+    template.name,
+    medications.flatMap((medication) => [
+      medication.drugName,
+      medication.dosage,
+      medication.route,
+      medication.frequency,
+      medication.duration,
+      medication.specialInstructions,
+    ]),
+  );
+}
+
+function toMedicationDto(med: Doc<"prescriptionTemplateMedications">): {
+  id: Id<"prescriptionTemplateMedications">;
+  templateId: Id<"prescriptionTemplates">;
   drugName: string;
   dosage: string | null;
   route: string | null;
@@ -61,34 +93,34 @@ function toMedicationDto(
     specialInstructions: med.specialInstructions ?? null,
     sortOrder: med.sortOrder,
     createdAt: med.createdAt,
-    updatedAt: med.updatedAt
+    updatedAt: med.updatedAt,
   };
 }
 
 async function loadMedicationsForTemplates(
   ctx: TemplateReadCtx,
-  templateIds: Id<'prescriptionTemplates'>[]
+  templateIds: Id<"prescriptionTemplates">[],
 ) {
   if (templateIds.length === 0) {
     return new Map<
-      Id<'prescriptionTemplates'>,
-      Doc<'prescriptionTemplateMedications'>[]
+      Id<"prescriptionTemplates">,
+      Doc<"prescriptionTemplateMedications">[]
     >();
   }
 
   const grouped = new Map<
-    Id<'prescriptionTemplates'>,
-    Doc<'prescriptionTemplateMedications'>[]
+    Id<"prescriptionTemplates">,
+    Doc<"prescriptionTemplateMedications">[]
   >();
 
   for (const templateId of templateIds) {
     const meds = await ctx.db
-      .query('prescriptionTemplateMedications')
-      .withIndex('by_template', (q) => q.eq('templateId', templateId))
+      .query("prescriptionTemplateMedications")
+      .withIndex("by_template", (q) => q.eq("templateId", templateId))
       .collect();
     grouped.set(
       templateId,
-      meds.sort((a, b) => a.sortOrder - b.sortOrder)
+      meds.sort((a, b) => a.sortOrder - b.sortOrder),
     );
   }
 
@@ -96,8 +128,8 @@ async function loadMedicationsForTemplates(
 }
 
 function buildTemplateDto(
-  template: Doc<'prescriptionTemplates'>,
-  medications: Doc<'prescriptionTemplateMedications'>[]
+  template: Doc<"prescriptionTemplates">,
+  medications: Doc<"prescriptionTemplateMedications">[],
 ) {
   const sorted = [...medications].sort((a, b) => a.sortOrder - b.sortOrder);
 
@@ -108,29 +140,29 @@ function buildTemplateDto(
     medications: sorted.map(toMedicationDto),
     medicationCount: sorted.length,
     createdAt: template.createdAt,
-    updatedAt: template.updatedAt
+    updatedAt: template.updatedAt,
   };
 }
 
 export type PrescriptionTemplateDto = ReturnType<typeof buildTemplateDto>;
 
 function applyListFiltering(
-  templates: Doc<'prescriptionTemplates'>[],
+  templates: Doc<"prescriptionTemplates">[],
   medicationsByTemplate: Map<
-    Id<'prescriptionTemplates'>,
-    Doc<'prescriptionTemplateMedications'>[]
+    Id<"prescriptionTemplates">,
+    Doc<"prescriptionTemplateMedications">[]
   >,
-  args: { search?: string; filter?: string }
-): Doc<'prescriptionTemplates'>[] {
-  const searchTerm = args.search?.trim().toLowerCase();
+  args: { search?: string; filter?: string },
+): Doc<"prescriptionTemplates">[] {
+  const searchTerm = normalizeSearchTerm(args.search);
   const normalizedFilter = args.filter?.trim();
 
   return templates.filter((template) => {
-    if (searchTerm) {
+    if (searchTerm !== null) {
       const meds = medicationsByTemplate.get(template._id) ?? [];
-      const matchesName = template.name.toLowerCase().includes(searchTerm);
+      const matchesName = searchTextIncludes(template.name, searchTerm);
       const matchesMed = meds.some((med) =>
-        med.drugName.toLowerCase().includes(searchTerm)
+        searchTextIncludes(med.drugName, searchTerm),
       );
       if (!matchesName && !matchesMed) {
         return false;
@@ -151,16 +183,19 @@ function applyListFiltering(
   });
 }
 
-
 function parseSimpleFilter(
-  raw: string
+  raw: string,
 ): { field: string; operator: string; value: number } | null {
-  const parts = raw.split(':');
+  const parts = raw.split(":");
   if (parts.length !== 3) return null;
   const field = parts[0];
   const operator = parts[1];
   const rawValue = parts[2];
-  if (field !== 'medicationCount' || operator === undefined || rawValue === undefined) {
+  if (
+    field !== "medicationCount" ||
+    operator === undefined ||
+    rawValue === undefined
+  ) {
     return null;
   }
   const value = Number(rawValue);
@@ -172,20 +207,20 @@ function parseSimpleFilter(
 function matchesFilter(
   count: number,
   operator: string,
-  value: number
+  value: number,
 ): boolean {
   switch (operator) {
-    case 'eq':
+    case "eq":
       return count === value;
-    case 'ne':
+    case "ne":
       return count !== value;
-    case 'gt':
+    case "gt":
       return count > value;
-    case 'gte':
+    case "gte":
       return count >= value;
-    case 'lt':
+    case "lt":
       return count < value;
-    case 'lte':
+    case "lte":
       return count <= value;
     default:
       return true;
@@ -193,47 +228,47 @@ function matchesFilter(
 }
 
 function applySort(
-  templates: Doc<'prescriptionTemplates'>[],
+  templates: Doc<"prescriptionTemplates">[],
   medicationsByTemplate: Map<
-    Id<'prescriptionTemplates'>,
-    Doc<'prescriptionTemplateMedications'>[]
+    Id<"prescriptionTemplates">,
+    Doc<"prescriptionTemplateMedications">[]
   >,
   sortBy: string | undefined,
-  sortOrder: 'asc' | 'desc' | undefined
-): Doc<'prescriptionTemplates'>[] {
-  const direction = sortOrder === 'asc' ? 1 : -1;
-  const field = sortBy ?? 'createdAt';
+  sortOrder: "asc" | "desc" | undefined,
+): Doc<"prescriptionTemplates">[] {
+  const direction = sortOrder === "asc" ? 1 : -1;
+  const field = sortBy ?? "createdAt";
 
   const getPrimaryMedField = (
-    template: Doc<'prescriptionTemplates'>,
-    key: 'dosage' | 'route' | 'frequency' | 'duration'
+    template: Doc<"prescriptionTemplates">,
+    key: "dosage" | "route" | "frequency" | "duration",
   ) => {
     const meds = medicationsByTemplate.get(template._id) ?? [];
     const primary = [...meds].sort((a, b) => a.sortOrder - b.sortOrder)[0];
-    return primary?.[key] ?? '';
+    return primary?.[key] ?? "";
   };
 
   return [...templates].sort((a, b) => {
-    let av: string | number = '';
-    let bv: string | number = '';
+    let av: string | number = "";
+    let bv: string | number = "";
 
     switch (field) {
-      case 'name':
+      case "name":
         av = a.name.toLowerCase();
         bv = b.name.toLowerCase();
         break;
-      case 'createdAt':
+      case "createdAt":
         av = a.createdAt;
         bv = b.createdAt;
         break;
-      case 'updatedAt':
+      case "updatedAt":
         av = a.updatedAt;
         bv = b.updatedAt;
         break;
-      case 'dosage':
-      case 'route':
-      case 'frequency':
-      case 'duration':
+      case "dosage":
+      case "route":
+      case "frequency":
+      case "duration":
         av = String(getPrimaryMedField(a, field)).toLowerCase();
         bv = String(getPrimaryMedField(b, field)).toLowerCase();
         break;
@@ -256,45 +291,45 @@ export const list = clinicQuery({
     limit: v.optional(v.number()),
     sortBy: v.optional(
       v.union(
-        v.literal('createdAt'),
-        v.literal('updatedAt'),
-        v.literal('name'),
-        v.literal('dosage'),
-        v.literal('route'),
-        v.literal('frequency'),
-        v.literal('duration')
-      )
+        v.literal("createdAt"),
+        v.literal("updatedAt"),
+        v.literal("name"),
+        v.literal("dosage"),
+        v.literal("route"),
+        v.literal("frequency"),
+        v.literal("duration"),
+      ),
     ),
-    sortOrder: v.optional(sortOrderValidator)
+    sortOrder: v.optional(sortOrderValidator),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.MEDICINES_READ);
 
     const allTemplates = await ctx.db
-      .query('prescriptionTemplates')
-      .withIndex('by_clinic', (q) => q.eq('clinicId', ctx.clinicId))
+      .query("prescriptionTemplates")
+      .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
       .collect();
 
     const activeTemplates = allTemplates.filter(
-      (template) => template.deletedAt === undefined
+      (template) => template.deletedAt === undefined,
     );
 
     const medicationsByTemplate = await loadMedicationsForTemplates(
       ctx,
-      activeTemplates.map((t) => t._id)
+      activeTemplates.map((t) => t._id),
     );
 
     const filtered = applyListFiltering(
       activeTemplates,
       medicationsByTemplate,
-      { search: args.search, filter: args.filter }
+      { search: args.search, filter: args.filter },
     );
 
     const sorted = applySort(
       filtered,
       medicationsByTemplate,
       args.sortBy,
-      args.sortOrder
+      args.sortOrder,
     );
 
     const page = Math.max(1, args.page ?? 1);
@@ -304,7 +339,7 @@ export const list = clinicQuery({
     const pageSlice = sorted.slice(offset, offset + limit);
 
     const data = pageSlice.map((template) =>
-      buildTemplateDto(template, medicationsByTemplate.get(template._id) ?? [])
+      buildTemplateDto(template, medicationsByTemplate.get(template._id) ?? []),
     );
 
     return {
@@ -315,37 +350,37 @@ export const list = clinicQuery({
         total,
         totalPages: total === 0 ? 0 : Math.ceil(total / limit),
         hasNextPage: offset + limit < total,
-        hasPrevPage: page > 1
-      }
+        hasPrevPage: page > 1,
+      },
     };
-  }
+  },
 });
 
 export const get = clinicQuery({
   args: {
-    templateId: v.id('prescriptionTemplates')
+    templateId: v.id("prescriptionTemplates"),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.MEDICINES_READ);
     const template = await requirePrescriptionTemplate(
       ctx,
       ctx.clinicId,
-      args.templateId
+      args.templateId,
     );
 
     const medications = await ctx.db
-      .query('prescriptionTemplateMedications')
-      .withIndex('by_template', (q) => q.eq('templateId', template._id))
+      .query("prescriptionTemplateMedications")
+      .withIndex("by_template", (q) => q.eq("templateId", template._id))
       .collect();
 
     return buildTemplateDto(template, medications);
-  }
+  },
 });
 
 export const create = clinicMutation({
   args: {
     name: v.string(),
-    medications: v.array(templateMedicationInput)
+    medications: v.array(templateMedicationInput),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.MEDICINES_CREATE);
@@ -368,7 +403,7 @@ export const create = clinicMutation({
         frequency: normalizeOptional(med.frequency),
         duration: normalizeOptional(med.duration),
         specialInstructions: normalizeOptional(med.specialInstructions),
-        sortOrder: med.sortOrder ?? index
+        sortOrder: med.sortOrder ?? index,
       }))
       .filter((med) => med.drugName.length > 0);
 
@@ -377,15 +412,16 @@ export const create = clinicMutation({
     }
 
     const timestamp = now();
-    const templateId = await ctx.db.insert('prescriptionTemplates', {
+    const templateId = await ctx.db.insert("prescriptionTemplates", {
       clinicId: ctx.clinicId,
       name,
+      searchText: buildTemplateSearchText({ name }, trimmedMeds),
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
     });
 
     for (const med of trimmedMeds) {
-      await ctx.db.insert('prescriptionTemplateMedications', {
+      await ctx.db.insert("prescriptionTemplateMedications", {
         clinicId: ctx.clinicId,
         templateId,
         drugName: med.drugName,
@@ -396,7 +432,7 @@ export const create = clinicMutation({
         specialInstructions: med.specialInstructions,
         sortOrder: med.sortOrder,
         createdAt: timestamp,
-        updatedAt: timestamp
+        updatedAt: timestamp,
       });
     }
 
@@ -406,31 +442,31 @@ export const create = clinicMutation({
     }
 
     const medications = await ctx.db
-      .query('prescriptionTemplateMedications')
-      .withIndex('by_template', (q) => q.eq('templateId', template._id))
+      .query("prescriptionTemplateMedications")
+      .withIndex("by_template", (q) => q.eq("templateId", template._id))
       .collect();
 
     return buildTemplateDto(template, medications);
-  }
+  },
 });
 
 export const update = clinicMutation({
   args: {
-    templateId: v.id('prescriptionTemplates'),
+    templateId: v.id("prescriptionTemplates"),
     name: v.optional(v.string()),
-    medications: v.optional(v.array(templateMedicationInput))
+    medications: v.optional(v.array(templateMedicationInput)),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.MEDICINES_UPDATE);
     const template = await requirePrescriptionTemplate(
       ctx,
       ctx.clinicId,
-      args.templateId
+      args.templateId,
     );
 
     const timestamp = now();
-    const patch: Partial<Doc<'prescriptionTemplates'>> = {
-      updatedAt: timestamp
+    const patch: Partial<Doc<"prescriptionTemplates">> = {
+      updatedAt: timestamp,
     };
 
     if (args.name !== undefined) {
@@ -457,7 +493,7 @@ export const update = clinicMutation({
           frequency: normalizeOptional(med.frequency),
           duration: normalizeOptional(med.duration),
           specialInstructions: normalizeOptional(med.specialInstructions),
-          sortOrder: med.sortOrder ?? index
+          sortOrder: med.sortOrder ?? index,
         }))
         .filter((med) => med.drugName.length > 0);
 
@@ -466,8 +502,8 @@ export const update = clinicMutation({
       }
 
       const existing = await ctx.db
-        .query('prescriptionTemplateMedications')
-        .withIndex('by_template', (q) => q.eq('templateId', template._id))
+        .query("prescriptionTemplateMedications")
+        .withIndex("by_template", (q) => q.eq("templateId", template._id))
         .collect();
 
       for (const med of existing) {
@@ -475,7 +511,7 @@ export const update = clinicMutation({
       }
 
       for (const med of trimmedMeds) {
-        await ctx.db.insert('prescriptionTemplateMedications', {
+        await ctx.db.insert("prescriptionTemplateMedications", {
           clinicId: ctx.clinicId,
           templateId: template._id,
           drugName: med.drugName,
@@ -486,42 +522,47 @@ export const update = clinicMutation({
           specialInstructions: med.specialInstructions,
           sortOrder: med.sortOrder,
           createdAt: timestamp,
-          updatedAt: timestamp
+          updatedAt: timestamp,
         });
       }
     }
 
-    const refreshedTemplate = await ctx.db.get(template._id);
+    let refreshedTemplate = await ctx.db.get(template._id);
     if (!refreshedTemplate) {
       throw new AppError(ERROR_CODES.MEDICINE_TEMPLATE_NOT_FOUND);
     }
 
     const medications = await ctx.db
-      .query('prescriptionTemplateMedications')
-      .withIndex('by_template', (q) => q.eq('templateId', template._id))
+      .query("prescriptionTemplateMedications")
+      .withIndex("by_template", (q) => q.eq("templateId", template._id))
       .collect();
+    const searchText = buildTemplateSearchText(refreshedTemplate, medications);
+    if (refreshedTemplate.searchText !== searchText) {
+      await ctx.db.patch(refreshedTemplate._id, { searchText });
+      refreshedTemplate = { ...refreshedTemplate, searchText };
+    }
 
     return buildTemplateDto(refreshedTemplate, medications);
-  }
+  },
 });
 
 export const remove = clinicMutation({
   args: {
-    templateId: v.id('prescriptionTemplates')
+    templateId: v.id("prescriptionTemplates"),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.MEDICINES_DELETE);
     const template = await requirePrescriptionTemplate(
       ctx,
       ctx.clinicId,
-      args.templateId
+      args.templateId,
     );
 
     await ctx.db.patch(template._id, {
       deletedAt: now(),
-      updatedAt: now()
+      updatedAt: now(),
     });
 
     return { success: true as const };
-  }
+  },
 });

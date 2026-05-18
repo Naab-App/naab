@@ -16,7 +16,8 @@ export const hooks = {
   useGetUserPreferences: (options?: UserPreferencesQueryOptions) => {
     const isEnabled = options?.enabled ?? true;
     const query = useQuery({
-      ...userPreferencesQueries.current(undefined, isEnabled)
+      ...userPreferencesQueries.current(undefined, isEnabled),
+      retry: 1
     });
 
     return {

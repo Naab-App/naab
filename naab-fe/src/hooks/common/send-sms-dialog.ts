@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { resolveLocale } from '@/integrations/i18n/config';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
@@ -16,16 +17,25 @@ import type {
   SendSmsDialogPayload,
   SendSmsDialogRecipient
 } from '@/stores/dialogs/store';
+import { withLatinNumeralsIfArabic } from '@/utils/common/date-format';
 
 type SmsVisit = Pick<VisitListItem, 'id' | 'scheduledAt'>;
 
-function formatVisitDate(dateStr: string | number | null | undefined): string {
+function formatVisitDate(
+  language: string,
+  dateStr: string | number | null | undefined
+): string {
   if (!dateStr) return '';
+
+  const locale = resolveLocale(language);
+
   try {
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(locale, {
       year: 'numeric',
       month: 'short',
-      day: 'numeric'
+      day: 'numeric',
+      calendar: 'gregory',
+      ...withLatinNumeralsIfArabic(locale)
     }).format(new Date(dateStr));
   } catch {
     return String(dateStr);
@@ -112,6 +122,7 @@ function resolveSmsMessage(
     patientName: string;
     clinicName: string;
     dentistName: string;
+    language: string;
     visits: SmsVisit[];
   }
 ): string {
@@ -132,18 +143,24 @@ function resolveSmsMessage(
         case 'dentist_name':
           return options.dentistName;
         case 'current_date':
-          return formatVisitDate(new Date().toISOString());
+          return formatVisitDate(options.language, new Date().toISOString());
         case 'visit_date': {
           const visit = metadata
             ? options.visits.find((item) => item.id === metadata)
             : fallbackVisit;
 
-          return formatVisitDate(visit?.scheduledAt);
+          return formatVisitDate(options.language, visit?.scheduledAt);
         }
         case 'last_visit_date':
-          return formatVisitDate(getLastVisit(options.visits)?.scheduledAt);
+          return formatVisitDate(
+            options.language,
+            getLastVisit(options.visits)?.scheduledAt
+          );
         case 'next_visit_date':
-          return formatVisitDate(getUpcomingVisit(options.visits)?.scheduledAt);
+          return formatVisitDate(
+            options.language,
+            getUpcomingVisit(options.visits)?.scheduledAt
+          );
         default:
           return '';
       }
@@ -152,7 +169,7 @@ function resolveSmsMessage(
 }
 
 export function useSendSmsDialog() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dialog = useSendSmsDialogStore();
   const permissions = usePermissions();
   const [message, setMessage] = React.useState('');
@@ -207,12 +224,15 @@ export function useSendSmsDialog() {
       patientName: payload.patientName,
       clinicName: activeClinicQuery.data?.name ?? '',
       dentistName: currentDentistQuery.data?.user?.name ?? '',
+      language: i18n.resolvedLanguage ?? i18n.language,
       visits
     });
   }, [
     activeClinicQuery.data?.name,
     currentDentistQuery.data?.user?.name,
     dialog.payload,
+    i18n.language,
+    i18n.resolvedLanguage,
     message,
     visits
   ]);

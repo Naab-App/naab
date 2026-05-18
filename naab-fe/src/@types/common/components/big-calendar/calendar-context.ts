@@ -1,6 +1,7 @@
 import type {
   BigCalendarProps,
-  CalendarEvent
+  CalendarEvent,
+  CalendarView
 } from '@/@types/common/big-calendar';
 import type {
   ActiveMoveLaneSnapshot,
@@ -69,6 +70,8 @@ export interface CalendarContextValue extends BigCalendarResultHook {
   classNames?: BigCalendarProps['classNames'];
   renderers?: BigCalendarProps['renderers'];
   showViewSwitcher: boolean;
+  availableViews: readonly CalendarView[];
+  dayDrillDownView: CalendarView;
   showDateNavigator: boolean;
   showFullScreenButton: boolean;
   showCountSection?: boolean;

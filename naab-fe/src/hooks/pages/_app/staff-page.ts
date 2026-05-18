@@ -29,8 +29,8 @@ import {
 const STAFF_SORT_MAPPING: ColumnSortMapping<StaffSortBy> = {
   name: 'name',
   role: 'role',
-  commissionRate: 'commissionRate',
-  createdAt: 'createdAt'
+  commissionRate: { field: 'commissionRate', type: 'number' },
+  createdAt: { field: 'createdAt', type: 'date' }
 };
 
 const DEFAULT_TAB_FILTER: StaffTabFilter = 'all';

@@ -117,4 +117,50 @@ describe("userPreferences", () => {
     expect(teammatePreferences.appearance.openCommandPaletteOnType).toBe(true);
     expect(teammatePreferences.appearance.alwaysShowNumpad).toBe(true);
   });
+
+  test("getMy tolerates duplicate preference rows for a user", async () => {
+    const t = makeTest();
+    const { authed, userId } = await createAuthedUser(t);
+
+    const [olderId, newerId] = await t.run(async (ctx) => {
+      const older = await ctx.db.insert("userPreferences", {
+        userId,
+        language: "en",
+        fontSize: "small",
+        createdAt: 100,
+        updatedAt: 100,
+      });
+      const newer = await ctx.db.insert("userPreferences", {
+        userId,
+        language: "ar",
+        fontSize: "medium",
+        createdAt: 200,
+        updatedAt: 200,
+      });
+
+      return [older, newer] as const;
+    });
+
+    const preferences = await authed.query(api.userPreferences.getMy, {});
+
+    expect(preferences.id).toBe(newerId);
+    expect(preferences.id).not.toBe(olderId);
+    expect(preferences.appearance.language).toBe("ar");
+
+    const updated = await authed.mutation(api.userPreferences.updateMy, {
+      fontSize: "large",
+    });
+    const rows = await t.run(async (ctx) => {
+      return await ctx.db
+        .query("userPreferences")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .collect();
+    });
+    const newerRow = rows.find((row) => row._id === newerId);
+    const olderRow = rows.find((row) => row._id === olderId);
+
+    expect(updated.id).toBe(newerId);
+    expect(newerRow?.fontSize).toBe("large");
+    expect(olderRow?.fontSize).toBe("small");
+  });
 });

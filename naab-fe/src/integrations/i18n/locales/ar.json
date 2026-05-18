@@ -676,6 +676,7 @@
       "name": "الاسم",
       "email": "البريد الإلكتروني",
       "role": "الدور",
+      "dentist": "طبيب",
       "status": "الحالة",
       "commission": "العمولة",
       "joinedAt": "تاريخ الانضمام"
@@ -696,6 +697,10 @@
       "dentist": "طبيب",
       "receptionist": "موظف استقبال",
       "member": "عضو"
+    },
+    "dentistStatus": {
+      "yes": "نعم",
+      "no": "لا"
     },
     "status": {
       "active": "نشط",
@@ -1702,6 +1707,7 @@
     "prescriptions": {
       "title": "الروشتات",
       "addPrescription": "إضافة روشتة",
+      "addDisabledNoMedicines": "أضف الأدوية أولاً.",
       "noPrescriptions": "لا توجد روشتات بعد",
       "noPrescriptionsDescription": "أنشئ روشتة جديدة للمريض بالضغط على الزر أعلاه.",
       "labels": {
@@ -2157,6 +2163,12 @@
       "commandPaletteOnType": {
         "title": "فتح البحث أثناء الكتابة",
         "description": "كتابة الحروف أو الأرقام خارج الحقول تفتح لوحة الأوامر",
+        "enabled": "مفعل",
+        "disabled": "معطل"
+      },
+      "queryPersistence": {
+        "title": "حفظ ذاكرة الاستعلامات",
+        "description": "حفظ واستعادة قيم TanStack Query المخزنة بعد التحديث الكامل على هذا الجهاز",
         "enabled": "مفعل",
         "disabled": "معطل"
       },
