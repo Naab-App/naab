@@ -1,2 +1,10 @@
-bun run check
-bun run build
+#!/usr/bin/env sh
+set -e
+# Same scope as root `bun run check` / `bun run build` (turbo run check / build),
+# without the Turborepo native binary — some managed Windows hosts block turbo.exe
+# (Device Guard), which surfaces as Node `spawn UNKNOWN`.
+bun run --cwd packages/shared check
+bun run --cwd naab-be check
+bun run --cwd naab-fe check
+bun run --cwd naab-be build
+bun run --cwd naab-fe build
