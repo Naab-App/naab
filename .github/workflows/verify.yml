@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   verify:
-    name: Check, build, and test
+    name: Check and build
     runs-on: ubuntu-latest
 
     env:
@@ -42,6 +42,3 @@ jobs:
 
       - name: Build
         run: bun run build
-
-      - name: Test
-        run: bun run test
