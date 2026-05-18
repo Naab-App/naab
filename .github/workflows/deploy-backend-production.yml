@@ -476,14 +476,118 @@ jobs:
 
       - name: Sync Convex function environment
         working-directory: naab-be
+        env:
+          SITE_URL: https://naab-app.com
+          NAAB_PUBLIC_APP_URL: https://naab-app.com
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SES_REGION: ${{ secrets.AWS_SES_REGION }}
+          AWS_SES_ACCESS_KEY_ID: ${{ secrets.AWS_SES_ACCESS_KEY_ID }}
+          AWS_SES_SECRET_ACCESS_KEY: ${{ secrets.AWS_SES_SECRET_ACCESS_KEY }}
+          AWS_SES_FROM_EMAIL: ${{ secrets.AWS_SES_FROM_EMAIL }}
+          AUTH_GOOGLE_ID: ${{ secrets.AUTH_GOOGLE_ID || secrets.GOOGLE_CLIENT_ID || secrets.VITE_GOOGLE_OAUTH_CLIENT_ID }}
+          AUTH_GOOGLE_SECRET: ${{ secrets.AUTH_GOOGLE_SECRET || secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID || secrets.AUTH_GOOGLE_ID || secrets.VITE_GOOGLE_OAUTH_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET || secrets.AUTH_GOOGLE_SECRET }}
+          JWT_PRIVATE_KEY: ${{ secrets.JWT_PRIVATE_KEY || secrets.CONVEX_JWT_PRIVATE_KEY }}
+          JWKS: ${{ secrets.JWKS || secrets.CONVEX_JWKS }}
+          AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
+          S3_PUBLIC_URL_BASE: ${{ secrets.S3_PUBLIC_URL_BASE }}
+          NOTION_BUG_REPORTS_TOKEN: ${{ secrets.NOTION_BUG_REPORTS_TOKEN }}
+          NOTION_BUG_REPORTS_DATABASE_ID: ${{ secrets.NOTION_BUG_REPORTS_DATABASE_ID }}
         run: |
           set -euo pipefail
 
-          env_file="$(mktemp)"
-          trap 'rm -f "$env_file"' EXIT
+          runtime_env_file="$(mktemp)"
+          function_env_file="$(mktemp)"
+          trap 'rm -f "$runtime_env_file" "$function_env_file"' EXIT
 
-          aws s3 cp "s3://$BOOTSTRAP_BUCKET/bootstrap/.env" "$env_file"
-          bun scripts/sync-convex-env.mjs "$env_file"
+          aws s3 cp "s3://$BOOTSTRAP_BUCKET/bootstrap/.env" "$runtime_env_file"
+
+          read_runtime_env_value() {
+            local key="$1"
+            local line
+            local value
+
+            line="$(grep -E "^[[:space:]]*${key}[[:space:]]*=" "$runtime_env_file" | tail -n1 || true)"
+            if [ -z "$line" ]; then
+              return 0
+            fi
+
+            value="${line#*=}"
+            value="$(printf '%s' "$value" | sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+            if [ "${value#\"}" != "$value" ] && [ "${value%\"}" != "$value" ]; then
+              value="${value#\"}"
+              value="${value%\"}"
+            fi
+
+            printf '%s' "$value"
+          }
+
+          append_env() {
+            local key="$1"
+            local value="$2"
+
+            if [ -n "$value" ]; then
+              printf '%s=%s\n' "$key" "$value" >> "$function_env_file"
+            fi
+          }
+
+          convex_site_url="$(read_runtime_env_value CONVEX_SITE_URL)"
+          convex_site_url="${convex_site_url:-$(read_runtime_env_value CONVEX_SITE_ORIGIN)}"
+          aws_s3_bucket="${AWS_S3_BUCKET:-$BOOTSTRAP_BUCKET}"
+
+          append_env SITE_URL "$SITE_URL"
+          append_env CONVEX_SITE_URL "$convex_site_url"
+          append_env AWS_SES_REGION "$AWS_SES_REGION"
+          append_env AWS_SES_ACCESS_KEY_ID "$AWS_SES_ACCESS_KEY_ID"
+          append_env AWS_SES_SECRET_ACCESS_KEY "$AWS_SES_SECRET_ACCESS_KEY"
+          append_env AWS_SES_FROM_EMAIL "$AWS_SES_FROM_EMAIL"
+          append_env AUTH_GOOGLE_ID "$AUTH_GOOGLE_ID"
+          append_env AUTH_GOOGLE_SECRET "$AUTH_GOOGLE_SECRET"
+          append_env GOOGLE_CLIENT_ID "$GOOGLE_CLIENT_ID"
+          append_env GOOGLE_CLIENT_SECRET "$GOOGLE_CLIENT_SECRET"
+          append_env NAAB_PUBLIC_APP_URL "$NAAB_PUBLIC_APP_URL"
+          append_env NOTION_BUG_REPORTS_TOKEN "$NOTION_BUG_REPORTS_TOKEN"
+          append_env NOTION_BUG_REPORTS_DATABASE_ID "$NOTION_BUG_REPORTS_DATABASE_ID"
+          append_env JWT_PRIVATE_KEY "$JWT_PRIVATE_KEY"
+          append_env JWKS "$JWKS"
+          append_env AWS_REGION "$AWS_REGION"
+          append_env AWS_S3_BUCKET "$aws_s3_bucket"
+          append_env BOOTSTRAP_BUCKET "$BOOTSTRAP_BUCKET"
+          append_env AWS_ACCESS_KEY_ID "$AWS_ACCESS_KEY_ID"
+          append_env AWS_SECRET_ACCESS_KEY "$AWS_SECRET_ACCESS_KEY"
+          append_env S3_PUBLIC_URL_BASE "$S3_PUBLIC_URL_BASE"
+
+          required_keys=(
+            SITE_URL
+            CONVEX_SITE_URL
+            AWS_SES_REGION
+            AWS_SES_ACCESS_KEY_ID
+            AWS_SES_SECRET_ACCESS_KEY
+            AWS_SES_FROM_EMAIL
+            JWT_PRIVATE_KEY
+            JWKS
+            AWS_REGION
+            AWS_S3_BUCKET
+            AWS_ACCESS_KEY_ID
+            AWS_SECRET_ACCESS_KEY
+            BOOTSTRAP_BUCKET
+          )
+
+          missing_keys=()
+          for key in "${required_keys[@]}"; do
+            if ! grep -qE "^${key}=" "$function_env_file"; then
+              missing_keys+=("$key")
+            fi
+          done
+
+          if [ "${#missing_keys[@]}" -gt 0 ]; then
+            printf 'Missing Convex function env values: %s\n' "${missing_keys[*]}" >&2
+            exit 1
+          fi
+
+          bun scripts/sync-convex-env.mjs "$function_env_file"
 
       - name: Deploy Convex functions
         working-directory: naab-be
