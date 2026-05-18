@@ -203,6 +203,14 @@ jobs:
           instance_name="$(read_env_value INSTANCE_NAME)"
           instance_name="${instance_name:-convex-self-hosted}"
           db_name="${instance_name//-/_}"
+          case "$db_name" in
+            ""|*[!A-Za-z0-9_]*)
+              echo "Derived database name is invalid: $db_name" >&2
+              exit 1
+              ;;
+          esac
+          db_identifier="\"$db_name\""
+          db_literal="'$db_name'"
 
           if [ -z "$postgres_url" ]; then
             echo "POSTGRES_URL is not set in /opt/naab/.env" >&2
@@ -219,10 +227,9 @@ jobs:
           docker compose -f docker-compose.prod.yml --env-file .env down --volumes --remove-orphans
           docker run --rm postgres:17 psql "$maintenance_url" \
             -v ON_ERROR_STOP=1 \
-            -v db_name="$db_name" \
-            -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = :'db_name' AND pid <> pg_backend_pid();" \
-            -c 'DROP DATABASE IF EXISTS :"db_name";' \
-            -c 'CREATE DATABASE :"db_name";'
+            -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $db_literal AND pid <> pg_backend_pid();" \
+            -c "DROP DATABASE IF EXISTS $db_identifier;" \
+            -c "CREATE DATABASE $db_identifier;"
           docker compose -f docker-compose.prod.yml --env-file .env up -d --build --force-recreate
           docker compose -f docker-compose.prod.yml --env-file .env ps
           """
