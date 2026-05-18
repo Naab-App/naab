@@ -30,6 +30,8 @@ const deploymentEnvKeys = new Set([
   // AWS_SES_* only; these are separate credentials for object storage.
   "AWS_REGION",
   "AWS_S3_BUCKET",
+  // Same bucket as CI/bootstrap uploads when operators reuse one name everywhere.
+  "BOOTSTRAP_BUCKET",
   "AWS_ACCESS_KEY_ID",
   "AWS_SECRET_ACCESS_KEY",
   "S3_PUBLIC_URL_BASE",

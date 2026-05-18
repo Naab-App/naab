@@ -75,6 +75,18 @@ export function buildDefaultS3PublicBaseUrl(args: {
   return `https://${args.bucket}.s3.${args.region}.amazonaws.com`;
 }
 
+function resolveAwsS3BucketName(): string | undefined {
+  const primary = process.env.AWS_S3_BUCKET?.trim();
+  if (primary) {
+    return primary;
+  }
+  const bootstrap = process.env.BOOTSTRAP_BUCKET?.trim();
+  if (bootstrap) {
+    return bootstrap;
+  }
+  return undefined;
+}
+
 export function resolveS3PublicBaseUrl(args: {
   configuredBaseUrl?: string | null;
   region?: string | null;
@@ -103,7 +115,7 @@ export function getS3PublicBaseUrl(): string | null {
   return resolveS3PublicBaseUrl({
     configuredBaseUrl: process.env.S3_PUBLIC_URL_BASE,
     region: process.env.AWS_REGION,
-    bucket: process.env.AWS_S3_BUCKET,
+    bucket: resolveAwsS3BucketName(),
     testRuntime: isTestRuntime(),
   });
 }
@@ -178,7 +190,7 @@ export function assertConfiguredPublicAssetUrl(urlString: string): void {
 
 export function requireAwsS3Config(): AwsS3Config {
   const region = process.env.AWS_REGION?.trim();
-  const bucket = process.env.AWS_S3_BUCKET?.trim();
+  const bucket = resolveAwsS3BucketName();
   const accessKeyId = process.env.AWS_ACCESS_KEY_ID?.trim();
   const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY?.trim();
   if (!region || !bucket || !accessKeyId || !secretAccessKey) {
