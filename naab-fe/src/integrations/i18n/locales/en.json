@@ -2085,6 +2085,12 @@
         "enabled": "Enabled",
         "disabled": "Disabled"
       },
+      "queryDevtools": {
+        "title": "Query Devtools",
+        "description": "Show TanStack Query Devtools in production on this device",
+        "shown": "Shown",
+        "hidden": "Hidden"
+      },
       "useVisits": {
         "title": "Visit scheduling",
         "description": "Enable or disable the visit scheduling system for patients",

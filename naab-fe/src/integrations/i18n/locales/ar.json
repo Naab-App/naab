@@ -2172,6 +2172,12 @@
         "enabled": "مفعل",
         "disabled": "معطل"
       },
+      "queryDevtools": {
+        "title": "أدوات Query Devtools",
+        "description": "عرض أدوات TanStack Query Devtools في الإنتاج على هذا الجهاز",
+        "shown": "ظاهرة",
+        "hidden": "مخفية"
+      },
       "useVisits": {
         "title": "جدولة الزيارات",
         "description": "تفعيل أو تعطيل نظام جدولة الزيارات للمرضى",

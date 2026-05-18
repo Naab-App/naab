@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
 import {
+  BugIcon,
   CalendarCheckIcon,
   DatabaseIcon,
   DevicesIcon,
@@ -56,6 +57,14 @@ const BOOLEAN_APPEARANCE_SECTIONS = {
     options: [
       { value: 'enabled', Icon: DatabaseIcon },
       { value: 'disabled', Icon: ProhibitIcon }
+    ]
+  },
+  showQueryDevtools: {
+    keyPrefix: 'settings.appearance.queryDevtools',
+    trueValue: 'shown',
+    options: [
+      { value: 'shown', Icon: BugIcon },
+      { value: 'hidden', Icon: ProhibitIcon }
     ]
   },
   useVisits: {
@@ -159,6 +168,14 @@ export function TabAppearance(props: TabAppearanceProps) {
         BOOLEAN_APPEARANCE_SECTIONS.queryPersistenceDisabled,
         settings.formState.queryPersistenceDisabled,
         settings.handleQueryPersistenceDisabledChange
+      )
+    },
+    {
+      key: 'show-query-devtools',
+      content: renderBooleanSection(
+        BOOLEAN_APPEARANCE_SECTIONS.showQueryDevtools,
+        settings.formState.showQueryDevtools,
+        settings.handleShowQueryDevtoolsChange
       )
     },
     {

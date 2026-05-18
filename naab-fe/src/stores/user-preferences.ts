@@ -49,6 +49,8 @@ export interface AppearancePreferences {
   hideToothNumbers: boolean;
   /** Local-only (not synced to Convex). Disables TanStack Query cache persistence on this device. */
   queryPersistenceDisabled: boolean;
+  /** Local-only (not synced to Convex). Shows TanStack Query Devtools on this device. */
+  showQueryDevtools: boolean;
   openCommandPaletteOnType: boolean;
   unsavedChangesBehaviour: UnsavedChangesBehaviour;
   calendarZoom: number;
@@ -65,7 +67,10 @@ export interface DirtyAppearanceFields {
 /** Appearance fields synced from Convex (not persisted on server locally-only fields omitted). */
 export type SyncedAppearancePreferences = Omit<
   AppearancePreferences,
-  'languageDetected' | 'hideToothNumbers' | 'queryPersistenceDisabled'
+  | 'languageDetected'
+  | 'hideToothNumbers'
+  | 'queryPersistenceDisabled'
+  | 'showQueryDevtools'
 >;
 
 export interface ServerUserPreferences {
@@ -117,6 +122,7 @@ export const DEFAULT_APPEARANCE: AppearancePreferences = {
   hideNumbers: false,
   hideToothNumbers: false,
   queryPersistenceDisabled: false,
+  showQueryDevtools: false,
   openCommandPaletteOnType: true,
   unsavedChangesBehaviour: 'ask',
   calendarZoom: 1,

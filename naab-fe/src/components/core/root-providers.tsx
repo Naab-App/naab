@@ -18,6 +18,7 @@ import { DialogLayerToaster, Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useDialogSubmitHotkey } from '@/hooks/core/dialog-submit-hotkey';
 import { GlobalInitializer } from '@/stores/global';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { installGlobalFormErrorFocus } from '@/utils/common/global-form-error-focus';
 import { THEME_STORAGE_KEY } from '@/utils/common/theme-storage';
 
@@ -33,21 +34,13 @@ const HOTKEY_DEFAULT_OPTIONS = {
   }
 } as const;
 
-const QueryDevtools = import.meta.env.DEV
-  ? lazy(async () => {
-      const { ReactQueryDevtools } =
-        await import('@tanstack/react-query-devtools');
+const QueryDevtools = lazy(async () => {
+  const { ReactQueryDevtools } = import.meta.env.DEV
+    ? await import('@tanstack/react-query-devtools')
+    : await import('@tanstack/react-query-devtools/production');
 
-      return { default: ReactQueryDevtools };
-    })
-  : import.meta.env.MODE === 'preview'
-    ? lazy(async () => {
-        const { ReactQueryDevtools } =
-          await import('@tanstack/react-query-devtools/production');
-
-        return { default: ReactQueryDevtools };
-      })
-    : null;
+  return { default: ReactQueryDevtools };
+});
 
 interface RootProvidersProps {
   children: ReactNode;
@@ -88,7 +81,11 @@ function QueryPersistenceGate(props: RootProvidersProps) {
 }
 
 function ReactQueryDevtoolsGate() {
-  if (QueryDevtools === null) {
+  const showQueryDevtools = useUserPreferencesStore(
+    (state) => state.appearance.showQueryDevtools
+  );
+
+  if (!import.meta.env.DEV && !showQueryDevtools) {
     return null;
   }
 

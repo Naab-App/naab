@@ -54,6 +54,7 @@ function getAppearanceDefaults(
     hideNumbers: appearance.hideNumbers,
     hideToothNumbers: appearance.hideToothNumbers,
     queryPersistenceDisabled: appearance.queryPersistenceDisabled,
+    showQueryDevtools: appearance.showQueryDevtools,
     openCommandPaletteOnType: appearance.openCommandPaletteOnType,
     unsavedChangesBehaviour: appearance.unsavedChangesBehaviour,
     calendarZoom: appearance.calendarZoom,
@@ -366,6 +367,16 @@ export function useSettings() {
     [form]
   );
 
+  const handleShowQueryDevtoolsChange = useCallback(
+    (showQueryDevtools: boolean) => {
+      form.setValue('showQueryDevtools', showQueryDevtools, {
+        shouldDirty: true
+      });
+      setAppearance({ showQueryDevtools });
+    },
+    [form, setAppearance]
+  );
+
   const handleUnsavedChangesBehaviourChange = useCallback(
     (unsavedChangesBehaviour: UnsavedChangesBehaviour) => {
       form.setValue('unsavedChangesBehaviour', unsavedChangesBehaviour, {
@@ -570,6 +581,7 @@ export function useSettings() {
     handleHideToothNumbersChange,
     handleOpenCommandPaletteOnTypeChange,
     handleQueryPersistenceDisabledChange,
+    handleShowQueryDevtoolsChange,
     handleUnsavedChangesBehaviourChange,
     handleCalendarZoomChange,
     handleUseVisitsChange,

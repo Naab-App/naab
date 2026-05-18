@@ -16,6 +16,7 @@ export function createAppearanceFormSchema(t: TFunction) {
     hideNumbers: z.boolean(),
     hideToothNumbers: z.boolean(),
     queryPersistenceDisabled: z.boolean(),
+    showQueryDevtools: z.boolean(),
     openCommandPaletteOnType: z.boolean(),
     unsavedChangesBehaviour: z.enum(['ask', 'discard']),
     calendarZoom: z
