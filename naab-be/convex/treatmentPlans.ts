@@ -45,6 +45,7 @@ import { recomputeInvoice, recomputePatient } from "./model/billing/recompute";
 import { notifyVisitAssigned } from "./model/notifications";
 import { buildTreatmentPlanReadModel } from "./model/readModels";
 import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
+import { createPerfTracker } from "./model/perf";
 
 function normalizeString(value: string | null | undefined) {
   if (typeof value !== "string") {
@@ -333,10 +334,16 @@ export const create = clinicMutation({
     ),
   },
   handler: async (ctx, args) => {
+    const tracker = createPerfTracker("treatmentPlans.create", {
+      hasBaseVisit: args.baseVisitId !== undefined && args.baseVisitId !== null,
+      hasAdditionalVisit: args.additionalVisit !== undefined,
+    });
     const baseVisit =
       args.baseVisitId === undefined || args.baseVisitId === null
         ? null
-        : await requireVisit(ctx, ctx.clinicId, args.baseVisitId);
+        : await tracker.measure("loadBaseVisit", () =>
+            requireVisit(ctx, ctx.clinicId, args.baseVisitId as Id<"visits">)
+          );
     if (baseVisit && baseVisit.patientId !== args.patientId) {
       throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
     }
@@ -347,60 +354,79 @@ export const create = clinicMutation({
       PERMISSIONS.MY_TREATMENT_PLANS_CREATE,
       PERMISSIONS.OTHER_TREATMENT_PLANS_CREATE,
     );
-    await Promise.all([
-      requireAccessiblePatient(ctx, args.patientId),
-      requireDentistForClinic(ctx, ctx.clinicId, dentistId),
-    ]);
-    const treatmentPlanId = await ctx.db.insert("treatmentPlans", {
-      clinicId: ctx.clinicId,
-      patientId: args.patientId,
-      dentistId,
-      title: normalizeString(args.title) ?? "Treatment plan",
-      notes: normalizeString(args.notes),
-      status: "active",
-      createdAt: now(),
-      updatedAt: now(),
-    });
-    await syncPatientAccess(ctx, ctx.clinicId, args.patientId, [dentistId]);
+    await tracker.measure("validatePatientAndDentist", () =>
+      Promise.all([
+        requireAccessiblePatient(ctx, args.patientId),
+        requireDentistForClinic(ctx, ctx.clinicId, dentistId),
+      ])
+    );
+    const treatmentPlanId = await tracker.measure("insertTreatmentPlan", () =>
+      ctx.db.insert("treatmentPlans", {
+        clinicId: ctx.clinicId,
+        patientId: args.patientId,
+        dentistId,
+        title: normalizeString(args.title) ?? "Treatment plan",
+        notes: normalizeString(args.notes),
+        status: "active",
+        createdAt: now(),
+        updatedAt: now(),
+      })
+    );
+    await tracker.measure("syncPatientAccess", () =>
+      syncPatientAccess(ctx, ctx.clinicId, args.patientId, [dentistId])
+    );
 
     if (baseVisit) {
-      await ctx.db.patch(baseVisit._id, {
-        treatmentPlanId,
-        updatedAt: now(),
+      await tracker.measure("attachBaseVisitAndInvoice", async () => {
+        await ctx.db.patch(baseVisit._id, {
+          treatmentPlanId,
+          updatedAt: now(),
+        });
+        const plan = await requireTreatmentPlan(
+          ctx,
+          ctx.clinicId,
+          treatmentPlanId,
+        );
+        const invoiceId = await transferVisitInvoiceToTreatmentPlan(
+          ctx,
+          baseVisit,
+          plan,
+        );
+        await recomputeInvoice(ctx, ctx.clinicId, invoiceId, ctx.userId);
       });
-      const plan = await requireTreatmentPlan(
-        ctx,
-        ctx.clinicId,
-        treatmentPlanId,
-      );
-      const invoiceId = await transferVisitInvoiceToTreatmentPlan(
-        ctx,
-        baseVisit,
-        plan,
-      );
-      await recomputeInvoice(ctx, ctx.clinicId, invoiceId, ctx.userId);
     } else {
-      await ensureInvoice(ctx, ctx.clinicId, { treatmentPlanId });
+      await tracker.measure("ensureTreatmentPlanInvoice", () =>
+        ensureInvoice(ctx, ctx.clinicId, { treatmentPlanId })
+      );
     }
 
-    const createdVisitId = args.additionalVisit
-      ? await createTreatmentPlanVisit(ctx, {
-          patientId: args.patientId,
-          treatmentPlanId,
-          dentistId,
-          branchId: args.additionalVisit.branchId,
-          title: args.additionalVisit.title,
-          notes: args.additionalVisit.notes,
-          scheduledAt: args.additionalVisit.scheduledAt,
-          endTime: args.additionalVisit.endTime,
-          status: args.additionalVisit.status,
-          dentition: args.additionalVisit.dentition,
-        })
+    const additionalVisit = args.additionalVisit;
+    const createdVisitId = additionalVisit
+      ? await tracker.measure("createAdditionalVisit", () =>
+          createTreatmentPlanVisit(ctx, {
+            patientId: args.patientId,
+            treatmentPlanId,
+            dentistId,
+            branchId: additionalVisit.branchId,
+            title: additionalVisit.title,
+            notes: additionalVisit.notes,
+            scheduledAt: additionalVisit.scheduledAt,
+            endTime: additionalVisit.endTime,
+            status: additionalVisit.status,
+            dentition: additionalVisit.dentition,
+          })
+        )
       : null;
-    await recomputePatient(ctx, ctx.clinicId, args.patientId);
+    await tracker.measure("recomputePatient", () =>
+      recomputePatient(ctx, ctx.clinicId, args.patientId)
+    );
 
-    const plan = await requireTreatmentPlan(ctx, ctx.clinicId, treatmentPlanId);
-    const readModel = await buildTreatmentPlanReadModel(ctx, plan);
+    const readModel = await tracker.measure("buildTreatmentPlanReadModel", async () => {
+      const plan = await requireTreatmentPlan(ctx, ctx.clinicId, treatmentPlanId);
+
+      return await buildTreatmentPlanReadModel(ctx, plan);
+    });
+    tracker.finish({ createdVisit: createdVisitId !== null });
 
     return {
       ...readModel,

@@ -7,6 +7,7 @@ import { requirePatient, requireVisit } from '../clinical/records';
 import { listLiveVisitsForPlan } from '../clinical/common';
 import { adjustOutstandingForInvoiceChange } from '../financialAggregates';
 import { refreshInvoiceSearchText } from './invoiceSearch';
+import { createPerfTracker } from '../perf';
 
 type ReadCtx = Pick<QueryCtx, 'db'> | Pick<MutationCtx, 'db'>;
 type WriteCtx = Pick<MutationCtx, 'db'>;
@@ -52,19 +53,36 @@ export async function recomputeVisit(
   clinicId: Id<'clinics'>,
   visitId: Id<'visits'>
 ) {
-  const visit = await requireVisit(ctx, clinicId, visitId);
-  const lines = await ctx.db
-    .query('visitToothTreatments')
-    .withIndex('by_visit', (q) => q.eq('visitId', visit._id))
-    .collect();
-  const totalPrice = lines.reduce((sum, line) => sum + line.effectivePrice, 0);
+  const tracker = createPerfTracker('billing.recomputeVisit');
+  let lineCount = 0;
 
-  await ctx.db.patch(visit._id, {
-    totalPrice,
-    updatedAt: Date.now()
-  });
+  try {
+    const visit = await tracker.measure('requireVisit', () =>
+      requireVisit(ctx, clinicId, visitId)
+    );
+    const lines = await tracker.measure('loadToothTreatments', () =>
+      ctx.db
+        .query('visitToothTreatments')
+        .withIndex('by_visit', (q) => q.eq('visitId', visit._id))
+        .collect()
+    );
+    lineCount = lines.length;
+    const totalPrice = lines.reduce(
+      (sum, line) => sum + line.effectivePrice,
+      0
+    );
 
-  return totalPrice;
+    await tracker.measure('patchVisitTotal', () =>
+      ctx.db.patch(visit._id, {
+        totalPrice,
+        updatedAt: Date.now()
+      })
+    );
+
+    return totalPrice;
+  } finally {
+    tracker.finish({ lineCount });
+  }
 }
 
 export async function recomputeInvoice(
@@ -73,72 +91,109 @@ export async function recomputeInvoice(
   invoiceId: Id<'invoices'>,
   userId?: Id<'users'>
 ) {
-  const invoice = await ctx.db.get(invoiceId);
-  if (!invoice || invoice.clinicId !== clinicId) {
-    throw new AppError(ERROR_CODES.INVOICE_NOT_FOUND);
-  }
-  const targetTotal = await computeInvoiceTargetTotal(ctx, invoice);
-  const paymentsBefore = await ctx.db
-    .query('payments')
-    .withIndex('by_invoice', (q) => q.eq('invoiceId', invoice._id))
-    .collect();
-  const effectivePaidBefore = paymentsBefore.reduce(
-    (sum, payment) => sum + payment.effectiveAmount,
-    0
-  );
+  const tracker = createPerfTracker('billing.recomputeInvoice');
+  let paymentsBeforeCount = 0;
+  let paymentsAfterCount = 0;
+  let refundCount = 0;
+  let refundedByRecompute = false;
 
-  if (effectivePaidBefore > targetTotal) {
-    const actorUserId = userId ?? paymentsBefore[0]?.createdBy;
-    if (!actorUserId) {
-      throw new AppError(ERROR_CODES.INTERNAL);
+  try {
+    const invoice = await tracker.measure('loadInvoice', () =>
+      ctx.db.get(invoiceId)
+    );
+    if (!invoice || invoice.clinicId !== clinicId) {
+      throw new AppError(ERROR_CODES.INVOICE_NOT_FOUND);
+    }
+    const targetTotal = await tracker.measure('computeTargetTotal', () =>
+      computeInvoiceTargetTotal(ctx, invoice)
+    );
+    const paymentsBefore = await tracker.measure('loadPaymentsBefore', () =>
+      ctx.db
+        .query('payments')
+        .withIndex('by_invoice', (q) => q.eq('invoiceId', invoice._id))
+        .collect()
+    );
+    paymentsBeforeCount = paymentsBefore.length;
+    const effectivePaidBefore = paymentsBefore.reduce(
+      (sum, payment) => sum + payment.effectiveAmount,
+      0
+    );
+
+    if (effectivePaidBefore > targetTotal) {
+      const actorUserId = userId ?? paymentsBefore[0]?.createdBy;
+      if (!actorUserId) {
+        throw new AppError(ERROR_CODES.INTERNAL);
+      }
+      refundedByRecompute = true;
+
+      await tracker.measure('applyLifoRefund', () =>
+        applyLifoRefund(
+          ctx,
+          clinicId,
+          invoice._id,
+          effectivePaidBefore - targetTotal,
+          'invoice_recompute_delta',
+          'invoice',
+          actorUserId
+        )
+      );
     }
 
-    await applyLifoRefund(
-      ctx,
-      clinicId,
-      invoice._id,
-      effectivePaidBefore - targetTotal,
-      'invoice_recompute_delta',
-      'invoice',
-      actorUserId
+    const paymentsAfter = await tracker.measure('loadPaymentsAfter', () =>
+      ctx.db
+        .query('payments')
+        .withIndex('by_invoice', (q) => q.eq('invoiceId', invoice._id))
+        .collect()
     );
+    paymentsAfterCount = paymentsAfter.length;
+    const refunds = await tracker.measure('loadRefunds', () =>
+      ctx.db
+        .query('paymentRefunds')
+        .withIndex('by_invoice', (q) => q.eq('invoiceId', invoice._id))
+        .collect()
+    );
+    refundCount = refunds.length;
+    const paidAmount = paymentsAfter.reduce(
+      (sum, payment) => sum + payment.effectiveAmount,
+      0
+    );
+    const refundedAmount = refunds.reduce(
+      (sum, refund) => sum + refund.amount,
+      0
+    );
+
+    const nextInvoice = {
+      ...invoice,
+      totalAmount: targetTotal,
+      paidAmount,
+      refundedAmount,
+      updatedAt: Date.now()
+    };
+
+    await tracker.measure('patchInvoice', () =>
+      ctx.db.patch(invoice._id, {
+        totalAmount: nextInvoice.totalAmount,
+        paidAmount: nextInvoice.paidAmount,
+        refundedAmount: nextInvoice.refundedAmount,
+        updatedAt: nextInvoice.updatedAt
+      })
+    );
+    await tracker.measure('adjustOutstanding', () =>
+      adjustOutstandingForInvoiceChange(ctx, invoice, nextInvoice)
+    );
+    await tracker.measure('refreshInvoiceSearchText', () =>
+      refreshInvoiceSearchText(ctx, invoice._id)
+    );
+
+    return { totalAmount: targetTotal, paidAmount, refundedAmount };
+  } finally {
+    tracker.finish({
+      paymentsBeforeCount,
+      paymentsAfterCount,
+      refundCount,
+      refundedByRecompute
+    });
   }
-
-  const paymentsAfter = await ctx.db
-    .query('payments')
-    .withIndex('by_invoice', (q) => q.eq('invoiceId', invoice._id))
-    .collect();
-  const refunds = await ctx.db
-    .query('paymentRefunds')
-    .withIndex('by_invoice', (q) => q.eq('invoiceId', invoice._id))
-    .collect();
-  const paidAmount = paymentsAfter.reduce(
-    (sum, payment) => sum + payment.effectiveAmount,
-    0
-  );
-  const refundedAmount = refunds.reduce(
-    (sum, refund) => sum + refund.amount,
-    0
-  );
-
-  const nextInvoice = {
-    ...invoice,
-    totalAmount: targetTotal,
-    paidAmount,
-    refundedAmount,
-    updatedAt: Date.now()
-  };
-
-  await ctx.db.patch(invoice._id, {
-    totalAmount: nextInvoice.totalAmount,
-    paidAmount: nextInvoice.paidAmount,
-    refundedAmount: nextInvoice.refundedAmount,
-    updatedAt: nextInvoice.updatedAt
-  });
-  await adjustOutstandingForInvoiceChange(ctx, invoice, nextInvoice);
-  await refreshInvoiceSearchText(ctx, invoice._id);
-
-  return { totalAmount: targetTotal, paidAmount, refundedAmount };
 }
 
 export async function recomputePatient(
@@ -146,48 +201,79 @@ export async function recomputePatient(
   clinicId: Id<'clinics'>,
   patientId: Id<'patients'>
 ) {
-  const patient = await requirePatient(ctx, clinicId, patientId);
-  const [invoices, visits] = await Promise.all([
-    ctx.db
-      .query('invoices')
-      .withIndex('by_patient', (q) => q.eq('patientId', patient._id))
-      .collect(),
-    ctx.db
-      .query('visits')
-      .withIndex('by_patient', (q) => q.eq('patientId', patient._id))
-      .collect()
-  ]);
-  const liveInvoices = invoices.filter(
-    (invoice) => invoice.deletedAt === undefined
-  );
-  const liveVisits = visits.filter((visit) => visit.deletedAt === undefined);
-  const lastVisitAt = liveVisits.reduce<number | undefined>((latest, visit) => {
-    const candidate = visit.completedAt ?? visit.scheduledAt ?? visit.createdAt;
-    if (latest === undefined || candidate > latest) {
-      return candidate;
-    }
+  const tracker = createPerfTracker('billing.recomputePatient');
+  let invoiceCount = 0;
+  let liveInvoiceCount = 0;
+  let visitCount = 0;
+  let liveVisitCount = 0;
 
-    return latest;
-  }, undefined);
-  const balance = await getPatientLedgerBalance(ctx, patient._id);
+  try {
+    const patient = await tracker.measure('requirePatient', () =>
+      requirePatient(ctx, clinicId, patientId)
+    );
+    const [invoices, visits] = await tracker.measure('loadInvoicesAndVisits', () =>
+      Promise.all([
+        ctx.db
+          .query('invoices')
+          .withIndex('by_patient', (q) => q.eq('patientId', patient._id))
+          .collect(),
+        ctx.db
+          .query('visits')
+          .withIndex('by_patient', (q) => q.eq('patientId', patient._id))
+          .collect()
+      ])
+    );
+    invoiceCount = invoices.length;
+    visitCount = visits.length;
+    const liveInvoices = invoices.filter(
+      (invoice) => invoice.deletedAt === undefined
+    );
+    const liveVisits = visits.filter((visit) => visit.deletedAt === undefined);
+    liveInvoiceCount = liveInvoices.length;
+    liveVisitCount = liveVisits.length;
+    const lastVisitAt = liveVisits.reduce<number | undefined>(
+      (latest, visit) => {
+        const candidate =
+          visit.completedAt ?? visit.scheduledAt ?? visit.createdAt;
+        if (latest === undefined || candidate > latest) {
+          return candidate;
+        }
 
-  await ctx.db.patch(patient._id, {
-    balance,
-    totalInvoiced: liveInvoices.reduce(
-      (sum, invoice) => sum + invoice.totalAmount,
-      0
-    ),
-    totalPaid: liveInvoices.reduce(
-      (sum, invoice) => sum + invoice.paidAmount,
-      0
-    ),
-    totalUnpaid: liveInvoices.reduce(
-      (sum, invoice) =>
-        sum + Math.max(invoice.totalAmount - invoice.paidAmount, 0),
-      0
-    ),
-    visitCount: liveVisits.length,
-    lastVisitAt,
-    updatedAt: Date.now()
-  });
+        return latest;
+      },
+      undefined
+    );
+    const balance = await tracker.measure('loadLedgerBalance', () =>
+      getPatientLedgerBalance(ctx, patient._id)
+    );
+
+    await tracker.measure('patchPatientAggregates', () =>
+      ctx.db.patch(patient._id, {
+        balance,
+        totalInvoiced: liveInvoices.reduce(
+          (sum, invoice) => sum + invoice.totalAmount,
+          0
+        ),
+        totalPaid: liveInvoices.reduce(
+          (sum, invoice) => sum + invoice.paidAmount,
+          0
+        ),
+        totalUnpaid: liveInvoices.reduce(
+          (sum, invoice) =>
+            sum + Math.max(invoice.totalAmount - invoice.paidAmount, 0),
+          0
+        ),
+        visitCount: liveVisits.length,
+        lastVisitAt,
+        updatedAt: Date.now()
+      })
+    );
+  } finally {
+    tracker.finish({
+      invoiceCount,
+      liveInvoiceCount,
+      visitCount,
+      liveVisitCount
+    });
+  }
 }

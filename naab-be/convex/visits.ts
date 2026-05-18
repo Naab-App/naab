@@ -70,6 +70,7 @@ import {
   buildVisitReadModel,
   mapLegacyInvoiceStatus,
 } from "./model/readModels";
+import { createPerfTracker } from "./model/perf";
 
 type DetailedVisitStatus =
   | "draft"
@@ -1198,60 +1199,86 @@ async function addVisitToothTreatmentRecord(
     priceOverride?: number;
   },
 ) {
-  const visit = await requireVisit(ctx, ctx.clinicId, args.visitId);
-  requireDentistScopedAccess(
-    ctx,
-    visit.dentistId,
-    PERMISSIONS.MY_VISITS_UPDATE,
-    PERMISSIONS.OTHER_VISITS_UPDATE,
-  );
-  const treatment = await requireTreatment(ctx, ctx.clinicId, args.treatmentId);
-  if (
-    !isValidToothNumberForDentition(
-      args.toothNumber,
-      getDentitionForVisit(visit),
-    )
-  ) {
-    throw new AppError(ERROR_CODES.INVALID_TOOTH_NUMBER);
-  }
-  const duplicate = await ctx.db
-    .query("visitToothTreatments")
-    .withIndex("by_visit_tooth_treatment", (q) =>
-      q
-        .eq("visitId", visit._id)
-        .eq("toothNumber", args.toothNumber)
-        .eq("treatmentId", treatment._id),
-    )
-    .unique();
-  if (duplicate) {
-    throw new AppError(ERROR_CODES.TOOTH_TREATMENT_DUPLICATE);
-  }
+  const tracker = createPerfTracker("visits.addVisitToothTreatmentRecord");
+  let invoiceFound = false;
 
-  const effectivePrice = args.priceOverride ?? treatment.price;
-  const lineId = await ctx.db.insert("visitToothTreatments", {
-    clinicId: ctx.clinicId,
-    visitId: visit._id,
-    treatmentId: treatment._id,
-    toothNumber: args.toothNumber,
-    catalogPrice: treatment.price,
-    priceOverride: args.priceOverride,
-    effectivePrice,
-    createdAt: now(),
-    updatedAt: now(),
-  });
+  try {
+    const visit = await tracker.measure("requireVisit", () =>
+      requireVisit(ctx, ctx.clinicId, args.visitId)
+    );
+    requireDentistScopedAccess(
+      ctx,
+      visit.dentistId,
+      PERMISSIONS.MY_VISITS_UPDATE,
+      PERMISSIONS.OTHER_VISITS_UPDATE,
+    );
+    const treatment = await tracker.measure("requireTreatment", () =>
+      requireTreatment(ctx, ctx.clinicId, args.treatmentId)
+    );
+    if (
+      !isValidToothNumberForDentition(
+        args.toothNumber,
+        getDentitionForVisit(visit),
+      )
+    ) {
+      throw new AppError(ERROR_CODES.INVALID_TOOTH_NUMBER);
+    }
+    const duplicate = await tracker.measure("checkDuplicate", () =>
+      ctx.db
+        .query("visitToothTreatments")
+        .withIndex("by_visit_tooth_treatment", (q) =>
+          q
+            .eq("visitId", visit._id)
+            .eq("toothNumber", args.toothNumber)
+            .eq("treatmentId", treatment._id),
+        )
+        .unique()
+    );
+    if (duplicate) {
+      throw new AppError(ERROR_CODES.TOOTH_TREATMENT_DUPLICATE);
+    }
 
-  await recomputeVisit(ctx, ctx.clinicId, visit._id);
-  const invoice = visit.treatmentPlanId
-    ? await getInvoiceByTreatmentPlan(ctx, visit.treatmentPlanId)
-    : await getInvoiceByVisit(ctx, visit._id);
-  if (invoice) {
-    await recomputeInvoice(ctx, ctx.clinicId, invoice._id, ctx.userId);
-    await recomputePatient(ctx, ctx.clinicId, visit.patientId);
+    const effectivePrice = args.priceOverride ?? treatment.price;
+    const lineId = await tracker.measure("insertToothTreatment", () =>
+      ctx.db.insert("visitToothTreatments", {
+        clinicId: ctx.clinicId,
+        visitId: visit._id,
+        treatmentId: treatment._id,
+        toothNumber: args.toothNumber,
+        catalogPrice: treatment.price,
+        priceOverride: args.priceOverride,
+        effectivePrice,
+        createdAt: now(),
+        updatedAt: now(),
+      })
+    );
+
+    await tracker.measure("recomputeVisit", () =>
+      recomputeVisit(ctx, ctx.clinicId, visit._id)
+    );
+    const invoice = await tracker.measure("loadOwningInvoice", () =>
+      visit.treatmentPlanId
+        ? getInvoiceByTreatmentPlan(ctx, visit.treatmentPlanId)
+        : getInvoiceByVisit(ctx, visit._id)
+    );
+    invoiceFound = invoice != null;
+    if (invoice) {
+      await tracker.measure("recomputeInvoice", () =>
+        recomputeInvoice(ctx, ctx.clinicId, invoice._id, ctx.userId)
+      );
+      await tracker.measure("recomputePatient", () =>
+        recomputePatient(ctx, ctx.clinicId, visit.patientId)
+      );
+    }
+
+    return await tracker.measure("buildVisitMutationResponse", () =>
+      buildVisitMutationResponse(ctx, visit._id, {
+        visitToothTreatmentId: lineId,
+      })
+    );
+  } finally {
+    tracker.finish({ invoiceFound });
   }
-
-  return buildVisitMutationResponse(ctx, visit._id, {
-    visitToothTreatmentId: lineId,
-  });
 }
 
 async function updateVisitToothTreatmentRecord(
@@ -1900,6 +1927,17 @@ export const batchSync = clinicMutation({
     syncInvoices: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
+    const tracker = createPerfTracker("visits.batchSync", {
+      createVisitCount: args.operations.createVisits?.length ?? 0,
+      updateVisitCount: args.operations.updateVisits?.length ?? 0,
+      deleteVisitCount: args.operations.deleteVisitIds?.length ?? 0,
+      addTreatmentCount: args.operations.addTreatments?.length ?? 0,
+      removeTreatmentCount: args.operations.removeTreatmentIds?.length ?? 0,
+      updateTreatmentCount: args.operations.updateTreatments?.length ?? 0,
+      addStockItemCount: args.operations.addStockItems?.length ?? 0,
+      removeStockItemCount: args.operations.removeStockItemIds?.length ?? 0,
+      updateStockItemCount: args.operations.updateStockItems?.length ?? 0,
+    });
     const placeholderVisitIds = new Map<string, Id<"visits">>();
     const createdVisitIds: Id<"visits">[] = [];
     const createdVisitIdsByClientTempId: Record<string, Id<"visits">> = {};
@@ -1975,21 +2013,23 @@ export const batchSync = clinicMutation({
       markVisitRemoved(visitId);
     }
 
-    for (const treatment of args.operations.addTreatments ?? []) {
-      const resolvedVisitId =
-        placeholderVisitIds.get(treatment.visitId) ??
-        (treatment.visitId as Id<"visits">);
-      await addVisitToothTreatmentRecord(ctx, {
-        visitId: resolvedVisitId,
-        treatmentId: treatment.body.treatmentId,
-        toothNumber: treatment.body.toothNumber,
-        priceOverride:
-          treatment.body.priceOverride === null
-            ? undefined
-            : treatment.body.priceOverride,
-      });
-      markVisitChanged(resolvedVisitId);
-    }
+    await tracker.measure("addTreatments", async () => {
+      for (const treatment of args.operations.addTreatments ?? []) {
+        const resolvedVisitId =
+          placeholderVisitIds.get(treatment.visitId) ??
+          (treatment.visitId as Id<"visits">);
+        await addVisitToothTreatmentRecord(ctx, {
+          visitId: resolvedVisitId,
+          treatmentId: treatment.body.treatmentId,
+          toothNumber: treatment.body.toothNumber,
+          priceOverride:
+            treatment.body.priceOverride === null
+              ? undefined
+              : treatment.body.priceOverride,
+        });
+        markVisitChanged(resolvedVisitId);
+      }
+    });
 
     for (const treatmentId of args.operations.removeTreatmentIds ?? []) {
       const result = await removeVisitToothTreatmentRecord(ctx, treatmentId);
@@ -2029,24 +2069,34 @@ export const batchSync = clinicMutation({
       markVisitChanged(result.visitId);
     }
 
-    await recomputePatient(ctx, ctx.clinicId, args.patientId);
+    await tracker.measure("recomputePatient", () =>
+      recomputePatient(ctx, ctx.clinicId, args.patientId)
+    );
 
-    const changedVisits = (
-      await Promise.all(
-        Array.from(changedVisitIds).map(async (visitId) => {
-          if (removedVisitIds.has(visitId)) {
-            return null;
-          }
+    const changedVisits = await tracker.measure("buildChangedVisits", async () =>
+      (
+        await Promise.all(
+          Array.from(changedVisitIds).map(async (visitId) => {
+            if (removedVisitIds.has(visitId)) {
+              return null;
+            }
 
-          const visit = await ctx.db.get(visitId);
-          if (!visit || visit.deletedAt !== undefined) {
-            return null;
-          }
+            const visit = await ctx.db.get(visitId);
+            if (!visit || visit.deletedAt !== undefined) {
+              return null;
+            }
 
-          return buildVisitReadModel(ctx, visit);
-        }),
-      )
-    ).filter((visit) => visit !== null);
+            return buildVisitReadModel(ctx, visit);
+          }),
+        )
+      ).filter((visit) => visit !== null)
+    );
+
+    tracker.finish({
+      createdVisitCount: createdVisitIds.length,
+      changedVisitCount: changedVisits.length,
+      removedVisitCount: removedVisitIds.size,
+    });
 
     return {
       patientId: args.patientId,

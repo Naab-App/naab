@@ -35,6 +35,9 @@ const deploymentEnvKeys = new Set([
   "AWS_ACCESS_KEY_ID",
   "AWS_SECRET_ACCESS_KEY",
   "S3_PUBLIC_URL_BASE",
+  // Optional backend performance timing logs (convex/model/perf.ts).
+  "NAAB_PERF_LOGS",
+  "NAAB_PERF_LOG_THRESHOLD_MS",
 ]);
 
 let source;

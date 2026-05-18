@@ -95,6 +95,7 @@ import type * as model_invitations from "../model/invitations.js";
 import type * as model_notifications from "../model/notifications.js";
 import type * as model_patientActivity from "../model/patientActivity.js";
 import type * as model_patientSearch from "../model/patientSearch.js";
+import type * as model_perf from "../model/perf.js";
 import type * as model_readModels from "../model/readModels.js";
 import type * as model_searchText from "../model/searchText.js";
 import type * as model_staffSearch from "../model/staffSearch.js";
@@ -219,6 +220,7 @@ declare const fullApi: ApiFromModules<{
   "model/notifications": typeof model_notifications;
   "model/patientActivity": typeof model_patientActivity;
   "model/patientSearch": typeof model_patientSearch;
+  "model/perf": typeof model_perf;
   "model/readModels": typeof model_readModels;
   "model/searchText": typeof model_searchText;
   "model/staffSearch": typeof model_staffSearch;

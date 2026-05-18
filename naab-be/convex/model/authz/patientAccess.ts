@@ -1,5 +1,6 @@
 import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../../_generated/server';
+import { createPerfTracker } from '../perf';
 
 type ReadCtx = Pick<QueryCtx | MutationCtx, 'db'>;
 type WriteCtx = Pick<MutationCtx, 'db'>;
@@ -152,47 +153,72 @@ export async function syncPatientAccess(
   patientId: Id<'patients'>,
   extraDentistIds: Iterable<Id<'dentists'>> = []
 ): Promise<void> {
-  const [patient, visits, plans, existingRows] = await Promise.all([
-    ctx.db.get(patientId),
-    ctx.db
-      .query('visits')
-      .withIndex('by_patient', (q) => q.eq('patientId', patientId))
-      .collect(),
-    ctx.db
-      .query('treatmentPlans')
-      .withIndex('by_patient', (q) => q.eq('patientId', patientId))
-      .collect(),
-    ctx.db
-      .query('dentistPatientAccess')
-      .withIndex('by_patient', (q) => q.eq('patientId', patientId))
-      .collect()
-  ]);
-  const dentistIds = new Set<Id<'dentists'>>(extraDentistIds);
+  const tracker = createPerfTracker('authz.syncPatientAccess');
+  let visitCount = 0;
+  let planCount = 0;
+  let existingAccessRowCount = 0;
+  let dentistCount = 0;
 
-  if (patient?.clinicId === clinicId && patient.primaryDentistId) {
-    dentistIds.add(patient.primaryDentistId);
-  }
-  for (const visit of visits) {
-    if (visit.clinicId === clinicId) {
-      dentistIds.add(visit.dentistId);
-    }
-  }
-  for (const plan of plans) {
-    if (plan.clinicId === clinicId) {
-      dentistIds.add(plan.dentistId);
-    }
-  }
-  for (const row of existingRows) {
-    if (row.clinicId === clinicId) {
-      dentistIds.add(row.dentistId);
-    }
-  }
+  try {
+    const [patient, visits, plans, existingRows] = await tracker.measure(
+      'loadPatientAccessInputs',
+      () =>
+        Promise.all([
+          ctx.db.get(patientId),
+          ctx.db
+            .query('visits')
+            .withIndex('by_patient', (q) => q.eq('patientId', patientId))
+            .collect(),
+          ctx.db
+            .query('treatmentPlans')
+            .withIndex('by_patient', (q) => q.eq('patientId', patientId))
+            .collect(),
+          ctx.db
+            .query('dentistPatientAccess')
+            .withIndex('by_patient', (q) => q.eq('patientId', patientId))
+            .collect()
+        ])
+    );
+    visitCount = visits.length;
+    planCount = plans.length;
+    existingAccessRowCount = existingRows.length;
+    const dentistIds = new Set<Id<'dentists'>>(extraDentistIds);
 
-  await Promise.all(
-    Array.from(dentistIds).map((dentistId) =>
-      syncDentistPatientAccess(ctx, clinicId, dentistId, patientId)
-    )
-  );
+    if (patient?.clinicId === clinicId && patient.primaryDentistId) {
+      dentistIds.add(patient.primaryDentistId);
+    }
+    for (const visit of visits) {
+      if (visit.clinicId === clinicId) {
+        dentistIds.add(visit.dentistId);
+      }
+    }
+    for (const plan of plans) {
+      if (plan.clinicId === clinicId) {
+        dentistIds.add(plan.dentistId);
+      }
+    }
+    for (const row of existingRows) {
+      if (row.clinicId === clinicId) {
+        dentistIds.add(row.dentistId);
+      }
+    }
+    dentistCount = dentistIds.size;
+
+    await tracker.measure('syncDentistPatientAccessRows', () =>
+      Promise.all(
+        Array.from(dentistIds).map((dentistId) =>
+          syncDentistPatientAccess(ctx, clinicId, dentistId, patientId)
+        )
+      )
+    );
+  } finally {
+    tracker.finish({
+      visitCount,
+      planCount,
+      existingAccessRowCount,
+      dentistCount
+    });
+  }
 }
 
 export async function deletePatientAccessRowsForClinic(
