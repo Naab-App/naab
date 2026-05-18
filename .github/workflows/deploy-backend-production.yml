@@ -63,6 +63,19 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
+      - name: Print GitHub Actions env diagnostics
+        run: node scripts/ci-env-diagnostics.mjs
+
+      - name: Print backend bootstrap env diagnostics
+        run: |
+          set -euo pipefail
+
+          env_file="$(mktemp)"
+          trap 'rm -f "$env_file"' EXIT
+
+          aws s3 cp "s3://$BOOTSTRAP_BUCKET/bootstrap/.env" "$env_file"
+          node scripts/ci-env-diagnostics.mjs --skip-process "$env_file"
+
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
 
