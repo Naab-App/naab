@@ -14,7 +14,6 @@
     "build": "bun run check",
     "test": "vitest run --testTimeout=20000",
     "seed:rbac": "bun scripts/convex-cli.mjs run --push internal/rbac:seed \"{}\"",
-    "seed:demo": "bun scripts/convex-cli.mjs run --push internal/demoData:seedDemoClinic \"{}\"",
     "compose:up": "docker compose up -d --build",
     "compose:up:prod": "docker compose -f docker-compose.prod.yml up -d --build",
     "compose:logs": "docker compose logs -f backend",

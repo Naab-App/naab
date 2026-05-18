@@ -28,7 +28,6 @@ import type * as http from "../http.js";
 import type * as internal_actionContext from "../internal/actionContext.js";
 import type * as internal_auth from "../internal/auth.js";
 import type * as internal_bugReports from "../internal/bugReports.js";
-import type * as internal_demoData from "../internal/demoData.js";
 import type * as internal_devUsers from "../internal/devUsers.js";
 import type * as internal_exports from "../internal/exports.js";
 import type * as internal_financialAggregates from "../internal/financialAggregates.js";
@@ -153,7 +152,6 @@ declare const fullApi: ApiFromModules<{
   "internal/actionContext": typeof internal_actionContext;
   "internal/auth": typeof internal_auth;
   "internal/bugReports": typeof internal_bugReports;
-  "internal/demoData": typeof internal_demoData;
   "internal/devUsers": typeof internal_devUsers;
   "internal/exports": typeof internal_exports;
   "internal/financialAggregates": typeof internal_financialAggregates;
