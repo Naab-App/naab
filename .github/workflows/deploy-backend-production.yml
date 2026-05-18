@@ -293,6 +293,132 @@ jobs:
           echo "Convex HTTPS health check did not become healthy"
           exit 1
 
+      - name: Verify EC2 Convex dashboard exposure
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import textwrap
+
+          script = r"""
+          set -euo pipefail
+          cd /opt/naab
+          test -f .env
+
+          read_env_value() {
+            local key="$1"
+            local line
+            local value
+
+            line="$(grep -E "^[[:space:]]*${key}[[:space:]]*=" .env | tail -n1 || true)"
+            if [ -z "$line" ]; then
+              return 0
+            fi
+
+            value="${line#*=}"
+            value="$(printf '%s' "$value" | sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+            if [ "${value#\"}" != "$value" ] && [ "${value%\"}" != "$value" ]; then
+              value="${value#\"}"
+              value="${value%\"}"
+            fi
+
+            printf '%s' "$value"
+          }
+
+          dashboard_port="$(read_env_value DASHBOARD_PORT)"
+          dashboard_port="${dashboard_port:-6791}"
+          dashboard_bind_ip="$(read_env_value DASHBOARD_BIND_IP)"
+          dashboard_bind_ip="${dashboard_bind_ip:-0.0.0.0}"
+
+          case "$dashboard_bind_ip" in
+            127.*|localhost|::1)
+              echo "DASHBOARD_BIND_IP=$dashboard_bind_ip keeps the dashboard on loopback; use 0.0.0.0 or the EC2 interface IP when EC2 exposure is required." >&2
+              exit 1
+              ;;
+          esac
+
+          dashboard_container="$(docker compose -f docker-compose.prod.yml --env-file .env ps -q dashboard)"
+          if [ -z "$dashboard_container" ]; then
+            echo "Convex dashboard container is not running" >&2
+            exit 1
+          fi
+
+          published="$(docker compose -f docker-compose.prod.yml --env-file .env port dashboard 6791)"
+          case "$published" in
+            *:"$dashboard_port") ;;
+            *)
+              echo "Convex dashboard is not published on expected host port $dashboard_port. docker compose reported: $published" >&2
+              exit 1
+              ;;
+          esac
+
+          case "$published" in
+            127.*|localhost:*|\[::1\]:*)
+              echo "Convex dashboard is bound to loopback only: $published" >&2
+              exit 1
+              ;;
+          esac
+
+          probe_host="$dashboard_bind_ip"
+          case "$probe_host" in
+            0.0.0.0|::) probe_host="127.0.0.1" ;;
+          esac
+
+          if command -v curl >/dev/null 2>&1; then
+            curl -fsS "http://$probe_host:$dashboard_port/" >/dev/null
+          else
+            timeout 5 bash -lc ":</dev/tcp/$probe_host/$dashboard_port"
+          fi
+
+          echo "Convex dashboard is published on EC2 at $published"
+          """
+
+          with open("ssm-dashboard-exposure.json", "w", encoding="utf-8") as file:
+              json.dump({"commands": textwrap.dedent(script).strip().splitlines()}, file)
+          PY
+
+          command_id="$(aws ssm send-command \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --parameters file://ssm-dashboard-exposure.json \
+            --query 'Command.CommandId' \
+            --output text)"
+
+          status=""
+          for _ in $(seq 1 30); do
+            status="$(aws ssm get-command-invocation \
+              --command-id "$command_id" \
+              --instance-id "$EC2_INSTANCE_ID" \
+              --query 'Status' \
+              --output text 2>/dev/null || true)"
+
+            echo "SSM dashboard exposure status: $status"
+            case "$status" in
+              Success) break ;;
+              Failed|Cancelled|TimedOut)
+                aws ssm get-command-invocation \
+                  --command-id "$command_id" \
+                  --instance-id "$EC2_INSTANCE_ID" \
+                  --query '{stdout:StandardOutputContent,stderr:StandardErrorContent}' \
+                  --output json
+                exit 1
+                ;;
+            esac
+
+            sleep 5
+          done
+
+          if [ "$status" != "Success" ]; then
+            aws ssm get-command-invocation \
+              --command-id "$command_id" \
+              --instance-id "$EC2_INSTANCE_ID" \
+              --query '{stdout:StandardOutputContent,stderr:StandardErrorContent}' \
+              --output json || true
+            echo "Timed out waiting for EC2 dashboard exposure verification"
+            exit 1
+          fi
+
       - name: Read Convex admin key from EC2
         run: |
           set -euo pipefail
