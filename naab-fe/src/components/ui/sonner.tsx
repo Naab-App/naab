@@ -9,7 +9,6 @@ import {
   XCircleIcon
 } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
-import { useTheme } from 'next-themes';
 import {
   type ExternalToast,
   Toaster as SonnerRoot,
@@ -352,7 +351,6 @@ function isInteractiveToastElement(target: HTMLElement) {
 }
 
 export function Toaster(props: ToasterProps) {
-  const { theme = 'system' } = useTheme();
   const direction = useDirection();
   const breakpoint = useBreakpoint();
   const { toasts } = useSonner();
@@ -433,7 +431,7 @@ export function Toaster(props: ToasterProps) {
 
   return (
     <SonnerRoot
-      theme={theme as ToasterProps['theme']}
+      theme="light"
       dir={direction}
       position={position}
       icons={toastIcons}
