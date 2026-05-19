@@ -7,6 +7,11 @@ import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import type { StaffContextResponse } from '@/lib/convex/data/staff/types';
 import { buildDashboardWarmupQuerySpecs } from '@/lib/convex/data/warmup/dashboard-warmup-specs';
+import {
+  areWarmupQuerySpecsCached,
+  prefetchWarmupQuerySpecs,
+  type WarmupQuerySpec
+} from '@/lib/convex/data/warmup/prefetch-query-specs';
 import type { QueryClient } from '@tanstack/react-query';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import {
@@ -185,26 +190,9 @@ async function prefetchDashboardQueries(
   const specs = buildDashboardWarmupQuerySpecs({
     timezoneOffsetMinutes,
     branchId
-  });
+  }) as WarmupQuerySpec[];
 
-  const results = await Promise.all(
-    specs.map(async (options) => {
-      try {
-        await queryClient.fetchQuery({
-          ...options,
-          staleTime: Infinity
-        } as Parameters<typeof queryClient.fetchQuery>[0]);
-
-        return true;
-      } catch (error) {
-        warnDashboardRouteData('dashboard query prefetch failed', error);
-
-        return false;
-      }
-    })
-  );
-
-  return results.filter(Boolean).length;
+  return prefetchWarmupQuerySpecs(specs, queryClient);
 }
 
 export async function loadDashboardRouteData(
@@ -217,13 +205,17 @@ export async function loadDashboardRouteData(
   const authSession = getCachedConvexAuthSession();
   const userId = authSession?.user?.id;
   if (!userId) {
-    throw new Error('Dashboard route data requires an authenticated user');
+    warnDashboardRouteData('skipped: user not authenticated');
+
+    return;
   }
 
   const activeClinic = await fetchActiveClinic(queryClient);
   const clinicId = activeClinic?.id;
   if (!clinicId) {
-    throw new Error('Dashboard route data requires an active clinic');
+    warnDashboardRouteData('skipped: active clinic not available');
+
+    return;
   }
 
   const nowMs = Date.now();
@@ -252,7 +244,17 @@ export async function loadDashboardRouteData(
     hourBucketMs: getHourBucketMs(nowMs)
   });
 
-  if (hasDashboardWarmupMarker(markerKey)) {
+  const branchId =
+    stockScopeKey === ALL_BRANCH_STOCK_SCOPE_VALUE ? undefined : stockScopeKey;
+  const dashboardSpecs = buildDashboardWarmupQuerySpecs({
+    timezoneOffsetMinutes,
+    branchId
+  }) as WarmupQuerySpec[];
+
+  if (
+    hasDashboardWarmupMarker(markerKey) &&
+    areWarmupQuerySpecsCached(dashboardSpecs, queryClient)
+  ) {
     return;
   }
 

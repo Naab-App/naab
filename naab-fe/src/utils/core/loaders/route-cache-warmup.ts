@@ -22,7 +22,8 @@ const MAX_WARMUP_ATTEMPTS = 4;
 
 let activeSessionKey: string | null = null;
 let warmupRunId = 0;
-let warmupStartedForRunId: number | null = null;
+let warmupCompletedForRunId: number | null = null;
+let warmupInProgress = false;
 
 function isActiveClinicCached(): boolean {
   const activeClinic = queryClient.getQueryData<ActiveClinicResponse | null>(
@@ -130,7 +131,8 @@ async function runRouteCacheWarmupAttempt(
 export function resetRouteCacheWarmup(): void {
   activeSessionKey = null;
   warmupRunId += 1;
-  warmupStartedForRunId = null;
+  warmupCompletedForRunId = null;
+  warmupInProgress = false;
   resetDashboardRouteWarmup();
 }
 
@@ -148,7 +150,8 @@ export function startRouteCacheWarmup(
   if (activeSessionKey !== sessionKey) {
     activeSessionKey = sessionKey;
     warmupRunId += 1;
-    warmupStartedForRunId = null;
+    warmupCompletedForRunId = null;
+    warmupInProgress = false;
   }
 
   const scope = getRouteCacheWarmupScope(router);
@@ -157,10 +160,9 @@ export function startRouteCacheWarmup(
   }
 
   const runId = warmupRunId;
-  if (warmupStartedForRunId === runId) {
+  if (warmupCompletedForRunId === runId || warmupInProgress) {
     return;
   }
-  warmupStartedForRunId = runId;
 
   const runWarmup = (attempt = 0) => {
     scheduleIdle(() => {
@@ -176,10 +178,18 @@ export function startRouteCacheWarmup(
         return;
       }
 
+      if (warmupInProgress) {
+        return;
+      }
+
+      warmupInProgress = true;
+
       void (async () => {
         try {
           const succeeded = await runRouteCacheWarmupAttempt(scope, runId);
-          if (!succeeded && attempt + 1 < MAX_WARMUP_ATTEMPTS) {
+          if (succeeded) {
+            warmupCompletedForRunId = runId;
+          } else if (attempt + 1 < MAX_WARMUP_ATTEMPTS) {
             window.setTimeout(() => {
               runWarmup(attempt + 1);
             }, WARMUP_RETRY_DELAY_MS);
@@ -191,6 +201,8 @@ export function startRouteCacheWarmup(
               runWarmup(attempt + 1);
             }, WARMUP_RETRY_DELAY_MS);
           }
+        } finally {
+          warmupInProgress = false;
         }
       })();
     });

@@ -1,23 +1,8 @@
 import { queryClient } from '@/lib/convex/client';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
 import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
+import { prefetchWarmupQuerySpecs } from '@/lib/convex/data/warmup/prefetch-query-specs';
 import { buildAppTableWarmupQuerySpecs } from '@/lib/convex/data/warmup/table-page-warmup-specs';
-
-async function prefetchQueryOption(
-  options: ReturnType<typeof buildAppTableWarmupQuerySpecs>[number]
-): Promise<boolean> {
-  try {
-    await queryClient.fetchQuery({
-      queryKey: options.queryKey,
-      queryFn: options.queryFn,
-      staleTime: Infinity
-    } as Parameters<typeof queryClient.fetchQuery>[0]);
-
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 function getActiveClinicIdFromCache(): string | null {
   const activeClinic = queryClient.getQueryData<ActiveClinicResponse | null>(
@@ -39,9 +24,6 @@ export async function prefetchDirectWarmupQueries(): Promise<number> {
   }
 
   const specs = buildAppTableWarmupQuerySpecs(activeClinicId);
-  const results = await Promise.all(
-    specs.map((options) => prefetchQueryOption(options))
-  );
 
-  return results.filter(Boolean).length;
+  return prefetchWarmupQuerySpecs(specs, queryClient);
 }

@@ -17,7 +17,11 @@ import { queries as treasuryQueries } from '@/lib/convex/data/treasury/queries';
 import { treatmentListPageQuery } from '@/lib/convex/data/treatments';
 import { asConvexId } from '@/lib/convex/ids';
 import { convexQueryOptions } from '@/lib/convex/query-options';
-import type { QueryKey } from '@tanstack/react-query';
+import {
+  isAppWarmupPath,
+  normalizeAppWarmupPath
+} from '@/lib/convex/data/warmup/app-warmup-paths';
+import type { WarmupQuerySpec } from '@/lib/convex/data/warmup/prefetch-query-specs';
 import { floorTimestampToIntervalMs } from '@/utils/common/floor-timestamp-to-interval';
 import { getPatientActivityReferenceTimestampMs } from '@/utils/common/patient-activity-filter';
 
@@ -108,9 +112,9 @@ function getDashboardTodayVisitsParams(nowMs: number) {
   };
 }
 
-function dedupeWarmupSpecs<T extends { queryKey: QueryKey }>(specs: T[]): T[] {
+function dedupeWarmupSpecs(specs: WarmupQuerySpec[]): WarmupQuerySpec[] {
   const seen = new Set<string>();
-  const deduped: T[] = [];
+  const deduped: WarmupQuerySpec[] = [];
 
   for (const spec of specs) {
     const key = JSON.stringify(spec.queryKey);
@@ -124,25 +128,31 @@ function dedupeWarmupSpecs<T extends { queryKey: QueryKey }>(specs: T[]): T[] {
   return deduped;
 }
 
-/**
- * Query options for idle cache warmup. Args mirror each table page's default
- * mount state (tab "all", no search/filters/sort) so TanStack keys match on navigate.
- */
-export function buildAppTableWarmupQuerySpecs(activeClinicId: string) {
-  const nowMs = Date.now();
+function asWarmupSpecs(specs: readonly object[]): WarmupQuerySpec[] {
+  return specs as WarmupQuerySpec[];
+}
 
-  const specs = [
+function buildTreatmentsWarmupSpecs(): WarmupQuerySpec[] {
+  return asWarmupSpecs([
     convexQueryOptions(treatmentListPageQuery, {
       page: DEFAULT_TABLE_PAGE,
       limit: DEFAULT_TABLE_PAGE_SIZE
     }),
     convexQueryOptions(treatmentListPageQuery, { limit: 1 }),
-    convexQueryOptions(convexApi.savedFilters.list, { feature: 'treatments' }),
+    convexQueryOptions(convexApi.savedFilters.list, { feature: 'treatments' })
+  ]);
+}
 
+function buildPatientsWarmupSpecs(nowMs: number): WarmupQuerySpec[] {
+  return asWarmupSpecs([
     convexQueryOptions(patientListPageQuery, buildPatientListArgs(nowMs)),
     convexQueryOptions(patientListPageQuery, buildPatientSourceArgs(nowMs)),
-    convexQueryOptions(convexApi.savedFilters.list, { feature: 'patients' }),
+    convexQueryOptions(convexApi.savedFilters.list, { feature: 'patients' })
+  ]);
+}
 
+function buildBranchesWarmupSpecs(): WarmupQuerySpec[] {
+  return asWarmupSpecs([
     convexQueryOptions(branchListPageQuery, {
       page: DEFAULT_TABLE_PAGE,
       limit: DEFAULT_TABLE_PAGE_SIZE,
@@ -152,8 +162,12 @@ export function buildAppTableWarmupQuerySpecs(activeClinicId: string) {
       includeInactive: true,
       limit: 1
     }),
-    convexQueryOptions(convexApi.savedFilters.list, { feature: 'branches' }),
+    convexQueryOptions(convexApi.savedFilters.list, { feature: 'branches' })
+  ]);
+}
 
+function buildFamiliesWarmupSpecs(): WarmupQuerySpec[] {
+  return asWarmupSpecs([
     convexQueryOptions(familyListPageQuery, {
       page: DEFAULT_TABLE_PAGE,
       limit: FAMILIES_CONVEX_MAX_LIMIT,
@@ -164,37 +178,104 @@ export function buildAppTableWarmupQuerySpecs(activeClinicId: string) {
       limit: 1,
       sortOrder: 'asc'
     }),
-    convexQueryOptions(convexApi.savedFilters.list, { feature: 'families' }),
+    convexQueryOptions(convexApi.savedFilters.list, { feature: 'families' })
+  ]);
+}
 
+function buildAllergiesWarmupSpecs(activeClinicId: string): WarmupQuerySpec[] {
+  return asWarmupSpecs([
     convexQueryOptions(convexApi.allergies.list, {
       clinicId: asConvexId('clinics', activeClinicId)
     }),
-    convexQueryOptions(convexApi.savedFilters.list, { feature: 'allergies' }),
+    convexQueryOptions(convexApi.savedFilters.list, { feature: 'allergies' })
+  ]);
+}
 
+function buildStockWarmupSpecs(): WarmupQuerySpec[] {
+  return asWarmupSpecs([
     convexQueryOptions(stockListPageQuery, {
       page: DEFAULT_TABLE_PAGE,
       limit: DEFAULT_TABLE_PAGE_SIZE
     }),
     convexQueryOptions(stockListPageQuery, { limit: 1 }),
     stockQueries.list({ limit: 1 }),
-    convexQueryOptions(convexApi.savedFilters.list, { feature: 'stock' }),
+    convexQueryOptions(convexApi.savedFilters.list, { feature: 'stock' })
+  ]);
+}
 
-    medicineQueries.list({ clinicId: activeClinicId }),
+function buildMedicinesWarmupSpecs(activeClinicId: string): WarmupQuerySpec[] {
+  return asWarmupSpecs([medicineQueries.list({ clinicId: activeClinicId })]);
+}
 
+function buildSalesWarmupSpecs(): WarmupQuerySpec[] {
+  return asWarmupSpecs([
     invoiceQueries.list({}),
     invoiceQueries.list({ limit: 1 }),
-    convexQueryOptions(convexApi.savedFilters.list, { feature: 'sales' }),
+    convexQueryOptions(convexApi.savedFilters.list, { feature: 'sales' })
+  ]);
+}
 
+function buildStaffWarmupSpecs(): WarmupQuerySpec[] {
+  return asWarmupSpecs([
     staffQueries.list({}),
-    convexQueryOptions(convexApi.savedFilters.list, { feature: 'staff' }),
+    convexQueryOptions(convexApi.savedFilters.list, { feature: 'staff' })
+  ]);
+}
 
+function buildReportsWarmupSpecs(): WarmupQuerySpec[] {
+  return asWarmupSpecs([
     reportsQueries.list(undefined),
     reportsQueries.list({ limit: 1 }),
-    convexQueryOptions(convexApi.savedFilters.list, { feature: 'reports' }),
+    convexQueryOptions(convexApi.savedFilters.list, { feature: 'reports' })
+  ]);
+}
 
+function buildTreasuryWarmupSpecs(): WarmupQuerySpec[] {
+  return asWarmupSpecs([
     treasuryQueries.summary({}),
-    treasuryQueries.summary(undefined),
+    treasuryQueries.summary(undefined)
+  ]);
+}
 
+function buildReservationsWarmupSpecs(nowMs: number): WarmupQuerySpec[] {
+  return asWarmupSpecs([
+    convexQueryOptions(
+      convexApi.visits.listDetailed,
+      getVisitRangeForSearch(nowMs)
+    ),
+    convexQueryOptions(convexApi.dentists.summary, {
+      page: 1,
+      limit: 200
+    }),
+    convexQueryOptions(convexApi.patients.list, {
+      page: 1,
+      limit: 500
+    }),
+    convexQueryOptions(convexApi.branches.listPage, { isActive: true })
+  ]);
+}
+
+function buildClinicWarmupSpecs(): WarmupQuerySpec[] {
+  return asWarmupSpecs([
+    convexQueryOptions(convexApi.clinicOverview.getDentistInformation, {}),
+    convexQueryOptions(convexApi.clinicOverview.getFinancialSummary, {}),
+    convexQueryOptions(convexApi.clinicOverview.listFinancialExpenses, {
+      limit: 1
+    })
+  ]);
+}
+
+function buildSettingsWarmupSpecs(): WarmupQuerySpec[] {
+  return asWarmupSpecs([
+    convexQueryOptions(convexApi.settings.getBackendVersion, {}),
+    convexQueryOptions(convexApi.branches.list, { includeInactive: true }),
+    convexQueryOptions(convexApi.subscriptions.getForActiveClinic, {}),
+    convexQueryOptions(convexApi.subscriptions.getPlans, {})
+  ]);
+}
+
+function buildDashboardTableWarmupSpecs(nowMs: number): WarmupQuerySpec[] {
+  return asWarmupSpecs([
     convexQueryOptions(convexApi.dashboard.getKpiStats, {}),
     convexQueryOptions(convexApi.dashboard.listPatients, {}),
     convexQueryOptions(convexApi.dashboard.getCashFlow, {
@@ -210,33 +291,93 @@ export function buildAppTableWarmupQuerySpecs(activeClinicId: string) {
     convexQueryOptions(
       convexApi.dashboard.getSalesStats,
       getSalesStatsQueryParams(nowMs)
-    ),
+    )
+  ]);
+}
 
-    convexQueryOptions(
-      convexApi.visits.listDetailed,
-      getVisitRangeForSearch(nowMs)
-    ),
-    convexQueryOptions(convexApi.dentists.summary, {
-      page: 1,
-      limit: 200
-    }),
-    convexQueryOptions(convexApi.patients.list, {
-      page: 1,
-      limit: 500
-    }),
-    convexQueryOptions(convexApi.branches.listPage, { isActive: true }),
+/**
+ * Query options for a single app route. Args mirror each table page's default
+ * mount state so TanStack keys match on navigate.
+ */
+export function buildWarmupQuerySpecsForPath(
+  pathname: string,
+  activeClinicId: string
+): WarmupQuerySpec[] {
+  const path = normalizeAppWarmupPath(pathname);
+  const nowMs = Date.now();
 
-    convexQueryOptions(convexApi.clinicOverview.getDentistInformation, {}),
-    convexQueryOptions(convexApi.clinicOverview.getFinancialSummary, {}),
-    convexQueryOptions(convexApi.clinicOverview.listFinancialExpenses, {
-      limit: 1
-    }),
+  if (!isAppWarmupPath(path)) {
+    return [];
+  }
 
-    convexQueryOptions(convexApi.settings.getBackendVersion, {}),
-    convexQueryOptions(convexApi.branches.list, { includeInactive: true }),
-    convexQueryOptions(convexApi.subscriptions.getForActiveClinic, {}),
-    convexQueryOptions(convexApi.subscriptions.getPlans, {})
-  ];
+  switch (path) {
+    case '/treatments':
+      return buildTreatmentsWarmupSpecs();
+    case '/patients':
+      return buildPatientsWarmupSpecs(nowMs);
+    case '/branches':
+      return buildBranchesWarmupSpecs();
+    case '/families':
+      return buildFamiliesWarmupSpecs();
+    case '/allergies':
+      return buildAllergiesWarmupSpecs(activeClinicId);
+    case '/stock':
+    case '/stock/new':
+      return buildStockWarmupSpecs();
+    case '/medicines':
+      return buildMedicinesWarmupSpecs(activeClinicId);
+    case '/sales':
+      return buildSalesWarmupSpecs();
+    case '/staff':
+      return buildStaffWarmupSpecs();
+    case '/reports':
+      return buildReportsWarmupSpecs();
+    case '/treasury':
+      return buildTreasuryWarmupSpecs();
+    case '/reservations':
+    case '/schedule':
+      return buildReservationsWarmupSpecs(nowMs);
+    case '/clinic':
+      return buildClinicWarmupSpecs();
+    case '/settings':
+      return buildSettingsWarmupSpecs();
+    case '/':
+    case '/dashboard':
+      return buildDashboardTableWarmupSpecs(nowMs);
+    case '/profile':
+      return [];
+    default:
+      return [];
+  }
+}
 
-  return dedupeWarmupSpecs(specs);
+/**
+ * Query options for idle cache warmup across all table routes.
+ */
+export function buildAppTableWarmupQuerySpecs(
+  activeClinicId: string
+): WarmupQuerySpec[] {
+  const paths = [
+    '/treatments',
+    '/patients',
+    '/branches',
+    '/families',
+    '/allergies',
+    '/stock',
+    '/medicines',
+    '/sales',
+    '/staff',
+    '/reports',
+    '/treasury',
+    '/reservations',
+    '/schedule',
+    '/clinic',
+    '/settings',
+    '/',
+    '/dashboard'
+  ] as const;
+
+  return dedupeWarmupSpecs(
+    paths.flatMap((path) => buildWarmupQuerySpecsForPath(path, activeClinicId))
+  );
 }
