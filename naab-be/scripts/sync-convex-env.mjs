@@ -3,7 +3,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { formatEnvValue, stripQuotes } from "./lib/parse-env-file.mjs";
+import {
+  formatEnvValue,
+  formatJsonEnvValue,
+  stripQuotes,
+} from "./lib/parse-env-file.mjs";
 import { resolveAuthEnv } from "./lib/auth-env.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -95,8 +99,18 @@ if (hasAuthCandidate) {
   rememberSelectedValue("JWKS", resolvedAuth.jwks);
 }
 
+function formatConvexEnvValue(key, value) {
+  if (key === "JWKS") {
+    return formatJsonEnvValue(value);
+  }
+
+  return formatEnvValue(value);
+}
+
 for (const key of selectedKeys) {
-  selectedLines.push(`${key}=${formatEnvValue(selectedValues.get(key) ?? "")}`);
+  selectedLines.push(
+    `${key}=${formatConvexEnvValue(key, selectedValues.get(key) ?? "")}`,
+  );
 }
 
 if (selectedLines.length === 0) {

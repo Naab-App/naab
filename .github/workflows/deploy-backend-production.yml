@@ -152,8 +152,14 @@ jobs:
           fi
 
           echo "::add-mask::$jwt_private_key"
-          echo "CANONICAL_JWT_PRIVATE_KEY=$jwt_private_key" >> "$GITHUB_ENV"
-          echo "CANONICAL_JWKS=$jwks" >> "$GITHUB_ENV"
+          {
+            echo 'CANONICAL_JWT_PRIVATE_KEY<<EOF'
+            printf '%s\n' "$jwt_private_key"
+            echo 'EOF'
+            echo 'CANONICAL_JWKS<<EOF'
+            printf '%s\n' "$jwks"
+            echo 'EOF'
+          } >> "$GITHUB_ENV"
 
           patch_output="$(JWT_PRIVATE_KEY="$jwt_private_key" JWKS="$jwks" \
             bun scripts/patch-bootstrap-auth-env.mjs --file "$runtime_env_file")"
@@ -725,6 +731,11 @@ jobs:
             local value="$2"
             local escaped="$value"
 
+            if [ "$key" = "JWKS" ]; then
+              printf '%s=%s\n' "$key" "$value" >> "$function_env_file"
+              return
+            fi
+
             if [ -n "$value" ]; then
               escaped="${escaped//\\/\\\\}"
               escaped="${escaped//\"/\\\"}"
@@ -837,18 +848,6 @@ jobs:
 
           bun scripts/sync-convex-env.mjs "$function_env_file"
 
-          for _ in $(seq 1 60); do
-            if bun scripts/verify-convex-site-auth.mjs \
-              --site-url "$convex_site_url" \
-              --jwks "$jwks"; then
-              exit 0
-            fi
-            sleep 5
-          done
-
-          echo "Convex site auth JWKS did not match deployment env after syncing function environment."
-          exit 1
-
       - name: Deploy Convex functions
         working-directory: naab-be
         env:
@@ -858,3 +857,28 @@ jobs:
           bun scripts/convex-cli.mjs deploy
           bun scripts/convex-cli.mjs run --push internal/rbac:seed "{}"
           bun scripts/convex-cli.mjs run --push internal/migrations:stripPatientLinkFields "{}"
+
+      - name: Verify Convex site auth JWKS
+        working-directory: naab-be
+        env:
+          CANONICAL_JWKS: ${{ env.CANONICAL_JWKS }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${CONVEX_SITE_URL:-}" ] || [ -z "${CANONICAL_JWKS:-}" ]; then
+            echo "CONVEX_SITE_URL and CANONICAL_JWKS are required for auth verification." >&2
+            exit 1
+          fi
+
+          for _ in $(seq 1 60); do
+            if bun scripts/verify-convex-site-auth.mjs \
+              --site-url "$CONVEX_SITE_URL" \
+              --jwks "$CANONICAL_JWKS" \
+              --require-canonical-json; then
+              exit 0
+            fi
+            sleep 5
+          done
+
+          echo "Convex site auth JWKS did not match deployment env after deploying functions."
+          exit 1

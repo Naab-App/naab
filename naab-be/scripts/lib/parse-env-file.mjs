@@ -44,6 +44,24 @@ export function formatEnvValue(value) {
   return value;
 }
 
+export function formatJsonEnvValue(value) {
+  const normalized = JSON.stringify(JSON.parse(value));
+
+  if (/[\s#]/.test(normalized)) {
+    return formatEnvValue(normalized);
+  }
+
+  return normalized;
+}
+
+function formatPatchEnvValue(key, value) {
+  if (key === 'JWKS') {
+    return formatJsonEnvValue(value);
+  }
+
+  return formatEnvValue(value);
+}
+
 export function patchEnvFileContent(content, updates) {
   const lines = content.split(/\r?\n/);
   const touched = new Set();
@@ -62,7 +80,7 @@ export function patchEnvFileContent(content, updates) {
     }
 
     const nextValue = updates[match[1]];
-    const nextLine = `${match[1]}=${formatEnvValue(nextValue)}`;
+    const nextLine = `${match[1]}=${formatPatchEnvValue(match[1], nextValue)}`;
     if (lines[index] !== nextLine) {
       lines[index] = nextLine;
       changed = true;
@@ -76,7 +94,7 @@ export function patchEnvFileContent(content, updates) {
       continue;
     }
 
-    lines.push(`${key}=${formatEnvValue(value)}`);
+    lines.push(`${key}=${formatPatchEnvValue(key, value)}`);
     changed = true;
   }
 

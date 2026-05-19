@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { resolveAuthEnv } from './lib/auth-env.mjs';
-import { formatEnvValue } from './lib/parse-env-file.mjs';
+import { formatEnvValue, formatJsonEnvValue } from './lib/parse-env-file.mjs';
 
 const args = parseArgs({
   options: {
@@ -18,7 +18,7 @@ try {
   });
   const content = [
     `JWT_PRIVATE_KEY=${formatEnvValue(resolved.jwtPrivateKey)}`,
-    `JWKS=${formatEnvValue(resolved.jwks)}`,
+    `JWKS=${formatJsonEnvValue(resolved.jwks)}`,
     ''
   ].join('\n');
 

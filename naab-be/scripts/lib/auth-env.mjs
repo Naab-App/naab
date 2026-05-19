@@ -81,19 +81,35 @@ export function deriveJwksFromPrivateKey(value) {
   });
 }
 
-export function parseJwks(value) {
-  const unquoted = stripOptionalEnvQuotes(value);
-  let parsed;
+function unescapeJsonStringLiterals(value) {
+  return value.replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+}
 
-  try {
-    parsed = JSON.parse(unquoted);
-  } catch (error) {
-    throw new Error(
-      `JWKS is not valid JSON: ${error instanceof Error ? error.message : String(error)}`
-    );
+export function normalizeJwksJsonInput(value) {
+  const unquoted = stripOptionalEnvQuotes(value).trim();
+  const candidates = [unquoted];
+
+  if (unquoted.includes('\\"')) {
+    candidates.push(unescapeJsonStringLiterals(unquoted));
   }
 
+  let lastError = 'JWKS is not valid JSON.';
+
+  for (const candidate of candidates) {
+    try {
+      return JSON.parse(candidate);
+    } catch (error) {
+      lastError = `JWKS is not valid JSON: ${error instanceof Error ? error.message : String(error)}`;
+    }
+  }
+
+  throw new Error(lastError);
+}
+
+export function parseJwks(value) {
+  const parsed = normalizeJwksJsonInput(value);
   const key = parsed.keys?.[0];
+
   if (!key || typeof key.n !== 'string' || key.n.length === 0) {
     throw new Error('JWKS must contain at least one RSA key with a modulus ("n").');
   }
@@ -135,8 +151,24 @@ export function resolveAuthEnv({ jwtPrivateKey, jwks, allowGenerate = false }) {
   const hasJwks = Boolean(stripOptionalEnvQuotes(jwks));
 
   if (hasPrivateKey) {
-    const normalizedPrivateKey = normalizePrivateKey(jwtPrivateKey);
-    const derivedJwks = deriveJwksFromPrivateKey(normalizedPrivateKey);
+    let normalizedPrivateKey;
+    let derivedJwks;
+
+    try {
+      normalizedPrivateKey = normalizePrivateKey(jwtPrivateKey);
+      derivedJwks = deriveJwksFromPrivateKey(normalizedPrivateKey);
+    } catch (error) {
+      if (allowGenerate) {
+        return {
+          ...generateAuthEnv(),
+          generated: true,
+          source: 'generated-because-private-key-was-invalid'
+        };
+      }
+
+      throw error;
+    }
+
     const derivedModulus = parseJwks(derivedJwks).modulus;
     let source = 'derived-from-private-key';
 
