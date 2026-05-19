@@ -1,3 +1,3 @@
-ARG CONVEX_BACKEND_IMAGE=ghcr.io/get-convex/convex-backend:precompiled-2026-05-13-abb02f6
+ARG CONVEX_BACKEND_IMAGE=ghcr.io/get-convex/convex-backend:c3ac00a96f774a94acbcf99e8003620e422f7278
 
 FROM ${CONVEX_BACKEND_IMAGE}

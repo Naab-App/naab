@@ -8,6 +8,7 @@ on:
       - "naab-be/scripts/**"
       - "naab-be/package.json"
       - "naab-be/convex.json"
+      - "naab-be/convex-backend-image.env"
       - "naab-be/Dockerfile"
       - "naab-be/docker-compose.prod.yml"
       - "packages/shared/**"
@@ -111,6 +112,8 @@ jobs:
             if [ "${value#\"}" != "$value" ] && [ "${value%\"}" != "$value" ]; then
               value="${value#\"}"
               value="${value%\"}"
+              value="${value//\\\"/\"}"
+              value="${value//\\\\/\\}"
             fi
 
             printf '%s' "$value"
@@ -126,23 +129,19 @@ jobs:
           echo "convex_site_url=$convex_site_url" >> "$GITHUB_OUTPUT"
           echo "CONVEX_SITE_URL=$convex_site_url" >> "$GITHUB_ENV"
 
-          generated_jwt_private_key=""
-          generated_jwks=""
-          if [ -z "$JWT_PRIVATE_KEY" ] || [ -z "$JWKS" ]; then
-            generated_auth_env="$(bun scripts/generate-auth-keys.mjs)"
-            generated_jwt_private_key="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWT_PRIVATE_KEY=//p')"
-            generated_jwks="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWKS=//p')"
-            echo "Generated Convex auth JWT/JWKS because GitHub secrets were not set."
-          fi
-
-          jwt_private_key="${JWT_PRIVATE_KEY:-$generated_jwt_private_key}"
-          jwks="${JWKS:-$generated_jwks}"
           bootstrap_jwt_private_key="$(read_runtime_env_value JWT_PRIVATE_KEY)"
           bootstrap_jwks="$(read_runtime_env_value JWKS)"
 
+          jwt_private_key="${JWT_PRIVATE_KEY:-$bootstrap_jwt_private_key}"
+          jwks="${JWKS:-$bootstrap_jwks}"
+
           if [ -z "$jwt_private_key" ] || [ -z "$jwks" ]; then
-            jwt_private_key="${jwt_private_key:-$bootstrap_jwt_private_key}"
-            jwks="${jwks:-$bootstrap_jwks}"
+            generated_auth_env="$(bun scripts/generate-auth-keys.mjs)"
+            generated_jwt_private_key="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWT_PRIVATE_KEY=//p')"
+            generated_jwks="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWKS=//p')"
+            jwt_private_key="${jwt_private_key:-$generated_jwt_private_key}"
+            jwks="${jwks:-$generated_jwks}"
+            echo "Generated initial Convex auth JWT/JWKS because neither GitHub secrets nor bootstrap/.env had both values."
           fi
 
           if [ -z "$jwt_private_key" ] || [ -z "$jwks" ]; then
@@ -191,7 +190,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          runtime_file_pattern='^naab-be/(Dockerfile|docker-compose\.prod\.yml)$'
+          runtime_file_pattern='^naab-be/(Dockerfile|docker-compose\.prod\.yml|convex-backend-image\.env)$'
 
           resolve_changed_files() {
             local base="$1"
@@ -241,6 +240,20 @@ jobs:
           prefix="s3://$BOOTSTRAP_BUCKET/bootstrap/deployments/$GITHUB_SHA"
           aws s3 cp naab-be/Dockerfile "$prefix/Dockerfile"
           aws s3 cp naab-be/docker-compose.prod.yml "$prefix/docker-compose.prod.yml"
+
+      - name: Validate EC2 runtime image manifests
+        if: steps.changes.outputs.ec2_runtime_changed == 'true'
+        run: |
+          set -euo pipefail
+
+          source naab-be/convex-backend-image.env
+          test -n "$CONVEX_BACKEND_IMAGE"
+          test -n "$CONVEX_DASHBOARD_IMAGE"
+          grep -Fq "$CONVEX_BACKEND_IMAGE" naab-be/Dockerfile
+          grep -Fq "$CONVEX_BACKEND_IMAGE" naab-be/docker-compose.prod.yml
+          grep -Fq "$CONVEX_DASHBOARD_IMAGE" naab-be/docker-compose.prod.yml
+          docker manifest inspect "$CONVEX_BACKEND_IMAGE" >/dev/null
+          docker manifest inspect "$CONVEX_DASHBOARD_IMAGE" >/dev/null
 
       - name: Restart EC2 Convex runtime
         if: steps.changes.outputs.ec2_runtime_changed == 'true' || steps.bootstrap_auth.outputs.changed == 'true'
@@ -345,6 +358,8 @@ jobs:
             if [ "${value#\"}" != "$value" ] && [ "${value%\"}" != "$value" ]; then
               value="${value#\"}"
               value="${value%\"}"
+              value="${value//\\\"/\"}"
+              value="${value//\\\\/\\}"
             fi
 
             printf '%s' "$value"
@@ -487,6 +502,8 @@ jobs:
             if [ "${value#\"}" != "$value" ] && [ "${value%\"}" != "$value" ]; then
               value="${value#\"}"
               value="${value%\"}"
+              value="${value//\\\"/\"}"
+              value="${value//\\\\/\\}"
             fi
 
             printf '%s' "$value"
@@ -688,6 +705,8 @@ jobs:
             if [ "${value#\"}" != "$value" ] && [ "${value%\"}" != "$value" ]; then
               value="${value#\"}"
               value="${value%\"}"
+              value="${value//\\\"/\"}"
+              value="${value//\\\\/\\}"
             fi
 
             printf '%s' "$value"
@@ -696,9 +715,16 @@ jobs:
           append_env() {
             local key="$1"
             local value="$2"
+            local escaped="$value"
 
             if [ -n "$value" ]; then
-              printf '%s=%s\n' "$key" "$value" >> "$function_env_file"
+              escaped="${escaped//\\/\\\\}"
+              escaped="${escaped//\"/\\\"}"
+              if [[ "$value" =~ [[:space:]#\"\\] ]]; then
+                printf '%s="%s"\n' "$key" "$escaped" >> "$function_env_file"
+              else
+                printf '%s=%s\n' "$key" "$value" >> "$function_env_file"
+              fi
             fi
           }
 
@@ -733,16 +759,19 @@ jobs:
           jwt_private_key="${CANONICAL_JWT_PRIVATE_KEY:-}"
           jwks="${CANONICAL_JWKS:-}"
           if [ -z "$jwt_private_key" ] || [ -z "$jwks" ]; then
-            generated_jwt_private_key=""
-            generated_jwks=""
-            if [ -z "$JWT_PRIVATE_KEY" ] || [ -z "$JWKS" ]; then
+            runtime_jwt_private_key="$(read_runtime_env_value JWT_PRIVATE_KEY)"
+            runtime_jwks="$(read_runtime_env_value JWKS)"
+            jwt_private_key="${jwt_private_key:-${JWT_PRIVATE_KEY:-$runtime_jwt_private_key}}"
+            jwks="${jwks:-${JWKS:-$runtime_jwks}}"
+
+            if [ -z "$jwt_private_key" ] || [ -z "$jwks" ]; then
               generated_auth_env="$(bun scripts/generate-auth-keys.mjs)"
               generated_jwt_private_key="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWT_PRIVATE_KEY=//p')"
               generated_jwks="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWKS=//p')"
-              echo "Generated Convex auth JWT/JWKS values because GitHub secrets were not set."
+              jwt_private_key="${jwt_private_key:-$generated_jwt_private_key}"
+              jwks="${jwks:-$generated_jwks}"
+              echo "Generated initial Convex auth JWT/JWKS because neither GitHub secrets nor bootstrap/.env had both values."
             fi
-            jwt_private_key="${jwt_private_key:-${JWT_PRIVATE_KEY:-$generated_jwt_private_key}}"
-            jwks="${jwks:-${JWKS:-$generated_jwks}}"
             jwt_private_key="${jwt_private_key:-$(read_runtime_env_value JWT_PRIVATE_KEY)}"
             jwks="${jwks:-$(read_runtime_env_value JWKS)}"
           fi

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { formatEnvValue, stripQuotes } from "./lib/parse-env-file.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptDir, "..");
@@ -52,14 +53,14 @@ const selectedLines = [];
 const selectedKeys = [];
 
 for (const line of source.split(/\r?\n/)) {
-  const match = line.match(/^\s*([A-Za-z][A-Za-z0-9_]*)\s*=/);
+  const match = line.match(/^\s*(?:export\s+)?([A-Za-z][A-Za-z0-9_]*)\s*=(.*)$/);
   if (!match) {
     continue;
   }
 
   const key = match[1];
   if (deploymentEnvKeys.has(key)) {
-    selectedLines.push(line);
+    selectedLines.push(`${key}=${formatEnvValue(stripQuotes(match[2]))}`);
     selectedKeys.push(key);
   }
 }
