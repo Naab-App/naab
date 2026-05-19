@@ -483,6 +483,32 @@ export const backfillSearchTextFields = internalMutation({
   },
 });
 
+export const stripPatientLinkFields = internalMutation({
+  args: {},
+  returns: v.object({
+    scanned: v.number(),
+    updated: v.number(),
+  }),
+  handler: async (ctx) => {
+    const patients = await ctx.db.query("patients").collect();
+    let updated = 0;
+
+    for (const patient of patients) {
+      if (patient.linkCode === undefined && patient.linkToken === undefined) {
+        continue;
+      }
+
+      await ctx.db.patch(patient._id, {
+        linkCode: undefined,
+        linkToken: undefined,
+      });
+      updated += 1;
+    }
+
+    return { scanned: patients.length, updated };
+  },
+});
+
 export const stripStockItemCatalogMetadata = internalMutation({
   args: {},
   handler: async (ctx) => {

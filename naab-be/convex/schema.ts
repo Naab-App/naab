@@ -333,6 +333,9 @@ export default defineSchema({
     deletedAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
+    // Legacy patient-portal fields — remove after stripPatientLinkFields migration.
+    linkCode: v.optional(v.string()),
+    linkToken: v.optional(v.string()),
   })
     .index("by_clinic", ["clinicId"])
     .index("by_clinic_created_at", ["clinicId", "createdAt"])
