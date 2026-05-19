@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { COUNTRIES, type Country } from '@/constants/common/countries';
 import { normalizeIsraelPalestinePhone } from '@/utils/common/normalize-israel-palestine-phone';
 
-
 export function findCountryByDialCode(fullPhone: string): Country | undefined {
   const sortedCountries = [...COUNTRIES].sort(
     (a, b) => b.dialCode.length - a.dialCode.length

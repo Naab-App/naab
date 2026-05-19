@@ -1,12 +1,8 @@
-import type { AnyRouter } from '@tanstack/react-router';
 import { queryClient } from '@/lib/convex/client';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
 import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
 import { prefetchDirectWarmupQueries } from '@/lib/convex/data/warmup/prefetch-direct';
-import {
-  isAdminRouteMatch,
-  isAppRouteMatch
-} from '@/utils/core/route-match';
+import type { AnyRouter } from '@tanstack/react-router';
 import { resetDashboardRouteWarmup } from '@/utils/core/loaders/dashboard-route-data';
 import {
   isRouteWarmupAllowedByConnection,
@@ -15,6 +11,7 @@ import {
   scheduleIdle,
   schedulePausedRouteWarmup
 } from '@/utils/core/loaders/route-warmup-idle';
+import { isAdminRouteMatch, isAppRouteMatch } from '@/utils/core/route-match';
 
 type RouteCacheWarmupScope = 'app' | 'admin';
 
@@ -77,7 +74,9 @@ function shouldPauseRouteCacheWarmup(router: AnyRouter): boolean {
   );
 }
 
-function getRouteCacheWarmupScope(router: AnyRouter): RouteCacheWarmupScope | null {
+function getRouteCacheWarmupScope(
+  router: AnyRouter
+): RouteCacheWarmupScope | null {
   if (router.state.matches.some((match) => isAdminRouteMatch(match.routeId))) {
     return 'admin';
   }

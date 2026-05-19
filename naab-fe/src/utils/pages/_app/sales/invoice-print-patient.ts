@@ -8,9 +8,7 @@ interface InvoiceBillToDetails {
   isBillingToFamilyHead: boolean;
 }
 
-function getInvoiceFamilyHeadName(
-  invoice: InvoiceListItem
-): string | null {
+function getInvoiceFamilyHeadName(invoice: InvoiceListItem): string | null {
   return getTrimmedName(invoice.familyHeadPatient?.fullName);
 }
 

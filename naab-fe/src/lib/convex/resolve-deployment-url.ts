@@ -24,9 +24,7 @@ function isRfc1918Ipv4(hostname: string): boolean {
 }
 
 function keepLanDeploymentOriginOnLoopbackPage(): boolean {
-  return (
-    import.meta.env.VITE_CONVEX_KEEP_LAN_WS_ON_LOCALHOST_ORIGIN === 'true'
-  );
+  return import.meta.env.VITE_CONVEX_KEEP_LAN_WS_ON_LOCALHOST_ORIGIN === 'true';
 }
 
 export function resolveConvexDeploymentUrl(

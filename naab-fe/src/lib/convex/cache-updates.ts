@@ -669,9 +669,6 @@ function removeEntityFromArray<TItem extends object>(
   return data.filter((entry) => getEntityId(entry, options) !== id);
 }
 
-
-
-
 export function syncEntityInConvexListQueries<TItem extends object>(
   queryClient: QueryClient,
   queryName: string,
@@ -923,7 +920,9 @@ export function applyOptimisticCurrentUserPatchToCache(
         ...(hasOwnPatchKey(patch, 'firstName')
           ? { firstName: patch.firstName }
           : {}),
-        ...(hasOwnPatchKey(patch, 'lastName') ? { lastName: patch.lastName } : {}),
+        ...(hasOwnPatchKey(patch, 'lastName')
+          ? { lastName: patch.lastName }
+          : {}),
         ...(hasOwnPatchKey(patch, 'image') ? { image: patch.image } : {})
       };
     }

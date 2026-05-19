@@ -19,4 +19,3 @@ export const queries = {
     'prescriptionTemplates'
   )
 };
-

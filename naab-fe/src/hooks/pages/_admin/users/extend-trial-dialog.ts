@@ -11,7 +11,6 @@ interface UseExtendTrialDialogProps {
   onClose: () => void;
 }
 
-
 export function useExtendTrialDialog(props: UseExtendTrialDialogProps) {
   const { t } = useTranslation();
   const [days, setDays] = useState('');

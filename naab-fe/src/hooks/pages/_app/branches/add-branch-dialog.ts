@@ -6,12 +6,12 @@ import {
 } from '@/lib/convex/data/branches';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { getErrorMessage, handleError } from '@/lib/errors';
-import { ERROR_CODES, type ErrorCode } from '@naab/shared/errors';
 import {
   type AddBranchDialogFormSchema,
   createAddBranchFormSchema
 } from '@/schemas/pages/_app/branches/add-branch-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ERROR_CODES, type ErrorCode } from '@naab/shared/errors';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';

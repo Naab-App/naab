@@ -10,7 +10,6 @@ export const queries = {
   stats: makeConvexQuery(convexApi.dashboard.getSalesStats)
 };
 
-
 export function getSalesStatsQueryParams(
   nowMs = Date.now()
 ): GetSalesStatsQueryParams {

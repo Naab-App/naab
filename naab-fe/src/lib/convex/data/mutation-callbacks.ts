@@ -5,4 +5,3 @@ export type MutationCallbacks<
   TVariables,
   TContext = unknown
 > = AsyncRequestListenerOptions<TData, Error, TVariables, TContext>;
-

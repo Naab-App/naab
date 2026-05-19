@@ -148,7 +148,6 @@ function toMemberRow(
   };
 }
 
-
 export function useFamilyDetail(props: FamilyDetailPropsHook = {}) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();

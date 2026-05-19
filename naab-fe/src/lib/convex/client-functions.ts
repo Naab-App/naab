@@ -87,9 +87,7 @@ export async function getStockItem(
   );
 }
 
-async function getVisitsForSync(
-  patientId: string
-): Promise<VisitListResponse> {
+async function getVisitsForSync(patientId: string): Promise<VisitListResponse> {
   return (await requireConvexClient().query(
     convexApi.visits.listDetailed,
     toVisitListRequestArgs({
@@ -109,9 +107,7 @@ export async function syncVisitInvoices(
   return { data: visits.data };
 }
 
-async function getExportJob(
-  exportJobId: string
-): Promise<ExportJobResponse> {
+async function getExportJob(exportJobId: string): Promise<ExportJobResponse> {
   return await requireConvexClient().query(
     convexApi.exports.get,
     toExportJobRequestArgs(exportJobId)

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { TFunction } from 'i18next';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import type { VisitResponse } from '@/lib/convex/data/visits';
 import { addMinutes } from 'date-fns';
+import type { TFunction } from 'i18next';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
@@ -35,7 +35,6 @@ function resolveDurationMinutes(
 
   return diff > 0 ? diff : DEFAULT_DURATION_MINUTES;
 }
-
 
 function isCoordinatedPickerOpen(
   coordinator: ReturnType<typeof useVisitCardPickersCoordinator>,
@@ -373,4 +372,3 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
       !visitsTreatmentPlansPermissions.canChangeAssignedDentist
   };
 }
-

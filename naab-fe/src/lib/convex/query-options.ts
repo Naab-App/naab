@@ -58,7 +58,9 @@ function normalizeConvexQueryArgValue(value: unknown): unknown {
   return normalized;
 }
 
-export function normalizeConvexQueryArgs<Args extends object>(args: Args): Args {
+export function normalizeConvexQueryArgs<Args extends object>(
+  args: Args
+): Args {
   return normalizeConvexQueryArgValue(args) as Args;
 }
 

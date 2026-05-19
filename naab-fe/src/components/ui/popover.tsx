@@ -363,4 +363,10 @@ function PopoverAnchor(
   );
 }
 
-export { Popover, PopoverAnchor, PopoverContent, PopoverTrigger, useSuppressFloatingOverlayMotion };
+export {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverTrigger,
+  useSuppressFloatingOverlayMotion
+};

@@ -7,8 +7,8 @@ import {
 } from '@naab/shared/errors';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { toast } from 'sonner';
-import type { LocalizedMessageValues } from '@/utils/common/localized-message';
 import { setLocalizedFormError } from '@/utils/common/form-errors';
+import type { LocalizedMessageValues } from '@/utils/common/localized-message';
 
 export { isPermissionError } from '@naab/shared/errors';
 
@@ -133,10 +133,7 @@ export function handleError<
       ? (options.fieldMap?.[defaultField] ?? defaultField)
       : undefined);
   const displayMode: HandleErrorDisplayMode =
-    options.forceToast ||
-    options.mode === 'toast' ||
-    !field ||
-    !options.form
+    options.forceToast || options.mode === 'toast' || !field || !options.form
       ? 'toast'
       : (options.modeOverrides?.[code] ?? 'form');
 

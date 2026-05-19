@@ -31,7 +31,6 @@ export type DeleteAllergyResponse = FunctionReturnType<
   typeof api.allergies.remove
 >;
 
-
 export type SetPatientAllergiesRequest = Omit<
   UnbrandConvexIds<FunctionArgs<typeof api.patientAllergies.setForPatient>>,
   'patientId'
@@ -39,7 +38,6 @@ export type SetPatientAllergiesRequest = Omit<
 export type SetPatientAllergiesResponse = FunctionReturnType<
   typeof api.patientAllergies.setForPatient
 >;
-
 
 export type GetAllergiesQueryParams = UnbrandConvexIds<
   FunctionArgs<typeof api.allergies.list>

@@ -1,11 +1,11 @@
-import type { PreviewPaymentReceiptOptions } from '@/@types/pages/_app/sales/preview-payment';
 import type { PaymentPDFData } from '@/@types/pages/_app/sales/payment-pdf/payment-pdf';
+import type { PreviewPaymentReceiptOptions } from '@/@types/pages/_app/sales/preview-payment';
 import { getDirection } from '@/integrations/i18n/config';
-import {
-  buildPdfPreviewCacheKey,
-  type PdfRenderContext
-} from '@/utils/common/pdf-document-pipeline';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
+import {
+  type PdfRenderContext,
+  buildPdfPreviewCacheKey
+} from '@/utils/common/pdf-document-pipeline';
 import {
   getInvoicePaymentReceiptNumber,
   resolveInvoicePaymentMethodLabel,

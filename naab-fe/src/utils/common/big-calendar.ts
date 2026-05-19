@@ -16,7 +16,7 @@ import type {
   OverlapCluster,
   OverlapLayoutEntry,
   OverlapLayoutResult,
-  OverlapPosition,
+  OverlapPosition
 } from '@/@types/common/utils/big-calendar';
 import {
   type Locale,

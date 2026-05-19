@@ -152,9 +152,7 @@ function sanitizeOtpCode(value: string, otpLength: number): string {
   return value.replace(/\D/g, '').slice(0, otpLength);
 }
 
-function isOtpSlotReachable(
-  options: OtpSlotReachabilityOptions
-): boolean {
+function isOtpSlotReachable(options: OtpSlotReachabilityOptions): boolean {
   return options.index >= 0 && options.index < options.otpLength;
 }
 

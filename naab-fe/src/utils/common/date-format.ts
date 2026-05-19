@@ -221,9 +221,7 @@ export function formatDurationHumanReadable(
     if (half) {
       parts.push(half);
     } else {
-      parts.push(
-        t('common.humanReadableDuration.minutes', { count: minutes })
-      );
+      parts.push(t('common.humanReadableDuration.minutes', { count: minutes }));
     }
   } else if (minutes > 0) {
     parts.push(t('common.humanReadableDuration.minutes', { count: minutes }));

@@ -1,21 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  OTP_RESEND_COOLDOWN_MS,
-  clearOtpResendCooldown,
-  getOtpResendFlowFromVerifyOtpType,
-  persistOtpResendNotBefore,
-  resolveInitialResendAvailableAt
-} from '@/utils/core/auth/otp-resend-cooldown';
 import { waitForAuthenticatedConvexAuthSession } from '@/lib/convex/auth-session';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { handleError } from '@/lib/errors';
-import { ERROR_CODES } from '@naab/shared/errors';
 import {
   EMAIL_OTP_LENGTH,
   type VerifyOtpFormSchema,
   createVerifyOtpFormSchema
 } from '@/schemas/pages/_auth/verify-otp';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ERROR_CODES } from '@naab/shared/errors';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -24,13 +17,19 @@ import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-otp';
 import { useOtpResendCooldownSeconds } from '@/hooks/common/otp-resend-cooldown-seconds';
 import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
 import { hapticTap } from '@/utils/common/haptics';
+import {
+  OTP_RESEND_COOLDOWN_MS,
+  clearOtpResendCooldown,
+  getOtpResendFlowFromVerifyOtpType,
+  persistOtpResendNotBefore,
+  resolveInitialResendAvailableAt
+} from '@/utils/core/auth/otp-resend-cooldown';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex/convex-setup-entry';
 
 const CONVEX_MODE_OVERRIDES = {
   [ERROR_CODES.INVALID_VERIFICATION_CODE]: 'toast' as const
 };
 const CONVEX_AUTH_INVALID_CODE_MESSAGE = 'Could not verify code';
-
 
 function isConvexAuthInvalidVerificationCode(error: unknown): boolean {
   if (!error || typeof error !== 'object') {
@@ -117,9 +116,7 @@ export function useVerifyOtp() {
   const verifyOtp = useCallback(
     async (otp: string) => {
       if (!email) {
-        handleError(
-          new Error('Email address is required for verification')
-        );
+        handleError(new Error('Email address is required for verification'));
 
         return;
       }

@@ -110,7 +110,9 @@ export const hooks = {
 
         try {
           onOptimistic?.(optimisticTreatmentPlan, body);
-          const data = await createTreatmentPlan(toCreateTreatmentPlanArgs(body));
+          const data = await createTreatmentPlan(
+            toCreateTreatmentPlanArgs(body)
+          );
           replaceOptimisticTreatmentPlanCreate(
             queryClient,
             optimisticTreatmentPlan,
@@ -188,4 +190,3 @@ export const hooks = {
     });
   }
 };
-

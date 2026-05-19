@@ -21,7 +21,6 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping<MedicineSortBy> = {
   updatedAt: { field: 'updatedAt', type: 'date' }
 };
 
-
 export function useMedicinesPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();

@@ -6,4 +6,3 @@ export const queries = {
 
   unreadCount: makeConvexQuery(convexApi.notifications.getUnreadCount)
 };
-

@@ -54,7 +54,6 @@ export function usePermissionGate(options: UsePermissionGateOptions): boolean {
   );
 }
 
-
 function getPermissionRequirement(options: {
   permission?: Permission;
   anyOf?: readonly Permission[];

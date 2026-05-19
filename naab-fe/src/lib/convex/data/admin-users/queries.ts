@@ -18,4 +18,3 @@ export const queries = {
     'users'
   )
 };
-

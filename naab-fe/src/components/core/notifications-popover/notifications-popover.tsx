@@ -28,6 +28,7 @@ import { useDirection } from '@/hooks/common/direction';
 import { useOpenAssignedVisitNotification } from '@/hooks/core/open-assigned-visit-notification';
 import { getTrimmedName } from '@/utils/common/trimmed-string';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
+
 const PATIENT_ACTION_URL_PATTERN = /^\/patients\/([^/?#]+)/;
 const STAFF_ACTION_URL_PATTERN = /^\/staff\/([^/?#]+)/;
 const STATIC_ACTION_ROUTES = [

@@ -1,13 +1,13 @@
-import type { QueryClient } from '@tanstack/react-query';
-import { queryClient as defaultQueryClient } from '@/lib/convex/client';
 import { getCachedConvexAuthSession } from '@/lib/convex/auth-session';
+import { queryClient as defaultQueryClient } from '@/lib/convex/client';
 import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
 import type { BranchCollectionItem } from '@/lib/convex/data/branches/types';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
 import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
-import { buildDashboardWarmupQuerySpecs } from '@/lib/convex/data/warmup/dashboard-warmup-specs';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import type { StaffContextResponse } from '@/lib/convex/data/staff/types';
+import { buildDashboardWarmupQuerySpecs } from '@/lib/convex/data/warmup/dashboard-warmup-specs';
+import type { QueryClient } from '@tanstack/react-query';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import {
   ALL_BRANCH_STOCK_SCOPE_VALUE,
@@ -46,10 +46,7 @@ function getLocalTimezoneOffsetMinutes(nowMs: number = Date.now()): number {
   return new Date(nowMs).getTimezoneOffset();
 }
 
-function getLocalDayKey(
-  nowMs: number,
-  timezoneOffsetMinutes: number
-): string {
+function getLocalDayKey(nowMs: number, timezoneOffsetMinutes: number): string {
   const localNowMs = nowMs - timezoneOffsetMinutes * MINUTES_TO_MS;
   const localDate = new Date(localNowMs);
 

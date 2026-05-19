@@ -12,7 +12,6 @@ export type PatientSummaryItem = PatientSummaryListResponse['data'][number];
 
 export type PatientFamilySummary = NonNullable<PatientResponse['family']>;
 
-
 export type CreatePatientRequest = UnbrandConvexIds<
   FunctionArgs<typeof api.patients.create>
 >;

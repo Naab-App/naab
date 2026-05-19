@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { memo, useCallback, useMemo, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { StockItemListItem } from '@/lib/convex/data/stock';
 import type { VisitResponse } from '@/lib/convex/data/visits';
 import { BriefcaseIcon, CalendarIcon, TrashIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { DateTimePicker } from '@/components/common/date-time-picker/date-time-picker';
 import {
   SidebarTreatmentsDnd,

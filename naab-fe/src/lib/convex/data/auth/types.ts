@@ -6,8 +6,6 @@ export type CurrentUserResponse = FunctionReturnType<
 >;
 export type CurrentUser = NonNullable<CurrentUserResponse>;
 
-
-
 interface ConvexAuthSessionUser {
   id: string;
   name: string;

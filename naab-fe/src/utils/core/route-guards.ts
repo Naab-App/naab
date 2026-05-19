@@ -6,8 +6,8 @@ import {
   performSignInEntryCleanup
 } from '@/lib/convex/auth-session';
 import { convexClient, queryClient } from '@/lib/convex/client';
-import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
+import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
 import { redirect } from '@tanstack/react-router';
 import { type Route, getRouteType } from '@/constants/core/route-config';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex/convex-setup-entry';

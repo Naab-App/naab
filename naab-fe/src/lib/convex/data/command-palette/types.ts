@@ -10,8 +10,6 @@ export type CommandPaletteUnifiedEntitySearchQueryParams = UnbrandConvexIds<
   FunctionArgs<typeof api.commandPalette.unifiedEntitySearch>
 >;
 
-
-
 export type CommandPaletteUnifiedEntitySearchEntityBucket = Pick<
   CommandPaletteUnifiedEntitySearchResponse,
   | 'branches'

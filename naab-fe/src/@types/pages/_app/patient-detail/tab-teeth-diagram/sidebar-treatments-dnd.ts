@@ -3,8 +3,7 @@ import type {
   TeethDiagramHook
 } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 
-type SidebarTreatmentCatalogItem =
-  TeethDiagramHook['filteredCatalog'][number];
+type SidebarTreatmentCatalogItem = TeethDiagramHook['filteredCatalog'][number];
 
 export interface SidebarTreatmentsDndDiagram {
   selectedVisitId: string | null;

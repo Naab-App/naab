@@ -1,14 +1,14 @@
 import type { PaymentPreviewHint } from '@/@types/pages/_app/sales/preview-payment';
-import { i18n } from '@/integrations/i18n/config';
 import type {
   InvoiceListItem,
   InvoicePayment
 } from '@/lib/convex/data/invoices';
+import type { TFunction } from 'i18next';
 import { parseNumeric } from '@/utils/common/currency';
 
 type InvoicePaymentWithTimestamp = Pick<InvoicePayment, 'receivedAt'>;
 type InvoiceStatusTranslator = (key: string) => string;
-type InvoicePaymentMethodTranslator = ReturnType<typeof i18n.getFixedT>;
+type InvoicePaymentMethodTranslator = TFunction;
 
 export function getInvoiceStatusLabel(
   status: InvoiceListItem['status'],

@@ -22,7 +22,6 @@ import type {
   DynamicTooltipHandle,
   DynamicTooltipMotionAxis
 } from '@/@types/common/components/dynamic-tooltip/dynamic-tooltip';
-import { assignRef } from '@/utils/common/assign-ref';
 import { type VariantProps, cva } from 'class-variance-authority';
 import {
   AnimatePresence,
@@ -30,9 +29,13 @@ import {
   motion
 } from 'motion/react';
 import { useDirection } from '@/hooks/common/direction';
+import { assignRef } from '@/utils/common/assign-ref';
 import { cn } from '@/utils/common/cn';
 
-export type { DynamicTooltipHandle, DynamicTooltipMotionAxis } from '@/@types/common/components/dynamic-tooltip/dynamic-tooltip';
+export type {
+  DynamicTooltipHandle,
+  DynamicTooltipMotionAxis
+} from '@/@types/common/components/dynamic-tooltip/dynamic-tooltip';
 
 type TooltipSide =
   | 'top'

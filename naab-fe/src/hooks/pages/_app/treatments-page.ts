@@ -32,7 +32,6 @@ function treatmentsTabToParams(
   return {};
 }
 
-
 export function useTreatmentsPage() {
   const { t } = useTranslation();
   const { tab, filters, editId, highlightId } = useSearch({

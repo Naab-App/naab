@@ -1,5 +1,5 @@
-import type { UnbrandConvexIds } from '@/lib/convex/ids';
 import type { VisitResponse } from '@/lib/convex/data/visits/types';
+import type { UnbrandConvexIds } from '@/lib/convex/ids';
 import type { api } from '@convex-be/_generated/api';
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 
@@ -17,11 +17,12 @@ export type CreateTreatmentPlanRequest = UnbrandConvexIds<
 export type CreateTreatmentPlanResponse = UnbrandConvexIds<
   FunctionReturnType<typeof api.treatmentPlans.create>
 >;
-export type CreateTreatmentPlanMutationVariables = CreateTreatmentPlanRequest & {
-  optimisticContext?: {
-    baseVisit: VisitResponse;
+export type CreateTreatmentPlanMutationVariables =
+  CreateTreatmentPlanRequest & {
+    optimisticContext?: {
+      baseVisit: VisitResponse;
+    };
   };
-};
 
 export type UpdateTreatmentPlanRequest = Omit<
   UnbrandConvexIds<FunctionArgs<typeof api.treatmentPlans.update>>,

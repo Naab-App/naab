@@ -1,9 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  OTP_RESEND_COOLDOWN_MS,
-  persistOtpResendNotBefore
-} from '@/utils/core/auth/otp-resend-cooldown';
-import { clearResetPasswordContext } from '@/utils/core/auth/reset-password-context';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { handleError } from '@/lib/errors';
 import {
@@ -15,6 +10,11 @@ import { useRouter } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/forgot-password';
+import {
+  OTP_RESEND_COOLDOWN_MS,
+  persistOtpResendNotBefore
+} from '@/utils/core/auth/otp-resend-cooldown';
+import { clearResetPasswordContext } from '@/utils/core/auth/reset-password-context';
 
 function nextOtpResendNotBefore(): number {
   return Date.now() + OTP_RESEND_COOLDOWN_MS;

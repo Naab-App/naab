@@ -62,7 +62,6 @@ function createOptimisticMedicationId(
   ) as PrescriptionMedicationResponse['id'];
 }
 
-
 function resolveMedicationDrugName(
   medication: PrescriptionMedicationInput
 ): string {

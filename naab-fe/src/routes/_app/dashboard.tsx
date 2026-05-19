@@ -1,5 +1,5 @@
-import { createFileRoute } from '@tanstack/react-router';
 import { queryClient } from '@/lib/convex/client';
+import { createFileRoute } from '@tanstack/react-router';
 import { DashboardPage } from '@/pages/_app/dashboard';
 import { loadDashboardRouteData } from '@/utils/core/loaders/dashboard-route-data';
 

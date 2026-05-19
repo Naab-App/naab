@@ -325,7 +325,6 @@ export async function syncFreshConvexAuthSession(): Promise<ConvexAuthSession> {
   return session;
 }
 
-
 export function clearConvexAuthSession(): void {
   cachedConvexAuthSessionSnapshot = null;
   clearPersistedConvexAuthSession();

@@ -18,11 +18,6 @@ function getStatCardMinWidthPx(preset: StatCardSizingPreset): number {
   );
 }
 
-
-
-
-
-
 const STAT_CARD_CLINIC_TWO_COLUMN_CLASS =
   '@[538px]:flex-[1_0_calc(50%-0.5*var(--stat-gap))]';
 

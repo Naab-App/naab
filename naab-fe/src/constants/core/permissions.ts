@@ -56,7 +56,9 @@ function pickSharedPermissions(): Pick<
   const excluded = new Set<string>(FE_UNUSED_SHARED_PERMISSION_KEYS);
   const picked = {} as Record<FeSharedPermissionKey, Permission>;
 
-  for (const key of Object.keys(SHARED_PERMISSIONS) as FeSharedPermissionKey[]) {
+  for (const key of Object.keys(
+    SHARED_PERMISSIONS
+  ) as FeSharedPermissionKey[]) {
     if (!excluded.has(key)) {
       picked[key] = SHARED_PERMISSIONS[key] as Permission;
     }

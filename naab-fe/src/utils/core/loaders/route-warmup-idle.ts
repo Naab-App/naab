@@ -10,7 +10,9 @@ type IdleCapableWindow = Window & {
 };
 
 export function isVisibleDocument(): boolean {
-  return typeof document === 'undefined' || document.visibilityState !== 'hidden';
+  return (
+    typeof document === 'undefined' || document.visibilityState !== 'hidden'
+  );
 }
 
 export function isRouteWarmupAllowedByConnection(): boolean {

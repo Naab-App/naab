@@ -34,9 +34,7 @@ function buildOptimisticVisit(body: CreateVisitRequest): VisitResponse {
     ? null
     : createOptimisticInvoiceId();
   const patientName =
-    body.optimisticContext?.patientName?.trim() ??
-    body.title?.trim() ??
-    '';
+    body.optimisticContext?.patientName?.trim() ?? body.title?.trim() ?? '';
 
   return {
     id: createOptimisticVisitId(),

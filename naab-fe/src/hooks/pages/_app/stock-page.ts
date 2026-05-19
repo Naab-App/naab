@@ -34,7 +34,6 @@ function stockTabToParams(
   return {};
 }
 
-
 export function useStockPage() {
   const { t } = useTranslation();
   const { tab, filters, highlightId } = useSearch({

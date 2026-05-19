@@ -50,7 +50,6 @@ function createOptimisticMedicineId(): MedicineResponse['id'] {
   ) as MedicineResponse['id'];
 }
 
-
 function buildOptimisticMedicine(
   body: CreateMedicineRequest,
   clinicId: MedicineResponse['clinicId'] | null

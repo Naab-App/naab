@@ -33,7 +33,6 @@ function allergiesTabToParams(
   return {};
 }
 
-
 export function useAllergiesPage() {
   const { t } = useTranslation();
   const { tab, filters, editId, highlightId } = useSearch({

@@ -64,6 +64,7 @@ import {
   formatReportExportCommandPaletteItem,
   getCommandPaletteBreadcrumb
 } from '@/utils/core/command-palette/item-builders';
+
 export type CommandPaletteHook = ReturnType<typeof useCommandPalette>;
 
 const ROOT_LEVEL: CommandPaletteRootLevel = {

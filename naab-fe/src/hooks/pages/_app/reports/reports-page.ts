@@ -20,7 +20,6 @@ interface ReportsPagePropsHook {
   onOpenExportDialog: () => void;
 }
 
-
 export function useReportsPage(props: ReportsPagePropsHook) {
   const navigate = useNavigate();
   const { tab, filters, highlightId } = useSearch({ from: '/_app/reports' });

@@ -429,7 +429,8 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
       createTitle ??
       openOptions?.patient?.fullName?.trim() ??
       props.defaultPatient?.fullName?.trim() ??
-      patientItems.find((patient) => patient.id === values.patientId)
+      patientItems
+        .find((patient) => patient.id === values.patientId)
         ?.fullName?.trim() ??
       '';
 

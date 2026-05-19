@@ -14,4 +14,3 @@ export const queries = {
     convexApi.clinicOverview.listFinancialExpenses
   )
 };
-

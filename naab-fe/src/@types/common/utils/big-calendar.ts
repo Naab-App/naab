@@ -2,7 +2,6 @@ import type { CalendarEvent } from '@/@types/common/big-calendar';
 
 export type NavigationDirection = 'previous' | 'next';
 
-
 export interface EventDateRange {
   start: Date;
   end: Date;
@@ -47,4 +46,3 @@ export interface OverlapLayoutEntry {
   start: Date;
   end: Date;
 }
-

@@ -91,7 +91,6 @@ export interface AdvancedFiltersResultHook {
   getSnapshot: () => AdvancedFiltersSnapshot;
 }
 
-
 interface AdvancedFiltersController extends AdvancedFiltersResultHook {
   setFields: (fields: FilterFieldDefinition[]) => void;
 }

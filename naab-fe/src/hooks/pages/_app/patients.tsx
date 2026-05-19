@@ -73,7 +73,6 @@ interface PatientsPropsHook {
   onTabFilterChange: (value: PatientActivityFilter) => void;
 }
 
-
 export function usePatients(props: PatientsPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();

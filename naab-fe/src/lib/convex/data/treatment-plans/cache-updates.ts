@@ -87,9 +87,7 @@ function upsertTreatmentPlanInList(
       ? [plan, ...previous.data]
       : previous.data.map((item) => (item.id === plan.id ? plan : item));
   const total =
-    existingIndex === -1
-      ? previous.meta.total + 1
-      : previous.meta.total;
+    existingIndex === -1 ? previous.meta.total + 1 : previous.meta.total;
 
   return {
     data,

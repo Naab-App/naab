@@ -11,4 +11,3 @@ export const adminUsersSearchSchema = createSearchValidator({
   tab: optionalEnumSearchParam(ADMIN_USERS_TAB_VALUES),
   filters: optionalStringSearchParam
 });
-

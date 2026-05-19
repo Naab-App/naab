@@ -1,4 +1,5 @@
-import { queryClient, convexQueryClient } from '@/lib/convex/client';
+import { queryClient } from '@/lib/convex/client';
+import type { convexQueryClient } from '@/lib/convex/client';
 import { WARMUP_QUERY_REF_REGISTRY } from '@/lib/convex/data/warmup/query-ref-registry';
 import {
   convexQueryOptions,

@@ -37,7 +37,6 @@ class InvalidConvexIdError extends Error {
   }
 }
 
-
 export function asConvexId<TableName extends AnyConvexTableName>(
   tableName: TableName,
   value: string

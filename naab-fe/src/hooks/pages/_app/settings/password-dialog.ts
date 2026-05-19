@@ -6,16 +6,9 @@
   useRef,
   useState
 } from 'react';
-import {
-  OTP_RESEND_COOLDOWN_MS,
-  clearOtpResendCooldown,
-  persistOtpResendNotBefore,
-  readPersistedOtpResendNotBefore
-} from '@/utils/core/auth/otp-resend-cooldown';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation } from '@/lib/convex/hooks';
 import { getErrorCode, getErrorMessage, handleError } from '@/lib/errors';
-import { ERROR_CODES } from '@naab/shared/errors';
 import type { PasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
 import { createPasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
 import {
@@ -23,6 +16,7 @@ import {
   type VerifyOtpFormSchema
 } from '@/schemas/pages/_auth/verify-otp';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ERROR_CODES } from '@naab/shared/errors';
 import { useAction } from 'convex/react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -34,6 +28,12 @@ import {
   resolveAutoFocus
 } from '@/utils/common/can-auto-focus';
 import { hapticTap } from '@/utils/common/haptics';
+import {
+  OTP_RESEND_COOLDOWN_MS,
+  clearOtpResendCooldown,
+  persistOtpResendNotBefore,
+  readPersistedOtpResendNotBefore
+} from '@/utils/core/auth/otp-resend-cooldown';
 
 const SETTINGS_PASSWORD_OTP_FLOW = 'settings-password-change' as const;
 

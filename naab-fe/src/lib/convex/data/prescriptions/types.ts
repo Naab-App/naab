@@ -25,7 +25,6 @@ export type DeletePrescriptionResponse = FunctionReturnType<
   typeof api.prescriptions.remove
 >;
 
-
 export type GetPrescriptionsQueryParams = UnbrandConvexIds<
   FunctionArgs<typeof api.prescriptions.listDetailedForPatient>
 >;

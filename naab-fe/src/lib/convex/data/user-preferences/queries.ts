@@ -4,4 +4,3 @@ import { makeConvexQuery } from '@/lib/convex/query-options';
 export const queries = {
   current: makeConvexQuery(convexApi.userPreferences.getMy)
 };
-

@@ -67,12 +67,10 @@ export type TransferClinicOwnershipResponse = FunctionReturnType<
   typeof api.clinics.transferOwnership
 >;
 
-
 type EligibleOwnersResponse = FunctionReturnType<
   typeof api.accountDeletion.getEligibleOwners
 >;
 export type EligibleOwner = EligibleOwnersResponse['owners'][number];
-
 
 interface ClinicResponse {
   id: string;
@@ -118,7 +116,6 @@ export interface InviteByCodeResponse {
   status: string;
   expiresAt: string;
 }
-
 
 export interface ClinicsQueryOptions {
   enabled?: boolean;

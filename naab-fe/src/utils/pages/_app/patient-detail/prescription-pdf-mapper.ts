@@ -1,8 +1,8 @@
 import type { DownloadPrescriptionOptions } from '@/@types/pages/_app/patient-detail/download-prescription';
 import type { PrescriptionPDFData } from '@/@types/pages/_app/patient-detail/prescription-pdf/prescription-pdf';
 import { type Locale, i18n } from '@/integrations/i18n/config';
-import type { PdfRenderContext } from '@/utils/common/pdf-document-pipeline';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
+import type { PdfRenderContext } from '@/utils/common/pdf-document-pipeline';
 
 function getPatientGenderLabel(
   gender: string | null | undefined,

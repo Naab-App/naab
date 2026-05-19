@@ -312,7 +312,6 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
   );
 }
 
-
 function SelectValue(
   props: React.ComponentProps<typeof SelectPrimitive.Value>
 ) {
@@ -763,7 +762,6 @@ function SelectContent(props: SelectContentProps) {
   );
 }
 
-
 type SelectItemProps = React.ComponentProps<typeof SelectPrimitive.Item> & {
   itemLabel?: string;
 };
@@ -886,7 +884,6 @@ function SelectItem(props: SelectItemProps) {
     </SelectPrimitive.Item>
   );
 }
-
 
 function SelectScrollUpButton(
   props: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>

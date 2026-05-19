@@ -401,10 +401,7 @@ export function replaceOptimisticTreatmentPlanCreate(
       data
     );
 
-    if (
-      snapshot.optimisticVisitId &&
-      visitSummary.id === data.createdVisitId
-    ) {
+    if (snapshot.optimisticVisitId && visitSummary.id === data.createdVisitId) {
       replaceOptimisticVisitInCache(
         queryClient,
         snapshot.optimisticVisitId,

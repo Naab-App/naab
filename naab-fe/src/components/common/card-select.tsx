@@ -162,12 +162,7 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
       disabled={disabled}
       className="border-0 p-0 m-0 min-w-0 w-full"
     >
-      <div
-        className={cn(
-          'flex w-full min-w-0 gap-3',
-          className
-        )}
-      >
+      <div className={cn('flex w-full min-w-0 gap-3', className)}>
         {options.map((option) => {
           const isSelected = currentValue === option.value;
           const Icon = option.icon;

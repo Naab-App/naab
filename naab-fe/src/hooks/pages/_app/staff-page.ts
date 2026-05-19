@@ -142,7 +142,6 @@ function splitConvexMembers(rows: StaffMemberRow[] | undefined): {
   return { members, pending, dentists };
 }
 
-
 export function useStaffPage() {
   const navigate = useNavigate();
   const { tab, filters, memberId } = useSearch({ from: '/_app/staff' });

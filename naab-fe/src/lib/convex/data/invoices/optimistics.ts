@@ -1564,8 +1564,6 @@ export function applyOptimisticInvoicePayment(
   };
 }
 
-
-
 export function syncInvoicePaymentSummaryToRelatedCaches(
   queryClient: QueryClient,
   invoice: InvoiceResponse

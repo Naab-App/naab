@@ -288,7 +288,8 @@ export function useTablePageQuery<
     queryFn,
     isEnabled ? queryParams : 'skip'
   );
-  const canUseMainCache = isEnabled && isActiveConvexQueryKey(queryOptions.queryKey);
+  const canUseMainCache =
+    isEnabled && isActiveConvexQueryKey(queryOptions.queryKey);
   const cachedMainData = canUseMainCache
     ? (queryClient.getQueryData(queryOptions.queryKey) as
         | ListOrPaginated<TItem>
@@ -302,7 +303,7 @@ export function useTablePageQuery<
     ...(cachedMainData !== undefined
       ? {
           initialData: cachedMainData,
-          initialDataUpdatedAt: cachedMainUpdatedAt ?? Date.now()
+          initialDataUpdatedAt: cachedMainUpdatedAt ?? 0
         }
       : {})
   });
@@ -327,7 +328,7 @@ export function useTablePageQuery<
     ...(cachedSourceData !== undefined
       ? {
           initialData: cachedSourceData,
-          initialDataUpdatedAt: cachedSourceUpdatedAt ?? Date.now()
+          initialDataUpdatedAt: cachedSourceUpdatedAt ?? 0
         }
       : {})
   });

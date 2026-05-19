@@ -20,7 +20,6 @@ interface SalesPagePropsHook {
   onOpenExportDialog?: () => void;
 }
 
-
 export function useSalesPage(props?: SalesPagePropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();

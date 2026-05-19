@@ -3,6 +3,7 @@ import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { useSubscription } from '@/hooks/common/subscription';
 import { usePricingDialog } from '@/hooks/pages/_app/side-bar/pricing-dialog';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
+
 const TRIAL_DURATION_DAYS = 14;
 const MIN_VIEWPORT_HEIGHT = 500;
 

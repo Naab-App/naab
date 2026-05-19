@@ -1,6 +1,5 @@
 export type AsyncRequestStatus = 'idle' | 'pending' | 'error' | 'success';
 
-
 export interface UseAsyncRequestOptions<
   TData = unknown,
   TError = Error,
@@ -56,5 +55,3 @@ export type AsyncRequestListenerOptions<
     'onSuccess' | 'onError' | 'onSettled'
   >
 >;
-
-

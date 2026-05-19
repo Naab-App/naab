@@ -21,8 +21,6 @@ function getKpiCardMinWidthPx(): number {
   );
 }
 
-
-
 export const KPI_CARD_MIN_WIDTH_PX = getKpiCardMinWidthPx();
 
 /**

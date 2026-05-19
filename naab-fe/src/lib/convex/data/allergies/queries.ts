@@ -20,4 +20,3 @@ export const queries = {
 };
 
 export const allergyListQuery = convexApi.allergies.list;
-

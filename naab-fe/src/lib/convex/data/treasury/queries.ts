@@ -4,4 +4,3 @@ import { makeConvexQuery } from '@/lib/convex/query-options';
 export const queries = {
   summary: makeConvexQuery(convexApi.treasury.getSummary)
 };
-

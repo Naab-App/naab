@@ -10,9 +10,10 @@ import {
   mapPaymentReceiptToPdfData
 } from '@/utils/pages/_app/sales/payment-receipt-pdf-mapper';
 
-const getPaymentReceiptPdfBlob = createPdfBlobCache<PreviewPaymentReceiptOptions>(
-  getPaymentReceiptPreviewCacheKey
-);
+const getPaymentReceiptPdfBlob =
+  createPdfBlobCache<PreviewPaymentReceiptOptions>(
+    getPaymentReceiptPreviewCacheKey
+  );
 
 export async function previewPaymentReceipt(
   options: PreviewPaymentReceiptOptions

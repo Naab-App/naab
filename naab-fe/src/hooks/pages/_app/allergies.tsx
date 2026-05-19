@@ -11,13 +11,13 @@ import type {
   UpdateAllergyRequest
 } from '@/lib/convex/data/allergies/types';
 import { handleError } from '@/lib/errors';
-import { ERROR_CODES } from '@naab/shared/errors';
 import {
   type AllergyFormSchema,
   createAllergyFormSchema
 } from '@/schemas/pages/_app/allergies/allergy-dialog';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ERROR_CODES } from '@naab/shared/errors';
 import {
   PencilSimpleIcon,
   PlusIcon,
@@ -29,10 +29,10 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
-import { getTrimmedName } from '@/utils/common/trimmed-string';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 
 interface AllergyRow {
   id: string;

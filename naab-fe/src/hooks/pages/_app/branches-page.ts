@@ -42,7 +42,6 @@ function branchesTabToParams(
   return { includeInactive: true };
 }
 
-
 export function useBranchesPage() {
   const { t } = useTranslation();
   const { tab, filters, editId, highlightId } = useSearch({

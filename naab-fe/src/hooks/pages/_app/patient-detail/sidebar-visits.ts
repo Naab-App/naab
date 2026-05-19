@@ -602,24 +602,27 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     },
     [patientDetail.patientId]
   );
-  const clearCreatingTreatmentPlanVisitIds = useCallback((keys: Iterable<string>) => {
-    for (const key of keys) {
-      creatingTreatmentPlanVisitIdsRef.current.delete(key);
-    }
-
-    setCreatingTreatmentPlanVisitIds((prev) => {
-      let changed = false;
-      const next = new Set(prev);
-
+  const clearCreatingTreatmentPlanVisitIds = useCallback(
+    (keys: Iterable<string>) => {
       for (const key of keys) {
-        if (next.delete(key)) {
-          changed = true;
-        }
+        creatingTreatmentPlanVisitIdsRef.current.delete(key);
       }
 
-      return changed ? next : prev;
-    });
-  }, []);
+      setCreatingTreatmentPlanVisitIds((prev) => {
+        let changed = false;
+        const next = new Set(prev);
+
+        for (const key of keys) {
+          if (next.delete(key)) {
+            changed = true;
+          }
+        }
+
+        return changed ? next : prev;
+      });
+    },
+    []
+  );
 
   const createTreatmentPlanMutation =
     treatmentPlansHooks.useCreateTreatmentPlan({

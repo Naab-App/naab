@@ -78,7 +78,6 @@ interface OptimisticPatientAttachmentCreateSnapshot {
   rollback: () => void;
 }
 
-
 export function invalidatePatientAttachmentConvexQueries(
   queryClient: QueryClient
 ): Promise<void> {

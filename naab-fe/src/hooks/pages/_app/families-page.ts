@@ -57,7 +57,6 @@ function familiesTabToParams(
   return {};
 }
 
-
 export function useFamiliesPage() {
   const { t } = useTranslation();
   const { tab, filters } = useSearch({ from: '/_app/families' });

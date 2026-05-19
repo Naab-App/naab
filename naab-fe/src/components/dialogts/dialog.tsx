@@ -643,4 +643,14 @@ function DialogCancelButton(
   );
 }
 
-export { Dialog, DialogBody, DialogCancelButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, useDialog };
+export {
+  Dialog,
+  DialogBody,
+  DialogCancelButton,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  useDialog
+};

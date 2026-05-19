@@ -4,7 +4,11 @@ import ExternalNumberFlow, {
 } from '@number-flow/react';
 import type { NumberFlowElement, NumberFlowProps } from '@number-flow/react';
 
-export type { Format, NumberFlowElement, NumberFlowProps } from '@number-flow/react';
+export type {
+  Format,
+  NumberFlowElement,
+  NumberFlowProps
+} from '@number-flow/react';
 
 const NumberFlow = forwardRef<NumberFlowElement, NumberFlowProps>(
   function NumberFlow(props, ref) {

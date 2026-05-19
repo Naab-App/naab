@@ -1,7 +1,8 @@
-import type { QueryKey } from '@tanstack/react-query';
 import { api as convexApi } from '@/lib/convex/api';
-import { asConvexId } from '@/lib/convex/ids';
-import { branchListPageQuery, queries as branchQueries } from '@/lib/convex/data/branches/queries';
+import {
+  branchListPageQuery,
+  queries as branchQueries
+} from '@/lib/convex/data/branches/queries';
 import { familyListPageQuery } from '@/lib/convex/data/families/queries';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import { queries as medicineQueries } from '@/lib/convex/data/medicines/queries';
@@ -14,7 +15,9 @@ import {
 } from '@/lib/convex/data/stock/queries';
 import { queries as treasuryQueries } from '@/lib/convex/data/treasury/queries';
 import { treatmentListPageQuery } from '@/lib/convex/data/treatments';
+import { asConvexId } from '@/lib/convex/ids';
 import { convexQueryOptions } from '@/lib/convex/query-options';
+import type { QueryKey } from '@tanstack/react-query';
 import { floorTimestampToIntervalMs } from '@/utils/common/floor-timestamp-to-interval';
 import { getPatientActivityReferenceTimestampMs } from '@/utils/common/patient-activity-filter';
 
@@ -209,7 +212,10 @@ export function buildAppTableWarmupQuerySpecs(activeClinicId: string) {
       getSalesStatsQueryParams(nowMs)
     ),
 
-    convexQueryOptions(convexApi.visits.listDetailed, getVisitRangeForSearch(nowMs)),
+    convexQueryOptions(
+      convexApi.visits.listDetailed,
+      getVisitRangeForSearch(nowMs)
+    ),
     convexQueryOptions(convexApi.dentists.summary, {
       page: 1,
       limit: 200

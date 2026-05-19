@@ -95,7 +95,6 @@ function createOptimisticBranchStockId(
   ) as BranchStock['id'];
 }
 
-
 function statusFromQuantity(
   quantity: number,
   lowStockThreshold: number

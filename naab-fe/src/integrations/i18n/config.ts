@@ -4,6 +4,7 @@ import type {
   TranslationResource
 } from '@/@types/core/integrations/i18n/config';
 import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
+import { syncDocumentLocale } from '@/integrations/i18n/document-locale';
 import arTranslation from '@/integrations/i18n/locales/ar.json';
 import enTranslation from '@/integrations/i18n/locales/en.json';
 import i18n from 'i18next';
@@ -14,10 +15,8 @@ import {
   RTL_LANGUAGES,
   SUPPORTED_LANGUAGES
 } from '@/constants/core/i18n';
-import { syncDocumentLocale } from '@/integrations/i18n/document-locale';
 
 export const defaultNS = 'translation';
-
 
 export type {
   LanguagePreference,
@@ -44,7 +43,6 @@ export function resolveLocale(language?: string | null): Locale {
 
   return FALLBACK_LOCALE;
 }
-
 
 const detectionOptions = {
   order: ['localStorage', 'navigator', 'htmlTag'],

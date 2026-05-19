@@ -49,11 +49,11 @@ import {
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { filterEventsByView } from '@/utils/common/big-calendar';
-import { getTrimmedName } from '@/utils/common/trimmed-string';
 import { getSystemTimeZone } from '@/utils/common/time-zone';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 import { mapVisitCalendarColor } from '@/utils/common/visit-status';
-import { normalizePathname } from '@/utils/core/pathname';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
+import { normalizePathname } from '@/utils/core/pathname';
 
 const DOCTOR_COLORS = [
   '#4f46e5',

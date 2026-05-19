@@ -305,7 +305,6 @@ function removeAllergyFromCache(
   removeAllergyFromPatientsCache(queryClient, allergyId, rollbacks);
 }
 
-
 export function applyOptimisticAllergyUpdate(
   queryClient: QueryClient,
   allergyId: string,

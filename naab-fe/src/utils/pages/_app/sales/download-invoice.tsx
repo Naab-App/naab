@@ -18,9 +18,7 @@ export async function downloadInvoice(invoice: InvoicePrintSource) {
   await printCachedPdfDocument(
     (args) =>
       getInvoicePdfBlob(args, (ctx, innerArgs) =>
-        renderPdfBlob(
-          <InvoicePDF data={mapInvoiceToPdfData(ctx, innerArgs)} />
-        )
+        renderPdfBlob(<InvoicePDF data={mapInvoiceToPdfData(ctx, innerArgs)} />)
       ),
     invoice
   );

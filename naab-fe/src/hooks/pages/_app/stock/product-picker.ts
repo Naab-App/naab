@@ -132,4 +132,3 @@ export function useProductPicker(props: ProductPickerPropsHook) {
     handleOpenChange
   };
 }
-

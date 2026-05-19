@@ -21,14 +21,12 @@ export type GetInvoicesQueryParams = UnbrandConvexIds<
   FunctionArgs<typeof api.invoices.listDetailedPage>
 >;
 
-
 export type CreateInvoiceRequest = UnbrandConvexIds<
   FunctionArgs<typeof api.invoices.create>
 >;
 export type CreateInvoiceResponse = FunctionReturnType<
   typeof api.invoices.create
 >;
-
 
 export interface UpdateInvoiceBillingPatientRequest {
   billingPatientId: string | null;

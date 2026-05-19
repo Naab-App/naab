@@ -1,22 +1,22 @@
 import { useMemo, useState } from 'react';
-import {
-  clearResetPasswordContext,
-  readResetPasswordContext
-} from '@/utils/core/auth/reset-password-context';
 import { clearConvexAuthSession } from '@/lib/convex/auth-session';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { handleError } from '@/lib/errors';
-import { ERROR_CODES } from '@naab/shared/errors';
 import {
   type SetNewPasswordFormSchema,
   createSetNewPasswordFormSchema
 } from '@/schemas/pages/_auth/set-new-password';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ERROR_CODES } from '@naab/shared/errors';
 import { useRouter } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/set-new-password';
+import {
+  clearResetPasswordContext,
+  readResetPasswordContext
+} from '@/utils/core/auth/reset-password-context';
 
 const CONVEX_MODE_OVERRIDES = {
   [ERROR_CODES.INVALID_VERIFICATION_CODE]: 'toast' as const

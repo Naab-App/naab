@@ -45,9 +45,7 @@ export function useQuery<Query extends FunctionReference<'query'>>(
   ) as Query['_returnType'] | undefined;
 }
 
-interface ReactMutationLoose<
-  Mutation extends FunctionReference<'mutation'>
-> {
+interface ReactMutationLoose<Mutation extends FunctionReference<'mutation'>> {
   (
     args: UnbrandConvexIds<FunctionArgs<Mutation>>
   ): Promise<FunctionReturnType<Mutation>>;
@@ -210,4 +208,3 @@ export function useConvexMutationRequest<
     request: config.mutation
   });
 }
-

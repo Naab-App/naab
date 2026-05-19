@@ -22,7 +22,6 @@ import type {
   UpdateDentistRequest,
   UpdateDentistResponse
 } from '@/lib/convex/data/dentists/types';
-import { getTrimmedName } from '@/utils/common/trimmed-string';
 import type {
   StaffContextResponse,
   StaffListResponse,
@@ -30,6 +29,7 @@ import type {
 } from '@/lib/convex/data/staff/types';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 
 const OPTIMISTIC_DENTIST_ID_PREFIX = 'optimistic-dentist:';
 const DEFAULT_DENTIST_COLOR = '#4f46e5';
@@ -929,13 +929,9 @@ function buildOptimisticDentistFromMember(
     memberId: body.memberId as DentistResponse['memberId'],
     userId: userId as DentistResponse['userId'],
     licenseNumber:
-      'licenseNumber' in body
-        ? getTrimmedName(body.licenseNumber)
-        : null,
+      'licenseNumber' in body ? getTrimmedName(body.licenseNumber) : null,
     specialization:
-      'specialization' in body
-        ? getTrimmedName(body.specialization)
-        : null,
+      'specialization' in body ? getTrimmedName(body.specialization) : null,
     phone: null,
     bio: null,
     commissionRate: DEFAULT_DENTIST_COMMISSION_RATE,

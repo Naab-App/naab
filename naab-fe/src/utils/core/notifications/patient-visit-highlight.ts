@@ -98,6 +98,7 @@ export const preparePatientVisitHighlight = visitHighlight.prepare;
 export const subscribeToPatientVisitHighlight = visitHighlight.subscribe;
 
 export const readPatientTreatmentPlanHighlightId = treatmentPlanHighlight.read;
-export const clearPatientTreatmentPlanHighlightId = treatmentPlanHighlight.clear;
+export const clearPatientTreatmentPlanHighlightId =
+  treatmentPlanHighlight.clear;
 export const subscribeToPatientTreatmentPlanHighlight =
   treatmentPlanHighlight.subscribe;

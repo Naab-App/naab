@@ -45,7 +45,6 @@ function createOptimisticExportJobId(): ExportJobResponse['id'] {
   ) as ExportJobResponse['id'];
 }
 
-
 function createNoopSnapshot(): OptimisticExportJobSnapshot {
   return {
     optimisticExportJob: null,

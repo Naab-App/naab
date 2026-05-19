@@ -46,4 +46,3 @@ export const queries = {
 
   eligibleMembers: makeConvexQuery(convexApi.dentists.eligibleMembers)
 };
-

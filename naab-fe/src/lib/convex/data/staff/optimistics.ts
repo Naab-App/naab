@@ -21,9 +21,9 @@ import type {
   UpdateStaffRoleOptimisticRequest,
   UpdateStaffRoleResponse
 } from '@/lib/convex/data/staff/types';
-import { getTrimmedName } from '@/utils/common/trimmed-string';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 
 const OPTIMISTIC_STAFF_MEMBER_ID_PREFIX = 'optimistic-staff-member:';
 const OPTIMISTIC_STAFF_USER_ID_PREFIX = 'optimistic-staff-user:';
@@ -66,9 +66,7 @@ function createNoopSnapshot(): OptimisticStaffSnapshot {
   return { rollback: () => undefined };
 }
 
-function invalidateStaffConvexQueries(
-  queryClient: QueryClient
-): Promise<void> {
+function invalidateStaffConvexQueries(queryClient: QueryClient): Promise<void> {
   return invalidateConvexQueriesForFunctionNames(
     queryClient,
     STAFF_CONVEX_QUERY_NAMES
