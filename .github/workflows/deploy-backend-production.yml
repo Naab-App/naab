@@ -835,9 +835,17 @@ jobs:
 
           bun scripts/sync-convex-env.mjs "$function_env_file"
 
-          bun scripts/verify-convex-site-auth.mjs \
-            --site-url "$convex_site_url" \
-            --jwks "$jwks"
+          for _ in $(seq 1 60); do
+            if bun scripts/verify-convex-site-auth.mjs \
+              --site-url "$convex_site_url" \
+              --jwks "$jwks"; then
+              exit 0
+            fi
+            sleep 5
+          done
+
+          echo "Convex site auth JWKS did not match deployment env after syncing function environment."
+          exit 1
 
       - name: Deploy Convex functions
         working-directory: naab-be

@@ -60,9 +60,9 @@ async function main() {
 
   const siteOrigin = normalizeSiteUrl(siteUrl);
   const openIdUrl = `${siteOrigin}/.well-known/openid-configuration`;
-  const jwksUrl = `${siteOrigin}/.well-known/jwks.json`;
+  const skipJwksCheck = args.values['skip-jwks-check'];
 
-  console.log(`Checking Convex site auth endpoints at ${siteOrigin}`);
+  console.log(`Checking Convex site auth discovery at ${siteOrigin}`);
 
   const openIdBody = await fetchText(openIdUrl);
   let openIdConfig;
@@ -81,13 +81,15 @@ async function main() {
     );
   }
 
+  if (skipJwksCheck) {
+    console.log('Convex site OpenID discovery is healthy.');
+    return;
+  }
+
+  const jwksUrl = `${siteOrigin}/.well-known/jwks.json`;
   const jwksBody = await fetchText(jwksUrl);
   const liveModulus = parseJwksModulus(jwksBody);
   console.log('Convex site OpenID discovery and JWKS endpoints are healthy.');
-
-  if (args.values['skip-jwks-check']) {
-    return;
-  }
 
   if (!jwks) {
     console.error('Missing --jwks (or pass --skip-jwks-check).');
