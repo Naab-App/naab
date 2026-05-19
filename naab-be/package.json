@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "auth:keys": "bun scripts/generate-auth-keys.mjs",
+    "auth:verify-site": "bun scripts/verify-local-convex-site-auth.mjs",
     "env:sync": "bun scripts/sync-convex-env.mjs",
     "version:backend": "bun scripts/write-backend-version.mjs",
     "dev": "bun scripts/convex-cli.mjs dev",

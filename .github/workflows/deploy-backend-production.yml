@@ -82,6 +82,99 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Prepare production bootstrap auth keys
+        id: bootstrap_auth
+        working-directory: naab-be
+        env:
+          JWT_PRIVATE_KEY: ${{ secrets.JWT_PRIVATE_KEY || secrets.CONVEX_JWT_PRIVATE_KEY }}
+          JWKS: ${{ secrets.JWKS || secrets.CONVEX_JWKS }}
+        run: |
+          set -euo pipefail
+
+          runtime_env_file="$(mktemp)"
+          trap 'rm -f "$runtime_env_file"' EXIT
+
+          aws s3 cp "s3://$BOOTSTRAP_BUCKET/bootstrap/.env" "$runtime_env_file"
+
+          read_runtime_env_value() {
+            local key="$1"
+            local line
+            local value
+
+            line="$(grep -E "^[[:space:]]*${key}[[:space:]]*=" "$runtime_env_file" | tail -n1 || true)"
+            if [ -z "$line" ]; then
+              return 0
+            fi
+
+            value="${line#*=}"
+            value="$(printf '%s' "$value" | sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+            if [ "${value#\"}" != "$value" ] && [ "${value%\"}" != "$value" ]; then
+              value="${value#\"}"
+              value="${value%\"}"
+            fi
+
+            printf '%s' "$value"
+          }
+
+          convex_site_url="$(read_runtime_env_value CONVEX_SITE_URL)"
+          convex_site_url="${convex_site_url:-$(read_runtime_env_value CONVEX_SITE_ORIGIN)}"
+          if [ -z "$convex_site_url" ]; then
+            echo "CONVEX_SITE_URL/CONVEX_SITE_ORIGIN is missing from bootstrap/.env" >&2
+            exit 1
+          fi
+
+          echo "convex_site_url=$convex_site_url" >> "$GITHUB_OUTPUT"
+          echo "CONVEX_SITE_URL=$convex_site_url" >> "$GITHUB_ENV"
+
+          generated_jwt_private_key=""
+          generated_jwks=""
+          if [ -z "$JWT_PRIVATE_KEY" ] || [ -z "$JWKS" ]; then
+            generated_auth_env="$(bun scripts/generate-auth-keys.mjs)"
+            generated_jwt_private_key="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWT_PRIVATE_KEY=//p')"
+            generated_jwks="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWKS=//p')"
+            echo "Generated Convex auth JWT/JWKS because GitHub secrets were not set."
+          fi
+
+          jwt_private_key="${JWT_PRIVATE_KEY:-$generated_jwt_private_key}"
+          jwks="${JWKS:-$generated_jwks}"
+          bootstrap_jwt_private_key="$(read_runtime_env_value JWT_PRIVATE_KEY)"
+          bootstrap_jwks="$(read_runtime_env_value JWKS)"
+
+          if [ -z "$jwt_private_key" ] || [ -z "$jwks" ]; then
+            jwt_private_key="${jwt_private_key:-$bootstrap_jwt_private_key}"
+            jwks="${jwks:-$bootstrap_jwks}"
+          fi
+
+          if [ -z "$jwt_private_key" ] || [ -z "$jwks" ]; then
+            echo "JWT_PRIVATE_KEY and JWKS must be set in GitHub secrets or bootstrap/.env" >&2
+            exit 1
+          fi
+
+          echo "::add-mask::$jwt_private_key"
+          echo "CANONICAL_JWT_PRIVATE_KEY=$jwt_private_key" >> "$GITHUB_ENV"
+          echo "CANONICAL_JWKS=$jwks" >> "$GITHUB_ENV"
+
+          patch_output="$(JWT_PRIVATE_KEY="$jwt_private_key" JWKS="$jwks" \
+            bun scripts/patch-bootstrap-auth-env.mjs --file "$runtime_env_file")"
+
+          bootstrap_auth_changed=false
+          if [[ "$patch_output" == CHANGED* ]]; then
+            aws s3 cp "$runtime_env_file" "s3://$BOOTSTRAP_BUCKET/bootstrap/.env"
+            bootstrap_auth_changed=true
+            echo "Updated bootstrap/.env on S3 with canonical JWT_PRIVATE_KEY/JWKS."
+          else
+            echo "bootstrap/.env already matches canonical JWT_PRIVATE_KEY/JWKS."
+          fi
+
+          if ! bun scripts/verify-convex-site-auth.mjs \
+            --site-url "$convex_site_url" \
+            --jwks "$jwks"; then
+            echo "Live convex-site JWKS does not match canonical keys; scheduling EC2 runtime restart."
+            bootstrap_auth_changed=true
+          fi
+
+          echo "changed=$bootstrap_auth_changed" >> "$GITHUB_OUTPUT"
+
       - name: Validate reset confirmation
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'reset_db_and_deploy' && inputs.confirm_reset != 'RESET_PRODUCTION_DB' }}
         run: |
@@ -98,7 +191,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          runtime_file_pattern='^(naab-be/(Dockerfile|docker-compose\.prod\.yml)|\.github/workflows/deploy-backend-production\.yml)$'
+          runtime_file_pattern='^naab-be/(Dockerfile|docker-compose\.prod\.yml)$'
 
           resolve_changed_files() {
             local base="$1"
@@ -150,7 +243,9 @@ jobs:
           aws s3 cp naab-be/docker-compose.prod.yml "$prefix/docker-compose.prod.yml"
 
       - name: Restart EC2 Convex runtime
-        if: steps.changes.outputs.ec2_runtime_changed == 'true'
+        if: steps.changes.outputs.ec2_runtime_changed == 'true' || steps.bootstrap_auth.outputs.changed == 'true'
+        env:
+          EC2_RUNTIME_CHANGED: ${{ steps.changes.outputs.ec2_runtime_changed }}
         run: |
           set -euo pipefail
 
@@ -160,17 +255,32 @@ jobs:
 
           bucket = os.environ["BOOTSTRAP_BUCKET"]
           sha = os.environ["GITHUB_SHA"]
+          runtime_changed = os.environ.get("EC2_RUNTIME_CHANGED", "false") == "true"
 
           commands = [
               "set -eux",
               "mkdir -p /opt/naab",
               f"aws s3 cp s3://{bucket}/bootstrap/.env /opt/naab/.env",
-              f"aws s3 cp s3://{bucket}/bootstrap/deployments/{sha}/Dockerfile /opt/naab/Dockerfile",
-              f"aws s3 cp s3://{bucket}/bootstrap/deployments/{sha}/docker-compose.prod.yml /opt/naab/docker-compose.prod.yml",
-              "cd /opt/naab",
-              "docker compose -f docker-compose.prod.yml --env-file .env up -d --build --force-recreate",
-              "docker compose -f docker-compose.prod.yml --env-file .env ps",
           ]
+
+          if runtime_changed:
+              commands.extend(
+                  [
+                      f"aws s3 cp s3://{bucket}/bootstrap/deployments/{sha}/Dockerfile /opt/naab/Dockerfile",
+                      f"aws s3 cp s3://{bucket}/bootstrap/deployments/{sha}/docker-compose.prod.yml /opt/naab/docker-compose.prod.yml",
+                      "cd /opt/naab",
+                      "docker compose -f docker-compose.prod.yml --env-file .env up -d --build --force-recreate",
+                  ]
+              )
+          else:
+              commands.extend(
+                  [
+                      "cd /opt/naab",
+                      "docker compose -f docker-compose.prod.yml --env-file .env up -d --force-recreate",
+                  ]
+              )
+
+          commands.append("docker compose -f docker-compose.prod.yml --env-file .env ps")
 
           with open("ssm-restart.json", "w", encoding="utf-8") as file:
               json.dump({"commands": commands}, file)
@@ -321,17 +431,32 @@ jobs:
           fi
 
       - name: Wait for Convex HTTPS health
+        working-directory: naab-be
         run: |
           set -euo pipefail
 
           for _ in $(seq 1 60); do
             if curl --fail --silent --show-error "$CONVEX_SELF_HOSTED_URL/version" >/dev/null; then
+              break
+            fi
+            sleep 5
+          done
+
+          if ! curl --fail --silent --show-error "$CONVEX_SELF_HOSTED_URL/version" >/dev/null; then
+            echo "Convex API health check did not become healthy at $CONVEX_SELF_HOSTED_URL"
+            exit 1
+          fi
+
+          for _ in $(seq 1 60); do
+            if bun scripts/verify-convex-site-auth.mjs \
+              --site-url "$CONVEX_SITE_URL" \
+              --skip-jwks-check; then
               exit 0
             fi
             sleep 5
           done
 
-          echo "Convex HTTPS health check did not become healthy"
+          echo "Convex site auth discovery did not become healthy at $CONVEX_SITE_URL"
           exit 1
 
       - name: Verify EC2 Convex dashboard exposure
@@ -533,6 +658,8 @@ jobs:
           VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.VITE_GOOGLE_OAUTH_CLIENT_ID || vars.VITE_GOOGLE_OAUTH_CLIENT_ID }}
           JWT_PRIVATE_KEY: ${{ secrets.JWT_PRIVATE_KEY || secrets.CONVEX_JWT_PRIVATE_KEY }}
           JWKS: ${{ secrets.JWKS || secrets.CONVEX_JWKS }}
+          CANONICAL_JWT_PRIVATE_KEY: ${{ env.CANONICAL_JWT_PRIVATE_KEY }}
+          CANONICAL_JWKS: ${{ env.CANONICAL_JWKS }}
           AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
           S3_PUBLIC_URL_BASE: ${{ secrets.S3_PUBLIC_URL_BASE }}
           NOTION_BUG_REPORTS_TOKEN: ${{ secrets.NOTION_BUG_REPORTS_TOKEN }}
@@ -603,16 +730,27 @@ jobs:
           google_client_id="${google_client_id:-$runtime_vite_google_oauth_client_id}"
           google_client_id="${google_client_id:-372237380627-be84okk997f8p5k7199js7diprcbrs0p.apps.googleusercontent.com}"
 
-          generated_jwt_private_key=""
-          generated_jwks=""
-          if [ -z "$JWT_PRIVATE_KEY" ] || [ -z "$JWKS" ]; then
-            generated_auth_env="$(bun scripts/generate-auth-keys.mjs)"
-            generated_jwt_private_key="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWT_PRIVATE_KEY=//p')"
-            generated_jwks="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWKS=//p')"
-            echo "Generated Convex auth JWT/JWKS values because GitHub secrets were not set."
+          jwt_private_key="${CANONICAL_JWT_PRIVATE_KEY:-}"
+          jwks="${CANONICAL_JWKS:-}"
+          if [ -z "$jwt_private_key" ] || [ -z "$jwks" ]; then
+            generated_jwt_private_key=""
+            generated_jwks=""
+            if [ -z "$JWT_PRIVATE_KEY" ] || [ -z "$JWKS" ]; then
+              generated_auth_env="$(bun scripts/generate-auth-keys.mjs)"
+              generated_jwt_private_key="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWT_PRIVATE_KEY=//p')"
+              generated_jwks="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWKS=//p')"
+              echo "Generated Convex auth JWT/JWKS values because GitHub secrets were not set."
+            fi
+            jwt_private_key="${jwt_private_key:-${JWT_PRIVATE_KEY:-$generated_jwt_private_key}}"
+            jwks="${jwks:-${JWKS:-$generated_jwks}}"
+            jwt_private_key="${jwt_private_key:-$(read_runtime_env_value JWT_PRIVATE_KEY)}"
+            jwks="${jwks:-$(read_runtime_env_value JWKS)}"
           fi
-          jwt_private_key="${JWT_PRIVATE_KEY:-$generated_jwt_private_key}"
-          jwks="${JWKS:-$generated_jwks}"
+
+          if [ -z "$jwt_private_key" ] || [ -z "$jwks" ]; then
+            echo "JWT_PRIVATE_KEY and JWKS must be set in GitHub secrets or bootstrap/.env" >&2
+            exit 1
+          fi
 
           append_env SITE_URL "$production_app_url"
           append_env CONVEX_SITE_URL "$convex_site_url"
@@ -667,6 +805,10 @@ jobs:
           fi
 
           bun scripts/sync-convex-env.mjs "$function_env_file"
+
+          bun scripts/verify-convex-site-auth.mjs \
+            --site-url "$convex_site_url" \
+            --jwks "$jwks"
 
       - name: Deploy Convex functions
         working-directory: naab-be
