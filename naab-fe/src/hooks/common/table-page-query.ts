@@ -303,7 +303,9 @@ export function useTablePageQuery<
     ...(cachedMainData !== undefined
       ? {
           initialData: cachedMainData,
-          initialDataUpdatedAt: cachedMainUpdatedAt ?? Date.now()
+          ...(cachedMainUpdatedAt !== undefined
+            ? { initialDataUpdatedAt: cachedMainUpdatedAt }
+            : {})
         }
       : {})
   });
@@ -328,7 +330,9 @@ export function useTablePageQuery<
     ...(cachedSourceData !== undefined
       ? {
           initialData: cachedSourceData,
-          initialDataUpdatedAt: cachedSourceUpdatedAt ?? Date.now()
+          ...(cachedSourceUpdatedAt !== undefined
+            ? { initialDataUpdatedAt: cachedSourceUpdatedAt }
+            : {})
         }
       : {})
   });

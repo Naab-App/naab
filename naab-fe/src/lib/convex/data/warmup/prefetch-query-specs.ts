@@ -46,6 +46,8 @@ export function areWarmupQuerySpecsCached(
 ): boolean {
   return (
     specs.length > 0 &&
-    specs.every((options) => queryClient.getQueryData(options.queryKey) !== undefined)
+    specs.every(
+      (options) => queryClient.getQueryData(options.queryKey) !== undefined
+    )
   );
 }
