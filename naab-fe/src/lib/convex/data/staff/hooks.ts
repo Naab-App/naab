@@ -286,4 +286,3 @@ export const hooks = {
   }
 };
 
-export const staff = hooks;

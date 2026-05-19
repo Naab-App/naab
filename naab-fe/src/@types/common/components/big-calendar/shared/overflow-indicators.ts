@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import type { TimeGridMinuteBounds } from '@/utils/common/big-calendar-segments';
 
-export interface ScrollAreaViewportState {
+interface ScrollAreaViewportState {
   scrollTop: number;
   viewportHeight: number;
   scrollLeft: number;

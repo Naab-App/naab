@@ -1,4 +1,3 @@
-import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { ActiveClinicQueryCtx } from "./functions";
@@ -43,6 +42,7 @@ function toDashboardPatientRow(patient: Doc<"patients">): DashboardPatientRow {
 }
 
 const DEFAULT_LOW_STOCK_THRESHOLD = 5;
+const DEFAULT_DASHBOARD_PATIENTS_PAGE_SIZE = 10;
 const MAX_POPULAR_TREATMENTS = 10;
 const POPULAR_TREATMENT_VISIT_STATUSES = ["scheduled", "completed"] as const;
 
@@ -597,15 +597,6 @@ export const getCashFlow = activeClinicQuery({
   },
 });
 
-export const getStockOverview = activeClinicQuery({
-  args: {
-    branchId: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    return getStockOverviewForClinic(ctx, args);
-  },
-});
-
 export const getStockOverviewForActiveClinic = activeClinicQuery({
   args: {
     branchId: v.optional(v.string()),
@@ -684,8 +675,8 @@ export const listPatients = activeClinicQuery({
       ),
     ),
     sortOrder: v.optional(sortOrderValidator),
-    referenceTimestamp: v.number(),
-    paginationOpts: paginationOptsValidator,
+    referenceTimestamp: v.optional(v.number()),
+    cursor: v.optional(v.union(v.string(), v.null())),
   },
   handler: async (ctx, args) => {
     const dentistId = ctx.dentistId;
@@ -702,6 +693,11 @@ export const listPatients = activeClinicQuery({
     const sortBy = args.sortBy ?? "createdAt";
     const sortOrder =
       args.sortOrder ?? (sortBy === "createdAt" ? "desc" : "asc");
+    const referenceTimestamp = args.referenceTimestamp ?? now();
+    const paginationOpts = {
+      cursor: args.cursor ?? null,
+      numItems: DEFAULT_DASHBOARD_PATIENTS_PAGE_SIZE,
+    };
     const canUseIndexedPatientPage =
       visitScope === "all" &&
       normalizeSearchTerm(args.search) === null &&
@@ -721,7 +717,7 @@ export const listPatients = activeClinicQuery({
               .withIndex("by_clinic_deleted_created_at", (q) =>
                 q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
               );
-      const result = await query.order(sortOrder).paginate(args.paginationOpts);
+      const result = await query.order(sortOrder).paginate(paginationOpts);
 
       return {
         ...result,
@@ -776,7 +772,7 @@ export const listPatients = activeClinicQuery({
         !matchesPatientActivity(
           patient,
           args.activityFilter,
-          args.referenceTimestamp,
+          referenceTimestamp,
         )
       ) {
         return false;
@@ -815,7 +811,7 @@ export const listPatients = activeClinicQuery({
       return a.id.localeCompare(b.id);
     });
 
-    const { numItems, cursor } = args.paginationOpts;
+    const { numItems, cursor } = paginationOpts;
     const startIndex = parsePageCursor(cursor);
     const safeNumItems = Math.max(0, Math.floor(numItems));
     const endIndex = Math.min(rows.length, startIndex + safeNumItems);

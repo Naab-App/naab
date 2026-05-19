@@ -16,6 +16,3 @@ export const queries = {
     'prescriptions'
   )
 };
-
-export const toPrescriptionListRequestArgs = queries.list.args;
-export const toPrescriptionRequestArgs = queries.detail.args;

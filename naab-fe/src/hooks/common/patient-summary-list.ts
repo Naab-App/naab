@@ -3,12 +3,13 @@ import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import type { PatientSummaryListResponse } from '@/lib/convex/data/patients/types';
 import { useQueries } from '@tanstack/react-query';
 import { CREATE_VISIT_DIALOG_PATIENT_SUMMARY_LIMIT } from '@/constants/core/create-visit-dialog';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 
 export function usePatientSummaryList(
   search: string | undefined,
   enabled: boolean
 ) {
-  const normalizedSearch = search?.trim() || undefined;
+  const normalizedSearch = getTrimmedName(search) ?? undefined;
   const [pageCount, setPageCount] = useState(1);
 
   useEffect(() => {

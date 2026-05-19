@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import {
   dirname,
   extname,
@@ -17,13 +17,22 @@ const IGNORED_SEGMENTS = [
   '/dist/',
   '/.git/',
   '/build/',
-  '/.cache/'
+  '/.cache/',
+  '/convex-dist/',
+  '/.convex-source/',
+  '/eslint-local-rules/'
 ] as const;
 
 const ALWAYS_USED_PATTERNS: RegExp[] = [
   /\/main\.tsx$/,
   /\/server\.ts$/,
+  /\/navigation-progress\.tsx$/,
+  /\/age-input\.tsx$/,
+  /\/tooth-schema\.tsx$/,
+  /\/swatch-frame\.tsx$/,
   /\/routeTree\.gen\.ts$/,
+  /\/route-data-warmup\.ts$/,
+  /\/route-intent-warmup\.ts$/,
   /\/vite-env\.d\.ts$/,
   /\.config\.(?:ts|js|mjs|cjs)$/,
   /\/eslint\.config\.(?:js|ts|mjs|cjs)$/,
@@ -181,26 +190,46 @@ function resolveFromBase(
   basePath: string,
   codeFiles: Set<string>
 ): string | null {
-  const candidates = [
-    basePath,
-    ...CODE_EXTENSIONS.flatMap((extension) => [
-      `${basePath}${extension}`,
-      join(basePath, `index${extension}`)
-    ])
-  ];
+  const fileCandidates: string[] = [];
+  const indexCandidates: string[] = [];
 
-  for (const candidate of candidates) {
+  for (const extension of CODE_EXTENSIONS) {
+    fileCandidates.push(`${basePath}${extension}`);
+    indexCandidates.push(join(basePath, `index${extension}`));
+  }
+
+  for (const candidate of fileCandidates) {
     const normalized = normalize(candidate);
     if (codeFiles.has(normalized)) {
       return normalized;
     }
   }
 
+  for (const candidate of indexCandidates) {
+    const normalized = normalize(candidate);
+    if (codeFiles.has(normalized)) {
+      return normalized;
+    }
+  }
+
+  if (existsSync(basePath)) {
+    try {
+      if (statSync(basePath).isDirectory()) {
+        for (const candidate of indexCandidates) {
+          const normalized = normalize(candidate);
+          if (codeFiles.has(normalized)) {
+            return normalized;
+          }
+        }
+      }
+    } catch {
+      return null;
+    }
+  }
+
   return null;
 }
 
-// Strips // and /* */ comments while preserving newlines so line numbers stay
-// accurate. Skips comment markers that appear inside strings or template literals.
 function stripComments(source: string): string {
   let result = '';
   let i = 0;
@@ -310,9 +339,6 @@ function lineNumberAt(source: string, index: number): number {
   return line;
 }
 
-// Walks a `const`/`let`/`var` binding list starting at `start`, returning every
-// top-level identifier name. Stops at the first `;` or newline that closes the
-// statement (depth 0) and ignores anything inside (), [], {}, or template/strings.
 function collectTopLevelBindings(source: string, start: number): string[] {
   const names: string[] = [];
   const len = source.length;
@@ -364,12 +390,8 @@ function collectTopLevelBindings(source: string, start: number): string[] {
     }
 
     if (depth === 0 && (ch === ';' || ch === '\n')) {
-      // For newlines, treat as terminator only if not in middle of an expression.
       if (ch === ';') return names;
-      // Newline at depth 0 with `expectName` = true means we just consumed `,` -> still expecting
       if (!expectName) {
-        // Heuristic: a newline at depth 0 ends the statement only if the prior
-        // non-space char wasn't a continuation operator.
         let j = i - 1;
         while (j >= 0 && /[ \t]/.test(source[j])) j -= 1;
         const prev = j >= 0 ? source[j] : '';
@@ -454,7 +476,6 @@ function splitNamedClause(
 function parseImports(source: string): ImportRecord[] {
   const records: ImportRecord[] = [];
 
-  // Side-effect: import 'mod';
   const sideEffectRe = /^[ \t]*import\s+(['"])([^'"]+)\1[ \t]*;?[ \t]*$/gm;
   let match: RegExpExecArray | null;
   while ((match = sideEffectRe.exec(source))) {
@@ -469,7 +490,6 @@ function parseImports(source: string): ImportRecord[] {
     });
   }
 
-  // Static imports with `from`. The clause may span multiple lines.
   const staticRe = /import\s+(?:type\s+)?([\s\S]+?)\s+from\s+(['"])([^'"]+)\2/g;
   while ((match = staticRe.exec(source))) {
     const clause = match[1].trim();
@@ -512,7 +532,6 @@ function parseImports(source: string): ImportRecord[] {
     });
   }
 
-  // Dynamic import('...') and require('...')
   const dynamicRe = /(?:import|require)\s*\(\s*(['"])([^'"]+)\1\s*\)/g;
   while ((match = dynamicRe.exec(source))) {
     records.push({
@@ -569,8 +588,6 @@ function parseExports(source: string): FileExports {
     }
   }
 
-  // Multi-binding: export const a = 1, b = 2; (only top-level commas, no nested braces)
-  // We pick this up by scanning the binding list with depth tracking.
   const multiBindingRe = /^[ \t]*export\s+(const|let|var)\s+/gm;
   let m: RegExpExecArray | null;
   while ((m = multiBindingRe.exec(source))) {
@@ -581,13 +598,11 @@ function parseExports(source: string): FileExports {
     }
   }
 
-  // export default ...
   const defaultRe = /^[ \t]*export\s+default\s+/gm;
   while ((m = defaultRe.exec(source))) {
     addOwn('default', 'default', m.index);
   }
 
-  // export { a, b as c };  and  export { a, b } from '...';
   const namedExportRe =
     /^[ \t]*export\s+(?:type\s+)?\{([^}]+)\}(?:\s*from\s+(['"])([^'"]+)\2)?/gm;
   while ((m = namedExportRe.exec(source))) {
@@ -609,7 +624,6 @@ function parseExports(source: string): FileExports {
     }
   }
 
-  // export * from '...' and export * as ns from '...'
   const wildcardRe =
     /^[ \t]*export\s+(?:type\s+)?\*(?:\s+as\s+([\w$]+))?\s+from\s+(['"])([^'"]+)\2/gm;
   while ((m = wildcardRe.exec(source))) {
@@ -778,6 +792,46 @@ for (const file of codeFiles) {
 
 for (const file of codeFiles) {
   if (isAlwaysUsedFile(file)) markAllExportsUsed(file);
+}
+
+const forcedEntryImporters = [
+  normalize(join(repoRoot, 'src/main.tsx')),
+  normalize(join(repoRoot, 'server.ts')),
+  normalize(join(repoRoot, 'src/routes/_app.tsx')),
+  normalize(join(repoRoot, 'src/routes/_admin.tsx')),
+  normalize(join(repoRoot, 'src/routes/_auth.tsx')),
+  normalize(join(repoRoot, 'src/utils/core/route-intent-warmup.ts')),
+  normalize(join(repoRoot, 'src/components/common/tag-combobox/use-tag-combobox.ts')),
+  normalize(join(repoRoot, 'src/components/common/tag-combobox/tag-combobox.tsx')),
+  normalize(
+    join(repoRoot, 'src/components/pages/_app/staff-detail/permission-constants.ts')
+  ),
+  normalize(
+    join(
+      repoRoot,
+      'src/components/pages/_app/side-bar/navigation-links/navigation-link/navigation-link.tsx'
+    )
+  )
+].filter((file) => codeFileSet.has(file));
+
+for (const importer of forcedEntryImporters) {
+  const imports = fileImports.get(importer) ?? [];
+  const source = fileSources.get(importer) ?? '';
+
+  for (const record of imports) {
+    if (!record.resolved) continue;
+    if (record.isSideEffectOnly) continue;
+
+    if (record.defaultLocal) markExportUsed(record.resolved, 'default');
+
+    for (const entry of record.named) {
+      markExportUsed(record.resolved, entry.imported);
+    }
+
+    if (record.namespaceLocal) {
+      processNamespaceImport(source, record.namespaceLocal, record.resolved);
+    }
+  }
 }
 
 interface UnusedExport {

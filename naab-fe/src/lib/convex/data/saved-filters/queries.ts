@@ -15,5 +15,3 @@ export const queries = {
   )
 };
 
-export const toSavedFilterListRequestArgs = queries.list.args;
-export const toSavedFilterRequestArgs = queries.detail.args;

@@ -45,8 +45,6 @@ import {
 import { refreshInvoiceSearchTextForPatient } from "./model/billing/invoiceSearch";
 import { cascadeDeletePatient } from "./model/cascade/patients";
 import {
-  generatePatientLinkCode,
-  generatePatientLinkToken,
   now,
 } from "./model/clinical/common";
 import { buildPatientSearchText } from "./model/patientSearch";
@@ -125,8 +123,6 @@ interface PatientDto {
   userId: Id<"users"> | null;
   createdByUserId: Id<"users"> | null;
   organizationId: Id<"clinics">;
-  linkCode: string;
-  linkToken: string;
   isActive: boolean;
   balance: number;
   totalInvoiced: number;
@@ -229,8 +225,6 @@ async function toPatientDto(
     userId: patient.userId ?? null,
     createdByUserId: patient.createdByUserId ?? null,
     organizationId: patient.clinicId,
-    linkCode: patient.linkCode,
-    linkToken: patient.linkToken,
     isActive: patient.deletedAt === undefined,
     balance: patient.balance,
     totalInvoiced: patient.totalInvoiced,
@@ -590,44 +584,6 @@ async function assertCustomIdAvailable(
   }
 }
 
-async function generateUniqueLinkCode(
-  ctx: PatientReadCtx,
-  excludePatientId?: Id<"patients">,
-): Promise<string> {
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    const code = generatePatientLinkCode();
-    const existing = await ctx.db
-      .query("patients")
-      .withIndex("by_link_code", (q) => q.eq("linkCode", code))
-      .first();
-
-    if (!existing || existing._id === excludePatientId) {
-      return code;
-    }
-  }
-
-  throw new AppError(ERROR_CODES.INTERNAL);
-}
-
-async function generateUniqueLinkToken(
-  ctx: PatientReadCtx,
-  excludePatientId?: Id<"patients">,
-): Promise<string> {
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    const token = generatePatientLinkToken();
-    const existing = await ctx.db
-      .query("patients")
-      .withIndex("by_link_token", (q) => q.eq("linkToken", token))
-      .first();
-
-    if (!existing || existing._id === excludePatientId) {
-      return token;
-    }
-  }
-
-  throw new AppError(ERROR_CODES.INTERNAL);
-}
-
 export const list = clinicQuery({
   args: {
     currentTimestamp: v.optional(v.number()),
@@ -953,8 +909,6 @@ export const create = clinicMutation({
     }
 
     const timestamp = now();
-    const linkCode = await generateUniqueLinkCode(ctx);
-    const linkToken = await generateUniqueLinkToken(ctx);
 
     let photoUrl: string | undefined;
     if (args.photoUrl !== undefined) {
@@ -990,8 +944,6 @@ export const create = clinicMutation({
       notes: args.notes ?? undefined,
       primaryDentistId: args.primaryDentistId,
       createdByUserId: ctx.userId,
-      linkCode,
-      linkToken,
       balance: 0,
       totalInvoiced: 0,
       totalPaid: 0,
@@ -1300,28 +1252,5 @@ export const refundBalance = clinicMutation({
     }
 
     return await toPatientDto(ctx, refreshed, now());
-  },
-});
-
-export const regenerateLink = clinicMutation({
-  args: {
-    patientId: v.id("patients"),
-  },
-  handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.PATIENTS_UPDATE);
-    const patient = await requireAccessiblePatient(ctx, args.patientId);
-
-    const [linkCode, linkToken] = await Promise.all([
-      generateUniqueLinkCode(ctx, patient._id),
-      generateUniqueLinkToken(ctx, patient._id),
-    ]);
-
-    await ctx.db.patch(patient._id, {
-      linkCode,
-      linkToken,
-      updatedAt: now(),
-    });
-
-    return { linkCode, linkToken };
   },
 });

@@ -191,7 +191,7 @@ function useStepperRepeatButton(options: StepperRepeatButtonOptions) {
   return { onClick, onPointerDown };
 }
 
-export interface QuantityStepperProps
+interface QuantityStepperProps
   extends
     Omit<React.ComponentProps<'div'>, 'onChange'>,
     VariantProps<typeof quantityStepperVariants> {
@@ -390,4 +390,4 @@ function QuantityStepper(props: QuantityStepperProps) {
   );
 }
 
-export { QuantityStepper, quantityStepperVariants };
+export { QuantityStepper };

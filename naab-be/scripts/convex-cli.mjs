@@ -59,8 +59,6 @@ function loadEnvFile(filePath) {
 loadEnvFile(path.join(projectRoot, '.env'));
 
 if (process.platform === 'win32') {
-  // Windows Application Control can block Convex's downloaded backend from
-  // %LOCALAPPDATA%. Keep the cache under the project so the backend can run.
   const localAppData = path.join(projectRoot, '.convex', 'cache');
   mkdirSync(localAppData, { recursive: true });
   env.LOCALAPPDATA = localAppData;

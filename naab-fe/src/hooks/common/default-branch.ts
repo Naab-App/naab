@@ -26,13 +26,6 @@ function resolveFallbackBranchId(
   return mainBranch?.id ?? branches[0]?.id;
 }
 
-/** Main branch when set, otherwise first branch — used for restock when list scope is "all branches". */
-export function getPreferredBranchIdForStockActions(
-  branches: readonly DefaultBranchOption[]
-): string | undefined {
-  return resolveFallbackBranchId(branches);
-}
-
 function resolveStoredBranchId(
   branches: readonly DefaultBranchOption[],
   stockBranchScopePreference: string

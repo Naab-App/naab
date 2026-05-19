@@ -30,7 +30,7 @@ export interface CalendarDoctor {
   isArchived?: boolean;
 }
 
-export type InvoiceStatus = 'pending' | 'partial' | 'paid';
+type InvoiceStatus = 'pending' | 'partial' | 'paid';
 
 export interface CalendarEvent {
   id: number | string;
@@ -70,7 +70,7 @@ export interface VisibleHours {
   to: number;
 }
 
-export interface CalendarClassNames {
+interface CalendarClassNames {
   root?: string;
   header?: string;
   viewContainer?: string;
@@ -81,7 +81,7 @@ export interface CalendarClassNames {
   doctorView?: string;
 }
 
-export interface CalendarRenderers {
+interface CalendarRenderers {
   renderHeaderActions?: () => ReactNode;
   doctorViewEmptyState?: {
     title: string;

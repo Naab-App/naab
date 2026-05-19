@@ -23,7 +23,6 @@ export function SignUpPage() {
         promptKey="accountPrompt"
         linkLabelKey="actionLink"
       />
-      {/* <AuthLegalFooter /> */}
     </AuthPageWrapper>
   );
 }

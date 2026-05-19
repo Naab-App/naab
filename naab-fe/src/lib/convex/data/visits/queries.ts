@@ -81,6 +81,3 @@ export const queries = {
 };
 
 export const toVisitListRequestArgs = queries.list.args;
-export const toVisitRequestArgs = queries.detail.args;
-export const toToothHistoryRequestArgs = queries.toothHistory.args;
-export const toPatientPunctualityRequestArgs = queries.punctuality.args;

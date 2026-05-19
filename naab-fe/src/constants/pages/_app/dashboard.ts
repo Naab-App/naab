@@ -10,8 +10,8 @@ export const DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY =
   'dashboard:all-patients:skip-loading';
 
 export const VISIBLE_ITEM_COUNT_COLLAPSED = 4;
-export const ITEM_HEIGHT = 44;
-export const ITEM_GAP = 6;
+const ITEM_HEIGHT = 44;
+const ITEM_GAP = 6;
 
 export function getCollapsedListHeight(): number {
   return (

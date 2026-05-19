@@ -21,6 +21,4 @@ export const queries = {
   })
 };
 
-export const toStockItemListRequestArgs = queries.list.args;
 export const toStockItemRequestArgs = queries.detail.args;
-export const toBranchStockListRequestArgs = queries.branchStocks.args;

@@ -69,7 +69,7 @@ interface DataTablePropsHook<TData, TValue> {
 
 export type DataTableHook<TData> = ReturnType<typeof useDataTable<TData>>;
 
-export function resolvePaginationStateUpdate(
+function resolvePaginationStateUpdate(
   previous: PaginationState,
   updater: PaginationState | ((old: PaginationState) => PaginationState)
 ): PaginationState {
@@ -97,7 +97,7 @@ interface ClientFilteredDataOptions<TData> {
   skipClientSearch: boolean;
 }
 
-export function resolveClientFilteredData<TData>(
+function resolveClientFilteredData<TData>(
   options: ClientFilteredDataOptions<TData>
 ): TData[] {
   let result = options.data;

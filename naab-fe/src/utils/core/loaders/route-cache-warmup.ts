@@ -1,0 +1,201 @@
+import type { AnyRouter } from '@tanstack/react-router';
+import { queryClient } from '@/lib/convex/client';
+import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
+import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
+import { prefetchDirectWarmupQueries } from '@/lib/convex/data/warmup/prefetch-direct';
+import {
+  isAdminRouteMatch,
+  isAppRouteMatch
+} from '@/utils/core/route-match';
+import { resetDashboardRouteWarmup } from '@/utils/core/loaders/dashboard-route-data';
+import {
+  isRouteWarmupAllowedByConnection,
+  isVisibleDocument,
+  scheduleAfterPageLoad,
+  scheduleIdle,
+  schedulePausedRouteWarmup
+} from '@/utils/core/loaders/route-warmup-idle';
+
+type RouteCacheWarmupScope = 'app' | 'admin';
+
+const ACTIVE_CLINIC_WAIT_MS = 15_000;
+const ACTIVE_CLINIC_POLL_MS = 200;
+const WARMUP_RETRY_DELAY_MS = 2_000;
+const MAX_WARMUP_ATTEMPTS = 4;
+
+let activeSessionKey: string | null = null;
+let warmupRunId = 0;
+let warmupStartedForRunId: number | null = null;
+
+function isActiveClinicCached(): boolean {
+  const activeClinic = queryClient.getQueryData<ActiveClinicResponse | null>(
+    clinicQueries.active(undefined, true).queryKey
+  );
+
+  return !!activeClinic?.id;
+}
+
+async function waitForActiveClinic(): Promise<boolean> {
+  if (isActiveClinicCached()) {
+    return true;
+  }
+
+  try {
+    await queryClient.fetchQuery({
+      ...clinicQueries.active(undefined, true)
+    });
+  } catch {
+    void 0;
+  }
+
+  if (isActiveClinicCached()) {
+    return true;
+  }
+
+  const deadline = Date.now() + ACTIVE_CLINIC_WAIT_MS;
+  while (Date.now() < deadline) {
+    await new Promise<void>((resolve) => {
+      window.setTimeout(resolve, ACTIVE_CLINIC_POLL_MS);
+    });
+    if (isActiveClinicCached()) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function shouldPauseRouteCacheWarmup(router: AnyRouter): boolean {
+  if (!isVisibleDocument()) {
+    return true;
+  }
+
+  // Child route loaders (e.g. dashboard gate) set isLoading; do not block idle
+  // table prefetch for the rest of the app while those loaders run.
+  return (
+    router.state.status === 'pending' || router.state.isTransitioning === true
+  );
+}
+
+function getRouteCacheWarmupScope(router: AnyRouter): RouteCacheWarmupScope | null {
+  if (router.state.matches.some((match) => isAdminRouteMatch(match.routeId))) {
+    return 'admin';
+  }
+
+  if (router.state.matches.some((match) => isAppRouteMatch(match.routeId))) {
+    return 'app';
+  }
+
+  return null;
+}
+
+function warnRouteCacheWarmup(message: string, error?: unknown): void {
+  if (!import.meta.env.DEV) {
+    return;
+  }
+
+  if (error !== undefined) {
+    console.warn(`[route-cache-warmup] ${message}`, error);
+
+    return;
+  }
+
+  console.warn(`[route-cache-warmup] ${message}`);
+}
+
+async function runRouteCacheWarmupAttempt(
+  scope: RouteCacheWarmupScope,
+  runId: number
+): Promise<boolean> {
+  if (scope === 'app') {
+    const hasActiveClinic = await waitForActiveClinic();
+    if (!hasActiveClinic) {
+      warnRouteCacheWarmup('skipped: active clinic not available');
+
+      return false;
+    }
+
+    const count = await prefetchDirectWarmupQueries();
+    if (runId !== warmupRunId) {
+      return false;
+    }
+
+    return count > 0;
+  }
+
+  warnRouteCacheWarmup('admin warmup not implemented via client prefetch');
+
+  return false;
+}
+
+export function resetRouteCacheWarmup(): void {
+  activeSessionKey = null;
+  warmupRunId += 1;
+  warmupStartedForRunId = null;
+  resetDashboardRouteWarmup();
+}
+
+export function startRouteCacheWarmup(
+  router: AnyRouter,
+  sessionKey: string
+): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  if (!isRouteWarmupAllowedByConnection()) {
+    return;
+  }
+
+  if (activeSessionKey !== sessionKey) {
+    activeSessionKey = sessionKey;
+    warmupRunId += 1;
+    warmupStartedForRunId = null;
+  }
+
+  const scope = getRouteCacheWarmupScope(router);
+  if (!scope) {
+    return;
+  }
+
+  const runId = warmupRunId;
+  if (warmupStartedForRunId === runId) {
+    return;
+  }
+  warmupStartedForRunId = runId;
+
+  const runWarmup = (attempt = 0) => {
+    scheduleIdle(() => {
+      if (runId !== warmupRunId) {
+        return;
+      }
+
+      if (shouldPauseRouteCacheWarmup(router)) {
+        schedulePausedRouteWarmup(() => {
+          runWarmup(attempt);
+        });
+
+        return;
+      }
+
+      void (async () => {
+        try {
+          const succeeded = await runRouteCacheWarmupAttempt(scope, runId);
+          if (!succeeded && attempt + 1 < MAX_WARMUP_ATTEMPTS) {
+            window.setTimeout(() => {
+              runWarmup(attempt + 1);
+            }, WARMUP_RETRY_DELAY_MS);
+          }
+        } catch (error) {
+          warnRouteCacheWarmup('failed', error);
+          if (attempt + 1 < MAX_WARMUP_ATTEMPTS) {
+            window.setTimeout(() => {
+              runWarmup(attempt + 1);
+            }, WARMUP_RETRY_DELAY_MS);
+          }
+        }
+      })();
+    });
+  };
+
+  scheduleAfterPageLoad(runWarmup);
+}

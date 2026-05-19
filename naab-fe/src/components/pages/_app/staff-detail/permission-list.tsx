@@ -209,9 +209,13 @@ function buildSectionsForGroup(
   const sectionMap = new Map<string, PermissionSection>();
 
   for (const action of getOrderedActionsForGroup(group)) {
-    const sectionId = STAFF_PERMISSION_ACTION_SECTION[action] ?? action;
+    const sectionId =
+      (STAFF_PERMISSION_ACTION_SECTION as Record<string, string>)[action] ??
+      action;
     const titleAction =
-      STAFF_PERMISSION_SECTION_TITLE_ACTION[sectionId] ?? action;
+      (STAFF_PERMISSION_SECTION_TITLE_ACTION as Record<string, string>)[
+        sectionId
+      ] ?? action;
     const section =
       sectionMap.get(sectionId) ??
       ({

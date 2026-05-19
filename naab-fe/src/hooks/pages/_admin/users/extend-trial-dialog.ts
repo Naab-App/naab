@@ -1,6 +1,6 @@
 import { type ChangeEvent, useEffect, useMemo, useState } from 'react';
 import { hooks as subscriptionsHooks } from '@/lib/convex/data/subscriptions';
-import { handleAppError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { AdminUser } from '@/hooks/pages/_admin/users';
@@ -11,7 +11,6 @@ interface UseExtendTrialDialogProps {
   onClose: () => void;
 }
 
-export type ExtendTrialDialogHook = ReturnType<typeof useExtendTrialDialog>;
 
 export function useExtendTrialDialog(props: UseExtendTrialDialogProps) {
   const { t } = useTranslation();
@@ -62,7 +61,7 @@ export function useExtendTrialDialog(props: UseExtendTrialDialogProps) {
             t('adminUsers.extendTrialDialog.saved', { count: parsedDays })
           );
         },
-        onError: (error) => handleAppError(error)
+        onError: (error) => handleError(error)
       }
     );
   };

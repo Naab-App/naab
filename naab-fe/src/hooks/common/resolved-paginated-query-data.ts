@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 
-export interface PaginationMeta {
+interface PaginationMeta {
   total: number;
   page: number;
   limit: number;
@@ -14,7 +14,7 @@ export interface PaginatedListResponse<TItem> {
   meta: PaginationMeta;
 }
 
-export function createEmptyPaginatedResponse<TItem>(options?: {
+function createEmptyPaginatedResponse<TItem>(options?: {
   page?: number;
   limit?: number;
 }): PaginatedListResponse<TItem> {

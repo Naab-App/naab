@@ -4,7 +4,6 @@ import type { api } from '@convex-be/_generated/api';
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 
 export type ExportJobListResponse = FunctionReturnType<typeof api.exports.list>;
-export type ExportJobListItem = ExportJobListResponse['data'][number];
 export type ExportJobResponse = FunctionReturnType<typeof api.exports.get>;
 export type ExportDownloadUrlResponse = FunctionReturnType<
   typeof api.exports.getDownloadUrl
@@ -30,12 +29,9 @@ export type GetExportJobsQueryParams = UnbrandConvexIds<
 
 export type ExportEntityType = ExportJobResponse['entityType'];
 export type ExportFileFormat = ExportJobResponse['format'];
-export type ExportJobStatus = ExportJobResponse['status'];
 export type ExportDuration = ExportJobResponse['duration'];
 
 export type ReportBranchesResponse = BranchCollectionResponse;
-export type ReportBranch = ReportBranchesResponse[number];
-export type ReportBranchSummary = ReportBranch;
 
 export interface ExportDownloadResponse {
   blob: Blob;

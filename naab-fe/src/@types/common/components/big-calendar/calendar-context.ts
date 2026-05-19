@@ -8,7 +8,7 @@ import type {
   BigCalendarResultHook
 } from '@/hooks/common/big-calendar';
 
-export interface CalendarDragOverlayState {
+interface CalendarDragOverlayState {
   event: CalendarEvent;
   baseWidth: number;
   baseHeight: number;

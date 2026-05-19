@@ -5,4 +5,3 @@ export const queries = {
   summary: makeConvexQuery(convexApi.treasury.getSummary)
 };
 
-export const toTreasurySummaryRequestArgs = queries.summary.args;

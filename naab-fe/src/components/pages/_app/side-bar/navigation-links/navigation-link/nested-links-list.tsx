@@ -61,7 +61,7 @@ const GUTTER_TRANSITION = [
 ].join(', ');
 const CONTENT_PAD_TRANSITION = `padding-inline-start ${EDGE_MS}ms ${ROW_EASE}`;
 
-export function resolveNestedLinksListTransitions(
+function resolveNestedLinksListTransitions(
   options: NestedLinksListTransitionOptions
 ) {
   const isInstant = !options.shouldAnimate;

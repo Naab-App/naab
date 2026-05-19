@@ -66,7 +66,7 @@ function useActiveClinic() {
   };
 }
 
-export const hooks = {
+const hooks = {
   useGetMedicine: (medicineId: string, options?: MedicinesQueryOptions) => {
     const isEnabled = !!medicineId && (options?.enabled ?? true);
     const query = useQuery({

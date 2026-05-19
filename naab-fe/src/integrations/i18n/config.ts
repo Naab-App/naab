@@ -14,17 +14,10 @@ import {
   RTL_LANGUAGES,
   SUPPORTED_LANGUAGES
 } from '@/constants/core/i18n';
+import { syncDocumentLocale } from '@/integrations/i18n/document-locale';
 
 export const defaultNS = 'translation';
 
-export const resources = {
-  en: {
-    translation: {} as TranslationResource
-  },
-  ar: {
-    translation: {} as TranslationResource
-  }
-} as const;
 
 export type {
   LanguagePreference,
@@ -52,21 +45,6 @@ export function resolveLocale(language?: string | null): Locale {
   return FALLBACK_LOCALE;
 }
 
-export function getBootstrapLocale(): Locale {
-  if (ENFORCE_ENGLISH_ONLY) {
-    return 'en';
-  }
-
-  if (typeof document !== 'undefined' && document.documentElement?.lang) {
-    return resolveLocale(document.documentElement.lang);
-  }
-
-  if (typeof localStorage !== 'undefined') {
-    return resolveLocale(localStorage.getItem(LANGUAGE_STORAGE_KEY));
-  }
-
-  return resolveLocale(navigator?.language) ?? FALLBACK_LOCALE;
-}
 
 const detectionOptions = {
   order: ['localStorage', 'navigator', 'htmlTag'],
@@ -75,12 +53,11 @@ const detectionOptions = {
   convertDetectedLanguage: (lng: string) => resolveLocale(lng)
 };
 
-const localeBundles: Record<Locale, TranslationResource> = {
-  en: enTranslation,
-  ar: arTranslation
+const resources: Record<Locale, { translation: TranslationResource }> = {
+  en: { translation: enTranslation },
+  ar: { translation: arTranslation }
 };
 
-const loadedLocales = new Set<Locale>();
 let initializationPromise: Promise<void> | null = null;
 
 async function ensureInitialized(): Promise<void> {
@@ -89,34 +66,12 @@ async function ensureInitialized(): Promise<void> {
   }
 }
 
-function registerLocaleBundle(
-  locale: Locale,
-  translation: TranslationResource
-): void {
-  i18n.addResourceBundle(locale, defaultNS, translation, true, true);
-  loadedLocales.add(locale);
-}
-
-function loadLocaleBundle(locale: Locale): void {
-  if (loadedLocales.has(locale)) {
-    return;
-  }
-
-  registerLocaleBundle(locale, localeBundles[locale]);
-}
-
-export async function ensureLocaleLoaded(locale: Locale): Promise<void> {
-  const resolvedLocale = ENFORCE_ENGLISH_ONLY ? 'en' : resolveLocale(locale);
-  await ensureInitialized();
-  loadLocaleBundle(resolvedLocale);
-}
-
 if (!i18n.isInitialized) {
   initializationPromise = i18n
     .use(LanguageDetector)
     .use(initReactI18next)
     .init({
-      resources: {},
+      resources,
       fallbackLng: FALLBACK_LOCALE,
       supportedLngs: SUPPORTED_LANGUAGES,
       defaultNS,
@@ -153,6 +108,13 @@ export function getDirection(language: Locale): 'ltr' | 'rtl' {
   }
 
   return RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr';
+}
+
+export async function changeAppLanguage(locale: Locale): Promise<void> {
+  await ensureInitialized();
+  const resolvedLocale = ENFORCE_ENGLISH_ONLY ? 'en' : resolveLocale(locale);
+  await i18n.changeLanguage(resolvedLocale);
+  syncDocumentLocale(resolvedLocale);
 }
 
 export { i18n };

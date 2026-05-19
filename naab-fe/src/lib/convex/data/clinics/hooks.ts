@@ -41,7 +41,7 @@ function resolveEnabled(enabled: unknown) {
   return enabled !== false;
 }
 
-export const hooks = {
+const hooks = {
   useGetClinics: (options?: ClinicsQueryOptions) => {
     const isEnabled = resolveEnabled(options?.enabled);
     const query = useQuery({

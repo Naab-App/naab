@@ -1,7 +1,9 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { updateMatchingConvexQueryData } from '@/lib/convex/cache-updates';
 import { queries as treatmentPlanQueries } from '@/lib/convex/data/treatment-plans/queries';
 import type {
   GetTreatmentPlansQueryParams,
+  TreatmentPlanListItem,
   TreatmentPlansListResponse
 } from '@/lib/convex/data/treatment-plans/types';
 import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
@@ -55,6 +57,65 @@ function buildListMeta(
   };
 }
 
+function matchesTreatmentPlanListArgs(
+  plan: TreatmentPlanListItem,
+  args: GetTreatmentPlansQueryParams
+): boolean {
+  if (args.patientId && plan.patientId !== args.patientId) {
+    return false;
+  }
+
+  return true;
+}
+
+function upsertTreatmentPlanInList(
+  previous: TreatmentPlansListResponse | undefined,
+  plan: TreatmentPlanListItem,
+  args: GetTreatmentPlansQueryParams
+): TreatmentPlansListResponse | undefined {
+  if (!previous) {
+    return previous;
+  }
+
+  if (!matchesTreatmentPlanListArgs(plan, args)) {
+    return previous;
+  }
+
+  const existingIndex = previous.data.findIndex((item) => item.id === plan.id);
+  const data =
+    existingIndex === -1
+      ? [plan, ...previous.data]
+      : previous.data.map((item) => (item.id === plan.id ? plan : item));
+  const total =
+    existingIndex === -1
+      ? previous.meta.total + 1
+      : previous.meta.total;
+
+  return {
+    data,
+    meta: buildListMeta(previous.meta, total, args)
+  };
+}
+
+function replaceTreatmentPlanInList(
+  previous: TreatmentPlansListResponse | undefined,
+  optimisticTreatmentPlanId: string,
+  plan: TreatmentPlanListItem,
+  args: GetTreatmentPlansQueryParams
+): TreatmentPlansListResponse | undefined {
+  if (!previous) {
+    return previous;
+  }
+
+  const withoutOptimisticPlan = removeTreatmentPlanFromList(
+    previous,
+    optimisticTreatmentPlanId,
+    args
+  );
+
+  return upsertTreatmentPlanInList(withoutOptimisticPlan, plan, args);
+}
+
 function removeTreatmentPlanFromList(
   previous: TreatmentPlansListResponse | undefined,
   treatmentPlanId: string,
@@ -77,6 +138,58 @@ function getTreatmentPlanDetailQueryKey(treatmentPlanId: string) {
   return isLikelyConvexDocumentId(treatmentPlanId)
     ? treatmentPlanQueries.detail(treatmentPlanId).queryKey
     : null;
+}
+
+export function syncTreatmentPlanListItemToCache(
+  queryClient: QueryClient,
+  plan: TreatmentPlanListItem
+): void {
+  const detailQueryKey = getTreatmentPlanDetailQueryKey(plan.id);
+  if (detailQueryKey) {
+    queryClient.setQueryData(detailQueryKey, plan);
+  }
+
+  updateMatchingConvexQueryData<TreatmentPlansListResponse>(
+    queryClient,
+    TREATMENT_PLAN_LIST_QUERY_NAME,
+    (previous, args) =>
+      args ? upsertTreatmentPlanInList(previous, plan, args) : previous
+  );
+}
+
+export function replaceTreatmentPlanListItemInCache(
+  queryClient: QueryClient,
+  optimisticTreatmentPlanId: string,
+  plan: TreatmentPlanListItem
+): void {
+  const detailQueryKey = getTreatmentPlanDetailQueryKey(plan.id);
+  if (detailQueryKey) {
+    queryClient.setQueryData(detailQueryKey, plan);
+  }
+
+  const optimisticDetailQueryKey = getTreatmentPlanDetailQueryKey(
+    optimisticTreatmentPlanId
+  );
+  if (optimisticDetailQueryKey) {
+    queryClient.removeQueries({
+      queryKey: optimisticDetailQueryKey,
+      exact: true
+    });
+  }
+
+  updateMatchingConvexQueryData<TreatmentPlansListResponse>(
+    queryClient,
+    TREATMENT_PLAN_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? replaceTreatmentPlanInList(
+            previous,
+            optimisticTreatmentPlanId,
+            plan,
+            args
+          )
+        : previous
+  );
 }
 
 export function removeTreatmentPlanFromCache(

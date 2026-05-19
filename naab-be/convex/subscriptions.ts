@@ -402,32 +402,6 @@ export const restore = clinicMutation({
   },
 });
 
-export const adminStartTrial = authedMutation({
-  args: {
-    clinicId: v.id("clinics"),
-    plan: subscriptionPlanValidator,
-  },
-  handler: async (ctx, args) => {
-    assertSuperAdmin(ctx);
-
-    const clinic = await ctx.db.get(args.clinicId);
-    if (!clinic) {
-      throw new AppError(ERROR_CODES.CLINIC_NOT_FOUND);
-    }
-
-    const subscriptionId = await grantClinicPlanTrial(ctx, {
-      clinicId: clinic._id,
-      accountUserId: clinic.ownerId,
-      plan: args.plan as SubscriptionPlanId,
-      source: "admin",
-      allowReuse: true,
-      actorUserId: ctx.userId,
-    });
-
-    return { subscriptionId };
-  },
-});
-
 export const adminActivatePlan = authedMutation({
   args: {
     clinicId: v.id("clinics"),
@@ -487,27 +461,6 @@ export const adminActivatePlan = authedMutation({
     }
 
     return { subscriptionId };
-  },
-});
-
-export const adminRemovePlan = authedMutation({
-  args: {
-    clinicId: v.id("clinics"),
-  },
-  handler: async (ctx, args) => {
-    assertSuperAdmin(ctx);
-
-    const clinic = await ctx.db.get(args.clinicId);
-    if (!clinic) {
-      throw new AppError(ERROR_CODES.CLINIC_NOT_FOUND);
-    }
-
-    const removedSubscriptionId = await removeClinicSubscription(
-      ctx,
-      clinic._id,
-    );
-
-    return { removedSubscriptionId };
   },
 });
 

@@ -33,7 +33,7 @@ export type PatientDetailTab =
   | 'invoices'
   | 'prescriptions';
 
-export interface PatientData {
+interface PatientData {
   id: string;
   customId?: string | null;
   fullName: string;
@@ -60,8 +60,6 @@ export interface PatientData {
   allergies: PatientAllergyItem[];
   hasDangerAllergy: boolean;
   availableBalance: number;
-  linkCode?: string;
-  linkToken?: string;
   userId?: string | null;
 }
 
@@ -96,14 +94,12 @@ const EMPTY_PATIENT: PatientData = {
   allergies: [],
   hasDangerAllergy: false,
   availableBalance: 0,
-  linkCode: undefined,
-  linkToken: undefined,
   userId: null
 };
 
 export type PatientDetailHook = ReturnType<typeof usePatientDetail>;
 
-export function usePatientDetail(props: PatientDetailPropsHook) {
+export function usePatientDetail(props: PatientDetailPropsHook = {}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const routeParams = useParams({ from: '/_app/patients_/$patientId' });
@@ -246,10 +242,6 @@ export function usePatientDetail(props: PatientDetailPropsHook) {
             availableBalance:
               (patientData as PatientResponse & { availableBalance?: number })
                 .availableBalance ?? 0,
-            linkCode: (patientData as PatientResponse & { linkCode?: string })
-              .linkCode,
-            linkToken: (patientData as PatientResponse & { linkToken?: string })
-              .linkToken,
             userId:
               (patientData as PatientResponse & { userId?: string | null })
                 .userId ?? null

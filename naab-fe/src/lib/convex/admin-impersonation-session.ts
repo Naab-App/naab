@@ -77,20 +77,22 @@ function readAdminImpersonationReturnSession(): StoredAdminImpersonationReturnSe
     return null;
   }
 
+  let parsed: unknown;
   try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!isStoredAdminImpersonationReturnSession(parsed)) {
-      removeAdminImpersonationReturnSession();
-
-      return null;
-    }
-
-    return parsed;
+    parsed = JSON.parse(raw) as unknown;
   } catch {
     removeAdminImpersonationReturnSession();
 
     return null;
   }
+
+  if (isStoredAdminImpersonationReturnSession(parsed)) {
+    return parsed;
+  }
+
+  removeAdminImpersonationReturnSession();
+
+  return null;
 }
 
 export function hasAdminImpersonationReturnSession(): boolean {
@@ -132,8 +134,7 @@ export async function restoreAdminImpersonationReturnSession(): Promise<boolean>
   const refreshedTokens = await refreshConvexAuthTokens(
     session.tokens.refreshToken
   );
-  const tokens = refreshedTokens ?? session.tokens;
-  writeStoredConvexAuthTokens(tokens);
+  writeStoredConvexAuthTokens(refreshedTokens ?? session.tokens);
   removeAdminImpersonationReturnSession();
 
   return true;

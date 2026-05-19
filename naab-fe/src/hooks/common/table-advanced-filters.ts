@@ -8,7 +8,7 @@ import {
   useAdvancedFiltersSelector
 } from '@/hooks/common/advanced-filters';
 
-export interface TableAdvancedFiltersResultHook<TData> {
+interface TableAdvancedFiltersResultHook<TData> {
   data: TData[];
   advancedFilterData: ((data: TData[]) => TData[]) | undefined;
   advancedFilters: AdvancedFiltersResultHook | undefined;

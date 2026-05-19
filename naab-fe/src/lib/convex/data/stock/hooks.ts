@@ -54,7 +54,7 @@ const STOCK_QUERY_NAMES = new Set([
   getFunctionName(convexApi.dashboard.getStockOverviewForActiveClinic)
 ]);
 
-export function isStockConvexQueryKey(queryKey: readonly unknown[]): boolean {
+function isStockConvexQueryKey(queryKey: readonly unknown[]): boolean {
   return (
     queryKey[0] === 'convexQuery' &&
     typeof queryKey[1] === 'string' &&
@@ -421,4 +421,3 @@ export const hooks = {
   }
 };
 
-export const stock = hooks;

@@ -107,7 +107,6 @@ export default defineConfig(({ mode }) => {
                 request.destination === 'image' &&
                 [
                   'naap-s3.s3.eu-north-1.amazonaws.com',
-                  'api.qrserver.com',
                   'purecatamphetamine.github.io'
                 ].includes(url.hostname),
               handler: 'StaleWhileRevalidate',
@@ -136,8 +135,6 @@ export default defineConfig(({ mode }) => {
       port: Number(env.VITE_PREVIEW_PORT || 4300),
       strictPort: false
     },
-    // Align with `server.ts`: Vite's preview static server does not set cache headers; Lighthouse
-    // will flag "Use efficient cache lifetimes" for /assets/* without this.
     configurePreviewServer: (server) => {
       server.middlewares.use((req, res, next) => {
         const pathname = req.url?.split('?')[0] ?? '';
@@ -146,8 +143,7 @@ export default defineConfig(({ mode }) => {
         } else if (
           pathname === '/' ||
           pathname === '/index.html' ||
-          pathname === '/version.json' ||
-          pathname === '/asset-recovery.js'
+          pathname === '/version.json'
         ) {
           res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         }

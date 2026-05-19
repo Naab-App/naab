@@ -111,8 +111,6 @@ function resolveAlias(symbol: ts.Symbol, checker: ts.TypeChecker): ts.Symbol {
 }
 
 function isInsideReExportClause(node: ts.Node): boolean {
-  // True if `node` sits inside an `export { ... }` or `export { ... } from '...'`
-  // The whole point: re-exports must NOT be treated as a "use" of the local symbol.
   let p: ts.Node | undefined = node.parent;
   while (p) {
     if (ts.isExportSpecifier(p)) return true;
@@ -126,8 +124,6 @@ function isInsideReExportClause(node: ts.Node): boolean {
 function isDeclarationName(id: ts.Identifier): boolean {
   const parent = id.parent;
   if (!parent) return false;
-  // Identifiers inside import clauses/specifiers/namespace imports DO reference
-  // an imported symbol — keep them so they count as uses of the source export.
   if (
     ts.isImportSpecifier(parent) ||
     ts.isImportClause(parent) ||
@@ -135,7 +131,6 @@ function isDeclarationName(id: ts.Identifier): boolean {
   ) {
     return false;
   }
-  // `{ foo }` shorthand property is both a name AND a reference to `foo`
   if (ts.isShorthandPropertyAssignment(parent)) return false;
   const named = parent as { name?: ts.Node; propertyName?: ts.Node };
   if (named.name === id) return true;
@@ -148,13 +143,9 @@ function isDeclarationName(id: ts.Identifier): boolean {
 function isPropertyName(id: ts.Identifier): boolean {
   const parent = id.parent;
   if (!parent) return false;
-  // `obj.id` — the right-hand identifier is a property access, not a free reference
   if (ts.isPropertyAccessExpression(parent) && parent.name === id) return true;
-  // `Type.id` in type positions
   if (ts.isQualifiedName(parent) && parent.right === id) return true;
-  // `{ id: value }` property assignment key
   if (ts.isPropertyAssignment(parent) && parent.name === id) return true;
-  // `{ id }` shorthand — this IS a reference, not just a property name
   return false;
 }
 
@@ -191,7 +182,6 @@ function collectUsedSymbols(
     ts.forEachChild(sf, visit);
   }
 
-  // Always-used files: every symbol exported from those files is considered used
   for (const sf of program.getSourceFiles()) {
     if (!isInternalSourceFile(sf)) continue;
     if (!isAlwaysUsedFile(sf.fileName)) continue;
@@ -585,7 +575,7 @@ if (options.fix && fileChanges.length > 0) {
       try {
         backups.set(absPath, readFileSync(absPath, 'utf8'));
       } catch {
-        // ignore
+        void 0;
       }
     }
   }
@@ -621,8 +611,6 @@ function countTscErrors(label: string): number {
 
 if (options.verify) {
   console.log('');
-  // Delta-based verification: the workspace may have pre-existing tsc errors
-  // (mid-refactor states), so we only roll back if our changes ADDED errors.
   const editedSnapshots = new Map<string, string>();
   for (const [path, original] of backups) {
     editedSnapshots.set(path, readFileSync(path, 'utf8'));

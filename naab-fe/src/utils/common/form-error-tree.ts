@@ -1,11 +1,11 @@
 import type { FieldError } from 'react-hook-form';
 
-export interface FieldErrorEntry {
+interface FieldErrorEntry {
   path: string;
   error: FieldError;
 }
 
-export function isFieldError(value: unknown): value is FieldError {
+function isFieldError(value: unknown): value is FieldError {
   return !!(
     value &&
     typeof value === 'object' &&

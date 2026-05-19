@@ -79,10 +79,12 @@ interface VisitCardScheduleTextProps {
 }
 
 function VisitCardScheduleText(props: VisitCardScheduleTextProps) {
+  const { t } = useTranslation();
   const label = formatVisitScheduleLabel({
     visit: props.visit,
     locale: props.locale,
-    notScheduledLabel: props.notScheduledLabel
+    notScheduledLabel: props.notScheduledLabel,
+    t
   });
 
   return (

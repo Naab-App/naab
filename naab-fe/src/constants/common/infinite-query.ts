@@ -1,1 +1,0 @@
-export const DEFAULT_INFINITE_LIMIT = 10;

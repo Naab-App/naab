@@ -9,7 +9,7 @@ import {
 import { executeConvexClinicSwitch } from '@/lib/convex/clinic-switch';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
-import { handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   type CreateClinicFormSchema,
   createClinicFormSchema
@@ -156,7 +156,7 @@ export function useCreateClinic() {
     } catch (error) {
       setIsSubmitting(false);
       setIsNavigating(false);
-      handleConvexError(error, {
+      handleError(error, {
         form,
         fieldMap: {
           slug: 'clinicName'

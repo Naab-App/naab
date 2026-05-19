@@ -32,7 +32,6 @@ export interface ColumnSettingsResultHook {
   resetToDefaults: () => void;
 }
 
-export type UseColumnSettingsReturn = ColumnSettingsResultHook;
 
 function getColumnHeader<TData>(column: ColumnDef<TData, unknown>): string {
   if (typeof column.header === 'string') {

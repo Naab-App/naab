@@ -3,7 +3,6 @@ import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useHorizontalCardStepScroll } from '@/hooks/common/horizontal-card-step-scroll';
-import { useHorizontalDragScroll } from '@/hooks/common/horizontal-drag-scroll';
 import { useHorizontalScrollHints } from '@/hooks/common/horizontal-scroll-hints';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
@@ -13,7 +12,6 @@ interface ScrollableCardStripProps {
   children: ReactNode;
   className?: string;
   containerRef?: RefObject<HTMLDivElement | null>;
-  dragScroll?: boolean;
 }
 
 export function ScrollableCardStrip(props: ScrollableCardStripProps) {
@@ -32,12 +30,6 @@ export function ScrollableCardStrip(props: ScrollableCardStripProps) {
   const nextCardPress = canClickHints
     ? bindPress(cardStepScroll.scrollToNextCard)
     : undefined;
-  const shouldEnableDragScroll =
-    props.dragScroll === true && !touchScreen.isPrimaryTouch;
-  const dragScroll = useHorizontalDragScroll(
-    scrollContainerRef,
-    shouldEnableDragScroll
-  );
   const showLeftHint = scrollHints.showLeft && !cardStepScroll.hideLeftHint;
   const showRightHint = scrollHints.showRight && !cardStepScroll.hideRightHint;
   const canClickLeftHint = canClickHints && showLeftHint;
@@ -51,13 +43,8 @@ export function ScrollableCardStrip(props: ScrollableCardStripProps) {
     <div className="relative w-full">
       <div
         ref={scrollContainerRef}
-        data-drag-scroll-enabled={shouldEnableDragScroll ? 'true' : undefined}
-        data-drag-scroll-active={dragScroll.isDragging ? 'true' : undefined}
-        {...(shouldEnableDragScroll ? dragScroll.bindDragScroll : {})}
         className={cn(
           '@container flex w-full min-w-0 overflow-x-auto snap-x snap-proximity hide-scrollbar [--stat-gap:0.375rem] md:[--stat-gap:1rem] gap-(--stat-gap)',
-          shouldEnableDragScroll &&
-            'cursor-grab select-none data-[drag-scroll-active=true]:cursor-grabbing [&[data-drag-scroll-enabled=true]>*]:!cursor-grab [&[data-drag-scroll-enabled=true][data-drag-scroll-active=true]>*]:!cursor-grabbing',
           props.className
         )}
       >

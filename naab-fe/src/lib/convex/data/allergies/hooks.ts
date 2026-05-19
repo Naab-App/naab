@@ -201,4 +201,3 @@ export const hooks = {
   }
 };
 
-export const allergies = hooks;

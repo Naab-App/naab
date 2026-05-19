@@ -140,30 +140,12 @@ function Dialog(
   );
 }
 
-function DialogTrigger(
-  props: React.ComponentProps<typeof DialogPrimitive.Trigger>
-) {
-  const { ...triggerProps } = props;
-
-  return (
-    <DialogPrimitive.Trigger data-slot="dialog-trigger" {...triggerProps} />
-  );
-}
-
 function DialogPortal(
   props: React.ComponentProps<typeof DialogPrimitive.Portal>
 ) {
   const { ...portalProps } = props;
 
   return <DialogPrimitive.Portal data-slot="dialog-portal" {...portalProps} />;
-}
-
-function DialogClose(
-  props: React.ComponentProps<typeof DialogPrimitive.Close>
-) {
-  const { ...closeProps } = props;
-
-  return <DialogPrimitive.Close data-slot="dialog-close" {...closeProps} />;
 }
 
 function DialogOverlay(props: React.ComponentProps<'div'>) {
@@ -661,18 +643,4 @@ function DialogCancelButton(
   );
 }
 
-export {
-  Dialog,
-  DialogBody,
-  DialogCancelButton,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogOverlay,
-  DialogPortal,
-  DialogTrigger,
-  DialogTitle,
-  useDialog
-};
+export { Dialog, DialogBody, DialogCancelButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, useDialog };

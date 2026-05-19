@@ -1,7 +1,7 @@
 import type { PermissionRequirement } from '@/@types/common/permissions';
 import { PERMISSIONS } from '@/constants/core/permissions';
 
-export type PrescriptionDialogPermissionMode = 'create' | 'edit';
+type PrescriptionDialogPermissionMode = 'create' | 'edit';
 
 export function getPrescriptionDialogPermission(
   mode: PrescriptionDialogPermissionMode

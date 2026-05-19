@@ -46,12 +46,6 @@ async function markEmailVerified(args: {
   });
 }
 
-/**
- * Local / ops tooling: ensures a verified email+password Convex Auth user exists.
- *
- * From repo root:
- * `node scripts/convex-cli.mjs run --push internal/devUsers:seedVerifiedPasswordUser '{"email":"...","password":"..."}'`
- */
 export const seedVerifiedPasswordUser = internalMutation({
   args: {
     email: v.string(),

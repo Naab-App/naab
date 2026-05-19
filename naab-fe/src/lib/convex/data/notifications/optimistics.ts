@@ -21,7 +21,7 @@ const UNREAD_NOTIFICATION_COUNT_QUERY_NAME = getFunctionName(
   convexApi.notifications.getUnreadCount
 );
 
-export interface OptimisticNotificationReadSnapshot {
+interface OptimisticNotificationReadSnapshot {
   rollback: () => void;
 }
 

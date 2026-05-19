@@ -1,14 +1,3 @@
-/**
- * Copies `convex/` from the naab-be workspace into an ignored temp source, applies FE-only tweaks needed for
- * declaration emit + layout, regenerates `convex-dist/`, and copies `_generated` artifacts
- * so `tsc` resolves `@convex-be/*` without compiling backend `.ts` in the app program.
- *
- * Usage:
- *   bun run scripts/sync-convex-from-be.ts
- *
- * Override source directory:
- *   CONVEX_BE_CONVEX_DIR=/path/to/naab-be/convex bun run scripts/sync-convex-from-be.ts
- */
 import {
   cpSync,
   existsSync,

@@ -12,13 +12,9 @@ const QUERY_CACHE_SCHEMA_VERSION = 1;
 const QUERY_CACHE_MAX_AGE = Infinity;
 const QUERY_CACHE_THROTTLE_TIME_MS = 1000;
 
-function toCacheScope(value: string | null): string {
-  const sanitized = (value ?? 'unconfigured').replace(/[^a-zA-Z0-9]/g, '');
-
-  return sanitized.length > 0 ? sanitized : 'unconfigured';
-}
-
-const cacheScope = toCacheScope(convexDeploymentUrl);
+const cacheScope = convexDeploymentUrl
+  ? convexDeploymentUrl.replace(/[^a-zA-Z0-9]/g, '')
+  : 'unconfigured';
 const queryCacheStore =
   typeof window !== 'undefined' && 'indexedDB' in window
     ? createStore('naab-query-cache', 'tanstack-query')
@@ -54,7 +50,7 @@ function isQueryPersistenceDisabled(): boolean {
   return useUserPreferencesStore.getState().appearance.queryPersistenceDisabled;
 }
 
-export const queryCachePersister = createAsyncStoragePersister({
+const queryCachePersister = createAsyncStoragePersister({
   storage: indexedDbStorage,
   key: `naab:tanstack-query:${cacheScope}:v${QUERY_CACHE_SCHEMA_VERSION}`,
   throttleTime: QUERY_CACHE_THROTTLE_TIME_MS,
@@ -70,12 +66,7 @@ export const queryPersistenceOptions = {
 export async function clearPersistedQueryCache(): Promise<void> {
   await queryClient.cancelQueries();
   queryClient.clear();
-
-  try {
-    await queryCachePersister.removeClient();
-  } catch {
-    void 0;
-  }
+  await queryCachePersister.removeClient();
 }
 
 export async function resumePersistedQueryMutations(): Promise<void> {

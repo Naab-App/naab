@@ -16,7 +16,7 @@ import type {
   VisitStatus
 } from '@/lib/convex/data/visits';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
-import { getAppErrorMessage } from '@/lib/errors';
+import { getErrorMessage } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
 import { addMinutes, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -31,7 +31,7 @@ import {
   isVisitPatientAttendanceToggleable,
   mapVisitCalendarColor
 } from '@/utils/common/visit-status';
-import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
+import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 
 type ApiVisit = VisitListResponse['data'][number];
 
@@ -259,13 +259,13 @@ export function useTodayVisitsSection() {
 
   const updateVisit = visitsHooks.useUpdateVisit({
     onError: (error) => {
-      toast.error(getAppErrorMessage(error));
+      toast.error(getErrorMessage(error));
     }
   });
 
   const deleteVisit = visitsHooks.useDeleteVisit({
     onError: (error) => {
-      toast.error(getAppErrorMessage(error));
+      toast.error(getErrorMessage(error));
     }
   });
 
@@ -375,7 +375,7 @@ export function useTodayVisitsSection() {
         const invoice = await invoiceFunctions.getInvoice(visit.invoiceId);
         paymentDialog.openDialog(invoice as InvoiceListItem);
       } catch (error) {
-        toast.error(getAppErrorMessage(error));
+        toast.error(getErrorMessage(error));
       }
     },
     [paymentDialog]

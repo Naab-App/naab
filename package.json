@@ -7,7 +7,7 @@
     "dev": "bun scripts/dev-monorepo.ts",
     "dev:fe": "bun run --filter naab-fe dev",
     "dev:be": "bun run --filter naab-be-convex dev",
-    "preview": "bun run --filter naab-fe preview",
+    "preview": "bun scripts/preview-monorepo.ts",
     "check": "bun run --workspaces --if-present check",
     "build": "bun run --workspaces --if-present build",
     "test": "bun run --workspaces --if-present test",

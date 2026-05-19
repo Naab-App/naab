@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 
-export type CardSelectVariant = 'default' | 'danger';
+type CardSelectVariant = 'default' | 'danger';
 
 export interface CardSelectOption<T extends string> {
   value: T;

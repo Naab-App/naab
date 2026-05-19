@@ -136,10 +136,6 @@ function stripTrailingSlash(value: string): string {
   return value.replace(/\/$/, "");
 }
 
-/**
- * Ensures a stored asset URL points at this deployment's public object base (S3 or CDN).
- * Used to prevent bypassing presigned uploads via direct mutations.
- */
 export function assertAssetUrlMatchesS3PublicBase(
   urlString: string,
   baseUrl: string,

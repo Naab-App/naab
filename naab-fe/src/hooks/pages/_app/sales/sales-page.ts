@@ -20,7 +20,6 @@ interface SalesPagePropsHook {
   onOpenExportDialog?: () => void;
 }
 
-export type SalesPageResultHook = ReturnType<typeof useSalesPage>;
 
 export function useSalesPage(props?: SalesPagePropsHook) {
   const { t } = useTranslation();

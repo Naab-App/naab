@@ -22,7 +22,7 @@ import {
   shouldShowDataTableRowContextMenu
 } from '@/components/common/data-table/data-table-row-actions-cell/data-table-row-action-utils';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
-import type { PermissionData } from '@/utils/core/permission-evaluator';
+import type { PermissionData } from '@/utils/core/permissions/permission-evaluator';
 
 const ICON_ACTIONS_WIDTH = 70;
 const ACTIONS_WIDTH = 140;

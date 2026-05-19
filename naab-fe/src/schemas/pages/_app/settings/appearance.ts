@@ -10,7 +10,6 @@ export function createAppearanceFormSchema(t: TFunction) {
     primaryColor: z.string(),
     foregroundOverride: z.enum(['auto', 'dark', 'light']).default('auto'),
     fontSize: z.enum(['small', 'medium', 'large']),
-    theme: z.enum(['light', 'dark', 'system']),
     language: z.enum(['en', 'ar', 'system']),
     sidebar: z.enum(['open', 'closed', 'remember']),
     hideNumbers: z.boolean(),

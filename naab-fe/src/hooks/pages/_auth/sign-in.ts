@@ -4,7 +4,7 @@ import {
   waitForAuthenticatedConvexAuthSession
 } from '@/lib/convex/auth-session';
 import { auth as authHooks } from '@/lib/convex/data/auth';
-import { handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   type SignInFormSchema,
   createSignInFormSchema
@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
 import { useAuthOAuthError } from '@/hooks/pages/_auth/auth-oauth-error';
 import { useGoogleLoginErrorHandler } from '@/hooks/pages/_auth/google-login-error-handler';
-import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
+import { resolveConvexSetupEntryPath } from '@/utils/core/convex/convex-setup-entry';
 
 export type SignInHook = ReturnType<typeof useSignIn>;
 
@@ -126,7 +126,7 @@ export function useSignIn() {
         replace: true
       });
     } catch (error) {
-      handleConvexError(error, { form });
+      handleError(error, { form });
       setIsEmailLoading(false);
     } finally {
       emailSubmitInFlightRef.current = false;
@@ -160,7 +160,7 @@ export function useSignIn() {
           replace: true
         });
       } catch (error) {
-        handleConvexError(error);
+        handleError(error);
         setIsGoogleLoading(false);
       }
     },

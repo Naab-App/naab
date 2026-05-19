@@ -36,7 +36,7 @@ export function computeVisitLateByMinutes(
   scheduledAt: Date | null,
   patientArrived: boolean,
   now: Date,
-  _endAt: Date | null
+  endAt: Date | null
 ): number | null {
   if (status === 'cancelled' || status === 'completed') {
     return null;
@@ -45,7 +45,8 @@ export function computeVisitLateByMinutes(
   if (
     patientArrived ||
     !scheduledAt ||
-    now.getTime() <= scheduledAt.getTime()
+    now.getTime() <= scheduledAt.getTime() ||
+    (endAt !== null && now.getTime() > endAt.getTime())
   ) {
     return null;
   }
@@ -53,7 +54,7 @@ export function computeVisitLateByMinutes(
   return Math.floor((now.getTime() - scheduledAt.getTime()) / 60000);
 }
 
-export function mapVisitStatusToColor(status: VisitStatus): EventColor {
+function mapVisitStatusToColor(status: VisitStatus): EventColor {
   return STATUS_COLOR_MAP[status] ?? 'blue';
 }
 

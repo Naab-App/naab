@@ -5,4 +5,3 @@ export const queries = {
   config: makeConvexQuery(convexApi.uploads.getConfig)
 };
 
-export const toUploadConfigRequestArgs = queries.config.args;

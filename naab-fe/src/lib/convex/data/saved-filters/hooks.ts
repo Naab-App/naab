@@ -195,4 +195,3 @@ export const hooks = {
   }
 };
 
-export const savedFilters = hooks;

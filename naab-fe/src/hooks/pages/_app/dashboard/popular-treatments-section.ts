@@ -12,7 +12,7 @@ export interface TreatmentItem {
   color: string;
 }
 
-export interface GaugeSegment {
+interface GaugeSegment {
   value: number;
   percentage: number;
   color: string;

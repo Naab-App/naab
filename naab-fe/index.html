@@ -4,7 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Primary Meta Tags -->
     <title>Naab</title>
     <meta name="title" content="Naab" />
     <meta
@@ -18,10 +17,8 @@
     <meta name="author" content="Naab" />
     <meta name="robots" content="index, follow" />
 
-    <!-- Canonical URL -->
     <link rel="canonical" href="https://naab-app.com/" />
 
-    <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://naab-app.com/" />
     <meta property="og:title" content="Naab" />
@@ -37,7 +34,6 @@
     <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="Naab" />
 
-    <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://naab-app.com/" />
     <meta name="twitter:title" content="Naab" />
@@ -50,7 +46,6 @@
     <script>
       (() => {
         const LANGUAGE_STORAGE_KEY = 'clinic-manager:language';
-        const THEME_STORAGE_KEY = 'dms-theme';
         const USER_PREFERENCES_STORAGE_KEY = 'user-preferences';
         const FALLBACK_LANGUAGE = 'ar';
         const DEFAULT_PRIMARY = '#2e6acd';
@@ -77,8 +72,6 @@
           return n === 'ar' || n === 'en' ? n : null;
         };
 
-        const isThemeMode = (v) =>
-          v === 'light' || v === 'dark' || v === 'system';
         const isFontSize = (v) =>
           v === 'small' || v === 'medium' || v === 'large';
 
@@ -106,14 +99,6 @@
           );
           if (cached) return cached;
           return FALLBACK_LANGUAGE;
-        }
-
-        function resolveTheme() {
-          const prefs = readUserPreferences();
-          const t = prefs?.theme;
-          if (isThemeMode(t)) return t;
-          const stored = localStorage.getItem(THEME_STORAGE_KEY);
-          return isThemeMode(stored) ? stored : 'light';
         }
 
         function resolvePrimaryColor() {
@@ -146,19 +131,13 @@
 
         const language = resolveLanguage();
         const direction = language === 'ar' ? 'rtl' : 'ltr';
-        const storedTheme = resolveTheme();
-        const prefersDark = window.matchMedia(
-          '(prefers-color-scheme: dark)'
-        ).matches;
-        const isDark =
-          storedTheme === 'dark' || (storedTheme === 'system' && prefersDark);
         const primaryColor = resolvePrimaryColor();
         const fontSize = resolveFontSize();
 
         document.documentElement.lang = language;
         document.documentElement.dir = direction;
-        document.documentElement.classList.toggle('dark', isDark);
-        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+        document.documentElement.classList.remove('dark');
+        document.documentElement.style.colorScheme = 'light';
         document.documentElement.dataset.fontSize = fontSize;
 
         document.documentElement.style.setProperty('--primary', primaryColor);
@@ -181,7 +160,6 @@
         setMeta('meta[property="og:locale"]', meta.ogLocale);
 
         try {
-          localStorage.setItem(THEME_STORAGE_KEY, storedTheme);
           localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
         } catch {}
 
@@ -192,7 +170,6 @@
       })();
     </script>
 
-    <!-- Favicon & Icons -->
     <link
       rel="icon"
       type="image/svg+xml"
@@ -200,7 +177,6 @@
     />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
-    <!-- Theme & PWA -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
@@ -209,7 +185,6 @@
     />
     <meta name="apple-mobile-web-app-title" content="Naab" />
     <link rel="manifest" href="/manifest.json" />
-    <script src="/asset-recovery.js"></script>
   </head>
   <body>
     <div id="app"></div>

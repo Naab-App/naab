@@ -14,8 +14,6 @@ import { toFamilyRequestArgs } from '@/lib/convex/data/families/queries';
 import type { FamilyResponse } from '@/lib/convex/data/families/types';
 import { toInvoiceRequestArgs } from '@/lib/convex/data/invoices/queries';
 import type { InvoiceResponse } from '@/lib/convex/data/invoices/types';
-import { toPrescriptionRequestArgs } from '@/lib/convex/data/prescriptions/queries';
-import type { PrescriptionResponse } from '@/lib/convex/data/prescriptions/types';
 import {
   toExportDownloadUrlRequestArgs,
   toExportJobRequestArgs
@@ -27,8 +25,6 @@ import type {
 } from '@/lib/convex/data/reports/types';
 import { toStockItemRequestArgs } from '@/lib/convex/data/stock/queries';
 import type { StockItemResponse } from '@/lib/convex/data/stock/types';
-import { toTreatmentPlanRequestArgs } from '@/lib/convex/data/treatment-plans/queries';
-import type { TreatmentPlanResponse } from '@/lib/convex/data/treatment-plans/types';
 import { toVisitListRequestArgs } from '@/lib/convex/data/visits/queries';
 import type {
   SyncVisitInvoicesRequest,
@@ -50,7 +46,7 @@ function wait(ms: number): Promise<void> {
   });
 }
 
-export async function getBranches(
+async function getBranches(
   params?: GetBranchesQueryParams
 ): Promise<BranchListResponse> {
   return await requireConvexClient().query(
@@ -59,7 +55,7 @@ export async function getBranches(
   );
 }
 
-export async function getBranchCollection(
+async function getBranchCollection(
   params?: GetBranchCollectionQueryParams
 ): Promise<BranchCollectionResponse> {
   return await requireConvexClient().query(
@@ -82,15 +78,6 @@ export async function getInvoice(invoiceId: string): Promise<InvoiceResponse> {
   );
 }
 
-export async function getPrescription(
-  prescriptionId: string
-): Promise<PrescriptionResponse> {
-  return await requireConvexClient().query(
-    convexApi.prescriptions.get,
-    toPrescriptionRequestArgs(prescriptionId)
-  );
-}
-
 export async function getStockItem(
   stockItemId: string
 ): Promise<StockItemResponse> {
@@ -100,16 +87,7 @@ export async function getStockItem(
   );
 }
 
-export async function getTreatmentPlan(
-  treatmentPlanId: string
-): Promise<TreatmentPlanResponse> {
-  return await requireConvexClient().query(
-    convexApi.treatmentPlans.getDetailed,
-    toTreatmentPlanRequestArgs(treatmentPlanId)
-  );
-}
-
-export async function getVisitsForSync(
+async function getVisitsForSync(
   patientId: string
 ): Promise<VisitListResponse> {
   return (await requireConvexClient().query(
@@ -131,7 +109,7 @@ export async function syncVisitInvoices(
   return { data: visits.data };
 }
 
-export async function getExportJob(
+async function getExportJob(
   exportJobId: string
 ): Promise<ExportJobResponse> {
   return await requireConvexClient().query(
@@ -140,7 +118,7 @@ export async function getExportJob(
   );
 }
 
-export async function getExportDownloadUrl(
+async function getExportDownloadUrl(
   exportJobId: string
 ): Promise<ExportDownloadUrlResponse> {
   return await requireConvexClient().query(
@@ -193,12 +171,4 @@ export const branchFunctions = {
 
 export const invoiceFunctions = {
   getInvoice
-};
-
-export const prescriptionFunctions = {
-  getPrescription
-};
-
-export const treatmentPlanFunctions = {
-  getTreatmentPlan
 };

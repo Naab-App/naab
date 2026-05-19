@@ -39,7 +39,6 @@ interface DefaultEventBadgeProps {
   compactTimeLabel: string;
   personBadgeName: string;
   doctorColor: string | null;
-  isDark: boolean;
   isLate: boolean;
   isReadOnly: boolean;
   isSelected: boolean;
@@ -117,8 +116,7 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
 
   const endIconContainerStyle = getIconContainerStyle(
     props.doctorColor,
-    props.isLate,
-    props.isDark
+    props.isLate
   );
 
   return (
@@ -133,9 +131,8 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
           classes.rootText,
           props.isLate
             ? cn(
-                'text-slate-600 border border-slate-300 bg-slate-50 dark:text-slate-300 dark:border-slate-700 dark:bg-slate-900',
-                props.enableHoverState &&
-                  'hover:bg-slate-100 dark:hover:bg-slate-800'
+                'text-slate-600 border border-slate-300 bg-slate-50',
+                props.enableHoverState && 'hover:bg-slate-100'
               )
             : props.doctorColor
               ? 'border'
@@ -155,7 +152,7 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
         )}
         style={{
           ...props.style,
-          ...getDoctorColorStyles(props.doctorColor, props.isLate, props.isDark)
+          ...getDoctorColorStyles(props.doctorColor, props.isLate)
         }}
         onKeyDown={props.onKeyDown}
         onClick={props.onClick}
@@ -191,9 +188,7 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
                 <span
                   className={cn(
                     'shrink-0 whitespace-nowrap',
-                    props.isLate
-                      ? 'text-slate-500 dark:text-slate-400'
-                      : 'text-text-secondary',
+                    props.isLate ? 'text-slate-500' : 'text-text-secondary',
                     classes.metaText
                   )}
                 >
@@ -254,9 +249,7 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
               <TruncateText
                 className={cn(
                   'min-w-0',
-                  props.isLate
-                    ? 'text-slate-500 dark:text-slate-400'
-                    : 'text-text-secondary',
+                  props.isLate ? 'text-slate-500' : 'text-text-secondary',
                   classes.metaText
                 )}
               >
@@ -289,11 +282,7 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
                 ? 'border-slate-400'
                 : !props.doctorColor && 'border-primary/50'
             )}
-            style={getDragIndicatorStyle(
-              props.doctorColor,
-              props.isLate,
-              props.isDark
-            )}
+            style={getDragIndicatorStyle(props.doctorColor, props.isLate)}
           />
         )}
       </div>

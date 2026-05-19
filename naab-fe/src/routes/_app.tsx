@@ -14,11 +14,11 @@ import { useDocumentTitle } from '@/hooks/core/document-title';
 import { useRoutePermissionRedirect } from '@/hooks/core/route-permission-redirect';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/utils/common/cn';
-import { startRouteCodeWarmup } from '@/utils/core/route-code-warmup';
 import {
-  resetRouteDataWarmup,
-  startRouteDataWarmup
-} from '@/utils/core/route-data-warmup';
+  resetRouteCacheWarmup,
+  startRouteCacheWarmup
+} from '@/utils/core/loaders/route-cache-warmup';
+import { startRouteCodeWarmup } from '@/utils/core/route-code-warmup';
 import { guardProtectedAppRoute } from '@/utils/core/route-guards';
 
 export const Route = createFileRoute('/_app')({
@@ -54,7 +54,7 @@ function RouteComponent() {
     currentPathname === '/'
       ? 'app-shell-scroll-dashboard'
       : 'overflow-x-hidden overflow-y-auto';
-  const routeDataWarmupKey =
+  const routeCacheWarmupKey =
     session.isPending || !session.data?.user.id
       ? null
       : [
@@ -64,7 +64,7 @@ function RouteComponent() {
 
   useEffect(() => {
     if (isLoggingOut) {
-      resetRouteDataWarmup();
+      resetRouteCacheWarmup();
 
       return;
     }
@@ -75,23 +75,19 @@ function RouteComponent() {
 
     startRouteCodeWarmup(router);
 
-    if (!routeDataWarmupKey) {
-      resetRouteDataWarmup();
+    if (!routeCacheWarmupKey) {
+      resetRouteCacheWarmup();
 
       return;
     }
 
-    startRouteDataWarmup(router, routeDataWarmupKey, {
-      includeSuperAdminWarmupRoutes:
-        session.data != null && session.data.user.isSuperAdmin === true
-    });
+    startRouteCacheWarmup(router, routeCacheWarmupKey);
   }, [
     isLoggingOut,
     isProtectedAppPathname,
-    routeDataWarmupKey,
+    routeCacheWarmupKey,
     routePermissionRedirect.isDenied,
-    router,
-    session.data?.user.isSuperAdmin
+    router
   ]);
 
   if (

@@ -1,7 +1,3 @@
-/**
- * rrweb replayer embedded in the dark session-replay shell.
- * Keeps the mirrored DOM readable and avoids focus/outlines bleeding into the player chrome.
- */
 .replayer-wrapper {
   background: transparent;
 }

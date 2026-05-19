@@ -30,6 +30,3 @@ export const queries = {
 };
 
 export const toPatientListRequestArgs = queries.list.args;
-export const toPatientSummaryRequestArgs = queries.summary.args;
-export const toPatientRequestArgs = queries.detail.args;
-export const toPatientDentistsRequestArgs = queries.dentists.args;

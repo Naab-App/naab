@@ -229,19 +229,27 @@ describe('exports', () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
 
-    await owner.authed.mutation(api.expenses.create, {
-      clinicId,
-      category: 'other',
-      title: 'Office supplies',
-      notes: 'April restock',
-      items: [
-        {
-          description: 'Gloves',
-          quantity: 3,
-          unitCost: 15,
-          totalCost: 45
-        }
-      ]
+    await t.run(async (ctx) => {
+      const createdAt = Date.now();
+      const expenseId = await ctx.db.insert('expenses', {
+        clinicId,
+        category: 'other',
+        title: 'Office supplies',
+        notes: 'April restock',
+        totalAmount: 45,
+        createdAt,
+        updatedAt: createdAt
+      });
+      await ctx.db.insert('expenseItems', {
+        clinicId,
+        expenseId,
+        description: 'Gloves',
+        quantity: 3,
+        unitCost: 15,
+        totalCost: 45,
+        createdAt,
+        updatedAt: createdAt
+      });
     });
 
     const createdId = await t.run(async (ctx) => {
@@ -436,18 +444,26 @@ describe('exports', () => {
   test('download url is available to members with export read access', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
-    await owner.authed.mutation(api.expenses.create, {
-      clinicId,
-      category: 'other',
-      title: 'Download permission fixture',
-      items: [
-        {
-          description: 'Exportable row',
-          quantity: 1,
-          unitCost: 10,
-          totalCost: 10
-        }
-      ]
+    await t.run(async (ctx) => {
+      const createdAt = Date.now();
+      const expenseId = await ctx.db.insert('expenses', {
+        clinicId,
+        category: 'other',
+        title: 'Download permission fixture',
+        totalAmount: 10,
+        createdAt,
+        updatedAt: createdAt
+      });
+      await ctx.db.insert('expenseItems', {
+        clinicId,
+        expenseId,
+        description: 'Exportable row',
+        quantity: 1,
+        unitCost: 10,
+        totalCost: 10,
+        createdAt,
+        updatedAt: createdAt
+      });
     });
     const member = await createAuthedUser(t, {
       email: 'reports-member@example.com',
@@ -481,11 +497,10 @@ describe('exports', () => {
       exportJobId
     });
 
-    await owner.authed.mutation(api.memberPermissions.upsertOverride, {
+    await owner.authed.mutation(api.memberPermissions.setMember, {
       clinicId,
       memberId,
-      permissionName: PERMISSIONS.EXPORTS_READ,
-      effect: 'grant'
+      permissionNames: [PERMISSIONS.EXPORTS_READ]
     });
 
     const download = await member.authed.query(api.exports.getDownloadUrl, {
@@ -537,18 +552,26 @@ describe('exports', () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
 
-    await owner.authed.mutation(api.expenses.create, {
-      clinicId,
-      category: 'other',
-      title: 'Printer toner',
-      items: [
-        {
-          description: 'Toner cartridge',
-          quantity: 1,
-          unitCost: 120,
-          totalCost: 120
-        }
-      ]
+    await t.run(async (ctx) => {
+      const createdAt = Date.now();
+      const expenseId = await ctx.db.insert('expenses', {
+        clinicId,
+        category: 'other',
+        title: 'Printer toner',
+        totalAmount: 120,
+        createdAt,
+        updatedAt: createdAt
+      });
+      await ctx.db.insert('expenseItems', {
+        clinicId,
+        expenseId,
+        description: 'Toner cartridge',
+        quantity: 1,
+        unitCost: 120,
+        totalCost: 120,
+        createdAt,
+        updatedAt: createdAt
+      });
     });
 
     const createdId = await t.run(async (ctx) => {

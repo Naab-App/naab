@@ -10,17 +10,16 @@ import {
   getSystemTimeZone
 } from '@/utils/common/time-zone';
 
-export type ThemeMode = 'light' | 'dark' | 'system';
 export type FontSize = 'small' | 'medium' | 'large';
 export type SidebarPreference = 'open' | 'closed' | 'remember';
 export type UnsavedChangesBehaviour = 'ask' | 'discard';
-export type CalendarTimeZoneMode = 'system' | 'manual';
+type CalendarTimeZoneMode = 'system' | 'manual';
 
-export interface TableColumnPreference {
+interface TableColumnPreference {
   columnId: string;
 }
 
-export interface TablePreference {
+interface TablePreference {
   columnOrder: TableColumnPreference[];
 }
 
@@ -39,17 +38,13 @@ export interface AppearancePreferences {
   primaryColor: string;
   foregroundOverride: ForegroundOverride;
   fontSize: FontSize;
-  theme: ThemeMode;
   language: LanguagePreference;
   starredColors: string[];
   sidebar: SidebarPreference;
   sidebarLastOpen: boolean;
   hideNumbers: boolean;
-  /** Local-only (not synced to Convex). Hides tooth FDI labels on diagrams. */
   hideToothNumbers: boolean;
-  /** Local-only (not synced to Convex). Disables TanStack Query cache persistence on this device. */
   queryPersistenceDisabled: boolean;
-  /** Local-only (not synced to Convex). Shows TanStack Query Devtools on this device. */
   showQueryDevtools: boolean;
   openCommandPaletteOnType: boolean;
   unsavedChangesBehaviour: UnsavedChangesBehaviour;
@@ -59,13 +54,11 @@ export interface AppearancePreferences {
   alwaysShowNumpad: boolean;
 }
 
-export interface DirtyAppearanceFields {
-  theme: boolean;
+interface DirtyAppearanceFields {
   language: boolean;
 }
 
-/** Appearance fields synced from Convex (not persisted on server locally-only fields omitted). */
-export type SyncedAppearancePreferences = Omit<
+type SyncedAppearancePreferences = Omit<
   AppearancePreferences,
   | 'languageDetected'
   | 'hideToothNumbers'
@@ -96,7 +89,6 @@ interface UserPreferencesState {
   setPrimaryColor: (color: string) => void;
   setForegroundOverride: (override: ForegroundOverride) => void;
   setFontSize: (size: FontSize) => void;
-  setTheme: (theme: ThemeMode) => void;
   setLanguage: (language: LanguagePreference) => void;
   setAppearance: (appearance: Partial<AppearancePreferences>) => void;
   toggleStarredColor: (color: string) => void;
@@ -114,7 +106,6 @@ export const DEFAULT_APPEARANCE: AppearancePreferences = {
   primaryColor: '#2e6acd',
   foregroundOverride: 'auto',
   fontSize: 'medium',
-  theme: 'light',
   language: 'ar',
   starredColors: [],
   sidebar: 'open',
@@ -143,7 +134,6 @@ export function getServerUserPreferencesSyncKey(
     appearance.primaryColor,
     appearance.foregroundOverride,
     appearance.fontSize,
-    appearance.theme,
     appearance.language,
     appearance.calendarZoom,
     appearance.useVisits ? '1' : '0'
@@ -151,7 +141,6 @@ export function getServerUserPreferencesSyncKey(
 }
 
 const DEFAULT_DIRTY_FIELDS: DirtyAppearanceFields = {
-  theme: false,
   language: false
 };
 
@@ -181,7 +170,10 @@ function withoutLegacyAppearanceFields(
 
   return Object.fromEntries(
     Object.entries(appearance).filter(
-      ([key]) => key !== 'darkColorScheme' && key !== legacyAnimationKey
+      ([key]) =>
+        key !== 'darkColorScheme' &&
+        key !== 'theme' &&
+        key !== legacyAnimationKey
     )
   ) as Partial<AppearancePreferences>;
 }
@@ -245,10 +237,6 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
         set((state) => ({
           appearance: { ...state.appearance, fontSize }
         })),
-      setTheme: (theme) =>
-        set((state) => ({
-          appearance: { ...state.appearance, theme }
-        })),
       setLanguage: (language) =>
         set((state) => ({
           appearance: { ...state.appearance, language }
@@ -309,7 +297,7 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
         ),
       clearDirtyFields: () =>
         set((state) =>
-          state.dirtyFields.theme || state.dirtyFields.language
+          state.dirtyFields.language
             ? {
                 dirtyFields: DEFAULT_DIRTY_FIELDS
               }
@@ -341,7 +329,6 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
         const mergedAppearance: AppearancePreferences = {
           ...appearance,
           ...serverAppearance,
-          theme: dirtyFields.theme ? appearance.theme : serverAppearance.theme,
           language: dirtyFields.language
             ? appearance.language
             : serverAppearance.language

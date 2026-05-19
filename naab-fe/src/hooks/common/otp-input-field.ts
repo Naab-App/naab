@@ -144,21 +144,21 @@ function useOtpInputFieldHotkeys(props: OtpInputFieldHotkeysProps) {
   useHotkey('ArrowRight', props.onMoveForward, options);
 }
 
-export function getOtpSlots(code: string, otpLength: number): string[] {
+function getOtpSlots(code: string, otpLength: number): string[] {
   return Array.from({ length: otpLength }, (_, index) => code[index] ?? '');
 }
 
-export function sanitizeOtpCode(value: string, otpLength: number): string {
+function sanitizeOtpCode(value: string, otpLength: number): string {
   return value.replace(/\D/g, '').slice(0, otpLength);
 }
 
-export function isOtpSlotReachable(
+function isOtpSlotReachable(
   options: OtpSlotReachabilityOptions
 ): boolean {
   return options.index >= 0 && options.index < options.otpLength;
 }
 
-export function resolveOtpBackspaceChange(
+function resolveOtpBackspaceChange(
   options: OtpBackspaceChangeOptions
 ): OtpBackspaceChange | null {
   const cursorIndex = clampCursorIndex(options.cursorIndex, options.otpLength);

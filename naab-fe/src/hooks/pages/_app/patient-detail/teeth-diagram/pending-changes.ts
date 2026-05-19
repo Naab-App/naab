@@ -7,12 +7,12 @@ import type {
 } from '@/lib/convex/data/visits';
 import { parseNumeric } from '@/utils/common/currency';
 
-export interface PendingVisitCreate {
+interface PendingVisitCreate {
   tempId: string;
   data: CreateVisitRequest;
 }
 
-export interface PendingVisitUpdate {
+interface PendingVisitUpdate {
   visitId: string;
   data: Partial<UpdateVisitRequest>;
 }
@@ -29,7 +29,7 @@ export interface PendingTreatmentAdd {
   };
 }
 
-export interface PendingTreatmentUpdate {
+interface PendingTreatmentUpdate {
   toothTreatmentId: string;
   priceOverride: number | null;
 }
@@ -43,7 +43,7 @@ export interface PendingStockItemAdd {
   quantity: number;
 }
 
-export interface PendingStockItemUpdate {
+interface PendingStockItemUpdate {
   id: string;
   quantity: number;
 }
@@ -90,7 +90,7 @@ function subtractSyncedValues<T>(current: T[], synced: T[]): T[] {
   return current.filter((value) => !syncedValues.has(value));
 }
 
-export function subtractSyncedChanges(
+function subtractSyncedChanges(
   current: PendingChanges,
   synced: PendingChanges
 ): PendingChanges {
@@ -183,7 +183,7 @@ export function areNumberRecordsEqual(
   return leftEntries.every(([key, value]) => right[key] === value);
 }
 
-export function getCreateVisitUpdateBody(
+function getCreateVisitUpdateBody(
   current: CreateVisitRequest,
   synced: CreateVisitRequest
 ): Partial<UpdateVisitRequest> | null {
@@ -234,7 +234,7 @@ export function getCreateVisitUpdateBody(
   return Object.keys(updateBody).length > 0 ? updateBody : null;
 }
 
-export function upsertPendingVisitUpdate(
+function upsertPendingVisitUpdate(
   updates: PendingVisitUpdate[],
   update: PendingVisitUpdate
 ): PendingVisitUpdate[] {
@@ -258,7 +258,7 @@ function remapVisitId(
   return createdVisitIdsByTempId.get(visitId) ?? visitId;
 }
 
-export function remapPendingChangesVisitIds(
+function remapPendingChangesVisitIds(
   changes: PendingChanges,
   createdVisitIdsByTempId: ReadonlyMap<string, string>
 ): PendingChanges {

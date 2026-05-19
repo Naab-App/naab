@@ -4,7 +4,7 @@ import { auth as authHooks } from '@/lib/convex/data/auth';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import { useQuery } from '@/lib/convex/hooks';
-import { handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   INVITABLE_STAFF_ROLES,
   type InvitableStaffRole,
@@ -18,7 +18,7 @@ import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 
-export interface InvitableRoleOption {
+interface InvitableRoleOption {
   id: string;
   name: string;
   isSystem: boolean;
@@ -176,7 +176,7 @@ export function useInviteMemberDialog() {
         toast.success(t('staff.inviteMemberDialog.invitationSent'));
       })
       .catch((error) => {
-        handleConvexError(error, { forceToast: true });
+        handleError(error, { forceToast: true });
       })
       .finally(() => {
         setIsMutating(false);

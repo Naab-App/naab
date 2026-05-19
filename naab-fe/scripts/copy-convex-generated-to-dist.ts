@@ -1,8 +1,3 @@
-/**
- * After `bunx tsc -p tsconfig.convex-emit.json`, copy runtime + declaration artifacts from
- * `.convex-source/convex/_generated` into `convex-dist/convex/_generated` so
- * `@convex-be/_generated/*` resolves for the main `tsconfig`.
- */
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 

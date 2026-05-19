@@ -1,10 +1,7 @@
-const ADMIN_USERS_REFERENCE_INTERVAL_MS = 60 * 60 * 1000;
+import { floorTimestampToIntervalMs } from '@/utils/common/floor-timestamp-to-interval';
 
 export function getAdminUsersReferenceTimestampMs(
   nowMs: number = Date.now()
 ): number {
-  return (
-    Math.floor(nowMs / ADMIN_USERS_REFERENCE_INTERVAL_MS) *
-    ADMIN_USERS_REFERENCE_INTERVAL_MS
-  );
+  return floorTimestampToIntervalMs(nowMs);
 }

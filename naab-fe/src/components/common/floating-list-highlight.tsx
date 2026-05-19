@@ -99,4 +99,3 @@ function FloatingListHighlightItem(props: FloatingListHighlightItemProps) {
 }
 
 export { FloatingListHighlightItem, FloatingListHighlightLayer };
-export type { FloatingListHighlightItemContext };

@@ -3,7 +3,7 @@ import type {
   FilterOperator
 } from '@/@types/common/advanced-filters';
 
-export interface CompactRule {
+interface CompactRule {
   t: 'r';
   f: string;
   o: FilterOperator;

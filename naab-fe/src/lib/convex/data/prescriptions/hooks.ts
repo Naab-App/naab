@@ -205,4 +205,3 @@ export const hooks = {
   }
 };
 
-export const prescriptions = hooks;

@@ -262,7 +262,7 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
           className="fixed inset-0 z-9999 pointer-events-none flex flex-col items-center justify-center overflow-hidden"
         >
           <motion.div
-            className="absolute inset-0 bg-background-base/60 backdrop-blur-sm dark:bg-background-base/70"
+            className="absolute inset-0 bg-background-base/60 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

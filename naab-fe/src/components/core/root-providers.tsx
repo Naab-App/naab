@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Suspense, lazy, useEffect } from 'react';
 import { Provider as I18nProvider } from '@/integrations/i18n/root-provider';
-import { queryClient } from '@/lib/convex/client';
+import { convexClient, queryClient } from '@/lib/convex/client';
 import { ConvexAuthActionRegistrar } from '@/lib/convex/data/auth';
-import { ConvexRootProvider } from '@/lib/convex/provider';
+import { ConvexAuthClientProvider } from '@/lib/convex/data/auth/hooks';
 import {
   queryPersistenceOptions,
   resumePersistedQueryMutations
@@ -11,7 +11,6 @@ import {
 import { HotkeysProvider } from '@tanstack/react-hotkeys';
 import { useIsRestoring } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { ThemeProvider } from 'next-themes';
 import { RootErrorBoundary } from '@/components/core/root-error-boundary';
 import { SignOutConfirmationDialog } from '@/components/dialogts/common/sign-out-confirmation-dialog';
 import { DialogLayerToaster, Toaster } from '@/components/ui/sonner';
@@ -20,7 +19,6 @@ import { useDialogSubmitHotkey } from '@/hooks/core/dialog-submit-hotkey';
 import { GlobalInitializer } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { installGlobalFormErrorFocus } from '@/utils/common/global-form-error-focus';
-import { THEME_STORAGE_KEY } from '@/utils/common/theme-storage';
 
 const HOTKEY_DEFAULT_OPTIONS = {
   hotkey: {
@@ -96,39 +94,43 @@ function ReactQueryDevtoolsGate() {
   );
 }
 
+function ConvexAuthProvider(props: RootProvidersProps) {
+  if (!convexClient) {
+    return props.children;
+  }
+
+  return (
+    <ConvexAuthClientProvider client={convexClient}>
+      {props.children}
+    </ConvexAuthClientProvider>
+  );
+}
+
 export function RootProviders(props: RootProvidersProps) {
   return (
     <HotkeysProvider defaultOptions={HOTKEY_DEFAULT_OPTIONS}>
       <TooltipProvider delay={0}>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="light"
-          forcedTheme="light"
-          disableTransitionOnChange
-          storageKey={THEME_STORAGE_KEY}
-        >
-          <I18nProvider>
-            <ConvexRootProvider>
-              <PersistQueryClientProvider
-                client={queryClient}
-                persistOptions={queryPersistenceOptions}
-                onSuccess={resumePersistedQueryMutations}
-              >
-                <QueryPersistenceGate>
-                  <GlobalDialogSubmitHotkey />
-                  <GlobalFormErrorFocus />
-                  <ConvexAuthActionRegistrar />
-                  <GlobalInitializer />
-                  <Toaster />
-                  <DialogLayerToaster />
-                  <SignOutConfirmationDialog />
-                  <RootErrorBoundary>{props.children}</RootErrorBoundary>
-                </QueryPersistenceGate>
-                <ReactQueryDevtoolsGate />
-              </PersistQueryClientProvider>
-            </ConvexRootProvider>
-          </I18nProvider>
-        </ThemeProvider>
+        <I18nProvider>
+          <ConvexAuthProvider>
+            <PersistQueryClientProvider
+              client={queryClient}
+              persistOptions={queryPersistenceOptions}
+              onSuccess={resumePersistedQueryMutations}
+            >
+              <QueryPersistenceGate>
+                <GlobalDialogSubmitHotkey />
+                <GlobalFormErrorFocus />
+                <ConvexAuthActionRegistrar />
+                <GlobalInitializer />
+                <Toaster />
+                <DialogLayerToaster />
+                <SignOutConfirmationDialog />
+                <RootErrorBoundary>{props.children}</RootErrorBoundary>
+              </QueryPersistenceGate>
+              <ReactQueryDevtoolsGate />
+            </PersistQueryClientProvider>
+          </ConvexAuthProvider>
+        </I18nProvider>
       </TooltipProvider>
     </HotkeysProvider>
   );

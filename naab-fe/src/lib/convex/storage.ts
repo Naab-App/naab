@@ -16,10 +16,8 @@ export async function uploadFileToS3PresignedUrl(
   });
 
   if (!response.ok) {
-    const err = new Error(
+    throw new Error(
       `S3 presigned upload failed: ${response.status} ${response.statusText}`
-    ) as Error & { status?: number };
-    err.status = response.status;
-    throw err;
+    );
   }
 }

@@ -2,7 +2,6 @@ import type { CalendarEvent } from '@/@types/common/big-calendar';
 
 export type NavigationDirection = 'previous' | 'next';
 
-export type SlotSearchDirection = 'both' | 'forward' | 'backward';
 
 export interface EventDateRange {
   start: Date;
@@ -22,7 +21,7 @@ export interface OverlapPosition {
   totalColumns: number;
 }
 
-export interface ForcedOverlapLane {
+interface ForcedOverlapLane {
   eventId: CalendarEvent['id'];
   laneIndex: number;
 }
@@ -49,4 +48,3 @@ export interface OverlapLayoutEntry {
   end: Date;
 }
 
-export type ResizeBoundaryMode = 'day' | 'none';

@@ -24,7 +24,7 @@ import { useTranslation } from 'react-i18next';
 import { useDirection } from '@/hooks/common/direction';
 import { isDashboardPath, normalizePathname } from '@/utils/core/pathname';
 
-export interface BreadcrumbItem {
+interface BreadcrumbItem {
   href: string;
   label: string;
   icon: Icon;

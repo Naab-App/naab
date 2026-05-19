@@ -20,7 +20,7 @@ import type {
   ForegroundOverride
 } from '@/utils/common/apply-preferences';
 
-export interface ColorPickerSectionPropsHook {
+interface ColorPickerSectionPropsHook {
   value: string;
   onChange: (color: string, coords?: ColorTransitionCoords) => void;
   foregroundOverride: ForegroundOverride;

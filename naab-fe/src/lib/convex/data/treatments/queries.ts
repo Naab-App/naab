@@ -27,7 +27,3 @@ export const queries = {
   )
 };
 
-export const toTreatmentListRequestArgs = queries.list.args;
-export const toTreatmentFullListRequestArgs = queries.fullList.args;
-export const toTreatmentSummaryRequestArgs = queries.summary.args;
-export const toTreatmentRequestArgs = queries.detail.args;

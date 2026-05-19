@@ -7,7 +7,7 @@ import type {
 } from '@/lib/convex/data/invoices';
 import { hooks as invoiceHooks } from '@/lib/convex/data/invoices';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
-import { getAppErrorMessage } from '@/lib/errors';
+import { getErrorMessage } from '@/lib/errors';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { VisitDetails } from '@/stores/dialogs/store';
@@ -15,7 +15,7 @@ import { useDialogsStore } from '@/stores/dialogs/store';
 import { parseNumeric } from '@/utils/common/currency';
 import { previewPaymentReceipt } from '@/utils/pages/sales';
 
-export interface Visit {
+interface Visit {
   id: string;
   title: string | null | undefined;
   startTime: Date | string | null;
@@ -30,9 +30,9 @@ export interface InvoiceTreatment {
   quantity: number;
 }
 
-export type PaymentMethod = 'cash' | 'credit_card' | 'credit' | null;
+type PaymentMethod = 'cash' | 'credit_card' | 'credit' | null;
 
-export interface PaymentResult {
+interface PaymentResult {
   amountPaid: number;
   amountReceived: number;
   changeMoney: number;
@@ -350,7 +350,7 @@ export function usePaymentDialog() {
       .then(() => true)
       .catch((error) => {
         console.error('Failed to add payment:', error);
-        toast.error(getAppErrorMessage(error));
+        toast.error(getErrorMessage(error));
 
         return false;
       })
@@ -658,7 +658,7 @@ export function usePaymentDialog() {
       setSelectedPatientId(nextBillingPatient.id);
       syncCurrentPaymentInvoice(updatedInvoice);
     } catch (error) {
-      toast.error(getAppErrorMessage(error));
+      toast.error(getErrorMessage(error));
     }
   }, [
     canToggleBillingPatient,

@@ -341,8 +341,6 @@ describe("dashboard - popular treatments", () => {
       const patientId = await ctx.db.insert("patients", {
         clinicId,
         fullName: "Patient One",
-        linkCode: "DASH-P1",
-        linkToken: "dash-token-p1",
         balance: 0,
         totalInvoiced: 0,
         totalPaid: 0,
@@ -473,8 +471,6 @@ describe("dashboard information permission", () => {
       const patientId = await ctx.db.insert("patients", {
         clinicId,
         fullName: "Dashboard Permission Patient",
-        linkCode: "DASH-PERM",
-        linkToken: "dash-permission-token",
         balance: 0,
         totalInvoiced: 0,
         totalPaid: 0,
@@ -533,11 +529,10 @@ describe("dashboard information permission", () => {
     ]);
     expect(visibleStock.criticalItems).toHaveLength(1);
 
-    await owner.authed.mutation(api.memberPermissions.upsertOverride, {
+    await owner.authed.mutation(api.memberPermissions.setMember, {
       clinicId,
       memberId,
-      permissionName: PERMISSIONS.DASHBOARD_READ,
-      effect: "revoke",
+      permissionNames: [],
     });
 
     const hiddenPopular = await dentist.user.authed.query(

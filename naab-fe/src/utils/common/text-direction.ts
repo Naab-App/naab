@@ -12,14 +12,28 @@ const RTL_COMBINED_REGEX = new RegExp(
   RTL_CHAR_RANGES.map((r) => r.source).join('|')
 );
 
-export function isLtrOnlyText(text: string | null | undefined): boolean {
+const LTR_STRONG_CHAR_REGEX = /[A-Za-z0-9]/;
+
+function hasRtlStrongChars(text: string) {
+  return RTL_COMBINED_REGEX.test(text);
+}
+
+function isLtrOnlyText(text: string | null | undefined): boolean {
   if (!text) return true;
 
-  return !RTL_COMBINED_REGEX.test(text);
+  return !hasRtlStrongChars(text);
 }
 
 export function getTextDirection(
   text: string | null | undefined
 ): 'ltr' | 'rtl' {
   return isLtrOnlyText(text) ? 'ltr' : 'rtl';
+}
+
+export function computeTextDirection(text: string): 'ltr' | 'rtl' | null {
+  if (!text) return null;
+  if (hasRtlStrongChars(text)) return 'rtl';
+  if (LTR_STRONG_CHAR_REGEX.test(text)) return 'ltr';
+
+  return null;
 }

@@ -660,24 +660,3 @@ export const update = authedMutation({
   },
 });
 
-export const remove = authedMutation({
-  args: {
-    clinicId: v.optional(v.id("clinics")),
-    treatmentId: v.id("treatments"),
-  },
-  handler: async (ctx, args) => {
-    const access = await requireTreatmentAccess(ctx, args.clinicId);
-    requireClinicPermission(access, PERMISSIONS.TREATMENTS_DELETE);
-    const treatment = await requireActiveTreatment(
-      ctx,
-      access.clinicId,
-      args.treatmentId,
-    );
-    await ctx.db.patch(treatment._id, {
-      deletedAt: now(),
-      updatedAt: now(),
-      isActive: false,
-    });
-    return { treatmentId: treatment._id };
-  },
-});

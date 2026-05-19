@@ -164,11 +164,6 @@ describe('prescriptions — dentist-scoped permissions', () => {
           clinicalDiagnosis: 'Updated diagnosis'
         }),
       () =>
-        receptionist.user.authed.mutation(api.prescriptions.issue, {
-          clinicId,
-          prescriptionId: prescription.prescriptionId
-        }),
-      () =>
         receptionist.user.authed.mutation(api.prescriptions.remove, {
           clinicId,
           prescriptionId: prescription.prescriptionId

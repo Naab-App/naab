@@ -1,1 +1,0 @@
-export const AGE_PICKER_YEARS_PER_PAGE = 24;

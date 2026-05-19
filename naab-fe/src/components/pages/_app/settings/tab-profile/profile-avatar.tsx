@@ -1,5 +1,5 @@
 import { memo, useCallback, useId } from 'react';
-import { handleAppError } from '@/lib/errors';
+import { handleError as showAppError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { AvatarUpload } from '@/components/common/avatar-upload';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -28,8 +28,8 @@ export const ProfileAvatar = memo(function ProfileAvatar(
     element.click();
   }, [isUploadDisabled, inputId]);
 
-  const handleError = useCallback((error: unknown) => {
-    handleAppError(error);
+  const onUploadError = useCallback((error: unknown) => {
+    showAppError(error);
   }, []);
 
   return (
@@ -50,7 +50,7 @@ export const ProfileAvatar = memo(function ProfileAvatar(
         onValidate={profile.avatarUpload.validateFile}
         onUpload={profile.avatarUpload.uploadAvatar}
         onDelete={profile.avatarUpload.deleteAvatar}
-        onError={handleError}
+        onError={onUploadError}
       />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <TruncateText

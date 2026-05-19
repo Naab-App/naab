@@ -612,28 +612,3 @@ export const update = authedMutation({
   },
 });
 
-export const remove = authedMutation({
-  args: {
-    clinicId: v.optional(v.id("clinics")),
-    branchId: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const access = await requireBranchAccess(ctx, args.clinicId);
-    requireClinicPermission(access, PERMISSIONS.BRANCHES_DELETE);
-    const branch = await requireBranchByExternalId(
-      ctx,
-      access.clinicId,
-      args.branchId,
-    );
-
-    await enforceMinimumOneActiveBranch(ctx, branch);
-
-    if (branch.isMain) {
-      await enforceLastActiveMainBranchGuard(ctx, branch);
-    }
-
-    await cascadeArchiveBranch(ctx, access.clinicId, branch._id);
-
-    return { branchId: getBranchPublicId(branch) };
-  },
-});

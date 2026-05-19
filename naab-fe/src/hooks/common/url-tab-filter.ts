@@ -10,7 +10,7 @@ interface UseUrlTabFilterArgs<TTab extends string> {
   currentTab: string | undefined;
 }
 
-export interface UrlTabFilterResultHook<TTab extends string> {
+interface UrlTabFilterResultHook<TTab extends string> {
   tabFilter: TTab;
   onTabFilterChange: (value: TTab) => void;
 }

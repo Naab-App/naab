@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-export const SAVED_FILTER_NAME_MAX_LENGTH = 20;
+const SAVED_FILTER_NAME_MAX_LENGTH = 20;
 
 export function createSaveFilterFormSchema(t: TFunction) {
   return z.object({

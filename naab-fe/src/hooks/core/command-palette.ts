@@ -52,7 +52,7 @@ import {
   getDeepSearchItems,
   normalizeQuery,
   stripQuery
-} from '@/utils/core/command-palette';
+} from '@/utils/core/command-palette/filter';
 import {
   type CommandPalettePatientSummary,
   type CommandPaletteStaffMemberSummary,
@@ -63,9 +63,7 @@ import {
   buildStaffItems,
   formatReportExportCommandPaletteItem,
   getCommandPaletteBreadcrumb
-} from '@/utils/core/command-palette-item-builders';
-import { requestRouteIntentWarmup } from '@/utils/core/route-intent-warmup';
-
+} from '@/utils/core/command-palette/item-builders';
 export type CommandPaletteHook = ReturnType<typeof useCommandPalette>;
 
 const ROOT_LEVEL: CommandPaletteRootLevel = {
@@ -1100,10 +1098,9 @@ export function useCommandPalette() {
 
   const warmItemIntent = useCallback(
     (item: CommandPaletteItem | undefined) => {
-      requestRouteIntentWarmup(router, item?.to);
       prefetchNestedStepData(item);
     },
-    [prefetchNestedStepData, router]
+    [prefetchNestedStepData]
   );
 
   const onItemIntent = useCallback(
@@ -1203,7 +1200,6 @@ export function useCommandPalette() {
       }
 
       if (!item.to) return;
-      requestRouteIntentWarmup(router, item.to);
       close();
       router.navigate({ to: item.to });
     },
@@ -1245,7 +1241,6 @@ export function useCommandPalette() {
         );
 
         if (selected?.id.startsWith('invoice.')) {
-          // Prevent the opening Enter from also submitting the payment dialog.
           setEnterPressed(true);
         }
 

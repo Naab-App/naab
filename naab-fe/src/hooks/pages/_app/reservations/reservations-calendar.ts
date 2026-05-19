@@ -26,7 +26,7 @@ import {
   isOptimisticVisit,
   hooks as visitsHooks
 } from '@/lib/convex/data/visits';
-import { getAppErrorMessage } from '@/lib/errors';
+import { getErrorMessage } from '@/lib/errors';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import {
   addDays,
@@ -49,10 +49,11 @@ import {
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { filterEventsByView } from '@/utils/common/big-calendar';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 import { getSystemTimeZone } from '@/utils/common/time-zone';
 import { mapVisitCalendarColor } from '@/utils/common/visit-status';
 import { normalizePathname } from '@/utils/core/pathname';
-import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
+import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 
 const DOCTOR_COLORS = [
   '#4f46e5',
@@ -273,12 +274,6 @@ type ApiVisitWithPatientName = ApiVisit & {
   patient?: { fullName?: string | null } | null;
 };
 
-function getTrimmedName(value: string | null | undefined): string | null {
-  const trimmed = value?.trim();
-
-  return trimmed && trimmed.length > 0 ? trimmed : null;
-}
-
 function resolveVisitPatientName(
   visit: ApiVisit,
   patientNameById?: ReadonlyMap<string, string>
@@ -436,12 +431,12 @@ export function useReservationsCalendar() {
   const navigate = useNavigate();
   const updateVisitMutation = visitsHooks.useUpdateVisit({
     onError: (error) => {
-      toast.error(getAppErrorMessage(error));
+      toast.error(getErrorMessage(error));
     }
   });
   const deleteVisitMutation = visitsHooks.useDeleteVisit({
     onError: (error) => {
-      toast.error(getAppErrorMessage(error));
+      toast.error(getErrorMessage(error));
     }
   });
   const { dentistId: currentUserDentistId } = usePermissions();
@@ -629,7 +624,7 @@ export function useReservationsCalendar() {
 
       doctorsMap.set(visit.dentistId, {
         id: visit.dentistId,
-        name: visit.dentistName?.trim() || 'Unknown',
+        name: getTrimmedName(visit.dentistName) ?? 'Unknown',
         avatar: null,
         specialty: '',
         color: generateDoctorColor(doctorsMap.size),
@@ -1179,7 +1174,7 @@ export function useReservationsCalendar() {
         visitDetails: null
       });
     } catch (error) {
-      toast.error(getAppErrorMessage(error));
+      toast.error(getErrorMessage(error));
     }
   }, []);
 

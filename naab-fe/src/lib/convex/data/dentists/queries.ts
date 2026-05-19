@@ -47,8 +47,3 @@ export const queries = {
   eligibleMembers: makeConvexQuery(convexApi.dentists.eligibleMembers)
 };
 
-export const toDentistListRequestArgs = queries.list.args;
-export const toDentistSummaryRequestArgs = queries.summary.args;
-export const toDentistRequestArgs = queries.detail.args;
-export const toDentistScheduleRequestArgs = queries.schedule.args;
-export const toEligibleMembersRequestArgs = queries.eligibleMembers.args;

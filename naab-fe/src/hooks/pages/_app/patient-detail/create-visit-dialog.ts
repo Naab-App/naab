@@ -3,7 +3,7 @@ import { useSession } from '@/lib/convex/data/auth';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
-import { handleAppError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   type CreateVisitDialogFormSchema,
   createVisitFormSchema
@@ -342,12 +342,12 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
   const createVisitMutation = visitsHooks.useCreateVisit({
     onError: (error) => {
       clearPendingVisitCreateSelection();
-      handleAppError(error);
+      handleError(error);
     }
   });
   const updateVisitMutation = visitsHooks.useUpdateVisit({
     onError: (error) => {
-      handleAppError(error);
+      handleError(error);
     }
   });
 
@@ -422,6 +422,17 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
       props.defaultPatient?.fullName?.trim() ||
       null;
 
+    const selectedDentist = dentistOptions.find(
+      (dentist) => dentist.id === values.dentistId
+    );
+    const optimisticPatientName =
+      createTitle ??
+      openOptions?.patient?.fullName?.trim() ??
+      props.defaultPatient?.fullName?.trim() ??
+      patientItems.find((patient) => patient.id === values.patientId)
+        ?.fullName?.trim() ??
+      '';
+
     runAfterDialogCloses(() => {
       createVisitMutation.mutate({
         patientId: values.patientId,
@@ -430,7 +441,11 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
         title: createTitle,
         notes: values.notes || null,
         scheduledAt: startDate.toISOString(),
-        endTime: endDate.toISOString()
+        endTime: endDate.toISOString(),
+        optimisticContext: {
+          patientName: optimisticPatientName,
+          dentistName: selectedDentist?.user?.name ?? ''
+        }
       });
     });
   });

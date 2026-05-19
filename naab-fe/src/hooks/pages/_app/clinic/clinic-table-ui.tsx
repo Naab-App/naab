@@ -41,7 +41,7 @@ interface ClinicTableLabels {
   emptyIcon: typeof UsersIcon;
 }
 
-export interface ClinicTableLabelsMap {
+interface ClinicTableLabelsMap {
   topDoctors: ClinicTableLabels;
   transactions: ClinicTableLabels;
   expenses: ClinicTableLabels;

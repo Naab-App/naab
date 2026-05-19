@@ -6,10 +6,7 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { isOptimisticPatientId } from '@/lib/convex/data/patients/optimistics';
-import type {
-  CreatePatientResponse,
-  PatientListResponse
-} from '@/lib/convex/data/patients/types';
+import type { PatientListResponse } from '@/lib/convex/data/patients/types';
 import type { PatientGender } from '@naab/shared/clinical';
 import {
   ChatCircleDotsIcon,
@@ -27,7 +24,6 @@ import { CopyableText } from '@/components/common/copyable-text';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
@@ -39,14 +35,12 @@ import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 import {
-  DEFAULT_PATIENT_ACTIVITY_FILTER,
   type PatientActivityFilter,
   getPatientActivityFilter,
   getPatientActivityReferenceTimestampMs
 } from '@/utils/common/patient-activity-filter';
-import { shouldShowPatientCreatedHiddenByFiltersToast } from '@/utils/pages/patients-filter-visibility';
 
-export interface Patient {
+interface Patient {
   id: string;
   customId: string | null;
   name: string;
@@ -67,8 +61,6 @@ export interface Patient {
   lastVisitAt: string | null;
   avatar: string | null;
   allergyIds: string[];
-  linkCode: string | null;
-  linkToken: string | null;
   primaryDentistId: string | null;
   isOptimistic: boolean;
 }
@@ -79,10 +71,8 @@ interface PatientsPropsHook {
   isFetching?: boolean;
   tabFilter: PatientActivityFilter;
   onTabFilterChange: (value: PatientActivityFilter) => void;
-  advancedFilters: AdvancedFiltersResultHook;
 }
 
-export type PatientsHook = ReturnType<typeof usePatients>;
 
 export function usePatients(props: PatientsPropsHook) {
   const { t } = useTranslation();
@@ -114,39 +104,6 @@ export function usePatients(props: PatientsPropsHook) {
   const setPendingAddVisit = usePendingAddVisitStore(
     (state) => state.setPending
   );
-  const handleShowAllPatients = useCallback(() => {
-    props.onTabFilterChange(DEFAULT_PATIENT_ACTIVITY_FILTER);
-    props.advancedFilters.clearAll();
-  }, [props.advancedFilters, props.onTabFilterChange]);
-  const handleCreateSuccess = useCallback(
-    (createdPatient: CreatePatientResponse) => {
-      if (
-        !shouldShowPatientCreatedHiddenByFiltersToast({
-          patient: createdPatient,
-          tabFilter: props.tabFilter,
-          referenceTimestamp: activityReferenceTimestamp,
-          advancedFilters: props.advancedFilters
-        })
-      ) {
-        return;
-      }
-
-      toast.info(t('patients.toasts.createdHiddenByFilters'), {
-        description: t('patients.toasts.createdHiddenByFiltersDescription'),
-        action: {
-          label: t('patients.toasts.showAllPatients'),
-          onClick: handleShowAllPatients
-        }
-      });
-    },
-    [
-      activityReferenceTimestamp,
-      handleShowAllPatients,
-      props.advancedFilters,
-      props.tabFilter,
-      t
-    ]
-  );
   const patientDialog = usePatientDialog({
     patient: dialogPatient
       ? {
@@ -160,8 +117,7 @@ export function usePatients(props: PatientsPropsHook) {
       : null,
     onSuccess: () => {
       setDialogPatient(null);
-    },
-    onCreateSuccess: handleCreateSuccess
+    }
   });
   const handleUploadDialogOpenChange = useCallback((open: boolean) => {
     if (!open) {
@@ -206,8 +162,6 @@ export function usePatients(props: PatientsPropsHook) {
         lastVisitAt: p.lastVisitAt,
         avatar: p.photoUrl,
         allergyIds: p.allergies.map((a) => a.allergyId),
-        linkCode: p.linkCode ?? null,
-        linkToken: p.linkToken ?? null,
         primaryDentistId:
           (p as { primaryDentistId?: string | null }).primaryDentistId ?? null,
         isOptimistic: isOptimisticPatientId(p.id)

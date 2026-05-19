@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
-import { handleAppError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
@@ -36,7 +36,6 @@ interface PatientHeaderPropsHook {
 export function usePatientHeader(props: PatientHeaderPropsHook) {
   const { t } = useTranslation();
   const [isDeletePatientOpen, setIsDeletePatientOpen] = useState(false);
-  const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
   const [isAddToFamilyOpen, setIsAddToFamilyOpen] = useState(false);
   const [isPhoneCopied, setIsPhoneCopied] = useState(false);
   const phoneCallPointerTypeRef = useRef<string | null>(null);
@@ -55,9 +54,7 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     punctuality?.lateVisits ?? punctuality?.data?.lateVisits ?? 0;
   const isOftenLate = lateVisits >= 3;
 
-  const regenerateLinkMutation = patientsHooks.useRegenerateLink();
   const updatePatientMutation = patientsHooks.useUpdatePatient();
-  const regenerateLink = regenerateLinkMutation.mutateAsync;
   const updatePatient = updatePatientMutation.mutateAsync;
 
   const badgeItems = useMemo((): BadgeStackItem[] => {
@@ -233,9 +230,6 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     setIsUploadDialogOpen,
     t
   ]);
-  const openQrDialog = useCallback(() => {
-    setIsQrDialogOpen(true);
-  }, []);
   const openAddToFamilyDialog = useCallback(
     () => setIsAddToFamilyOpen(true),
     []
@@ -245,31 +239,6 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     []
   );
   const canAddToFamily = !patient?.familyId;
-
-  const handleQrDialogOpenChange = useCallback((open: boolean) => {
-    setIsQrDialogOpen(open);
-  }, []);
-
-  const handleCopyLinkCode = useCallback(() => {
-    if (patient?.linkCode) {
-      void writeClipboardText(patient.linkCode).then((didCopy) => {
-        if (didCopy) {
-          toast.success(t('patientDetail.linkCode.copied'));
-        }
-      });
-    }
-  }, [patient?.linkCode, t]);
-
-  const handleRegenerateLink = useCallback(() => {
-    void (async () => {
-      try {
-        await regenerateLink(props.patientDetail.patientId);
-        toast.success(t('patientDetail.linkCode.regenerateSuccess'));
-      } catch (error) {
-        handleAppError(error);
-      }
-    })();
-  }, [props.patientDetail.patientId, regenerateLink, t]);
 
   const handleToggleDentitionDefault = useCallback(() => {
     if (!patient) {
@@ -296,7 +265,7 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
           )
         );
       } catch (error) {
-        handleAppError(error);
+        handleError(error);
       }
     })();
   }, [
@@ -357,17 +326,12 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
       handlePhoneCallPointerCancel,
       handlePhoneCallClick,
       isDeletePatientOpen,
-      isQrDialogOpen,
       openDeletePatientDialog,
       closeDeletePatientDialog,
       openUploadDialog,
-      openQrDialog,
-      handleQrDialogOpenChange,
       handleOpenCreateVisit,
       handleContactAction,
       handleOpenSendSmsDialog,
-      handleCopyLinkCode,
-      handleRegenerateLink,
       handleToggleDentitionDefault,
       isAddToFamilyOpen,
       canAddToFamily,
@@ -386,23 +350,18 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
       contactAction,
       editPatientDialog,
       handleContactAction,
-      handleCopyLinkCode,
       handleOpenCreateVisit,
       handleOpenSendSmsDialog,
       handlePhoneCallClick,
       handlePhoneCallPointerCancel,
       handlePhoneCallPointerDown,
-      handleQrDialogOpenChange,
-      handleRegenerateLink,
       handleToggleDentitionDefault,
       hasPhone,
       isAddToFamilyOpen,
       isDeletePatientOpen,
       isPhoneCopied,
-      isQrDialogOpen,
       openAddToFamilyDialog,
       openDeletePatientDialog,
-      openQrDialog,
       openUploadDialog,
       patient,
       patientEmail,

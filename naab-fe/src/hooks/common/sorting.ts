@@ -11,12 +11,12 @@ export type { SortOrder } from '@naab/shared/listing';
 
 export type DataTableSortType = 'string' | 'number' | 'date' | 'boolean';
 
-export interface ColumnSortDefinition<TSortBy extends string = string> {
+interface ColumnSortDefinition<TSortBy extends string = string> {
   field: TSortBy;
   type?: DataTableSortType;
 }
 
-export type ColumnSortMappingValue<TSortBy extends string = string> =
+type ColumnSortMappingValue<TSortBy extends string = string> =
   | TSortBy
   | ColumnSortDefinition<TSortBy>;
 
@@ -155,7 +155,7 @@ function compareValues(
   }
 }
 
-export function dataTableAutoSortingFn<TData>(
+function dataTableAutoSortingFn<TData>(
   leftRow: Row<TData>,
   rightRow: Row<TData>,
   columnId: string
@@ -169,7 +169,7 @@ export function dataTableAutoSortingFn<TData>(
   return compareValues(left, right, type);
 }
 
-export function getDataTableSortingFn<TData>(
+function getDataTableSortingFn<TData>(
   type?: DataTableSortType,
   sortField?: string
 ): SortingFn<TData> {

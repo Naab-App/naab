@@ -34,7 +34,7 @@ const checkIconVariants = cva('', {
   }
 });
 
-export interface CheckboxProps
+interface CheckboxProps
   extends
     React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>,
     VariantProps<typeof checkboxVariants> {}
@@ -65,4 +65,4 @@ const Checkbox = React.forwardRef<
 });
 Checkbox.displayName = CheckboxPrimitive.Root.displayName;
 
-export { Checkbox, checkboxVariants };
+export { Checkbox };

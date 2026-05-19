@@ -76,8 +76,6 @@ const PATIENT_PROFILE_KEYS = [
   'userId',
   'createdByUserId',
   'organizationId',
-  'linkCode',
-  'linkToken',
   'isActive',
   'balance',
   'totalInvoiced',
@@ -102,7 +100,7 @@ interface PatientAllergiesListResponse {
   data: PatientAllergyItem[];
 }
 
-export interface OptimisticPatientCreateSnapshot {
+interface OptimisticPatientCreateSnapshot {
   optimisticPatient: PatientResponse;
   rollback: () => void;
 }
@@ -320,8 +318,6 @@ function buildOptimisticPatient(body: CreatePatientRequest): PatientResponse {
     userId: null,
     createdByUserId: null,
     organizationId: '' as PatientResponse['organizationId'],
-    linkCode: '',
-    linkToken: '',
     isActive: true,
     balance: 0,
     totalInvoiced: 0,

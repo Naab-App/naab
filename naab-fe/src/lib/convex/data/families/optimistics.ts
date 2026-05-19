@@ -841,7 +841,7 @@ function applyPatientFamilyPatches(
   return rollbacks;
 }
 
-export function applyOptimisticManageFamilyMembers(
+function applyOptimisticManageFamilyMembers(
   queryClient: QueryClient,
   familyId: string,
   body: ManageFamilyMembersRequest
@@ -919,7 +919,7 @@ export function applyOptimisticManageFamilyMembers(
   return combineRollbacks([familyRollback, ...patientRollbacks]);
 }
 
-export function applyOptimisticRemoveFamilyMember(
+function applyOptimisticRemoveFamilyMember(
   queryClient: QueryClient,
   familyId: string,
   body: RemoveFamilyMemberRequest

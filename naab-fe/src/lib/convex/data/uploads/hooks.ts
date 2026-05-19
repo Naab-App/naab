@@ -268,4 +268,3 @@ export const hooks = {
   }
 };
 
-export const uploads = hooks;

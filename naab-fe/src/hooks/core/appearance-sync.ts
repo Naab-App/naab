@@ -7,7 +7,7 @@ import {
   applyFontSize,
   applyPrimaryColor,
   applyPrimaryColorWithoutTransitions,
-  stripLegacyDarkSchemeClasses
+  ensureLightAppearance
 } from '@/utils/common/apply-preferences';
 
 interface AppearanceSyncOptions {
@@ -36,7 +36,7 @@ export function useAppearanceSync(options: AppearanceSyncOptions = {}) {
     ? DEFAULT_APPEARANCE.fontSize
     : fontSize;
   useLayoutEffect(() => {
-    stripLegacyDarkSchemeClasses();
+    ensureLightAppearance();
   }, []);
   useLayoutEffect(() => {
     if (disableTransitions) {

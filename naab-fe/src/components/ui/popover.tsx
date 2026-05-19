@@ -2,7 +2,6 @@ import * as React from 'react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import {
   Drawer,
-  DrawerClose,
   DrawerContent,
   DrawerTrigger,
   useInDrawer
@@ -349,21 +348,6 @@ function PopoverContent(props: PopoverContentProps) {
   );
 }
 
-function PopoverClose(
-  props: React.ComponentProps<typeof PopoverPrimitive.Close>
-) {
-  const { ...closeProps } = props;
-  const mode = usePopoverMode();
-
-  if (mode === 'drawer') {
-    const { ref: _ref, ...drawerCloseProps } = closeProps;
-
-    return <DrawerClose {...drawerCloseProps} />;
-  }
-
-  return <PopoverPrimitive.Close data-slot="popover-close" {...closeProps} />;
-}
-
 function PopoverAnchor(
   props: React.ComponentProps<typeof PopoverPrimitive.Anchor>
 ) {
@@ -379,12 +363,4 @@ function PopoverAnchor(
   );
 }
 
-export {
-  Popover,
-  PopoverAnchor,
-  PopoverClose,
-  PopoverContent,
-  PopoverTrigger,
-  usePopoverMode,
-  useSuppressFloatingOverlayMotion
-};
+export { Popover, PopoverAnchor, PopoverContent, PopoverTrigger, useSuppressFloatingOverlayMotion };

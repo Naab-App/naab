@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SettingsTab } from '@/@types/pages/_app/settings';
 import {
   type LanguagePreference,
-  ensureLocaleLoaded,
-  getDirection,
+  changeAppLanguage,
   resolveLanguagePreference
 } from '@/integrations/i18n/config';
 import { clearPersistedQueryCache } from '@/lib/convex/query-persistence';
@@ -24,7 +23,6 @@ import { useUnsavedChanges } from '@/hooks/common/unsaved-changes';
 import {
   type FontSize,
   type SidebarPreference,
-  type ThemeMode,
   type UnsavedChangesBehaviour,
   useUserPreferencesStore
 } from '@/stores/user-preferences';
@@ -33,8 +31,8 @@ import {
   type ForegroundOverride,
   applyFontSize,
   applyPrimaryColor,
-  applyPrimaryColorWithTransition,
-  applyThemeMode
+  applyPrimaryColorWithoutTransitions,
+  ensureLightAppearance
 } from '@/utils/common/apply-preferences';
 
 const DEFAULT_SETTINGS_TAB: SettingsTab = 'profile';
@@ -48,7 +46,6 @@ function getAppearanceDefaults(
     primaryColor: appearance.primaryColor,
     foregroundOverride: appearance.foregroundOverride,
     fontSize: appearance.fontSize,
-    theme: appearance.theme,
     language: appearance.language,
     sidebar: appearance.sidebar,
     hideNumbers: appearance.hideNumbers,
@@ -262,10 +259,10 @@ export function useSettings() {
   }, [activeTab, canAccessBilling, isPermissionsReady, navigate]);
 
   const handlePrimaryColorChange = useCallback(
-    (color: string, coords?: ColorTransitionCoords) => {
+    (color: string, _coords?: ColorTransitionCoords) => {
       form.setValue('primaryColor', color, { shouldDirty: true });
       const foregroundOverride = form.getValues('foregroundOverride');
-      applyPrimaryColorWithTransition(color, coords, foregroundOverride);
+      applyPrimaryColorWithoutTransitions(color, foregroundOverride);
     },
     [form]
   );
@@ -289,27 +286,14 @@ export function useSettings() {
     [form]
   );
 
-  const handleThemeChange = useCallback(
-    (theme: ThemeMode) => {
-      form.setValue('theme', theme, { shouldDirty: true });
-      setAppearance({ theme });
-      applyThemeMode(theme);
-    },
-    [form, setAppearance]
-  );
-
   const handleLanguageChange = useCallback(
     (language: LanguagePreference) => {
       form.setValue('language', language, { shouldDirty: true });
       setAppearance({ language });
       const resolved = resolveLanguagePreference(language);
-      void ensureLocaleLoaded(resolved)
-        .then(() => i18n.changeLanguage(resolved))
-        .catch(() => undefined);
-      document.documentElement.dir = getDirection(resolved);
-      document.documentElement.lang = resolved;
+      void changeAppLanguage(resolved).catch(() => undefined);
     },
-    [form, i18n, setAppearance]
+    [form, setAppearance]
   );
 
   const handleSidebarChange = useCallback(
@@ -439,14 +423,9 @@ export function useSettings() {
         );
 
         const resolvedLanguage = resolveLanguagePreference(values.language);
-        if (resolvedLanguage !== i18n.language) {
-          await ensureLocaleLoaded(resolvedLanguage);
-          await i18n.changeLanguage(resolvedLanguage);
-          document.documentElement.dir = getDirection(resolvedLanguage);
-          document.documentElement.lang = resolvedLanguage;
-        }
+        await changeAppLanguage(resolvedLanguage);
 
-        applyThemeMode(values.theme);
+        ensureLightAppearance();
         applyPrimaryColor(values.primaryColor, values.foregroundOverride);
         applyFontSize(values.fontSize);
 
@@ -486,17 +465,12 @@ export function useSettings() {
       savedAppearance.foregroundOverride
     );
     applyFontSize(savedAppearance.fontSize);
-    applyThemeMode(savedAppearance.theme);
+    ensureLightAppearance();
 
     const resolvedLanguage = resolveLanguagePreference(
       savedAppearance.language
     );
-    if (resolvedLanguage !== i18n.language) {
-      await ensureLocaleLoaded(resolvedLanguage);
-      await i18n.changeLanguage(resolvedLanguage);
-      document.documentElement.dir = getDirection(resolvedLanguage);
-      document.documentElement.lang = resolvedLanguage;
-    }
+    await changeAppLanguage(resolvedLanguage);
 
     savedSidebarLastOpenRef.current = savedAppearance.sidebarLastOpen;
     appearanceEntrySidebarOpenRef.current = resolveSidebarOpenState(
@@ -574,7 +548,6 @@ export function useSettings() {
     handlePrimaryColorChange,
     handleForegroundOverrideChange,
     handleFontSizeChange,
-    handleThemeChange,
     handleLanguageChange,
     handleSidebarChange,
     handleHideNumbersChange,

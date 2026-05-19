@@ -30,7 +30,7 @@ export function useDialogWrapperFormId(): string {
   return id;
 }
 
-export interface DialogWrapperFormProps<T extends FieldValues> {
+interface DialogWrapperFormProps<T extends FieldValues> {
   form: UseFormReturn<T, unknown, unknown>;
   children: React.ReactNode;
   onSubmit?: FormEventHandler;
@@ -59,7 +59,7 @@ export function DialogWrapperForm<T extends FieldValues>(
   );
 }
 
-export interface DialogWrapperProps {
+interface DialogWrapperProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
@@ -80,11 +80,6 @@ export interface DialogWrapperProps {
   contentClassName?: string;
   bodyClassName?: string;
   footerClassName?: string;
-  /**
-   * When true, `isLoading` also shows the full-dialog body overlay (e.g. while
-   * async details load with no default confirm row). Otherwise `isLoading` only
-   * affects the footer (confirm loading state, disabled cancel, Enter guard).
-   */
   showContentLoadingOverlay?: boolean;
   children?: ReactNode;
   footer?: ReactNode;

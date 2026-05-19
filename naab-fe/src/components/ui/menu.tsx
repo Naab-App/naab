@@ -10,7 +10,6 @@ import {
   useState
 } from 'react';
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
-import { CaretRightIcon, CheckIcon } from '@phosphor-icons/react';
 import {
   FloatingListSlabLayer,
   type FloatingSlabState,
@@ -81,8 +80,6 @@ function Menu(props: MenuPrimitive.Root.Props) {
     </MenuPrimitive.Root>
   );
 }
-
-const MenuPortal = MenuPrimitive.Portal;
 
 function MenuTrigger(props: MenuPrimitive.Trigger.Props) {
   const {
@@ -186,10 +183,6 @@ function MenuPopup(
   );
 }
 
-function MenuGroup(props: MenuPrimitive.Group.Props) {
-  return <MenuPrimitive.Group data-slot="menu-group" {...props} />;
-}
-
 function MenuItem(
   props: MenuPrimitive.Item.Props & {
     inset?: boolean;
@@ -247,132 +240,6 @@ function MenuItem(
   );
 }
 
-function MenuCheckboxItem(props: MenuPrimitive.CheckboxItem.Props) {
-  const {
-    className,
-    children,
-    checked,
-    disabled,
-    onMouseEnter: onMouseEnterProp,
-    onPointerDown: onPointerDownProp,
-    ...checkboxItemProps
-  } = props;
-
-  const itemKey = useId();
-  const menuHighlight = useMenuHighlight();
-  const { itemRef, onMouseEnter } = useMenuItemHighlight(itemKey, 'default');
-  const isUnderSlab = isSlabOverItem(menuHighlight?.slab, itemKey);
-
-  const handleMouseEnter: MenuPrimitive.CheckboxItem.Props['onMouseEnter'] = (
-    e
-  ) => {
-    onMouseEnter();
-    onMouseEnterProp?.(e);
-  };
-
-  return (
-    <MenuPrimitive.CheckboxItem
-      ref={itemRef}
-      checked={checked}
-      className={cn(
-        'relative z-10 grid min-h-10 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer grid-cols-[1.25rem_1fr] items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:text-secondary-foreground data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-inherit',
-        isUnderSlab && 'text-secondary-foreground',
-        className
-      )}
-      data-slot="menu-checkbox-item"
-      disabled={disabled}
-      onMouseEnter={handleMouseEnter}
-      onPointerDown={(e) => {
-        onPointerDownProp?.(e);
-        if (e.defaultPrevented || disabled) {
-          return;
-        }
-        hapticFromPointerEvent(e);
-      }}
-      {...checkboxItemProps}
-    >
-      <MenuPrimitive.CheckboxItemIndicator className="col-start-1 flex full-center">
-        <CheckIcon weight="bold" />
-      </MenuPrimitive.CheckboxItemIndicator>
-      <span className="col-start-2">{children}</span>
-    </MenuPrimitive.CheckboxItem>
-  );
-}
-
-function MenuRadioGroup(props: MenuPrimitive.RadioGroup.Props) {
-  return <MenuPrimitive.RadioGroup data-slot="menu-radio-group" {...props} />;
-}
-
-function MenuRadioItem(props: MenuPrimitive.RadioItem.Props) {
-  const {
-    className,
-    children,
-    disabled,
-    onMouseEnter: onMouseEnterProp,
-    onPointerDown: onPointerDownProp,
-    ...radioItemProps
-  } = props;
-
-  const itemKey = useId();
-  const menuHighlight = useMenuHighlight();
-  const { itemRef, onMouseEnter } = useMenuItemHighlight(itemKey, 'default');
-  const isUnderSlab = isSlabOverItem(menuHighlight?.slab, itemKey);
-
-  const handleMouseEnter: MenuPrimitive.RadioItem.Props['onMouseEnter'] = (
-    e
-  ) => {
-    onMouseEnter();
-    onMouseEnterProp?.(e);
-  };
-
-  return (
-    <MenuPrimitive.RadioItem
-      ref={itemRef}
-      className={cn(
-        'relative z-10 grid min-h-10 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer grid-cols-[1.25rem_1fr] items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:text-secondary-foreground data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-inherit',
-        isUnderSlab && 'text-secondary-foreground',
-        className
-      )}
-      data-slot="menu-radio-item"
-      disabled={disabled}
-      onMouseEnter={handleMouseEnter}
-      onPointerDown={(e) => {
-        onPointerDownProp?.(e);
-        if (e.defaultPrevented || disabled) {
-          return;
-        }
-        hapticFromPointerEvent(e);
-      }}
-      {...radioItemProps}
-    >
-      <MenuPrimitive.RadioItemIndicator className="col-start-1 flex full-center">
-        <CheckIcon weight="bold" />
-      </MenuPrimitive.RadioItemIndicator>
-      <span className="col-start-2">{children}</span>
-    </MenuPrimitive.RadioItem>
-  );
-}
-
-function MenuGroupLabel(
-  props: MenuPrimitive.GroupLabel.Props & {
-    inset?: boolean;
-  }
-) {
-  const { className, inset, ...groupLabelProps } = props;
-
-  return (
-    <MenuPrimitive.GroupLabel
-      className={cn(
-        'px-3 py-2 font-bold text-text-tertiary text-[10px] uppercase tracking-widest data-inset:ps-10',
-        className
-      )}
-      data-inset={inset}
-      data-slot="menu-label"
-      {...groupLabelProps}
-    />
-  );
-}
-
 function MenuSeparator(props: MenuPrimitive.Separator.Props) {
   const { className, ...separatorProps } = props;
 
@@ -385,142 +252,15 @@ function MenuSeparator(props: MenuPrimitive.Separator.Props) {
   );
 }
 
-function MenuShortcut(props: React.ComponentProps<'span'>) {
-  const { className, ...shortcutProps } = props;
-
-  return (
-    <span
-      className={cn(
-        'ms-auto font-medium text-text-tertiary text-xs tracking-widest',
-        className
-      )}
-      data-slot="menu-shortcut"
-      {...shortcutProps}
-    />
-  );
-}
-
-function MenuSub(props: MenuPrimitive.SubmenuRoot.Props) {
-  return <MenuPrimitive.SubmenuRoot data-slot="menu-sub" {...props} />;
-}
-
-function MenuSubTrigger(
-  props: MenuPrimitive.SubmenuTrigger.Props & {
-    inset?: boolean;
-  }
-) {
-  const {
-    className,
-    inset,
-    children,
-    disabled,
-    onMouseEnter: onMouseEnterProp,
-    onPointerDown: onPointerDownProp,
-    ...submenuTriggerProps
-  } = props;
-
-  const itemKey = useId();
-  const menuHighlight = useMenuHighlight();
-  const { itemRef, onMouseEnter } = useMenuItemHighlight(itemKey, 'default');
-  const isUnderSlab = isSlabOverItem(menuHighlight?.slab, itemKey);
-
-  const handleMouseEnter: MenuPrimitive.SubmenuTrigger.Props['onMouseEnter'] = (
-    e
-  ) => {
-    onMouseEnter();
-    onMouseEnterProp?.(e);
-  };
-
-  return (
-    <MenuPrimitive.SubmenuTrigger
-      ref={itemRef}
-      className={cn(
-        'relative z-10 flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-popup-open:bg-secondary data-inset:ps-10 data-highlighted:text-secondary-foreground data-popup-open:text-secondary-foreground data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:text-inherit',
-        isUnderSlab &&
-          'text-secondary-foreground data-popup-open:text-secondary-foreground',
-        className
-      )}
-      data-inset={inset}
-      data-slot="menu-sub-trigger"
-      disabled={disabled}
-      onMouseEnter={handleMouseEnter}
-      onPointerDown={(e) => {
-        onPointerDownProp?.(e);
-        if (e.defaultPrevented || disabled) {
-          return;
-        }
-        hapticFromPointerEvent(e);
-      }}
-      {...submenuTriggerProps}
-    >
-      {children}
-      <CaretRightIcon
-        className="-me-1 ms-auto opacity-60 rtl:rotate-180"
-        weight="bold"
-      />
-    </MenuPrimitive.SubmenuTrigger>
-  );
-}
-
-function MenuSubPopup(
-  props: MenuPrimitive.Popup.Props & {
-    align?: MenuPrimitive.Positioner.Props['align'];
-    sideOffset?: MenuPrimitive.Positioner.Props['sideOffset'];
-    alignOffset?: MenuPrimitive.Positioner.Props['alignOffset'];
-  }
-) {
-  const {
-    className,
-    sideOffset = 0,
-    alignOffset,
-    align = 'start',
-    ...subPopupProps
-  } = props;
-
-  const defaultAlignOffset = align !== 'center' ? -6 : undefined;
-
-  return (
-    <MenuPopup
-      align={align}
-      alignOffset={alignOffset ?? defaultAlignOffset}
-      className={className}
-      data-slot="menu-sub-content"
-      side="inline-end"
-      sideOffset={sideOffset}
-      {...subPopupProps}
-    />
-  );
-}
-
 export {
   Menu,
   Menu as DropdownMenu,
-  MenuPortal,
-  MenuPortal as DropdownMenuPortal,
   MenuTrigger,
   MenuTrigger as DropdownMenuTrigger,
   MenuPopup,
   MenuPopup as DropdownMenuContent,
-  MenuGroup,
-  MenuGroup as DropdownMenuGroup,
   MenuItem,
   MenuItem as DropdownMenuItem,
-  MenuCheckboxItem,
-  MenuCheckboxItem as DropdownMenuCheckboxItem,
-  MenuRadioGroup,
-  MenuRadioGroup as DropdownMenuRadioGroup,
-  MenuRadioItem,
-  MenuRadioItem as DropdownMenuRadioItem,
-  MenuGroupLabel,
-  MenuGroupLabel as DropdownMenuLabel,
   MenuSeparator,
-  MenuSeparator as DropdownMenuSeparator,
-  MenuShortcut,
-  MenuShortcut as DropdownMenuShortcut,
-  MenuSub,
-  MenuSub as DropdownMenuSub,
-  MenuSubTrigger,
-  MenuSubTrigger as DropdownMenuSubTrigger,
-  MenuSubPopup,
-  MenuSubPopup as DropdownMenuSubContent
+  MenuSeparator as DropdownMenuSeparator
 };

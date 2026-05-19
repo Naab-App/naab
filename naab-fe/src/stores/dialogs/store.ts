@@ -12,7 +12,7 @@ export interface CreateVisitDialogPatient {
   organizationId?: string;
 }
 
-export interface VisitEditData {
+interface VisitEditData {
   id: string;
   patientId: string;
   dentistId: string;
@@ -31,7 +31,7 @@ export interface CreateVisitDialogOpenOptions {
   editData?: VisitEditData;
 }
 
-export type VisitStatus =
+type VisitStatus =
   | 'draft'
   | 'scheduled'
   | 'confirmed'
@@ -41,9 +41,9 @@ export type VisitStatus =
   | 'no_show'
   | 'late';
 
-export type PaymentStatus = 'unpaid' | 'partially_paid' | 'paid';
+type PaymentStatus = 'unpaid' | 'partially_paid' | 'paid';
 
-export type InvoiceStatus = 'pending' | 'partial' | 'paid';
+type InvoiceStatus = 'pending' | 'partial' | 'paid';
 
 export interface VisitDetails extends CalendarEvent {
   reservationId: string;
@@ -64,7 +64,7 @@ export interface VisitDetails extends CalendarEvent {
   invoiceStatus?: InvoiceStatus;
 }
 
-export interface PaymentDialogPayload {
+interface PaymentDialogPayload {
   invoice: InvoiceListItem;
   defaultStep?: number;
   source?: 'sales' | 'visits';
@@ -98,7 +98,7 @@ export type DialogId =
   | 'sendSms'
   | 'addPatient';
 
-export interface DialogPayloads {
+interface DialogPayloads {
   commandPalette: CommandPaletteOpenOptions | undefined;
   keyboardShortcuts: undefined;
   mobileSidebar: undefined;
@@ -110,7 +110,7 @@ export interface DialogPayloads {
   addPatient: undefined;
 }
 
-export interface DialogExtras {
+interface DialogExtras {
   createVisit: { isEditMode: boolean };
   payment: {
     defaultStep: number;

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
+import { queryClient } from '@/lib/convex/client';
 import { convexQueryOptions } from '@/lib/convex/query-options';
 import type { FileRouteTypes } from '@/routeTree.gen';
 import { useQuery } from '@tanstack/react-query';
@@ -67,7 +68,13 @@ function hasPaginationParams(
   return value !== undefined && ('page' in value || 'limit' in value);
 }
 
-export function resolveSavedFilterTabContext<TTab extends string>(
+function isActiveConvexQueryKey(
+  queryKey: readonly unknown[]
+): queryKey is readonly ['convexQuery', unknown, Record<string, unknown>] {
+  return queryKey[0] === 'convexQuery' && queryKey[2] !== 'skip';
+}
+
+function resolveSavedFilterTabContext<TTab extends string>(
   context: Record<string, unknown> | undefined
 ): TTab | undefined {
   const tabFilter = context?.tabFilter;
@@ -96,7 +103,7 @@ interface UseTablePageQueryConfig<
   enabled?: boolean;
 }
 
-export interface TablePageQueryResultHook<
+interface TablePageQueryResultHook<
   TQueryParams extends Record<string, unknown>,
   TItem,
   TTab extends string,
@@ -281,8 +288,23 @@ export function useTablePageQuery<
     queryFn,
     isEnabled ? queryParams : 'skip'
   );
+  const canUseMainCache = isEnabled && isActiveConvexQueryKey(queryOptions.queryKey);
+  const cachedMainData = canUseMainCache
+    ? (queryClient.getQueryData(queryOptions.queryKey) as
+        | ListOrPaginated<TItem>
+        | undefined)
+    : undefined;
+  const cachedMainUpdatedAt = canUseMainCache
+    ? queryClient.getQueryState(queryOptions.queryKey)?.dataUpdatedAt
+    : undefined;
   const query = useQuery({
-    ...queryOptions
+    ...queryOptions,
+    ...(cachedMainData !== undefined
+      ? {
+          initialData: cachedMainData,
+          initialDataUpdatedAt: cachedMainUpdatedAt ?? Date.now()
+        }
+      : {})
   });
   const sourceQueryOptions = convexQueryOptions(
     queryFn,
@@ -290,11 +312,28 @@ export function useTablePageQuery<
       ? config.sourceQueryParams
       : 'skip'
   );
+  const canUseSourceCache =
+    isEnabled && isActiveConvexQueryKey(sourceQueryOptions.queryKey);
+  const cachedSourceData = canUseSourceCache
+    ? (queryClient.getQueryData(sourceQueryOptions.queryKey) as
+        | ListOrPaginated<TItem>
+        | undefined)
+    : undefined;
+  const cachedSourceUpdatedAt = canUseSourceCache
+    ? queryClient.getQueryState(sourceQueryOptions.queryKey)?.dataUpdatedAt
+    : undefined;
   const sourceQuery = useQuery({
-    ...sourceQueryOptions
+    ...sourceQueryOptions,
+    ...(cachedSourceData !== undefined
+      ? {
+          initialData: cachedSourceData,
+          initialDataUpdatedAt: cachedSourceUpdatedAt ?? Date.now()
+        }
+      : {})
   });
   const rawData = query.data;
-  const isLoading = isEnabled && query.isPending;
+  const isLoading =
+    isEnabled && query.isPending && cachedMainData === undefined;
   const normalizedRaw = coerceToPaginatedListResponse<TItem>(rawData);
   const normalizedSource = coerceToPaginatedListResponse<TItem>(
     sourceQuery.data

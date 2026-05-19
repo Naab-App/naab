@@ -1497,18 +1497,6 @@ async function removeVisitStockItemRecord(
   });
 }
 
-export const list = clinicQuery({
-  args: {},
-  handler: (ctx) => listVisibleVisits(ctx),
-});
-
-export const get = clinicQuery({
-  args: {
-    visitId: v.id("visits"),
-  },
-  handler: (ctx, args) => getReadableVisit(ctx, args.visitId),
-});
-
 export const listDetailed = clinicQuery({
   args: {
     patientId: v.optional(v.id("patients")),
@@ -1711,69 +1699,6 @@ export const update = clinicMutation({
   handler: (ctx, args) => applyVisitUpdateRecord(ctx, args),
 });
 
-export const updateStatus = clinicMutation({
-  args: {
-    visitId: v.id("visits"),
-    status: v.union(
-      v.literal("completed"),
-      v.literal("cancelled"),
-      v.literal("no_show"),
-    ),
-    cancellationReason: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const visit = await requireVisit(ctx, ctx.clinicId, args.visitId);
-    requireDentistScopedAccess(
-      ctx,
-      visit.dentistId,
-      PERMISSIONS.MY_VISITS_UPDATE,
-      PERMISSIONS.OTHER_VISITS_UPDATE,
-    );
-    const allowedTransitions = new Set(["completed", "cancelled", "no_show"]);
-    if (visit.status !== "scheduled" || !allowedTransitions.has(args.status)) {
-      throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
-    }
-
-    await handleVisitTerminalStatus(
-      ctx,
-      ctx.clinicId,
-      visit._id,
-      args.status,
-      ctx.userId,
-      args.cancellationReason,
-    );
-
-    if (args.status === "cancelled" || args.status === "no_show") {
-      const [patient, dentistUser] = await Promise.all([
-        ctx.db.get(visit.patientId),
-        resolveDentistUser(ctx, visit.dentistId),
-      ]);
-      if (
-        patient &&
-        patient.deletedAt === undefined &&
-        dentistUser &&
-        dentistUser.userId !== ctx.userId
-      ) {
-        await notifyVisitCancelledByOther(ctx, {
-          userId: dentistUser.userId,
-          clinicId: ctx.clinicId,
-          actorUserId: ctx.userId,
-          visitId: visit._id,
-          patientId: patient._id,
-          patientName: formatPatientName(patient),
-          cancellationKind: args.status,
-        });
-      }
-    }
-
-    await recomputePatient(ctx, ctx.clinicId, visit.patientId);
-
-    return buildVisitMutationResponse(ctx, visit._id, {
-      status: args.status,
-    });
-  },
-});
-
 export const remove = clinicMutation({
   args: {
     visitId: v.id("visits"),
@@ -1805,31 +1730,6 @@ export const removeToothTreatment = clinicMutation({
   },
   handler: (ctx, args) =>
     removeVisitToothTreatmentRecord(ctx, args.visitToothTreatmentId),
-});
-
-export const addStockItem = clinicMutation({
-  args: {
-    visitId: v.id("visits"),
-    stockItemId: v.id("stockItems"),
-    quantity: v.number(),
-  },
-  handler: (ctx, args) => addVisitStockItemRecord(ctx, args),
-});
-
-export const updateStockItem = clinicMutation({
-  args: {
-    visitStockItemId: v.id("visitStockItems"),
-    quantity: v.number(),
-  },
-  handler: (ctx, args) => updateVisitStockItemRecord(ctx, args),
-});
-
-export const removeStockItem = clinicMutation({
-  args: {
-    visitStockItemId: v.id("visitStockItems"),
-  },
-  handler: (ctx, args) =>
-    removeVisitStockItemRecord(ctx, args.visitStockItemId),
 });
 
 export const batchSync = clinicMutation({

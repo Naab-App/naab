@@ -8,7 +8,7 @@ interface UseUrlFilterSyncArgs {
   to: Route;
 }
 
-export interface UrlFilterSyncResultHook {
+interface UrlFilterSyncResultHook {
   onFiltersChange: (encoded: string | undefined) => void;
 }
 

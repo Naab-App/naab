@@ -15,7 +15,7 @@ type BranchCountClinic = Pick<
   'branchesCount'
 >;
 
-export function resolveClinicBranchCount(
+function resolveClinicBranchCount(
   activeClinic: BranchCountClinic | null | undefined,
   branches: BranchCollectionResponse | undefined
 ) {

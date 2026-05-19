@@ -1,8 +1,3 @@
-/**
- * Build command lists for the parallel `bun run check` runner. Each `Task` is a
- * subprocess; implementations live in `tools/` (or `node_modules` for eslint
- * / prettier / tsc).
- */
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { execPath } from 'node:process';
@@ -284,6 +279,191 @@ export function buildClassNameCompositionTasks(isCheck: boolean): Task[] {
       ],
       color: COLORS.cyan,
       group: 'class-name-composition',
+      showOutputAlways: true
+    }
+  ];
+}
+
+export function buildUnusedHooksTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
+  return [
+    {
+      label: 'unused-hooks',
+      cmd: ['bun', 'run', 'scripts/check/tools/unused-hooks.ts', '--report-only'],
+      color: COLORS.cyan,
+      group: 'unused-hooks',
+      showOutputAlways: true
+    }
+  ];
+}
+
+function buildScopedUnusedExportTasks(
+  isCheck: boolean,
+  group: string,
+  scriptName: string
+): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
+  return [
+    {
+      label: group,
+      cmd: ['bun', 'run', `scripts/check/tools/${scriptName}`, '--report-only'],
+      color: COLORS.cyan,
+      group,
+      showOutputAlways: true
+    }
+  ];
+}
+
+export function buildUnusedExportsTasks(isCheck: boolean): Task[] {
+  return buildScopedUnusedExportTasks(
+    isCheck,
+    'unused-exports',
+    'unused-exports.ts'
+  );
+}
+
+export function buildUnusedUtilsTasks(isCheck: boolean): Task[] {
+  return buildScopedUnusedExportTasks(isCheck, 'unused-utils', 'unused-utils.ts');
+}
+
+export function buildUnusedConstantsTasks(isCheck: boolean): Task[] {
+  return buildScopedUnusedExportTasks(
+    isCheck,
+    'unused-constants',
+    'unused-constants.ts'
+  );
+}
+
+export function buildUnusedSchemasTasks(isCheck: boolean): Task[] {
+  return buildScopedUnusedExportTasks(
+    isCheck,
+    'unused-schemas',
+    'unused-schemas.ts'
+  );
+}
+
+export function buildUnusedStoresTasks(isCheck: boolean): Task[] {
+  return buildScopedUnusedExportTasks(
+    isCheck,
+    'unused-stores',
+    'unused-stores.ts'
+  );
+}
+
+export function buildUnusedLibTasks(isCheck: boolean): Task[] {
+  return buildScopedUnusedExportTasks(isCheck, 'unused-lib', 'unused-lib.ts');
+}
+
+export function buildUnusedTypesTasks(isCheck: boolean): Task[] {
+  return buildScopedUnusedExportTasks(isCheck, 'unused-types', 'unused-types.ts');
+}
+
+export function buildUnusedRouteWarmupTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
+  return [
+    {
+      label: 'unused-route-warmup',
+      cmd: [
+        'bun',
+        'run',
+        'scripts/check/tools/unused-route-warmup.ts',
+        '--report-only'
+      ],
+      color: COLORS.cyan,
+      group: 'unused-route-warmup',
+      showOutputAlways: true
+    }
+  ];
+}
+
+export function buildUnusedDialogsTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
+  return [
+    {
+      label: 'unused-dialogs',
+      cmd: [
+        'bun',
+        'run',
+        'scripts/check/tools/unused-dialogs.ts',
+        '--report-only'
+      ],
+      color: COLORS.cyan,
+      group: 'unused-dialogs',
+      showOutputAlways: true
+    }
+  ];
+}
+
+export function buildUnusedPermissionsTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
+  return [
+    {
+      label: 'unused-permissions',
+      cmd: [
+        'bun',
+        'run',
+        'scripts/check/tools/unused-permissions.ts',
+        '--report-only'
+      ],
+      color: COLORS.cyan,
+      group: 'unused-permissions',
+      showOutputAlways: true
+    }
+  ];
+}
+
+export function buildUnusedPagesTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
+  return [
+    {
+      label: 'unused-pages',
+      cmd: [
+        'bun',
+        'run',
+        'scripts/check/tools/unused-pages.ts',
+        '--report-only'
+      ],
+      color: COLORS.cyan,
+      group: 'unused-pages',
+      showOutputAlways: true
+    }
+  ];
+}
+
+export function buildUnusedRoutesTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
+  return [
+    {
+      label: 'unused-routes',
+      cmd: [
+        'bun',
+        'run',
+        'scripts/check/tools/unused-routes.ts',
+        '--report-only'
+      ],
+      color: COLORS.cyan,
+      group: 'unused-routes',
       showOutputAlways: true
     }
   ];

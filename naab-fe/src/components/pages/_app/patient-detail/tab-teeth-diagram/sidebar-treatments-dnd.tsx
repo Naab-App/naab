@@ -101,7 +101,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
           <div className="flex w-full items-center gap-1 pb-0">
             <InfoIcon className="size-4 shrink-0 text-[#6a7282]" />
             <p
-              className="min-w-0 flex-1 text-xs leading-5 text-[#6a7282] dark:text-text-tertiary"
+              className="min-w-0 flex-1 text-xs leading-5 text-text-tertiary"
               dir="auto"
             >
               {t('teethDiagram.catalogDragHint')}

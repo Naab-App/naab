@@ -78,7 +78,7 @@ export function ConvexAuthClientProvider(props: ConvexAuthClientProviderProps) {
   );
 }
 
-export const hooks = {
+const hooks = {
   useAuthActions: () => useConvexAuthActions(),
 
   useAuthState: () => useConvexAuth(),

@@ -67,9 +67,6 @@ export async function sendSesEmail({
   try {
     return await client.send(command);
   } catch {
-    // SES sandbox, unverified From identity, IAM, throttling, MessageRejected, etc.
-    // Map everything to AppError so the client gets EMAIL_DELIVERY_FAILED instead
-    // of a redacted generic "Server Error".
     throw new AppError(ERROR_CODES.EMAIL_DELIVERY_FAILED);
   }
 }

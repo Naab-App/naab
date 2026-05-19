@@ -33,7 +33,7 @@ export type ToothTreatmentMap = Record<
   { color: string; treatmentIds: string[] }
 >;
 
-export type VisitToothTreatment = VisitResponse['toothTreatments'][number];
+type VisitToothTreatment = VisitResponse['toothTreatments'][number];
 
 export function getToothTreatmentAssignmentKey(
   toothNumber: number,
@@ -82,13 +82,13 @@ function compareToothTreatmentAssignmentOrder(
   return parseIsoTimestamp(a.updatedAt) - parseIsoTimestamp(b.updatedAt);
 }
 
-export function sortToothTreatmentsByAssignmentOrder(
+function sortToothTreatmentsByAssignmentOrder(
   treatments: VisitToothTreatment[]
 ): VisitToothTreatment[] {
   return [...treatments].sort(compareToothTreatmentAssignmentOrder);
 }
 
-export function createPendingToothTreatment(options: {
+function createPendingToothTreatment(options: {
   pendingTreatment: PendingTreatmentAdd;
   visitId: string;
   treatmentsCatalogMap: Map<string, TreatmentCatalogItem>;
@@ -122,7 +122,7 @@ export function createPendingToothTreatment(options: {
   };
 }
 
-export function createPendingStockItem(
+function createPendingStockItem(
   pendingStockItem: PendingStockItemAdd,
   visitId: string,
   nowIso: string

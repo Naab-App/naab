@@ -5,12 +5,8 @@ import {
   hooks as branchesHooks
 } from '@/lib/convex/data/branches';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
-import {
-  ERROR_CODES,
-  getAppErrorMessage,
-  handleConvexError
-} from '@/lib/errors';
-import type { ErrorCode } from '@/lib/errors';
+import { getErrorMessage, handleError } from '@/lib/errors';
+import { ERROR_CODES, type ErrorCode } from '@naab/shared/errors';
 import {
   type AddBranchDialogFormSchema,
   createAddBranchFormSchema
@@ -26,7 +22,7 @@ import {
 } from '@/stores/stock-branch-scope';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/utils/common/normalize-israel-palestine-phone';
 
-export type BranchToEdit = BranchListResponse['data'][number];
+type BranchToEdit = BranchListResponse['data'][number];
 export type UseAddBranchDialogHook = ReturnType<typeof useAddBranchDialog>;
 
 interface UseAddBranchDialogOptions {
@@ -103,20 +99,20 @@ export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
     (state) => state.setStockBranchScope
   );
   const handleToastMutationError = useCallback((error: unknown) => {
-    handleConvexError(error, {
+    handleError(error, {
       forceToast: true,
       onUnknown: (unknownError: unknown) => {
-        toast.error(getAppErrorMessage(unknownError));
+        toast.error(getErrorMessage(unknownError));
       }
     });
   }, []);
   const handleFormMutationError = useCallback(
     (error: unknown) => {
-      handleConvexError(error, {
+      handleError(error, {
         form,
         fieldOverrides: BRANCH_FORM_FIELD_OVERRIDES,
         onUnknown: (unknownError: unknown) => {
-          toast.error(getAppErrorMessage(unknownError));
+          toast.error(getErrorMessage(unknownError));
         }
       });
     },

@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   OTP_RESEND_COOLDOWN_MS,
   persistOtpResendNotBefore
-} from '@/lib/auth/otp-resend-cooldown';
-import { clearResetPasswordContext } from '@/lib/auth/reset-password-context';
+} from '@/utils/core/auth/otp-resend-cooldown';
+import { clearResetPasswordContext } from '@/utils/core/auth/reset-password-context';
 import { auth as authHooks } from '@/lib/convex/data/auth';
-import { handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   type ForgotPasswordFormSchema,
   createForgotPasswordFormSchema
@@ -55,7 +55,7 @@ export function useForgotPassword() {
         replace: true
       });
     } catch (error) {
-      handleConvexError(error, { form });
+      handleError(error, { form });
       setIsLoading(false);
     }
   });

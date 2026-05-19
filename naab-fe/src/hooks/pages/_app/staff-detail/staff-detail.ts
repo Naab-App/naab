@@ -171,7 +171,7 @@ interface StaffDetailPropsHook {
   setSearchQuery: (query: string) => void;
 }
 
-export interface StaffMemberForList {
+interface StaffMemberForList {
   id: string;
   userId: string;
   name: string;

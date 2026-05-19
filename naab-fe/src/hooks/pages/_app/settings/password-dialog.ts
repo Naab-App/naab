@@ -11,15 +11,11 @@ import {
   clearOtpResendCooldown,
   persistOtpResendNotBefore,
   readPersistedOtpResendNotBefore
-} from '@/lib/auth/otp-resend-cooldown';
+} from '@/utils/core/auth/otp-resend-cooldown';
 import { api as convexApi } from '@/lib/convex/api';
 import { useMutation } from '@/lib/convex/hooks';
-import {
-  getAppError,
-  getAppErrorMessage,
-  handleAppError,
-  handleFormAppError
-} from '@/lib/errors';
+import { getErrorCode, getErrorMessage, handleError } from '@/lib/errors';
+import { ERROR_CODES } from '@naab/shared/errors';
 import type { PasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
 import { createPasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
 import {
@@ -46,23 +42,10 @@ interface PasswordDialogPropsHook {
   hasPassword: boolean;
 }
 
-export type PasswordDialogStep = 'password' | 'verify';
+type PasswordDialogStep = 'password' | 'verify';
 
 function isOtpStepError(error: unknown) {
-  const appError = getAppError(error);
-  const code = appError.getCode();
-  const message = appError.message.toUpperCase();
-
-  return (
-    code === 'INVALID_VERIFICATION_CODE' ||
-    code === 'OTP_INVALID' ||
-    code === 'OTP_EXPIRED' ||
-    code === 'INVALID_OTP' ||
-    message === 'OTP_INVALID' ||
-    message === 'OTP_EXPIRED' ||
-    message === 'INVALID_OTP' ||
-    message === 'INVALID CODE'
-  );
+  return getErrorCode(error) === ERROR_CODES.INVALID_VERIFICATION_CODE;
 }
 
 export function usePasswordDialog(props: PasswordDialogPropsHook) {
@@ -137,11 +120,11 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
 
       return true;
     } catch (error) {
-      const appError = getAppError(error);
-      const code = appError.getCode();
+      const code = getErrorCode(error);
       if (
         hasPassword &&
-        (code === 'INVALID_CREDENTIALS' || code === 'PASSWORD_REQUIRED')
+        (code === ERROR_CODES.INVALID_CREDENTIALS ||
+          code === ERROR_CODES.PASSWORD_REQUIRED)
       ) {
         passwordForm.setError('currentPassword', {
           type: 'manual',
@@ -151,7 +134,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
         return false;
       }
 
-      handleAppError(error);
+      handleError(error);
 
       return false;
     } finally {
@@ -261,7 +244,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
 
         return;
       }
-      handleFormAppError(error, passwordForm);
+      handleError(error, { form: passwordForm, mode: 'form' });
     } finally {
       setIsSendingCode(false);
     }
@@ -300,7 +283,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
         dialogOpenState.closeDialog();
       } catch (error) {
         if (isOtpStepError(error)) {
-          const message = getAppErrorMessage(error);
+          const message = getErrorMessage(error);
           hapticTap('medium');
           otpForm.clearErrors('code');
           otpForm.reset({ code: '' });
@@ -308,7 +291,7 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
 
           return;
         }
-        handleFormAppError(error, passwordForm);
+        handleError(error, { form: passwordForm, mode: 'form' });
         setStep('password');
         pendingPasswordRef.current = null;
       } finally {

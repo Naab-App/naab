@@ -7,7 +7,6 @@ import {
   createOptimisticMutationSnapshot,
   createOptionalOptimisticCacheRollback,
   isConvexQueryKeyForFunctionName,
-  isOptimisticId,
   normalizeOptionalText,
   setQueryDataWithOptionalOptimisticRollback,
   updateMatchingConvexQueryData
@@ -36,12 +35,12 @@ const MEDICINE_SUGGESTIONS_QUERY_NAME = getFunctionName(
 const OPTIMISTIC_MEDICINE_ID_PREFIX = 'optimistic-medicine:';
 const RECENTLY_ADDED_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
-export interface OptimisticMedicineSnapshot {
+interface OptimisticMedicineSnapshot {
   optimisticMedicine: MedicineResponse | null;
   rollback: () => void;
 }
 
-export interface OptimisticMedicineDeleteSnapshot {
+interface OptimisticMedicineDeleteSnapshot {
   rollback: () => void;
 }
 
@@ -51,9 +50,6 @@ function createOptimisticMedicineId(): MedicineResponse['id'] {
   ) as MedicineResponse['id'];
 }
 
-export function isOptimisticMedicineId(id: string | null | undefined): boolean {
-  return isOptimisticId(id, OPTIMISTIC_MEDICINE_ID_PREFIX);
-}
 
 function buildOptimisticMedicine(
   body: CreateMedicineRequest,

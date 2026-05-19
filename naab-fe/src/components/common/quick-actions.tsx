@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
 import { SignOutIcon, TranslateIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { createDynamicTooltipHandle } from '@/components/common/dynamic-tooltip-stable';
@@ -41,16 +40,14 @@ export function QuickActions(props: QuickActionsProps) {
             loadingProps={{ color: 'default' }}
           />
         )}
-        {!ENFORCE_ENGLISH_ONLY && (
-          <IconButton
-            variant="ghost"
-            size="equal"
-            onClick={handleToggleLanguage}
-            icon={TranslateIcon}
-            iconProps={{ weight: 'regular' }}
-            tooltip={t('common.tooltips.changeLanguage')}
-          />
-        )}
+        <IconButton
+          variant="ghost"
+          size="equal"
+          onClick={handleToggleLanguage}
+          icon={TranslateIcon}
+          iconProps={{ weight: 'regular' }}
+          tooltip={t('common.tooltips.changeLanguage')}
+        />
       </IconButtonTooltipGroup>
     </div>
   );

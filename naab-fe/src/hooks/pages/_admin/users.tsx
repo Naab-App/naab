@@ -71,7 +71,6 @@ interface AdminUsersPropsHook {
   referenceTimestamp: number;
 }
 
-export type AdminUsersHook = ReturnType<typeof useAdminUsers>;
 
 function formatNullableDate(language: string, value: string | null): string {
   return value ? formatDate(language, value) : '-';

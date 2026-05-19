@@ -15,6 +15,3 @@ export const queries = {
   })
 };
 
-export const toActiveSubscriptionRequestArgs = queries.active.args;
-export const toClinicSubscriptionRequestArgs = queries.clinic.args;
-export const toSubscriptionPlansRequestArgs = queries.plans.args;

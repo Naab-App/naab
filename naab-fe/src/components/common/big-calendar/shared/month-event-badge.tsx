@@ -2,7 +2,6 @@ import { type CSSProperties, memo, useMemo } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import type { MonthEventBadgeVariant } from '@/@types/common/components/big-calendar/shared/month-event-badge';
 import { addMinutes, parseISO } from 'date-fns';
-import { useTheme } from 'next-themes';
 import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { DefaultEventBadge } from '@/components/common/big-calendar/shared/month-event-badge/default-event-badge';
@@ -33,9 +32,6 @@ export const MonthEventBadge = memo(function MonthEventBadge(
 ) {
   const { t, i18n } = useTranslation();
   const calendar = useCalendarContext();
-  const theme = useTheme();
-
-  const isDark = theme.resolvedTheme === 'dark';
   const variant = props.variant ?? 'default';
   const showFocusRing = props.showFocusRing ?? true;
   const enableHoverState = props.enableHoverState ?? true;
@@ -156,7 +152,6 @@ export const MonthEventBadge = memo(function MonthEventBadge(
         displayTitle={displayTitle}
         timeLabel={timeLabel}
         doctorColor={doctorColor}
-        isDark={isDark}
         isLate={isLate}
         isReadOnly={isReadOnly}
         isSelected={isSelected}
@@ -182,7 +177,6 @@ export const MonthEventBadge = memo(function MonthEventBadge(
       compactTimeLabel={compactTimeLabel}
       personBadgeName={personBadgeName}
       doctorColor={doctorColor}
-      isDark={isDark}
       isLate={isLate}
       isReadOnly={isReadOnly}
       isSelected={isSelected}

@@ -18,7 +18,7 @@ import {
 } from '@/lib/convex/data/admin-users';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { hooks as subscriptionsHooks } from '@/lib/convex/data/subscriptions';
-import { getAppErrorMessage, handleAppError } from '@/lib/errors';
+import { getErrorMessage, handleError } from '@/lib/errors';
 import type { AdminUsersTabFilter } from '@/schemas/routes/_admin/users';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +29,6 @@ import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { type AdminUser, useAdminUsers } from '@/hooks/pages/_admin/users';
 import { useCreateAdminUserDialog } from '@/hooks/pages/_admin/users/create-admin-user-dialog';
 import { getAdminUsersReferenceTimestampMs } from '@/utils/common/admin-users-reference-timestamp';
-import { writePersistedActiveOrganizationId } from '@/utils/core/active-organization-storage';
 
 const DEFAULT_TAB_FILTER: AdminUsersTabFilter = 'all';
 
@@ -170,7 +169,6 @@ export function useAdminUsersPage() {
         if (impersonatedSession.user?.id !== user.id) {
           throw new Error(t('adminUsers.impersonateDialog.startError'));
         }
-        writePersistedActiveOrganizationId(clinicId, user.id);
         toast.defaultLayer.success(t('adminUsers.impersonateDialog.saved'), {
           id: toastId,
           duration: 4000
@@ -178,7 +176,7 @@ export function useAdminUsersPage() {
         await navigate({ to: '/dashboard', replace: true });
       } catch (error) {
         removeAdminImpersonationReturnSession();
-        toast.defaultLayer.error(getAppErrorMessage(error), {
+        toast.defaultLayer.error(getErrorMessage(error), {
           id: toastId,
           duration: 5000
         });
@@ -195,7 +193,7 @@ export function useAdminUsersPage() {
         await endUserTrial.mutateAsync({ userId: user.id });
         toast.success(t('adminUsers.endTrial.saved'));
       } catch (error) {
-        handleAppError(error);
+        handleError(error);
       }
     },
     [endUserTrial, t]
@@ -219,7 +217,7 @@ export function useAdminUsersPage() {
           )
         );
       } catch (error) {
-        handleAppError(error);
+        handleError(error);
       }
     },
     [referenceTimestamp, setSuperAdminStatus, t]
@@ -246,7 +244,7 @@ export function useAdminUsersPage() {
           )
         );
       } catch (error) {
-        handleAppError(error);
+        handleError(error);
       }
     },
     [setUserSubscriptionEnded, t]

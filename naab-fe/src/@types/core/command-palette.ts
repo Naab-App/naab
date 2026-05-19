@@ -1,7 +1,7 @@
 import type { CommandPaletteItem } from '@/constants/core/command-palette';
 import type { EntityActionType } from '@/hooks/core/entity-actions';
 
-export type CommandPaletteLevelType =
+type CommandPaletteLevelType =
   | 'root'
   | 'patients'
   | 'patientTabs'
@@ -10,7 +10,7 @@ export type CommandPaletteLevelType =
   | 'staff'
   | 'entityList';
 
-export interface CommandPaletteLevelBase {
+interface CommandPaletteLevelBase {
   type: CommandPaletteLevelType;
   query: string;
 }
@@ -19,29 +19,29 @@ export interface CommandPaletteRootLevel extends CommandPaletteLevelBase {
   type: 'root';
 }
 
-export interface CommandPalettePatientsLevel extends CommandPaletteLevelBase {
+interface CommandPalettePatientsLevel extends CommandPaletteLevelBase {
   type: 'patients';
 }
 
-export interface CommandPalettePatientTabsLevel extends CommandPaletteLevelBase {
+interface CommandPalettePatientTabsLevel extends CommandPaletteLevelBase {
   type: 'patientTabs';
   patientId: string;
   patientName: string;
 }
 
-export interface CommandPaletteSettingsLevel extends CommandPaletteLevelBase {
+interface CommandPaletteSettingsLevel extends CommandPaletteLevelBase {
   type: 'settings';
 }
 
-export interface CommandPaletteSalesLevel extends CommandPaletteLevelBase {
+interface CommandPaletteSalesLevel extends CommandPaletteLevelBase {
   type: 'sales';
 }
 
-export interface CommandPaletteStaffLevel extends CommandPaletteLevelBase {
+interface CommandPaletteStaffLevel extends CommandPaletteLevelBase {
   type: 'staff';
 }
 
-export interface CommandPaletteEntityListLevel extends CommandPaletteLevelBase {
+interface CommandPaletteEntityListLevel extends CommandPaletteLevelBase {
   type: 'entityList';
   entityType: EntityActionType;
 }
@@ -55,10 +55,8 @@ export type CommandPaletteLevelState =
   | CommandPaletteStaffLevel
   | CommandPaletteEntityListLevel;
 
-export type DeepSearchRoute = 'settings' | 'sales';
-
 export interface DeepSearchConfig {
-  route: DeepSearchRoute;
+  route: 'settings' | 'sales';
   parentLabelKey: string;
   items: CommandPaletteItem[];
 }

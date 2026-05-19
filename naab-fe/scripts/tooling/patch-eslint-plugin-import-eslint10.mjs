@@ -1,11 +1,3 @@
-/**
- * eslint-plugin-import@2.32.0 evaluates `'sourceType' in context.parserOptions` without ensuring
- * `parserOptions` is an object first. ESLint 10 drops the legacy `parserOptions` field on flat
- * config runs, which crashes rules like `import/no-default-export`.
- *
- * Published `lib/core/sourceType.js` varies in formatting between installs; patching the exact
- * unsafe expression keeps this idempotent across minified/multiline layouts.
- */
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';

@@ -8,7 +8,6 @@ import { BulkDeleteAttachmentsDialog } from '@/components/dialogts/pages/_app/pa
 import { DeleteAttachmentDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/delete-attachment-dialog';
 import { EditNotesDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/edit-notes-dialog';
 import { ImagePreviewDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/image-preview-dialog';
-import { PatientHeaderQrDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/patient-header-qr-dialog';
 import { DeletePrescriptionDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/prescription-dialog/delete-prescription-dialog';
 import { PrescriptionDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/prescription-dialog/prescription-dialog';
 import { PriceOverrideDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/price-override-dialog';
@@ -66,9 +65,6 @@ export function PatientDetailDialogs(props: PatientDetailDialogsProps) {
       <DeletePatientDialog patientHeader={props.patientHeader} />
       <EditNotesDialog patientHeader={props.patientHeader} />
       <SendSmsDialog />
-      {patient?.linkToken ? (
-        <PatientHeaderQrDialog patientHeader={props.patientHeader} />
-      ) : null}
       {patient ? (
         <AddToFamilyDialog
           isOpen={props.patientHeader.isAddToFamilyOpen}

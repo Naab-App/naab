@@ -3,16 +3,8 @@
   align-items: center;
 }
 
-@utility scrollbar-gutter-stable {
-  scrollbar-gutter: stable;
-}
-
 @utility touch-manipulation {
   touch-action: manipulation;
-}
-
-@utility tap-highlight-transparent {
-  -webkit-tap-highlight-color: transparent;
 }
 
 @utility safe-bottom {
@@ -27,50 +19,45 @@
   overscroll-behavior: contain;
 }
 
-.direction-rtl {
+@utility direction-rtl {
   direction: rtl;
 }
 
-.direction-ltr {
+@utility direction-ltr {
   direction: ltr;
 }
 
-.hide-scrollbar::-webkit-scrollbar {
-  display: none !important;
-}
-
-.hide-scrollbar {
+@utility hide-scrollbar {
   scrollbar-width: none !important;
-}
-
-.hide-scrollbar {
   -ms-overflow-style: none !important;
+
+  &::-webkit-scrollbar {
+    display: none !important;
+  }
 }
 
-.scrollbar-hidden::-webkit-scrollbar {
-  width: 6px;
-  background: transparent;
-}
-
-.scrollbar-hidden::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 3px;
-}
-
-.scrollbar-hidden {
+@utility scrollbar-hidden {
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
-}
 
-@media (hover: hover) {
-  .scrollbar-hidden:hover::-webkit-scrollbar-thumb,
-  .hover\:scrollbar-visible:hover::-webkit-scrollbar-thumb {
-    background: var(--border-dark);
+  &::-webkit-scrollbar {
+    width: 6px;
+    background: transparent;
   }
 
-  .scrollbar-hidden:hover,
-  .hover\:scrollbar-visible:hover {
-    scrollbar-color: var(--border-dark) transparent;
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 3px;
+  }
+
+  @media (hover: hover) {
+    &:hover::-webkit-scrollbar-thumb {
+      background: var(--border-dark);
+    }
+
+    &:hover {
+      scrollbar-color: var(--border-dark) transparent;
+    }
   }
 }
 
@@ -87,14 +74,6 @@
   background-size: 13px 13px;
 }
 
-html[dir='rtl'] .font-special {
-  font-family: 'Amiri', serif;
-}
-html[dir='ltr'] .font-special {
-  font-family: 'PT Serif', serif;
-}
-
-/* Email and password inputs: content is always LTR, but placeholder follows document direction */
 html[dir='rtl'] input[type='email'][dir='ltr']::placeholder,
 html[dir='rtl'] input[type='password'][dir='ltr']::placeholder {
   direction: rtl;
@@ -107,7 +86,6 @@ html[dir='ltr'] input[type='password'][dir='ltr']::placeholder {
   text-align: left;
 }
 
-/* Handle browser autofill background color */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
@@ -118,17 +96,10 @@ input:-webkit-autofill:active {
   transition: background-color 5000s ease-in-out 0s;
 }
 
-/* Apply autofill background to parent wrapper when input is autofilled */
 div:has(> input:-webkit-autofill) {
   background-color: var(--color-secondary-hover);
 }
 
-/* =============================================================================
-   SAFARI/iOS INPUT FIX
-   
-   Safari on iOS/iPad can have rendering issues with password inputs.
-   This transform fix forces GPU acceleration and proper text rendering.
-   ============================================================================= */
 @supports (-webkit-touch-callout: none) {
   input,
   textarea {
@@ -136,27 +107,7 @@ div:has(> input:-webkit-autofill) {
   }
 }
 
-/* =============================================================================
-   HIDE NATIVE BROWSER PASSWORD REVEAL BUTTONS - BULLETPROOF FIX
-   
-   Targets: Microsoft Edge, IE, Chrome, Safari, Firefox
-   
-   This applies globally to ALL password inputs to prevent "double eye" issues
-   when using custom password toggle buttons.
-   
-   Uses multiple CSS techniques layered together:
-   1. display: none - Primary hide method
-   2. visibility: hidden - Secondary hide method  
-   3. opacity: 0 - Tertiary hide method
-   4. width/height: 0 - Collapse the element
-   5. position: absolute + off-screen - Nuclear option to move element away
-   6. pointer-events: none - Prevent any interaction
-   7. clip/clip-path - Accessible hiding technique
-   ============================================================================= */
-
-/* Microsoft Edge & IE - Password Reveal Eye Icon (MOST IMPORTANT) */
-input[type='password']::-ms-reveal,
-input::-ms-reveal {
+input[type='password']::-ms-reveal {
   display: none;
   visibility: hidden;
   opacity: 0;
@@ -180,7 +131,6 @@ input::-ms-reveal {
   -moz-appearance: none;
 }
 
-/* Microsoft Edge & IE - Clear Button (X icon) */
 input[type='password']::-ms-clear,
 input::-ms-clear {
   display: none;
@@ -200,7 +150,6 @@ input::-ms-clear {
   clip: rect(0, 0, 0, 0);
 }
 
-/* Webkit - Credentials Autofill Button */
 input[type='password']::-webkit-credentials-auto-fill-button {
   display: none;
   visibility: hidden;
@@ -217,7 +166,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   clip: rect(0, 0, 0, 0);
 }
 
-/* Webkit - Contacts Autofill Button */
 input[type='password']::-webkit-contacts-auto-fill-button {
   display: none;
   visibility: hidden;
@@ -225,7 +173,6 @@ input[type='password']::-webkit-contacts-auto-fill-button {
   pointer-events: none;
 }
 
-/* Webkit - Strong Password Autofill Button */
 input[type='password']::-webkit-strong-password-auto-fill-button {
   display: none;
   visibility: hidden;
@@ -233,14 +180,12 @@ input[type='password']::-webkit-strong-password-auto-fill-button {
   pointer-events: none;
 }
 
-/* Webkit - Caps Lock Indicator */
 input[type='password']::-webkit-caps-lock-indicator {
   display: none;
   visibility: hidden;
   opacity: 0;
 }
 
-/* Webkit - Inner/Outer Spin Buttons (shouldn't appear on password but just in case) */
 input[type='password']::-webkit-inner-spin-button,
 input[type='password']::-webkit-outer-spin-button {
   display: none;
@@ -248,23 +193,6 @@ input[type='password']::-webkit-outer-spin-button {
   margin: 0;
 }
 
-/* Legacy class-based selectors (backwards compatibility) */
-.password-input-hide-reveal::-ms-reveal,
-.password-input-hide-reveal::-ms-clear,
-.password-input-hide-reveal::-webkit-credentials-auto-fill-button {
-  display: none;
-  visibility: hidden;
-  opacity: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-  position: absolute;
-  right: -9999px;
-}
-
-/* Empty state icon hover animation
-   Tailwind v4 uses CSS custom properties for transforms which don't 
-   interpolate by default. This CSS handles the rotation transition directly. */
 [data-slot='empty-media'][data-variant='icon'] > [aria-hidden='true'] {
   transition: rotate 300ms ease-out;
 }
@@ -312,11 +240,6 @@ input[type='password']::-webkit-outer-spin-button {
   }
 }
 
-/*
- * DataTableCore selection column — fixed physical width.
- * Tailwind classes + inline styles alone lose to table-cell intrinsic min-width,
- * table-fixed slack distribution, and TableHead/TableCell defaults (`px-2`, `p-2`, `max-w-xs`).
- */
 col.data-table-selection-col {
   width: 30px !important;
   min-width: 30px !important;

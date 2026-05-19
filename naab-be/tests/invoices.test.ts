@@ -818,7 +818,7 @@ describe('invoices — recompute on plan visit changes', () => {
       (await fx.t.run(async (ctx) => await ctx.db.get(invoiceId)))?.totalAmount
     ).toBe(150);
 
-    await fx.owner.authed.mutation(api.visits.updateStatus, {
+    await fx.owner.authed.mutation(api.visits.update, {
       clinicId: fx.clinicId,
       visitId: b.visitId,
       status: 'cancelled'

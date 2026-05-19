@@ -1,8 +1,6 @@
 import { useMemo } from 'react';
 import { usePermissions } from '@/hooks/common/permissions';
-import { buildVisitsTreatmentPlansPermissionState } from '@/utils/core/visits-treatment-plans-permissions';
-
-export type { VisitsTreatmentPlansPermissionState } from '@/utils/core/visits-treatment-plans-permissions';
+import { buildVisitsTreatmentPlansPermissionState } from '@/utils/core/permissions/visits-treatment-plans-permissions';
 
 export function useVisitsTreatmentPlansPermissions() {
   const permissions = usePermissions();

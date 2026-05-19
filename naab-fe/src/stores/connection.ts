@@ -15,7 +15,7 @@ function getInitialConnectionIssue(): ConnectionIssue {
   return null;
 }
 
-export function isBrowserOffline(): boolean {
+function isBrowserOffline(): boolean {
   return typeof navigator !== 'undefined' && !navigator.onLine;
 }
 

@@ -6,7 +6,7 @@ import type { TreatmentPlanListItem } from '@/lib/convex/data/treatment-plans';
 import { hooks as treatmentPlansHooks } from '@/lib/convex/data/treatment-plans';
 import { isOptimisticTreatmentPlanId } from '@/lib/convex/data/treatment-plans/optimistics';
 import type { VisitListFilters, VisitResponse } from '@/lib/convex/data/visits';
-import { getAppErrorMessage } from '@/lib/errors';
+import { getErrorMessage } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
@@ -26,15 +26,15 @@ import {
   readPatientVisitHighlightId,
   subscribeToPatientTreatmentPlanHighlight,
   subscribeToPatientVisitHighlight
-} from '@/utils/core/patient-visit-highlight';
+} from '@/utils/core/notifications/patient-visit-highlight';
 
 type SidebarTreatmentPlanListItem = TreatmentPlanListItem & {
   sortCreatedAt?: string;
 };
 
-export type VisitFilter = 'mine' | 'unpaid' | 'paid' | 'partial';
+type VisitFilter = 'mine' | 'unpaid' | 'paid' | 'partial';
 
-export type SidebarListItem =
+type SidebarListItem =
   | {
       type: 'visit';
       visit: VisitResponse;
@@ -66,7 +66,7 @@ const TREATMENT_PLAN_HIGHLIGHT_MS = 2200;
 const CREATED_TREATMENT_PLAN_VISIT_DURATION_MS = 15 * 60 * 1000;
 const VISITS_DRAWER_MODE_MAX_WIDTH_PX = 1450;
 
-export interface PendingDeleteTreatmentPlan {
+interface PendingDeleteTreatmentPlan {
   planId: string;
   title: string;
   invoicePaidAmount: number;
@@ -542,6 +542,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const visitHighlightTimeoutRef = useRef<number | null>(null);
   const treatmentPlanHighlightTimeoutRef = useRef<number | null>(null);
   const creatingTreatmentPlanVisitIdsRef = useRef<Set<string>>(new Set());
+  const pendingTreatmentPlanCreateKeysRef = useRef<Set<string>>(new Set());
   const treatmentPlanRenderIdByPlanIdRef = useRef<Map<string, string>>(
     new Map()
   );
@@ -601,12 +602,53 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     },
     [patientDetail.patientId]
   );
+  const clearCreatingTreatmentPlanVisitIds = useCallback((keys: Iterable<string>) => {
+    for (const key of keys) {
+      creatingTreatmentPlanVisitIdsRef.current.delete(key);
+    }
+
+    setCreatingTreatmentPlanVisitIds((prev) => {
+      let changed = false;
+      const next = new Set(prev);
+
+      for (const key of keys) {
+        if (next.delete(key)) {
+          changed = true;
+        }
+      }
+
+      return changed ? next : prev;
+    });
+  }, []);
+
   const createTreatmentPlanMutation =
     treatmentPlansHooks.useCreateTreatmentPlan({
       onOptimistic: (optimisticTreatmentPlan) => {
         if (optimisticTreatmentPlan.optimisticVisitId) {
           diagram.selectVisit(optimisticTreatmentPlan.optimisticVisitId);
         }
+      },
+      onSuccess: (createdPlan) => {
+        setServerCreatedTreatmentPlans((prev) => {
+          if (prev.some((plan) => plan.id === createdPlan.id)) {
+            return prev;
+          }
+
+          return [...prev, createdPlan];
+        });
+
+        if (createdPlan.createdVisitId) {
+          diagram.selectVisit(createdPlan.createdVisitId);
+        }
+      },
+      onSettled: () => {
+        const keys = pendingTreatmentPlanCreateKeysRef.current;
+        if (keys.size === 0) {
+          return;
+        }
+
+        clearCreatingTreatmentPlanVisitIds(keys);
+        pendingTreatmentPlanCreateKeysRef.current = new Set();
       }
     });
   const deleteTreatmentPlanMutation =
@@ -615,7 +657,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
         toast.success(t('teethDiagram.deleteTreatmentPlanDialog.success'));
       },
       onError: (error) => {
-        toast.error(getAppErrorMessage(error));
+        toast.error(getErrorMessage(error));
       }
     });
 
@@ -833,6 +875,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
         return next;
       });
+      pendingTreatmentPlanCreateKeysRef.current = new Set(creatingKeys);
 
       try {
         const resolvedVisitId = await diagram.resolveVisitId(visitId);
@@ -843,12 +886,17 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
               "Treatment plan was created, but the new visit couldn't be added."
             )
           );
+          clearCreatingTreatmentPlanVisitIds(creatingKeys);
+          pendingTreatmentPlanCreateKeysRef.current = new Set();
 
           return;
         }
 
         if (resolvedVisitId !== visitId) {
           if (creatingTreatmentPlanVisitIdsRef.current.has(resolvedVisitId)) {
+            clearCreatingTreatmentPlanVisitIds(creatingKeys);
+            pendingTreatmentPlanCreateKeysRef.current = new Set();
+
             return;
           }
 
@@ -879,6 +927,9 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
             );
           }
 
+          clearCreatingTreatmentPlanVisitIds(creatingKeys);
+          pendingTreatmentPlanCreateKeysRef.current = new Set();
+
           return;
         }
 
@@ -894,7 +945,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
               endTime: null,
               status: 'draft' as const
             };
-        const createdPlan = await createTreatmentPlanMutation.mutateAsync({
+        await createTreatmentPlanMutation.mutateAsync({
           patientId: baseVisit.patientId,
           title: defaultPlanTitle,
           baseVisitId: resolvedVisitId,
@@ -902,41 +953,19 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
             branchId,
             dentition: baseVisit.dentition,
             ...additionalVisitSchedule
+          },
+          optimisticContext: {
+            baseVisit
           }
         });
-
-        setServerCreatedTreatmentPlans((prev) => {
-          if (prev.some((plan) => plan.id === createdPlan.id)) {
-            return prev;
-          }
-
-          return [...prev, createdPlan];
-        });
-
-        if (createdPlan.createdVisitId) {
-          diagram.selectVisit(createdPlan.createdVisitId);
-        }
       } catch (error) {
-        toast.error(getAppErrorMessage(error));
-      } finally {
-        for (const key of creatingKeys) {
-          creatingTreatmentPlanVisitIdsRef.current.delete(key);
-        }
-        setCreatingTreatmentPlanVisitIds((prev) => {
-          if ([...creatingKeys].every((key) => !prev.has(key))) {
-            return prev;
-          }
-
-          const next = new Set(prev);
-          for (const key of creatingKeys) {
-            next.delete(key);
-          }
-
-          return next;
-        });
+        toast.error(getErrorMessage(error));
+        clearCreatingTreatmentPlanVisitIds(creatingKeys);
+        pendingTreatmentPlanCreateKeysRef.current = new Set();
       }
     },
     [
+      clearCreatingTreatmentPlanVisitIds,
       createTreatmentPlanMutation,
       diagram.defaultBranchId,
       diagram.resolveVisitId,

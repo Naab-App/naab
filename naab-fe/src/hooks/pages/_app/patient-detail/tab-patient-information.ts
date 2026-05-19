@@ -40,7 +40,7 @@ interface TabPatientInformationOptions {
   refundBalanceDialog: RefundBalanceDialogHook;
 }
 
-export function useTabPatientInformation(
+function useTabPatientInformation(
   options: TabPatientInformationOptions
 ) {
   const { t, i18n } = useTranslation();

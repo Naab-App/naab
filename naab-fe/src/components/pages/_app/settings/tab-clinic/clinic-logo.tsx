@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { handleAppError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { AvatarUpload } from '@/components/common/avatar-upload';
 import { Button } from '@/components/ui/button';
@@ -40,7 +40,7 @@ export function ClinicLogo(props: ClinicLogoProps) {
         onValidate={clinic.logoUpload.validateFile}
         onUpload={clinic.logoUpload.uploadLogo}
         onDelete={clinic.logoUpload.deleteLogo}
-        onError={(error) => handleAppError(error)}
+        onError={(error) => handleError(error)}
       />
       <div className="flex flex-col">
         <span className="text-sm md:text-base font-medium text-text-primary">

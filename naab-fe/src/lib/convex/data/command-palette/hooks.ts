@@ -5,7 +5,7 @@ import type {
 } from '@/lib/convex/data/command-palette/types';
 import { useQuery } from '@tanstack/react-query';
 
-export const hooks = {
+const hooks = {
   useGetUnifiedEntitySearch: (
     params?: CommandPaletteUnifiedEntitySearchQueryParams,
     options?: CommandPaletteQueryOptions

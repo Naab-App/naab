@@ -15,8 +15,3 @@ export const queries = {
   )
 };
 
-export const toStaffListRequestArgs = queries.list.args;
-export const toStaffContextRequestArgs = queries.context.args;
-export const toStaffPermissionGroupsRequestArgs = queries.permissionGroups.args;
-export const toStaffMemberPermissionsRequestArgs =
-  queries.memberPermissions.args;

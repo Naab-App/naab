@@ -21,6 +21,3 @@ export const queries = {
   )
 };
 
-export const toPatientAttachmentPageRequestArgs = queries.page.args;
-export const toPatientAttachmentListRequestArgs = queries.list.args;
-export const toPatientAttachmentRequestArgs = queries.detail.args;

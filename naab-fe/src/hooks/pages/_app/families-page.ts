@@ -57,7 +57,6 @@ function familiesTabToParams(
   return {};
 }
 
-export type FamiliesPageResultHook = ReturnType<typeof useFamiliesPage>;
 
 export function useFamiliesPage() {
   const { t } = useTranslation();

@@ -277,7 +277,7 @@ describe('bugReports', () => {
     }
   });
 
-  test('lists only bug reports from the active clinic and rejects foreign detail reads', async () => {
+  test('rejects foreign bug report detail reads', async () => {
     const t = makeTest();
     const alpha = await bootstrapClinic(t);
     const otherOwner = await createAuthedUser(t, {
@@ -292,17 +292,7 @@ describe('bugReports', () => {
       }
     );
 
-    const alphaStorageId = await storeReplay(t, '{"events":[1]}');
     const betaStorageId = await storeReplay(t, '{"events":[2]}');
-
-    const alphaReport = await createBugReport(
-      alpha.owner,
-      alpha.clinicId,
-      alphaStorageId,
-      {
-        title: 'Alpha report'
-      }
-    );
     const betaReport = await createBugReport(
       otherOwner,
       betaClinicId,
@@ -311,12 +301,6 @@ describe('bugReports', () => {
         title: 'Beta report'
       }
     );
-
-    const list = await alpha.owner.authed.query(api.bugReports.list, {
-      clinicId: alpha.clinicId
-    });
-
-    expect(list.data.map((item) => item.id)).toEqual([alphaReport.id]);
 
     try {
       await alpha.owner.authed.query(api.bugReports.get, {
@@ -648,34 +632,4 @@ describe('bugReports', () => {
     );
   });
 
-  test('lets super admins list and inspect bug reports across clinics', async () => {
-    const t = makeTest();
-    const alpha = await bootstrapClinic(t);
-    const replayStorageId = await storeReplay(t, '{"events":[1]}');
-    const created = await createBugReport(
-      alpha.owner,
-      alpha.clinicId,
-      replayStorageId,
-      {
-        title: 'Super admin visible report'
-      }
-    );
-    const superAdmin = await createAuthedUser(t, {
-      email: 'super-admin@example.com',
-      name: 'Super Admin',
-      isSuperAdmin: true
-    });
-
-    const list = await superAdmin.authed.query(api.bugReports.adminList, {
-      search: 'visible report'
-    });
-    const detail = await superAdmin.authed.query(api.bugReports.adminGet, {
-      bugReportId: created.id
-    });
-
-    expect(list.data.some((item) => item.id === created.id)).toBe(true);
-    expect(detail.organizationId).toBe(alpha.clinicId);
-    expect(detail.organizationName).toBe('Alpha Clinic');
-    expect(detail.replayUrl).toBeTypeOf('string');
-  });
 });

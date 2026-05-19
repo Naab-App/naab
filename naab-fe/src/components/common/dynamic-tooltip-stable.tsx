@@ -22,6 +22,7 @@ import type {
   DynamicTooltipHandle,
   DynamicTooltipMotionAxis
 } from '@/@types/common/components/dynamic-tooltip/dynamic-tooltip';
+import { assignRef } from '@/utils/common/assign-ref';
 import { type VariantProps, cva } from 'class-variance-authority';
 import {
   AnimatePresence,
@@ -31,11 +32,7 @@ import {
 import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
 
-export type {
-  DynamicTooltipHandle,
-  DynamicTooltipMotionAxis,
-  DynamicTooltipPayload
-} from '@/@types/common/components/dynamic-tooltip/dynamic-tooltip';
+export type { DynamicTooltipHandle, DynamicTooltipMotionAxis } from '@/@types/common/components/dynamic-tooltip/dynamic-tooltip';
 
 type TooltipSide =
   | 'top'
@@ -181,7 +178,7 @@ interface TextMotionCustom {
 }
 
 const tooltipPopupVariants = cva(
-  'fixed z-[70] flex origin-(--transform-origin) overflow-hidden text-balance rounded-md border bg-clip-padding text-xs shadow-black/5 shadow-md transition-[scale,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-clip-border dark:before:shadow-[0_-1px_--theme(--color-white/8%)]',
+  'fixed z-[70] flex origin-(--transform-origin) overflow-hidden text-balance rounded-md border bg-clip-padding text-xs shadow-black/5 shadow-md transition-[scale,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0',
   {
     variants: {
       variant: {
@@ -301,18 +298,6 @@ function resolveWidthAnchor(
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
-}
-
-function assignRef<TElement>(ref: Ref<TElement> | undefined, value: TElement) {
-  if (typeof ref === 'function') {
-    ref(value);
-
-    return;
-  }
-
-  if (ref && 'current' in ref) {
-    (ref as { current: TElement }).current = value;
-  }
 }
 
 function isElementTarget(target: EventTarget | null): target is Element {
@@ -547,13 +532,6 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
   const [textMotionDirection, setTextMotionDirection] =
     useState<DynamicTooltipTextMotionDirection>('forward');
 
-  // Refs mirror the latest provider props/state so the public methods can stay
-  // stable across renders. If these were captured in useCallback closures, the
-  // context value (and every trigger's ref callback) would change every time
-  // the active trigger or open state changes, which made React invoke each
-  // trigger's old ref with `null` on every transition. The old `unregisterTrigger`
-  // would then see itself as still being the active trigger and close the
-  // tooltip on the very same commit that opened it.
   const isOpenRef = useRef(isOpen);
   const activeTriggerInfoRef = useRef<ActiveTriggerInfo | null>(
     activeTriggerInfo
@@ -771,10 +749,6 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
     };
   }, [clearCloseTimer]);
 
-  // When the provider becomes disabled (e.g. the sidebar expands), dismiss the
-  // tooltip immediately. Without this, an already-open tooltip would linger
-  // until pointer-leave fires the scheduled close, which produces an awkward
-  // visual mid-expansion.
   useLayoutEffect(() => {
     if (props.disabled) {
       closeTooltip();
@@ -960,9 +934,6 @@ function getElementProps(
 
 export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
   const dynamicTooltipContext = useDynamicTooltipContext();
-  // The provider keeps these methods stable across renders. Destructuring them
-  // here means our useCallback / useLayoutEffect hooks below see stable
-  // identities.
   const {
     activateTrigger,
     activeTriggerId,
@@ -991,14 +962,6 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
     }
   }, []);
 
-  // Latest-ref pattern: we want the ref callback below to have a stable
-  // identity for the lifetime of the trigger so React only invokes it on
-  // genuine mount / unmount. If we depended on label / size / disabled /
-  // render in the callback's deps, the callback identity would change on
-  // every parent render and React would call the previous callback with
-  // `null` between renders. That spurious "unmount" then ran through
-  // `unregisterTrigger`, which sees the still-active trigger id and slams
-  // the tooltip closed — exactly the "moves between them and hides" symptom.
   const labelRef = useRef(props.label);
   const sizeRef = useRef(measuredSize);
   const disabledRef = useRef(props.disabled);

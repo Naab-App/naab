@@ -21,7 +21,13 @@ export const sidebarPreferenceValidator = literalUnion([
   "remember",
 ]);
 
-export const themeModeValidator = literalUnion(["light", "dark", "system"]);
+export const themeModeValidator = v.literal("light");
+
+export function normalizeThemeMode(
+  _theme: string | null | undefined,
+): "light" {
+  return "light";
+}
 
 export const fontSizeValidator = literalUnion(["small", "medium", "large"]);
 
@@ -45,10 +51,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-/**
- * Strips deprecated `visible` from stored/API table preferences so clients only
- * ever see column order. Kept optional on the validator for existing DB documents.
- */
 export function tablePreferencesWithoutColumnVisibility(
   tablePreferences:
     | NonNullable<Doc<"userPreferences">["tablePreferences"]>

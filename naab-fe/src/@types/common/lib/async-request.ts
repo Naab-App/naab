@@ -1,7 +1,5 @@
 export type AsyncRequestStatus = 'idle' | 'pending' | 'error' | 'success';
 
-/** @deprecated use AsyncRequestStatus */
-export type MutationStatus = AsyncRequestStatus;
 
 export interface UseAsyncRequestOptions<
   TData = unknown,
@@ -59,18 +57,4 @@ export type AsyncRequestListenerOptions<
   >
 >;
 
-/** @deprecated use AsyncRequestListenerOptions */
-export type MutationListenerOptions<
-  TData,
-  TError = Error,
-  TVariables = void,
-  TContext = unknown
-> = AsyncRequestListenerOptions<TData, TError, TVariables, TContext>;
 
-/** @deprecated use UseAsyncRequestOptions */
-export type UseMutationOptions<
-  TData = unknown,
-  TError = Error,
-  TVariables = void,
-  TContext = unknown
-> = UseAsyncRequestOptions<TData, TError, TVariables, TContext>;

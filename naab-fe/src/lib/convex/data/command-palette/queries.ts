@@ -14,5 +14,3 @@ export const queries = {
   )
 };
 
-export const toCommandPaletteUnifiedEntitySearchRequestArgs =
-  queries.unifiedEntitySearch.args;

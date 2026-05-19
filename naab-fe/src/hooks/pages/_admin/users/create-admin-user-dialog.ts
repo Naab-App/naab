@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { hooks as adminUsersHooks } from '@/lib/convex/data/admin-users';
-import { handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   type CreateAdminCreateUserFormSchema,
   createAdminCreateUserFormSchema
@@ -69,7 +69,7 @@ export function useCreateAdminUserDialog() {
         onSuccess: () => {
           toast.success(t('adminUsers.createUserDialog.saved'));
         },
-        onError: (error) => handleConvexError(error, { forceToast: true })
+        onError: (error) => handleError(error, { forceToast: true })
       }
     );
   });

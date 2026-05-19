@@ -10,7 +10,7 @@ import type { FamilyCandidatePatient } from '@/@types/pages/_app/families/family
 import { hooks as familiesHooks } from '@/lib/convex/data/families';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import type { PatientListResponse } from '@/lib/convex/data/patients/types';
-import { handleAppError, handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   CheckIcon,
   MagnifyingGlassIcon,
@@ -331,8 +331,8 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
       });
       toast.success(t('families.toast.memberUpdated'));
     } catch (error) {
-      handleConvexError(error, {
-        onUnknown: (unknown) => handleAppError(unknown)
+      handleError(error, {
+        onUnknown: (unknown) => handleError(unknown)
       });
     } finally {
       setIsSavingMembers(false);

@@ -2,6 +2,7 @@ import {
   isConvexQueryKey,
   replayRecentMutationResultsToMatchingConvexCache
 } from '@/lib/convex/cache-updates';
+import { installWarmupCacheGuard } from '@/lib/convex/data/warmup/hydrate-cache';
 import {
   CONVEX_INACTIVE_SUBSCRIPTION_PRUNE_MS,
   GC_TIME
@@ -23,8 +24,7 @@ const deploymentUrl = resolveConvexDeploymentUrl(
   import.meta.env.VITE_CONVEX_URL
 );
 
-export const convexDeploymentUrl =
-  deploymentUrl && deploymentUrl.length > 0 ? deploymentUrl : null;
+export const convexDeploymentUrl = deploymentUrl;
 export const convexClient = convexDeploymentUrl
   ? new ConvexReactClient(convexDeploymentUrl)
   : null;
@@ -32,6 +32,10 @@ export const convexClient = convexDeploymentUrl
 export interface ConvexAuthTokens {
   token: string;
   refreshToken: string;
+}
+
+interface ConvexAuthSignInResult {
+  tokens?: ConvexAuthTokens | null;
 }
 
 function getConvexAuthStorageKey(key: string): string | null {
@@ -119,14 +123,9 @@ export async function refreshConvexAuthTokens(
     const response = (await new ConvexHttpClient(convexDeploymentUrl).action(
       'auth:signIn' as never,
       { refreshToken } as never
-    )) as { tokens?: { token: string; refreshToken: string } | null };
-    const tokens = response.tokens;
+    )) as ConvexAuthSignInResult;
 
-    if (!tokens) {
-      return null;
-    }
-
-    return tokens;
+    return response.tokens ?? null;
   } catch {
     return null;
   }
@@ -162,7 +161,7 @@ async function fetchStoredConvexAuthToken(args: {
     }
   }
 
-  return await refreshStoredConvexAuthToken();
+  return refreshStoredConvexAuthToken();
 }
 
 if (convexClient && typeof window !== 'undefined') {
@@ -346,14 +345,13 @@ function installInactiveConvexSubscriptionPruning(
         clearPruneTimer(event.query.queryHash);
         prunedSubscriptionHashes.delete(event.query.queryHash);
         break;
-      default:
-        break;
     }
   });
 }
 
 if (convexQueryClient) {
   convexQueryClient.connect(queryClient);
+  installWarmupCacheGuard(convexQueryClient);
   installInactiveConvexSubscriptionPruning(convexQueryClient, queryClient);
   queryClient.getQueryCache().subscribe((event) => {
     if (isReplayingRecentMutationResults || event.type !== 'updated') {

@@ -187,4 +187,3 @@ export const hooks = {
   }
 };
 
-export const reports = hooks;

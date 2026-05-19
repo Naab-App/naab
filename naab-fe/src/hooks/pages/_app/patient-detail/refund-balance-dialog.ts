@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
-import { getAppErrorMessage } from '@/lib/errors';
+import { getErrorMessage } from '@/lib/errors';
 import {
   type RefundBalanceDialogFormSchema,
   createRefundBalanceFormSchema,
@@ -145,7 +145,7 @@ export function useRefundBalanceDialog(options: RefundBalanceDialogOptions) {
           );
         })
         .catch((error) => {
-          toast.error(getAppErrorMessage(error));
+          toast.error(getErrorMessage(error));
         });
     },
     [availableBalance, canRefund, form, options.patientId, refundBalance, t]

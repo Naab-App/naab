@@ -18,7 +18,3 @@ export const queries = {
 export const toClinicListRequestArgs = queries.list.args;
 export const toActiveClinicRequestArgs = queries.active.args;
 export const toClinicDetailRequestArgs = queries.detail.args;
-export const toUserInvitationsRequestArgs = queries.userInvitations.args;
-export const toEligibleOwnersRequestArgs = queries.eligibleOwners.args;
-export const toClinicSlugAvailabilityRequestArgs =
-  queries.slugAvailability.args;

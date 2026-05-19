@@ -15,5 +15,4 @@ export const queries = {
   detail: makeConvexIdQuery(convexApi.families.get, 'familyId', 'families')
 };
 
-export const toFamilyListRequestArgs = queries.list.args;
 export const toFamilyRequestArgs = queries.detail.args;

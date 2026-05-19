@@ -11,7 +11,6 @@ import {
   isConvexQueryKey,
   isConvexQueryKeyForFunctionName,
   isFirstPageArgs,
-  isOptimisticId,
   isRecord,
   normalizeOptionalText,
   setQueryDataWithOptionalOptimisticRollback,
@@ -72,12 +71,12 @@ interface DashboardStockOverview {
   }>;
 }
 
-export interface OptimisticStockItemSnapshot {
+interface OptimisticStockItemSnapshot {
   optimisticStockItem: StockItemResponse | null;
   rollback: () => void;
 }
 
-export interface OptimisticStockQuantitySnapshot {
+interface OptimisticStockQuantitySnapshot {
   rollback: () => void;
 }
 
@@ -96,11 +95,6 @@ function createOptimisticBranchStockId(
   ) as BranchStock['id'];
 }
 
-export function isOptimisticStockItemId(
-  id: string | null | undefined
-): boolean {
-  return isOptimisticId(id, OPTIMISTIC_STOCK_ITEM_ID_PREFIX);
-}
 
 function statusFromQuantity(
   quantity: number,

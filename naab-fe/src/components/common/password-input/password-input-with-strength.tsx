@@ -15,7 +15,7 @@ import { shouldSkipInputContainerFocus } from '@/utils/common/input-adornment';
 
 type PasswordInputProps = React.ComponentProps<typeof PasswordInput>;
 
-export type PasswordInputWithStrengthProps = PasswordInputProps & {
+type PasswordInputWithStrengthProps = PasswordInputProps & {
   'data-invalid'?: boolean | 'true' | 'false';
 };
 

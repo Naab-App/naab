@@ -24,7 +24,7 @@ import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
 export type StockStatusTab = 'all' | StockStatus;
 
-export interface StockItem {
+interface StockItem {
   id: string;
   name: string;
   imageUrl: string | null;

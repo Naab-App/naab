@@ -88,23 +88,6 @@ function CardDescription(props: React.ComponentProps<'div'>) {
   );
 }
 
-function CardAction(props: React.ComponentProps<'div'>) {
-  const className = props.className;
-  const restProps = { ...props };
-  delete restProps.className;
-
-  return (
-    <div
-      data-slot="card-action"
-      className={cn(
-        'col-start-2 row-span-2 row-start-1 self-start justify-self-end',
-        className
-      )}
-      {...restProps}
-    />
-  );
-}
-
 function CardContent(props: React.ComponentProps<'div'>) {
   const restProps = { ...props };
   delete restProps.className;
@@ -128,12 +111,4 @@ function CardFooter(props: React.ComponentProps<'div'>) {
   );
 }
 
-export {
-  Card,
-  CardHeader,
-  CardFooter,
-  CardTitle,
-  CardAction,
-  CardDescription,
-  CardContent
-};
+export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent };

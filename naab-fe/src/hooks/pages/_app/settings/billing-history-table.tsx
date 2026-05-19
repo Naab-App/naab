@@ -18,7 +18,7 @@ interface I18nLike {
   language: string;
 }
 
-export interface SubscriptionInfo {
+interface SubscriptionInfo {
   id: string;
   plan: BillingPlanId;
   periodEnd: string | null;

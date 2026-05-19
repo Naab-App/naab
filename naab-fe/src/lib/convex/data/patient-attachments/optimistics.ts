@@ -8,7 +8,6 @@ import {
   getListLimit,
   invalidateConvexQueriesForFunctionNames,
   isFirstPageArgs,
-  isOptimisticId,
   isRecord,
   setQueryDataWithOptionalOptimisticRollback,
   updateMatchingConvexQueryDataForFunctionNames,
@@ -74,16 +73,11 @@ interface PatientAttachmentCacheInput {
   updatedAt: string;
 }
 
-export interface OptimisticPatientAttachmentCreateSnapshot {
+interface OptimisticPatientAttachmentCreateSnapshot {
   optimisticAttachment: PatientAttachmentResponse;
   rollback: () => void;
 }
 
-export function isOptimisticPatientAttachmentId(
-  id: string | null | undefined
-): boolean {
-  return isOptimisticId(id, OPTIMISTIC_PATIENT_ATTACHMENT_ID_PREFIX);
-}
 
 export function invalidatePatientAttachmentConvexQueries(
   queryClient: QueryClient

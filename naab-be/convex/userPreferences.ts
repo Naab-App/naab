@@ -16,6 +16,7 @@ import {
   sidebarPreferenceValidator,
   tablePreferencesValidator,
   themeModeValidator,
+  normalizeThemeMode,
   unsavedChangesBehaviourValidator,
   USER_PREFERENCE_DEFAULTS,
   tablePreferencesWithoutColumnVisibility,
@@ -44,7 +45,9 @@ function toPreferenceResponse(
         USER_PREFERENCE_DEFAULTS.appearance.foregroundOverride,
       fontSize:
         preferences?.fontSize ?? USER_PREFERENCE_DEFAULTS.appearance.fontSize,
-      theme: preferences?.theme ?? USER_PREFERENCE_DEFAULTS.appearance.theme,
+      theme: normalizeThemeMode(
+        preferences?.theme ?? USER_PREFERENCE_DEFAULTS.appearance.theme,
+      ),
       starredColors:
         preferences?.starredColors ??
         USER_PREFERENCE_DEFAULTS.appearance.starredColors,

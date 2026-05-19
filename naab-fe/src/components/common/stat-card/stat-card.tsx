@@ -18,10 +18,6 @@ export interface StatCardProps {
   icon: Icon;
   sensitive?: boolean;
   variant?: 'default' | 'success' | 'error';
-  /**
-   * When set, derives `min-width` and `@container` flex thresholds for a grouped stat strip so
-   * columns advance 1→2→3→4 without skipping intermediate layouts.
-   */
   sizingPreset?: StatCardSizingPreset;
   className?: string;
 }

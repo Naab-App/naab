@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { getRoutePermission } from '@/constants/core/route-config';
 import { usePermissions } from '@/hooks/common/permissions';
-import { resolveDeniedRouteRedirectPath } from '@/utils/core/route-permission-gates';
+import { resolveDeniedRouteRedirectPath } from '@/utils/core/permissions/route-permission-gates';
 
 interface RoutePermissionRedirectOptions {
   enabled?: boolean;

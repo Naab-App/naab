@@ -8,7 +8,7 @@ import {
 
 export { isBlockingConnectionIssue };
 
-export function getConnectionIssue(): ConnectionIssue {
+function getConnectionIssue(): ConnectionIssue {
   const storeIssue = useConnectionStore.getState().issue;
   if (storeIssue) {
     return storeIssue;

@@ -4,7 +4,7 @@ import type * as React from 'react';
 import { Separator as SeparatorPrimitive } from 'radix-ui';
 import { cn } from '@/utils/common/cn';
 
-export interface SeparatorProps extends React.ComponentProps<
+interface SeparatorProps extends React.ComponentProps<
   typeof SeparatorPrimitive.Root
 > {
   text?: string;

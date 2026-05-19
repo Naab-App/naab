@@ -17,7 +17,7 @@ import {
   isOptimisticVisit,
   hooks as visitsHooks
 } from '@/lib/convex/data/visits';
-import { getAppErrorMessage, handleAppError } from '@/lib/errors';
+import { getErrorMessage, handleError } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +33,7 @@ import {
   isVisitLate,
   mapVisitCalendarColor
 } from '@/utils/common/visit-status';
-import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
+import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 
 const DOCTOR_COLORS = [
   '#4f46e5',
@@ -130,19 +130,19 @@ export function useTabVisitHistory(
     },
     onError: (error) => {
       clearPendingVisitCreateSelection();
-      handleAppError(error);
+      handleError(error);
     }
   });
 
   const updateVisitMutation = visitsHooks.useUpdateVisit({
     onError: (error) => {
-      handleAppError(error);
+      handleError(error);
     }
   });
 
   const deleteVisitMutation = visitsHooks.useDeleteVisit({
     onError: (error) => {
-      handleAppError(error);
+      handleError(error);
     }
   });
 
@@ -444,12 +444,20 @@ export function useTabVisitHistory(
         DEFAULT_VISIT_DURATION_MINUTES
       );
 
+      const selectedDentist = activeDentistOptions.find(
+        (dentist) => dentist.id === resolvedDentistId
+      );
+
       createVisitMutation.mutate({
         patientId,
         dentistId: resolvedDentistId,
         branchId,
         scheduledAt: requestedStart.toISOString(),
-        endTime: requestedEnd.toISOString()
+        endTime: requestedEnd.toISOString(),
+        optimisticContext: {
+          patientName: fallbackPatientName?.trim() ?? '',
+          dentistName: selectedDentist?.user?.name ?? ''
+        }
       });
     },
     [
@@ -458,6 +466,8 @@ export function useTabVisitHistory(
       patientId,
       defaultBranchId,
       defaultDentistId,
+      activeDentistOptions,
+      fallbackPatientName,
       createVisitMutation
     ]
   );
@@ -495,20 +505,30 @@ export function useTabVisitHistory(
         dentistId: resolvedDentistId
       });
 
+      const selectedDentist = activeDentistOptions.find(
+        (dentist) => dentist.id === resolvedDentistId
+      );
+
       createVisitMutation.mutate({
         patientId,
         dentistId: resolvedDentistId,
         branchId,
         scheduledAt: startDate.toISOString(),
-        endTime: endDate.toISOString()
+        endTime: endDate.toISOString(),
+        optimisticContext: {
+          patientName: fallbackPatientName?.trim() ?? '',
+          dentistName: selectedDentist?.user?.name ?? ''
+        }
       });
     },
     [
       visitsTreatmentPlansPermissions,
       canSelectDentist,
+      activeDentistOptions,
       createVisitMutation,
       defaultBranchId,
       defaultDentistId,
+      fallbackPatientName,
       patientId,
       setPendingVisitCreateSelection
     ]
@@ -629,7 +649,7 @@ export function useTabVisitHistory(
         const invoice = await invoiceFunctions.getInvoice(event.invoiceId);
         paymentDialog.openDialog(invoice as InvoiceListItem);
       } catch (error) {
-        toast.error(getAppErrorMessage(error));
+        toast.error(getErrorMessage(error));
       }
     },
     [paymentDialog]

@@ -53,7 +53,7 @@ import {
   filterEventsByView
 } from '@/utils/common/big-calendar';
 import { cn } from '@/utils/common/cn';
-import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
+import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 
 const CALENDAR_VIEW_ORDER: readonly CalendarView[] = [
   'range',

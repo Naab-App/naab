@@ -21,25 +21,19 @@ interface SavedFilterLabelInput {
   name: string;
 }
 
-export function resolveDataTableSavedFilterTabValue(
+function resolveDataTableSavedFilterTabValue(
   savedFilter: SavedFilterLabelInput
 ): string {
   return `${SAVED_FILTER_TAB_PREFIX}${savedFilter.id}`;
 }
 
-export function resolveDataTableSavedFilterLabel(
-  savedFilter: SavedFilterLabelInput | null
-): string | undefined {
-  return savedFilter?.name;
-}
-
-export function shouldClearSavedFilterOnTabChange(
+function shouldClearSavedFilterOnTabChange(
   source: SavedFilterActivationSource | null
 ): boolean {
   return source !== null;
 }
 
-export function resolveDataTableTabs(props: {
+function resolveDataTableTabs(props: {
   tabs: Tab[];
   savedFilters: SavedFilterLabelInput[];
   activeSavedFilter: SavedFilterLabelInput | null;

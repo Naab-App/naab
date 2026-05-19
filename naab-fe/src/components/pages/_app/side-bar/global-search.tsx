@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
-import { requestOpenCommandPalette } from '@/utils/core/command-palette-open';
+import { requestOpenCommandPalette } from '@/utils/core/command-palette/open';
 
 interface GlobalSearchProps {
   sidebar: SidebarHook;

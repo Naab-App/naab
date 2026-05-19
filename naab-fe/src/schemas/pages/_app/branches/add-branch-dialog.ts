@@ -2,7 +2,7 @@ import { createPhoneSchema } from '@/schemas/common/phone';
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-export type BranchFormDuplicateContext = () => {
+type BranchFormDuplicateContext = () => {
   existingBranches: { id: string; name: string }[];
   editingBranchId: string | null;
 };

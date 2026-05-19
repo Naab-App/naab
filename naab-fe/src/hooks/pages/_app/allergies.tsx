@@ -10,7 +10,8 @@ import type {
   DangerLevel,
   UpdateAllergyRequest
 } from '@/lib/convex/data/allergies/types';
-import { ERROR_CODES, handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
+import { ERROR_CODES } from '@naab/shared/errors';
 import {
   type AllergyFormSchema,
   createAllergyFormSchema
@@ -28,11 +29,12 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 
-export interface AllergyRow {
+interface AllergyRow {
   id: string;
   name: string;
   description: string | null;
@@ -84,14 +86,6 @@ function getFormValuesFromAllergy(allergy: AllergyRow): AllergyFormSchema {
     dangerLevel: allergy.dangerLevel,
     description: allergy.description ?? ''
   };
-}
-
-function normalizeAllergyDescription(
-  value: string | null | undefined
-): string | null {
-  const trimmed = value?.trim() ?? '';
-
-  return trimmed.length > 0 ? trimmed : null;
 }
 
 export function useAllergies(props: AllergiesPropsHook) {
@@ -225,7 +219,7 @@ export function useAllergies(props: AllergiesPropsHook) {
     const payload = {
       name: values.name.trim(),
       dangerLevel: values.dangerLevel,
-      description: normalizeAllergyDescription(values.description)
+      description: getTrimmedName(values.description)
     };
 
     try {
@@ -256,7 +250,7 @@ export function useAllergies(props: AllergiesPropsHook) {
               body: updatePayload
             })
             .catch((error) => {
-              handleConvexError(error, { forceToast: true });
+              handleError(error, { forceToast: true });
             });
 
           return;
@@ -273,7 +267,7 @@ export function useAllergies(props: AllergiesPropsHook) {
       }
       closeDialog();
     } catch (error) {
-      handleConvexError(error, {
+      handleError(error, {
         form,
         fieldOverrides: {
           [ERROR_CODES.ALLERGY_ALREADY_ASSIGNED]: 'name'
@@ -338,7 +332,7 @@ export function useAllergies(props: AllergiesPropsHook) {
         await deleteAllergyMutation.mutateAsync(deleteTarget.id);
         void toast.success(t('allergies.toast.deleted'));
       } catch (error) {
-        handleConvexError(error, { forceToast: true });
+        handleError(error, { forceToast: true });
       } finally {
         deleteInFlightRef.current = false;
       }

@@ -50,22 +50,7 @@ import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { createClientId } from '@/utils/common/client-id';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
-export type {
-  PendingChanges,
-  PendingStockItemAdd,
-  PendingStockItemUpdate,
-  PendingTreatmentAdd,
-  PendingTreatmentUpdate,
-  PendingVisitCreate,
-  PendingVisitUpdate
-} from '@/hooks/pages/_app/patient-detail/teeth-diagram/pending-changes';
-export type {
-  ToothTreatmentMap,
-  TreatmentCatalogItem,
-  VisitToothTreatment
-} from '@/hooks/pages/_app/patient-detail/teeth-diagram/visit-model';
-
-export function isVisitEditLocked(_visit: VisitResponse | null): boolean {
+function isVisitEditLocked(_visit: VisitResponse | null): boolean {
   return false;
 }
 

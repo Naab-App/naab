@@ -9,7 +9,7 @@ import {
   type PermissionData,
   canAccess,
   canAccessRow
-} from '@/utils/core/permission-evaluator';
+} from '@/utils/core/permissions/permission-evaluator';
 
 function resolveActionFlag<TData>(
   value: boolean | ((row: TData) => boolean) | undefined,

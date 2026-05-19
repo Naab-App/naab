@@ -23,21 +23,21 @@ import type {
 import { castConvexArgs } from '@/lib/convex/ids';
 import type { FunctionArgs } from 'convex/server';
 
-export async function getClinics(): Promise<ClinicListResponse> {
+async function getClinics(): Promise<ClinicListResponse> {
   return await requireConvexClient().query(
     convexApi.clinics.listForSelection,
     toClinicListRequestArgs()
   );
 }
 
-export async function getActiveClinicSelection() {
+async function getActiveClinicSelection() {
   return await requireConvexClient().query(
     convexApi.clinics.getActive,
     toActiveClinicRequestArgs()
   );
 }
 
-export async function setActiveClinic(
+async function setActiveClinic(
   body: SetActiveClinicRequest
 ): Promise<SetActiveClinicResponse> {
   return await requireConvexClient().mutation(
@@ -46,7 +46,7 @@ export async function setActiveClinic(
   );
 }
 
-export async function clearActiveClinic(): Promise<ClearActiveClinicResponse> {
+async function clearActiveClinic(): Promise<ClearActiveClinicResponse> {
   return await requireConvexClient().mutation(
     convexApi.clinics.clearActive,
     {}
@@ -62,7 +62,7 @@ async function getBranchCollectionForClinic(
   );
 }
 
-export async function getActiveClinic(): Promise<GetActiveClinicResponse> {
+async function getActiveClinic(): Promise<GetActiveClinicResponse> {
   const active = await getActiveClinicSelection();
   if (!active) {
     throw new Error('No active clinic selected');
@@ -92,7 +92,7 @@ export async function getActiveClinic(): Promise<GetActiveClinicResponse> {
   };
 }
 
-export async function switchClinic(
+async function switchClinic(
   body: SwitchClinicRequest
 ): Promise<SwitchClinicResponse> {
   const next = await setActiveClinic({ clinicId: body.organizationId });
@@ -100,17 +100,17 @@ export async function switchClinic(
   return { activeOrganization: next.activeClinic };
 }
 
-export async function deleteClinic(): Promise<never> {
+async function deleteClinic(): Promise<never> {
   throw new Error('Deleting a clinic is not available.');
 }
 
-export async function checkClinicSlug(
+async function checkClinicSlug(
   body: CheckClinicSlugRequest
 ): Promise<CheckClinicSlugResponse> {
   return await requireConvexClient().query(convexApi.clinics.checkSlug, body);
 }
 
-export async function inviteByCode(
+async function inviteByCode(
   _body: InviteByCodeRequest
 ): Promise<InviteByCodeResponse> {
   void _body;

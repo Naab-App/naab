@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { hooks as treatmentsHooks } from '@/lib/convex/data/treatments';
-import { handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   type TreatmentFormInputSchema,
   type TreatmentFormSchema,
@@ -139,7 +139,7 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
           onSuccess: () => {
             toast.success(t('treatments.toasts.updateSuccess'));
           },
-          onError: (error) => handleConvexError(error, { forceToast: true })
+          onError: (error) => handleError(error, { forceToast: true })
         }
       );
 
@@ -150,7 +150,7 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
       onSuccess: () => {
         toast.success(t('treatments.toasts.createSuccess'));
       },
-      onError: (error) => handleConvexError(error, { forceToast: true })
+      onError: (error) => handleError(error, { forceToast: true })
     });
   });
 

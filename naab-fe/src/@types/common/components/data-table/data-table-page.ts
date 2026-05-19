@@ -13,7 +13,7 @@ import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters'
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 
-export interface DataTablePageLabels {
+interface DataTablePageLabels {
   allTabLabel?: string;
   entriesKey?: string;
   entriesIcon?: Icon;
@@ -62,7 +62,6 @@ export interface DataTablePageProps<
   onTabFilterChange?: (value: TTab) => void;
   customFilterFn?: (item: TData, filterValue: string) => boolean;
   customFilter?: ReactNode;
-  /** When true, the search input and mobile search UI are not shown. */
   hideSearch?: boolean;
   searchFields?: (keyof TData)[];
   initialSorting?: SortingState;

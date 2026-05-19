@@ -22,6 +22,7 @@ import type {
   UpdateDentistRequest,
   UpdateDentistResponse
 } from '@/lib/convex/data/dentists/types';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 import type {
   StaffContextResponse,
   StaffListResponse,
@@ -668,12 +669,6 @@ function getUserImageFromRecord(user: Record<string, unknown> | null) {
   return typeof user?.image === 'string' ? user.image : null;
 }
 
-function normalizeOptionalString(value: string | null | undefined) {
-  const trimmed = value?.trim() ?? '';
-
-  return trimmed.length > 0 ? trimmed : null;
-}
-
 function buildEligibleMemberFromDentist(
   dentist: DentistResponse,
   staffRow: StaffMemberRow | null
@@ -935,11 +930,11 @@ function buildOptimisticDentistFromMember(
     userId: userId as DentistResponse['userId'],
     licenseNumber:
       'licenseNumber' in body
-        ? normalizeOptionalString(body.licenseNumber)
+        ? getTrimmedName(body.licenseNumber)
         : null,
     specialization:
       'specialization' in body
-        ? normalizeOptionalString(body.specialization)
+        ? getTrimmedName(body.specialization)
         : null,
     phone: null,
     bio: null,

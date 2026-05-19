@@ -13,8 +13,6 @@ interface PermissionGateProps {
   children: ReactNode;
 }
 
-const emptyPermissions: Permission[] = [];
-
 export function PermissionGate(props: PermissionGateProps) {
   const permissions = usePermissions();
 
@@ -56,10 +54,6 @@ export function usePermissionGate(options: UsePermissionGateOptions): boolean {
   );
 }
 
-export const allowWhileLoadingPermissions = {
-  allowWhileLoading: true,
-  anyOf: emptyPermissions
-} as const;
 
 function getPermissionRequirement(options: {
   permission?: Permission;

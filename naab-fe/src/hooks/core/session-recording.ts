@@ -4,7 +4,7 @@ import { convexClient } from '@/lib/convex/client';
 import { useSession } from '@/lib/convex/data/auth';
 import { castConvexArgs } from '@/lib/convex/ids';
 import { uploadFileToS3PresignedUrl } from '@/lib/convex/storage';
-import { handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import type { FunctionArgs } from 'convex/server';
 import { useTranslation } from 'react-i18next';
 import { record } from 'rrweb';
@@ -183,7 +183,7 @@ export function useSessionRecording() {
               duration: 8000
             });
           } catch (error) {
-            handleConvexError(error, { forceToast: true });
+            handleError(error, { forceToast: true });
           } finally {
             submitInFlightRef.current = false;
             setIsSubmitting(false);
@@ -252,7 +252,7 @@ export function useSessionRecording() {
             duration: 8000
           });
         } catch (error) {
-          handleConvexError(error, { forceToast: true });
+          handleError(error, { forceToast: true });
         } finally {
           submitInFlightRef.current = false;
           setIsSubmitting(false);

@@ -50,8 +50,6 @@ export default tseslint.config(
     },
     settings: {
       react: {
-        // ESLint 10 + flat config: `version: 'detect'` triggers resolveBasedir(context)
-        // where `context.getFilename` is missing — crash in eslint-plugin-react (react/display-name).
         version: '19.2'
       }
     },

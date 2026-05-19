@@ -363,37 +363,4 @@ function ContextMenuSeparator(
   );
 }
 
-function ContextMenuLabel(
-  props: React.ComponentProps<typeof ContextMenuPrimitive.Label>
-) {
-  const { className, ...labelProps } = props;
-
-  return (
-    <ContextMenuPrimitive.Label
-      data-slot="context-menu-label"
-      className={cn(
-        'text-muted-foreground px-2.5 py-1.5 text-xs font-medium',
-        className
-      )}
-      {...labelProps}
-    />
-  );
-}
-
-function ContextMenuGroup(
-  props: React.ComponentProps<typeof ContextMenuPrimitive.Group>
-) {
-  return (
-    <ContextMenuPrimitive.Group data-slot="context-menu-group" {...props} />
-  );
-}
-
-export {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuGroup,
-  ContextMenuItem,
-  ContextMenuLabel,
-  ContextMenuSeparator,
-  ContextMenuTrigger
-};
+export { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger };

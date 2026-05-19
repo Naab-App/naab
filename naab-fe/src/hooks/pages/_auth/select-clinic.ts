@@ -6,11 +6,13 @@ import {
   clinics as clinicHooks
 } from '@/lib/convex/data/clinics';
 import { useMutation } from '@/lib/convex/hooks';
-import { ERROR_CODES, handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
+import { ERROR_CODES } from '@naab/shared/errors';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useRouter } from '@tanstack/react-router';
 import { SELECT_CLINIC_INVITATION_SCROLL_TARGET_STORAGE_KEY } from '@/constants/core/notifications-popover';
 import { useEntityDialogState } from '@/hooks/common/entity-dialog-state';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 
 const STALE_LIST_CODES = new Set<string>([
   ERROR_CODES.NOT_A_CLINIC_MEMBER,
@@ -40,7 +42,7 @@ function readInvitationScrollTargetId(): string | null {
     SELECT_CLINIC_INVITATION_SCROLL_TARGET_STORAGE_KEY
   );
 
-  return value && value.trim().length > 0 ? value : null;
+  return getTrimmedName(value);
 }
 
 function clearInvitationScrollTargetId() {
@@ -271,7 +273,7 @@ export function useSelectClinic() {
       await activateClinicAndNavigate(effectiveClinicId);
     } catch (error) {
       setIsNavigating(false);
-      const { code } = handleConvexError(error);
+      const { code } = handleError(error);
 
       if (code && STALE_LIST_CODES.has(code)) {
         setSelectedClinicId(null);
@@ -289,7 +291,7 @@ export function useSelectClinic() {
         await activateClinicAndNavigate(clinicId);
       } catch (error) {
         setIsNavigating(false);
-        handleConvexError(error);
+        handleError(error);
       } finally {
         setAcceptingId(null);
       }
@@ -341,7 +343,7 @@ export function useSelectClinic() {
 
           return next;
         });
-        handleConvexError(error);
+        handleError(error);
       } finally {
         setRejectingId(null);
       }

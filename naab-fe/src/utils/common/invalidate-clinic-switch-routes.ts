@@ -1,4 +1,5 @@
 import type { AnyRouter } from '@tanstack/react-router';
+import { invalidatePdfPreviewResources } from '@/utils/common/pdf-preview-resources';
 import { isAppRouteMatch } from '@/utils/core/route-match';
 
 function shouldInvalidateClinicSwitchRoute(match: {
@@ -10,6 +11,7 @@ function shouldInvalidateClinicSwitchRoute(match: {
 export async function invalidateClinicSwitchRoutes(
   router: AnyRouter
 ): Promise<void> {
+  invalidatePdfPreviewResources();
   router.clearCache({
     filter: shouldInvalidateClinicSwitchRoute
   });

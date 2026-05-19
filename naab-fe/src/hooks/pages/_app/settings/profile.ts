@@ -11,7 +11,7 @@ import { useDeleteAccountDialog } from '@/hooks/pages/_app/settings/delete-accou
 import { useEditNameDialog } from '@/hooks/pages/_app/settings/edit-name-dialog';
 import { usePasswordDialog } from '@/hooks/pages/_app/settings/password-dialog';
 import { writeClipboardText } from '@/utils/common/clipboard';
-import { CURRENT_APP_VERSION } from '@/utils/core/app-version';
+import { CURRENT_APP_VERSION } from '@/utils/core/loaders/app-version';
 
 export type ProfileHook = ReturnType<typeof useProfile>;
 

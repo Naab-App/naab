@@ -5,4 +5,3 @@ export const queries = {
   current: makeConvexQuery(convexApi.userPreferences.getMy)
 };
 
-export const toUserPreferencesRequestArgs = queries.current.args;

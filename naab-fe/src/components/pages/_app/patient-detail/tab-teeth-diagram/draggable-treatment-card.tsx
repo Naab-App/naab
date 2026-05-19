@@ -3,14 +3,13 @@ import type * as React from 'react';
 import type { DraggableTreatment } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
 import { useDraggable } from '@dnd-kit/core';
 import { PencilSimpleIcon } from '@phosphor-icons/react';
-import { useTheme } from 'next-themes';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
-  DARK_BACKGROUND_BASE_RGB,
   LIGHT_BACKGROUND_BASE_RGB,
   accessibleAccentTextColor
 } from '@/utils/common/accessible-accent-text';
+import { assignRef } from '@/utils/common/assign-ref';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 
@@ -25,17 +24,6 @@ interface DraggableTreatmentCardProps extends Omit<
   onClickCard?: () => void;
   disabled?: boolean;
   layout?: 'card' | 'figma-row';
-}
-
-function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null) {
-  if (typeof ref === 'function') {
-    ref(value);
-
-    return;
-  }
-  if (ref && 'current' in ref) {
-    (ref as React.MutableRefObject<T | null>).current = value;
-  }
 }
 
 const DraggableTreatmentCardInner = forwardRef<
@@ -53,12 +41,8 @@ const DraggableTreatmentCardInner = forwardRef<
     ...rest
   } = props;
   const { t } = useTranslation();
-  const { resolvedTheme } = useTheme();
   const layout = layoutProp ?? 'card';
-  const surfaceRgb =
-    resolvedTheme === 'dark'
-      ? DARK_BACKGROUND_BASE_RGB
-      : LIGHT_BACKGROUND_BASE_RGB;
+  const surfaceRgb = LIGHT_BACKGROUND_BASE_RGB;
   const isInteractionDisabled = disabledProp ?? false;
   const displayPrice = overriddenPrice ?? treatment.price ?? 0;
   const isEdited =

@@ -3,7 +3,7 @@ import {
   type NotificationResponse,
   notifications as notificationHooks
 } from '@/lib/convex/data/notifications';
-import { handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import { BellIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -26,9 +26,8 @@ import {
 } from '@/constants/core/notifications-popover';
 import { useDirection } from '@/hooks/common/direction';
 import { useOpenAssignedVisitNotification } from '@/hooks/core/open-assigned-visit-notification';
-import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
-import { requestOpenUpgradePricingDialog } from '@/utils/core/upgrade-pricing-dialog';
-
+import { getTrimmedName } from '@/utils/common/trimmed-string';
+import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 const PATIENT_ACTION_URL_PATTERN = /^\/patients\/([^/?#]+)/;
 const STAFF_ACTION_URL_PATTERN = /^\/staff\/([^/?#]+)/;
 const STATIC_ACTION_ROUTES = [
@@ -89,7 +88,7 @@ function getNotificationMetadataString(
 ): string | null {
   const value = getNotificationMetadataRecord(notification)?.[key];
 
-  return typeof value === 'string' && value.trim().length > 0 ? value : null;
+  return getTrimmedName(value);
 }
 
 function getNotificationMetadataNumber(
@@ -345,11 +344,6 @@ async function navigateToTypedNotificationTarget(
       return true;
     }
 
-    case 'trial_ending':
-      requestOpenUpgradePricingDialog();
-
-      return true;
-
     case 'staff_removed':
       await navigate({ to: '/staff' });
 
@@ -473,7 +467,7 @@ export function NotificationsContent() {
       try {
         await markAsRead.mutateAsync(notification._id);
       } catch (error) {
-        handleConvexError(error, { forceToast: true });
+        handleError(error, { forceToast: true });
       } finally {
         setPendingNotificationIds((current) =>
           current.filter(
@@ -489,6 +483,10 @@ export function NotificationsContent() {
     async (notification: NotificationResponse) => {
       if (!notification.isRead) {
         void markNotificationAsRead(notification);
+      }
+
+      if (notification.type === 'trial_ending') {
+        return;
       }
 
       if (!notification.actionUrl) {
@@ -521,7 +519,7 @@ export function NotificationsContent() {
           window.location.assign(notification.actionUrl);
         }
       } catch (error) {
-        handleConvexError(error, { forceToast: true });
+        handleError(error, { forceToast: true });
       }
     },
     [close, markNotificationAsRead, navigate, openAssignedVisitNotification]
@@ -535,7 +533,7 @@ export function NotificationsContent() {
     try {
       await markAllAsRead.mutateAsync(undefined);
     } catch (error) {
-      handleConvexError(error, { forceToast: true });
+      handleError(error, { forceToast: true });
     }
   }, [markAllAsRead, unreadCount]);
 
@@ -565,7 +563,10 @@ export function NotificationsContent() {
                 )}
                 onClick={handleNotificationClick}
                 onMarkAsRead={markNotificationAsRead}
-                isActionable={!!notification.actionUrl}
+                isActionable={
+                  !!notification.actionUrl &&
+                  notification.type !== 'trial_ending'
+                }
               />
             ))}
           </div>

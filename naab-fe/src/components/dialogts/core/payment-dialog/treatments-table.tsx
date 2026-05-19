@@ -18,14 +18,12 @@ const MAX_VISIBLE_TREATMENT_ROWS = 3;
 const BORDER_OVERLAP_ADJUSTMENT = 1;
 const TABLE_CHROME_HEIGHT = TABLE_HEADER_HEIGHT + TABLE_FOOTER_HEIGHT;
 
-/** Quantity column: centered. Price: start-aligned (toward name / RTL-safe). */
 const qtyCol =
   'w-[1%] min-w-0 whitespace-nowrap text-center align-middle [unicode-bidi:isolate]';
 
 const priceCol =
   'w-[1%] min-w-0 whitespace-nowrap text-start align-middle [unicode-bidi:isolate]';
 
-/** Horizontal padding: one rhythm so header/body/footer columns line up. */
 const pad = 'px-4';
 
 export function TreatmentsTable(props: TreatmentsTableProps) {
@@ -127,11 +125,6 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
                 <td
                   className={cn(pad, 'align-middle min-w-0 max-w-0 text-start')}
                 >
-                  {/*
-                    Inner flex stays dir=ltr so the SVG is not mirrored.
-                    RTL: justify-end + [text][pill] → pill is rightmost = prefix when reading RTL (start of line).
-                    LTR: justify-start + [text][pill] → pill after text as usual.
-                  */}
                   <div
                     className={cn(
                       'flex min-w-0 items-center gap-3',

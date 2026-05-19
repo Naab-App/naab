@@ -16,7 +16,7 @@ interface ProductPickerPropsHook {
   excludeOutOfStock?: boolean;
 }
 
-export type ProductPickerEmptyReason =
+type ProductPickerEmptyReason =
   | 'noProducts'
   | 'noVisibleProducts'
   | 'noResults';
@@ -133,4 +133,3 @@ export function useProductPicker(props: ProductPickerPropsHook) {
   };
 }
 
-export type ProductPickerHook = ReturnType<typeof useProductPicker>;

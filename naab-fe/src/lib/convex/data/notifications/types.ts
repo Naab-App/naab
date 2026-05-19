@@ -11,9 +11,6 @@ export type UnreadNotificationsCountResponse = FunctionReturnType<
   typeof api.notifications.getUnreadCount
 >;
 
-export type MarkNotificationAsReadRequest = UnbrandConvexIds<
-  FunctionArgs<typeof api.notifications.markAsRead>
->;
 export type MarkNotificationAsReadResponse = FunctionReturnType<
   typeof api.notifications.markAsRead
 >;

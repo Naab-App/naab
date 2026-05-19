@@ -4,7 +4,7 @@ import { createLocalStorageOrNoop } from '@/stores/persist-storage';
 
 export const ALL_BRANCH_STOCK_SCOPE_VALUE = '__all_branches__';
 
-export type StockBranchScope = string;
+type StockBranchScope = string;
 
 interface StockBranchScopeState {
   scopesByClinicId: Record<string, StockBranchScope>;

@@ -18,5 +18,4 @@ export const queries = {
   )
 };
 
-export const toInvoiceListRequestArgs = queries.list.args;
 export const toInvoiceRequestArgs = queries.detail.args;

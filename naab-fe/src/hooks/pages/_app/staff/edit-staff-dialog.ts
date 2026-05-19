@@ -6,7 +6,7 @@ import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import type { DentistListItem } from '@/lib/convex/data/dentists/types';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import { useQuery } from '@/lib/convex/hooks';
-import { handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   type EditStaffDialogFormSchema,
   type StaffRole,
@@ -19,7 +19,7 @@ import { toast } from 'sonner';
 
 export type UseEditStaffDialogHook = ReturnType<typeof useEditStaffDialog>;
 
-export interface EditStaffData {
+interface EditStaffData {
   memberId: string;
   userId: string;
   name: string;
@@ -136,7 +136,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
         });
         toast.success(t('staff.editStaffDialog.updateSuccess'));
       } catch (error) {
-        handleConvexError(error, { form });
+        handleError(error, { form });
       }
     }
   });
@@ -149,7 +149,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
       await removeClinicMember.mutateAsync(selectedStaff.memberId);
       toast.success(t('staff.editStaffDialog.removeSuccess'));
     } catch (error) {
-      handleConvexError(error);
+      handleError(error);
     }
   };
 
@@ -163,7 +163,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
         });
         toast.success(t('staff.editStaffDialog.addDentistSuccess'));
       } catch (error) {
-        handleConvexError(error);
+        handleError(error);
       }
     })();
   }, [activeClinicId, promoteMember, selectedStaff, t]);
@@ -187,7 +187,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
         }
       }
     } catch (error) {
-      handleConvexError(error);
+      handleError(error);
     }
   };
 

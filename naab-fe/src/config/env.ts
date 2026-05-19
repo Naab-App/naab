@@ -51,7 +51,7 @@ function shouldEnableGoogleOAuth(env: ImportMetaEnv): boolean {
   return !isMissingEnvValue(env.VITE_GOOGLE_OAUTH_CLIENT_ID);
 }
 
-export function validateEnvVariables(env: ImportMetaEnv): AppEnv {
+function validateEnvVariables(env: ImportMetaEnv): AppEnv {
   const missingKeys = getMissingEnvKeys(env);
 
   if (missingKeys.length > 0) {

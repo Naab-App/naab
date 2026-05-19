@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
-import { handleAppError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   type EditClinicNameFormSchema,
   createEditClinicNameSchema
@@ -50,7 +50,7 @@ export function useEditClinicNameDialog(props: EditClinicNameDialogPropsHook) {
         });
         void toast.success(t('settings.clinic.editNameDialog.success'));
       } catch (error) {
-        handleAppError(error);
+        handleError(error);
       }
     })();
   });

@@ -5,7 +5,7 @@ import type {
 } from '@/@types/common/data-table';
 import type { PrescriptionResponse } from '@/lib/convex/data/prescriptions';
 import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
-import { handleAppError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   EyeIcon,
   NotepadIcon,
@@ -77,7 +77,7 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
       setDeleteTarget(null);
     },
     onError: (error) => {
-      handleAppError(error);
+      handleError(error);
     }
   });
 

@@ -1,18 +1,16 @@
 import type {
   AccentPalette,
-  ColorTransitionCoords,
   ForegroundOverride,
   Rgb
 } from '@/@types/common/utils/apply-preferences';
 import { PWA_THEME_COLOR } from '@/constants/common/pwa';
-import type { FontSize, ThemeMode } from '@/stores/user-preferences';
+import type { FontSize } from '@/stores/user-preferences';
 import {
   contrastRatio,
   mixSrgb,
   parseHexColor,
   rgbToHex
 } from '@/utils/common/accessible-accent-text';
-import { persistThemeMode } from '@/utils/common/theme-storage';
 
 export type {
   ColorTransitionCoords,
@@ -52,34 +50,32 @@ function getDocumentRoot(): HTMLElement | null {
   return typeof document === 'undefined' ? null : document.documentElement;
 }
 
-export function applyThemeMode(_theme: ThemeMode) {
+export function ensureLightAppearance(): void {
   if (typeof document === 'undefined') {
     return;
   }
 
   const root = document.documentElement;
-  const isCurrentlyDark = root.classList.contains('dark');
-  persistThemeMode('light');
-  root.style.colorScheme = 'light';
+  const hasDarkClass = root.classList.contains('dark');
+  const hasLegacyDarkSchemeClass = [...root.classList].some((cls) =>
+    cls.startsWith('dark-scheme-')
+  );
 
-  if (!isCurrentlyDark) {
+  if (
+    !hasDarkClass &&
+    !hasLegacyDarkSchemeClass &&
+    root.style.colorScheme === 'light'
+  ) {
     return;
   }
 
   withoutTransitions(() => {
     root.classList.remove('dark');
+    [...root.classList]
+      .filter((cls) => cls.startsWith('dark-scheme-'))
+      .forEach((cls) => root.classList.remove(cls));
+    root.style.colorScheme = 'light';
   });
-}
-
-export function stripLegacyDarkSchemeClasses(): void {
-  if (typeof document === 'undefined') {
-    return;
-  }
-
-  const root = document.documentElement;
-  [...root.classList]
-    .filter((cls) => cls.startsWith('dark-scheme-'))
-    .forEach((cls) => root.classList.remove(cls));
 }
 
 export function applyPrimaryColor(
@@ -108,14 +104,6 @@ export function applyPrimaryColor(
   syncPwaThemeColor();
 }
 
-export function applyPrimaryColorWithTransition(
-  color: string,
-  _coords?: ColorTransitionCoords,
-  foregroundOverride: ForegroundOverride = 'auto'
-): void {
-  applyPrimaryColorWithoutTransitions(color, foregroundOverride);
-}
-
 export function applyPrimaryColorWithoutTransitions(
   color: string,
   foregroundOverride: ForegroundOverride = 'auto'
@@ -139,10 +127,6 @@ const FOREGROUND_DARK = '#000000';
 const MIN_WHITE_CONTRAST_RATIO = 2.0;
 const WHITE_RGB: Rgb = { r: 255, g: 255, b: 255 };
 const BLACK_RGB: Rgb = { r: 0, g: 0, b: 0 };
-const DARK_BASE_RGB: Rgb = { r: 11, g: 13, b: 17 };
-const DARK_SECONDARY_BASE_RGB: Rgb = { r: 22, g: 26, b: 34 };
-const DARK_SECONDARY_HOVER_RGB: Rgb = { r: 28, g: 32, b: 42 };
-const DARK_SECONDARY_ACTIVE_RGB: Rgb = { r: 34, g: 40, b: 54 };
 
 function computeContrastForeground(hex: string): string {
   const rgb = parseStrictHexColor(hex);
@@ -190,27 +174,15 @@ function buildAccentPalette(primary: string): AccentPalette | null {
   const mixHex = (a: Rgb, b: Rgb, amount: number) =>
     rgbToHex(mixSrgb(a, b, amount));
   const lightSecondaryForeground = mixHex(primaryRgb, BLACK_RGB, 0.25);
-  const darkSecondaryForeground = mixHex(primaryRgb, WHITE_RGB, 0.75);
 
   return {
-    light: {
-      primaryLight: mixHex(primaryRgb, WHITE_RGB, 0.9),
-      primaryLightActive: mixHex(primaryRgb, WHITE_RGB, 0.8),
-      secondary: mixHex(primaryRgb, WHITE_RGB, 0.93),
-      secondaryHover: mixHex(primaryRgb, WHITE_RGB, 0.91),
-      secondaryActive: mixHex(primaryRgb, WHITE_RGB, 0.89),
-      secondaryForeground: lightSecondaryForeground,
-      textStatePrimary: lightSecondaryForeground
-    },
-    dark: {
-      primaryLight: mixHex(primaryRgb, DARK_BASE_RGB, 0.85),
-      primaryLightActive: mixHex(primaryRgb, DARK_BASE_RGB, 0.75),
-      secondary: mixHex(DARK_SECONDARY_BASE_RGB, primaryRgb, 0.08),
-      secondaryHover: mixHex(DARK_SECONDARY_HOVER_RGB, primaryRgb, 0.1),
-      secondaryActive: mixHex(DARK_SECONDARY_ACTIVE_RGB, primaryRgb, 0.12),
-      secondaryForeground: darkSecondaryForeground,
-      textStatePrimary: darkSecondaryForeground
-    }
+    primaryLight: mixHex(primaryRgb, WHITE_RGB, 0.9),
+    primaryLightActive: mixHex(primaryRgb, WHITE_RGB, 0.8),
+    secondary: mixHex(primaryRgb, WHITE_RGB, 0.93),
+    secondaryHover: mixHex(primaryRgb, WHITE_RGB, 0.91),
+    secondaryActive: mixHex(primaryRgb, WHITE_RGB, 0.89),
+    secondaryForeground: lightSecondaryForeground,
+    textStatePrimary: lightSecondaryForeground
   };
 }
 
@@ -222,25 +194,12 @@ const ACCENT_CSS_VARS = [
   ['secondaryActive', '--secondary-active'],
   ['secondaryForeground', '--secondary-foreground'],
   ['textStatePrimary', '--text-state-primary']
-] as const satisfies readonly (readonly [
-  keyof AccentPalette['light'],
-  string
-])[];
+] as const satisfies readonly (readonly [keyof AccentPalette, string])[];
 
 function buildAccentOverridesCss(palette: AccentPalette) {
-  return (
-    [
-      [':root', palette.light],
-      ['.dark', palette.dark]
-    ] as const
-  )
-    .map(
-      ([selector, colors]) =>
-        `${selector} {\n${ACCENT_CSS_VARS.map(
-          ([key, property]) => `  ${property}: ${colors[key]};`
-        ).join('\n')}\n}`
-    )
-    .join('\n\n');
+  return `:root {\n${ACCENT_CSS_VARS.map(
+    ([key, property]) => `  ${property}: ${palette[key]};`
+  ).join('\n')}\n}`;
 }
 
 function setAccentOverrides(cssText: string) {
@@ -286,9 +245,7 @@ function parseStrictHexColor(hex: string): Rgb | null {
   return hex.trim().startsWith('#') ? parseHexColor(hex) : null;
 }
 
-export { PWA_THEME_COLOR } from '@/constants/common/pwa';
-
-export function syncPwaThemeColor(): void {
+function syncPwaThemeColor(): void {
   if (typeof document === 'undefined') {
     return;
   }

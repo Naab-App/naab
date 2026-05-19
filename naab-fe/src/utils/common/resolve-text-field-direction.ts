@@ -2,7 +2,7 @@ import type {
   ResolveTextFieldDirectionOptions,
   TextFieldValue
 } from '@/@types/common/utils/resolve-text-field-direction';
-import { computeTextDirection } from '@/utils/common/compute-text-direction';
+import { computeTextDirection } from '@/utils/common/text-direction';
 
 export type {
   TextDirection,

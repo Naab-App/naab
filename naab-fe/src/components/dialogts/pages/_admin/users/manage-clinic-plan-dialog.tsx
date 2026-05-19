@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { hooks as adminUsersHooks } from '@/lib/convex/data/admin-users';
 import type { AdminUserClinicListItem } from '@/lib/convex/data/admin-users/types';
 import { hooks as subscriptionsHooks } from '@/lib/convex/data/subscriptions';
-import { handleAppError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   BuildingsIcon,
   MagnifyingGlassIcon,
@@ -426,7 +426,7 @@ export function ManageClinicPlanDialog(props: ManageClinicPlanDialogProps) {
         );
       })
       .catch((error) => {
-        handleAppError(error);
+        handleError(error);
       });
   };
 

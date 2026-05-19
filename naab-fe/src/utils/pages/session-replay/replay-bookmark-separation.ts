@@ -14,7 +14,7 @@ function bookmarkCenterX(
   return (offsetMs / sliderMax) * trackWidthPx;
 }
 
-export function getNearestReplayBookmarkSeparationPx(params: {
+function getNearestReplayBookmarkSeparationPx(params: {
   newOffsetMs: number;
   bookmarks: { offsetMs: number }[];
   trackWidthPx: number;

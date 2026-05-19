@@ -2,10 +2,11 @@ import { ConvexError, type Value } from 'convex/values';
 import {
   ERROR_CODES,
   type ErrorCode,
-  isKnownErrorCode
+  isKnownErrorCode,
+  readErrorCode
 } from '@naab/shared/errors';
 
-export { ERROR_CODES, isKnownErrorCode, type ErrorCode };
+export { ERROR_CODES, isKnownErrorCode, readErrorCode, type ErrorCode };
 
 
 export type AppErrorData = {
@@ -28,16 +29,7 @@ export class AppError extends ConvexError<AppErrorData> {
 
 
 export function isAppError(error: unknown): error is AppError {
-  if (!(error instanceof ConvexError)) {
-    return false;
-  }
-
-  const data = error.data as unknown;
-  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
-    return false;
-  }
-
-  return isKnownErrorCode((data as Partial<AppErrorData>).code);
+  return error instanceof ConvexError && readErrorCode(error) !== null;
 }
 
 export function isAppErrorWithCode<Code extends ErrorCode>(

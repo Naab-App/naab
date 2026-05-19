@@ -29,7 +29,7 @@ import { cn } from '@/utils/common/cn';
 import {
   getNotificationCopy,
   getNotificationTimestamp
-} from '@/utils/core/notifications';
+} from '@/utils/core/notifications/notification-copy';
 
 interface NotificationItemProps {
   notification: NotificationResponse;

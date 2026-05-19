@@ -99,36 +99,6 @@ describe('branches — create', () => {
     }
   });
 
-  test('allows reusing a name that was soft-deleted', async () => {
-    const t = makeTest();
-    const { owner, clinicId } = await bootstrapClinic(t);
-
-    await owner.authed.mutation(api.branches.create, {
-      clinicId,
-      name: 'Keeper',
-      code: 'KEEP',
-      isMain: true
-    });
-    const toArchive = await owner.authed.mutation(api.branches.create, {
-      clinicId,
-      name: 'To Remove',
-      code: 'RM',
-      isMain: true
-    });
-
-    await owner.authed.mutation(api.branches.remove, {
-      clinicId,
-      branchId: toArchive.id
-    });
-
-    const recreated = await owner.authed.mutation(api.branches.create, {
-      clinicId,
-      name: 'To Remove',
-      code: 'RM'
-    });
-
-    expect(recreated.name).toBe('To Remove');
-  });
 });
 
 describe('branches — list / get', () => {
@@ -148,28 +118,11 @@ describe('branches — list / get', () => {
       code: 'UP',
       isMain: true
     });
-    const second = await owner.authed.mutation(api.branches.create, {
-      clinicId,
-      name: 'Second',
-      code: 'SEC',
-      isMain: true
-    });
-    await owner.authed.mutation(api.branches.remove, {
-      clinicId,
-      branchId: second.id
-    });
-
     const visible = await owner.authed.query(api.branches.list, { clinicId });
     expect(visible.map((branch) => branch.id)).toEqual([extra.id, seeded.id]);
-
-    const all = await owner.authed.query(api.branches.list, {
-      clinicId,
-      includeInactive: true
-    });
-    expect(all.find((branch) => branch.id === second.id)?.isActive).toBe(false);
   });
 
-  test('get returns branch details and rejects soft-deleted ids', async () => {
+  test('get returns branch details', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
 
@@ -191,21 +144,6 @@ describe('branches — list / get', () => {
       branchId: branch.id
     });
     expect(fetched.name).toBe('Downtown');
-
-    await owner.authed.mutation(api.branches.remove, {
-      clinicId,
-      branchId: branch.id
-    });
-
-    try {
-      await owner.authed.query(api.branches.get, {
-        clinicId,
-        branchId: branch.id
-      });
-      throw new Error('expected get to reject soft-deleted branch');
-    } catch (error) {
-      expectAppErrorCode(error, ERROR_CODES.BRANCH_NOT_FOUND);
-    }
   });
 
   test('listPage filters branches that have phone or address information', async () => {
@@ -298,8 +236,6 @@ describe('branches — update', () => {
       const patientId = await ctx.db.insert('patients', {
         clinicId,
         fullName: 'A B',
-        linkCode: `TEST-${Math.random().toString(36).slice(2, 10)}`,
-        linkToken: `token-${Math.random().toString(36).slice(2)}`,
         balance: 0,
         totalInvoiced: 0,
         totalPaid: 0,
@@ -355,50 +291,5 @@ describe('branches — update', () => {
     }));
     expect(snapshot.branch?.deletedAt).toBeDefined();
     expect(snapshot.visit?.status).toBe('cancelled');
-  });
-
-  test('refuses to archive the last remaining branch (seeded default)', async () => {
-    const t = makeTest();
-    const { owner, clinicId } = await bootstrapClinic(t);
-
-    const [seeded] = await owner.authed.query(api.branches.list, { clinicId });
-    expect(seeded).toBeDefined();
-
-    try {
-      await owner.authed.mutation(api.branches.remove, {
-        clinicId,
-        branchId: seeded!.id
-      });
-      throw new Error('expected last-branch guard to reject');
-    } catch (error) {
-      expectAppErrorCode(error, ERROR_CODES.BRANCH_DELETE_LAST_ONLY);
-    }
-  });
-
-  test('refuses to archive the last active main branch when non-mains exist', async () => {
-    const t = makeTest();
-    const { owner, clinicId } = await bootstrapClinic(t);
-
-    const [seededMain] = await owner.authed.query(api.branches.list, {
-      clinicId
-    });
-    expect(seededMain?.isMain).toBe(true);
-
-    await owner.authed.mutation(api.branches.create, {
-      clinicId,
-      name: 'Satellite',
-      code: 'SAT',
-      isMain: false
-    });
-
-    try {
-      await owner.authed.mutation(api.branches.remove, {
-        clinicId,
-        branchId: seededMain!.id
-      });
-      throw new Error('expected main-only guard to reject');
-    } catch (error) {
-      expectAppErrorCode(error, ERROR_CODES.BRANCH_DELETE_MAIN_ONLY);
-    }
   });
 });

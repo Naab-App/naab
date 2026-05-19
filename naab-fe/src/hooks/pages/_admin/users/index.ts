@@ -1,2 +1,2 @@
-export type { AdminUsersHook } from '../users';
-export { useAdminUsers } from '../users';
+export type { AdminUser } from '../users.tsx';
+export { useAdminUsers } from '../users.tsx';

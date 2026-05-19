@@ -4,12 +4,8 @@ import {
   type InvoicePayment,
   hooks as invoiceHooks
 } from '@/lib/convex/data/invoices';
-import {
-  ERROR_CODES,
-  getAppError,
-  getAppErrorMessage,
-  handleAppError
-} from '@/lib/errors';
+import { getErrorCode, getErrorMessage, handleError } from '@/lib/errors';
+import { ERROR_CODES } from '@naab/shared/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useInvoicePermissions } from '@/hooks/common/invoice-permissions';
@@ -167,7 +163,7 @@ export function useInvoicePaymentsExpansionRow(
         toast.success(t('sales.table.paymentHistory.refundSuccess'));
       })
       .catch((error: unknown) => {
-        handleAppError(error);
+        handleError(error);
       });
   };
 
@@ -199,7 +195,7 @@ export function useInvoicePaymentsExpansionRow(
         parsedAmount
       )
     ) {
-      setUpdateAmountError(t('errors.codes.INVOICE_OVERPAYMENT'));
+      setUpdateAmountError(t('errors.code.INVOICE_OVERPAYMENT'));
 
       return;
     }
@@ -218,13 +214,12 @@ export function useInvoicePaymentsExpansionRow(
         toast.success(t('sales.table.paymentHistory.updateAmountSuccess'));
       })
       .catch((error: unknown) => {
-        const appError = getAppError(error);
-        if (appError.isCode(ERROR_CODES.INVOICE_OVERPAYMENT)) {
-          toast.error(getAppErrorMessage(error));
+        if (getErrorCode(error) === ERROR_CODES.INVOICE_OVERPAYMENT) {
+          toast.error(getErrorMessage(error));
 
           return;
         }
-        handleAppError(error);
+        handleError(error);
       });
   };
 

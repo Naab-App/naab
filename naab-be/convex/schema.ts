@@ -324,8 +324,6 @@ export default defineSchema({
     primaryDentistId: v.optional(v.id("dentists")),
     userId: v.optional(v.id("users")),
     createdByUserId: v.optional(v.id("users")),
-    linkCode: v.string(),
-    linkToken: v.string(),
     balance: v.number(),
     totalInvoiced: v.number(),
     totalPaid: v.number(),
@@ -350,8 +348,6 @@ export default defineSchema({
     .index("by_clinic_custom_id", ["clinicId", "customId"])
     .index("by_clinic_primary_dentist", ["clinicId", "primaryDentistId"])
     .index("by_clinic_created_by", ["clinicId", "createdByUserId"])
-    .index("by_link_code", ["linkCode"])
-    .index("by_link_token", ["linkToken"])
     .index("by_user_id", ["userId"])
     .searchIndex("search_text", {
       searchField: "searchText",
@@ -674,7 +670,6 @@ export default defineSchema({
     .index("by_clinic_dentist_paid_at", ["clinicId", "dentistId", "paidAt"]),
   invoices: defineTable({
     clinicId: v.id("clinics"),
-    // Legacy rows may still hold a numeric sequence; new invoices use a 4-char code.
     invoiceNumber: v.union(v.number(), v.string()),
     patientId: v.id("patients"),
     billingPatientId: v.optional(v.id("patients")),

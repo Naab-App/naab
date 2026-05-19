@@ -2,7 +2,7 @@ import {
   clearResetPasswordContext,
   readResetPasswordContext,
   writeResetPasswordContext
-} from '@/lib/auth/reset-password-context';
+} from '@/utils/core/auth/reset-password-context';
 import { setNewPasswordSearchSchema } from '@/schemas/routes/_auth/set-new-password';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { SetNewPasswordPage } from '@/pages/_auth/set-new-password';

@@ -1,7 +1,4 @@
-import type {
-  TreasuryQueryParams,
-  TreasurySummaryResponse
-} from '@/lib/convex/data/treasury/types';
+import type { TreasurySummaryResponse } from '@/lib/convex/data/treasury/types';
 
 export function mapConvexTreasurySummaryToResponse(
   raw: TreasurySummaryResponse
@@ -32,23 +29,3 @@ export function mapConvexTreasurySummaryToResponse(
   };
 }
 
-export function buildTreasurySummaryConvexArgs(params?: TreasuryQueryParams) {
-  return {
-    ...(params?.startDate !== undefined ? { startDate: params.startDate } : {}),
-    ...(params?.endDate !== undefined ? { endDate: params.endDate } : {}),
-    ...(params?.search !== undefined ? { search: params.search } : {}),
-    ...(params?.filter !== undefined ? { filter: params.filter } : {}),
-    ...(params?.dentistSortBy !== undefined
-      ? { dentistSortBy: params.dentistSortBy }
-      : {}),
-    ...(params?.dentistSortOrder !== undefined
-      ? { dentistSortOrder: params.dentistSortOrder }
-      : {}),
-    ...(params?.transactionSortBy !== undefined
-      ? { transactionSortBy: params.transactionSortBy }
-      : {}),
-    ...(params?.transactionSortOrder !== undefined
-      ? { transactionSortOrder: params.transactionSortOrder }
-      : {})
-  };
-}

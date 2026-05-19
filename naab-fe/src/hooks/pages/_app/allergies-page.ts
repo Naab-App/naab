@@ -33,7 +33,6 @@ function allergiesTabToParams(
   return {};
 }
 
-export type AllergiesPageResultHook = ReturnType<typeof useAllergiesPage>;
 
 export function useAllergiesPage() {
   const { t } = useTranslation();

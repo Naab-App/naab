@@ -3,7 +3,7 @@ import {
   type InvoiceListItem,
   hooks as invoiceHooks
 } from '@/lib/convex/data/invoices';
-import { handleAppError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useEntityDialogState } from '@/hooks/common/entity-dialog-state';
@@ -44,7 +44,7 @@ export function useDeleteInvoiceDialog() {
         toast.success(t('sales.deleteInvoiceDialog.success'));
       })
       .catch((error: unknown) => {
-        handleAppError(error);
+        handleError(error);
       });
   };
 

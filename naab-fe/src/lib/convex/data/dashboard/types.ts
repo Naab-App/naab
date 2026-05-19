@@ -39,25 +39,19 @@ export interface CashFlowResponse {
   total: string;
   totalExpense: string;
 }
-export type CashFlowDataPoint = CashFlowResponse['data'][number];
 
 export type DashboardStockOverviewResponse = FunctionReturnType<
   typeof api.dashboard.getStockOverviewForActiveClinic
 >;
-export type DashboardStockOverviewCounts =
-  DashboardStockOverviewResponse['counts'];
 export type DashboardStockOverviewCriticalItem =
   DashboardStockOverviewResponse['criticalItems'][number];
-export type DashboardStockOverviewBranch =
-  DashboardStockOverviewResponse['branches'][number];
-export type DashboardStockStatus = DashboardStockOverviewCriticalItem['status'];
 
 export type DashboardTodayVisitsResponse = FunctionReturnType<
   typeof api.dashboard.getTodayVisits
 >;
 export type DashboardTodayVisit = DashboardTodayVisitsResponse[number];
 
-export type DashboardPatientListResponse = FunctionReturnType<
+type DashboardPatientListResponse = FunctionReturnType<
   typeof api.dashboard.listPatients
 >;
 export type DashboardPatientRow = DashboardPatientListResponse['page'][number];

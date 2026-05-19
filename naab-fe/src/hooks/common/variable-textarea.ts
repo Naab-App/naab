@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-export interface FollowUpItem {
+interface FollowUpItem {
   id: string;
   label: string;
 }
@@ -74,9 +74,6 @@ const VARIABLE_CHIP_SELECTOR = 'span[data-variable]';
 
 const VARIABLE_TRIGGER_CHAR = '@';
 
-/**
- * Matches `@var` (current) and `$var` (legacy pasted / stored) plus optional `:metadata`.
- */
 export const VARIABLE_TOKEN_PARSE_PATTERN =
   /(?:@|\$)([a-z_]+)(?::([^\s@$]+))?/g;
 

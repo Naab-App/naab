@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { getRouterInstance } from '@/lib/routing/router';
+import { useRouter } from '@tanstack/react-router';
 import { AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { BlockingOverlayCard } from '@/components/core/connection-check-overlay/blocking-overlay-card';
@@ -30,6 +30,7 @@ function ConnectionCheckContent() {
 
 export function ConnectionCheckOverlay() {
   useOnlineStatus();
+  const router = useRouter();
   const connectionIssue = useConnectionIssue();
   const prevIssueRef = useRef(connectionIssue);
 
@@ -40,9 +41,9 @@ export function ConnectionCheckOverlay() {
     prevIssueRef.current = connectionIssue;
 
     if (wasBlocked && isNowClear) {
-      getRouterInstance()?.invalidate();
+      void router.invalidate();
     }
-  }, [connectionIssue]);
+  }, [connectionIssue, router]);
 
   return (
     <AnimatePresence>

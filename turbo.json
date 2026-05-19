@@ -26,8 +26,15 @@
       "cache": false,
       "persistent": true
     },
+    "naab-fe#build:preview": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": ["dist/**"],
+      "cache": false,
+      "env": ["VITE_*"]
+    },
     "naab-fe#preview": {
-      "dependsOn": ["build"],
+      "dependsOn": ["build:preview"],
       "cache": false,
       "persistent": true,
       "env": ["VITE_*"]

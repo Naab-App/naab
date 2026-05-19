@@ -9,7 +9,7 @@ interface TouchTooltipGestureOptions {
   lockOnPress?: boolean;
 }
 
-export const TOUCH_TOOLTIP_GESTURE_THRESHOLD = 12;
+const TOUCH_TOOLTIP_GESTURE_THRESHOLD = 12;
 const SEMI_HORIZONTAL_LOCK_RATIO = 0.75;
 
 export function getNextTouchTooltipGestureState(

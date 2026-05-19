@@ -26,9 +26,9 @@ const MAX_MONTH = 12;
 const FALLBACK_DAYS_IN_MONTH = 31;
 const MONTHS_WITH_30_DAYS = new Set([4, 6, 9, 11]);
 
-export type AgeInputSegmentKey = (typeof SEGMENT_ORDER)[number];
+type AgeInputSegmentKey = (typeof SEGMENT_ORDER)[number];
 
-export interface AgeInputSegments {
+interface AgeInputSegments {
   day: string;
   month: string;
   year: string;

@@ -1,4 +1,3 @@
-import { paginationOptsValidator } from 'convex/server';
 import { v } from 'convex/values';
 import type { Doc, Id } from './_generated/dataModel';
 import {
@@ -223,36 +222,6 @@ async function buildPaymentMutationResponse<TExtra extends object>(
     invoice: await buildInvoiceReadModel(ctx, invoice)
   };
 }
-
-export const listForInvoice = clinicQuery({
-  args: {
-    invoiceId: v.id('invoices')
-  },
-  handler: async (ctx, args) => {
-    const invoice = await requireReadableInvoice(ctx, args.invoiceId);
-
-    return await ctx.db
-      .query('payments')
-      .withIndex('by_invoice', (q) => q.eq('invoiceId', invoice._id))
-      .collect();
-  }
-});
-
-export const listPageForInvoice = clinicQuery({
-  args: {
-    invoiceId: v.id('invoices'),
-    paginationOpts: paginationOptsValidator
-  },
-  handler: async (ctx, args) => {
-    const invoice = await requireReadableInvoice(ctx, args.invoiceId);
-
-    return await ctx.db
-      .query('payments')
-      .withIndex('by_invoice', (q) => q.eq('invoiceId', invoice._id))
-      .order('desc')
-      .paginate(args.paginationOpts);
-  }
-});
 
 export const create = clinicMutation({
   args: {

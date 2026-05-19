@@ -164,9 +164,6 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
     >
       <div
         className={cn(
-          // Layout `className` must apply to this row, not the fieldset. If the
-          // fieldset is `grid` with a single child, that child only occupies one
-          // track and equal-width options break (e.g. export format CSV / XLSX).
           'flex w-full min-w-0 gap-3',
           className
         )}

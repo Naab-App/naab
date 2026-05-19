@@ -19,11 +19,10 @@ export const ACTION_ORDER = [
 
 export type StaffPermissionBucket = 'view' | 'create' | 'edit';
 
-/** Maps each API action to a header column (View / Create / Edit). */
-export const STAFF_PERMISSION_ACTION_BUCKET: Record<
-  string,
-  StaffPermissionBucket
-> = {
+type PermissionBucketMap = Record<string, StaffPermissionBucket>;
+type PermissionStringMap = Record<string, string>;
+
+export const STAFF_PERMISSION_ACTION_BUCKET: PermissionBucketMap = {
   read: 'view',
   dentist_information: 'view',
   financials: 'view',
@@ -39,15 +38,9 @@ export const STAFF_PERMISSION_ACTION_BUCKET: Record<
   refill: 'edit'
 };
 
-export const STAFF_PERMISSION_BUCKET_ORDER: readonly StaffPermissionBucket[] = [
-  'view',
-  'create',
-  'edit'
-];
-
 export const PERMISSION_SECTION_COLUMN_COUNT = 3;
 
-export const STAFF_PERMISSION_ACTION_SECTION: Record<string, string> = {
+export const STAFF_PERMISSION_ACTION_SECTION: PermissionStringMap = {
   read: 'view',
   dentist_information: 'dentist_information',
   financials: 'financials',
@@ -63,7 +56,7 @@ export const STAFF_PERMISSION_ACTION_SECTION: Record<string, string> = {
   refill: 'refill'
 };
 
-export const STAFF_PERMISSION_SECTION_TITLE_ACTION: Record<string, string> = {
+export const STAFF_PERMISSION_SECTION_TITLE_ACTION: PermissionStringMap = {
   view: 'read',
   dentist_information: 'dentistInformation',
   financials: 'financials',
@@ -92,23 +85,13 @@ export const STAFF_PERMISSION_SECTION_ORDER = [
   'view_all'
 ] as const;
 
-/** i18n keys under staffPermissions.* for stacked grid header tiers 1–3 (row 4 is bucket titles). */
-export const PERMISSION_GRID_HEADER_TIERS = [
-  'headerTierOne',
-  'headerTierTwo',
-  'headerTierThree'
-] as const;
-
-export type PermissionGridHeaderTierKey =
-  (typeof PERMISSION_GRID_HEADER_TIERS)[number];
-
 export const MERGED_RESOURCE_KEY = 'staff_roles';
 export const RESOURCES_TO_MERGE = new Set(['staff', 'roles']);
 export const CLINIC_RESOURCE_KEY = 'clinic';
 export const DASHBOARD_INFORMATION_RESOURCE_KEY = 'dashboard_information';
 export const DASHBOARD_INFORMATION_RESOURCES = new Set(['dashboard']);
 
-export const PERMISSION_CATEGORIES: PermissionCategory[] = [
+const PERMISSION_CATEGORIES: PermissionCategory[] = [
   {
     key: 'dashboard',
     labelKey: 'staffPermissions.categories.dashboard',
@@ -189,7 +172,6 @@ function toDisplayPermissionResourceKey(resource: string): string {
   return RESOURCES_TO_MERGE.has(resource) ? MERGED_RESOURCE_KEY : resource;
 }
 
-/** Order of permission rows without category headings (staff/roles collapsed to MERGED_RESOURCE_KEY). */
 export const DISPLAY_PERMISSION_RESOURCE_KEYS: readonly string[] = (() => {
   const ordered: string[] = [];
   const seen = new Set<string>();

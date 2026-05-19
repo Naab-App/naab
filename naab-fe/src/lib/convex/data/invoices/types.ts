@@ -11,7 +11,6 @@ export type InvoiceListResponse = FunctionReturnType<
 export type InvoiceListItem = InvoiceListResponse['data'][number];
 export type InvoiceStatus = InvoiceListItem['status'];
 export type InvoicePayment = InvoiceResponse['payments'][number];
-export type InvoicePatient = NonNullable<InvoiceResponse['patient']>;
 export type InvoicePersonSummary = NonNullable<InvoiceListItem['patient']>;
 
 export type InvoiceSortBy = NonNullable<
@@ -22,9 +21,6 @@ export type GetInvoicesQueryParams = UnbrandConvexIds<
   FunctionArgs<typeof api.invoices.listDetailedPage>
 >;
 
-export type GetInvoiceQueryParams = UnbrandConvexIds<
-  FunctionArgs<typeof api.invoices.getDetailed>
->;
 
 export type CreateInvoiceRequest = UnbrandConvexIds<
   FunctionArgs<typeof api.invoices.create>
@@ -33,12 +29,7 @@ export type CreateInvoiceResponse = FunctionReturnType<
   typeof api.invoices.create
 >;
 
-export interface UpdateInvoiceRequest {
-  status?: InvoiceStatus;
-  cancellationReason?: string;
-}
 
-export type UpdateInvoiceResponse = InvoiceResponse;
 export interface UpdateInvoiceBillingPatientRequest {
   billingPatientId: string | null;
 }

@@ -1,4 +1,4 @@
-export interface PaymentPDFLabels {
+interface PaymentPDFLabels {
   patient: string;
   paymentInformation: string;
   invoiceNumber: string;

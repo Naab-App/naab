@@ -3,14 +3,8 @@ import { Document, Image, Page, StyleSheet, View } from '@react-pdf/renderer';
 import { PdfTruncateText as Text } from '@/components/common/pdf-truncate-text';
 import { InvoiceCurrencyText } from '@/components/pages/_app/sales/invoice-pdf/invoice-currency-text';
 import { formatDateTimeSpaceSeparatedDayFirst } from '@/utils/common/date-format';
-import { registerTajawalFonts } from '@/utils/common/pdf';
 
-export type {
-  PaymentPDFData,
-  PaymentPDFLabels
-} from '@/@types/pages/_app/sales/payment-pdf/payment-pdf';
-export { registerTajawalFonts as registerPaymentFonts };
-
+export type { PaymentPDFData } from '@/@types/pages/_app/sales/payment-pdf/payment-pdf';
 const CLINIC_LOGO_SIZE = 56;
 const FALLBACK_VALUE = '-';
 

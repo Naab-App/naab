@@ -1,11 +1,11 @@
 import type { FilterGroup } from '@/@types/common/advanced-filters';
 
-export interface SavedAdvancedFilterData {
+interface SavedAdvancedFilterData {
   root?: FilterGroup;
   context?: Record<string, unknown>;
 }
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 

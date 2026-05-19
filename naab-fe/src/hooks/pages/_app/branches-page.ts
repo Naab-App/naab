@@ -42,7 +42,6 @@ function branchesTabToParams(
   return { includeInactive: true };
 }
 
-export type BranchesPageResultHook = ReturnType<typeof useBranchesPage>;
 
 export function useBranchesPage() {
   const { t } = useTranslation();

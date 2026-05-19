@@ -1,6 +1,6 @@
 import type { LanguagePreference } from '@/integrations/i18n/config';
 import type { Icon } from '@phosphor-icons/react';
-import type { FontSize, ThemeMode } from '@/stores/user-preferences';
+import type { FontSize } from '@/stores/user-preferences';
 
 export type SettingsTab =
   | 'profile'
@@ -18,12 +18,6 @@ export interface ColorOption {
 export interface FontSizeOption {
   value: FontSize;
   labelKey: string;
-}
-
-export interface ThemeModeOption {
-  value: ThemeMode;
-  labelKey: string;
-  descriptionKey: string;
 }
 
 export interface LanguageOption {

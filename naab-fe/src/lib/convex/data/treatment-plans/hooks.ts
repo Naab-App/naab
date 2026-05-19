@@ -13,6 +13,7 @@ import {
 import { queries as treatmentPlanQueries } from '@/lib/convex/data/treatment-plans/queries';
 import type {
   CreateTreatmentPlanMutationVariables,
+  CreateTreatmentPlanRequest,
   CreateTreatmentPlanResponse,
   DeleteTreatmentPlanResponse,
   GetTreatmentPlansQueryParams,
@@ -49,6 +50,14 @@ function refreshTreatmentPlanQueriesInBackground(queryClient: QueryClient) {
 
 function refreshVisitQueriesInBackground(queryClient: QueryClient) {
   void invalidateVisitConvexQueries(queryClient);
+}
+
+function toCreateTreatmentPlanArgs(
+  body: CreateTreatmentPlanMutationVariables
+): CreateTreatmentPlanRequest {
+  const { optimisticContext: _optimisticContext, ...args } = body;
+
+  return args;
 }
 
 export const hooks = {
@@ -101,7 +110,7 @@ export const hooks = {
 
         try {
           onOptimistic?.(optimisticTreatmentPlan, body);
-          const data = await createTreatmentPlan(body);
+          const data = await createTreatmentPlan(toCreateTreatmentPlanArgs(body));
           replaceOptimisticTreatmentPlanCreate(
             queryClient,
             optimisticTreatmentPlan,
@@ -119,8 +128,6 @@ export const hooks = {
       },
       ...mutationOptions,
       onSuccess: async (data, variables, context) => {
-        refreshTreatmentPlanQueriesInBackground(queryClient);
-        refreshVisitQueriesInBackground(queryClient);
         await mutationOptions.onSuccess?.(data, variables, context);
       }
     });
@@ -182,4 +189,3 @@ export const hooks = {
   }
 };
 
-export const treatmentPlans = hooks;

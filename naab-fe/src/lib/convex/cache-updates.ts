@@ -11,6 +11,7 @@ import type {
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import type { FunctionReturnType } from 'convex/server';
 import { getFunctionName } from 'convex/server';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 
 const CONVEX_QUERY = 'convexQuery' as const;
 type EntityRecord = Record<string, unknown> & {
@@ -93,13 +94,7 @@ export function isOptimisticId(
 export function normalizeOptionalText(
   value: string | null | undefined
 ): string | null {
-  if (value === undefined || value === null) {
-    return null;
-  }
-
-  const trimmed = value.trim();
-
-  return trimmed.length > 0 ? trimmed : null;
+  return getTrimmedName(value);
 }
 
 export function textIncludes(
@@ -131,7 +126,7 @@ export function compareNumbersByOrder(
   return order === 'asc' ? result : -result;
 }
 
-export function getPositiveNumber(value: unknown): number | null {
+function getPositiveNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value > 0
     ? value
     : null;
@@ -285,7 +280,7 @@ export function setQueryDataWithSnapshot<TData>(
   queryClient.setQueryData(queryKey, next);
 }
 
-export function takeQueryCacheSnapshots(
+function takeQueryCacheSnapshots(
   queryClient: QueryClient,
   predicate: (queryKey: QueryKey) => boolean
 ): QueryCacheSnapshot[] {
@@ -503,6 +498,10 @@ function collectEntityRecords(value: unknown): EntityRecord[] {
     value.data.forEach(pushEntity);
   }
 
+  if (Array.isArray(value.visits)) {
+    value.visits.forEach(pushEntity);
+  }
+
   for (const key of [
     'entity',
     'item',
@@ -670,42 +669,8 @@ function removeEntityFromArray<TItem extends object>(
   return data.filter((entry) => getEntityId(entry, options) !== id);
 }
 
-function updateEntityListMetaTotal(meta: unknown, delta: number): unknown {
-  if (!isRecord(meta) || typeof meta.total !== 'number') {
-    return meta;
-  }
 
-  return {
-    ...meta,
-    total: Math.max(0, meta.total + delta)
-  };
-}
 
-export function setConvexQueryData<TData>(
-  queryClient: QueryClient,
-  queryKey: QueryKey,
-  data: TData
-): void {
-  queryClient.setQueryData(queryKey, data);
-}
-
-export function syncEntityInConvexDetailQuery<TItem extends object>(
-  queryClient: QueryClient,
-  queryKey: QueryKey,
-  item: TItem
-): void {
-  queryClient.setQueryData(queryKey, item);
-}
-
-export function removeConvexDetailQuery(
-  queryClient: QueryClient,
-  queryKey: QueryKey
-): void {
-  queryClient.removeQueries({
-    queryKey,
-    exact: true
-  });
-}
 
 export function syncEntityInConvexListQueries<TItem extends object>(
   queryClient: QueryClient,
@@ -787,7 +752,7 @@ export function removeEntityFromConvexListQueries<TItem extends object>(
         return {
           ...previous,
           data,
-          meta: updateEntityListMetaTotal(previous.meta, -1)
+          meta: updateMetaTotal(previous.meta, -1)
         };
       }
     );
@@ -921,7 +886,7 @@ export function invalidateInvoiceConvexQueries(
   );
 }
 
-export type SettingsUpdateCurrentUserSnapshot = FunctionReturnType<
+type SettingsUpdateCurrentUserSnapshot = FunctionReturnType<
   typeof convexApi.settings.updateCurrentUser
 >;
 
@@ -929,11 +894,10 @@ type CurrentUserCachePatch = Partial<
   Pick<CurrentUser, 'name' | 'firstName' | 'lastName' | 'image'>
 >;
 
-function hasCurrentUserPatchValue<TKey extends keyof CurrentUserCachePatch>(
-  patch: CurrentUserCachePatch,
+function hasOwnPatchKey<T extends object, TKey extends keyof T>(
+  patch: T,
   key: TKey
-): patch is CurrentUserCachePatch &
-  Required<Pick<CurrentUserCachePatch, TKey>> {
+): patch is T & Required<Pick<T, TKey>> {
   return Object.prototype.hasOwnProperty.call(patch, key);
 }
 
@@ -948,32 +912,24 @@ export function applyOptimisticCurrentUserPatchToCache(
     queryClient,
     rollbacks,
     queryKey,
-    (prev) => {
+    (prev): CurrentUser | null | undefined => {
       if (prev == null) {
         return prev;
       }
 
       return {
         ...prev,
-        ...(hasCurrentUserPatchValue(patch, 'name')
-          ? { name: patch.name }
-          : {}),
-        ...(hasCurrentUserPatchValue(patch, 'firstName')
+        ...(hasOwnPatchKey(patch, 'name') ? { name: patch.name } : {}),
+        ...(hasOwnPatchKey(patch, 'firstName')
           ? { firstName: patch.firstName }
           : {}),
-        ...(hasCurrentUserPatchValue(patch, 'lastName')
-          ? { lastName: patch.lastName }
-          : {}),
-        ...(hasCurrentUserPatchValue(patch, 'image')
-          ? { image: patch.image }
-          : {})
-      } as CurrentUser;
+        ...(hasOwnPatchKey(patch, 'lastName') ? { lastName: patch.lastName } : {}),
+        ...(hasOwnPatchKey(patch, 'image') ? { image: patch.image } : {})
+      };
     }
   );
 
-  return {
-    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
-  };
+  return createOptimisticMutationSnapshot(queryClient, rollbacks, {});
 }
 
 export function applyOptimisticCurrentUserImageToCache(
@@ -988,13 +944,16 @@ export function applySettingsUpdateToCurrentUserCache(
   snapshot: SettingsUpdateCurrentUserSnapshot
 ): void {
   const { queryKey } = authQueries.currentUser(undefined, true);
-  queryClient.setQueryData(queryKey, (prev: CurrentUser | null | undefined) => {
-    if (prev == null) {
-      return prev;
-    }
+  queryClient.setQueryData(
+    queryKey,
+    (prev: CurrentUser | null | undefined): CurrentUser | null | undefined => {
+      if (prev == null) {
+        return prev;
+      }
 
-    return { ...prev, ...snapshot } as CurrentUser;
-  });
+      return { ...prev, ...snapshot };
+    }
+  );
 }
 
 export function applyCurrentUserImageToCache(
@@ -1002,13 +961,16 @@ export function applyCurrentUserImageToCache(
   image: string | undefined
 ): void {
   const { queryKey } = authQueries.currentUser(undefined, true);
-  queryClient.setQueryData(queryKey, (prev: CurrentUser | null | undefined) => {
-    if (prev == null) {
-      return prev;
-    }
+  queryClient.setQueryData(
+    queryKey,
+    (prev: CurrentUser | null | undefined): CurrentUser | null | undefined => {
+      if (prev == null) {
+        return prev;
+      }
 
-    return { ...prev, image } as CurrentUser;
-  });
+      return { ...prev, image };
+    }
+  );
 }
 
 interface ClinicProfileCachePatch {
@@ -1028,14 +990,6 @@ const CLINIC_SELECTION_LIST_QUERY_NAME = getFunctionName(
   convexApi.clinics.listForSelection
 );
 
-function hasPatchValue<TKey extends keyof ClinicProfileCachePatch>(
-  patch: ClinicProfileCachePatch,
-  key: TKey
-): patch is ClinicProfileCachePatch &
-  Required<Pick<ClinicProfileCachePatch, TKey>> {
-  return Object.prototype.hasOwnProperty.call(patch, key);
-}
-
 function mergeActiveClinicProfilePatch(
   queryClient: QueryClient,
   patch: ClinicProfileCachePatch
@@ -1052,7 +1006,7 @@ function mergeActiveClinicProfilePatch(
         ...prev,
         ...(patch.name !== undefined ? { name: patch.name } : {}),
         ...(patch.slug !== undefined ? { slug: patch.slug } : {}),
-        ...(hasPatchValue(patch, 'logo') ? { logo: patch.logo } : {})
+        ...(hasOwnPatchKey(patch, 'logo') ? { logo: patch.logo } : {})
       };
     }
   );
@@ -1074,10 +1028,10 @@ function mergeClinicDetailProfilePatch(
         ...prev,
         ...(patch.name !== undefined ? { name: patch.name } : {}),
         ...(patch.slug !== undefined ? { slug: patch.slug } : {}),
-        ...(hasPatchValue(patch, 'logo')
+        ...(hasOwnPatchKey(patch, 'logo')
           ? { logo: patch.logo ?? undefined }
           : {})
-      } as ClinicDetailResponse;
+      };
     }
   );
 }
@@ -1106,7 +1060,7 @@ function mergeClinicSelectionListProfilePatch(
           ...clinic,
           ...(patch.name !== undefined ? { name: patch.name } : {}),
           ...(patch.slug !== undefined ? { slug: patch.slug } : {}),
-          ...(hasPatchValue(patch, 'logo') ? { logo: patch.logo } : {})
+          ...(hasOwnPatchKey(patch, 'logo') ? { logo: patch.logo } : {})
         };
       });
 
@@ -1133,33 +1087,19 @@ export function applyOptimisticClinicProfileUpdateToCache(
   };
 }
 
-export function mergeActiveClinicAfterProfileUpdate(
-  queryClient: QueryClient,
-  snapshot: UpdateClinicResponse
-): void {
-  mergeActiveClinicProfilePatch(queryClient, snapshot);
-}
-
-export function mergeClinicDetailAfterProfileUpdate(
-  queryClient: QueryClient,
-  snapshot: UpdateClinicResponse
-): void {
-  mergeClinicDetailProfilePatch(queryClient, snapshot);
-}
-
 export async function syncClinicProfileMutationToCache(
   queryClient: QueryClient,
   snapshot: UpdateClinicResponse
 ): Promise<void> {
-  mergeActiveClinicAfterProfileUpdate(queryClient, snapshot);
-  mergeClinicDetailAfterProfileUpdate(queryClient, snapshot);
+  mergeActiveClinicProfilePatch(queryClient, snapshot);
+  mergeClinicDetailProfilePatch(queryClient, snapshot);
   await invalidateConvexQueriesForFunctionNames(
     queryClient,
     new Set([getFunctionName(convexApi.clinics.listForSelection)])
   );
 }
 
-export function mergeActiveClinicLogoFromUpload(
+function mergeActiveClinicLogoFromUpload(
   queryClient: QueryClient,
   logoUrl: string | null
 ): void {

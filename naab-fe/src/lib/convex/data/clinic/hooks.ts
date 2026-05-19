@@ -7,7 +7,7 @@ import type {
 } from '@/lib/convex/data/clinic/types';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-export const hooks = {
+const hooks = {
   useGetDentistInformation: (
     params?: GetClinicDentistInformationQueryParams,
     options?: ClinicQueryOptions
@@ -55,6 +55,3 @@ export const hooks = {
 };
 
 export const clinic = hooks;
-export const useGetDentistInformation = hooks.useGetDentistInformation;
-export const useGetFinancialSummary = hooks.useGetFinancialSummary;
-export const useGetFinancialExpenses = hooks.useGetFinancialExpenses;

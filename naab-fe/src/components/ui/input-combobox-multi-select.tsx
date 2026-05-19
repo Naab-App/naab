@@ -28,17 +28,17 @@ import {
 } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
-interface InputComboboxMultiSelectRenderTagContext {
+export interface InputComboboxMultiSelectRenderTagContext {
   onRemove: () => void;
 }
 
-interface InputComboboxMultiSelectRenderOptionContext {
+export interface InputComboboxMultiSelectRenderOptionContext {
   selected: boolean;
   onSelect: () => void;
   isUnderSlab: boolean;
 }
 
-interface InputComboboxMultiSelectPropsHook<T> {
+export interface InputComboboxMultiSelectPropsHook<T> {
   items: T[];
   selectedIds: string[];
   onSelectedIdsChange: Dispatch<SetStateAction<string[]>>;
@@ -46,7 +46,7 @@ interface InputComboboxMultiSelectPropsHook<T> {
   getSearchableText?: (item: T) => string;
 }
 
-interface InputComboboxMultiSelectProps<
+export interface InputComboboxMultiSelectProps<
   T
 > extends InputComboboxMultiSelectPropsHook<T> {
   placeholder: string;
@@ -63,7 +63,9 @@ interface InputComboboxMultiSelectProps<
   ) => ReactNode;
 }
 
-function getInputComboboxMultiSelectDefaultSearchableText<T>(item: T): string {
+export function getInputComboboxMultiSelectDefaultSearchableText<T>(
+  item: T
+): string {
   if (item && typeof item === 'object' && 'name' in item) {
     const name = item.name;
     if (typeof name === 'string') return name;
@@ -72,7 +74,7 @@ function getInputComboboxMultiSelectDefaultSearchableText<T>(item: T): string {
   return '';
 }
 
-function useInputComboboxMultiSelect<T>(
+export function useInputComboboxMultiSelect<T>(
   props: InputComboboxMultiSelectPropsHook<T>
 ) {
   const {
@@ -479,14 +481,4 @@ function InputComboboxMultiSelect<T>(props: InputComboboxMultiSelectProps<T>) {
   );
 }
 
-export {
-  InputComboboxMultiSelect,
-  getInputComboboxMultiSelectDefaultSearchableText,
-  useInputComboboxMultiSelect
-};
-export type {
-  InputComboboxMultiSelectProps,
-  InputComboboxMultiSelectPropsHook,
-  InputComboboxMultiSelectRenderOptionContext,
-  InputComboboxMultiSelectRenderTagContext
-};
+export { InputComboboxMultiSelect };

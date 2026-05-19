@@ -1,4 +1,5 @@
 import type { UnbrandConvexIds } from '@/lib/convex/ids';
+import type { VisitResponse } from '@/lib/convex/data/visits/types';
 import type { api } from '@convex-be/_generated/api';
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 
@@ -16,7 +17,11 @@ export type CreateTreatmentPlanRequest = UnbrandConvexIds<
 export type CreateTreatmentPlanResponse = UnbrandConvexIds<
   FunctionReturnType<typeof api.treatmentPlans.create>
 >;
-export type CreateTreatmentPlanMutationVariables = CreateTreatmentPlanRequest;
+export type CreateTreatmentPlanMutationVariables = CreateTreatmentPlanRequest & {
+  optimisticContext?: {
+    baseVisit: VisitResponse;
+  };
+};
 
 export type UpdateTreatmentPlanRequest = Omit<
   UnbrandConvexIds<FunctionArgs<typeof api.treatmentPlans.update>>,
@@ -31,12 +36,6 @@ export type DeleteTreatmentPlanResponse = UnbrandConvexIds<
 
 export type GetTreatmentPlansQueryParams = UnbrandConvexIds<
   FunctionArgs<typeof api.treatmentPlans.listDetailed>
->;
-export type TreatmentPlanSortBy = NonNullable<
-  GetTreatmentPlansQueryParams['sortBy']
->;
-export type TreatmentPlanSortOrder = NonNullable<
-  GetTreatmentPlansQueryParams['sortOrder']
 >;
 
 export interface TreatmentPlansQueryOptions {

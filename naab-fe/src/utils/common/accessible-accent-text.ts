@@ -1,11 +1,6 @@
 import type { Rgb } from '@/@types/common/utils/accessible-accent-text';
 
-export type { Rgb } from '@/@types/common/utils/accessible-accent-text';
-
-export {
-  DARK_BACKGROUND_BASE_RGB,
-  LIGHT_BACKGROUND_BASE_RGB
-} from '@/constants/common/accessible-accent-text';
+export { LIGHT_BACKGROUND_BASE_RGB } from '@/constants/common/accessible-accent-text';
 
 const BLACK: Rgb = { r: 0, g: 0, b: 0 };
 const WHITE: Rgb = { r: 255, g: 255, b: 255 };
@@ -20,7 +15,7 @@ function srgbChannelToLinear(channel255: number): number {
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
-export function relativeLuminance(rgb: Rgb): number {
+function relativeLuminance(rgb: Rgb): number {
   return (
     0.2126 * srgbChannelToLinear(rgb.r) +
     0.7152 * srgbChannelToLinear(rgb.g) +

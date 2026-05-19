@@ -6,6 +6,7 @@ import {
   getCashFlowReferenceTimestampMs
 } from '@/lib/convex/data/dashboard';
 import type { PatientActivityQueryFilter } from '@/utils/common/patient-activity-filter';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 
 const DASHBOARD_PATIENTS_PAGE_SIZE = 10;
 
@@ -92,17 +93,19 @@ export function useDashboardListPatients(
     normalizeDashboardPatientsSort(filters.sortBy, filters.sortOrder);
 
   const paginationCursor = cursorStack[pageIndex] ?? null;
+  const defaultSortOrder = convexSortBy === 'createdAt' ? 'desc' : 'asc';
+  const hasDefaultSort =
+    convexSortBy === 'createdAt' && convexSortOrder === defaultSortOrder;
 
   const listArgs = {
-    search: filters.search.trim() || undefined,
+    search: getTrimmedName(filters.search) ?? undefined,
     activityFilter: filters.activityFilter,
-    sortBy: convexSortBy,
-    sortOrder: convexSortOrder,
-    referenceTimestamp,
-    paginationOpts: {
-      numItems: DASHBOARD_PATIENTS_PAGE_SIZE,
-      cursor: paginationCursor
-    }
+    ...(hasDefaultSort ? {} : { sortBy: convexSortBy }),
+    ...(convexSortOrder === defaultSortOrder
+      ? {}
+      : { sortOrder: convexSortOrder }),
+    ...(filters.activityFilter === undefined ? {} : { referenceTimestamp }),
+    ...(pageIndex === 0 ? {} : { cursor: paginationCursor })
   };
 
   const patientsQuery = dashboardHooks.useGetDashboardPatients(listArgs, {

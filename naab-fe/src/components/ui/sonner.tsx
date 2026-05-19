@@ -151,7 +151,7 @@ const TOAST_STYLE = {
   zIndex: DEFAULT_TOASTER_Z_INDEX
 } as React.CSSProperties;
 
-export function resolveDefaultToastPosition(
+function resolveDefaultToastPosition(
   direction: TextDirection,
   isCompactViewport: boolean
 ): NonNullable<ToasterProps['position']> {

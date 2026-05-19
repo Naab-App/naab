@@ -1,8 +1,5 @@
-import type {
-  DateInput,
-  SupportedDurationLocale
-} from '@/@types/common/utils/date-format';
-import { getArabicPluralForm } from '@/utils/common/pluralize';
+import type { DateInput } from '@/@types/common/utils/date-format';
+import type { TFunction } from 'i18next';
 
 const LOCALE_TAG_BY_LANGUAGE: Record<string, string> = {
   ar: 'ar-SA',
@@ -36,17 +33,6 @@ function getDateTimeFormatter(
   formatterCache.set(cacheKey, formatter);
 
   return formatter;
-}
-
-export function formatDateOnlyToISO(
-  date: Date | null | undefined
-): string | undefined {
-  if (!date) return undefined;
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-
-  return `${year}-${month}-${day}`;
 }
 
 const DATE_ONLY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -129,7 +115,7 @@ function formatDatePartsDayFirst(
   return formatter.format(date);
 }
 
-export function toLocaleTag(language: string): string {
+function toLocaleTag(language: string): string {
   return language.includes('-')
     ? language
     : (LOCALE_TAG_BY_LANGUAGE[language] ?? language);
@@ -214,40 +200,9 @@ export function formatDayMonth(locale: string, input: DateInput): string {
   });
 }
 
-function formatArabicDurationPart(
-  value: number,
-  singularLabel: string,
-  dualLabel: string,
-  fewLabel: string
-): string {
-  const form = getArabicPluralForm(value);
-
-  if (form === 'one') {
-    return singularLabel;
-  }
-
-  if (form === 'two') {
-    return dualLabel;
-  }
-
-  if (form === 'few') {
-    return `${value} ${fewLabel}`;
-  }
-
-  return `${value} ${singularLabel}`;
-}
-
-function formatEnglishDurationPart(
-  value: number,
-  singularLabel: string,
-  pluralLabel: string
-): string {
-  return `${value} ${value === 1 ? singularLabel : pluralLabel}`;
-}
-
 export function formatDurationHumanReadable(
   totalMinutes: number,
-  locale: SupportedDurationLocale
+  t: TFunction
 ): string {
   if (!totalMinutes || Number.isNaN(totalMinutes)) {
     return '';
@@ -255,26 +210,24 @@ export function formatDurationHumanReadable(
 
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
+  const parts: string[] = [];
 
-  if (locale === 'ar') {
-    const parts = [
-      hours > 0
-        ? formatArabicDurationPart(hours, 'ساعة', 'ساعتان', 'ساعات')
-        : '',
-      minutes === 30 && hours > 0
-        ? 'نصف'
-        : minutes > 0
-          ? formatArabicDurationPart(minutes, 'دقيقة', 'دقيقتان', 'دقائق')
-          : ''
-    ].filter(Boolean);
-
-    return parts.join(' و');
+  if (hours > 0) {
+    parts.push(t('common.humanReadableDuration.hours', { count: hours }));
   }
 
-  const parts = [
-    hours > 0 ? formatEnglishDurationPart(hours, 'hour', 'hours') : '',
-    minutes > 0 ? formatEnglishDurationPart(minutes, 'minute', 'minutes') : ''
-  ].filter(Boolean);
+  if (minutes === 30 && hours > 0) {
+    const half = t('common.humanReadableDuration.half');
+    if (half) {
+      parts.push(half);
+    } else {
+      parts.push(
+        t('common.humanReadableDuration.minutes', { count: minutes })
+      );
+    }
+  } else if (minutes > 0) {
+    parts.push(t('common.humanReadableDuration.minutes', { count: minutes }));
+  }
 
-  return parts.join(' and ');
+  return parts.join(t('common.humanReadableDuration.join'));
 }

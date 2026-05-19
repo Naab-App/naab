@@ -5,7 +5,6 @@ import {
   createOptimisticMutationSnapshot,
   createOptionalOptimisticCacheRollback,
   isConvexQueryKeyForFunctionName,
-  isOptimisticId,
   normalizeOptionalText,
   setQueryDataWithOptionalOptimisticRollback,
   updateMatchingConvexQueryData
@@ -40,12 +39,12 @@ type PrescriptionMedicationInput =
   | CreatePrescriptionRequest['medications'][number]
   | NonNullable<UpdatePrescriptionRequest['medications']>[number];
 
-export interface OptimisticPrescriptionSnapshot {
+interface OptimisticPrescriptionSnapshot {
   optimisticPrescription: PrescriptionResponse | null;
   rollback: () => void;
 }
 
-export interface OptimisticPrescriptionDeleteSnapshot {
+interface OptimisticPrescriptionDeleteSnapshot {
   rollback: () => void;
 }
 
@@ -63,11 +62,6 @@ function createOptimisticMedicationId(
   ) as PrescriptionMedicationResponse['id'];
 }
 
-export function isOptimisticPrescriptionId(
-  id: string | null | undefined
-): boolean {
-  return isOptimisticId(id, OPTIMISTIC_PRESCRIPTION_ID_PREFIX);
-}
 
 function resolveMedicationDrugName(
   medication: PrescriptionMedicationInput

@@ -8,4 +8,3 @@ export const queries = {
 };
 
 export const toCurrentUserRequestArgs = queries.currentUser.args;
-export const toCurrentUserAuthAccountsRequestArgs = queries.authAccounts.args;

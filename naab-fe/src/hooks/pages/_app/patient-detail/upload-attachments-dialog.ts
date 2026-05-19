@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { hooks as patientAttachmentsHooks } from '@/lib/convex/data/patient-attachments';
 import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
 import { uploadFileToS3PresignedUrl } from '@/lib/convex/storage';
-import { getAppErrorMessageMetadata } from '@/lib/errors';
+import { getErrorMessageMetadata } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { formatBytesAsMbLabel } from '@/utils/common/format-file-size';
@@ -21,7 +21,7 @@ function getContentType(file: File): string {
   return file.type || 'application/octet-stream';
 }
 
-export type PendingUploadStatus = 'uploading' | 'attached' | 'error';
+type PendingUploadStatus = 'uploading' | 'attached' | 'error';
 
 export interface PendingUpload {
   id: string;
@@ -217,7 +217,7 @@ export function useUploadAttachmentsDialog(
           throw error;
         }
 
-        const errorMessage = getAppErrorMessageMetadata(error);
+        const errorMessage = getErrorMessageMetadata(error);
 
         setPendingUploads((prev) =>
           prev.map((f) =>

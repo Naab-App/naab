@@ -23,8 +23,4 @@ export function useStepsDialog() {
   return context;
 }
 
-export {
-  CONTENT_ANIMATION,
-  LOADING_ANIMATION,
-  OVERLAY_ANIMATION
-} from '@/constants/common/steps-dialog';
+export { LOADING_ANIMATION } from '@/constants/common/steps-dialog';

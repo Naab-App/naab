@@ -8,7 +8,6 @@ import {
   isConvexQueryKey,
   isConvexQueryKeyForFunctionName,
   isFirstPageArgs,
-  isOptimisticId,
   isRecord,
   setQueryDataWithOptionalOptimisticRollback,
   updateMatchingConvexQueryData,
@@ -35,7 +34,7 @@ const CANCELLABLE_EXPORT_JOB_STATUSES = new Set<ExportJobResponse['status']>([
   'pending'
 ]);
 
-export interface OptimisticExportJobSnapshot {
+interface OptimisticExportJobSnapshot {
   optimisticExportJob: ExportJobResponse | null;
   rollback: () => void;
 }
@@ -46,11 +45,6 @@ function createOptimisticExportJobId(): ExportJobResponse['id'] {
   ) as ExportJobResponse['id'];
 }
 
-export function isOptimisticExportJobId(
-  id: string | null | undefined
-): boolean {
-  return isOptimisticId(id, OPTIMISTIC_EXPORT_JOB_ID_PREFIX);
-}
 
 function createNoopSnapshot(): OptimisticExportJobSnapshot {
   return {

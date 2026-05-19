@@ -9,5 +9,5 @@ export const familiesSearchSchema = createSearchValidator({
   filters: optionalStringSearchParam
 });
 
-export type FamiliesSearch = ReturnType<typeof familiesSearchSchema>;
+type FamiliesSearch = ReturnType<typeof familiesSearchSchema>;
 export type FamilyTabFilter = NonNullable<FamiliesSearch['tab']>;

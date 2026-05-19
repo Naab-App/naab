@@ -1,9 +1,5 @@
 import type { Doc } from '../_generated/dataModel';
 
-/**
- * TEMPORARY — remove after super admin is granted via normal ops / DB.
- * Grants super-admin checks for listed emails until `isSuperAdmin` is stored.
- */
 const TEMPORARY_SUPER_ADMIN_BOOTSTRAP_EMAILS = new Set<string>([
   'omarxherbawi@gmail.com',
 ]);

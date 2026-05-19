@@ -1,11 +1,11 @@
-export interface CanManageBranchStocksOptions {
+interface CanManageBranchStocksOptions {
   mode: 'create' | 'edit';
   isPermissionsReady: boolean;
   hasStockUpdatePermission: boolean;
   hasStockRefillPermission: boolean;
 }
 
-export interface CanUseStockRestockActionOptions {
+interface CanUseStockRestockActionOptions {
   isPermissionsReady: boolean;
   hasStockUpdatePermission: boolean;
   hasStockRefillPermission: boolean;

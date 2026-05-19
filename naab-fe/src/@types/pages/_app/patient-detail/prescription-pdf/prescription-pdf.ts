@@ -1,6 +1,6 @@
 import type { PrescriptionMedicationResponse } from '@/lib/convex/data/prescriptions';
 
-export interface PrescriptionPDFLabels {
+interface PrescriptionPDFLabels {
   documentType: string;
   prescription: string;
   issueDate: string;

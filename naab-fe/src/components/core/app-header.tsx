@@ -13,7 +13,6 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { AppHeaderNotificationsTrigger } from '@/components/core/app-header-notifications-trigger';
 import { AppHeaderProfileMenuContent } from '@/components/core/app-header-profile-menu-content';
 import { AppHeaderProfileTrigger } from '@/components/core/app-header-profile-trigger';
-import { AppHeaderUpdateTrigger } from '@/components/core/app-header-update-trigger';
 import { NotificationsContent } from '@/components/core/notifications-popover/notifications-popover';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,11 +24,10 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Separator } from '@/components/ui/separator';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
-import { useAppUpdateStore } from '@/stores/app-update';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { cn } from '@/utils/common/cn';
-import { requestOpenCommandPalette } from '@/utils/core/command-palette-open';
+import { requestOpenCommandPalette } from '@/utils/core/command-palette/open';
 
 interface AppHeaderProps {
   showNotifications?: boolean;
@@ -45,7 +43,6 @@ interface AppHeaderActionsProps {
   activePanelId: string | null;
   showNotifications: boolean;
   showSwitchClinic: boolean;
-  updateAvailable: boolean;
   userName: string;
   userEmail: string;
   userImage: string | null;
@@ -170,15 +167,6 @@ const AppHeaderActions = memo(function AppHeaderActions(
           orientation="vertical"
           containerClassName="self-stretch md:hidden"
         />
-        {props.updateAvailable && (
-          <>
-            <AppHeaderUpdateTrigger />
-            <Separator
-              orientation="vertical"
-              containerClassName="self-stretch"
-            />
-          </>
-        )}
         {props.showNotifications && (
           <>
             <AppHeaderNotificationsTrigger
@@ -245,7 +233,6 @@ function AppHeaderComponent(props?: AppHeaderProps) {
   const permissions = usePermissions();
   const showNotifications = props?.showNotifications ?? true;
   const showSwitchClinic = props?.showSwitchClinic ?? true;
-  const updateAvailable = useAppUpdateStore((state) => state.updateAvailable);
   const user = session.data?.user;
   const memberRole = props?.userRoleOverride ?? permissions.role;
   const isMemberRoleLoading =
@@ -297,7 +284,6 @@ function AppHeaderComponent(props?: AppHeaderProps) {
         activePanelId={activePanelId}
         showNotifications={showNotifications}
         showSwitchClinic={showSwitchClinic}
-        updateAvailable={updateAvailable}
         userName={userName}
         userEmail={userEmail}
         userImage={userImage}

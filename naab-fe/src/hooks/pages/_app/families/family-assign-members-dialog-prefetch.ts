@@ -4,7 +4,6 @@ import { type QueryClient } from '@tanstack/react-query';
 
 type PrefetchQueryArg = Parameters<QueryClient['prefetchQuery']>[0];
 
-/** Matches `PICKER_PAGE_SIZE` in FamilyDetailsDialog. */
 export const FAMILY_ASSIGN_MEMBERS_PICKER_PAGE_SIZE = 100;
 
 function prefetchQuery(queryClient: QueryClient, options: unknown): void {
@@ -13,10 +12,6 @@ function prefetchQuery(queryClient: QueryClient, options: unknown): void {
     .catch(() => undefined);
 }
 
-/**
- * Warms queries used while the assign-members (`FamilyDetailsDialog`) is open:
- * family detail, global patient totals, filtered totals, first picker page (empty search).
- */
 export function prefetchFamilyAssignMembersDialogQueries(
   queryClient: QueryClient,
   familyId: string

@@ -21,12 +21,7 @@ import { INVOICES_VIEW_REQUIREMENT } from '@/constants/core/invoice-requirements
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT } from '@/constants/core/visits-treatment-plans-requirements';
 
-export type {
-  CommandPaletteGroup,
-  CommandPaletteGroupId,
-  CommandPaletteItem,
-  EntityListNavItem
-} from '@/@types/core/constants/command-palette';
+export type { CommandPaletteGroup, CommandPaletteItem, EntityListNavItem } from '@/@types/core/constants/command-palette';
 
 export const ENTITY_LIST_NAV_ITEMS: EntityListNavItem[] = [
   {

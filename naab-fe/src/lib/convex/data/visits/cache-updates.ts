@@ -38,7 +38,7 @@ type DashboardTodayVisitsQueryKey = readonly [
   unknown
 ];
 
-export interface DashboardTodayVisitCacheSnapshot {
+interface DashboardTodayVisitCacheSnapshot {
   queryKey: DashboardTodayVisitsQueryKey;
   visit: DashboardTodayVisit;
   index: number;

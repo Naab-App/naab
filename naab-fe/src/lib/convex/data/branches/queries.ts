@@ -7,7 +7,6 @@ const branchListIds = {
 } as const;
 
 export const branchListPageQuery = convexApi.branches.listPage;
-export const branchCollectionQuery = convexApi.branches.list;
 
 export const queries = {
   list: makeConvexQuery(convexApi.branches.listPage, {
@@ -31,4 +30,3 @@ export const queries = {
 
 export const toBranchListRequestArgs = queries.list.args;
 export const toBranchCollectionRequestArgs = queries.collection.args;
-export const toBranchRequestArgs = queries.detail.args;

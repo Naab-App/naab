@@ -13,6 +13,5 @@ export const queries = {
   )
 };
 
-export const toExportJobListRequestArgs = queries.list.args;
 export const toExportJobRequestArgs = queries.detail.args;
 export const toExportDownloadUrlRequestArgs = queries.downloadUrl.args;

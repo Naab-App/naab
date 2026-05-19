@@ -6,7 +6,7 @@ import type {
 } from '@/@types/common/data-table';
 import type { MedicineListItem } from '@/lib/convex/data/medicines';
 import { medicines as medicinesApi } from '@/lib/convex/data/medicines';
-import { handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import type { MedicineTabFilter } from '@/schemas/routes/_app/medicines';
 import {
   PencilSimpleIcon,
@@ -21,7 +21,7 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 
-export type MedicineRow = MedicineListItem;
+type MedicineRow = MedicineListItem;
 
 function renderMedicineTextCell(value: string | null | undefined) {
   if (!value) {
@@ -161,7 +161,7 @@ export function useMedicines(props: MedicinesPropsHook) {
         toast.success(t('medicinesPage.toast.deleted'));
       })
       .catch((error) => {
-        handleConvexError(error, { forceToast: true });
+        handleError(error, { forceToast: true });
       });
   }, [closeDeleteDialog, deleteTarget, removeMedicine, t]);
 

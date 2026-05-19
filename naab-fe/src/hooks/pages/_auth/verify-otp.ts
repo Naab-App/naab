@@ -5,10 +5,11 @@ import {
   getOtpResendFlowFromVerifyOtpType,
   persistOtpResendNotBefore,
   resolveInitialResendAvailableAt
-} from '@/lib/auth/otp-resend-cooldown';
+} from '@/utils/core/auth/otp-resend-cooldown';
 import { waitForAuthenticatedConvexAuthSession } from '@/lib/convex/auth-session';
 import { auth as authHooks } from '@/lib/convex/data/auth';
-import { ERROR_CODES, handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
+import { ERROR_CODES } from '@naab/shared/errors';
 import {
   EMAIL_OTP_LENGTH,
   type VerifyOtpFormSchema,
@@ -23,14 +24,13 @@ import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-otp';
 import { useOtpResendCooldownSeconds } from '@/hooks/common/otp-resend-cooldown-seconds';
 import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
 import { hapticTap } from '@/utils/common/haptics';
-import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
+import { resolveConvexSetupEntryPath } from '@/utils/core/convex/convex-setup-entry';
 
 const CONVEX_MODE_OVERRIDES = {
   [ERROR_CODES.INVALID_VERIFICATION_CODE]: 'toast' as const
 };
 const CONVEX_AUTH_INVALID_CODE_MESSAGE = 'Could not verify code';
 
-export type VerifyOtpHook = ReturnType<typeof useVerifyOtp>;
 
 function isConvexAuthInvalidVerificationCode(error: unknown): boolean {
   if (!error || typeof error !== 'object') {
@@ -117,7 +117,7 @@ export function useVerifyOtp() {
   const verifyOtp = useCallback(
     async (otp: string) => {
       if (!email) {
-        handleConvexError(
+        handleError(
           new Error('Email address is required for verification')
         );
 
@@ -133,7 +133,7 @@ export function useVerifyOtp() {
         return;
       }
       if (!isEmailVerificationFlow) {
-        handleConvexError(new Error('Unsupported verification flow'));
+        handleError(new Error('Unsupported verification flow'));
 
         return;
       }
@@ -145,7 +145,7 @@ export function useVerifyOtp() {
           flow: 'email-verification'
         });
         if (!result.signingIn) {
-          handleConvexError(new Error('Verification did not complete'), {
+          handleError(new Error('Verification did not complete'), {
             form
           });
           setIsVerifying(false);
@@ -166,13 +166,13 @@ export function useVerifyOtp() {
       } catch (error) {
         if (isConvexAuthInvalidVerificationCode(error)) {
           hapticTap('medium');
-          toast.error(t('errors.convex.INVALID_VERIFICATION_CODE'));
+          toast.error(t('errors.code.INVALID_VERIFICATION_CODE'));
           setIsVerifying(false);
           clearRejectedOtpCode();
 
           return;
         }
-        const { code } = handleConvexError(error, {
+        const { code } = handleError(error, {
           form,
           modeOverrides: CONVEX_MODE_OVERRIDES
         });
@@ -230,7 +230,7 @@ export function useVerifyOtp() {
       setResendAvailableAt(new Date(nextAvailableAt));
       persistOtpResendNotBefore(flow, emailForStorage, nextAvailableAt);
     } catch (error) {
-      handleConvexError(error);
+      handleError(error);
     } finally {
       setIsResending(false);
     }

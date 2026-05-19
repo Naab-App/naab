@@ -5,13 +5,8 @@ import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 export type PrescriptionResponse = FunctionReturnType<
   typeof api.prescriptions.get
 >;
-export type PrescriptionListResponse = FunctionReturnType<
-  typeof api.prescriptions.listDetailedForPatient
->;
-export type PrescriptionListItem = PrescriptionListResponse[number];
 export type PrescriptionMedicationResponse =
   PrescriptionResponse['medications'][number];
-export type PrescriptionStatus = PrescriptionResponse['status'];
 
 export type CreatePrescriptionRequest = UnbrandConvexIds<
   FunctionArgs<typeof api.prescriptions.create>
@@ -30,7 +25,6 @@ export type DeletePrescriptionResponse = FunctionReturnType<
   typeof api.prescriptions.remove
 >;
 
-export type MedicationInput = CreatePrescriptionRequest['medications'][number];
 
 export type GetPrescriptionsQueryParams = UnbrandConvexIds<
   FunctionArgs<typeof api.prescriptions.listDetailedForPatient>

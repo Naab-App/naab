@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/popover';
 import { useDropdownListNavigation } from '@/hooks/common/dropdown-list-navigation';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
+import { assignRef } from '@/utils/common/assign-ref';
 import {
   focusAutoFocusTarget,
   resolveAutoFocus
@@ -157,20 +158,6 @@ function getDefaultItemLabel<T>(item: T): string {
   }
 
   return '';
-}
-
-function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null) {
-  if (!ref) {
-    return;
-  }
-
-  if (typeof ref === 'function') {
-    ref(value);
-
-    return;
-  }
-
-  ref.current = value;
 }
 
 function useControllableOpen(props: {
@@ -728,9 +715,3 @@ function Combobox<T>(props: ComboboxProps<T>) {
 }
 
 export { Combobox };
-export type {
-  ComboboxProps,
-  ComboboxRenderOptionContext,
-  ComboboxRenderTriggerContext,
-  ComboboxSearchProps
-};

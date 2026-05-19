@@ -13,7 +13,6 @@ import { useRouter } from '@tanstack/react-router';
 
 type PrefetchQueryArg = Parameters<QueryClient['prefetchQuery']>[0];
 
-/** Convex suspense query descriptors are not assignable to prefetchQuery generics; narrow at runtime. */
 function prefetchQuery(queryClient: QueryClient, options: unknown) {
   void queryClient
     .prefetchQuery(options as PrefetchQueryArg)

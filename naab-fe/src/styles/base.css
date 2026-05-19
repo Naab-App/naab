@@ -1,21 +1,5 @@
 @font-face {
   font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-ExtraLight.woff2') format('woff2');
-  font-weight: 200;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-Light.woff2') format('woff2');
-  font-weight: 300;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Tajawal';
   src: url('@/assets/fonts/tajawal/Tajawal-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
@@ -36,22 +20,6 @@
   font-weight: 700;
   font-style: normal;
   font-display: block;
-}
-
-@font-face {
-  font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-ExtraBold.woff2') format('woff2');
-  font-weight: 800;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-Black.woff2') format('woff2');
-  font-weight: 900;
-  font-style: normal;
-  font-display: swap;
 }
 
 :root {
@@ -111,10 +79,21 @@
   :root[dir='rtl'] body,
   body[dir='rtl'] {
     font-family: var(--app-font-family-rtl);
+    text-align: right;
   }
   :root[dir='ltr'] body,
   body[dir='ltr'] {
     font-family: var(--app-font-family-ltr);
+    text-align: left;
+  }
+
+  :root[dir='rtl'] [dir='auto'],
+  html[dir='rtl'] [dir='auto'] {
+    text-align: right;
+  }
+  :root[dir='ltr'] [dir='auto'],
+  html[dir='ltr'] [dir='auto'] {
+    text-align: left;
   }
 
   code {

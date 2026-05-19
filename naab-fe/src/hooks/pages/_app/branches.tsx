@@ -19,11 +19,12 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useAddBranchDialog } from '@/hooks/pages/_app/branches/add-branch-dialog';
 import { formatDate } from '@/utils/common/date-format';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 
-export type BranchStatus = 'active' | 'inactive';
+type BranchStatus = 'active' | 'inactive';
 export type BranchTabFilter = 'all' | BranchStatus;
 
-export interface Branch {
+interface Branch {
   id: string;
   name: string;
   phone: string | null;
@@ -123,7 +124,7 @@ export function useBranches(props: BranchesPropsHook) {
         header: t('branches.columns.address'),
         cell: (info) => {
           const value = info.getValue<string | null>();
-          const display = value?.trim() ? value : null;
+          const display = getTrimmedName(value);
 
           return (
             <TruncateText

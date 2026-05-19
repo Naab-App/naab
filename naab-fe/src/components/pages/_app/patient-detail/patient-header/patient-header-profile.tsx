@@ -1,5 +1,5 @@
 import { type KeyboardEvent, memo, useId } from 'react';
-import { handleAppError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   ArrowsClockwiseIcon,
   NoteIcon,
@@ -80,7 +80,7 @@ function PatientHeaderProfileComponent(props: PatientHeaderProfileProps) {
               onValidate={props.patientHeader.avatarUpload.validateFile}
               onUpload={props.patientHeader.avatarUpload.uploadAvatar}
               onDelete={props.patientHeader.avatarUpload.deleteAvatar}
-              onError={(error) => handleAppError(error)}
+              onError={(error) => handleError(error)}
             />
           </div>
           <PatientAvatarBadgeStack badgeStack={badgeStack} />

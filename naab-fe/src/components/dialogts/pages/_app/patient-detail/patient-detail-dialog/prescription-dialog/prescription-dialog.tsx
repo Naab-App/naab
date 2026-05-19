@@ -5,7 +5,7 @@ import type {
   PrescriptionResponse
 } from '@/lib/convex/data/prescriptions';
 import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
-import { handleAppError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   type PrescriptionFormValues,
   createPrescriptionFormSchema
@@ -159,7 +159,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
         },
         {
           onError: (error) => {
-            handleAppError(error);
+            handleError(error);
           }
         }
       );
@@ -172,7 +172,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
         },
         {
           onError: (error) => {
-            handleAppError(error);
+            handleError(error);
           }
         }
       );

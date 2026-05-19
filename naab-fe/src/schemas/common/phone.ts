@@ -3,59 +3,6 @@ import { z } from 'zod';
 import { COUNTRIES, type Country } from '@/constants/common/countries';
 import { normalizeIsraelPalestinePhone } from '@/utils/common/normalize-israel-palestine-phone';
 
-export interface PhoneValidationConfig {
-  countryCode: string;
-  minLength: number;
-  maxLength: number;
-}
-
-const COUNTRY_PHONE_CONFIG: Record<
-  string,
-  { minLength: number; maxLength: number }
-> = {
-  PS: { minLength: 9, maxLength: 10 },
-  SA: { minLength: 9, maxLength: 9 },
-  AE: { minLength: 9, maxLength: 9 },
-  EG: { minLength: 10, maxLength: 11 },
-  JO: { minLength: 9, maxLength: 9 },
-  KW: { minLength: 8, maxLength: 8 },
-  BH: { minLength: 8, maxLength: 8 },
-  QA: { minLength: 8, maxLength: 8 },
-  OM: { minLength: 8, maxLength: 8 },
-  YE: { minLength: 9, maxLength: 9 },
-  IQ: { minLength: 10, maxLength: 10 },
-  SY: { minLength: 9, maxLength: 9 },
-  LB: { minLength: 7, maxLength: 8 },
-  IL: { minLength: 9, maxLength: 10 },
-  US: { minLength: 10, maxLength: 10 },
-  CA: { minLength: 10, maxLength: 10 },
-  GB: { minLength: 10, maxLength: 11 },
-  DE: { minLength: 10, maxLength: 11 },
-  FR: { minLength: 9, maxLength: 9 },
-  IT: { minLength: 9, maxLength: 10 },
-  ES: { minLength: 9, maxLength: 9 },
-  TR: { minLength: 10, maxLength: 10 },
-  IN: { minLength: 10, maxLength: 10 },
-  PK: { minLength: 10, maxLength: 10 },
-  AU: { minLength: 9, maxLength: 9 },
-  NZ: { minLength: 9, maxLength: 10 },
-  JP: { minLength: 10, maxLength: 11 },
-  KR: { minLength: 10, maxLength: 11 },
-  CN: { minLength: 11, maxLength: 11 },
-  RU: { minLength: 10, maxLength: 10 },
-  BR: { minLength: 10, maxLength: 11 },
-  MX: { minLength: 10, maxLength: 10 },
-  ZA: { minLength: 9, maxLength: 9 }
-};
-
-const DEFAULT_PHONE_CONFIG = { minLength: 7, maxLength: 15 };
-
-export function getPhoneConfigForCountry(countryCode: string): {
-  minLength: number;
-  maxLength: number;
-} {
-  return COUNTRY_PHONE_CONFIG[countryCode] ?? DEFAULT_PHONE_CONFIG;
-}
 
 export function findCountryByDialCode(fullPhone: string): Country | undefined {
   const sortedCountries = [...COUNTRIES].sort(
@@ -65,7 +12,7 @@ export function findCountryByDialCode(fullPhone: string): Country | undefined {
   return sortedCountries.find((c) => fullPhone.startsWith(c.dialCode));
 }
 
-export interface PhoneValidationResult {
+interface PhoneValidationResult {
   valid: boolean;
   errorKey?: string;
 }

@@ -3,7 +3,7 @@ import z from 'zod';
 
 const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
 
-export type TreatmentFormDuplicateContext = () => {
+type TreatmentFormDuplicateContext = () => {
   existingTreatments: { id: string; name: string }[];
   editingTreatmentId: string | null;
 };

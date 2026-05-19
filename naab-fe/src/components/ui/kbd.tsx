@@ -83,7 +83,7 @@ const DEFAULT_KEY_MAP: Record<string, string> = {
   capslock: 'Caps'
 };
 
-export type KeyId =
+type KeyId =
   | 'mod'
   | 'ctrl'
   | 'shift'
@@ -102,7 +102,7 @@ export type KeyId =
   | 'capslock'
   | (string & {});
 
-export function getKeyDisplay(keyId: string): string {
+function getKeyDisplay(keyId: string): string {
   const normalized = keyId.toLowerCase();
   const map = getIsMac() ? MAC_KEY_MAP : DEFAULT_KEY_MAP;
   const mapped = map[normalized];
@@ -113,7 +113,7 @@ export function getKeyDisplay(keyId: string): string {
   return keyId;
 }
 
-export type KbdProps = React.ComponentProps<'kbd'> &
+type KbdProps = React.ComponentProps<'kbd'> &
   VariantProps<typeof kbdVariants> & {
     keyId?: KeyId;
   };
@@ -156,4 +156,4 @@ function KbdGroup(props: React.ComponentProps<'div'>) {
   );
 }
 
-export { Kbd, KbdGroup, kbdVariants };
+export { Kbd, KbdGroup };

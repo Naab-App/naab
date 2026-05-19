@@ -190,7 +190,7 @@ export function getCanonicalTimeZone(
   }
 }
 
-export function getSupportedTimeZones(): string[] {
+function getSupportedTimeZones(): string[] {
   if (cachedSupportedTimeZones) {
     return [...cachedSupportedTimeZones];
   }
@@ -221,7 +221,7 @@ export function getSupportedTimeZones(): string[] {
   );
 }
 
-export function getTimeZoneOffsetLabel(
+function getTimeZoneOffsetLabel(
   timeZone: string,
   date: Date = new Date()
 ): string {
@@ -241,20 +241,20 @@ export function getTimeZoneOffsetLabel(
   return normalizeOffsetLabel(offset);
 }
 
-export function getTimeZoneOffsetMinutes(
+function getTimeZoneOffsetMinutes(
   timeZone: string,
   date: Date = new Date()
 ): number {
   return offsetMinutesFromLabel(getTimeZoneOffsetLabel(timeZone, date));
 }
 
-export function getTimeZoneCity(timeZone: string): string {
+function getTimeZoneCity(timeZone: string): string {
   const city = timeZone.split('/').at(-1) ?? timeZone;
 
   return city.replace(/_/g, ' ');
 }
 
-export function getTimeZoneLongName(
+function getTimeZoneLongName(
   timeZone: string,
   date: Date = new Date(),
   locale?: string

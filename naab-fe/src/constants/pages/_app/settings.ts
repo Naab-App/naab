@@ -1,8 +1,7 @@
 import type {
   ColorOption,
   FontSizeOption,
-  LanguageOption,
-  ThemeModeOption
+  LanguageOption
 } from '@/@types/pages/_app/settings';
 import { MonitorIcon } from '@phosphor-icons/react';
 
@@ -16,24 +15,6 @@ export const FONT_SIZE_OPTIONS: FontSizeOption[] = [
   { value: 'small', labelKey: 'settings.appearance.fontSize.small' },
   { value: 'medium', labelKey: 'settings.appearance.fontSize.medium' },
   { value: 'large', labelKey: 'settings.appearance.fontSize.large' }
-];
-
-export const THEME_MODE_OPTIONS: ThemeModeOption[] = [
-  {
-    value: 'light',
-    labelKey: 'settings.appearance.themeMode.light',
-    descriptionKey: 'settings.appearance.themeMode.lightDescription'
-  },
-  {
-    value: 'dark',
-    labelKey: 'settings.appearance.themeMode.dark',
-    descriptionKey: 'settings.appearance.themeMode.darkDescription'
-  },
-  {
-    value: 'system',
-    labelKey: 'settings.appearance.themeMode.system',
-    descriptionKey: 'settings.appearance.themeMode.systemDescription'
-  }
 ];
 
 export const LANGUAGE_OPTIONS: LanguageOption[] = [

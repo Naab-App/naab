@@ -17,10 +17,3 @@ export const queries = {
   patients: makeConvexQuery(convexApi.dashboard.listPatients)
 };
 
-export const toDashboardKpiStatsRequestArgs = queries.kpiStats.args;
-export const toDashboardPopularTreatmentsRequestArgs =
-  queries.popularTreatments.args;
-export const toDashboardCashFlowRequestArgs = queries.cashFlow.args;
-export const toDashboardStockOverviewRequestArgs = queries.stockOverview.args;
-export const toDashboardTodayVisitsRequestArgs = queries.todayVisits.args;
-export const toDashboardPatientsRequestArgs = queries.patients.args;

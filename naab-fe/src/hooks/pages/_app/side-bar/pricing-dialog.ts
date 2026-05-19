@@ -11,7 +11,7 @@ const PRICING_PLAN_TIER_ORDER = [
 
 type PricingPlanId = (typeof PRICING_PLAN_TIER_ORDER)[number];
 
-export interface PricingPlanFeature {
+interface PricingPlanFeature {
   textKey: string;
   hasTooltip?: boolean;
 }

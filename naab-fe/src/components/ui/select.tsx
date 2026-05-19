@@ -105,11 +105,6 @@ const SELECT_TRIGGER_CLASS_NAME =
 
 const SELECT_TRIGGER_ICON_CLASS_NAME = 'size-4 shrink-0 opacity-50';
 
-const SELECT_LABEL_CLASS_NAME = 'text-muted-foreground px-2 py-1.5 text-xs';
-
-const SELECT_SEPARATOR_CLASS_NAME =
-  'bg-border pointer-events-none -mx-1 my-1 h-px';
-
 const SELECT_ITEM_TEXT_CLASS_NAME =
   'block min-w-0 flex-1 truncate whitespace-nowrap text-start [&>*]:min-w-0 [&>*]:max-w-full [&>*]:truncate';
 
@@ -317,19 +312,6 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
   );
 }
 
-function SelectGroup(
-  props: React.ComponentProps<typeof SelectPrimitive.Group>
-) {
-  const { ...groupProps } = props;
-  const mobileContext = useMobileSelect();
-  if (mobileContext) {
-    const { ref: _ref, ...divProps } = groupProps;
-
-    return <div data-slot="select-group" {...divProps} />;
-  }
-
-  return <SelectPrimitive.Group data-slot="select-group" {...groupProps} />;
-}
 
 function SelectValue(
   props: React.ComponentProps<typeof SelectPrimitive.Value>
@@ -781,31 +763,6 @@ function SelectContent(props: SelectContentProps) {
   );
 }
 
-function SelectLabel(
-  props: React.ComponentProps<typeof SelectPrimitive.Label>
-) {
-  const { className, ...labelProps } = props;
-  const mobileContext = useMobileSelect();
-  if (mobileContext) {
-    const { ref: _ref, ...labelPropsWithoutRef } = labelProps;
-
-    return (
-      <div
-        data-slot="select-label"
-        className={cn(SELECT_LABEL_CLASS_NAME, className)}
-        {...labelPropsWithoutRef}
-      />
-    );
-  }
-
-  return (
-    <SelectPrimitive.Label
-      data-slot="select-label"
-      className={cn(SELECT_LABEL_CLASS_NAME, className)}
-      {...labelProps}
-    />
-  );
-}
 
 type SelectItemProps = React.ComponentProps<typeof SelectPrimitive.Item> & {
   itemLabel?: string;
@@ -930,31 +887,6 @@ function SelectItem(props: SelectItemProps) {
   );
 }
 
-function SelectSeparator(
-  props: React.ComponentProps<typeof SelectPrimitive.Separator>
-) {
-  const { className, ...separatorProps } = props;
-  const mobileContext = useMobileSelect();
-  if (mobileContext) {
-    const { ref: _ref, ...separatorPropsWithoutRef } = separatorProps;
-
-    return (
-      <div
-        data-slot="select-separator"
-        className={cn(SELECT_SEPARATOR_CLASS_NAME, className)}
-        {...separatorPropsWithoutRef}
-      />
-    );
-  }
-
-  return (
-    <SelectPrimitive.Separator
-      data-slot="select-separator"
-      className={cn(SELECT_SEPARATOR_CLASS_NAME, className)}
-      {...separatorProps}
-    />
-  );
-}
 
 function SelectScrollUpButton(
   props: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>
@@ -994,15 +926,4 @@ function SelectScrollDownButton(
   );
 }
 
-export {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectScrollDownButton,
-  SelectScrollUpButton,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue
-};
+export { Select, SelectContent, SelectItem, SelectTrigger, SelectValue };

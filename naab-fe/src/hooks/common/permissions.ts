@@ -12,7 +12,7 @@ import {
   hasAllPermission,
   hasAnyPermission,
   hasPermission
-} from '@/utils/core/permission-evaluator';
+} from '@/utils/core/permissions/permission-evaluator';
 
 interface UsePermissionsOptions {
   enabled?: boolean;

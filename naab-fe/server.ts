@@ -47,10 +47,6 @@ function getCacheControl(pathname: string): string {
     return 'no-cache, no-store, must-revalidate';
   }
 
-  if (pathname === '/asset-recovery.js') {
-    return 'no-cache, no-store, must-revalidate';
-  }
-
   if (pathname === '/manifest.json') {
     return 'public, max-age=0, must-revalidate';
   }

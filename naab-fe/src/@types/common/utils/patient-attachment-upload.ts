@@ -1,4 +1,4 @@
-export interface DragDropEntry {
+interface DragDropEntry {
   isDirectory: boolean;
 }
 

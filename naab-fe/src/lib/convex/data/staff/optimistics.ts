@@ -21,6 +21,7 @@ import type {
   UpdateStaffRoleOptimisticRequest,
   UpdateStaffRoleResponse
 } from '@/lib/convex/data/staff/types';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
@@ -65,7 +66,7 @@ function createNoopSnapshot(): OptimisticStaffSnapshot {
   return { rollback: () => undefined };
 }
 
-export function invalidateStaffConvexQueries(
+function invalidateStaffConvexQueries(
   queryClient: QueryClient
 ): Promise<void> {
   return invalidateConvexQueriesForFunctionNames(
@@ -85,14 +86,8 @@ function getStaffListQueries(queryClient: QueryClient) {
   });
 }
 
-function normalizeString(value: unknown): string | null {
-  return typeof value === 'string' && value.trim().length > 0
-    ? value.trim()
-    : null;
-}
-
 function normalizeStaffRole(value: unknown): StaffRoleFilter {
-  switch (normalizeString(value)?.toLowerCase()) {
+  switch (getTrimmedName(value)?.toLowerCase()) {
     case 'owner':
       return 'owner';
     case 'admin':
@@ -112,7 +107,7 @@ function getStaffName(row: StaffMemberRow): string {
     return '';
   }
 
-  const fromName = normalizeString(user.name);
+  const fromName = getTrimmedName(user.name);
   if (fromName) {
     return fromName;
   }
@@ -134,7 +129,7 @@ function getStaffCreatedAt(row: StaffMemberRow): number {
 function getQueryArgString(queryKey: QueryKey, key: string): string | null {
   const args = getConvexQueryArgs(queryKey);
 
-  return args ? normalizeString(args[key]) : null;
+  return args ? getTrimmedName(args[key]) : null;
 }
 
 function getQueryRoleFilter(queryKey: QueryKey): StaffRoleFilter | null {
@@ -303,8 +298,8 @@ function buildOptimisticUser(
     _id: userId as NonNullable<StaffMemberRow['user']>['_id'],
     _creationTime: now,
     email: body.email.trim().toLowerCase(),
-    name: normalizeString(body.userName) ?? undefined,
-    image: normalizeString(body.userImage) ?? undefined
+    name: getTrimmedName(body.userName) ?? undefined,
+    image: getTrimmedName(body.userImage) ?? undefined
   } as NonNullable<StaffMemberRow['user']>;
 }
 
@@ -320,7 +315,7 @@ function buildOptimisticInviteRow(
     userId: userId as StaffMemberRow['userId'],
     user: buildOptimisticUser(userId, body, now),
     roleId: body.roleId as StaffMemberRow['roleId'],
-    role: normalizeString(body.roleName),
+    role: getTrimmedName(body.roleName),
     status: 'pending',
     invitedBy: null,
     invitedAt: now,
@@ -410,7 +405,7 @@ function patchStaffRoleRow(
   return {
     ...row,
     roleId: body.roleId as StaffMemberRow['roleId'],
-    role: normalizeString(roleName),
+    role: getTrimmedName(roleName),
     overrides: []
   };
 }

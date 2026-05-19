@@ -26,7 +26,7 @@ interface StableTotalRows {
   hasValue: boolean;
 }
 
-export function shouldCaptureStableTotalRows(options: {
+function shouldCaptureStableTotalRows(options: {
   totalRows: number;
   isLoading?: boolean;
   isFetching?: boolean;
@@ -34,7 +34,7 @@ export function shouldCaptureStableTotalRows(options: {
   return options.totalRows > 0 || (!options.isLoading && !options.isFetching);
 }
 
-export function resolveDisplayedTotalRows(options: {
+function resolveDisplayedTotalRows(options: {
   totalRows: number;
   isLoading?: boolean;
   isFetching?: boolean;

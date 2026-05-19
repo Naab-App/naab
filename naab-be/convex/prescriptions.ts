@@ -138,24 +138,6 @@ function matchesPrescriptionFilterRule(
   }
 }
 
-export const list = clinicQuery({
-  args: {},
-  handler: (ctx) => listVisiblePrescriptions(ctx),
-});
-
-export const listDetailed = clinicQuery({
-  args: {},
-  handler: async (ctx) => {
-    const prescriptions = await listVisiblePrescriptions(ctx);
-
-    return await Promise.all(
-      prescriptions.map((prescription) =>
-        buildPrescriptionReadModel(ctx, prescription),
-      ),
-    );
-  },
-});
-
 export const listDetailedForPatient = clinicQuery({
   args: {
     patientId: v.id("patients"),
@@ -380,31 +362,6 @@ export const update = clinicMutation({
     }
 
     return await buildPrescriptionMutationResponse(ctx, prescription._id);
-  },
-});
-
-export const issue = clinicMutation({
-  args: {
-    prescriptionId: v.id("prescriptions"),
-  },
-  handler: async (ctx, args) => {
-    const prescription = await requirePrescription(
-      ctx,
-      ctx.clinicId,
-      args.prescriptionId,
-    );
-    requireDentistScopedAccess(
-      ctx,
-      prescription.dentistId,
-      PERMISSIONS.MY_PRESCRIPTIONS_ISSUE,
-      PERMISSIONS.OTHER_PRESCRIPTIONS_ISSUE,
-    );
-    await ctx.db.patch(prescription._id, {
-      status: "issued",
-      issuedAt: now(),
-      updatedAt: now(),
-    });
-    return { prescriptionId: prescription._id };
   },
 });
 

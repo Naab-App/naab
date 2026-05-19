@@ -20,9 +20,7 @@ export interface NotionBugReportsEnv {
   defaultEnvironment: string;
 }
 
-/** Values read from env (credentials only). */
 export interface NotionBugReportsEnvRead {
-  /** True when Notion token, database id, and `NAAB_PUBLIC_APP_URL` are all set. */
   enabled: boolean;
   token?: string;
   databaseId?: string;
@@ -49,10 +47,6 @@ type NotionBlock =
       divider: Record<string, never>;
     };
 
-/**
- * Native Notion icon (icon picker → Icons), red — matches the in-app bug glyph.
- * @see https://developers.notion.com/reference/emoji-and-icon#icon
- */
 export const NOTION_BUG_REPORT_PAGE_ICON = {
   type: "icon" as const,
   icon: {
@@ -86,7 +80,6 @@ export interface NotionBugReportPagePayload {
   children: NotionBlock[];
 }
 
-/** Notion database field values — not configured via env (only token + database id are). */
 const DEFAULT_NOTION_STATUS = "Backlog";
 const DEFAULT_NOTION_PRIORITY = "P2 (Medium)";
 const DEFAULT_NOTION_ENVIRONMENT = "Test";

@@ -21,6 +21,3 @@ export const queries = {
 
 export const allergyListQuery = convexApi.allergies.list;
 
-export const toAllergyListRequestArgs = queries.list.args;
-export const toAllergyRequestArgs = queries.detail.args;
-export const toPatientAllergiesRequestArgs = queries.patient.args;

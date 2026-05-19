@@ -1,5 +1,4 @@
 import { Fragment } from 'react';
-import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
 import {
   BugIcon,
   CalendarCheckIcon,
@@ -125,19 +124,15 @@ export function TabAppearance(props: TabAppearanceProps) {
         />
       )
     },
-    ...(!ENFORCE_ENGLISH_ONLY
-      ? [
-          {
-            key: 'language',
-            content: (
-              <LanguageSection
-                value={settings.formState.language}
-                onChange={settings.handleLanguageChange}
-              />
-            )
-          }
-        ]
-      : []),
+    {
+      key: 'language',
+      content: (
+        <LanguageSection
+          value={settings.formState.language}
+          onChange={settings.handleLanguageChange}
+        />
+      )
+    },
     {
       key: 'hide-numbers',
       content: renderBooleanSection(

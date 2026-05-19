@@ -31,7 +31,7 @@ import { getFunctionName } from 'convex/server';
 const BRANCH_LIST_QUERY_NAME = getFunctionName(convexApi.branches.listPage);
 const BRANCH_COLLECTION_QUERY_NAME = getFunctionName(convexApi.branches.list);
 
-export interface OptimisticBranchUpdateSnapshot {
+interface OptimisticBranchUpdateSnapshot {
   optimisticBranch: BranchResponse | null;
   rollback: () => void;
 }
@@ -509,7 +509,7 @@ export function syncBranchToCache(
   syncBranchAcrossConvexQueries(queryClient, branch);
 }
 
-export function shouldOptimisticallyUpdateBranch(
+function shouldOptimisticallyUpdateBranch(
   queryClient: QueryClient,
   branchId: string,
   body: UpdateBranchRequest

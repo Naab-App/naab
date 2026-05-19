@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { EligibleOwner } from '@/lib/convex/data/clinics';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
-import { handleAppError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   type TransferOwnershipPasswordFormSchema,
   createTransferOwnershipPasswordSchema
@@ -16,7 +16,7 @@ import {
   resolveAutoFocus
 } from '@/utils/common/can-auto-focus';
 
-export type TransferOwnershipStep = 'select' | 'password';
+type TransferOwnershipStep = 'select' | 'password';
 
 export function useTransferOwnershipDialog() {
   const { t } = useTranslation();
@@ -85,7 +85,7 @@ export function useTransferOwnershipDialog() {
         toast.success(t('settings.clinic.transferOwnership.success'));
         dialogOpenState.closeDialog();
       } catch (error) {
-        handleAppError(error);
+        handleError(error);
       } finally {
         setIsSubmitting(false);
       }

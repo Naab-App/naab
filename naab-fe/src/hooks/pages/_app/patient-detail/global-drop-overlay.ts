@@ -5,7 +5,7 @@ import {
   classifyPatientAttachmentDragAsync
 } from '@/utils/common/patient-attachment-upload';
 
-export interface MousePosition {
+interface MousePosition {
   x: number;
   y: number;
 }

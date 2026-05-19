@@ -5,7 +5,7 @@ import type {
 } from '@/lib/convex/data/treasury/types';
 import { useQuery } from '@tanstack/react-query';
 
-export const hooks = {
+const hooks = {
   useGetTreasurySummary: (
     params?: GetTreasurySummaryQueryParams,
     options?: TreasuryQueryOptions

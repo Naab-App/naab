@@ -439,23 +439,4 @@ function TabsTab(props: TabsPrimitive.Tab.Props) {
   );
 }
 
-function TabsPanel(props: TabsPrimitive.Panel.Props) {
-  const { className, ...panelProps } = props;
-
-  return (
-    <TabsPrimitive.Panel
-      className={cn('flex-1 outline-none', className)}
-      data-slot="tabs-content"
-      {...panelProps}
-    />
-  );
-}
-
-export {
-  Tabs,
-  TabsList,
-  TabsTab,
-  TabsTab as TabsTrigger,
-  TabsPanel,
-  TabsPanel as TabsContent
-};
+export { Tabs, TabsList, TabsTab };

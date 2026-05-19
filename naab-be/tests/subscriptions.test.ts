@@ -245,57 +245,6 @@ describe('subscriptions', () => {
     }
   });
 
-  test('super admins can reset the owner account trial for a clinic', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-04-18T00:00:00.000Z'));
-
-    const t = makeTest();
-    await insertSystemRole(t, 'owner');
-    const { authed: ownerAuthed, userId } = await createAuthedUser(t, {
-      email: 'owner@example.com'
-    });
-    const { authed: superAdminAuthed } = await createAuthedUser(t, {
-      email: 'superadmin@example.com',
-      isSuperAdmin: true
-    });
-
-    await ownerAuthed.mutation(api.clinics.create, {
-      name: 'Alpha Clinic',
-      slug: 'alpha-clinic'
-    });
-
-    vi.advanceTimersByTime(toMsFromDays(14) + 1_000);
-
-    const second = await ownerAuthed.mutation(api.clinics.create, {
-      name: 'Beta Clinic',
-      slug: 'beta-clinic'
-    });
-
-    await superAdminAuthed.mutation(api.subscriptions.adminStartTrial, {
-      clinicId: second.clinicId,
-      plan: 'ENTERPRISE'
-    });
-
-    const stored = await t.run(async (ctx) => {
-      const subscription = await ctx.db
-        .query('clinicSubscriptions')
-        .withIndex('by_clinic', (q) => q.eq('clinicId', second.clinicId))
-        .unique();
-      const accountTrial = await ctx.db
-        .query('accountTrials')
-        .withIndex('by_user', (q) => q.eq('userId', userId))
-        .unique();
-
-      return { subscription, accountTrial };
-    });
-
-    expect(stored.subscription?.plan).toBe('ENTERPRISE');
-    expect(stored.subscription?.status).toBe('trialing');
-    expect(stored.subscription?.trialEndsAt).toBe(stored.accountTrial?.endsAt);
-    expect(stored.accountTrial?.plan).toBe('ENTERPRISE');
-    expect(stored.accountTrial?.source).toBe('admin');
-  });
-
   test('super admins can activate a paid plan without ending the owner free trial', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-04-18T00:00:00.000Z'));
@@ -407,36 +356,6 @@ describe('subscriptions', () => {
     expect(stored.trialSubscription?.status).toBe('trialing');
     expect(stored.trialSubscription?.trialEndsAt).toBe(now);
     expect(stored.trialSubscription?.deactivatedAt).toBe(now);
-  });
-
-  test('super admins can remove a clinic plan and access falls back immediately', async () => {
-    const t = makeTest();
-    await insertSystemRole(t, 'owner');
-    const { authed: ownerAuthed } = await createAuthedUser(t, {
-      email: 'owner@example.com'
-    });
-    const { authed: superAdminAuthed } = await createAuthedUser(t, {
-      email: 'superadmin@example.com',
-      isSuperAdmin: true
-    });
-
-    const created = await ownerAuthed.mutation(api.clinics.create, {
-      name: 'Alpha Clinic',
-      slug: 'alpha-clinic'
-    });
-
-    await superAdminAuthed.mutation(api.subscriptions.adminRemovePlan, {
-      clinicId: created.clinicId
-    });
-
-    const removed = await ownerAuthed.query(api.subscriptions.getForClinic, {
-      clinicId: created.clinicId,
-      currentTimestamp: Date.now()
-    });
-
-    expect(removed.status).toBe('canceled');
-    expect(removed.hasAccess).toBe(true);
-    expect(removed.isTrialExpired).toBe(false);
   });
 
   test('migration resets owner account trials without downgrading paid subscriptions', async () => {

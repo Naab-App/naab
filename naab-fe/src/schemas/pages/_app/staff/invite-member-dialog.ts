@@ -4,7 +4,7 @@ import z from 'zod';
 export { INVITABLE_STAFF_ROLES } from '@/constants/pages/_app/staff';
 export type { InvitableStaffRole } from '@/constants/pages/_app/staff';
 
-export function isValidEmail(value: string): boolean {
+function isValidEmail(value: string): boolean {
   return z.string().trim().email().safeParse(value).success;
 }
 

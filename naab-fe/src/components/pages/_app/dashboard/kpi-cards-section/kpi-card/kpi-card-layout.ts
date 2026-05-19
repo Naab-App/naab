@@ -7,12 +7,12 @@
  * - Icon/title gap: `gap-x-2` → 8px
  * - Minimum usable lane for the truncated title text: 115px
  */
-export const KPI_CARD_HORIZONTAL_PADDING_MOBILE_PX = 24;
-export const KPI_CARD_ICON_WIDTH_PX = 20;
-export const KPI_CARD_ICON_TITLE_GAP_PX = 8;
-export const KPI_CARD_TITLE_MIN_LANE_PX = 115;
+const KPI_CARD_HORIZONTAL_PADDING_MOBILE_PX = 24;
+const KPI_CARD_ICON_WIDTH_PX = 20;
+const KPI_CARD_ICON_TITLE_GAP_PX = 8;
+const KPI_CARD_TITLE_MIN_LANE_PX = 115;
 
-export function getKpiCardMinWidthPx(): number {
+function getKpiCardMinWidthPx(): number {
   return (
     KPI_CARD_HORIZONTAL_PADDING_MOBILE_PX +
     KPI_CARD_ICON_WIDTH_PX +
@@ -21,22 +21,9 @@ export function getKpiCardMinWidthPx(): number {
   );
 }
 
-/**
- * Mobile KPI strip gap from `ScrollableCardStrip` `[--kpi-gap:0.375rem]` below `md`
- * (typically 16px root → 6px).
- */
-export const KPI_CARD_STRIP_GAP_MOBILE_PX = 6;
 
-/**
- * `@container` width where two KPI cards fit without going below {@link getKpiCardMinWidthPx}.
- */
-export function getKpiCardTwoColumnContainerWidthPx(): number {
-  return getKpiCardMinWidthPx() * 2 + KPI_CARD_STRIP_GAP_MOBILE_PX;
-}
 
 export const KPI_CARD_MIN_WIDTH_PX = getKpiCardMinWidthPx();
-export const KPI_CARD_TWO_COLUMN_CONTAINER_WIDTH_PX =
-  getKpiCardTwoColumnContainerWidthPx();
 
 /**
  * Keep this class static so Tailwind can discover and emit the container query.

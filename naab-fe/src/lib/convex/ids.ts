@@ -27,7 +27,7 @@ export function isLikelyConvexDocumentId(value: string): boolean {
   );
 }
 
-export class InvalidConvexIdError extends Error {
+class InvalidConvexIdError extends Error {
   constructor(
     public readonly tableName: string,
     public readonly value: string
@@ -37,20 +37,6 @@ export class InvalidConvexIdError extends Error {
   }
 }
 
-export function parseConvexId<TableName extends AnyConvexTableName>(
-  _tableName: TableName,
-  value: string | undefined | null
-): Id<TableName> | null {
-  if (
-    value === undefined ||
-    value === null ||
-    !isLikelyConvexDocumentId(value)
-  ) {
-    return null;
-  }
-
-  return value as Id<TableName>;
-}
 
 export function asConvexId<TableName extends AnyConvexTableName>(
   tableName: TableName,

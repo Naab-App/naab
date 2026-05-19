@@ -12,7 +12,6 @@ import { useFloatingListHighlight } from '@/hooks/common/floating-list-highlight
 import { useTouchScreen } from '@/hooks/common/touch-screen';
 import {
   type DropdownListItem,
-  type FollowUpItem,
   type VariableDefinition,
   useVariableTextarea
 } from '@/hooks/common/variable-textarea';
@@ -410,4 +409,3 @@ function VariableTextarea(props: VariableTextareaProps) {
 }
 
 export { VariableTextarea };
-export type { VariableTextareaProps, VariableDefinition, FollowUpItem };

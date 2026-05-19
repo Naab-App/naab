@@ -23,8 +23,6 @@ function makeRawPatientSeed(fullName: string, clinicId: string) {
     ...RAW_PATIENT_DEFAULTS,
     clinicId,
     fullName,
-    linkCode: `TEST-${Math.random().toString(36).slice(2, 10)}`,
-    linkToken: `token-${Math.random().toString(36).slice(2)}`,
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
@@ -40,12 +38,8 @@ async function createPatientReadDentist(
     email,
     name: email.split("@")[0] ?? "Dentist",
   });
-  const { roleId } = await owner.authed.mutation(api.roles.createCustom, {
-    clinicId,
-    name: `pr-${Math.random().toString(36).slice(2, 8)}`,
-    permissionNames: [PERMISSIONS.PATIENTS_READ],
-  });
-  const dentistId = await t.run(async (ctx) => {
+  const roleId = await getSystemRoleId(t, "dentist");
+  const { memberId, dentistId } = await t.run(async (ctx) => {
     await ctx.db.patch(user.userId, { activeClinicId: clinicId });
     const memberId = await ctx.db.insert("clinicMembers", {
       userId: user.userId,
@@ -54,14 +48,20 @@ async function createPatientReadDentist(
       status: "active",
       joinedAt: Date.now(),
     });
-
-    return await ctx.db.insert("dentists", {
+    const dentistId = await ctx.db.insert("dentists", {
       memberId,
       color: "#123456",
       commissionRate: 0,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     });
+
+    return { memberId, dentistId };
+  });
+  await owner.authed.mutation(api.memberPermissions.setMember, {
+    clinicId,
+    memberId,
+    permissionNames: [PERMISSIONS.PATIENTS_READ],
   });
 
   return { user, dentistId };
@@ -84,8 +84,6 @@ describe("patients — create", () => {
     expect(patient?.totalUnpaid).toBe(0);
     expect(patient?.visitCount).toBe(0);
     expect(patient?.lastVisitAt).toBeUndefined();
-    expect(patient?.linkCode.length).toBeGreaterThan(0);
-    expect(patient?.linkToken.length).toBeGreaterThan(0);
   });
 
   test("rejects a familyId that does not belong to the clinic", async () => {
@@ -481,24 +479,24 @@ describe("patients — refund balance", () => {
       email: "refund-clerk@example.com",
       name: "Refund Clerk",
     });
-    const { roleId } = await owner.authed.mutation(api.roles.createCustom, {
-      clinicId,
-      name: "refund clerk",
-      permissionNames: [
-        PERMISSIONS.PATIENTS_READ_ALL,
-        PERMISSIONS.OTHER_INVOICES_UPDATE,
-      ],
-    });
-
-    await t.run(async (ctx) => {
+    const roleId = await getSystemRoleId(t, "receptionist");
+    const memberId = await t.run(async (ctx) => {
       await ctx.db.patch(staff.userId, { activeClinicId: clinicId });
-      await ctx.db.insert("clinicMembers", {
+      return await ctx.db.insert("clinicMembers", {
         userId: staff.userId,
         clinicId,
         roleId,
         status: "active",
         joinedAt: Date.now(),
       });
+    });
+    await owner.authed.mutation(api.memberPermissions.setMember, {
+      clinicId,
+      memberId,
+      permissionNames: [
+        PERMISSIONS.PATIENTS_READ_ALL,
+        PERMISSIONS.OTHER_INVOICES_UPDATE,
+      ],
     });
 
     const created = await owner.authed.mutation(api.patients.create, {

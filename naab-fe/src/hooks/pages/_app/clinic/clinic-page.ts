@@ -41,7 +41,7 @@ const CLINIC_EXPENSE_SORT_MAPPING: ColumnSortMapping<ExpenseSortBy> = {
   createdAt: { field: 'createdAt', type: 'date' }
 };
 
-export type ClinicTabFilter = 'top-doctors' | 'transactions' | 'expenses';
+type ClinicTabFilter = 'top-doctors' | 'transactions' | 'expenses';
 
 const DEFAULT_TAB_FILTER: ClinicTabFilter = 'top-doctors';
 const TAB_FILTERS: ClinicTabFilter[] = [

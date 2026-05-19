@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
-import { navigateTo } from '@/lib/routing/router';
+import { useNavigate } from '@tanstack/react-router';
 
 export function OAuthCallbackPage() {
+  const navigate = useNavigate();
+
   useEffect(() => {
-    void navigateTo('/sign-in', { replace: true });
-  }, []);
+    void navigate({ to: '/sign-in', replace: true });
+  }, [navigate]);
 
   return null;
 }

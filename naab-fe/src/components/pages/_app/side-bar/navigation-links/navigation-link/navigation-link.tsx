@@ -11,7 +11,6 @@ import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useSidebarNavStore } from '@/stores/sidebar-nav';
 import { cn } from '@/utils/common/cn';
 import { isRoutePathActive, normalizePathname } from '@/utils/core/pathname';
-import { requestRouteIntentWarmup } from '@/utils/core/route-intent-warmup';
 
 export const isPathActive = isRoutePathActive;
 
@@ -79,7 +78,7 @@ const NavigationLinkLabel = memo(function NavigationLinkLabel(
   );
 });
 
-export function resolveNavigationLinkShouldAnimate(
+function resolveNavigationLinkShouldAnimate(
   options: NavigationLinkAnimationOptions
 ) {
   if (options.hasSidebarOpenChanged) {
@@ -194,14 +193,6 @@ function NavigationLinkComponent(props: NavigationLinkProps) {
     );
   }, [href, isSelfActive, router]);
 
-  const handleParentLinkIntent = useCallback(() => {
-    if (!href) {
-      return;
-    }
-
-    requestRouteIntentWarmup(router, href);
-  }, [href, router]);
-
   const handleParentLinkMouseDown = useCallback(
     (event: React.MouseEvent) => {
       if (shouldSkipParentNavigation()) {
@@ -308,8 +299,6 @@ function NavigationLinkComponent(props: NavigationLinkProps) {
         'w-full justify-start rounded-lg overflow-hidden px-[11px]'
       )}
       onMouseDown={handleParentLinkMouseDown}
-      onFocus={handleParentLinkIntent}
-      onPointerEnter={handleParentLinkIntent}
       onClick={handleParentLinkClick}
     >
       <NavigationLinkIcon icon={NavigationIcon} />

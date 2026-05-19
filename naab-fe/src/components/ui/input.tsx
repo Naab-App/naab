@@ -101,7 +101,7 @@ function InputIcon(props: {
   );
 }
 
-export const Input = React.forwardRef<HTMLInputElement, InputProps>(
+const Input = React.forwardRef<HTMLInputElement, InputProps>(
   function Input(props, ref) {
     const {
       value,
@@ -180,8 +180,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           dir={resolvedDir}
           className={cn(
             inputInnerVariants({ size }),
-            resolvedDir === 'rtl' ? 'direction-rtl' : 'direction-ltr',
-            inputProps.type === 'password' && 'password-input-hide-reveal'
+            resolvedDir === 'rtl' ? 'direction-rtl' : 'direction-ltr'
           )}
           {...inputProps}
           value={currentValue}
@@ -201,3 +200,5 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 );
 
 Input.displayName = 'Input';
+
+export { Input };

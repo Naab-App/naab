@@ -14,13 +14,12 @@ import type {
   WaitForConvexAuthSessionOptions
 } from '@/lib/convex/data/auth/types';
 import { clearPersistedQueryCache } from '@/lib/convex/query-persistence';
-import { getRouterInstance, navigateTo } from '@/lib/routing/router';
+import { router } from '@/lib/routing/app-router';
 import {
   SESSION_SYNC_MAX_ATTEMPTS,
   SESSION_SYNC_RETRY_DELAY_MS
 } from '@/constants/core/auth-session';
 import { useAuthStore } from '@/stores/auth';
-import { clearPersistedActiveOrganization } from '@/utils/core/active-organization-storage';
 
 export { clearPersistedQueryCache };
 
@@ -160,7 +159,7 @@ export function isClientLogoutInProgress(): boolean {
   return isClientLogoutState;
 }
 
-export function clearBetterAuthCookieCache(): void {
+function clearBetterAuthCookieCache(): void {
   try {
     if (typeof document === 'undefined') return;
     for (const name of BETTER_AUTH_SESSION_COOKIE_NAMES) {
@@ -182,7 +181,6 @@ async function clearClientAuthState(): Promise<void> {
   refreshConvexClientAuthFromStoredTokens();
   clearConvexAuthSession();
   await clearPersistedQueryCache();
-  clearPersistedActiveOrganization();
   clearBetterAuthCookieCache();
 }
 
@@ -253,7 +251,7 @@ export function getCachedConvexAuthSession(): ConvexAuthSession | null {
   return cachedConvexAuthSessionSnapshot;
 }
 
-export function setCachedConvexAuthSession(session: ConvexAuthSession): void {
+function setCachedConvexAuthSession(session: ConvexAuthSession): void {
   setCachedConvexAuthSessionSnapshot(session);
 }
 
@@ -267,7 +265,7 @@ export async function fetchFreshConvexAuthSession(): Promise<ConvexAuthSession> 
 
   const user = await getCurrentUser();
   const session = buildConvexAuthSession(user);
-  setCachedConvexAuthSessionSnapshot(session);
+  setCachedConvexAuthSession(session);
 
   return session;
 }
@@ -327,43 +325,33 @@ export async function syncFreshConvexAuthSession(): Promise<ConvexAuthSession> {
   return session;
 }
 
-export async function syncFreshAuthSession(): Promise<void> {
-  await syncFreshConvexAuthSession();
-}
 
 export function clearConvexAuthSession(): void {
   cachedConvexAuthSessionSnapshot = null;
   clearPersistedConvexAuthSession();
 }
 
-export function markConvexAuthSessionLoggedOut(): void {
+function markConvexAuthSessionLoggedOut(): void {
   const loggedOutSession = buildConvexAuthSession(null);
   cachedConvexAuthSessionSnapshot = loggedOutSession;
   clearPersistedConvexAuthSession();
 }
 
+async function finalizeConvexLogoutClientState(): Promise<void> {
+  markConvexAuthSessionLoggedOut();
+  await clearPersistedQueryCache();
+}
+
 async function navigateConvexLogoutToSignIn(): Promise<void> {
-  const router = getRouterInstance();
-
-  if (router) {
-    try {
-      await router.navigate({
-        to: '/sign-in',
-        search: {
-          oauth: undefined,
-          error: undefined,
-          error_description: undefined
-        },
-        replace: true
-      });
-    } catch {
-      void 0;
-    }
-
-    return;
-  }
-
-  navigateTo('/sign-in', { replace: true });
+  await router.navigate({
+    to: '/sign-in',
+    search: {
+      oauth: undefined,
+      error: undefined,
+      error_description: undefined
+    },
+    replace: true
+  });
 }
 
 export async function performConvexAuthLogout(): Promise<void> {
@@ -376,45 +364,19 @@ export async function performConvexAuthLogout(): Promise<void> {
     setClientLogoutState(true);
   });
 
-  let hasSeededLoggedOutState = false;
-  let hasStartedSignInNavigation = false;
-
   try {
-    markConvexAuthSessionLoggedOut();
-    hasSeededLoggedOutState = true;
-    await clearPersistedQueryCache();
-    clearPersistedActiveOrganization();
-
+    await finalizeConvexLogoutClientState();
     await navigateConvexLogoutToSignIn();
-    hasStartedSignInNavigation = true;
 
     const signOut = getRegisteredConvexSignOutAction();
     if (signOut) {
       await signOut();
     }
   } catch (error) {
-    if (!hasSeededLoggedOutState) {
-      markConvexAuthSessionLoggedOut();
-      await clearPersistedQueryCache();
-      clearPersistedActiveOrganization();
-    }
-
-    if (!hasStartedSignInNavigation) {
-      await navigateConvexLogoutToSignIn();
-    }
-
+    await finalizeConvexLogoutClientState();
+    await navigateConvexLogoutToSignIn();
     throw error;
   } finally {
-    if (!hasSeededLoggedOutState) {
-      markConvexAuthSessionLoggedOut();
-      await clearPersistedQueryCache();
-      clearPersistedActiveOrganization();
-    }
-
-    if (!hasStartedSignInNavigation) {
-      await navigateConvexLogoutToSignIn();
-    }
-
     window.setTimeout(() => {
       isPerformingConvexAuthLogout = false;
     }, 300);

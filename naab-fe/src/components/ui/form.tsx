@@ -206,20 +206,6 @@ function FormControl(props: React.ComponentProps<typeof Slot>) {
   );
 }
 
-function FormDescription(props: React.ComponentProps<'p'>) {
-  const { className, ...descriptionProps } = props;
-  const { formDescriptionId } = useFormField();
-
-  return (
-    <p
-      data-slot="form-description"
-      id={formDescriptionId}
-      className={cn('text-muted-foreground text-sm', className)}
-      {...descriptionProps}
-    />
-  );
-}
-
 function FormMessage(props: React.ComponentProps<'p'>) {
   const { className, ...messageProps } = props;
   const { error, formMessageId } = useFormField();
@@ -262,14 +248,4 @@ function RetainedSubmitErrorsProvider(
   );
 }
 
-export {
-  useFormField,
-  Form,
-  FormItem,
-  FormLabel,
-  FormControl,
-  FormDescription,
-  FormMessage,
-  FormField,
-  RetainedSubmitErrorsProvider
-};
+export { Form, FormItem, FormLabel, FormControl, FormMessage, FormField, RetainedSubmitErrorsProvider };

@@ -7,12 +7,6 @@ import type { Plugin } from 'vite';
 const packageRoot = fileURLToPath(new URL('../..', import.meta.url));
 const convexApiJs = join(packageRoot, 'convex-dist/convex/_generated/api.js');
 
-/**
- * `@convex-be/*` resolves to `convex-dist/convex/*`, which is gitignored and produced by
- * `bun run sync:convex`. Vite may be started without that step (raw `vite`, IDE task, or a
- * clean/git-cleaned tree). Ensure artifacts exist before transform; otherwise resolution fails
- * with "Failed to load url .../api.js".
- */
 export function ensureConvexDistPlugin(): Plugin {
   return {
     name: 'naab-ensure-convex-dist',

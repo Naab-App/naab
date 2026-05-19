@@ -18,7 +18,7 @@ interface TreasuryTableLabels {
   emptyIcon: typeof UsersIcon;
 }
 
-export interface TreasuryTableLabelsMap {
+interface TreasuryTableLabelsMap {
   topDoctors: TreasuryTableLabels;
   transactions: TreasuryTableLabels;
 }

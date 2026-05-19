@@ -1,4 +1,3 @@
-import type { BranchCollectionResponse } from '@/lib/convex/data/branches';
 import type { UnbrandConvexIds } from '@/lib/convex/ids';
 import type { api } from '@convex-be/_generated/api';
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
@@ -68,19 +67,14 @@ export type TransferClinicOwnershipResponse = FunctionReturnType<
   typeof api.clinics.transferOwnership
 >;
 
-export type UserInvitationsResponse = FunctionReturnType<
-  typeof api.invitations.listMine
->;
 
-export type EligibleOwnersResponse = FunctionReturnType<
+type EligibleOwnersResponse = FunctionReturnType<
   typeof api.accountDeletion.getEligibleOwners
 >;
 export type EligibleOwner = EligibleOwnersResponse['owners'][number];
 
-export type ClinicBranchesResponse = BranchCollectionResponse;
-export type ClinicBranch = ClinicBranchesResponse[number];
 
-export interface ClinicResponse {
+interface ClinicResponse {
   id: string;
   name: string;
   slug: string;
@@ -96,7 +90,7 @@ export interface ClinicResponse {
 
 export type GetActiveClinicResponse = ClinicResponse;
 
-export interface ClinicWithOwner {
+interface ClinicWithOwner {
   id: string;
   name: string;
   slug: string;
@@ -125,13 +119,6 @@ export interface InviteByCodeResponse {
   expiresAt: string;
 }
 
-export type ClinicSetupMembershipStatus = ClinicSelectionItem['status'];
-export type ClinicSetupSelectionItem = ClinicSelectionItem;
-export type ActiveClinicSetupItem = ActiveClinicResponse;
-export type CreateClinicSetupRequest = CreateClinicRequest;
-export type CreateClinicSetupResponse = CreateClinicResponse;
-export type SetActiveClinicSetupRequest = SetActiveClinicRequest;
-export type SetActiveClinicSetupResponse = SetActiveClinicResponse;
 
 export interface ClinicsQueryOptions {
   enabled?: boolean;

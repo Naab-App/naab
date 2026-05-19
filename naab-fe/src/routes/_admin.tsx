@@ -5,11 +5,11 @@ import { AppHeader } from '@/components/core/app-header';
 import { Sidebar } from '@/components/pages/_app/side-bar/sidebar';
 import { ADMIN_LINKS } from '@/constants/core/navigation-links';
 import { useAuthStore } from '@/stores/auth';
-import { startRouteCodeWarmup } from '@/utils/core/route-code-warmup';
 import {
-  resetRouteDataWarmup,
-  startRouteDataWarmup
-} from '@/utils/core/route-data-warmup';
+  resetRouteCacheWarmup,
+  startRouteCacheWarmup
+} from '@/utils/core/loaders/route-cache-warmup';
+import { startRouteCodeWarmup } from '@/utils/core/route-code-warmup';
 
 const ADMIN_LINK_CONFIGS = {
   patientLinks: ADMIN_LINKS,
@@ -26,7 +26,7 @@ function RouteComponent() {
   const router = useRouter();
   const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
   const session = useSession();
-  const routeDataWarmupKey =
+  const routeCacheWarmupKey =
     session.isPending || !session.data?.user.id
       ? null
       : [
@@ -36,29 +36,21 @@ function RouteComponent() {
 
   useEffect(() => {
     if (isLoggingOut) {
-      resetRouteDataWarmup();
+      resetRouteCacheWarmup();
 
       return;
     }
 
     startRouteCodeWarmup(router);
 
-    if (!routeDataWarmupKey) {
-      resetRouteDataWarmup();
+    if (!routeCacheWarmupKey) {
+      resetRouteCacheWarmup();
 
       return;
     }
 
-    startRouteDataWarmup(router, routeDataWarmupKey, {
-      includeSuperAdminWarmupRoutes:
-        session.data != null && session.data.user.isSuperAdmin === true
-    });
-  }, [
-    isLoggingOut,
-    routeDataWarmupKey,
-    router,
-    session.data?.user.isSuperAdmin
-  ]);
+    startRouteCacheWarmup(router, routeCacheWarmupKey);
+  }, [isLoggingOut, routeCacheWarmupKey, router]);
 
   return (
     <main className="flex h-dvh overflow-x-hidden overflow-y-hidden">

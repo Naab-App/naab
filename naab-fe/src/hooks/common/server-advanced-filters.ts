@@ -10,7 +10,7 @@ import {
   encodeFiltersToUrl
 } from '@/utils/common/filter-url';
 
-export interface ServerAdvancedFilterPropsHook {
+interface ServerAdvancedFilterPropsHook {
   fields: FilterFieldDefinition[];
   feature?: string;
   initialFilterParam?: string;
@@ -19,7 +19,7 @@ export interface ServerAdvancedFilterPropsHook {
   onSavedFilterContextLoad?: (context: Record<string, unknown>) => void;
 }
 
-export interface ServerAdvancedFilterResultHook {
+interface ServerAdvancedFilterResultHook {
   advancedFilters: AdvancedFiltersResultHook;
   serializedFilter: string | undefined;
 }

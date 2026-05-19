@@ -22,6 +22,7 @@ interface ExportReport {
 
 const MAX_HOTSPOT_FILES = 12;
 const verbose = process.argv.includes('--verbose');
+const reportOnly = process.argv.includes('--report-only');
 
 const proc = Bun.spawn(
   ['bun', 'run', 'scripts/check/tools/find-unused-exports.ts', '--json'],
@@ -34,24 +35,23 @@ const proc = Bun.spawn(
 const stdout = await new Response(proc.stdout).text();
 await proc.exited;
 
-if (proc.exitCode !== 0) {
-  console.error(
-    `find-unused-exports.ts exited with code ${proc.exitCode ?? 'unknown'}`
-  );
-  if (stdout.trim()) {
-    console.error(stdout);
-  }
-  process.exit(proc.exitCode ?? 1);
-}
-
 let report: ExportReport;
 try {
   report = JSON.parse(stdout) as ExportReport;
 } catch (error) {
+  if (proc.exitCode !== 0) {
+    console.error(
+      `find-unused-exports.ts exited with code ${proc.exitCode ?? 'unknown'}`
+    );
+  }
   console.error('Failed to parse JSON output from find-unused-exports.ts');
   console.error(error);
   console.error(stdout);
-  process.exit(1);
+  process.exit(proc.exitCode ?? 1);
+}
+
+if (proc.exitCode !== 0 && proc.exitCode !== 1) {
+  process.exit(proc.exitCode ?? 1);
 }
 
 const unused = report.unused ?? [];
@@ -129,7 +129,12 @@ if (verbose) {
   );
 }
 
-console.log();
-console.log(
-  'Diagnostic only: unused exports are not enforced by bun run check.'
-);
+if (reportOnly) {
+  console.log();
+  console.log(
+    'Report-only mode: unused exports do not fail the aggregate check.'
+  );
+  process.exit(0);
+}
+
+process.exit(1);

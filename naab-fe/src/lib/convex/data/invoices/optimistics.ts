@@ -37,7 +37,7 @@ import type {
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
-export const OPTIMISTIC_INVOICE_ID_PREFIX = 'optimistic-invoice:';
+const OPTIMISTIC_INVOICE_ID_PREFIX = 'optimistic-invoice:';
 const OPTIMISTIC_PAYMENT_ID_PREFIX = 'optimistic-payment:';
 const INVOICE_LIST_QUERY_NAME = getFunctionName(
   convexApi.invoices.listDetailedPage
@@ -94,16 +94,16 @@ interface ConfirmedPaymentCacheUpdate {
   delta: number;
 }
 
-export interface OptimisticInvoicePaymentSnapshot {
+interface OptimisticInvoicePaymentSnapshot {
   optimisticPaymentIds: string[];
   rollback: () => void;
 }
 
-export interface OptimisticInvoiceMutationSnapshot {
+interface OptimisticInvoiceMutationSnapshot {
   rollback: () => void;
 }
 
-export interface OptimisticInvoicePaymentMutationSnapshot extends OptimisticInvoiceMutationSnapshot {
+interface OptimisticInvoicePaymentMutationSnapshot extends OptimisticInvoiceMutationSnapshot {
   invoiceId: string | null;
   delta: number;
 }
@@ -1564,20 +1564,7 @@ export function applyOptimisticInvoicePayment(
   };
 }
 
-export function applyConfirmedInvoicePaymentAmount(
-  queryClient: QueryClient,
-  paymentId: string,
-  amount: number | string
-): void {
-  void applyInvoicePaymentAmountToCaches(queryClient, paymentId, amount);
-}
 
-export function applyConfirmedInvoicePaymentDeletion(
-  queryClient: QueryClient,
-  paymentId: string
-): void {
-  void applyInvoicePaymentDeletionToCaches(queryClient, paymentId);
-}
 
 export function syncInvoicePaymentSummaryToRelatedCaches(
   queryClient: QueryClient,

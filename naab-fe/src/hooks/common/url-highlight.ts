@@ -9,7 +9,7 @@ interface UseUrlHighlightArgs {
   highlightId: string | undefined;
 }
 
-export interface UrlHighlightResultHook {
+interface UrlHighlightResultHook {
   highlightedRowId: string | undefined;
   onHighlightHandled: () => void;
 }

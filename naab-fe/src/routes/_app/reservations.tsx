@@ -1,15 +1,9 @@
 import { reservationsSearchSchema } from '@/schemas/routes/_app/reservations';
 import { createFileRoute } from '@tanstack/react-router';
 import { ReservationsPage } from '@/pages/_app/reservations';
-import {
-  createStaticRouteDataLoader,
-  staticRouteDataLoaderDeps
-} from '@/utils/core/route-data-warmup';
 
 export const Route = createFileRoute('/_app/reservations')({
   component: ReservationsRoute,
-  loaderDeps: staticRouteDataLoaderDeps,
-  loader: createStaticRouteDataLoader('/reservations'),
   validateSearch: reservationsSearchSchema
 });
 

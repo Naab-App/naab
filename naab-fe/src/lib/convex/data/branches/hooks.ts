@@ -114,4 +114,3 @@ export const hooks = {
   }
 };
 
-export const branches = hooks;

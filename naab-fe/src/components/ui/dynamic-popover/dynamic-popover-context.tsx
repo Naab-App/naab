@@ -9,21 +9,21 @@ interface TriggerEntry {
   index: number;
 }
 
-export interface DynamicPopoverState {
+interface DynamicPopoverState {
   activePanel: PanelId | null;
   previousPanel: PanelId | null;
   direction: number;
   isTemporarilyHidden: boolean;
 }
 
-export type DynamicPopoverAction =
+type DynamicPopoverAction =
   | { type: 'OPEN'; panelId: PanelId; direction: number }
   | { type: 'CLOSE' }
   | { type: 'TOGGLE'; panelId: PanelId; direction: number }
   | { type: 'HIDE_TEMPORARILY' }
   | { type: 'SHOW_TEMPORARILY_HIDDEN' };
 
-export interface DynamicPopoverContextValue {
+interface DynamicPopoverContextValue {
   state: DynamicPopoverState;
   triggersRef: React.RefObject<Map<PanelId, TriggerEntry>>;
   open: (panelId: PanelId) => void;
@@ -58,7 +58,7 @@ export function resolveDynamicPopoverIsLayerVisible(
   return state.activePanel !== null && !state.isTemporarilyHidden;
 }
 
-export function resolveDynamicPopoverState(
+function resolveDynamicPopoverState(
   state: DynamicPopoverState,
   action: DynamicPopoverAction
 ): DynamicPopoverState {
@@ -234,7 +234,7 @@ export function DynamicPopover(props: DynamicPopoverProps) {
   );
 }
 
-export interface DynamicPopoverTriggerResultHook {
+interface DynamicPopoverTriggerResultHook {
   ref: React.RefObject<HTMLElement | null>;
   isActive: boolean;
   toggle: () => void;

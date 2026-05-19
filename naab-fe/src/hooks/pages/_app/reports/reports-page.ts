@@ -20,7 +20,6 @@ interface ReportsPagePropsHook {
   onOpenExportDialog: () => void;
 }
 
-export type ReportsPageResultHook = ReturnType<typeof useReportsPage>;
 
 export function useReportsPage(props: ReportsPagePropsHook) {
   const navigate = useNavigate();

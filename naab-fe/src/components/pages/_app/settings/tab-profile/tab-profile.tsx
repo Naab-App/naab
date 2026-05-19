@@ -4,12 +4,6 @@ import { ProfileAvatar } from '@/components/pages/_app/settings/tab-profile/prof
 import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile-row';
 import { COPY_CONTROL_TRANSITION_CLASSNAME } from '@/constants/common/copy-control';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
-import { useAppUpdateStore } from '@/stores/app-update';
-import {
-  isAppCacheResetEnabled,
-  resetAppCacheAndReload
-} from '@/utils/core/app-cache-reset';
-import { reloadAppToLatestVersion } from '@/utils/core/app-version';
 
 interface TabProfileProps {
   profile: ProfileHook;
@@ -17,9 +11,6 @@ interface TabProfileProps {
 
 export function TabProfile(props: TabProfileProps) {
   const { t } = useTranslation();
-  const updateAvailable = useAppUpdateStore((s) => s.updateAvailable);
-  const isReloading = useAppUpdateStore((s) => s.isReloading);
-  const showCacheResetRow = isAppCacheResetEnabled();
   const formatRole = (role: string) => {
     return t(`settings.profile.roles.${role}` as never);
   };
@@ -45,17 +36,6 @@ export function TabProfile(props: TabProfileProps) {
   return (
     <div className="flex flex-col">
       <ProfileAvatar profile={props.profile} />
-      {updateAvailable && (
-        <ProfileRow
-          label={t('settings.profile.appUpdate')}
-          value={t('common.newVersionAvailable')}
-          action={{
-            label: t('common.refresh'),
-            onClick: () => void reloadAppToLatestVersion(),
-            variant: 'primary'
-          }}
-        />
-      )}
       <ProfileRow
         label={t('settings.profile.fullName')}
         value={props.profile.profileData.name || '-'}
@@ -109,22 +89,6 @@ export function TabProfile(props: TabProfileProps) {
             : undefined
         }
       />
-      {showCacheResetRow && (
-        <SettingsDescriptionRow
-          title={t('settings.profile.cacheReset.label')}
-          description={t('settings.profile.cacheReset.description')}
-          bordered
-          action={{
-            label: isReloading
-              ? t('settings.profile.cacheReset.reloading')
-              : t('settings.profile.cacheReset.action'),
-            onClick: () => void resetAppCacheAndReload(),
-            disabled: isReloading,
-            loading: isReloading,
-            variant: 'outline'
-          }}
-        />
-      )}
       <ProfileRow
         label={t('settings.profile.role')}
         value={
@@ -144,16 +108,6 @@ export function TabProfile(props: TabProfileProps) {
           variant: props.profile.hasPassword ? 'outline' : 'primary'
         }}
       />
-      {/* <SettingsDescriptionRow
-        title={t('settings.deleteAccount.label')}
-        description={t('settings.deleteAccount.description')}
-        bordered
-        action={{
-          label: t('settings.deleteAccount.action'),
-          onClick: props.profile.handleDeleteAccount,
-          variant: 'destructive'
-        }}
-      /> */}
     </div>
   );
 }

@@ -14,19 +14,14 @@ import {
   CheckCircleIcon,
   ClockIcon,
   FileArrowDownIcon,
-  InfoIcon,
-  ProhibitIcon
+  ProhibitIcon,
+  XCircleIcon
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
@@ -34,16 +29,11 @@ import { useSingleBranchMode } from '@/hooks/common/default-branch';
 import { createReportsRowActions } from '@/hooks/pages/_app/reports/reports-row-actions';
 import { formatDate } from '@/utils/common/date-format';
 import { formatLocalizedFileSize } from '@/utils/common/file-size';
-import {
-  getExportFailureReason,
-  showExportFailureToast
-} from '@/utils/pages/_app/reports/export-failure';
-
 export const DEFAULT_TAB_FILTER = 'all' as const;
 
 export type ReportsTabFilter = 'all' | ExportEntityType;
 
-export interface ReportsTablePropsHook {
+interface ReportsTablePropsHook {
   onOpenExportDialog: () => void;
   exportJobs: ExportJobResponse[];
   isQueryLoading: boolean;
@@ -82,10 +72,6 @@ export function useReportsTable(props: ReportsTablePropsHook) {
   const downloadSuccessTimeoutRef = useRef<ReturnType<
     typeof setTimeout
   > | null>(null);
-  const exportJobStatusRef = useRef<Map<string, ExportJobResponse['status']>>(
-    new Map()
-  );
-  const hasSeenExportJobsRef = useRef(false);
   const [cancellingExportId, setCancellingExportId] = useState<string | null>(
     null
   );
@@ -98,36 +84,6 @@ export function useReportsTable(props: ReportsTablePropsHook) {
       }
     };
   }, []);
-
-  useEffect(() => {
-    const trackedStatuses = exportJobStatusRef.current;
-    const visibleExportJobIds = new Set<string>();
-
-    props.exportJobs.forEach((exportJob) => {
-      visibleExportJobIds.add(exportJob.id);
-      const previousStatus = trackedStatuses.get(exportJob.id);
-
-      if (
-        hasSeenExportJobsRef.current &&
-        currentUserId !== null &&
-        exportJob.createdByUserId === currentUserId &&
-        previousStatus !== undefined &&
-        previousStatus !== 'failed' &&
-        exportJob.status === 'failed'
-      ) {
-        showExportFailureToast(exportJob, t);
-      }
-
-      trackedStatuses.set(exportJob.id, exportJob.status);
-    });
-
-    for (const exportJobId of trackedStatuses.keys()) {
-      if (!visibleExportJobIds.has(exportJobId)) {
-        trackedStatuses.delete(exportJobId);
-      }
-    }
-    hasSeenExportJobsRef.current = true;
-  }, [currentUserId, props.exportJobs, t]);
 
   const handleDownloadExport = useCallback(
     async (exportJob: ExportJobResponse) => {
@@ -229,7 +185,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
           status === 'completed' ? (
             <CheckCircleIcon weight="bold" />
           ) : status === 'failed' ? (
-            <InfoIcon weight="bold" />
+            <XCircleIcon weight="bold" />
           ) : status === 'cancelled' ? (
             <ProhibitIcon weight="bold" />
           ) : (
@@ -239,31 +195,15 @@ export function useReportsTable(props: ReportsTablePropsHook) {
           status === 'completed'
             ? 'success'
             : status === 'failed'
-              ? 'info'
+              ? 'destructive'
               : status === 'cancelled'
                 ? 'secondary'
                 : 'warning';
-        const badge = (
-          <Badge
-            variant={variant}
-            icon={icon}
-            className={status === 'failed' ? 'cursor-help' : undefined}
-          >
-            {t(`reports.status.${status}`)}
-          </Badge>
-        );
-
-        if (status !== 'failed') {
-          return badge;
-        }
 
         return (
-          <Tooltip>
-            <TooltipTrigger render={badge} />
-            <TooltipContent variant="info" className="max-w-72">
-              {getExportFailureReason(info.row.original, t)}
-            </TooltipContent>
-          </Tooltip>
+          <Badge variant={variant} icon={icon}>
+            {t(`reports.status.${status}`)}
+          </Badge>
         );
       }
     },

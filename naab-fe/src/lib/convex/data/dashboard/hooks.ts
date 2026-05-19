@@ -88,4 +88,3 @@ export const hooks = {
   }
 };
 
-export const dashboard = hooks;

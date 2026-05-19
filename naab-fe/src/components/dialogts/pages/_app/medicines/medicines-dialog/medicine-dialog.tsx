@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import type { Medicine } from '@/lib/convex/data/medicines';
 import { medicines as medicinesApi } from '@/lib/convex/data/medicines';
-import { ERROR_CODES, handleConvexError } from '@/lib/errors';
+import { handleError as showAppError } from '@/lib/errors';
+import { ERROR_CODES } from '@naab/shared/errors';
 import {
   type MedicineFormValues,
   createMedicineFormSchema
@@ -24,7 +25,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 
-export type MedicineDialogTarget = Medicine;
+type MedicineDialogTarget = Medicine;
 
 interface MedicineDialogProps {
   isOpen: boolean;
@@ -86,8 +87,8 @@ export function MedicineDialog(props: MedicineDialogProps) {
 
     props.onClose();
 
-    const handleError = (error: unknown) => {
-      handleConvexError(error, {
+    const onMutationError = (error: unknown) => {
+      showAppError(error, {
         forceToast: true,
         fieldOverrides: {
           [ERROR_CODES.MEDICINE_TEMPLATE_MEDICATIONS_REQUIRED]: 'drugName',
@@ -106,7 +107,7 @@ export function MedicineDialog(props: MedicineDialogProps) {
           onSuccess: () => {
             toast.success(t('medicinesPage.toast.updated'));
           },
-          onError: handleError
+          onError: onMutationError
         }
       );
 
@@ -117,7 +118,7 @@ export function MedicineDialog(props: MedicineDialogProps) {
       onSuccess: () => {
         toast.success(t('medicinesPage.toast.created'));
       },
-      onError: handleError
+      onError: onMutationError
     });
   });
 

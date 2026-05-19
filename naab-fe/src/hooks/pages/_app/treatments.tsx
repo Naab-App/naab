@@ -6,7 +6,7 @@ import type {
 } from '@/@types/common/data-table';
 import type { TreatmentListResponse } from '@/lib/convex/data/treatments';
 import { hooks as treatmentsHooks } from '@/lib/convex/data/treatments';
-import { handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   type TreatmentFormInputSchema,
   type TreatmentFormSchema,
@@ -33,7 +33,7 @@ import { usePermissions } from '@/hooks/common/permissions';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { getTreatmentCreateFormDefaults } from '@/utils/pages/_app/treatments/treatment-create-defaults';
 
-export type TreatmentStatus = 'active' | 'inactive';
+type TreatmentStatus = 'active' | 'inactive';
 
 export interface TreatmentRow {
   id: string;
@@ -218,7 +218,7 @@ export function useTreatments(props: TreatmentsPropsHook) {
           onSuccess: () => {
             toast.success(t('treatments.toasts.updateSuccess'));
           },
-          onError: (error) => handleConvexError(error, { forceToast: true })
+          onError: (error) => handleError(error, { forceToast: true })
         }
       );
 
@@ -229,7 +229,7 @@ export function useTreatments(props: TreatmentsPropsHook) {
       onSuccess: () => {
         toast.success(t('treatments.toasts.createSuccess'));
       },
-      onError: (error) => handleConvexError(error, { forceToast: true })
+      onError: (error) => handleError(error, { forceToast: true })
     });
   });
 

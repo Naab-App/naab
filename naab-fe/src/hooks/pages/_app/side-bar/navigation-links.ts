@@ -11,11 +11,11 @@ import { useSidebarNavStore } from '@/stores/sidebar-nav';
 import {
   type PermissionData,
   canAccess
-} from '@/utils/core/permission-evaluator';
+} from '@/utils/core/permissions/permission-evaluator';
 
 type Route = FileRouteTypes['fullPaths'];
 
-export interface NavigationLinkChild {
+interface NavigationLinkChild {
   icon: Icon;
   labelKey: string;
   href: Route;
@@ -80,7 +80,7 @@ function canAccessNavigationItem(
   return isPermissionsReady && canAccess(data, permission);
 }
 
-export function filterNavigationLinksByPermission(
+function filterNavigationLinksByPermission(
   links: NavigationLinkConfig[],
   data: PermissionData | null | undefined,
   isPermissionsReady: boolean
@@ -121,7 +121,7 @@ interface NavigationLinksPropsHook {
   settingsLinks: NavigationLinkConfig[];
 }
 
-export const sidebarNavPathnameSyncRef = {
+const sidebarNavPathnameSyncRef = {
   isFirstPathnameEffect: true,
   prevPathname: ''
 };

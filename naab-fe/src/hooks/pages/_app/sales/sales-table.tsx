@@ -7,7 +7,6 @@ import type {
 import type {
   GetInvoicesQueryParams,
   InvoiceListItem,
-  InvoicePayment,
   InvoiceResponse,
   InvoiceSortBy,
   InvoiceStatus
@@ -47,7 +46,7 @@ import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
-import { preparePatientVisitHighlight } from '@/utils/core/patient-visit-highlight';
+import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 import { downloadInvoice as previewInvoice } from '@/utils/pages/sales';
 
 const INVOICES_SORT_MAPPING: ColumnSortMapping<InvoiceSortBy> = {
@@ -60,8 +59,6 @@ const INVOICES_SORT_MAPPING: ColumnSortMapping<InvoiceSortBy> = {
   balance: { field: 'balance', type: 'number' },
   status: 'status'
 };
-
-export type { InvoiceStatus, InvoicePayment };
 
 export type InvoiceTabFilter = 'all' | 'pending' | 'partial' | 'paid';
 
@@ -277,7 +274,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
     async (invoice: InvoiceListItem) => {
       try {
         const detailedInvoice = await fetchInvoiceDetail(invoice);
-        await previewInvoice(detailedInvoice as InvoiceListItem);
+        await previewInvoice(detailedInvoice);
       } catch (error) {
         console.error('Failed to preview invoice PDF:', error);
       }

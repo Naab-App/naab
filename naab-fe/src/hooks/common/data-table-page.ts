@@ -108,7 +108,10 @@ export function useDataTablePage<
   const areTableShortcutsEnabled = !hasConnectionIssue && !isCommandPaletteOpen;
   const defaultPageSize = props.pageSize ?? 10;
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const isLoading = (props.isFetching ?? false) || (props.isLoading ?? false);
+  const hasTableRows = props.data.length > 0;
+  const isLoading =
+    !hasTableRows &&
+    ((props.isFetching ?? false) || (props.isLoading ?? false));
   const handledHighlightIdRef = useRef<string | null>(null);
   const highlightEnterFrameRef = useRef<number | null>(null);
   const highlightTimeoutRef = useRef<number | null>(null);

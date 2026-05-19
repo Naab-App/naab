@@ -1,3 +1,5 @@
+import { floorTimestampToIntervalMs } from '@/utils/common/floor-timestamp-to-interval';
+
 export const PATIENT_ACTIVITY_FILTER_VALUES = [
   'all',
   'recently_visited',
@@ -13,16 +15,12 @@ export type PatientActivityQueryFilter = Exclude<PatientActivityFilter, 'all'>;
 export const DEFAULT_PATIENT_ACTIVITY_FILTER =
   'all' satisfies PatientActivityFilter;
 
-const PATIENT_ACTIVITY_REFERENCE_INTERVAL_MS = 60 * 60 * 1000;
 const PATIENT_ACTIVITY_IDLE_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function getPatientActivityReferenceTimestampMs(
   nowMs: number = Date.now()
 ): number {
-  return (
-    Math.floor(nowMs / PATIENT_ACTIVITY_REFERENCE_INTERVAL_MS) *
-    PATIENT_ACTIVITY_REFERENCE_INTERVAL_MS
-  );
+  return floorTimestampToIntervalMs(nowMs);
 }
 
 export function getPatientActivityFilter(params: {

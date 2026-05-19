@@ -250,4 +250,3 @@ export const hooks = {
   }
 };
 
-export const families = hooks;

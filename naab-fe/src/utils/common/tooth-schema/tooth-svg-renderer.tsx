@@ -3,7 +3,7 @@ import type {
   ToothSvgStyle
 } from '@/utils/common/tooth-schema/types';
 
-export type ToothSvgFill = 'accent' | 'fill';
+type ToothSvgFill = 'accent' | 'fill';
 
 export interface ToothSvgSpec {
   viewBox: string;

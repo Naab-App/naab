@@ -32,7 +32,6 @@ function treatmentsTabToParams(
   return {};
 }
 
-export type TreatmentsPageResultHook = ReturnType<typeof useTreatmentsPage>;
 
 export function useTreatmentsPage() {
   const { t } = useTranslation();

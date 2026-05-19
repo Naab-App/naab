@@ -12,4 +12,3 @@ export const adminUsersSearchSchema = createSearchValidator({
   filters: optionalStringSearchParam
 });
 
-export type AdminUsersSearch = ReturnType<typeof adminUsersSearchSchema>;

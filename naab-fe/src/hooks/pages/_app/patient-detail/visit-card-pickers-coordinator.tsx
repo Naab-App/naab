@@ -8,9 +8,9 @@ import {
   useState
 } from 'react';
 
-export type VisitCardPickerKind = 'branch' | 'dentist';
+type VisitCardPickerKind = 'branch' | 'dentist';
 
-export interface ActiveVisitCardPicker {
+interface ActiveVisitCardPicker {
   visitId: string;
   kind: VisitCardPickerKind;
 }

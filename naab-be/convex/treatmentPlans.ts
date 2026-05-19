@@ -223,19 +223,6 @@ async function getReadableTreatmentPlan(
   return plan;
 }
 
-export const list = clinicQuery({
-  args: {},
-  handler: (ctx) => listVisibleTreatmentPlans(ctx),
-});
-
-export const get = clinicQuery({
-  args: {
-    treatmentPlanId: v.id("treatmentPlans"),
-  },
-  handler: async (ctx, args) =>
-    await getReadableTreatmentPlan(ctx, args.treatmentPlanId),
-});
-
 export const listDetailed = clinicQuery({
   args: {
     patientId: v.optional(v.id("patients")),
@@ -490,33 +477,6 @@ export const update = clinicMutation({
     const updatedPlan = await requireTreatmentPlan(ctx, ctx.clinicId, plan._id);
 
     return await buildTreatmentPlanReadModel(ctx, updatedPlan);
-  },
-});
-
-export const cancel = clinicMutation({
-  args: {
-    treatmentPlanId: v.id("treatmentPlans"),
-    cancellationReason: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const plan = await requireTreatmentPlan(
-      ctx,
-      ctx.clinicId,
-      args.treatmentPlanId,
-    );
-    requireDentistScopedAccess(
-      ctx,
-      plan.dentistId,
-      PERMISSIONS.MY_TREATMENT_PLANS_UPDATE,
-      PERMISSIONS.OTHER_TREATMENT_PLANS_UPDATE,
-    );
-    await ctx.db.patch(plan._id, {
-      status: "cancelled",
-      cancelledAt: now(),
-      cancellationReason: args.cancellationReason,
-      updatedAt: now(),
-    });
-    return { treatmentPlanId: plan._id };
   },
 });
 

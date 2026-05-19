@@ -120,16 +120,16 @@ export function ColorPickerPopover(props: ColorPickerPopoverProps) {
                       className={cn(
                         'size-10 transition-all duration-200 hover:scale-105 shrink-0',
                         colorPickerSection.foregroundOverride !== 'auto' &&
-                          'border-primary bg-primary-light dark:bg-primary-light'
+                          'border-primary bg-primary-light'
                       )}
                     >
                       <div
                         className={cn(
                           'size-5 rounded-md border border-border-default shadow-sm',
                           colorPickerSection.foregroundOverride === 'dark' &&
-                            'border-white/40 dark:border-white/60',
+                            'border-white/40',
                           colorPickerSection.foregroundOverride === 'light' &&
-                            'border-black/15 dark:border-black/40'
+                            'border-black/15'
                         )}
                         style={getToggleSwatchStyle(
                           colorPickerSection.foregroundOverride
@@ -151,7 +151,7 @@ export function ColorPickerPopover(props: ColorPickerPopoverProps) {
                   'size-10 transition-all duration-200 hover:scale-105 shrink-0',
                   (colorPickerSection.isCurrentColorStarred ||
                     colorPickerSection.editingStarredColor) &&
-                    'border-amber-400 bg-amber-50 dark:bg-amber-950/30'
+                    'border-amber-400 bg-amber-50'
                 )}
               >
                 <StarIcon

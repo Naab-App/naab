@@ -16,6 +16,11 @@ export function getCachedPdfActiveClinicSelection(): ActiveClinicSelection | nul
   return activeClinicSelection;
 }
 
+export function invalidatePdfPreviewResources(): void {
+  activeClinicSelection = null;
+  activeClinicSelectionPromise = null;
+}
+
 export function loadPdfActiveClinicSelection(): Promise<ActiveClinicSelection | null> {
   activeClinicSelectionPromise ??= clinicsClient
     .getActiveClinicSelection()
@@ -45,10 +50,4 @@ export async function loadPdfClinicLogo(
   } catch {
     return getCachedImageDataUri(logo, { grayscale: true }) ?? null;
   }
-}
-
-export function getCachedPdfClinicLogo(
-  logo: string | null | undefined
-): string | null {
-  return getCachedImageDataUri(logo, { grayscale: true }) ?? null;
 }

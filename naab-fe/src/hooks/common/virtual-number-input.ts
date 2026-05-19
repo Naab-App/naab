@@ -10,7 +10,7 @@ import {
 const DECIMAL_KEYS = new Set(['.', ',']);
 const DIGIT_PATTERN = /^\d$/;
 
-export interface VirtualNumberInputPropsHook {
+interface VirtualNumberInputPropsHook {
   initialValue?: string;
   onChange?: (value: string) => void;
   maxDecimals?: number;

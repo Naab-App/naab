@@ -14,9 +14,9 @@ import {
 
 type ApiVisit = VisitListResponse['data'][number];
 
-export type VisitStatus = ApiVisitStatus;
+type VisitStatus = ApiVisitStatus;
 
-export type VisitDisplayStatus = VisitStatus;
+type VisitDisplayStatus = VisitStatus;
 
 export interface ScheduleVisit {
   id: string;
@@ -44,7 +44,7 @@ interface ScheduleSectionData {
   groups: GroupedVisit[];
 }
 
-export interface SchedulePageResultHook {
+interface SchedulePageResultHook {
   current: ScheduleSectionData;
   upcoming: ScheduleSectionData;
   finished: ScheduleSectionData;

@@ -198,19 +198,9 @@ const OPERATORS_BY_TYPE: Record<FilterFieldType, OperatorConfig[]> = {
 
 const MAX_NESTING_DEPTH = 2;
 
-export {
-  BOOLEAN_OPERATORS,
-  DATE_OPERATORS,
-  ENUM_OPERATORS,
-  MAX_NESTING_DEPTH,
-  NUMBER_OPERATORS,
-  OPERATORS_BY_TYPE,
-  STRING_OPERATORS
-};
+export { MAX_NESTING_DEPTH, OPERATORS_BY_TYPE };
 
 export type {
-  BooleanOperator,
-  EnumOperator,
   FilterConnector,
   FilterFieldDefinition,
   FilterFieldOption,
@@ -218,8 +208,5 @@ export type {
   FilterGroup,
   FilterItem,
   FilterOperator,
-  FilterRule,
-  NumberOperator,
-  OperatorConfig,
-  StringOperator
+  FilterRule
 };

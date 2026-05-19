@@ -1,11 +1,5 @@
 import { v } from "convex/values";
-import {
-  clinicMutation,
-  clinicQuery,
-  requireClinicPermission,
-  type ClinicQueryCtx,
-} from "./functions";
-import { AppError, ERROR_CODES } from "./lib/errors";
+import { requireClinicPermission, type ClinicQueryCtx } from "./functions";
 import { expenseCategoryValidator } from "./lib/clinical";
 import type { BackendFilterRule } from "./lib/listing";
 import {
@@ -23,10 +17,6 @@ import {
 } from "./lib/listing";
 import { PERMISSIONS } from "./lib/rbac/constants";
 import { sortOrderValidator as listSortOrderValidator } from "./lib/validators";
-import { requireBranchByExternalId } from "./model/branches";
-import { now } from "./model/clinical/common";
-import { requireExpense } from "./model/clinical/records";
-import { adjustBranchStock } from "./model/inventory/stock";
 import { buildExpenseReadModel } from "./model/readModels";
 import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
 
@@ -146,22 +136,6 @@ function compareExpenses(
   }
 }
 
-export const list = clinicQuery({
-  args: {},
-  handler: (ctx) => listVisibleExpenses(ctx),
-});
-
-export const listDetailed = clinicQuery({
-  args: {},
-  handler: async (ctx) => {
-    const expenses = await listVisibleExpenses(ctx);
-
-    return await Promise.all(
-      expenses.map((expense) => buildExpenseReadModel(ctx, expense)),
-    );
-  },
-});
-
 export async function buildExpenseDetailedPage(
   ctx: ClinicQueryCtx,
   args: ExpenseDetailedPageArgs,
@@ -200,177 +174,3 @@ export async function buildExpenseDetailedPage(
   };
 }
 
-export const listDetailedPage = clinicQuery({
-  args: {
-    page: v.optional(v.number()),
-    limit: v.optional(v.number()),
-    category: v.optional(expenseCategoryValidator),
-    search: v.optional(v.string()),
-    filter: v.optional(v.string()),
-    sortBy: v.optional(listSortByValidator),
-    sortOrder: v.optional(listSortOrderValidator),
-  },
-  handler: async (ctx, args): Promise<ExpenseListResponse> => {
-    requireClinicPermission(ctx, PERMISSIONS.EXPENSES_READ);
-
-    return await buildExpenseDetailedPage(ctx, args);
-  },
-});
-
-export const get = clinicQuery({
-  args: {
-    expenseId: v.id("expenses"),
-  },
-  handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.EXPENSES_READ);
-    const expense = await requireExpense(ctx, ctx.clinicId, args.expenseId);
-
-    return await buildExpenseReadModel(ctx, expense);
-  },
-});
-
-export const create = clinicMutation({
-  args: {
-    branchId: v.optional(v.string()),
-    category: expenseCategoryValidator,
-    title: v.optional(v.string()),
-    notes: v.optional(v.string()),
-    totalAmount: v.optional(v.number()),
-    items: v.array(
-      v.object({
-        stockItemId: v.optional(v.id("stockItems")),
-        description: v.optional(v.string()),
-        quantity: v.optional(v.number()),
-        unitCost: v.optional(v.number()),
-        totalCost: v.optional(v.number()),
-      }),
-    ),
-  },
-  handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.EXPENSES_CREATE);
-    const branch = args.branchId
-      ? await requireBranchByExternalId(ctx, ctx.clinicId, args.branchId)
-      : null;
-    const createdAt = now();
-    const normalizedItems = args.items.map((item) => {
-      const quantity = item.quantity ?? 0;
-      const unitCost = item.unitCost ?? 0;
-      const totalCost =
-        item.totalCost ??
-        (quantity > 0 && unitCost > 0 ? quantity * unitCost : unitCost);
-
-      return {
-        stockItemId: item.stockItemId,
-        description: item.description,
-        quantity: item.quantity,
-        unitCost: item.unitCost,
-        totalCost,
-      };
-    });
-    const totalFromItems = normalizedItems.reduce(
-      (sum, item) => sum + item.totalCost,
-      0,
-    );
-    const totalAmount =
-      normalizedItems.length > 0 ? totalFromItems : (args.totalAmount ?? 0);
-    const title =
-      args.title?.trim() || args.notes?.trim()?.slice(0, 200) || "Expense";
-
-    const expenseId = await ctx.db.insert("expenses", {
-      clinicId: ctx.clinicId,
-      branchId: branch?._id,
-      category: args.category,
-      title,
-      notes: args.notes,
-      totalAmount,
-      createdAt,
-      updatedAt: createdAt,
-    });
-
-    await Promise.all(
-      normalizedItems.map(async (item) => {
-        await ctx.db.insert("expenseItems", {
-          clinicId: ctx.clinicId,
-          expenseId,
-          stockItemId: item.stockItemId,
-          description: item.description,
-          quantity: item.quantity,
-          unitCost: item.unitCost,
-          totalCost: item.totalCost,
-          createdAt,
-          updatedAt: createdAt,
-        });
-        if (
-          args.category === "stock_purchase" &&
-          branch &&
-          item.stockItemId &&
-          item.quantity
-        ) {
-          await adjustBranchStock(
-            ctx,
-            ctx.clinicId,
-            branch._id,
-            item.stockItemId,
-            item.quantity,
-          );
-        }
-      }),
-    );
-
-    const created = await ctx.db.get(expenseId);
-    if (!created) {
-      throw new AppError(ERROR_CODES.INTERNAL);
-    }
-
-    return await buildExpenseReadModel(ctx, created);
-  },
-});
-
-export const remove = clinicMutation({
-  args: {
-    expenseId: v.id("expenses"),
-  },
-  handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.EXPENSES_DELETE);
-    const expense = await requireExpense(ctx, ctx.clinicId, args.expenseId);
-    const items = await ctx.db
-      .query("expenseItems")
-      .withIndex("by_expense", (q) => q.eq("expenseId", expense._id))
-      .collect();
-    const stockPurchaseBranchIds =
-      expense.allBranches && expense.branchSnapshot?.length
-        ? expense.branchSnapshot.map((branch) => branch.branchId)
-        : expense.branchId
-          ? [expense.branchId]
-          : [];
-
-    if (
-      expense.category === "stock_purchase" &&
-      stockPurchaseBranchIds.length > 0
-    ) {
-      for (const item of items) {
-        if (item.stockItemId && item.quantity) {
-          const quantityPerBranch = expense.allBranches
-            ? item.quantity / stockPurchaseBranchIds.length
-            : item.quantity;
-
-          for (const branchId of stockPurchaseBranchIds) {
-            await adjustBranchStock(
-              ctx,
-              ctx.clinicId,
-              branchId,
-              item.stockItemId,
-              -quantityPerBranch,
-            );
-          }
-        }
-      }
-    }
-
-    await ctx.db.patch(expense._id, {
-      deletedAt: now(),
-      updatedAt: now(),
-    });
-    return { expenseId: expense._id };
-  },
-});

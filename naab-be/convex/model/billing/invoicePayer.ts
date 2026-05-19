@@ -5,21 +5,12 @@ import { requirePatient } from '../clinical/records';
 
 type DbCtx = Pick<QueryCtx, 'db'> | Pick<MutationCtx, 'db'>;
 
-/**
- * Effective payer stored on the invoice: defaults to the service patient when
- * `billingPatientId` is unset; otherwise the stored id (invoice patient or
- * family head).
- */
 export function getEffectiveBillingPatientId(
   invoice: Pick<Doc<'invoices'>, 'patientId' | 'billingPatientId'>
 ): Id<'patients'> {
   return invoice.billingPatientId ?? invoice.patientId;
 }
 
-/**
- * Payments may only be attributed to the invoice patient or their family head
- * (same rule as {@link api.invoices.updateBillingPatient}).
- */
 export async function assertAllowedInvoicePayer(
   ctx: DbCtx,
   clinicId: Id<'clinics'>,

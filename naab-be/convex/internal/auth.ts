@@ -84,10 +84,6 @@ export const recycleUnverifiedPasswordSignup = internalMutation({
   }
 });
 
-/**
- * Ops-only: set password credential for an existing password provider account.
- * Run with deploy credentials, e.g. `node scripts/convex-cli.mjs run internal/auth:setPasswordForEmail --args '...'`.
- */
 export const setPasswordForEmail = internalMutation({
   args: {
     email: v.string(),

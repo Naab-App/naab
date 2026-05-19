@@ -4,9 +4,8 @@ import type {
   RowPermissionRequirement
 } from '@/@types/common/permissions';
 import type { Icon } from '@phosphor-icons/react';
-import type { ColumnDef, Table } from '@tanstack/react-table';
 
-export interface DataTableTab {
+interface DataTableTab {
   label: string;
   value: string;
 }
@@ -78,7 +77,7 @@ export interface DataTableRowActionsConfig<TData> {
   getActions: (row: TData) => DataTableRowAction<TData>[];
 }
 
-export interface DataTableSelectionRenderArgs<TData> {
+interface DataTableSelectionRenderArgs<TData> {
   selectedRows: TData[];
   selectedCount: number;
   clearSelection: () => void;
@@ -102,5 +101,3 @@ export interface DataTableSelectionState<
   onToggleRow: (row: TData, selected: boolean) => void;
   onToggleAllVisibleRows: (selected: boolean) => void;
 }
-
-export type { ColumnDef, Table };

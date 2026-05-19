@@ -54,21 +54,6 @@ function TableBody(props: React.ComponentProps<'tbody'>) {
   );
 }
 
-function TableFooter(props: React.ComponentProps<'tfoot'>) {
-  const { className, ...footerProps } = props;
-
-  return (
-    <tfoot
-      data-slot="table-footer"
-      className={cn(
-        'bg-muted/50 border-t font-medium [&>tr]:last:border-b-0',
-        className
-      )}
-      {...footerProps}
-    />
-  );
-}
-
 function TableRow(props: React.ComponentProps<'tr'>) {
   const { className, ...rowProps } = props;
 
@@ -115,25 +100,4 @@ function TableCell(props: React.ComponentProps<'td'>) {
   );
 }
 
-function TableCaption(props: React.ComponentProps<'caption'>) {
-  const { className, ...captionProps } = props;
-
-  return (
-    <caption
-      data-slot="table-caption"
-      className={cn('text-muted-foreground mt-4 text-sm', className)}
-      {...captionProps}
-    />
-  );
-}
-
-export {
-  Table,
-  TableHeader,
-  TableBody,
-  TableFooter,
-  TableHead,
-  TableRow,
-  TableCell,
-  TableCaption
-};
+export { Table, TableHeader, TableBody, TableHead, TableRow, TableCell };

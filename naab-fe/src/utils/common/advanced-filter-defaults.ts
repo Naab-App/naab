@@ -18,7 +18,7 @@ export function isNoValueOperator(operator: FilterOperator): boolean {
   return NO_VALUE_OPERATORS.includes(operator);
 }
 
-export function isMultiValueOperator(operator: FilterOperator): boolean {
+function isMultiValueOperator(operator: FilterOperator): boolean {
   return MULTI_VALUE_OPERATORS.includes(operator);
 }
 

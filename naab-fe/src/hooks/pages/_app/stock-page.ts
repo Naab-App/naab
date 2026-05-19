@@ -34,7 +34,6 @@ function stockTabToParams(
   return {};
 }
 
-export type StockPageResultHook = ReturnType<typeof useStockPage>;
 
 export function useStockPage() {
   const { t } = useTranslation();

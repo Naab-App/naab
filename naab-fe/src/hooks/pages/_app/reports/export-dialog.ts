@@ -28,7 +28,6 @@ import {
   useDefaultBranchScope
 } from '@/hooks/common/default-branch';
 import { usePermissions } from '@/hooks/common/permissions';
-import { showExportFailureToast } from '@/utils/pages/_app/reports/export-failure';
 
 function triggerBrowserDownload(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -257,11 +256,6 @@ export function useExportDialog(params?: UseExportDialogParams) {
       }
 
       toast.defaultLayer.dismiss(toastId);
-      showExportFailureToast(finalJob, t, {
-        duration: 4000,
-        suppressDuplicate: false,
-        useDefaultLayer: true
-      });
     } catch {
       toast.defaultLayer.error(t('reports.exportDialog.submitFailed'), {
         id: toastId,

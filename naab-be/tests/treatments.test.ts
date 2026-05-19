@@ -67,8 +67,12 @@ describe('treatments - list / summary', () => {
       sortOrder: 5
     });
 
-    await owner.authed.mutation(api.treatments.remove, {
-      treatmentId: removed.id
+    await t.run(async (ctx) => {
+      await ctx.db.patch(removed.id, {
+        deletedAt: Date.now(),
+        updatedAt: Date.now(),
+        isActive: false
+      });
     });
 
     const page = await owner.authed.query(api.treatments.listPage, {

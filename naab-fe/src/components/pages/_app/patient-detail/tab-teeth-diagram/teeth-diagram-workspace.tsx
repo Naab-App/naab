@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { memo, useCallback, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { StockItemListItem } from '@/lib/convex/data/stock';
 import type { VisitResponse } from '@/lib/convex/data/visits';
 import { BriefcaseIcon, CalendarIcon, TrashIcon } from '@phosphor-icons/react';
@@ -67,6 +68,7 @@ interface TeethDiagramWorkspaceDateToolbarProps {
 function TeethDiagramWorkspaceDateToolbar(
   props: TeethDiagramWorkspaceDateToolbarProps
 ) {
+  const { t } = useTranslation();
   const card = useSidebarVisitCard({
     visit: props.visit,
     dentists: props.dentists,
@@ -80,7 +82,8 @@ function TeethDiagramWorkspaceDateToolbar(
     visit: props.visit,
     locale: props.locale,
     notScheduledLabel: props.notScheduledLabel,
-    includeDuration: true
+    includeDuration: true,
+    t
   });
 
   return (
@@ -409,7 +412,7 @@ export function TeethDiagramWorkspace(props: TeethDiagramWorkspaceProps) {
   return (
     <div
       className={cn(
-        'm-2.5 flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-hidden rounded-lg border border-border-default bg-[#fafafa] p-4 dark:bg-background-surface'
+        'm-2.5 flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-hidden rounded-lg border border-border-default bg-[#fafafa] p-4'
       )}
     >
       <div className="flex min-h-0 min-w-0 flex-1 gap-4">

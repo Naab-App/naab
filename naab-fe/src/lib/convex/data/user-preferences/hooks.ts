@@ -45,4 +45,3 @@ export const hooks = {
   }
 };
 
-export const userPreferences = hooks;

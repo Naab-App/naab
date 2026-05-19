@@ -1,4 +1,4 @@
-export type FloatingPickerDirection = 'ltr' | 'rtl';
+type FloatingPickerDirection = 'ltr' | 'rtl';
 
 export interface FloatingPickerPosition {
   top?: number;

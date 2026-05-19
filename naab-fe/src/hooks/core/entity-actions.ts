@@ -11,12 +11,12 @@ export type EntityActionType =
   | 'stock'
   | 'allergies';
 
-export interface EntityActionItem {
+interface EntityActionItem {
   id: string;
   name: string;
 }
 
-export interface EntityActions {
+interface EntityActions {
   click: (item: EntityActionItem) => void;
 }
 

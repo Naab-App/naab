@@ -1,10 +1,12 @@
-export type DownloadInvoiceArgs = Parameters<
+import { createPdfLazyAction } from '@/utils/common/pdf-lazy-action';
+
+type DownloadInvoiceArgs = Parameters<
   typeof import('@/utils/pages/_app/sales/download-invoice').downloadInvoice
 >[0];
 
-export async function downloadInvoiceOnDemand(args: DownloadInvoiceArgs) {
-  const { downloadInvoice } =
-    await import('@/utils/pages/_app/sales/download-invoice');
-
-  return downloadInvoice(args);
-}
+export const downloadInvoiceOnDemand =
+  createPdfLazyAction<DownloadInvoiceArgs>(() =>
+    import('@/utils/pages/_app/sales/download-invoice').then((module) => ({
+      run: module.downloadInvoice
+    }))
+  );

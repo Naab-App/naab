@@ -8,15 +8,14 @@ export type SubscriptionInfoResponse = FunctionReturnType<
 export type ActiveSubscriptionInfoResponse = FunctionReturnType<
   typeof api.subscriptions.getForActiveClinic
 >;
-export type SubscriptionInfo = NonNullable<SubscriptionInfoResponse>;
+type SubscriptionInfo = NonNullable<SubscriptionInfoResponse>;
 export type SubscriptionStatus = SubscriptionInfo['status'];
-export type ConvexSubscriptionPlan = SubscriptionInfo['plan'];
+type ConvexSubscriptionPlan = SubscriptionInfo['plan'];
 export type SubscriptionPlan = Lowercase<ConvexSubscriptionPlan>;
 
 export type SubscriptionPlansResponse = FunctionReturnType<
   typeof api.subscriptions.getPlans
 >;
-export type SubscriptionPlanItem = SubscriptionPlansResponse['plans'][number];
 export type GetSubscriptionPlansQueryParams = UnbrandConvexIds<
   FunctionArgs<typeof api.subscriptions.getPlans>
 >;

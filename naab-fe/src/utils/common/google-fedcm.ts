@@ -48,7 +48,7 @@ function hasChromeBrand(brands: readonly BrowserBrand[]): boolean {
   return brands.some((brand) => CHROME_BRAND_PATTERN.test(brand.brand));
 }
 
-export function isGoogleChromeForFedCm(
+function isGoogleChromeForFedCm(
   navigatorLike: GoogleFedCmNavigator | undefined
 ): boolean {
   if (!navigatorLike || hasBraveMarker(navigatorLike)) {

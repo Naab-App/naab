@@ -5,7 +5,6 @@ import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 export type TreasurySummaryResponse = FunctionReturnType<
   typeof api.treasury.getSummary
 >;
-export type ConvexTreasurySummary = TreasurySummaryResponse;
 export type DentistEarning = TreasurySummaryResponse['byDentist'][number];
 export type RecentTransaction =
   TreasurySummaryResponse['recentTransactions'][number];

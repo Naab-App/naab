@@ -9,15 +9,9 @@ export type PatientSummaryListResponse = FunctionReturnType<
   typeof api.patients.getSummary
 >;
 export type PatientSummaryItem = PatientSummaryListResponse['data'][number];
-export type PatientSummary = PatientSummaryItem;
 
 export type PatientFamilySummary = NonNullable<PatientResponse['family']>;
-export type PatientAllergyResponse = PatientResponse['allergies'][number];
 
-export type PatientDentistsResponse = FunctionReturnType<
-  typeof api.patients.getDentists
->;
-export type PatientDentistResponse = PatientDentistsResponse[number];
 
 export type CreatePatientRequest = UnbrandConvexIds<
   FunctionArgs<typeof api.patients.create>
@@ -44,9 +38,6 @@ export type RefundPatientBalanceRequest = Omit<
 >;
 export type RefundPatientBalanceResponse = FunctionReturnType<
   typeof api.patients.refundBalance
->;
-export type RegenerateLinkResponse = FunctionReturnType<
-  typeof api.patients.regenerateLink
 >;
 
 export type GetPatientsQueryParams = UnbrandConvexIds<

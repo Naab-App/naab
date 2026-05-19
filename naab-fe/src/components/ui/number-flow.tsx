@@ -1,20 +1,12 @@
 import { forwardRef } from 'react';
 import ExternalNumberFlow, {
-  NumberFlowGroup,
-  useCanAnimate as useExternalCanAnimate,
-  useIsSupported
+  useCanAnimate as useExternalCanAnimate
 } from '@number-flow/react';
 import type { NumberFlowElement, NumberFlowProps } from '@number-flow/react';
 
-export type {
-  Format,
-  NumberFlowElement,
-  NumberFlowProps,
-  Value
-} from '@number-flow/react';
-export { NumberFlowGroup, useIsSupported };
+export type { Format, NumberFlowElement, NumberFlowProps } from '@number-flow/react';
 
-export const NumberFlow = forwardRef<NumberFlowElement, NumberFlowProps>(
+const NumberFlow = forwardRef<NumberFlowElement, NumberFlowProps>(
   function NumberFlow(props, ref) {
     const { animated = true, ...rest } = props;
 
@@ -29,3 +21,5 @@ export function useCanAnimate(
 ): boolean {
   return useExternalCanAnimate(options);
 }
+
+export { NumberFlow };

@@ -29,7 +29,6 @@
     "close": "Close",
     "add": "Add",
     "create": "Create",
-    "newVersionAvailable": "Update available",
     "refresh": "Refresh",
     "copy": "Copy",
     "copied": "Copied",
@@ -83,6 +82,14 @@
         "2h": "2 hours",
         "3h": "3 hours"
       }
+    },
+    "humanReadableDuration": {
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
+      "minutes_one": "{{count}} minute",
+      "minutes_other": "{{count}} minutes",
+      "half": "",
+      "join": " and "
     },
     "validation": {
       "numberExceededMax": "You have exceeded the maximum amount"
@@ -240,7 +247,6 @@
       "previousPage": "Previous page",
       "nextPage": "Next page",
       "notifications": "Notifications",
-      "appUpdate": "Update app",
       "changeLanguage": "Change language",
       "changeTheme": "Change theme",
       "signOut": "Sign out",
@@ -304,12 +310,40 @@
       "close": "Close"
     },
     "keywords": {
-      "dashboard": ["dashboard", "home", "clinic"],
-      "patients": ["patients", "customers", "people"],
-      "staff": ["staff", "team", "members", "employees"],
-      "branches": ["branches", "locations", "offices", "clinic"],
-      "reservations": ["reservations", "appointments", "calendar", "schedule"],
-      "sales": ["sales", "revenue", "profit", "invoices"],
+      "dashboard": [
+        "dashboard",
+        "home",
+        "clinic"
+      ],
+      "patients": [
+        "patients",
+        "customers",
+        "people"
+      ],
+      "staff": [
+        "staff",
+        "team",
+        "members",
+        "employees"
+      ],
+      "branches": [
+        "branches",
+        "locations",
+        "offices",
+        "clinic"
+      ],
+      "reservations": [
+        "reservations",
+        "appointments",
+        "calendar",
+        "schedule"
+      ],
+      "sales": [
+        "sales",
+        "revenue",
+        "profit",
+        "invoices"
+      ],
       "clinic": [
         "clinic",
         "finance",
@@ -318,11 +352,37 @@
         "practice",
         "center"
       ],
-      "settings": ["settings", "preferences", "config", "clinic"],
-      "stock": ["stock", "inventory", "items", "supplies", "products"],
-      "reports": ["reports", "exports", "download", "files"],
-      "treatments": ["treatments", "procedures", "tooth", "catalog"],
-      "allergies": ["allergies", "allergy", "sensitivity", "reaction"],
+      "settings": [
+        "settings",
+        "preferences",
+        "config",
+        "clinic"
+      ],
+      "stock": [
+        "stock",
+        "inventory",
+        "items",
+        "supplies",
+        "products"
+      ],
+      "reports": [
+        "reports",
+        "exports",
+        "download",
+        "files"
+      ],
+      "treatments": [
+        "treatments",
+        "procedures",
+        "tooth",
+        "catalog"
+      ],
+      "allergies": [
+        "allergies",
+        "allergy",
+        "sensitivity",
+        "reaction"
+      ],
       "medicines": [
         "medicines",
         "prescriptions",
@@ -989,11 +1049,6 @@
     "action": {
       "addPatient": "Add patient"
     },
-    "toasts": {
-      "createdHiddenByFilters": "Patient added, but hidden by filters",
-      "createdHiddenByFiltersDescription": "The new patient does not match the current tab or advanced filters.",
-      "showAllPatients": "Show all patients"
-    },
     "labels": {
       "entries_one": "patient",
       "entries_other": "patients",
@@ -1181,7 +1236,7 @@
       "temporarily_unavailable": "Login is temporarily unavailable. Please try again later.",
       "default": "Login failed. Please try again."
     },
-    "convex": {
+    "code": {
       "UNAUTHENTICATED": "Please log in to continue.",
       "INVALID_CREDENTIALS": "Invalid email or password.",
       "INVALID_VERIFICATION_CODE": "Invalid or expired verification code. Please try again.",
@@ -1230,109 +1285,22 @@
       "ROLE_DOES_NOT_BELONG_TO_CLINIC": "The selected role does not belong to this clinic.",
       "SAVED_FILTER_NAME_LENGTH_INVALID": "Filter name must be at most 20 characters.",
       "INTERNAL": "Something went wrong on our end. Please try again later.",
-      "EMAIL_DELIVERY_FAILED": "Failed to send email. Please try again later."
-    },
-    "codes": {
-      "BAD_REQUEST": "Invalid request. Please check your input and try again.",
-      "UNAUTHORIZED": "Please log in to continue.",
-      "FORBIDDEN": "You don't have permission to perform this action.",
-      "NOT_FOUND": "The requested item was not found.",
-      "CONFLICT": "This action conflicts with existing data.",
-      "VALIDATION_ERROR": "Please check your input and try again.",
-      "TOO_MANY_REQUESTS": "Too many requests. Please wait a moment and try again.",
-      "INTERNAL_SERVER_ERROR": "Something went wrong on our end. Please try again later.",
-      "SERVICE_UNAVAILABLE": "Service is temporarily unavailable. Please try again later.",
-      "USER_ALREADY_EXISTS": "An account with this email already exists.",
-      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "An account with this email already exists. Please use a different email address.",
-      "EMAIL_ALREADY_EXISTS": "An account with this email already exists.",
-      "INVALID_CREDENTIALS": "Invalid email or password. Please try again.",
-      "ACCOUNT_DISABLED": "This account has been disabled.",
-      "USER_NOT_FOUND": "User not found.",
-      "EMAIL_NOT_VERIFIED": "Please verify your email before continuing.",
-      "SESSION_EXPIRED": "Your session has expired. Please log in again.",
-      "INVALID_TOKEN": "Invalid or expired link. Please request a new one.",
-      "TOO_MANY_ATTEMPTS": "Too many attempts. Please wait and try again.",
-      "NETWORK_ERROR": "Network error. Please check your connection.",
-      "SERVER_ERROR": "Server error. Please try again later.",
-      "SUBSCRIPTION_LIMIT_REACHED": "You've reached your plan limit. Please upgrade to continue.",
-      "NO_SUBSCRIPTION": "No active subscription. Please subscribe to continue.",
-      "TRIAL_EXPIRED": "Your free trial has expired. Please subscribe to continue.",
-      "SUBSCRIPTION_INACTIVE": "Your subscription is not active. Please renew.",
-      "USER_IS_ALREADY_A_MEMBER": "This user is already a member of your clinic.",
-      "USER_IS_ALREADY_INVITED": "This user has already been invited to your clinic.",
-      "NO_ACTIVE_ORGANIZATION": "No organization selected. Please select a clinic.",
-      "INSUFFICIENT_PERMISSIONS": "You don't have permission to perform this action.",
-      "DUPLICATE_ENTRY": "This value already exists. Please use a different one.",
-      "DUPLICATE_PHONE": "A record with this phone number already exists.",
-      "DUPLICATE_EMAIL": "A record with this email already exists.",
-      "DUPLICATE_NAME": "A record with this name already exists.",
-      "DUPLICATE_CODE": "A record with this code already exists.",
-      "DUPLICATE_LICENSE": "A dentist with this license number already exists.",
-      "RESOURCE_NOT_FOUND": "The requested resource was not found.",
-      "PATIENT_NOT_FOUND": "Patient not found.",
+      "EMAIL_DELIVERY_FAILED": "Failed to send email. Please try again later.",
+      "CANNOT_LEAVE_AS_OWNER": "You cannot leave as the clinic owner. Transfer ownership first.",
+      "CANNOT_TRANSFER_TO_SELF": "You cannot transfer ownership to yourself.",
       "DENTIST_NOT_FOUND": "Dentist not found.",
+      "PATIENT_NOT_FOUND": "Patient not found.",
       "BRANCH_NOT_FOUND": "Branch not found.",
       "INVOICE_NOT_FOUND": "Invoice not found.",
       "PAYMENT_NOT_FOUND": "Payment not found.",
-      "ROLE_NOT_FOUND": "Role not found.",
-      "INVITATION_NOT_FOUND": "Invitation not found.",
-      "NOTIFICATION_NOT_FOUND": "Notification not found.",
-      "ATTACHMENT_NOT_FOUND": "Attachment not found.",
-      "ORGANIZATION_NOT_FOUND": "Organization not found.",
-      "MEMBER_NOT_FOUND": "Member not found.",
-      "BRANCH_ACCESS_DENIED": "You don't have access to this branch.",
-      "TIME_SLOT_CONFLICT": "This time slot conflicts with another visit.",
-      "PATIENT_TIME_CONFLICT": "This patient already has a visit at this time.",
-      "DENTIST_TIME_CONFLICT": "This dentist already has a visit at this time.",
-      "INVITATION_EXPIRED": "This invitation has expired.",
-      "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION": "This invitation belongs to another account.",
-      "CANNOT_REMOVE_OWNER": "Cannot remove the clinic owner.",
-      "CANNOT_LEAVE_AS_OWNER": "You cannot leave as the clinic owner. Transfer ownership first.",
-      "CANNOT_MODIFY_SYSTEM_ROLE": "Cannot modify system roles.",
-      "CANNOT_DELETE_SYSTEM_ROLE": "Cannot delete system roles.",
-      "ROLE_ALREADY_EXISTS": "A role with this name already exists.",
+      "BALANCE_WOULD_GO_NEGATIVE": "Amount exceeds the available patient balance.",
+      "INVALID_TOOTH_NUMBER": "This tooth does not belong to the selected visit's tooth mode.",
       "FILE_TOO_LARGE": "The file is too large. Please select a smaller file.",
       "INVALID_FILE_TYPE": "Invalid file type. Please select a supported file format.",
-      "CANNOT_DELETE_MAIN_BRANCH": "Cannot delete the main branch.",
-      "PENDING_DELETION_EXISTS": "You already have a pending account deletion request.",
-      "PENDING_DELETION_NOT_FOUND": "No pending deletion request found.",
-      "CONFIRM_EMAIL_MISMATCH": "The email you entered doesn't match your account.",
-      "CANNOT_INVITE_SELF": "You cannot invite yourself.",
-      "CANNOT_TRANSFER_TO_SELF": "You cannot transfer ownership to yourself.",
-      "OTP_EXPIRED": "Verification code has expired. Please request a new one.",
-      "OTP_INVALID": "Invalid verification code. Please try again.",
-      "INVOICE_ALREADY_ISSUED": "This invoice has already been issued.",
-      "INVOICE_ALREADY_CANCELLED": "This invoice has already been cancelled.",
-      "INVOICE_NOT_ISSUED": "This invoice has not been issued yet.",
-      "INVOICE_OVERPAYMENT": "This amount exceeds the full total of this invoice.",
-      "PAYMENT_EXCEEDS_REMAINING": "Payment amount exceeds the remaining balance.",
       "INVALID_PAYMENT_AMOUNT": "Enter a valid payment amount.",
-      "INVALID_TOOTH_NUMBER": "This tooth does not belong to the selected visit's tooth mode.",
-      "BALANCE_WOULD_GO_NEGATIVE": "Amount exceeds the available patient balance.",
-      "WEAK_PASSWORD": "Password is too weak. Please use a stronger password.",
-      "INVALID_EMAIL": "Invalid email address.",
-      "ACCOUNT_SUSPENDED": "Account suspended. Please contact support.",
-      "ACCOUNT_DISABLED": "Account disabled. Please contact support.",
-      "FAILED_TO_CREATE_USER": "Failed to create your account. Please try again.",
-      "FAILED_TO_CREATE_SESSION": "Failed to create session. Please try logging in again.",
-      "FAILED_TO_UPDATE_USER": "Failed to update your account. Please try again.",
-      "FAILED_TO_GET_SESSION": "Failed to retrieve your session. Please log in again.",
-      "INVALID_PASSWORD": "Invalid password. Please try again.",
-      "INVALID_EMAIL_OR_PASSWORD": "Invalid email or password. Please try again.",
-      "SOCIAL_ACCOUNT_ALREADY_LINKED": "This social account is already linked to another user.",
-      "PROVIDER_NOT_FOUND": "Login provider not found. Please try another method.",
-      "ID_TOKEN_NOT_SUPPORTED": "This authentication method is not supported.",
-      "FAILED_TO_GET_USER_INFO": "Failed to retrieve your information. Please try again.",
-      "USER_EMAIL_NOT_FOUND": "No account found with this email address.",
-      "PASSWORD_TOO_SHORT": "Password is too short. Please use a longer password.",
-      "PASSWORD_TOO_LONG": "Password is too long. Please use a shorter password.",
-      "EMAIL_CAN_NOT_BE_UPDATED": "Email address cannot be updated at this time.",
-      "CREDENTIAL_ACCOUNT_NOT_FOUND": "Account credentials not found. Please sign up first.",
-      "FAILED_TO_UNLINK_LAST_ACCOUNT": "Cannot unlink your last login method. Please add another before removing this one.",
-      "ACCOUNT_NOT_FOUND": "Account not found. Please check your credentials.",
-      "USER_ALREADY_HAS_PASSWORD": "You already have a password set. Please use it to log in.",
-      "INVITATION_CODE_NOT_FOUND": "No user found with this invitation code. Please check and try again.",
-      "EMAIL_DELIVERY_FAILED": "Failed to send email. Please try again later."
+      "CONFIRM_EMAIL_MISMATCH": "The email you entered doesn't match your account.",
+      "OTP_INVALID": "Invalid verification code. Please try again.",
+      "OTP_EXPIRED": "Verification code has expired. Please request a new one."
     }
   },
   "branches": {
@@ -1489,13 +1457,6 @@
       "title": "Edit Patient"
     },
     "deleteSuccess": "Patient deleted successfully",
-    "linkCode": {
-      "copied": "Invite code copied to clipboard",
-      "copyTooltip": "Copy invite code",
-      "regenerateSuccess": "Link code regenerated successfully",
-      "qrTitle": "Patient QR Code",
-      "qrDescription": "The patient can scan this QR code from their mobile app to link their account, or enter the invite code manually."
-    },
     "deleteDialog": {
       "title": "Delete patient?",
       "description": "Past reservations for {{name}} will be archived in history, and only upcoming reservations that did not happen yet will be permanently deleted.",
@@ -1963,7 +1924,6 @@
       }
     },
     "profile": {
-      "appUpdate": "App update",
       "backendVersion": "Versions",
       "backendVersionLoading": "checking",
       "backendVersionError": "request-failed",
@@ -1979,12 +1939,6 @@
       "backendVersionCopied": "Versions copied to clipboard",
       "changePhoto": "Change photo",
       "noName": "No name set",
-      "cacheReset": {
-        "label": "App cache",
-        "description": "Delete cached app data on this device, then reload Naab.",
-        "action": "Clear & refresh",
-        "reloading": "Refreshing..."
-      },
       "roles": {
         "owner": "Owner",
         "admin": "Admin",
@@ -2043,16 +1997,6 @@
         "title": "Language",
         "description": "Choose your preferred language",
         "system": "System"
-      },
-      "themeMode": {
-        "title": "Theme",
-        "description": "Select how the app looks to you",
-        "light": "Light",
-        "lightDescription": "Bright and clear",
-        "dark": "Dark",
-        "darkDescription": "Iron ghost — neutral gray surfaces, easy on the eyes",
-        "system": "System",
-        "systemDescription": "Matches your device"
       },
       "sidebar": {
         "title": "Sidebar",
@@ -2675,18 +2619,6 @@
         "cancelled": {
           "title": "Export Cancelled",
           "description": "This export was cancelled."
-        },
-        "failed": {
-          "title": "Export Failed",
-          "description": "The export could not be completed.",
-          "emptyDescription": "The export could not be completed.",
-          "reasons": {
-            "accessUnavailable": "Export access is no longer available.",
-            "requesterNotMember": "Export requester is no longer a clinic member.",
-            "jobNotFound": "Export job was not found.",
-            "generationFailed": "Export generation failed.",
-            "emptyDataset": "No records match the selected export filters."
-          }
         }
       }
     }

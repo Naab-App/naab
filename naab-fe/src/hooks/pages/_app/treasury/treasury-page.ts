@@ -23,7 +23,7 @@ import { useTableSort } from '@/hooks/common/sorting';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import { useTreasuryTableUi } from '@/hooks/pages/_app/treasury/treasury-table-ui';
 
-export type TreasuryTabFilter = 'top-doctors' | 'transactions';
+type TreasuryTabFilter = 'top-doctors' | 'transactions';
 
 const DEFAULT_TAB_FILTER: TreasuryTabFilter = 'top-doctors';
 const TAB_FILTERS: TreasuryTabFilter[] = ['top-doctors', 'transactions'];

@@ -10,11 +10,7 @@ export type DentistListItem = DentistListResponse['data'][number];
 export type DentistSummaryListResponse = FunctionReturnType<
   typeof api.dentists.summary
 >;
-export type DentistSummaryListItem = DentistSummaryListResponse['data'][number];
 
-export type DentistScheduleResponse = FunctionReturnType<
-  typeof api.dentists.getSchedule
->;
 export type EligibleMembersResponse = FunctionReturnType<
   typeof api.dentists.eligibleMembers
 >;
@@ -58,7 +54,6 @@ export type GetDentistScheduleQueryParams = Omit<
   UnbrandConvexIds<FunctionArgs<typeof api.dentists.getSchedule>>,
   'dentistId'
 >;
-export type DentistSortBy = NonNullable<GetDentistsQueryParams['sortBy']>;
 
 export interface DentistsQueryOptions {
   enabled?: boolean;

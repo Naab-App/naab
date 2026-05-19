@@ -1,8 +1,6 @@
 import { useMemo } from 'react';
 import { usePermissions } from '@/hooks/common/permissions';
-import { buildInvoicePermissionState } from '@/utils/core/invoice-permissions';
-
-export type { InvoicePermissionState } from '@/utils/core/invoice-permissions';
+import { buildInvoicePermissionState } from '@/utils/core/permissions/invoice-permissions';
 
 export function useInvoicePermissions() {
   const permissions = usePermissions();

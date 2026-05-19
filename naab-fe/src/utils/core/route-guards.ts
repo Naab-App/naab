@@ -5,16 +5,12 @@ import {
   isClientLogoutInProgress,
   performSignInEntryCleanup
 } from '@/lib/convex/auth-session';
-import { convexClient } from '@/lib/convex/client';
-import { clinicsClient } from '@/lib/convex/clinics-client-functions';
+import { convexClient, queryClient } from '@/lib/convex/client';
+import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
+import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
 import { redirect } from '@tanstack/react-router';
 import { type Route, getRouteType } from '@/constants/core/route-config';
-import {
-  clearPersistedActiveOrganization,
-  readPersistedActiveOrganizationId,
-  writePersistedActiveOrganizationId
-} from '@/utils/core/active-organization-storage';
-import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
+import { resolveConvexSetupEntryPath } from '@/utils/core/convex/convex-setup-entry';
 
 export type { SessionProperties } from '@/@types/core/utils/route-guards';
 
@@ -62,34 +58,31 @@ function getConvexSessionPropertiesFromCache(): SessionProperties | null {
 
   return toSessionProperties(
     session,
-    session.user
-      ? readPersistedActiveOrganizationId(session.user.id)
-      : undefined
+    session.user ? getCachedActiveOrganizationId() : undefined
   );
 }
 
-async function fetchConvexActiveOrganizationId(
-  userId?: string
-): Promise<string | undefined> {
+function getCachedActiveOrganizationId(): string | undefined {
+  const activeClinic = queryClient.getQueryData<ActiveClinicResponse | null>(
+    clinicQueries.active(undefined, true).queryKey
+  );
+
+  return activeClinic?.id ?? undefined;
+}
+
+async function fetchConvexActiveOrganizationId(): Promise<string | undefined> {
   if (!convexClient) {
-    return readPersistedActiveOrganizationId(userId);
+    return getCachedActiveOrganizationId();
   }
 
   try {
-    const activeClinic = await clinicsClient.getActiveClinicSelection();
-    const activeOrganizationId = activeClinic
-      ? String(activeClinic.id)
-      : undefined;
+    const activeClinic = await queryClient.fetchQuery({
+      ...clinicQueries.active(undefined, true)
+    });
 
-    if (activeOrganizationId) {
-      writePersistedActiveOrganizationId(activeOrganizationId, userId);
-    } else {
-      clearPersistedActiveOrganization();
-    }
-
-    return activeOrganizationId;
+    return activeClinic?.id ?? undefined;
   } catch {
-    return readPersistedActiveOrganizationId(userId);
+    return getCachedActiveOrganizationId();
   }
 }
 
@@ -97,7 +90,7 @@ async function fetchConvexSessionProperties(): Promise<SessionProperties> {
   const session = await fetchFreshConvexAuthSession();
   const activeOrganizationId =
     session.isAuthenticated && session.user
-      ? await fetchConvexActiveOrganizationId(session.user.id)
+      ? await fetchConvexActiveOrganizationId()
       : undefined;
 
   return toSessionProperties(session, activeOrganizationId);
@@ -115,7 +108,7 @@ async function getConvexRouteSession(): Promise<SessionProperties> {
       ...cachedSession,
       activeOrganizationId:
         cachedSession.activeOrganizationId ??
-        (await fetchConvexActiveOrganizationId(cachedSession.user?.id))
+        (await fetchConvexActiveOrganizationId())
     };
   }
 

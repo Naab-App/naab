@@ -21,4 +21,3 @@ export const hooks = {
   }
 };
 
-export const salesStats = hooks;

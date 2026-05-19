@@ -2,7 +2,7 @@ import { useCallback, useRef } from 'react';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
-import { handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -89,7 +89,7 @@ export function useDeleteStaffDialog() {
         }
         toast.success(t('staff.editStaffDialog.removeSuccess'));
       } catch (error) {
-        handleConvexError(error);
+        handleError(error);
       } finally {
         deleteInFlightRef.current = false;
       }

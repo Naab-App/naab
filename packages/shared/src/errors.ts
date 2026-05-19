@@ -1,9 +1,3 @@
-/**
- * Shared error code catalog for Naab.
- *
- * Only the `code` is sent over the wire. The frontend owns the mapping from
- * code to localized copy.
- */
 export const ERROR_CODES = {
   UNAUTHENTICATED: 'UNAUTHENTICATED',
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
@@ -126,4 +120,90 @@ export const ERROR_CODE_SET: ReadonlySet<string> = new Set(
 
 export function isKnownErrorCode(value: unknown): value is ErrorCode {
   return typeof value === 'string' && ERROR_CODE_SET.has(value);
+}
+
+export const ERROR_CODE_ALIASES: Record<string, ErrorCode> = {
+  OTP_INVALID: ERROR_CODES.INVALID_VERIFICATION_CODE,
+  OTP_EXPIRED: ERROR_CODES.INVALID_VERIFICATION_CODE
+};
+
+export const ERROR_CODE_FORM_FIELD: Partial<Record<ErrorCode, string>> = {
+  [ERROR_CODES.INVALID_CREDENTIALS]: 'email',
+  [ERROR_CODES.INVALID_VERIFICATION_CODE]: 'code',
+  [ERROR_CODES.EMAIL_REQUIRED]: 'email',
+  [ERROR_CODES.FIRST_NAME_REQUIRED]: 'firstName',
+  [ERROR_CODES.LAST_NAME_REQUIRED]: 'lastName',
+  [ERROR_CODES.NAME_LENGTH_INVALID]: 'firstName',
+  [ERROR_CODES.PASSWORD_REQUIRED]: 'password',
+  [ERROR_CODES.PASSWORD_TOO_SHORT]: 'password',
+  [ERROR_CODES.NEW_PASSWORD_REQUIRED]: 'password',
+  [ERROR_CODES.ACCOUNT_ALREADY_EXISTS]: 'email',
+  [ERROR_CODES.ACCOUNT_DISABLED]: 'email',
+  [ERROR_CODES.CANNOT_INVITE_AS_OWNER]: 'roleId',
+  [ERROR_CODES.CANNOT_INVITE_SELF]: 'email',
+  [ERROR_CODES.USER_NOT_FOUND]: 'email',
+  [ERROR_CODES.CLINIC_SLUG_TAKEN]: 'slug',
+  [ERROR_CODES.BRANCH_NAME_TAKEN]: 'name',
+  [ERROR_CODES.BRANCH_CODE_TAKEN]: 'code',
+  [ERROR_CODES.ROLE_NAME_TAKEN]: 'name',
+  [ERROR_CODES.TREATMENT_NAME_TAKEN]: 'name',
+  [ERROR_CODES.TREATMENT_CODE_TAKEN]: 'code',
+  [ERROR_CODES.ALREADY_A_CLINIC_MEMBER]: 'email',
+  [ERROR_CODES.ALREADY_INVITED_TO_CLINIC]: 'email',
+  [ERROR_CODES.ROLE_NAME_LENGTH_INVALID]: 'name',
+  [ERROR_CODES.ROLE_DESCRIPTION_TOO_LONG]: 'description',
+  [ERROR_CODES.TREATMENT_NAME_REQUIRED]: 'name',
+  [ERROR_CODES.TREATMENT_PRICE_INVALID]: 'price',
+  [ERROR_CODES.TREATMENT_COLOR_INVALID]: 'color',
+  [ERROR_CODES.TREATMENT_SORT_ORDER_INVALID]: 'sortOrder',
+  [ERROR_CODES.MEDICINE_TEMPLATE_NAME_REQUIRED]: 'drugName',
+  [ERROR_CODES.MEDICINE_TEMPLATE_MEDICATIONS_REQUIRED]: 'drugName',
+  [ERROR_CODES.INVOICE_OVERPAYMENT]: 'amount',
+  [ERROR_CODES.CONFIRM_EMAIL_MISMATCH]: 'confirmEmail'
+};
+
+export function errorI18nKey(code: ErrorCode): `errors.code.${ErrorCode}` {
+  return `errors.code.${code}`;
+}
+
+function rawCodeFromError(error: unknown): unknown {
+  if (!error || typeof error !== 'object') {
+    return undefined;
+  }
+
+  const record = error as { code?: unknown; data?: unknown };
+  const data = record.data;
+
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    return (data as { code?: unknown }).code;
+  }
+
+  return record.code ?? data;
+}
+
+function resolveCode(value: unknown): ErrorCode | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  if (isKnownErrorCode(value)) {
+    return value;
+  }
+
+  const aliased = ERROR_CODE_ALIASES[value];
+
+  return aliased ?? null;
+}
+
+export function readErrorCode(error: unknown): ErrorCode | null {
+  return resolveCode(rawCodeFromError(error));
+}
+
+export function isPermissionError(error: unknown): boolean {
+  return (
+    readErrorCode(error) === ERROR_CODES.INSUFFICIENT_PERMISSIONS ||
+    (!!error &&
+      typeof error === 'object' &&
+      (error as { isPermissionError?: boolean }).isPermissionError === true)
+  );
 }

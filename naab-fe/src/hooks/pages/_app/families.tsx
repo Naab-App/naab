@@ -5,11 +5,7 @@ import type {
 } from '@/@types/common/data-table';
 import { hooks as familiesHooks } from '@/lib/convex/data/families';
 import type { FamilyListItem } from '@/lib/convex/data/families/types';
-import {
-  getAppErrorMessage,
-  handleAppError,
-  handleConvexError
-} from '@/lib/errors';
+import { getErrorMessage, handleError } from '@/lib/errors';
 import {
   type FamilyFormSchema,
   createFamilyFormSchema
@@ -31,7 +27,7 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useFamilyDetailPreload } from '@/hooks/pages/_app/families/family-detail-preload';
 
-export interface FamilyRow {
+interface FamilyRow {
   id: string;
   name: string;
   headPatientId: string | null;
@@ -172,9 +168,9 @@ export function useFamilies(props: FamiliesPropsHook) {
             toast.success(t('families.toast.updated'));
           },
           onError: (error) =>
-            handleConvexError(error, {
+            handleError(error, {
               forceToast: true,
-              onUnknown: (unknown) => handleAppError(unknown)
+              onUnknown: (unknown) => handleError(unknown)
             })
         }
       );
@@ -189,9 +185,9 @@ export function useFamilies(props: FamiliesPropsHook) {
           toast.success(t('families.toast.created'));
         },
         onError: (error) =>
-          handleConvexError(error, {
+          handleError(error, {
             forceToast: true,
-            onUnknown: (unknown) => handleAppError(unknown)
+            onUnknown: (unknown) => handleError(unknown)
           })
       }
     );
@@ -243,8 +239,8 @@ export function useFamilies(props: FamiliesPropsHook) {
       await deleteFamilyMutation.mutateAsync(target.id);
       toast.success(t('families.toast.deleted'));
     } catch (error) {
-      handleConvexError(error, {
-        onUnknown: (unknown) => toast.error(getAppErrorMessage(unknown))
+      handleError(error, {
+        onUnknown: (unknown) => toast.error(getErrorMessage(unknown))
       });
     }
   }, [closeDeleteDialog, deleteFamilyMutation, deleteTarget, t]);

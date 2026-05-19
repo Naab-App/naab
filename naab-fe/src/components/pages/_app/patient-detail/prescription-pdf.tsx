@@ -3,11 +3,9 @@ import { getDirection, resolveLocale } from '@/integrations/i18n/config';
 import { Document, Image, Page, StyleSheet, View } from '@react-pdf/renderer';
 import { PdfTruncateText as Text } from '@/components/common/pdf-truncate-text';
 import { formatDateLongDayFirst } from '@/utils/common/date-format';
-import { registerTajawalFonts, truncatePdfText } from '@/utils/common/pdf';
+import { truncatePdfText } from '@/utils/common/pdf';
 
 export type { PrescriptionPDFData } from '@/@types/pages/_app/patient-detail/prescription-pdf/prescription-pdf';
-export { registerTajawalFonts as registerPrescriptionFonts };
-
 const FALLBACK_VALUE = '\u2014';
 const MAX_CLINIC_NAME_LENGTH = 30;
 

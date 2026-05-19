@@ -26,12 +26,12 @@ import { getFunctionName } from 'convex/server';
 
 const ALLERGY_LIST_QUERY_NAME = getFunctionName(convexApi.allergies.list);
 
-export interface OptimisticAllergyUpdateSnapshot {
+interface OptimisticAllergyUpdateSnapshot {
   optimisticAllergy: AllergyResponse | null;
   rollback: () => void;
 }
 
-export interface OptimisticAllergyDeleteSnapshot {
+interface OptimisticAllergyDeleteSnapshot {
   rollback: () => void;
 }
 
@@ -286,7 +286,7 @@ export function syncAllergyToCache(
   syncAllergyLists(queryClient, allergy);
 }
 
-export function removeAllergyFromCache(
+function removeAllergyFromCache(
   queryClient: QueryClient,
   allergyId: string,
   rollbacks?: OptimisticCacheRollback[]
@@ -305,17 +305,6 @@ export function removeAllergyFromCache(
   removeAllergyFromPatientsCache(queryClient, allergyId, rollbacks);
 }
 
-export function shouldOptimisticallyUpdateAllergy(
-  queryClient: QueryClient,
-  allergyId: string,
-  body: UpdateAllergyRequest
-): boolean {
-  const cachedAllergy = getCachedAllergy(queryClient, allergyId);
-
-  return cachedAllergy
-    ? canApplyOptimisticAllergyUpdate(cachedAllergy, body)
-    : false;
-}
 
 export function applyOptimisticAllergyUpdate(
   queryClient: QueryClient,

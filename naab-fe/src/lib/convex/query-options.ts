@@ -4,28 +4,10 @@ import {
   asConvexId,
   asConvexIdIfPresent
 } from '@/lib/convex/ids';
-import type { api } from '@convex-be/_generated/api';
 import { convexQuery } from '@convex-dev/react-query';
-import type {
-  FunctionArgs,
-  FunctionReference,
-  FunctionReturnType
-} from 'convex/server';
+import type { FunctionArgs, FunctionReference } from 'convex/server';
 
 type QueryReference = FunctionReference<'query'>;
-type CanonicalList = FunctionReturnType<typeof api.patients.list>;
-
-export type ConvexListMeta = CanonicalList['meta'];
-
-export interface ConvexQueryHookOptions {
-  enabled?: boolean;
-  staleWhileRevalidate?: boolean;
-}
-
-export interface PaginatedResponse<TData> {
-  data: TData[];
-  meta: ConvexListMeta;
-}
 
 type QueryOptions<Query extends QueryReference> = ReturnType<
   typeof convexQuery<Query>
@@ -58,17 +40,13 @@ function normalizeConvexQueryArgValue(value: unknown): unknown {
     return value.map(normalizeConvexQueryArgValue);
   }
 
-  if (
-    value === null ||
-    typeof value !== 'object' ||
-    Object.getPrototypeOf(value) !== Object.prototype
-  ) {
+  if (value === null || typeof value !== 'object') {
     return value;
   }
 
   const normalized: Record<string, unknown> = {};
-  const entries = Object.entries(value as Record<string, unknown>).sort(
-    ([left], [right]) => left.localeCompare(right)
+  const entries = Object.entries(value).sort(([left], [right]) =>
+    left.localeCompare(right)
   );
 
   for (const [key, entryValue] of entries) {
@@ -80,7 +58,7 @@ function normalizeConvexQueryArgValue(value: unknown): unknown {
   return normalized;
 }
 
-function normalizeConvexQueryArgs<Args extends object>(args: Args): Args {
+export function normalizeConvexQueryArgs<Args extends object>(args: Args): Args {
   return normalizeConvexQueryArgValue(args) as Args;
 }
 
@@ -110,10 +88,10 @@ export function convexQueryOptions<Query extends QueryReference>(
   query: Query,
   args: FunctionArgs<Query> | 'skip'
 ): QueryOptions<Query> {
-  const normalizedArgs =
-    args === 'skip' ? args : normalizeConvexQueryArgs(args);
-
-  return convexQuery(query, normalizedArgs as never) as QueryOptions<Query>;
+  return convexQuery(
+    query,
+    args === 'skip' ? args : normalizeConvexQueryArgs(args)
+  ) as QueryOptions<Query>;
 }
 
 export function makeConvexQuery<
@@ -158,5 +136,5 @@ export function makeConvexIdQuery<
       ({
         [key]: asConvexId(tableName, id ?? '')
       }) as FunctionArgs<Query>
-  }) as ConvexIdQueryFactory<Query>;
+  });
 }

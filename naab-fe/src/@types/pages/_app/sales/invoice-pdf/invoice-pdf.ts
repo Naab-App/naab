@@ -1,11 +1,11 @@
-export interface InvoiceTreatmentItem {
+interface InvoiceTreatmentItem {
   id: string;
   treatmentName: string;
   toothNumber: number;
   effectivePrice: number;
 }
 
-export interface InvoicePDFLabels {
+interface InvoicePDFLabels {
   issueDate: string;
   invoiceNumber: string;
   billTo: string;
@@ -21,7 +21,7 @@ export interface InvoicePDFLabels {
   total: string;
 }
 
-export interface InvoicePDFInvoice {
+interface InvoicePDFInvoice {
   invoiceNumber: string | number;
 }
 

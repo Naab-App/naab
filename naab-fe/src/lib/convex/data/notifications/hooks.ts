@@ -41,7 +41,7 @@ function refreshNotificationQueriesInBackground(queryClient: QueryClient) {
   void invalidateNotificationConvexQueries(queryClient);
 }
 
-export const hooks = {
+const hooks = {
   useGetNotifications: (
     params?: GetNotificationsQueryParams,
     options?: NotificationsQueryOptions

@@ -443,4 +443,3 @@ export const hooks = {
   }
 };
 
-export const invoices = hooks;

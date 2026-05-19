@@ -409,29 +409,6 @@ function compareInvoices(
   }
 }
 
-export const list = clinicQuery({
-  args: {},
-  handler: (ctx) => listVisibleInvoices(ctx),
-});
-
-export const get = clinicQuery({
-  args: {
-    invoiceId: v.id("invoices"),
-  },
-  handler: (ctx, args) => getReadableInvoice(ctx, args.invoiceId),
-});
-
-export const listDetailed = clinicQuery({
-  args: {},
-  handler: async (ctx) => {
-    const invoices = await listVisibleInvoices(ctx);
-
-    return await Promise.all(
-      invoices.map((invoice) => buildInvoiceReadModel(ctx, invoice)),
-    );
-  },
-});
-
 export const listDetailedPage = clinicQuery({
   args: {
     page: v.optional(v.number()),

@@ -7,5 +7,3 @@ export const queries = {
   unreadCount: makeConvexQuery(convexApi.notifications.getUnreadCount)
 };
 
-export const toNotificationListRequestArgs = queries.list.args;
-export const toUnreadNotificationsCountRequestArgs = queries.unreadCount.args;

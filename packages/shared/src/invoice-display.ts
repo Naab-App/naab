@@ -1,4 +1,3 @@
-/** Human-facing invoice id as shown in exports, search, and the frontend. */
 export function formatInvoiceDisplayId(invoiceNumber: string): string {
   const raw = invoiceNumber.trim();
   if (raw.startsWith('INV-')) {
@@ -8,7 +7,6 @@ export function formatInvoiceDisplayId(invoiceNumber: string): string {
   return `INV-${raw}`;
 }
 
-/** Use in UI when the value may be missing; avoids turning placeholders into `INV--`. */
 export function invoiceNumberOrDash(
   invoiceNumber: string | number | undefined | null
 ): string {

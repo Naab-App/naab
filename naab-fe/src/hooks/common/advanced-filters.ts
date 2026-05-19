@@ -40,7 +40,7 @@ interface AdvancedFiltersState {
   savedFilterSource: SavedFilterActivationSource | null;
 }
 
-export interface AdvancedFiltersSnapshot {
+interface AdvancedFiltersSnapshot {
   root: FilterGroup;
   appliedRoot: FilterGroup;
   isActive: boolean;
@@ -91,7 +91,6 @@ export interface AdvancedFiltersResultHook {
   getSnapshot: () => AdvancedFiltersSnapshot;
 }
 
-export type UseAdvancedFiltersReturn = AdvancedFiltersResultHook;
 
 interface AdvancedFiltersController extends AdvancedFiltersResultHook {
   setFields: (fields: FilterFieldDefinition[]) => void;

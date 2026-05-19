@@ -13,7 +13,20 @@ import {
   buildStructureTasks,
   buildTscTasks,
   buildUnusedAssetsTasks,
-  buildUnusedComponentsTasks
+  buildUnusedComponentsTasks,
+  buildUnusedConstantsTasks,
+  buildUnusedDialogsTasks,
+  buildUnusedExportsTasks,
+  buildUnusedHooksTasks,
+  buildUnusedLibTasks,
+  buildUnusedPagesTasks,
+  buildUnusedPermissionsTasks,
+  buildUnusedRouteWarmupTasks,
+  buildUnusedRoutesTasks,
+  buildUnusedSchemasTasks,
+  buildUnusedStoresTasks,
+  buildUnusedTypesTasks,
+  buildUnusedUtilsTasks
 } from './define-tasks';
 import { discoverSourceFiles, splitChunks } from './discover';
 import { printBanner, printFinalSummary, printGroupResults } from './reporter';
@@ -42,6 +55,19 @@ const singleFileComponentFolderTasks =
   buildSingleFileComponentFolderTasks(isCheck);
 const unusedAssetsTasks = buildUnusedAssetsTasks(isCheck);
 const unusedComponentsTasks = buildUnusedComponentsTasks(isCheck);
+const unusedExportsTasks = buildUnusedExportsTasks(isCheck);
+const unusedUtilsTasks = buildUnusedUtilsTasks(isCheck);
+const unusedConstantsTasks = buildUnusedConstantsTasks(isCheck);
+const unusedSchemasTasks = buildUnusedSchemasTasks(isCheck);
+const unusedStoresTasks = buildUnusedStoresTasks(isCheck);
+const unusedLibTasks = buildUnusedLibTasks(isCheck);
+const unusedTypesTasks = buildUnusedTypesTasks(isCheck);
+const unusedHooksTasks = buildUnusedHooksTasks(isCheck);
+const unusedRouteWarmupTasks = buildUnusedRouteWarmupTasks(isCheck);
+const unusedDialogsTasks = buildUnusedDialogsTasks(isCheck);
+const unusedPermissionsTasks = buildUnusedPermissionsTasks(isCheck);
+const unusedPagesTasks = buildUnusedPagesTasks(isCheck);
+const unusedRoutesTasks = buildUnusedRoutesTasks(isCheck);
 const componentPlacementTasks = buildComponentPlacementTasks(isCheck);
 const barrelExportTasks = buildBarrelExportTasks(isCheck);
 const fileSizeComplexityTasks = buildFileSizeComplexityTasks(isCheck);
@@ -58,6 +84,19 @@ const allTasks: Task[] = [
   ...singleFileComponentFolderTasks,
   ...unusedAssetsTasks,
   ...unusedComponentsTasks,
+  ...unusedExportsTasks,
+  ...unusedUtilsTasks,
+  ...unusedConstantsTasks,
+  ...unusedSchemasTasks,
+  ...unusedStoresTasks,
+  ...unusedLibTasks,
+  ...unusedTypesTasks,
+  ...unusedHooksTasks,
+  ...unusedRouteWarmupTasks,
+  ...unusedDialogsTasks,
+  ...unusedPermissionsTasks,
+  ...unusedPagesTasks,
+  ...unusedRoutesTasks,
   ...componentPlacementTasks,
   ...barrelExportTasks,
   ...fileSizeComplexityTasks,
@@ -84,6 +123,22 @@ printBanner({
     },
     { name: 'unused-assets', count: unusedAssetsTasks.length },
     { name: 'unused-components', count: unusedComponentsTasks.length },
+    { name: 'unused-exports', count: unusedExportsTasks.length },
+    { name: 'unused-utils', count: unusedUtilsTasks.length },
+    { name: 'unused-constants', count: unusedConstantsTasks.length },
+    { name: 'unused-schemas', count: unusedSchemasTasks.length },
+    { name: 'unused-stores', count: unusedStoresTasks.length },
+    { name: 'unused-lib', count: unusedLibTasks.length },
+    { name: 'unused-types', count: unusedTypesTasks.length },
+    { name: 'unused-hooks', count: unusedHooksTasks.length },
+    {
+      name: 'unused-route-warmup',
+      count: unusedRouteWarmupTasks.length
+    },
+    { name: 'unused-dialogs', count: unusedDialogsTasks.length },
+    { name: 'unused-permissions', count: unusedPermissionsTasks.length },
+    { name: 'unused-pages', count: unusedPagesTasks.length },
+    { name: 'unused-routes', count: unusedRoutesTasks.length },
     { name: 'component-placement', count: componentPlacementTasks.length },
     { name: 'barrel-exports', count: barrelExportTasks.length },
     { name: 'file-size-complexity', count: fileSizeComplexityTasks.length },

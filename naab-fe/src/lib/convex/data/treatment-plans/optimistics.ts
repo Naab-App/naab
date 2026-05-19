@@ -9,10 +9,15 @@ import {
   createOptimisticInvoiceId,
   isOptimisticInvoiceId
 } from '@/lib/convex/data/invoices/optimistics';
-import { removeTreatmentPlanFromCache } from '@/lib/convex/data/treatment-plans/cache-updates';
+import {
+  removeTreatmentPlanFromCache,
+  replaceTreatmentPlanListItemInCache,
+  syncTreatmentPlanListItemToCache
+} from '@/lib/convex/data/treatment-plans/cache-updates';
 import type {
   CreateTreatmentPlanMutationVariables,
-  CreateTreatmentPlanResponse
+  CreateTreatmentPlanResponse,
+  TreatmentPlanListItem
 } from '@/lib/convex/data/treatment-plans/types';
 import {
   collectCachedVisitIdsForTreatmentPlan,
@@ -57,7 +62,7 @@ export interface OptimisticTreatmentPlanCreateSnapshot {
   rollback: () => void;
 }
 
-export interface OptimisticTreatmentPlanDeleteSnapshot {
+interface OptimisticTreatmentPlanDeleteSnapshot {
   visitIds: string[];
   rollback: () => void;
 }
@@ -126,6 +131,52 @@ function applyCreatedTreatmentPlanInvoice(
     invoiceId: data.invoice.id,
     invoiceStatus: data.invoice.status,
     invoicePaidAmount: parseAmount(data.invoice.paidAmount)
+  };
+}
+
+function toTreatmentPlanListItem(
+  data: CreateTreatmentPlanResponse
+): TreatmentPlanListItem {
+  return {
+    id: data.id,
+    patientId: data.patientId,
+    organizationId: data.organizationId,
+    title: data.title,
+    sortCreatedAt: data.sortCreatedAt,
+    invoice: data.invoice,
+    visits: data.visits,
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt
+  };
+}
+
+function buildOptimisticTreatmentPlanListItem(
+  body: CreateTreatmentPlanMutationVariables,
+  optimisticTreatmentPlanId: string,
+  optimisticInvoiceId: string,
+  baseVisit: VisitResponse,
+  _optimisticVisit: VisitResponse | null,
+  nowIso: string
+): TreatmentPlanListItem {
+  return {
+    id: optimisticTreatmentPlanId,
+    patientId: body.patientId,
+    organizationId: baseVisit.organizationId,
+    title: body.title ?? '',
+    sortCreatedAt: baseVisit.createdAt,
+    invoice: {
+      id: optimisticInvoiceId,
+      invoiceNumber: '-',
+      totalAmount: String(baseVisit.totalPrice),
+      paidAmount: String(baseVisit.invoicePaidAmount ?? 0),
+      balance: String(baseVisit.totalPrice),
+      status: baseVisit.invoiceStatus ?? 'pending',
+      createdAt: baseVisit.createdAt,
+      updatedAt: nowIso
+    },
+    visits: [],
+    createdAt: nowIso,
+    updatedAt: nowIso
   };
 }
 
@@ -211,6 +262,21 @@ function buildOptimisticAdditionalVisit(
   };
 }
 
+function resolveBaseVisitForTreatmentPlanCreate(
+  queryClient: QueryClient,
+  body: CreateTreatmentPlanMutationVariables
+): VisitResponse | null {
+  if (body.optimisticContext?.baseVisit) {
+    return body.optimisticContext.baseVisit;
+  }
+
+  if (!body.baseVisitId) {
+    return null;
+  }
+
+  return getVisitFromCache(queryClient, body.baseVisitId);
+}
+
 export function applyOptimisticTreatmentPlanCreate(
   queryClient: QueryClient,
   body: CreateTreatmentPlanMutationVariables
@@ -219,7 +285,7 @@ export function applyOptimisticTreatmentPlanCreate(
     return createNoopSnapshot();
   }
 
-  const baseVisit = getVisitFromCache(queryClient, body.baseVisitId);
+  const baseVisit = resolveBaseVisitForTreatmentPlanCreate(queryClient, body);
   if (!baseVisit) {
     return createNoopSnapshot();
   }
@@ -258,6 +324,18 @@ export function applyOptimisticTreatmentPlanCreate(
     syncVisitResponseToCache(queryClient, optimisticVisit);
   }
 
+  syncTreatmentPlanListItemToCache(
+    queryClient,
+    buildOptimisticTreatmentPlanListItem(
+      body,
+      optimisticTreatmentPlanId,
+      optimisticInvoiceId,
+      baseVisit,
+      optimisticVisit,
+      nowIso
+    )
+  );
+
   return {
     optimisticTreatmentPlanId,
     optimisticInvoiceId,
@@ -283,8 +361,15 @@ export function replaceOptimisticTreatmentPlanCreate(
   }
 
   const realTreatmentPlanId = data.id;
+  const treatmentPlanListItem = toTreatmentPlanListItem(data);
   const cachedBaseVisit =
     getVisitFromCache(queryClient, snapshot.baseVisitId) ?? snapshot.baseVisit;
+
+  replaceTreatmentPlanListItemInCache(
+    queryClient,
+    snapshot.optimisticTreatmentPlanId,
+    treatmentPlanListItem
+  );
 
   syncVisitResponseToCache(
     queryClient,
@@ -296,6 +381,41 @@ export function replaceOptimisticTreatmentPlanCreate(
     )
   );
 
+  for (const visitSummary of data.visits) {
+    const cachedVisit =
+      getVisitFromCache(queryClient, visitSummary.id) ??
+      (visitSummary.id === snapshot.baseVisitId
+        ? snapshot.baseVisit
+        : visitSummary.id === snapshot.optimisticVisitId
+          ? snapshot.optimisticVisit
+          : null);
+
+    if (!cachedVisit) {
+      continue;
+    }
+
+    const nextVisit = applyCreatedTreatmentPlanVisitSummary(
+      cachedVisit,
+      visitSummary.id,
+      realTreatmentPlanId,
+      data
+    );
+
+    if (
+      snapshot.optimisticVisitId &&
+      visitSummary.id === data.createdVisitId
+    ) {
+      replaceOptimisticVisitInCache(
+        queryClient,
+        snapshot.optimisticVisitId,
+        nextVisit
+      );
+      continue;
+    }
+
+    syncVisitResponseToCache(queryClient, nextVisit);
+  }
+
   if (!snapshot.optimisticVisitId || !snapshot.optimisticVisit) {
     return;
   }
@@ -303,24 +423,7 @@ export function replaceOptimisticTreatmentPlanCreate(
   const createdVisitId = data.createdVisitId;
   if (!createdVisitId) {
     removeVisitFromCache(queryClient, snapshot.optimisticVisitId);
-
-    return;
   }
-
-  const cachedOptimisticVisit =
-    getVisitFromCache(queryClient, snapshot.optimisticVisitId) ??
-    snapshot.optimisticVisit;
-
-  replaceOptimisticVisitInCache(
-    queryClient,
-    snapshot.optimisticVisitId,
-    applyCreatedTreatmentPlanVisitSummary(
-      cachedOptimisticVisit,
-      createdVisitId,
-      realTreatmentPlanId,
-      data
-    )
-  );
 }
 
 export function applyOptimisticTreatmentPlanDelete(

@@ -21,7 +21,6 @@ interface MonthCellBadgeProps {
   displayTitle: string;
   timeLabel: string;
   doctorColor: string | null;
-  isDark: boolean;
   isLate: boolean;
   isReadOnly: boolean;
   isSelected: boolean;
@@ -55,8 +54,7 @@ export function MonthCellBadge(props: MonthCellBadgeProps) {
 
   const monthCellIconContainerStyle = getIconContainerStyle(
     props.doctorColor,
-    props.isLate,
-    props.isDark
+    props.isLate
   );
 
   return (
@@ -68,9 +66,8 @@ export function MonthCellBadge(props: MonthCellBadgeProps) {
           'group/badge relative mx-1 flex h-full select-none rounded-md px-2 py-1 text-xs cursor-pointer transition-colors',
           props.isLate
             ? cn(
-                'text-slate-600 border border-slate-300 bg-slate-50 transition-colors dark:text-slate-300 dark:border-slate-700 dark:bg-slate-900',
-                props.enableHoverState &&
-                  'hover:bg-slate-100 dark:hover:bg-slate-800'
+                'text-slate-600 border border-slate-300 bg-slate-50 transition-colors',
+                props.enableHoverState && 'hover:bg-slate-100'
               )
             : props.doctorColor
               ? 'border'
@@ -90,7 +87,7 @@ export function MonthCellBadge(props: MonthCellBadgeProps) {
         )}
         style={{
           ...props.style,
-          ...getDoctorColorStyles(props.doctorColor, props.isLate, props.isDark)
+          ...getDoctorColorStyles(props.doctorColor, props.isLate)
         }}
         onKeyDown={props.onKeyDown}
         onClick={props.onClick}
@@ -113,9 +110,7 @@ export function MonthCellBadge(props: MonthCellBadgeProps) {
           </div>
           <TruncateText
             className={cn(
-              props.isLate
-                ? 'text-slate-500 dark:text-slate-400'
-                : 'text-text-secondary'
+              props.isLate ? 'text-slate-500' : 'text-text-secondary'
             )}
           >
             {props.timeLabel}

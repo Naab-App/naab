@@ -13,7 +13,7 @@ import type { QueryClient } from '@tanstack/react-query';
 
 export const OPTIMISTIC_VISIT_ID_PREFIX = 'optimistic-visit:';
 
-export function isOptimisticVisitId(id: string | null | undefined): boolean {
+function isOptimisticVisitId(id: string | null | undefined): boolean {
   return isOptimisticId(id, OPTIMISTIC_VISIT_ID_PREFIX);
 }
 
@@ -33,15 +33,19 @@ function buildOptimisticVisit(body: CreateVisitRequest): VisitResponse {
   const optimisticInvoiceId = body.treatmentPlanId
     ? null
     : createOptimisticInvoiceId();
+  const patientName =
+    body.optimisticContext?.patientName?.trim() ??
+    body.title?.trim() ??
+    '';
 
   return {
     id: createOptimisticVisitId(),
     patientId: body.patientId,
-    patientName: body.title?.trim() ?? '',
+    patientName,
     dentistId: body.dentistId,
     branchId: body.branchId,
     treatmentPlanId: body.treatmentPlanId ?? null,
-    organizationId: '',
+    organizationId: body.optimisticContext?.organizationId ?? '',
     title: body.title ?? null,
     notes: body.notes ?? null,
     treatmentPriceOverrides: body.treatmentPriceOverrides ?? {},
@@ -56,7 +60,7 @@ function buildOptimisticVisit(body: CreateVisitRequest): VisitResponse {
     lateByMinutes: null,
     cancellationReason: null,
     totalPrice: 0,
-    dentistName: '',
+    dentistName: body.optimisticContext?.dentistName ?? '',
     isDentistArchived: false,
     toothTreatments: [],
     stockItems: [],
@@ -92,7 +96,10 @@ export function replaceOptimisticVisitCreate(
   optimisticVisitId: string,
   visit: VisitResponse
 ): void {
-  replaceOptimisticVisitInCache(queryClient, optimisticVisitId, visit);
+  replaceOptimisticVisitInCache(queryClient, optimisticVisitId, {
+    ...visit,
+    isOptimistic: undefined
+  });
 }
 
 export function rollbackOptimisticVisitCreate(

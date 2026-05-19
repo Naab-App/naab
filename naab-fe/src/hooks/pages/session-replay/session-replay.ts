@@ -15,7 +15,7 @@ import type {
 import { api as convexApi } from '@/lib/convex/api';
 import { useSession } from '@/lib/convex/data/auth';
 import { useMutation, useQuery } from '@/lib/convex/hooks';
-import { handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import type { eventWithTime } from '@rrweb/types';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { getRouteApi } from '@tanstack/react-router';
@@ -425,7 +425,7 @@ export function useSessionReplay(): SessionReplayHook {
           setBookmarkDialogOpen(false);
           toast.success(t('admin.replays.bookmarks.saveSuccess'));
         } catch (error) {
-          handleConvexError(error, { forceToast: true });
+          handleError(error, { forceToast: true });
         } finally {
           setIsBookmarkSubmitting(false);
         }

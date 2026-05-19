@@ -9,7 +9,7 @@ import type {
   FamilyMember,
   FamilyResponse
 } from '@/lib/convex/data/families/types';
-import { handleAppError, handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import type {
   FamilyDetailMemberSpecificTabFilter,
   FamilyDetailMemberTabFilter
@@ -54,7 +54,7 @@ interface FamilyDetailStatCard {
   sensitive?: boolean;
 }
 
-export interface FamilyDetailMemberRow {
+interface FamilyDetailMemberRow {
   id: string;
   customId: string | null;
   name: string;
@@ -148,9 +148,8 @@ function toMemberRow(
   };
 }
 
-export type FamilyDetailHook = ReturnType<typeof useFamilyDetail>;
 
-export function useFamilyDetail(props: FamilyDetailPropsHook) {
+export function useFamilyDetail(props: FamilyDetailPropsHook = {}) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -328,8 +327,8 @@ export function useFamilyDetail(props: FamilyDetailPropsHook) {
         });
         toast.success(t('families.toast.memberUpdated'));
       } catch (error) {
-        handleConvexError(error, {
-          onUnknown: (unknown) => handleAppError(unknown)
+        handleError(error, {
+          onUnknown: (unknown) => handleError(unknown)
         });
       }
     },
@@ -355,8 +354,8 @@ export function useFamilyDetail(props: FamilyDetailPropsHook) {
         });
         toast.success(t('families.detail.toast.memberRemoved'));
       } catch (error) {
-        handleConvexError(error, {
-          onUnknown: (unknown) => handleAppError(unknown)
+        handleError(error, {
+          onUnknown: (unknown) => handleError(unknown)
         });
       }
     },
@@ -386,7 +385,7 @@ export function useFamilyDetail(props: FamilyDetailPropsHook) {
                   </TruncateText>
                   {member.isHead && (
                     <span
-                      className="inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-amber-200/70 bg-amber-50 text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-400"
+                      className="inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-amber-200/70 bg-amber-50 text-amber-700"
                       aria-label={t('families.dialog.head')}
                     >
                       <CrownIcon

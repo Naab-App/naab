@@ -11,7 +11,7 @@ export interface DialogContextValue {
   isEnterDisabled?: () => boolean;
 }
 
-export type DialogContentPrimitiveProps = ComponentProps<
+type DialogContentPrimitiveProps = ComponentProps<
   typeof DialogPrimitive.Content
 >;
 

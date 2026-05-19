@@ -64,7 +64,6 @@ const CELL_BASE_CLASSES =
   'text-[15px] py-3 max-w-none min-w-0 overflow-hidden text-ellipsis *:min-w-0 *:max-w-full **:min-w-0 **:max-w-full [&_span]:truncate [&_p]:truncate [&_a]:truncate [&_button]:truncate';
 const DEFAULT_HIGHLIGHTED_ROW_CLASS_NAME =
   '[&>td]:bg-primary/10 [&:hover>td]:bg-primary/10';
-/** Locked layout lives in `utils.css` (`!important`) — beats table primitives + intrinsic min-width. */
 const DATA_TABLE_SELECTION_COL_CLASS = 'data-table-selection-col';
 const DATA_TABLE_SELECTION_CELL_CLASS = 'data-table-selection-cell';
 

@@ -7,16 +7,12 @@ import type {
   DashboardStockOverviewResponse,
   PopularTreatmentsResponse
 } from '@/lib/convex/data/dashboard/types';
-
-const CASH_FLOW_REFERENCE_INTERVAL_MS = 60 * 60 * 1000;
+import { floorTimestampToIntervalMs } from '@/utils/common/floor-timestamp-to-interval';
 
 export function getCashFlowReferenceTimestampMs(
   nowMs: number = Date.now()
 ): number {
-  return (
-    Math.floor(nowMs / CASH_FLOW_REFERENCE_INTERVAL_MS) *
-    CASH_FLOW_REFERENCE_INTERVAL_MS
-  );
+  return floorTimestampToIntervalMs(nowMs);
 }
 
 export function mapConvexCashFlowToResponse(

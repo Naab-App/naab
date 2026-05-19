@@ -4,7 +4,7 @@ import { hooks as familiesHooks } from '@/lib/convex/data/families';
 import type { FamilyListItem } from '@/lib/convex/data/families/types';
 import { applyOptimisticPatientFamilyUpdate } from '@/lib/convex/data/patients/optimistics';
 import type { PatientFamilySummary } from '@/lib/convex/data/patients/types';
-import { handleAppError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import { CheckIcon, UsersFourIcon } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -333,7 +333,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       );
     } catch (error) {
       rollbackPatientFamilyUpdate?.();
-      handleAppError(error);
+      handleError(error);
     } finally {
       setIsSaving(false);
     }

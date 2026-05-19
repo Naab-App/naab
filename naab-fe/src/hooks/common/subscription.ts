@@ -6,9 +6,9 @@ import {
   subscriptions as subscriptionHooks
 } from '@/lib/convex/data/subscriptions';
 
-export type SubscriptionState = SubscriptionStatus | 'none';
+type SubscriptionState = SubscriptionStatus | 'none';
 
-export interface SubscriptionSnapshot {
+interface SubscriptionSnapshot {
   id: string;
   plan: SubscriptionPlan;
   periodEnd: string | null;
@@ -18,8 +18,7 @@ export interface SubscriptionSnapshot {
   stripeSubscriptionId: string | null;
 }
 
-/** Shared fields for overlay eligibility (avoids importing the full hook type in guards). */
-export type SubscriptionOverlayEligibility = Pick<
+type SubscriptionOverlayEligibility = Pick<
   SubscriptionResultHook,
   | 'isLoading'
   | 'isError'

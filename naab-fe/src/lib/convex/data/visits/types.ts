@@ -20,8 +20,6 @@ type GeneratedVisitListResponse = UnbrandConvexIds<
   FunctionReturnType<typeof api.visits.listDetailed>
 >;
 export type { DentitionMode } from '@naab/shared/clinical';
-export type ToothTreatmentResponse =
-  GeneratedVisitResponse['toothTreatments'][number];
 export type VisitStockItemResponse = Omit<
   GeneratedVisitResponse['stockItems'][number],
   'stockItemImageUrl'
@@ -47,7 +45,7 @@ export type VisitStatus =
   | 'confirmed'
   | 'in_progress'
   | 'late';
-export type VisitWriteStatus = Exclude<
+type VisitWriteStatus = Exclude<
   VisitStatus,
   'confirmed' | 'in_progress' | 'late'
 >;
@@ -74,6 +72,11 @@ export type CreateVisitRequest = Omit<
   endTime?: string | null;
   status?: ConvexCreateVisitRequest['status'];
   dentition?: DentitionMode;
+  optimisticContext?: {
+    patientName?: string;
+    dentistName?: string;
+    organizationId?: string;
+  };
 };
 export type CreateVisitResponse = UnbrandConvexIds<
   FunctionReturnType<typeof api.visits.create>
@@ -122,21 +125,12 @@ export type GetVisitsQueryParams = Omit<ConvexVisitListFilters, 'status'> & {
 };
 export type VisitListFilters = GetVisitsQueryParams;
 
-export type GetToothHistoryQueryParams = UnbrandConvexIds<
-  FunctionArgs<typeof api.visits.getToothHistoryByPatient>
-> & {
-  toothNumber?: number;
-};
 export type ToothHistoryResponse = UnbrandConvexIds<
   FunctionReturnType<typeof api.visits.getToothHistoryByPatient>
 >;
-export type ToothHistoryItem = ToothHistoryResponse['data'][number];
 
 export type PatientPunctualityResponse = UnbrandConvexIds<
   FunctionReturnType<typeof api.visits.getPatientPunctuality>
->;
-export type PatientPunctualitySummary = NonNullable<
-  PatientPunctualityResponse['data']
 >;
 
 export interface SyncVisitInvoicesRequest {
@@ -146,7 +140,7 @@ export interface SyncVisitInvoicesResponse {
   data: VisitListResponse['data'];
 }
 
-export interface BatchSyncOperations {
+interface BatchSyncOperations {
   createVisits?: CreateVisitRequest[];
   updateVisits?: { visitId: string; body: UpdateVisitRequest }[];
   deleteVisitIds?: string[];

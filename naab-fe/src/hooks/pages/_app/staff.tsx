@@ -5,7 +5,7 @@ import type {
 } from '@/@types/common/data-table';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import type { DentistListItem } from '@/lib/convex/data/dentists/types';
-import { handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import type { StaffSearch } from '@/schemas/routes/_app/staff';
 import {
@@ -38,7 +38,7 @@ export type StaffTabFilter = Exclude<StaffSearch['tab'], undefined>;
 
 const DEFAULT_TAB_FILTER: StaffTabFilter = 'all';
 
-export type StaffStatus = 'active' | 'pending';
+type StaffStatus = 'active' | 'pending';
 
 export interface StaffMember {
   id: string;
@@ -292,7 +292,7 @@ export function useStaff(props: StaffPropsHook) {
           };
           openEditDentistDialogFn(editData);
         } catch (error) {
-          handleConvexError(error);
+          handleError(error);
         }
       })();
     },

@@ -4,11 +4,7 @@ import type { AllergyResponse } from '@/lib/convex/data/allergies/types';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import type { CreatePatientResponse } from '@/lib/convex/data/patients/types';
-import {
-  getAppErrorMessage,
-  handleAppError,
-  handleConvexError
-} from '@/lib/errors';
+import { getErrorMessage, handleError } from '@/lib/errors';
 import {
   type PatientFormSchema,
   createPatientFormSchema
@@ -24,7 +20,7 @@ import { expandIsraelPalestinePhoneForNationalInput } from '@/utils/common/norma
 
 export type UsePatientDialogHook = ReturnType<typeof usePatientDialog>;
 
-export interface PatientDialogPatientData {
+interface PatientDialogPatientData {
   patientId: string;
   patientName: string;
   patientPhone: string | null;
@@ -228,7 +224,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       const dateOfBirth = values.dateOfBirth ?? null;
 
       if (!clinicId) {
-        toast.error(getAppErrorMessage(new Error('No active clinic')));
+        toast.error(getErrorMessage(new Error('No active clinic')));
 
         return;
       }
@@ -255,11 +251,11 @@ export function usePatientDialog(options?: PatientDialogOptions) {
             allergyIds
           });
           if (result.allergyError) {
-            handleConvexError(result.allergyError, { forceToast: true });
+            handleError(result.allergyError, { forceToast: true });
           }
           onSuccess?.();
         } catch (error) {
-          handleAppError(error);
+          handleError(error);
         } finally {
           setIsWorking(false);
         }
@@ -285,12 +281,12 @@ export function usePatientDialog(options?: PatientDialogOptions) {
                 body: { allergyIds: allergyIdsToAssign }
               });
             } catch (assignError) {
-              handleConvexError(assignError, { forceToast: true });
+              handleError(assignError, { forceToast: true });
             }
           }
           onCreateSuccess?.(created);
         } catch (error) {
-          toast.error(getAppErrorMessage(error));
+          toast.error(getErrorMessage(error));
         } finally {
           setIsWorking(false);
         }

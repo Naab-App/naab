@@ -75,7 +75,6 @@ export function buildAppearancePreferencesUpdate(
     primaryColor: appearance.primaryColor,
     foregroundOverride: appearance.foregroundOverride,
     fontSize: appearance.fontSize,
-    theme: appearance.theme,
     starredColors: appearance.starredColors,
     sidebar: appearance.sidebar,
     sidebarLastOpen: appearance.sidebarLastOpen,

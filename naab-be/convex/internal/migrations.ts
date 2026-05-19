@@ -483,7 +483,6 @@ export const backfillSearchTextFields = internalMutation({
   },
 });
 
-/** Strip legacy sku/category/vendor from stockItems. Deploy and run once while schema still lists those fields as optional, then remove them from schema and deploy again. */
 export const stripStockItemCatalogMetadata = internalMutation({
   args: {},
   handler: async (ctx) => {

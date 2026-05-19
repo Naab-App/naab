@@ -5,7 +5,7 @@ import { cn } from '@/utils/common/cn';
 
 export type FloatingSlabVariant = 'default' | 'destructive' | 'error';
 
-export interface FloatingSlabLayout {
+interface FloatingSlabLayout {
   top: number;
   height: number;
   insetInlineStart: number;

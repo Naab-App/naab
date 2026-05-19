@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
-import { handleConvexError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   type EditDentistDialogFormSchema,
   createEditDentistFormSchema
@@ -84,7 +84,7 @@ export function useEditDentistDialog() {
           });
           toast.success(t('dentists.editDentistDialog.updateSuccess'));
         } catch (error) {
-          handleConvexError(error);
+          handleError(error);
         }
 
         return;
@@ -105,7 +105,7 @@ export function useEditDentistDialog() {
         await deleteDentist.mutateAsync(selectedDentist.dentistId);
         toast.success(t('dentists.editDentistDialog.deleteSuccess'));
       } catch (error) {
-        handleConvexError(error);
+        handleError(error);
       } finally {
         dialogOpenState.closeDialog();
       }

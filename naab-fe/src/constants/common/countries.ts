@@ -98,7 +98,7 @@ export const COUNTRIES: Country[] = [
   { code: 'YE', dialCode: '+967', flag: '🇾🇪' }
 ];
 
-export const FALLBACK_COUNTRY_CODE = 'PS';
+const FALLBACK_COUNTRY_CODE = 'PS';
 
 const TIMEZONE_TO_COUNTRY: Record<string, string> = {
   'Africa/Algiers': 'DZ',
@@ -205,7 +205,7 @@ const TIMEZONE_TO_COUNTRY: Record<string, string> = {
   'Pacific/Auckland': 'NZ'
 };
 
-export function detectCountryCode(): string {
+function detectCountryCode(): string {
   try {
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (timeZone && TIMEZONE_TO_COUNTRY[timeZone]) {
@@ -218,7 +218,7 @@ export function detectCountryCode(): string {
   return FALLBACK_COUNTRY_CODE;
 }
 
-export function getCountryByCode(code: string): Country | undefined {
+function getCountryByCode(code: string): Country | undefined {
   return COUNTRIES.find((country) => country.code === code);
 }
 

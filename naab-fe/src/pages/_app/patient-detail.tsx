@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLoaderData } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { PatientDetailDialogs } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/patient-detail-dialogs';
 import { PatientHeader } from '@/components/pages/_app/patient-detail/patient-header/patient-header';
@@ -19,8 +18,7 @@ import { useTabVisitHistory } from '@/hooks/pages/_app/patient-detail/tab-visit-
 import { prefetchEquipmentStockPickerQueries } from '@/hooks/pages/_app/stock/equipment-stock-picker-prefetch';
 
 export function PatientDetailPage() {
-  const patientData = useLoaderData({ from: '/_app/patients_/$patientId' });
-  const patientDetail = usePatientDetail({ patientData });
+  const patientDetail = usePatientDetail();
   const attachmentDropLayer = usePatientAttachmentDropLayer(patientDetail);
   const patientHeader = usePatientHeader({ patientDetail });
   const patientInformationPage = useTabPatientInformationPage({

@@ -19,8 +19,3 @@ export const queries = {
   )
 };
 
-export const toAdminUserListRequestArgs = queries.list.args;
-export const toAdminUserRequestArgs = queries.detail.args;
-export const toAdminUserClinicsRequestArgs = queries.clinicsForUser.args;
-export const toCurrentImpersonationRequestArgs =
-  queries.currentImpersonation.args;

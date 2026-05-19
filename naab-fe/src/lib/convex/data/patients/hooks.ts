@@ -22,7 +22,6 @@ import type {
   PatientsQueryOptions,
   RefundPatientBalanceRequest,
   RefundPatientBalanceResponse,
-  RegenerateLinkResponse,
   RestorePatientResponse,
   UpdatePatientRequest,
   UpdatePatientResponse
@@ -362,23 +361,6 @@ export const hooks = {
         await options?.onSuccess?.(data, variables, context);
       }
     });
-  },
-
-  useRegenerateLink: (
-    options?: MutationCallbacks<RegenerateLinkResponse, string, undefined>
-  ) => {
-    const regenerateLink = useConvexMutation(convexApi.patients.regenerateLink);
-
-    return useConvexMutationRequest<
-      RegenerateLinkResponse,
-      Error,
-      string,
-      undefined
-    >({
-      mutation: (patientId: string) => regenerateLink({ patientId }),
-      ...options
-    });
   }
 };
 
-export const patients = hooks;

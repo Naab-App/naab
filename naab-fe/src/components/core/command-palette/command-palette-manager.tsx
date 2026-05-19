@@ -7,7 +7,7 @@ import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   requestOpenCommandPalette,
   requestToggleCommandPalette
-} from '@/utils/core/command-palette-open';
+} from '@/utils/core/command-palette/open';
 
 const UNMOUNT_AFTER_CLOSE_MS = 220;
 const LETTER_OR_NUMBER_KEY_PATTERN = /^[\p{L}\p{N}]$/u;

@@ -25,6 +25,7 @@ import {
   type StaffTabFilter,
   useStaff
 } from '@/hooks/pages/_app/staff';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 
 const STAFF_SORT_MAPPING: ColumnSortMapping<StaffSortBy> = {
   name: 'name',
@@ -44,7 +45,7 @@ function readStaffNotificationScrollTargetId(): string | null {
     STAFF_NOTIFICATION_SCROLL_TARGET_STORAGE_KEY
   );
 
-  return value && value.trim().length > 0 ? value : null;
+  return getTrimmedName(value);
 }
 
 function clearStaffNotificationScrollTargetId() {
@@ -141,7 +142,6 @@ function splitConvexMembers(rows: StaffMemberRow[] | undefined): {
   return { members, pending, dentists };
 }
 
-export type StaffPageResultHook = ReturnType<typeof useStaffPage>;
 
 export function useStaffPage() {
   const navigate = useNavigate();

@@ -38,6 +38,7 @@ import type * as internal_s3Cleanup from "../internal/s3Cleanup.js";
 import type * as internal_uploadsActions from "../internal/uploadsActions.js";
 import type * as internal_userAvatars from "../internal/userAvatars.js";
 import type * as internal_visits from "../internal/visits.js";
+import type * as internal_warmup from "../internal/warmup.js";
 import type * as invitations from "../invitations.js";
 import type * as invoices from "../invoices.js";
 import type * as lib_clinical from "../lib/clinical.js";
@@ -104,14 +105,20 @@ import type * as model_subscriptions from "../model/subscriptions.js";
 import type * as model_superAdminBootstrap from "../model/superAdminBootstrap.js";
 import type * as model_userPreferences from "../model/userPreferences.js";
 import type * as model_users from "../model/users.js";
+import type * as model_warmup_actionCollect from "../model/warmup/actionCollect.js";
+import type * as model_warmup_adminHandlers from "../model/warmup/adminHandlers.js";
+import type * as model_warmup_collect from "../model/warmup/collect.js";
+import type * as model_warmup_defaults from "../model/warmup/defaults.js";
+import type * as model_warmup_handlers from "../model/warmup/handlers.js";
+import type * as model_warmup_paths from "../model/warmup/paths.js";
+import type * as model_warmup_refs from "../model/warmup/refs.js";
+import type * as model_warmup_runner from "../model/warmup/runner.js";
+import type * as model_warmup_types from "../model/warmup/types.js";
 import type * as notifications from "../notifications.js";
 import type * as patientAllergies from "../patientAllergies.js";
 import type * as patientAttachments from "../patientAttachments.js";
-import type * as patientLedger from "../patientLedger.js";
 import type * as patients from "../patients.js";
-import type * as paymentRefunds from "../paymentRefunds.js";
 import type * as payments from "../payments.js";
-import type * as prescriptionTemplates from "../prescriptionTemplates.js";
 import type * as prescriptions from "../prescriptions.js";
 import type * as roles from "../roles.js";
 import type * as savedFilters from "../savedFilters.js";
@@ -125,6 +132,7 @@ import type * as uploads from "../uploads.js";
 import type * as userPreferences from "../userPreferences.js";
 import type * as users from "../users.js";
 import type * as visits from "../visits.js";
+import type * as warmup from "../warmup.js";
 
 import type {
   ApiFromModules,
@@ -163,6 +171,7 @@ declare const fullApi: ApiFromModules<{
   "internal/uploadsActions": typeof internal_uploadsActions;
   "internal/userAvatars": typeof internal_userAvatars;
   "internal/visits": typeof internal_visits;
+  "internal/warmup": typeof internal_warmup;
   invitations: typeof invitations;
   invoices: typeof invoices;
   "lib/clinical": typeof lib_clinical;
@@ -229,14 +238,20 @@ declare const fullApi: ApiFromModules<{
   "model/superAdminBootstrap": typeof model_superAdminBootstrap;
   "model/userPreferences": typeof model_userPreferences;
   "model/users": typeof model_users;
+  "model/warmup/actionCollect": typeof model_warmup_actionCollect;
+  "model/warmup/adminHandlers": typeof model_warmup_adminHandlers;
+  "model/warmup/collect": typeof model_warmup_collect;
+  "model/warmup/defaults": typeof model_warmup_defaults;
+  "model/warmup/handlers": typeof model_warmup_handlers;
+  "model/warmup/paths": typeof model_warmup_paths;
+  "model/warmup/refs": typeof model_warmup_refs;
+  "model/warmup/runner": typeof model_warmup_runner;
+  "model/warmup/types": typeof model_warmup_types;
   notifications: typeof notifications;
   patientAllergies: typeof patientAllergies;
   patientAttachments: typeof patientAttachments;
-  patientLedger: typeof patientLedger;
   patients: typeof patients;
-  paymentRefunds: typeof paymentRefunds;
   payments: typeof payments;
-  prescriptionTemplates: typeof prescriptionTemplates;
   prescriptions: typeof prescriptions;
   roles: typeof roles;
   savedFilters: typeof savedFilters;
@@ -250,6 +265,7 @@ declare const fullApi: ApiFromModules<{
   userPreferences: typeof userPreferences;
   users: typeof users;
   visits: typeof visits;
+  warmup: typeof warmup;
 }>;
 
 /**

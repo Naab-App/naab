@@ -33,7 +33,7 @@ export function ErrorFallbackScreen(props: ErrorFallbackScreenProps) {
   const errorMessage = getErrorMessage(props.error);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background-base p-6">
+    <div className="flex min-h-screen items-center w-full justify-center bg-background-base p-6">
       <Empty className="w-full max-w-xl gap-6">
         <EmptyMedia variant="icon">
           <ToothIcon

@@ -39,7 +39,7 @@ export function getMaxScrollLeft(container: HTMLElement): number {
   return Math.max(0, container.scrollWidth - container.clientWidth);
 }
 
-export function normalizeRtlScrollLeft(
+function normalizeRtlScrollLeft(
   rawScrollLeft: number,
   maxScrollLeft: number,
   rtlBehavior: RtlScrollBehavior
@@ -54,7 +54,7 @@ export function normalizeRtlScrollLeft(
   }
 }
 
-export function getRawRtlScrollLeft(
+function getRawRtlScrollLeft(
   normalizedScrollLeft: number,
   maxScrollLeft: number,
   rtlBehavior: RtlScrollBehavior

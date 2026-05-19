@@ -23,11 +23,11 @@ const AVATAR_COLOR = 'bg-primary !text-primary-foreground';
 const AVATAR_COLOR_SOFT = 'bg-primary/10 !text-primary ring-1 ring-primary/20';
 const AVATAR_IMAGE_FALLBACK_DELAY_MS = 200;
 
-export function getAvatarColorFromName(_name: string): string {
+function getAvatarColorFromName(_name: string): string {
   return AVATAR_COLOR;
 }
 
-export function getAvatarColorSoftFromName(_name: string): string {
+function getAvatarColorSoftFromName(_name: string): string {
   return AVATAR_COLOR_SOFT;
 }
 
@@ -285,11 +285,4 @@ const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
   );
 });
 
-export {
-  Avatar,
-  AvatarImage,
-  AvatarFallback,
-  UserAvatar,
-  avatarVariants,
-  avatarFallbackTextVariants
-};
+export { Avatar, AvatarImage, AvatarFallback, UserAvatar };

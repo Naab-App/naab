@@ -7,7 +7,7 @@ import type {
 import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 
-export interface PatientPrescriptionsPagePropsHook {
+interface PatientPrescriptionsPagePropsHook {
   patientDetail: PatientDetailHook;
 }
 

@@ -11,5 +11,5 @@ export const treatmentsSearchSchema = createSearchValidator({
   highlightId: optionalStringSearchParam
 });
 
-export type TreatmentsSearch = ReturnType<typeof treatmentsSearchSchema>;
+type TreatmentsSearch = ReturnType<typeof treatmentsSearchSchema>;
 export type TreatmentTabFilter = NonNullable<TreatmentsSearch['tab']>;

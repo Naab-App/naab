@@ -13,7 +13,7 @@ export type {
   RouteType
 } from '@/@types/core/constants/route-config';
 
-export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
+const ROUTE_CONFIG = {
   '/': { type: 'protected' },
   '/allergies': {
     type: 'protected',
@@ -103,7 +103,7 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
     type: 'protected',
     permission: { allOf: [PERMISSIONS.STOCK_READ, PERMISSIONS.STOCK_UPDATE] }
   }
-};
+} satisfies Record<Route, RouteConfig>;
 
 function matchPatternToPathname(pattern: string, pathname: string): boolean {
   const patternParts = pattern.split('/');
@@ -118,7 +118,7 @@ function matchPatternToPathname(pattern: string, pathname: string): boolean {
   return true;
 }
 
-export function getRouteConfig(path: string): RouteConfig {
+function getRouteConfig(path: string): RouteConfig {
   if (path in ROUTE_CONFIG) {
     return ROUTE_CONFIG[path as Route];
   }

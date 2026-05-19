@@ -63,10 +63,4 @@ function AccordionPanel(props: AccordionPrimitive.Panel.Props) {
   );
 }
 
-export {
-  Accordion,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionPanel,
-  AccordionPanel as AccordionContent
-};
+export { Accordion, AccordionItem, AccordionTrigger, AccordionPanel };

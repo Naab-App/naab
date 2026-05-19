@@ -5,7 +5,7 @@ import {
   applySettingsUpdateToCurrentUserCache
 } from '@/lib/convex/cache-updates';
 import { useMutation } from '@/lib/convex/hooks';
-import { handleAppError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   type EditNameDialogFormSchema,
   createEditNameFormSchema
@@ -98,7 +98,7 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
         applySettingsUpdateToCurrentUserCache(queryClient, updated);
       } catch (error) {
         optimisticUpdate.rollback();
-        handleAppError(error);
+        handleError(error);
       }
     })();
   });

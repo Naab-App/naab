@@ -283,12 +283,14 @@ describe('patientAttachments', () => {
 describe('stockItems - images', () => {
   test('generates immutable cache headers for stock image uploads', async () => {
     const t = makeTest();
-    const { owner, clinicId } = await bootstrapClinic(t);
+    const { owner } = await bootstrapClinic(t);
 
-    const upload = await owner.authed.action(api.stockItems.generateUploadUrl, {
-      clinicId,
-      contentType: 'image/webp'
-    });
+    const upload = await owner.authed.action(
+      api.stockItems.generateUploadUrlForActiveClinic,
+      {
+        contentType: 'image/webp'
+      }
+    );
 
     expect(upload.uploadHeaders).toEqual({
       'Content-Type': 'image/webp',
@@ -298,39 +300,44 @@ describe('stockItems - images', () => {
 
   test('stores image urls from S3 object keys', async () => {
     const t = makeTest();
-    const { owner, clinicId } = await bootstrapClinic(t);
+    const { owner } = await bootstrapClinic(t);
     const firstStorageId = storageKey('stock-image-1.webp');
     const secondStorageId = storageKey('stock-image-2.webp');
 
-    const { stockItemId } = await owner.authed.mutation(api.stockItems.create, {
-      clinicId,
-      name: 'Imaging Tray',
-      imageStorageId: firstStorageId
-    });
+    const { stockItemId } = await owner.authed.mutation(
+      api.stockItems.createForActiveClinic,
+      {
+        name: 'Imaging Tray',
+        imageStorageId: firstStorageId
+      }
+    );
 
-    const listAfterCreate = await owner.authed.query(api.stockItems.list, {
-      clinicId
-    });
-    const createdItem = listAfterCreate.find((item) => item._id === stockItemId);
+    const listAfterCreate = await owner.authed.query(
+      api.stockItems.listPageForActiveClinic,
+      {}
+    );
+    const createdItem = listAfterCreate.data.find(
+      (item) => item.id === stockItemId
+    );
     expect(createdItem?.imageStorageId).toBe(firstStorageId);
     expect(createdItem?.imageUrl).toBeTypeOf('string');
 
-    await owner.authed.mutation(api.stockItems.update, {
-      clinicId,
+    await owner.authed.mutation(api.stockItems.updateForActiveClinic, {
       stockItemId,
       imageStorageId: secondStorageId
     });
 
-    const listAfterUpdate = await owner.authed.query(api.stockItems.list, {
-      clinicId
-    });
-    const updatedItem = listAfterUpdate.find((item) => item._id === stockItemId);
+    const detailAfterUpdate = await owner.authed.query(
+      api.stockItems.getForActiveClinic,
+      {
+        stockItemId
+      }
+    );
 
-    expect(updatedItem?.imageStorageId).toBe(secondStorageId);
-    expect(updatedItem?.imageUrl).toBeTypeOf('string');
+    expect(detailAfterUpdate.imageStorageId).toBe(secondStorageId);
+    expect(detailAfterUpdate.imageUrl).toBeTypeOf('string');
 
-    await owner.authed.mutation(api.stockItems.remove, {
-      clinicId,
+    await owner.authed.mutation(api.stockItems.removeForActiveClinic, {
       stockItemId
     });
   });

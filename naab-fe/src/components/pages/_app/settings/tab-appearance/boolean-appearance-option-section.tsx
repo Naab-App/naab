@@ -46,12 +46,3 @@ export function BooleanAppearanceOptionSection(
   );
 }
 
-export function createBooleanAppearanceOptionSection(
-  config: Omit<BooleanAppearanceOptionSectionProps, 'value' | 'onChange'>
-) {
-  return function BooleanAppearanceSection(
-    props: BooleanAppearanceSectionProps
-  ) {
-    return <BooleanAppearanceOptionSection {...config} {...props} />;
-  };
-}

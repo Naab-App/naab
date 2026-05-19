@@ -37,9 +37,7 @@ export function normalizeRemoteAssetUrl(url: string): string {
   }
 }
 
-export function shouldUseRemoteAssetQuery(
-  url: string | null | undefined
-): boolean {
+function shouldUseRemoteAssetQuery(url: string | null | undefined): boolean {
   return !!url && isHttpUrl(normalizeRemoteAssetUrl(url));
 }
 
@@ -114,32 +112,6 @@ export async function fetchCachedRemoteAssetBlob(
   remoteAssetBlobCache.set(normalizedUrl, promise);
 
   return promise;
-}
-
-export function isRemoteAssetCached(
-  url: string | null | undefined,
-  _options?: RemoteAssetClientOptions
-): boolean {
-  return (
-    !!url &&
-    (!shouldUseRemoteAssetQuery(url) ||
-      remoteAssetBlobCache.has(normalizeRemoteAssetUrl(url)))
-  );
-}
-
-export function invalidateCachedRemoteAsset(
-  url: string,
-  _options?: RemoteAssetClientOptions
-): void {
-  if (shouldUseRemoteAssetQuery(url)) {
-    const normalizedUrl = normalizeRemoteAssetUrl(url);
-    remoteAssetBlobCache.delete(normalizedUrl);
-    for (const key of remoteAssetDataUriCache.keys()) {
-      if (key.startsWith(`${normalizedUrl}|`)) {
-        remoteAssetDataUriCache.delete(key);
-      }
-    }
-  }
 }
 
 async function convertBlobToDataUri(blob: Blob): Promise<string | null> {

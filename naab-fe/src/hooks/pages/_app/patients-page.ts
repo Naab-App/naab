@@ -77,8 +77,7 @@ export function usePatientsPage() {
     isLoading: tablePage.isLoading,
     isFetching: tablePage.isFetching,
     tabFilter: tablePage.tabFilter,
-    onTabFilterChange: tablePage.onTabFilterChange,
-    advancedFilters: tablePage.advancedFilters
+    onTabFilterChange: tablePage.onTabFilterChange
   });
 
   return {

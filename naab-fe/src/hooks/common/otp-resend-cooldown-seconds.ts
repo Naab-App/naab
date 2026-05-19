@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export function getOtpResendCooldownSecondsRemaining(
+function getOtpResendCooldownSecondsRemaining(
   resendAvailableAt: Date | null
 ): number {
   if (!resendAvailableAt) {

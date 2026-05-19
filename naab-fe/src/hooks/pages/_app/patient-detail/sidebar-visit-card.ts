@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { TFunction } from 'i18next';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import type { VisitResponse } from '@/lib/convex/data/visits';
@@ -14,7 +15,6 @@ import {
 } from '@/utils/common/date-format';
 
 const DEFAULT_DURATION_MINUTES = 30;
-const FALLBACK_DURATION_LOCALE = 'en';
 
 function resolveDurationMinutes(
   scheduledAt: string | null | undefined,
@@ -36,15 +36,6 @@ function resolveDurationMinutes(
   return diff > 0 ? diff : DEFAULT_DURATION_MINUTES;
 }
 
-export { resolveDurationMinutes };
-
-function resolveDurationLocale(locale: string): 'ar' | 'en' {
-  if (locale.startsWith('ar')) {
-    return 'ar';
-  }
-
-  return FALLBACK_DURATION_LOCALE;
-}
 
 function isCoordinatedPickerOpen(
   coordinator: ReturnType<typeof useVisitCardPickersCoordinator>,
@@ -85,12 +76,19 @@ interface FormatVisitScheduleLabelOptions {
   locale: string;
   notScheduledLabel: string;
   includeDuration?: boolean;
+  t: TFunction;
 }
 
 export function formatVisitScheduleLabel(
   options: FormatVisitScheduleLabelOptions
 ) {
-  const { visit, locale, notScheduledLabel, includeDuration = true } = options;
+  const {
+    visit,
+    locale,
+    notScheduledLabel,
+    includeDuration = true,
+    t
+  } = options;
   if (!visit.scheduledAt) {
     return notScheduledLabel;
   }
@@ -102,7 +100,7 @@ export function formatVisitScheduleLabel(
 
   const durationText = formatDurationHumanReadable(
     resolveDurationMinutes(visit.scheduledAt, visit.endTime),
-    resolveDurationLocale(locale)
+    t
   );
 
   return durationText ? `${datePart} (${durationText})` : datePart;
@@ -376,4 +374,3 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
   };
 }
 
-export type SidebarVisitCardHook = ReturnType<typeof useSidebarVisitCard>;

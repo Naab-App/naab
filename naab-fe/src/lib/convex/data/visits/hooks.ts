@@ -94,6 +94,7 @@ function toCreateVisitArgs(body: CreateVisitRequest) {
     scheduledAt,
     endTime,
     treatmentPlanId,
+    optimisticContext: _optimisticContext,
     ...rest
   } = body;
 
@@ -231,8 +232,6 @@ export const hooks = {
       },
       ...mutationOptions,
       onSuccess: async (data, variables, context) => {
-        syncVisitResponseToCache(queryClient, data.visit);
-        refreshVisitQueriesInBackground(queryClient);
         await mutationOptions.onSuccess?.(data, variables, context);
       }
     });
@@ -443,4 +442,3 @@ export const hooks = {
   }
 };
 
-export const visits = hooks;

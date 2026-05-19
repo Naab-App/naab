@@ -11,5 +11,5 @@ export const allergiesSearchSchema = createSearchValidator({
   highlightId: optionalStringSearchParam
 });
 
-export type AllergiesSearch = ReturnType<typeof allergiesSearchSchema>;
+type AllergiesSearch = ReturnType<typeof allergiesSearchSchema>;
 export type AllergyTabFilter = NonNullable<AllergiesSearch['tab']>;

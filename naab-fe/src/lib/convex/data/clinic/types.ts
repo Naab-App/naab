@@ -2,7 +2,7 @@ import type { UnbrandConvexIds } from '@/lib/convex/ids';
 import type { api } from '@convex-be/_generated/api';
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 
-export type ClinicDentistInformationResponse = FunctionReturnType<
+type ClinicDentistInformationResponse = FunctionReturnType<
   typeof api.clinicOverview.getDentistInformation
 >;
 export type ClinicFinancialSummaryResponse = FunctionReturnType<
@@ -26,7 +26,7 @@ export type TransactionSortBy = NonNullable<
   GetClinicFinancialSummaryQueryParams['transactionSortBy']
 >;
 
-export type ExpenseListResponse = FunctionReturnType<
+type ExpenseListResponse = FunctionReturnType<
   typeof api.clinicOverview.listFinancialExpenses
 >;
 export type Expense = ExpenseListResponse['data'][number];

@@ -1,20 +1,11 @@
 import { v } from "convex/values";
-import {
-  authedMutation,
-  authedQuery,
-  type AuthedMutationCtx,
-  type AuthedQueryCtx,
-} from "./functions";
-import { AppError, ERROR_CODES } from "./lib/errors";
+import { authedQuery, type AuthedQueryCtx } from "./functions";
 import { findDentistByMember } from "./model/authz/dentist";
 import { isActiveMember } from "./model/authz/membership";
-import { transferClinicOwnership } from "./model/clinicOwnership";
 import { formatUserDisplayName } from "./model/users";
 import type { Id } from "./_generated/dataModel";
 
-async function listOwnedClinicsByCurrentUser(
-  ctx: AuthedQueryCtx | AuthedMutationCtx,
-) {
+async function listOwnedClinicsByCurrentUser(ctx: AuthedQueryCtx) {
   const clinics = await ctx.db
     .query("clinics")
     .withIndex("by_owner", (q) => q.eq("ownerId", ctx.userId))
@@ -22,22 +13,6 @@ async function listOwnedClinicsByCurrentUser(
 
   return clinics.sort((left, right) => left.name.localeCompare(right.name));
 }
-
-export const getOwnedClinics = authedQuery({
-  args: {},
-  handler: async (ctx) => {
-    const clinics = await listOwnedClinicsByCurrentUser(ctx);
-
-    return {
-      clinics: clinics.map((clinic) => ({
-        id: clinic._id,
-        name: clinic.name,
-        slug: clinic.slug,
-      })),
-      isOwner: clinics.length > 0,
-    };
-  },
-});
 
 export const getEligibleOwners = authedQuery({
   args: {},
@@ -90,47 +65,3 @@ export const getEligibleOwners = authedQuery({
   },
 });
 
-export const initiate = authedMutation({
-  args: {
-    confirmEmail: v.string(),
-    newOwnerId: v.optional(v.id("users")),
-  },
-  handler: async (ctx, args) => {
-    const confirmEmail = args.confirmEmail.trim().toLowerCase();
-    const currentEmail = ctx.currentUser.email?.trim().toLowerCase() ?? "";
-
-    if (!confirmEmail || confirmEmail !== currentEmail) {
-      throw new AppError(ERROR_CODES.CONFIRM_EMAIL_MISMATCH);
-    }
-
-    const ownedClinics = await listOwnedClinicsByCurrentUser(ctx);
-
-    if (ownedClinics.length === 0) {
-      return {
-        success: true as const,
-        message: "Account deletion initiated successfully.",
-        clinicsDeleted: false,
-        ownershipTransferred: false,
-      };
-    }
-
-    if (!args.newOwnerId) {
-      throw new AppError(ERROR_CODES.CANNOT_LEAVE_AS_OWNER);
-    }
-
-    for (const clinic of ownedClinics) {
-      await transferClinicOwnership(ctx, {
-        clinicId: clinic._id,
-        currentOwnerId: ctx.userId,
-        newOwnerId: args.newOwnerId,
-      });
-    }
-
-    return {
-      success: true as const,
-      message: "Ownership transferred successfully.",
-      clinicsDeleted: false,
-      ownershipTransferred: true,
-    };
-  },
-});

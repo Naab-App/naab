@@ -1,8 +1,7 @@
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-/** Resolved at validate-time so the form resolver stays stable while data stays current. */
-export type AllergyFormDuplicateContext = () => {
+type AllergyFormDuplicateContext = () => {
   existingAllergies: { id: string; name: string }[];
   editingAllergyId: string | null;
 };

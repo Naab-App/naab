@@ -25,7 +25,6 @@ interface TeethSchemaProps {
   orientation?: 'vertical' | 'horizontal';
   showNumbers?: boolean;
 
-  /** `"adult"` (default): permanent 11–48. `"child"`: primary 51–85 with adult SVG shapes. */
   dentition?: DentitionMode;
 
   getToothHasHoverEffect?: (toothNumber: number) => boolean;
@@ -608,7 +607,6 @@ function TeethSchemaComponent(props: TeethSchemaProps) {
   );
 }
 
-/** FDI teeth diagram. Default `dentition` is adult (32 permanent). Use `dentition="child"` for 20 primary teeth (51–85) with adult SVG shapes. */
 export const TeethSchema = memo(TeethSchemaComponent);
 
 TeethSchema.displayName = 'TeethSchema';

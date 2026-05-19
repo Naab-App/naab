@@ -5,17 +5,10 @@ import { PdfTruncateText as Text } from '@/components/common/pdf-truncate-text';
 import { InvoiceCurrencyText } from '@/components/pages/_app/sales/invoice-pdf/invoice-currency-text';
 import { createInvoicePdfStyles } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf-styles';
 import { formatDateLongDayFirst } from '@/utils/common/date-format';
-import { registerTajawalFonts } from '@/utils/common/pdf';
 
-export type {
-  InvoiceData,
-  InvoicePDFLabels,
-  InvoiceTreatmentItem
-} from '@/@types/pages/_app/sales/invoice-pdf/invoice-pdf';
+export type { InvoiceData } from '@/@types/pages/_app/sales/invoice-pdf/invoice-pdf';
 
 const FALLBACK_VALUE = '-';
-export { registerTajawalFonts as registerInvoiceFonts };
-
 function formatInvoiceDate(language: string, date: Date): string {
   return formatDateLongDayFirst(resolveLocale(language), date);
 }

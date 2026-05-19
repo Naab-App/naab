@@ -6,7 +6,7 @@ export const STALE_TIME = {
   STATIC: 1000 * 60 * 30
 } as const;
 
-export const CONVEX_INACTIVE_SUBSCRIPTION_PRUNE_MS = 1000 * 30;
+export const CONVEX_INACTIVE_SUBSCRIPTION_PRUNE_MS = 0;
 
 export const GC_TIME = {
   DEFAULT: 1000 * 60 * 60 * 24 * 7,

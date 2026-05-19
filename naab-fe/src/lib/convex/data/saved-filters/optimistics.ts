@@ -27,12 +27,12 @@ const SAVED_FILTER_LIST_QUERY_NAME = getFunctionName(
 );
 const OPTIMISTIC_SAVED_FILTER_ID_PREFIX = 'optimistic-saved-filter:';
 
-export interface OptimisticSavedFilterSnapshot {
+interface OptimisticSavedFilterSnapshot {
   optimisticSavedFilter: SavedFilterResponse | null;
   rollback: () => void;
 }
 
-export interface OptimisticSavedFilterDeleteSnapshot {
+interface OptimisticSavedFilterDeleteSnapshot {
   removedSavedFilter: SavedFilterResponse | null;
   rollback: () => void;
 }

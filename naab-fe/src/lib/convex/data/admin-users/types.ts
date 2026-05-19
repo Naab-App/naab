@@ -7,9 +7,6 @@ export type AdminUserListResponse = FunctionReturnType<
   typeof api.adminUsers.list
 >;
 export type AdminUserListItem = AdminUserListResponse['data'][number];
-export type CurrentImpersonationResponse = FunctionReturnType<
-  typeof api.adminUsers.getCurrentImpersonation
->;
 
 export type ArchiveAdminUserRequest = UnbrandConvexIds<
   FunctionArgs<typeof api.adminUsers.archive>
@@ -37,9 +34,6 @@ export type CreateVerifiedPasswordUserResponse = FunctionReturnType<
   typeof api.adminUsers.createVerifiedPasswordUser
 >;
 
-export type GetAdminUserQueryParams = UnbrandConvexIds<
-  FunctionArgs<typeof api.adminUsers.get>
->;
 export type GetAdminUsersQueryParams = UnbrandConvexIds<
   FunctionArgs<typeof api.adminUsers.list>
 >;
@@ -49,9 +43,6 @@ export type AdminUserClinicListResponse = FunctionReturnType<
   typeof api.adminUsers.listClinicsForUser
 >;
 export type AdminUserClinicListItem = AdminUserClinicListResponse[number];
-export type GetAdminUserClinicsQueryParams = UnbrandConvexIds<
-  FunctionArgs<typeof api.adminUsers.listClinicsForUser>
->;
 
 export interface AdminUsersQueryOptions {
   enabled?: boolean;
