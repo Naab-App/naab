@@ -9,10 +9,10 @@ const projectRoot = path.resolve(scriptDir, "..");
 const sourceFile = path.resolve(projectRoot, process.argv[2] ?? ".env");
 
 const deploymentEnvKeys = new Set([
-  // Required by @convex-dev/auth for email/OTP magic-link base URL (see
-  // redirects.ts `siteUrl()`), and for JWT issuer / OAuth (CONVEX_SITE_URL).
+  // Required by @convex-dev/auth for email/OTP magic-link base URL.
+  // CONVEX_SITE_URL is a Convex built-in derived from CONVEX_SITE_ORIGIN, so
+  // do not sync it here; recent CLIs reject attempts to set it manually.
   "SITE_URL",
-  "CONVEX_SITE_URL",
   "AWS_SES_REGION",
   "AWS_SES_ACCESS_KEY_ID",
   "AWS_SES_SECRET_ACCESS_KEY",

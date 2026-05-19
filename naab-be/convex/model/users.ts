@@ -36,9 +36,15 @@ export async function getCurrentUser(ctx: AuthCtx): Promise<Doc<'users'>> {
   return user;
 }
 
-export function assertUserCanAuthenticate(user: unknown): void {
+export function assertUserCanAuthenticate(
+  user: unknown
+): asserts user is Doc<'users'> {
+  if (!user || typeof user !== 'object' || !('_id' in user)) {
+    throw new AppError(ERROR_CODES.USER_NOT_FOUND);
+  }
+
   const archivedAt =
-    user && typeof user === 'object' && 'archivedAt' in user
+    'archivedAt' in user
       ? (user as { archivedAt?: unknown }).archivedAt
       : undefined;
   if (archivedAt !== undefined) {

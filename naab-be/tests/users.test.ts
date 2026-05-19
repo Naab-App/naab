@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { getCurrentUserOrNull } from '../convex/model/users';
+import { ERROR_CODES } from '../convex/lib/errors';
+import {
+  assertUserCanAuthenticate,
+  getCurrentUserOrNull
+} from '../convex/model/users';
+import { expectAppErrorCode } from './helpers';
 
 describe('getCurrentUserOrNull', () => {
   test('returns null when unauthenticated', async () => {
@@ -65,5 +70,16 @@ describe('getCurrentUserOrNull', () => {
 
     expect(requestedUserId).toBe('user_1');
     expect(result?._id).toBe('user_1');
+  });
+});
+
+describe('assertUserCanAuthenticate', () => {
+  test('rejects missing auth users with a typed app error', () => {
+    try {
+      assertUserCanAuthenticate(null);
+      throw new Error('expected missing user to be rejected');
+    } catch (error) {
+      expectAppErrorCode(error, ERROR_CODES.USER_NOT_FOUND);
+    }
   });
 });
