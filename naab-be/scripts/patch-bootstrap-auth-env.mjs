@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { parseEnvFile, patchEnvFileContent } from './lib/parse-env-file.mjs';
+import { resolveAuthEnv } from './lib/auth-env.mjs';
 
 async function main() {
   const args = parseArgs({
@@ -25,9 +26,10 @@ async function main() {
 
   const original = await readFile(filePath, 'utf8');
   const before = parseEnvFile(original);
+  const resolved = resolveAuthEnv({ jwtPrivateKey, jwks });
   const updates = {
-    JWT_PRIVATE_KEY: jwtPrivateKey,
-    JWKS: jwks
+    JWT_PRIVATE_KEY: resolved.jwtPrivateKey,
+    JWKS: resolved.jwks
   };
   const { content, changed } = patchEnvFileContent(original, updates);
 

@@ -4,6 +4,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { formatEnvValue, stripQuotes } from "./lib/parse-env-file.mjs";
+import { resolveAuthEnv } from "./lib/auth-env.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptDir, "..");
@@ -51,6 +52,15 @@ try {
 
 const selectedLines = [];
 const selectedKeys = [];
+const selectedValues = new Map();
+
+function rememberSelectedValue(key, value) {
+  if (!selectedValues.has(key)) {
+    selectedKeys.push(key);
+  }
+
+  selectedValues.set(key, value);
+}
 
 for (const line of source.split(/\r?\n/)) {
   const match = line.match(/^\s*(?:export\s+)?([A-Za-z][A-Za-z0-9_]*)\s*=(.*)$/);
@@ -60,9 +70,33 @@ for (const line of source.split(/\r?\n/)) {
 
   const key = match[1];
   if (deploymentEnvKeys.has(key)) {
-    selectedLines.push(`${key}=${formatEnvValue(stripQuotes(match[2]))}`);
-    selectedKeys.push(key);
+    rememberSelectedValue(key, stripQuotes(match[2]));
   }
+}
+
+const hasAuthCandidate =
+  Boolean(selectedValues.get("JWT_PRIVATE_KEY")?.trim()) ||
+  Boolean(selectedValues.get("JWKS")?.trim());
+
+if (hasAuthCandidate) {
+  let resolvedAuth;
+
+  try {
+    resolvedAuth = resolveAuthEnv({
+      jwtPrivateKey: selectedValues.get("JWT_PRIVATE_KEY"),
+      jwks: selectedValues.get("JWKS"),
+    });
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  }
+
+  rememberSelectedValue("JWT_PRIVATE_KEY", resolvedAuth.jwtPrivateKey);
+  rememberSelectedValue("JWKS", resolvedAuth.jwks);
+}
+
+for (const key of selectedKeys) {
+  selectedLines.push(`${key}=${formatEnvValue(selectedValues.get(key) ?? "")}`);
 }
 
 if (selectedLines.length === 0) {

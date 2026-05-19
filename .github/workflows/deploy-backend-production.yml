@@ -93,16 +93,18 @@ jobs:
           set -euo pipefail
 
           runtime_env_file="$(mktemp)"
-          trap 'rm -f "$runtime_env_file"' EXIT
+          auth_env_file="$(mktemp)"
+          trap 'rm -f "$runtime_env_file" "$auth_env_file"' EXIT
 
           aws s3 cp "s3://$BOOTSTRAP_BUCKET/bootstrap/.env" "$runtime_env_file"
 
-          read_runtime_env_value() {
-            local key="$1"
+          read_env_file_value() {
+            local file="$1"
+            local key="$2"
             local line
             local value
 
-            line="$(grep -E "^[[:space:]]*${key}[[:space:]]*=" "$runtime_env_file" | tail -n1 || true)"
+            line="$(grep -E "^[[:space:]]*${key}[[:space:]]*=" "$file" | tail -n1 || true)"
             if [ -z "$line" ]; then
               return 0
             fi
@@ -117,6 +119,10 @@ jobs:
             fi
 
             printf '%s' "$value"
+          }
+
+          read_runtime_env_value() {
+            read_env_file_value "$runtime_env_file" "$1"
           }
 
           convex_site_url="$(read_runtime_env_value CONVEX_SITE_URL)"
@@ -135,17 +141,13 @@ jobs:
           jwt_private_key="${JWT_PRIVATE_KEY:-$bootstrap_jwt_private_key}"
           jwks="${JWKS:-$bootstrap_jwks}"
 
-          if [ -z "$jwt_private_key" ] || [ -z "$jwks" ]; then
-            generated_auth_env="$(bun scripts/generate-auth-keys.mjs)"
-            generated_jwt_private_key="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWT_PRIVATE_KEY=//p')"
-            generated_jwks="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWKS=//p')"
-            jwt_private_key="${jwt_private_key:-$generated_jwt_private_key}"
-            jwks="${jwks:-$generated_jwks}"
-            echo "Generated initial Convex auth JWT/JWKS because neither GitHub secrets nor bootstrap/.env had both values."
-          fi
+          JWT_PRIVATE_KEY="$jwt_private_key" JWKS="$jwks" \
+            bun scripts/resolve-auth-env.mjs --out "$auth_env_file" --allow-generate
+          jwt_private_key="$(read_env_file_value "$auth_env_file" JWT_PRIVATE_KEY)"
+          jwks="$(read_env_file_value "$auth_env_file" JWKS)"
 
           if [ -z "$jwt_private_key" ] || [ -z "$jwks" ]; then
-            echo "JWT_PRIVATE_KEY and JWKS must be set in GitHub secrets or bootstrap/.env" >&2
+            echo "JWT_PRIVATE_KEY and JWKS could not be resolved." >&2
             exit 1
           fi
 
@@ -686,16 +688,18 @@ jobs:
 
           runtime_env_file="$(mktemp)"
           function_env_file="$(mktemp)"
-          trap 'rm -f "$runtime_env_file" "$function_env_file"' EXIT
+          auth_env_file="$(mktemp)"
+          trap 'rm -f "$runtime_env_file" "$function_env_file" "$auth_env_file"' EXIT
 
           aws s3 cp "s3://$BOOTSTRAP_BUCKET/bootstrap/.env" "$runtime_env_file"
 
-          read_runtime_env_value() {
-            local key="$1"
+          read_env_file_value() {
+            local file="$1"
+            local key="$2"
             local line
             local value
 
-            line="$(grep -E "^[[:space:]]*${key}[[:space:]]*=" "$runtime_env_file" | tail -n1 || true)"
+            line="$(grep -E "^[[:space:]]*${key}[[:space:]]*=" "$file" | tail -n1 || true)"
             if [ -z "$line" ]; then
               return 0
             fi
@@ -710,6 +714,10 @@ jobs:
             fi
 
             printf '%s' "$value"
+          }
+
+          read_runtime_env_value() {
+            read_env_file_value "$runtime_env_file" "$1"
           }
 
           append_env() {
@@ -763,21 +771,15 @@ jobs:
             runtime_jwks="$(read_runtime_env_value JWKS)"
             jwt_private_key="${jwt_private_key:-${JWT_PRIVATE_KEY:-$runtime_jwt_private_key}}"
             jwks="${jwks:-${JWKS:-$runtime_jwks}}"
-
-            if [ -z "$jwt_private_key" ] || [ -z "$jwks" ]; then
-              generated_auth_env="$(bun scripts/generate-auth-keys.mjs)"
-              generated_jwt_private_key="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWT_PRIVATE_KEY=//p')"
-              generated_jwks="$(printf '%s\n' "$generated_auth_env" | sed -n 's/^JWKS=//p')"
-              jwt_private_key="${jwt_private_key:-$generated_jwt_private_key}"
-              jwks="${jwks:-$generated_jwks}"
-              echo "Generated initial Convex auth JWT/JWKS because neither GitHub secrets nor bootstrap/.env had both values."
-            fi
-            jwt_private_key="${jwt_private_key:-$(read_runtime_env_value JWT_PRIVATE_KEY)}"
-            jwks="${jwks:-$(read_runtime_env_value JWKS)}"
           fi
 
+          JWT_PRIVATE_KEY="$jwt_private_key" JWKS="$jwks" \
+            bun scripts/resolve-auth-env.mjs --out "$auth_env_file" --allow-generate
+          jwt_private_key="$(read_env_file_value "$auth_env_file" JWT_PRIVATE_KEY)"
+          jwks="$(read_env_file_value "$auth_env_file" JWKS)"
+
           if [ -z "$jwt_private_key" ] || [ -z "$jwks" ]; then
-            echo "JWT_PRIVATE_KEY and JWKS must be set in GitHub secrets or bootstrap/.env" >&2
+            echo "JWT_PRIVATE_KEY and JWKS could not be resolved." >&2
             exit 1
           fi
 
