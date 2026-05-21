@@ -7,6 +7,7 @@ import {
   useRef,
   useState
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CaretDownIcon, CaretUpIcon, CheckIcon } from '@phosphor-icons/react';
 import { Select as SelectPrimitive } from 'radix-ui';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -486,6 +487,7 @@ function SelectContent(props: SelectContentProps) {
   const direction = useDirection();
   const touchScreen = useTouchScreen();
   const suppressFloatingOverlayMotion = useSuppressFloatingOverlayMotion();
+  const { t } = useTranslation();
   const [slabHighlight, setSlabHighlight] = useState<FloatingSlabState | null>(
     null
   );
@@ -687,6 +689,13 @@ function SelectContent(props: SelectContentProps) {
         data-slot="select-content-mobile"
         side="bottom"
         showCloseButton={false}
+        accessibilityTitle={
+          mobileContext.selectedLabel ??
+          t('common.drawerAccessibility.selectTitle')
+        }
+        accessibilityDescription={t(
+          'common.drawerAccessibility.selectDescription'
+        )}
         className="max-h-[70dvh] overflow-hidden flex flex-col p-0"
         onCloseAutoFocus={handleCloseAutoFocus}
       >

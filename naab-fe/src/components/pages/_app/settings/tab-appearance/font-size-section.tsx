@@ -33,6 +33,7 @@ export function FontSizeSection(props: FontSizeSectionProps) {
     <AppearanceSection
       title={t('settings.appearance.fontSize.title')}
       description={t('settings.appearance.fontSize.description')}
+      descriptionMobile={t('settings.appearance.fontSize.descriptionMobile')}
     >
       <AppearanceOptionPicker
         value={props.value}

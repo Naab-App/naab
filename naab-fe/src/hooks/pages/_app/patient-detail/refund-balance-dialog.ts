@@ -7,7 +7,7 @@ import {
   parseRefundBalanceAmount
 } from '@/schemas/pages/_app/patient-detail/refund-balance-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { INVOICES_REFUND_REQUIREMENT } from '@/constants/core/invoice-requirements';
@@ -37,7 +37,7 @@ export function useRefundBalanceDialog(options: RefundBalanceDialogOptions) {
     () => createRefundBalanceFormSchema(t, availableBalance),
     [availableBalance, t]
   );
-  const form = useForm<RefundBalanceDialogFormSchema>({
+  const form = useAppForm<RefundBalanceDialogFormSchema>({
     defaultValues: {
       amount: ''
     },

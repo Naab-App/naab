@@ -33,6 +33,7 @@ import {
   executeBulkVisitDeletes,
   showBulkVisitDeleteToasts
 } from '@/utils/common/bulk-visit-delete';
+import { hasPendingVisitCreateMatchingEvent } from '@/utils/common/pending-visit-create-calendar';
 import {
   isVisitLate,
   mapVisitCalendarColor
@@ -319,21 +320,9 @@ export function useTabVisitHistory(
         return;
       }
 
-      const hasMatchingEvent = events.some((event) => {
-        if (
-          pendingVisitCreateSelection.dentistId &&
-          event.dentistId !== pendingVisitCreateSelection.dentistId
-        ) {
-          return false;
-        }
-
-        return (
-          event.startDate === pendingVisitCreateSelection.startDate &&
-          event.endDate === pendingVisitCreateSelection.endDate
-        );
-      });
-
-      if (hasMatchingEvent) {
+      if (
+        hasPendingVisitCreateMatchingEvent(events, pendingVisitCreateSelection)
+      ) {
         clearPendingVisitCreateSelection();
       }
     };

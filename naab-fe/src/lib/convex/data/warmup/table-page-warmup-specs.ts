@@ -1,14 +1,19 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { branchListPageQuery } from '@/lib/convex/data/branches/queries';
+import { queryClient } from '@/lib/convex/client';
+import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
+import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
 import { familyListPageQuery } from '@/lib/convex/data/families/queries';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import { queries as medicineQueries } from '@/lib/convex/data/medicines/queries';
+import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import { patientListPageQuery } from '@/lib/convex/data/patients/queries';
 import { queries as reportsQueries } from '@/lib/convex/data/reports/queries';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
+import type { StaffContextResponse } from '@/lib/convex/data/staff/types';
 import { stockListPageQuery } from '@/lib/convex/data/stock/queries';
 import { queries as treasuryQueries } from '@/lib/convex/data/treasury/queries';
 import { treatmentListPageQuery } from '@/lib/convex/data/treatments';
+import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
 import {
   isAppWarmupPath,
   normalizeAppWarmupPath
@@ -16,7 +21,13 @@ import {
 import type { WarmupQuerySpec } from '@/lib/convex/data/warmup/prefetch-query-specs';
 import { asConvexId } from '@/lib/convex/ids';
 import { convexQueryOptions } from '@/lib/convex/query-options';
-import { getReservationsInitialVisitListParams } from '@naab/shared/warmup-reservations';
+import {
+  getReservationsBranchesListParams,
+  getReservationsDentistsSummaryParams,
+  getReservationsInitialVisitListParams,
+  getReservationsPatientsListParams,
+  getReservationsPatientsSummaryParams
+} from '@naab/shared/warmup-reservations';
 import { floorTimestampToIntervalMs } from '@/utils/common/floor-timestamp-to-interval';
 import { getPatientActivityReferenceTimestampMs } from '@/utils/common/patient-activity-filter';
 
@@ -173,21 +184,26 @@ function buildTreasuryWarmupSpecs(): WarmupQuerySpec[] {
   ]);
 }
 
-function buildReservationsWarmupSpecs(nowMs: number): WarmupQuerySpec[] {
+function getLinkedDentistIdFromCache(): string | null {
+  const staffContext = queryClient.getQueryData<StaffContextResponse | undefined>(
+    staffQueries.context(undefined, true).queryKey
+  );
+
+  return staffContext?.dentistId ?? null;
+}
+
+function buildReservationsWarmupSpecs(
+  nowMs: number,
+  linkedDentistId: string | null
+): WarmupQuerySpec[] {
   return asWarmupSpecs([
-    convexQueryOptions(
-      convexApi.visits.listDetailed,
-      getReservationsInitialVisitListParams(nowMs)
+    visitQueries.list(getReservationsInitialVisitListParams(nowMs)),
+    dentistQueries.summary(
+      getReservationsDentistsSummaryParams(linkedDentistId)
     ),
-    convexQueryOptions(convexApi.dentists.summary, {
-      page: 1,
-      limit: 200
-    }),
-    convexQueryOptions(convexApi.patients.list, {
-      page: 1,
-      limit: 500
-    }),
-    convexQueryOptions(convexApi.branches.listPage, { isActive: true })
+    patientQueries.list(getReservationsPatientsListParams()),
+    patientQueries.summary(getReservationsPatientsSummaryParams()),
+    branchQueries.list(getReservationsBranchesListParams())
   ]);
 }
 
@@ -272,7 +288,7 @@ export function buildWarmupQuerySpecsForPath(
       return buildTreasuryWarmupSpecs();
     case '/reservations':
     case '/schedule':
-      return buildReservationsWarmupSpecs(nowMs);
+      return buildReservationsWarmupSpecs(nowMs, getLinkedDentistIdFromCache());
     case '/clinic':
       return buildClinicWarmupSpecs();
     case '/settings':

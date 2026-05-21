@@ -6,6 +6,7 @@ import { SideBarHeader } from '@/components/pages/_app/side-bar/sidebar-header';
 import { SuperAdminModeSwitch } from '@/components/pages/_app/side-bar/super-admin-mode-switch';
 import { UpgradeReminder } from '@/components/pages/_app/side-bar/upgrade-reminder';
 import { UserModeSwitch } from '@/components/pages/_app/side-bar/user-mode-switch';
+import { useTranslation } from 'react-i18next';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import type { ClinicSwitcherHook } from '@/hooks/pages/_app/side-bar/clinic-switcher';
 import type { NavigationLinksHook } from '@/hooks/pages/_app/side-bar/navigation-links';
@@ -33,6 +34,8 @@ interface MobileSidebarDrawerProps {
 }
 
 export function MobileSidebarDrawer(props: MobileSidebarDrawerProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="md:hidden">
       <Drawer
@@ -48,6 +51,8 @@ export function MobileSidebarDrawer(props: MobileSidebarDrawerProps) {
           showDragHandle={false}
           disableSwipe={false}
           className="w-[85vw] max-w-72 gap-0 bg-background-surface p-0 flex flex-col safe-top"
+          accessibilityTitle={t('sidebar.mobileDrawerTitle')}
+          accessibilityDescription={t('sidebar.mobileDrawerDescription')}
         >
           <DynamicTooltipProvider side={props.tooltipSide} sideOffset={8}>
             <div className="flex items-center p-3 border-b border-border-default">

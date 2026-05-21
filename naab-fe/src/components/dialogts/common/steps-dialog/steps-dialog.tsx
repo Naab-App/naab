@@ -7,7 +7,6 @@ import {
   StepsDialogContext,
   type StepsDialogPresentation
 } from '@/components/dialogts/common/steps-dialog/context';
-import { Drawer } from '@/components/ui/drawer';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDialogToastLayerRegistration } from '@/hooks/common/dialog-toast-layer-registration';
 
@@ -187,6 +186,7 @@ export function StepsDialog(props: StepsDialogProps) {
       presentation,
       open: effectiveOpen,
       visualOpen: rootOpen,
+      onClose: closeDialog,
       disableAnimations,
       activeStep,
       setActiveStep,
@@ -215,29 +215,20 @@ export function StepsDialog(props: StepsDialogProps) {
       isFirstStep,
       isLastStep,
       registerStepConfig,
-      unregisterStepConfig
+      unregisterStepConfig,
+      closeDialog
     ]
   );
 
   return (
     <StepsDialogContext.Provider value={contextValue}>
-      {presentation === 'drawer' ? (
-        <Drawer
-          data-slot="steps-dialog"
-          open={effectiveOpen}
-          onOpenChange={handleOpenChange}
-        >
-          {children}
-        </Drawer>
-      ) : (
-        <DialogPrimitive.Root
-          data-slot="steps-dialog"
-          open={effectiveOpen}
-          onOpenChange={handleOpenChange}
-        >
-          {children}
-        </DialogPrimitive.Root>
-      )}
+      <DialogPrimitive.Root
+        data-slot="steps-dialog"
+        open={effectiveOpen}
+        onOpenChange={handleOpenChange}
+      >
+        {children}
+      </DialogPrimitive.Root>
     </StepsDialogContext.Provider>
   );
 }

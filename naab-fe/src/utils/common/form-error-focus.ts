@@ -1,4 +1,7 @@
-import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
+import {
+  canAutoFocus,
+  focusAutoFocusTarget
+} from '@/utils/common/can-auto-focus';
 
 const preferredFocusableFormControlSelectors = [
   '[data-focus-target]:not([data-focus-target="false"])',
@@ -167,7 +170,7 @@ export function focusFirstFormError(
   formElement: HTMLFormElement | null,
   fieldNames: readonly string[] = []
 ): boolean {
-  if (!formElement) {
+  if (!canAutoFocus() || !formElement) {
     return false;
   }
 
@@ -186,7 +189,7 @@ export function scheduleFocusFirstFormError(
   formElement: HTMLFormElement | null,
   fieldNames: readonly string[] = []
 ): () => void {
-  if (!formElement) {
+  if (!canAutoFocus() || !formElement) {
     return () => undefined;
   }
 

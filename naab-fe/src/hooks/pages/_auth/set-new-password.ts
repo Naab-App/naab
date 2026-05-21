@@ -9,7 +9,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ERROR_CODES } from '@naab/shared/errors';
 import { useRouter } from '@tanstack/react-router';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/set-new-password';
@@ -33,7 +33,7 @@ export function useSetNewPassword() {
   const otp = resetPasswordContext?.otp ?? null;
   const [isLoading, setIsLoading] = useState(false);
   const formSchema = useMemo(() => createSetNewPasswordFormSchema(t), [t]);
-  const form = useForm<SetNewPasswordFormSchema>({
+  const form = useAppForm<SetNewPasswordFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',

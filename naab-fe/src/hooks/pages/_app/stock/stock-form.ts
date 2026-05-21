@@ -15,7 +15,7 @@ import type { Icon } from '@phosphor-icons/react';
 import { ArrowLeftIcon, ArrowRightIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import type { UseFormReturn } from 'react-hook-form';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -149,7 +149,7 @@ export function useStockFormPage(
 
   const formSchema = useMemo(() => createStockFormSchema(t), [t]);
 
-  const form = useForm<StockFormInputSchema, unknown, StockFormSchema>({
+  const form = useAppForm<StockFormInputSchema, unknown, StockFormSchema>({
     defaultValues: {
       name: props.stockItem?.name ?? '',
       imageUrl: props.stockItem?.imageUrl ?? '',

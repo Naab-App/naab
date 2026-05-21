@@ -21,7 +21,15 @@ export function MobileSearchDrawer(props: MobileSearchDrawerProps) {
 
   return (
     <Drawer open={props.isOpen} onOpenChange={props.onOpenChange}>
-      <DrawerContent side="bottom" showCloseButton={false} className="p-0">
+      <DrawerContent
+        side="bottom"
+        showCloseButton={false}
+        className="p-0"
+        accessibilityTitle={t('common.dataTable.search')}
+        accessibilityDescription={t(
+          'common.drawerAccessibility.searchDescription'
+        )}
+      >
         <form className="grid grid-cols-1" onSubmit={props.onSubmit}>
           <Input
             ref={props.inputRef}

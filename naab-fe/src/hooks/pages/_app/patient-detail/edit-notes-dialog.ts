@@ -5,7 +5,7 @@ import {
   createEditNotesFormSchema
 } from '@/schemas/pages/_app/patient-detail/edit-notes-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -33,7 +33,7 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
 
   const formSchema = useMemo(() => createEditNotesFormSchema(t), [t]);
 
-  const form = useForm<EditNotesDialogFormSchema>({
+  const form = useAppForm<EditNotesDialogFormSchema>({
     defaultValues: {
       notes: options.currentNotes
     },

@@ -61,10 +61,6 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
   );
   const handleRowHover = useCallback(
     (invoice: InvoiceListItem) => {
-      if (!invoiceHasTreatments(invoice)) {
-        return;
-      }
-
       salesTable.prefetchInvoiceDetail(invoice);
     },
     [salesTable.prefetchInvoiceDetail]

@@ -20,7 +20,7 @@ import {
 import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -84,7 +84,7 @@ interface FamilyDialogState {
   isOpen: boolean;
   isEditMode: boolean;
   selectedFamily: FamilyRow | null;
-  form: ReturnType<typeof useForm<FamilyFormSchema>>;
+  form: ReturnType<typeof useAppForm<FamilyFormSchema>>;
   openCreateDialog: () => void;
   openEditDialog: (family: FamilyRow) => void;
   closeDialog: () => void;
@@ -138,7 +138,7 @@ export function useFamilies(props: FamiliesPropsHook) {
 
   const formSchema = useMemo(() => createFamilyFormSchema(t), [t]);
 
-  const form = useForm<FamilyFormSchema>({
+  const form = useAppForm<FamilyFormSchema>({
     defaultValues: getInitialFormValues(),
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',

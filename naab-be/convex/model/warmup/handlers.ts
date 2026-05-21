@@ -2,6 +2,12 @@ import { api } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
 import {
+  getReservationsBranchesListParams,
+  getReservationsPatientsListParams,
+  getReservationsPatientsSummaryParams,
+  RESERVATIONS_WARMUP_DENTISTS_SUMMARY_LIMIT,
+} from "@naab/shared/warmup-reservations";
+import {
   buildAllergyListParams,
   buildBranchListParams,
   buildFamilyListParams,
@@ -246,11 +252,62 @@ async function collectAllergyEntries(
   );
 }
 
+async function collectReservationsWarmupEntries(
+  runner: WarmupQueryRunner,
+  entries: WarmupEntry[],
+  nowMs: number,
+  dentistId: Id<"dentists"> | null,
+): Promise<void> {
+  const visitRange = getVisitRangeForSearch(nowMs);
+  const dentistsSummaryArgs = {
+    page: 1,
+    limit: RESERVATIONS_WARMUP_DENTISTS_SUMMARY_LIMIT,
+    ...(dentistId ? { mustInclude: dentistId } : {}),
+  };
+
+  await runWarmupQuery(
+    runner,
+    entries,
+    WARMUP_QUERY_REF.visitsListDetailed,
+    api.visits.listDetailed,
+    visitRange,
+  );
+  await runWarmupQuery(
+    runner,
+    entries,
+    WARMUP_QUERY_REF.dentistsSummary,
+    api.dentists.summary,
+    dentistsSummaryArgs,
+  );
+  await runWarmupQuery(
+    runner,
+    entries,
+    WARMUP_QUERY_REF.patientsList,
+    api.patients.list,
+    getReservationsPatientsListParams(),
+  );
+  await runWarmupQuery(
+    runner,
+    entries,
+    WARMUP_QUERY_REF.patientsGetSummary,
+    api.patients.getSummary,
+    getReservationsPatientsSummaryParams(),
+  );
+  await runWarmupQuery(
+    runner,
+    entries,
+    WARMUP_QUERY_REF.branchesListPage,
+    api.branches.listPage,
+    getReservationsBranchesListParams(),
+  );
+}
+
 export async function collectAppWarmupEntriesForPath(
   runner: WarmupQueryRunner,
   clinicId: Id<"clinics">,
   path: AppWarmupPath,
   hints?: WarmupClientHints,
+  dentistId: Id<"dentists"> | null = null,
 ): Promise<WarmupEntry[]> {
   const entries: WarmupEntry[] = [];
   const nowMs = Date.now();
@@ -273,31 +330,14 @@ export async function collectAppWarmupEntriesForPath(
       );
       break;
     }
-    case "/reservations": {
-      const visitRange = getVisitRangeForSearch(nowMs);
-      await runWarmupQuery(
+    case "/reservations":
+      await collectReservationsWarmupEntries(
         runner,
         entries,
-        WARMUP_QUERY_REF.visitsListDetailed,
-        api.visits.listDetailed,
-        visitRange,
-      );
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.dentistsSummary,
-        api.dentists.summary,
-        { page: 1, limit: 200 },
-      );
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.patientsList,
-        api.patients.list,
-        { page: 1, limit: 500 },
+        nowMs,
+        dentistId,
       );
       break;
-    }
     case "/sales": {
       await runWarmupQuery(
         runner,

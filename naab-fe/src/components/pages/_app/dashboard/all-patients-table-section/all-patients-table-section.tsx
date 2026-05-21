@@ -62,8 +62,11 @@ export function AllPatientsTableSection() {
               }}
             >
               {isMobile ? (
-                <SelectTrigger className="size-10 px-0 justify-center shrink-0 [&>svg:last-child]:hidden">
-                  <FunnelSimpleIcon className="size-4" weight="bold" />
+                <SelectTrigger
+                  showChevron={false}
+                  className="size-10 shrink-0 p-0 ps-0 pe-0 justify-center [&>span]:contents"
+                >
+                  <FunnelSimpleIcon className="size-4 shrink-0" weight="bold" />
                 </SelectTrigger>
               ) : (
                 <SelectTrigger className="w-auto min-w-45 shrink-0">

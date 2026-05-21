@@ -16,7 +16,7 @@ import {
   PrescriptionIcon,
   XIcon
 } from '@phosphor-icons/react';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { TagCombobox } from '@/components/common/tag-combobox';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -68,7 +68,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
       }));
   }, [medicationSuggestions.suggestions, props.prescription]);
 
-  const form = useForm<PrescriptionFormValues>({
+  const form = useAppForm<PrescriptionFormValues>({
     resolver: zodResolver(createPrescriptionFormSchema(t)),
     defaultValues: {
       clinicalDiagnosis: '',

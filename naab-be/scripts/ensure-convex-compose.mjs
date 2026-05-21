@@ -65,14 +65,75 @@ async function isBackendHealthy(baseUrl) {
   }
 }
 
-function isDockerAvailable() {
-  const result = spawnSync('docker', ['info'], {
+function getDockerInfoResult() {
+  return spawnSync('docker', ['info'], {
     cwd: projectRoot,
-    stdio: 'ignore',
-    shell: false
+    stdio: 'pipe',
+    shell: process.platform === 'win32',
+    encoding: 'utf8'
   });
+}
 
-  return result.status === 0;
+function getDockerFailureMessage(result) {
+  const stderr = result.stderr?.trim() ?? '';
+  const stdout = result.stdout?.trim() ?? '';
+
+  if (result.error) {
+    return result.error.message;
+  }
+
+  if (stderr) {
+    return stderr;
+  }
+
+  if (!stdout.includes('Server:')) {
+    return 'Docker CLI is installed, but the Docker engine is not reachable.';
+  }
+
+  return 'docker info failed';
+}
+
+function getWindowsDockerRecoveryHint() {
+  return (
+    'On Windows, Docker Desktop can look open while the engine is still blocked.\n' +
+    'If Docker Desktop shows "Lingering processes detected", click Stop processes,\n' +
+    'or run: wsl --shutdown\n' +
+    'Then restart Docker Desktop and wait until "Engine running" before running dev again.'
+  );
+}
+
+async function waitForDockerAvailable(timeoutMs = 120_000) {
+  const startedAt = Date.now();
+  let lastMessage = 'Docker is not reachable';
+
+  while (Date.now() - startedAt < timeoutMs) {
+    const result = getDockerInfoResult();
+    if (result.status === 0) {
+      return true;
+    }
+
+    lastMessage = getDockerFailureMessage(result);
+
+    if (
+      process.platform === 'win32' &&
+      Date.now() - startedAt < 15_000
+    ) {
+      spawnSync('docker', ['desktop', 'start'], {
+        cwd: projectRoot,
+        stdio: 'ignore',
+        shell: true
+      });
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+
+  console.error(`[convex] ${lastMessage}`);
+  if (process.platform === 'win32') {
+    console.error(getWindowsDockerRecoveryHint());
+  }
+
+  return false;
 }
 
 function runComposeUp() {

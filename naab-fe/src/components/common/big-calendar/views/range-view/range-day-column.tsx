@@ -156,14 +156,21 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
     [onTimeSlotRangeSelect, day]
   );
 
-  const { containerRef, previewRef, handleMouseDown, handleSlotClick } =
-    useDragToCreate({
-      canCreate: canCreate && !!onTimeSlotRangeSelect,
-      firstHour,
-      pixelsPerHour,
-      onRangeSelect: handleRangeSelect,
-      onClick: handleClick
-    });
+  const {
+    containerRef,
+    previewRef,
+    handleMouseDown,
+    handleTouchStart,
+    handleTouchMove,
+    handleTouchCancel,
+    handleSlotClick
+  } = useDragToCreate({
+    canCreate: canCreate && !!onTimeSlotRangeSelect,
+    firstHour,
+    pixelsPerHour,
+    onRangeSelect: handleRangeSelect,
+    onClick: handleClick
+  });
   const persistedPreviewStyleKey = usePendingVisitCreateStore((state) => {
     const style = getPersistedDragToCreatePreviewStyle({
       selection: state.selection,
@@ -188,6 +195,9 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
       ref={containerRef}
       className="absolute inset-0 [&[data-drag-to-create-active=true]_[data-drag-to-create-persisted-preview]]:hidden"
       onMouseDown={handleMouseDown}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchCancel={handleTouchCancel}
     >
       {props.hours.map((hour, hourIndex) => {
         const isOffHours = !isWorkingHour(

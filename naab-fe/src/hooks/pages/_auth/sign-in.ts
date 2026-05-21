@@ -17,7 +17,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { CredentialResponse } from '@react-oauth/google';
 import type { AnyRouter } from '@tanstack/react-router';
 import { useRouter, useRouterState, useSearch } from '@tanstack/react-router';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
 import { useAuthOAuthError } from '@/hooks/pages/_auth/auth-oauth-error';
@@ -102,7 +102,7 @@ export function useSignIn() {
 
   const formSchema = useMemo(() => createSignInFormSchema(t), [t]);
 
-  const form = useForm<SignInFormSchema>({
+  const form = useAppForm<SignInFormSchema>({
     defaultValues: readInitialSignInFormValues(),
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',

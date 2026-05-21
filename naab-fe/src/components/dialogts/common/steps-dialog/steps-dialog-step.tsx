@@ -13,7 +13,11 @@ import {
   StepsDialogContext
 } from '@/components/dialogts/common/steps-dialog/context';
 import { Button } from '@/components/ui/button';
-import { DrawerClose, DrawerTitle } from '@/components/ui/drawer';
+import {
+  DrawerClose,
+  DrawerDescription,
+  DrawerTitle
+} from '@/components/ui/drawer';
 import { useDialogSubmit } from '@/hooks/common/dialog-submit';
 import { cn } from '@/utils/common/cn';
 
@@ -248,6 +252,15 @@ export function StepsDialogStep(props: StepsDialogStepProps) {
         <StepsDialogTitle presentation={presentation}>
           {props.title}
         </StepsDialogTitle>
+        {presentation === 'drawer' ? (
+          <DrawerDescription className="sr-only">
+            {props.title}
+          </DrawerDescription>
+        ) : (
+          <DialogPrimitive.Description className="sr-only">
+            {props.title}
+          </DialogPrimitive.Description>
+        )}
         {props.headerAction}
         <StepsDialogCloseButton presentation={presentation} />
       </div>

@@ -13,6 +13,7 @@ export function BillingHistory(props: BillingHistoryProps) {
 
   return (
     <DataTablePage
+      embedded
       tableId="billing-history"
       columns={props.billing.columns}
       data={props.billing.data}
@@ -20,7 +21,6 @@ export function BillingHistory(props: BillingHistoryProps) {
       labels={props.billing.labels}
       hideSearch
       containerClassName="px-0"
-      savedFiltersFeature="settings-billing-subscriptions"
     />
   );
 }

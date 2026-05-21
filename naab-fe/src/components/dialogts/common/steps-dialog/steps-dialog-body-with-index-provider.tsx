@@ -30,6 +30,7 @@ export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
 
   const activeStep = context?.activeStep ?? 0;
   const stepDirection = context?.direction ?? 1;
+  const presentation = context?.presentation ?? 'dialog';
   const slideVariants = createStepsDialogSlideVariants(isRtl);
 
   const measureHeight = React.useCallback(() => {
@@ -44,13 +45,15 @@ export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
   }, []);
 
   React.useLayoutEffect(() => {
-    if (activeStep >= 0) {
-      measureHeight();
+    if (presentation !== 'dialog' || activeStep < 0) {
+      return;
     }
-  }, [activeStep, measureHeight]);
+
+    measureHeight();
+  }, [activeStep, measureHeight, presentation]);
 
   React.useEffect(() => {
-    if (!measureRef.current) {
+    if (presentation !== 'dialog' || !measureRef.current) {
       return;
     }
 
@@ -65,54 +68,82 @@ export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
     return () => {
       resizeObserver.disconnect();
     };
-  }, [measureHeight, isAnimating]);
+  }, [measureHeight, isAnimating, presentation]);
 
   const defaultTransition = {
     duration: 0.3,
     ease: [0.25, 0.1, 0.25, 1] as const
   };
 
+  const stepHostClassName = cn(
+    'relative w-full',
+    presentation === 'dialog' &&
+      'overflow-hidden max-h-[95dvh] md:max-h-[85dvh]',
+    props.className
+  );
+  const stepSurfaceClassName = cn(
+    'grid min-h-0 w-full grid-rows-[auto_minmax(0,1fr)_auto]',
+    presentation === 'dialog' && 'max-h-[95dvh] md:max-h-[85dvh]'
+  );
+
+  const stepTransition = (
+    <AnimatePresence
+      mode="popLayout"
+      initial={false}
+      custom={stepDirection}
+      onExitComplete={() => {
+        setIsAnimating(false);
+        if (presentation === 'dialog') {
+          measureHeight();
+        }
+      }}
+    >
+      <motion.div
+        key={activeStep}
+        ref={presentation === 'dialog' ? measureRef : undefined}
+        className={stepSurfaceClassName}
+        custom={stepDirection}
+        variants={slideVariants}
+        initial="enter"
+        animate="center"
+        exit="exit"
+        transition={defaultTransition}
+        onAnimationStart={() => setIsAnimating(true)}
+        onAnimationComplete={() => {
+          setIsAnimating(false);
+          if (presentation === 'dialog') {
+            measureHeight();
+          }
+        }}
+      >
+        <StepIndexContext.Provider value={activeStep}>
+          {childrenArray[activeStep]}
+        </StepIndexContext.Provider>
+      </motion.div>
+    </AnimatePresence>
+  );
+
+  if (presentation === 'drawer') {
+    return (
+      <div
+        ref={containerRef}
+        data-slot="steps-dialog-step-host"
+        className={stepHostClassName}
+      >
+        {stepTransition}
+      </div>
+    );
+  }
+
   return (
     <motion.div
       ref={containerRef}
       data-slot="steps-dialog-step-host"
-      className={cn(
-        'relative w-full overflow-hidden max-h-[95dvh] md:max-h-[85dvh]',
-        props.className
-      )}
+      className={stepHostClassName}
       animate={{ height }}
       transition={defaultTransition}
     >
-      <AnimatePresence
-        mode="popLayout"
-        initial={false}
-        custom={stepDirection}
-        onExitComplete={() => {
-          setIsAnimating(false);
-          measureHeight();
-        }}
-      >
-        <motion.div
-          key={activeStep}
-          ref={measureRef}
-          className="grid min-h-0 w-full max-h-[95dvh] grid-rows-[auto_minmax(0,1fr)_auto] md:max-h-[85dvh]"
-          custom={stepDirection}
-          variants={slideVariants}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          transition={defaultTransition}
-          onAnimationStart={() => setIsAnimating(true)}
-          onAnimationComplete={() => {
-            setIsAnimating(false);
-            measureHeight();
-          }}
-        >
-          <StepIndexContext.Provider value={activeStep}>
-            {childrenArray[activeStep]}
-          </StepIndexContext.Provider>
-        </motion.div>
-      </AnimatePresence>
+      {stepTransition}
     </motion.div>
   );
 }

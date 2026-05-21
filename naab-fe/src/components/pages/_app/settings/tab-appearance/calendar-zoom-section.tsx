@@ -39,6 +39,9 @@ export function CalendarZoomSection(props: CalendarZoomSectionProps) {
     <AppearanceSection
       title={t('settings.appearance.calendarZoom.title')}
       description={t('settings.appearance.calendarZoom.description')}
+      descriptionMobile={t(
+        'settings.appearance.calendarZoom.descriptionMobile'
+      )}
     >
       <div className="flex items-center gap-3 min-w-[180px]">
         <NumberFlow

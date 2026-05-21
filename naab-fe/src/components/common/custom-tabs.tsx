@@ -47,11 +47,11 @@ function TabsComponent(props: TabsProps) {
   const mouseImmediatePress = useMouseImmediatePress();
 
   return (
-    <div className="relative">
+    <div className="relative min-w-0">
       <div
         ref={scrollContainerRef}
         className={cn(
-          'border-b border-border-default overflow-x-auto hide-scrollbar mb-px max-md:mb-2',
+          'min-w-0 border-b border-border-default overflow-x-auto hide-scrollbar touch-pan-x overscroll-x-contain mb-px max-md:mb-2 [-webkit-overflow-scrolling:touch]',
           !props.noNegativeMargin && (props.inlineBleedClassName ?? '-mx-4')
         )}
       >

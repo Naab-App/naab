@@ -6,7 +6,7 @@ import {
   createEditClinicNameSchema
 } from '@/schemas/pages/_app/settings/edit-clinic-name-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
@@ -24,7 +24,7 @@ export function useEditClinicNameDialog(props: EditClinicNameDialogPropsHook) {
 
   const schema = useMemo(() => createEditClinicNameSchema(t), [t]);
 
-  const form = useForm<EditClinicNameFormSchema>({
+  const form = useAppForm<EditClinicNameFormSchema>({
     defaultValues: { name: currentName },
     resolver: zodResolver(schema),
     mode: 'onSubmit',

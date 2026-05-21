@@ -66,6 +66,8 @@ export function PickerMobileContent(props: PickerMobileContentProps) {
         side="bottom"
         showCloseButton={false}
         dir={props.direction}
+        accessibilityTitle={t('common.dateTimePicker.title')}
+        accessibilityDescription={t('common.dateTimePicker.title')}
         className="p-0 rounded-t-2xl max-h-[85dvh]"
       >
         {mobileTabs.length > 1 && (

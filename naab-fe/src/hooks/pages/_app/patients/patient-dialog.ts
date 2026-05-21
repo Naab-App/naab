@@ -11,7 +11,7 @@ import {
 } from '@/schemas/pages/_app/patients/patient-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { PatientGender } from '@naab/shared/clinical';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -148,7 +148,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     patientPhone
   ]);
 
-  const form = useForm<PatientFormSchema>({
+  const form = useAppForm<PatientFormSchema>({
     defaultValues: defaultFormValues,
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',

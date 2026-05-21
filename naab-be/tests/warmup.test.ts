@@ -106,6 +106,32 @@ describe("warmup.forPaths", () => {
     expect(stockOverview?.args).toEqual({ branchId: branch.id });
   });
 
+  test("forAppPaths warms reservations calendar queries with linked dentist mustInclude", async () => {
+    const { owner } = await bootstrapClinic(makeTest());
+    const staffContext = await owner.authed.query(
+      api.clinicMembers.getContext,
+      {},
+    );
+    const result = await appWarmup(owner, ["/reservations"]);
+    const visitList = entryByRef(result.entries, "visits:listDetailed");
+    const dentistsSummary = entryByRef(result.entries, "dentists:summary");
+    const patientsList = entryByRef(result.entries, "patients:list");
+    const patientsSummary = entryByRef(result.entries, "patients:getSummary");
+    const branchesList = entryByRef(result.entries, "branches:listPage");
+
+    expect(result.skippedPaths).toEqual([]);
+    expect(visitList).toBeDefined();
+    expect(dentistsSummary).toBeDefined();
+    expect(patientsList).toBeDefined();
+    expect(patientsSummary).toBeDefined();
+    expect(branchesList).toBeDefined();
+    expect(dentistsSummary?.args).toEqual({
+      page: 1,
+      limit: 200,
+      mustInclude: staffContext.dentistId,
+    });
+  });
+
   test("forAppPaths skips unknown paths", async () => {
     const { owner } = await bootstrapClinic(makeTest());
     const result = await appWarmup(owner, ["/not-a-real-route"]);

@@ -13,6 +13,7 @@ export const WARMUP_QUERY_REF_REGISTRY: Record<string, WarmupQueryReference> = {
   'dashboard:getTodayVisits': convexApi.dashboard.getTodayVisits,
   'dashboard:listPatients': convexApi.dashboard.listPatients,
   'patients:list': convexApi.patients.list,
+  'patients:getSummary': convexApi.patients.getSummary,
   'visits:listDetailed': convexApi.visits.listDetailed,
   'dentists:summary': convexApi.dentists.summary,
   'invoices:listDetailedPage': convexApi.invoices.listDetailedPage,

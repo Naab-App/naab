@@ -7,6 +7,7 @@ export const WARMUP_QUERY_REF = {
   dashboardTodayVisits: "dashboard:getTodayVisits",
   dashboardPatients: "dashboard:listPatients",
   patientsList: "patients:list",
+  patientsGetSummary: "patients:getSummary",
   visitsListDetailed: "visits:listDetailed",
   dentistsSummary: "dentists:summary",
   invoicesListDetailedPage: "invoices:listDetailedPage",

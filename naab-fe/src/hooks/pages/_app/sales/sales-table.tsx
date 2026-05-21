@@ -397,7 +397,9 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
   );
   const prefetchInvoiceDetail = useCallback(
     (invoice: InvoiceListItem) => {
-      void queryClient.prefetchQuery(invoiceQueries.detail(invoice.id));
+      void queryClient
+        .prefetchQuery(invoiceQueries.detail(invoice.id))
+        .catch(() => undefined);
     },
     [queryClient]
   );

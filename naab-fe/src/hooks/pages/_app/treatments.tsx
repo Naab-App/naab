@@ -24,7 +24,7 @@ import {
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
 import type { UseFormReturn } from 'react-hook-form';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -203,7 +203,7 @@ export function useTreatments(props: TreatmentsPropsHook) {
     [t]
   );
 
-  const form = useForm<TreatmentFormInputSchema, unknown, TreatmentFormSchema>({
+  const form = useAppForm<TreatmentFormInputSchema, unknown, TreatmentFormSchema>({
     defaultValues: getTreatmentCreateFormDefaults(),
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',

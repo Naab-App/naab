@@ -16,7 +16,7 @@ import {
   useDialog as usePrimitiveDialog
 } from '@/components/dialogts/dialog';
 import { Button } from '@/components/ui/button';
-import { DrawerTitle } from '@/components/ui/drawer';
+import { DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import { cn } from '@/utils/common/cn';
 
 const DialogWrapperFormIdContext = React.createContext<string | null>(null);
@@ -157,6 +157,28 @@ function DialogWrapperTitle(props: {
   return <DialogTitle className={className}>{props.children}</DialogTitle>;
 }
 
+function DialogWrapperDescription(props: {
+  className?: string;
+  children: ReactNode;
+}) {
+  const { isMobile } = usePrimitiveDialog();
+  const className = cn(props.className);
+
+  if (isMobile) {
+    return (
+      <DrawerDescription className={className}>
+        {props.children}
+      </DrawerDescription>
+    );
+  }
+
+  return (
+    <DialogDescription className={className}>
+      {props.children}
+    </DialogDescription>
+  );
+}
+
 export function DialogWrapperHeader(props: DialogWrapperHeaderProps) {
   const IconComponent = props.icon;
 
@@ -186,6 +208,9 @@ export function DialogWrapperHeader(props: DialogWrapperHeaderProps) {
         )}
       </div>
       {props.titleExtra}
+      <DialogWrapperDescription className="sr-only">
+        <DialogWrapperTitleContent>{props.title}</DialogWrapperTitleContent>
+      </DialogWrapperDescription>
     </DialogHeader>
   );
 }
@@ -288,6 +313,11 @@ function DialogWrapperContent(
         <DialogWrapperTitle className="sr-only">
           {props.title}
         </DialogWrapperTitle>
+      )}
+      {!props.description && !showHeader && (
+        <DialogWrapperDescription className="sr-only">
+          {props.title}
+        </DialogWrapperDescription>
       )}
       <DialogBody
         className={cn('flex flex-col gap-6 py-6', props.bodyClassName)}

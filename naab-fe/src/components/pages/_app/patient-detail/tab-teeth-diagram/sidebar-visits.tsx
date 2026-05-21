@@ -13,6 +13,7 @@ import {
   Drawer,
   DrawerClose,
   DrawerContent,
+  DrawerDescription,
   DrawerHeader,
   DrawerTitle,
   DrawerTrigger
@@ -214,6 +215,11 @@ export function SidebarVisits(props: SidebarVisitsProps) {
                   ? t('teethDiagram.visits')
                   : t('teethDiagram.invoices')}
               </DrawerTitle>
+              <DrawerDescription className="sr-only">
+                {useVisits
+                  ? t('teethDiagram.visits')
+                  : t('teethDiagram.invoices')}
+              </DrawerDescription>
               <DrawerClose
                 type="button"
                 className="rounded-sm p-2 hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"

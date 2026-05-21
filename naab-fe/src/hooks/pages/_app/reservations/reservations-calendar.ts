@@ -16,26 +16,34 @@ import type {
   WorkingHours
 } from '@/@types/common/big-calendar';
 import { getInvoice } from '@/lib/convex/client-functions';
+import { hooks as branchesHooks } from '@/lib/convex/data/branches';
+import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import type { DentistSummaryListResponse } from '@/lib/convex/data/dentists/types';
 import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
+import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import {
   type UpdateVisitRequest,
   type VisitListResponse,
   isOptimisticVisit,
   hooks as visitsHooks
 } from '@/lib/convex/data/visits';
-import { getErrorMessage } from '@/lib/errors';
+import { getErrorMessage, handleError } from '@/lib/errors';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { RESERVATIONS_NOTIFICATION_HIGHLIGHT_STORAGE_KEY } from '@/constants/core/notifications-popover';
+import { useDefaultBranchId } from '@/hooks/common/default-branch';
 import { useDeleteDialogState } from '@/hooks/common/delete-dialog-state';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
-import { openCreateVisitWithValidation } from '@/stores/dialogs/selectors';
+import {
+  openCreateVisitDialog,
+  validateOpenedCreateVisitDialog
+} from '@/stores/dialogs/create-visit-dialog-open';
 import {
   type CreateVisitDialogOpenOptions,
   useDialogsStore
@@ -47,11 +55,18 @@ import {
   executeBulkVisitDeletes,
   showBulkVisitDeleteToasts
 } from '@/utils/common/bulk-visit-delete';
+import { hasPendingVisitCreateMatchingEvent } from '@/utils/common/pending-visit-create-calendar';
 import { getSystemTimeZone } from '@/utils/common/time-zone';
 import { getTrimmedName } from '@/utils/common/trimmed-string';
 import { mapVisitCalendarColor } from '@/utils/common/visit-status';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 import { normalizePathname } from '@/utils/core/pathname';
+import {
+  getReservationsBranchesListParams,
+  getReservationsDentistsSummaryParams,
+  getReservationsPatientsListParams,
+  getReservationsPatientsSummaryParams
+} from '@naab/shared/warmup-reservations';
 import {
   type ReservationsCalendarView,
   getVisitQueryWindow
@@ -347,6 +362,7 @@ const DEFAULT_WORKING_HOURS: WorkingHours = {
 
 export function useReservationsCalendar() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const initialIsReservationsRouteActiveRef = useRef(
     isReservationsWindowPathname()
   );
@@ -413,6 +429,12 @@ export function useReservationsCalendar() {
       toast.error(getErrorMessage(error));
     }
   });
+  const createVisitMutation = visitsHooks.useCreateVisit({
+    onError: (error) => {
+      clearPendingVisitCreateSelection();
+      handleError(error);
+    }
+  });
   const deleteVisitMutation = visitsHooks.useDeleteVisit();
   const { dentistId: currentUserDentistId } = usePermissions();
   const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
@@ -424,6 +446,19 @@ export function useReservationsCalendar() {
     },
     [visitsTreatmentPlansPermissions]
   );
+
+  useEffect(() => {
+    if (!isReservationsRouteActive) {
+      return;
+    }
+
+    void queryClient.prefetchQuery(
+      patientQueries.summary(getReservationsPatientsSummaryParams(), true)
+    );
+    void queryClient.prefetchQuery(
+      branchQueries.list(getReservationsBranchesListParams(), true)
+    );
+  }, [isReservationsRouteActive, queryClient]);
 
   useEffect(() => {
     if (isReservationsRouteActive) {
@@ -541,20 +576,25 @@ export function useReservationsCalendar() {
   );
 
   const dentistsQuery = dentistsHooks.useGetDentistsSummary(
-    {
-      page: 1,
-      limit: 200,
-      mustInclude: mustIncludeDentistId
-    },
+    getReservationsDentistsSummaryParams(mustIncludeDentistId),
     { enabled: true }
   );
   const dentistsData = dentistsQuery.data;
 
   const patientsList = patientsHooks.useGetPatients(
-    { page: 1, limit: 500 },
-    { enabled: true }
+    getReservationsPatientsListParams(),
+    { enabled: isReservationsRouteActive }
   );
   const patientsCount = patientsList.data?.meta.total;
+  const branchesQuery = branchesHooks.useGetBranches(
+    getReservationsBranchesListParams(),
+    { enabled: isReservationsRouteActive }
+  );
+  const branchOptions = useMemo(
+    () => branchesQuery.data?.data ?? [],
+    [branchesQuery.data?.data]
+  );
+  const defaultBranchId = useDefaultBranchId(branchOptions);
   const patientNameById = useMemo(() => {
     const map = new Map<string, string>();
 
@@ -751,21 +791,9 @@ export function useReservationsCalendar() {
         return;
       }
 
-      const hasMatchingEvent = events.some((event) => {
-        if (
-          pendingVisitCreateSelection.dentistId &&
-          event.dentistId !== pendingVisitCreateSelection.dentistId
-        ) {
-          return false;
-        }
-
-        return (
-          event.startDate === pendingVisitCreateSelection.startDate &&
-          event.endDate === pendingVisitCreateSelection.endDate
-        );
-      });
-
-      if (hasMatchingEvent) {
+      if (
+        hasPendingVisitCreateMatchingEvent(events, pendingVisitCreateSelection)
+      ) {
         clearPendingVisitCreateSelection();
       }
     };
@@ -953,61 +981,140 @@ export function useReservationsCalendar() {
     [getEventRouteTarget, navigate]
   );
 
-  const handleTimeSlotWithDoctorPress = useCallback(
-    (date: Date, _hour: number, _minute: number, doctorId: string) => {
-      const canCreateForSelectedDoctor = canCreateVisitForDentist(doctorId);
-      if (!canCreateForSelectedDoctor) {
-        return;
-      }
-      const requestedStart = new Date(date);
-      void openCreateVisitWithValidation(
-        t,
-        {
-          date: requestedStart,
-          hour: requestedStart.getHours(),
-          minute: requestedStart.getMinutes(),
-          dentistId: doctorId
-        } as CreateVisitDialogOpenOptions,
-        { canCreateVisit: canCreateForSelectedDoctor }
+  const createVisitFromCalendarSlot = useCallback(
+    (options: {
+      startDate: Date;
+      endDate: Date;
+      doctorId: string;
+      trackPendingSelection: boolean;
+    }) => {
+      const canCreateForSelectedDoctor = canCreateVisitForDentist(
+        options.doctorId
       );
-    },
-    [canCreateVisitForDentist, t]
-  );
-
-  const handleTimeSlotRangeWithDoctorSelect = useCallback(
-    async (startDate: Date, endDate: Date, doctorId: string) => {
-      const canCreateForSelectedDoctor = canCreateVisitForDentist(doctorId);
       if (!canCreateForSelectedDoctor) {
+        toast.error(
+          t(
+            'patientDetail.createVisitDialog.noPermissionToast',
+            "You don't have permission to create visits."
+          )
+        );
+
         return;
       }
-      setPendingVisitCreateSelection({
-        startDate: startDate.toISOString(),
-        endDate: endDate.toISOString(),
-        dentistId: doctorId
+
+      if (!defaultBranchId) {
+        toast.error(
+          t(
+            'patientDetail.createVisitDialog.noBranchesToast',
+            'No active branches available. Please add a branch first.'
+          )
+        );
+
+        return;
+      }
+
+      if (options.trackPendingSelection) {
+        setPendingVisitCreateSelection({
+          startDate: options.startDate.toISOString(),
+          endDate: options.endDate.toISOString(),
+          dentistId: options.doctorId
+        });
+      }
+
+      const dialogOptions = {
+        date: options.startDate,
+        hour: options.startDate.getHours(),
+        minute: options.startDate.getMinutes(),
+        endDate: options.endDate,
+        dentistId: options.doctorId
+      } as CreateVisitDialogOpenOptions;
+
+      const solePatient =
+        patientsCount === 1 && !patientsList.isPending
+          ? patientsList.data?.data[0]
+          : undefined;
+
+      if (solePatient) {
+        const selectedDoctor = doctors.find(
+          (doctor) => doctor.id === options.doctorId
+        );
+
+        createVisitMutation.mutate({
+          patientId: solePatient.id,
+          dentistId: options.doctorId,
+          branchId: defaultBranchId,
+          title: getTrimmedName(solePatient.fullName) ?? null,
+          notes: null,
+          scheduledAt: options.startDate.toISOString(),
+          endTime: options.endDate.toISOString(),
+          optimisticContext: {
+            patientName: getTrimmedName(solePatient.fullName) ?? '',
+            dentistName: selectedDoctor?.name ?? ''
+          }
+        });
+
+        return;
+      }
+
+      const opened = openCreateVisitDialog(dialogOptions, {
+        canCreateVisit: canCreateForSelectedDoctor
       });
+      if (!opened) {
+        if (options.trackPendingSelection) {
+          clearPendingVisitCreateSelection();
+        }
 
-      const didOpenCreateVisit = await openCreateVisitWithValidation(
-        t,
-        {
-          date: startDate,
-          hour: startDate.getHours(),
-          minute: startDate.getMinutes(),
-          endDate,
-          dentistId: doctorId
-        } as CreateVisitDialogOpenOptions,
-        { canCreateVisit: canCreateForSelectedDoctor }
-      );
-
-      if (!didOpenCreateVisit) {
-        clearPendingVisitCreateSelection();
+        return;
       }
+
+      void validateOpenedCreateVisitDialog(t, dialogOptions).then((isValid) => {
+        if (!isValid && options.trackPendingSelection) {
+          clearPendingVisitCreateSelection();
+        }
+      });
     },
     [
       canCreateVisitForDentist,
       clearPendingVisitCreateSelection,
+      createVisitMutation,
+      defaultBranchId,
+      doctors,
+      patientsCount,
+      patientsList.data?.data,
+      patientsList.isPending,
       setPendingVisitCreateSelection,
       t
     ]
+  );
+
+  const handleTimeSlotWithDoctorPress = useCallback(
+    (date: Date, _hour: number, _minute: number, doctorId: string) => {
+      const requestedStart = new Date(date);
+      const requestedEnd = addMinutes(
+        requestedStart,
+        DEFAULT_VISIT_DURATION_MINUTES
+      );
+
+      createVisitFromCalendarSlot({
+        startDate: requestedStart,
+        endDate: requestedEnd,
+        doctorId,
+        trackPendingSelection: false
+      });
+    },
+    [createVisitFromCalendarSlot]
+  );
+
+  const handleTimeSlotRangeWithDoctorSelect = useCallback(
+    (startDate: Date, endDate: Date, doctorId: string) => {
+      createVisitFromCalendarSlot({
+        startDate,
+        endDate,
+        doctorId,
+        trackPendingSelection: true
+      });
+    },
+    [createVisitFromCalendarSlot]
   );
 
   const handleEventPress = useCallback(

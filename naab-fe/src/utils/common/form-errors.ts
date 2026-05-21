@@ -1,5 +1,6 @@
 import type { LocalizedFormErrorOptions } from '@/@types/common/utils/form-errors';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 export type { LocalizedFormErrorOptions } from '@/@types/common/utils/form-errors';
 
@@ -28,6 +29,10 @@ export function setLocalizedFormError<
   });
 
   requestAnimationFrame(() => {
+    if (!canAutoFocus()) {
+      return;
+    }
+
     try {
       form.setFocus(field);
     } catch {

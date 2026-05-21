@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { AnimatePresence, motion } from 'motion/react';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
@@ -674,6 +675,7 @@ function DynamicPopoverMobileContent(
   internalProps: MobileContentInternalProps
 ) {
   const { state, close } = useDynamicPopover();
+  const { t } = useTranslation();
 
   const [stashedPanelId, setStashedPanelId] = React.useState<string | null>(
     null
@@ -713,6 +715,10 @@ function DynamicPopoverMobileContent(
         side="bottom"
         fitContent
         showCloseButton={false}
+        accessibilityTitle={t('common.drawerAccessibility.dynamicPopoverTitle')}
+        accessibilityDescription={t(
+          'common.drawerAccessibility.dynamicPopoverDescription'
+        )}
         className={cn(
           'w-full max-w-none p-0',
           state.isTemporarilyHidden && 'pointer-events-none opacity-0'

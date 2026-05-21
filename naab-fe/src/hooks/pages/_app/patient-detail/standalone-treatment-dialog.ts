@@ -7,7 +7,7 @@ import {
   createTreatmentFormSchema
 } from '@/schemas/pages/_app/treatments/treatment-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -48,7 +48,7 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
 
   const formSchema = useMemo(() => createTreatmentFormSchema(t), [t]);
 
-  const form = useForm<TreatmentFormInputSchema, unknown, TreatmentFormSchema>({
+  const form = useAppForm<TreatmentFormInputSchema, unknown, TreatmentFormSchema>({
     defaultValues: getTreatmentCreateFormDefaults(),
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',

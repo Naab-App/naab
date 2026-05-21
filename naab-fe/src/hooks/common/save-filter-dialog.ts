@@ -4,7 +4,7 @@ import {
   createSaveFilterFormSchema
 } from '@/schemas/common/save-filter-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import {
   focusAutoFocusTarget,
@@ -25,7 +25,7 @@ export function useSaveFilterDialog(props: UseSaveFilterDialogProps) {
   const defaultName = props.initialName ?? '';
   const formSchema = useMemo(() => createSaveFilterFormSchema(t), [t]);
 
-  const form = useForm<SaveFilterFormSchema>({
+  const form = useAppForm<SaveFilterFormSchema>({
     defaultValues: { name: defaultName },
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',

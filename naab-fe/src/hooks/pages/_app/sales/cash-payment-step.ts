@@ -5,7 +5,7 @@ import {
   createCashPaymentSchema
 } from '@/schemas/pages/_app/sales/cash-payment-step';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
 
@@ -24,7 +24,7 @@ export function useCashPaymentStep(props: CashPaymentStepPropsHook) {
   const schema = useMemo(() => createCashPaymentSchema(t), [t]);
   const initialAmount = parseCashAmount(props.paymentDialog.cashAmount);
 
-  const form = useForm<CashPaymentFormSchema>({
+  const form = useAppForm<CashPaymentFormSchema>({
     defaultValues: {
       amount: initialAmount
     },

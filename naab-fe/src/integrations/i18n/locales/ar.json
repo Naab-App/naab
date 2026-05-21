@@ -15,6 +15,15 @@
     "download": "تنزيل",
     "edit": "تعديل",
     "menu": "القائمة",
+    "drawerAccessibility": {
+      "popoverTitle": "خيارات",
+      "popoverDescription": "خيارات وإجراءات إضافية",
+      "selectTitle": "اختر خيارًا",
+      "selectDescription": "اختر خيارًا من القائمة",
+      "dynamicPopoverTitle": "القائمة",
+      "dynamicPopoverDescription": "التنقل والإجراءات",
+      "searchDescription": "البحث وتصفية النتائج"
+    },
     "close": "إغلاق",
     "add": "إضافة",
     "create": "إنشاء",
@@ -283,6 +292,8 @@
     }
   },
   "commandPalette": {
+    "title": "لوحة الأوامر",
+    "description": "ابحث وتنقل في التطبيق",
     "searchPlaceholder": "ابحث عن أي شيء..",
     "groups": {
       "navigation": "انتقل إلى",
@@ -1823,6 +1834,8 @@
     }
   },
   "sidebar": {
+    "mobileDrawerTitle": "قائمة التنقل",
+    "mobileDrawerDescription": "التنقل الرئيسي في التطبيق",
     "expandSidebar": "توسيع الشريط الجانبي",
     "globalSearch": {
       "placeholder": "ابحث عن أي شيء..",
@@ -2063,6 +2076,7 @@
       "systemColor": {
         "title": "لون النظام",
         "description": "اختر لون التمييز المفضل لديك",
+        "descriptionMobile": "اختر لون التمييز",
         "maxColorsReached": "يمكنك إضافة {{count}} ألوان كحد أقصى.",
         "foregroundOverride": {
           "auto": "لون النص التلقائي",
@@ -2074,6 +2088,7 @@
       "fontSize": {
         "title": "حجم الخط",
         "description": "ضبط حجم النص في جميع أنحاء التطبيق",
+        "descriptionMobile": "ضبط حجم نص التطبيق",
         "small": "صغير",
         "medium": "متوسط",
         "large": "كبير"
@@ -2081,11 +2096,13 @@
       "language": {
         "title": "اللغة",
         "description": "اختر لغتك المفضلة",
+        "descriptionMobile": "اختر لغتك المفضلة",
         "system": "النظام"
       },
       "sidebar": {
         "title": "الشريط الجانبي",
         "description": "الحالة الافتراضية عند فتح التطبيق",
+        "descriptionMobile": "حالة الشريط الافتراضية",
         "open": "مفتوح",
         "closed": "مغلق",
         "remember": "آخر حالة"
@@ -2093,54 +2110,63 @@
       "hideNumbers": {
         "title": "إخفاء الأرقام الحساسة",
         "description": "إخفاء القيم المالية والإحصائية بشكل افتراضي",
+        "descriptionMobile": "إخفاء القيم المالية افتراضيًا",
         "visible": "ظاهرة",
         "hidden": "مخفية"
       },
       "toothNumbers": {
         "title": "أرقام مخطط الأسنان",
-        "description": "إظهار أو إخفاء أرقام الأسنان حول مخطط الفك",
+        "description": "إظهار أو إخفاء أرقام مخطط الأسنان",
+        "descriptionMobile": "إظهار أرقام مخطط الأسنان",
         "visible": "ظاهرة",
         "hidden": "مخفية"
       },
       "commandPaletteOnType": {
         "title": "فتح البحث أثناء الكتابة",
-        "description": "كتابة الحروف أو الأرقام خارج الحقول تفتح لوحة الأوامر",
+        "description": "الكتابة خارج الحقول تفتح البحث السريع",
+        "descriptionMobile": "فتح البحث أثناء الكتابة",
         "enabled": "مفعل",
         "disabled": "معطل"
       },
       "queryPersistence": {
         "title": "حفظ ذاكرة الاستعلامات",
-        "description": "حفظ واستعادة قيم TanStack Query المخزنة بعد التحديث الكامل على هذا الجهاز",
+        "description": "حفظ ذاكرة TanStack Query v5 بعد التحديث",
+        "descriptionMobile": "حفظ ذاكرة Query v5",
         "enabled": "مفعل",
         "disabled": "معطل"
       },
       "queryDevtools": {
         "title": "أدوات Query Devtools",
-        "description": "عرض أدوات TanStack Query Devtools في الإنتاج على هذا الجهاز",
+        "description": "عرض TanStack Query v5 Devtools بالإنتاج",
+        "descriptionMobile": "عرض Query v5 Devtools",
         "shown": "ظاهرة",
         "hidden": "مخفية"
       },
       "useVisits": {
         "title": "جدولة الزيارات",
-        "description": "تفعيل أو تعطيل نظام جدولة الزيارات للمرضى",
+        "description": "تفعيل أو تعطيل جدولة زيارات المرضى",
+        "descriptionMobile": "تفعيل جدولة الزيارات",
         "enabled": "مفعل",
         "disabled": "معطل"
       },
       "alwaysShowNumpad": {
         "title": "لوحة أرقام الدفع",
-        "description": "عرض لوحة الأرقام دائمًا في نافذة الدفع النقدي، حتى على سطح المكتب",
+        "description": "عرض لوحة الأرقام دائمًا في نافذة الدفع",
+        "descriptionMobile": "عرض لوحة أرقام الدفع",
         "always": "دائمًا",
         "responsive": "الأجهزة اللوحية فقط"
       },
       "unsavedChangesBehaviour": {
         "title": "التغييرات غير المحفوظة",
-        "description": "اختر ما يحدث عند مغادرة نموذج يحتوي على تغييرات غير محفوظة",
+        "description": "ماذا يحدث عند مغادرة نموذج غير محفوظ",
+        "descriptionMobile": "التعامل مع التغييرات غير المحفوظة",
         "ask": "سؤال",
         "discard": "تجاهل"
       },
       "calendarZoom": {
         "title": "تكبير التقويم",
-        "description": "ضبط المقياس الرأسي لعرض التقويم"
+        "description": "ضبط المقياس الرأسي لعرض التقويم",
+        "descriptionMobile": "ضبط تكبير عرض التقويم"
       },
       "validation": {
         "calendarZoomMin": "يجب أن يكون تكبير التقويم {{min}} على الأقل"

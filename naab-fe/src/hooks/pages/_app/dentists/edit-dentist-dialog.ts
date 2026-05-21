@@ -6,7 +6,7 @@ import {
   createEditDentistFormSchema
 } from '@/schemas/pages/_app/dentists/edit-dentist-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
@@ -34,7 +34,7 @@ export function useEditDentistDialog() {
   const [selectedDentist, setSelectedDentist] =
     useState<EditDentistData | null>(null);
   const formSchema = useMemo(() => createEditDentistFormSchema(t), [t]);
-  const form = useForm<EditDentistDialogFormSchema>({
+  const form = useAppForm<EditDentistDialogFormSchema>({
     defaultValues: EDIT_DENTIST_DEFAULT_VALUES,
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',

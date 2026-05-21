@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import {
   Drawer,
@@ -226,6 +227,7 @@ function PopoverContent(props: PopoverContentProps) {
   const floatingLayerContainer = useFloatingLayerContainer();
   const shouldContainOutsideInteractions = mode === 'popover' && inDrawer;
   const suppressFloatingOverlayMotion = useSuppressFloatingOverlayMotion();
+  const { t } = useTranslation();
 
   const handleInteractOutside = React.useCallback<
     NonNullable<PopoverContentProps['onInteractOutside']>
@@ -274,6 +276,10 @@ function PopoverContent(props: PopoverContentProps) {
         data-slot="popover-content"
         side="bottom"
         showCloseButton={false}
+        accessibilityTitle={t('common.drawerAccessibility.popoverTitle')}
+        accessibilityDescription={t(
+          'common.drawerAccessibility.popoverDescription'
+        )}
         className={cn(
           'max-h-[85dvh] !w-full !max-w-none overflow-y-auto p-0',
           className

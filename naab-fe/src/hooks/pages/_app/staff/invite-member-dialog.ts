@@ -12,7 +12,7 @@ import {
   createInviteMemberFormSchema
 } from '@/schemas/pages/_app/staff/invite-member-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -101,7 +101,7 @@ export function useInviteMemberDialog() {
     [t, userEmail]
   );
 
-  const form = useForm<InviteMemberDialogFormSchema>({
+  const form = useAppForm<InviteMemberDialogFormSchema>({
     defaultValues: {
       email: '',
       roleId: ''

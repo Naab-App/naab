@@ -10,7 +10,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ERROR_CODES } from '@naab/shared/errors';
 import { useRouter, useSearch } from '@tanstack/react-router';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-otp';
@@ -63,7 +63,7 @@ export function useVerifyOtp() {
   const resendCooldownSecondsRemaining =
     useOtpResendCooldownSeconds(resendAvailableAt);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const form = useForm<VerifyOtpFormSchema>({
+  const form = useAppForm<VerifyOtpFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',

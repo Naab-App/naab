@@ -6,7 +6,7 @@ import {
   createAdminCreateUserFormSchema
 } from '@/schemas/pages/_admin/users/create-admin-user-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
@@ -21,7 +21,7 @@ export function useCreateAdminUserDialog() {
 
   const formSchema = useMemo(() => createAdminCreateUserFormSchema(t), [t]);
 
-  const form = useForm<CreateAdminCreateUserFormSchema>({
+  const form = useAppForm<CreateAdminCreateUserFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',

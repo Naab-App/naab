@@ -13,7 +13,7 @@ import {
   createEditStaffFormSchema
 } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { getDeleteStaffRestriction } from '@/hooks/pages/_app/staff/delete-staff-dialog';
@@ -57,7 +57,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
   );
   const formSchema = useMemo(() => createEditStaffFormSchema(t), [t]);
 
-  const form = useForm<EditStaffDialogFormSchema>({
+  const form = useAppForm<EditStaffDialogFormSchema>({
     defaultValues: {
       role: 'dentist'
     },

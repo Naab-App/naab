@@ -11,7 +11,8 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { addMinutes, differenceInMinutes, format } from 'date-fns';
-import { useForm, useWatch } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
@@ -173,7 +174,7 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
 
   const defaultBranchId = useDefaultBranchId(branchOptions);
 
-  const form = useForm<CreateVisitDialogFormSchema>({
+  const form = useAppForm<CreateVisitDialogFormSchema>({
     defaultValues: getDefaultValues(
       undefined,
       defaultPatientId,
@@ -358,11 +359,10 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
 
   const runAfterDialogCloses = useCallback(
     (mutation: () => void) => {
-      clearPendingVisitCreateSelection();
       closeFn('createVisit');
-      window.setTimeout(mutation, 0);
+      mutation();
     },
-    [clearPendingVisitCreateSelection, closeFn]
+    [closeFn]
   );
 
   const onSubmit = form.handleSubmit((values) => {

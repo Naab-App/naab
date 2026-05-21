@@ -17,11 +17,14 @@ function DataTablePageInner<
   return (
     <div
       className={cn(
-        'flex flex-col h-full min-h-0 w-full overflow-hidden px-4 pb-0 md:pb-4',
+        'flex flex-col h-full min-h-0 min-w-0 w-full overflow-hidden px-4 pb-0 md:pb-4',
+        props.embedded && 'max-md:h-auto max-md:overflow-visible',
         dataTablePage.containerClassName
       )}
     >
-      <DataTableTabs dataTablePage={dataTablePage} />
+      <div className="shrink-0 min-w-0 w-full">
+        <DataTableTabs dataTablePage={dataTablePage} />
+      </div>
       <div className="mt-2 md:mt-4 max-md:mb-1 shrink-0">
         <DataTableActionBar dataTablePage={dataTablePage} />
       </div>

@@ -6,6 +6,7 @@ import {
   useRef,
   useState
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { FloatingLayerProvider } from '@/components/ui/floating-layer';
@@ -36,6 +37,7 @@ interface CommandPaletteLayoutProps extends PropsWithChildren {
 
 export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
   const { isMobile } = useBreakpoint();
+  const { t } = useTranslation();
   const isOpen = useDialogsStore((state) => state.isOpen('commandPalette'));
   const closeFn = useDialogsStore((state) => state.close);
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -162,6 +164,8 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
           side="bottom"
           fitContent
           showCloseButton={false}
+          accessibilityTitle={t('commandPalette.title')}
+          accessibilityDescription={t('commandPalette.description')}
           className="gap-0 rounded-t-2xl border-border-default bg-background-base p-0 shadow-2xl"
           data-dms-command-palette-root="true"
           ref={contentRef}

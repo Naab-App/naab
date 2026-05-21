@@ -151,6 +151,8 @@ interface DrawerContentProps
   showDragHandle?: boolean;
   disableSwipe?: boolean;
   fitContent?: boolean;
+  accessibilityTitle?: React.ReactNode;
+  accessibilityDescription?: React.ReactNode;
 }
 
 function DrawerHandle(
@@ -187,6 +189,8 @@ const DrawerContent = React.forwardRef<
     showDragHandle: showDragHandleProp,
     disableSwipe: disableSwipeProp,
     fitContent = false,
+    accessibilityTitle,
+    accessibilityDescription,
     onCloseAutoFocus,
     onOpenAutoFocus: userOnOpenAutoFocus,
     ...primitiveContentProps
@@ -315,6 +319,16 @@ const DrawerContent = React.forwardRef<
         <InDrawerContext.Provider value={true}>
           <FloatingLayerProvider container={floatingLayerContainer}>
             {showDragHandle && isBottomDrawer && <DrawerHandle />}
+            {accessibilityTitle != null ? (
+              <DrawerTitle className="sr-only">
+                {accessibilityTitle}
+              </DrawerTitle>
+            ) : null}
+            {accessibilityDescription != null || accessibilityTitle != null ? (
+              <DrawerDescription className="sr-only">
+                {accessibilityDescription ?? accessibilityTitle}
+              </DrawerDescription>
+            ) : null}
             {children}
           </FloatingLayerProvider>
         </InDrawerContext.Provider>

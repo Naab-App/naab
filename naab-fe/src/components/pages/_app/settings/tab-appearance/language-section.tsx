@@ -27,6 +27,7 @@ export function LanguageSection(props: LanguageSectionProps) {
     <AppearanceSection
       title={t('settings.appearance.language.title')}
       description={t('settings.appearance.language.description')}
+      descriptionMobile={t('settings.appearance.language.descriptionMobile')}
     >
       <AppearanceOptionPicker
         value={props.value}

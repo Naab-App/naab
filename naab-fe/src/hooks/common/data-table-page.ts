@@ -37,6 +37,7 @@ export interface DataTablePageResult<TData> {
   advancedFilters: AdvancedFiltersResultHook | undefined;
   columnSettings: ColumnSettingsResultHook | undefined;
   containerClassName: string | undefined;
+  embedded: boolean;
   coreProps: DataTableCoreProps<TData>;
   customFilter: DataTablePageProps<TData, unknown>['customFilter'];
   dataTable: DataTableHook<TData>;
@@ -98,6 +99,8 @@ export function useDataTablePage<
   TTab extends string = string
 >(props: DataTablePageProps<TData, TValue, TTab>): DataTablePageResult<TData> {
   const { isMobile } = useBreakpoint();
+  const isEmbedded = props.embedded ?? false;
+  const isMobileTableLayout = isMobile && !isEmbedded;
   const { t } = useTranslation();
   const registerDataTablePage = usePageCapabilitiesStore(
     (state) => state.registerDataTablePage
@@ -168,7 +171,7 @@ export function useDataTablePage<
 
   const mobileScroll = useMobileInfiniteScroll({
     data: props.data,
-    isMobile,
+    isMobile: isMobileTableLayout,
     isFetching: isLoading,
     pageSize: defaultPageSize,
     serverPagination: props.serverPagination,
@@ -231,7 +234,7 @@ export function useDataTablePage<
       ? Math.min(tableData.length, minVisibleRows)
       : 0;
   const tableContentMinHeight =
-    !isMobile && minVisibleDataRows > 0
+    !isMobileTableLayout && minVisibleDataRows > 0
       ? TABLE_HEADER_HEIGHT + minVisibleDataRows * effectiveRowHeight
       : undefined;
   const columnSettings = useColumnSettings({
@@ -291,7 +294,7 @@ export function useDataTablePage<
     tabFilter: dataTableTabFilter,
     table
   } = dataTable;
-  const wasMobileRef = useRef(isMobile);
+  const wasMobileRef = useRef(isMobileTableLayout);
   const clearSelection = useCallback(() => {
     setSelectedRowsById((current) =>
       current.size === 0 ? current : new Map()
@@ -449,24 +452,24 @@ export function useDataTablePage<
   }, [props.onSearchChange, props.searchResetToken, setSearchQuery]);
   useEffect(() => {
     if (props.serverPagination) {
-      wasMobileRef.current = isMobile;
+      wasMobileRef.current = isMobileTableLayout;
 
       return;
     }
     const wasMobile = wasMobileRef.current;
-    wasMobileRef.current = isMobile;
-    if (isMobile) {
+    wasMobileRef.current = isMobileTableLayout;
+    if (isMobileTableLayout) {
       if (dataTable.pageSize !== mobileScroll.effectivePageSize) {
         setDataTablePageSize(mobileScroll.effectivePageSize);
       }
 
       return;
     }
-    if (wasMobile && !isMobile) {
+    if (wasMobile && !isMobileTableLayout) {
       setDataTablePageSize(defaultPageSize);
     }
   }, [
-    isMobile,
+    isMobileTableLayout,
     setDataTablePageSize,
     props.serverPagination,
     defaultPageSize,
@@ -534,7 +537,7 @@ export function useDataTablePage<
     if (targetIndex < 0) {
       return;
     }
-    if (!isMobile) {
+    if (!isMobileTableLayout) {
       const targetPage = Math.floor(targetIndex / Math.max(pageSize, 1)) + 1;
       if (currentPage !== targetPage) {
         goToPage(targetPage);
@@ -565,7 +568,7 @@ export function useDataTablePage<
   }, [
     currentPage,
     goToPage,
-    isMobile,
+    isMobileTableLayout,
     pageSize,
     props.getRowId,
     props.highlightedRowId,
@@ -650,7 +653,7 @@ export function useDataTablePage<
       getRowId: props.getRowId,
       hideEmptyState: showLoading && tableData.length === 0,
       suppressRowInteractions: showLoading,
-      containerClassName: isMobile ? 'h-auto overflow-visible' : undefined
+      containerClassName: 'h-auto overflow-visible'
     }),
     [
       activeHighlightedRowId,
@@ -659,7 +662,6 @@ export function useDataTablePage<
       emptyStateKind,
       hasTableLoadError,
       highlightVersion,
-      isMobile,
       isSourceEmpty,
       labels,
       props.canExpand,
@@ -687,6 +689,7 @@ export function useDataTablePage<
     advancedFilters,
     columnSettings: props.tableId ? columnSettings : undefined,
     containerClassName: props.containerClassName,
+    embedded: isEmbedded,
     coreProps,
     customFilter: props.customFilter,
     hideSearch: props.hideSearch ?? false,
@@ -695,14 +698,14 @@ export function useDataTablePage<
     isError: props.isError ?? false,
     isLoading,
     isLoadingMore: mobileScroll.isLoadingMore,
-    isMobile,
+    isMobile: isMobileTableLayout,
     labels,
     onSearchChange: props.onSearchChange,
     onRetry: props.onRetry,
     scrollContainerRef,
     sentinelRef: mobileScroll.sentinelRef,
     selectionActions,
-    shouldRenderPagination: !isMobile,
+    shouldRenderPagination: !isMobileTableLayout,
     showLoading,
     tableContentMinHeight,
     tabsConfig: props.tabs,

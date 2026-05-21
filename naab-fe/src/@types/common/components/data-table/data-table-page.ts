@@ -64,6 +64,8 @@ export interface DataTablePageProps<
   onVisibleRowsChange?: (rows: TData[]) => void;
   onSearchChange?: (value: string) => void;
   containerClassName?: string;
+  /** Embedded in a parent scroll area (e.g. settings tabs) — avoids nested mobile scroll. */
+  embedded?: boolean;
   tabFilter?: TTab;
   onTabFilterChange?: (value: TTab) => void;
   customFilterFn?: (item: TData, filterValue: string) => boolean;

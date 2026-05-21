@@ -1,6 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-import { api } from "./_generated/api";
+import { internal } from "./_generated/api";
 import { action } from "./_generated/server";
 import { authedQuery, clinicQuery } from "./functions";
 import { collectAdminWarmup } from "./model/warmup/collect";
@@ -46,7 +46,8 @@ export const forAppPathsAction = action({
     }
 
     try {
-      return await ctx.runQuery(api.warmup.forAppPaths, {
+      return await ctx.runQuery(internal.internal.warmup.forAppPathsCollect, {
+        userId,
         paths: args.paths,
         clientHints: args.clientHints,
       });

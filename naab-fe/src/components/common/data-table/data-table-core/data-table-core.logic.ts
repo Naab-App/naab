@@ -470,7 +470,7 @@ export function useDataTableCoreLogic<TData>(
 ): DataTableCoreLogicResult<TData> {
   const { isMobile } = useBreakpoint();
   const { onColumnReorder, rowActions, table } = props;
-  const isDndEnabled = !!onColumnReorder;
+  const isDndEnabled = !!onColumnReorder && !isMobile;
 
   const [activeColumnId, setActiveColumnId] = useState<string | null>(null);
 

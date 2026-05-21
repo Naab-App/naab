@@ -9,7 +9,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ERROR_CODES } from '@naab/shared/errors';
 import { PillIcon } from '@phosphor-icons/react';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -39,7 +39,7 @@ export function MedicineDialog(props: MedicineDialogProps) {
   const createMedicine = medicinesApi.useCreateMedicine();
   const updateMedicine = medicinesApi.useUpdateMedicine();
 
-  const form = useForm<MedicineFormValues>({
+  const form = useAppForm<MedicineFormValues>({
     resolver: zodResolver(createMedicineFormSchema(t)) as never,
     defaultValues: {
       drugName: '',

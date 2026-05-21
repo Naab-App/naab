@@ -16,7 +16,8 @@ import {
 } from '@/schemas/pages/_auth/create-clinic';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from '@tanstack/react-router';
-import { useForm, useWatch } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
 import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
@@ -60,7 +61,7 @@ export function useCreateClinic() {
 
   const formSchema = useMemo(() => createClinicFormSchema(t), [t]);
 
-  const form = useForm<CreateClinicFormSchema>({
+  const form = useAppForm<CreateClinicFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',

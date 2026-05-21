@@ -21,6 +21,10 @@ import { CalendarContext } from '@/components/common/big-calendar/calendar-conte
 import { CalendarDragOverlay } from '@/components/common/big-calendar/calendar-drag-overlay';
 import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import {
+  CALENDAR_TOUCH_DRAG_ACTIVATION_DELAY_MS,
+  CALENDAR_TOUCH_DRAG_HOLD_TOLERANCE_PX
+} from '@/constants/common/big-calendar-dnd';
+import {
   CalendarHeader,
   type CalendarHeaderProps
 } from '@/components/common/big-calendar/header/calendar-header';
@@ -116,7 +120,10 @@ function BigCalendarComponent(props: BigCalendarProps) {
       activationConstraint: { distance: 3 }
     }),
     useSensor(TouchSensor, {
-      activationConstraint: { delay: 200, tolerance: 10 }
+      activationConstraint: {
+        delay: CALENDAR_TOUCH_DRAG_ACTIVATION_DELAY_MS,
+        tolerance: CALENDAR_TOUCH_DRAG_HOLD_TOLERANCE_PX
+      }
     })
   );
 

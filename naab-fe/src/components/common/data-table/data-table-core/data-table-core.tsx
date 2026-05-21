@@ -147,6 +147,7 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
     handleDragEnd,
     handleDragStart,
     isDndEnabled,
+    isMobile,
     renderedLeafColumns,
     sensors,
     sortableColumnIds,
@@ -283,6 +284,7 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
       <TableHeader
         className={cn(
           '[&_tr]:border-0 sticky top-0 z-10 bg-background-table-header',
+          isMobile && 'touch-pan-x touch-pan-y',
           props.headerClassName
         )}
       >

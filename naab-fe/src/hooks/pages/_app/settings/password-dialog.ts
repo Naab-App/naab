@@ -18,7 +18,8 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ERROR_CODES } from '@naab/shared/errors';
 import { useAction } from 'convex/react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
@@ -74,10 +75,10 @@ export function usePasswordDialog(props: PasswordDialogPropsHook) {
     [hasPassword, t]
   );
 
-  const otpForm = useForm<VerifyOtpFormSchema>({
+  const otpForm = useAppForm<VerifyOtpFormSchema>({
     defaultValues: { code: '' }
   });
-  const passwordForm = useForm<PasswordDialogFormSchema>({
+  const passwordForm = useAppForm<PasswordDialogFormSchema>({
     defaultValues: { currentPassword: '', password: '', confirmPassword: '' },
     resolver: zodResolver(passwordFormSchema),
     mode: 'onSubmit',

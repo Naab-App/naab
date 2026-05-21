@@ -65,12 +65,28 @@ export function useVirtualNumberInput(props: VirtualNumberInputPropsHook = {}) {
   const [internalValue, setInternalValue] = useState(initialValue);
   const onChangeRef = useRef(props.onChange);
   const replaceFirstDigitPendingRef = useRef(false);
+  const replaceFirstDigitSessionIdRef = useRef<number | undefined>(undefined);
   const value = isControlled ? initialValue : internalValue;
   const valueRef = useRef(value);
   valueRef.current = value;
 
   useEffect(() => {
-    if (props.replaceFirstDigitSessionId !== undefined) {
+    if (props.replaceFirstDigitSessionId === undefined) {
+      return;
+    }
+
+    const previousSessionId = replaceFirstDigitSessionIdRef.current;
+    replaceFirstDigitSessionIdRef.current = props.replaceFirstDigitSessionId;
+
+    if (previousSessionId === undefined) {
+      if (props.replaceFirstDigitSessionId > 0) {
+        replaceFirstDigitPendingRef.current = true;
+      }
+
+      return;
+    }
+
+    if (previousSessionId !== props.replaceFirstDigitSessionId) {
       replaceFirstDigitPendingRef.current = true;
     }
   }, [props.replaceFirstDigitSessionId]);

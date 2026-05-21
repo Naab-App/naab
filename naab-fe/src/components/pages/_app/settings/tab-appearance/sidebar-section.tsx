@@ -44,6 +44,7 @@ export function SidebarSection(props: SidebarSectionProps) {
     <AppearanceSection
       title={t('settings.appearance.sidebar.title')}
       description={t('settings.appearance.sidebar.description')}
+      descriptionMobile={t('settings.appearance.sidebar.descriptionMobile')}
     >
       <Tabs value={props.value} onValueChange={handleValueChange}>
         <TabsList>

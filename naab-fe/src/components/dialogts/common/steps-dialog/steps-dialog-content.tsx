@@ -5,7 +5,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui';
 import { StepsDialogContext } from '@/components/dialogts/common/steps-dialog/context';
 import { StepsDialogOverlay } from '@/components/dialogts/common/steps-dialog/steps-dialog-overlay';
 import { StepsDialogPortal } from '@/components/dialogts/common/steps-dialog/steps-dialog-portal';
-import { DrawerContent } from '@/components/ui/drawer';
+import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { FloatingLayerProvider } from '@/components/ui/floating-layer';
 import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
@@ -43,6 +43,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
   const dialogId = context?.dialogId ?? '';
   const open = context?.open ?? false;
   const visualOpen = context?.visualOpen ?? false;
+  const onClose = context?.onClose ?? (() => {});
   const disableAnimations = context?.disableAnimations ?? false;
   const presentation = context?.presentation ?? 'dialog';
   const direction = useDirection();
@@ -69,27 +70,29 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
 
   if (presentation === 'drawer') {
     return (
-      <DrawerContent
-        side="bottom"
-        showCloseButton={false}
-        className={cn(
-          'relative flex min-h-0 w-full max-h-[95dvh] flex-col gap-0 overflow-hidden p-0 shadow-lg',
-          className
-        )}
-        dir={direction}
-        onOpenAutoFocus={handleOpenAutoFocus}
-        onCloseAutoFocus={(e) => e.preventDefault()}
-        style={style}
+      <Drawer
+        open={visualOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            onClose();
+          }
+        }}
       >
-        <FloatingLayerProvider container={floatingLayerContainer}>
+        <DrawerContent
+          key={`${dialogId}-drawer-content`}
+          data-slot="steps-dialog-content"
+          side="bottom"
+          fitContent
+          showCloseButton={false}
+          className={cn('max-h-[95dvh] gap-0 overflow-x-hidden p-0', className)}
+          dir={direction}
+          onOpenAutoFocus={handleOpenAutoFocus}
+          onCloseAutoFocus={(e) => e.preventDefault()}
+          style={style}
+        >
           {frozenChildren}
-        </FloatingLayerProvider>
-        <div
-          ref={setFloatingLayerContainer}
-          data-slot="steps-dialog-floating-layer"
-          className="pointer-events-none fixed inset-0 z-60"
-        />
-      </DrawerContent>
+        </DrawerContent>
+      </Drawer>
     );
   }
 

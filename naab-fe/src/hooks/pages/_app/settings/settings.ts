@@ -14,7 +14,7 @@ import type { AppearanceFormSchema } from '@/schemas/pages/_app/settings/appeara
 import { createAppearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -207,7 +207,7 @@ export function useSettings() {
     () => createAppearanceFormSchema(t),
     [t]
   );
-  const form = useForm<AppearanceFormSchema>({
+  const form = useAppForm<AppearanceFormSchema>({
     defaultValues: getAppearanceDefaults(appearance),
     resolver: zodResolver(appearanceFormSchema) as never,
     mode: 'onChange'

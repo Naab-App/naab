@@ -7,7 +7,7 @@ import {
   createTransferOwnershipPasswordSchema
 } from '@/schemas/pages/_app/settings/transfer-ownership-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
@@ -45,7 +45,7 @@ export function useTransferOwnershipDialog() {
     (o: EligibleOwner) => o.userId === selectedOwnerId
   );
 
-  const passwordForm = useForm<TransferOwnershipPasswordFormSchema>({
+  const passwordForm = useAppForm<TransferOwnershipPasswordFormSchema>({
     defaultValues: { password: '' },
     resolver: zodResolver(passwordFormSchema),
     mode: 'onSubmit',

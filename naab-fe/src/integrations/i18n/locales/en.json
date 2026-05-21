@@ -26,6 +26,15 @@
     "download": "Download",
     "edit": "Edit",
     "menu": "Menu",
+    "drawerAccessibility": {
+      "popoverTitle": "Options",
+      "popoverDescription": "Additional options and actions",
+      "selectTitle": "Select option",
+      "selectDescription": "Choose an option from the list",
+      "dynamicPopoverTitle": "Menu",
+      "dynamicPopoverDescription": "Navigation and actions",
+      "searchDescription": "Search and filter results"
+    },
     "close": "Close",
     "add": "Add",
     "create": "Create",
@@ -269,6 +278,8 @@
     }
   },
   "commandPalette": {
+    "title": "Command palette",
+    "description": "Search and navigate the application",
     "searchPlaceholder": "Search actions",
     "groups": {
       "navigation": "Navigate to",
@@ -1694,6 +1705,8 @@
     }
   },
   "sidebar": {
+    "mobileDrawerTitle": "Navigation menu",
+    "mobileDrawerDescription": "Main application navigation",
     "expandSidebar": "Expand sidebar",
     "globalSearch": {
       "placeholder": "Search anything..",
@@ -1930,6 +1943,7 @@
       "systemColor": {
         "title": "System color",
         "description": "Select your preferred accent color",
+        "descriptionMobile": "Choose accent color",
         "maxColorsReached": "You can have a maximum of {{count}} colors.",
         "foregroundOverride": {
           "auto": "Auto text color",
@@ -1940,7 +1954,8 @@
       },
       "fontSize": {
         "title": "Font size",
-        "description": "Adjust the text size throughout the app",
+        "description": "Adjust text size throughout the app",
+        "descriptionMobile": "Adjust app text size",
         "small": "Small",
         "medium": "Medium",
         "large": "Large"
@@ -1948,11 +1963,13 @@
       "language": {
         "title": "Language",
         "description": "Choose your preferred language",
+        "descriptionMobile": "Pick your language",
         "system": "System"
       },
       "sidebar": {
         "title": "Sidebar",
         "description": "Default state when opening the app",
+        "descriptionMobile": "Default sidebar state",
         "open": "Open",
         "closed": "Closed",
         "remember": "Last state"
@@ -1960,54 +1977,63 @@
       "hideNumbers": {
         "title": "Hide sensitive numbers",
         "description": "Mask financial and statistical values by default",
+        "descriptionMobile": "Hide financial values",
         "visible": "Visible",
         "hidden": "Hidden"
       },
       "toothNumbers": {
         "title": "Tooth diagram numbers",
-        "description": "Show or hide tooth numbers around the jaw diagram",
+        "description": "Show or hide tooth diagram numbers",
+        "descriptionMobile": "Toggle tooth diagram numbers",
         "visible": "Shown",
         "hidden": "Hidden"
       },
       "commandPaletteOnType": {
         "title": "Open search while typing",
-        "description": "Typing letters or numbers outside inputs opens command palette",
+        "description": "Typing outside inputs opens command palette",
+        "descriptionMobile": "Open search while typing",
         "enabled": "Enabled",
         "disabled": "Disabled"
       },
       "queryPersistence": {
         "title": "Query cache persistence",
-        "description": "Save and restore TanStack Query cached values after a hard refresh on this device",
+        "description": "Save TanStack Query v5 cache after hard refresh",
+        "descriptionMobile": "Persist TanStack Query v5 cache",
         "enabled": "Enabled",
         "disabled": "Disabled"
       },
       "queryDevtools": {
         "title": "Query Devtools",
-        "description": "Show TanStack Query Devtools in production on this device",
+        "description": "Show TanStack Query v5 Devtools in production",
+        "descriptionMobile": "Show Query v5 Devtools",
         "shown": "Shown",
         "hidden": "Hidden"
       },
       "useVisits": {
         "title": "Visit scheduling",
-        "description": "Enable or disable the visit scheduling system for patients",
+        "description": "Enable or disable patient visit scheduling",
+        "descriptionMobile": "Toggle visit scheduling",
         "enabled": "Enabled",
         "disabled": "Disabled"
       },
       "alwaysShowNumpad": {
         "title": "Payment numpad",
-        "description": "Always show the numpad in the cash payment dialog, even on desktop",
+        "description": "Always show payment numpad, even on desktop",
+        "descriptionMobile": "Always show payment numpad",
         "always": "Always",
         "responsive": "Tablet only"
       },
       "unsavedChangesBehaviour": {
         "title": "Unsaved changes",
-        "description": "Choose what happens when you leave a form with unsaved changes",
+        "description": "Action when leaving forms with unsaved changes",
+        "descriptionMobile": "Handle unsaved form changes",
         "ask": "Ask",
         "discard": "Discard"
       },
       "calendarZoom": {
         "title": "Calendar zoom",
-        "description": "Adjust the vertical scale of the calendar view"
+        "description": "Adjust the vertical scale of the calendar view",
+        "descriptionMobile": "Adjust calendar zoom scale"
       },
       "validation": {
         "calendarZoomMin": "Calendar zoom must be at least {{min}}"

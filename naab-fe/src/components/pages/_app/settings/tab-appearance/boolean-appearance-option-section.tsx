@@ -36,6 +36,7 @@ export function BooleanAppearanceOptionSection(
     <AppearanceSection
       title={t(`${keyPrefix}.title`)}
       description={t(`${keyPrefix}.description`)}
+      descriptionMobile={t(`${keyPrefix}.descriptionMobile`)}
     >
       <AppearanceOptionPicker
         value={value ? trueValue : falseValue}

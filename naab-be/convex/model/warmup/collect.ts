@@ -55,6 +55,7 @@ export async function collectAppWarmup(
         ctx.clinicId,
         path,
         hints,
+        ctx.dentistId,
       );
       entries.push(...pathEntries);
     } catch {

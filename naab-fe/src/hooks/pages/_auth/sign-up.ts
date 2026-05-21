@@ -12,7 +12,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { CredentialResponse } from '@react-oauth/google';
 import { useRouter, useSearch } from '@tanstack/react-router';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
 import { useAuthOAuthError } from '@/hooks/pages/_auth/auth-oauth-error';
@@ -39,7 +39,7 @@ export function useSignUp() {
 
   const formSchema = useMemo(() => createSignUpFormSchema(t), [t]);
 
-  const form = useForm<SignUpFormSchema>({
+  const form = useAppForm<SignUpFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',

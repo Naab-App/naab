@@ -26,6 +26,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
     <AppearanceSection
       title={t('settings.appearance.systemColor.title')}
       description={t('settings.appearance.systemColor.description')}
+      descriptionMobile={t('settings.appearance.systemColor.descriptionMobile')}
     >
       <div
         ref={colorPickerSection.containerRef}

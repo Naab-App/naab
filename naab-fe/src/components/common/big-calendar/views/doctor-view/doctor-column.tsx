@@ -137,14 +137,21 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
     [onTimeSlotRangeSelect, doctorId]
   );
 
-  const { containerRef, previewRef, handleMouseDown, handleSlotClick } =
-    useDragToCreate({
-      canCreate: canCreateInThisColumn && !!onTimeSlotRangeSelect,
-      firstHour,
-      pixelsPerHour: props.pixelsPerHour,
-      onRangeSelect: handleRangeSelect,
-      onClick: handleClick
-    });
+  const {
+    containerRef,
+    previewRef,
+    handleMouseDown,
+    handleTouchStart,
+    handleTouchMove,
+    handleTouchCancel,
+    handleSlotClick
+  } = useDragToCreate({
+    canCreate: canCreateInThisColumn && !!onTimeSlotRangeSelect,
+    firstHour,
+    pixelsPerHour: props.pixelsPerHour,
+    onRangeSelect: handleRangeSelect,
+    onClick: handleClick
+  });
   const persistedPreviewStyleKey = usePendingVisitCreateStore((state) => {
     const style = getPersistedDragToCreatePreviewStyle({
       selection: state.selection,
@@ -170,6 +177,9 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
       ref={containerRef}
       className="absolute inset-0 [&[data-drag-to-create-active=true]_[data-drag-to-create-persisted-preview]]:hidden"
       onMouseDown={handleMouseDown}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchCancel={handleTouchCancel}
     >
       {props.hours.map((hour, hourIndex) => {
         const dayHours = props.workingHours[props.selectedDayIndex];

@@ -27,7 +27,7 @@ import {
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
-import { useForm } from 'react-hook-form';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -105,7 +105,7 @@ interface AllergyDialogState {
   isEditMode: boolean;
   isSubmitting: boolean;
   selectedAllergy: AllergyRow | null;
-  form: ReturnType<typeof useForm<AllergyFormSchema>>;
+  form: ReturnType<typeof useAppForm<AllergyFormSchema>>;
   openCreateDialog: () => void;
   openEditDialog: (allergy: AllergyRow) => void;
   closeDialog: () => void;
@@ -186,7 +186,7 @@ export function useAllergies(props: AllergiesPropsHook) {
     [t]
   );
 
-  const form = useForm<AllergyFormSchema>({
+  const form = useAppForm<AllergyFormSchema>({
     defaultValues: getInitialFormValues(),
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',

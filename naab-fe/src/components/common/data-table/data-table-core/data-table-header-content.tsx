@@ -27,7 +27,7 @@ export function DataTableHeaderContent<TData>(
       <button
         type="button"
         className={cn(
-          'flex items-center gap-1.5 px-2 min-w-0 w-full h-full text-sm text-inherit cursor-pointer outline-none',
+          'flex items-center gap-1.5 px-2 min-w-0 w-full h-full text-sm text-inherit cursor-pointer outline-none touch-pan-x touch-pan-y',
           alignClasses.justify
         )}
         onClick={(event) => {

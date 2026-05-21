@@ -29,8 +29,9 @@ function DataTablePageTableComponent<TData>(
     <div
       ref={scrollContainerRef}
       className={cn(
-        'mt-3 md:mt-6 flex-1 min-h-0 relative',
-        isMobile && 'overflow-auto scrollbar-hidden'
+        'mt-3 md:mt-6 flex-1 min-h-0 min-w-0 relative',
+        isMobile &&
+          'overflow-auto scrollbar-hidden touch-pan-x touch-pan-y overscroll-contain [-webkit-overflow-scrolling:touch]'
       )}
     >
       <div
@@ -60,6 +61,7 @@ function areDataTablePageTablePropsEqual<TData>(
 
   return (
     previousPage.coreProps === nextPage.coreProps &&
+    previousPage.embedded === nextPage.embedded &&
     previousPage.isMobile === nextPage.isMobile &&
     previousPage.scrollContainerRef === nextPage.scrollContainerRef &&
     previousPage.showLoading === nextPage.showLoading &&
