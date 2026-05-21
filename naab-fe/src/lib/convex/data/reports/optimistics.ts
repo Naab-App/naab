@@ -40,7 +40,10 @@ const NOOP_EXPORT_JOB_SNAPSHOT: OptimisticExportJobSnapshot = {
   rollback: () => undefined
 };
 
-interface BranchRef { id: string; name: string }
+interface BranchRef {
+  id: string;
+  name: string;
+}
 type ExportListUpdater = (
   previous: ExportJobListResponse | undefined,
   args: GetExportJobsQueryParams

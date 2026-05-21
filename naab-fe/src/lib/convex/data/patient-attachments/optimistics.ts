@@ -54,7 +54,9 @@ interface PatientAttachmentUpdatePatch {
   notes?: string | null;
   updatedAt?: string;
 }
-interface SyncAttachmentListOptions { insertMissing?: boolean }
+interface SyncAttachmentListOptions {
+  insertMissing?: boolean;
+}
 interface PatientAttachmentCacheInput {
   id: string;
   patientId: string;

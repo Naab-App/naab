@@ -78,7 +78,9 @@ interface OptimisticStockItemSnapshot {
   optimisticStockItem: StockItemResponse | null;
   rollback: () => void;
 }
-interface OptimisticStockQuantitySnapshot { rollback: () => void }
+interface OptimisticStockQuantitySnapshot {
+  rollback: () => void;
+}
 
 type StockRollbacks = OptimisticCacheRollback[] | undefined;
 

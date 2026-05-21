@@ -1,7 +1,10 @@
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-interface NamedEntity { id: string; name: string }
+interface NamedEntity {
+  id: string;
+  name: string;
+}
 
 export type UniqueNameDuplicateContext = () => {
   existing: NamedEntity[];

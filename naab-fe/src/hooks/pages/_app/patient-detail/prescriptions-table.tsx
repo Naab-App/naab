@@ -4,8 +4,10 @@ import type {
   DataTableRowActionsConfig
 } from '@/@types/common/data-table';
 import { medicines as medicinesApi } from '@/lib/convex/data/medicines';
-import type { GetPrescriptionsQueryParams , PrescriptionResponse } from '@/lib/convex/data/prescriptions';
-
+import type {
+  GetPrescriptionsQueryParams,
+  PrescriptionResponse
+} from '@/lib/convex/data/prescriptions';
 import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
 import { handleError } from '@/lib/errors';
 import {

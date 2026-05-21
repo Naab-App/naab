@@ -1,17 +1,15 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
-  removeInvoiceFromCache,
-  syncInvoiceToCache
-,
   applyOptimisticInvoiceBillingPatient,
   applyOptimisticInvoiceDelete,
   applyOptimisticInvoicePayment,
   applyOptimisticInvoicePaymentAmount,
   applyOptimisticInvoicePaymentDeletion,
+  removeInvoiceFromCache,
   replaceOptimisticInvoicePaymentIds,
-  syncInvoicePaymentSummaryToRelatedCaches
+  syncInvoicePaymentSummaryToRelatedCaches,
+  syncInvoiceToCache
 } from '@/lib/convex/data/invoices/optimistics';
-
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import type {
   AddInvoicePaymentRequest,
