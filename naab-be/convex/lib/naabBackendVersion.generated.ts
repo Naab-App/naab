@@ -1,1 +1,1 @@
-export const NAAB_BACKEND_DEPLOY_VERSION = 'be-mpe8piej-7248606e';
+export const NAAB_BACKEND_DEPLOY_VERSION = 'be-mpf2pera-6dc6a78e';

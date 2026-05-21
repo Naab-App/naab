@@ -9,6 +9,7 @@
     "env:sync": "bun scripts/sync-convex-env.mjs",
     "version:backend": "bun scripts/write-backend-version.mjs",
     "dev": "bun scripts/convex-cli.mjs dev",
+    "dev:stack": "bun scripts/ensure-convex-compose.mjs",
     "deploy": "bun scripts/convex-cli.mjs deploy",
     "codegen": "bun scripts/convex-cli.mjs codegen",
     "check": "tsc --noEmit --pretty",

@@ -35,19 +35,6 @@ function loadEnvFile(filePath: string): Record<string, string> {
   return env;
 }
 
-function parsePortFromUrl(url: string, fallback: number): number {
-  try {
-    const parsed = new URL(url);
-    if (parsed.port) {
-      return Number(parsed.port);
-    }
-
-    return parsed.protocol === 'https:' ? 443 : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 function getFePreviewPort(): number {
   const env = {
     ...loadEnvFile(path.join(feDir, '.env')),
@@ -58,18 +45,30 @@ function getFePreviewPort(): number {
   return Number.isFinite(port) ? port : DEFAULT_FE_PREVIEW_PORT;
 }
 
-function getBeDevPort(): number {
+function getBeDevUrl(): string {
   const env = {
     ...loadEnvFile(path.join(beDir, '.env')),
     ...loadEnvFile(path.join(beDir, '.env.local')),
   };
 
-  const url =
+  return (
     env.CONVEX_SELF_HOSTED_URL ||
     env.CONVEX_CLOUD_ORIGIN ||
-    `http://127.0.0.1:${DEFAULT_BE_DEV_PORT}`;
+    `http://127.0.0.1:${DEFAULT_BE_DEV_PORT}`
+  );
+}
 
-  return parsePortFromUrl(url, DEFAULT_BE_DEV_PORT);
+async function isBackendHealthy(baseUrl: string): Promise<boolean> {
+  const versionUrl = `${baseUrl.replace(/\/$/, '')}/version`;
+
+  try {
+    const response = await fetch(versionUrl, {
+      signal: AbortSignal.timeout(2500),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 function getListeningPids(port: number): number[] {
@@ -165,11 +164,14 @@ function forwardSignalToChildren(
   }
 }
 
-async function waitForPort(port: number, timeoutMs = 60_000): Promise<boolean> {
+async function waitForBackendReady(
+  baseUrl: string,
+  timeoutMs = 120_000
+): Promise<boolean> {
   const startedAt = Date.now();
 
   while (Date.now() - startedAt < timeoutMs) {
-    if (isPortInUse(port)) {
+    if (await isBackendHealthy(baseUrl)) {
       return true;
     }
 
@@ -193,16 +195,16 @@ try {
     process.exit(buildExitCode ?? 1);
   }
 
-  const beDevPort = getBeDevPort();
-  const beAlreadyRunning = isPortInUse(beDevPort);
+  const beDevUrl = getBeDevUrl();
+  const beAlreadyRunning = await isBackendHealthy(beDevUrl);
   const managedChildren: ChildProcess[] = [];
   let startedBe = false;
 
   if (beAlreadyRunning) {
-    console.log(`[preview] Backend dev already running on port ${beDevPort}`);
+    console.log(`[preview] Backend already ready at ${beDevUrl}`);
   } else {
     console.log(
-      `[preview] Backend dev not detected on port ${beDevPort}, starting...`
+      `[preview] Backend not ready at ${beDevUrl}, starting dev (Docker + Convex CLI)...`
     );
 
     const be = spawn('bun', ['run', 'dev'], {
@@ -214,10 +216,10 @@ try {
     managedChildren.push(be);
     startedBe = true;
 
-    const beReady = await waitForPort(beDevPort);
+    const beReady = await waitForBackendReady(beDevUrl);
     if (!beReady) {
       console.error(
-        `[preview] Timed out waiting for backend dev on port ${beDevPort}`
+        `[preview] Timed out waiting for backend at ${beDevUrl}/version`
       );
       forwardSignalToChildren(managedChildren, 'SIGTERM');
       process.exit(1);

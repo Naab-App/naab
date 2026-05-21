@@ -12,6 +12,11 @@ if (args[0] === 'dev' || args[0] === 'deploy') {
   await import('./write-backend-version.mjs');
 }
 
+if (args[0] === 'dev') {
+  const { ensureConvexComposeReady } = await import('./ensure-convex-compose.mjs');
+  await ensureConvexComposeReady();
+}
+
 function findNodeModulePath(...segments) {
   for (let dir = projectRoot; ; dir = path.dirname(dir)) {
     const candidate = path.join(dir, 'node_modules', ...segments);
