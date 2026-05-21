@@ -14,10 +14,10 @@ import {
   hooks as visitsHooks
 } from '@/lib/convex/data/visits';
 import { useSyncOptimisticVisitInvoiceTotals } from '@/lib/convex/data/visits/hooks';
+import { handleError } from '@/lib/errors';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { handleError } from '@/lib/errors';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useDebounce } from '@/hooks/common/debounce';
 import { useDefaultBranchId } from '@/hooks/common/default-branch';

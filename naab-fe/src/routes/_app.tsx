@@ -61,12 +61,10 @@ function RouteComponent() {
   const sessionOrganizationId =
     session.data?.session.activeOrganizationId ??
     (cachedAuthSession?.isAuthenticated ? 'cached-organization' : null);
-  const routeCacheWarmupKey =
-    !sessionUserId
-      ? null
-      : [sessionUserId, sessionOrganizationId ?? 'no-organization'].join(':');
-  const shouldHoldShellForSession =
-    session.isPending && sessionUserId === null;
+  const routeCacheWarmupKey = !sessionUserId
+    ? null
+    : [sessionUserId, sessionOrganizationId ?? 'no-organization'].join(':');
+  const shouldHoldShellForSession = session.isPending && sessionUserId === null;
 
   useEffect(() => {
     if (isLoggingOut) {

@@ -8,6 +8,7 @@ export function useDocumentTitle() {
   const pageTitle = useBreadcrumbs().items.at(-1)?.label || appName;
 
   useEffect(() => {
-    document.title = pageTitle === appName ? appName : `${pageTitle} | ${appName}`;
+    document.title =
+      pageTitle === appName ? appName : `${pageTitle} | ${appName}`;
   }, [appName, pageTitle]);
 }

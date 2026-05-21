@@ -79,9 +79,7 @@ export function deriveFilterFields<TData, TValue>(
 
     const label = meta.filterLabel ?? getColumnLabel(column, colId);
     const fieldId =
-      meta.filterFieldId ??
-      getTableColumnAccessorKey(column) ??
-      colId;
+      meta.filterFieldId ?? getTableColumnAccessorKey(column) ?? colId;
 
     if (meta.filterType) {
       const field: FilterFieldDefinition = {

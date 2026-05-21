@@ -9,7 +9,10 @@ import {
   getNormalizedScrollLeft
 } from '@/utils/common/rtl-scroll';
 
-interface HorizontalScrollHints { showLeft: boolean; showRight: boolean }
+interface HorizontalScrollHints {
+  showLeft: boolean;
+  showRight: boolean;
+}
 
 const EMPTY: HorizontalScrollHints = { showLeft: false, showRight: false };
 

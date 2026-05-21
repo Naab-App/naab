@@ -3,6 +3,7 @@ import { hooks as adminUsersHooks } from '@/lib/convex/data/admin-users';
 import type { AdminUserClinicListItem } from '@/lib/convex/data/admin-users/types';
 import { hooks as subscriptionsHooks } from '@/lib/convex/data/subscriptions';
 import { handleError } from '@/lib/errors';
+import { SUBSCRIPTION_PLAN_IDS } from '@naab/shared/subscriptions';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
@@ -13,8 +14,6 @@ import {
   isClinicAccessBlocked
 } from '@/utils/pages/_admin/admin-user-subscription';
 
-import { SUBSCRIPTION_PLAN_IDS } from '@naab/shared/subscriptions';
-
 const PLAN_OPTIONS = SUBSCRIPTION_PLAN_IDS;
 export type ManageClinicPlanOption = (typeof PLAN_OPTIONS)[number];
 
@@ -24,7 +23,9 @@ interface UseManageClinicPlanDialogProps {
   onClose: () => void;
 }
 
-export function useManageClinicPlanDialog(props: UseManageClinicPlanDialogProps) {
+export function useManageClinicPlanDialog(
+  props: UseManageClinicPlanDialogProps
+) {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [pendingPlans, setPendingPlans] = useState<

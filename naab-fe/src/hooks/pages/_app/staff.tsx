@@ -489,7 +489,7 @@ export function useStaff(props: StaffPropsHook) {
     [isPromotingMember, openEditDentistDialogFn, promoteMemberFn]
   );
 
-  const columns = useStaffColumns();
+  const staffColumns = useStaffColumns();
 
   const tabs = useMemo<DataTableTabsConfig<StaffMember>>(
     () => ({
@@ -629,7 +629,7 @@ export function useStaff(props: StaffPropsHook) {
   );
 
   return {
-    columns,
+    columns: staffColumns,
     data,
     tabs,
     action,

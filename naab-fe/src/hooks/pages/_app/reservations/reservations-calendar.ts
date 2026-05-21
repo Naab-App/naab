@@ -26,10 +26,9 @@ import {
   isOptimisticVisit,
   hooks as visitsHooks
 } from '@/lib/convex/data/visits';
-import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
 import { getErrorMessage } from '@/lib/errors';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
-import { addDays, addMinutes } from 'date-fns';
+import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { RESERVATIONS_NOTIFICATION_HIGHLIGHT_STORAGE_KEY } from '@/constants/core/notifications-popover';
@@ -44,13 +43,13 @@ import {
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { filterEventsByView } from '@/utils/common/big-calendar';
-import { getSystemTimeZone } from '@/utils/common/time-zone';
-import { getTrimmedName } from '@/utils/common/trimmed-string';
-import { mapVisitCalendarColor } from '@/utils/common/visit-status';
 import {
   executeBulkVisitDeletes,
   showBulkVisitDeleteToasts
 } from '@/utils/common/bulk-visit-delete';
+import { getSystemTimeZone } from '@/utils/common/time-zone';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
+import { mapVisitCalendarColor } from '@/utils/common/visit-status';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 import { normalizePathname } from '@/utils/core/pathname';
 import {

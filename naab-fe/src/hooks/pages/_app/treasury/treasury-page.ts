@@ -19,8 +19,8 @@ import {
   buildFinanceSummaryQueryParams
 } from '@/hooks/common/finance-summary-tables';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
-import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import { useTableSort } from '@/hooks/common/sorting';
+import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import { useTreasuryTableUi } from '@/hooks/pages/_app/treasury/treasury-table-ui';
 

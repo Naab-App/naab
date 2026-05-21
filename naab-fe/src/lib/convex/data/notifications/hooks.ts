@@ -1,5 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/optimistics';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
   applyOptimisticAllNotificationsRead,
@@ -16,6 +15,7 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
+import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/optimistics';
 import {
   type QueryClient,
   useQuery,

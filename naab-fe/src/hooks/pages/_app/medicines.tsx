@@ -257,22 +257,22 @@ export function useMedicines(props: MedicinesPropsHook) {
     setIsDeleteOpen(true);
   }, []);
 
-  const columns = useMedicinesColumns();
+  const medicinesColumns = useMedicinesColumns();
 
   const columnsWithActions: ColumnDef<MedicineRow>[] = useMemo(() => {
     if (!canUseMedicineRowActions) {
-      return columns;
+      return medicinesColumns;
     }
 
     return [
-      ...columns,
+      ...medicinesColumns,
       {
         id: 'actions',
         header: '',
         meta: { align: 'end' }
       }
     ];
-  }, [canUseMedicineRowActions, columns]);
+  }, [canUseMedicineRowActions, medicinesColumns]);
 
   const action: DataTableAction = {
     label: t('medicinesPage.action.addMedicine'),

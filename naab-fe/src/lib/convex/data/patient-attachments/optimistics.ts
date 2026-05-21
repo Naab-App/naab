@@ -1,4 +1,15 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { queries as patientAttachmentQueries } from '@/lib/convex/data/patient-attachments/queries';
+import type {
+  CreatePatientAttachmentOptimisticInput,
+  CreatePatientAttachmentRequest,
+  PatientAttachmentCollectionResponse,
+  PatientAttachmentListItem,
+  PatientAttachmentListResponse,
+  PatientAttachmentResponse,
+  UpdatePatientAttachmentRequest
+} from '@/lib/convex/data/patient-attachments/types';
+import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import {
   type OptimisticCacheRollback,
   createOptimisticCacheRollback,
@@ -13,17 +24,6 @@ import {
   updateMatchingConvexQueryDataForFunctionNames,
   updatePaginatedMetaTotal
 } from '@/lib/convex/optimistics';
-import { queries as patientAttachmentQueries } from '@/lib/convex/data/patient-attachments/queries';
-import type {
-  CreatePatientAttachmentOptimisticInput,
-  CreatePatientAttachmentRequest,
-  PatientAttachmentCollectionResponse,
-  PatientAttachmentListItem,
-  PatientAttachmentListResponse,
-  PatientAttachmentResponse,
-  UpdatePatientAttachmentRequest
-} from '@/lib/convex/data/patient-attachments/types';
-import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
@@ -50,12 +50,12 @@ const OPTIMISTIC_PATIENT_ATTACHMENT_ID_PREFIX =
 type AttachmentListData =
   | PatientAttachmentCollectionResponse
   | PatientAttachmentListResponse;
-type PatientAttachmentUpdatePatch = {
+interface PatientAttachmentUpdatePatch {
   notes?: string | null;
   updatedAt?: string;
-};
-type SyncAttachmentListOptions = { insertMissing?: boolean };
-type PatientAttachmentCacheInput = {
+}
+interface SyncAttachmentListOptions { insertMissing?: boolean }
+interface PatientAttachmentCacheInput {
   id: string;
   patientId: string;
   organizationId: string;
@@ -69,11 +69,11 @@ type PatientAttachmentCacheInput = {
   thumbnailUrl: string | null;
   createdAt: string;
   updatedAt: string;
-};
-type OptimisticPatientAttachmentCreateSnapshot = {
+}
+interface OptimisticPatientAttachmentCreateSnapshot {
   optimisticAttachment: PatientAttachmentResponse;
   rollback: () => void;
-};
+}
 
 const sortByCreatedAt = <T extends { createdAt?: string }>(items: T[]) =>
   [...items].sort((left, right) => {
@@ -247,8 +247,11 @@ const syncAttachmentInCachedLists = (
         }
 
         return (
-          mergeAttachments(previous, attachment, options.insertMissing ?? false) ??
-          previous
+          mergeAttachments(
+            previous,
+            attachment,
+            options.insertMissing ?? false
+          ) ?? previous
         );
       }
 
@@ -292,59 +295,67 @@ const patchAttachmentInCachedLists = (
   patch: PatientAttachmentUpdatePatch,
   rollbacks?: OptimisticCacheRollback[]
 ) =>
-  updateListCaches(queryClient, (previous, queryName) => {
-    if (queryName === PATIENT_ATTACHMENT_LIST_QUERY_NAME) {
-      if (!Array.isArray(previous)) {
+  updateListCaches(
+    queryClient,
+    (previous, queryName) => {
+      if (queryName === PATIENT_ATTACHMENT_LIST_QUERY_NAME) {
+        if (!Array.isArray(previous)) {
+          return previous;
+        }
+
+        const data = patchAttachments(previous, attachmentId, patch);
+
+        return data ?? previous;
+      }
+
+      if (!isPageResponse(previous)) {
         return previous;
       }
 
-      const data = patchAttachments(previous, attachmentId, patch);
+      const data = patchAttachments(previous.data, attachmentId, patch);
 
-      return data ?? previous;
-    }
-
-    if (!isPageResponse(previous)) {
-      return previous;
-    }
-
-    const data = patchAttachments(previous.data, attachmentId, patch);
-
-    return data ? { ...previous, data } : previous;
-  }, rollbacks);
+      return data ? { ...previous, data } : previous;
+    },
+    rollbacks
+  );
 
 const removeAttachmentFromCachedLists = (
   queryClient: QueryClient,
   attachmentId: string,
   rollbacks?: OptimisticCacheRollback[]
 ) =>
-  updateListCaches(queryClient, (previous, queryName) => {
-    if (queryName === PATIENT_ATTACHMENT_LIST_QUERY_NAME) {
-      if (!Array.isArray(previous)) {
+  updateListCaches(
+    queryClient,
+    (previous, queryName) => {
+      if (queryName === PATIENT_ATTACHMENT_LIST_QUERY_NAME) {
+        if (!Array.isArray(previous)) {
+          return previous;
+        }
+
+        const data = removeAttachments(previous, attachmentId);
+
+        return data ?? previous;
+      }
+
+      if (!isPageResponse(previous)) {
         return previous;
       }
 
-      const data = removeAttachments(previous, attachmentId);
+      const data = removeAttachments(previous.data, attachmentId);
 
-      return data ?? previous;
-    }
-
-    if (!isPageResponse(previous)) {
-      return previous;
-    }
-
-    const data = removeAttachments(previous.data, attachmentId);
-
-    return data
-      ? {
-          ...previous,
-          data,
-          meta: updatePaginatedMetaTotal(
-            previous.meta,
-            -1
-          ) as PatientAttachmentListResponse['meta']
-        }
-      : previous;
-  }, rollbacks);
+      return data
+        ? {
+            ...previous,
+            data,
+            meta: updatePaginatedMetaTotal(
+              previous.meta,
+              -1
+            ) as PatientAttachmentListResponse['meta']
+          }
+        : previous;
+    },
+    rollbacks
+  );
 
 export function invalidatePatientAttachmentConvexQueries(
   queryClient: QueryClient

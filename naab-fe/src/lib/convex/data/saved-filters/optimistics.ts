@@ -1,12 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import {
-  type OptimisticCacheRollback,
-  createOptimisticId,
-  createOptimisticMutationSnapshot,
-  isConvexQueryKeyForFunctionName,
-  setQueryDataWithOptionalOptimisticRollback,
-  updateMatchingConvexQueryData
-} from '@/lib/convex/optimistics';
 import { queries as savedFilterQueries } from '@/lib/convex/data/saved-filters/queries';
 import type {
   CreateSavedFilterRequest,
@@ -19,6 +11,14 @@ import type {
   UpdateSavedFilterResponse
 } from '@/lib/convex/data/saved-filters/types';
 import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
+import {
+  type OptimisticCacheRollback,
+  createOptimisticId,
+  createOptimisticMutationSnapshot,
+  isConvexQueryKeyForFunctionName,
+  setQueryDataWithOptionalOptimisticRollback,
+  updateMatchingConvexQueryData
+} from '@/lib/convex/optimistics';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 

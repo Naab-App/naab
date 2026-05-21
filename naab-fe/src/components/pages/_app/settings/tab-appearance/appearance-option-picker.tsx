@@ -57,7 +57,9 @@ export function AppearanceOptionPicker(props: AppearanceOptionPickerProps) {
                   </TruncateText>
                 </span>
               ) : (
-                <TruncateText className="text-inherit">{option.label}</TruncateText>
+                <TruncateText className="text-inherit">
+                  {option.label}
+                </TruncateText>
               )}
             </SelectItem>
           ))}
@@ -82,7 +84,9 @@ export function AppearanceOptionPicker(props: AppearanceOptionPickerProps) {
             disabled={props.disabled}
           >
             {option.icon}
-            <TruncateText className="min-w-0 text-inherit">{option.label}</TruncateText>
+            <TruncateText className="min-w-0 text-inherit">
+              {option.label}
+            </TruncateText>
           </TabsTab>
         ))}
       </TabsList>

@@ -1,7 +1,5 @@
 import { useEffect, useRef } from 'react';
-import {
-  useFormState
-} from 'react-hook-form';
+import { useFormState } from 'react-hook-form';
 import { collectFieldErrorEntries } from '@/utils/common/form-error-tree';
 import { hapticTap } from '@/utils/common/haptics';
 

@@ -1,4 +1,9 @@
 import { api as convexApi } from '@/lib/convex/api';
+import type {
+  NotificationListResponse,
+  NotificationResponse,
+  UnreadNotificationsCountResponse
+} from '@/lib/convex/data/notifications/types';
 import {
   type OptimisticCacheRollback,
   createOptionalOptimisticCacheRollback,
@@ -6,11 +11,6 @@ import {
   isConvexQueryKeyForFunctionName,
   updateMatchingConvexQueryData
 } from '@/lib/convex/optimistics';
-import type {
-  NotificationListResponse,
-  NotificationResponse,
-  UnreadNotificationsCountResponse
-} from '@/lib/convex/data/notifications/types';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 

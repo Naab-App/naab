@@ -192,7 +192,9 @@ function pickPrimaryInvoiceFromPlanVisits(
   return { invoiceId: null, invoiceStatus: null };
 }
 
-function isInvoiceBillableVisitStatus(status: VisitResponse['status']): boolean {
+function isInvoiceBillableVisitStatus(
+  status: VisitResponse['status']
+): boolean {
   return status === 'scheduled' || status === 'completed';
 }
 
@@ -211,7 +213,10 @@ function sumVisitInvoicePaidAmounts(visits: VisitResponse[]): number {
     paidByInvoiceId.set(visit.invoiceId, visit.invoicePaidAmount ?? 0);
   }
 
-  return Array.from(paidByInvoiceId.values()).reduce((sum, paid) => sum + paid, 0);
+  return Array.from(paidByInvoiceId.values()).reduce(
+    (sum, paid) => sum + paid,
+    0
+  );
 }
 
 function resolveInvoiceStatus(

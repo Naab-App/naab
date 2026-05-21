@@ -4,8 +4,8 @@ import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
 import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
 import { normalizeAppWarmupPath } from '@/lib/convex/data/warmup/app-warmup-paths';
 import {
-  hydrateWarmupCacheEntries,
-  type WarmupCacheEntry
+  type WarmupCacheEntry,
+  hydrateWarmupCacheEntries
 } from '@/lib/convex/data/warmup/hydrate-cache';
 import type { WarmupPrefetchResult } from '@/lib/convex/data/warmup/prefetch-query-specs';
 import {

@@ -1,14 +1,5 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
-  createOptimisticId,
-  createOptimisticMutationSnapshot,
-  isOptimisticId,
-  restoreQueryCacheSnapshots,
-  takeConvexQuerySnapshotsForFunctionNames,
-  type OptimisticCacheRollback,
-  updateMatchingConvexQueryData
-} from '@/lib/convex/optimistics';
-import {
   createOptimisticInvoiceId,
   isOptimisticInvoiceId
 } from '@/lib/convex/data/invoices/optimistics';
@@ -32,8 +23,17 @@ import {
   replaceOptimisticVisitInCache,
   syncVisitResponseToCache
 } from '@/lib/convex/data/visits/optimistics';
-import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import type { VisitResponse } from '@/lib/convex/data/visits/types';
+import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
+import {
+  type OptimisticCacheRollback,
+  createOptimisticId,
+  createOptimisticMutationSnapshot,
+  isOptimisticId,
+  restoreQueryCacheSnapshots,
+  takeConvexQuerySnapshotsForFunctionNames,
+  updateMatchingConvexQueryData
+} from '@/lib/convex/optimistics';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
@@ -91,7 +91,8 @@ function getCachedTreatmentPlan(
 ): TreatmentPlanListItem | null {
   const detailQueryKey = getTreatmentPlanDetailQueryKey(treatmentPlanId);
   if (detailQueryKey) {
-    const detail = queryClient.getQueryData<TreatmentPlanResponse>(detailQueryKey);
+    const detail =
+      queryClient.getQueryData<TreatmentPlanResponse>(detailQueryKey);
     if (detail) {
       return detail;
     }

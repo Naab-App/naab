@@ -1,9 +1,9 @@
+import type { PermissionRequirement } from '@/@types/common/permissions';
 import type {
   CommandPaletteGroup,
   CommandPaletteItem,
   EntityListNavItem
 } from '@/@types/core/constants/command-palette';
-import type { PermissionRequirement } from '@/@types/common/permissions';
 import type { FileRouteTypes } from '@/routeTree.gen';
 import type { Icon } from '@phosphor-icons/react';
 import {
@@ -62,6 +62,7 @@ function navItem(
   permissionRequirement?: PermissionRequirement
 ): CommandPaletteItem {
   const segment = id.slice('navigation.'.length);
+
   return {
     id,
     icon,

@@ -57,9 +57,7 @@ export function buildBranchesColumns(
           return <span className="text-text-tertiary">-</span>;
         }
 
-        return (
-          <CopyableText value={value} textClassName="text-text-primary" />
-        );
+        return <CopyableText value={value} textClassName="text-text-primary" />;
       }
     },
     {

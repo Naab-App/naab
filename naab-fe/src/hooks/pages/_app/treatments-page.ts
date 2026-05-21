@@ -4,16 +4,19 @@ import type {
   TreatmentListResponse,
   TreatmentSortBy
 } from '@/lib/convex/data/treatments';
-import type { ColumnDef } from '@tanstack/react-table';
 import { treatmentListPageQuery } from '@/lib/convex/data/treatments';
 import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
 import { useSearch } from '@tanstack/react-router';
+import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';
 import { useUrlHighlight } from '@/hooks/common/url-highlight';
-import { buildTreatmentsColumns, useTreatments } from '@/hooks/pages/_app/treatments';
+import {
+  buildTreatmentsColumns,
+  useTreatments
+} from '@/hooks/pages/_app/treatments';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<TreatmentSortBy> = {
   name: 'name',

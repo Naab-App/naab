@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  EXPORT_JOB_ENTITY_TYPES,
-  EXPORT_JOB_FORMATS,
-  EXPORT_JOB_STATUSES
-} from '@naab/shared/clinical';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { downloadExportFile } from '@/lib/convex/client-functions';
-import { getErrorMessage } from '@/lib/errors';
 import type {
   ExportEntityType,
   ExportJobResponse
 } from '@/lib/convex/data/reports';
+import { getErrorMessage } from '@/lib/errors';
+import {
+  EXPORT_JOB_ENTITY_TYPES,
+  EXPORT_JOB_FORMATS,
+  EXPORT_JOB_STATUSES
+} from '@naab/shared/clinical';
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -245,7 +245,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
     []
   );
 
-  const columns = useReportsColumns();
+  const reportsColumns = useReportsColumns();
 
   const tabs: DataTableTabsConfig<ExportJobResponse> = {
     field: 'entityType',
@@ -298,7 +298,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
   const isReportsTableFetching = props.isQueryLoading;
 
   return {
-    columns,
+    columns: reportsColumns,
     data: props.exportJobs,
     tabs,
     action,

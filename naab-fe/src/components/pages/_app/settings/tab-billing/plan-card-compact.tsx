@@ -44,10 +44,7 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
             {t(props.plan.nameKey)}
           </TruncateText>
         </div>
-        <TruncateText
-          as="p"
-          className="text-sm text-text-secondary"
-        >
+        <TruncateText as="p" className="text-sm text-text-secondary">
           {t(props.plan.descriptionKey)}
         </TruncateText>
       </div>

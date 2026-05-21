@@ -1,4 +1,14 @@
 import { api as convexApi } from '@/lib/convex/api';
+import type { CurrentUser } from '@/lib/convex/data/auth';
+import { queries as reportQueries } from '@/lib/convex/data/reports/queries';
+import type {
+  CreateExportJobRequest,
+  CreateExportJobResponse,
+  ExportJobListResponse,
+  ExportJobResponse,
+  GetExportJobsQueryParams
+} from '@/lib/convex/data/reports/types';
+import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import {
   type OptimisticCacheRollback,
   createOptimisticCacheRollback,
@@ -12,20 +22,10 @@ import {
   updateMatchingConvexQueryData,
   updatePaginatedMetaTotal
 } from '@/lib/convex/optimistics';
-import type { CurrentUser } from '@/lib/convex/data/auth';
-import { queries as reportQueries } from '@/lib/convex/data/reports/queries';
-import type {
-  CreateExportJobRequest,
-  CreateExportJobResponse,
-  ExportJobListResponse,
-  ExportJobResponse,
-  GetExportJobsQueryParams
-} from '@/lib/convex/data/reports/types';
-import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import { DEFAULT_EXPORT_LIST_LIMIT } from '@naab/shared/clinical';
-import { getTrimmedName } from '@/utils/common/trimmed-string';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 
 const EXPORT_LIST_QUERY_NAME = getFunctionName(convexApi.exports.list);
 const OPTIMISTIC_EXPORT_JOB_ID_PREFIX = 'optimistic-export-job:';
@@ -40,7 +40,7 @@ const NOOP_EXPORT_JOB_SNAPSHOT: OptimisticExportJobSnapshot = {
   rollback: () => undefined
 };
 
-type BranchRef = { id: string; name: string };
+interface BranchRef { id: string; name: string }
 type ExportListUpdater = (
   previous: ExportJobListResponse | undefined,
   args: GetExportJobsQueryParams

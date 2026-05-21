@@ -36,6 +36,7 @@ export function useLanguageSync(resolvedPathname?: string) {
       syncLanguage(resolveLocale(language));
     syncLanguage(resolveLocale(i18n.language));
     i18n.on('languageChanged', onChange);
+
     return () => i18n.off('languageChanged', onChange);
   }, [syncLanguage]);
 
@@ -54,6 +55,7 @@ export function useLanguageSync(resolvedPathname?: string) {
 
     if (languagePreference !== 'system') {
       applyIfNeeded(resolveLanguagePreference(languagePreference));
+
       return;
     }
 
@@ -61,6 +63,7 @@ export function useLanguageSync(resolvedPathname?: string) {
       applyIfNeeded(resolveLanguagePreference('system'));
     onSystemChange();
     window.addEventListener('languagechange', onSystemChange);
+
     return () => window.removeEventListener('languagechange', onSystemChange);
   }, [defer, languageDetected, languagePreference, setAppearance]);
 }

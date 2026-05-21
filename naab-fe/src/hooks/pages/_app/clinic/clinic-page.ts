@@ -21,12 +21,12 @@ import {
 } from '@/hooks/common/finance-summary-tables';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
-import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import type {
   ColumnSortMapping,
   TableSortParams
 } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
+import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import { useClinicTableUi } from '@/hooks/pages/_app/clinic/clinic-table-ui';
 

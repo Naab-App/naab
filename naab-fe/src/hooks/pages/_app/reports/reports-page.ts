@@ -25,8 +25,8 @@ export function useReportsPage(props: ReportsPagePropsHook) {
   const tabFilter: ReportsTabFilter = tab ?? DEFAULT_TAB_FILTER;
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
-  const reportColumns = useReportsColumns();
-  const reportFilterFields = useTableFilterFields(reportColumns, []);
+  const reportsColumns = useReportsColumns();
+  const reportFilterFields = useTableFilterFields(reportsColumns, []);
 
   const { onFiltersChange: handleFiltersChange } = useUrlFilterSync({
     to: '/reports'

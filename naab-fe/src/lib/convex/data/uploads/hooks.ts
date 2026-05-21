@@ -1,8 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import {
-  applyCurrentUserImageToCache,
-  syncClinicLogoUploadToCache
-} from '@/lib/convex/optimistics';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { queries as uploadQueries } from '@/lib/convex/data/uploads/queries';
 import type {
@@ -32,6 +28,10 @@ import {
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
 import { castConvexArgs } from '@/lib/convex/ids';
+import {
+  applyCurrentUserImageToCache,
+  syncClinicLogoUploadToCache
+} from '@/lib/convex/optimistics';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAction } from 'convex/react';
 import type { FunctionArgs } from 'convex/server';

@@ -5,13 +5,17 @@ import {
   type StockSortBy,
   stockListPageQuery
 } from '@/lib/convex/data/stock';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useSearch } from '@tanstack/react-router';
+import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { useUrlHighlight } from '@/hooks/common/url-highlight';
-import { buildStockColumns, type StockStatusTab, useStock } from '@/hooks/pages/_app/stock';
+import {
+  type StockStatusTab,
+  buildStockColumns,
+  useStock
+} from '@/hooks/pages/_app/stock';
 import { useRestockDialog } from '@/hooks/pages/_app/stock/restock-dialog';
 import { useStockFilters } from '@/hooks/pages/_app/stock/stock-filters';
 

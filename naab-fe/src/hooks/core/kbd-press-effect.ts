@@ -38,7 +38,8 @@ function addElement(registry: KbdPressRegistry, element: HTMLElement) {
     registry.elementsByKeyId.set(id, bucket);
   }
   bucket.add(element);
-  if (registry.pressedKeyIds.has(id)) element.setAttribute(PRESSED_ATTR, 'true');
+  if (registry.pressedKeyIds.has(id))
+    element.setAttribute(PRESSED_ATTR, 'true');
   else element.removeAttribute(PRESSED_ATTR);
 }
 
@@ -76,6 +77,7 @@ function shouldRebuild(mutations: MutationRecord[]) {
     if (m.type === 'attributes' && hasKbd(m.target)) return true;
     for (const node of m.addedNodes) if (hasKbd(node)) return true;
     for (const node of m.removedNodes) if (hasKbd(node)) return true;
+
     return false;
   });
 }

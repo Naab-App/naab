@@ -19,7 +19,22 @@ export const FONT_SIZE_OPTIONS: FontSizeOption[] = (
 }));
 
 export const LANGUAGE_OPTIONS: LanguageOption[] = [
-  { value: 'ar', labelKey: 'common.language.arabic', nativeLabel: 'العربية', countryCode: 'SA' },
-  { value: 'en', labelKey: 'common.language.english', nativeLabel: 'English', countryCode: 'GB' },
-  { value: 'system', labelKey: 'settings.appearance.language.system', nativeLabel: '', icon: MonitorIcon }
+  {
+    value: 'ar',
+    labelKey: 'common.language.arabic',
+    nativeLabel: 'العربية',
+    countryCode: 'SA'
+  },
+  {
+    value: 'en',
+    labelKey: 'common.language.english',
+    nativeLabel: 'English',
+    countryCode: 'GB'
+  },
+  {
+    value: 'system',
+    labelKey: 'settings.appearance.language.system',
+    nativeLabel: '',
+    icon: MonitorIcon
+  }
 ];

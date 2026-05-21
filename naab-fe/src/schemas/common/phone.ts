@@ -1,15 +1,8 @@
+import { normalizePhoneForSubmission, validatePhone } from '@naab/shared/phone';
 import { z } from 'zod';
-import {
-  normalizePhoneForSubmission,
-  validatePhone
-} from '@naab/shared/phone';
 import { findCountryByDialCode } from '@/constants/common/countries';
 
-export {
-  findCountryByDialCode,
-  normalizePhoneForSubmission,
-  validatePhone
-};
+export { findCountryByDialCode, normalizePhoneForSubmission, validatePhone };
 
 export function createPhoneSchema(options: {
   required?: boolean;

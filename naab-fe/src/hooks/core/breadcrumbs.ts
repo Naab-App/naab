@@ -69,17 +69,35 @@ const ROUTE_METADATA: Record<
   { labelKey: BreadcrumbLabelKey; icon: Icon }
 > = {
   '/patients': { labelKey: 'commandPalette.items.patients', icon: UsersIcon },
-  '/schedule': { labelKey: 'commandPalette.items.reservations', icon: CalendarIcon },
-  '/reservations': { labelKey: 'commandPalette.items.reservations', icon: CalendarCheckIcon },
+  '/schedule': {
+    labelKey: 'commandPalette.items.reservations',
+    icon: CalendarIcon
+  },
+  '/reservations': {
+    labelKey: 'commandPalette.items.reservations',
+    icon: CalendarCheckIcon
+  },
   '/sales': { labelKey: 'commandPalette.items.sales', icon: ChartLineUpIcon },
-  '/reports': { labelKey: 'commandPalette.items.reports', icon: FileArrowDownIcon },
-  '/branches': { labelKey: 'commandPalette.items.branches', icon: BuildingsIcon },
+  '/reports': {
+    labelKey: 'commandPalette.items.reports',
+    icon: FileArrowDownIcon
+  },
+  '/branches': {
+    labelKey: 'commandPalette.items.branches',
+    icon: BuildingsIcon
+  },
   '/staff': { labelKey: 'commandPalette.items.staff', icon: UsersIcon },
   '/profile': { labelKey: 'commandPalette.items.profile', icon: UserIcon },
   '/settings': { labelKey: 'commandPalette.items.settings', icon: GearIcon },
   '/clinic': { labelKey: 'commandPalette.items.clinic', icon: StethoscopeIcon },
-  '/treatments': { labelKey: 'commandPalette.items.treatments', icon: PillIcon },
-  '/allergies': { labelKey: 'commandPalette.items.allergies', icon: WarningDiamondIcon },
+  '/treatments': {
+    labelKey: 'commandPalette.items.treatments',
+    icon: PillIcon
+  },
+  '/allergies': {
+    labelKey: 'commandPalette.items.allergies',
+    icon: WarningDiamondIcon
+  },
   '/medicines': { labelKey: 'commandPalette.items.medicines', icon: PillIcon },
   '/stock': { labelKey: 'commandPalette.items.stock', icon: PackageIcon },
   '/stock/new': { labelKey: 'breadcrumbs.newStock', icon: PackageIcon },
@@ -87,15 +105,23 @@ const ROUTE_METADATA: Record<
   '/users': { labelKey: 'commandPalette.items.adminUsers', icon: UsersIcon }
 };
 
-type Translate = (key: BreadcrumbLabelKey | 'commandPalette.items.dashboard') => string;
+type Translate = (
+  key: BreadcrumbLabelKey | 'commandPalette.items.dashboard'
+) => string;
 
 function toTitleCase(value: string) {
   const spaced = value.replace(/[-_]+/g, ' ');
+
   return spaced ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : spaced;
 }
 
-function routeItem(t: Translate, path: string, segment: string): BreadcrumbItem {
+function routeItem(
+  t: Translate,
+  path: string,
+  segment: string
+): BreadcrumbItem {
   const meta = ROUTE_METADATA[path];
+
   return {
     href: path,
     label: meta ? t(meta.labelKey) : toTitleCase(segment),
@@ -115,6 +141,7 @@ function detailTrail(
   isLoading: boolean
 ): BreadcrumbItem[] {
   if (!entityId) return [{ ...parent, isCurrent: true }];
+
   return [
     parent,
     {
@@ -131,6 +158,7 @@ function trimTrailingLoadingItems(items: BreadcrumbItem[]) {
   const next = [...items];
   while (next.length > 1 && next.at(-1)?.isLoading) next.pop();
   const last = next.length - 1;
+
   return next.map((item, i) => ({ ...item, isCurrent: i === last }));
 }
 
@@ -150,13 +178,22 @@ export function useBreadcrumbs(): BreadcrumbsHook {
   const isStockNew = normalizedPathname === '/stock/new';
   const isStockEdit = primarySegment === 'stock' && segments[2] === 'edit';
 
-  const patientQuery = patientsHooks.useGetPatient(detailId, { enabled: isPatientDetail });
-  const familyQuery = familiesHooks.useGetFamily(detailId, { enabled: isFamilyDetail });
-  const staffQuery = staffHooks.useGetStaffMembers(undefined, { enabled: isStaffDetail });
-  const stockQuery = stockHooks.useGetStockItem(detailId, { enabled: isStockEdit });
+  const patientQuery = patientsHooks.useGetPatient(detailId, {
+    enabled: isPatientDetail
+  });
+  const familyQuery = familiesHooks.useGetFamily(detailId, {
+    enabled: isFamilyDetail
+  });
+  const staffQuery = staffHooks.useGetStaffMembers(undefined, {
+    enabled: isStaffDetail
+  });
+  const stockQuery = stockHooks.useGetStockItem(detailId, {
+    enabled: isStockEdit
+  });
 
   const staffMemberName = useMemo(() => {
     if (!isStaffDetail || !detailId) return null;
+
     return (
       (staffQuery.data as StaffMemberRow[] | undefined)?.find(
         (member) => member.memberId === detailId
@@ -166,7 +203,14 @@ export function useBreadcrumbs(): BreadcrumbsHook {
 
   const items = useMemo(() => {
     if (isDashboardPath(primaryPath)) {
-      return [{ href: '/', label: t('commandPalette.items.dashboard'), icon: HouseIcon, isCurrent: true }];
+      return [
+        {
+          href: '/',
+          label: t('commandPalette.items.dashboard'),
+          icon: HouseIcon,
+          isCurrent: true
+        }
+      ];
     }
 
     const parent = routeItem(t, primaryPath, primarySegment);
@@ -211,7 +255,12 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     if (isStockNew) {
       return [
         stockParent,
-        { href: normalizedPathname, label: t('breadcrumbs.newStock'), icon: PackageIcon, isCurrent: true }
+        {
+          href: normalizedPathname,
+          label: t('breadcrumbs.newStock'),
+          icon: PackageIcon,
+          isCurrent: true
+        }
       ];
     }
     if (isStockEdit) {

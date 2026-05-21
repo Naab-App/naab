@@ -16,9 +16,9 @@ import { formatUserDisplayName } from '@naab/shared/display-name';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { STAFF_NOTIFICATION_SCROLL_TARGET_STORAGE_KEY } from '@/constants/core/notifications-popover';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
-import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
+import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import {
   type StaffMember,

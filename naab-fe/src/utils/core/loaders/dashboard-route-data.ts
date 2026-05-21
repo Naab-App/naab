@@ -8,9 +8,10 @@ import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import type { StaffContextResponse } from '@/lib/convex/data/staff/types';
 import { buildDashboardWarmupQuerySpecs } from '@/lib/convex/data/warmup/dashboard-warmup-specs';
 import {
+  type WarmupPrefetchResult,
+  type WarmupQuerySpec,
   areWarmupQuerySpecsCached,
-  prefetchWarmupQuerySpecs,
-  type WarmupQuerySpec
+  prefetchWarmupQuerySpecs
 } from '@/lib/convex/data/warmup/prefetch-query-specs';
 import type { QueryClient } from '@tanstack/react-query';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -184,7 +185,7 @@ async function prefetchDashboardQueries(
   queryClient: QueryClient,
   stockScopeKey: string,
   timezoneOffsetMinutes: number
-): Promise<number> {
+): Promise<WarmupPrefetchResult> {
   const branchId =
     stockScopeKey === ALL_BRANCH_STOCK_SCOPE_VALUE ? undefined : stockScopeKey;
   const specs = buildDashboardWarmupQuerySpecs({

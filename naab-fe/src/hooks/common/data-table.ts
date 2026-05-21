@@ -269,10 +269,7 @@ export function useDataTable<TData, TValue = unknown>(
 
   const serverPageCount = isServerPaginated
     ? serverHasNextPage !== undefined
-      ? Math.max(
-          pagination.pageIndex + 1 + (serverHasNextPage ? 1 : 0),
-          1
-        )
+      ? Math.max(pagination.pageIndex + 1 + (serverHasNextPage ? 1 : 0), 1)
       : Math.ceil(serverTotal / pagination.pageSize)
     : undefined;
   const shouldSortManually =

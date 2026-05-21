@@ -1,4 +1,22 @@
 import { api as convexApi } from '@/lib/convex/api';
+import type {
+  AllergyListItem,
+  PatientAllergyItem,
+  SetPatientAllergiesRequest
+} from '@/lib/convex/data/allergies/types';
+import { applyOptimisticPatientFamilyChange } from '@/lib/convex/data/families/optimistics';
+import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
+import type {
+  CreatePatientRequest,
+  GetPatientsQueryParams,
+  GetPatientsSummaryQueryParams,
+  PatientFamilySummary,
+  PatientListResponse,
+  PatientResponse,
+  PatientSummaryItem,
+  PatientSummaryListResponse,
+  UpdatePatientRequest
+} from '@/lib/convex/data/patients/types';
 import {
   type OptimisticCacheRollback,
   createOptimisticCacheRollback,
@@ -19,29 +37,13 @@ import {
   updateMatchingConvexQueryDataForFunctionNames,
   updatePaginatedMetaTotal
 } from '@/lib/convex/optimistics';
-import type {
-  AllergyListItem,
-  PatientAllergyItem,
-  SetPatientAllergiesRequest
-} from '@/lib/convex/data/allergies/types';
-import { applyOptimisticPatientFamilyChange } from '@/lib/convex/data/families/optimistics';
-import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
-import type {
-  CreatePatientRequest,
-  GetPatientsQueryParams,
-  GetPatientsSummaryQueryParams,
-  PatientFamilySummary,
-  PatientListResponse,
-  PatientResponse,
-  PatientSummaryItem,
-  PatientSummaryListResponse,
-  UpdatePatientRequest
-} from '@/lib/convex/data/patients/types';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
 const PATIENT_LIST_QUERY_NAME = getFunctionName(convexApi.patients.list);
-const PATIENT_SUMMARY_QUERY_NAME = getFunctionName(convexApi.patients.getSummary);
+const PATIENT_SUMMARY_QUERY_NAME = getFunctionName(
+  convexApi.patients.getSummary
+);
 const ALLERGY_LIST_QUERY_NAME = getFunctionName(convexApi.allergies.list);
 const PATIENT_ALLERGIES_QUERY_NAME = getFunctionName(
   convexApi.patientAllergies.listForPatient
@@ -52,14 +54,49 @@ const PATIENT_CACHED_LIST_QUERY_NAMES = new Set([
   PATIENT_SUMMARY_QUERY_NAME
 ]);
 const PATIENT_PROFILE_KEYS = [
-  'customId', 'fullName', 'phone', 'email', 'dateOfBirth', 'age', 'gender', 'isChild',
-  'address', 'city', 'state', 'postalCode', 'country', 'photoUrl', 'notes', 'familyId',
-  'family', 'primaryDentistId', 'userId', 'createdByUserId', 'organizationId',
-  'balance', 'totalInvoiced', 'totalPaid', 'totalUnpaid', 'availableBalance', 'visitCount',
-  'lastVisitAt', 'allergies', 'hasDangerAllergy', 'createdAt', 'updatedAt'
+  'customId',
+  'fullName',
+  'phone',
+  'email',
+  'dateOfBirth',
+  'age',
+  'gender',
+  'isChild',
+  'address',
+  'city',
+  'state',
+  'postalCode',
+  'country',
+  'photoUrl',
+  'notes',
+  'familyId',
+  'family',
+  'primaryDentistId',
+  'userId',
+  'createdByUserId',
+  'organizationId',
+  'balance',
+  'totalInvoiced',
+  'totalPaid',
+  'totalUnpaid',
+  'availableBalance',
+  'visitCount',
+  'lastVisitAt',
+  'allergies',
+  'hasDangerAllergy',
+  'createdAt',
+  'updatedAt'
 ] as const satisfies ReadonlyArray<keyof PatientResponse>;
 const UPDATE_OPTIONAL_TEXT_KEYS = [
-  'customId', 'phone', 'email', 'address', 'city', 'state', 'postalCode', 'country', 'photoUrl'
+  'customId',
+  'phone',
+  'email',
+  'address',
+  'city',
+  'state',
+  'postalCode',
+  'country',
+  'photoUrl'
 ] as const satisfies ReadonlyArray<keyof UpdatePatientRequest>;
 const PATIENT_SORT_GETTERS: Record<
   NonNullable<GetPatientsQueryParams['sortBy']>,
@@ -73,7 +110,8 @@ const PATIENT_SORT_GETTERS: Record<
   totalPaid: (patient) => patient.totalPaid,
   totalUnpaid: (patient) => patient.totalUnpaid,
   availableBalance: (patient) => patient.availableBalance,
-  lastVisitAt: (patient) => (patient.lastVisitAt ? Date.parse(patient.lastVisitAt) : 0),
+  lastVisitAt: (patient) =>
+    patient.lastVisitAt ? Date.parse(patient.lastVisitAt) : 0,
   createdAt: (patient) => Date.parse(patient.createdAt)
 };
 
@@ -81,10 +119,10 @@ type PatientProfileKey = (typeof PATIENT_PROFILE_KEYS)[number];
 type PatientCachePatch = { id: string; fullName?: string } & Partial<
   Record<PatientProfileKey, unknown>
 >;
-type PaginatedPatientCache<T> = {
+interface PaginatedPatientCache<T> {
   data: T[];
   meta: PatientListResponse['meta'];
-};
+}
 
 interface OptimisticPatientCreateSnapshot {
   optimisticPatient: PatientResponse;
@@ -108,6 +146,7 @@ function setRecordValue(
   if (current[key] === value) return current;
   const next = current === original ? { ...current } : current;
   next[key] = value;
+
   return next;
 }
 
@@ -121,6 +160,7 @@ function mergeExistingPatientProfileFields(
       next = setRecordValue(record, next, key, patch[key]);
     }
   }
+
   return next;
 }
 
@@ -131,35 +171,47 @@ function syncPatientInRecord(
   let next = value;
   for (const [key, child] of Object.entries(value)) {
     const syncedChild = syncPatientInCachedValue(child, patch);
-    if (syncedChild !== child) next = setRecordValue(value, next, key, syncedChild);
+    if (syncedChild !== child)
+      next = setRecordValue(value, next, key, syncedChild);
   }
-  if (getRecordId(next) === patch.id) next = mergeExistingPatientProfileFields(next, patch);
+  if (getRecordId(next) === patch.id)
+    next = mergeExistingPatientProfileFields(next, patch);
   if (next.patientId === patch.id) {
     if (typeof next.patientName === 'string' && patch.fullName) {
       next = setRecordValue(value, next, 'patientName', patch.fullName);
     }
     if (isRecord(next.patient)) {
-      const syncedPatient = mergeExistingPatientProfileFields(next.patient, patch);
+      const syncedPatient = mergeExistingPatientProfileFields(
+        next.patient,
+        patch
+      );
       if (syncedPatient !== next.patient) {
         next = setRecordValue(value, next, 'patient', syncedPatient);
       }
     }
   }
+
   return next;
 }
 
-function syncPatientInCachedValue(value: unknown, patch: PatientCachePatch): unknown {
+function syncPatientInCachedValue(
+  value: unknown,
+  patch: PatientCachePatch
+): unknown {
   if (Array.isArray(value)) {
     let didChange = false;
     const data = value.map((entry) => {
       const syncedEntry = syncPatientInCachedValue(entry, patch);
       if (syncedEntry !== entry) didChange = true;
+
       return syncedEntry;
     });
+
     return didChange ? data : value;
   }
   if (!isRecord(value)) return value;
   const syncedRecord = syncPatientInRecord(value, patch);
+
   return syncedRecord === value ? value : syncedRecord;
 }
 
@@ -186,6 +238,7 @@ function applyPatientPatchAcrossConvexQueries(
 ): OptimisticCacheRollback[] {
   const rollbacks: OptimisticCacheRollback[] = [];
   patchPatientAcrossConvexQueries(queryClient, patch, rollbacks);
+
   return rollbacks;
 }
 
@@ -193,6 +246,7 @@ function toPatientProfilePatch(patient: PatientResponse): PatientCachePatch {
   const patch: PatientCachePatch = { id: patient.id };
   const mutablePatch = patch as Record<PatientProfileKey, unknown>;
   for (const key of PATIENT_PROFILE_KEYS) mutablePatch[key] = patient[key];
+
   return patch;
 }
 
@@ -206,7 +260,12 @@ function calculateAge(dateOfBirth: string | null, now: Date): number | null {
   if (Number.isNaN(birthDate.getTime())) return null;
   let age = now.getFullYear() - birthDate.getFullYear();
   const monthDelta = now.getMonth() - birthDate.getMonth();
-  if (monthDelta < 0 || (monthDelta === 0 && now.getDate() < birthDate.getDate())) age -= 1;
+  if (
+    monthDelta < 0 ||
+    (monthDelta === 0 && now.getDate() < birthDate.getDate())
+  )
+    age -= 1;
+
   return age >= 0 ? age : null;
 }
 
@@ -216,8 +275,11 @@ function buildOptimisticPatient(body: CreatePatientRequest): PatientResponse {
   const dateOfBirth = body.dateOfBirth ?? null;
   const toCreateText = (value: string | null | undefined) =>
     normalizeOptionalText(value) ?? null;
+
   return {
-    id: createOptimisticId(OPTIMISTIC_PATIENT_ID_PREFIX) as PatientResponse['id'],
+    id: createOptimisticId(
+      OPTIMISTIC_PATIENT_ID_PREFIX
+    ) as PatientResponse['id'],
     customId: toCreateText(body.customId),
     fullName: body.fullName.trim(),
     phone: toCreateText(body.phone),
@@ -257,6 +319,7 @@ function buildOptimisticPatient(body: CreatePatientRequest): PatientResponse {
 function matchesPatientSearch(patient: PatientResponse, search?: string) {
   const needle = search?.trim().toLowerCase();
   if (!needle) return true;
+
   return (
     textIncludes(patient.fullName, needle) ||
     textIncludes(patient.phone, needle) ||
@@ -276,7 +339,8 @@ function matchesPatientListArgs(
     args.activityFilter !== 'idle' &&
     (!args.gender || args.gender === patient.gender) &&
     (!args.familyId || args.familyId === patient.familyId) &&
-    (!args.primaryDentistId || args.primaryDentistId === patient.primaryDentistId) &&
+    (!args.primaryDentistId ||
+      args.primaryDentistId === patient.primaryDentistId) &&
     matchesPatientSearch(patient, args.search)
   );
 }
@@ -287,7 +351,9 @@ function sortPatientListData(
 ): PatientResponse[] {
   const sortBy = args.sortBy ?? 'createdAt';
   const sortOrder = args.sortOrder ?? 'desc';
-  const getValue = PATIENT_SORT_GETTERS[sortBy] ?? PATIENT_SORT_GETTERS.createdAt;
+  const getValue =
+    PATIENT_SORT_GETTERS[sortBy] ?? PATIENT_SORT_GETTERS.createdAt;
+
   return [...data].sort((left, right) => {
     const leftValue = getValue(left);
     const rightValue = getValue(right);
@@ -295,6 +361,7 @@ function sortPatientListData(
       typeof leftValue === 'number' && typeof rightValue === 'number'
         ? leftValue - rightValue
         : String(leftValue).localeCompare(String(rightValue));
+
     return sortOrder === 'asc' ? comparison : -comparison;
   });
 }
@@ -307,11 +374,14 @@ function upsertPaginatedCache<T extends { id: string }>(
   sortItems: (data: T[]) => T[]
 ): PaginatedPatientCache<T> | undefined {
   if (!previous || !include) return previous;
-  const existingIndex = previous.data.findIndex((entry) => entry.id === item.id);
+  const existingIndex = previous.data.findIndex(
+    (entry) => entry.id === item.id
+  );
   const mergedData =
     existingIndex === -1
       ? [item, ...previous.data]
       : previous.data.map((entry) => (entry.id === item.id ? item : entry));
+
   return {
     ...previous,
     data: sortItems(mergedData).slice(
@@ -350,7 +420,9 @@ function upsertOptimisticPatientInSummary(
     args,
     isFirstPageArgs(args) && matchesPatientSearch(patient, args.search),
     (data) =>
-      [...data].sort((left, right) => left.fullName.localeCompare(right.fullName))
+      [...data].sort((left, right) =>
+        left.fullName.localeCompare(right.fullName)
+      )
   );
 }
 
@@ -366,6 +438,7 @@ function upsertPatientInCachedLists(
     PATIENT_CACHED_LIST_QUERY_NAMES,
     (previous, args, _queryKey, queryName) => {
       if (!args) return previous;
+
       return queryName === PATIENT_LIST_QUERY_NAME
         ? upsertOptimisticPatientInList(
             previous as PatientListResponse | undefined,
@@ -397,10 +470,16 @@ function isListData<T>(value: unknown): value is { data: T[] } {
 }
 
 function isAllergyListItem(value: unknown): value is AllergyListItem {
-  return isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string';
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string'
+  );
 }
 
-function getCachedAllergiesById(queryClient: QueryClient): Map<string, AllergyListItem> {
+function getCachedAllergiesById(
+  queryClient: QueryClient
+): Map<string, AllergyListItem> {
   const allergiesById = new Map<string, AllergyListItem>();
   for (const query of queryClient.getQueryCache().findAll({
     predicate: (entry) =>
@@ -412,6 +491,7 @@ function getCachedAllergiesById(queryClient: QueryClient): Map<string, AllergyLi
       if (isAllergyListItem(item)) allergiesById.set(item.id, item);
     }
   }
+
   return allergiesById;
 }
 
@@ -421,16 +501,21 @@ function getExistingPatientAllergiesByAllergyId(
 ): Map<string, PatientAllergyItem> {
   const existingByAllergyId = new Map<string, PatientAllergyItem>();
   for (const query of queryClient.getQueryCache().findAll({
-    predicate: (entry) => isPatientAllergiesQueryForPatient(entry.queryKey, patientId)
+    predicate: (entry) =>
+      isPatientAllergiesQueryForPatient(entry.queryKey, patientId)
   })) {
     const value = query.state.data;
     if (!isListData<PatientAllergyItem>(value)) continue;
-    for (const item of value.data) existingByAllergyId.set(String(item.allergyId), item);
+    for (const item of value.data)
+      existingByAllergyId.set(String(item.allergyId), item);
   }
+
   return existingByAllergyId;
 }
 
-function sortPatientAllergies(allergies: PatientAllergyItem[]): PatientAllergyItem[] {
+function sortPatientAllergies(
+  allergies: PatientAllergyItem[]
+): PatientAllergyItem[] {
   return [...allergies].sort((left, right) =>
     left.dangerLevel !== right.dangerLevel
       ? left.dangerLevel === 'danger'
@@ -466,9 +551,11 @@ function toOptimisticPatientAllergyItems(
       allergyId: allergyId as PatientAllergyItem['allergyId'],
       name: allergy?.name ?? '',
       description: allergy?.description ?? null,
-      dangerLevel: (allergy?.dangerLevel ?? 'normal') as PatientAllergyItem['dangerLevel']
+      dangerLevel: (allergy?.dangerLevel ??
+        'normal') as PatientAllergyItem['dangerLevel']
     });
   }
+
   return sortPatientAllergies(items);
 }
 
@@ -479,7 +566,9 @@ function toPatientAllergyProfilePatch(
   return {
     id: patientId,
     allergies,
-    hasDangerAllergy: allergies.some((allergy) => allergy.dangerLevel === 'danger')
+    hasDangerAllergy: allergies.some(
+      (allergy) => allergy.dangerLevel === 'danger'
+    )
   };
 }
 
@@ -488,6 +577,7 @@ function applyPatientCachePatch(
   patch: PatientCachePatch
 ): (() => void) | null {
   const rollbacks = applyPatientPatchAcrossConvexQueries(queryClient, patch);
+
   return rollbacks.length === 0
     ? null
     : createOptimisticCacheRollback(queryClient, rollbacks);
@@ -500,13 +590,16 @@ function syncPatientAllergyQueries(
   rollbacks?: OptimisticCacheRollback[]
 ): void {
   for (const query of queryClient.getQueryCache().findAll({
-    predicate: (entry) => isPatientAllergiesQueryForPatient(entry.queryKey, patientId)
+    predicate: (entry) =>
+      isPatientAllergiesQueryForPatient(entry.queryKey, patientId)
   })) {
     setQueryDataWithOptionalOptimisticRollback(
       queryClient,
       query.queryKey,
       (previous) =>
-        isListData<PatientAllergyItem>(previous) ? { ...previous, data: allergies } : previous,
+        isListData<PatientAllergyItem>(previous)
+          ? { ...previous, data: allergies }
+          : previous,
       rollbacks
     );
   }
@@ -520,7 +613,10 @@ function removePatientAllergyFromList(
   const data = previous.data.filter(
     (allergy) => String(allergy.allergyId) !== allergyId
   );
-  return data.length === previous.data.length ? previous : { ...previous, data };
+
+  return data.length === previous.data.length
+    ? previous
+    : { ...previous, data };
 }
 
 export function removeAllergyFromPatientsCache(
@@ -530,7 +626,10 @@ export function removeAllergyFromPatientsCache(
 ): void {
   for (const query of queryClient.getQueryCache().findAll({
     predicate: (entry) =>
-      isConvexQueryKeyForFunctionName(entry.queryKey, PATIENT_ALLERGIES_QUERY_NAME)
+      isConvexQueryKeyForFunctionName(
+        entry.queryKey,
+        PATIENT_ALLERGIES_QUERY_NAME
+      )
   })) {
     const previous = query.state.data;
     const next = removePatientAllergyFromList(
@@ -550,7 +649,10 @@ export function removeAllergyFromPatientsCache(
       patientId,
       sortPatientAllergies(next.data)
     );
-    if (rollbacks) rollbacks.push(...applyPatientPatchAcrossConvexQueries(queryClient, patch));
+    if (rollbacks)
+      rollbacks.push(
+        ...applyPatientPatchAcrossConvexQueries(queryClient, patch)
+      );
     else patchPatientAcrossConvexQueries(queryClient, patch);
   }
 }
@@ -567,8 +669,11 @@ function toOptimisticPatientPatch(
   if (body.dateOfBirth !== undefined) patch.dateOfBirth = body.dateOfBirth;
   if (body.gender !== undefined) patch.gender = body.gender;
   if (body.isChild !== undefined) patch.isChild = body.isChild;
-  if (body.notes !== undefined) patch.notes = body.notes === null ? null : body.notes;
-  if (body.primaryDentistId !== undefined) patch.primaryDentistId = body.primaryDentistId;
+  if (body.notes !== undefined)
+    patch.notes = body.notes === null ? null : body.notes;
+  if (body.primaryDentistId !== undefined)
+    patch.primaryDentistId = body.primaryDentistId;
+
   return Object.keys(patch).length > 1 ? patch : null;
 }
 
@@ -584,8 +689,11 @@ function toPatientSummaryItem(patient: PatientResponse): PatientSummaryItem {
 function combineOptionalRollbacks(
   ...rollbacks: Array<(() => void) | null>
 ): (() => void) | null {
-  const active = rollbacks.filter((rollback): rollback is () => void => !!rollback);
+  const active = rollbacks.filter(
+    (rollback): rollback is () => void => !!rollback
+  );
   if (!active.length) return null;
+
   return () => {
     for (let index = active.length - 1; index >= 0; index -= 1) active[index]();
   };
@@ -611,7 +719,10 @@ export function applyOptimisticPatientCreate(
     );
   }
   upsertPatientInCachedLists(queryClient, optimisticPatient, rollbacks);
-  return createOptimisticMutationSnapshot(queryClient, rollbacks, { optimisticPatient });
+
+  return createOptimisticMutationSnapshot(queryClient, rollbacks, {
+    optimisticPatient
+  });
 }
 
 export function replaceOptimisticPatientCreate(
@@ -648,9 +759,14 @@ export function applyOptimisticPatientUpdate(
   body: UpdatePatientRequest
 ): (() => void) | null {
   const patch = toOptimisticPatientPatch(patientId, body);
+
   return combineOptionalRollbacks(
     body.familyId !== undefined
-      ? applyOptimisticPatientFamilyChange(queryClient, patientId, body.familyId)
+      ? applyOptimisticPatientFamilyChange(
+          queryClient,
+          patientId,
+          body.familyId
+        )
       : null,
     patch ? applyPatientCachePatch(queryClient, patch) : null
   );
@@ -667,6 +783,7 @@ export function applyOptimisticPatientBalanceRefund(
   );
   if (!patient) return null;
   const nextBalance = patient.balance - amount;
+
   return applyPatientCachePatch(queryClient, {
     id: patientId,
     balance: nextBalance,
@@ -684,7 +801,11 @@ export function applyOptimisticPatientFamilyUpdate(
   return combineOptionalRollbacks(
     options?.syncFamily === false
       ? null
-      : applyOptimisticPatientFamilyChange(queryClient, patientId, family?.id ?? null),
+      : applyOptimisticPatientFamilyChange(
+          queryClient,
+          patientId,
+          family?.id ?? null
+        ),
     applyPatientCachePatch(queryClient, {
       id: patientId,
       familyId: family?.id ?? null,
@@ -724,6 +845,7 @@ export function applyOptimisticPatientAllergiesUpdate(
       toPatientAllergyProfilePatch(patientId, allergies)
     )
   );
+
   return rollbacks.length === 0
     ? null
     : createOptimisticCacheRollback(queryClient, rollbacks);

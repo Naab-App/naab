@@ -1,10 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
 import { uploadFileToS3PresignedUrl } from '@/lib/convex/storage';
+import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from '@naab/shared/uploads';
 import { useTranslation } from 'react-i18next';
 import { formatBytesAsMbLabel } from '@/utils/common/format-file-size';
-
-import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from '@naab/shared/uploads';
 
 interface PatientAvatarUploadPropsHook {
   patientId: string;
@@ -20,8 +19,9 @@ export function usePatientAvatarUpload(props: PatientAvatarUploadPropsHook) {
   const savePatientPhoto = uploadsHooks.useSavePatientPhoto();
   const removePatientPhoto = uploadsHooks.useRemovePatientPhoto();
 
-  const allowedTypes =
-    uploadConfig.data?.allowedImageTypes ?? [...ALLOWED_IMAGE_TYPES];
+  const allowedTypes = uploadConfig.data?.allowedImageTypes ?? [
+    ...ALLOWED_IMAGE_TYPES
+  ];
   const maxImageSize = uploadConfig.data?.maxImageSize ?? MAX_IMAGE_SIZE;
 
   const validateFile = useCallback(

@@ -1,20 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import {
-  type OptimisticCacheRollback,
-  compareNumbersByOrder,
-  compareOptionalStrings,
-  createOptimisticId,
-  createOptimisticMutationSnapshot,
-  createOptionalOptimisticCacheRollback,
-  getListLimit,
-  invalidateConvexQueriesForFunctionNames,
-  isConvexQueryKeyForFunctionName,
-  isFirstPageArgs,
-  setQueryDataWithOptionalOptimisticRollback,
-  textIncludes,
-  updateMatchingConvexQueryData,
-  updatePaginatedMetaTotal
-} from '@/lib/convex/optimistics';
 import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
 import type {
   CreateDentistRequest,
@@ -33,6 +17,22 @@ import type {
   StaffListResponse,
   StaffMemberRow
 } from '@/lib/convex/data/staff/types';
+import {
+  type OptimisticCacheRollback,
+  compareNumbersByOrder,
+  compareOptionalStrings,
+  createOptimisticId,
+  createOptimisticMutationSnapshot,
+  createOptionalOptimisticCacheRollback,
+  getListLimit,
+  invalidateConvexQueriesForFunctionNames,
+  isConvexQueryKeyForFunctionName,
+  isFirstPageArgs,
+  setQueryDataWithOptionalOptimisticRollback,
+  textIncludes,
+  updateMatchingConvexQueryData,
+  updatePaginatedMetaTotal
+} from '@/lib/convex/optimistics';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 import { getTrimmedName } from '@/utils/common/trimmed-string';
@@ -100,7 +100,10 @@ type OptimisticDentistCreateRequest = Pick<
   CreateDentistRequest,
   'memberId' | 'licenseNumber' | 'specialization'
 >;
-type PaginatedDentistList<T extends { id: string }> = { data: T[]; meta: DentistListResponse['meta'] };
+interface PaginatedDentistList<T extends { id: string }> {
+  data: T[];
+  meta: DentistListResponse['meta'];
+}
 
 const argStr = (args: DentistQueryArgs, key: string) =>
   typeof args?.[key] === 'string' ? (args[key] as string) : undefined;
@@ -202,11 +205,7 @@ function compareDentistListItems(
     case 'phone':
       return compareOptionalStrings(left.phone, right.phone, order);
     case 'name':
-      return compareOptionalStrings(
-        left.user.name,
-        right.user.name,
-        order
-      );
+      return compareOptionalStrings(left.user.name, right.user.name, order);
     case 'createdAt':
     default:
       return compareOptionalStrings(left.createdAt, right.createdAt, order);
@@ -293,11 +292,11 @@ function getCachedDentist(
     return detail;
   }
 
-  return (
-    findCachedRow(queryClient, DENTIST_LIST_QUERY_NAME, (item: DentistListItem) =>
-      item.id === dentistId
-    ) as DentistResponse | null
-  );
+  return findCachedRow(
+    queryClient,
+    DENTIST_LIST_QUERY_NAME,
+    (item: DentistListItem) => item.id === dentistId
+  ) as DentistResponse | null;
 }
 
 function mapDentistInPaginatedQueries<T extends { id: string }>(
@@ -407,8 +406,7 @@ function addDentistToPaginatedQuery<TItem extends { id: string }>(
       if (
         !alreadyExists &&
         !mustInclude &&
-        (!isFirstPageArgs(args ?? {}) ||
-          !options.matches(item, args))
+        (!isFirstPageArgs(args ?? {}) || !options.matches(item, args))
       ) {
         return previous;
       }
@@ -578,8 +576,7 @@ function syncStaffDentistFields(
               ? {
                   ...row,
                   color: dentist.color ?? row.color,
-                  commissionRate:
-                    dentist.commissionRate ?? row.commissionRate
+                  commissionRate: dentist.commissionRate ?? row.commissionRate
                 }
               : row
           )
@@ -724,8 +721,7 @@ function buildOptimisticDentistFromMember(
       name: getUserNameFromRecord(userRecord),
       email:
         typeof userRecord?.email === 'string' ? userRecord.email.trim() : '',
-      image:
-        typeof userRecord?.image === 'string' ? userRecord.image : null
+      image: typeof userRecord?.image === 'string' ? userRecord.image : null
     },
     createdAt: now,
     updatedAt: now
@@ -754,10 +750,7 @@ function applyOptimisticDentistUpsert(
   body: PromoteMemberRequest | OptimisticDentistCreateRequest,
   options?: StaffDentistProfileSyncOptions
 ): OptimisticPromoteDentistSnapshot {
-  const optimisticDentist = buildOptimisticDentistFromMember(
-    queryClient,
-    body
-  );
+  const optimisticDentist = buildOptimisticDentistFromMember(queryClient, body);
 
   if (!optimisticDentist) {
     return {
@@ -782,11 +775,7 @@ function replaceOptimisticDentistUpsert(
   sync: (queryClient: QueryClient, dentist: DentistResponse) => void
 ) {
   if (snapshot.optimisticDentistId) {
-    replaceDentistInLists(
-      queryClient,
-      snapshot.optimisticDentistId,
-      response
-    );
+    replaceDentistInLists(queryClient, snapshot.optimisticDentistId, response);
   }
 
   sync(queryClient, response);

@@ -1,4 +1,12 @@
 import { api as convexApi } from '@/lib/convex/api';
+import type {
+  TreatmentFullListResponse,
+  TreatmentListResponse,
+  TreatmentResponse,
+  TreatmentSummaryListResponse,
+  UpdateTreatmentRequest,
+  UpdateTreatmentResponse
+} from '@/lib/convex/data/treatments/types';
 import {
   type OptimisticCacheRollback,
   createOptionalOptimisticCacheRollback,
@@ -9,14 +17,6 @@ import {
   updateMatchingConvexQueryDataForFunctionNames,
   updateMetaTotal
 } from '@/lib/convex/optimistics';
-import type {
-  TreatmentFullListResponse,
-  TreatmentListResponse,
-  TreatmentResponse,
-  TreatmentSummaryListResponse,
-  UpdateTreatmentRequest,
-  UpdateTreatmentResponse
-} from '@/lib/convex/data/treatments/types';
 import { DEFAULT_TREATMENT_COLOR } from '@naab/shared/clinical';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';

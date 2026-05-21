@@ -1,4 +1,21 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
+import type {
+  AddBranchStockRequest,
+  BranchStockListResponse,
+  BranchStockResponse,
+  BulkRestockOptimisticRequest,
+  CreateStockItemRequest,
+  CreateStockItemResponse,
+  GetStockItemsQueryParams,
+  StockItemListItem,
+  StockItemListResponse,
+  StockItemResponse,
+  UpdateBranchStockRequest,
+  UpdateStockItemRequest,
+  UpdateStockItemResponse
+} from '@/lib/convex/data/stock/types';
+import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import {
   type OptimisticCacheRollback,
   compareNumbersByOrder,
@@ -18,23 +35,6 @@ import {
   updateMatchingConvexQueryData,
   updatePaginatedMetaTotal
 } from '@/lib/convex/optimistics';
-import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
-import type {
-  AddBranchStockRequest,
-  BranchStockListResponse,
-  BranchStockResponse,
-  BulkRestockOptimisticRequest,
-  CreateStockItemRequest,
-  CreateStockItemResponse,
-  GetStockItemsQueryParams,
-  StockItemListItem,
-  StockItemListResponse,
-  StockItemResponse,
-  UpdateBranchStockRequest,
-  UpdateStockItemRequest,
-  UpdateStockItemResponse
-} from '@/lib/convex/data/stock/types';
-import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import { resolveStockStatus } from '@naab/shared/stock';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
@@ -51,7 +51,7 @@ const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 
 type StockStatus = StockItemListItem['status'];
 type BranchStock = StockItemResponse['branchStocks'][number];
-type DashboardStockOverview = {
+interface DashboardStockOverview {
   counts: {
     total: number;
     available: number;
@@ -73,12 +73,12 @@ type DashboardStockOverview = {
     code: string;
     address: string | null;
   }>;
-};
-type OptimisticStockItemSnapshot = {
+}
+interface OptimisticStockItemSnapshot {
   optimisticStockItem: StockItemResponse | null;
   rollback: () => void;
-};
-type OptimisticStockQuantitySnapshot = { rollback: () => void };
+}
+interface OptimisticStockQuantitySnapshot { rollback: () => void }
 
 type StockRollbacks = OptimisticCacheRollback[] | undefined;
 
@@ -180,6 +180,7 @@ function walkCachedNodes(
     for (const entry of value) {
       walkCachedNodes(entry, visit);
     }
+
     return;
   }
   if (!isRecord(value)) {
@@ -223,6 +224,7 @@ function matchesStockSearch(
   search: string | undefined
 ): boolean {
   const needle = search?.trim().toLowerCase();
+
   return (
     !needle ||
     [item.name, item.description ?? ''].join(' ').toLowerCase().includes(needle)
@@ -244,7 +246,11 @@ function matchesStockListArgs(
 
 const STOCK_LIST_SORTERS: Record<
   NonNullable<GetStockItemsQueryParams['sortBy']> | 'createdAt',
-  (left: StockItemListItem, right: StockItemListItem, order: 'asc' | 'desc') => number
+  (
+    left: StockItemListItem,
+    right: StockItemListItem,
+    order: 'asc' | 'desc'
+  ) => number
 > = {
   name: (left, right, order) =>
     compareOptionalStrings(left.name, right.name, order),
@@ -276,8 +282,8 @@ function sortStockListData(
 ): StockItemListItem[] {
   const sortBy = args.sortBy ?? 'createdAt';
   const sortOrder = args.sortOrder ?? 'desc';
-  const compare =
-    STOCK_LIST_SORTERS[sortBy] ?? STOCK_LIST_SORTERS.createdAt;
+  const compare = STOCK_LIST_SORTERS[sortBy] ?? STOCK_LIST_SORTERS.createdAt;
+
   return [...data].sort((left, right) => compare(left, right, sortOrder));
 }
 
@@ -294,6 +300,7 @@ function finalizeFilteredListItem(
       meta: updatePaginatedMetaTotal(previous.meta, -1)
     };
   }
+
   return {
     ...previous,
     data: sortStockListData(
@@ -360,7 +367,9 @@ function upsertStockItemInList(
 ): StockItemListResponse | undefined {
   if (!previous) return previous;
   const listItem = toStockListItem(stockItem, args);
-  const existingIndex = previous.data.findIndex((item) => item.id === stockItem.id);
+  const existingIndex = previous.data.findIndex(
+    (item) => item.id === stockItem.id
+  );
   if (!matchesStockListArgs(listItem, args, existingIndex !== -1)) {
     return existingIndex === -1
       ? previous
@@ -376,12 +385,15 @@ function upsertStockItemInList(
   const mergedData =
     existingIndex === -1
       ? [listItem, ...previous.data]
-      : previous.data.map((item) => (item.id === stockItem.id ? listItem : item));
+      : previous.data.map((item) =>
+          item.id === stockItem.id ? listItem : item
+        );
   const data = sortStockListData(mergedData, args).slice(
     0,
     getListLimit(args, previous.meta, Math.max(previous.data.length, 1))
   );
   const totalDelta = existingIndex === -1 ? 1 : 0;
+
   return {
     ...previous,
     data,
@@ -443,7 +455,11 @@ function getBranchName(queryClient: QueryClient, branchId: string): string {
   })) {
     let branchName: string | null = null;
     walkCachedNodes(query.state.data, (node) => {
-      if (!branchName && node.id === branchId && typeof node.name === 'string') {
+      if (
+        !branchName &&
+        node.id === branchId &&
+        typeof node.name === 'string'
+      ) {
         branchName = node.name;
       }
     });
@@ -451,6 +467,7 @@ function getBranchName(queryClient: QueryClient, branchId: string): string {
       return branchName;
     }
   }
+
   return '';
 }
 
@@ -602,6 +619,7 @@ function getCachedStockDetail(
   stockItemId: string
 ): StockItemResponse | null {
   const detailQueryKey = getStockDetailQueryKey(stockItemId);
+
   return detailQueryKey
     ? (queryClient.getQueryData<StockItemResponse>(detailQueryKey) ?? null)
     : null;
@@ -622,6 +640,7 @@ function getCachedStockListItem(
       return stockItem;
     }
   }
+
   return null;
 }
 
@@ -666,8 +685,7 @@ function applySharedStockItemFieldUpdates<
       body.imageStorageId === undefined
         ? item.imageStorageId
         : body.imageStorageId,
-    imageUrl:
-      body.imageStorageId === undefined ? item.imageUrl : item.imageUrl,
+    imageUrl: body.imageStorageId === undefined ? item.imageUrl : item.imageUrl,
     lowStockThreshold,
     assetValue:
       body.assetValue === undefined ? item.assetValue : String(body.assetValue),
@@ -682,6 +700,7 @@ function applyStockItemUpdateToDetail(
 ): StockItemResponse {
   const lowStockThreshold = resolveLowStockThreshold(stockItem, body);
   const updatedAt = new Date().toISOString();
+
   return {
     ...applySharedStockItemFieldUpdates(stockItem, body, lowStockThreshold),
     unit:
@@ -745,6 +764,7 @@ function updateStockItemFieldsInCache(
     stockItemId,
     (previous) => {
       optimisticStockItem = applyStockItemUpdateToDetail(previous, body);
+
       return optimisticStockItem;
     },
     rollbacks
@@ -771,6 +791,7 @@ function updateStockItemFieldsInCache(
       updateStockItemInList(previous, stockItemId, body, args),
     rollbacks
   );
+
   return optimisticStockItem;
 }
 
@@ -779,11 +800,13 @@ function getExistingBranchStock(
   stockItemId: string,
   branchId: string
 ): BranchStock | null {
-  const fromDetail = getCachedStockDetail(queryClient, stockItemId)?.branchStocks.find(
-    (branchStock) => branchStock.branchId === branchId
-  );
+  const fromDetail = getCachedStockDetail(
+    queryClient,
+    stockItemId
+  )?.branchStocks.find((branchStock) => branchStock.branchId === branchId);
   if (fromDetail) return fromDetail;
   const branchStocksQueryKey = getBranchStocksQueryKey(stockItemId);
+
   return branchStocksQueryKey
     ? (queryClient
         .getQueryData<{ data: BranchStock[] }>(branchStocksQueryKey)
@@ -1055,9 +1078,11 @@ function updateDashboardOverviewQuantity(
   } else if (existingIndex !== -1) {
     criticalItems[existingIndex] = {
       ...criticalItems[existingIndex],
-      stockItemName: stockItem?.name ?? criticalItems[existingIndex].stockItemName,
+      stockItemName:
+        stockItem?.name ?? criticalItems[existingIndex].stockItemName,
       quantity: nextBranchQuantity,
-      assetValue: stockItem?.assetValue ?? criticalItems[existingIndex].assetValue,
+      assetValue:
+        stockItem?.assetValue ?? criticalItems[existingIndex].assetValue,
       status: nextStatus
     };
   }
@@ -1138,7 +1163,11 @@ export function applyOptimisticStockItemCreate(
   const optimisticStockItem = buildOptimisticStockItem(queryClient, body);
   const rollbacks: OptimisticCacheRollback[] = [];
 
-  syncStockItemToCacheWithRollbacks(queryClient, optimisticStockItem, rollbacks);
+  syncStockItemToCacheWithRollbacks(
+    queryClient,
+    optimisticStockItem,
+    rollbacks
+  );
 
   return createOptimisticMutationSnapshot(queryClient, rollbacks, {
     optimisticStockItem
@@ -1209,6 +1238,7 @@ export function applyOptimisticBranchStockAdd(
       body.quantity,
     rollbacks
   );
+
   return quantitySnapshot(queryClient, rollbacks);
 }
 
@@ -1226,6 +1256,7 @@ export function applyOptimisticBranchStockUpdate(
     body.quantity,
     rollbacks
   );
+
   return quantitySnapshot(queryClient, rollbacks);
 }
 
@@ -1247,12 +1278,13 @@ export function applyOptimisticBulkRestock(
         queryClient,
         item.stockItemId,
         branchId,
-        (getCachedBranchQuantity(queryClient, item.stockItemId, branchId) ?? 0) +
-          item.quantity,
+        (getCachedBranchQuantity(queryClient, item.stockItemId, branchId) ??
+          0) + item.quantity,
         rollbacks
       );
     }
   }
+
   return quantitySnapshot(queryClient, rollbacks);
 }
 

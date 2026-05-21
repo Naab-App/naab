@@ -14,11 +14,11 @@ import type {
 } from '@/lib/convex/data/visits/types';
 import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import {
+  type OptimisticCacheRollback,
   createOptimisticId,
   createOptimisticMutationSnapshot,
   isOptimisticId,
-  setQueryDataWithOptimisticRollback,
-  type OptimisticCacheRollback
+  setQueryDataWithOptimisticRollback
 } from '@/lib/convex/optimistics';
 import { mapLegacyInvoiceStatus } from '@naab/shared/billing';
 import type { QueryClient } from '@tanstack/react-query';

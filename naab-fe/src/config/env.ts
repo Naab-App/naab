@@ -14,6 +14,7 @@ function readOptionalBooleanEnv(value: unknown): boolean | null {
   console.warn(
     `[ENV] Expected VITE_ENABLE_GOOGLE_OAUTH to be "true" or "false", got "${value}". Falling back to automatic detection.`
   );
+
   return null;
 }
 
@@ -41,7 +42,10 @@ function formatEnvError(error: z.ZodError): string {
     ...new Set(
       error.issues
         .map((issue) => issue.path[0])
-        .filter((key): key is keyof z.input<typeof appEnvSchema> => typeof key === 'string')
+        .filter(
+          (key): key is keyof z.input<typeof appEnvSchema> =>
+            typeof key === 'string'
+        )
     )
   ];
 

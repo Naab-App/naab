@@ -1,16 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import {
-  type OptimisticCacheRollback,
-  compareNumbersByOrder,
-  compareOptionalStrings,
-  createOptimisticId,
-  createOptionalOptimisticCacheRollback,
-  getConvexQueryArgs,
-  invalidateConvexQueriesForFunctionNames,
-  setQueryDataWithOptionalOptimisticRollback,
-  textIncludes,
-  updateMatchingConvexQueryData
-} from '@/lib/convex/optimistics';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import type {
   InviteStaffMemberOptimisticRequest,
@@ -25,6 +13,18 @@ import type {
   UpdateStaffRoleOptimisticRequest,
   UpdateStaffRoleResponse
 } from '@/lib/convex/data/staff/types';
+import {
+  type OptimisticCacheRollback,
+  compareNumbersByOrder,
+  compareOptionalStrings,
+  createOptimisticId,
+  createOptionalOptimisticCacheRollback,
+  getConvexQueryArgs,
+  invalidateConvexQueriesForFunctionNames,
+  setQueryDataWithOptionalOptimisticRollback,
+  textIncludes,
+  updateMatchingConvexQueryData
+} from '@/lib/convex/optimistics';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 import { getTrimmedName } from '@/utils/common/trimmed-string';
@@ -71,11 +71,13 @@ interface OptimisticStaffInviteSnapshot extends OptimisticStaffSnapshot {
 
 function getQueryArgString(queryKey: QueryKey, key: string): string | null {
   const args = getConvexQueryArgs(queryKey);
+
   return args ? getTrimmedName(args[key]) : null;
 }
 
 function normalizeStaffRole(value: unknown): StaffRoleFilter {
   const role = getTrimmedName(value)?.toLowerCase();
+
   return role && STAFF_ROLE_FILTERS.has(role)
     ? (role as StaffRoleFilter)
     : 'member';
@@ -84,6 +86,7 @@ function normalizeStaffRole(value: unknown): StaffRoleFilter {
 function getStaffName(row: StaffMemberRow): string {
   const user = row.user;
   if (!user) return '';
+
   return (
     getTrimmedName(user.name) ??
     [user.firstName, user.lastName]
@@ -103,11 +106,13 @@ function getStaffCreatedAt(row: StaffMemberRow): number {
 
 function getQueryRoleFilter(queryKey: QueryKey): StaffRoleFilter | null {
   const role = getQueryArgString(queryKey, 'role');
+
   return role ? normalizeStaffRole(role) : null;
 }
 
 function getQuerySortBy(queryKey: QueryKey): StaffSortBy {
   const sortBy = getQueryArgString(queryKey, 'sortBy');
+
   return sortBy && STAFF_SORT_BY.has(sortBy as StaffSortBy)
     ? (sortBy as StaffSortBy)
     : 'createdAt';
@@ -125,14 +130,19 @@ function matchesRoleFilter(
   if (role === 'dentist') {
     return normalizeStaffRole(row.role) === 'dentist' || row.dentistId !== null;
   }
+
   return normalizeStaffRole(row.role) === role;
 }
 
 function matchesSearch(row: StaffMemberRow, search: string | null): boolean {
   if (!search) return true;
   const needle = search.toLowerCase();
-  return [getStaffName(row), getStaffEmail(row), normalizeStaffRole(row.role)]
-    .some((value) => textIncludes(value, needle));
+
+  return [
+    getStaffName(row),
+    getStaffEmail(row),
+    normalizeStaffRole(row.role)
+  ].some((value) => textIncludes(value, needle));
 }
 
 function matchesListQuery(
@@ -141,6 +151,7 @@ function matchesListQuery(
   isNew: boolean
 ): boolean {
   if (isNew && getQueryArgString(queryKey, 'filter') !== null) return false;
+
   return (
     matchesRoleFilter(row, getQueryRoleFilter(queryKey)) &&
     matchesSearch(row, getQueryArgString(queryKey, 'search'))
@@ -167,7 +178,11 @@ function compareStaffRows(
         order
       );
     case 'name':
-      return compareOptionalStrings(getStaffName(left), getStaffName(right), order);
+      return compareOptionalStrings(
+        getStaffName(left),
+        getStaffName(right),
+        order
+      );
     case 'role':
       return compareOptionalStrings(
         normalizeStaffRole(left.role),
@@ -186,6 +201,7 @@ function compareStaffRows(
 function sortRowsForQuery(rows: StaffListResponse, queryKey: QueryKey) {
   const sortBy = getQuerySortBy(queryKey);
   const order = getQuerySortOrder(queryKey);
+
   return [...rows].sort((left, right) =>
     compareStaffRows(left, right, sortBy, order)
   );
@@ -241,6 +257,7 @@ function buildOptimisticInviteRow(
   const now = Date.now();
   const memberId = createOptimisticId(OPTIMISTIC_STAFF_MEMBER_ID_PREFIX);
   const userId = createOptimisticId(OPTIMISTIC_STAFF_USER_ID_PREFIX);
+
   return {
     memberId: memberId as StaffMemberRow['memberId'],
     userId: userId as StaffMemberRow['userId'],
@@ -278,8 +295,10 @@ export function applyOptimisticStaffInvite(
       return previous;
     }
     if (!matchesListQuery(optimisticRow, queryKey, true)) return previous;
+
     return sortRowsForQuery([...previous, optimisticRow], queryKey);
   });
+
   return {
     optimisticMemberId: optimisticRow.memberId,
     rollback: rollbackFrom(queryClient, rollbacks)
@@ -298,8 +317,10 @@ export function replaceOptimisticStaffInvite(
     const rows = previous.flatMap((row) => {
       if (row.memberId !== snapshot.optimisticMemberId) return [row];
       didReplace = true;
+
       return matchesListQuery(data, queryKey, false) ? [data] : [];
     });
+
     return didReplace ? sortRowsForQuery(rows, queryKey) : previous;
   });
 }
@@ -312,6 +333,7 @@ function patchStaffRoleRow(
     'role' in body
       ? body.role
       : (body as UpdateStaffRoleOptimisticRequest).roleName;
+
   return {
     ...row,
     roleId: body.roleId as StaffMemberRow['roleId'],
@@ -331,8 +353,10 @@ function updateStaffListRole(
     const rows = previous.flatMap((row) => {
       if (row.memberId !== memberId) return [row];
       const updated = resolveRow(row);
+
       return matchesListQuery(updated, queryKey, false) ? [updated] : [];
     });
+
     return sortRowsForQuery(rows, queryKey);
   });
 }
@@ -349,6 +373,7 @@ export function applyOptimisticStaffRoleUpdate(
     (row) => patchStaffRoleRow(row, body),
     rollbacks
   );
+
   return { rollback: rollbackFrom(queryClient, rollbacks) };
 }
 
@@ -366,6 +391,7 @@ function removeStaffMemberFromLists(
 ) {
   updateStaffList(queryClient, rollbacks, (previous) => {
     if (!previous?.some((row) => row.memberId === memberId)) return previous;
+
     return previous.filter((row) => row.memberId !== memberId);
   });
 }
@@ -376,6 +402,7 @@ export function applyOptimisticStaffMemberRemove(
 ): OptimisticStaffSnapshot {
   const rollbacks: OptimisticCacheRollback[] = [];
   removeStaffMemberFromLists(queryClient, memberId, rollbacks);
+
   return { rollback: rollbackFrom(queryClient, rollbacks) };
 }
 
@@ -400,6 +427,7 @@ function getPermissionIdByName(
     );
     if (permission) return permission.id;
   }
+
   return null;
 }
 
@@ -417,6 +445,7 @@ function buildOptimisticPermissionOverride(
     previous.overrides.find((item) => item.permissionName === permissionName)
       ?.permissionId ??
     createOptimisticId(OPTIMISTIC_STAFF_PERMISSION_ID_PREFIX);
+
   return {
     id:
       existing?.id ??
@@ -463,10 +492,12 @@ function buildOptimisticMemberPermissions(
   }
   overrides.sort((left, right) => {
     const nameCompare = left.permissionName.localeCompare(right.permissionName);
+
     return nameCompare !== 0
       ? nameCompare
       : left.effect.localeCompare(right.effect);
   });
+
   return {
     ...previous,
     hasCustomPermissions: overrides.length > 0,
@@ -487,6 +518,7 @@ function syncStaffMemberPermissionSummary(
     if (!previous?.some((row) => row.memberId === permissions.memberId)) {
       return previous;
     }
+
     return previous.map((row) =>
       row.memberId === permissions.memberId
         ? {
@@ -524,6 +556,7 @@ export function applyOptimisticStaffMemberPermissionsUpdate(
     rollbacks
   );
   syncStaffMemberPermissionSummary(queryClient, optimistic, rollbacks);
+
   return { rollback: rollbackFrom(queryClient, rollbacks) };
 }
 

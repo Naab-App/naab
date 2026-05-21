@@ -1,4 +1,5 @@
 import type { LanguagePreference } from '@/integrations/i18n/config';
+import type { BillingPlanId } from '@naab/shared/subscriptions';
 import type { Icon } from '@phosphor-icons/react';
 import type { FontSize } from '@/stores/user-preferences';
 
@@ -27,8 +28,6 @@ export interface LanguageOption {
   countryCode?: string;
   icon?: Icon;
 }
-
-import type { BillingPlanId } from '@naab/shared/subscriptions';
 
 export type { BillingPlanId };
 

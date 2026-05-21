@@ -12,19 +12,19 @@ import type {
   DeepSearchConfig
 } from '@/@types/core/command-palette';
 import {
-  commandPalette,
   type CommandPaletteUnifiedEntitySearchEntityBucket,
-  type CommandPaletteUnifiedEntitySearchQueryParams
+  type CommandPaletteUnifiedEntitySearchQueryParams,
+  commandPalette
 } from '@/lib/convex/data/command-palette';
-import type { CommandPaletteUnifiedEntitySearchResponse } from '@/lib/convex/data/command-palette/types';
 import { queries as commandPaletteQueries } from '@/lib/convex/data/command-palette/queries';
+import type { CommandPaletteUnifiedEntitySearchResponse } from '@/lib/convex/data/command-palette/types';
 import {
   type GetInvoicesQueryParams,
   type InvoiceListItem,
   hooks as invoiceHooks
 } from '@/lib/convex/data/invoices';
-import type { InvoiceListResponse } from '@/lib/convex/data/invoices/types';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
+import type { InvoiceListResponse } from '@/lib/convex/data/invoices/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -145,7 +145,10 @@ function buildEntitySearchItems(options: {
   items: { id: string; name: string }[];
   idPrefix: string;
   navItem: (typeof ENTITY_LIST_NAV_ITEMS)[number];
-  entityActionsByType: Record<EntityActionType, ReturnType<typeof useEntityActions>>;
+  entityActionsByType: Record<
+    EntityActionType,
+    ReturnType<typeof useEntityActions>
+  >;
   language: string;
   t: CommandPaletteTranslate;
 }): CommandPaletteItem[] {
@@ -164,7 +167,8 @@ function buildEntitySearchItems(options: {
       labelKey: reportItem?.label ?? item.name,
       icon: options.navItem.icon,
       keywords: reportItem?.keywords ?? [item.name],
-      onSelect: () => options.entityActionsByType[options.entityType].click(item)
+      onSelect: () =>
+        options.entityActionsByType[options.entityType].click(item)
     };
   });
 }
@@ -778,11 +782,7 @@ export function useCommandPalette() {
 
       return { ...group, items: filteredItems };
     }).filter((group) => group.items.length > 0);
-  }, [
-    levelNavigators,
-    permissions.canAccess,
-    permissions.isPermissionsReady
-  ]);
+  }, [levelNavigators, permissions.canAccess, permissions.isPermissionsReady]);
 
   const rawGroups = useMemo<CommandPaletteGroup[]>(() => {
     switch (currentLevel.type) {
@@ -920,7 +920,8 @@ export function useCommandPalette() {
     currentLevel.type === 'staff' ||
     currentLevel.type === 'entityList';
   const isFetchingVisibleResults =
-    (isUnifiedSearchLoading && isUnifiedSearchVisible) || isSalesInvoicesLoading;
+    (isUnifiedSearchLoading && isUnifiedSearchVisible) ||
+    isSalesInvoicesLoading;
 
   const isSearchTransitioning =
     (currentLevel.type === 'root' &&

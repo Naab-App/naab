@@ -1,15 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import {
-  type OptimisticCacheRollback,
-  compareOptionalStrings,
-  createOptimisticMutationSnapshot,
-  createOptionalOptimisticCacheRollback,
-  isConvexQueryKeyForFunctionName,
-  normalizeOptionalText,
-  setQueryDataWithOptimisticRollback,
-  setQueryDataWithOptionalOptimisticRollback,
-  updateMatchingConvexQueryData
-} from '@/lib/convex/optimistics';
 import { queries as allergyQueries } from '@/lib/convex/data/allergies/queries';
 import type {
   AllergyListItem,
@@ -21,6 +10,17 @@ import type {
 } from '@/lib/convex/data/allergies/types';
 import { removeAllergyFromPatientsCache } from '@/lib/convex/data/patients/optimistics';
 import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
+import {
+  type OptimisticCacheRollback,
+  compareOptionalStrings,
+  createOptimisticMutationSnapshot,
+  createOptionalOptimisticCacheRollback,
+  isConvexQueryKeyForFunctionName,
+  normalizeOptionalText,
+  setQueryDataWithOptimisticRollback,
+  setQueryDataWithOptionalOptimisticRollback,
+  updateMatchingConvexQueryData
+} from '@/lib/convex/optimistics';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 

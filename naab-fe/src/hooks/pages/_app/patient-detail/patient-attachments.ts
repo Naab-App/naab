@@ -157,6 +157,7 @@ export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
                 })
               );
               callbacks?.onSuccess?.();
+
               return;
             }
             if (data.succeededCount === 0) {
@@ -165,6 +166,7 @@ export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
                   count: data.failedCount
                 })
               );
+
               return;
             }
             toast.warning(
@@ -173,10 +175,9 @@ export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
                   'patientDetail.attachments.bulkDeletePartialDeleted',
                   { count: data.succeededCount }
                 ),
-                failed: t(
-                  'patientDetail.attachments.bulkDeletePartialFailed',
-                  { count: data.failedCount }
-                )
+                failed: t('patientDetail.attachments.bulkDeletePartialFailed', {
+                  count: data.failedCount
+                })
               })
             );
             callbacks?.onSuccess?.();

@@ -12,6 +12,7 @@ export { isBlockingConnectionIssue };
 function getConnectionIssue(): ConnectionIssue {
   const storeIssue = useConnectionStore.getState().issue;
   if (storeIssue) return storeIssue;
+
   return isBrowserOffline() || !onlineManager.isOnline() ? 'offline' : null;
 }
 
@@ -27,6 +28,7 @@ function subscribeToConnectionIssue(onStoreChange: () => void) {
     window.addEventListener('online', onStoreChange);
     window.addEventListener('offline', onStoreChange);
   }
+
   return () => {
     unsubscribeStore();
     unsubscribeOnlineManager();
@@ -68,6 +70,7 @@ export function useOnlineStatus() {
     syncOnlineStatus();
     window.addEventListener('online', syncOnlineStatus);
     window.addEventListener('offline', syncOnlineStatus);
+
     return () => {
       window.removeEventListener('online', syncOnlineStatus);
       window.removeEventListener('offline', syncOnlineStatus);

@@ -6,12 +6,9 @@ import type {
   UploadCategory
 } from '@/lib/convex/data/uploads';
 import { uploadFileToS3PresignedUrl } from '@/lib/convex/storage';
+import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from '@naab/shared/uploads';
 import { useTranslation } from 'react-i18next';
 import { formatBytesAsMbLabel } from '@/utils/common/format-file-size';
-import {
-  ALLOWED_IMAGE_TYPES,
-  MAX_IMAGE_SIZE
-} from '@naab/shared/uploads';
 
 interface UseImageUploadValidationOptions {
   invalidTypeKey: string;
@@ -24,8 +21,9 @@ export function useImageUploadValidation(
   const { t } = useTranslation();
   const uploadConfig = uploadsHooks.useUploadConfig();
 
-  const allowedTypes: string[] =
-    uploadConfig.data?.allowedImageTypes ?? [...ALLOWED_IMAGE_TYPES];
+  const allowedTypes: string[] = uploadConfig.data?.allowedImageTypes ?? [
+    ...ALLOWED_IMAGE_TYPES
+  ];
   const maxImageSize = uploadConfig.data?.maxImageSize ?? MAX_IMAGE_SIZE;
 
   const validateFile = useCallback(

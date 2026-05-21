@@ -3,6 +3,7 @@ import type {
   VisitResponse,
   VisitStockItemResponse
 } from '@/lib/convex/data/visits';
+import { mapLegacyInvoiceStatus } from '@naab/shared/billing';
 import {
   areNumberRecordsEqual,
   normalizeVisitPriceOverrides,
@@ -13,7 +14,6 @@ import type {
   PendingStockItemAdd,
   PendingTreatmentAdd
 } from '@/hooks/pages/_app/patient-detail/teeth-diagram/pending-changes';
-import { mapLegacyInvoiceStatus } from '@naab/shared/billing';
 import { areArraysEqual } from '@/utils/common/arrays';
 import { parseNumeric } from '@/utils/common/currency';
 
@@ -480,10 +480,10 @@ export function buildOptimisticVisits(
       );
       const invoicePaidAmount = parseNumeric(visit.invoicePaidAmount ?? 0) ?? 0;
       const invoiceStatus = visit.invoiceId
-        ? mapLegacyInvoiceStatus({
+        ? (mapLegacyInvoiceStatus({
             totalAmount: treatmentsTotal,
             paidAmount: invoicePaidAmount
-          }) ?? visit.invoiceStatus
+          }) ?? visit.invoiceStatus)
         : visit.invoiceStatus;
       const mergedTreatmentPriceOverrides = {
         ...normalizeVisitPriceOverrides(visit.treatmentPriceOverrides),

@@ -5,16 +5,19 @@ import type {
   AllergySortBy,
   GetAllergiesQueryParams
 } from '@/lib/convex/data/allergies/types';
-import type { ColumnDef } from '@tanstack/react-table';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
 import { useSearch } from '@tanstack/react-router';
+import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';
 import { useUrlHighlight } from '@/hooks/common/url-highlight';
-import { buildAllergiesColumns, useAllergies } from '@/hooks/pages/_app/allergies';
+import {
+  buildAllergiesColumns,
+  useAllergies
+} from '@/hooks/pages/_app/allergies';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<AllergySortBy> = {
   name: 'name',

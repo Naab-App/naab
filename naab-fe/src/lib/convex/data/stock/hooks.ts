@@ -3,8 +3,7 @@ import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
   syncBranchStockToCache,
   syncStockItemToCache
-} from '@/lib/convex/data/stock/optimistics';
-import {
+,
   applyOptimisticBranchStockAdd,
   applyOptimisticBranchStockUpdate,
   applyOptimisticBulkRestock,
@@ -13,6 +12,7 @@ import {
   replaceOptimisticStockItemCreate,
   replaceOptimisticStockItemUpdate
 } from '@/lib/convex/data/stock/optimistics';
+
 import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
 import type {
   AddBranchStockRequest,

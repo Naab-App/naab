@@ -12,6 +12,7 @@ function metadataString(
   key: string
 ): string | null {
   const value = metadata?.[key];
+
   return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
@@ -21,7 +22,10 @@ export function useOpenAssignedVisitNotification() {
   return useCallback(
     async (notification: NotificationResponse) => {
       try {
-        const metadata = notification.metadata as Record<string, unknown> | null;
+        const metadata = notification.metadata as Record<
+          string,
+          unknown
+        > | null;
         const visitId =
           metadataString(metadata, 'visitId') ?? notification.entityId;
         if (!visitId) return false;
@@ -38,9 +42,11 @@ export function useOpenAssignedVisitNotification() {
           params: { patientId },
           search: { tab: 'teeth-diagram', visitId }
         });
+
         return true;
       } catch (error) {
         toast.error(getErrorMessage(error));
+
         return false;
       }
     },

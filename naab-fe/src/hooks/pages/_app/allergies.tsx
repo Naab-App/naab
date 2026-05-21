@@ -17,6 +17,7 @@ import {
 } from '@/schemas/pages/_app/allergies/allergy-dialog';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ALLERGY_DANGER_LEVELS } from '@naab/shared/clinical';
 import { ERROR_CODES } from '@naab/shared/errors';
 import {
   PencilSimpleIcon,
@@ -24,7 +25,6 @@ import {
   TrashIcon,
   WarningDiamondIcon
 } from '@phosphor-icons/react';
-import { ALLERGY_DANGER_LEVELS } from '@naab/shared/clinical';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
 import { useForm } from 'react-hook-form';

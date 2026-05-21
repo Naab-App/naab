@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
+import { DEFAULT_TRIAL_DAYS } from '@naab/shared/subscriptions';
 import { useSubscription } from '@/hooks/common/subscription';
 import { usePricingDialog } from '@/hooks/pages/_app/side-bar/pricing-dialog';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
-
-import { DEFAULT_TRIAL_DAYS } from '@naab/shared/subscriptions';
 
 const TRIAL_DURATION_DAYS = DEFAULT_TRIAL_DAYS;
 const MIN_VIEWPORT_HEIGHT = 500;

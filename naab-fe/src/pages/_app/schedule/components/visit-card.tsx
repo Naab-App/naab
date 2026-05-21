@@ -103,10 +103,7 @@ export function VisitCard(props: VisitCardProps) {
         <Badge variant={badgeVariant}>{badgeLabel}</Badge>
       </div>
       {props.visit.treatmentInfo && (
-        <TruncateText
-          as="p"
-          className="mt-1 text-xs text-text-secondary"
-        >
+        <TruncateText as="p" className="mt-1 text-xs text-text-secondary">
           {props.visit.treatmentInfo}
         </TruncateText>
       )}

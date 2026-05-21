@@ -13,15 +13,22 @@ export function useDataTablePageJumpDialog() {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState('');
-  const isOpen = usePageCapabilitiesStore((s) => s.isDataTablePageJumpDialogOpen);
-  const pageJumpTarget = usePageCapabilitiesStore((s) => s.dataTablePageJumpTarget);
-  const closeDialog = usePageCapabilitiesStore((s) => s.closeDataTablePageJumpDialog);
+  const isOpen = usePageCapabilitiesStore(
+    (s) => s.isDataTablePageJumpDialogOpen
+  );
+  const pageJumpTarget = usePageCapabilitiesStore(
+    (s) => s.dataTablePageJumpTarget
+  );
+  const closeDialog = usePageCapabilitiesStore(
+    (s) => s.closeDataTablePageJumpDialog
+  );
   const maxPage = Math.max(pageJumpTarget?.pageCount ?? 1, 1);
 
   useEffect(() => {
     if (!isOpen) return;
     if (!pageJumpTarget) {
       closeDialog();
+
       return;
     }
     setValue(String(Math.min(pageJumpTarget.currentPage, maxPage)));
@@ -29,6 +36,7 @@ export function useDataTablePageJumpDialog() {
       inputRef.current?.setCustomValidity('');
       focusAutoFocusTarget(inputRef.current, { selection: 'all' });
     });
+
     return () => cancelAnimationFrame(frameId);
   }, [closeDialog, isOpen, maxPage, pageJumpTarget]);
 
@@ -42,6 +50,7 @@ export function useDataTablePageJumpDialog() {
     if (Number.isInteger(nextPage) && nextPage >= 1 && nextPage <= maxPage) {
       pageJumpTarget.goToPage(nextPage);
       closeDialog();
+
       return;
     }
     input.setCustomValidity(

@@ -17,10 +17,7 @@ export function ProfileCard(props: ProfileCardProps) {
           <p className="text-text-primary text-base font-medium">
             {props.createClinic.profile.name}
           </p>
-          <TruncateText
-            as="p"
-            className="text-text-secondary text-xs"
-          >
+          <TruncateText as="p" className="text-text-secondary text-xs">
             {props.createClinic.profile.email}
           </TruncateText>
         </div>

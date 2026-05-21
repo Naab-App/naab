@@ -4,8 +4,8 @@ import {
   type BranchSortBy,
   branchListPageQuery
 } from '@/lib/convex/data/branches';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useSearch } from '@tanstack/react-router';
+import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';

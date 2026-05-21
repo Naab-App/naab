@@ -3,6 +3,7 @@ import { hooks as patientAttachmentsHooks } from '@/lib/convex/data/patient-atta
 import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
 import { uploadFileToS3PresignedUrl } from '@/lib/convex/storage';
 import { getErrorMessageMetadata } from '@/lib/errors';
+import { MAX_FILE_SIZE } from '@naab/shared/uploads';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { formatBytesAsMbLabel } from '@/utils/common/format-file-size';
@@ -10,7 +11,6 @@ import {
   type LocalizedMessage,
   resolveLocalizedMessage
 } from '@/utils/common/localized-message';
-import { MAX_FILE_SIZE } from '@naab/shared/uploads';
 import {
   PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES,
   isPatientAttachmentFile
@@ -95,8 +95,7 @@ export function useUploadAttachmentsDialog(
   }, [options.isOpen]);
 
   const uploadConfigQuery = uploadsHooks.useUploadConfig();
-  const maxFileSize =
-    uploadConfigQuery.data?.maxFileSize ?? MAX_FILE_SIZE;
+  const maxFileSize = uploadConfigQuery.data?.maxFileSize ?? MAX_FILE_SIZE;
   const acceptedFileTypes = PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES;
   const isUploading = activeUploadCount > 0;
 

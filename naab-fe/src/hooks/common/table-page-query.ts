@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
-import type { ColumnDef } from '@tanstack/react-table';
-import { deriveFilterFields } from '@/components/common/data-table/advanced-filters/derive-filter-fields';
 import { queryClient } from '@/lib/convex/client';
 import { convexQueryOptions } from '@/lib/convex/query-options';
 import type { FileRouteTypes } from '@/routeTree.gen';
 import { useQuery } from '@tanstack/react-query';
-import type { SortingState } from '@tanstack/react-table';
+import type { ColumnDef , SortingState } from '@tanstack/react-table';
+
 import type { FunctionReference } from 'convex/server';
+import { deriveFilterFields } from '@/components/common/data-table/advanced-filters/derive-filter-fields';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import {
@@ -237,9 +237,7 @@ export function useTablePageQuery<
   );
 
   const resolvedFilterFields = useMemo(
-    () =>
-      config.filterFields ??
-      deriveFilterFields(config.columns ?? [], []),
+    () => config.filterFields ?? deriveFilterFields(config.columns ?? [], []),
     [config.filterFields, config.columns]
   );
 

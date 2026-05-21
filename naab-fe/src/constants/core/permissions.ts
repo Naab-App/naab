@@ -4,26 +4,57 @@ import { PERMISSIONS as SHARED_PERMISSIONS } from '@naab/shared/rbac';
 export type { Permission };
 
 const FE_UNUSED_SHARED_PERMISSION_KEYS = [
-  'DENTISTS_CREATE', 'DENTISTS_READ', 'DENTISTS_UPDATE',
-  'EXPENSES_CREATE', 'EXPENSES_DELETE', 'EXPENSES_READ',
-  'MY_INVOICES_CANCEL', 'MY_INVOICES_CREATE', 'MY_INVOICES_ISSUE',
-  'MY_PRESCRIPTIONS_DELETE', 'MY_PRESCRIPTIONS_ISSUE',
-  'NOTIFICATIONS_READ', 'NOTIFICATIONS_UPDATE',
-  'OTHER_INVOICES_CANCEL', 'OTHER_INVOICES_CREATE', 'OTHER_INVOICES_ISSUE',
-  'OTHER_PRESCRIPTIONS_CREATE', 'OTHER_PRESCRIPTIONS_DELETE', 'OTHER_PRESCRIPTIONS_ISSUE', 'OTHER_PRESCRIPTIONS_UPDATE',
-  'PAYMENTS_CREATE', 'PAYMENTS_READ', 'ROLES_CREATE', 'ROLES_DELETE',
-  'SUBSCRIPTION_MANAGE', 'TREASURY_READ', 'TREATMENTS_DELETE', 'UPLOADS_DELETE'
+  'DENTISTS_CREATE',
+  'DENTISTS_READ',
+  'DENTISTS_UPDATE',
+  'EXPENSES_CREATE',
+  'EXPENSES_DELETE',
+  'EXPENSES_READ',
+  'MY_INVOICES_CANCEL',
+  'MY_INVOICES_CREATE',
+  'MY_INVOICES_ISSUE',
+  'MY_PRESCRIPTIONS_DELETE',
+  'MY_PRESCRIPTIONS_ISSUE',
+  'NOTIFICATIONS_READ',
+  'NOTIFICATIONS_UPDATE',
+  'OTHER_INVOICES_CANCEL',
+  'OTHER_INVOICES_CREATE',
+  'OTHER_INVOICES_ISSUE',
+  'OTHER_PRESCRIPTIONS_CREATE',
+  'OTHER_PRESCRIPTIONS_DELETE',
+  'OTHER_PRESCRIPTIONS_ISSUE',
+  'OTHER_PRESCRIPTIONS_UPDATE',
+  'PAYMENTS_CREATE',
+  'PAYMENTS_READ',
+  'ROLES_CREATE',
+  'ROLES_DELETE',
+  'SUBSCRIPTION_MANAGE',
+  'TREASURY_READ',
+  'TREATMENTS_DELETE',
+  'UPLOADS_DELETE'
 ] as const satisfies readonly (keyof typeof SHARED_PERMISSIONS)[];
 
-type FeUnusedSharedPermissionKey = (typeof FE_UNUSED_SHARED_PERMISSION_KEYS)[number];
-type FeSharedPermissionKey = Exclude<keyof typeof SHARED_PERMISSIONS, FeUnusedSharedPermissionKey>;
+type FeUnusedSharedPermissionKey =
+  (typeof FE_UNUSED_SHARED_PERMISSION_KEYS)[number];
+type FeSharedPermissionKey = Exclude<
+  keyof typeof SHARED_PERMISSIONS,
+  FeUnusedSharedPermissionKey
+>;
 
-const feUnusedSharedPermissionKeys = new Set<string>(FE_UNUSED_SHARED_PERMISSION_KEYS);
+const feUnusedSharedPermissionKeys = new Set<string>(
+  FE_UNUSED_SHARED_PERMISSION_KEYS
+);
 
-const pickSharedPermissions = (): Pick<typeof SHARED_PERMISSIONS, FeSharedPermissionKey> =>
+const pickSharedPermissions = (): Pick<
+  typeof SHARED_PERMISSIONS,
+  FeSharedPermissionKey
+> =>
   Object.fromEntries(
-    (Object.keys(SHARED_PERMISSIONS) as FeSharedPermissionKey[]).flatMap((key) =>
-      feUnusedSharedPermissionKeys.has(key) ? [] : [[key, SHARED_PERMISSIONS[key] as Permission]]
+    (Object.keys(SHARED_PERMISSIONS) as FeSharedPermissionKey[]).flatMap(
+      (key) =>
+        feUnusedSharedPermissionKeys.has(key)
+          ? []
+          : [[key, SHARED_PERMISSIONS[key] as Permission]]
     )
   ) as Pick<typeof SHARED_PERMISSIONS, FeSharedPermissionKey>;
 

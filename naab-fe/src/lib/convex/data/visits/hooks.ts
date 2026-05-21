@@ -1,15 +1,10 @@
 import { useEffect } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import {
-  invalidateInvoiceConvexQueries,
-  invalidateVisitConvexQueries,
-  invalidateVisitDerivedConvexQueries
-} from '@/lib/convex/optimistics';
-import {
-  syncVisitBillingTotalsToInvoiceCaches,
-  type VisitInvoiceBillingSnapshot
-} from '@/lib/convex/data/invoices/optimistics';
 import { syncVisitInvoices } from '@/lib/convex/client-functions';
+import {
+  type VisitInvoiceBillingSnapshot,
+  syncVisitBillingTotalsToInvoiceCaches
+} from '@/lib/convex/data/invoices/optimistics';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
   applyOptimisticVisitCreate,
@@ -55,6 +50,11 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
+import {
+  invalidateInvoiceConvexQueries,
+  invalidateVisitConvexQueries,
+  invalidateVisitDerivedConvexQueries
+} from '@/lib/convex/optimistics';
 import {
   type QueryClient,
   useQuery,
@@ -272,7 +272,11 @@ export const hooks = {
 
         try {
           const data = await updateVisit(toUpdateVisitArgs(visitId, body));
-          replaceOptimisticVisitUpdate(queryClient, optimisticUpdate, data.visit);
+          replaceOptimisticVisitUpdate(
+            queryClient,
+            optimisticUpdate,
+            data.visit
+          );
 
           return data;
         } catch (error) {

@@ -1,11 +1,15 @@
-import { BuildingsIcon, MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
+import {
+  BuildingsIcon,
+  MagnifyingGlassIcon,
+  XIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
-import { ClinicSubscriptionCard } from '@/components/dialogts/pages/_admin/users/manage-clinic-plan-dialog/clinic-subscription-card';
 import {
   DialogWrapper,
   useDialog
 } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
+import { ClinicSubscriptionCard } from '@/components/dialogts/pages/_admin/users/manage-clinic-plan-dialog/clinic-subscription-card';
 import {
   Empty,
   EmptyDescription,
@@ -120,7 +124,9 @@ function ManageClinicPlanDialogContent(
               selectedPlan={selectedPlan}
               isDirty={dialog.isDirty(clinic)}
               isProcessing={dialog.isProcessing}
-              showAccountTrialControls={dialog.accountTrialClinicId === clinic.id}
+              showAccountTrialControls={
+                dialog.accountTrialClinicId === clinic.id
+              }
               extendTrialDays={dialog.extendTrialDays}
               canExtendTrial={dialog.canExtendTrial}
               onPlanChange={(plan) => dialog.onPlanChange(clinic.id, plan)}
@@ -136,7 +142,9 @@ function ManageClinicPlanDialogContent(
 
   return (
     <div className="flex flex-col gap-y-3">
-      {isMobile ? searchInput : searchInput && <div className="shrink-0 px-4">{searchInput}</div>}
+      {isMobile
+        ? searchInput
+        : searchInput && <div className="shrink-0 px-4">{searchInput}</div>}
       <div className="overflow-hidden px-4 pb-1">{renderList()}</div>
     </div>
   );

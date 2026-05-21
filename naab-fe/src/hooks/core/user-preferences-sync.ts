@@ -74,6 +74,7 @@ export function useUserPreferencesSyncStatus(options?: { enabled?: boolean }) {
 
   if (!isEnabled) {
     readyUserIdRef.current = null;
+
     return { isReady: true, isLoading: false };
   }
 
@@ -128,8 +129,6 @@ export function useUserPreferencesSyncStatus(options?: { enabled?: boolean }) {
     isReady,
     isLoading:
       isCurrentUserPending ||
-      (hasPreferencesError
-        ? !currentUserId
-        : isPreferencesLoading || !isReady)
+      (hasPreferencesError ? !currentUserId : isPreferencesLoading || !isReady)
   };
 }

@@ -51,6 +51,7 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
                   highlightId: item.id
                 }
         });
+
         return;
       }
 
@@ -59,6 +60,7 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
           to: '/stock/$stockId/edit',
           params: { stockId: item.id }
         });
+
         return;
       }
 

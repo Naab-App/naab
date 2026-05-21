@@ -30,13 +30,13 @@ import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
-  isVisitLate,
-  mapVisitCalendarColor
-} from '@/utils/common/visit-status';
-import {
   executeBulkVisitDeletes,
   showBulkVisitDeleteToasts
 } from '@/utils/common/bulk-visit-delete';
+import {
+  isVisitLate,
+  mapVisitCalendarColor
+} from '@/utils/common/visit-status';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 
 const DOCTOR_COLORS = [

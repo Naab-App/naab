@@ -9,7 +9,8 @@ export function getSubscriptionTargetClinicId(user: AdminUser): string | null {
 
 export function isSubscriptionAccessEnded(user: AdminUser): boolean {
   return (
-    getSubscriptionTargetClinicId(user) !== null && !user.subscription?.hasAccess
+    getSubscriptionTargetClinicId(user) !== null &&
+    !user.subscription?.hasAccess
   );
 }
 
@@ -45,7 +46,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export function isClinicAccessBlocked(
   subscription: AdminUserClinicSubscription | null | undefined
 ): boolean {
-  return subscription !== null && subscription !== undefined && !subscription.hasAccess;
+  return (
+    subscription !== null &&
+    subscription !== undefined &&
+    !subscription.hasAccess
+  );
 }
 
 export function resolveTrialDaysRemaining(

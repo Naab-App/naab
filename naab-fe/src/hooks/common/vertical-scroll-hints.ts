@@ -5,7 +5,10 @@ import {
 } from '@/hooks/common/scroll-hints';
 import { SCROLL_EDGE_EPSILON } from '@/utils/common/rtl-scroll';
 
-interface VerticalScrollHints { showTop: boolean; showBottom: boolean }
+interface VerticalScrollHints {
+  showTop: boolean;
+  showBottom: boolean;
+}
 
 const EMPTY: VerticalScrollHints = { showTop: false, showBottom: false };
 

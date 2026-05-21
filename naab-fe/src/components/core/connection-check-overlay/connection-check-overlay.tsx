@@ -2,7 +2,10 @@ import { useEffect, useRef } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { useConnectionIssue, useOnlineStatus } from '@/hooks/core/online-status';
+import {
+  useConnectionIssue,
+  useOnlineStatus
+} from '@/hooks/core/online-status';
 
 function OfflineStatusBanner() {
   const { t } = useTranslation();

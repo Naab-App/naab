@@ -158,8 +158,7 @@ export function usePatientDetail(props: PatientDetailPropsHook = {}) {
   );
 
   const patientData = patientRecordQuery.data ?? props.patientData ?? null;
-  const isPatientReady =
-    patientData !== null && patientData.id === patientId;
+  const isPatientReady = patientData !== null && patientData.id === patientId;
   const livePatientAllergies = patientAllergiesResponse.data?.data;
 
   const patient: PatientData = useMemo(

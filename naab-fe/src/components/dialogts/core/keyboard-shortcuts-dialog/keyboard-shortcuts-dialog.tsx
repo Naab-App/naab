@@ -9,12 +9,12 @@ import { ShortcutRow } from '@/components/dialogts/core/keyboard-shortcuts-dialo
 import { IconButton } from '@/components/ui/icon-button';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useHasConnectionIssue } from '@/hooks/core/online-status';
 import {
   useIsBigCalendarPage,
   useIsTablePage,
   useIsTeethDiagramPage
 } from '@/hooks/core/page-mounted';
-import { useHasConnectionIssue } from '@/hooks/core/online-status';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
 const SHORTCUT_GROUPS: ShortcutGroup[] = [

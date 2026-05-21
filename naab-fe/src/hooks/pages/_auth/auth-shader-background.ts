@@ -17,7 +17,10 @@ function decodeAuthShaderImage(src: string): Promise<void> {
 
     image.onload = () => {
       if (typeof image.decode === 'function') {
-        void image.decode().catch(() => undefined).finally(settle);
+        void image
+          .decode()
+          .catch(() => undefined)
+          .finally(settle);
 
         return;
       }

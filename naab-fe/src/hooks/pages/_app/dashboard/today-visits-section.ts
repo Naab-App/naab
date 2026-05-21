@@ -26,15 +26,15 @@ import { usePermissions } from '@/hooks/common/permissions';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import {
+  executeBulkVisitDeletes,
+  showBulkVisitDeleteToasts
+} from '@/utils/common/bulk-visit-delete';
+import {
   computeVisitLateByMinutes,
   isVisitLate,
   isVisitPatientAttendanceToggleable,
   mapVisitCalendarColor
 } from '@/utils/common/visit-status';
-import {
-  executeBulkVisitDeletes,
-  showBulkVisitDeleteToasts
-} from '@/utils/common/bulk-visit-delete';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 
 type ApiVisit = VisitListResponse['data'][number];

@@ -14,7 +14,10 @@ import {
 } from '@/utils/common/rtl-scroll';
 
 type ScrollDirection = 'previous' | 'next';
-interface BoundaryHide { hideLeftHint: boolean; hideRightHint: boolean }
+interface BoundaryHide {
+  hideLeftHint: boolean;
+  hideRightHint: boolean;
+}
 
 interface HorizontalCardStepScroll extends BoundaryHide {
   scrollToPreviousCard: () => void;

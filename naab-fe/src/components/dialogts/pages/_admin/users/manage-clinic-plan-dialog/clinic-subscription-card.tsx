@@ -1,3 +1,4 @@
+import type { AdminUserClinicListItem } from '@/lib/convex/data/admin-users/types';
 import {
   BuildingsIcon,
   CalendarPlusIcon,
@@ -10,7 +11,6 @@ import { SubscriptionPlanPicker } from '@/components/dialogts/pages/_admin/users
 import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import type { AdminUserClinicListItem } from '@/lib/convex/data/admin-users/types';
 import type { ManageClinicPlanOption } from '@/hooks/pages/_admin/users/manage-clinic-plan-dialog';
 import { cn } from '@/utils/common/cn';
 import {
@@ -106,11 +106,7 @@ export function ClinicSubscriptionCard(props: ClinicSubscriptionCardProps) {
           </TruncateText>
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="text-xs text-text-tertiary">
-              {resolveRoleLabel(
-                t,
-                props.clinic.role,
-                props.clinic.isOwner
-              )}
+              {resolveRoleLabel(t, props.clinic.role, props.clinic.isOwner)}
             </span>
             <Badge
               size="sm"

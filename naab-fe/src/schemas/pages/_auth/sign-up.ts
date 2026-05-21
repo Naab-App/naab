@@ -32,7 +32,9 @@ export function createSignUpFormSchema(t: TFunction) {
       .min(1, { message: t('signUp.validation.passwordRequired') })
       .min(PASSWORD_MIN_LENGTH, { message: t('signUp.validation.passwordMin') })
       .max(PASSWORD_MAX_LENGTH, { message: t('signUp.validation.passwordMax') })
-      .regex(PASSWORD_DIGIT_RE, { message: t('signUp.validation.passwordNumber') })
+      .regex(PASSWORD_DIGIT_RE, {
+        message: t('signUp.validation.passwordNumber')
+      })
       .regex(PASSWORD_SPECIAL_SYMBOL_RE, {
         message: t('signUp.validation.passwordSpecialSymbol')
       })

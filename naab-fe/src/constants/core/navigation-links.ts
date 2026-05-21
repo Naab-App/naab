@@ -1,5 +1,4 @@
 import type { PermissionRequirement } from '@/@types/common/permissions';
-import type { Permission } from '@/constants/core/permissions';
 import type { FileRouteTypes } from '@/routeTree.gen';
 import {
   BuildingsIcon,
@@ -19,6 +18,7 @@ import {
 } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
 import { INVOICES_VIEW_REQUIREMENT } from '@/constants/core/invoice-requirements';
+import type { Permission } from '@/constants/core/permissions';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT } from '@/constants/core/visits-treatment-plans-requirements';
 import type { NavigationLinkConfig } from '@/hooks/pages/_app/side-bar/navigation-links';
@@ -26,13 +26,23 @@ import type { NavigationLinkConfig } from '@/hooks/pages/_app/side-bar/navigatio
 type Route = FileRouteTypes['fullPaths'];
 type NavChild = NonNullable<NavigationLinkConfig['children']>[number];
 
-const perm = (permission: Permission): PermissionRequirement => ({ permission });
-const child = (icon: Icon, labelKey: string, href: Route, permission: Permission): NavChild =>
-  ({ icon, labelKey, href, permission: perm(permission) });
+const perm = (permission: Permission): PermissionRequirement => ({
+  permission
+});
+const child = (
+  icon: Icon,
+  labelKey: string,
+  href: Route,
+  permission: Permission
+): NavChild => ({ icon, labelKey, href, permission: perm(permission) });
 const link = (
   icon: Icon,
   labelKey: string,
-  options: { href?: Route; permission?: PermissionRequirement; children?: NavChild[] }
+  options: {
+    href?: Route;
+    permission?: PermissionRequirement;
+    children?: NavChild[];
+  }
 ): NavigationLinkConfig => ({ icon, labelKey, ...options });
 
 export const ADMIN_LINKS: NavigationLinkConfig[] = [
@@ -45,7 +55,12 @@ export const PATIENT_LINKS: NavigationLinkConfig[] = [
     href: '/patients',
     permission: perm(PERMISSIONS.PATIENTS_READ),
     children: [
-      child(UsersFourIcon, 'commandPalette.items.families', '/families', PERMISSIONS.FAMILIES_READ)
+      child(
+        UsersFourIcon,
+        'commandPalette.items.families',
+        '/families',
+        PERMISSIONS.FAMILIES_READ
+      )
     ]
   }),
   link(CalendarCheckIcon, 'commandPalette.items.reservations', {
@@ -67,12 +82,42 @@ export const CLINIC_LINKS: NavigationLinkConfig[] = [
     href: '/clinic',
     permission: perm(PERMISSIONS.CLINIC_READ),
     children: [
-      child(IdentificationBadgeIcon, 'commandPalette.items.staff', '/staff', PERMISSIONS.STAFF_READ),
-      child(BuildingsIcon, 'commandPalette.items.branches', '/branches', PERMISSIONS.BRANCHES_READ),
-      child(PackageIcon, 'commandPalette.items.stock', '/stock', PERMISSIONS.STOCK_READ),
-      child(PillIcon, 'commandPalette.items.treatments', '/treatments', PERMISSIONS.TREATMENTS_READ),
-      child(WarningDiamondIcon, 'commandPalette.items.allergies', '/allergies', PERMISSIONS.ALLERGIES_READ),
-      child(PillIcon, 'commandPalette.items.medicines', '/medicines', PERMISSIONS.MEDICINES_READ)
+      child(
+        IdentificationBadgeIcon,
+        'commandPalette.items.staff',
+        '/staff',
+        PERMISSIONS.STAFF_READ
+      ),
+      child(
+        BuildingsIcon,
+        'commandPalette.items.branches',
+        '/branches',
+        PERMISSIONS.BRANCHES_READ
+      ),
+      child(
+        PackageIcon,
+        'commandPalette.items.stock',
+        '/stock',
+        PERMISSIONS.STOCK_READ
+      ),
+      child(
+        PillIcon,
+        'commandPalette.items.treatments',
+        '/treatments',
+        PERMISSIONS.TREATMENTS_READ
+      ),
+      child(
+        WarningDiamondIcon,
+        'commandPalette.items.allergies',
+        '/allergies',
+        PERMISSIONS.ALLERGIES_READ
+      ),
+      child(
+        PillIcon,
+        'commandPalette.items.medicines',
+        '/medicines',
+        PERMISSIONS.MEDICINES_READ
+      )
     ]
   })
 ];

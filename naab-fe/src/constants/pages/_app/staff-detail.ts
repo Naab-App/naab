@@ -179,7 +179,10 @@ export const UI_PERMISSION_BACKEND_PERMISSION_NAMES: Record<
     'other_treatment_plans:create',
     'other_treatment_plans:update'
   ),
-  'prescriptions:read': backend('my_prescriptions:read', 'other_prescriptions:read'),
+  'prescriptions:read': backend(
+    'my_prescriptions:read',
+    'other_prescriptions:read'
+  ),
   'prescriptions:create': backend('my_prescriptions:create'),
   'prescriptions:update': backend('my_prescriptions:update'),
   'reports:read': backend('exports:read'),

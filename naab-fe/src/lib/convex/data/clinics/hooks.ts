@@ -1,9 +1,5 @@
 import { useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import {
-  applyOptimisticClinicProfileUpdateToCache,
-  syncClinicProfileMutationToCache
-} from '@/lib/convex/optimistics';
 import { clinicsClient } from '@/lib/convex/clinics-client-functions';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
@@ -35,6 +31,10 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
+import {
+  applyOptimisticClinicProfileUpdateToCache,
+  syncClinicProfileMutationToCache
+} from '@/lib/convex/optimistics';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 function resolveEnabled(enabled: unknown) {

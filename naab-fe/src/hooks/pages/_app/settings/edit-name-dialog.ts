@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
+import { useMutation } from '@/lib/convex/hooks';
 import {
   applyOptimisticCurrentUserPatchToCache,
   applySettingsUpdateToCurrentUserCache
 } from '@/lib/convex/optimistics';
-import { useMutation } from '@/lib/convex/hooks';
 import { handleError } from '@/lib/errors';
 import {
   type EditNameDialogFormSchema,

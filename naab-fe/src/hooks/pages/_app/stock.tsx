@@ -9,9 +9,9 @@ import type {
   StockItemListResponse,
   StockStatus
 } from '@/lib/convex/data/stock';
+import { STOCK_STATUSES } from '@naab/shared/stock';
 import { PackageIcon, PlusIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
-import { STOCK_STATUSES } from '@naab/shared/stock';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -108,7 +108,9 @@ export function buildStockColumns(t: TFunction): ColumnDef<StockItem>[] {
         };
 
         return (
-          <Badge variant={variants[status]}>{t(`stock.status.${status}`)}</Badge>
+          <Badge variant={variants[status]}>
+            {t(`stock.status.${status}`)}
+          </Badge>
         );
       }
     },

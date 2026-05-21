@@ -87,11 +87,10 @@ const ROUTE_CONFIG = {
 function matchPatternToPathname(pattern: string, pathname: string): boolean {
   const patternParts = pattern.split('/');
   const pathParts = pathname.split('/');
+
   return (
     patternParts.length === pathParts.length &&
-    patternParts.every(
-      (seg, i) => seg.startsWith('$') || seg === pathParts[i]
-    )
+    patternParts.every((seg, i) => seg.startsWith('$') || seg === pathParts[i])
   );
 }
 
@@ -105,6 +104,7 @@ function getRouteConfig(path: string): RouteConfig {
     (pattern) =>
       pattern.includes('$') && matchPatternToPathname(pattern, normalizedPath)
   );
+
   return match ? ROUTE_CONFIG[match as Route] : protectedRoute;
 }
 

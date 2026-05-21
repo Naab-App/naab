@@ -1,17 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import {
-  type OptimisticCacheRollback,
-  compareNumbersByOrder,
-  compareOptionalStrings,
-  createOptimisticId,
-  createOptimisticMutationSnapshot,
-  createOptionalOptimisticCacheRollback,
-  isConvexQueryKeyForFunctionName,
-  normalizeOptionalText,
-  setQueryDataWithOptionalOptimisticRollback,
-  textIncludes,
-  updateMatchingConvexQueryData
-} from '@/lib/convex/optimistics';
 import { queries as medicineQueries } from '@/lib/convex/data/medicines/queries';
 import type {
   CreateMedicineRequest,
@@ -25,6 +12,19 @@ import type {
   UpdateMedicineResponse
 } from '@/lib/convex/data/medicines/types';
 import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
+import {
+  type OptimisticCacheRollback,
+  compareNumbersByOrder,
+  compareOptionalStrings,
+  createOptimisticId,
+  createOptimisticMutationSnapshot,
+  createOptionalOptimisticCacheRollback,
+  isConvexQueryKeyForFunctionName,
+  normalizeOptionalText,
+  setQueryDataWithOptionalOptimisticRollback,
+  textIncludes,
+  updateMatchingConvexQueryData
+} from '@/lib/convex/optimistics';
 import { RECENTLY_ADDED_WINDOW_MS } from '@naab/shared/clinical';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';

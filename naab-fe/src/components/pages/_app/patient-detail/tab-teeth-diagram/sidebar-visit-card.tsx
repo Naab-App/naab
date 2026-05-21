@@ -167,9 +167,7 @@ export function SidebarGhostAction(props: SidebarGhostActionProps) {
         props.onClick?.(event);
       }}
     >
-      <TruncateText className="min-w-0 text-start">
-        {props.label}
-      </TruncateText>
+      <TruncateText className="min-w-0 text-start">{props.label}</TruncateText>
     </Button>
   );
 }

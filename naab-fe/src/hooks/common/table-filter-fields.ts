@@ -7,8 +7,5 @@ export function useTableFilterFields<TData, TValue = unknown>(
   columns: ColumnDef<TData, TValue>[],
   data: TData[] = []
 ): FilterFieldDefinition[] {
-  return useMemo(
-    () => deriveFilterFields(columns, data),
-    [columns, data]
-  );
+  return useMemo(() => deriveFilterFields(columns, data), [columns, data]);
 }

@@ -6,8 +6,8 @@ import {
   normalizeAppWarmupPath
 } from '@/lib/convex/data/warmup/app-warmup-paths';
 import {
-  prefetchWarmupQuerySpecs,
-  type WarmupPrefetchResult
+  type WarmupPrefetchResult,
+  prefetchWarmupQuerySpecs
 } from '@/lib/convex/data/warmup/prefetch-query-specs';
 import { prefetchServerWarmupForPaths } from '@/lib/convex/data/warmup/server-warmup';
 import { buildWarmupQuerySpecsForPath } from '@/lib/convex/data/warmup/table-page-warmup-specs';
@@ -35,7 +35,7 @@ async function prefetchClientWarmupForPaths(
   pathnames: readonly string[],
   activeClinicId: string
 ): Promise<WarmupPrefetchResult> {
-  let aggregate: WarmupPrefetchResult = { cached: 0, fetched: 0, failed: 0 };
+  const aggregate: WarmupPrefetchResult = { cached: 0, fetched: 0, failed: 0 };
   const specs = pathnames.flatMap((pathname) =>
     buildWarmupQuerySpecsForPath(pathname, activeClinicId)
   );
@@ -56,7 +56,11 @@ async function prefetchClientWarmupForPaths(
 export async function prefetchDirectWarmupQueries(
   pathnames?: readonly string[]
 ): Promise<WarmupPrefetchResult> {
-  const emptyResult: WarmupPrefetchResult = { cached: 0, fetched: 0, failed: 0 };
+  const emptyResult: WarmupPrefetchResult = {
+    cached: 0,
+    fetched: 0,
+    failed: 0
+  };
   const activeClinicId = getActiveClinicIdFromCache();
 
   if (!activeClinicId) {
@@ -65,8 +69,8 @@ export async function prefetchDirectWarmupQueries(
 
   const normalizedPaths = [
     ...new Set(
-      (pathnames?.length ? pathnames : getIdleAppWarmupPaths()).map((pathname) =>
-        normalizeAppWarmupPath(pathname)
+      (pathnames?.length ? pathnames : getIdleAppWarmupPaths()).map(
+        (pathname) => normalizeAppWarmupPath(pathname)
       )
     )
   ];

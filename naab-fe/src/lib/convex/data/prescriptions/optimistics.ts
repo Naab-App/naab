@@ -1,15 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import {
-  type OptimisticCacheRollback,
-  createOptimisticId,
-  createOptimisticMutationSnapshot,
-  createOptionalOptimisticCacheRollback,
-  isConvexQueryKeyForFunctionName,
-  normalizeOptionalText,
-  setQueryDataWithOptionalOptimisticRollback,
-  textIncludes,
-  updateMatchingConvexQueryData
-} from '@/lib/convex/optimistics';
 import { queries as prescriptionQueries } from '@/lib/convex/data/prescriptions/queries';
 import type {
   CreatePrescriptionRequest,
@@ -22,6 +11,17 @@ import type {
   UpdatePrescriptionResponse
 } from '@/lib/convex/data/prescriptions/types';
 import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
+import {
+  type OptimisticCacheRollback,
+  createOptimisticId,
+  createOptimisticMutationSnapshot,
+  createOptionalOptimisticCacheRollback,
+  isConvexQueryKeyForFunctionName,
+  normalizeOptionalText,
+  setQueryDataWithOptionalOptimisticRollback,
+  textIncludes,
+  updateMatchingConvexQueryData
+} from '@/lib/convex/optimistics';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
@@ -328,7 +328,12 @@ function applyPrescriptionUpdate(
       ? prescription.medications
       : body.medications.map(
           (medication: PrescriptionMedicationInput, index: number) =>
-            buildOptimisticMedication(prescription.id, medication, index, nowIso)
+            buildOptimisticMedication(
+              prescription.id,
+              medication,
+              index,
+              nowIso
+            )
         );
 
   return {

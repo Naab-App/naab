@@ -9,16 +9,16 @@ import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import { stockListPageQuery } from '@/lib/convex/data/stock/queries';
 import { queries as treasuryQueries } from '@/lib/convex/data/treasury/queries';
 import { treatmentListPageQuery } from '@/lib/convex/data/treatments';
-import { asConvexId } from '@/lib/convex/ids';
-import { convexQueryOptions } from '@/lib/convex/query-options';
 import {
   isAppWarmupPath,
   normalizeAppWarmupPath
 } from '@/lib/convex/data/warmup/app-warmup-paths';
 import type { WarmupQuerySpec } from '@/lib/convex/data/warmup/prefetch-query-specs';
+import { asConvexId } from '@/lib/convex/ids';
+import { convexQueryOptions } from '@/lib/convex/query-options';
+import { getReservationsInitialVisitListParams } from '@naab/shared/warmup-reservations';
 import { floorTimestampToIntervalMs } from '@/utils/common/floor-timestamp-to-interval';
 import { getPatientActivityReferenceTimestampMs } from '@/utils/common/patient-activity-filter';
-import { getReservationsInitialVisitListParams } from '@naab/shared/warmup-reservations';
 
 const DEFAULT_TABLE_PAGE = 1;
 const DEFAULT_TABLE_PAGE_SIZE = 10;
@@ -286,4 +286,3 @@ export function buildWarmupQuerySpecsForPath(
       return [];
   }
 }
-

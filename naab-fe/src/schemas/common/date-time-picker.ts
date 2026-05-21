@@ -6,6 +6,7 @@ export type FlexibleParseResult =
 
 function buildValidDate(year: number, month: number, day: number): Date | null {
   const date = new Date(year, month, day);
+
   return date.getFullYear() === year &&
     date.getMonth() === month &&
     date.getDate() === day
@@ -18,6 +19,7 @@ const to12Hour = (hours: number) => hours % 12 || 12;
 export function parseDateInput(input: string): Date | null {
   const match = input.match(/^(\d{2})\s*\/\s*(\d{2})\s*\/\s*(\d{4})$/);
   if (!match) return null;
+
   return buildValidDate(
     parseInt(match[3], 10),
     parseInt(match[1], 10) - 1,
@@ -36,11 +38,13 @@ export function parseTimeInput(
   if (hours < 1 || hours > 12 || minutes < 0 || minutes > 59) return null;
   if (isPM && hours !== 12) hours += 12;
   else if (!isPM && hours === 12) hours = 0;
+
   return { hours, minutes };
 }
 
 export function formatDateInput(date: Date): string {
   const pad = (n: number) => n.toString().padStart(2, '0');
+
   return `${pad(date.getMonth() + 1)} / ${pad(date.getDate())} / ${date.getFullYear()}`;
 }
 
@@ -51,6 +55,7 @@ export function formatTimeInput(
 ): string {
   const isArabic = locale?.startsWith('ar');
   const ampm = hours >= 12 ? (isArabic ? 'م' : 'PM') : isArabic ? 'ص' : 'AM';
+
   return `${pad2(to12Hour(hours))} : ${pad2(minutes)} ${ampm}`;
 }
 
@@ -64,6 +69,7 @@ export function formatReadableDate(date: Date): string {
 
 export function formatReadableTime(hours: number, minutes: number): string {
   const ampm = hours >= 12 ? 'PM' : 'AM';
+
   return `${to12Hour(hours)}:${pad2(minutes)} ${ampm}`;
 }
 
@@ -158,6 +164,7 @@ function resolveMonthIndex(input: string): number | null {
     if (match !== null) return null;
     match = index;
   }
+
   return match;
 }
 
@@ -175,6 +182,7 @@ function parseMonthNameDayInput(input: string, year: number): Date | null {
     if (month !== null)
       return buildValidDate(year, month, parseInt(monthFirst[2], 10));
   }
+
   return null;
 }
 
@@ -193,6 +201,7 @@ export function parseFlexibleDate(
       result.setDate(
         Math.min(day, new Date(currentYear, result.getMonth() + 1, 0).getDate())
       );
+
       return result;
     }
   }
@@ -204,11 +213,13 @@ export function parseFlexibleDate(
       if (!isValid(parsed)) continue;
       const result = new Date(currentYear, parsed.getMonth(), parsed.getDate());
       if (format.includes('yyyy')) result.setFullYear(parsed.getFullYear());
+
       return result;
     } catch {
       continue;
     }
   }
+
   return null;
 }
 
@@ -245,6 +256,7 @@ function finalizeFlexibleTime(
   } else if (hours <= 12) {
     hours = hours === 12 ? 0 : hours;
   }
+
   return { hours, minutes };
 }
 
@@ -257,6 +269,7 @@ function parseFlexibleTimeParts(
   if (!match) return null;
   if (index === 2 || index === 6) {
     const { hours, minutes } = parseCompactDigits(match[1]);
+
     return { hours, minutes, period: match[2] };
   }
   if (index === 3) {
@@ -265,6 +278,7 @@ function parseFlexibleTimeParts(
   if (index === 7) {
     return { hours: parseInt(match[1], 10), minutes: 0 };
   }
+
   return {
     hours: parseInt(match[1], 10),
     minutes: parseInt(match[2] || '0', 10),
@@ -282,5 +296,6 @@ export function parseFlexibleTime(
     if (parts)
       return finalizeFlexibleTime(parts.hours, parts.minutes, parts.period);
   }
+
   return null;
 }

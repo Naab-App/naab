@@ -1,8 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import {
-  invalidateTreatmentPlanConvexQueries,
-  invalidateVisitConvexQueries
-} from '@/lib/convex/optimistics';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
   type OptimisticTreatmentPlanCreateSnapshot,
@@ -29,6 +25,10 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
+import {
+  invalidateTreatmentPlanConvexQueries,
+  invalidateVisitConvexQueries
+} from '@/lib/convex/optimistics';
 import {
   type QueryClient,
   useQuery,

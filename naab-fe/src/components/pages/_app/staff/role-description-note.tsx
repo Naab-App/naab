@@ -1,6 +1,6 @@
 import { InfoIcon } from '@phosphor-icons/react';
-import { TruncateText } from '@/components/common/truncate-text';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 
 interface RoleDescriptionNoteProps {
   role: string | readonly string[] | undefined;

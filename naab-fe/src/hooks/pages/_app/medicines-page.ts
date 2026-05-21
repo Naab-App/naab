@@ -4,12 +4,15 @@ import { medicines as medicinesApi } from '@/lib/convex/data/medicines';
 import type { MedicineTabFilter } from '@/schemas/routes/_app/medicines';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
-import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
+import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
-import { useMedicines, useMedicinesColumns } from '@/hooks/pages/_app/medicines';
+import {
+  useMedicines,
+  useMedicinesColumns
+} from '@/hooks/pages/_app/medicines';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<MedicineSortBy> = {
   name: 'name',
@@ -30,8 +33,8 @@ export function useMedicinesPage() {
   const [search, setSearch] = useState('');
   const tableSort = useTableSort(COLUMN_SORT_MAPPING);
   const tabFilter = (tab ?? 'all') as MedicineTabFilter;
-  const medicineColumns = useMedicinesColumns();
-  const filterFields = useTableFilterFields(medicineColumns, []);
+  const medicinesColumns = useMedicinesColumns();
+  const filterFields = useTableFilterFields(medicinesColumns, []);
   const { onFiltersChange } = useUrlFilterSync({ to: '/medicines' });
   const tableFilters = useServerAdvancedFilters({
     fields: filterFields,

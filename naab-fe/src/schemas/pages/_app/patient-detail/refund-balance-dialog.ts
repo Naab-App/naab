@@ -19,6 +19,7 @@ export function createRefundBalanceFormSchema(
           code: 'custom',
           message: t('patientDetail.refundBalanceDialog.validation.required')
         });
+
         return;
       }
       if (amount <= 0) {
@@ -26,6 +27,7 @@ export function createRefundBalanceFormSchema(
           code: 'custom',
           message: t('patientDetail.refundBalanceDialog.validation.positive')
         });
+
         return;
       }
       if (amount > availableBalance) {

@@ -1,4 +1,15 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
+import type {
+  BranchCollectionItem,
+  BranchCollectionResponse,
+  BranchListItem,
+  BranchListResponse,
+  BranchResponse,
+  GetBranchesQueryParams,
+  UpdateBranchRequest,
+  UpdateBranchResponse
+} from '@/lib/convex/data/branches/types';
 import {
   type OptimisticCacheRollback,
   compareNumbersByOrder,
@@ -17,17 +28,6 @@ import {
   updateMatchingConvexQueryData,
   updatePaginatedMetaTotal
 } from '@/lib/convex/optimistics';
-import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
-import type {
-  BranchCollectionItem,
-  BranchCollectionResponse,
-  BranchListItem,
-  BranchListResponse,
-  BranchResponse,
-  GetBranchesQueryParams,
-  UpdateBranchRequest,
-  UpdateBranchResponse
-} from '@/lib/convex/data/branches/types';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
@@ -398,9 +398,7 @@ function syncBranchCaches(
     queryClient,
     BRANCH_COLLECTION_QUERY_NAME,
     (previous, args) =>
-      args
-        ? upsertBranchInCollection(previous, branch)
-        : previous,
+      args ? upsertBranchInCollection(previous, branch) : previous,
     rollbacks
   );
 
@@ -441,8 +439,7 @@ export function applyOptimisticBranchUpdate(
   const cachedBranch = getCachedBranch(queryClient, branchId);
   if (
     !cachedBranch ||
-    (body.name !== undefined &&
-      body.name.trim() !== cachedBranch.name.trim())
+    (body.name !== undefined && body.name.trim() !== cachedBranch.name.trim())
   ) {
     return { optimisticBranch: null, rollback: () => undefined };
   }

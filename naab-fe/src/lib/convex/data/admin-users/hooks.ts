@@ -1,8 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import {
-  invalidateConvexQueriesForFunctionNames,
-  syncEntityInConvexListQueries
-} from '@/lib/convex/optimistics';
 import { queries as adminUserQueries } from '@/lib/convex/data/admin-users/queries';
 import type {
   AdminUserResponse,
@@ -22,6 +18,10 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
+import {
+  invalidateConvexQueriesForFunctionNames,
+  syncEntityInConvexListQueries
+} from '@/lib/convex/optimistics';
 import {
   type QueryClient,
   useQuery,

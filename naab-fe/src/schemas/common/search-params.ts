@@ -25,6 +25,7 @@ function getSearchString(value: unknown): string | undefined {
   if (typeof resolved !== 'string')
     throw new Error('Invalid search parameter value');
   const trimmed = resolved.trim();
+
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
@@ -36,6 +37,7 @@ function parseOptionalString(
   const parsed = getSearchString(value);
   if (parsed === undefined) return undefined;
   if (!validate(parsed)) throw new Error(errorMessage);
+
   return parsed;
 }
 
@@ -48,6 +50,7 @@ export function createSearchValidator<T extends SearchValidatorShape>(
       const parsed = shape[key](search[key as string]);
       if (parsed !== undefined) result[key as string] = parsed;
     }
+
     return result as SearchValidatorResult<T>;
   };
 }
@@ -86,10 +89,12 @@ export function optionalEnumSearchParam<const T extends string>(
   values: readonly [T, ...T[]]
 ): SearchParamParser<T | undefined> {
   const allowed = new Set<string>(values);
+
   return (value) => {
     const parsed = getSearchString(value);
     if (parsed === undefined) return undefined;
     if (!allowed.has(parsed)) throw new Error('Invalid enum search parameter');
+
     return parsed as T;
   };
 }
@@ -101,6 +106,7 @@ export function optionalLiteralSearchParam<const T extends string>(
     const parsed = getSearchString(value);
     if (parsed === undefined) return undefined;
     if (parsed !== literal) throw new Error('Invalid literal search parameter');
+
     return literal;
   };
 }

@@ -1,8 +1,7 @@
+import { SUBSCRIPTION_PLAN_IDS } from '@naab/shared/subscriptions';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/common/cn';
-
-import { SUBSCRIPTION_PLAN_IDS } from '@naab/shared/subscriptions';
 
 const PLAN_OPTIONS = SUBSCRIPTION_PLAN_IDS;
 type PlanOption = (typeof PLAN_OPTIONS)[number];
@@ -40,7 +39,9 @@ export function SubscriptionPlanPicker(props: SubscriptionPlanPickerProps) {
             )}
             onClick={() => props.onChange(planOption)}
           >
-            <span className="truncate">{t(`adminUsers.plans.${planOption}`)}</span>
+            <span className="truncate">
+              {t(`adminUsers.plans.${planOption}`)}
+            </span>
           </Button>
         );
       })}

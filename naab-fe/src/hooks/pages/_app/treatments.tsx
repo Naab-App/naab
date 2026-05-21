@@ -54,7 +54,9 @@ interface TreatmentsPropsHook {
   columns: ColumnDef<TreatmentRow>[];
 }
 
-export function buildTreatmentsColumns(t: TFunction): ColumnDef<TreatmentRow>[] {
+export function buildTreatmentsColumns(
+  t: TFunction
+): ColumnDef<TreatmentRow>[] {
   return [
     {
       accessorKey: 'name',

@@ -16,8 +16,8 @@ import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
 import { router } from '@/lib/routing/app-router';
 import { redirect } from '@tanstack/react-router';
 import { type Route, getRouteType } from '@/constants/core/route-config';
-import { resolveConvexSetupEntryPath } from '@/utils/core/convex/convex-setup-entry';
 import { isBrowserOffline } from '@/utils/common/network-status';
+import { resolveConvexSetupEntryPath } from '@/utils/core/convex/convex-setup-entry';
 import { normalizePathname } from '@/utils/core/pathname';
 
 export type { SessionProperties } from '@/@types/core/utils/route-guards';
