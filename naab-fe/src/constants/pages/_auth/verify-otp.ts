@@ -1,7 +1,5 @@
+import { VERIFICATION_CODE_LENGTH } from '@naab/shared/validation';
 import type { VerifyOtpFormSchema } from '@/schemas/pages/_auth/verify-otp';
 
-export const FORM_DEFAULT_VALUES: VerifyOtpFormSchema = {
-  code: ''
-};
-
-export const EMAIL_OTP_LENGTH = 5;
+export const EMAIL_OTP_LENGTH = VERIFICATION_CODE_LENGTH;
+export const FORM_DEFAULT_VALUES: VerifyOtpFormSchema = { code: '' };

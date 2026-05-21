@@ -3,30 +3,20 @@ import {
   shouldHideScrollHints,
   useScrollHints
 } from '@/hooks/common/scroll-hints';
+import { SCROLL_EDGE_EPSILON } from '@/utils/common/rtl-scroll';
 
-const SCROLL_EDGE_EPSILON = 2;
+interface VerticalScrollHints { showTop: boolean; showBottom: boolean }
 
-interface VerticalScrollHints {
-  showTop: boolean;
-  showBottom: boolean;
-}
-
-const EMPTY_VERTICAL_SCROLL_HINTS: VerticalScrollHints = {
-  showTop: false,
-  showBottom: false
-};
+const EMPTY: VerticalScrollHints = { showTop: false, showBottom: false };
 
 const VERTICAL_SCROLL_HINTS_OPTIONS = {
-  emptyState: EMPTY_VERTICAL_SCROLL_HINTS,
+  emptyState: EMPTY,
   getNextState: (container: HTMLElement): VerticalScrollHints => {
     const maxScrollTop = Math.max(
       0,
       container.scrollHeight - container.clientHeight
     );
-    if (shouldHideScrollHints(maxScrollTop)) {
-      return EMPTY_VERTICAL_SCROLL_HINTS;
-    }
-
+    if (shouldHideScrollHints(maxScrollTop)) return EMPTY;
     const scrollTop = container.scrollTop;
 
     return {
@@ -34,11 +24,8 @@ const VERTICAL_SCROLL_HINTS_OPTIONS = {
       showBottom: scrollTop < maxScrollTop - SCROLL_EDGE_EPSILON
     };
   },
-  areEqual: (
-    current: VerticalScrollHints,
-    next: VerticalScrollHints
-  ): boolean =>
-    current.showTop === next.showTop && current.showBottom === next.showBottom
+  areEqual: (a: VerticalScrollHints, b: VerticalScrollHints) =>
+    a.showTop === b.showTop && a.showBottom === b.showBottom
 };
 
 export function useVerticalScrollHints(

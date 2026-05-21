@@ -101,16 +101,16 @@ export function usePatientAttachmentDropLayer(
   patientDetail: PatientDetailHook
 ) {
   const { t } = useTranslation();
-  const patientId = patientDetail.patient?.id ?? '';
+  const patientId = patientDetail.patientId;
   const isUploadDialogOpen = patientDetail.isUploadDialogOpen;
   const setIsUploadDialogOpen = patientDetail.setIsUploadDialogOpen;
   const permissions = usePermissions();
   const canViewAttachments =
     permissions.isPermissionsReady &&
-    permissions.hasPermission(PERMISSIONS.UPLOADS_READ);
+    permissions.hasPermission(PERMISSIONS.PATIENT_ATTACHMENTS_READ);
   const canUploadAttachments =
     permissions.isPermissionsReady &&
-    permissions.hasPermission(PERMISSIONS.UPLOADS_CREATE);
+    permissions.hasPermission(PERMISSIONS.PATIENT_ATTACHMENTS_CREATE);
 
   const uploadAttachmentsDialog = useUploadAttachmentsDialog({
     patientId,

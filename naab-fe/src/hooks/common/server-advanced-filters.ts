@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import {
   type AdvancedFiltersResultHook,
@@ -27,45 +27,38 @@ interface ServerAdvancedFilterResultHook {
 export function useServerAdvancedFilters(
   props: ServerAdvancedFilterPropsHook
 ): ServerAdvancedFilterResultHook {
-  const initialRoot = useMemo(() => {
-    if (!props.initialFilterParam) return undefined;
+  const { initialRoot, initialBackendFilter } = useMemo(() => {
+    const root = props.initialFilterParam
+      ? (decodeFiltersFromUrl(props.initialFilterParam) ?? undefined)
+      : undefined;
 
-    return decodeFiltersFromUrl(props.initialFilterParam) ?? undefined;
+    return {
+      initialRoot: root,
+      initialBackendFilter: root?.items.length
+        ? serializeFilterForBackend(root)
+        : undefined
+    };
   }, []);
 
-  const initialBackendFilter = useMemo(() => {
-    if (!initialRoot || initialRoot.items.length === 0) return undefined;
-
-    return serializeFilterForBackend(initialRoot);
-  }, [initialRoot]);
-
-  const [serializedFilter, setSerializedFilter] = useState<string | undefined>(
-    initialBackendFilter
-  );
-
+  const [serializedFilter, setSerializedFilter] =
+    useState(initialBackendFilter);
   const onFiltersChangeRef = useRef(props.onFiltersChange);
   onFiltersChangeRef.current = props.onFiltersChange;
-
-  const handleApply = useCallback((filter: string | undefined) => {
-    setSerializedFilter(filter);
-  }, []);
 
   const advancedFilters = useAdvancedFilters({
     fields: props.fields,
     feature: props.feature,
     initialRoot,
-    onApply: handleApply,
+    onApply: setSerializedFilter,
     savedFilterContext: props.savedFilterContext,
     onSavedFilterContextLoad: props.onSavedFilterContextLoad
   });
 
-  const prevEncodedRef = useRef<string | undefined>(props.initialFilterParam);
+  const prevEncodedRef = useRef(props.initialFilterParam);
 
   useEffect(() => {
-    const snapshot = advancedFilters.getSnapshot();
-    const nextEncoded = snapshot.isActive
-      ? encodeFiltersToUrl(snapshot.appliedRoot)
-      : undefined;
+    const { isActive, appliedRoot } = advancedFilters.getSnapshot();
+    const nextEncoded = isActive ? encodeFiltersToUrl(appliedRoot) : undefined;
 
     if (nextEncoded !== prevEncodedRef.current) {
       prevEncodedRef.current = nextEncoded;
@@ -73,8 +66,5 @@ export function useServerAdvancedFilters(
     }
   });
 
-  return {
-    advancedFilters,
-    serializedFilter
-  };
+  return { advancedFilters, serializedFilter };
 }

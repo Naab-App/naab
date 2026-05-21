@@ -50,16 +50,17 @@ export function KpiCard(props: KpiCardProps) {
             {t(props.kpiCard.titleKey)}
           </TruncateText>
         </div>
-        <p
+        <SensitiveValue
+          value={change.value}
+          as="p"
           className={cn(
             'hidden md:block text-sm font-medium px-2.5 py-1 rounded-3xl min-w-8 text-center leading-normal shrink-0',
             change.type === 'increase'
               ? 'bg-secondary text-secondary-foreground'
               : 'bg-error-bg text-error'
           )}
-        >
-          {change.value}
-        </p>
+          hideNumbers={sensitiveNumbers}
+        />
       </CardHeader>
       <CardContent className="flex flex-col justify-between items-start gap-0 md:gap-1 p-0">
         <SensitiveValue
@@ -68,9 +69,12 @@ export function KpiCard(props: KpiCardProps) {
           className="text-text-primary text-2xl md:text-2xl font-bold"
           hideNumbers={sensitiveNumbers}
         />
-        <p className="text-text-tertiary text-xs hidden md:block font-medium leading-tight line-clamp-1">
+        <TruncateText
+          as="p"
+          className="text-text-tertiary text-xs hidden md:block font-medium leading-tight"
+        >
           {t(props.kpiCard.descriptionKey)}
-        </p>
+        </TruncateText>
       </CardContent>
     </Card>
   );

@@ -6,22 +6,15 @@ let calendarUiNow = new Date();
 const calendarUiNowListeners = new Set<() => void>();
 let calendarUiNowIntervalId: ReturnType<typeof setInterval> | null = null;
 
-function ensureCalendarUiNowInterval(): void {
-  if (calendarUiNowIntervalId != null) {
-    return;
-  }
-
-  calendarUiNowIntervalId = setInterval(() => {
-    calendarUiNow = new Date();
-    calendarUiNowListeners.forEach((listener) => {
-      listener();
-    });
-  }, CALENDAR_UI_NOW_TICK_MS);
-}
-
 function subscribeCalendarUiNow(onStoreChange: () => void): () => void {
   calendarUiNowListeners.add(onStoreChange);
-  ensureCalendarUiNowInterval();
+
+  if (calendarUiNowIntervalId == null) {
+    calendarUiNowIntervalId = setInterval(() => {
+      calendarUiNow = new Date();
+      calendarUiNowListeners.forEach((listener) => listener());
+    }, CALENDAR_UI_NOW_TICK_MS);
+  }
 
   return () => {
     calendarUiNowListeners.delete(onStoreChange);
@@ -36,14 +29,10 @@ function getCalendarUiNowSnapshot(): Date {
   return calendarUiNow;
 }
 
-function getServerCalendarUiNowSnapshot(): Date {
-  return calendarUiNow;
-}
-
 export function useCalendarUiNow(): Date {
   return useSyncExternalStore(
     subscribeCalendarUiNow,
     getCalendarUiNowSnapshot,
-    getServerCalendarUiNowSnapshot
+    getCalendarUiNowSnapshot
   );
 }

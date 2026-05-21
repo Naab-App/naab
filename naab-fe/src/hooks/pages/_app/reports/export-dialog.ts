@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   downloadExportFile,
+  ExportJobCompletionTimeoutError,
   waitForExportJobCompletion
 } from '@/lib/convex/client-functions';
+import { getErrorMessage } from '@/lib/errors';
 import type {
   CreateExportJobRequest,
   ExportDuration,
@@ -28,6 +30,7 @@ import {
   useDefaultBranchScope
 } from '@/hooks/common/default-branch';
 import { usePermissions } from '@/hooks/common/permissions';
+import { EXPORT_JOB_DURATIONS } from '@naab/shared/clinical';
 
 function triggerBrowserDownload(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -47,14 +50,6 @@ interface UseExportDialogParams {
 }
 
 const ALL_BRANCHES_VALUE = '__all_branches__';
-
-const DURATION_OPTIONS: ExportDuration[] = [
-  'last_day',
-  'last_week',
-  'last_month',
-  'last_year',
-  'all_time'
-];
 
 export function useExportDialog(params?: UseExportDialogParams) {
   const { t } = useTranslation();
@@ -231,8 +226,8 @@ export function useExportDialog(params?: UseExportDialogParams) {
                   .then((file) =>
                     triggerBrowserDownload(file.blob, file.fileName)
                   )
-                  .catch(() =>
-                    toast.defaultLayer.error(t('reports.toast.downloadFailed'))
+                  .catch((error) =>
+                    toast.defaultLayer.error(getErrorMessage(error))
                   );
               }
             }
@@ -242,8 +237,23 @@ export function useExportDialog(params?: UseExportDialogParams) {
         return;
       }
 
-      if (finalJob.status === 'cancelled') {
+      if (finalJob.status === 'failed') {
         toast.defaultLayer.error(
+          t('reports.exportDialog.states.failed.title'),
+          {
+            id: toastId,
+            duration: 4000,
+            description:
+              finalJob.errorMessage ??
+              t('reports.exportDialog.states.failed.description')
+          }
+        );
+
+        return;
+      }
+
+      if (finalJob.status === 'cancelled') {
+        toast.defaultLayer.info(
           t('reports.exportDialog.states.cancelled.title'),
           {
             id: toastId,
@@ -256,8 +266,12 @@ export function useExportDialog(params?: UseExportDialogParams) {
       }
 
       toast.defaultLayer.dismiss(toastId);
-    } catch {
-      toast.defaultLayer.error(t('reports.exportDialog.submitFailed'), {
+    } catch (error) {
+      const message =
+        error instanceof ExportJobCompletionTimeoutError
+          ? t('reports.exportDialog.timeout')
+          : t('reports.exportDialog.submitFailed');
+      toast.defaultLayer.error(message, {
         id: toastId,
         duration: 4000
       });
@@ -291,7 +305,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
     isSingleBranchMode,
     entityTypeOptions,
     formatOptions,
-    durationOptions: DURATION_OPTIONS,
+    durationOptions: [...EXPORT_JOB_DURATIONS],
     allBranchesValue: ALL_BRANCHES_VALUE,
     isSubmitting,
     handleSubmit

@@ -5,6 +5,7 @@ import type { VisitResponse } from '@/lib/convex/data/visits';
 import { BriefcaseIcon, CalendarIcon, TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DateTimePicker } from '@/components/common/date-time-picker/date-time-picker';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   SidebarTreatmentsDnd,
   type SidebarTreatmentsDndDiagram
@@ -102,9 +103,9 @@ function TeethDiagramWorkspaceDateToolbar(
           )}
           onClick={() => card.setIsDatePickerOpen(true)}
         >
-          <span className="min-w-0 truncate text-start" dir="auto">
+          <TruncateText className="min-w-0 text-start">
             {visitDateLabel}
-          </span>
+          </TruncateText>
         </Button>
       </div>
       <DateTimePicker
@@ -160,9 +161,9 @@ function UnselectedVisitDateToolbar(props: UnselectedVisitDateToolbarProps) {
         )}
         disabled
       >
-        <span className="min-w-0 truncate text-start" dir="auto">
+        <TruncateText className="min-w-0 text-start">
           {props.notScheduledLabel}
-        </span>
+        </TruncateText>
       </Button>
     </div>
   );
@@ -215,9 +216,9 @@ function TeethDiagramWorkspaceVisitActions(
         }}
         onClick={props.onOpenStockDialog}
       >
-        <span className="min-w-0 whitespace-nowrap text-start" dir="auto">
+        <TruncateText className="min-w-0 text-start">
           {props.attachMedicalEquipmentLabel}
-        </span>
+        </TruncateText>
       </Button>
       {showDeleteControl ? (
         <Button
@@ -242,9 +243,9 @@ function TeethDiagramWorkspaceVisitActions(
             props.onRequestDeleteCurrentVisit();
           }}
         >
-          <span className="whitespace-nowrap text-start" dir="auto">
+          <TruncateText className="min-w-0 text-start">
             {props.deleteLabel}
-          </span>
+          </TruncateText>
         </Button>
       ) : null}
     </div>

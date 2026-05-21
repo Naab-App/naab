@@ -1,5 +1,5 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/cache-updates';
+import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/optimistics';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
   applyOptimisticAllNotificationsRead,
@@ -91,7 +91,6 @@ const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        refreshNotificationQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -129,7 +128,6 @@ const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        refreshNotificationQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });

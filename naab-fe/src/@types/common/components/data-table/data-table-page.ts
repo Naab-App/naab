@@ -22,6 +22,9 @@ interface DataTablePageLabels {
   emptyDescription?: string;
   criteriaEmptyTitle?: string;
   criteriaEmptyDescription?: string;
+  errorTitle?: string;
+  errorDescription?: string;
+  retryLabel?: string;
   emptyIcon?: ElementType;
   searchPlaceholder?: string;
 }
@@ -37,6 +40,9 @@ export interface DataTablePageProps<
   isSourceEmpty?: boolean;
   isFetching?: boolean;
   isLoading?: boolean;
+  isError?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
   tabs?: DataTableTabsConfig<TData>;
   action?: DataTableAction;
   actionPermission?: PermissionRequirement;

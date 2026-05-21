@@ -12,6 +12,8 @@ interface AllergiesTableProps {
   tableSort: TableSortHook;
   serverPagination?: ServerPaginationConfig;
   isSourceEmpty?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
 }
@@ -30,6 +32,8 @@ export function AllergiesTable(props: AllergiesTableProps) {
       rowActions={props.allergies.rowActions}
       labels={props.allergies.labels}
       isSourceEmpty={props.isSourceEmpty}
+      isError={props.isError}
+      onRetry={props.onRetry}
       advancedFilters={props.advancedFilters}
       onSearchChange={props.onSearchChange}
       tabFilter={props.allergies.tabFilter}

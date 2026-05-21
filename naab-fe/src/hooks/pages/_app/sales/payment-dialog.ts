@@ -9,10 +9,12 @@ import { hooks as invoiceHooks } from '@/lib/convex/data/invoices';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import { getErrorMessage } from '@/lib/errors';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { VisitDetails } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { parseNumeric } from '@/utils/common/currency';
+import { resolvePaymentReceiptHint } from '@/utils/pages/_app/sales/invoice-payment-utils';
 import { previewPaymentReceipt } from '@/utils/pages/sales';
 
 interface Visit {
@@ -85,6 +87,7 @@ export function openPaymentDialogForSalesInvoice(
 }
 
 export function usePaymentDialog() {
+  const { t } = useTranslation();
   const openFn = useDialogsStore((state) => state.open);
   const closeFn = useDialogsStore((state) => state.close);
   const setExtrasFn = useDialogsStore((state) => state.setExtras);
@@ -408,20 +411,22 @@ export function usePaymentDialog() {
     }
 
     try {
+      const paymentHint = paymentResult
+        ? resolvePaymentReceiptHint(invoice, {
+            paidAt: paymentResult.paidAt,
+            amountPaid: paymentResult.amountPaid,
+            amountReceived: paymentResult.amountReceived,
+            changeMoney: paymentResult.changeMoney,
+            paymentMethod: paymentResult.paymentMethod
+          })
+        : undefined;
+
       await previewPaymentReceipt({
         invoice,
-        paymentHint: paymentResult
-          ? {
-              paidAt: paymentResult.paidAt,
-              amountPaid: paymentResult.amountPaid,
-              amountReceived: paymentResult.amountReceived,
-              changeMoney: paymentResult.changeMoney,
-              paymentMethod: paymentResult.paymentMethod
-            }
-          : undefined
+        paymentHint
       });
-    } catch (error) {
-      console.error('Failed to preview payment receipt PDF:', error);
+    } catch {
+      toast.error(t('sales.previewPaymentReceiptError'));
     }
   };
   const handlePrintReceiptIntent = handlePrintReceipt;

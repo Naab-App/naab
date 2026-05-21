@@ -16,62 +16,49 @@ export function useScrollHints<TState>(
   containerRef: RefObject<HTMLElement | null>,
   options: ScrollHintsOptions<TState>
 ): TState {
-  const [state, setState] = useState<TState>(options.emptyState);
+  const [state, setState] = useState(options.emptyState);
   const rafId = useRef<number | null>(null);
 
-  const updateState = useCallback(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const nextState = options.getNextState(container);
-    setState((prev) => (options.areEqual(prev, nextState) ? prev : nextState));
+  const sync = useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const next = options.getNextState(el);
+    setState((prev) => (options.areEqual(prev, next) ? prev : next));
   }, [containerRef, options]);
 
-  const scheduleUpdate = useCallback(() => {
+  const schedule = useCallback(() => {
     if (rafId.current !== null) return;
-
     rafId.current = requestAnimationFrame(() => {
       rafId.current = null;
-      updateState();
+      sync();
     });
-  }, [updateState]);
+  }, [sync]);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    updateState();
-
-    const handleScroll = () => scheduleUpdate();
-    container.addEventListener('scroll', handleScroll, { passive: true });
-
-    const resizeObserver = new ResizeObserver(scheduleUpdate);
-    resizeObserver.observe(container);
-    for (const child of container.children) {
-      resizeObserver.observe(child);
-    }
-
-    const mutationObserver = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        for (const node of mutation.addedNodes) {
-          if (node instanceof HTMLElement) resizeObserver.observe(node);
+    const el = containerRef.current;
+    if (!el) return;
+    sync();
+    el.addEventListener('scroll', schedule, { passive: true });
+    const ro = new ResizeObserver(schedule);
+    ro.observe(el);
+    for (const child of el.children) ro.observe(child);
+    const mo = new MutationObserver((mutations) => {
+      for (const { addedNodes } of mutations) {
+        for (const node of addedNodes) {
+          if (node instanceof HTMLElement) ro.observe(node);
         }
       }
-      scheduleUpdate();
+      schedule();
     });
-    mutationObserver.observe(container, {
-      childList: true,
-      subtree: true,
-      characterData: true
-    });
+    mo.observe(el, { childList: true, subtree: true, characterData: true });
 
     return () => {
-      container.removeEventListener('scroll', handleScroll);
-      resizeObserver.disconnect();
-      mutationObserver.disconnect();
+      el.removeEventListener('scroll', schedule);
+      ro.disconnect();
+      mo.disconnect();
       if (rafId.current !== null) cancelAnimationFrame(rafId.current);
     };
-  }, [containerRef, updateState, scheduleUpdate]);
+  }, [containerRef, schedule, sync]);
 
   return state;
 }

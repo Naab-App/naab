@@ -18,6 +18,7 @@ import {
 } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { CopyableText } from '@/components/common/copyable-text';
@@ -53,7 +54,6 @@ interface Patient {
   totalPaid: number;
   totalUnpaid: number;
   totalAmount: number;
-  isActive: boolean;
   activityFilter: PatientActivityFilter;
   gender: PatientGender | null;
   dateOfBirth: string | null;
@@ -71,6 +71,123 @@ interface PatientsPropsHook {
   isFetching?: boolean;
   tabFilter: PatientActivityFilter;
   onTabFilterChange: (value: PatientActivityFilter) => void;
+  columns: ColumnDef<Patient>[];
+}
+
+export function buildPatientsColumns(t: TFunction): ColumnDef<Patient>[] {
+  return [
+    {
+      accessorKey: 'name',
+      header: t('patients.columns.name'),
+      meta: { filterFieldId: 'fullName' },
+      cell: (info) => {
+        const patient = info.row.original;
+
+        return (
+          <div className="flex items-center gap-3">
+            <UserAvatar
+              name={patient.name}
+              imageUrl={patient.avatar}
+              size="md"
+            />
+            <TruncateText className="font-medium text-text-primary">
+              {patient.name}
+            </TruncateText>
+          </div>
+        );
+      }
+    },
+    {
+      accessorKey: 'family',
+      header: t('patients.columns.family'),
+      meta: { filterable: false },
+      cell: (info) => {
+        const familyName = info.getValue<string | null | undefined>();
+
+        return (
+          <TruncateText className="text-text-primary">
+            {familyName?.trim() ? familyName : '-'}
+          </TruncateText>
+        );
+      }
+    },
+    {
+      accessorKey: 'phone',
+      header: t('patients.columns.phone'),
+      cell: (info) => {
+        const phone = info.getValue<string | null | undefined>();
+        if (!phone?.trim()) {
+          return <span className="text-text-primary">-</span>;
+        }
+
+        const displayPhone =
+          formatIsraelPalestinePhoneForLocalListDisplay(phone);
+
+        return (
+          <CopyableText
+            value={displayPhone}
+            textClassName="text-text-primary"
+          />
+        );
+      }
+    },
+    {
+      accessorKey: 'totalAmount',
+      header: t('patients.columns.totalAmount'),
+      meta: {
+        align: 'center',
+        filterFieldId: 'totalInvoiced',
+        filterType: 'number'
+      },
+      cell: (info) => {
+        const value = parseNumeric(info.getValue<number | null | undefined>());
+
+        return (
+          <span dir="ltr" className="font-medium text-text-primary">
+            {formatCurrency(value)}
+          </span>
+        );
+      }
+    },
+    {
+      accessorKey: 'totalPaid',
+      header: t('patients.columns.totalPaid'),
+      meta: { align: 'center', filterType: 'number' },
+      cell: (info) => {
+        const value = parseNumeric(info.getValue<number | null | undefined>());
+
+        return (
+          <span dir="ltr" className="text-success font-medium">
+            {formatCurrency(value)}
+          </span>
+        );
+      }
+    },
+    {
+      accessorKey: 'totalUnpaid',
+      header: t('patients.columns.totalUnpaid'),
+      meta: { align: 'center', filterType: 'number' },
+      cell: (info) => {
+        const value = parseNumeric(info.getValue<number | null | undefined>());
+
+        return (
+          <span
+            dir="ltr"
+            className={
+              value > 0 ? 'text-error font-medium' : 'text-text-primary'
+            }
+          >
+            {formatCurrency(value)}
+          </span>
+        );
+      }
+    },
+    {
+      id: 'actions',
+      header: '',
+      meta: { align: 'center', filterable: false }
+    } as ColumnDef<Patient>
+  ];
 }
 
 export function usePatients(props: PatientsPropsHook) {
@@ -149,7 +266,6 @@ export function usePatients(props: PatientsPropsHook) {
         totalPaid: p.totalPaid,
         totalUnpaid: p.totalUnpaid,
         totalAmount: p.totalPaid + p.totalUnpaid,
-        isActive: p.isActive,
         activityFilter: getPatientActivityFilter({
           visitCount: p.visitCount,
           lastVisitAt: p.lastVisitAt,
@@ -245,126 +361,6 @@ export function usePatients(props: PatientsPropsHook) {
     permissions.isPermissionsReady,
     t
   ]);
-
-  const columns: ColumnDef<Patient>[] = useMemo(() => {
-    const baseColumns: ColumnDef<Patient>[] = [
-      {
-        accessorKey: 'name',
-        header: t('patients.columns.name'),
-        cell: (info) => {
-          const patient = info.row.original;
-
-          return (
-            <div className="flex items-center gap-3">
-              <UserAvatar
-                name={patient.name}
-                imageUrl={patient.avatar}
-                size="md"
-              />
-              <TruncateText className="font-medium text-text-primary">
-                {patient.name}
-              </TruncateText>
-            </div>
-          );
-        }
-      },
-      {
-        accessorKey: 'family',
-        header: t('patients.columns.family'),
-        cell: (info) => {
-          const familyName = info.getValue<string | null | undefined>();
-
-          return (
-            <TruncateText className="text-text-primary">
-              {familyName?.trim() ? familyName : '-'}
-            </TruncateText>
-          );
-        }
-      },
-      {
-        accessorKey: 'phone',
-        header: t('patients.columns.phone'),
-        cell: (info) => {
-          const phone = info.getValue<string | null | undefined>();
-          if (!phone?.trim()) {
-            return <span className="text-text-primary">-</span>;
-          }
-
-          const displayPhone =
-            formatIsraelPalestinePhoneForLocalListDisplay(phone);
-
-          return (
-            <CopyableText
-              value={displayPhone}
-              textClassName="text-text-primary"
-            />
-          );
-        }
-      },
-      {
-        accessorKey: 'totalAmount',
-        header: t('patients.columns.totalAmount'),
-        meta: { align: 'center' },
-        cell: (info) => {
-          const value = parseNumeric(
-            info.getValue<number | null | undefined>()
-          );
-
-          return (
-            <span dir="ltr" className="font-medium text-text-primary">
-              {formatCurrency(value)}
-            </span>
-          );
-        }
-      },
-      {
-        accessorKey: 'totalPaid',
-        header: t('patients.columns.totalPaid'),
-        meta: { align: 'center' },
-        cell: (info) => {
-          const value = parseNumeric(
-            info.getValue<number | null | undefined>()
-          );
-
-          return (
-            <span dir="ltr" className="text-success font-medium">
-              {formatCurrency(value)}
-            </span>
-          );
-        }
-      },
-      {
-        accessorKey: 'totalUnpaid',
-        header: t('patients.columns.totalUnpaid'),
-        meta: { align: 'center' },
-        cell: (info) => {
-          const value = parseNumeric(
-            info.getValue<number | null | undefined>()
-          );
-
-          return (
-            <span
-              dir="ltr"
-              className={
-                value > 0 ? 'text-error font-medium' : 'text-text-primary'
-              }
-            >
-              {formatCurrency(value)}
-            </span>
-          );
-        }
-      }
-    ];
-
-    return [
-      ...baseColumns,
-      {
-        id: 'actions',
-        header: '',
-        meta: { align: 'center' }
-      } as ColumnDef<Patient>
-    ];
-  }, [t]);
 
   const tabs = useMemo<DataTableTabsConfig<Patient>>(
     () => ({
@@ -499,7 +495,7 @@ export function usePatients(props: PatientsPropsHook) {
 
   const handleRowClick = useCallback(
     (patient: Patient) => {
-      if (!patient.isActive || patient.isOptimistic) {
+      if (patient.isOptimistic) {
         return;
       }
       navigate({
@@ -511,7 +507,7 @@ export function usePatients(props: PatientsPropsHook) {
   );
   const handleRowHover = useCallback(
     (patient: Patient) => {
-      if (!patient.isActive || patient.isOptimistic) {
+      if (patient.isOptimistic) {
         return;
       }
 
@@ -521,7 +517,7 @@ export function usePatients(props: PatientsPropsHook) {
   );
 
   return {
-    columns,
+    columns: props.columns,
     data,
     tabs,
     action,

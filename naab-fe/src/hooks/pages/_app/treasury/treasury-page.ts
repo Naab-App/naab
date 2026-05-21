@@ -19,6 +19,7 @@ import {
   buildFinanceSummaryQueryParams
 } from '@/hooks/common/finance-summary-tables';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
+import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import { useTableSort } from '@/hooks/common/sorting';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import { useTreasuryTableUi } from '@/hooks/pages/_app/treasury/treasury-table-ui';
@@ -59,15 +60,18 @@ export function useTreasuryPage() {
   const transactionFilterParam =
     tabFilter === 'transactions' ? filters : undefined;
 
+  const dentistFilterFields = useTableFilterFields(dentistColumns, []);
+  const transactionFilterFields = useTableFilterFields(transactionColumns, []);
+
   const dentistTableFilters = useServerAdvancedFilters({
-    fields: [],
+    fields: dentistFilterFields,
     feature: 'treasury-dentists',
     initialFilterParam: dentistFilterParam,
     onFiltersChange:
       tabFilter === 'top-doctors' ? handleFiltersChange : undefined
   });
   const transactionTableFilters = useServerAdvancedFilters({
-    fields: [],
+    fields: transactionFilterFields,
     feature: 'treasury-transactions',
     initialFilterParam: transactionFilterParam,
     onFiltersChange:
@@ -97,9 +101,13 @@ export function useTreasuryPage() {
     dentistSort.sortParams,
     transactionSort.sortParams
   ]);
-  const liveSummaryQuery =
-    treasuryHooks.useGetTreasurySummary(summaryQueryParams);
-  const sourceSummaryQuery = treasuryHooks.useGetTreasurySummary();
+  const liveSummaryQuery = treasuryHooks.useGetTreasurySummary(
+    summaryQueryParams,
+    { errorDisplay: 'inline' }
+  );
+  const sourceSummaryQuery = treasuryHooks.useGetTreasurySummary(undefined, {
+    errorDisplay: 'silent'
+  });
   const liveSummary = liveSummaryQuery.data;
   const summaryMapped = useMemo(
     () =>
@@ -161,6 +169,8 @@ export function useTreasuryPage() {
         columns: dentistColumns,
         data: dentistsData,
         isSourceEmpty: isDentistSourceEmpty,
+        isError: liveSummaryQuery.isError,
+        onRetry: liveSummaryQuery.refetch,
         isLoading: summaryQuery.isLoading,
         isFetching: summaryQuery.isFetching,
         labels: labels.topDoctors,
@@ -173,6 +183,8 @@ export function useTreasuryPage() {
       dentistColumns,
       dentistsData,
       isDentistSourceEmpty,
+      liveSummaryQuery.isError,
+      liveSummaryQuery.refetch,
       summaryQuery.isLoading,
       summaryQuery.isFetching,
       labels.topDoctors,
@@ -189,6 +201,8 @@ export function useTreasuryPage() {
         columns: transactionColumns,
         data: transactionsData,
         isSourceEmpty: isTransactionSourceEmpty,
+        isError: liveSummaryQuery.isError,
+        onRetry: liveSummaryQuery.refetch,
         isLoading: summaryQuery.isLoading,
         isFetching: summaryQuery.isFetching,
         labels: labels.transactions,
@@ -201,6 +215,8 @@ export function useTreasuryPage() {
       transactionColumns,
       transactionsData,
       isTransactionSourceEmpty,
+      liveSummaryQuery.isError,
+      liveSummaryQuery.refetch,
       summaryQuery.isLoading,
       summaryQuery.isFetching,
       labels.transactions,

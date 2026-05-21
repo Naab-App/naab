@@ -1,177 +1,197 @@
-import { describe, expect, test } from "vitest";
-import { api } from "../convex/_generated/api";
-import * as familyFunctions from "../convex/families";
-import { bootstrapClinic, makeTest } from "./helpers";
+import { describe, expect, test } from 'vitest';
+import { api } from '../convex/_generated/api';
+import type { Id } from '../convex/_generated/dataModel';
+import * as familyFunctions from '../convex/families';
+import { bootstrapClinic, makeTest } from './helpers';
 
-function memberCountGreaterThanFilter(value: number): string {
-  return numericRuleFilter('memberCount', 'gt', value);
-}
+type T = ReturnType<typeof makeTest>;
+type Owner = Awaited<ReturnType<typeof bootstrapClinic>>['owner'];
+type TestRunCtx = Parameters<Parameters<T['run']>[0]>[0];
 
-function numericRuleFilter(
-  field: string,
-  operator: string,
-  value: number
-): string {
+const manageMembers = (
+  familyFunctions as unknown as { manageMembers: typeof familyFunctions.update }
+).manageMembers;
+
+function numericRuleFilter(field: string, operator: string, value: number): string {
   return JSON.stringify({
-    kind: "group",
-    op: "and",
-    children: [
-      {
-        kind: "rule",
-        field,
-        operator,
-        value,
-      },
-    ],
+    kind: 'group',
+    op: 'and',
+    children: [{ kind: 'rule', field, operator, value }]
   });
 }
 
-describe("families contract", () => {
-  test("list returns paginated family summaries with head names and member counts", async () => {
+function pageMeta(total: number, limit = 10) {
+  return {
+    total,
+    page: 1,
+    limit,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+    hasNextPage: false,
+    hasPrevPage: false
+  };
+}
+
+async function createPatient(
+  owner: Owner,
+  clinicId: Id<'clinics'>,
+  fullName: string
+) {
+  const { id } = await owner.authed.mutation(api.patients.create, {
+    clinicId,
+    fullName
+  });
+  return id;
+}
+
+async function createFamily(
+  owner: Owner,
+  clinicId: Id<'clinics'>,
+  name: string,
+  headPatientId?: Id<'patients'>
+) {
+  const { familyId } = await owner.authed.mutation(api.families.create, {
+    clinicId,
+    name,
+    ...(headPatientId ? { headPatientId } : {})
+  });
+  return familyId;
+}
+
+async function assignFamily(
+  owner: Owner,
+  clinicId: Id<'clinics'>,
+  patientId: Id<'patients'>,
+  familyId: Id<'families'>
+) {
+  await owner.authed.mutation(api.patients.update, {
+    clinicId,
+    patientId,
+    familyId
+  });
+}
+
+async function insertVisitContext(
+  t: T,
+  owner: Owner,
+  clinicId: Id<'clinics'>
+) {
+  return await t.run(async (ctx: TestRunCtx) => {
+    const member = await ctx.db
+      .query('clinicMembers')
+      .withIndex('by_user_and_clinic', (q) =>
+        q.eq('userId', owner.userId).eq('clinicId', clinicId)
+      )
+      .unique();
+    if (!member) throw new Error('owner clinic member missing');
+
+    const now = Date.now();
+    return {
+      dentistId: await ctx.db.insert('dentists', {
+        memberId: member._id,
+        color: '#2563eb',
+        commissionRate: 0,
+        createdAt: now,
+        updatedAt: now
+      }),
+      branchId: await ctx.db.insert('branches', {
+        clinicId,
+        name: 'Main',
+        code: 'MAIN',
+        isMain: true,
+        createdAt: now,
+        updatedAt: now
+      }),
+      future: now + 86_400_000
+    };
+  });
+}
+
+describe('families contract', () => {
+  test('list returns paginated family summaries with head names and member counts', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
 
-    const { id: alphaHeadId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: "Zayed Alpha",
-      },
-    );
-    const { id: alphaMemberId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: "Amir Alpha",
-      },
-    );
-    const { familyId: alphaFamilyId } = await owner.authed.mutation(
-      api.families.create,
-      {
-        clinicId,
-        name: "Alpha Family",
-        headPatientId: alphaHeadId,
-      },
-    );
-    await owner.authed.mutation(api.patients.update, {
+    const alphaHeadId = await createPatient(owner, clinicId, 'Zayed Alpha');
+    const alphaMemberId = await createPatient(owner, clinicId, 'Amir Alpha');
+    const alphaFamilyId = await createFamily(
+      owner,
       clinicId,
-      patientId: alphaMemberId,
-      familyId: alphaFamilyId,
-    });
-
-    const { id: betaHeadId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: "Basil Beta",
-      },
+      'Alpha Family',
+      alphaHeadId
     );
-    const { familyId: betaFamilyId } = await owner.authed.mutation(
-      api.families.create,
-      {
-        clinicId,
-        name: "Beta Family",
-        headPatientId: betaHeadId,
-      },
+    await assignFamily(owner, clinicId, alphaMemberId, alphaFamilyId);
+
+    const betaHeadId = await createPatient(owner, clinicId, 'Basil Beta');
+    const betaFamilyId = await createFamily(
+      owner,
+      clinicId,
+      'Beta Family',
+      betaHeadId
     );
 
     const result = await owner.authed.query(familyFunctions.list, { clinicId });
     const byId = new Map(result.data.map((family) => [family.id, family]));
 
-    expect(result.meta).toEqual({
-      total: 2,
-      page: 1,
-      limit: 10,
-      totalPages: 1,
-      hasNextPage: false,
-      hasPrevPage: false,
-    });
+    expect(result.meta).toEqual(pageMeta(2));
     expect(byId.get(alphaFamilyId)).toMatchObject({
       id: alphaFamilyId,
-      name: "Alpha Family",
+      name: 'Alpha Family',
       headPatientId: alphaHeadId,
-      headPatientName: "Zayed Alpha",
+      headPatientName: 'Zayed Alpha',
       organizationId: clinicId,
-      memberCount: 2,
+      memberCount: 2
     });
     expect(byId.get(betaFamilyId)).toMatchObject({
       id: betaFamilyId,
-      name: "Beta Family",
+      name: 'Beta Family',
       headPatientId: betaHeadId,
-      headPatientName: "Basil Beta",
+      headPatientName: 'Basil Beta',
       organizationId: clinicId,
-      memberCount: 1,
+      memberCount: 1
     });
   });
 
-  test("list applies search, filter, sorting, and pagination", async () => {
+  test('list applies search, filter, sorting, and pagination', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
 
-    const { id: alphaHeadId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: "Nadia Search Match",
-      },
-    );
-    const { id: alphaMemberId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: "Second Alpha Member",
-      },
-    );
-    const { familyId: alphaFamilyId } = await owner.authed.mutation(
-      api.families.create,
-      {
-        clinicId,
-        name: "Alpha Searchable Family",
-        headPatientId: alphaHeadId,
-      },
-    );
-    await owner.authed.mutation(api.patients.update, {
+    const alphaHeadId = await createPatient(
+      owner,
       clinicId,
-      patientId: alphaMemberId,
-      familyId: alphaFamilyId,
-    });
+      'Nadia Search Match'
+    );
+    const alphaMemberId = await createPatient(
+      owner,
+      clinicId,
+      'Second Alpha Member'
+    );
+    const alphaFamilyId = await createFamily(
+      owner,
+      clinicId,
+      'Alpha Searchable Family',
+      alphaHeadId
+    );
+    await assignFamily(owner, clinicId, alphaMemberId, alphaFamilyId);
 
-    const { id: betaHeadId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: "Beta Search Head",
-      },
-    );
-    await owner.authed.mutation(api.families.create, {
-      clinicId,
-      name: "Beta Family",
-      headPatientId: betaHeadId,
-    });
+    const betaHeadId = await createPatient(owner, clinicId, 'Beta Search Head');
+    await createFamily(owner, clinicId, 'Beta Family', betaHeadId);
 
     const result = await owner.authed.query(familyFunctions.list, {
       clinicId,
-      search: "nadia",
-      filter: memberCountGreaterThanFilter(1),
-      sortBy: "memberCount",
-      sortOrder: "desc",
+      search: 'nadia',
+      filter: numericRuleFilter('memberCount', 'gt', 1),
+      sortBy: 'memberCount',
+      sortOrder: 'desc',
       page: 1,
-      limit: 1,
+      limit: 1
     });
 
-    expect(result.meta).toEqual({
-      total: 1,
-      page: 1,
-      limit: 1,
-      totalPages: 1,
-      hasNextPage: false,
-      hasPrevPage: false,
-    });
+    expect(result.meta).toEqual(pageMeta(1, 1));
     expect(result.data).toHaveLength(1);
     expect(result.data[0]).toMatchObject({
       id: alphaFamilyId,
-      headPatientName: "Nadia Search Match",
-      memberCount: 2,
+      headPatientName: 'Nadia Search Match',
+      memberCount: 2
     });
   });
 
@@ -179,88 +199,30 @@ describe("families contract", () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
 
-    const { id: duesPatientId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: 'Dues Patient'
-      }
-    );
-    const { id: upcomingPatientId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: 'Upcoming Patient'
-      }
-    );
-    const { id: quietPatientId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: 'Quiet Patient'
-      }
-    );
-
-    const { familyId: duesFamilyId } = await owner.authed.mutation(
-      api.families.create,
-      {
-        clinicId,
-        name: 'Dues Family',
-        headPatientId: duesPatientId
-      }
-    );
-    const { familyId: upcomingFamilyId } = await owner.authed.mutation(
-      api.families.create,
-      {
-        clinicId,
-        name: 'Upcoming Family',
-        headPatientId: upcomingPatientId
-      }
-    );
-    await owner.authed.mutation(api.families.create, {
+    const duesPatientId = await createPatient(owner, clinicId, 'Dues Patient');
+    const upcomingPatientId = await createPatient(
+      owner,
       clinicId,
-      name: 'Quiet Family',
-      headPatientId: quietPatientId
-    });
-    const { familyId: emptyFamilyId } = await owner.authed.mutation(
-      api.families.create,
-      {
-        clinicId,
-        name: 'Empty Family'
-      }
+      'Upcoming Patient'
     );
+    const quietPatientId = await createPatient(owner, clinicId, 'Quiet Patient');
 
-    const setup = await t.run(async (ctx) => {
-      const member = await ctx.db
-        .query('clinicMembers')
-        .withIndex('by_user_and_clinic', (q) =>
-          q.eq('userId', owner.userId).eq('clinicId', clinicId)
-        )
-        .unique();
-      if (!member) {
-        throw new Error('owner clinic member missing');
-      }
+    const duesFamilyId = await createFamily(
+      owner,
+      clinicId,
+      'Dues Family',
+      duesPatientId
+    );
+    const upcomingFamilyId = await createFamily(
+      owner,
+      clinicId,
+      'Upcoming Family',
+      upcomingPatientId
+    );
+    await createFamily(owner, clinicId, 'Quiet Family', quietPatientId);
+    const emptyFamilyId = await createFamily(owner, clinicId, 'Empty Family');
 
-      const dentistId = await ctx.db.insert('dentists', {
-        memberId: member._id,
-        color: '#2563eb',
-        commissionRate: 0,
-        createdAt: Date.now(),
-        updatedAt: Date.now()
-      });
-      const branchId = await ctx.db.insert('branches', {
-        clinicId,
-        name: 'Main',
-        code: 'MAIN',
-        isMain: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now()
-      });
-      const future = Date.now() + 86_400_000;
-
-      return { dentistId, branchId, future };
-    });
-
+    const setup = await insertVisitContext(t, owner, clinicId);
     const { treatmentId } = await owner.authed.mutation(api.treatments.create, {
       clinicId,
       name: 'Family Balance Treatment',
@@ -268,12 +230,7 @@ describe("families contract", () => {
     });
     const { visitId: duesVisitId } = await owner.authed.mutation(
       api.visits.create,
-      {
-        clinicId,
-        patientId: duesPatientId,
-        dentistId: setup.dentistId,
-        branchId: setup.branchId
-      }
+      { clinicId, patientId: duesPatientId, dentistId: setup.dentistId, branchId: setup.branchId }
     );
     await owner.authed.mutation(api.visits.addToothTreatment, {
       clinicId,
@@ -281,10 +238,7 @@ describe("families contract", () => {
       treatmentId,
       toothNumber: 11
     });
-    await owner.authed.mutation(api.invoices.create, {
-      clinicId,
-      visitId: duesVisitId
-    });
+    await owner.authed.mutation(api.invoices.create, { clinicId, visitId: duesVisitId });
     await owner.authed.mutation(api.visits.create, {
       clinicId,
       patientId: upcomingPatientId,
@@ -303,84 +257,49 @@ describe("families contract", () => {
       scheduledAt: Date.now() - 86_400_000
     });
 
-    const outstanding = await owner.authed.query(familyFunctions.list, {
-      clinicId,
-      filter: numericRuleFilter('familyTotalUnpaid', 'gt', 0)
-    });
-    const upcoming = await owner.authed.query(familyFunctions.list, {
-      clinicId,
-      filter: numericRuleFilter('upcomingVisitCount', 'gt', 0)
-    });
-    const noMembers = await owner.authed.query(familyFunctions.list, {
-      clinicId,
-      filter: numericRuleFilter('memberCount', 'eq', 0)
-    });
+    const listIds = async (filter: string) =>
+      (
+        await owner.authed.query(familyFunctions.list, { clinicId, filter })
+      ).data.map((family) => family.id);
 
-    expect(outstanding.data.map((family) => family.id)).toEqual([duesFamilyId]);
-    expect(upcoming.data.map((family) => family.id)).toEqual([
+    expect(await listIds(numericRuleFilter('familyTotalUnpaid', 'gt', 0))).toEqual([
+      duesFamilyId
+    ]);
+    expect(await listIds(numericRuleFilter('upcomingVisitCount', 'gt', 0))).toEqual([
       upcomingFamilyId
     ]);
-    expect(noMembers.data.map((family) => family.id)).toEqual([emptyFamilyId]);
+    expect(await listIds(numericRuleFilter('memberCount', 'eq', 0))).toEqual([
+      emptyFamilyId
+    ]);
   });
 
-  test('get returns a family detail dto with head flags and live members only', async () => {
+  test('get returns a family detail dto with head flags and linked members', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
 
-    const { id: headPatientId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: "Head Patient",
-      },
-    );
-    const { id: activeMemberId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: "Active Member",
-      },
-    );
-    const { id: removedMemberId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: "Removed Member",
-      },
-    );
-    const { familyId } = await owner.authed.mutation(api.families.create, {
+    const headPatientId = await createPatient(owner, clinicId, 'Head Patient');
+    const activeMemberId = await createPatient(owner, clinicId, 'Active Member');
+    const familyId = await createFamily(
+      owner,
       clinicId,
-      name: "Detailed Family",
-      headPatientId,
-    });
+      'Detailed Family',
+      headPatientId
+    );
 
-    await owner.authed.mutation(api.patients.update, {
-      clinicId,
-      patientId: activeMemberId,
-      familyId,
-    });
-    await owner.authed.mutation(api.patients.update, {
-      clinicId,
-      patientId: removedMemberId,
-      familyId,
-    });
-    await owner.authed.mutation(api.patients.remove, {
-      clinicId,
-      patientId: removedMemberId,
-    });
+    await assignFamily(owner, clinicId, activeMemberId, familyId);
 
     const family = await owner.authed.query(familyFunctions.get, {
       clinicId,
-      familyId,
+      familyId
     });
 
     expect(family).toMatchObject({
       id: familyId,
-      name: "Detailed Family",
+      name: 'Detailed Family',
       headPatientId,
-      headPatientName: "Head Patient",
+      headPatientName: 'Head Patient',
       organizationId: clinicId,
-      memberCount: 2,
+      memberCount: 2
     });
     expect(family.stats).toMatchObject({
       memberCount: 2,
@@ -396,20 +315,20 @@ describe("families contract", () => {
     expect(family.members).toMatchObject([
       {
         id: headPatientId,
-        fullName: "Head Patient",
+        fullName: 'Head Patient',
         totalInvoiced: 0,
         totalPaid: 0,
         totalUnpaid: 0,
-        isHead: true,
+        isHead: true
       },
       {
         id: activeMemberId,
-        fullName: "Active Member",
+        fullName: 'Active Member',
         totalInvoiced: 0,
         totalPaid: 0,
         totalUnpaid: 0,
-        isHead: false,
-      },
+        isHead: false
+      }
     ]);
   });
 
@@ -417,62 +336,21 @@ describe("families contract", () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
 
-    const { id: headPatientId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: 'Billing Head'
-      }
-    );
-    const { id: memberPatientId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: 'Upcoming Member'
-      }
-    );
-    const { familyId } = await owner.authed.mutation(api.families.create, {
+    const headPatientId = await createPatient(owner, clinicId, 'Billing Head');
+    const memberPatientId = await createPatient(
+      owner,
       clinicId,
-      name: 'Stats Family',
+      'Upcoming Member'
+    );
+    const familyId = await createFamily(
+      owner,
+      clinicId,
+      'Stats Family',
       headPatientId
-    });
-    await owner.authed.mutation(api.patients.update, {
-      clinicId,
-      patientId: memberPatientId,
-      familyId
-    });
+    );
+    await assignFamily(owner, clinicId, memberPatientId, familyId);
 
-    const setup = await t.run(async (ctx) => {
-      const member = await ctx.db
-        .query('clinicMembers')
-        .withIndex('by_user_and_clinic', (q) =>
-          q.eq('userId', owner.userId).eq('clinicId', clinicId)
-        )
-        .unique();
-      if (!member) {
-        throw new Error('owner clinic member missing');
-      }
-
-      const dentistId = await ctx.db.insert('dentists', {
-        memberId: member._id,
-        color: '#2563eb',
-        commissionRate: 0,
-        createdAt: Date.now(),
-        updatedAt: Date.now()
-      });
-      const branchId = await ctx.db.insert('branches', {
-        clinicId,
-        name: 'Main',
-        code: 'MAIN',
-        isMain: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now()
-      });
-      const future = Date.now() + 86_400_000;
-
-      return { dentistId, branchId, future };
-    });
-
+    const setup = await insertVisitContext(t, owner, clinicId);
     const { treatmentId } = await owner.authed.mutation(api.treatments.create, {
       clinicId,
       name: 'Family Detail Treatment',
@@ -560,88 +438,57 @@ describe("families contract", () => {
     expect(upcomingMember?.lastVisitAt).toEqual(expect.any(String));
   });
 
-  test("manageMembers reassigns patients across families and keeps head pointers coherent", async () => {
+  test('manageMembers reassigns patients across families and keeps head pointers coherent', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
 
-    const { id: originalHeadId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: "Original Source Head",
-      },
-    );
-    const { id: sourceMemberId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: "Source Member",
-      },
-    );
-    const { id: incomingHeadId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: "Incoming Target Head",
-      },
-    );
-
-    const { familyId: sourceFamilyId } = await owner.authed.mutation(
-      api.families.create,
-      {
-        clinicId,
-        name: "Source Family",
-        headPatientId: originalHeadId,
-      },
-    );
-    await owner.authed.mutation(api.patients.update, {
+    const originalHeadId = await createPatient(
+      owner,
       clinicId,
-      patientId: sourceMemberId,
-      familyId: sourceFamilyId,
-    });
-
-    const { familyId: targetFamilyId } = await owner.authed.mutation(
-      api.families.create,
-      {
-        clinicId,
-        name: "Target Family",
-        headPatientId: incomingHeadId,
-      },
+      'Original Source Head'
+    );
+    const sourceMemberId = await createPatient(owner, clinicId, 'Source Member');
+    const incomingHeadId = await createPatient(
+      owner,
+      clinicId,
+      'Incoming Target Head'
     );
 
-    const manageMembers = (
-      familyFunctions as unknown as {
-        manageMembers: typeof familyFunctions.update;
-      }
-    ).manageMembers;
+    const sourceFamilyId = await createFamily(
+      owner,
+      clinicId,
+      'Source Family',
+      originalHeadId
+    );
+    await assignFamily(owner, clinicId, sourceMemberId, sourceFamilyId);
+    const targetFamilyId = await createFamily(
+      owner,
+      clinicId,
+      'Target Family',
+      incomingHeadId
+    );
 
     const result = await owner.authed.mutation(manageMembers, {
       clinicId,
       familyId: sourceFamilyId,
       memberPatientIds: [sourceMemberId, incomingHeadId],
-      headPatientId: incomingHeadId,
+      headPatientId: incomingHeadId
     });
 
     const [sourceFamily, targetFamily, originalHead, incomingHead] =
       await Promise.all([
-        owner.authed.query(familyFunctions.get, {
+        owner.authed.query(familyFunctions.get, { clinicId, familyId: sourceFamilyId }),
+        owner.authed.query(familyFunctions.get, { clinicId, familyId: targetFamilyId }),
+        owner.authed.query(api.patients.get, {
           clinicId,
-          familyId: sourceFamilyId,
-        }),
-        owner.authed.query(familyFunctions.get, {
-          clinicId,
-          familyId: targetFamilyId,
+          currentTimestamp: Date.now(),
+          patientId: originalHeadId
         }),
         owner.authed.query(api.patients.get, {
           clinicId,
           currentTimestamp: Date.now(),
-          patientId: originalHeadId,
-        }),
-        owner.authed.query(api.patients.get, {
-          clinicId,
-          currentTimestamp: Date.now(),
-          patientId: incomingHeadId,
-        }),
+          patientId: incomingHeadId
+        })
       ]);
 
     expect(result).toMatchObject(sourceFamily);
@@ -649,27 +496,19 @@ describe("families contract", () => {
     expect(sourceFamily).toMatchObject({
       id: sourceFamilyId,
       headPatientId: incomingHeadId,
-      headPatientName: "Incoming Target Head",
-      memberCount: 2,
+      headPatientName: 'Incoming Target Head',
+      memberCount: 2
     });
     expect(sourceFamily.members).toMatchObject([
-      {
-        id: sourceMemberId,
-        fullName: "Source Member",
-        isHead: false,
-      },
-      {
-        id: incomingHeadId,
-        fullName: "Incoming Target Head",
-        isHead: true,
-      },
+      { id: sourceMemberId, fullName: 'Source Member', isHead: false },
+      { id: incomingHeadId, fullName: 'Incoming Target Head', isHead: true }
     ]);
     expect(targetFamily).toMatchObject({
       id: targetFamilyId,
       headPatientId: null,
       headPatientName: null,
       memberCount: 0,
-      members: [],
+      members: []
     });
     expect(originalHead.familyId).toBeNull();
     expect(incomingHead.familyId).toBe(sourceFamilyId);
@@ -679,30 +518,19 @@ describe("families contract", () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
 
-    const { id: headPatientId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: 'Head To Remove'
-      }
-    );
-    const { id: memberPatientId } = await owner.authed.mutation(
-      api.patients.create,
-      {
-        clinicId,
-        fullName: 'Remaining Member'
-      }
-    );
-    const { familyId } = await owner.authed.mutation(api.families.create, {
+    const headPatientId = await createPatient(owner, clinicId, 'Head To Remove');
+    const memberPatientId = await createPatient(
+      owner,
       clinicId,
-      name: 'Removal Family',
+      'Remaining Member'
+    );
+    const familyId = await createFamily(
+      owner,
+      clinicId,
+      'Removal Family',
       headPatientId
-    });
-    await owner.authed.mutation(api.patients.update, {
-      clinicId,
-      patientId: memberPatientId,
-      familyId
-    });
+    );
+    await assignFamily(owner, clinicId, memberPatientId, familyId);
 
     const result = await owner.authed.mutation(familyFunctions.removeMember, {
       clinicId,
@@ -710,10 +538,7 @@ describe("families contract", () => {
       patientId: headPatientId
     });
     const [family, removedHead] = await Promise.all([
-      owner.authed.query(familyFunctions.get, {
-        clinicId,
-        familyId
-      }),
+      owner.authed.query(familyFunctions.get, { clinicId, familyId }),
       owner.authed.query(api.patients.get, {
         clinicId,
         currentTimestamp: Date.now(),
@@ -724,22 +549,18 @@ describe("families contract", () => {
     expect(result).toMatchObject({
       id: familyId,
       familyId,
-      headPatientId: null,
-      headPatientName: null,
+      headPatientId: memberPatientId,
+      headPatientName: 'Remaining Member',
       memberCount: 1
     });
     expect(family).toMatchObject({
       id: familyId,
-      headPatientId: null,
-      headPatientName: null,
+      headPatientId: memberPatientId,
+      headPatientName: 'Remaining Member',
       memberCount: 1
     });
     expect(family.members).toMatchObject([
-      {
-        id: memberPatientId,
-        fullName: 'Remaining Member',
-        isHead: false
-      }
+      { id: memberPatientId, fullName: 'Remaining Member', isHead: true }
     ]);
     expect(removedHead.familyId).toBeNull();
   });

@@ -9,6 +9,8 @@ declare module '@tanstack/react-table' {
     minWidth?: number;
 
     filterable?: boolean;
+    /** Backend / filter rule field id when it differs from accessorKey or column id */
+    filterFieldId?: string;
     filterType?: FilterFieldType;
     filterLabel?: string;
     filterOptions?: FilterFieldOption[];

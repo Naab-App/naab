@@ -1,8 +1,14 @@
 import { memo, useCallback, useRef } from 'react';
 import type { NavigationLinkData } from '@/@types/pages/_app/side-bar/navigation-links/navigation-link';
 import type { IconProps } from '@phosphor-icons/react';
-import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
+import {
+  Link,
+  useNavigate,
+  useRouter,
+  useRouterState
+} from '@tanstack/react-router';
 import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip-stable';
+import { TruncateText } from '@/components/common/truncate-text';
 import { ExpandChevron } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/expand-chevron';
 import { NestedLinksList } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/nested-links-list';
 import { buttonVariants } from '@/components/ui/button';
@@ -29,6 +35,7 @@ const CHEVRON_ROTATION_TRANSITION_INSTANT = {
 } as const;
 const CHEVRON_PRESENCE_TRANSITION = CHEVRON_ROTATION_TRANSITION;
 const CHEVRON_PRESENCE_TRANSITION_INSTANT = CHEVRON_ROTATION_TRANSITION_INSTANT;
+const NAVIGATION_LINK_PRELOAD_DELAY_MS = 80;
 
 interface NavigationLinkProps {
   navigationLink: NavigationLinkData;
@@ -67,14 +74,15 @@ const NavigationLinkLabel = memo(function NavigationLinkLabel(
   props: NavigationLinkLabelProps
 ) {
   return (
-    <p
+    <TruncateText
+      as="p"
       className={cn(
-        'text-sm font-medium flex-1 text-start whitespace-nowrap transition-opacity duration-300',
+        'text-sm font-medium flex-1 text-start transition-opacity duration-300',
         props.isSidebarOpen ? 'opacity-100' : 'opacity-0'
       )}
     >
       {props.label}
-    </p>
+    </TruncateText>
   );
 });
 
@@ -289,8 +297,10 @@ function NavigationLinkComponent(props: NavigationLinkProps) {
     [canHandlePointerNavigation, navigate, onNavigate]
   );
   const parentElement = href ? (
-    <a
-      href={href}
+    <Link
+      to={href}
+      preload="intent"
+      preloadDelay={NAVIGATION_LINK_PRELOAD_DELAY_MS}
       className={cn(
         buttonVariants({
           variant: isSelfActive ? 'secondary' : 'ghost',
@@ -312,7 +322,7 @@ function NavigationLinkComponent(props: NavigationLinkProps) {
         presenceTransition={chevronPresenceTransition}
         onToggle={onToggleExpand}
       />
-    </a>
+    </Link>
   ) : (
     <button
       type="button"

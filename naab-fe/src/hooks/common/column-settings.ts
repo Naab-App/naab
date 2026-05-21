@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   buildTablePreferencesUpdate,
   scheduleUserPreferencesUpdate
@@ -33,11 +33,9 @@ export interface ColumnSettingsResultHook {
 }
 
 function getColumnHeader<TData>(column: ColumnDef<TData, unknown>): string {
-  if (typeof column.header === 'string') {
-    return column.header;
-  }
-
-  return getTableColumnIdOrEmpty(column);
+  return typeof column.header === 'string'
+    ? column.header
+    : getTableColumnIdOrEmpty(column);
 }
 
 function isUtilityColumn(columnId: string, columnHeader: string): boolean {
@@ -62,52 +60,28 @@ function mergeWithSavedPreferences(
   savedPreferences: TablePreferences,
   tableId: string
 ): ColumnInfo[] {
-  const savedTable = savedPreferences[tableId];
-  if (!savedTable?.columnOrder?.length) {
+  const savedOrder = savedPreferences[tableId]?.columnOrder;
+  if (!savedOrder?.length) {
     return defaults;
   }
 
-  const savedOrder = savedTable.columnOrder;
-  const savedMap = new Map(savedOrder.map((col) => [col.columnId, col]));
   const defaultMap = new Map(defaults.map((col) => [col.id, col]));
-  const orderedColumns: ColumnInfo[] = [];
+  const ordered = savedOrder
+    .map((saved) => defaultMap.get(saved.columnId))
+    .filter((col): col is ColumnInfo => col !== undefined);
+  const savedIds = new Set(savedOrder.map((saved) => saved.columnId));
 
-  for (const saved of savedOrder) {
-    const defaultCol = defaultMap.get(saved.columnId);
-    if (defaultCol) {
-      orderedColumns.push({
-        ...defaultCol
-      });
-    }
-  }
-
-  for (const defaultCol of defaults) {
-    if (!savedMap.has(defaultCol.id)) {
-      orderedColumns.push(defaultCol);
-    }
-  }
-
-  return orderedColumns;
+  return [...ordered, ...defaults.filter((col) => !savedIds.has(col.id))];
 }
 
 function areColumnLayoutsEqual(
   left: ColumnInfo[],
   right: ColumnInfo[]
 ): boolean {
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  for (let i = 0; i < left.length; i += 1) {
-    const leftColumn = left[i];
-    const rightColumn = right[i];
-
-    if (leftColumn?.id !== rightColumn?.id) {
-      return false;
-    }
-  }
-
-  return true;
+  return (
+    left.length === right.length &&
+    left.every((col, index) => col.id === right[index]?.id)
+  );
 }
 
 export function useColumnSettings<TData>(
@@ -127,20 +101,16 @@ export function useColumnSettings<TData>(
     mergeWithSavedPreferences(defaultColumns, tablePreferences, tableId)
   );
   const [isSaving, setIsSaving] = useState(false);
-  const localColumnsRef = useRef<ColumnInfo[]>([]);
+
   const persistDebouncer = useDebouncer(
     (newColumns: ColumnInfo[]) => {
-      const updatedTablePreferences: TablePreferences = {
-        ...tablePreferences,
-        [tableId]: {
-          columnOrder: newColumns.map((col) => ({
-            columnId: col.id
-          }))
-        }
-      };
-
       scheduleUserPreferencesUpdate(
-        buildTablePreferencesUpdate(updatedTablePreferences),
+        buildTablePreferencesUpdate({
+          ...tablePreferences,
+          [tableId]: {
+            columnOrder: newColumns.map((col) => ({ columnId: col.id }))
+          }
+        }),
         0
       );
       setIsSaving(false);
@@ -160,10 +130,6 @@ export function useColumnSettings<TData>(
     );
   }, [defaultColumns, tableId, tablePreferences]);
 
-  useEffect(() => {
-    localColumnsRef.current = localColumns;
-  }, [localColumns]);
-
   const persistToConvex = useCallback(
     (newColumns: ColumnInfo[]) => {
       setIsSaving(true);
@@ -171,17 +137,17 @@ export function useColumnSettings<TData>(
     },
     [persistDebouncer]
   );
+
   const commitColumns = useCallback(
     (updater: (columns: ColumnInfo[]) => ColumnInfo[]) => {
-      setLocalColumns((previousColumns) => {
-        const nextColumns = updater(previousColumns);
-        if (areColumnLayoutsEqual(previousColumns, nextColumns)) {
-          return previousColumns;
+      setLocalColumns((prev) => {
+        const next = updater(prev);
+        if (areColumnLayoutsEqual(prev, next)) {
+          return prev;
         }
+        persistToConvex(next);
 
-        persistToConvex(nextColumns);
-
-        return nextColumns;
+        return next;
       });
     },
     [persistToConvex]
@@ -189,37 +155,34 @@ export function useColumnSettings<TData>(
 
   const reorderColumns = useCallback(
     (activeId: string, overId: string) => {
-      commitColumns((previousColumns) => {
-        const oldIndex = previousColumns.findIndex(
-          (col) => col.id === activeId
-        );
-        const newIndex = previousColumns.findIndex((col) => col.id === overId);
-
+      commitColumns((prev) => {
+        const oldIndex = prev.findIndex((col) => col.id === activeId);
+        const newIndex = prev.findIndex((col) => col.id === overId);
         if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) {
-          return previousColumns;
+          return prev;
         }
 
-        const newColumns = [...previousColumns];
-        const [removed] = newColumns.splice(oldIndex, 1);
+        const next = [...prev];
+        const [removed] = next.splice(oldIndex, 1);
         if (removed) {
-          newColumns.splice(newIndex, 0, removed);
+          next.splice(newIndex, 0, removed);
         }
 
-        return newColumns;
+        return next;
       });
     },
     [commitColumns]
   );
 
-  const resetToDefaults = useCallback(() => {
-    commitColumns(() => defaultColumns);
-  }, [commitColumns, defaultColumns]);
+  const resetToDefaults = useCallback(
+    () => commitColumns(() => defaultColumns),
+    [commitColumns, defaultColumns]
+  );
 
   const columnOrder = useMemo(
-    () => localColumns.map((column) => column.id),
+    () => localColumns.map((col) => col.id),
     [localColumns]
   );
-  const totalCount = localColumns.length;
   const isDefaultLayout = useMemo(
     () => areColumnLayoutsEqual(localColumns, defaultColumns),
     [localColumns, defaultColumns]
@@ -228,7 +191,7 @@ export function useColumnSettings<TData>(
   return {
     columns: localColumns,
     columnOrder,
-    totalCount,
+    totalCount: localColumns.length,
     isDefaultLayout,
     isLoading: isPreferencesLoading,
     isSaving,

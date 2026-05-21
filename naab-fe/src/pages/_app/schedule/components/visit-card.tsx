@@ -93,16 +93,22 @@ export function VisitCard(props: VisitCardProps) {
           {statusLabel}
         </span>
       </div>
-      <div className="flex items-start justify-between gap-3 mt-2">
-        <p className="text-sm font-semibold text-text-primary leading-snug">
+      <div className="flex min-w-0 items-start justify-between gap-3 mt-2">
+        <TruncateText
+          as="p"
+          className="min-w-0 flex-1 text-sm font-semibold text-text-primary leading-snug"
+        >
           {props.visit.title}
-        </p>
+        </TruncateText>
         <Badge variant={badgeVariant}>{badgeLabel}</Badge>
       </div>
       {props.visit.treatmentInfo && (
-        <p className="text-xs text-text-secondary mt-1 leading-relaxed">
+        <TruncateText
+          as="p"
+          className="mt-1 text-xs text-text-secondary"
+        >
           {props.visit.treatmentInfo}
-        </p>
+        </TruncateText>
       )}
       {props.visit.branchName && (
         <div className="flex items-center gap-2 mt-3 text-xs text-text-secondary">

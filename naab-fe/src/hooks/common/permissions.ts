@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useMemo } from 'react';
 import type {
   PermissionRequirement,
   RowPermissionRequirement
@@ -23,59 +23,35 @@ export function usePermissions(options?: UsePermissionsOptions) {
   const activeClinic = clinicHooks.useGetActiveClinicSelection({
     enabled: isEnabled
   }).data;
-  const permissionsQuery = staffHooks.useGetStaffContext({
+  const permissionsData = staffHooks.useGetStaffContext({
     enabled: isEnabled && !!activeClinic?.id
-  });
-  const permissionsData = permissionsQuery.data;
+  }).data;
 
-  const canUsePermissions = !!permissionsData;
-  const isOwner = canUsePermissions
-    ? (permissionsData?.isOwner ?? false)
-    : false;
-  const role = canUsePermissions ? (permissionsData?.role ?? '') : '';
-  const dentistId = canUsePermissions
-    ? ((permissionsData as { dentistId?: string | null })?.dentistId ?? null)
-    : null;
-  const dentistColor = canUsePermissions
-    ? ((permissionsData as { dentistColor?: string | null })?.dentistColor ??
-      null)
-    : null;
+  const isOwner = permissionsData?.isOwner ?? false;
+  const role = permissionsData?.role ?? '';
+  const dentistId = permissionsData?.dentistId ?? null;
+  const dentistColor = permissionsData?.dentistColor ?? null;
   const isDentist = dentistId !== null;
-  const commissionRate = canUsePermissions
-    ? ((permissionsData as { commissionRate?: number })?.commissionRate ?? 0)
-    : 0;
-
+  const commissionRate = permissionsData?.commissionRate ?? 0;
   const isPermissionsReady =
-    isEnabled &&
-    activeClinic !== undefined &&
-    activeClinic !== null &&
-    permissionsData !== undefined;
-  const can = useCallback(
-    (permission: Permission) => hasPermission(permissionsData, permission),
-    [permissionsData]
-  );
-  const canAny = useCallback(
-    (permissions: readonly Permission[]) =>
-      hasAnyPermission(permissionsData, permissions),
-    [permissionsData]
-  );
-  const canAll = useCallback(
-    (permissions: readonly Permission[]) =>
-      hasAllPermission(permissionsData, permissions),
-    [permissionsData]
-  );
-  const canAccess = useCallback(
-    (requirement: PermissionRequirement | null | undefined) =>
-      canAccessPermissionRequirement(permissionsData, requirement),
-    [permissionsData]
-  );
-  const canAccessRow = useCallback(
-    <TData>(
+    isEnabled && activeClinic != null && permissionsData !== undefined;
+
+  const permissionChecks = useMemo(() => {
+    const can = (permission: Permission) =>
+      hasPermission(permissionsData, permission);
+    const canAny = (permissions: readonly Permission[]) =>
+      hasAnyPermission(permissionsData, permissions);
+    const canAll = (permissions: readonly Permission[]) =>
+      hasAllPermission(permissionsData, permissions);
+    const canAccess = (requirement: PermissionRequirement | null | undefined) =>
+      canAccessPermissionRequirement(permissionsData, requirement);
+    const canAccessRow = <TData>(
       row: TData,
       requirement: RowPermissionRequirement<TData> | null | undefined
-    ) => canAccessRowPermissionRequirement(permissionsData, row, requirement),
-    [permissionsData]
-  );
+    ) => canAccessRowPermissionRequirement(permissionsData, row, requirement);
+
+    return { can, canAny, canAll, canAccess, canAccessRow };
+  }, [permissionsData]);
 
   return {
     permissionsData,
@@ -86,13 +62,9 @@ export function usePermissions(options?: UsePermissionsOptions) {
     isDentist,
     commissionRate,
     isPermissionsReady,
-    can,
-    canAny,
-    canAll,
-    canAccess,
-    canAccessRow,
-    hasPermission: can,
-    hasAnyPermission: canAny,
-    hasAllPermission: canAll
+    ...permissionChecks,
+    hasPermission: permissionChecks.can,
+    hasAnyPermission: permissionChecks.canAny,
+    hasAllPermission: permissionChecks.canAll
   };
 }

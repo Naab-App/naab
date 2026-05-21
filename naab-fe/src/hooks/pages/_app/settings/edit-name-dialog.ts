@@ -3,7 +3,7 @@ import { api as convexApi } from '@/lib/convex/api';
 import {
   applyOptimisticCurrentUserPatchToCache,
   applySettingsUpdateToCurrentUserCache
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import { useMutation } from '@/lib/convex/hooks';
 import { handleError } from '@/lib/errors';
 import {

@@ -11,22 +11,17 @@ interface StockBranchScopeState {
   setStockBranchScope: (clinicId: string, scope: StockBranchScope) => void;
 }
 
-const STORAGE_KEY = 'stock-branch-scope';
-
 export const useStockBranchScopeStore = create<StockBranchScopeState>()(
   persist(
     (set) => ({
       scopesByClinicId: {},
       setStockBranchScope: (clinicId, scope) =>
         set((state) => ({
-          scopesByClinicId: {
-            ...state.scopesByClinicId,
-            [clinicId]: scope
-          }
+          scopesByClinicId: { ...state.scopesByClinicId, [clinicId]: scope }
         }))
     }),
     {
-      name: STORAGE_KEY,
+      name: 'stock-branch-scope',
       storage: createJSONStorage(createLocalStorageOrNoop)
     }
   )

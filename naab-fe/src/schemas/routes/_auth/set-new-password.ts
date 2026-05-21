@@ -1,10 +1,10 @@
 import {
   createSearchValidator,
   optionalEmailSearchParam,
-  optionalStringSearchParam
+  optionalStringSearchParam as optionalString
 } from '@/schemas/common/search-params';
 
 export const setNewPasswordSearchSchema = createSearchValidator({
   email: optionalEmailSearchParam,
-  otp: optionalStringSearchParam
+  otp: optionalString
 });

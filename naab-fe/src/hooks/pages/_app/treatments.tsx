@@ -22,6 +22,7 @@ import {
   PlusIcon
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
+import type { TFunction } from 'i18next';
 import type { UseFormReturn } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -50,6 +51,81 @@ interface TreatmentsPropsHook {
   isFetching?: boolean;
   tabFilter: TreatmentTabFilter;
   onTabFilterChange: (value: TreatmentTabFilter) => void;
+  columns: ColumnDef<TreatmentRow>[];
+}
+
+export function buildTreatmentsColumns(t: TFunction): ColumnDef<TreatmentRow>[] {
+  return [
+    {
+      accessorKey: 'name',
+      header: t('treatments.columns.name'),
+      cell: (info) => (
+        <TruncateText className="font-medium text-text-primary">
+          {info.getValue<string>()}
+        </TruncateText>
+      )
+    },
+    {
+      accessorKey: 'price',
+      header: t('treatments.columns.price'),
+      meta: { filterType: 'number' },
+      cell: (info) => (
+        <span className="text-text-primary">
+          {formatCurrency(parseNumeric(info.getValue<string>()))}
+        </span>
+      )
+    },
+    {
+      accessorKey: 'color',
+      header: t('treatments.columns.color'),
+      meta: { filterable: false },
+      cell: (info) => {
+        const color = info.getValue<string>();
+
+        return (
+          <span
+            className="block size-5 rounded-[0.6rem] border border-black/10"
+            style={{ backgroundColor: color }}
+          />
+        );
+      }
+    },
+    {
+      accessorKey: 'status',
+      header: t('treatments.columns.status'),
+      meta: {
+        filterFieldId: 'isActive',
+        filterType: 'boolean',
+        filterOptions: [
+          { label: t('treatments.status.active'), value: 'true' },
+          { label: t('treatments.status.inactive'), value: 'false' }
+        ]
+      },
+      cell: (info) => {
+        const treatment = info.row.original;
+
+        return (
+          <Badge
+            variant={treatment.isActive ? 'success' : 'secondary'}
+            icon={
+              treatment.isActive ? (
+                <CheckCircleIcon weight="bold" />
+              ) : (
+                <MinusCircleIcon weight="bold" />
+              )
+            }
+            className="uppercase tracking-wide"
+          >
+            {t(
+              treatment.isActive
+                ? 'treatments.status.active'
+                : 'treatments.status.inactive'
+            )}
+          </Badge>
+        );
+      }
+    }
+  ];
 }
 
 interface TreatmentDialogState {
@@ -107,16 +183,16 @@ export function useTreatments(props: TreatmentsPropsHook) {
   const [selectedTreatment, setSelectedTreatment] =
     useState<TreatmentRow | null>(null);
   const treatmentDuplicateContextRef = useRef<{
-    existingTreatments: { id: string; name: string }[];
-    editingTreatmentId: string | null;
-  }>({ existingTreatments: [], editingTreatmentId: null });
+    existing: { id: string; name: string }[];
+    editingId: string | null;
+  }>({ existing: [], editingId: null });
 
   treatmentDuplicateContextRef.current = {
-    existingTreatments: data.map((treatment) => ({
+    existing: data.map((treatment) => ({
       id: treatment.id,
       name: treatment.name
     })),
-    editingTreatmentId: selectedTreatment?.id ?? null
+    editingId: selectedTreatment?.id ?? null
   };
 
   const formSchema = useMemo(
@@ -233,77 +309,15 @@ export function useTreatments(props: TreatmentsPropsHook) {
     });
   });
 
-  const baseColumns: ColumnDef<TreatmentRow>[] = [
-    {
-      accessorKey: 'name',
-      header: t('treatments.columns.name'),
-      cell: (info) => (
-        <TruncateText className="font-medium text-text-primary">
-          {info.getValue<string>()}
-        </TruncateText>
-      )
-    },
-    {
-      accessorKey: 'price',
-      header: t('treatments.columns.price'),
-      cell: (info) => (
-        <span className="text-text-primary">
-          {formatCurrency(parseNumeric(info.getValue<string>()))}
-        </span>
-      )
-    },
-    {
-      accessorKey: 'color',
-      header: t('treatments.columns.color'),
-      cell: (info) => {
-        const color = info.getValue<string>();
-
-        return (
-          <span
-            className="block size-5 rounded-[0.6rem] border border-black/10"
-            style={{ backgroundColor: color }}
-          />
-        );
-      }
-    },
-    {
-      accessorKey: 'status',
-      header: t('treatments.columns.status'),
-      cell: (info) => {
-        const treatment = info.row.original;
-
-        return (
-          <Badge
-            variant={treatment.isActive ? 'success' : 'secondary'}
-            icon={
-              treatment.isActive ? (
-                <CheckCircleIcon weight="bold" />
-              ) : (
-                <MinusCircleIcon weight="bold" />
-              )
-            }
-            className="uppercase tracking-wide"
-          >
-            {t(
-              treatment.isActive
-                ? 'treatments.status.active'
-                : 'treatments.status.inactive'
-            )}
-          </Badge>
-        );
-      }
-    }
-  ];
-
   const actionsColumn: ColumnDef<TreatmentRow> = {
     id: 'actions',
     header: '',
-    meta: { align: 'end' }
+    meta: { align: 'end', filterable: false }
   };
 
   const columns: ColumnDef<TreatmentRow>[] = canUpdateTreatments
-    ? [...baseColumns, actionsColumn]
-    : baseColumns;
+    ? [...props.columns, actionsColumn]
+    : props.columns;
 
   const tabs: DataTableTabsConfig<TreatmentRow> = {
     field: 'status',

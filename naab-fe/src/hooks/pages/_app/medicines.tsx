@@ -62,6 +62,93 @@ interface DeleteDialogState {
 
 export type MedicinesHook = ReturnType<typeof useMedicines>;
 
+export function useMedicinesColumns() {
+  const { t } = useTranslation();
+
+  return useMemo<ColumnDef<MedicineRow>[]>(
+    () => [
+      {
+        accessorKey: 'name',
+        header: t('medicinesPage.columns.name'),
+        meta: {
+          filterType: 'string',
+          filterLabel: t('medicinesPage.columns.name')
+        },
+        cell: (info) => {
+          const row = info.row.original;
+
+          return (
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <TruncateText className="w-fit min-w-0 max-w-56 text-start font-medium text-text-primary">
+                {row.name}
+              </TruncateText>
+              {row.specialInstructions && (
+                <TruncateText className="w-fit min-w-0 max-w-56 text-start text-xs text-text-tertiary">
+                  {row.specialInstructions}
+                </TruncateText>
+              )}
+            </div>
+          );
+        }
+      },
+      {
+        accessorKey: 'dosage',
+        header: t('patientDetail.prescriptions.dialog.dosage'),
+        meta: {
+          filterType: 'string',
+          filterLabel: t('patientDetail.prescriptions.dialog.dosage')
+        },
+        cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
+      },
+      {
+        accessorKey: 'route',
+        header: t('patientDetail.prescriptions.dialog.route'),
+        meta: {
+          filterType: 'string',
+          filterLabel: t('patientDetail.prescriptions.dialog.route')
+        },
+        cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
+      },
+      {
+        accessorKey: 'frequency',
+        header: t('patientDetail.prescriptions.dialog.frequency'),
+        meta: {
+          filterType: 'string',
+          filterLabel: t('patientDetail.prescriptions.dialog.frequency')
+        },
+        cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
+      },
+      {
+        accessorKey: 'duration',
+        header: t('patientDetail.prescriptions.dialog.duration'),
+        meta: {
+          filterType: 'string',
+          filterLabel: t('patientDetail.prescriptions.dialog.duration')
+        },
+        cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
+      },
+      {
+        accessorKey: 'updatedAt',
+        header: t('medicinesPage.columns.date'),
+        meta: {
+          filterType: 'date',
+          filterLabel: t('medicinesPage.columns.date')
+        },
+        cell: (info) => {
+          const date = new Date(info.getValue<string>());
+
+          return (
+            <span className="text-text-secondary text-sm">
+              {date.toLocaleDateString()}
+            </span>
+          );
+        }
+      }
+    ],
+    [t]
+  );
+}
+
 export function useMedicines(props: MedicinesPropsHook) {
   const { t } = useTranslation();
   const permissions = usePermissions();
@@ -170,64 +257,7 @@ export function useMedicines(props: MedicinesPropsHook) {
     setIsDeleteOpen(true);
   }, []);
 
-  const columns: ColumnDef<MedicineRow>[] = useMemo(
-    () => [
-      {
-        accessorKey: 'name',
-        header: t('medicinesPage.columns.name'),
-        cell: (info) => {
-          const row = info.row.original;
-
-          return (
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <TruncateText className="w-fit min-w-0 max-w-56 text-start font-medium text-text-primary">
-                {row.name}
-              </TruncateText>
-              {row.specialInstructions && (
-                <TruncateText className="w-fit min-w-0 max-w-56 text-start text-xs text-text-tertiary">
-                  {row.specialInstructions}
-                </TruncateText>
-              )}
-            </div>
-          );
-        }
-      },
-      {
-        accessorKey: 'dosage',
-        header: t('patientDetail.prescriptions.dialog.dosage'),
-        cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
-      },
-      {
-        accessorKey: 'route',
-        header: t('patientDetail.prescriptions.dialog.route'),
-        cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
-      },
-      {
-        accessorKey: 'frequency',
-        header: t('patientDetail.prescriptions.dialog.frequency'),
-        cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
-      },
-      {
-        accessorKey: 'duration',
-        header: t('patientDetail.prescriptions.dialog.duration'),
-        cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
-      },
-      {
-        accessorKey: 'updatedAt',
-        header: t('medicinesPage.columns.date'),
-        cell: (info) => {
-          const date = new Date(info.getValue<string>());
-
-          return (
-            <span className="text-text-secondary text-sm">
-              {date.toLocaleDateString()}
-            </span>
-          );
-        }
-      }
-    ],
-    [t]
-  );
+  const columns = useMedicinesColumns();
 
   const columnsWithActions: ColumnDef<MedicineRow>[] = useMemo(() => {
     if (!canUseMedicineRowActions) {

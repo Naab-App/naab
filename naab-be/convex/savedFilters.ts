@@ -8,7 +8,7 @@ import {
 } from './functions';
 import { AppError, ERROR_CODES } from './lib/errors';
 
-const SAVED_FILTER_NAME_MAX_LENGTH = 20;
+import { SAVED_FILTER_NAME_MAX_LENGTH } from "@naab/shared/validation";
 
 type SavedFilterCtx =
   | Pick<ClinicQueryCtx, 'db' | 'userId' | 'clinicId'>

@@ -1,5 +1,1 @@
-export const PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES = [
-  'image/*',
-  'application/pdf',
-  '.pdf'
-] as const;
+export { PATIENT_ATTACHMENT_ACCEPT_TYPES as PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES } from '@naab/shared/uploads';

@@ -22,125 +22,74 @@ interface UseDropdownListNavigationProps<T> {
   ) => void;
 }
 
-function hasNavigationItems(length: number) {
-  return length > 0;
-}
-
 export function useDropdownListNavigation<T>(
   props: UseDropdownListNavigationProps<T>
 ) {
   const {
-    isOpen,
-    items,
-    getItemKey,
-    listContainerElement,
-    resetKey,
-    initialIndex,
-    itemAttribute,
-    stopPropagationOnSelect,
     onSelect,
     onClose,
-    onScrollToItem
-  } = props;
-  const itemsRef = React.useRef(items);
-  itemsRef.current = items;
-
-  const {
-    highlightedIndex,
-    highlightedIndexRef,
-    slabHighlight,
-    requestHighlightForIndex,
-    onArrowDown,
-    onArrowUp
-  } = useFloatingListHighlight<T>({
+    stopPropagationOnSelect,
     isOpen,
-    items,
-    getItemKey,
-    listContainerElement,
-    resetKey,
-    initialIndex,
-    itemAttribute,
-    onScrollToItem
-  });
+    ...highlightProps
+  } = props;
+  const itemsRef = React.useRef(props.items);
+  itemsRef.current = props.items;
+
+  const highlight = useFloatingListHighlight<T>({ isOpen, ...highlightProps });
+  const { highlightedIndexRef, onArrowDown, onArrowUp } = highlight;
 
   const handleKeyDown = React.useCallback(
     (event: React.KeyboardEvent) => {
-      if (!isOpen) {
-        return false;
-      }
+      if (!isOpen) return false;
 
       const length = itemsRef.current.length;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose?.();
+      switch (event.key) {
+        case 'Escape':
+          event.preventDefault();
+          onClose?.();
 
-        return true;
-      }
+          return true;
+        case 'ArrowDown':
+          if (length === 0) return false;
+          event.preventDefault();
+          onArrowDown();
 
-      if (!hasNavigationItems(length)) {
-        return false;
-      }
+          return true;
+        case 'ArrowUp':
+          if (length === 0) return false;
+          event.preventDefault();
+          onArrowUp();
 
-      if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        onArrowDown();
+          return true;
+        case 'Enter': {
+          if (length === 0) return false;
+          if (event.repeat || event.nativeEvent.isComposing) return false;
+          const index = highlightedIndexRef.current;
+          const item = itemsRef.current[index];
+          if (!item) return false;
+          event.preventDefault();
+          if (stopPropagationOnSelect) event.stopPropagation();
+          onSelect(item, index);
 
-        return true;
-      }
-
-      if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        onArrowUp();
-
-        return true;
-      }
-
-      if (event.key === 'Enter') {
-        if (event.repeat || event.nativeEvent.isComposing) {
+          return true;
+        }
+        default:
           return false;
-        }
-
-        const item = itemsRef.current[highlightedIndexRef.current];
-        if (!item) {
-          return false;
-        }
-
-        event.preventDefault();
-        if (stopPropagationOnSelect) {
-          event.stopPropagation();
-        }
-        onSelect(item, highlightedIndexRef.current);
-
-        return true;
       }
-
-      return false;
     },
     [
       highlightedIndexRef,
       isOpen,
-      onClose,
       onArrowDown,
       onArrowUp,
+      onClose,
       onSelect,
       stopPropagationOnSelect
     ]
   );
 
   return React.useMemo(
-    () => ({
-      highlightedIndex,
-      highlightedIndexRef,
-      slabHighlight,
-      requestHighlightForIndex,
-      handleKeyDown
-    }),
-    [
-      handleKeyDown,
-      highlightedIndex,
-      highlightedIndexRef,
-      requestHighlightForIndex,
-      slabHighlight
-    ]
+    () => ({ ...highlight, handleKeyDown }),
+    [handleKeyDown, highlight]
   );
 }

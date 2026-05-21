@@ -1,18 +1,14 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/cache-updates';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
-  applyOptimisticExportJobCancel,
   applyOptimisticExportJobCreate,
   replaceOptimisticExportJobCreate,
   syncExportJobToCache
 } from '@/lib/convex/data/reports/optimistics';
 import { queries as reportQueries } from '@/lib/convex/data/reports/queries';
 import type {
-  CancelExportJobRequest,
-  CancelExportJobResponse,
   CreateExportJobRequest,
   CreateExportJobResponse,
   ExportJobListResponse,
@@ -24,6 +20,8 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
+import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/optimistics';
+import { DEFAULT_EXPORT_LIST_LIMIT } from '@naab/shared/clinical';
 import {
   type QueryClient,
   useQuery,
@@ -31,7 +29,6 @@ import {
 } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
-const DEFAULT_EXPORT_LIST_LIMIT = 10;
 const EXPORT_QUERY_NAMES = new Set([
   getFunctionName(convexApi.exports.list),
   getFunctionName(convexApi.exports.get)
@@ -68,7 +65,10 @@ export const hooks = {
     options?: ReportsQueryOptions
   ) => {
     const query = useQuery({
-      ...reportQueries.list(params, options?.enabled)
+      ...reportQueries.list(params, options?.enabled),
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {
@@ -85,7 +85,10 @@ export const hooks = {
   ) => {
     const isEnabled = !!exportJobId && (options?.enabled ?? true);
     const query = useQuery({
-      ...reportQueries.detail(exportJobId ?? '', isEnabled)
+      ...reportQueries.detail(exportJobId ?? '', isEnabled),
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {
@@ -135,41 +138,6 @@ export const hooks = {
           );
 
           return data;
-        } catch (error) {
-          optimisticExportJob.rollback();
-          refreshExportQueriesInBackground(queryClient);
-
-          throw error;
-        }
-      },
-      ...options,
-      onSuccess: async (data, variables, context) => {
-        syncExportJobToCache(queryClient, data);
-        refreshExportQueriesInBackground(queryClient);
-        await options?.onSuccess?.(data, variables, context);
-      }
-    });
-  },
-
-  useCancelExportJob: (
-    options?: MutationCallbacks<
-      CancelExportJobResponse,
-      CancelExportJobRequest,
-      void
-    >
-  ) => {
-    const queryClient = useQueryClient();
-    const cancelExportJob = useConvexMutation(convexApi.exports.cancel);
-
-    return useConvexMutationRequest({
-      mutation: async (body: CancelExportJobRequest) => {
-        const optimisticExportJob = applyOptimisticExportJobCancel(
-          queryClient,
-          body
-        );
-
-        try {
-          return await cancelExportJob(body);
         } catch (error) {
           optimisticExportJob.rollback();
           refreshExportQueriesInBackground(queryClient);

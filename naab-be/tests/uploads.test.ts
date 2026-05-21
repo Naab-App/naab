@@ -1,31 +1,43 @@
 import { describe, expect, test } from 'vitest';
 import { api } from '../convex/_generated/api';
+import type { Id } from '../convex/_generated/dataModel';
 import { ERROR_CODES } from '../convex/lib/errors';
 import { SYSTEM_ROLES } from '../convex/lib/rbac/constants';
 import { IMMUTABLE_PUBLIC_ASSET_CACHE_CONTROL } from '../convex/lib/s3';
 import {
   bootstrapClinic,
   createAuthedUser,
-  expectAppErrorCode,
+  expectRejectedWithCode,
   getSystemRoleId,
   makeTest
 } from './helpers';
 
-function storageKey(fileName: string): string {
-  return `tests/${crypto.randomUUID()}/${fileName}`;
+type T = ReturnType<typeof makeTest>;
+type Owner = Awaited<ReturnType<typeof bootstrapClinic>>['owner'];
+
+const storageKey = (fileName: string) =>
+  `tests/${crypto.randomUUID()}/${fileName}`;
+
+const getPatient = (t: T, patientId: Id<'patients'>) =>
+  t.run((ctx) => ctx.db.get(patientId));
+
+async function createPatient(
+  owner: Owner,
+  clinicId: Id<'clinics'>,
+  fullName: string
+) {
+  return owner.authed.mutation(api.patients.create, { clinicId, fullName });
 }
 
 describe('uploads - current user avatar', () => {
   test('generates immutable cache headers for image uploads', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
-
     const upload = await owner.authed.action(api.uploads.generateUploadUrl, {
       clinicId,
       category: 'user-avatar',
       contentType: 'image/png'
     });
-
     expect(upload.uploadHeaders).toEqual({
       'Content-Type': 'image/png',
       'Cache-Control': IMMUTABLE_PUBLIC_ASSET_CACHE_CONTROL
@@ -35,44 +47,31 @@ describe('uploads - current user avatar', () => {
   test('replaces the current user avatar with S3 object keys', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
-    const firstStorageId = storageKey('first-avatar.png');
-    const secondStorageId = storageKey('second-avatar.png');
-
-    const firstUpload = await owner.authed.action(
-      api.uploads.saveCurrentUserAvatar,
-      {
-        clinicId,
-        storageId: firstStorageId
-      }
-    );
-
-    expect(firstUpload.imageUrl).toBeTypeOf('string');
-    expect(firstUpload.storageId).toBe(firstStorageId);
-
-    const currentUserAfterFirstUpload = await owner.authed.query(
-      api.users.getCurrentUser,
-      {}
-    );
-
-    expect(currentUserAfterFirstUpload?.image).toBe(firstUpload.imageUrl);
-    expect(currentUserAfterFirstUpload?.imageStorageId).toBe(firstStorageId);
-
-    const secondUpload = await owner.authed.action(
-      api.uploads.saveCurrentUserAvatar,
-      {
-        clinicId,
-        storageId: secondStorageId
-      }
-    );
-
-    const currentUserAfterSecondUpload = await owner.authed.query(
-      api.users.getCurrentUser,
-      {}
-    );
-
-    expect(secondUpload.imageUrl).toBeTypeOf('string');
-    expect(currentUserAfterSecondUpload?.image).toBe(secondUpload.imageUrl);
-    expect(currentUserAfterSecondUpload?.imageStorageId).toBe(secondStorageId);
+    const firstId = storageKey('first-avatar.png');
+    const secondId = storageKey('second-avatar.png');
+    const first = await owner.authed.action(api.uploads.saveCurrentUserAvatar, {
+      clinicId,
+      storageId: firstId
+    });
+    expect(first).toMatchObject({
+      imageUrl: expect.any(String),
+      storageId: firstId
+    });
+    let user = await owner.authed.query(api.users.getCurrentUser, {});
+    expect(user).toMatchObject({
+      image: first.imageUrl,
+      imageStorageId: firstId
+    });
+    const second = await owner.authed.action(api.uploads.saveCurrentUserAvatar, {
+      clinicId,
+      storageId: secondId
+    });
+    user = await owner.authed.query(api.users.getCurrentUser, {});
+    expect(second.imageUrl).toBeTypeOf('string');
+    expect(user).toMatchObject({
+      image: second.imageUrl,
+      imageStorageId: secondId
+    });
   });
 });
 
@@ -81,58 +80,48 @@ describe('uploads - clinic logo', () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
     const storageId = storageKey('clinic-logo.png');
-
-    const savedLogo = await owner.authed.action(api.uploads.saveClinicLogo, {
+    const saved = await owner.authed.action(api.uploads.saveClinicLogo, {
       clinicId,
       storageId
     });
-    expect(savedLogo.logoUrl).toBeTypeOf('string');
-
-    const clinicAfterSave = await owner.authed.query(api.clinics.get, {
-      clinicId
+    expect(saved.logoUrl).toBeTypeOf('string');
+    let clinic = await owner.authed.query(api.clinics.get, { clinicId });
+    expect(clinic).toMatchObject({
+      logo: saved.logoUrl,
+      logoStorageId: storageId
     });
-    expect(clinicAfterSave.logo).toBe(savedLogo.logoUrl);
-    expect(clinicAfterSave.logoStorageId).toBe(storageId);
-
     await owner.authed.action(api.uploads.removeClinicLogo, { clinicId });
-
-    const clinicAfterRemove = await owner.authed.query(api.clinics.get, {
-      clinicId
-    });
-
-    expect(clinicAfterRemove.logo).toBeUndefined();
-    expect(clinicAfterRemove.logoStorageId).toBeUndefined();
+    clinic = await owner.authed.query(api.clinics.get, { clinicId });
+    expect(clinic.logo).toBeUndefined();
+    expect(clinic.logoStorageId).toBeUndefined();
   });
 
   test('non-owner cannot save a clinic logo', async () => {
     const t = makeTest();
     const { clinicId } = await bootstrapClinic(t);
-    const admin = await createAuthedUser(t, {
-      email: 'admin-uploader@example.com',
-      name: 'Admin Uploader'
-    });
-    const adminRoleId = await getSystemRoleId(t, SYSTEM_ROLES.ADMIN);
-    const storageId = storageKey('blocked-clinic-logo.png');
-
-    await t.run(async (ctx) => {
-      await ctx.db.insert('clinicMembers', {
+    const [admin, adminRoleId] = await Promise.all([
+      createAuthedUser(t, {
+        email: 'admin-uploader@example.com',
+        name: 'Admin Uploader'
+      }),
+      getSystemRoleId(t, SYSTEM_ROLES.ADMIN)
+    ]);
+    await t.run((ctx) =>
+      ctx.db.insert('clinicMembers', {
         userId: admin.userId,
         clinicId,
         roleId: adminRoleId,
         status: 'active',
         joinedAt: Date.now()
-      });
-    });
-
-    try {
-      await admin.authed.action(api.uploads.saveClinicLogo, {
+      })
+    );
+    await expectRejectedWithCode(
+      admin.authed.action(api.uploads.saveClinicLogo, {
         clinicId,
-        storageId
-      });
-      throw new Error('expected clinic logo upload to be rejected');
-    } catch (error) {
-      expectAppErrorCode(error, ERROR_CODES.INSUFFICIENT_PERMISSIONS);
-    }
+        storageId: storageKey('blocked-clinic-logo.png')
+      }),
+      ERROR_CODES.INSUFFICIENT_PERMISSIONS
+    );
   });
 });
 
@@ -140,39 +129,29 @@ describe('uploads - patient photo', () => {
   test('saves and removes a patient photo via S3 object keys', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
-    const patient = await owner.authed.mutation(api.patients.create, {
-      clinicId,
-      fullName: 'Photo Patient'
-    });
+    const patient = await createPatient(owner, clinicId, 'Photo Patient');
     const storageId = storageKey('patient-photo.jpg');
-
-    const savedPhoto = await owner.authed.action(api.uploads.savePatientPhoto, {
+    const saved = await owner.authed.action(api.uploads.savePatientPhoto, {
       clinicId,
       patientId: patient.id,
       storageId
     });
-
-    expect(savedPhoto.photoUrl).toBeTypeOf('string');
-    expect(savedPhoto.storageId).toBe(storageId);
-
-    const patientRowAfterSave = await t.run(async (ctx) => {
-      return await ctx.db.get(patient.id);
+    expect(saved).toMatchObject({
+      photoUrl: expect.any(String),
+      storageId
     });
-
-    expect(patientRowAfterSave?.photoUrl).toBe(savedPhoto.photoUrl);
-    expect(patientRowAfterSave?.photoStorageId).toBe(storageId);
-
+    let row = await getPatient(t, patient.id);
+    expect(row).toMatchObject({
+      photoUrl: saved.photoUrl,
+      photoStorageId: storageId
+    });
     await owner.authed.action(api.uploads.removePatientPhoto, {
       clinicId,
       patientId: patient.id
     });
-
-    const patientRowAfterRemove = await t.run(async (ctx) => {
-      return await ctx.db.get(patient.id);
-    });
-
-    expect(patientRowAfterRemove?.photoUrl).toBeUndefined();
-    expect(patientRowAfterRemove?.photoStorageId).toBeUndefined();
+    row = await getPatient(t, patient.id);
+    expect(row?.photoUrl).toBeUndefined();
+    expect(row?.photoStorageId).toBeUndefined();
   });
 });
 
@@ -180,66 +159,41 @@ describe('patientAttachments', () => {
   test('lists newest attachments first', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
-    const patient = await owner.authed.mutation(api.patients.create, {
-      clinicId,
-      fullName: 'Attachment Patient'
-    });
-    const firstStorageId = storageKey('first-attachment.png');
-    const secondStorageId = storageKey('second-attachment.png');
-
-    const firstAttachment = await owner.authed.action(
-      api.patientAttachments.confirmUpload,
-      {
+    const patient = await createPatient(owner, clinicId, 'Attachment Patient');
+    const [first, second] = await Promise.all([
+      owner.authed.action(api.patientAttachments.confirmUpload, {
         clinicId,
         patientId: patient.id,
-        storageId: firstStorageId,
+        storageId: storageKey('first-attachment.png'),
         fileName: 'first.png'
-      }
-    );
-    const secondAttachment = await owner.authed.action(
-      api.patientAttachments.confirmUpload,
-      {
+      }),
+      owner.authed.action(api.patientAttachments.confirmUpload, {
         clinicId,
         patientId: patient.id,
-        storageId: secondStorageId,
+        storageId: storageKey('second-attachment.png'),
         fileName: 'second.png'
-      }
-    );
+      })
+    ]);
     await t.run(async (ctx) => {
-      await ctx.db.patch(firstAttachment.id, {
-        createdAt: 1,
-        updatedAt: 1
-      });
-      await ctx.db.patch(secondAttachment.id, {
-        createdAt: 2,
-        updatedAt: 2
-      });
+      await ctx.db.patch(first.id, { createdAt: 1, updatedAt: 1 });
+      await ctx.db.patch(second.id, { createdAt: 2, updatedAt: 2 });
     });
-
-    const listedAttachments = await owner.authed.query(
+    const listed = await owner.authed.query(
       api.patientAttachments.listForPatient,
-      {
-        clinicId,
-        patientId: patient.id
-      }
+      { clinicId, patientId: patient.id }
     );
-
-    expect(listedAttachments.map((attachment) => attachment.id)).toEqual([
-      secondAttachment.id,
-      firstAttachment.id
+    expect(listed.map((attachment) => attachment.id)).toEqual([
+      second.id,
+      first.id
     ]);
   });
 
   test('confirms an uploaded file and soft-deletes it on removal', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
-    const patient = await owner.authed.mutation(api.patients.create, {
-      clinicId,
-      fullName: 'Attachment Patient'
-    });
+    const patient = await createPatient(owner, clinicId, 'Attachment Patient');
     const storageId = storageKey('attachment-payload.pdf');
-
-    const createdAttachment = await owner.authed.action(
+    const attachment = await owner.authed.action(
       api.patientAttachments.confirmUpload,
       {
         clinicId,
@@ -248,35 +202,23 @@ describe('patientAttachments', () => {
         fileName: 'treatment-plan.pdf'
       }
     );
-
-    expect(createdAttachment.id).toBeTypeOf('string');
-    expect(createdAttachment.key).toBe(storageId);
-    expect(createdAttachment.url).toBeTypeOf('string');
-    expect(createdAttachment.size).toBeGreaterThan(0);
-
-    const listAfterCreate = await owner.authed.query(
-      api.patientAttachments.listForPatient,
-      {
-        clinicId,
-        patientId: patient.id
-      }
-    );
-    expect(listAfterCreate).toHaveLength(1);
-
+    expect(attachment).toMatchObject({
+      id: expect.any(String),
+      key: storageId,
+      url: expect.any(String)
+    });
+    expect(attachment.size).toBeGreaterThan(0);
+    const listArgs = { clinicId, patientId: patient.id };
+    expect(
+      await owner.authed.query(api.patientAttachments.listForPatient, listArgs)
+    ).toHaveLength(1);
     await owner.authed.mutation(api.patientAttachments.remove, {
       clinicId,
-      attachmentId: createdAttachment.id
+      attachmentId: attachment.id
     });
-
-    const listAfterRemove = await owner.authed.query(
-      api.patientAttachments.listForPatient,
-      {
-        clinicId,
-        patientId: patient.id
-      }
-    );
-
-    expect(listAfterRemove).toHaveLength(0);
+    expect(
+      await owner.authed.query(api.patientAttachments.listForPatient, listArgs)
+    ).toHaveLength(0);
   });
 });
 
@@ -284,14 +226,10 @@ describe('stockItems - images', () => {
   test('generates immutable cache headers for stock image uploads', async () => {
     const t = makeTest();
     const { owner } = await bootstrapClinic(t);
-
     const upload = await owner.authed.action(
       api.stockItems.generateUploadUrlForActiveClinic,
-      {
-        contentType: 'image/webp'
-      }
+      { contentType: 'image/webp' }
     );
-
     expect(upload.uploadHeaders).toEqual({
       'Content-Type': 'image/webp',
       'Cache-Control': IMMUTABLE_PUBLIC_ASSET_CACHE_CONTROL
@@ -303,42 +241,21 @@ describe('stockItems - images', () => {
     const { owner } = await bootstrapClinic(t);
     const firstStorageId = storageKey('stock-image-1.webp');
     const secondStorageId = storageKey('stock-image-2.webp');
-
-    const { stockItemId } = await owner.authed.mutation(
+    const created = await owner.authed.mutation(
       api.stockItems.createForActiveClinic,
-      {
-        name: 'Imaging Tray',
-        imageStorageId: firstStorageId
-      }
+      { name: 'Imaging Tray', imageStorageId: firstStorageId }
     );
-
-    const listAfterCreate = await owner.authed.query(
-      api.stockItems.listPageForActiveClinic,
-      {}
-    );
-    const createdItem = listAfterCreate.data.find(
-      (item) => item.id === stockItemId
-    );
-    expect(createdItem?.imageStorageId).toBe(firstStorageId);
-    expect(createdItem?.imageUrl).toBeTypeOf('string');
-
-    await owner.authed.mutation(api.stockItems.updateForActiveClinic, {
-      stockItemId,
-      imageStorageId: secondStorageId
+    expect(created).toMatchObject({
+      imageStorageId: firstStorageId,
+      imageUrl: expect.any(String)
     });
-
-    const detailAfterUpdate = await owner.authed.query(
-      api.stockItems.getForActiveClinic,
-      {
-        stockItemId
-      }
+    const updated = await owner.authed.mutation(
+      api.stockItems.updateForActiveClinic,
+      { stockItemId: created.id, imageStorageId: secondStorageId }
     );
-
-    expect(detailAfterUpdate.imageStorageId).toBe(secondStorageId);
-    expect(detailAfterUpdate.imageUrl).toBeTypeOf('string');
-
-    await owner.authed.mutation(api.stockItems.removeForActiveClinic, {
-      stockItemId
+    expect(updated).toMatchObject({
+      imageStorageId: secondStorageId,
+      imageUrl: expect.any(String)
     });
   });
 });

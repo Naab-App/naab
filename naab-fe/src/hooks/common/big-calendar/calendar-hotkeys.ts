@@ -14,6 +14,69 @@ interface CalendarHotkeysPropsHook {
   setRangeDays: (days: RangeDays) => void;
 }
 
+const INPUT_HOTKEY_OPTIONS = { ignoreInputs: true } as const;
+
+const ESCAPE_HOTKEY_OPTIONS = {
+  preventDefault: false,
+  stopPropagation: false,
+  conflictBehavior: 'allow'
+} as const;
+
+const RANGE_DAY_KEYS = ['1', '2', '3', '4', '5', '6', '7'] as const;
+
+function runUnlessPrevented(action: () => void) {
+  return (event: KeyboardEvent) => {
+    if (event.defaultPrevented) {
+      return;
+    }
+    action();
+  };
+}
+
+function useRangeDayHotkeys(
+  enabled: boolean,
+  view: CalendarView,
+  setRangeDays: (days: RangeDays) => void
+) {
+  const rangeEnabled = enabled && view === 'range';
+
+  const onRangeDay = (days: RangeDays) => (event: KeyboardEvent) => {
+    if (event.defaultPrevented || view !== 'range') {
+      return;
+    }
+    setRangeDays(days);
+  };
+
+  useHotkey('1', onRangeDay(1), {
+    enabled: rangeEnabled,
+    ...INPUT_HOTKEY_OPTIONS
+  });
+  useHotkey('2', onRangeDay(2), {
+    enabled: rangeEnabled,
+    ...INPUT_HOTKEY_OPTIONS
+  });
+  useHotkey('3', onRangeDay(3), {
+    enabled: rangeEnabled,
+    ...INPUT_HOTKEY_OPTIONS
+  });
+  useHotkey('4', onRangeDay(4), {
+    enabled: rangeEnabled,
+    ...INPUT_HOTKEY_OPTIONS
+  });
+  useHotkey('5', onRangeDay(5), {
+    enabled: rangeEnabled,
+    ...INPUT_HOTKEY_OPTIONS
+  });
+  useHotkey('6', onRangeDay(6), {
+    enabled: rangeEnabled,
+    ...INPUT_HOTKEY_OPTIONS
+  });
+  useHotkey('7', onRangeDay(7), {
+    enabled: rangeEnabled,
+    ...INPUT_HOTKEY_OPTIONS
+  });
+}
+
 export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
   const {
     enabled = true,
@@ -27,14 +90,10 @@ export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
     setRangeDays
   } = props;
 
-  const reservedKeys = useMemo(() => {
-    const keys = ['f', 't'];
-    if (view === 'range') {
-      keys.push('1', '2', '3', '4', '5', '6', '7');
-    }
-
-    return keys.join(',');
-  }, [view]);
+  const reservedKeys = useMemo(
+    () => ['f', 't', ...(view === 'range' ? RANGE_DAY_KEYS : [])].join(','),
+    [view]
+  );
 
   useHotkey(
     'Escape',
@@ -59,137 +118,21 @@ export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
         enabled &&
         (isFullScreen || hasEscapeCancelAction || isEventInteractionActive),
       ignoreInputs: false,
-      preventDefault: false,
-      stopPropagation: false,
-      conflictBehavior: 'allow'
+      ...ESCAPE_HOTKEY_OPTIONS
     }
   );
 
   useHotkey(
     'F',
-    (event: KeyboardEvent) => {
-      if (event.defaultPrevented) {
-        return;
-      }
-      onFullScreenToggle?.();
-    },
-    {
-      enabled,
-      ignoreInputs: true
-    }
+    runUnlessPrevented(() => onFullScreenToggle?.()),
+    { enabled, ...INPUT_HOTKEY_OPTIONS }
   );
+  useHotkey('T', runUnlessPrevented(goToToday), {
+    enabled,
+    ...INPUT_HOTKEY_OPTIONS
+  });
 
-  useHotkey(
-    'T',
-    (event) => {
-      if (event.defaultPrevented) {
-        return;
-      }
-      goToToday();
-    },
-    {
-      enabled,
-      ignoreInputs: true
-    }
-  );
-
-  useHotkey(
-    '1',
-    (event: KeyboardEvent) => {
-      if (event.defaultPrevented || view !== 'range') {
-        return;
-      }
-      setRangeDays(1 as RangeDays);
-    },
-    {
-      enabled: enabled && view === 'range',
-      ignoreInputs: true
-    }
-  );
-
-  useHotkey(
-    '2',
-    (event: KeyboardEvent) => {
-      if (event.defaultPrevented || view !== 'range') {
-        return;
-      }
-      setRangeDays(2 as RangeDays);
-    },
-    {
-      enabled: enabled && view === 'range',
-      ignoreInputs: true
-    }
-  );
-
-  useHotkey(
-    '3',
-    (event: KeyboardEvent) => {
-      if (event.defaultPrevented || view !== 'range') {
-        return;
-      }
-      setRangeDays(3 as RangeDays);
-    },
-    {
-      enabled: enabled && view === 'range',
-      ignoreInputs: true
-    }
-  );
-
-  useHotkey(
-    '4',
-    (event: KeyboardEvent) => {
-      if (event.defaultPrevented || view !== 'range') {
-        return;
-      }
-      setRangeDays(4 as RangeDays);
-    },
-    {
-      enabled: enabled && view === 'range',
-      ignoreInputs: true
-    }
-  );
-
-  useHotkey(
-    '5',
-    (event: KeyboardEvent) => {
-      if (event.defaultPrevented || view !== 'range') {
-        return;
-      }
-      setRangeDays(5 as RangeDays);
-    },
-    {
-      enabled: enabled && view === 'range',
-      ignoreInputs: true
-    }
-  );
-
-  useHotkey(
-    '6',
-    (event: KeyboardEvent) => {
-      if (event.defaultPrevented || view !== 'range') {
-        return;
-      }
-      setRangeDays(6 as RangeDays);
-    },
-    {
-      enabled: enabled && view === 'range',
-      ignoreInputs: true
-    }
-  );
-
-  useHotkey(
-    '7',
-    (event: KeyboardEvent) => {
-      if (event.defaultPrevented || view !== 'range') {
-        return;
-      }
-      setRangeDays(7 as RangeDays);
-    },
-    {
-      enabled: enabled && view === 'range',
-      ignoreInputs: true
-    }
-  );
+  useRangeDayHotkeys(enabled, view, setRangeDays);
 
   return enabled ? reservedKeys : undefined;
 }

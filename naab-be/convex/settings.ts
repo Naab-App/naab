@@ -4,6 +4,10 @@ import { authedMutation, authedQuery } from './functions';
 import { AppError, ERROR_CODES } from './lib/errors';
 import { NAAB_BACKEND_VERSION } from './lib/naabBackendVersion';
 import { assertConfiguredPublicAssetUrl } from './lib/s3';
+import {
+  DISPLAY_NAME_MAX_LENGTH,
+  DISPLAY_NAME_MIN_LENGTH
+} from '@naab/shared/validation';
 import { loadMemberContext } from './model/authz/memberContext';
 
 type UserSettingsPatch = Partial<
@@ -15,7 +19,10 @@ type ClinicSettingsPatch = Partial<
 
 function normalizeRequiredName(value: string): string {
   const trimmed = value.trim();
-  if (trimmed.length < 2 || trimmed.length > 100) {
+  if (
+    trimmed.length < DISPLAY_NAME_MIN_LENGTH ||
+    trimmed.length > DISPLAY_NAME_MAX_LENGTH
+  ) {
     throw new AppError(ERROR_CODES.NAME_LENGTH_INVALID);
   }
 

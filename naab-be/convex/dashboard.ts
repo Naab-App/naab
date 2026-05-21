@@ -5,6 +5,7 @@ import { activeClinicQuery } from "./functions";
 import { PERMISSIONS } from "./lib/rbac/constants";
 import { sortOrderValidator } from "./lib/validators";
 import { invoiceScopeFor, visitScopeFor } from "./model/authz/dentist";
+import { filterAccessiblePatients } from "./model/authz/patients";
 import { getBranchPublicId, requireBranchByExternalId } from "./model/branches";
 import { hasPermission } from "./model/authz/permissions";
 import {
@@ -718,11 +719,12 @@ export const listPatients = activeClinicQuery({
                 q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
               );
       const result = await query.order(sortOrder).paginate(paginationOpts);
+      const accessiblePage = await filterAccessiblePatients(ctx, result.page);
 
       return {
         ...result,
-        page: result.page.map(toDashboardPatientRow),
-        totalCount: result.page.length + (result.isDone ? 0 : 1),
+        page: accessiblePage.map(toDashboardPatientRow),
+        totalCount: accessiblePage.length,
       };
     }
 
@@ -753,9 +755,13 @@ export const listPatients = activeClinicQuery({
     const livePatients = allPatients.filter(
       (patient) => patient.deletedAt === undefined,
     );
+    const accessiblePatients = await filterAccessiblePatients(
+      ctx,
+      livePatients,
+    );
 
     const search = normalizeSearchTerm(args.search);
-    const filteredPatients = livePatients.filter((patient) => {
+    const filteredPatients = accessiblePatients.filter((patient) => {
       if (search !== null) {
         const candidates = [
           patient.fullName,

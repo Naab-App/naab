@@ -1,14 +1,14 @@
+import {
+  type UniqueNameDuplicateContext,
+  superRefineUniqueName
+} from '@/schemas/common/unique-name-refine';
+import { ALLERGY_DANGER_LEVELS } from '@naab/shared/clinical';
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-type AllergyFormDuplicateContext = () => {
-  existingAllergies: { id: string; name: string }[];
-  editingAllergyId: string | null;
-};
-
 export function createAllergyFormSchema(
   t: TFunction,
-  getDuplicateContext?: AllergyFormDuplicateContext
+  getDuplicateContext?: UniqueNameDuplicateContext
 ) {
   return z
     .object({
@@ -21,7 +21,7 @@ export function createAllergyFormSchema(
         .max(100, {
           message: t('allergies.addAllergyDialog.validation.nameMax')
         }),
-      dangerLevel: z.enum(['danger', 'normal']),
+      dangerLevel: z.enum(ALLERGY_DANGER_LEVELS),
       description: z
         .string()
         .trim()
@@ -31,25 +31,13 @@ export function createAllergyFormSchema(
         .optional()
         .nullable()
     })
-    .superRefine((data, ctx) => {
-      if (!getDuplicateContext) return;
-
-      const { existingAllergies, editingAllergyId } = getDuplicateContext();
-      const normalized = data.name.trim().toLowerCase();
-      const duplicate = existingAllergies.some(
-        (a) =>
-          a.id !== editingAllergyId &&
-          a.name.trim().toLowerCase() === normalized
-      );
-
-      if (duplicate) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t('allergies.addAllergyDialog.validation.nameDuplicate'),
-          path: ['name']
-        });
-      }
-    });
+    .superRefine(
+      superRefineUniqueName(
+        getDuplicateContext,
+        t,
+        'allergies.addAllergyDialog.validation.nameDuplicate'
+      )
+    );
 }
 
 export type AllergyFormSchema = z.infer<

@@ -33,36 +33,24 @@ export function useTableAdvancedFilters<TData, TValue = unknown>(
       : retainedInferredFilterFields);
 
   useEffect(() => {
-    if (filterFields !== undefined || inferredFilterFields.length === 0) {
-      return;
+    if (!filterFields && inferredFilterFields.length > 0) {
+      setRetainedInferredFilterFields(inferredFilterFields);
     }
-
-    setRetainedInferredFilterFields(inferredFilterFields);
   }, [filterFields, inferredFilterFields]);
 
   const advancedFilters = useAdvancedFilters({
     fields: resolvedFilterFields,
     feature
   });
-  const isActive = useAdvancedFiltersSelector(
+  const hasResolvedFields = resolvedFilterFields.length > 0;
+  const filtersApplied = useAdvancedFiltersSelector(
     advancedFilters,
-    (snapshot) => snapshot.isActive
+    (snapshot) => snapshot.isActive && snapshot.appliedRoot.items.length > 0
   );
-  const appliedRoot = useAdvancedFiltersSelector(
-    advancedFilters,
-    (snapshot) => snapshot.appliedRoot
-  );
-  const hasAppliedFilters =
-    isActive && appliedRoot.items.length > 0 && resolvedFilterFields.length > 0;
-
+  const hasAppliedFilters = filtersApplied && hasResolvedFields;
   const advancedFilterData = useCallback(
-    (nextData: TData[]) => {
-      if (!hasAppliedFilters) {
-        return nextData;
-      }
-
-      return advancedFilters.filterData(nextData);
-    },
+    (nextData: TData[]) =>
+      hasAppliedFilters ? advancedFilters.filterData(nextData) : nextData,
     [advancedFilters, hasAppliedFilters]
   );
   const filteredData = useMemo(
@@ -73,7 +61,6 @@ export function useTableAdvancedFilters<TData, TValue = unknown>(
   return {
     data: filteredData,
     advancedFilterData,
-    advancedFilters:
-      resolvedFilterFields.length > 0 ? advancedFilters : undefined
+    advancedFilters: hasResolvedFields ? advancedFilters : undefined
   };
 }

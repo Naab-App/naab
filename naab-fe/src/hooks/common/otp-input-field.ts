@@ -15,6 +15,8 @@ import {
   resolveAutoFocus
 } from '@/utils/common/can-auto-focus';
 
+const OTP_DIGIT_PATTERN = /^[0-9]$/;
+
 interface OtpInputFieldValue {
   value?: string;
   name: string;
@@ -32,118 +34,6 @@ interface UseOtpInputFieldProps {
   autoFocus?: boolean;
 }
 
-interface OtpBackspaceChangeOptions {
-  otpSlots: string[];
-  cursorIndex: number;
-  otpLength: number;
-}
-
-interface OtpBackspaceChange {
-  otpSlots: string[];
-  cursorIndex: number;
-}
-
-interface OtpSlotReachabilityOptions {
-  index: number;
-  otpLength: number;
-}
-
-interface ReplaceOtpDigitOptions {
-  otpSlots: string[];
-  digit: string;
-  index: number;
-  otpLength: number;
-}
-
-interface OtpInputFieldHotkeysProps {
-  enabled: boolean;
-  onDigit: (event: KeyboardEvent) => void;
-  onDeleteBackward: (event: KeyboardEvent) => void;
-  onMoveBackward: (event: KeyboardEvent) => void;
-  onMoveForward: (event: KeyboardEvent) => void;
-}
-
-function clampCursorIndex(cursorIndex: number, otpLength: number): number {
-  return Math.min(Math.max(cursorIndex, 0), otpLength);
-}
-
-function replaceOtpDigit(options: ReplaceOtpDigitOptions): string[] {
-  const nextSlots = options.otpSlots.slice(0, options.otpLength);
-  nextSlots[options.index] = options.digit;
-
-  return nextSlots;
-}
-
-function isDigitKey(key: string): boolean {
-  return /^[0-9]$/.test(key);
-}
-
-function getOtpCode(otpSlots: string[]): string {
-  return otpSlots.join('');
-}
-
-function getFirstEmptyOtpIndex(otpSlots: string[]): number | null {
-  const emptyIndex = otpSlots.findIndex((slot) => !slot);
-
-  return emptyIndex === -1 ? null : emptyIndex;
-}
-
-function getNextActiveOtpIndex(options: {
-  currentIndex: number;
-  nextOtpSlots: string[];
-  otpLength: number;
-}): number {
-  const nextIndex = Math.min(options.currentIndex + 1, options.otpLength - 1);
-  const firstEmptyIndex = getFirstEmptyOtpIndex(options.nextOtpSlots);
-
-  if (
-    firstEmptyIndex !== null &&
-    options.currentIndex === options.otpLength - 1
-  ) {
-    return firstEmptyIndex;
-  }
-
-  return nextIndex;
-}
-
-function getInitialActiveOtpIndex(value: string, otpLength: number): number {
-  const otpSlots = getOtpSlots(value, otpLength);
-  const firstEmptyIndex = getFirstEmptyOtpIndex(otpSlots);
-
-  return firstEmptyIndex ?? Math.max(otpLength - 1, 0);
-}
-
-function areOtpSlotsComplete(otpSlots: string[]): boolean {
-  return otpSlots.every((slot) => !!slot);
-}
-
-function useOtpInputFieldHotkeys(props: OtpInputFieldHotkeysProps) {
-  const options = useMemo<UseHotkeyOptions>(
-    () => ({
-      enabled: props.enabled,
-      ignoreInputs: false,
-      preventDefault: false,
-      stopPropagation: false,
-      conflictBehavior: 'allow'
-    }),
-    [props.enabled]
-  );
-
-  useHotkey('0', props.onDigit, options);
-  useHotkey('1', props.onDigit, options);
-  useHotkey('2', props.onDigit, options);
-  useHotkey('3', props.onDigit, options);
-  useHotkey('4', props.onDigit, options);
-  useHotkey('5', props.onDigit, options);
-  useHotkey('6', props.onDigit, options);
-  useHotkey('7', props.onDigit, options);
-  useHotkey('8', props.onDigit, options);
-  useHotkey('9', props.onDigit, options);
-  useHotkey('Backspace', props.onDeleteBackward, options);
-  useHotkey('ArrowLeft', props.onMoveBackward, options);
-  useHotkey('ArrowRight', props.onMoveForward, options);
-}
-
 function getOtpSlots(code: string, otpLength: number): string[] {
   return Array.from({ length: otpLength }, (_, index) => code[index] ?? '');
 }
@@ -152,37 +42,85 @@ function sanitizeOtpCode(value: string, otpLength: number): string {
   return value.replace(/\D/g, '').slice(0, otpLength);
 }
 
-function isOtpSlotReachable(options: OtpSlotReachabilityOptions): boolean {
-  return options.index >= 0 && options.index < options.otpLength;
+function getFirstEmptyOtpIndex(otpSlots: string[]): number | null {
+  const emptyIndex = otpSlots.findIndex((slot) => !slot);
+
+  return emptyIndex === -1 ? null : emptyIndex;
+}
+
+function getNextActiveOtpIndex(
+  currentIndex: number,
+  nextOtpSlots: string[],
+  otpLength: number
+): number {
+  const nextIndex = Math.min(currentIndex + 1, otpLength - 1);
+  const firstEmptyIndex = getFirstEmptyOtpIndex(nextOtpSlots);
+
+  if (firstEmptyIndex !== null && currentIndex === otpLength - 1) {
+    return firstEmptyIndex;
+  }
+
+  return nextIndex;
 }
 
 function resolveOtpBackspaceChange(
-  options: OtpBackspaceChangeOptions
-): OtpBackspaceChange | null {
-  const cursorIndex = clampCursorIndex(options.cursorIndex, options.otpLength);
-  const currentIndex = Math.min(cursorIndex, options.otpLength - 1);
-  const nextSlots = options.otpSlots.slice(0, options.otpLength);
+  otpSlots: string[],
+  cursorIndex: number,
+  otpLength: number
+): { otpSlots: string[]; cursorIndex: number } | null {
+  const clamped = Math.min(Math.max(cursorIndex, 0), otpLength);
+  const currentIndex = Math.min(clamped, otpLength - 1);
+  const nextSlots = otpSlots.slice(0, otpLength);
 
   if (nextSlots[currentIndex]) {
     nextSlots[currentIndex] = '';
 
-    return {
-      otpSlots: nextSlots,
-      cursorIndex: currentIndex
-    };
+    return { otpSlots: nextSlots, cursorIndex: currentIndex };
   }
 
-  const previousIndex = cursorIndex - 1;
+  const previousIndex = clamped - 1;
   if (previousIndex < 0) {
     return null;
   }
 
   nextSlots[previousIndex] = '';
 
-  return {
-    otpSlots: nextSlots,
-    cursorIndex: previousIndex
-  };
+  return { otpSlots: nextSlots, cursorIndex: previousIndex };
+}
+
+function useOtpInputFieldHotkeys(
+  enabled: boolean,
+  handlers: {
+    onDigit: (event: KeyboardEvent) => void;
+    onDeleteBackward: (event: KeyboardEvent) => void;
+    onMoveBackward: (event: KeyboardEvent) => void;
+    onMoveForward: (event: KeyboardEvent) => void;
+  }
+) {
+  const options = useMemo<UseHotkeyOptions>(
+    () => ({
+      enabled,
+      ignoreInputs: false,
+      preventDefault: false,
+      stopPropagation: false,
+      conflictBehavior: 'allow'
+    }),
+    [enabled]
+  );
+
+  useHotkey('0', handlers.onDigit, options);
+  useHotkey('1', handlers.onDigit, options);
+  useHotkey('2', handlers.onDigit, options);
+  useHotkey('3', handlers.onDigit, options);
+  useHotkey('4', handlers.onDigit, options);
+  useHotkey('5', handlers.onDigit, options);
+  useHotkey('6', handlers.onDigit, options);
+  useHotkey('7', handlers.onDigit, options);
+  useHotkey('8', handlers.onDigit, options);
+  useHotkey('9', handlers.onDigit, options);
+  useHotkey('Backspace', handlers.onDeleteBackward, options);
+  useHotkey('ArrowLeft', handlers.onMoveBackward, options);
+  useHotkey('ArrowRight', handlers.onMoveForward, options);
 }
 
 export function useOtpInputField(props: UseOtpInputFieldProps) {
@@ -191,43 +129,46 @@ export function useOtpInputField(props: UseOtpInputFieldProps) {
     () => getOtpSlots(code, props.otpLength),
     [code, props.otpLength]
   );
-  const [activeOtpIndex, setActiveOtpIndex] = useState(() =>
-    getInitialActiveOtpIndex(code, props.otpLength)
-  );
+  const [activeOtpIndex, setActiveOtpIndex] = useState(() => {
+    const slots = getOtpSlots(code, props.otpLength);
+    const firstEmpty = getFirstEmptyOtpIndex(slots);
+
+    return firstEmpty ?? Math.max(props.otpLength - 1, 0);
+  });
   const lastCompletedOtpRef = useRef<string | null>(null);
-  const isOtpComplete = areOtpSlotsComplete(otpSlots);
+  const isOtpComplete = otpSlots.every((slot) => !!slot);
 
   useEffect(() => {
-    setActiveOtpIndex((currentIndex) => {
-      return Math.min(currentIndex, Math.max(props.otpLength - 1, 0));
-    });
+    setActiveOtpIndex((index) =>
+      Math.min(index, Math.max(props.otpLength - 1, 0))
+    );
   }, [props.otpLength]);
-  useEffect(() => {
-    if (isOtpComplete) {
-      return;
-    }
 
-    lastCompletedOtpRef.current = null;
-  }, [isOtpComplete]);
   useEffect(() => {
-    if (!isOtpComplete || props.disabled) {
-      return;
+    if (!isOtpComplete) {
+      lastCompletedOtpRef.current = null;
     }
-    if (lastCompletedOtpRef.current === code) {
+  }, [isOtpComplete]);
+
+  useEffect(() => {
+    if (
+      !isOtpComplete ||
+      props.disabled ||
+      lastCompletedOtpRef.current === code
+    ) {
       return;
     }
 
     lastCompletedOtpRef.current = code;
     props.onComplete();
   }, [code, isOtpComplete, props.disabled, props.onComplete]);
+
   useEffect(() => {
     if (!resolveAutoFocus(!!props.autoFocus) || props.disabled) {
       return;
     }
 
-    const focusInput = () => {
-      focusAutoFocusTarget(props.inputRef.current);
-    };
+    const focusInput = () => focusAutoFocusTarget(props.inputRef.current);
     const timeoutId = window.setTimeout(() => {
       window.requestAnimationFrame(() => {
         focusInput();
@@ -235,22 +176,50 @@ export function useOtpInputField(props: UseOtpInputFieldProps) {
       });
     }, 50);
 
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
+    return () => window.clearTimeout(timeoutId);
   }, [props.autoFocus, props.disabled, props.inputRef]);
 
   const setCode = useCallback(
     (nextOtpSlots: string[]) => {
-      const nextSlots = Array.from(
-        { length: props.otpLength },
-        (_, index) => nextOtpSlots[index] ?? ''
+      props.field.onChange(
+        Array.from(
+          { length: props.otpLength },
+          (_, index) => nextOtpSlots[index] ?? ''
+        ).join('')
       );
-
-      props.field.onChange(getOtpCode(nextSlots));
     },
     [props.field.onChange, props.otpLength]
   );
+
+  const commitDigit = useCallback(
+    (digit: string) => {
+      const nextOtpSlots = otpSlots.slice(0, props.otpLength);
+      nextOtpSlots[activeOtpIndex] = digit;
+      setCode(nextOtpSlots);
+      setActiveOtpIndex(
+        getNextActiveOtpIndex(activeOtpIndex, nextOtpSlots, props.otpLength)
+      );
+    },
+    [activeOtpIndex, otpSlots, props.otpLength, setCode]
+  );
+
+  const commitBackspace = useCallback(() => {
+    const change = resolveOtpBackspaceChange(
+      otpSlots,
+      activeOtpIndex,
+      props.otpLength
+    );
+
+    if (!change) {
+      return false;
+    }
+
+    setCode(change.otpSlots);
+    setActiveOtpIndex(change.cursorIndex);
+
+    return true;
+  }, [activeOtpIndex, otpSlots, props.otpLength, setCode]);
+
   const onInputChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       if (props.disabled) {
@@ -269,14 +238,12 @@ export function useOtpInputField(props: UseOtpInputFieldProps) {
     },
     [props.disabled, props.otpLength, setCode]
   );
+
   const isSlotReachable = useCallback(
-    (index: number) =>
-      isOtpSlotReachable({
-        index,
-        otpLength: props.otpLength
-      }),
+    (index: number) => index >= 0 && index < props.otpLength,
     [props.otpLength]
   );
+
   const onSlotClick = useCallback(
     (index: number) => {
       if (props.disabled || !isSlotReachable(index)) {
@@ -289,6 +256,7 @@ export function useOtpInputField(props: UseOtpInputFieldProps) {
     },
     [isSlotReachable, props.disabled, props.inputRef]
   );
+
   const onSlotPointerDown = useCallback(
     (event: PointerEvent<HTMLButtonElement>, index: number) => {
       event.preventDefault();
@@ -296,6 +264,7 @@ export function useOtpInputField(props: UseOtpInputFieldProps) {
     },
     [onSlotClick]
   );
+
   const onInputBeforeInput = useCallback(
     (event: FormEvent<HTMLInputElement>) => {
       if (
@@ -307,99 +276,55 @@ export function useOtpInputField(props: UseOtpInputFieldProps) {
       }
 
       if (event.nativeEvent.inputType === 'deleteContentBackward') {
-        const nextOtpChange = resolveOtpBackspaceChange({
-          otpSlots,
-          cursorIndex: activeOtpIndex,
-          otpLength: props.otpLength
-        });
-
-        if (!nextOtpChange) {
+        if (!commitBackspace()) {
           return;
         }
 
         event.preventDefault();
-        setCode(nextOtpChange.otpSlots);
-        setActiveOtpIndex(nextOtpChange.cursorIndex);
 
         return;
       }
 
       const digit = event.nativeEvent.data ?? '';
-
-      if (!isDigitKey(digit)) {
+      if (!OTP_DIGIT_PATTERN.test(digit)) {
         return;
       }
 
       event.preventDefault();
-
-      const nextOtpSlots = replaceOtpDigit({
-        otpSlots,
-        digit,
-        index: activeOtpIndex,
-        otpLength: props.otpLength
-      });
-
-      setCode(nextOtpSlots);
-      setActiveOtpIndex(
-        getNextActiveOtpIndex({
-          currentIndex: activeOtpIndex,
-          nextOtpSlots,
-          otpLength: props.otpLength
-        })
-      );
+      commitDigit(digit);
     },
-    [activeOtpIndex, otpSlots, props.disabled, props.otpLength, setCode]
+    [commitBackspace, commitDigit, props.disabled]
   );
+
   const onDigit = useCallback(
     (event: KeyboardEvent) => {
-      if (event.isComposing || props.disabled || !isDigitKey(event.key)) {
+      if (
+        event.isComposing ||
+        props.disabled ||
+        !OTP_DIGIT_PATTERN.test(event.key)
+      ) {
         return;
       }
 
       event.preventDefault();
       event.stopPropagation();
-
-      const nextOtpSlots = replaceOtpDigit({
-        otpSlots,
-        digit: event.key,
-        index: activeOtpIndex,
-        otpLength: props.otpLength
-      });
-
-      setCode(nextOtpSlots);
-      setActiveOtpIndex(
-        getNextActiveOtpIndex({
-          currentIndex: activeOtpIndex,
-          nextOtpSlots,
-          otpLength: props.otpLength
-        })
-      );
+      commitDigit(event.key);
     },
-    [activeOtpIndex, otpSlots, props.disabled, props.otpLength, setCode]
+    [commitDigit, props.disabled]
   );
+
   const onDeleteBackward = useCallback(
     (event: KeyboardEvent) => {
-      if (event.isComposing || props.disabled) {
-        return;
-      }
-
-      const nextOtpChange = resolveOtpBackspaceChange({
-        otpSlots,
-        cursorIndex: activeOtpIndex,
-        otpLength: props.otpLength
-      });
-
-      if (!nextOtpChange) {
+      if (event.isComposing || props.disabled || !commitBackspace()) {
         return;
       }
 
       event.preventDefault();
       event.stopPropagation();
-      setCode(nextOtpChange.otpSlots);
-      setActiveOtpIndex(nextOtpChange.cursorIndex);
     },
-    [activeOtpIndex, otpSlots, props.disabled, props.otpLength, setCode]
+    [commitBackspace, props.disabled]
   );
+
   const onMoveBackward = useCallback(
     (event: KeyboardEvent) => {
       if (event.isComposing || props.disabled) {
@@ -417,6 +342,7 @@ export function useOtpInputField(props: UseOtpInputFieldProps) {
     },
     [activeOtpIndex, props.disabled]
   );
+
   const onMoveForward = useCallback(
     (event: KeyboardEvent) => {
       if (event.isComposing || props.disabled) {
@@ -434,6 +360,7 @@ export function useOtpInputField(props: UseOtpInputFieldProps) {
     },
     [activeOtpIndex, props.disabled, props.otpLength]
   );
+
   const setInputRef = useCallback(
     (element: HTMLInputElement | null) => {
       props.inputRef.current = element;
@@ -442,8 +369,7 @@ export function useOtpInputField(props: UseOtpInputFieldProps) {
     [props.fieldRef, props.inputRef]
   );
 
-  useOtpInputFieldHotkeys({
-    enabled: !props.disabled,
+  useOtpInputFieldHotkeys(!props.disabled, {
     onDigit,
     onDeleteBackward,
     onMoveBackward,

@@ -9,14 +9,14 @@ import {
   isConvexQueryKeyForFunctionName,
   normalizeOptionalText,
   setQueryDataWithOptionalOptimisticRollback,
+  textIncludes,
   updateMatchingConvexQueryData
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import { queries as medicineQueries } from '@/lib/convex/data/medicines/queries';
 import type {
   CreateMedicineRequest,
   CreateMedicineResponse,
   GetMedicinesQueryParams,
-  MedicationSuggestion,
   MedicationSuggestionListResponse,
   MedicineListItem,
   MedicineListResponse,
@@ -25,6 +25,7 @@ import type {
   UpdateMedicineResponse
 } from '@/lib/convex/data/medicines/types';
 import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
+import { RECENTLY_ADDED_WINDOW_MS } from '@naab/shared/clinical';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
@@ -33,7 +34,6 @@ const MEDICINE_SUGGESTIONS_QUERY_NAME = getFunctionName(
   convexApi.medicines.listSuggestions
 );
 const OPTIMISTIC_MEDICINE_ID_PREFIX = 'optimistic-medicine:';
-const RECENTLY_ADDED_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface OptimisticMedicineSnapshot {
   optimisticMedicine: MedicineResponse | null;
@@ -44,10 +44,11 @@ interface OptimisticMedicineDeleteSnapshot {
   rollback: () => void;
 }
 
-function createOptimisticMedicineId(): MedicineResponse['id'] {
-  return createOptimisticId(
-    OPTIMISTIC_MEDICINE_ID_PREFIX
-  ) as MedicineResponse['id'];
+function pickMedicineText(
+  bodyValue: string | null | undefined,
+  current: string | null
+): string | null {
+  return bodyValue === undefined ? current : normalizeOptionalText(bodyValue);
 }
 
 function buildOptimisticMedicine(
@@ -55,12 +56,13 @@ function buildOptimisticMedicine(
   clinicId: MedicineResponse['clinicId'] | null
 ): MedicineResponse {
   const nowIso = new Date().toISOString();
-  const drugName = body.drugName.trim();
 
   return {
-    id: createOptimisticMedicineId(),
+    id: createOptimisticId(
+      OPTIMISTIC_MEDICINE_ID_PREFIX
+    ) as MedicineResponse['id'],
     clinicId: (clinicId ?? '') as MedicineResponse['clinicId'],
-    name: drugName,
+    name: body.drugName.trim(),
     dosage: normalizeOptionalText(body.dosage),
     route: normalizeOptionalText(body.route),
     frequency: normalizeOptionalText(body.frequency),
@@ -76,75 +78,23 @@ function applyMedicineUpdate(
   medicine: MedicineResponse,
   body: UpdateMedicineRequest
 ): MedicineResponse {
-  const drugName =
-    body.drugName === undefined
-      ? medicine.name
-      : (normalizeOptionalText(body.drugName) ?? '');
-
   return {
     ...medicine,
-    name: drugName,
-    dosage:
-      body.dosage === undefined
-        ? medicine.dosage
-        : normalizeOptionalText(body.dosage),
-    route:
-      body.route === undefined
-        ? medicine.route
-        : normalizeOptionalText(body.route),
-    frequency:
-      body.frequency === undefined
-        ? medicine.frequency
-        : normalizeOptionalText(body.frequency),
-    duration:
-      body.duration === undefined
-        ? medicine.duration
-        : normalizeOptionalText(body.duration),
-    specialInstructions:
-      body.specialInstructions === undefined
-        ? medicine.specialInstructions
-        : normalizeOptionalText(body.specialInstructions),
+    name:
+      body.drugName === undefined
+        ? medicine.name
+        : (normalizeOptionalText(body.drugName) ?? ''),
+    dosage: pickMedicineText(body.dosage, medicine.dosage),
+    route: pickMedicineText(body.route, medicine.route),
+    frequency: pickMedicineText(body.frequency, medicine.frequency),
+    duration: pickMedicineText(body.duration, medicine.duration),
+    specialInstructions: pickMedicineText(
+      body.specialInstructions,
+      medicine.specialInstructions
+    ),
     medicationCount: 1,
     updatedAt: new Date().toISOString()
   };
-}
-
-function matchesMedicineSearch(
-  medicine: MedicineResponse,
-  search: string | undefined
-): boolean {
-  const needle = search?.trim().toLowerCase();
-  if (!needle) {
-    return true;
-  }
-
-  const values = [
-    medicine.name,
-    medicine.dosage,
-    medicine.route,
-    medicine.frequency,
-    medicine.duration,
-    medicine.specialInstructions
-  ];
-
-  return values.some((value) =>
-    String(value ?? '')
-      .toLowerCase()
-      .includes(needle)
-  );
-}
-
-function matchesMedicineTab(
-  medicine: MedicineResponse,
-  tab: GetMedicinesQueryParams['tab']
-): boolean {
-  if (tab === undefined) {
-    return true;
-  }
-
-  return (
-    Date.parse(medicine.createdAt) >= Date.now() - RECENTLY_ADDED_WINDOW_MS
-  );
 }
 
 function matchesMedicineListArgs(
@@ -152,17 +102,28 @@ function matchesMedicineListArgs(
   args: GetMedicinesQueryParams,
   isExistingListItem: boolean
 ): boolean {
-  if (!matchesMedicineSearch(medicine, args.search)) {
+  const needle = args.search?.trim().toLowerCase();
+  if (
+    needle &&
+    ![
+      medicine.name,
+      medicine.dosage,
+      medicine.route,
+      medicine.frequency,
+      medicine.duration,
+      medicine.specialInstructions
+    ].some((value) => textIncludes(String(value ?? ''), needle))
+  ) {
     return false;
   }
-  if (!matchesMedicineTab(medicine, args.tab)) {
-    return false;
-  }
-  if (args.filter && !isExistingListItem) {
+  if (
+    args.tab !== undefined &&
+    Date.parse(medicine.createdAt) < Date.now() - RECENTLY_ADDED_WINDOW_MS
+  ) {
     return false;
   }
 
-  return true;
+  return !(args.filter && !isExistingListItem);
 }
 
 function sortMedicineListData(
@@ -173,37 +134,15 @@ function sortMedicineListData(
   const sortOrder =
     args.sortOrder ?? (args.sortBy === undefined ? 'desc' : 'asc');
 
-  return [...data].sort((left, right) => {
-    switch (sortBy) {
-      case 'name':
-        return compareOptionalStrings(left.name, right.name, sortOrder);
-      case 'dosage':
-        return compareOptionalStrings(left.dosage, right.dosage, sortOrder);
-      case 'route':
-        return compareOptionalStrings(left.route, right.route, sortOrder);
-      case 'frequency':
-        return compareOptionalStrings(
-          left.frequency,
-          right.frequency,
+  return [...data].sort((left, right) =>
+    sortBy === 'updatedAt' || sortBy === 'createdAt'
+      ? compareNumbersByOrder(
+          Date.parse(left[sortBy]),
+          Date.parse(right[sortBy]),
           sortOrder
-        );
-      case 'duration':
-        return compareOptionalStrings(left.duration, right.duration, sortOrder);
-      case 'updatedAt':
-        return compareNumbersByOrder(
-          Date.parse(left.updatedAt),
-          Date.parse(right.updatedAt),
-          sortOrder
-        );
-      case 'createdAt':
-      default:
-        return compareNumbersByOrder(
-          Date.parse(left.createdAt),
-          Date.parse(right.createdAt),
-          sortOrder
-        );
-    }
-  });
+        )
+      : compareOptionalStrings(left[sortBy], right[sortBy], sortOrder)
+  );
 }
 
 function upsertMedicineInList(
@@ -240,10 +179,7 @@ function upsertMedicineInList(
           item.id === medicine.id ? medicine : item
         );
 
-  return {
-    ...previous,
-    data: sortMedicineListData(data, args)
-  };
+  return { ...previous, data: sortMedicineListData(data, args) };
 }
 
 function replaceMedicineInList(
@@ -252,16 +188,16 @@ function replaceMedicineInList(
   medicine: MedicineResponse,
   args: GetMedicinesQueryParams
 ): MedicineListResponse | undefined {
-  if (!previous) {
-    return previous;
-  }
-
-  const withoutOptimisticMedicine = {
-    ...previous,
-    data: previous.data.filter((item) => item.id !== optimisticMedicineId)
-  };
-
-  return upsertMedicineInList(withoutOptimisticMedicine, medicine, args);
+  return previous
+    ? upsertMedicineInList(
+        {
+          ...previous,
+          data: previous.data.filter((item) => item.id !== optimisticMedicineId)
+        },
+        medicine,
+        args
+      )
+    : previous;
 }
 
 function removeMedicineFromList(
@@ -273,27 +209,10 @@ function removeMedicineFromList(
   }
 
   const data = previous.data.filter((medicine) => medicine.id !== medicineId);
-  if (data.length === previous.data.length) {
-    return previous;
-  }
 
-  return {
-    ...previous,
-    data
-  };
-}
-
-function toMedicationSuggestion(
-  medicine: MedicineResponse
-): MedicationSuggestion {
-  return {
-    drugName: medicine.name,
-    dosage: medicine.dosage,
-    route: medicine.route,
-    frequency: medicine.frequency,
-    duration: medicine.duration,
-    specialInstructions: medicine.specialInstructions
-  };
+  return data.length === previous.data.length
+    ? previous
+    : { ...previous, data };
 }
 
 function upsertMedicineInSuggestions(
@@ -304,7 +223,14 @@ function upsertMedicineInSuggestions(
     return previous;
   }
 
-  const suggestion = toMedicationSuggestion(medicine);
+  const suggestion = {
+    drugName: medicine.name,
+    dosage: medicine.dosage,
+    route: medicine.route,
+    frequency: medicine.frequency,
+    duration: medicine.duration,
+    specialInstructions: medicine.specialInstructions
+  };
   const normalizedDrugName = suggestion.drugName.trim().toLowerCase();
   const existingIndex = previous.data.findIndex(
     (item) => item.drugName.trim().toLowerCase() === normalizedDrugName
@@ -384,7 +310,6 @@ function replaceOptimisticMedicineInCache(
           )
         : previous
   );
-
   syncMedicineToCache(queryClient, medicine);
 }
 
@@ -423,14 +348,13 @@ function getMedicineFromCache(
     }
   }
 
-  const queries = queryClient.getQueryCache().findAll({
+  for (const query of queryClient.getQueryCache().findAll({
     predicate: (query) =>
       isConvexQueryKeyForFunctionName(query.queryKey, MEDICINE_LIST_QUERY_NAME)
-  });
-
-  for (const query of queries) {
-    const list = queryClient.getQueryData<MedicineListResponse>(query.queryKey);
-    const medicine = list?.data.find((item) => item.id === medicineId);
+  })) {
+    const medicine = queryClient
+      .getQueryData<MedicineListResponse>(query.queryKey)
+      ?.data.find((item) => item.id === medicineId);
     if (medicine) {
       return medicine;
     }
@@ -439,12 +363,10 @@ function getMedicineFromCache(
   return null;
 }
 
-function createNoopSnapshot(): OptimisticMedicineSnapshot {
-  return {
-    optimisticMedicine: null,
-    rollback: () => undefined
-  };
-}
+const NOOP_MEDICINE_SNAPSHOT: OptimisticMedicineSnapshot = {
+  optimisticMedicine: null,
+  rollback: () => undefined
+};
 
 export function applyOptimisticMedicineCreate(
   queryClient: QueryClient,
@@ -453,7 +375,6 @@ export function applyOptimisticMedicineCreate(
 ): OptimisticMedicineSnapshot {
   const optimisticMedicine = buildOptimisticMedicine(body, clinicId);
   const rollbacks: OptimisticCacheRollback[] = [];
-
   syncMedicineToCache(queryClient, optimisticMedicine, rollbacks);
 
   return createOptimisticMutationSnapshot(queryClient, rollbacks, {
@@ -485,12 +406,11 @@ export function applyOptimisticMedicineUpdate(
 ): OptimisticMedicineSnapshot {
   const cachedMedicine = getMedicineFromCache(queryClient, medicineId);
   if (!cachedMedicine) {
-    return createNoopSnapshot();
+    return NOOP_MEDICINE_SNAPSHOT;
   }
 
   const optimisticMedicine = applyMedicineUpdate(cachedMedicine, body);
   const rollbacks: OptimisticCacheRollback[] = [];
-
   syncMedicineToCache(queryClient, optimisticMedicine, rollbacks);
 
   return createOptimisticMutationSnapshot(queryClient, rollbacks, {

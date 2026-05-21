@@ -3,14 +3,22 @@ import {
   fetchFreshConvexAuthSession,
   getCachedConvexAuthSession,
   isClientLogoutInProgress,
-  performSignInEntryCleanup
+  isSignInRouteCleanupDone,
+  isSignInSubmitInProgressActive,
+  markSignInRouteCleanupDone,
+  performSignInEntryCleanup,
+  scheduleConvexAuthSessionRefresh,
+  waitForAuthenticatedConvexAuthSession
 } from '@/lib/convex/auth-session';
 import { convexClient, queryClient } from '@/lib/convex/client';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
 import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
+import { router } from '@/lib/routing/app-router';
 import { redirect } from '@tanstack/react-router';
 import { type Route, getRouteType } from '@/constants/core/route-config';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex/convex-setup-entry';
+import { isBrowserOffline } from '@/utils/common/network-status';
+import { normalizePathname } from '@/utils/core/pathname';
 
 export type { SessionProperties } from '@/@types/core/utils/route-guards';
 
@@ -70,9 +78,35 @@ function getCachedActiveOrganizationId(): string | undefined {
   return activeClinic?.id ?? undefined;
 }
 
+let activeClinicRefreshInFlight: Promise<unknown> | null = null;
+
+function scheduleActiveClinicRefresh(): void {
+  if (!convexClient || isBrowserOffline()) {
+    return;
+  }
+
+  if (activeClinicRefreshInFlight) {
+    return;
+  }
+
+  activeClinicRefreshInFlight = queryClient
+    .fetchQuery({
+      ...clinicQueries.active(undefined, true)
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      activeClinicRefreshInFlight = null;
+    });
+}
+
 async function fetchConvexActiveOrganizationId(): Promise<string | undefined> {
-  if (!convexClient) {
-    return getCachedActiveOrganizationId();
+  const cachedOrganizationId = getCachedActiveOrganizationId();
+  if (!convexClient || isBrowserOffline()) {
+    return cachedOrganizationId;
+  }
+
+  if (cachedOrganizationId !== undefined) {
+    return cachedOrganizationId;
   }
 
   try {
@@ -82,12 +116,43 @@ async function fetchConvexActiveOrganizationId(): Promise<string | undefined> {
 
     return activeClinic?.id ?? undefined;
   } catch {
-    return getCachedActiveOrganizationId();
+    return undefined;
   }
 }
 
+function scheduleConvexRouteSessionRefresh(): void {
+  scheduleConvexAuthSessionRefresh();
+  scheduleActiveClinicRefresh();
+}
+
+function scheduleActiveOrganizationGuard(session: SessionProperties): void {
+  if (session.activeOrganizationId || isBrowserOffline()) {
+    return;
+  }
+
+  void (async () => {
+    const organizationId = await fetchConvexActiveOrganizationId();
+    if (organizationId) {
+      await router.invalidate();
+
+      return;
+    }
+
+    if (isBrowserOffline()) {
+      return;
+    }
+
+    try {
+      const target = await resolveConvexSetupEntryPath();
+      await router.navigate({ to: target, replace: true });
+    } catch {
+      await router.navigate({ to: '/select-clinic', replace: true });
+    }
+  })();
+}
+
 async function fetchConvexSessionProperties(): Promise<SessionProperties> {
-  const session = await fetchFreshConvexAuthSession();
+  const session = await fetchFreshConvexAuthSession({ forceNetwork: true });
   const activeOrganizationId =
     session.isAuthenticated && session.user
       ? await fetchConvexActiveOrganizationId()
@@ -100,19 +165,27 @@ async function getConvexRouteSession(): Promise<SessionProperties> {
   const cachedSession = getConvexSessionPropertiesFromCache();
 
   if (!cachedSession) {
+    if (isBrowserOffline()) {
+      return toSessionProperties({
+        isAuthenticated: false,
+        user: null
+      });
+    }
+
     return await fetchConvexSessionProperties();
   }
 
-  if (cachedSession.isAuthenticated) {
-    return {
-      ...cachedSession,
-      activeOrganizationId:
-        cachedSession.activeOrganizationId ??
-        (await fetchConvexActiveOrganizationId())
-    };
-  }
+  const session: SessionProperties = cachedSession.isAuthenticated
+    ? {
+        ...cachedSession,
+        activeOrganizationId:
+          cachedSession.activeOrganizationId ?? getCachedActiveOrganizationId()
+      }
+    : cachedSession;
 
-  return cachedSession;
+  scheduleConvexRouteSessionRefresh();
+
+  return session;
 }
 
 function getVerifyEmailSearch(
@@ -154,35 +227,28 @@ function assertSuperAdminAccess(session: SessionProperties): void {
   }
 }
 
-async function redirectToConvexSetupEntry(): Promise<never> {
-  const target = await resolveConvexSetupEntryPath();
-
-  throw redirect({ to: target, replace: true });
-}
-
-async function redirectAuthenticatedGuest(
-  session: SessionProperties
-): Promise<void> {
-  if (session.isAuthenticated && session.isEmailVerified) {
-    await redirectToConvexSetupEntry();
-  }
-}
-
 async function guardSignInRoute(): Promise<void> {
   const cachedSession = getConvexSessionPropertiesFromCache();
   const session = cachedSession?.isAuthenticated
     ? cachedSession
-    : await fetchConvexSessionProperties();
+    : isBrowserOffline()
+      ? (cachedSession ??
+        toSessionProperties({
+          isAuthenticated: false,
+          user: null
+        }))
+      : await fetchConvexSessionProperties();
+  const skipCleanup =
+    session.isAuthenticated ||
+    isSignInSubmitInProgressActive() ||
+    isSignInRouteCleanupDone();
 
-  if (session.isAuthenticated) {
-    if (session.isEmailVerified) {
-      await redirectToConvexSetupEntry();
-    }
-
+  if (skipCleanup) {
     return;
   }
 
   await performSignInEntryCleanup();
+  markSignInRouteCleanupDone();
 }
 
 function guardConvexRoute(routePath: Route): void | Promise<void> {
@@ -192,13 +258,8 @@ function guardConvexRoute(routePath: Route): void | Promise<void> {
   switch (routeType) {
     case 'public':
       return;
-    case 'guest': {
-      if (cachedSession) {
-        return redirectAuthenticatedGuest(cachedSession);
-      }
-
-      return fetchConvexSessionProperties().then(redirectAuthenticatedGuest);
-    }
+    case 'guest':
+      return;
     case 'setup': {
       if (cachedSession) {
         assertAuthenticated(cachedSession);
@@ -206,24 +267,48 @@ function guardConvexRoute(routePath: Route): void | Promise<void> {
         return;
       }
 
+      if (isBrowserOffline()) {
+        throw redirect({ to: '/sign-in', replace: true });
+      }
+
       return fetchConvexSessionProperties().then(assertAuthenticated);
     }
     case 'superAdmin':
+      if (cachedSession) {
+        assertSuperAdminAccess(cachedSession);
+
+        return;
+      }
+
+      if (isBrowserOffline()) {
+        throw redirect({ to: '/sign-in', replace: true });
+      }
+
       return fetchConvexSessionProperties().then(assertSuperAdminAccess);
     case 'protected':
       return (async () => {
-        const session = await getConvexRouteSession();
-        assertAuthenticated(session);
+        let session = await getConvexRouteSession();
 
-        if (!session.activeOrganizationId) {
-          await redirectToConvexSetupEntry();
+        if (!session.isAuthenticated && isSignInSubmitInProgressActive()) {
+          const authSession = await waitForAuthenticatedConvexAuthSession();
+          const activeOrganizationId =
+            authSession.isAuthenticated && authSession.user
+              ? await fetchConvexActiveOrganizationId()
+              : undefined;
+
+          session = toSessionProperties(authSession, activeOrganizationId);
         }
+
+        assertAuthenticated(session);
+        scheduleActiveOrganizationGuard(session);
       })();
   }
 }
 
 export function guardAuthRoute(routePath: Route): void | Promise<void> {
-  if (routePath === '/sign-in') {
+  const normalizedRoutePath = normalizePathname(routePath);
+
+  if (normalizedRoutePath === '/sign-in') {
     if (isClientLogoutInProgress()) {
       return;
     }
@@ -231,11 +316,11 @@ export function guardAuthRoute(routePath: Route): void | Promise<void> {
     return guardSignInRoute();
   }
 
-  if (isClientLogoutInProgress() || routePath === '/oauth-callback') {
+  if (isClientLogoutInProgress() || normalizedRoutePath === '/oauth-callback') {
     return;
   }
 
-  return guardConvexRoute(routePath);
+  return guardConvexRoute(normalizedRoutePath as Route);
 }
 
 export function guardProtectedAppRoute(): Promise<void> | void {

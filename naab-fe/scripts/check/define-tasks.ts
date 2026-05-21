@@ -1,35 +1,69 @@
-import { existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { execPath } from 'node:process';
 import { COLORS } from './constants';
 import type { Task } from './types';
+import { findNodeModulesDir } from './tools/shared/source-entry-patterns';
 
-function findNodeModulesDir(startDir = resolve('.')) {
-  let dir = startDir;
-
-  while (true) {
-    const candidate = join(dir, 'node_modules');
-    if (existsSync(candidate)) {
-      return candidate;
-    }
-
-    const parent = dirname(dir);
-    if (parent === dir) {
-      return candidate;
-    }
-
-    dir = parent;
-  }
-}
-
-const NODE_MODULES_DIR = findNodeModulesDir();
+const NODE_MODULES_DIR = findNodeModulesDir(resolve('.'));
 const ESLINT_BIN = join(NODE_MODULES_DIR, 'eslint/bin/eslint.js');
 const PRETTIER_BIN = join(NODE_MODULES_DIR, 'prettier/bin/prettier.cjs');
 const ESLINT_CACHE_DIR = join(NODE_MODULES_DIR, '.cache/eslint');
 
+function whenCheck(isCheck: boolean, tasks: Task[]): Task[] {
+  return isCheck ? tasks : [];
+}
+
+function chunkLabel(prefix: string, index: number, total: number) {
+  return `${prefix} [${index + 1}/${total}]`;
+}
+
+function bunTool(script: string, ...args: string[]): string[] {
+  return ['bun', 'run', `scripts/check/tools/${script}`, ...args];
+}
+
+function bunToolTask(
+  label: string,
+  script: string,
+  options?: { color?: string; args?: string[]; showOutputAlways?: boolean }
+): Task {
+  const task: Task = {
+    label,
+    cmd: bunTool(script, ...(options?.args ?? [])),
+    color: options?.color ?? COLORS.cyan,
+    group: label
+  };
+
+  if (options?.showOutputAlways) {
+    task.showOutputAlways = true;
+  }
+
+  return task;
+}
+
+function buildSingleBunTask(
+  isCheck: boolean,
+  label: string,
+  script: string,
+  options?: { color?: string; args?: string[]; showOutputAlways?: boolean }
+): Task[] {
+  return whenCheck(isCheck, [bunToolTask(label, script, options)]);
+}
+
+function buildReportTask(
+  isCheck: boolean,
+  label: string,
+  script: string,
+  showOutputAlways = false
+): Task[] {
+  return buildSingleBunTask(isCheck, label, script, {
+    args: ['--report-only'],
+    showOutputAlways
+  });
+}
+
 export function buildEslintTasks(chunks: string[][], isCheck: boolean): Task[] {
   return chunks.map((chunk, index) => ({
-    label: `eslint [${index + 1}/${chunks.length}]`,
+    label: chunkLabel('eslint', index, chunks.length),
     cmd: [
       execPath,
       ESLINT_BIN,
@@ -52,7 +86,7 @@ export function buildPrettierTasks(
   isCheck: boolean
 ): Task[] {
   return chunks.map((chunk, index) => ({
-    label: `prettier [${index + 1}/${chunks.length}]`,
+    label: chunkLabel('prettier', index, chunks.length),
     cmd: [
       'bun',
       PRETTIER_BIN,
@@ -67,404 +101,99 @@ export function buildPrettierTasks(
 }
 
 export function buildTscTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
-
-  return [
+  return whenCheck(isCheck, [
     {
       label: 'tsc',
       cmd: ['tsc', '--noEmit'],
       color: COLORS.green,
       group: 'tsc'
     }
-  ];
+  ]);
 }
 
-export function buildStructureTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
+export const buildStructureTasks = (isCheck: boolean) =>
+  buildSingleBunTask(isCheck, 'structure', 'enforce-structure.ts');
 
-  return [
-    {
-      label: 'structure',
-      cmd: ['bun', 'run', 'scripts/check/tools/enforce-structure.ts'],
-      color: COLORS.cyan,
-      group: 'structure'
-    }
-  ];
-}
-
-export function buildDialogStructureTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
-
-  return [
-    {
-      label: 'dialog-structure',
-      cmd: ['bun', 'run', 'scripts/check/tools/enforce-dialog-structure.ts'],
-      color: COLORS.cyan,
-      group: 'dialog-structure'
-    }
-  ];
-}
+export const buildDialogStructureTasks = (isCheck: boolean) =>
+  buildSingleBunTask(isCheck, 'dialog-structure', 'enforce-dialog-structure.ts');
 
 export function buildI18nTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
-
-  return [
-    {
-      label: 'i18n-parity',
-      cmd: ['bun', 'run', 'scripts/check/tools/enforce-i18n.ts'],
-      color: COLORS.yellow,
-      group: 'i18n-parity'
-    },
-    {
-      label: 'i18n-unused',
-      cmd: ['bun', 'run', 'scripts/check/tools/find-unused-i18n-keys.ts'],
-      color: COLORS.yellow,
-      group: 'i18n-unused'
-    }
-  ];
+  return whenCheck(isCheck, [
+    bunToolTask('i18n-parity', 'enforce-i18n.ts', { color: COLORS.yellow }),
+    bunToolTask('i18n-unused', 'find-unused-i18n-keys.ts', { color: COLORS.yellow })
+  ]);
 }
 
-export function buildEmptyFoldersTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
+export const buildEmptyFoldersTasks = (isCheck: boolean) =>
+  buildSingleBunTask(isCheck, 'empty-folders', 'empty-folders.ts');
 
-  return [
-    {
-      label: 'empty-folders',
-      cmd: ['bun', 'run', 'scripts/check/tools/empty-folders.ts'],
-      color: COLORS.cyan,
-      group: 'empty-folders'
-    }
-  ];
-}
-
-export function buildSingleFileComponentFolderTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
-
-  return [
-    {
-      label: 'single-file-component-folders',
-      cmd: [
-        'bun',
-        'run',
-        'scripts/check/tools/single-file-component-folders.ts'
-      ],
-      color: COLORS.cyan,
-      group: 'single-file-component-folders'
-    }
-  ];
-}
-
-export function buildUnusedAssetsTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
-
-  return [
-    {
-      label: 'unused-assets',
-      cmd: [
-        'bun',
-        'run',
-        'scripts/check/tools/unused-assets.ts',
-        '--report-only'
-      ],
-      color: COLORS.cyan,
-      group: 'unused-assets'
-    }
-  ];
-}
-
-export function buildUnusedComponentsTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
-
-  return [
-    {
-      label: 'unused-components',
-      cmd: [
-        'bun',
-        'run',
-        'scripts/check/tools/unused-components.ts',
-        '--report-only'
-      ],
-      color: COLORS.cyan,
-      group: 'unused-components',
-      showOutputAlways: true
-    }
-  ];
-}
-
-export function buildComponentPlacementTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
-
-  return [
-    {
-      label: 'component-placement',
-      cmd: ['bun', 'run', 'scripts/check/tools/component-placement.ts'],
-      color: COLORS.cyan,
-      group: 'component-placement',
-      showOutputAlways: true
-    }
-  ];
-}
-
-export function buildBarrelExportTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
-
-  return [
-    {
-      label: 'barrel-exports',
-      cmd: [
-        'bun',
-        'run',
-        'scripts/check/tools/barrel-exports.ts',
-        '--report-only'
-      ],
-      color: COLORS.cyan,
-      group: 'barrel-exports'
-    }
-  ];
-}
-
-export function buildFileSizeComplexityTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
-
-  return [
-    {
-      label: 'file-size-complexity',
-      cmd: [
-        'bun',
-        'run',
-        'scripts/check/tools/file-size-complexity.ts',
-        '--report-only'
-      ],
-      color: COLORS.cyan,
-      group: 'file-size-complexity'
-    }
-  ];
-}
-
-export function buildClassNameCompositionTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
-
-  return [
-    {
-      label: 'class-name-composition',
-      cmd: [
-        'bun',
-        'run',
-        'scripts/check/tools/class-name-composition.ts',
-        '--report-only'
-      ],
-      color: COLORS.cyan,
-      group: 'class-name-composition',
-      showOutputAlways: true
-    }
-  ];
-}
-
-export function buildUnusedHooksTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
-
-  return [
-    {
-      label: 'unused-hooks',
-      cmd: ['bun', 'run', 'scripts/check/tools/unused-hooks.ts', '--report-only'],
-      color: COLORS.cyan,
-      group: 'unused-hooks',
-      showOutputAlways: true
-    }
-  ];
-}
-
-function buildScopedUnusedExportTasks(
-  isCheck: boolean,
-  group: string,
-  scriptName: string
-): Task[] {
-  if (!isCheck) {
-    return [];
-  }
-
-  return [
-    {
-      label: group,
-      cmd: ['bun', 'run', `scripts/check/tools/${scriptName}`, '--report-only'],
-      color: COLORS.cyan,
-      group,
-      showOutputAlways: true
-    }
-  ];
-}
-
-export function buildUnusedExportsTasks(isCheck: boolean): Task[] {
-  return buildScopedUnusedExportTasks(
+export const buildSingleFileComponentFolderTasks = (isCheck: boolean) =>
+  buildSingleBunTask(
     isCheck,
-    'unused-exports',
-    'unused-exports.ts'
+    'single-file-component-folders',
+    'single-file-component-folders.ts'
   );
-}
 
-export function buildUnusedUtilsTasks(isCheck: boolean): Task[] {
-  return buildScopedUnusedExportTasks(isCheck, 'unused-utils', 'unused-utils.ts');
-}
+export const buildUnusedAssetsTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'unused-assets', 'unused-assets.ts');
 
-export function buildUnusedConstantsTasks(isCheck: boolean): Task[] {
-  return buildScopedUnusedExportTasks(
+export const buildUnusedComponentsTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'unused-components', 'unused-components.ts', true);
+
+export const buildComponentPlacementTasks = (isCheck: boolean) =>
+  buildSingleBunTask(isCheck, 'component-placement', 'component-placement.ts', {
+    showOutputAlways: true
+  });
+
+export const buildBarrelExportTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'barrel-exports', 'barrel-exports.ts');
+
+export const buildFileSizeComplexityTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'file-size-complexity', 'file-size-complexity.ts');
+
+export const buildClassNameCompositionTasks = (isCheck: boolean) =>
+  buildReportTask(
     isCheck,
-    'unused-constants',
-    'unused-constants.ts'
+    'class-name-composition',
+    'class-name-composition.ts',
+    true
   );
-}
 
-export function buildUnusedSchemasTasks(isCheck: boolean): Task[] {
-  return buildScopedUnusedExportTasks(
-    isCheck,
-    'unused-schemas',
-    'unused-schemas.ts'
-  );
-}
+export const buildUnusedHooksTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'unused-hooks', 'unused-hooks.ts', true);
 
-export function buildUnusedStoresTasks(isCheck: boolean): Task[] {
-  return buildScopedUnusedExportTasks(
-    isCheck,
-    'unused-stores',
-    'unused-stores.ts'
-  );
-}
+export const buildUnusedExportsTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'unused-exports', 'unused-exports.ts', true);
 
-export function buildUnusedLibTasks(isCheck: boolean): Task[] {
-  return buildScopedUnusedExportTasks(isCheck, 'unused-lib', 'unused-lib.ts');
-}
+export const buildUnusedUtilsTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'unused-utils', 'unused-utils.ts', true);
 
-export function buildUnusedTypesTasks(isCheck: boolean): Task[] {
-  return buildScopedUnusedExportTasks(isCheck, 'unused-types', 'unused-types.ts');
-}
+export const buildUnusedConstantsTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'unused-constants', 'unused-constants.ts', true);
 
-export function buildUnusedRouteWarmupTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
+export const buildUnusedSchemasTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'unused-schemas', 'unused-schemas.ts', true);
 
-  return [
-    {
-      label: 'unused-route-warmup',
-      cmd: [
-        'bun',
-        'run',
-        'scripts/check/tools/unused-route-warmup.ts',
-        '--report-only'
-      ],
-      color: COLORS.cyan,
-      group: 'unused-route-warmup',
-      showOutputAlways: true
-    }
-  ];
-}
+export const buildUnusedStoresTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'unused-stores', 'unused-stores.ts', true);
 
-export function buildUnusedDialogsTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
+export const buildUnusedLibTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'unused-lib', 'unused-lib.ts', true);
 
-  return [
-    {
-      label: 'unused-dialogs',
-      cmd: [
-        'bun',
-        'run',
-        'scripts/check/tools/unused-dialogs.ts',
-        '--report-only'
-      ],
-      color: COLORS.cyan,
-      group: 'unused-dialogs',
-      showOutputAlways: true
-    }
-  ];
-}
+export const buildUnusedTypesTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'unused-types', 'unused-types.ts', true);
 
-export function buildUnusedPermissionsTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
+export const buildUnusedRouteWarmupTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'unused-route-warmup', 'unused-route-warmup.ts', true);
 
-  return [
-    {
-      label: 'unused-permissions',
-      cmd: [
-        'bun',
-        'run',
-        'scripts/check/tools/unused-permissions.ts',
-        '--report-only'
-      ],
-      color: COLORS.cyan,
-      group: 'unused-permissions',
-      showOutputAlways: true
-    }
-  ];
-}
+export const buildUnusedDialogsTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'unused-dialogs', 'unused-dialogs.ts', true);
 
-export function buildUnusedPagesTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
+export const buildUnusedPermissionsTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'unused-permissions', 'unused-permissions.ts', true);
 
-  return [
-    {
-      label: 'unused-pages',
-      cmd: [
-        'bun',
-        'run',
-        'scripts/check/tools/unused-pages.ts',
-        '--report-only'
-      ],
-      color: COLORS.cyan,
-      group: 'unused-pages',
-      showOutputAlways: true
-    }
-  ];
-}
+export const buildUnusedPagesTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'unused-pages', 'unused-pages.ts', true);
 
-export function buildUnusedRoutesTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
-
-  return [
-    {
-      label: 'unused-routes',
-      cmd: [
-        'bun',
-        'run',
-        'scripts/check/tools/unused-routes.ts',
-        '--report-only'
-      ],
-      color: COLORS.cyan,
-      group: 'unused-routes',
-      showOutputAlways: true
-    }
-  ];
-}
+export const buildUnusedRoutesTasks = (isCheck: boolean) =>
+  buildReportTask(isCheck, 'unused-routes', 'unused-routes.ts', true);

@@ -11,46 +11,41 @@ import {
 describe('AppError', () => {
   test('is an instance of AppError, ConvexError and Error', () => {
     const error = new AppError(ERROR_CODES.UNAUTHENTICATED);
-
-    expect(error).toBeInstanceOf(AppError);
-    expect(error).toBeInstanceOf(ConvexError);
-    expect(error).toBeInstanceOf(Error);
+    for (const Ctor of [AppError, ConvexError, Error]) {
+      expect(error).toBeInstanceOf(Ctor);
+    }
     expect(error.name).toBe('AppError');
   });
 
   test('exposes the code via both `code` and `data.code`', () => {
     const error = new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
-
     expect(error.code).toBe(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
-    expect(error.data.code).toBe(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
+    expect(error.data.code).toBe(error.code);
   });
 
   test('payload contains only the code — no message or details leaked', () => {
     const error = new AppError(ERROR_CODES.NOT_A_CLINIC_MEMBER);
-
     expect(error.data).toEqual({ code: 'NOT_A_CLINIC_MEMBER' });
-    expect(Object.keys(error.data)).toEqual(['code']);
   });
 
   test('every code in the catalog round-trips through a thrown AppError', () => {
     const codes = Object.values(ERROR_CODES) as ErrorCode[];
-
     expect(codes.length).toBeGreaterThan(0);
-
     for (const code of codes) {
       try {
         throw new AppError(code);
       } catch (caught) {
-        expect(isAppError(caught)).toBe(true);
-        expect(isAppErrorWithCode(caught, code)).toBe(true);
+        expect(isAppError(caught) && isAppErrorWithCode(caught, code)).toBe(
+          true
+        );
       }
     }
   });
 
   test('catalog values match their keys (no accidental renames)', () => {
-    for (const [key, value] of Object.entries(ERROR_CODES)) {
-      expect(value).toBe(key);
-    }
+    expect(
+      Object.entries(ERROR_CODES).every(([key, value]) => value === key)
+    ).toBe(true);
   });
 });
 
@@ -72,25 +67,27 @@ describe('isAppError', () => {
   });
 
   test('returns false for non-error values', () => {
-    expect(isAppError(null)).toBe(false);
-    expect(isAppError(undefined)).toBe(false);
-    expect(isAppError('UNAUTHENTICATED')).toBe(false);
-    expect(isAppError({ code: 'UNAUTHENTICATED' })).toBe(false);
+    for (const value of [
+      null,
+      undefined,
+      'UNAUTHENTICATED',
+      { code: 'UNAUTHENTICATED' }
+    ]) {
+      expect(isAppError(value)).toBe(false);
+    }
   });
 });
 
 describe('isAppErrorWithCode', () => {
   test('narrows errors by code', () => {
     const error: unknown = new AppError(ERROR_CODES.ROLE_NOT_FOUND);
-
     expect(isAppErrorWithCode(error, ERROR_CODES.ROLE_NOT_FOUND)).toBe(true);
     expect(isAppErrorWithCode(error, ERROR_CODES.CLINIC_NOT_FOUND)).toBe(false);
   });
 
   test('returns false for non-AppError values regardless of code', () => {
-    expect(isAppErrorWithCode(new Error('x'), ERROR_CODES.INTERNAL)).toBe(
-      false
-    );
-    expect(isAppErrorWithCode(null, ERROR_CODES.INTERNAL)).toBe(false);
+    for (const value of [new Error('x'), null]) {
+      expect(isAppErrorWithCode(value, ERROR_CODES.INTERNAL)).toBe(false);
+    }
   });
 });

@@ -4,12 +4,14 @@ import {
   createOptimisticId,
   isOptimisticId,
   isRecord,
+  removeEntityFromConvexListQueries,
   restoreQueryCacheSnapshots,
   setQueryDataWithSnapshot,
+  syncEntityInConvexListQueries,
   updateMatchingConvexQueryDataForFunctionNamesWithSnapshots,
   updateMatchingConvexQueryDataWithSnapshots,
   updateMetaTotal
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import type {
   DashboardTodayVisit,
   DashboardTodayVisitsResponse
@@ -21,8 +23,7 @@ import type {
   InvoiceListItem,
   InvoiceListResponse,
   InvoicePayment,
-  InvoiceResponse,
-  InvoiceStatus
+  InvoiceResponse
 } from '@/lib/convex/data/invoices/types';
 import type {
   TreatmentPlanListItem,
@@ -34,6 +35,7 @@ import type {
   VisitListResponse,
   VisitResponse
 } from '@/lib/convex/data/visits/types';
+import { mapLegacyInvoiceStatus } from '@naab/shared/billing';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
@@ -74,6 +76,14 @@ type InvoiceWithPayments = InvoiceListItem | InvoiceResponse;
 type OptimisticPaymentMethod = NonNullable<
   AddInvoicePaymentRequest['paymentMethod']
 >;
+type VisitPaymentCacheData =
+  | VisitListResponse
+  | VisitResponse
+  | DashboardTodayVisitsResponse;
+type TreatmentPlanPaymentCacheData =
+  | TreatmentPlansListResponse
+  | TreatmentPlanResponse;
+type InvoicePaymentCacheData = InvoiceResponse | InvoiceListResponse;
 
 interface PaymentEntryInput {
   optimisticPaymentId: string;
@@ -82,69 +92,53 @@ interface PaymentEntryInput {
   notes?: string;
   receivedAt?: string;
 }
-
 interface InvoicePaymentPatch {
   invoiceId: string;
   entries: PaymentEntryInput[];
   paidByPatientId: string;
 }
-
 interface ConfirmedPaymentCacheUpdate {
   invoiceId: string;
   delta: number;
 }
-
 interface OptimisticInvoicePaymentSnapshot {
   optimisticPaymentIds: string[];
   rollback: () => void;
 }
-
 interface OptimisticInvoiceMutationSnapshot {
   rollback: () => void;
 }
-
 interface OptimisticInvoicePaymentMutationSnapshot extends OptimisticInvoiceMutationSnapshot {
   invoiceId: string | null;
   delta: number;
 }
+type InvoiceListPaymentTransform = (
+  invoice: InvoiceListItem,
+  paymentId: string,
+  amount?: number
+) => { invoice: InvoiceListItem; delta: number } | null;
+
+const getVisitListArgs = (
+  args: Record<string, unknown> | null
+): GetVisitsQueryParams => (args as GetVisitsQueryParams | null) ?? {};
 
 function parseAmount(value: number | string): number | null {
   const parsed =
     typeof value === 'number' ? value : Number.parseFloat(String(value));
-
   return Number.isFinite(parsed) ? parsed : null;
 }
-
 function toAmountString(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
-
-function getInvoiceStatus(
-  totalAmount: number,
-  paidAmount: number
-): InvoiceStatus {
-  if (totalAmount > 0 && paidAmount >= totalAmount) {
-    return 'paid';
-  }
-  if (paidAmount > 0) {
-    return 'partial';
-  }
-
-  return 'pending';
-}
-
 function createOptimisticPaymentId() {
   return createOptimisticId(OPTIMISTIC_PAYMENT_ID_PREFIX);
 }
-
 export function createOptimisticInvoiceId() {
   return createOptimisticId(OPTIMISTIC_INVOICE_ID_PREFIX);
 }
-
 export function isOptimisticInvoiceId(id: string | null | undefined): boolean {
   return isOptimisticId(id, OPTIMISTIC_INVOICE_ID_PREFIX);
 }
-
 function toPaymentMethod(
   method: OptimisticPaymentMethod
 ): InvoicePayment['paymentMethod'] {
@@ -156,52 +150,40 @@ function toPaymentMethod(
     case 'credit_card':
     case 'card':
       return 'credit_card';
-    case 'cash':
     default:
       return 'cash';
   }
 }
-
 function getPaymentSourceType(
   method: OptimisticPaymentMethod
 ): InvoicePayment['sourceType'] {
   return method === 'credit' ? 'patient_balance' : 'direct_payment';
 }
-
 function getInvoiceCommissionRate(invoice: InvoiceWithPayments): number | null {
   const commissionRate = invoice.visit?.commissionRate;
-
   return typeof commissionRate === 'number' ? commissionRate : null;
 }
-
 function getPayerDisplayNameFromInvoice(
   invoice: InvoiceWithPayments,
   paidByPatientId: string
 ): string {
-  if (invoice.patientId === paidByPatientId) {
-    const name = invoice.patient?.fullName?.trim();
-    if (name) {
-      return name;
-    }
+  const names = [
+    invoice.patientId === paidByPatientId
+      ? invoice.patient?.fullName
+      : undefined,
+    invoice.billingPatient?.id === paidByPatientId
+      ? invoice.billingPatient.fullName
+      : undefined,
+    invoice.familyHeadPatient?.id === paidByPatientId
+      ? invoice.familyHeadPatient.fullName
+      : undefined
+  ];
+  for (const name of names) {
+    const trimmed = name?.trim();
+    if (trimmed) return trimmed;
   }
-  const billingPatient = invoice.billingPatient;
-  if (billingPatient?.id === paidByPatientId) {
-    const name = billingPatient.fullName?.trim();
-    if (name) {
-      return name;
-    }
-  }
-  const familyHeadPatient = invoice.familyHeadPatient;
-  if (familyHeadPatient?.id === paidByPatientId) {
-    const name = familyHeadPatient.fullName?.trim();
-    if (name) {
-      return name;
-    }
-  }
-
   return '-';
 }
-
 function buildOptimisticPayment(
   invoice: InvoiceWithPayments,
   entry: PaymentEntryInput,
@@ -211,7 +193,6 @@ function buildOptimisticPayment(
   paidByPatientName: string
 ): InvoicePayment {
   const commissionRate = getInvoiceCommissionRate(invoice);
-
   return {
     id: entry.optimisticPaymentId as InvoicePayment['id'],
     invoiceId: invoice.id,
@@ -235,18 +216,9 @@ function buildOptimisticPayment(
         : toAmountString((entry.amount * commissionRate) / 100)
   };
 }
-
 function getTotalPaymentAmount(entries: PaymentEntryInput[]): number {
   return entries.reduce((sum, entry) => sum + entry.amount, 0);
 }
-
-function applyPaymentTotals<TInvoice extends InvoiceWithPayments>(
-  invoice: TInvoice,
-  amount: number
-): TInvoice {
-  return applyPaymentDeltaToInvoiceTotals(invoice, amount);
-}
-
 function applyPaymentDeltaToInvoiceTotals<TInvoice extends InvoiceWithPayments>(
   invoice: TInvoice,
   delta: number
@@ -258,15 +230,13 @@ function applyPaymentDeltaToInvoiceTotals<TInvoice extends InvoiceWithPayments>(
     Math.max(0, currentPaidAmount + delta)
   );
   const balance = Math.max(0, totalAmount - paidAmount);
-
   return {
     ...invoice,
     paidAmount: toAmountString(paidAmount),
     balance: toAmountString(balance),
-    status: getInvoiceStatus(totalAmount, paidAmount)
+    status: mapLegacyInvoiceStatus({ totalAmount, paidAmount }) ?? 'pending'
   };
 }
-
 function applyPaymentToInvoice<TInvoice extends InvoiceWithPayments>(
   invoice: TInvoice,
   patch: InvoicePaymentPatch,
@@ -275,8 +245,7 @@ function applyPaymentToInvoice<TInvoice extends InvoiceWithPayments>(
   if (invoice.id !== patch.invoiceId || patch.entries.length === 0) {
     return invoice;
   }
-
-  const withTotals = applyPaymentTotals(
+  const withTotals = applyPaymentDeltaToInvoiceTotals(
     invoice,
     getTotalPaymentAmount(patch.entries)
   );
@@ -295,13 +264,11 @@ function applyPaymentToInvoice<TInvoice extends InvoiceWithPayments>(
       paidByPatientName
     )
   );
-
   return {
     ...withTotals,
     payments: [...optimisticPayments, ...invoice.payments]
   };
 }
-
 function replaceOptimisticPaymentIdsInInvoice<
   TInvoice extends InvoiceWithPayments
 >(
@@ -312,44 +279,27 @@ function replaceOptimisticPaymentIdsInInvoice<
   if (optimisticPaymentIds.length === 0 || invoice.payments.length === 0) {
     return invoice;
   }
-
   const idByOptimisticId = new Map(
     optimisticPaymentIds.map((id, index) => [id, paymentIds[index]])
   );
   let didChange = false;
   const payments = invoice.payments.map((payment) => {
     const paymentId = idByOptimisticId.get(payment.id);
-    if (!paymentId) {
-      return payment;
-    }
-
+    if (!paymentId) return payment;
     didChange = true;
-
-    return {
-      ...payment,
-      id: paymentId as InvoicePayment['id']
-    };
+    return { ...payment, id: paymentId as InvoicePayment['id'] };
   });
-
-  return didChange
-    ? {
-        ...invoice,
-        payments
-      }
-    : invoice;
+  return didChange ? { ...invoice, payments } : invoice;
 }
-
 function renumberPayments<TPayment extends InvoicePayment>(
   payments: TPayment[]
 ): TPayment[] {
   const total = payments.length;
-
   return payments.map((payment, index) => ({
     ...payment,
     paymentNumber: total - index
   }));
 }
-
 function applyConfirmedPaymentAmountToInvoice<
   TInvoice extends InvoiceWithPayments
 >(
@@ -358,34 +308,23 @@ function applyConfirmedPaymentAmountToInvoice<
   amount: number
 ): { invoice: TInvoice; delta: number } | null {
   const payment = invoice.payments.find((item) => item.id === paymentId);
-  if (!payment) {
-    return null;
-  }
-
+  if (!payment) return null;
   const previousAmount = parseAmount(payment.amount);
-  if (previousAmount === null) {
-    return null;
-  }
-
+  if (previousAmount === null) return null;
   const delta = amount - previousAmount;
   const withTotals = applyPaymentDeltaToInvoiceTotals(invoice, delta);
-
   return {
     invoice: {
       ...withTotals,
       payments: invoice.payments.map((item) =>
         item.id === paymentId
-          ? {
-              ...item,
-              amount: toAmountString(amount)
-            }
+          ? { ...item, amount: toAmountString(amount) }
           : item
       )
     },
     delta
   };
 }
-
 function applyConfirmedPaymentDeletionToInvoice<
   TInvoice extends InvoiceWithPayments
 >(
@@ -393,18 +332,11 @@ function applyConfirmedPaymentDeletionToInvoice<
   paymentId: string
 ): { invoice: TInvoice; delta: number } | null {
   const payment = invoice.payments.find((item) => item.id === paymentId);
-  if (!payment) {
-    return null;
-  }
-
+  if (!payment) return null;
   const amount = parseAmount(payment.amount);
-  if (amount === null) {
-    return null;
-  }
-
+  if (amount === null) return null;
   const delta = -amount;
   const withTotals = applyPaymentDeltaToInvoiceTotals(invoice, delta);
-
   return {
     invoice: {
       ...withTotals,
@@ -415,35 +347,79 @@ function applyConfirmedPaymentDeletionToInvoice<
     delta
   };
 }
-
 function matchesInvoiceListStatus(
   invoice: InvoiceListItem,
   args: unknown
 ): boolean {
-  if (!isRecord(args) || typeof args.status !== 'string') {
-    return true;
-  }
-
+  if (!isRecord(args) || typeof args.status !== 'string') return true;
   return invoice.status === args.status;
 }
-
+function mapPaginatedList<TItem, TList extends { data: TItem[]; meta?: unknown }>(
+  previous: TList | undefined,
+  mapFn: (item: TItem) => TItem
+): TList | undefined {
+  if (!previous) return previous;
+  let didChange = false;
+  const data = previous.data.map((item: TItem) => {
+    const next = mapFn(item);
+    if (next !== item) didChange = true;
+    return next;
+  });
+  return didChange ? { ...previous, data } : previous;
+}
+function flatMapPaginatedList<
+  TItem,
+  TList extends { data: TItem[]; meta?: unknown }
+>(
+  previous: TList | undefined,
+  mapFn: (item: TItem) => TItem,
+  keepItem: (item: TItem) => boolean
+): TList | undefined {
+  if (!previous) return previous;
+  let didChange = false;
+  let removedCount = 0;
+  const data = previous.data.flatMap((item: TItem) => {
+    const next = mapFn(item);
+    if (next === item) return [item];
+    didChange = true;
+    if (!keepItem(next)) {
+      removedCount += 1;
+      return [];
+    }
+    return [next];
+  });
+  return didChange
+    ? {
+        ...previous,
+        data,
+        meta: updateMetaTotal(previous.meta, -removedCount) as TList['meta']
+      }
+    : previous;
+}
+function mapCachedArray<T>(
+  previous: T[] | undefined,
+  mapFn: (item: T) => T
+): T[] | undefined {
+  if (!previous) return previous;
+  let didChange = false;
+  const data = previous.map((item) => {
+    const next = mapFn(item);
+    if (next !== item) didChange = true;
+    return next;
+  });
+  return didChange ? data : previous;
+}
 function applyPaymentToInvoiceList(
   previous: InvoiceListResponse | undefined,
   patch: InvoicePaymentPatch,
   nowIso: string,
   args: unknown
 ): InvoiceListResponse | undefined {
-  if (!previous) {
-    return previous;
-  }
-
+  if (!previous) return previous;
   const existingIndex = previous.data.findIndex(
     (invoice) => invoice.id === patch.invoiceId
   );
-  if (existingIndex === -1) {
-    return previous;
-  }
-
+  if (existingIndex === -1) return previous;
   const invoice = applyPaymentToInvoice(
     previous.data[existingIndex]!,
     patch,
@@ -456,7 +432,6 @@ function applyPaymentToInvoiceList(
       meta: updateMetaTotal(previous.meta, -1) as InvoiceListResponse['meta']
     };
   }
-
   return {
     ...previous,
     data: previous.data.map((item) =>
@@ -464,143 +439,41 @@ function applyPaymentToInvoiceList(
     )
   };
 }
-
-function replaceOptimisticIdsInInvoiceList(
-  previous: InvoiceListResponse | undefined,
-  optimisticPaymentIds: string[],
-  paymentIds: string[]
-): InvoiceListResponse | undefined {
-  if (!previous) {
-    return previous;
-  }
-
-  let didChange = false;
-  const data = previous.data.map((invoice) => {
-    const next = replaceOptimisticPaymentIdsInInvoice(
-      invoice,
-      optimisticPaymentIds,
-      paymentIds
-    );
-    if (next !== invoice) {
-      didChange = true;
-    }
-
-    return next;
-  });
-
-  return didChange ? { ...previous, data } : previous;
-}
-
-function applyConfirmedPaymentAmountToInvoiceList(
-  previous: InvoiceListResponse | undefined,
-  paymentId: string,
-  amount: number,
-  args: unknown,
-  onUpdate: (update: ConfirmedPaymentCacheUpdate) => void
-): InvoiceListResponse | undefined {
-  if (!previous) {
-    return previous;
-  }
-
-  let didChange = false;
-  let removedCount = 0;
-  const data = previous.data.flatMap((invoice) => {
-    const result = applyConfirmedPaymentAmountToInvoice(
-      invoice,
-      paymentId,
-      amount
-    );
-    if (!result) {
-      return [invoice];
-    }
-
-    didChange = true;
-    onUpdate({ invoiceId: invoice.id, delta: result.delta });
-
-    if (!matchesInvoiceListStatus(result.invoice, args)) {
-      removedCount += 1;
-
-      return [];
-    }
-
-    return [result.invoice];
-  });
-
-  return didChange
-    ? {
-        ...previous,
-        data,
-        meta: updateMetaTotal(
-          previous.meta,
-          -removedCount
-        ) as InvoiceListResponse['meta']
-      }
-    : previous;
-}
-
-function applyConfirmedPaymentDeletionToInvoiceList(
+function flatMapInvoiceListOnPayment(
   previous: InvoiceListResponse | undefined,
   paymentId: string,
   args: unknown,
-  onUpdate: (update: ConfirmedPaymentCacheUpdate) => void
+  onUpdate: (update: ConfirmedPaymentCacheUpdate) => void,
+  apply: InvoiceListPaymentTransform,
+  amount?: number
 ): InvoiceListResponse | undefined {
-  if (!previous) {
-    return previous;
-  }
-
-  let didChange = false;
-  let removedCount = 0;
-  const data = previous.data.flatMap((invoice) => {
-    const result = applyConfirmedPaymentDeletionToInvoice(invoice, paymentId);
-    if (!result) {
-      return [invoice];
-    }
-
-    didChange = true;
-    onUpdate({ invoiceId: invoice.id, delta: result.delta });
-
-    if (!matchesInvoiceListStatus(result.invoice, args)) {
-      removedCount += 1;
-
-      return [];
-    }
-
-    return [result.invoice];
-  });
-
-  return didChange
-    ? {
-        ...previous,
-        data,
-        meta: updateMetaTotal(
-          previous.meta,
-          -removedCount
-        ) as InvoiceListResponse['meta']
-      }
-    : previous;
+  return flatMapPaginatedList<InvoiceListItem, InvoiceListResponse>(
+    previous,
+    (invoice) => {
+      const result = apply(invoice, paymentId, amount);
+      if (!result) return invoice;
+      onUpdate({ invoiceId: invoice.id, delta: result.delta });
+      return result.invoice;
+    },
+    (invoice) => matchesInvoiceListStatus(invoice, args)
+  );
 }
-
 function applyPaymentDeltaToVisit<
   TVisit extends VisitResponse | DashboardTodayVisit
 >(visit: TVisit, invoiceId: string, delta: number): TVisit {
-  if (visit.invoiceId !== invoiceId) {
-    return visit;
-  }
-
+  if (visit.invoiceId !== invoiceId) return visit;
   const totalAmount = parseAmount(visit.totalPrice) ?? 0;
   const currentPaidAmount = parseAmount(visit.invoicePaidAmount ?? 0) ?? 0;
   const paidAmount = Math.min(
     totalAmount,
     Math.max(0, currentPaidAmount + delta)
   );
-
   return {
     ...visit,
     invoicePaidAmount: paidAmount,
-    invoiceStatus: getInvoiceStatus(totalAmount, paidAmount)
+    invoiceStatus: mapLegacyInvoiceStatus({ totalAmount, paidAmount }) ?? 'pending'
   };
 }
-
 function applyPaymentToVisit<
   TVisit extends VisitResponse | DashboardTodayVisit
 >(visit: TVisit, patch: InvoicePaymentPatch): TVisit {
@@ -610,7 +483,6 @@ function applyPaymentToVisit<
     getTotalPaymentAmount(patch.entries)
   );
 }
-
 function matchesVisitListInvoiceFilters(
   visit: VisitResponse,
   args: GetVisitsQueryParams
@@ -622,76 +494,51 @@ function matchesVisitListInvoiceFilters(
     return false;
   }
   if (args.unpaidOnly) {
-    if (!visit.invoiceId) {
-      return (parseAmount(visit.totalPrice) ?? 0) > 0;
-    }
-
+    if (!visit.invoiceId) return (parseAmount(visit.totalPrice) ?? 0) > 0;
     return visit.invoiceStatus !== 'paid';
   }
-
   return true;
 }
-
 function applyPaymentToVisitList(
   previous: VisitListResponse | undefined,
   patch: InvoicePaymentPatch,
   args: GetVisitsQueryParams
 ): VisitListResponse | undefined {
-  if (!previous) {
-    return previous;
-  }
-
-  let didChange = false;
-  let removedCount = 0;
-  const data = previous.data.flatMap((visit) => {
-    const next = applyPaymentToVisit(visit, patch);
-    if (next === visit) {
-      return [visit];
-    }
-
-    didChange = true;
-    if (!matchesVisitListInvoiceFilters(next, args)) {
-      removedCount += 1;
-
-      return [];
-    }
-
-    return [next];
-  });
-
-  return didChange
-    ? {
-        ...previous,
-        data,
-        meta: updateMetaTotal(
-          previous.meta,
-          -removedCount
-        ) as VisitListResponse['meta']
-      }
-    : previous;
+  return flatMapPaginatedList<VisitResponse, VisitListResponse>(
+    previous,
+    (visit) => applyPaymentToVisit(visit, patch),
+    (visit) => matchesVisitListInvoiceFilters(visit, args)
+  );
 }
-
 function applyPaymentToDashboardTodayVisits(
   previous: DashboardTodayVisitsResponse | undefined,
   patch: InvoicePaymentPatch
 ): DashboardTodayVisitsResponse | undefined {
-  if (!previous) {
-    return previous;
-  }
-
-  let didChange = false;
-  const data = previous.map((visit) => {
-    const next = applyPaymentToVisit(visit, patch);
-    if (next !== visit) {
-      didChange = true;
-    }
-
-    return next;
-  });
-
-  return didChange ? data : previous;
+  return mapCachedArray(previous, (visit) =>
+    applyPaymentToVisit(visit, patch)
+  );
 }
-
+function applyPaymentDeltaToTreatmentPlanInvoice<
+  TPlan extends TreatmentPlanListItem | TreatmentPlanResponse
+>(plan: TPlan, invoiceId: string, delta: number): TPlan {
+  if (!plan.invoice || plan.invoice.id !== invoiceId) return plan;
+  const totalAmount = parseAmount(plan.invoice.totalAmount) ?? 0;
+  const currentPaidAmount = parseAmount(plan.invoice.paidAmount) ?? 0;
+  const paidAmount = Math.min(
+    totalAmount,
+    Math.max(0, currentPaidAmount + delta)
+  );
+  const balance = Math.max(0, totalAmount - paidAmount);
+  return {
+    ...plan,
+    invoice: {
+      ...plan.invoice,
+      paidAmount: toAmountString(paidAmount),
+      balance: toAmountString(balance),
+      status: mapLegacyInvoiceStatus({ totalAmount, paidAmount }) ?? 'pending'
+    }
+  };
+}
 function applyPaymentToTreatmentPlanInvoice<
   TPlan extends TreatmentPlanListItem | TreatmentPlanResponse
 >(plan: TPlan, patch: InvoicePaymentPatch): TPlan {
@@ -701,75 +548,20 @@ function applyPaymentToTreatmentPlanInvoice<
     getTotalPaymentAmount(patch.entries)
   );
 }
-
-function applyPaymentDeltaToTreatmentPlanInvoice<
-  TPlan extends TreatmentPlanListItem | TreatmentPlanResponse
->(plan: TPlan, invoiceId: string, delta: number): TPlan {
-  if (!plan.invoice || plan.invoice.id !== invoiceId) {
-    return plan;
-  }
-
-  const totalAmount = parseAmount(plan.invoice.totalAmount) ?? 0;
-  const currentPaidAmount = parseAmount(plan.invoice.paidAmount) ?? 0;
-  const paidAmount = Math.min(
-    totalAmount,
-    Math.max(0, currentPaidAmount + delta)
-  );
-  const balance = Math.max(0, totalAmount - paidAmount);
-
-  return {
-    ...plan,
-    invoice: {
-      ...plan.invoice,
-      paidAmount: toAmountString(paidAmount),
-      balance: toAmountString(balance),
-      status: getInvoiceStatus(totalAmount, paidAmount)
-    }
-  };
-}
-
-function applyPaymentToTreatmentPlanList(
-  previous: TreatmentPlansListResponse | undefined,
-  patch: InvoicePaymentPatch
-): TreatmentPlansListResponse | undefined {
-  if (!previous) {
-    return previous;
-  }
-
-  let didChange = false;
-  const data = previous.data.map((plan) => {
-    const next = applyPaymentToTreatmentPlanInvoice(plan, patch);
-    if (next !== plan) {
-      didChange = true;
-    }
-
-    return next;
-  });
-
-  return didChange ? { ...previous, data } : previous;
-}
-
 function applyInvoiceSummaryToVisit<
   TVisit extends VisitResponse | DashboardTodayVisit
 >(visit: TVisit, invoice: InvoiceResponse): TVisit {
-  if (visit.invoiceId !== invoice.id) {
-    return visit;
-  }
-
+  if (visit.invoiceId !== invoice.id) return visit;
   return {
     ...visit,
     invoicePaidAmount: invoice.paidAmount,
     invoiceStatus: invoice.status
   };
 }
-
 function applyInvoiceSummaryToTreatmentPlanInvoice<
   TPlan extends TreatmentPlanListItem | TreatmentPlanResponse
 >(plan: TPlan, invoice: InvoiceResponse): TPlan {
-  if (!plan.invoice || plan.invoice.id !== invoice.id) {
-    return plan;
-  }
-
+  if (!plan.invoice || plan.invoice.id !== invoice.id) return plan;
   return {
     ...plan,
     invoice: {
@@ -783,26 +575,17 @@ function applyInvoiceSummaryToTreatmentPlanInvoice<
     }
   };
 }
-
 function removeInvoiceFromInvoiceList(
   previous: InvoiceListResponse | undefined,
   invoiceId: string
 ): InvoiceListResponse | undefined {
-  if (!previous) {
-    return previous;
-  }
-
+  if (!previous) return previous;
   let removedCount = 0;
   const data = previous.data.filter((invoice) => {
-    if (invoice.id !== invoiceId) {
-      return true;
-    }
-
+    if (invoice.id !== invoiceId) return true;
     removedCount += 1;
-
     return false;
   });
-
   return removedCount > 0
     ? {
         ...previous,
@@ -814,14 +597,10 @@ function removeInvoiceFromInvoiceList(
       }
     : previous;
 }
-
 function clearInvoiceFromVisit<
   TVisit extends VisitResponse | DashboardTodayVisit
 >(visit: TVisit, invoiceId: string): TVisit {
-  if (visit.invoiceId !== invoiceId) {
-    return visit;
-  }
-
+  if (visit.invoiceId !== invoiceId) return visit;
   return {
     ...visit,
     invoiceId: null,
@@ -829,101 +608,31 @@ function clearInvoiceFromVisit<
     invoicePaidAmount: null
   };
 }
-
 function clearInvoiceFromVisitList(
   previous: VisitListResponse | undefined,
   invoiceId: string,
   args: GetVisitsQueryParams
 ): VisitListResponse | undefined {
-  if (!previous) {
-    return previous;
-  }
-
-  let didChange = false;
-  let removedCount = 0;
-  const data = previous.data.flatMap((visit) => {
-    const next = clearInvoiceFromVisit(visit, invoiceId);
-    if (next === visit) {
-      return [visit];
-    }
-
-    didChange = true;
-    if (!matchesVisitListInvoiceFilters(next, args)) {
-      removedCount += 1;
-
-      return [];
-    }
-
-    return [next];
-  });
-
-  return didChange
-    ? {
-        ...previous,
-        data,
-        meta: updateMetaTotal(
-          previous.meta,
-          -removedCount
-        ) as VisitListResponse['meta']
-      }
-    : previous;
+  return flatMapPaginatedList<VisitResponse, VisitListResponse>(
+    previous,
+    (visit) => clearInvoiceFromVisit(visit, invoiceId),
+    (visit) => matchesVisitListInvoiceFilters(visit, args)
+  );
 }
-
 function clearInvoiceFromDashboardTodayVisits(
   previous: DashboardTodayVisitsResponse | undefined,
   invoiceId: string
 ): DashboardTodayVisitsResponse | undefined {
-  if (!previous) {
-    return previous;
-  }
-
-  let didChange = false;
-  const data = previous.map((visit) => {
-    const next = clearInvoiceFromVisit(visit, invoiceId);
-    if (next !== visit) {
-      didChange = true;
-    }
-
-    return next;
-  });
-
-  return didChange ? data : previous;
+  return mapCachedArray(previous, (visit) =>
+    clearInvoiceFromVisit(visit, invoiceId)
+  );
 }
-
 function clearInvoiceFromTreatmentPlan<
   TPlan extends TreatmentPlanListItem | TreatmentPlanResponse
 >(plan: TPlan, invoiceId: string): TPlan {
-  if (!plan.invoice || plan.invoice.id !== invoiceId) {
-    return plan;
-  }
-
-  return {
-    ...plan,
-    invoice: null
-  };
+  if (!plan.invoice || plan.invoice.id !== invoiceId) return plan;
+  return { ...plan, invoice: null };
 }
-
-function clearInvoiceFromTreatmentPlanList(
-  previous: TreatmentPlansListResponse | undefined,
-  invoiceId: string
-): TreatmentPlansListResponse | undefined {
-  if (!previous) {
-    return previous;
-  }
-
-  let didChange = false;
-  const data = previous.data.map((plan) => {
-    const next = clearInvoiceFromTreatmentPlan(plan, invoiceId);
-    if (next !== plan) {
-      didChange = true;
-    }
-
-    return next;
-  });
-
-  return didChange ? { ...previous, data } : previous;
-}
-
 function getOptimisticBillingPatient(
   invoice: InvoiceWithPayments,
   billingPatientId: string | null
@@ -931,28 +640,19 @@ function getOptimisticBillingPatient(
   if (!billingPatientId || invoice.patient.id === billingPatientId) {
     return invoice.patient;
   }
-
   if (invoice.familyHeadPatient?.id === billingPatientId) {
     return invoice.familyHeadPatient;
   }
-
   return null;
 }
-
 function applyBillingPatientToInvoice<TInvoice extends InvoiceWithPayments>(
   invoice: TInvoice,
   invoiceId: string,
   billingPatientId: string | null
 ): TInvoice {
-  if (invoice.id !== invoiceId) {
-    return invoice;
-  }
-
+  if (invoice.id !== invoiceId) return invoice;
   const billingPatient = getOptimisticBillingPatient(invoice, billingPatientId);
-  if (!billingPatient) {
-    return invoice;
-  }
-
+  if (!billingPatient) return invoice;
   return {
     ...invoice,
     billingPatient,
@@ -960,33 +660,63 @@ function applyBillingPatientToInvoice<TInvoice extends InvoiceWithPayments>(
       billingPatient.id === invoice.patient.id ? null : billingPatient.id
   };
 }
-
-function applyBillingPatientToInvoiceList(
-  previous: InvoiceListResponse | undefined,
-  invoiceId: string,
-  billingPatientId: string | null
-): InvoiceListResponse | undefined {
-  if (!previous) {
-    return previous;
-  }
-
-  let didChange = false;
-  const data = previous.data.map((invoice) => {
-    const next = applyBillingPatientToInvoice(
-      invoice,
-      invoiceId,
-      billingPatientId
-    );
-    if (next !== invoice) {
-      didChange = true;
-    }
-
-    return next;
-  });
-
-  return didChange ? { ...previous, data } : previous;
+function runInvoicePaymentCacheUpdates(
+  queryClient: QueryClient,
+  snapshots: QueryCacheSnapshot[],
+  updater: (
+    previous: InvoicePaymentCacheData | undefined,
+    args: Record<string, unknown> | null,
+    queryName: string
+  ) => InvoicePaymentCacheData | undefined
+): void {
+  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots(
+    queryClient,
+    snapshots,
+    INVOICE_PAYMENT_QUERY_NAMES,
+    (previous, args, _queryKey, queryName) =>
+      updater(previous as InvoicePaymentCacheData | undefined, args, queryName)
+  );
 }
-
+function runVisitPaymentCacheUpdates(
+  queryClient: QueryClient,
+  snapshots: QueryCacheSnapshot[],
+  updater: (
+    previous: VisitPaymentCacheData | undefined,
+    args: Record<string, unknown> | null,
+    queryName: string
+  ) => VisitPaymentCacheData | undefined
+): void {
+  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots(
+    queryClient,
+    snapshots,
+    VISIT_PAYMENT_QUERY_NAMES,
+    (previous, args, _queryKey, queryName) =>
+      updater(
+        previous as VisitPaymentCacheData | undefined,
+        args,
+        queryName
+      )
+  );
+}
+function runTreatmentPlanPaymentCacheUpdates(
+  queryClient: QueryClient,
+  snapshots: QueryCacheSnapshot[],
+  updater: (
+    previous: TreatmentPlanPaymentCacheData | undefined,
+    queryName: string
+  ) => TreatmentPlanPaymentCacheData | undefined
+): void {
+  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots(
+    queryClient,
+    snapshots,
+    TREATMENT_PLAN_PAYMENT_QUERY_NAMES,
+    (previous, _args, _queryKey, queryName) =>
+      updater(
+        previous as TreatmentPlanPaymentCacheData | undefined,
+        queryName
+      )
+  );
+}
 function updateInvoiceCaches(
   queryClient: QueryClient,
   snapshots: QueryCacheSnapshot[],
@@ -1000,7 +730,6 @@ function updateInvoiceCaches(
     (previous) =>
       previous ? applyPaymentToInvoice(previous, patch, nowIso) : previous
   );
-
   updateMatchingConvexQueryDataWithSnapshots<InvoiceListResponse>(
     queryClient,
     snapshots,
@@ -1008,203 +737,110 @@ function updateInvoiceCaches(
     (previous, args) => applyPaymentToInvoiceList(previous, patch, nowIso, args)
   );
 }
-
 function updateVisitCaches(
   queryClient: QueryClient,
   snapshots: QueryCacheSnapshot[],
   patch: InvoicePaymentPatch
 ): void {
-  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
-    VisitListResponse | VisitResponse | DashboardTodayVisitsResponse
-  >(
-    queryClient,
-    snapshots,
-    VISIT_PAYMENT_QUERY_NAMES,
-    (previous, args, _queryKey, queryName) => {
-      if (queryName === VISIT_LIST_QUERY_NAME) {
-        return applyPaymentToVisitList(
-          previous as VisitListResponse | undefined,
-          patch,
-          (args as GetVisitsQueryParams | null) ?? {}
-        );
-      }
-
-      if (queryName === VISIT_DETAIL_QUERY_NAME) {
-        return previous
-          ? applyPaymentToVisit(previous as VisitResponse, patch)
-          : previous;
-      }
-
-      return applyPaymentToDashboardTodayVisits(
-        previous as DashboardTodayVisitsResponse | undefined,
-        patch
+  runVisitPaymentCacheUpdates(queryClient, snapshots, (previous, args, queryName) => {
+    if (queryName === VISIT_LIST_QUERY_NAME) {
+      return applyPaymentToVisitList(
+        previous as VisitListResponse | undefined,
+        patch,
+        getVisitListArgs(args)
       );
     }
-  );
+    if (queryName === VISIT_DETAIL_QUERY_NAME) {
+      return previous
+        ? applyPaymentToVisit(previous as VisitResponse, patch)
+        : previous;
+    }
+    return applyPaymentToDashboardTodayVisits(
+      previous as DashboardTodayVisitsResponse | undefined,
+      patch
+    );
+  });
 }
-
 function updateTreatmentPlanCaches(
   queryClient: QueryClient,
   snapshots: QueryCacheSnapshot[],
   patch: InvoicePaymentPatch
 ): void {
-  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
-    TreatmentPlansListResponse | TreatmentPlanResponse
-  >(
-    queryClient,
-    snapshots,
-    TREATMENT_PLAN_PAYMENT_QUERY_NAMES,
-    (previous, _args, _queryKey, queryName) => {
-      if (queryName === TREATMENT_PLAN_LIST_QUERY_NAME) {
-        return applyPaymentToTreatmentPlanList(
-          previous as TreatmentPlansListResponse | undefined,
-          patch
-        );
-      }
-
-      return previous
-        ? applyPaymentToTreatmentPlanInvoice(
-            previous as TreatmentPlanResponse,
-            patch
-          )
-        : previous;
+  runTreatmentPlanPaymentCacheUpdates(queryClient, snapshots, (previous, queryName) => {
+    if (queryName === TREATMENT_PLAN_LIST_QUERY_NAME) {
+      return mapPaginatedList<
+        TreatmentPlanListItem,
+        TreatmentPlansListResponse
+      >(
+        previous as TreatmentPlansListResponse | undefined,
+        (plan) => applyPaymentToTreatmentPlanInvoice(plan, patch)
+      );
     }
-  );
+    return previous
+      ? applyPaymentToTreatmentPlanInvoice(
+          previous as TreatmentPlanResponse,
+          patch
+        )
+      : previous;
+  });
 }
-
 function updateVisitCachesWithPaymentDelta(
   queryClient: QueryClient,
   snapshots: QueryCacheSnapshot[],
   update: ConfirmedPaymentCacheUpdate
 ): void {
-  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
-    VisitListResponse | VisitResponse | DashboardTodayVisitsResponse
-  >(
-    queryClient,
-    snapshots,
-    VISIT_PAYMENT_QUERY_NAMES,
-    (previous, args, _queryKey, queryName) => {
-      if (queryName === VISIT_LIST_QUERY_NAME) {
-        const visitList = previous as VisitListResponse | undefined;
-        if (!visitList) {
-          return visitList;
-        }
-
-        const queryArgs = (args as GetVisitsQueryParams | null) ?? {};
-        let didChange = false;
-        let removedCount = 0;
-        const data = visitList.data.flatMap((visit) => {
-          const next = applyPaymentDeltaToVisit(
-            visit,
-            update.invoiceId,
-            update.delta
-          );
-          if (next === visit) {
-            return [visit];
-          }
-
-          didChange = true;
-          if (!matchesVisitListInvoiceFilters(next, queryArgs)) {
-            removedCount += 1;
-
-            return [];
-          }
-
-          return [next];
-        });
-
-        return didChange
-          ? {
-              ...visitList,
-              data,
-              meta: updateMetaTotal(
-                visitList.meta,
-                -removedCount
-              ) as VisitListResponse['meta']
-            }
-          : visitList;
-      }
-
-      if (queryName === VISIT_DETAIL_QUERY_NAME) {
-        return previous
-          ? applyPaymentDeltaToVisit(
-              previous as VisitResponse,
-              update.invoiceId,
-              update.delta
-            )
-          : previous;
-      }
-
-      const todayVisits = previous as DashboardTodayVisitsResponse | undefined;
-      if (!todayVisits) {
-        return todayVisits;
-      }
-
-      let didChange = false;
-      const data = todayVisits.map((visit) => {
-        const next = applyPaymentDeltaToVisit(
-          visit,
-          update.invoiceId,
-          update.delta
-        );
-        if (next !== visit) {
-          didChange = true;
-        }
-
-        return next;
-      });
-
-      return didChange ? data : todayVisits;
+  runVisitPaymentCacheUpdates(queryClient, snapshots, (previous, args, queryName) => {
+    if (queryName === VISIT_LIST_QUERY_NAME) {
+      return flatMapPaginatedList<VisitResponse, VisitListResponse>(
+        previous as VisitListResponse | undefined,
+        (visit) =>
+          applyPaymentDeltaToVisit(visit, update.invoiceId, update.delta),
+        (visit) => matchesVisitListInvoiceFilters(visit, getVisitListArgs(args))
+      );
     }
-  );
-}
-
-function updateTreatmentPlanCachesWithPaymentDelta(
-  queryClient: QueryClient,
-  snapshots: QueryCacheSnapshot[],
-  update: ConfirmedPaymentCacheUpdate
-): void {
-  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
-    TreatmentPlansListResponse | TreatmentPlanResponse
-  >(
-    queryClient,
-    snapshots,
-    TREATMENT_PLAN_PAYMENT_QUERY_NAMES,
-    (previous, _args, _queryKey, queryName) => {
-      if (queryName === TREATMENT_PLAN_LIST_QUERY_NAME) {
-        const list = previous as TreatmentPlansListResponse | undefined;
-        if (!list) {
-          return list;
-        }
-
-        let didChange = false;
-        const data = list.data.map((plan) => {
-          const next = applyPaymentDeltaToTreatmentPlanInvoice(
-            plan,
-            update.invoiceId,
-            update.delta
-          );
-          if (next !== plan) {
-            didChange = true;
-          }
-
-          return next;
-        });
-
-        return didChange ? { ...list, data } : list;
-      }
-
+    if (queryName === VISIT_DETAIL_QUERY_NAME) {
       return previous
-        ? applyPaymentDeltaToTreatmentPlanInvoice(
-            previous as TreatmentPlanResponse,
+        ? applyPaymentDeltaToVisit(
+            previous as VisitResponse,
             update.invoiceId,
             update.delta
           )
         : previous;
     }
-  );
+    return mapCachedArray(previous as DashboardTodayVisitsResponse | undefined, (visit) =>
+      applyPaymentDeltaToVisit(visit, update.invoiceId, update.delta)
+    );
+  });
 }
-
+function updateTreatmentPlanCachesWithPaymentDelta(
+  queryClient: QueryClient,
+  snapshots: QueryCacheSnapshot[],
+  update: ConfirmedPaymentCacheUpdate
+): void {
+  runTreatmentPlanPaymentCacheUpdates(queryClient, snapshots, (previous, queryName) => {
+    if (queryName === TREATMENT_PLAN_LIST_QUERY_NAME) {
+      return mapPaginatedList<
+        TreatmentPlanListItem,
+        TreatmentPlansListResponse
+      >(
+        previous as TreatmentPlansListResponse | undefined,
+        (plan) =>
+          applyPaymentDeltaToTreatmentPlanInvoice(
+            plan,
+            update.invoiceId,
+            update.delta
+          )
+      );
+    }
+    return previous
+      ? applyPaymentDeltaToTreatmentPlanInvoice(
+          previous as TreatmentPlanResponse,
+          update.invoiceId,
+          update.delta
+        )
+      : previous;
+  });
+}
 function createInvoicePaymentMutationSnapshot(
   queryClient: QueryClient,
   snapshots: QueryCacheSnapshot[],
@@ -1216,124 +852,67 @@ function createInvoicePaymentMutationSnapshot(
     rollback: () => restoreQueryCacheSnapshots(queryClient, snapshots)
   };
 }
-
-function applyInvoicePaymentAmountToCaches(
+function applyInvoicePaymentChangeToCaches(
   queryClient: QueryClient,
   paymentId: string,
-  amount: number | string
+  options:
+    | { mode: 'amount'; amount: number | string }
+    | { mode: 'delete' }
 ): OptimisticInvoicePaymentMutationSnapshot {
-  const parsedAmount = parseAmount(amount);
   const snapshots: QueryCacheSnapshot[] = [];
-  if (parsedAmount === null || parsedAmount <= 0) {
-    return createInvoicePaymentMutationSnapshot(queryClient, snapshots, null);
-  }
-
   const paymentUpdateRef: { current: ConfirmedPaymentCacheUpdate | null } = {
     current: null
   };
   const captureUpdate = (update: ConfirmedPaymentCacheUpdate) => {
     paymentUpdateRef.current ??= update;
   };
-  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
-    InvoiceResponse | InvoiceListResponse
-  >(
-    queryClient,
-    snapshots,
-    INVOICE_PAYMENT_QUERY_NAMES,
-    (previous, args, _queryKey, queryName) => {
+  if (options.mode === 'amount') {
+    const parsedAmount = parseAmount(options.amount);
+    if (parsedAmount === null || parsedAmount <= 0) {
+      return createInvoicePaymentMutationSnapshot(queryClient, snapshots, null);
+    }
+    runInvoicePaymentCacheUpdates(queryClient, snapshots, (previous, args, queryName) => {
       if (queryName === INVOICE_DETAIL_QUERY_NAME) {
         const invoice = previous as InvoiceResponse | undefined;
-        if (!invoice) {
-          return invoice;
-        }
-
+        if (!invoice) return invoice;
         const result = applyConfirmedPaymentAmountToInvoice(
           invoice,
           paymentId,
           parsedAmount
         );
-        if (!result) {
-          return invoice;
-        }
-
+        if (!result) return invoice;
         captureUpdate({ invoiceId: invoice.id, delta: result.delta });
-
         return result.invoice;
       }
-
-      return applyConfirmedPaymentAmountToInvoiceList(
+      return flatMapInvoiceListOnPayment(
         previous as InvoiceListResponse | undefined,
         paymentId,
-        parsedAmount,
         args,
-        captureUpdate
+        captureUpdate,
+        (invoice, id, amount) =>
+          applyConfirmedPaymentAmountToInvoice(invoice, id, amount!),
+        parsedAmount
       );
-    }
-  );
-
-  const paymentUpdate = paymentUpdateRef.current;
-  if (paymentUpdate && paymentUpdate.delta !== 0) {
-    updateVisitCachesWithPaymentDelta(queryClient, snapshots, paymentUpdate);
-    updateTreatmentPlanCachesWithPaymentDelta(
-      queryClient,
-      snapshots,
-      paymentUpdate
-    );
-  }
-
-  return createInvoicePaymentMutationSnapshot(
-    queryClient,
-    snapshots,
-    paymentUpdate
-  );
-}
-
-function applyInvoicePaymentDeletionToCaches(
-  queryClient: QueryClient,
-  paymentId: string
-): OptimisticInvoicePaymentMutationSnapshot {
-  const paymentUpdateRef: { current: ConfirmedPaymentCacheUpdate | null } = {
-    current: null
-  };
-  const captureUpdate = (update: ConfirmedPaymentCacheUpdate) => {
-    paymentUpdateRef.current ??= update;
-  };
-  const snapshots: QueryCacheSnapshot[] = [];
-  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
-    InvoiceResponse | InvoiceListResponse
-  >(
-    queryClient,
-    snapshots,
-    INVOICE_PAYMENT_QUERY_NAMES,
-    (previous, args, _queryKey, queryName) => {
+    });
+  } else {
+    runInvoicePaymentCacheUpdates(queryClient, snapshots, (previous, args, queryName) => {
       if (queryName === INVOICE_DETAIL_QUERY_NAME) {
         const invoice = previous as InvoiceResponse | undefined;
-        if (!invoice) {
-          return invoice;
-        }
-
-        const result = applyConfirmedPaymentDeletionToInvoice(
-          invoice,
-          paymentId
-        );
-        if (!result) {
-          return invoice;
-        }
-
+        if (!invoice) return invoice;
+        const result = applyConfirmedPaymentDeletionToInvoice(invoice, paymentId);
+        if (!result) return invoice;
         captureUpdate({ invoiceId: invoice.id, delta: result.delta });
-
         return result.invoice;
       }
-
-      return applyConfirmedPaymentDeletionToInvoiceList(
+      return flatMapInvoiceListOnPayment(
         previous as InvoiceListResponse | undefined,
         paymentId,
         args,
-        captureUpdate
+        captureUpdate,
+        (invoice, id) => applyConfirmedPaymentDeletionToInvoice(invoice, id)
       );
-    }
-  );
-
+    });
+  }
   const paymentUpdate = paymentUpdateRef.current;
   if (paymentUpdate && paymentUpdate.delta !== 0) {
     updateVisitCachesWithPaymentDelta(queryClient, snapshots, paymentUpdate);
@@ -1343,27 +922,19 @@ function applyInvoicePaymentDeletionToCaches(
       paymentUpdate
     );
   }
-
   return createInvoicePaymentMutationSnapshot(
     queryClient,
     snapshots,
     paymentUpdate
   );
 }
-
 function toSinglePaymentPatch(
   invoiceId: string,
   body: AddInvoicePaymentRequest
 ): InvoicePaymentPatch | null {
-  if (!body.paidByPatientId) {
-    return null;
-  }
-
+  if (!body.paidByPatientId) return null;
   const amount = parseAmount(body.amount);
-  if (amount === null || amount <= 0) {
-    return null;
-  }
-
+  if (amount === null || amount <= 0) return null;
   return {
     invoiceId,
     paidByPatientId: body.paidByPatientId,
@@ -1378,21 +949,14 @@ function toSinglePaymentPatch(
     ]
   };
 }
-
 function toSplitPaymentPatch(
   invoiceId: string,
   body: AddInvoiceSplitPaymentRequest
 ): InvoicePaymentPatch | null {
-  if (!body.paidByPatientId) {
-    return null;
-  }
-
+  if (!body.paidByPatientId) return null;
   const entries = body.entries.flatMap((entry) => {
     const amount = parseAmount(entry.amount);
-    if (amount === null || amount <= 0) {
-      return [];
-    }
-
+    if (amount === null || amount <= 0) return [];
     return [
       {
         amount,
@@ -1403,16 +967,8 @@ function toSplitPaymentPatch(
       }
     ];
   });
-
-  if (entries.length === 0) {
-    return null;
-  }
-
-  return {
-    invoiceId,
-    paidByPatientId: body.paidByPatientId,
-    entries
-  };
+  if (entries.length === 0) return null;
+  return { invoiceId, paidByPatientId: body.paidByPatientId, entries };
 }
 
 export function applyOptimisticInvoiceDelete(
@@ -1420,118 +976,78 @@ export function applyOptimisticInvoiceDelete(
   invoiceId: string
 ): OptimisticInvoiceMutationSnapshot {
   const snapshots: QueryCacheSnapshot[] = [];
-
-  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
-    InvoiceResponse | InvoiceListResponse
-  >(
-    queryClient,
-    snapshots,
-    INVOICE_PAYMENT_QUERY_NAMES,
-    (previous, _args, _queryKey, queryName) => {
-      if (queryName === INVOICE_DETAIL_QUERY_NAME) {
-        const invoice = previous as InvoiceResponse | undefined;
-
-        return invoice?.id === invoiceId ? undefined : invoice;
-      }
-
-      return removeInvoiceFromInvoiceList(
-        previous as InvoiceListResponse | undefined,
-        invoiceId
+  runInvoicePaymentCacheUpdates(queryClient, snapshots, (previous, _args, queryName) => {
+    if (queryName === INVOICE_DETAIL_QUERY_NAME) {
+      const invoice = previous as InvoiceResponse | undefined;
+      return invoice?.id === invoiceId ? undefined : invoice;
+    }
+    return removeInvoiceFromInvoiceList(
+      previous as InvoiceListResponse | undefined,
+      invoiceId
+    );
+  });
+  runVisitPaymentCacheUpdates(queryClient, snapshots, (previous, args, queryName) => {
+    if (queryName === VISIT_LIST_QUERY_NAME) {
+      return clearInvoiceFromVisitList(
+        previous as VisitListResponse | undefined,
+        invoiceId,
+        getVisitListArgs(args)
       );
     }
-  );
-
-  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
-    VisitListResponse | VisitResponse | DashboardTodayVisitsResponse
-  >(
-    queryClient,
-    snapshots,
-    VISIT_PAYMENT_QUERY_NAMES,
-    (previous, args, _queryKey, queryName) => {
-      if (queryName === VISIT_LIST_QUERY_NAME) {
-        return clearInvoiceFromVisitList(
-          previous as VisitListResponse | undefined,
-          invoiceId,
-          (args as GetVisitsQueryParams | null) ?? {}
-        );
-      }
-
-      if (queryName === VISIT_DETAIL_QUERY_NAME) {
-        return previous
-          ? clearInvoiceFromVisit(previous as VisitResponse, invoiceId)
-          : previous;
-      }
-
-      return clearInvoiceFromDashboardTodayVisits(
-        previous as DashboardTodayVisitsResponse | undefined,
-        invoiceId
-      );
-    }
-  );
-
-  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
-    TreatmentPlansListResponse | TreatmentPlanResponse
-  >(
-    queryClient,
-    snapshots,
-    TREATMENT_PLAN_PAYMENT_QUERY_NAMES,
-    (previous, _args, _queryKey, queryName) => {
-      if (queryName === TREATMENT_PLAN_LIST_QUERY_NAME) {
-        return clearInvoiceFromTreatmentPlanList(
-          previous as TreatmentPlansListResponse | undefined,
-          invoiceId
-        );
-      }
-
+    if (queryName === VISIT_DETAIL_QUERY_NAME) {
       return previous
-        ? clearInvoiceFromTreatmentPlan(
-            previous as TreatmentPlanResponse,
-            invoiceId
-          )
+        ? clearInvoiceFromVisit(previous as VisitResponse, invoiceId)
         : previous;
     }
-  );
-
+    return clearInvoiceFromDashboardTodayVisits(
+      previous as DashboardTodayVisitsResponse | undefined,
+      invoiceId
+    );
+  });
+  runTreatmentPlanPaymentCacheUpdates(queryClient, snapshots, (previous, queryName) => {
+    if (queryName === TREATMENT_PLAN_LIST_QUERY_NAME) {
+      return mapPaginatedList<
+        TreatmentPlanListItem,
+        TreatmentPlansListResponse
+      >(
+        previous as TreatmentPlansListResponse | undefined,
+        (plan) => clearInvoiceFromTreatmentPlan(plan, invoiceId)
+      );
+    }
+    return previous
+      ? clearInvoiceFromTreatmentPlan(
+          previous as TreatmentPlanResponse,
+          invoiceId
+        )
+      : previous;
+  });
   return {
     rollback: () => restoreQueryCacheSnapshots(queryClient, snapshots)
   };
 }
-
 export function applyOptimisticInvoiceBillingPatient(
   queryClient: QueryClient,
   invoiceId: string,
   billingPatientId: string | null
 ): OptimisticInvoiceMutationSnapshot {
   const snapshots: QueryCacheSnapshot[] = [];
-
-  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
-    InvoiceResponse | InvoiceListResponse
-  >(
-    queryClient,
-    snapshots,
-    INVOICE_PAYMENT_QUERY_NAMES,
-    (previous, _args, _queryKey, queryName) => {
-      if (queryName === INVOICE_DETAIL_QUERY_NAME) {
-        const invoice = previous as InvoiceResponse | undefined;
-
-        return invoice
-          ? applyBillingPatientToInvoice(invoice, invoiceId, billingPatientId)
-          : invoice;
-      }
-
-      return applyBillingPatientToInvoiceList(
-        previous as InvoiceListResponse | undefined,
-        invoiceId,
-        billingPatientId
-      );
+  runInvoicePaymentCacheUpdates(queryClient, snapshots, (previous, _args, queryName) => {
+    if (queryName === INVOICE_DETAIL_QUERY_NAME) {
+      const invoice = previous as InvoiceResponse | undefined;
+      return invoice
+        ? applyBillingPatientToInvoice(invoice, invoiceId, billingPatientId)
+        : invoice;
     }
-  );
-
+    return mapPaginatedList<InvoiceListItem, InvoiceListResponse>(
+      previous as InvoiceListResponse | undefined,
+      (invoice) =>
+        applyBillingPatientToInvoice(invoice, invoiceId, billingPatientId)
+    );
+  });
   return {
     rollback: () => restoreQueryCacheSnapshots(queryClient, snapshots)
   };
 }
-
 export function applyOptimisticInvoicePayment(
   queryClient: QueryClient,
   invoiceId: string,
@@ -1539,21 +1055,18 @@ export function applyOptimisticInvoicePayment(
 ): OptimisticInvoicePaymentSnapshot {
   const patch =
     'entries' in body
-      ? toSplitPaymentPatch(invoiceId, body)
-      : toSinglePaymentPatch(invoiceId, body);
+      ? toSplitPaymentPatch(invoiceId, body as AddInvoiceSplitPaymentRequest)
+      : toSinglePaymentPatch(invoiceId, body as AddInvoicePaymentRequest);
   const snapshots: QueryCacheSnapshot[] = [];
   const nowIso = new Date().toISOString();
-
   if (patch) {
     updateInvoiceCaches(queryClient, snapshots, patch, nowIso);
     updateVisitCaches(queryClient, snapshots, patch);
     updateTreatmentPlanCaches(queryClient, snapshots, patch);
   }
-
   const optimisticPaymentIds = patch
     ? patch.entries.map((entry) => entry.optimisticPaymentId)
     : [];
-
   return {
     optimisticPaymentIds,
     rollback: () => {
@@ -1563,131 +1076,64 @@ export function applyOptimisticInvoicePayment(
     }
   };
 }
-
 export function syncInvoicePaymentSummaryToRelatedCaches(
   queryClient: QueryClient,
   invoice: InvoiceResponse
 ): void {
-  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
-    VisitListResponse | VisitResponse | DashboardTodayVisitsResponse
-  >(
-    queryClient,
-    [],
-    VISIT_PAYMENT_QUERY_NAMES,
-    (previous, args, _queryKey, queryName) => {
-      if (queryName === VISIT_LIST_QUERY_NAME) {
-        const visitList = previous as VisitListResponse | undefined;
-        if (!visitList) {
-          return visitList;
-        }
-
-        const queryArgs = (args as GetVisitsQueryParams | null) ?? {};
-        let didChange = false;
-        let removedCount = 0;
-        const data = visitList.data.flatMap((visit) => {
-          const next = applyInvoiceSummaryToVisit(visit, invoice);
-          if (next === visit) {
-            return [visit];
-          }
-
-          didChange = true;
-          if (!matchesVisitListInvoiceFilters(next, queryArgs)) {
-            removedCount += 1;
-
-            return [];
-          }
-
-          return [next];
-        });
-
-        return didChange
-          ? {
-              ...visitList,
-              data,
-              meta: updateMetaTotal(
-                visitList.meta,
-                -removedCount
-              ) as VisitListResponse['meta']
-            }
-          : visitList;
-      }
-
-      if (queryName === VISIT_DETAIL_QUERY_NAME) {
-        return previous
-          ? applyInvoiceSummaryToVisit(previous as VisitResponse, invoice)
-          : previous;
-      }
-
-      const todayVisits = previous as DashboardTodayVisitsResponse | undefined;
-      if (!todayVisits) {
-        return todayVisits;
-      }
-
-      let didChange = false;
-      const data = todayVisits.map((visit) => {
-        const next = applyInvoiceSummaryToVisit(visit, invoice);
-        if (next !== visit) {
-          didChange = true;
-        }
-
-        return next;
-      });
-
-      return didChange ? data : todayVisits;
+  runVisitPaymentCacheUpdates(queryClient, [], (previous, args, queryName) => {
+    if (queryName === VISIT_LIST_QUERY_NAME) {
+      return flatMapPaginatedList<VisitResponse, VisitListResponse>(
+        previous as VisitListResponse | undefined,
+        (visit) => applyInvoiceSummaryToVisit(visit, invoice),
+        (visit) => matchesVisitListInvoiceFilters(visit, getVisitListArgs(args))
+      );
     }
-  );
-
-  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
-    TreatmentPlansListResponse | TreatmentPlanResponse
-  >(
-    queryClient,
-    [],
-    TREATMENT_PLAN_PAYMENT_QUERY_NAMES,
-    (previous, _args, _queryKey, queryName) => {
-      if (queryName === TREATMENT_PLAN_LIST_QUERY_NAME) {
-        const list = previous as TreatmentPlansListResponse | undefined;
-        if (!list) {
-          return list;
-        }
-
-        let didChange = false;
-        const data = list.data.map((plan) => {
-          const next = applyInvoiceSummaryToTreatmentPlanInvoice(plan, invoice);
-          if (next !== plan) {
-            didChange = true;
-          }
-
-          return next;
-        });
-
-        return didChange ? { ...list, data } : list;
-      }
-
+    if (queryName === VISIT_DETAIL_QUERY_NAME) {
       return previous
-        ? applyInvoiceSummaryToTreatmentPlanInvoice(
-            previous as TreatmentPlanResponse,
-            invoice
-          )
+        ? applyInvoiceSummaryToVisit(previous as VisitResponse, invoice)
         : previous;
     }
-  );
+    return mapCachedArray(
+      previous as DashboardTodayVisitsResponse | undefined,
+      (visit) => applyInvoiceSummaryToVisit(visit, invoice)
+    );
+  });
+  runTreatmentPlanPaymentCacheUpdates(queryClient, [], (previous, queryName) => {
+    if (queryName === TREATMENT_PLAN_LIST_QUERY_NAME) {
+      return mapPaginatedList<
+        TreatmentPlanListItem,
+        TreatmentPlansListResponse
+      >(
+        previous as TreatmentPlansListResponse | undefined,
+        (plan) => applyInvoiceSummaryToTreatmentPlanInvoice(plan, invoice)
+      );
+    }
+    return previous
+      ? applyInvoiceSummaryToTreatmentPlanInvoice(
+          previous as TreatmentPlanResponse,
+          invoice
+        )
+      : previous;
+  });
 }
-
 export function applyOptimisticInvoicePaymentAmount(
   queryClient: QueryClient,
   paymentId: string,
   amount: number | string
 ): OptimisticInvoicePaymentMutationSnapshot {
-  return applyInvoicePaymentAmountToCaches(queryClient, paymentId, amount);
+  return applyInvoicePaymentChangeToCaches(queryClient, paymentId, {
+    mode: 'amount',
+    amount
+  });
 }
-
 export function applyOptimisticInvoicePaymentDeletion(
   queryClient: QueryClient,
   paymentId: string
 ): OptimisticInvoicePaymentMutationSnapshot {
-  return applyInvoicePaymentDeletionToCaches(queryClient, paymentId);
+  return applyInvoicePaymentChangeToCaches(queryClient, paymentId, {
+    mode: 'delete'
+  });
 }
-
 export function replaceOptimisticInvoicePaymentIds(
   queryClient: QueryClient,
   snapshot: OptimisticInvoicePaymentSnapshot,
@@ -1696,29 +1142,316 @@ export function replaceOptimisticInvoicePaymentIds(
   if (snapshot.optimisticPaymentIds.length === 0 || paymentIds.length === 0) {
     return;
   }
+  runInvoicePaymentCacheUpdates(queryClient, [], (previous, _args, queryName) => {
+    if (queryName === INVOICE_DETAIL_QUERY_NAME) {
+      return previous
+        ? replaceOptimisticPaymentIdsInInvoice(
+            previous as InvoiceResponse,
+            snapshot.optimisticPaymentIds,
+            paymentIds
+          )
+        : previous;
+    }
+    return mapPaginatedList<InvoiceListItem, InvoiceListResponse>(
+      previous as InvoiceListResponse | undefined,
+      (invoice) =>
+        replaceOptimisticPaymentIdsInInvoice(
+          invoice,
+          snapshot.optimisticPaymentIds,
+          paymentIds
+        )
+    );
+  });
+}
 
-  updateMatchingConvexQueryDataForFunctionNamesWithSnapshots<
-    InvoiceResponse | InvoiceListResponse
-  >(
-    queryClient,
-    [],
-    INVOICE_PAYMENT_QUERY_NAMES,
-    (previous, _args, _queryKey, queryName) => {
-      if (queryName === INVOICE_DETAIL_QUERY_NAME) {
-        return previous
-          ? replaceOptimisticPaymentIdsInInvoice(
-              previous as InvoiceResponse,
-              snapshot.optimisticPaymentIds,
-              paymentIds
-            )
-          : previous;
+export type VisitInvoiceBillingSnapshot = Pick<
+  VisitResponse,
+  | 'id'
+  | 'invoiceId'
+  | 'totalPrice'
+  | 'invoicePaidAmount'
+  | 'invoiceStatus'
+  | 'treatmentPlanId'
+  | 'status'
+>;
+
+function isInvoiceBillableVisitStatus(status: VisitResponse['status']): boolean {
+  return status === 'scheduled' || status === 'completed';
+}
+
+function applyTotalAmountToInvoice<TInvoice extends InvoiceWithPayments>(
+  invoice: TInvoice,
+  totalAmount: number
+): TInvoice {
+  const paidAmount = parseAmount(invoice.paidAmount) ?? 0;
+  const balance = Math.max(0, totalAmount - paidAmount);
+
+  return {
+    ...invoice,
+    totalAmount: toAmountString(totalAmount),
+    balance: toAmountString(balance),
+    status: mapLegacyInvoiceStatus({ totalAmount, paidAmount }) ?? 'pending'
+  };
+}
+
+function applyVisitBillingSnapshotToVisit<TVisit extends VisitResponse>(
+  visit: TVisit,
+  snapshot: VisitInvoiceBillingSnapshot
+): TVisit {
+  if (visit.id !== snapshot.id) {
+    return visit;
+  }
+
+  const totalAmount = parseAmount(snapshot.totalPrice) ?? 0;
+  const paidAmount = parseAmount(snapshot.invoicePaidAmount ?? 0) ?? 0;
+
+  return {
+    ...visit,
+    totalPrice: snapshot.totalPrice,
+    invoicePaidAmount: snapshot.invoicePaidAmount,
+    invoiceStatus: snapshot.invoiceId
+      ? mapLegacyInvoiceStatus({ totalAmount, paidAmount }) ??
+        snapshot.invoiceStatus
+      : snapshot.invoiceStatus
+  };
+}
+
+interface InvoiceBillingSummary {
+  id: string;
+  totalAmount: string;
+  paidAmount: string;
+  balance: string;
+  status: InvoiceListItem['status'];
+}
+
+function applyTotalAmountToInvoiceSummary<TInvoice extends InvoiceBillingSummary>(
+  invoice: TInvoice,
+  totalAmount: number
+): TInvoice {
+  const paidAmount = parseAmount(invoice.paidAmount) ?? 0;
+  const balance = Math.max(0, totalAmount - paidAmount);
+
+  return {
+    ...invoice,
+    totalAmount: toAmountString(totalAmount),
+    balance: toAmountString(balance),
+    status: mapLegacyInvoiceStatus({ totalAmount, paidAmount }) ?? 'pending'
+  };
+}
+
+function applyTotalAmountToTreatmentPlanInvoice<
+  TPlan extends TreatmentPlanListItem | TreatmentPlanResponse
+>(plan: TPlan, invoiceId: string, totalAmount: number): TPlan {
+  if (!plan.invoice || plan.invoice.id !== invoiceId) {
+    return plan;
+  }
+
+  return {
+    ...plan,
+    invoice: applyTotalAmountToInvoiceSummary(plan.invoice, totalAmount)
+  };
+}
+
+function applyVisitBillingSnapshotToDashboardTodayVisit<
+  TVisit extends DashboardTodayVisit
+>(visit: TVisit, snapshot: VisitInvoiceBillingSnapshot): TVisit {
+  if (visit.id !== snapshot.id) {
+    return visit;
+  }
+
+  const totalAmount = parseAmount(snapshot.totalPrice) ?? 0;
+  const paidAmount = parseAmount(snapshot.invoicePaidAmount ?? 0) ?? 0;
+
+  return {
+    ...visit,
+    totalPrice: snapshot.totalPrice,
+    invoicePaidAmount: snapshot.invoicePaidAmount,
+    invoiceStatus: snapshot.invoiceId
+      ? mapLegacyInvoiceStatus({ totalAmount, paidAmount }) ??
+        snapshot.invoiceStatus
+      : snapshot.invoiceStatus
+  };
+}
+
+function computeInvoiceTotalAmountsFromVisits(
+  visits: VisitInvoiceBillingSnapshot[]
+): Map<string, number> {
+  const totalsByInvoiceId = new Map<string, number>();
+  const planVisitGroups = new Map<string, VisitInvoiceBillingSnapshot[]>();
+
+  for (const visit of visits) {
+    if (!visit.invoiceId) {
+      continue;
+    }
+
+    if (!isInvoiceBillableVisitStatus(visit.status)) {
+      continue;
+    }
+
+    if (visit.treatmentPlanId) {
+      const group = planVisitGroups.get(visit.treatmentPlanId) ?? [];
+      group.push(visit);
+      planVisitGroups.set(visit.treatmentPlanId, group);
+      continue;
+    }
+
+    totalsByInvoiceId.set(
+      visit.invoiceId,
+      parseAmount(visit.totalPrice) ?? 0
+    );
+  }
+
+  for (const group of planVisitGroups.values()) {
+    const invoiceId = group[0]?.invoiceId;
+    if (!invoiceId) {
+      continue;
+    }
+
+    const totalAmount = group.reduce(
+      (sum, visit) => sum + (parseAmount(visit.totalPrice) ?? 0),
+      0
+    );
+    totalsByInvoiceId.set(invoiceId, totalAmount);
+  }
+
+  return totalsByInvoiceId;
+}
+
+export function syncVisitBillingTotalsToInvoiceCaches(
+  queryClient: QueryClient,
+  visits: VisitInvoiceBillingSnapshot[]
+): void {
+  const totalsByInvoiceId = computeInvoiceTotalAmountsFromVisits(visits);
+  if (totalsByInvoiceId.size === 0) {
+    return;
+  }
+
+  const visitSnapshotsById = new Map(visits.map((visit) => [visit.id, visit]));
+
+  runInvoicePaymentCacheUpdates(queryClient, [], (previous, _args, queryName) => {
+    if (queryName === INVOICE_DETAIL_QUERY_NAME) {
+      const invoice = previous as InvoiceResponse | undefined;
+      if (!invoice) {
+        return invoice;
       }
 
-      return replaceOptimisticIdsInInvoiceList(
-        previous as InvoiceListResponse | undefined,
-        snapshot.optimisticPaymentIds,
-        paymentIds
+      const totalAmount = totalsByInvoiceId.get(invoice.id);
+      if (totalAmount === undefined) {
+        return invoice;
+      }
+
+      return applyTotalAmountToInvoice(invoice, totalAmount);
+    }
+
+    return mapPaginatedList<InvoiceListItem, InvoiceListResponse>(
+      previous as InvoiceListResponse | undefined,
+      (invoice) => {
+        const totalAmount = totalsByInvoiceId.get(invoice.id);
+        if (totalAmount === undefined) {
+          return invoice;
+        }
+
+        return applyTotalAmountToInvoice(invoice, totalAmount);
+      }
+    );
+  });
+
+  runVisitPaymentCacheUpdates(queryClient, [], (previous, _args, queryName) => {
+    if (queryName === VISIT_LIST_QUERY_NAME) {
+      return mapPaginatedList<VisitResponse, VisitListResponse>(
+        previous as VisitListResponse | undefined,
+        (visit) => {
+          const snapshot = visitSnapshotsById.get(visit.id);
+          return snapshot
+            ? applyVisitBillingSnapshotToVisit(visit, snapshot)
+            : visit;
+        }
       );
     }
+
+    if (queryName === VISIT_DETAIL_QUERY_NAME) {
+      const visit = previous as VisitResponse | undefined;
+      if (!visit) {
+        return visit;
+      }
+
+      const snapshot = visitSnapshotsById.get(visit.id);
+      return snapshot
+        ? applyVisitBillingSnapshotToVisit(visit, snapshot)
+        : visit;
+    }
+
+    return mapCachedArray(
+      previous as DashboardTodayVisitsResponse | undefined,
+      (visit) => {
+        const snapshot = visitSnapshotsById.get(visit.id);
+        return snapshot
+          ? applyVisitBillingSnapshotToDashboardTodayVisit(visit, snapshot)
+          : visit;
+      }
+    );
+  });
+
+  runTreatmentPlanPaymentCacheUpdates(queryClient, [], (previous, queryName) => {
+    if (queryName === TREATMENT_PLAN_LIST_QUERY_NAME) {
+      return mapPaginatedList<
+        TreatmentPlanListItem,
+        TreatmentPlansListResponse
+      >(previous as TreatmentPlansListResponse | undefined, (plan) => {
+        let nextPlan = plan;
+        for (const [invoiceId, totalAmount] of totalsByInvoiceId) {
+          nextPlan = applyTotalAmountToTreatmentPlanInvoice(
+            nextPlan,
+            invoiceId,
+            totalAmount
+          );
+        }
+
+        return nextPlan;
+      });
+    }
+
+    const plan = previous as TreatmentPlanResponse | undefined;
+    if (!plan) {
+      return plan;
+    }
+
+    let nextPlan = plan;
+    for (const [invoiceId, totalAmount] of totalsByInvoiceId) {
+      nextPlan = applyTotalAmountToTreatmentPlanInvoice(
+        nextPlan,
+        invoiceId,
+        totalAmount
+      );
+    }
+
+    return nextPlan;
+  });
+}
+
+export function syncInvoiceToCache(
+  queryClient: QueryClient,
+  invoice: InvoiceResponse
+) {
+  queryClient.setQueryData(invoiceQueries.detail(invoice.id).queryKey, invoice);
+  syncEntityInConvexListQueries<InvoiceListItem>(
+    queryClient,
+    INVOICE_LIST_QUERY_NAME,
+    invoice
+  );
+}
+
+export function removeInvoiceFromCache(
+  queryClient: QueryClient,
+  invoiceId: string
+) {
+  queryClient.removeQueries({
+    queryKey: invoiceQueries.detail(invoiceId).queryKey,
+    exact: true
+  });
+  removeEntityFromConvexListQueries<InvoiceListItem>(
+    queryClient,
+    INVOICE_LIST_QUERY_NAME,
+    invoiceId
   );
 }

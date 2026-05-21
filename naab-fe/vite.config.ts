@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import viteReact from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
+import path from 'node:path';
 import { URL, fileURLToPath } from 'node:url';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig, loadEnv } from 'vite';
@@ -123,12 +124,26 @@ export default defineConfig(({ mode }) => {
             }
           ]
         }
-      })
+      }),
+      {
+        name: 'naab-ignore-convex-generated-hmr',
+        handleHotUpdate({ file }) {
+          if (
+            file.includes('convex-dist\\convex\\_generated') ||
+            file.includes('convex-dist/convex/_generated')
+          ) {
+            return [];
+          }
+        }
+      }
     ],
     server: {
       host: true,
       port: Number(env.VITE_DEV_PORT || 3000),
-      strictPort: true
+      strictPort: true,
+      watch: {
+        ignored: ['**/convex-dist/convex/_generated/**']
+      }
     },
     preview: {
       host: true,

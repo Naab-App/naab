@@ -1,12 +1,12 @@
 import {
   createSearchValidator,
   optionalLiteralSearchParam,
-  optionalStringSearchParam
+  optionalStringSearchParam as optionalString
 } from '@/schemas/common/search-params';
 
 export const signInSearchSchema = createSearchValidator({
   oauth: optionalLiteralSearchParam('google'),
-  error: optionalStringSearchParam,
-  error_description: optionalStringSearchParam,
-  invitationId: optionalStringSearchParam
+  error: optionalString,
+  error_description: optionalString,
+  invitationId: optionalString
 });

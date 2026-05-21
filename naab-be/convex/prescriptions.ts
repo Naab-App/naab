@@ -68,7 +68,7 @@ async function buildPrescriptionMutationResponse(
 async function listVisiblePrescriptions(ctx: ClinicQueryCtx) {
   const scope = prescriptionScopeFor(ctx);
   if (scope === "none") {
-    throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
+    return [];
   }
 
   const prescriptions = await ctx.db
@@ -149,7 +149,7 @@ export const listDetailedForPatient = clinicQuery({
     await requireAccessiblePatient(ctx, args.patientId);
     const scope = prescriptionScopeFor(ctx);
     if (scope === "none") {
-      throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
+      return [];
     }
 
     const rows = await ctx.db

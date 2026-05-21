@@ -15,95 +15,62 @@ const TEXT_ENTRY_INPUT_TYPES = new Set([
   'week'
 ]);
 
-function isTextEntryElement(element: HTMLElement): boolean {
-  if (
-    element instanceof HTMLTextAreaElement ||
-    element instanceof HTMLSelectElement
-  ) {
-    return true;
-  }
-
-  if (element instanceof HTMLInputElement) {
-    return TEXT_ENTRY_INPUT_TYPES.has(element.type);
-  }
-
-  return element.isContentEditable;
-}
-
-function shouldResetTouchFocus(element: HTMLElement): boolean {
-  if (element.hasAttribute('data-preserve-touch-focus')) {
-    return false;
-  }
-
-  if (isTextEntryElement(element)) {
-    return false;
-  }
-
-  return element.matches(
-    [
-      'button',
-      'a[href]',
-      'summary',
-      '[role="button"]',
-      '[role="link"]',
-      '[role="menuitem"]',
-      '[role="option"]',
-      '[role="radio"]',
-      '[role="checkbox"]',
-      '[role="switch"]',
-      '[role="tab"]',
-      '[tabindex]:not([tabindex="-1"])'
-    ].join(', ')
-  );
-}
+const INTERACTIVE_SELECTOR = [
+  'button',
+  'a[href]',
+  'summary',
+  '[role="button"]',
+  '[role="link"]',
+  '[role="menuitem"]',
+  '[role="option"]',
+  '[role="radio"]',
+  '[role="checkbox"]',
+  '[role="switch"]',
+  '[role="tab"]',
+  '[tabindex]:not([tabindex="-1"])'
+].join(', ');
 
 function scheduleTouchBlur(target: EventTarget | null) {
-  if (!(target instanceof Element)) {
-    return;
-  }
+  if (!(target instanceof Element)) return;
 
   window.setTimeout(() => {
-    const activeElement = document.activeElement;
-    if (!(activeElement instanceof HTMLElement)) {
-      return;
-    }
-
-    if (!shouldResetTouchFocus(activeElement)) {
-      return;
-    }
-
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement)) return;
     if (
-      activeElement !== target &&
-      !activeElement.contains(target) &&
-      !target.contains(activeElement)
+      active.hasAttribute('data-preserve-touch-focus') ||
+      active instanceof HTMLTextAreaElement ||
+      active instanceof HTMLSelectElement ||
+      (active instanceof HTMLInputElement &&
+        TEXT_ENTRY_INPUT_TYPES.has(active.type)) ||
+      active.isContentEditable ||
+      !active.matches(INTERACTIVE_SELECTOR)
     ) {
       return;
     }
-
-    activeElement.blur();
+    if (
+      active !== target &&
+      !active.contains(target) &&
+      !target.contains(active)
+    ) {
+      return;
+    }
+    active.blur();
   }, 0);
 }
 
 export function useTouchFocusReset() {
   useEffect(() => {
-    const handlePointerUp = (event: PointerEvent) => {
-      if (event.pointerType === 'mouse') {
-        return;
-      }
-
-      scheduleTouchBlur(event.target);
+    const onPointerUp = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') scheduleTouchBlur(event.target);
     };
+    const onTouchEnd = (event: TouchEvent) => scheduleTouchBlur(event.target);
 
-    const handleTouchEnd = (event: TouchEvent) => {
-      scheduleTouchBlur(event.target);
-    };
-
-    document.addEventListener('pointerup', handlePointerUp, true);
-    document.addEventListener('touchend', handleTouchEnd, true);
+    document.addEventListener('pointerup', onPointerUp, true);
+    document.addEventListener('touchend', onTouchEnd, true);
 
     return () => {
-      document.removeEventListener('pointerup', handlePointerUp, true);
-      document.removeEventListener('touchend', handleTouchEnd, true);
+      document.removeEventListener('pointerup', onPointerUp, true);
+      document.removeEventListener('touchend', onTouchEnd, true);
     };
   }, []);
 }

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { applyOptimisticClinicProfileUpdateToCache } from '@/lib/convex/cache-updates';
+import { applyOptimisticClinicProfileUpdateToCache } from '@/lib/convex/optimistics';
 import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';

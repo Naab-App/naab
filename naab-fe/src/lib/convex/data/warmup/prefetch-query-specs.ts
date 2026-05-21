@@ -10,18 +10,27 @@ export interface WarmupQuerySpec {
   staleTime?: number;
 }
 
+export interface WarmupPrefetchResult {
+  cached: number;
+  fetched: number;
+  failed: number;
+}
+
 export async function prefetchWarmupQuerySpecs(
   specs: readonly WarmupQuerySpec[],
   queryClient: QueryClient = defaultQueryClient
-): Promise<number> {
+): Promise<WarmupPrefetchResult> {
   if (specs.length === 0) {
-    return 0;
+    return { cached: 0, fetched: 0, failed: 0 };
   }
 
   const results = await Promise.all(
-    specs.map(async (options) => {
-      if (queryClient.getQueryData(options.queryKey) !== undefined) {
-        return true;
+    specs.map(async (options): Promise<'cached' | 'fetched' | 'failed'> => {
+      const hasCacheBefore =
+        queryClient.getQueryData(options.queryKey) !== undefined;
+
+      if (hasCacheBefore) {
+        return 'cached';
       }
 
       try {
@@ -30,14 +39,18 @@ export async function prefetchWarmupQuerySpecs(
           staleTime: Infinity
         } as Parameters<typeof queryClient.fetchQuery>[0]);
 
-        return true;
+        return 'fetched';
       } catch {
-        return false;
+        return 'failed';
       }
     })
   );
 
-  return results.filter(Boolean).length;
+  return {
+    cached: results.filter((result) => result === 'cached').length,
+    fetched: results.filter((result) => result === 'fetched').length,
+    failed: results.filter((result) => result === 'failed').length
+  };
 }
 
 export function areWarmupQuerySpecsCached(

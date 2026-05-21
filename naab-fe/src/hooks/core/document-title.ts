@@ -3,15 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
 
 export function useDocumentTitle() {
-  const translation = useTranslation();
-  const breadcrumbs = useBreadcrumbs();
-  const appName = translation.t('common.appName');
-  const currentItem = breadcrumbs.items[breadcrumbs.items.length - 1];
-  const pageTitle = currentItem?.label || appName;
+  const { t } = useTranslation();
+  const appName = t('common.appName');
+  const pageTitle = useBreadcrumbs().items.at(-1)?.label || appName;
 
   useEffect(() => {
-    const fullTitle =
-      pageTitle === appName ? appName : `${pageTitle} | ${appName}`;
-    document.title = fullTitle;
+    document.title = pageTitle === appName ? appName : `${pageTitle} | ${appName}`;
   }, [appName, pageTitle]);
 }

@@ -4,27 +4,19 @@ import { hasBlockingConnectionIssue } from '@/hooks/core/online-status';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
 function getEventTarget(event: KeyboardEvent): HTMLElement | null {
-  if (event.target instanceof HTMLElement) {
-    return event.target;
-  }
-
-  return document.activeElement instanceof HTMLElement
-    ? document.activeElement
-    : null;
+  return event.target instanceof HTMLElement
+    ? event.target
+    : document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
 }
 
 function isTextLikeElement(element: HTMLElement | null) {
-  if (!element) {
-    return false;
-  }
-
-  if (element.tagName === 'TEXTAREA') {
-    return true;
-  }
-
-  return !!(
-    element.isContentEditable ||
-    element.closest?.('[contenteditable="true"], [role="textbox"]')
+  return (
+    !!element &&
+    (element.tagName === 'TEXTAREA' ||
+      element.isContentEditable ||
+      !!element.closest?.('[contenteditable="true"], [role="textbox"]'))
   );
 }
 
@@ -34,9 +26,11 @@ export function useDialogSubmitHotkey() {
   );
 
   useEffect(() => {
-    if (!hasSubmitHandlers) {
-      return;
-    }
+    if (!hasSubmitHandlers) return;
+
+    const clearEnterPressed = () => {
+      useDialogsStore.getState().setEnterPressed(false);
+    };
 
     const hotkey = getHotkeyManager().register(
       'Enter',
@@ -45,51 +39,38 @@ export function useDialogSubmitHotkey() {
           return;
         }
 
-        const dialogsStore = useDialogsStore.getState();
-        if (dialogsStore.isEnterPressed) {
+        const store = useDialogsStore.getState();
+        if (store.isEnterPressed) return;
+
+        if (
+          isTextLikeElement(getEventTarget(event)) &&
+          !(event.ctrlKey || event.metaKey)
+        ) {
           return;
         }
 
-        const target = getEventTarget(event);
-        const textLike = isTextLikeElement(target);
-        const modifierChord = event.ctrlKey || event.metaKey;
-        if (textLike && !modifierChord) {
-          return;
-        }
+        const topHandler = store.getTopSubmitHandler();
+        if (!topHandler || topHandler.isDisabled?.()) return;
 
-        const topHandler = dialogsStore.getTopSubmitHandler();
-        if (!topHandler || topHandler.isDisabled?.()) {
-          return;
-        }
-
-        const didSubmit = dialogsStore.triggerTopSubmit();
-        if (didSubmit) {
+        if (store.triggerTopSubmit()) {
           event.preventDefault();
           event.stopPropagation();
         }
       },
-      {
-        ignoreInputs: false,
-        preventDefault: false,
-        stopPropagation: false
-      }
+      { ignoreInputs: false, preventDefault: false, stopPropagation: false }
     );
+
     const handleKeyUp = (event: KeyboardEvent) => {
-      if (event.key === 'Enter') {
-        useDialogsStore.getState().setEnterPressed(false);
-      }
-    };
-    const releaseEnterGuard = () => {
-      useDialogsStore.getState().setEnterPressed(false);
+      if (event.key === 'Enter') clearEnterPressed();
     };
 
     window.addEventListener('keyup', handleKeyUp, true);
-    window.addEventListener('blur', releaseEnterGuard);
+    window.addEventListener('blur', clearEnterPressed);
 
     return () => {
       hotkey.unregister();
       window.removeEventListener('keyup', handleKeyUp, true);
-      window.removeEventListener('blur', releaseEnterGuard);
+      window.removeEventListener('blur', clearEnterPressed);
     };
   }, [hasSubmitHandlers]);
 }

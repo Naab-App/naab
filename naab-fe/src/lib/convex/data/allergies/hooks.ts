@@ -78,10 +78,16 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const createAllergy = useConvexMutation(convexApi.allergies.create);
 
     return useConvexMutationRequest({
-      mutation: (body: CreateAllergyRequest) => createAllergy(body),
+      mutation: async (body: CreateAllergyRequest) => {
+        const data = await createAllergy(body);
+        syncAllergyToCache(queryClient, data);
+
+        return data;
+      },
       ...options
     });
   },
@@ -120,7 +126,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        syncAllergyToCache(queryClient, data);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -152,7 +157,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        replaceOptimisticAllergyDelete(queryClient, data.allergyId);
         await options?.onSuccess?.(data, variables, context);
       }
     });

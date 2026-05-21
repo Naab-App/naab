@@ -1,5 +1,6 @@
 import { WarningCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -61,15 +62,17 @@ export function DeleteInvoiceDialog(props: DeleteInvoiceDialogProps) {
               }
               onClick={(event) => event.stopPropagation()}
             />
-            <div className="flex min-w-0 items-center">
+            <div className="flex min-w-0 flex-1 items-center">
               <Label
                 htmlFor={checkboxId}
                 onClick={(event) => event.stopPropagation()}
-                className="cursor-pointer text-sm font-normal leading-none text-text-primary"
+                className="min-w-0 cursor-pointer text-sm font-normal leading-none text-text-primary"
               >
-                {t('sales.deleteInvoiceDialog.transferBalanceLabel', {
-                  amount: formatCurrency(paidAmount)
-                })}
+                <TruncateText className="text-inherit">
+                  {t('sales.deleteInvoiceDialog.transferBalanceLabel', {
+                    amount: formatCurrency(paidAmount)
+                  })}
+                </TruncateText>
               </Label>
             </div>
           </div>

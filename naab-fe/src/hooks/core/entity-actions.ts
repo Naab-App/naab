@@ -1,6 +1,4 @@
 import { useCallback, useMemo } from 'react';
-import { convexClient } from '@/lib/convex/client';
-import { branchFunctions, getStockItem } from '@/lib/convex/client-functions';
 import { useRouter } from '@tanstack/react-router';
 
 export type EntityActionType =
@@ -20,174 +18,60 @@ interface EntityActions {
   click: (item: EntityActionItem) => void;
 }
 
+const ENTITY_LIST_ROUTE = {
+  branches: '/branches',
+  treatments: '/treatments',
+  allergies: '/allergies',
+  medicines: '/medicines',
+  reports: '/reports',
+  stock: '/stock'
+} as const;
+
+const CLEARED_LIST_SEARCH = {
+  tab: undefined,
+  filters: undefined
+} as const;
+
+const HIGHLIGHT_ON_CLICK = new Set<EntityActionType>(['medicines', 'reports']);
+
 export function useEntityActions(entityType: EntityActionType): EntityActions {
   const router = useRouter();
 
-  const resolveStockHighlightBranchId = useCallback(
-    async (stockItemId: string) => {
-      if (!convexClient) {
-        return undefined;
-      }
-
-      const [stockDetail, branchesResponse] = await Promise.all([
-        getStockItem(stockItemId).catch(() => undefined),
-        branchFunctions.getBranches({ isActive: true }).catch(() => undefined)
-      ]);
-
-      const activeBranches = branchesResponse?.data ?? [];
-      const defaultBranchId =
-        activeBranches.find((branch) => branch.isMain)?.id ??
-        activeBranches[0]?.id;
-      const branchStocks = stockDetail?.branchStocks ?? [];
-
-      if (branchStocks.length === 0) {
-        return defaultBranchId;
-      }
-
-      const defaultBranchStock = branchStocks.find(
-        (branchStock) => branchStock.branchId === defaultBranchId
-      );
-
-      return defaultBranchStock?.branchId ?? branchStocks[0]?.branchId;
-    },
-    []
-  );
-
   const click = useCallback(
     (item: EntityActionItem) => {
-      const navigateToHighlight = async () => {
-        switch (entityType) {
-          case 'branches': {
-            await router.navigate({
-              to: '/branches',
-              search: {
-                tab: undefined,
-                filters: undefined,
-                editId: undefined,
-                highlightId: item.id
-              }
-            });
-            break;
-          }
-          case 'treatments': {
-            await router.navigate({
-              to: '/treatments',
-              search: {
-                tab: undefined,
-                filters: undefined,
-                editId: undefined,
-                highlightId: item.id
-              }
-            });
-            break;
-          }
-          case 'allergies': {
-            await router.navigate({
-              to: '/allergies',
-              search: {
-                tab: undefined,
-                filters: undefined,
-                editId: undefined,
-                highlightId: item.id
-              }
-            });
-            break;
-          }
-          case 'medicines': {
-            await router.navigate({
-              to: '/medicines',
-              search: {
-                tab: undefined,
-                filters: undefined,
-                editId: undefined,
-                highlightId: item.id
-              }
-            });
-            break;
-          }
-          case 'reports': {
-            await router.navigate({
-              to: '/reports',
-              search: {
-                tab: undefined,
-                filters: undefined,
-                highlightId: item.id
-              }
-            });
-            break;
-          }
-          case 'stock': {
-            const branchId = await resolveStockHighlightBranchId(item.id);
-
-            await router.navigate({
-              to: '/stock',
-              search: {
-                tab: undefined,
-                filters: undefined,
-                branchId,
-                highlightId: item.id
-              }
-            });
-            break;
-          }
-        }
-      };
-
-      switch (entityType) {
-        case 'branches': {
-          void router.navigate({
-            to: '/branches',
-            search: {
-              tab: undefined,
-              filters: undefined,
-              editId: item.id,
-              highlightId: undefined
-            }
-          });
-          break;
-        }
-        case 'treatments': {
-          void router.navigate({
-            to: '/treatments',
-            search: {
-              tab: undefined,
-              filters: undefined,
-              editId: item.id,
-              highlightId: undefined
-            }
-          });
-          break;
-        }
-        case 'stock': {
-          void router.navigate({
-            to: '/stock/$stockId/edit',
-            params: { stockId: item.id }
-          });
-          break;
-        }
-        case 'allergies': {
-          void router.navigate({
-            to: '/allergies',
-            search: {
-              tab: undefined,
-              filters: undefined,
-              editId: item.id,
-              highlightId: undefined
-            }
-          });
-          break;
-        }
-        case 'medicines': {
-          void navigateToHighlight();
-          break;
-        }
-        case 'reports': {
-          void navigateToHighlight();
-          break;
-        }
+      if (HIGHLIGHT_ON_CLICK.has(entityType)) {
+        void router.navigate({
+          to: ENTITY_LIST_ROUTE[entityType],
+          search:
+            entityType === 'reports'
+              ? { ...CLEARED_LIST_SEARCH, highlightId: item.id }
+              : {
+                  ...CLEARED_LIST_SEARCH,
+                  editId: undefined,
+                  highlightId: item.id
+                }
+        });
+        return;
       }
+
+      if (entityType === 'stock') {
+        void router.navigate({
+          to: '/stock/$stockId/edit',
+          params: { stockId: item.id }
+        });
+        return;
+      }
+
+      void router.navigate({
+        to: ENTITY_LIST_ROUTE[entityType],
+        search: {
+          ...CLEARED_LIST_SEARCH,
+          editId: item.id,
+          highlightId: undefined
+        }
+      });
     },
-    [entityType, resolveStockHighlightBranchId, router]
+    [entityType, router]
   );
 
   return useMemo(() => ({ click }), [click]);

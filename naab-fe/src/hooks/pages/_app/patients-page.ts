@@ -6,11 +6,11 @@ import type {
   PatientSortBy
 } from '@/lib/convex/data/patients/types';
 import { useSearch } from '@tanstack/react-router';
+import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import { getPatientFilterFields } from '@/constants/pages/_app/patients/filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
-import { usePatients } from '@/hooks/pages/_app/patients';
+import { buildPatientsColumns, usePatients } from '@/hooks/pages/_app/patients';
 import {
   DEFAULT_PATIENT_ACTIVITY_FILTER,
   type PatientActivityFilter,
@@ -30,10 +30,10 @@ function patientsTabToParams(
   tab: PatientActivityFilter
 ): Partial<GetPatientsQueryParams> {
   if (tab !== DEFAULT_PATIENT_ACTIVITY_FILTER) {
-    return { includeInactive: true, activityFilter: tab };
+    return { activityFilter: tab };
   }
 
-  return { includeInactive: true };
+  return {};
 }
 
 export type PatientsPageResultHook = ReturnType<typeof usePatientsPage>;
@@ -41,7 +41,7 @@ export type PatientsPageResultHook = ReturnType<typeof usePatientsPage>;
 export function usePatientsPage() {
   const { t } = useTranslation();
   const { tab, filters } = useSearch({ from: '/_app/patients' });
-  const filterFields = useMemo(() => getPatientFilterFields(t), [t]);
+  const columns = useMemo(() => buildPatientsColumns(t), [t]);
   const [referenceTimestamp] = useState(getPatientActivityReferenceTimestampMs);
   const defaultTab: PatientActivityFilter = DEFAULT_PATIENT_ACTIVITY_FILTER;
   const extraParams = useMemo<Partial<GetPatientsQueryParams>>(
@@ -59,17 +59,19 @@ export function usePatientsPage() {
     defaultTab,
     currentTab: tab,
     currentFilters: filters,
-    filterFields,
+    columns: columns as ColumnDef<
+      PatientListResponse['data'][number],
+      unknown
+    >[],
     feature: 'patients',
     columnSortMapping: COLUMN_SORT_MAPPING,
     query: patientListPageQuery,
     tabToParams: patientsTabToParams,
     extraParams,
-    sourceQueryParams: {
-      includeInactive: true,
-      referenceTimestamp,
-      limit: 1
-    }
+    sourceScopeParams: {
+      referenceTimestamp
+    },
+    serverPagination: true
   });
 
   const patients = usePatients({
@@ -77,7 +79,8 @@ export function usePatientsPage() {
     isLoading: tablePage.isLoading,
     isFetching: tablePage.isFetching,
     tabFilter: tablePage.tabFilter,
-    onTabFilterChange: tablePage.onTabFilterChange
+    onTabFilterChange: tablePage.onTabFilterChange,
+    columns
   });
 
   return {
@@ -85,6 +88,8 @@ export function usePatientsPage() {
     advancedFilters: tablePage.advancedFilters,
     onSearchChange: tablePage.onSearchChange,
     isSourceEmpty: tablePage.isSourceEmpty,
+    isError: tablePage.isError,
+    onRetry: tablePage.refetch,
     tableSort: tablePage.tableSort,
     serverPagination: tablePage.serverPagination
   };

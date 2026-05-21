@@ -31,8 +31,6 @@ const ASSET_WARMUP_KIND_PRIORITY: Record<AppAssetKind, number> = {
   style: 1,
   font: 2
 };
-const CRITICAL_ASSET_HREF_PARTS = ['/shadow-shader-'];
-
 const warmedAssetHrefs = new Set<string>();
 const warmingImages = new Set<HTMLImageElement>();
 
@@ -108,10 +106,6 @@ function sortAssetsForWarmup(
 }
 
 function getAssetWarmupPriority(asset: AppAssetManifestEntry): number {
-  if (CRITICAL_ASSET_HREF_PARTS.some((part) => asset.href.includes(part))) {
-    return -1;
-  }
-
   return ASSET_WARMUP_KIND_PRIORITY[asset.kind];
 }
 

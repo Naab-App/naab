@@ -85,6 +85,15 @@ export function useBillingHistoryTable(props: BillingHistoryTablePropsHook) {
     {
       accessorKey: 'plan',
       header: t('settings.billing.history.columns.plan'),
+      meta: {
+        filterType: 'enum',
+        filterOptions: (['starter', 'professional', 'enterprise'] as const).map(
+          (planId) => ({
+            label: t(`settings.billing.plans.${planId}.name`),
+            value: planId
+          })
+        )
+      },
       cell: (info) => {
         const planId = info.getValue<BillingPlanId>();
 
@@ -103,6 +112,15 @@ export function useBillingHistoryTable(props: BillingHistoryTablePropsHook) {
     {
       accessorKey: 'status',
       header: t('settings.billing.history.columns.status'),
+      meta: {
+        filterType: 'enum',
+        filterOptions: (
+          ['active', 'trialing', 'past_due', 'canceled', 'inactive'] as const
+        ).map((value) => ({
+          label: t(`settings.billing.status.${value}`),
+          value
+        }))
+      },
       cell: (info) => {
         const status = info.getValue<SubscriptionInfo['status']>();
         const meta = statusMeta[status] ?? statusMeta.inactive;
@@ -117,6 +135,7 @@ export function useBillingHistoryTable(props: BillingHistoryTablePropsHook) {
     {
       accessorKey: 'periodEnd',
       header: t('settings.billing.history.columns.renewalDate'),
+      meta: { filterType: 'date' },
       cell: (info) => {
         const periodEnd = info.getValue<string | null>();
         if (!periodEnd?.trim()) {

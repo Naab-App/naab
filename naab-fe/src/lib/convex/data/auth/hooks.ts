@@ -91,7 +91,7 @@ const hooks = {
 
     return {
       ...query,
-      isPending: isEnabled && query.isPending
+      isPending: isEnabled && query.isPending && query.data === undefined
     };
   },
 
@@ -103,7 +103,7 @@ const hooks = {
 
     return {
       ...query,
-      isPending: isEnabled && query.isPending
+      isPending: isEnabled && query.isPending && query.data === undefined
     };
   },
 
@@ -117,8 +117,9 @@ const hooks = {
       enabled: !!user
     });
     const activeClinic = activeClinicQuery.data;
-    const isUserLoading = userQuery.isPending;
-    const isActiveClinicLoading = !!user && activeClinicQuery.isPending;
+    const isUserLoading = userQuery.isPending && user === undefined;
+    const isActiveClinicLoading =
+      !!user && activeClinicQuery.isPending && activeClinic === undefined;
     const data: SessionData | null = user
       ? {
           session: {

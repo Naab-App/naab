@@ -13,9 +13,11 @@ import {
   type VisitResponse,
   hooks as visitsHooks
 } from '@/lib/convex/data/visits';
+import { useSyncOptimisticVisitInvoiceTotals } from '@/lib/convex/data/visits/hooks';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { handleError } from '@/lib/errors';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useDebounce } from '@/hooks/common/debounce';
 import { useDefaultBranchId } from '@/hooks/common/default-branch';
@@ -96,6 +98,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     initializedPatientIdRef.current = patientId;
     setSelectedVisitId(null);
     setSelectedToothNumber(null);
+    setPendingChanges(EMPTY_PENDING);
+    pendingChangesRef.current = EMPTY_PENDING;
+    setSessionPriceOverridesByVisitId({});
+    setCatalogSearch('');
+    setVisitFilters({});
   }, [patientId]);
 
   const [catalogSearch, setCatalogSearch] = useState('');
@@ -328,6 +335,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     ]
   );
 
+  useSyncOptimisticVisitInvoiceTotals(visits);
+
   useEffect(() => {
     if (!selectedVisitId || selectedVisitId.startsWith('temp-')) {
       return;
@@ -494,6 +503,18 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     return map;
   }, [activeDentition, selectedVisit, visits]);
 
+  const notifyBatchSaveFailure = useCallback(
+    (error: unknown) => {
+      handleError(error, {
+        forceToast: true,
+        onUnknown: () => {
+          toast.error(t('patientDetail.teethDiagram.saveFailed'));
+        }
+      });
+    },
+    [t]
+  );
+
   const batchSyncMutation = visitsHooks.useBatchSyncVisits({
     onSuccess: (data) => {
       removalPreAppliedPatientPriceDeltaRef.current = 0;
@@ -564,11 +585,12 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         syncCompletedRef.current = false;
       });
     },
-    onError: () => {
+    onError: (error) => {
       settleVisitIdResolutions(savingSnapshotRef.current, new Map());
       savingSnapshotRef.current = null;
       syncCompletedRef.current = false;
       invoicesRefetchAfterFirstTreatmentRef.current = false;
+      notifyBatchSaveFailure(error);
     }
   });
 
@@ -1369,7 +1391,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       const resolution = getVisitIdResolution(visitId);
 
       if (isPendingCreate && !batchSavePromiseRef.current) {
-        handleBatchSave().catch(() => null);
+        handleBatchSave().catch(() => undefined);
       }
 
       return resolution.promise;
@@ -1382,7 +1404,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     if (isSaving) return;
 
     const timeoutId = window.setTimeout(() => {
-      handleBatchSave().catch(() => null);
+      handleBatchSave().catch(() => undefined);
     }, autoSaveDelayMs);
 
     return () => {

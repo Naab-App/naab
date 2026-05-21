@@ -1,16 +1,15 @@
-import { useCallback, useMemo, useState } from 'react';
-import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
+import { useCallback, useState } from 'react';
 import type { MedicineSortBy } from '@/lib/convex/data/medicines';
 import { medicines as medicinesApi } from '@/lib/convex/data/medicines';
 import type { MedicineTabFilter } from '@/schemas/routes/_app/medicines';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useTranslation } from 'react-i18next';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
+import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
 import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
-import { useMedicines } from '@/hooks/pages/_app/medicines';
+import { useMedicines, useMedicinesColumns } from '@/hooks/pages/_app/medicines';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<MedicineSortBy> = {
   name: 'name',
@@ -22,7 +21,6 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping<MedicineSortBy> = {
 };
 
 export function useMedicinesPage() {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const searchParams = useSearch({ from: '/_app/medicines' });
   const editId = searchParams?.editId;
@@ -32,51 +30,8 @@ export function useMedicinesPage() {
   const [search, setSearch] = useState('');
   const tableSort = useTableSort(COLUMN_SORT_MAPPING);
   const tabFilter = (tab ?? 'all') as MedicineTabFilter;
-  const filterFields = useMemo<FilterFieldDefinition[]>(
-    () => [
-      {
-        id: 'name',
-        label: t('medicinesPage.columns.name'),
-        type: 'string'
-      },
-      {
-        id: 'dosage',
-        label: t('patientDetail.prescriptions.dialog.dosage'),
-        type: 'string'
-      },
-      {
-        id: 'route',
-        label: t('patientDetail.prescriptions.dialog.route'),
-        type: 'string'
-      },
-      {
-        id: 'frequency',
-        label: t('patientDetail.prescriptions.dialog.frequency'),
-        type: 'string'
-      },
-      {
-        id: 'duration',
-        label: t('patientDetail.prescriptions.dialog.duration'),
-        type: 'string'
-      },
-      {
-        id: 'specialInstructions',
-        label: t('patientDetail.prescriptions.dialog.specialInstructions'),
-        type: 'string'
-      },
-      {
-        id: 'medicationCount',
-        label: t('patientDetail.prescriptions.columns.medications'),
-        type: 'number'
-      },
-      {
-        id: 'updatedAt',
-        label: t('medicinesPage.columns.date'),
-        type: 'date'
-      }
-    ],
-    [t]
-  );
+  const medicineColumns = useMedicinesColumns();
+  const filterFields = useTableFilterFields(medicineColumns, []);
   const { onFiltersChange } = useUrlFilterSync({ to: '/medicines' });
   const tableFilters = useServerAdvancedFilters({
     fields: filterFields,
@@ -84,14 +39,21 @@ export function useMedicinesPage() {
     initialFilterParam: filters,
     onFiltersChange
   });
-  const medicinesQuery = medicinesApi.useGetMedicines({
-    search: search || undefined,
-    filter: tableFilters.serializedFilter,
-    sortBy: tableSort.sortParams.sortBy,
-    sortOrder: tableSort.sortParams.sortOrder,
-    tab: tabFilter === 'all' ? undefined : tabFilter
+  const medicinesQuery = medicinesApi.useGetMedicines(
+    {
+      search: search || undefined,
+      filter: tableFilters.serializedFilter,
+      sortBy: tableSort.sortParams.sortBy,
+      sortOrder: tableSort.sortParams.sortOrder,
+      tab: tabFilter === 'all' ? undefined : tabFilter
+    },
+    {
+      errorDisplay: 'inline'
+    }
+  );
+  const medicinesCatalogQuery = medicinesApi.useGetMedicines(undefined, {
+    errorDisplay: 'silent'
   });
-  const medicinesCatalogQuery = medicinesApi.useGetMedicines();
 
   const handleSearchChange = useCallback((value: string) => {
     setSearch(value);
@@ -146,6 +108,10 @@ export function useMedicinesPage() {
     isSourceEmpty:
       medicinesCatalogQuery.data !== undefined &&
       medicinesCatalogQuery.medicines.length === 0,
+    isError: medicinesQuery.isError,
+    onRetry: () => {
+      void medicinesQuery.refetch();
+    },
     highlightedRowId: highlightId,
     onHighlightHandled: handleHighlightHandled,
     tableSort

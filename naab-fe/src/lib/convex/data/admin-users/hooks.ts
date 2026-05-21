@@ -2,7 +2,7 @@ import { api as convexApi } from '@/lib/convex/api';
 import {
   invalidateConvexQueriesForFunctionNames,
   syncEntityInConvexListQueries
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import { queries as adminUserQueries } from '@/lib/convex/data/admin-users/queries';
 import type {
   AdminUserResponse,

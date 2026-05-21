@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  EXPORT_JOB_ENTITY_TYPES,
+  EXPORT_JOB_FORMATS,
+  EXPORT_JOB_STATUSES
+} from '@naab/shared/clinical';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { downloadExportFile } from '@/lib/convex/client-functions';
-import {
-  type ExportEntityType,
-  type ExportJobResponse,
-  hooks as reportsHooks
+import { getErrorMessage } from '@/lib/errors';
+import type {
+  ExportEntityType,
+  ExportJobResponse
 } from '@/lib/convex/data/reports';
 import {
   CheckCircleIcon,
@@ -42,7 +47,6 @@ interface ReportsTablePropsHook {
   onTabFilterChange: (value: ReportsTabFilter) => void;
   advancedFilters: AdvancedFiltersResultHook;
   onSearchChange: (value: string) => void;
-  currentUserId: string | null;
 }
 
 function triggerBrowserDownload(blob: Blob, fileName: string) {
@@ -58,11 +62,148 @@ function triggerBrowserDownload(blob: Blob, fileName: string) {
 
 export type ReportsTableHook = ReturnType<typeof useReportsTable>;
 
-export function useReportsTable(props: ReportsTablePropsHook) {
+export function useReportsColumns() {
   const { t, i18n } = useTranslation();
-  const tabFilter = props.tabFilter;
-  const currentUserId = props.currentUserId;
   const { isSingleBranchMode } = useSingleBranchMode();
+
+  return useMemo<ColumnDef<ExportJobResponse>[]>(() => {
+    const baseColumns: ColumnDef<ExportJobResponse>[] = [
+      {
+        accessorKey: 'createdAt',
+        header: t('reports.columns.createdAt'),
+        meta: { align: 'center', filterable: false },
+        cell: (info) => formatDate(i18n.language, info.getValue<string>())
+      },
+      {
+        accessorKey: 'entityType',
+        header: t('reports.columns.entityType'),
+        meta: {
+          align: 'center',
+          filterType: 'enum',
+          filterLabel: t('reports.columns.entityType'),
+          filterOptions: EXPORT_JOB_ENTITY_TYPES.map((value) => ({
+            label: t(`reports.entityType.${value}`),
+            value
+          }))
+        },
+        cell: (info) => t(`reports.entityType.${info.getValue<string>()}`)
+      },
+      {
+        accessorKey: 'format',
+        header: t('reports.columns.format'),
+        meta: {
+          align: 'center',
+          filterType: 'enum',
+          filterLabel: t('reports.columns.format'),
+          filterOptions: EXPORT_JOB_FORMATS.map((value) => ({
+            label: t(`reports.format.${value}`),
+            value
+          }))
+        },
+        cell: (info) => t(`reports.format.${info.getValue<string>()}`)
+      },
+      ...(!isSingleBranchMode
+        ? [
+            {
+              accessorKey: 'branchName',
+              header: t('reports.columns.branch'),
+              meta: { align: 'center', filterable: false },
+              cell: (info) => (
+                <TruncateText className="text-text-primary">
+                  {info.getValue<string | null>() ??
+                    t('reports.values.allBranches')}
+                </TruncateText>
+              )
+            } satisfies ColumnDef<ExportJobResponse>
+          ]
+        : []),
+      {
+        accessorKey: 'duration',
+        header: t('reports.columns.duration'),
+        meta: { align: 'center', filterable: false },
+        cell: (info) => t(`reports.duration.${info.getValue<string>()}`)
+      },
+      {
+        accessorKey: 'createdByName',
+        header: t('reports.columns.createdBy'),
+        meta: {
+          align: 'center',
+          filterType: 'string',
+          filterLabel: t('reports.columns.createdBy')
+        },
+        cell: (info) => (
+          <TruncateText className="text-text-primary">
+            {info.getValue<string | null>() ?? '-'}
+          </TruncateText>
+        )
+      },
+      {
+        accessorKey: 'status',
+        header: t('reports.columns.status'),
+        meta: {
+          align: 'center',
+          filterType: 'enum',
+          filterLabel: t('reports.columns.status'),
+          filterOptions: EXPORT_JOB_STATUSES.map((value) => ({
+            label: t(`reports.status.${value}`),
+            value
+          }))
+        },
+        cell: (info) => {
+          const status = info.getValue<ExportJobResponse['status']>();
+          const icon =
+            status === 'completed' ? (
+              <CheckCircleIcon weight="bold" />
+            ) : status === 'failed' ? (
+              <XCircleIcon weight="bold" />
+            ) : status === 'cancelled' ? (
+              <ProhibitIcon weight="bold" />
+            ) : (
+              <ClockIcon weight="bold" />
+            );
+          const variant =
+            status === 'completed'
+              ? 'success'
+              : status === 'failed'
+                ? 'destructive'
+                : status === 'cancelled'
+                  ? 'secondary'
+                  : 'warning';
+
+          return (
+            <Badge variant={variant} icon={icon}>
+              {t(`reports.status.${status}`)}
+            </Badge>
+          );
+        }
+      },
+      {
+        accessorKey: 'fileSizeBytes',
+        header: t('reports.columns.fileSize'),
+        size: 96,
+        meta: { align: 'center', filterable: false },
+        cell: (info) =>
+          formatLocalizedFileSize(info.getValue<number | null>(), t, {
+            emptyValue: '-',
+            trimTrailingZeros: false
+          })
+      }
+    ];
+
+    return [
+      ...baseColumns,
+      {
+        id: 'actions',
+        header: '',
+        meta: { align: 'center', actionsWidth: 108 }
+      } as ColumnDef<ExportJobResponse>
+    ];
+  }, [i18n.language, isSingleBranchMode, t]);
+}
+
+export function useReportsTable(props: ReportsTablePropsHook) {
+  const { t } = useTranslation();
+  const tabFilter = props.tabFilter;
 
   const [downloadingExportId, setDownloadingExportId] = useState<string | null>(
     null
@@ -73,10 +214,6 @@ export function useReportsTable(props: ReportsTablePropsHook) {
   const downloadSuccessTimeoutRef = useRef<ReturnType<
     typeof setTimeout
   > | null>(null);
-  const [cancellingExportId, setCancellingExportId] = useState<string | null>(
-    null
-  );
-  const cancelExportJob = reportsHooks.useCancelExportJob();
 
   useEffect(() => {
     return () => {
@@ -99,138 +236,16 @@ export function useReportsTable(props: ReportsTablePropsHook) {
         downloadSuccessTimeoutRef.current = setTimeout(() => {
           setDownloadSuccessExportId(null);
         }, COPY_FEEDBACK_MS);
-      } catch {
-        toast.error(t('reports.toast.downloadFailed'));
+      } catch (error) {
+        toast.error(getErrorMessage(error));
       } finally {
         setDownloadingExportId(null);
       }
     },
-    [t]
+    []
   );
 
-  const handleCancelExport = useCallback(
-    async (exportJob: ExportJobResponse) => {
-      setCancellingExportId(exportJob.id);
-
-      try {
-        await cancelExportJob.mutateAsync({ exportJobId: exportJob.id });
-        toast.success(t('reports.toast.cancelSuccess'));
-      } catch {
-        toast.error(t('reports.toast.cancelFailed'));
-      } finally {
-        setCancellingExportId((current) =>
-          current === exportJob.id ? null : current
-        );
-      }
-    },
-    [cancelExportJob, t]
-  );
-
-  const baseColumns: ColumnDef<ExportJobResponse>[] = [
-    {
-      accessorKey: 'createdAt',
-      header: t('reports.columns.createdAt'),
-      meta: { align: 'center' },
-      cell: (info) => formatDate(i18n.language, info.getValue<string>())
-    },
-    {
-      accessorKey: 'entityType',
-      header: t('reports.columns.entityType'),
-      meta: { align: 'center' },
-      cell: (info) => t(`reports.entityType.${info.getValue<string>()}`)
-    },
-    {
-      accessorKey: 'format',
-      header: t('reports.columns.format'),
-      meta: { align: 'center' },
-      cell: (info) => t(`reports.format.${info.getValue<string>()}`)
-    },
-    ...(!isSingleBranchMode
-      ? [
-          {
-            accessorKey: 'branchName',
-            header: t('reports.columns.branch'),
-            meta: { align: 'center' },
-            cell: (info) => (
-              <TruncateText className="text-text-primary">
-                {info.getValue<string | null>() ??
-                  t('reports.values.allBranches')}
-              </TruncateText>
-            )
-          } satisfies ColumnDef<ExportJobResponse>
-        ]
-      : []),
-    {
-      accessorKey: 'duration',
-      header: t('reports.columns.duration'),
-      meta: { align: 'center' },
-      cell: (info) => t(`reports.duration.${info.getValue<string>()}`)
-    },
-    {
-      accessorKey: 'createdByName',
-      header: t('reports.columns.createdBy'),
-      meta: { align: 'center' },
-      cell: (info) => (
-        <TruncateText className="text-text-primary">
-          {info.getValue<string | null>() ?? '-'}
-        </TruncateText>
-      )
-    },
-    {
-      accessorKey: 'status',
-      header: t('reports.columns.status'),
-      meta: { align: 'center' },
-      cell: (info) => {
-        const status = info.getValue<ExportJobResponse['status']>();
-        const icon =
-          status === 'completed' ? (
-            <CheckCircleIcon weight="bold" />
-          ) : status === 'failed' ? (
-            <XCircleIcon weight="bold" />
-          ) : status === 'cancelled' ? (
-            <ProhibitIcon weight="bold" />
-          ) : (
-            <ClockIcon weight="bold" />
-          );
-        const variant =
-          status === 'completed'
-            ? 'success'
-            : status === 'failed'
-              ? 'destructive'
-              : status === 'cancelled'
-                ? 'secondary'
-                : 'warning';
-
-        return (
-          <Badge variant={variant} icon={icon}>
-            {t(`reports.status.${status}`)}
-          </Badge>
-        );
-      }
-    },
-    {
-      accessorKey: 'fileSizeBytes',
-      header: t('reports.columns.fileSize'),
-      size: 96,
-      meta: { align: 'center' },
-      cell: (info) =>
-        formatLocalizedFileSize(info.getValue<number | null>(), t, {
-          emptyValue: '-',
-          trimTrailingZeros: false
-        })
-    }
-  ];
-
-  const actionsColumn: ColumnDef<ExportJobResponse> = {
-    id: 'actions',
-    header: '',
-    meta: { align: 'center', actionsWidth: 108 }
-  };
-
-  const columns: ColumnDef<ExportJobResponse>[] = [
-    ...baseColumns,
-    actionsColumn
-  ];
+  const columns = useReportsColumns();
 
   const tabs: DataTableTabsConfig<ExportJobResponse> = {
     field: 'entityType',
@@ -269,32 +284,18 @@ export function useReportsTable(props: ReportsTablePropsHook) {
         getActions: (exportJob) =>
           createReportsRowActions({
             exportJob,
-            currentUserId,
             downloadingExportId,
             downloadSuccessExportId,
-            cancellingExportId,
             onDownload: (row) => {
               void handleDownloadExport(row);
-            },
-            onCancel: (row) => {
-              void handleCancelExport(row);
             },
             t
           })
       }),
-      [
-        cancellingExportId,
-        currentUserId,
-        downloadSuccessExportId,
-        downloadingExportId,
-        handleCancelExport,
-        handleDownloadExport,
-        t
-      ]
+      [downloadSuccessExportId, downloadingExportId, handleDownloadExport, t]
     );
 
-  const isReportsTableFetching =
-    props.isQueryLoading || cancellingExportId !== null;
+  const isReportsTableFetching = props.isQueryLoading;
 
   return {
     columns,

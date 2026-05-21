@@ -3,6 +3,7 @@ import type { LanguagePreference } from '@/integrations/i18n/config';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { createLocalStorageOrNoop } from '@/stores/persist-storage';
+import { setFieldIfChanged } from '@/stores/zustand-utils';
 import type { ForegroundOverride } from '@/utils/common/apply-preferences';
 import { snapCalendarZoom } from '@/utils/common/calendar-zoom';
 import {
@@ -291,26 +292,16 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
         set((state) =>
           state.dirtyFields[field] === isDirty
             ? state
-            : {
-                dirtyFields: { ...state.dirtyFields, [field]: isDirty }
-              }
+            : { dirtyFields: { ...state.dirtyFields, [field]: isDirty } }
         ),
       clearDirtyFields: () =>
         set((state) =>
           state.dirtyFields.language
-            ? {
-                dirtyFields: DEFAULT_DIRTY_FIELDS
-              }
+            ? { dirtyFields: DEFAULT_DIRTY_FIELDS }
             : state
         ),
       setRemoteSyncPaused: (isRemoteSyncPaused) =>
-        set((state) =>
-          state.isRemoteSyncPaused === isRemoteSyncPaused
-            ? state
-            : {
-                isRemoteSyncPaused
-              }
-        ),
+        setFieldIfChanged(set, 'isRemoteSyncPaused', isRemoteSyncPaused),
       syncFromServer: (serverPreferences) => {
         const { dirtyFields, appearance } = get();
         const serverAppearanceInput = withoutLegacyAppearanceFields(

@@ -9,6 +9,10 @@ import {
 import type { Value } from 'convex/values';
 import { internal } from '../../_generated/api';
 import type { DataModel } from '../../_generated/dataModel';
+import {
+  getPasswordValidationFailure,
+  passwordValidationFailureToErrorCode,
+} from '@naab/shared/validation';
 import { AppError, ERROR_CODES, type ErrorCode } from '../../lib/errors';
 import { assertUserCanAuthenticate } from '../users';
 import { SesOTP } from './sesOtp';
@@ -87,8 +91,9 @@ export function buildPasswordProfile(params: PasswordProfileParams) {
 }
 
 export function validatePasswordRequirements(password: string) {
-  if (password.length < 8) {
-    throw new AppError(ERROR_CODES.PASSWORD_TOO_SHORT);
+  const failure = getPasswordValidationFailure(password);
+  if (failure) {
+    throw new AppError(passwordValidationFailureToErrorCode(failure));
   }
 }
 

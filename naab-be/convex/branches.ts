@@ -22,7 +22,6 @@ import {
 } from "./lib/listing";
 import { AppError, ERROR_CODES } from "./lib/errors";
 import { PERMISSIONS } from "./lib/rbac/constants";
-import { cascadeArchiveBranch } from "./model/cascade/branches";
 import { loadMemberContext } from "./model/authz/memberContext";
 import { now } from "./model/clinical/common";
 import {
@@ -123,7 +122,7 @@ function buildBranchSearchText(branch: {
   );
 }
 
-type BranchSortBy = "name" | "phone" | "address" | "isActive" | "createdAt";
+type BranchSortBy = "name" | "phone" | "address" | "createdAt";
 
 interface BranchListResponse {
   data: BranchDto[];
@@ -134,7 +133,6 @@ const listSortByValidator = v.union(
   v.literal("name"),
   v.literal("phone"),
   v.literal("address"),
-  v.literal("isActive"),
   v.literal("createdAt"),
 );
 
@@ -176,10 +174,6 @@ function compareBranches(
   }
 
   switch (sortBy) {
-    case "isActive": {
-      const diff = Number(left.isActive) - Number(right.isActive);
-      return sortOrder === "asc" ? diff : -diff;
-    }
     case "phone":
       return compareStrings(left.phone ?? "", right.phone ?? "", sortOrder);
     case "address":
@@ -211,8 +205,6 @@ function matchesBranchRule(
       return matchesStringRule(branch.address, rule.operator, rule.value);
     case "city":
       return matchesStringRule(branch.city, rule.operator, rule.value);
-    case "isActive":
-      return matchesBooleanRule(branch.isActive, rule.operator, rule.value);
     case "isMain":
       return matchesBooleanRule(branch.isMain, rule.operator, rule.value);
     case "createdAt":
@@ -272,62 +264,16 @@ async function assertBranchCodeAvailable(
   }
 }
 
-async function enforceMinimumOneActiveBranch(
-  ctx: BranchReadCtx,
-  branch: Doc<"branches">,
-): Promise<void> {
-  const allClinicBranches = await ctx.db
-    .query("branches")
-    .withIndex("by_clinic", (q) => q.eq("clinicId", branch.clinicId))
-    .collect();
-
-  const activeBranches = allClinicBranches.filter(
-    (candidate) => candidate.deletedAt === undefined,
-  );
-
-  if (activeBranches.length <= 1) {
-    throw new AppError(ERROR_CODES.BRANCH_DELETE_LAST_ONLY);
-  }
-}
-
-async function enforceLastActiveMainBranchGuard(
-  ctx: BranchReadCtx,
-  branch: Doc<"branches">,
-): Promise<void> {
-  const allClinicBranches = await ctx.db
-    .query("branches")
-    .withIndex("by_clinic", (q) => q.eq("clinicId", branch.clinicId))
-    .collect();
-
-  const activeMainBranches = allClinicBranches.filter(
-    (candidate) => candidate.isMain && candidate.deletedAt === undefined,
-  );
-
-  if (activeMainBranches.length <= 1) {
-    throw new AppError(ERROR_CODES.BRANCH_DELETE_MAIN_ONLY);
-  }
-}
-
 async function listBranchCandidates(
   ctx: BranchReadCtx,
   clinicId: Id<"clinics">,
   search: string | undefined,
-  includeInactive: boolean | undefined,
 ) {
   const searchTerm = normalizeSearchTerm(search);
   if (!searchTerm) {
     return await ctx.db
       .query("branches")
       .withIndex("by_clinic", (q) => q.eq("clinicId", clinicId))
-      .collect();
-  }
-
-  if (includeInactive) {
-    return await ctx.db
-      .query("branches")
-      .withSearchIndex("search_text", (q) =>
-        q.search("searchText", searchTerm).eq("clinicId", clinicId),
-      )
       .collect();
   }
 
@@ -345,7 +291,6 @@ async function listBranchCandidates(
 export const list = authedQuery({
   args: {
     clinicId: v.optional(v.id("clinics")),
-    includeInactive: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const access = await requireBranchAccess(ctx, args.clinicId);
@@ -355,9 +300,7 @@ export const list = authedQuery({
       .withIndex("by_clinic", (q) => q.eq("clinicId", access.clinicId))
       .collect();
 
-    const visible = args.includeInactive
-      ? branches
-      : branches.filter((branch) => branch.deletedAt === undefined);
+    const visible = branches.filter((branch) => branch.deletedAt === undefined);
 
     return visible
       .map(toBranchDto)
@@ -368,7 +311,6 @@ export const list = authedQuery({
 export const listPage = authedQuery({
   args: {
     clinicId: v.optional(v.id("clinics")),
-    includeInactive: v.optional(v.boolean()),
     page: v.optional(v.number()),
     limit: v.optional(v.number()),
     search: v.optional(v.string()),
@@ -390,12 +332,9 @@ export const listPage = authedQuery({
       ctx,
       access.clinicId,
       args.search,
-      args.includeInactive,
     );
 
-    const visible = args.includeInactive
-      ? branches
-      : branches.filter((branch) => branch.deletedAt === undefined);
+    const visible = branches.filter((branch) => branch.deletedAt === undefined);
     const filtered = visible
       .map(toBranchDto)
       .filter(
@@ -453,7 +392,6 @@ export const create = authedMutation({
     postalCode: v.optional(v.string()),
     country: v.optional(v.string()),
     isMain: v.optional(v.boolean()),
-    isActive: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const access = await requireBranchAccess(ctx, args.clinicId);
@@ -493,7 +431,6 @@ export const create = authedMutation({
         country: normalizeOptionalBranchField(args.country),
       }),
       isMain: args.isMain ?? false,
-      deletedAt: args.isActive === false ? timestamp : undefined,
       createdAt: timestamp,
       updatedAt: timestamp,
     });
@@ -521,7 +458,6 @@ export const update = authedMutation({
     postalCode: v.optional(v.union(v.string(), v.null())),
     country: v.optional(v.union(v.string(), v.null())),
     isMain: v.optional(v.boolean()),
-    isActive: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const access = await requireBranchAccess(ctx, args.clinicId);
@@ -584,24 +520,6 @@ export const update = authedMutation({
     }
     if (args.isMain !== undefined) {
       patch.isMain = args.isMain;
-    }
-
-    if (args.isActive !== undefined) {
-      if (args.isActive === false) {
-        if (branch.deletedAt === undefined) {
-          await enforceMinimumOneActiveBranch(ctx, branch);
-        }
-        if (branch.isMain) {
-          await enforceLastActiveMainBranchGuard(ctx, branch);
-        }
-        await cascadeArchiveBranch(ctx, access.clinicId, branch._id);
-        const refreshed = await ctx.db.get(branch._id);
-        return refreshed ? toBranchDto(refreshed) : toBranchDto(branch);
-      }
-
-      if (branch.deletedAt !== undefined) {
-        patch.deletedAt = undefined;
-      }
     }
 
     patch.searchText = buildBranchSearchText({ ...branch, ...patch });

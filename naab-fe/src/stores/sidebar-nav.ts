@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { setFieldIfChanged } from '@/stores/zustand-utils';
 
 type ExpansionMode = 'toggle' | 'pathname';
 
@@ -15,14 +16,11 @@ interface SidebarNavState {
 }
 
 function areExpandedKeysEqual(previous: string[], next: string[]) {
-  if (previous === next) {
-    return true;
-  }
-  if (previous.length !== next.length) {
-    return false;
-  }
-
-  return previous.every((key, index) => key === next[index]);
+  return (
+    previous === next ||
+    (previous.length === next.length &&
+      previous.every((key, index) => key === next[index]))
+  );
 }
 
 export const useSidebarNavStore = create<SidebarNavState>((set) => ({
@@ -31,13 +29,7 @@ export const useSidebarNavStore = create<SidebarNavState>((set) => ({
   pathnameExpansionFromSidebar: false,
   pendingSidebarNavigation: false,
   markPendingSidebarNavigation: () =>
-    set((state) =>
-      state.pendingSidebarNavigation
-        ? state
-        : {
-            pendingSidebarNavigation: true
-          }
-    ),
+    setFieldIfChanged(set, 'pendingSidebarNavigation', true),
   setExpandedKeysWithContext: (keys, context) => {
     set((state) => {
       const nextKeys =

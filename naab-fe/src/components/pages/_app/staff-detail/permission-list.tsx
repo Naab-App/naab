@@ -5,6 +5,7 @@ import type {
 } from '@/lib/convex/data/staff';
 import { CheckIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   ACTION_ORDER,
   CLINIC_RESOURCE_KEY,
@@ -506,9 +507,9 @@ export function PermissionList(props: PermissionListProps) {
                 role="rowheader"
                 className="sticky start-0 z-10 flex min-h-16 items-center border-border-default bg-background-base border-e px-4 py-4 text-start"
               >
-                <span className="text-sm font-medium text-text-primary">
+                <TruncateText className="min-w-0 text-sm font-medium text-text-primary">
                   {t(`staffPermissions.resources.${row.group.resource}`)}
-                </span>
+                </TruncateText>
               </div>
               {row.sections.map((section, sectionIndex) => (
                 <div

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { BuildingsIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -21,6 +22,24 @@ export function StockBranchFilter(props: StockBranchFilterProps) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const allBranchesLabel = t('stock.filters.allBranches');
+  const selectedBranchLabel = useMemo(() => {
+    if (
+      props.stockFilters.branchScopeForSelect === ALL_BRANCH_STOCK_SCOPE_VALUE
+    ) {
+      return allBranchesLabel;
+    }
+
+    const branch = props.stockFilters.branches.find(
+      (item) => item.id === props.stockFilters.branchScopeForSelect
+    );
+
+    return branch?.name ?? t('stock.filters.selectBranch');
+  }, [
+    allBranchesLabel,
+    props.stockFilters.branchScopeForSelect,
+    props.stockFilters.branches,
+    t
+  ]);
 
   if (isMobile) {
     return (
@@ -70,10 +89,11 @@ export function StockBranchFilter(props: StockBranchFilterProps) {
         disabled={props.disabled}
         className="min-w-40 max-w-[200px] [&>span:first-child]:min-w-0 [&>span:first-child]:flex-1"
       >
-        <SelectValue
-          placeholder={t('stock.filters.selectBranch')}
-          className="w-fit max-w-fit"
-        />
+        <SelectValue placeholder={t('stock.filters.selectBranch')}>
+          <TruncateText className="min-w-0 flex-1 text-start">
+            {selectedBranchLabel}
+          </TruncateText>
+        </SelectValue>
       </SelectTrigger>
       <SelectContent align="end" className="max-w-[200px]">
         <SelectItem

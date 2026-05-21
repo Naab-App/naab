@@ -7,7 +7,6 @@ import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useUserAvatarUpload } from '@/hooks/pages/_app/settings/avatar-upload';
-import { useDeleteAccountDialog } from '@/hooks/pages/_app/settings/delete-account-dialog';
 import { useEditNameDialog } from '@/hooks/pages/_app/settings/edit-name-dialog';
 import { usePasswordDialog } from '@/hooks/pages/_app/settings/password-dialog';
 import { writeClipboardText } from '@/utils/common/clipboard';
@@ -73,7 +72,6 @@ export function useProfile() {
   const editNameDialog = useEditNameDialog({
     currentName: profileData.name
   });
-  const deleteAccountDialog = useDeleteAccountDialog();
   const passwordDialog = usePasswordDialog({
     email: profileData.email,
     hasPassword
@@ -156,7 +154,6 @@ export function useProfile() {
     profileData,
     avatarUpload,
     editNameDialog,
-    deleteAccountDialog,
     passwordDialog,
     frontendVersion: FRONTEND_VERSION_DISPLAY,
     backendVersion: backendVersionStr,
@@ -171,7 +168,6 @@ export function useProfile() {
     handleCopyEmail,
     handleCopyBackendVersion,
     handleEditName: editNameDialog.openDialog,
-    handleDeleteAccount: deleteAccountDialog.openDialog,
     handleOpenPasswordDialog
   };
 }

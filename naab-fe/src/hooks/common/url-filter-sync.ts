@@ -8,29 +8,24 @@ interface UseUrlFilterSyncArgs {
   to: Route;
 }
 
-interface UrlFilterSyncResultHook {
-  onFiltersChange: (encoded: string | undefined) => void;
-}
-
-export function useUrlFilterSync(
-  args: UseUrlFilterSyncArgs
-): UrlFilterSyncResultHook {
+export function useUrlFilterSync(args: UseUrlFilterSyncArgs) {
   const navigate = useNavigate();
+  const to = args.to;
 
-  const onFiltersChange = useCallback(
-    (encoded: string | undefined) => {
-      navigate({
-        to: args.to,
-        from: args.to,
-        search: (prev: Record<string, unknown>) => ({
-          ...prev,
-          filters: encoded
-        }),
-        replace: true
-      });
-    },
-    [navigate, args.to]
-  );
-
-  return { onFiltersChange };
+  return {
+    onFiltersChange: useCallback(
+      (encoded: string | undefined) => {
+        navigate({
+          to,
+          from: to,
+          search: (prev: Record<string, unknown>) => ({
+            ...prev,
+            filters: encoded
+          }),
+          replace: true
+        });
+      },
+      [navigate, to]
+    )
+  };
 }

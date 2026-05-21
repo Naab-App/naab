@@ -1,13 +1,14 @@
 import {
   createSearchValidator,
   optionalEnumSearchParam,
-  optionalStringSearchParam
+  optionalStringSearchParam as optionalString
 } from '@/schemas/common/search-params';
 
 export const familiesSearchSchema = createSearchValidator({
   tab: optionalEnumSearchParam(['all', 'outstanding', 'upcoming', 'noMembers']),
-  filters: optionalStringSearchParam
+  filters: optionalString
 });
 
-type FamiliesSearch = ReturnType<typeof familiesSearchSchema>;
-export type FamilyTabFilter = NonNullable<FamiliesSearch['tab']>;
+export type FamilyTabFilter = NonNullable<
+  ReturnType<typeof familiesSearchSchema>['tab']
+>;

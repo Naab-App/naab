@@ -1,44 +1,38 @@
 import type { Value } from "convex/values";
+import {
+  DEFAULT_MANUAL_BILLING_CYCLE_DAYS,
+  DEFAULT_STARTER_TRIAL_PLAN,
+  DEFAULT_TRIAL_DAYS,
+  SUBSCRIPTION_PLAN_IDS,
+  SUBSCRIPTION_SOURCE_IDS,
+  SUBSCRIPTION_STATUS_IDS,
+  SUBSCRIPTION_TRANSITION_KIND_IDS,
+  TRIAL_DAYS_BY_PLAN,
+  type SubscriptionPlanId,
+  type SubscriptionSourceId,
+  type SubscriptionStateId,
+  type SubscriptionStatusId,
+  type SubscriptionTransitionKind,
+} from "@naab/shared/subscriptions";
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { literalUnion } from "./validators";
 
-export const SUBSCRIPTION_PLAN_IDS = [
-  "STARTER",
-  "PROFESSIONAL",
-  "ENTERPRISE",
-] as const;
-
-export const SUBSCRIPTION_STATUS_IDS = [
-  "active",
-  "trialing",
-  "past_due",
-  "canceled",
-  "incomplete",
-  "incomplete_expired",
-  "unpaid",
-  "paused",
-] as const;
-
-export const SUBSCRIPTION_SOURCE_IDS = [
-  "system_trial",
-  "owner_trial",
-  "manual",
-  "stripe",
-  "admin",
-] as const;
-
-export const SUBSCRIPTION_TRANSITION_KIND_IDS = [
-  "trial_expiry",
-  "period_end",
-] as const;
-
-export type SubscriptionPlanId = (typeof SUBSCRIPTION_PLAN_IDS)[number];
-export type SubscriptionStatusId = (typeof SUBSCRIPTION_STATUS_IDS)[number];
-export type SubscriptionSourceId = (typeof SUBSCRIPTION_SOURCE_IDS)[number];
-export type SubscriptionTransitionKind =
-  (typeof SUBSCRIPTION_TRANSITION_KIND_IDS)[number];
-export type SubscriptionStateId = SubscriptionStatusId | "none";
+export {
+  DEFAULT_MANUAL_BILLING_CYCLE_DAYS,
+  DEFAULT_STARTER_TRIAL_PLAN,
+  DEFAULT_TRIAL_DAYS,
+  SUBSCRIPTION_PLAN_IDS,
+  SUBSCRIPTION_SOURCE_IDS,
+  SUBSCRIPTION_STATUS_IDS,
+  SUBSCRIPTION_TRANSITION_KIND_IDS,
+  TRIAL_DAYS_BY_PLAN,
+  type SubscriptionPlanId,
+  type SubscriptionSourceId,
+  type SubscriptionStateId,
+  type SubscriptionStatusId,
+  type SubscriptionTransitionKind,
+};
 
 export interface ClinicSubscriptionInfo {
   clinicId: string;
@@ -72,15 +66,7 @@ export const subscriptionTransitionKindValidator = literalUnion(
   SUBSCRIPTION_TRANSITION_KIND_IDS,
 );
 
-export const DEFAULT_STARTER_TRIAL_PLAN: SubscriptionPlanId = "STARTER";
-export const DEFAULT_MANUAL_BILLING_CYCLE_DAYS = 30;
 export const TRIAL_ENDING_NOTIFICATION_DAYS = [7, 3, 1] as const;
-
-export const TRIAL_DAYS_BY_PLAN: Record<SubscriptionPlanId, number> = {
-  STARTER: 14,
-  PROFESSIONAL: 14,
-  ENTERPRISE: 14,
-};
 
 export const SUBSCRIPTION_PLANS: readonly SubscriptionPlanCatalogItem[] =
   SUBSCRIPTION_PLAN_IDS.map((planId) => ({

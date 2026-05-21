@@ -20,6 +20,8 @@ import {
   SESSION_SYNC_RETRY_DELAY_MS
 } from '@/constants/core/auth-session';
 import { useAuthStore } from '@/stores/auth';
+import { isBrowserOffline } from '@/utils/common/network-status';
+import { normalizePathname } from '@/utils/core/pathname';
 
 export { clearPersistedQueryCache };
 
@@ -37,6 +39,49 @@ let isClientLogoutState = false;
 let signInEntryCleanupPromise: Promise<void> | null = null;
 let cachedConvexAuthSessionSnapshot: ConvexAuthSession | null = null;
 let isPerformingConvexAuthLogout = false;
+let isSignInSubmitInProgress = false;
+let signInRouteCleanupDone = false;
+
+export function setSignInSubmitInProgress(value: boolean): void {
+  isSignInSubmitInProgress = value;
+}
+
+export function isSignInSubmitInProgressActive(): boolean {
+  return isSignInSubmitInProgress;
+}
+
+export function resetSignInRouteCleanupMarker(): void {
+  signInRouteCleanupDone = false;
+}
+
+export function markSignInRouteCleanupDone(): void {
+  signInRouteCleanupDone = true;
+}
+
+export function isSignInRouteCleanupDone(): boolean {
+  return signInRouteCleanupDone;
+}
+
+export interface SignInFormDraft {
+  email: string;
+  password: string;
+  isEmailLoading: boolean;
+  isGoogleLoading: boolean;
+}
+
+let signInFormDraft: SignInFormDraft | null = null;
+
+export function stashSignInFormDraft(draft: SignInFormDraft): void {
+  signInFormDraft = draft;
+}
+
+export function readSignInFormDraft(): SignInFormDraft | null {
+  return signInFormDraft;
+}
+
+export function clearSignInFormDraft(): void {
+  signInFormDraft = null;
+}
 
 interface PersistedConvexAuthSession {
   version: typeof OFFLINE_AUTH_SESSION_VERSION;
@@ -190,6 +235,7 @@ export async function performSignInEntryCleanup(): Promise<void> {
   }
 
   signInEntryCleanupPromise = (async () => {
+    clearSignInFormDraft();
     await clearClientAuthState();
     setClientLogoutState(false);
   })();
@@ -255,7 +301,29 @@ function setCachedConvexAuthSession(session: ConvexAuthSession): void {
   setCachedConvexAuthSessionSnapshot(session);
 }
 
-export async function fetchFreshConvexAuthSession(): Promise<ConvexAuthSession> {
+interface FetchFreshConvexAuthSessionOptions {
+  forceNetwork?: boolean;
+}
+
+async function fetchConvexAuthSessionFromNetwork(): Promise<ConvexAuthSession> {
+  const user = await getCurrentUser();
+  const session = buildConvexAuthSession(user);
+  setCachedConvexAuthSession(session);
+
+  return session;
+}
+
+export function scheduleConvexAuthSessionRefresh(): void {
+  if (!convexClient || isBrowserOffline()) {
+    return;
+  }
+
+  void fetchConvexAuthSessionFromNetwork().catch(() => undefined);
+}
+
+export async function fetchFreshConvexAuthSession(
+  options: FetchFreshConvexAuthSessionOptions = {}
+): Promise<ConvexAuthSession> {
   if (!convexClient) {
     const emptySession = buildConvexAuthSession(null);
     setCachedConvexAuthSession(emptySession);
@@ -263,11 +331,14 @@ export async function fetchFreshConvexAuthSession(): Promise<ConvexAuthSession> 
     return emptySession;
   }
 
-  const user = await getCurrentUser();
-  const session = buildConvexAuthSession(user);
-  setCachedConvexAuthSession(session);
+  const cachedSession = getCachedConvexAuthSession();
+  if (cachedSession && !options.forceNetwork) {
+    scheduleConvexAuthSessionRefresh();
 
-  return session;
+    return cachedSession;
+  }
+
+  return await fetchConvexAuthSessionFromNetwork();
 }
 
 export async function waitForAuthenticatedConvexAuthSession(
@@ -277,7 +348,7 @@ export async function waitForAuthenticatedConvexAuthSession(
   const retryDelayMs = options.retryDelayMs ?? SESSION_SYNC_RETRY_DELAY_MS;
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    const session = await fetchFreshConvexAuthSession();
+    const session = await fetchFreshConvexAuthSession({ forceNetwork: true });
 
     if (session.isAuthenticated) {
       return session;
@@ -303,7 +374,7 @@ export async function waitForConvexAuthSessionUser(
   let lastSession = buildConvexAuthSession(null);
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    const session = await fetchFreshConvexAuthSession();
+    const session = await fetchFreshConvexAuthSession({ forceNetwork: true });
     lastSession = session;
 
     if (session.isAuthenticated && session.user?.id === userId) {
@@ -342,6 +413,13 @@ async function finalizeConvexLogoutClientState(): Promise<void> {
 }
 
 async function navigateConvexLogoutToSignIn(): Promise<void> {
+  if (
+    typeof window !== 'undefined' &&
+    normalizePathname(window.location.pathname) === '/sign-in'
+  ) {
+    return;
+  }
+
   await router.navigate({
     to: '/sign-in',
     search: {
@@ -354,7 +432,7 @@ async function navigateConvexLogoutToSignIn(): Promise<void> {
 }
 
 export async function performConvexAuthLogout(): Promise<void> {
-  if (isPerformingConvexAuthLogout) {
+  if (isPerformingConvexAuthLogout || isSignInSubmitInProgress) {
     return;
   }
 

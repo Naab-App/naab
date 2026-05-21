@@ -5,6 +5,8 @@ const PWA_DISPLAY_MODE_QUERIES = [
   '(display-mode: window-controls-overlay)'
 ] as const;
 
+export const PWA_DISPLAY_MODE_MEDIA_QUERY = PWA_DISPLAY_MODE_QUERIES.join(', ');
+
 export function isPwaDisplayMode(): boolean {
   if (typeof window === 'undefined') {
     return false;
@@ -14,6 +16,6 @@ export function isPwaDisplayMode(): boolean {
 
   return (
     nav.standalone === true ||
-    PWA_DISPLAY_MODE_QUERIES.some((query) => window.matchMedia(query).matches)
+    window.matchMedia(PWA_DISPLAY_MODE_MEDIA_QUERY).matches
   );
 }

@@ -6,7 +6,6 @@ import {
   requireClinicPermission,
 } from "./functions";
 import {
-  ALLERGY_DANGER_LEVELS,
   type AllergyDangerLevel,
   allergyDangerLevelValidator,
 } from "./lib/clinical";
@@ -312,5 +311,3 @@ export const remove = clinicMutation({
     return { allergyId: allergy._id };
   },
 });
-
-export const ALLERGY_DANGER_LEVEL_VALUES = ALLERGY_DANGER_LEVELS;

@@ -1,14 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { parseEnvFile } from './lib/parse-env-file.mjs';
+import { projectRootFrom, runMain } from './lib/script-utils.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
-const projectRoot = path.resolve(scriptDir, '..');
+const projectRoot = projectRootFrom(import.meta.url);
 const envPath = path.join(projectRoot, '.env');
 
-async function main() {
+runMain(async () => {
   let envContent;
   try {
     envContent = await readFile(envPath, 'utf8');
@@ -33,20 +34,8 @@ async function main() {
 
   const result = spawnSync(
     process.execPath,
-    [
-      path.join(scriptDir, 'verify-convex-site-auth.mjs'),
-      '--site-url',
-      siteUrl,
-      '--jwks',
-      jwks
-    ],
+    [path.join(scriptDir, 'verify-convex-site-auth.mjs'), '--site-url', siteUrl, '--jwks', jwks],
     { stdio: 'inherit' }
   );
-
   process.exit(result.status ?? 1);
-}
-
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exit(1);
 });

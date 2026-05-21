@@ -46,6 +46,15 @@ export const EXPORT_JOB_DURATIONS = [
 ] as const;
 export const ALLERGY_DANGER_LEVELS = ['danger', 'normal'] as const;
 
+export const FINISHED_VISIT_STATUSES = ['completed', 'cancelled', 'no_show'] as const;
+
+export const DEFAULT_TREATMENT_COLOR = '#888888';
+
+export const RECENTLY_ADDED_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+export const DEFAULT_EXPORT_LIST_LIMIT = 10;
+export const MAX_EXPORT_LIST_LIMIT = 100;
+
 export type AllergyDangerLevel = (typeof ALLERGY_DANGER_LEVELS)[number];
 export type DentitionMode = (typeof DENTITION_MODES)[number];
 export type ExportJobDuration = (typeof EXPORT_JOB_DURATIONS)[number];

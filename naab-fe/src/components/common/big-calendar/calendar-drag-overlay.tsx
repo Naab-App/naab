@@ -6,8 +6,6 @@ import {
   MIN_BADGE_HEIGHT_PX
 } from '@/constants/common/big-calendar-dnd';
 
-export { DRAG_OVERLAY_Z_INDEX } from '@/constants/common/big-calendar-dnd';
-
 export function CalendarDragOverlay() {
   const { dragOverlay } = useCalendarContext();
 

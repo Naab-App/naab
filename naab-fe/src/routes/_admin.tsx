@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { getCachedConvexAuthSession } from '@/lib/convex/auth-session';
 import { useSession } from '@/lib/convex/data/auth';
 import { Outlet, createFileRoute, useRouter } from '@tanstack/react-router';
 import { AppHeader } from '@/components/core/app-header';
@@ -26,13 +27,15 @@ function RouteComponent() {
   const router = useRouter();
   const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
   const session = useSession();
-  const routeCacheWarmupKey =
-    session.isPending || !session.data?.user.id
-      ? null
-      : [
-          session.data.user.id,
-          session.data.session.activeOrganizationId ?? 'no-organization'
-        ].join(':');
+  const cachedAuthSession = getCachedConvexAuthSession();
+  const sessionUserId =
+    session.data?.user.id ?? cachedAuthSession?.user?.id ?? null;
+  const routeCacheWarmupKey = !sessionUserId
+    ? null
+    : [
+        sessionUserId,
+        session.data?.session.activeOrganizationId ?? 'no-organization'
+      ].join(':');
 
   useEffect(() => {
     if (isLoggingOut) {

@@ -5,19 +5,14 @@ import {
   isBlockingConnectionIssue,
   useConnectionStore
 } from '@/stores/connection';
+import { isBrowserOffline } from '@/utils/common/network-status';
 
 export { isBlockingConnectionIssue };
 
 function getConnectionIssue(): ConnectionIssue {
   const storeIssue = useConnectionStore.getState().issue;
-  if (storeIssue) {
-    return storeIssue;
-  }
-
-  const navigatorOffline =
-    typeof navigator !== 'undefined' && !navigator.onLine;
-
-  return navigatorOffline || !onlineManager.isOnline() ? 'offline' : null;
+  if (storeIssue) return storeIssue;
+  return isBrowserOffline() || !onlineManager.isOnline() ? 'offline' : null;
 }
 
 export function hasBlockingConnectionIssue(): boolean {
@@ -27,26 +22,18 @@ export function hasBlockingConnectionIssue(): boolean {
 function subscribeToConnectionIssue(onStoreChange: () => void) {
   const unsubscribeStore = useConnectionStore.subscribe(onStoreChange);
   const unsubscribeOnlineManager = onlineManager.subscribe(onStoreChange);
-
-  if (typeof window === 'undefined') {
-    return () => {
-      unsubscribeStore();
-      unsubscribeOnlineManager();
-    };
+  const isBrowser = typeof window !== 'undefined';
+  if (isBrowser) {
+    window.addEventListener('online', onStoreChange);
+    window.addEventListener('offline', onStoreChange);
   }
-
-  const handleBrowserOnlineStatus = () => {
-    onStoreChange();
-  };
-
-  window.addEventListener('online', handleBrowserOnlineStatus);
-  window.addEventListener('offline', handleBrowserOnlineStatus);
-
   return () => {
     unsubscribeStore();
     unsubscribeOnlineManager();
-    window.removeEventListener('online', handleBrowserOnlineStatus);
-    window.removeEventListener('offline', handleBrowserOnlineStatus);
+    if (isBrowser) {
+      window.removeEventListener('online', onStoreChange);
+      window.removeEventListener('offline', onStoreChange);
+    }
   };
 }
 
@@ -64,30 +51,26 @@ export function useHasConnectionIssue() {
 
 export function useOnlineStatus() {
   useEffect(() => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-
-    const updateOnlineStatus = () => {
-      const isOnline = navigator.onLine;
-
+    if (typeof window === 'undefined') return;
+    const syncOnlineStatus = () => {
+      const isOnline = !isBrowserOffline();
       onlineManager.setOnline(isOnline);
-      useConnectionStore.setState((state) => {
-        if (!isOnline) {
-          return state.issue === 'offline' ? state : { issue: 'offline' };
-        }
-
-        return state.issue === 'offline' ? { issue: null } : state;
-      });
+      useConnectionStore.setState((state) =>
+        !isOnline
+          ? state.issue === 'offline'
+            ? state
+            : { issue: 'offline' }
+          : state.issue === 'offline'
+            ? { issue: null }
+            : state
+      );
     };
-
-    updateOnlineStatus();
-    window.addEventListener('online', updateOnlineStatus);
-    window.addEventListener('offline', updateOnlineStatus);
-
+    syncOnlineStatus();
+    window.addEventListener('online', syncOnlineStatus);
+    window.addEventListener('offline', syncOnlineStatus);
     return () => {
-      window.removeEventListener('online', updateOnlineStatus);
-      window.removeEventListener('offline', updateOnlineStatus);
+      window.removeEventListener('online', syncOnlineStatus);
+      window.removeEventListener('offline', syncOnlineStatus);
     };
   }, []);
 }

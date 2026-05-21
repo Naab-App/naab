@@ -11,7 +11,10 @@ const hooks = {
     options?: TreasuryQueryOptions
   ) => {
     const query = useQuery({
-      ...treasuryQueries.summary(params, options?.enabled)
+      ...treasuryQueries.summary(params, options?.enabled),
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {

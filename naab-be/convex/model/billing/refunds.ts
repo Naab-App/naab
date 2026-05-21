@@ -2,7 +2,6 @@ import type { Id } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
 import { AppError, ERROR_CODES } from '../../lib/errors';
 import { now } from '../clinical/common';
-import { requireInvoice } from '../clinical/records';
 import { syncPaymentFactForPayment } from '../financialAggregates';
 import { appendLedgerEntry } from './ledger';
 
@@ -19,7 +18,10 @@ export async function applyLifoRefund(
     return [];
   }
 
-  await requireInvoice(ctx, clinicId, invoiceId);
+  const invoice = await ctx.db.get(invoiceId);
+  if (!invoice || invoice.clinicId !== clinicId) {
+    throw new AppError(ERROR_CODES.INVOICE_NOT_FOUND);
+  }
 
   const payments = await ctx.db
     .query('payments')

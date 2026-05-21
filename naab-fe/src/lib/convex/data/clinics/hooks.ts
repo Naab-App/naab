@@ -3,7 +3,7 @@ import { api as convexApi } from '@/lib/convex/api';
 import {
   applyOptimisticClinicProfileUpdateToCache,
   syncClinicProfileMutationToCache
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import { clinicsClient } from '@/lib/convex/clinics-client-functions';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
@@ -87,8 +87,8 @@ const hooks = {
 
     return {
       ...query,
-      isLoading: isEnabled && query.isLoading,
-      isPending: isEnabled && query.isPending
+      isLoading: isEnabled && query.isLoading && query.data === undefined,
+      isPending: isEnabled && query.isPending && query.data === undefined
     };
   },
 

@@ -1,16 +1,17 @@
 import { useMemo } from 'react';
 import { familyListPageQuery } from '@/lib/convex/data/families';
 import type {
+  FamilyListItem,
   FamilySortBy,
   GetFamiliesQueryParams
 } from '@/lib/convex/data/families/types';
+import type { ColumnDef } from '@tanstack/react-table';
 import type { FamilyTabFilter } from '@/schemas/routes/_app/families';
 import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { getFamilyFilterFields } from '@/constants/pages/_app/families/filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
-import { useFamilies } from '@/hooks/pages/_app/families';
+import { buildFamiliesColumns, useFamilies } from '@/hooks/pages/_app/families';
 import { serializeBackendRuleFilter } from '@/utils/common/filter-serializer';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<FamilySortBy> = {
@@ -60,14 +61,16 @@ function familiesTabToParams(
 export function useFamiliesPage() {
   const { t } = useTranslation();
   const { tab, filters } = useSearch({ from: '/_app/families' });
-  const filterFields = useMemo(() => getFamilyFilterFields(t), [t]);
+  const columns = useMemo(() => buildFamiliesColumns(t), [t]);
+
+  const filterColumns = columns as ColumnDef<FamilyListItem, unknown>[];
 
   const tablePage = useTablePageQuery({
     route: { to: '/families' },
     defaultTab: DEFAULT_TAB_FILTER,
     currentTab: tab,
     currentFilters: filters,
-    filterFields,
+    columns: filterColumns,
     feature: 'families',
     columnSortMapping: COLUMN_SORT_MAPPING,
     query: familyListPageQuery,
@@ -77,9 +80,7 @@ export function useFamiliesPage() {
       limit: FAMILIES_CONVEX_MAX_LIMIT,
       sortOrder: 'asc'
     },
-    sourceQueryParams: {
-      page: 1,
-      limit: 1,
+    sourceScopeParams: {
       sortOrder: 'asc'
     }
   });
@@ -89,7 +90,8 @@ export function useFamiliesPage() {
     isLoading: tablePage.isLoading,
     isFetching: tablePage.isFetching,
     tabFilter: tablePage.tabFilter,
-    onTabFilterChange: tablePage.onTabFilterChange
+    onTabFilterChange: tablePage.onTabFilterChange,
+    columns
   });
 
   return {
@@ -97,6 +99,8 @@ export function useFamiliesPage() {
     advancedFilters: tablePage.advancedFilters,
     onSearchChange: tablePage.onSearchChange,
     isSourceEmpty: tablePage.isSourceEmpty,
+    isError: tablePage.isError,
+    onRetry: tablePage.refetch,
     tableSort: tablePage.tableSort,
     serverPagination: tablePage.serverPagination
   };

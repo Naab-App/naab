@@ -4,7 +4,9 @@ import type { RandomReader } from '@oslojs/crypto/random';
 import { sendSesEmail } from '../../lib/email/ses';
 import { createVerificationCodeEmail } from '../../lib/email/templates';
 
-export const VERIFICATION_CODE_LENGTH = 5;
+import { VERIFICATION_CODE_LENGTH } from '@naab/shared/validation';
+
+export { VERIFICATION_CODE_LENGTH };
 export const VERIFICATION_CODE_MAX_AGE_SECONDS = 60 * 15;
 
 export function createNumericVerificationCode() {

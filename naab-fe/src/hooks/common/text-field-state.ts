@@ -18,30 +18,21 @@ interface TextFieldStatePropsHook {
 }
 
 export function useTextFieldState(props: TextFieldStatePropsHook) {
-  const {
-    value,
-    preferredDir,
-    ignoreEffectiveDir,
-    autoFocus,
-    placeholder,
-    type,
-    inputMode
-  } = props;
   const documentDirection = useDirection();
-  const fallbackDirection = preferredDir ?? documentDirection;
-  const currentValue = normalizeTextFieldValue(value);
+  const fallbackDirection = props.preferredDir ?? documentDirection;
+  const currentValue = normalizeTextFieldValue(props.value);
 
   return {
     currentValue,
     hasValue: currentValue.length > 0,
-    resolvedAutoFocus: resolveAutoFocus(!!autoFocus),
-    resolvedDir: ignoreEffectiveDir
+    resolvedAutoFocus: resolveAutoFocus(!!props.autoFocus),
+    resolvedDir: props.ignoreEffectiveDir
       ? fallbackDirection
       : resolveTextFieldDirection({
           fallbackDirection,
-          inputMode,
-          placeholder,
-          type,
+          inputMode: props.inputMode,
+          placeholder: props.placeholder,
+          type: props.type,
           value: currentValue
         })
   };

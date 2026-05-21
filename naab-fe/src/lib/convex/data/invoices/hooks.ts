@@ -1,13 +1,8 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
-  invalidateInvoiceConvexQueries,
-  invalidateTreatmentPlanConvexQueries,
-  invalidateVisitConvexQueries
-} from '@/lib/convex/cache-updates';
-import {
   removeInvoiceFromCache,
   syncInvoiceToCache
-} from '@/lib/convex/data/invoices/cache-updates';
+} from '@/lib/convex/data/invoices/optimistics';
 import {
   applyOptimisticInvoiceBillingPatient,
   applyOptimisticInvoiceDelete,
@@ -42,6 +37,12 @@ import {
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
 import {
+  invalidateInvoiceConvexQueries,
+  invalidateTreatmentPlanConvexQueries,
+  invalidateVisitConvexQueries
+} from '@/lib/convex/optimistics';
+import { mapPaymentMethodFromApi } from '@naab/shared/billing';
+import {
   type QueryClient,
   useQuery,
   useQueryClient
@@ -56,24 +57,6 @@ function parseAmount(value: number | string) {
   }
 
   return parsed;
-}
-
-function mapPaymentMethod(
-  method: AddInvoicePaymentRequest['paymentMethod']
-): 'bank_transfer' | 'card' | 'cash' | 'credit' {
-  switch (method) {
-    case 'bank_transfer':
-      return 'bank_transfer';
-    case 'credit':
-      return 'credit';
-    case 'credit_card':
-      return 'card';
-    case 'cash':
-    case null:
-    case undefined:
-    default:
-      return 'cash';
-  }
 }
 
 function refreshInvoiceQueriesInBackground(queryClient: QueryClient) {
@@ -112,7 +95,10 @@ export const hooks = {
     options?: InvoicesQueryOptions
   ) => {
     const query = useQuery({
-      ...invoiceQueries.list(params, options?.enabled)
+      ...invoiceQueries.list(params, options?.enabled),
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {
@@ -173,9 +159,6 @@ export const hooks = {
       ...options,
       onSuccess: async (data, variables, context) => {
         removeInvoiceFromCache(queryClient, data.invoiceId);
-        refreshInvoiceQueriesInBackground(queryClient);
-        refreshVisitQueriesInBackground(queryClient);
-        refreshTreatmentPlanQueriesInBackground(queryClient);
         refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
@@ -203,10 +186,13 @@ export const hooks = {
         );
 
         try {
-          return await updateBillingPatient({
+          const data = await updateBillingPatient({
             invoiceId,
             billingPatientId: body.billingPatientId
           });
+          syncInvoiceToCache(queryClient, data);
+
+          return data;
         } catch (error) {
           optimisticBillingPatient.rollback();
           refreshInvoiceQueriesInBackground(queryClient);
@@ -216,8 +202,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        syncInvoiceToCache(queryClient, data);
-        refreshInvoiceQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -251,7 +235,7 @@ export const hooks = {
             invoiceId,
             paidByPatientId: body.paidByPatientId,
             amount,
-            method: mapPaymentMethod(body.paymentMethod),
+            method: mapPaymentMethodFromApi(body.paymentMethod),
             notes: body.notes,
             paidAt: body.receivedAt
               ? new Date(body.receivedAt).getTime()
@@ -276,9 +260,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        refreshInvoiceQueriesInBackground(queryClient);
-        refreshVisitQueriesInBackground(queryClient);
-        refreshTreatmentPlanQueriesInBackground(queryClient);
         refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
@@ -305,7 +286,7 @@ export const hooks = {
 
         const entries = body.entries.map((entry) => ({
           amount: parseAmount(entry.amount),
-          method: mapPaymentMethod(entry.paymentMethod),
+          method: mapPaymentMethodFromApi(entry.paymentMethod),
           notes: entry.notes,
           paidAt: entry.receivedAt
             ? new Date(entry.receivedAt).getTime()
@@ -344,9 +325,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        refreshInvoiceQueriesInBackground(queryClient);
-        refreshVisitQueriesInBackground(queryClient);
-        refreshTreatmentPlanQueriesInBackground(queryClient);
         refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
@@ -393,9 +371,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        refreshInvoiceQueriesInBackground(queryClient);
-        refreshVisitQueriesInBackground(queryClient);
-        refreshTreatmentPlanQueriesInBackground(queryClient);
         refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
@@ -433,9 +408,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        refreshInvoiceQueriesInBackground(queryClient);
-        refreshVisitQueriesInBackground(queryClient);
-        refreshTreatmentPlanQueriesInBackground(queryClient);
         refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }

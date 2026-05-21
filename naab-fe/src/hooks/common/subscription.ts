@@ -28,50 +28,40 @@ type SubscriptionOverlayEligibility = Pick<
   | 'isTrialExpired'
 >;
 
+const INACTIVE_PLAN_STATUSES = new Set<SubscriptionState | null>([
+  'none',
+  'canceled'
+]);
+
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+function isBlockingOverlayCandidate(
+  subscription: SubscriptionOverlayEligibility
+): boolean {
+  return (
+    !subscription.isLoading &&
+    !subscription.isError &&
+    subscription.status !== null &&
+    !subscription.hasAccess
+  );
+}
+
 export function isSubscriptionAccessBlocking(
   subscription: SubscriptionOverlayEligibility
 ): boolean {
-  if (
-    subscription.isLoading ||
-    subscription.isError ||
-    subscription.status === null
-  ) {
-    return false;
-  }
-  if (subscription.hasAccess) {
-    return false;
-  }
-  if (subscription.isTrialing && subscription.isTrialExpired) {
-    return true;
-  }
-  if (subscription.status === 'none') {
-    return true;
-  }
+  if (!isBlockingOverlayCandidate(subscription)) return false;
+  if (subscription.isTrialing && subscription.isTrialExpired) return true;
 
-  return false;
+  return subscription.status === 'none';
 }
 
 export function isSubscriptionEndedBlocking(
   subscription: SubscriptionOverlayEligibility
 ): boolean {
-  if (
-    subscription.isLoading ||
-    subscription.isError ||
-    subscription.status === null
-  ) {
-    return false;
-  }
-  if (subscription.hasAccess) {
-    return false;
-  }
-  if (subscription.isTrialing && subscription.isTrialExpired) {
-    return false;
-  }
-  if (subscription.status === 'none') {
-    return false;
-  }
+  if (!isBlockingOverlayCandidate(subscription)) return false;
+  if (subscription.isTrialing && subscription.isTrialExpired) return false;
 
-  return true;
+  return subscription.status !== 'none';
 }
 
 export interface SubscriptionResultHook {
@@ -94,34 +84,36 @@ export interface SubscriptionResultHook {
   refetch: () => void;
 }
 
-function calculateDaysRemaining(
-  endDate: string | null | undefined
-): number | null {
+function daysRemaining(endDate: string | null | undefined): number | null {
   if (!endDate) return null;
-  const end = new Date(endDate);
-  const now = new Date();
-  const diffTime = end.getTime() - now.getTime();
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-  return Math.max(0, diffDays);
+  return Math.max(
+    0,
+    Math.ceil((new Date(endDate).getTime() - Date.now()) / MS_PER_DAY)
+  );
+}
+
+function toDate(value: string | null | undefined): Date | null {
+  return value ? new Date(value) : null;
 }
 
 export function useSubscription(
   organizationId?: string,
   options?: SubscriptionsQueryOptions
 ): SubscriptionResultHook {
-  const subscriptionQuery = subscriptionHooks.useGetActiveSubscription(options);
-  const data = subscriptionQuery.data;
-  const isLoading = subscriptionQuery.isLoading || subscriptionQuery.isPending;
-  const isError = subscriptionQuery.isError;
+  const { data, isLoading, isPending, isError } =
+    subscriptionHooks.useGetActiveSubscription(options);
 
   return useMemo(() => {
     const status = (data?.status as SubscriptionState | undefined) ?? null;
     const plan =
-      data?.plan && status !== 'none' && status !== 'canceled'
+      data?.plan && !INACTIVE_PLAN_STATUSES.has(status)
         ? (data.plan.toLowerCase() as SubscriptionPlan)
         : null;
     const billingReferenceId = data?.billingReferenceId ?? null;
+    const hasAccess = data?.hasAccess ?? false;
+    const isTrialExpired = data?.isTrialExpired ?? false;
+    const isTrialing = status === 'trialing';
     const subscription =
       data && status && status !== 'none' && plan
         ? {
@@ -138,46 +130,27 @@ export function useSubscription(
           }
         : null;
 
-    const isActive = status === 'active';
-    const isTrialing = status === 'trialing';
-    const isPastDue = status === 'past_due';
-    const isCanceled = status === 'canceled';
-    const isTrialExpired = data?.isTrialExpired ?? false;
-    const cancelAtPeriodEnd = subscription?.cancelAtPeriodEnd ?? false;
-
-    const trialDaysRemaining =
-      isTrialing && !isTrialExpired
-        ? calculateDaysRemaining(subscription?.trialEnd)
-        : null;
-
-    const periodEnd = subscription?.periodEnd
-      ? new Date(subscription.periodEnd)
-      : null;
-
-    const trialEnd = subscription?.trialEnd
-      ? new Date(subscription.trialEnd)
-      : null;
-
-    const hasAccess = data?.hasAccess ?? false;
-
     return {
       subscription,
-      isLoading,
+      isLoading: isLoading || isPending,
       isError,
       status,
       plan,
-      isActive,
+      isActive: status === 'active',
       isTrialing,
-      isPastDue,
-      isCanceled,
+      isPastDue: status === 'past_due',
+      isCanceled: status === 'canceled',
       isTrialExpired,
-      cancelAtPeriodEnd,
-      trialDaysRemaining,
-      periodEnd,
-      trialEnd,
+      cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,
+      trialDaysRemaining:
+        isTrialing && !isTrialExpired
+          ? daysRemaining(subscription?.trialEnd)
+          : null,
+      periodEnd: toDate(subscription?.periodEnd),
+      trialEnd: toDate(subscription?.trialEnd),
       hasAccess,
       billingReferenceId,
       refetch: () => {}
     };
-  }, [data, isError, isLoading, organizationId]);
+  }, [data, isError, isLoading, isPending, organizationId]);
 }

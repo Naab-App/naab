@@ -137,13 +137,23 @@ export async function hardDeleteInvoice(
 ) {
   const before = await ctx.db.get(invoiceId);
   if (before) {
-    const payments = await ctx.db
-      .query('payments')
-      .withIndex('by_invoice', (q) => q.eq('invoiceId', before._id))
-      .collect();
+    const [payments, refunds] = await Promise.all([
+      ctx.db
+        .query('payments')
+        .withIndex('by_invoice', (q) => q.eq('invoiceId', before._id))
+        .collect(),
+      ctx.db
+        .query('paymentRefunds')
+        .withIndex('by_invoice', (q) => q.eq('invoiceId', before._id))
+        .collect()
+    ]);
     await Promise.all(
-      payments.map((payment) => deletePaymentFactForPayment(ctx, payment._id))
+      payments.map(async (payment) => {
+        await deletePaymentFactForPayment(ctx, payment._id);
+        await ctx.db.delete(payment._id);
+      })
     );
+    await Promise.all(refunds.map((refund) => ctx.db.delete(refund._id)));
   }
   await adjustOutstandingForInvoiceChange(ctx, before, null);
   await ctx.db.delete(invoiceId);

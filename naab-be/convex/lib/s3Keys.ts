@@ -62,17 +62,18 @@ export function buildPatientAttachmentKey(
   return `clinics/${clinicId}/patients/${patientId}/attachments/${randomObjectId()}`;
 }
 
-export function buildBugReportReplayKey(clinicId: Id<"clinics">): string {
-  return `clinics/${clinicId}/bug-replays/${randomObjectId()}`;
+export function isPatientAttachmentStorageKey(
+  storageId: string,
+  clinicId: Id<"clinics">,
+  patientId: Id<"patients">,
+): boolean {
+  return storageId.startsWith(
+    `clinics/${clinicId}/patients/${patientId}/attachments/`,
+  );
 }
 
-export function buildExportJobObjectKey(
-  clinicId: Id<"clinics">,
-  exportJobId: Id<"exportJobs">,
-  fileName: string,
-): string {
-  const safeName = fileName.replace(/[^a-zA-Z0-9._-]+/g, "_");
-  return `clinics/${clinicId}/exports/${exportJobId}/${safeName}`;
+export function buildBugReportReplayKey(clinicId: Id<"clinics">): string {
+  return `clinics/${clinicId}/bug-replays/${randomObjectId()}`;
 }
 
 export function buildGoogleAvatarImportKey(userId: Id<"users">): string {

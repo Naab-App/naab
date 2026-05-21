@@ -1,6 +1,3 @@
-import { runScopedFindCli } from './shared/scoped-unused-exports';
+import { runScopedFindScript } from './shared/scoped-unused-scripts';
 
-await runScopedFindCli(
-  { scopeLabel: 'constants', pathFilter: 'constants' },
-  process.argv.slice(2)
-);
+await runScopedFindScript('constants', process.argv.slice(2));

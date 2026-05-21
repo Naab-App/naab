@@ -4,6 +4,7 @@ import {
   SidebarSimpleIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { AppearanceSection } from '@/components/pages/_app/settings/tab-appearance/appearance-section';
 import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import type { SidebarPreference } from '@/stores/user-preferences';
@@ -49,7 +50,9 @@ export function SidebarSection(props: SidebarSectionProps) {
           {SIDEBAR_OPTIONS.map((option) => (
             <TabsTab key={option.value} value={option.value}>
               <option.Icon className="size-4" weight="duotone" />
-              <span>{t(option.labelKey)}</span>
+              <TruncateText className="min-w-0 text-inherit">
+                {t(option.labelKey)}
+              </TruncateText>
             </TabsTab>
           ))}
         </TabsList>

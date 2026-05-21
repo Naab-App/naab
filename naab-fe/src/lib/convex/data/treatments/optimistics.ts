@@ -8,7 +8,7 @@ import {
   normalizeOptionalText,
   updateMatchingConvexQueryDataForFunctionNames,
   updateMetaTotal
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import type {
   TreatmentFullListResponse,
   TreatmentListResponse,
@@ -17,10 +17,9 @@ import type {
   UpdateTreatmentRequest,
   UpdateTreatmentResponse
 } from '@/lib/convex/data/treatments/types';
+import { DEFAULT_TREATMENT_COLOR } from '@naab/shared/clinical';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
-
-const DEFAULT_TREATMENT_COLOR = '#888888';
 
 const TREATMENT_CONVEX_QUERY_NAMES = new Set([
   getFunctionName(convexApi.treatments.listPage),

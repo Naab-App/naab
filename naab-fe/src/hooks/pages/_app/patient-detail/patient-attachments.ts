@@ -52,7 +52,7 @@ function isPdfAttachment(attachment: PatientAttachment): boolean {
 
 export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
   const { t } = useTranslation();
-  const patientId = props.patientDetail.patient?.id;
+  const patientId = props.patientDetail.patientId;
   const isEnabled = props.enabled ?? true;
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [pendingDeleteName, setPendingDeleteName] = useState<string | null>(
@@ -150,15 +150,37 @@ export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
         { attachmentIds },
         {
           onSuccess: (data) => {
-            toast.success(
-              t('patientDetail.attachments.bulkDeleteSuccess', {
-                count: data.deletedCount
+            if (data.failedCount === 0) {
+              toast.success(
+                t('patientDetail.attachments.bulkDeleteSuccess', {
+                  count: data.succeededCount
+                })
+              );
+              callbacks?.onSuccess?.();
+              return;
+            }
+            if (data.succeededCount === 0) {
+              toast.error(
+                t('patientDetail.attachments.bulkDeleteFailed', {
+                  count: data.failedCount
+                })
+              );
+              return;
+            }
+            toast.warning(
+              t('patientDetail.attachments.bulkDeletePartialSuccess', {
+                deleted: t(
+                  'patientDetail.attachments.bulkDeletePartialDeleted',
+                  { count: data.succeededCount }
+                ),
+                failed: t(
+                  'patientDetail.attachments.bulkDeletePartialFailed',
+                  { count: data.failedCount }
+                )
               })
             );
             callbacks?.onSuccess?.();
-          },
-          onError: () =>
-            toast.error(t('patientDetail.attachments.bulkDeleteFailed'))
+          }
         }
       );
     },

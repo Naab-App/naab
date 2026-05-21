@@ -1,10 +1,3 @@
-import { runScopedFindCli } from './shared/scoped-unused-exports';
+import { runScopedFindScript } from './shared/scoped-unused-scripts';
 
-await runScopedFindCli(
-  {
-    scopeLabel: '@types',
-    pathFilter: '@types',
-    includeTypes: true
-  },
-  process.argv.slice(2)
-);
+await runScopedFindScript('types', process.argv.slice(2));

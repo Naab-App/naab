@@ -134,9 +134,7 @@ export function useDashboardListPatients(
   const rows: DashboardPatientRow[] = live?.page ?? [];
   const isDone = live?.isDone ?? true;
   const totalCount = live
-    ? isDone
-      ? pageIndex * DASHBOARD_PATIENTS_PAGE_SIZE + rows.length
-      : (pageIndex + 2) * DASHBOARD_PATIENTS_PAGE_SIZE
+    ? pageIndex * DASHBOARD_PATIENTS_PAGE_SIZE + rows.length
     : 0;
   const isLoading = patientsQuery.isPending;
   const isFetched = patientsQuery.isFetched;

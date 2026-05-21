@@ -1,19 +1,20 @@
 import { useMemo } from 'react';
 import { allergyListQuery } from '@/lib/convex/data/allergies';
 import type {
+  AllergyListItem,
   AllergySortBy,
   GetAllergiesQueryParams
 } from '@/lib/convex/data/allergies/types';
+import type { ColumnDef } from '@tanstack/react-table';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
 import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { getAllergyFilterFields } from '@/constants/pages/_app/allergies/filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';
 import { useUrlHighlight } from '@/hooks/common/url-highlight';
-import { useAllergies } from '@/hooks/pages/_app/allergies';
+import { buildAllergiesColumns, useAllergies } from '@/hooks/pages/_app/allergies';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<AllergySortBy> = {
   name: 'name',
@@ -39,7 +40,7 @@ export function useAllergiesPage() {
     from: '/_app/allergies'
   });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
-  const filterFields = useMemo(() => getAllergyFilterFields(t), [t]);
+  const columns = useMemo(() => buildAllergiesColumns(t), [t]);
 
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
   const activeClinicParams =
@@ -47,18 +48,20 @@ export function useAllergiesPage() {
       ? { clinicId: activeClinic.id }
       : undefined;
 
+  const filterColumns = columns as ColumnDef<AllergyListItem, unknown>[];
+
   const tablePage = useTablePageQuery({
     route: { to: '/allergies' },
     defaultTab: DEFAULT_TAB_FILTER,
     currentTab: tabFilter,
     currentFilters: filters,
-    filterFields,
+    columns: filterColumns,
     feature: 'allergies',
     columnSortMapping: COLUMN_SORT_MAPPING,
     query: allergyListQuery,
     tabToParams: allergiesTabToParams,
     extraParams: activeClinicParams,
-    sourceQueryParams: activeClinicParams as GetAllergiesQueryParams,
+    sourceScopeParams: activeClinicParams as Partial<GetAllergiesQueryParams>,
     enabled: activeClinic !== undefined && activeClinic !== null
   });
 
@@ -69,7 +72,8 @@ export function useAllergiesPage() {
     isLoading: isAllergiesLoading,
     isFetching: activeClinic === undefined || tablePage.isFetching,
     tabFilter,
-    onTabFilterChange: tablePage.onTabFilterChange
+    onTabFilterChange: tablePage.onTabFilterChange,
+    columns
   });
 
   useUrlEditIdConsumer({
@@ -94,6 +98,8 @@ export function useAllergiesPage() {
     advancedFilters: tablePage.advancedFilters,
     onSearchChange: tablePage.onSearchChange,
     isSourceEmpty: tablePage.isSourceEmpty,
+    isError: tablePage.isError,
+    onRetry: tablePage.refetch,
     highlightedRowId: highlight.highlightedRowId,
     onHighlightHandled: highlight.onHighlightHandled,
     tableSort: tablePage.tableSort,

@@ -2,6 +2,7 @@ import type { MouseEvent, PointerEvent, RefObject } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DataTableCoreLabels,
+  DataTableEmptyStateKind,
   HeaderRenderModel,
   RowRenderModel
 } from '@/@types/common/components/data-table/data-table-core';
@@ -190,24 +191,43 @@ function isInteractiveTarget(event: {
 
 export function resolveDataTableEmptyState(
   labels?: DataTableCoreLabels,
-  options?: { isSourceEmpty?: boolean }
+  options?: {
+    isSourceEmpty?: boolean;
+    emptyStateKind?: DataTableEmptyStateKind;
+  }
 ) {
-  const isSourceEmpty = options?.isSourceEmpty ?? true;
-  const title = isSourceEmpty
-    ? labels?.emptyTitle
-    : (labels?.criteriaEmptyTitle ?? labels?.emptyTitle);
-  const description = isSourceEmpty
-    ? labels?.emptyDescription
-    : (labels?.criteriaEmptyDescription ?? labels?.emptyDescription);
+  const emptyStateKind =
+    options?.emptyStateKind ??
+    ((options?.isSourceEmpty ?? true) ? 'source-empty' : 'criteria-empty');
+  const title =
+    emptyStateKind === 'error'
+      ? labels?.errorTitle
+      : emptyStateKind === 'source-empty'
+        ? labels?.emptyTitle
+        : (labels?.criteriaEmptyTitle ?? labels?.emptyTitle);
+  const description =
+    emptyStateKind === 'error'
+      ? labels?.errorDescription
+      : emptyStateKind === 'source-empty'
+        ? labels?.emptyDescription
+        : (labels?.criteriaEmptyDescription ?? labels?.emptyDescription);
 
   return {
     title:
-      title ?? (isSourceEmpty ? 'No results found' : 'No matching results'),
+      title ??
+      (emptyStateKind === 'error'
+        ? 'Data could not be loaded'
+        : emptyStateKind === 'source-empty'
+          ? 'No results found'
+          : 'No matching results'),
     description:
       description ??
-      (isSourceEmpty
-        ? undefined
-        : "Your criteria doesn't match what's currently in here."),
+      (emptyStateKind === 'error'
+        ? 'Please try again in a moment.'
+        : emptyStateKind === 'source-empty'
+          ? undefined
+          : "Your criteria doesn't match what's currently in here."),
+    retryLabel: emptyStateKind === 'error' ? labels?.retryLabel : undefined,
     icon: labels?.emptyIcon
   };
 }

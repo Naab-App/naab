@@ -451,15 +451,16 @@ export async function changeClinicSubscriptionPlan(
 ) {
   const now = Date.now();
   const current = await getCurrentClinicSubscription(ctx, input.clinicId);
+  if (current?.deactivatedAt !== undefined) {
+    throw new AppError(ERROR_CODES.SUBSCRIPTION_TRIAL_NOT_ACTIVE);
+  }
+
   const canFallbackToTrial = (() => {
     if (!current) {
       return true;
     }
     const status = current.status as SubscriptionStatusId;
     if (status === "canceled") {
-      return true;
-    }
-    if (current.deactivatedAt !== undefined) {
       return true;
     }
     return hasExpiredTrial(status, current.trialEndsAt, now);

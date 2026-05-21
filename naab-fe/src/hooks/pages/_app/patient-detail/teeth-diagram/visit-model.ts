@@ -13,6 +13,7 @@ import type {
   PendingStockItemAdd,
   PendingTreatmentAdd
 } from '@/hooks/pages/_app/patient-detail/teeth-diagram/pending-changes';
+import { mapLegacyInvoiceStatus } from '@naab/shared/billing';
 import { areArraysEqual } from '@/utils/common/arrays';
 import { parseNumeric } from '@/utils/common/currency';
 
@@ -477,6 +478,13 @@ export function buildOptimisticVisits(
         (sum, tt) => sum + parseNumeric(tt.effectivePrice),
         0
       );
+      const invoicePaidAmount = parseNumeric(visit.invoicePaidAmount ?? 0) ?? 0;
+      const invoiceStatus = visit.invoiceId
+        ? mapLegacyInvoiceStatus({
+            totalAmount: treatmentsTotal,
+            paidAmount: invoicePaidAmount
+          }) ?? visit.invoiceStatus
+        : visit.invoiceStatus;
       const mergedTreatmentPriceOverrides = {
         ...normalizeVisitPriceOverrides(visit.treatmentPriceOverrides),
         ...normalizeVisitPriceOverrides(
@@ -499,7 +507,8 @@ export function buildOptimisticVisits(
         treatmentPriceOverrides: mergedTreatmentPriceOverrides,
         toothTreatments: mergedTreatments,
         stockItems: mergedStockItems,
-        totalPrice: treatmentsTotal
+        totalPrice: treatmentsTotal,
+        invoiceStatus
       };
 
       const previousVisit = previousVisitsById.get(nextVisit.id);

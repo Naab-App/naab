@@ -13,6 +13,8 @@ interface StaffTableProps {
   onSearchChange: (value: string) => void;
   tableSort: TableSortHook;
   isSourceEmpty?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
 }
@@ -33,6 +35,8 @@ export function StaffTable(props: StaffTableProps) {
       rowActions={props.staff.rowActions}
       labels={props.staff.labels}
       isSourceEmpty={props.isSourceEmpty}
+      isError={props.isError}
+      onRetry={props.onRetry}
       tabFilter={props.staff.tabFilter}
       onTabFilterChange={props.staff.handleTabFilterChange}
       advancedFilters={props.advancedFilters}

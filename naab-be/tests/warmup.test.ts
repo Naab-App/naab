@@ -1,96 +1,87 @@
 import { describe, expect, test } from "vitest";
 import { api } from "../convex/_generated/api";
+import type { WarmupEntry } from "../convex/model/warmup/types";
 import { bootstrapClinic, createAuthedUser, makeTest } from "./helpers";
+
+type Owner = Awaited<ReturnType<typeof bootstrapClinic>>["owner"];
+
+const FULL_APP_PATHS = [
+  "/",
+  "/dashboard",
+  "/patients",
+  "/reservations",
+  "/sales",
+  "/stock",
+  "/stock/new",
+  "/families",
+  "/branches",
+  "/schedule",
+  "/staff",
+  "/clinic",
+  "/treasury",
+  "/reports",
+  "/treatments",
+  "/medicines",
+  "/allergies",
+  "/settings",
+  "/profile",
+];
+
+function entryByRef(entries: WarmupEntry[], ref: string) {
+  return entries.find((entry) => entry.ref === ref);
+}
+
+function findTreatmentsListPage(entries: WarmupEntry[]) {
+  return entries.find(
+    (entry) =>
+      entry.ref === "treatments:listPage" &&
+      typeof entry.args === "object" &&
+      entry.args !== null &&
+      (entry.args as { page?: number; limit?: number }).page === 1 &&
+      (entry.args as { page?: number; limit?: number }).limit === 10,
+  );
+}
+
+function appWarmup(
+  owner: Owner,
+  paths: string[],
+  clientHints?: { stockBranchScope?: string; timezoneOffsetMinutes?: number },
+) {
+  return owner.authed.query(api.warmup.forAppPaths, { paths, clientHints });
+}
 
 describe("warmup.forPaths", () => {
   test("forAppPaths returns patient list cache entries for /patients", async () => {
-    const t = makeTest();
-    const { owner } = await bootstrapClinic(t);
-
-    const result = await owner.authed.query(api.warmup.forAppPaths, {
-      paths: ["/patients"],
-    });
-
+    const { owner } = await bootstrapClinic(makeTest());
+    const result = await appWarmup(owner, ["/patients"]);
     expect(result.skippedPaths).toEqual([]);
-    expect(
-      result.entries.some((entry) => entry.ref === "patients:list"),
-    ).toBe(true);
+    expect(entryByRef(result.entries, "patients:list")).toBeDefined();
     expect(result.entries.length).toBeGreaterThan(0);
   });
 
   test("forAppPaths warms treatments listPage with table page args", async () => {
-    const t = makeTest();
-    const { owner } = await bootstrapClinic(t);
-
-    const result = await owner.authed.query(api.warmup.forAppPaths, {
-      paths: ["/treatments"],
-    });
-
-    const mainList = result.entries.find(
-      (entry) =>
-        entry.ref === "treatments:listPage" &&
-        typeof entry.args === "object" &&
-        entry.args !== null &&
-        (entry.args as { page?: number }).page === 1 &&
-        (entry.args as { limit?: number }).limit === 10,
-    );
-    expect(mainList).toBeDefined();
+    const { owner } = await bootstrapClinic(makeTest());
+    expect(
+      findTreatmentsListPage((await appWarmup(owner, ["/treatments"])).entries),
+    ).toBeDefined();
   });
 
   test("forAppPaths handles full app path list with client hints", async () => {
-    const t = makeTest();
-    const { owner } = await bootstrapClinic(t);
-    const paths = [
-      "/",
-      "/dashboard",
-      "/patients",
-      "/reservations",
-      "/sales",
-      "/stock",
-      "/stock/new",
-      "/families",
-      "/branches",
-      "/schedule",
-      "/staff",
-      "/clinic",
-      "/treasury",
-      "/reports",
-      "/treatments",
-      "/medicines",
-      "/allergies",
-      "/settings",
-      "/profile",
-    ];
-
-    const result = await owner.authed.query(api.warmup.forAppPaths, {
-      paths,
-      clientHints: {
-        stockBranchScope: "__all_branches__",
-        timezoneOffsetMinutes: new Date().getTimezoneOffset(),
-      },
+    const { owner } = await bootstrapClinic(makeTest());
+    const result = await appWarmup(owner, FULL_APP_PATHS, {
+      stockBranchScope: "__all_branches__",
+      timezoneOffsetMinutes: new Date().getTimezoneOffset(),
     });
-
-    expect(result.skippedPaths).not.toEqual(paths);
+    expect(result.skippedPaths).not.toEqual(FULL_APP_PATHS);
     expect(result.entries.length).toBeGreaterThan(0);
   });
 
   test("forAppPathsAction warms treatments listPage with table page args", async () => {
-    const t = makeTest();
-    const { owner } = await bootstrapClinic(t);
-
+    const { owner } = await bootstrapClinic(makeTest());
     const result = await owner.authed.action(api.warmup.forAppPathsAction, {
       paths: ["/treatments"],
     });
-
-    const mainList = result.entries.find(
-      (entry) =>
-        entry.ref === "treatments:listPage" &&
-        typeof entry.args === "object" &&
-        entry.args !== null &&
-        (entry.args as { page?: number }).page === 1 &&
-        (entry.args as { limit?: number }).limit === 10,
-    );
-    expect(mainList).toBeDefined();
+    expect(findTreatmentsListPage(result.entries)).toBeDefined();
     expect(result.skippedPaths).toEqual([]);
   });
 
@@ -102,17 +93,13 @@ describe("warmup.forPaths", () => {
       name: "Warmup Branch",
       code: "WB1",
     });
-
-    const result = await owner.authed.query(api.warmup.forAppPaths, {
-      paths: ["/dashboard"],
-      clientHints: {
-        stockBranchScope: branch.id,
-        timezoneOffsetMinutes: new Date().getTimezoneOffset(),
-      },
+    const result = await appWarmup(owner, ["/dashboard"], {
+      stockBranchScope: branch.id,
+      timezoneOffsetMinutes: new Date().getTimezoneOffset(),
     });
-
-    const stockOverview = result.entries.find(
-      (entry) => entry.ref === "dashboard:getStockOverviewForActiveClinic",
+    const stockOverview = entryByRef(
+      result.entries,
+      "dashboard:getStockOverviewForActiveClinic",
     );
     expect(result.skippedPaths).toEqual([]);
     expect(stockOverview).toBeDefined();
@@ -120,13 +107,8 @@ describe("warmup.forPaths", () => {
   });
 
   test("forAppPaths skips unknown paths", async () => {
-    const t = makeTest();
-    const { owner } = await bootstrapClinic(t);
-
-    const result = await owner.authed.query(api.warmup.forAppPaths, {
-      paths: ["/not-a-real-route"],
-    });
-
+    const { owner } = await bootstrapClinic(makeTest());
+    const result = await appWarmup(owner, ["/not-a-real-route"]);
     expect(result.entries).toEqual([]);
     expect(result.skippedPaths).toContain("/not-a-real-route");
   });
@@ -134,7 +116,6 @@ describe("warmup.forPaths", () => {
   test("forAdminPaths requires super admin for /users", async () => {
     const t = makeTest();
     const { owner } = await bootstrapClinic(t);
-
     const memberResult = await owner.authed.query(api.warmup.forAdminPaths, {
       paths: ["/users"],
     });
@@ -149,8 +130,6 @@ describe("warmup.forPaths", () => {
       paths: ["/users"],
     });
     expect(adminResult.skippedPaths).toEqual([]);
-    expect(
-      adminResult.entries.some((entry) => entry.ref === "adminUsers:list"),
-    ).toBe(true);
+    expect(entryByRef(adminResult.entries, "adminUsers:list")).toBeDefined();
   });
 });

@@ -16,6 +16,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { getDeleteStaffRestriction } from '@/hooks/pages/_app/staff/delete-staff-dialog';
 
 export type UseEditStaffDialogHook = ReturnType<typeof useEditStaffDialog>;
 
@@ -42,13 +43,14 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
     null
   );
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
-  const [showRemoveDentistConfirm, setShowRemoveDentistConfirm] =
-    useState(false);
-  const [pendingDentistRemoval, setPendingDentistRemoval] = useState(false);
 
   const currentUser = authHooks.useGetCurrentUser().data;
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
   const activeClinicId = activeClinic?.id ?? null;
+  const membershipContextQuery = staffHooks.useGetStaffContext({
+    enabled: !!activeClinicId
+  });
+  const currentUserRole = membershipContextQuery.data?.role ?? null;
   const roles = useQuery(
     convexApi.roles.listForClinic,
     !activeClinicId ? 'skip' : {}
@@ -67,7 +69,6 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
   const updateMemberRole = staffHooks.useUpdateStaffRole();
   const removeClinicMember = staffHooks.useRemoveStaffMember();
   const promoteMember = dentistsHooks.usePromoteMember();
-  const removeDentist = dentistsHooks.useDeleteDentist();
 
   const selectedDentist = useMemo(() => {
     if (!selectedStaff || !props.dentistsData?.data) return undefined;
@@ -77,16 +78,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
     );
   }, [selectedStaff, props.dentistsData]);
 
-  const isDentist = !!selectedDentist;
-  const dentistId = selectedDentist?.id;
   const dentistColor = selectedDentist?.color ?? selectedStaff?.color ?? null;
-
-  const canToggleDentist = useMemo(() => {
-    if (!selectedStaff) return false;
-    if (selectedStaff.currentRole === 'dentist') return false;
-
-    return true;
-  }, [selectedStaff]);
 
   const dentistToggleDisabledReason = useMemo(() => {
     if (!selectedStaff) return null;
@@ -100,9 +92,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
   const openDialog = (staff: EditStaffData) => {
     setSelectedStaff(staff);
     form.reset({ role: staff.currentRole });
-    setPendingDentistRemoval(false);
     setShowRemoveConfirm(false);
-    setShowRemoveDentistConfirm(false);
     setIsOpen(true);
   };
 
@@ -112,12 +102,6 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
 
   const onSubmit = form.handleSubmit(async (values) => {
     if (!selectedStaff || !activeClinicId) return;
-
-    if (pendingDentistRemoval && isDentist) {
-      setShowRemoveDentistConfirm(true);
-
-      return;
-    }
 
     closeDialog();
 
@@ -143,6 +127,12 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
 
   const handleRemove = async () => {
     if (!selectedStaff || !activeClinicId) return;
+    const restriction = getDeleteStaffRestriction(
+      { odataUserId: selectedStaff.userId, role: selectedStaff.currentRole },
+      currentUser?._id,
+      currentUserRole
+    );
+    if (restriction !== null) return;
 
     closeDialog();
     try {
@@ -168,34 +158,20 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
     })();
   }, [activeClinicId, promoteMember, selectedStaff, t]);
 
-  const handleRemoveFromDentists = async () => {
-    if (!selectedStaff || !dentistId || !activeClinicId) return;
-
-    const values = form.getValues();
-    closeDialog();
-    try {
-      await removeDentist.mutateAsync(dentistId);
-      toast.success(t('staff.editStaffDialog.removeDentistSuccess'));
-
-      if (values.role !== selectedStaff.currentRole) {
-        const roleDoc = roles?.find((role) => role.name === values.role);
-        if (roleDoc) {
-          await updateMemberRole.mutateAsync({
-            memberId: selectedStaff.memberId,
-            body: { roleId: roleDoc._id, roleName: roleDoc.name }
-          });
-        }
-      }
-    } catch (error) {
-      handleError(error);
-    }
+  const selectedStaffDeleteRestriction = selectedStaff
+    ? getDeleteStaffRestriction(
+        { odataUserId: selectedStaff.userId, role: selectedStaff.currentRole },
+        currentUser?._id,
+        currentUserRole
+      )
+    : null;
+  const canRemoveSelectedStaff =
+    !!selectedStaff && selectedStaffDeleteRestriction === null;
+  const openRemoveConfirm = () => {
+    if (!canRemoveSelectedStaff) return;
+    setShowRemoveConfirm(true);
   };
-
-  const openRemoveConfirm = () => setShowRemoveConfirm(true);
   const closeRemoveConfirm = () => setShowRemoveConfirm(false);
-
-  const openRemoveDentistConfirm = () => setShowRemoveDentistConfirm(true);
-  const closeRemoveDentistConfirm = () => setShowRemoveDentistConfirm(false);
 
   const isCurrentUserSelected = selectedStaff?.userId === currentUser?._id;
 
@@ -212,15 +188,9 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
     closeRemoveConfirm,
     handleRemove,
     isCurrentUserSelected,
-    isDentist,
-    dentistId,
+    canRemoveSelectedStaff,
     dentistColor,
-    canToggleDentist,
     dentistToggleDisabledReason,
-    showRemoveDentistConfirm,
-    openRemoveDentistConfirm,
-    closeRemoveDentistConfirm,
-    handleAddAsDentist,
-    handleRemoveFromDentists
+    handleAddAsDentist
   };
 }

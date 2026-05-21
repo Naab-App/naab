@@ -1,13 +1,13 @@
 import {
   createSearchValidator,
   optionalEnumSearchParam,
-  optionalStringSearchParam
+  optionalStringSearchParam as optionalString
 } from '@/schemas/common/search-params';
 
-export const ADMIN_USERS_TAB_VALUES = ['all', 'old', 'new'] as const;
+const ADMIN_USERS_TAB_VALUES = ['all', 'old', 'new'] as const;
 export type AdminUsersTabFilter = (typeof ADMIN_USERS_TAB_VALUES)[number];
 
 export const adminUsersSearchSchema = createSearchValidator({
   tab: optionalEnumSearchParam(ADMIN_USERS_TAB_VALUES),
-  filters: optionalStringSearchParam
+  filters: optionalString
 });

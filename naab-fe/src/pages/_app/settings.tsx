@@ -1,6 +1,5 @@
 import { EditClinicNameDialog } from '@/components/dialogts/pages/_app/settings/edit-clinic-name-dialog';
 import { EditNameDialog } from '@/components/dialogts/pages/_app/settings/edit-name-dialog';
-import { DeleteAccountDialog } from '@/components/dialogts/pages/_app/settings/settings-dialog/delete-account-dialog';
 import { PasswordDialog } from '@/components/dialogts/pages/_app/settings/settings-dialog/password-dialog';
 import { TransferOwnershipDialog } from '@/components/dialogts/pages/_app/settings/settings-dialog/transfer-ownership-dialog';
 import { SettingsTabs } from '@/components/pages/_app/settings/settings-tabs';
@@ -28,7 +27,6 @@ export function SettingsPage() {
         />
       </div>
       <EditNameDialog profile={profile} />
-      <DeleteAccountDialog profile={profile} />
       <PasswordDialog profile={profile} />
       <EditClinicNameDialog clinic={clinic} />
       <TransferOwnershipDialog clinic={clinic} />

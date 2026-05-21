@@ -4,28 +4,24 @@ export function useCurrentTime() {
   const [currentTime, setCurrentTime] = useState(() => new Date());
 
   useEffect(() => {
-    let intervalId: ReturnType<typeof setInterval> | null = null;
-    let timeoutId: ReturnType<typeof setTimeout> | null = null;
-
+    let intervalId: number | undefined;
     const tick = () => setCurrentTime(new Date());
-    const startInterval = () => {
-      intervalId = setInterval(tick, 60 * 1000);
-    };
 
     tick();
-
     const now = new Date();
     const msIntoMinute = now.getSeconds() * 1000 + now.getMilliseconds();
-    const msUntilNextMinute = msIntoMinute === 0 ? 0 : 60 * 1000 - msIntoMinute;
 
-    timeoutId = setTimeout(() => {
-      tick();
-      startInterval();
-    }, msUntilNextMinute);
+    const timeoutId = window.setTimeout(
+      () => {
+        tick();
+        intervalId = window.setInterval(tick, 60_000);
+      },
+      msIntoMinute ? 60_000 - msIntoMinute : 0
+    );
 
     return () => {
-      if (timeoutId) clearTimeout(timeoutId);
-      if (intervalId) clearInterval(intervalId);
+      window.clearTimeout(timeoutId);
+      window.clearInterval(intervalId);
     };
   }, []);
 

@@ -2,6 +2,8 @@ import type { RefObject } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 
+const NOOP = () => void 0;
+
 interface MobileInfiniteScrollPropsHook<TData> {
   data: TData[];
   isMobile: boolean;
@@ -31,31 +33,20 @@ export function useMobileInfiniteScroll<TData>(
     serverPagination,
     scrollContainerRef
   } = props;
-
   const isServerMode = isMobile && !!serverPagination;
+  const listScopeKey = serverPagination?.listScopeKey ?? '';
 
   const [accumulatedData, setAccumulatedData] = useState<TData[]>([]);
+  const [clientVisibleCount, setClientVisibleCount] = useState(pageSize);
   const lastProcessedPageRef = useRef(0);
   const loadTriggeredRef = useRef(false);
+  const clientBaselineRef = useRef('');
   const sentinelRef = useRef<HTMLDivElement | null>(null);
-
-  const [clientVisibleCount, setClientVisibleCount] = useState(pageSize);
-  const clientBaselineRef = useRef<string>('');
-
-  const isFetchingRef = useRef(isFetching);
-  isFetchingRef.current = isFetching;
-
-  const serverPaginationRef = useRef(serverPagination);
-  serverPaginationRef.current = serverPagination;
-
-  const pageSizeRef = useRef(pageSize);
-  pageSizeRef.current = pageSize;
+  const latestRef = useRef({ isFetching, serverPagination, pageSize });
+  latestRef.current = { isFetching, serverPagination, pageSize };
 
   useEffect(() => {
-    if (!isMobile || isServerMode) {
-      return;
-    }
-
+    if (!isMobile || isServerMode) return;
     const baseline = `${data.length}:${pageSize}`;
     if (clientBaselineRef.current !== baseline) {
       clientBaselineRef.current = baseline;
@@ -64,101 +55,73 @@ export function useMobileInfiniteScroll<TData>(
   }, [data.length, isMobile, isServerMode, pageSize]);
 
   useEffect(() => {
-    if (!isServerMode || !serverPagination || isFetching) {
-      return;
-    }
+    if (!isServerMode) return;
+    setAccumulatedData([]);
+    lastProcessedPageRef.current = 0;
+    loadTriggeredRef.current = false;
+  }, [isServerMode, listScopeKey]);
 
-    const currentPage = serverPagination.page;
-
-    if (currentPage === 1) {
+  useEffect(() => {
+    if (!isServerMode || !serverPagination || isFetching) return;
+    const page = serverPagination.page;
+    if (page === 1) {
       setAccumulatedData([...data]);
       lastProcessedPageRef.current = data.length > 0 ? 1 : 0;
-    } else if (data.length > 0 && currentPage > lastProcessedPageRef.current) {
+    } else if (data.length > 0 && page > lastProcessedPageRef.current) {
       setAccumulatedData((prev) => [...prev, ...data]);
-      lastProcessedPageRef.current = currentPage;
+      lastProcessedPageRef.current = page;
     }
   }, [isServerMode, serverPagination, isFetching, data]);
 
   useEffect(() => {
-    if (!isFetching) {
-      loadTriggeredRef.current = false;
-    }
-  }, [isFetching]);
-
-  useEffect(() => {
+    if (!isFetching) loadTriggeredRef.current = false;
     if (!isMobile) {
       setAccumulatedData([]);
       lastProcessedPageRef.current = 0;
     }
-  }, [isMobile]);
+  }, [isFetching, isMobile]);
 
-  const serverTotal = serverPagination?.total ?? 0;
-  const hasMoreServer = isServerMode && serverTotal > accumulatedData.length;
+  const hasMoreServer =
+    isServerMode &&
+    (serverPagination?.hasNextPage ??
+      (serverPagination?.total ?? 0) > accumulatedData.length);
   const isLoadingMore =
     isServerMode && isFetching && (serverPagination?.page ?? 1) > 1;
+  const slicedClientData =
+    isMobile && !isServerMode
+      ? data.slice(0, Math.min(clientVisibleCount, data.length))
+      : data;
+  const hasMoreClient =
+    isMobile && !isServerMode && data.length > slicedClientData.length;
 
-  const triggerLoadMoreServer = useCallback(() => {
-    if (loadTriggeredRef.current || isFetchingRef.current) {
-      return;
-    }
-    const sp = serverPaginationRef.current;
-    if (!sp) {
-      return;
-    }
+  const triggerLoadMore = useCallback((mode: 'server' | 'client') => {
+    if (loadTriggeredRef.current || latestRef.current.isFetching) return;
     loadTriggeredRef.current = true;
-    sp.onPageChange(sp.page + 1);
-  }, []);
+    if (mode === 'server') {
+      const sp = latestRef.current.serverPagination;
+      if (sp) sp.onPageChange(sp.page + 1);
 
-  const triggerLoadMoreClient = useCallback(() => {
-    if (loadTriggeredRef.current || isFetchingRef.current) {
       return;
     }
-    loadTriggeredRef.current = true;
-    const step = Math.max(1, pageSizeRef.current);
-    setClientVisibleCount((current) => {
-      const next = current + step;
-
-      return next;
-    });
+    setClientVisibleCount((n) => n + Math.max(1, latestRef.current.pageSize));
     queueMicrotask(() => {
       loadTriggeredRef.current = false;
     });
   }, []);
 
-  const accumulatedLength = accumulatedData.length;
-
-  const slicedClientData =
-    isMobile && !isServerMode
-      ? data.slice(0, Math.min(clientVisibleCount, data.length))
-      : data;
-
-  const hasMoreClient =
-    isMobile && !isServerMode && data.length > slicedClientData.length;
-
   useEffect(() => {
     const sentinel = sentinelRef.current;
-    const scrollContainer = scrollContainerRef.current;
-    if (!isMobile || !sentinel || !scrollContainer) {
-      return;
-    }
+    const root = scrollContainerRef.current;
+    if (!isMobile || !sentinel || !root) return;
 
     const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) {
-          return;
-        }
-        if (entry.isIntersecting && !isFetchingRef.current) {
-          if (hasMoreServer) {
-            triggerLoadMoreServer();
-          } else if (hasMoreClient) {
-            triggerLoadMoreClient();
-          }
-        }
+      ([entry]) => {
+        if (!entry?.isIntersecting || latestRef.current.isFetching) return;
+        if (hasMoreServer) triggerLoadMore('server');
+        else if (hasMoreClient) triggerLoadMore('client');
       },
-      { root: scrollContainer, rootMargin: '200px' }
+      { root, rootMargin: '200px' }
     );
-
     observer.observe(sentinel);
 
     return () => observer.disconnect();
@@ -166,10 +129,9 @@ export function useMobileInfiniteScroll<TData>(
     isMobile,
     hasMoreServer,
     hasMoreClient,
-    triggerLoadMoreServer,
-    triggerLoadMoreClient,
+    triggerLoadMore,
     scrollContainerRef,
-    accumulatedLength,
+    accumulatedData.length,
     clientVisibleCount,
     data.length
   ]);
@@ -186,18 +148,18 @@ export function useMobileInfiniteScroll<TData>(
   }
 
   if (isServerMode && serverPagination) {
-    const mobileServerPagination: ServerPaginationConfig = {
-      page: 1,
-      pageSize: Math.max(accumulatedData.length, pageSize),
-      total: serverPagination.total,
-      onPageChange: () => void 0,
-      onPageSizeChange: () => void 0
-    };
+    const len = accumulatedData.length;
 
     return {
-      displayData: accumulatedData.length > 0 ? accumulatedData : data,
-      effectivePageSize: Math.max(accumulatedData.length, pageSize),
-      effectiveServerPagination: mobileServerPagination,
+      displayData: len > 0 ? accumulatedData : data,
+      effectivePageSize: Math.max(len, pageSize),
+      effectiveServerPagination: {
+        page: 1,
+        pageSize: Math.max(len, pageSize),
+        total: serverPagination.total,
+        onPageChange: NOOP,
+        onPageSizeChange: NOOP
+      },
       sentinelRef,
       isLoadingMore,
       hasMore: hasMoreServer

@@ -18,58 +18,43 @@ interface VirtualNumberInputPropsHook {
   replaceFirstDigitSessionId?: number;
 }
 
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-
-  return (
-    target.tagName === 'INPUT' ||
+const isEditableTarget = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.tagName === 'INPUT' ||
     target.tagName === 'TEXTAREA' ||
-    target.isContentEditable
-  );
-}
+    target.isContentEditable);
 
-function normalizeLeadingZeros(value: string): string {
-  if (!value.startsWith('0') || value.length <= 1 || value[1] === '.') {
-    return value;
-  }
-
-  return value.replace(/^0+/, '') || '0';
-}
+const normalizeLeadingZeros = (value: string) =>
+  !value.startsWith('0') || value.length <= 1 || value[1] === '.'
+    ? value
+    : value.replace(/^0+/, '') || '0';
 
 function clampToMaxValue(
   value: string,
   maxValue: number | undefined,
   maxDecimals: number
-): string {
-  if (maxValue === undefined) {
-    return value;
-  }
+) {
+  if (maxValue === undefined) return value;
 
   const numericValue = Number.parseFloat(value);
-  if (Number.isNaN(numericValue) || numericValue <= maxValue) {
-    return value;
-  }
+  if (Number.isNaN(numericValue) || numericValue <= maxValue) return value;
 
   return value.includes('.') ? maxValue.toFixed(maxDecimals) : String(maxValue);
 }
 
 function formatDisplayParts(value: string, maxDecimals: number) {
   const [integerPart, decimalPart] = value.split('.');
-  const hasDot = value.includes('.');
   const enteredDecimals = decimalPart ?? '';
-  const paddingDecimals = '0'.repeat(
-    Math.max(0, maxDecimals - enteredDecimals.length)
-  );
 
   return {
     integerPart: Number.parseInt(integerPart || '0', 10).toLocaleString(
       'en-US'
     ),
-    hasDot,
+    hasDot: value.includes('.'),
     enteredDecimals,
-    paddingDecimals
+    paddingDecimals: '0'.repeat(
+      Math.max(0, maxDecimals - enteredDecimals.length)
+    )
   };
 }
 
@@ -82,85 +67,30 @@ export function useVirtualNumberInput(props: VirtualNumberInputPropsHook = {}) {
   const replaceFirstDigitPendingRef = useRef(false);
   const value = isControlled ? initialValue : internalValue;
   const valueRef = useRef(value);
+  valueRef.current = value;
 
   useEffect(() => {
-    if (props.replaceFirstDigitSessionId === undefined) {
-      return;
+    if (props.replaceFirstDigitSessionId !== undefined) {
+      replaceFirstDigitPendingRef.current = true;
     }
-
-    replaceFirstDigitPendingRef.current = true;
   }, [props.replaceFirstDigitSessionId]);
 
   useLayoutEffect(() => {
     onChangeRef.current = props.onChange;
   }, [props.onChange]);
 
-  useEffect(() => {
-    valueRef.current = value;
-  }, [value]);
-
   const commitValue = useCallback(
     (nextValue: string) => {
-      if (!isControlled) {
-        setInternalValue(nextValue);
-      }
-
+      if (!isControlled) setInternalValue(nextValue);
       onChangeRef.current?.(nextValue);
     },
     [isControlled]
   );
 
-  const getWritableValue = useCallback(() => {
-    if (replaceFirstDigitPendingRef.current) {
-      replaceFirstDigitPendingRef.current = false;
-
-      return '';
-    }
-
-    return valueRef.current;
-  }, []);
-
-  const removeLastCharacter = useCallback(() => {
-    replaceFirstDigitPendingRef.current = false;
-    commitValue(valueRef.current.slice(0, -1));
-  }, [commitValue]);
-
   const clear = useCallback(() => {
     replaceFirstDigitPendingRef.current = false;
     commitValue('');
   }, [commitValue]);
-
-  const appendDecimalPoint = useCallback(() => {
-    const currentValue = getWritableValue();
-    if (currentValue.includes('.')) {
-      return;
-    }
-
-    commitValue(currentValue === '' ? '0.' : `${currentValue}.`);
-  }, [commitValue, getWritableValue]);
-
-  const appendDigit = useCallback(
-    (digit: string) => {
-      const currentValue = getWritableValue();
-      const decimalIndex = currentValue.indexOf('.');
-
-      if (decimalIndex !== -1) {
-        const decimalsCount = currentValue.length - decimalIndex - 1;
-        if (decimalsCount >= maxDecimals) {
-          return;
-        }
-      }
-
-      const nextValue = clampToMaxValue(
-        normalizeLeadingZeros(`${currentValue}${digit}`),
-        props.maxValue,
-        maxDecimals
-      );
-
-      commitValue(nextValue);
-    },
-    [commitValue, getWritableValue, maxDecimals, props.maxValue]
-  );
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
@@ -173,60 +103,81 @@ export function useVirtualNumberInput(props: VirtualNumberInputPropsHook = {}) {
         return;
       }
 
-      if (event.key === 'Backspace') {
-        event.preventDefault();
-        removeLastCharacter();
+      const { key } = event;
+      const isHandledKey =
+        key === 'Backspace' ||
+        key === 'Delete' ||
+        DECIMAL_KEYS.has(key) ||
+        DIGIT_PATTERN.test(key);
+
+      if (!isHandledKey) return;
+
+      event.preventDefault();
+
+      if (key === 'Backspace') {
+        replaceFirstDigitPendingRef.current = false;
+        commitValue(valueRef.current.slice(0, -1));
 
         return;
       }
 
-      if (event.key === 'Delete') {
-        event.preventDefault();
+      if (key === 'Delete') {
         clear();
 
         return;
       }
 
-      if (DECIMAL_KEYS.has(event.key)) {
-        event.preventDefault();
-        appendDecimalPoint();
+      let current = valueRef.current;
+      if (replaceFirstDigitPendingRef.current) {
+        replaceFirstDigitPendingRef.current = false;
+        current = '';
+      }
+
+      if (DECIMAL_KEYS.has(key)) {
+        if (!current.includes('.')) {
+          commitValue(current === '' ? '0.' : `${current}.`);
+        }
 
         return;
       }
 
-      if (!DIGIT_PATTERN.test(event.key)) {
+      const decimalIndex = current.indexOf('.');
+      if (
+        decimalIndex !== -1 &&
+        current.length - decimalIndex - 1 >= maxDecimals
+      ) {
         return;
       }
 
-      event.preventDefault();
-      appendDigit(event.key);
+      commitValue(
+        clampToMaxValue(
+          normalizeLeadingZeros(`${current}${key}`),
+          props.maxValue,
+          maxDecimals
+        )
+      );
     },
-    [appendDecimalPoint, appendDigit, clear, removeLastCharacter]
+    [clear, commitValue, maxDecimals, props.maxValue]
   );
 
   useEffect(() => {
     document.addEventListener('keydown', handleKeyDown);
 
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-    };
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, [handleKeyDown]);
 
   const displayParts = useMemo(
     () => formatDisplayParts(value, maxDecimals),
     [maxDecimals, value]
   );
-  const displayValue = `${displayParts.integerPart}.${displayParts.enteredDecimals}${displayParts.paddingDecimals}`;
-  const isEmpty = value === '' || value === '0';
-  const numericValue = Number.parseFloat(value) || 0;
 
   return {
     value,
     setValue: commitValue,
-    displayValue,
+    displayValue: `${displayParts.integerPart}.${displayParts.enteredDecimals}${displayParts.paddingDecimals}`,
     displayParts,
-    isEmpty,
-    numericValue,
+    isEmpty: value === '' || value === '0',
+    numericValue: Number.parseFloat(value) || 0,
     clear
   };
 }

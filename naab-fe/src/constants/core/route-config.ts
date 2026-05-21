@@ -1,11 +1,14 @@
+import type { PermissionRequirement } from '@/@types/common/permissions';
 import type {
   Route,
   RouteConfig,
   RouteType
 } from '@/@types/core/constants/route-config';
 import { INVOICES_VIEW_REQUIREMENT } from '@/constants/core/invoice-requirements';
+import type { Permission } from '@/constants/core/permissions';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT } from '@/constants/core/visits-treatment-plans-requirements';
+import { normalizePathname } from '@/utils/core/pathname';
 
 export type {
   Route,
@@ -13,123 +16,96 @@ export type {
   RouteType
 } from '@/@types/core/constants/route-config';
 
+const protectedRoute: RouteConfig = { type: 'protected' };
+const guestRoute: RouteConfig = { type: 'guest' };
+const setupRoute: RouteConfig = { type: 'setup' };
+const publicRoute: RouteConfig = { type: 'public' };
+const superAdminRoute: RouteConfig = { type: 'superAdmin' };
+
+const read = (permission: Permission): RouteConfig => ({
+  type: 'protected',
+  permission: { permission }
+});
+
+const protectedWith = (
+  permission: PermissionRequirement,
+  permissionRedirectTo?: Route
+): RouteConfig => ({
+  type: 'protected',
+  permission,
+  ...(permissionRedirectTo ? { permissionRedirectTo } : {})
+});
+
+const familiesRoute = read(PERMISSIONS.FAMILIES_READ);
+const patientsRoute = read(PERMISSIONS.PATIENTS_READ);
+const visitsViewRoute = protectedWith(VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT);
+
 const ROUTE_CONFIG = {
-  '/': { type: 'protected' },
-  '/allergies': {
-    type: 'protected',
-    permission: { permission: PERMISSIONS.ALLERGIES_READ }
-  },
-  '/branches': {
-    type: 'protected',
-    permission: { permission: PERMISSIONS.BRANCHES_READ }
-  },
-  '/clinic': {
-    type: 'protected',
-    permission: { permission: PERMISSIONS.CLINIC_READ }
-  },
-  '/dashboard': { type: 'protected' },
-  '/families': {
-    type: 'protected',
-    permission: { permission: PERMISSIONS.FAMILIES_READ }
-  },
-  '/families/$familyId': {
-    type: 'protected',
-    permission: { permission: PERMISSIONS.FAMILIES_READ }
-  },
-  '/patients': {
-    type: 'protected',
-    permission: { permission: PERMISSIONS.PATIENTS_READ }
-  },
-  '/medicines': {
-    type: 'protected',
-    permission: { permission: PERMISSIONS.MEDICINES_READ }
-  },
-  '/profile': { type: 'protected' },
-  '/reports': {
-    type: 'protected',
-    permission: { permission: PERMISSIONS.REPORTS_READ }
-  },
-  '/reservations': {
-    type: 'protected',
-    permission: VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT
-  },
-  '/sales': {
-    type: 'protected',
-    permission: INVOICES_VIEW_REQUIREMENT
-  },
-  '/schedule': {
-    type: 'protected',
-    permission: VISITS_TREATMENT_PLANS_VIEW_REQUIREMENT
-  },
-  '/settings': { type: 'protected' },
-  '/staff': {
-    type: 'protected',
-    permission: { permission: PERMISSIONS.STAFF_READ }
-  },
-  '/stock': {
-    type: 'protected',
-    permission: { permission: PERMISSIONS.STOCK_READ }
-  },
-  '/treasury': { type: 'protected' },
-  '/treatments': {
-    type: 'protected',
-    permission: { permission: PERMISSIONS.TREATMENTS_READ }
-  },
-  '/users': { type: 'superAdmin' },
-  '/create-clinic': { type: 'setup' },
-  '/forgot-password': { type: 'guest' },
-  '/oauth-callback': { type: 'guest' },
-  '/select-clinic': { type: 'setup' },
-  '/set-new-password': { type: 'guest' },
-  '/sign-in': { type: 'guest' },
-  '/sign-up': { type: 'guest' },
-  '/verify-email': { type: 'guest' },
-  '/verify-otp': { type: 'guest' },
-  '/session-replay/$sessionReplayId': { type: 'public' },
-  '/patients/$patientId': {
-    type: 'protected',
-    permission: { permission: PERMISSIONS.PATIENTS_READ }
-  },
-  '/staff/$memberId': {
-    type: 'protected',
-    permission: { allOf: [PERMISSIONS.STAFF_READ, PERMISSIONS.ROLES_UPDATE] }
-  },
-  '/stock/new': {
-    type: 'protected',
-    permission: { allOf: [PERMISSIONS.STOCK_READ, PERMISSIONS.STOCK_CREATE] },
-    permissionRedirectTo: '/stock'
-  },
-  '/stock/$stockId/edit': {
-    type: 'protected',
-    permission: { allOf: [PERMISSIONS.STOCK_READ, PERMISSIONS.STOCK_UPDATE] }
-  }
+  '/': protectedRoute,
+  '/allergies': read(PERMISSIONS.ALLERGIES_READ),
+  '/branches': read(PERMISSIONS.BRANCHES_READ),
+  '/clinic': read(PERMISSIONS.CLINIC_READ),
+  '/dashboard': protectedRoute,
+  '/families': familiesRoute,
+  '/families/$familyId': familiesRoute,
+  '/patients': patientsRoute,
+  '/medicines': read(PERMISSIONS.MEDICINES_READ),
+  '/profile': protectedRoute,
+  '/reports': read(PERMISSIONS.REPORTS_READ),
+  '/reservations': visitsViewRoute,
+  '/sales': protectedWith(INVOICES_VIEW_REQUIREMENT),
+  '/schedule': visitsViewRoute,
+  '/settings': protectedRoute,
+  '/staff': read(PERMISSIONS.STAFF_READ),
+  '/stock': read(PERMISSIONS.STOCK_READ),
+  '/treasury': protectedRoute,
+  '/treatments': read(PERMISSIONS.TREATMENTS_READ),
+  '/users': superAdminRoute,
+  '/create-clinic': setupRoute,
+  '/forgot-password': guestRoute,
+  '/oauth-callback': guestRoute,
+  '/select-clinic': setupRoute,
+  '/set-new-password': guestRoute,
+  '/sign-in': guestRoute,
+  '/sign-up': guestRoute,
+  '/verify-email': guestRoute,
+  '/verify-otp': guestRoute,
+  '/session-replay/$sessionReplayId': publicRoute,
+  '/patients/$patientId': patientsRoute,
+  '/staff/$memberId': protectedWith({
+    allOf: [PERMISSIONS.STAFF_READ, PERMISSIONS.ROLES_UPDATE]
+  }),
+  '/stock/new': protectedWith(
+    { allOf: [PERMISSIONS.STOCK_READ, PERMISSIONS.STOCK_CREATE] },
+    '/stock'
+  ),
+  '/stock/$stockId/edit': protectedWith({
+    allOf: [PERMISSIONS.STOCK_READ, PERMISSIONS.STOCK_UPDATE]
+  })
 } satisfies Record<Route, RouteConfig>;
 
 function matchPatternToPathname(pattern: string, pathname: string): boolean {
   const patternParts = pattern.split('/');
   const pathParts = pathname.split('/');
-  if (patternParts.length !== pathParts.length) return false;
-  for (let i = 0; i < patternParts.length; i++) {
-    const seg = patternParts[i];
-    if (seg?.startsWith('$')) continue;
-    if (seg !== pathParts[i]) return false;
-  }
-
-  return true;
+  return (
+    patternParts.length === pathParts.length &&
+    patternParts.every(
+      (seg, i) => seg.startsWith('$') || seg === pathParts[i]
+    )
+  );
 }
 
 function getRouteConfig(path: string): RouteConfig {
-  if (path in ROUTE_CONFIG) {
-    return ROUTE_CONFIG[path as Route];
+  const normalizedPath = normalizePathname(path);
+  if (normalizedPath in ROUTE_CONFIG) {
+    return ROUTE_CONFIG[normalizedPath as Route];
   }
 
-  for (const pattern of Object.keys(ROUTE_CONFIG)) {
-    if (pattern.includes('$') && matchPatternToPathname(pattern, path)) {
-      return ROUTE_CONFIG[pattern as Route];
-    }
-  }
-
-  return { type: 'protected' };
+  const match = Object.keys(ROUTE_CONFIG).find(
+    (pattern) =>
+      pattern.includes('$') && matchPatternToPathname(pattern, normalizedPath)
+  );
+  return match ? ROUTE_CONFIG[match as Route] : protectedRoute;
 }
 
 export function getRouteType(path: string): RouteType {

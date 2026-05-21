@@ -21,13 +21,19 @@ interface UnsavedChangesState {
   cancelDiscard: () => void;
 }
 
+function runDiscardHandlers(forms: Map<string, FormEntry>): void {
+  for (const form of forms.values()) {
+    form.onDiscard?.();
+  }
+}
+
 export const useUnsavedChangesStore = create<UnsavedChangesState>()(
   (set, get) => ({
     forms: new Map(),
     pendingAction: null,
     isConfirmDialogOpen: false,
 
-    registerForm: (id: string, name?: string, onDiscard?: () => void) => {
+    registerForm: (id, name, onDiscard) => {
       set((state) => {
         const existing = state.forms.get(id);
         if (
@@ -45,9 +51,12 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
       });
     },
 
-    unregisterForm: (id: string) => {
+    unregisterForm: (id) => {
       set((state) => {
-        if (!state.forms.has(id)) return state;
+        if (!state.forms.has(id)) {
+          return state;
+        }
+
         const forms = new Map(state.forms);
         forms.delete(id);
 
@@ -55,11 +64,13 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
       });
     },
 
-    updateFormDiscard: (id: string, onDiscard: () => void) => {
+    updateFormDiscard: (id, onDiscard) => {
       set((state) => {
         const existing = state.forms.get(id);
-        if (!existing) return state;
-        if (existing.onDiscard === onDiscard) return state;
+        if (!existing || existing.onDiscard === onDiscard) {
+          return state;
+        }
+
         const forms = new Map(state.forms);
         forms.set(id, { ...existing, onDiscard });
 
@@ -67,7 +78,7 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
       });
     },
 
-    requestAction: (action: () => void) => {
+    requestAction: (action) => {
       const { forms } = get();
       if (forms.size === 0) {
         action();
@@ -78,9 +89,7 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
       const { unsavedChangesBehaviour } =
         useUserPreferencesStore.getState().appearance;
       if (unsavedChangesBehaviour === 'discard') {
-        for (const form of forms.values()) {
-          form.onDiscard?.();
-        }
+        runDiscardHandlers(forms);
         set({ forms: new Map(), pendingAction: null });
         action();
 
@@ -94,12 +103,13 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
 
     confirmDiscard: () => {
       const { pendingAction, forms } = get();
-      for (const form of forms.values()) {
-        form.onDiscard?.();
-      }
-      set({ forms: new Map(), isConfirmDialogOpen: false });
+      runDiscardHandlers(forms);
       pendingAction?.();
-      set({ pendingAction: null });
+      set({
+        forms: new Map(),
+        isConfirmDialogOpen: false,
+        pendingAction: null
+      });
     },
 
     cancelDiscard: () => {

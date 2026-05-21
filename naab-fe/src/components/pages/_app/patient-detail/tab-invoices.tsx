@@ -46,6 +46,8 @@ export function TabInvoices(props: TabInvoicesProps) {
         rowActions={invoicesTable.rowActions}
         labels={invoicesTable.labels}
         isSourceEmpty={invoicesTable.isSourceEmpty}
+        isError={invoicesTable.isError}
+        onRetry={invoicesTable.refetch}
         advancedFilters={patientInvoicesPage.advancedFilters}
         onSearchChange={patientInvoicesPage.onSearchChange}
         onRowClick={patientInvoicesPage.handleRowClick}

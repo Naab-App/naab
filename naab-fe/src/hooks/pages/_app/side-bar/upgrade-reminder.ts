@@ -4,7 +4,9 @@ import { useSubscription } from '@/hooks/common/subscription';
 import { usePricingDialog } from '@/hooks/pages/_app/side-bar/pricing-dialog';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 
-const TRIAL_DURATION_DAYS = 14;
+import { DEFAULT_TRIAL_DAYS } from '@naab/shared/subscriptions';
+
+const TRIAL_DURATION_DAYS = DEFAULT_TRIAL_DAYS;
 const MIN_VIEWPORT_HEIGHT = 500;
 
 function useShortViewportHeight(minHeight: number) {

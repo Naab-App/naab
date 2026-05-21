@@ -19,10 +19,15 @@ export interface DeleteStaffData {
   status: 'active' | 'pending';
 }
 
-type DeleteStaffRestriction = 'owner' | 'self' | 'admin';
+interface DeleteStaffRestrictionInput {
+  odataUserId: string;
+  role: StaffRole;
+}
 
-function getDeleteStaffRestriction(
-  staff: DeleteStaffData,
+export type DeleteStaffRestriction = 'owner' | 'self' | 'admin';
+
+export function getDeleteStaffRestriction(
+  staff: DeleteStaffRestrictionInput,
   currentUserId: string | undefined,
   currentUserRole: string | null
 ): DeleteStaffRestriction | null {

@@ -10,121 +10,57 @@ import { useGlobalStore } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { normalizePathname } from '@/utils/core/pathname';
 
-function shouldDeferRuntimeLanguageChange(resolvedPathname?: string): boolean {
-  if (typeof window === 'undefined' && !resolvedPathname) {
-    return false;
+const deferLanguageOnPath = (pathname?: string) =>
+  (typeof window !== 'undefined' || pathname) &&
+  normalizePathname(pathname ?? window.location.pathname) === '/sign-in';
+
+const applyIfNeeded = (language: Locale) => {
+  if (language !== i18n.language) {
+    void changeAppLanguage(language).catch(() => undefined);
   }
-
-  const pathnameForDeferCheck = resolvedPathname ?? window.location.pathname;
-
-  return normalizePathname(pathnameForDeferCheck) === '/sign-in';
-}
-
-function applyLanguageChange(language: Locale) {
-  void changeAppLanguage(language).catch(() => undefined);
-}
+};
 
 export function useLanguageSync(resolvedPathname?: string) {
   const syncLanguage = useGlobalStore((store) => store.syncLanguage);
-
   const languagePreference = useUserPreferencesStore(
     (store) => store.appearance.language
   );
-
   const languageDetected = useUserPreferencesStore(
     (store) => store.appearance.languageDetected
   );
-
   const setAppearance = useUserPreferencesStore((store) => store.setAppearance);
-
-  const deferRuntimeLanguageChange =
-    shouldDeferRuntimeLanguageChange(resolvedPathname);
+  const defer = deferLanguageOnPath(resolvedPathname);
 
   useLayoutEffect(() => {
-    const handler = (language: string) => {
+    const onChange = (language: string) =>
       syncLanguage(resolveLocale(language));
-    };
-
     syncLanguage(resolveLocale(i18n.language));
-
-    i18n.on('languageChanged', handler);
-
-    return () => {
-      i18n.off('languageChanged', handler);
-    };
+    i18n.on('languageChanged', onChange);
+    return () => i18n.off('languageChanged', onChange);
   }, [syncLanguage]);
 
   useLayoutEffect(() => {
-    if (languageDetected) {
-      return;
+    if (!languageDetected) {
+      if (languagePreference === 'system') {
+        setAppearance({
+          language: resolveLanguagePreference('system'),
+          languageDetected: true
+        });
+      } else {
+        setAppearance({ languageDetected: true });
+      }
     }
+    if (defer) return;
 
     if (languagePreference !== 'system') {
-      setAppearance({ languageDetected: true });
-
-      if (deferRuntimeLanguageChange) {
-        return;
-      }
-
-      const resolved = resolveLanguagePreference(languagePreference);
-
-      if (resolved !== i18n.language) {
-        applyLanguageChange(resolved);
-      }
-
+      applyIfNeeded(resolveLanguagePreference(languagePreference));
       return;
     }
 
-    const detected = resolveLanguagePreference('system');
-
-    setAppearance({ language: detected, languageDetected: true });
-
-    if (deferRuntimeLanguageChange) {
-      return;
-    }
-
-    if (detected !== i18n.language) {
-      applyLanguageChange(detected);
-    }
-  }, [
-    deferRuntimeLanguageChange,
-
-    languageDetected,
-
-    languagePreference,
-
-    setAppearance
-  ]);
-
-  useLayoutEffect(() => {
-    if (deferRuntimeLanguageChange) {
-      return;
-    }
-
-    if (languagePreference !== 'system') {
-      const resolved = resolveLanguagePreference(languagePreference);
-
-      if (resolved !== i18n.language) {
-        applyLanguageChange(resolved);
-      }
-
-      return;
-    }
-
-    const applySystemLanguage = () => {
-      const resolved = resolveLanguagePreference('system');
-
-      if (resolved !== i18n.language) {
-        applyLanguageChange(resolved);
-      }
-    };
-
-    applySystemLanguage();
-
-    window.addEventListener('languagechange', applySystemLanguage);
-
-    return () => {
-      window.removeEventListener('languagechange', applySystemLanguage);
-    };
-  }, [deferRuntimeLanguageChange, languagePreference]);
+    const onSystemChange = () =>
+      applyIfNeeded(resolveLanguagePreference('system'));
+    onSystemChange();
+    window.addEventListener('languagechange', onSystemChange);
+    return () => window.removeEventListener('languagechange', onSystemChange);
+  }, [defer, languageDetected, languagePreference, setAppearance]);
 }

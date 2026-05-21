@@ -117,12 +117,202 @@ function canOpenOwnerDentistDialog(staff: StaffMember): boolean {
 
 export type StaffHook = ReturnType<typeof useStaff>;
 
-export function useStaff(props: StaffPropsHook) {
+export function useStaffColumns() {
   const { t, i18n } = useTranslation();
-  const { tabFilter, onTabFilterChange } = props;
-  const permissions = usePermissions();
   const locale = i18n.language as 'ar' | 'en';
   const dateLocale = locale === 'ar' ? ar : enUS;
+
+  return useMemo<ColumnDef<StaffMember>[]>(() => {
+    const roleMeta: Record<
+      StaffRole,
+      {
+        label: string;
+        variant: 'default' | 'success' | 'warning' | 'secondary';
+      }
+    > = {
+      owner: { label: t('staff.roles.owner'), variant: 'default' },
+      admin: { label: t('staff.roles.admin'), variant: 'secondary' },
+      dentist: { label: t('staff.roles.dentist'), variant: 'success' },
+      receptionist: {
+        label: t('staff.roles.receptionist'),
+        variant: 'warning'
+      },
+      member: { label: t('staff.roles.member'), variant: 'secondary' }
+    };
+
+    const statusMeta: Record<
+      StaffStatus,
+      {
+        label: string;
+        variant: 'default' | 'success' | 'warning' | 'secondary';
+      }
+    > = {
+      active: { label: t('staff.status.active'), variant: 'success' },
+      pending: { label: t('staff.status.pending'), variant: 'warning' }
+    };
+
+    const baseColumns: ColumnDef<StaffMember>[] = [
+      {
+        accessorKey: 'name',
+        header: t('staff.columns.name'),
+        meta: {
+          align: 'start',
+          filterType: 'string',
+          filterLabel: t('staff.columns.name')
+        },
+        cell: (info) => {
+          const staff = info.row.original;
+
+          const nameLabel =
+            staff.status === 'pending'
+              ? t('staff.defaults.pendingName')
+              : staff.name?.trim()
+                ? staff.name
+                : t('staff.defaults.name');
+          const emailDisplay = staff.email?.trim() ? staff.email : '-';
+
+          return (
+            <div className="flex items-center gap-3">
+              <UserAvatar
+                name={nameLabel}
+                imageUrl={staff.image}
+                color={staff.color}
+                size="md"
+              />
+              <div className="flex flex-col min-w-0">
+                <TruncateText className="font-medium text-text-primary w-fit">
+                  {nameLabel}
+                </TruncateText>
+                <TruncateText className="text-sm text-text-secondary">
+                  {emailDisplay}
+                </TruncateText>
+              </div>
+            </div>
+          );
+        }
+      },
+      {
+        accessorKey: 'role',
+        header: t('staff.columns.role'),
+        meta: {
+          align: 'start',
+          filterType: 'enum',
+          filterLabel: t('staff.columns.role'),
+          filterOptions: (
+            ['owner', 'admin', 'dentist', 'receptionist'] as const
+          ).map((value) => ({
+            label: t(`staff.roles.${value}`),
+            value
+          }))
+        },
+        cell: (info) => {
+          const staff = info.row.original;
+          const meta = roleMeta[staff.role] ?? roleMeta.member;
+
+          return (
+            <div className="flex flex-wrap items-center justify-start gap-1.5">
+              <Badge variant={meta.variant} className="capitalize">
+                {meta.label}
+              </Badge>
+            </div>
+          );
+        }
+      },
+      {
+        id: 'isDentist',
+        header: t('staff.columns.dentist'),
+        meta: { align: 'center', filterable: false },
+        cell: (info) => {
+          const isDentist = isStaffDentist(info.row.original);
+
+          return (
+            <Badge
+              variant={isDentist ? 'success' : 'secondary'}
+              className="min-w-10"
+            >
+              {t(
+                isDentist ? 'staff.dentistStatus.yes' : 'staff.dentistStatus.no'
+              )}
+            </Badge>
+          );
+        }
+      },
+      {
+        accessorKey: 'status',
+        header: t('staff.columns.status'),
+        meta: { align: 'center', filterable: false },
+        cell: (info) => {
+          const staff = info.row.original;
+          const meta = statusMeta[staff.status];
+
+          return (
+            <Badge variant={meta.variant} className="capitalize">
+              {meta.label}
+            </Badge>
+          );
+        }
+      },
+      {
+        accessorKey: 'commissionRate',
+        header: t('staff.columns.commission'),
+        meta: {
+          align: 'center',
+          filterType: 'number',
+          filterLabel: t('staff.columns.commission')
+        },
+        cell: (info: { row: { original: StaffMember } }) => {
+          const staff = info.row.original;
+          const commissionRate = isStaffDentist(staff)
+            ? `${staff.commissionRate ?? 0}%`
+            : '-';
+
+          return (
+            <span className="text-text-secondary text-sm">
+              {commissionRate}
+            </span>
+          );
+        }
+      } as ColumnDef<StaffMember>,
+      {
+        accessorKey: 'createdAt',
+        header: t('staff.columns.joinedAt'),
+        meta: {
+          align: 'center',
+          filterType: 'date',
+          filterLabel: t('staff.columns.joinedAt')
+        },
+        cell: (info) => {
+          const staff = info.row.original;
+
+          return (
+            <span className="text-text-secondary text-sm">
+              {staff.status === 'pending'
+                ? '-'
+                : formatDistanceToNow(staff.createdAt, {
+                    addSuffix: true,
+                    locale: dateLocale
+                  })}
+            </span>
+          );
+        }
+      }
+    ];
+
+    return [
+      ...baseColumns,
+      {
+        id: 'actions',
+        header: '',
+        meta: { align: 'end' }
+      } as ColumnDef<StaffMember>
+    ];
+  }, [dateLocale, t]);
+}
+
+export function useStaff(props: StaffPropsHook) {
+  const { t } = useTranslation();
+  const { tabFilter, onTabFilterChange } = props;
+  const permissions = usePermissions();
   const canEditStaffPermissions =
     permissions.isPermissionsReady &&
     permissions.hasPermission(PERMISSIONS.ROLES_UPDATE);
@@ -299,169 +489,7 @@ export function useStaff(props: StaffPropsHook) {
     [isPromotingMember, openEditDentistDialogFn, promoteMemberFn]
   );
 
-  const columns = useMemo<ColumnDef<StaffMember>[]>(() => {
-    const roleMeta: Record<
-      StaffRole,
-      {
-        label: string;
-        variant: 'default' | 'success' | 'warning' | 'secondary';
-      }
-    > = {
-      owner: { label: t('staff.roles.owner'), variant: 'default' },
-      admin: { label: t('staff.roles.admin'), variant: 'secondary' },
-      dentist: { label: t('staff.roles.dentist'), variant: 'success' },
-      receptionist: {
-        label: t('staff.roles.receptionist'),
-        variant: 'warning'
-      },
-      member: { label: t('staff.roles.member'), variant: 'secondary' }
-    };
-
-    const statusMeta: Record<
-      StaffStatus,
-      {
-        label: string;
-        variant: 'default' | 'success' | 'warning' | 'secondary';
-      }
-    > = {
-      active: { label: t('staff.status.active'), variant: 'success' },
-      pending: { label: t('staff.status.pending'), variant: 'warning' }
-    };
-
-    const baseColumns: ColumnDef<StaffMember>[] = [
-      {
-        accessorKey: 'name',
-        header: t('staff.columns.name'),
-        meta: { align: 'start' },
-        cell: (info) => {
-          const staff = info.row.original;
-
-          const nameLabel =
-            staff.status === 'pending'
-              ? t('staff.defaults.pendingName')
-              : staff.name?.trim()
-                ? staff.name
-                : t('staff.defaults.name');
-          const emailDisplay = staff.email?.trim() ? staff.email : '-';
-
-          return (
-            <div className="flex items-center gap-3">
-              <UserAvatar
-                name={nameLabel}
-                imageUrl={staff.image}
-                color={staff.color}
-                size="md"
-              />
-              <div className="flex flex-col min-w-0">
-                <TruncateText className="font-medium text-text-primary w-fit">
-                  {nameLabel}
-                </TruncateText>
-                <TruncateText className="text-sm text-text-secondary">
-                  {emailDisplay}
-                </TruncateText>
-              </div>
-            </div>
-          );
-        }
-      },
-      {
-        accessorKey: 'role',
-        header: t('staff.columns.role'),
-        meta: { align: 'start' },
-        cell: (info) => {
-          const staff = info.row.original;
-          const meta = roleMeta[staff.role] ?? roleMeta.member;
-
-          return (
-            <div className="flex flex-wrap items-center justify-start gap-1.5">
-              <Badge variant={meta.variant} className="capitalize">
-                {meta.label}
-              </Badge>
-            </div>
-          );
-        }
-      },
-      {
-        id: 'isDentist',
-        header: t('staff.columns.dentist'),
-        meta: { align: 'center' },
-        cell: (info) => {
-          const isDentist = isStaffDentist(info.row.original);
-
-          return (
-            <Badge
-              variant={isDentist ? 'success' : 'secondary'}
-              className="min-w-10"
-            >
-              {t(
-                isDentist ? 'staff.dentistStatus.yes' : 'staff.dentistStatus.no'
-              )}
-            </Badge>
-          );
-        }
-      },
-      {
-        accessorKey: 'status',
-        header: t('staff.columns.status'),
-        meta: { align: 'center' },
-        cell: (info) => {
-          const staff = info.row.original;
-          const meta = statusMeta[staff.status];
-
-          return (
-            <Badge variant={meta.variant} className="capitalize">
-              {meta.label}
-            </Badge>
-          );
-        }
-      },
-      {
-        accessorKey: 'commissionRate',
-        header: t('staff.columns.commission'),
-        meta: { align: 'center' },
-        cell: (info: { row: { original: StaffMember } }) => {
-          const staff = info.row.original;
-          const commissionRate = isStaffDentist(staff)
-            ? `${staff.commissionRate ?? 0}%`
-            : '-';
-
-          return (
-            <span className="text-text-secondary text-sm">
-              {commissionRate}
-            </span>
-          );
-        }
-      } as ColumnDef<StaffMember>,
-      {
-        accessorKey: 'createdAt',
-        header: t('staff.columns.joinedAt'),
-        meta: { align: 'center' },
-        cell: (info) => {
-          const staff = info.row.original;
-
-          return (
-            <span className="text-text-secondary text-sm">
-              {staff.status === 'pending'
-                ? '-'
-                : formatDistanceToNow(staff.createdAt, {
-                    addSuffix: true,
-                    locale: dateLocale
-                  })}
-            </span>
-          );
-        }
-      }
-    ];
-
-    return [
-      ...baseColumns,
-      {
-        id: 'actions',
-        header: '',
-        meta: { align: 'end' }
-      } as ColumnDef<StaffMember>
-    ];
-  }, [dateLocale, t]);
+  const columns = useStaffColumns();
 
   const tabs = useMemo<DataTableTabsConfig<StaffMember>>(
     () => ({

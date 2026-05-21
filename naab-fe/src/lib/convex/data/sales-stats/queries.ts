@@ -6,7 +6,7 @@ const MINUTES_TO_MS = 60 * 1000;
 const LOCAL_MONTH_REFERENCE_DAY = 15;
 const LOCAL_MONTH_REFERENCE_HOUR = 12;
 
-export const queries = {
+const queries = {
   stats: makeConvexQuery(convexApi.dashboard.getSalesStats)
 };
 

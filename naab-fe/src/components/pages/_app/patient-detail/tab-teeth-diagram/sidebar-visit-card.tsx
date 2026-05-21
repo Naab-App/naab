@@ -10,6 +10,7 @@ import {
 } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { BranchPickerPopover } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/branch-picker-popover';
 import { DentistPickerPopover } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/dentist-picker-popover';
 import { Button } from '@/components/ui/button';
@@ -106,7 +107,7 @@ interface SidebarCardFooterProps {
 
 export function SidebarCardFooter(props: SidebarCardFooterProps) {
   const total = parseNumeric(props.totalPrice);
-  const paid = parseNumeric(props.invoicePaidAmount);
+  const paid = Math.min(parseNumeric(props.invoicePaidAmount), total);
 
   return (
     <div className="flex items-center justify-between gap-3 border-t border-border-default px-4 pt-2.5 pb-3">
@@ -166,9 +167,9 @@ export function SidebarGhostAction(props: SidebarGhostActionProps) {
         props.onClick?.(event);
       }}
     >
-      <span className="min-w-0" dir="auto">
+      <TruncateText className="min-w-0 text-start">
         {props.label}
-      </span>
+      </TruncateText>
     </Button>
   );
 }

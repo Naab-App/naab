@@ -10,23 +10,27 @@ import {
 } from '@/lib/convex/auth-session';
 import { refreshConvexClientAuthFromStoredTokens } from '@/lib/convex/client';
 import {
+  type AdminUserListItem,
   type AdminUserListResponse,
   type AdminUserSortBy,
   type GetAdminUsersQueryParams,
   adminUserListPageQuery,
   adminUsers as adminUsersHooks
 } from '@/lib/convex/data/admin-users';
+import type { ColumnDef } from '@tanstack/react-table';
 import { auth as authHooks } from '@/lib/convex/data/auth';
-import { hooks as subscriptionsHooks } from '@/lib/convex/data/subscriptions';
 import { getErrorMessage, handleError } from '@/lib/errors';
 import type { AdminUsersTabFilter } from '@/schemas/routes/_admin/users';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { getAdminUsersFilterFields } from '@/constants/pages/_admin/users/filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
-import { type AdminUser, useAdminUsers } from '@/hooks/pages/_admin/users';
+import {
+  type AdminUser,
+  buildAdminUsersColumns,
+  useAdminUsers
+} from '@/hooks/pages/_admin/users';
 import { useCreateAdminUserDialog } from '@/hooks/pages/_admin/users/create-admin-user-dialog';
 import { getAdminUsersReferenceTimestampMs } from '@/utils/common/admin-users-reference-timestamp';
 
@@ -55,10 +59,13 @@ function adminUsersTabToParams(
 export type AdminUsersPageResultHook = ReturnType<typeof useAdminUsersPage>;
 
 export function useAdminUsersPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { tab, filters } = useSearch({ from: '/_admin/users' });
-  const filterFields = useMemo(() => getAdminUsersFilterFields(t), [t]);
+  const columns = useMemo(
+    () => buildAdminUsersColumns(t, i18n.language),
+    [i18n.language, t]
+  );
   const referenceTimestamp = useMemo(
     () => getAdminUsersReferenceTimestampMs(),
     []
@@ -78,23 +85,20 @@ export function useAdminUsersPage() {
     defaultTab: DEFAULT_TAB_FILTER,
     currentTab: tab,
     currentFilters: filters,
-    filterFields,
+    columns: columns as ColumnDef<AdminUserListItem, unknown>[],
     feature: 'admin-users',
     columnSortMapping: COLUMN_SORT_MAPPING,
     query: adminUserListPageQuery,
     tabToParams: adminUsersTabToParams,
     extraParams,
-    sourceQueryParams: {
+    sourceScopeParams: {
       includeArchived: true,
-      referenceTimestamp,
-      limit: 1
-    }
+      referenceTimestamp
+    },
+    serverPagination: true
   });
 
   const [managePlanUser, setManagePlanUser] = useState<AdminUser | null>(null);
-  const [extendTrialUser, setExtendTrialUser] = useState<AdminUser | null>(
-    null
-  );
   const [impersonatingUserId, setImpersonatingUserId] = useState<string | null>(
     null
   );
@@ -102,10 +106,6 @@ export function useAdminUsersPage() {
   const createImpersonationTicket =
     adminUsersHooks.useCreateAdminUserImpersonationTicket();
   const setSuperAdminStatus = adminUsersHooks.useSetAdminUserSuperAdminStatus();
-  const endUserTrial = subscriptionsHooks.useAdminEndUserTrial();
-  const setUserSubscriptionEnded =
-    subscriptionsHooks.useAdminSetUserSubscriptionEnded();
-
   const createAdminUserDialog = useCreateAdminUserDialog();
 
   const openManagePlan = useCallback((user: AdminUser) => {
@@ -116,14 +116,6 @@ export function useAdminUsersPage() {
     setManagePlanUser(null);
   }, []);
 
-  const openExtendTrial = useCallback((user: AdminUser) => {
-    setExtendTrialUser(user);
-  }, []);
-
-  const closeExtendTrial = useCallback(() => {
-    setExtendTrialUser(null);
-  }, []);
-
   const startImpersonation = useCallback(
     async (user: AdminUser) => {
       if (impersonatingUserId !== null) {
@@ -132,7 +124,7 @@ export function useAdminUsersPage() {
 
       const clinicId = user.defaultClinicId ?? user.currentClinicId;
       if (!clinicId) {
-        toast.error(t('adminUsers.impersonateDialog.noClinics'));
+        toast.info(t('adminUsers.impersonateDialog.noClinics'));
 
         return;
       }
@@ -187,18 +179,6 @@ export function useAdminUsersPage() {
     [authActions, createImpersonationTicket, impersonatingUserId, navigate, t]
   );
 
-  const handleEndTrial = useCallback(
-    async (user: AdminUser) => {
-      try {
-        await endUserTrial.mutateAsync({ userId: user.id });
-        toast.success(t('adminUsers.endTrial.saved'));
-      } catch (error) {
-        handleError(error);
-      }
-    },
-    [endUserTrial, t]
-  );
-
   const handleToggleAdminStatus = useCallback(
     async (user: AdminUser) => {
       const nextIsSuperAdmin = !user.isSuperAdmin;
@@ -223,33 +203,6 @@ export function useAdminUsersPage() {
     [referenceTimestamp, setSuperAdminStatus, t]
   );
 
-  const handleToggleSubscriptionEnded = useCallback(
-    async (user: AdminUser, ended: boolean) => {
-      const clinicId = user.subscription?.clinicId ?? user.currentClinicId;
-      if (!clinicId) {
-        return;
-      }
-
-      try {
-        await setUserSubscriptionEnded.mutateAsync({
-          userId: user.id,
-          clinicId,
-          ended
-        });
-        toast.success(
-          t(
-            ended
-              ? 'adminUsers.subscriptionEnded.saved'
-              : 'adminUsers.subscriptionRestored.saved'
-          )
-        );
-      } catch (error) {
-        handleError(error);
-      }
-    },
-    [setUserSubscriptionEnded, t]
-  );
-
   const adminUsers = useAdminUsers({
     adminUsersData: tablePage.data,
     isLoading: tablePage.isLoading,
@@ -257,14 +210,12 @@ export function useAdminUsersPage() {
     tabFilter: tablePage.tabFilter,
     onTabFilterChange: tablePage.onTabFilterChange,
     onOpenManagePlan: openManagePlan,
-    onOpenExtendTrial: openExtendTrial,
     onOpenImpersonate: startImpersonation,
-    onEndTrial: handleEndTrial,
     onToggleAdminStatus: handleToggleAdminStatus,
-    onToggleSubscriptionEnded: handleToggleSubscriptionEnded,
     onOpenCreateUser: createAdminUserDialog.openDialog,
     impersonatingUserId,
-    referenceTimestamp
+    referenceTimestamp,
+    columns
   });
 
   return {
@@ -272,17 +223,14 @@ export function useAdminUsersPage() {
     advancedFilters: tablePage.advancedFilters,
     onSearchChange: tablePage.onSearchChange,
     isSourceEmpty: tablePage.isSourceEmpty,
+    isError: tablePage.isError,
+    onRetry: tablePage.refetch,
     tableSort: tablePage.tableSort,
     serverPagination: tablePage.serverPagination,
     managePlanDialog: {
       user: managePlanUser,
       isOpen: !!managePlanUser,
       closeDialog: closeManagePlan
-    },
-    extendTrialDialog: {
-      user: extendTrialUser,
-      isOpen: !!extendTrialUser,
-      closeDialog: closeExtendTrial
     },
     impersonateDialog: {
       isProcessing: impersonatingUserId !== null

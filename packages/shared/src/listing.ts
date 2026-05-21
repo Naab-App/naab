@@ -2,6 +2,9 @@ import { normalizeSearchText } from "./search-text";
 
 export { normalizeSearchText, searchTextIncludes } from "./search-text";
 
+export const DEFAULT_LIST_PAGE_SIZE = 10;
+export const DEFAULT_LIST_MAX_LIMIT = 100;
+
 export type SortOrder = "asc" | "desc";
 
 export interface ListMeta {
@@ -133,12 +136,28 @@ function parseDateMs(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function isDateOnlyString(value: unknown): value is string {
+  return typeof value === "string" && DATE_ONLY_PATTERN.test(value);
+}
+
+function utcDayStartMs(dateToken: string): number {
+  return Date.parse(`${dateToken}T00:00:00.000Z`);
+}
+
+function addUtcDaysToDateToken(dateToken: string, days: number): string {
+  const nextMs = utcDayStartMs(dateToken) + days * 86_400_000;
+
+  return new Date(nextMs).toISOString().slice(0, 10);
+}
+
 function normalizeDateToken(value: unknown): string | null {
   if (typeof value !== "string" || value.trim().length === 0) {
     return null;
   }
 
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+  if (DATE_ONLY_PATTERN.test(value)) {
     return value;
   }
 
@@ -320,6 +339,26 @@ export function matchesDateRule(
     return operator === "eq"
       ? actualToken === expectedToken
       : actualToken !== expectedToken;
+  }
+
+  if (isDateOnlyString(rawExpected)) {
+    const dayStartMs = utcDayStartMs(rawExpected);
+    const nextDayStartMs = utcDayStartMs(
+      addUtcDaysToDateToken(rawExpected, 1),
+    );
+
+    switch (operator) {
+      case "gt":
+        return actualMs >= nextDayStartMs;
+      case "gte":
+        return actualMs >= dayStartMs;
+      case "lt":
+        return actualMs < dayStartMs;
+      case "lte":
+        return actualMs < nextDayStartMs;
+      default:
+        return true;
+    }
   }
 
   const expectedMs = parseDateMs(rawExpected);

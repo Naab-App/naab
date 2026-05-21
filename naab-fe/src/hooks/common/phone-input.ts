@@ -1,4 +1,11 @@
-import * as React from 'react';
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import { findCountryByDialCode } from '@/schemas/common/phone';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
@@ -22,55 +29,39 @@ export function usePhoneInput(props: PhoneInputPropsHook = {}) {
   const { defaultCountryCode, value, onChange } = props;
 
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = React.useState(false);
-  const [searchQuery, setSearchQuery] = React.useState('');
-  const [selectedCountry, setSelectedCountry] = React.useState<Country>(() => {
-    if (defaultCountryCode) {
-      const country = COUNTRIES.find((c) => c.code === defaultCountryCode);
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCountry, setSelectedCountry] = useState<Country>(
+    () =>
+      COUNTRIES.find((c) => c.code === defaultCountryCode) ??
+      getDefaultCountry()
+  );
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(
+    null
+  );
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
 
-      return country ?? getDefaultCountry();
-    }
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
-    return getDefaultCountry();
-  });
-  const [phoneNumber, setPhoneNumber] = React.useState('');
-  const [scrollElement, setScrollElement] =
-    React.useState<HTMLDivElement | null>(null);
-  const [highlightedIndex, setHighlightedIndex] = React.useState(0);
-
-  const searchInputRef = React.useRef<HTMLInputElement>(null);
-
-  const getCountryLabel = React.useCallback(
-    (country: Country, lng?: string): string =>
+  const getCountryLabel = useCallback(
+    (country: Country, lng?: string) =>
       String(t(`countries.${country.code}` as never, { lng })),
     [t]
   );
 
-  const filteredCountries = React.useMemo(() => {
-    if (!searchQuery.trim()) {
-      return COUNTRIES;
-    }
+  const filteredCountries = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return COUNTRIES;
 
-    const query = searchQuery.toLowerCase().trim();
-
-    return COUNTRIES.filter((country) => {
-      const localizedName = getCountryLabel(country);
-      const englishName = getCountryLabel(country, 'en');
-      const arabicName = getCountryLabel(country, 'ar');
-      const matchesName = localizedName.toLowerCase().includes(query);
-      const matchesEnglishName = englishName.toLowerCase().includes(query);
-      const matchesArabicName = arabicName.includes(query);
-      const matchesDialCode = country.dialCode.includes(query);
-      const matchesCode = country.code.toLowerCase().includes(query);
-
-      return (
-        matchesName ||
-        matchesEnglishName ||
-        matchesArabicName ||
-        matchesDialCode ||
-        matchesCode
-      );
-    });
+    return COUNTRIES.filter(
+      (country) =>
+        getCountryLabel(country).toLowerCase().includes(query) ||
+        getCountryLabel(country, 'en').toLowerCase().includes(query) ||
+        getCountryLabel(country, 'ar').includes(query) ||
+        country.dialCode.includes(query) ||
+        country.code.toLowerCase().includes(query)
+    );
   }, [getCountryLabel, searchQuery]);
 
   const virtualizer = useVirtualizer({
@@ -80,13 +71,12 @@ export function usePhoneInput(props: PhoneInputPropsHook = {}) {
     overscan: 5
   });
 
-  const handleCountrySelect = React.useCallback(
+  const handleCountrySelect = useCallback(
     (country: Country) => {
       setSelectedCountry(country);
       setIsOpen(false);
       setSearchQuery('');
       setHighlightedIndex(0);
-
       if (onChange && phoneNumber) {
         onChange(`${country.dialCode}${phoneNumber}`);
       }
@@ -94,32 +84,30 @@ export function usePhoneInput(props: PhoneInputPropsHook = {}) {
     [onChange, phoneNumber]
   );
 
-  const handleKeyDown = React.useCallback(
-    (e: React.KeyboardEvent) => {
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
       if (!isOpen) return;
 
-      if (e.key === 'ArrowDown') {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
+        const delta = e.key === 'ArrowDown' ? 1 : -1;
         setHighlightedIndex((prev) => {
-          const next = Math.min(prev + 1, filteredCountries.length - 1);
+          const next = Math.min(
+            Math.max(prev + delta, 0),
+            filteredCountries.length - 1
+          );
           virtualizer.scrollToIndex(next);
 
           return next;
         });
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setHighlightedIndex((prev) => {
-          const next = Math.max(prev - 1, 0);
-          virtualizer.scrollToIndex(next);
 
-          return next;
-        });
-      } else if (e.key === 'Enter') {
+        return;
+      }
+
+      if (e.key === 'Enter') {
         e.preventDefault();
         const country = filteredCountries[highlightedIndex];
-        if (country) {
-          handleCountrySelect(country);
-        }
+        if (country) handleCountrySelect(country);
       }
     },
     [
@@ -131,11 +119,10 @@ export function usePhoneInput(props: PhoneInputPropsHook = {}) {
     ]
   );
 
-  const handlePhoneNumberChange = React.useCallback(
+  const handlePhoneNumberChange = useCallback(
     (inputValue: string) => {
       const cleanedValue = inputValue.replace(/[^\d]/g, '');
       setPhoneNumber(cleanedValue);
-
       if (onChange) {
         onChange(
           cleanedValue ? `${selectedCountry.dialCode}${cleanedValue}` : ''
@@ -145,18 +132,19 @@ export function usePhoneInput(props: PhoneInputPropsHook = {}) {
     [onChange, selectedCountry.dialCode]
   );
 
-  const handleOpenChange = React.useCallback(
+  const handleOpenChange = useCallback(
     (open: boolean) => {
       setIsOpen(open);
       if (open) {
-        const selectedIndex = COUNTRIES.findIndex(
-          (c) => c.code === selectedCountry.code
+        const index = Math.max(
+          0,
+          COUNTRIES.findIndex((c) => c.code === selectedCountry.code)
         );
-        const index = selectedIndex >= 0 ? selectedIndex : 0;
         setHighlightedIndex(index);
-        setTimeout(() => {
-          virtualizer.scrollToIndex(index, { align: 'center' });
-        }, 0);
+        setTimeout(
+          () => virtualizer.scrollToIndex(index, { align: 'center' }),
+          0
+        );
       } else {
         setSearchQuery('');
         setHighlightedIndex(0);
@@ -165,39 +153,31 @@ export function usePhoneInput(props: PhoneInputPropsHook = {}) {
     [selectedCountry.code, virtualizer]
   );
 
-  React.useEffect(() => {
-    setHighlightedIndex(0);
-  }, []);
+  useEffect(() => {
+    if (!resolveAutoFocus(isOpen)) return;
 
-  React.useEffect(() => {
-    if (!resolveAutoFocus(isOpen)) {
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      focusAutoFocusTarget(searchInputRef.current);
-    }, 0);
+    const timeoutId = window.setTimeout(
+      () => focusAutoFocusTarget(searchInputRef.current),
+      0
+    );
 
     return () => window.clearTimeout(timeoutId);
   }, [isOpen]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!value) {
       setPhoneNumber('');
 
       return;
     }
-
     const compact = value.replace(/\s/g, '');
     const dialCodeMatch = findCountryByDialCode(compact);
-
     if (dialCodeMatch) {
       setSelectedCountry(dialCodeMatch);
       setPhoneNumber(compact.slice(dialCodeMatch.dialCode.length));
 
       return;
     }
-
     setPhoneNumber(value);
   }, [value]);
 

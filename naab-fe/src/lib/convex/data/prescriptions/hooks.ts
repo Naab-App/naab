@@ -1,5 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/cache-updates';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
   applyOptimisticPrescriptionCreate,
@@ -23,6 +22,7 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
+import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/optimistics';
 import {
   type QueryClient,
   useQuery,
@@ -55,7 +55,10 @@ export const hooks = {
   ) => {
     const isEnabled = !!params?.patientId && (options?.enabled ?? true);
     const query = useQuery({
-      ...prescriptionQueries.list(params, isEnabled)
+      ...prescriptionQueries.list(params, isEnabled),
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {
@@ -70,7 +73,10 @@ export const hooks = {
   ) => {
     const isEnabled = !!prescriptionId && (options?.enabled ?? true);
     const query = useQuery({
-      ...prescriptionQueries.detail(prescriptionId, isEnabled)
+      ...prescriptionQueries.detail(prescriptionId, isEnabled),
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {
@@ -116,7 +122,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        refreshPrescriptionQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -163,7 +168,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        refreshPrescriptionQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -198,7 +202,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        refreshPrescriptionQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });

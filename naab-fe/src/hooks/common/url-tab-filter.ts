@@ -2,37 +2,31 @@ import { useCallback } from 'react';
 import type { FileRouteTypes } from '@/routeTree.gen';
 import { useNavigate } from '@tanstack/react-router';
 
-type Route = FileRouteTypes['fullPaths'];
-
-interface UseUrlTabFilterArgs<TTab extends string> {
-  to: Route;
+export function useUrlTabFilter<TTab extends string>(args: {
+  to: FileRouteTypes['fullPaths'];
   defaultTab: TTab;
   currentTab: string | undefined;
-}
-
-interface UrlTabFilterResultHook<TTab extends string> {
+}): {
   tabFilter: TTab;
   onTabFilterChange: (value: TTab) => void;
-}
-
-export function useUrlTabFilter<TTab extends string>(
-  args: UseUrlTabFilterArgs<TTab>
-): UrlTabFilterResultHook<TTab> {
+} {
   const navigate = useNavigate();
-  const tabFilter = (args.currentTab ?? args.defaultTab) as TTab;
+  const { to, defaultTab, currentTab } = args;
 
   const onTabFilterChange = useCallback(
-    (value: TTab) => {
+    (value: TTab) =>
       navigate({
-        to: args.to,
+        to,
         search: (prev: Record<string, unknown>) => ({
           ...prev,
-          tab: value === args.defaultTab ? undefined : value
+          tab: value === defaultTab ? undefined : value
         })
-      });
-    },
-    [navigate, args.to, args.defaultTab]
+      }),
+    [navigate, to, defaultTab]
   );
 
-  return { tabFilter, onTabFilterChange };
+  return {
+    tabFilter: (currentTab ?? defaultTab) as TTab,
+    onTabFilterChange
+  };
 }

@@ -1,16 +1,14 @@
 import { api as convexApi } from '@/lib/convex/api';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
-  removeStockItemFromCache,
   syncBranchStockToCache,
   syncStockItemToCache
-} from '@/lib/convex/data/stock/cache-updates';
+} from '@/lib/convex/data/stock/optimistics';
 import {
   applyOptimisticBranchStockAdd,
   applyOptimisticBranchStockUpdate,
   applyOptimisticBulkRestock,
   applyOptimisticStockItemCreate,
-  applyOptimisticStockItemDelete,
   applyOptimisticStockItemUpdate,
   replaceOptimisticStockItemCreate,
   replaceOptimisticStockItemUpdate
@@ -25,7 +23,6 @@ import type {
   BulkRestockResponse,
   CreateStockItemRequest,
   CreateStockItemResponse,
-  DeleteStockItemResponse,
   GenerateStockUploadUrlResponse,
   GetStockItemsQueryParams,
   StockQueryOptions,
@@ -256,39 +253,6 @@ export const hooks = {
       ...options,
       onSuccess: async (data, variables, context) => {
         syncStockItemToCache(queryClient, data);
-        refreshStockQueriesInBackground(queryClient);
-        await options?.onSuccess?.(data, variables, context);
-      }
-    });
-  },
-
-  useDeleteStockItem: (
-    options?: MutationCallbacks<DeleteStockItemResponse, string, void>
-  ) => {
-    const queryClient = useQueryClient();
-    const deleteStockItem = useConvexMutation(
-      convexApi.stockItems.removeForActiveClinic
-    );
-
-    return useConvexMutationRequest({
-      mutation: async (stockItemId: string) => {
-        const optimisticStockItem = applyOptimisticStockItemDelete(
-          queryClient,
-          stockItemId
-        );
-
-        try {
-          return await deleteStockItem({ stockItemId });
-        } catch (error) {
-          optimisticStockItem.rollback();
-          refreshStockQueriesInBackground(queryClient);
-
-          throw error;
-        }
-      },
-      ...options,
-      onSuccess: async (data, variables, context) => {
-        removeStockItemFromCache(queryClient, data.stockItemId);
         refreshStockQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }

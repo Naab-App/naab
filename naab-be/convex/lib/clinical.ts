@@ -17,9 +17,9 @@ import { v } from 'convex/values';
 import { literalUnion } from './validators';
 
 export {
-  ADULT_TOOTH_NUMBERS,
   ALLERGY_DANGER_LEVELS,
-  CHILD_TOOTH_NUMBERS,
+  DEFAULT_EXPORT_LIST_LIMIT,
+  DEFAULT_TREATMENT_COLOR,
   DENTITION_MODES,
   EXPENSE_CATEGORIES,
   EXPORT_JOB_DURATIONS,
@@ -27,15 +27,16 @@ export {
   EXPORT_JOB_FORMATS,
   EXPORT_JOB_STATUSES,
   LEDGER_ENTRY_TYPES,
+  MAX_EXPORT_LIST_LIMIT,
   PATIENT_GENDERS,
   PAYMENT_METHODS,
   PRESCRIPTION_STATUSES,
+  RECENTLY_ADDED_WINDOW_MS,
   TREATMENT_PLAN_STATUSES,
   VISIT_STATUSES,
   getDentitionForPatient,
   getDentitionForVisit,
-  isValidToothNumberForDentition,
-  isVisitStatus
+  isValidToothNumberForDentition
 } from '@naab/shared/clinical';
 
 export type {

@@ -4,6 +4,8 @@ import type { ReportsTableHook } from '@/hooks/pages/_app/reports/reports-table'
 interface ReportsTableProps {
   reportsTable: ReportsTableHook;
   isSourceEmpty?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
 }
@@ -18,6 +20,8 @@ export function ReportsTable(props: ReportsTableProps) {
       rowActions={props.reportsTable.rowActions}
       labels={props.reportsTable.labels}
       isSourceEmpty={props.isSourceEmpty}
+      isError={props.isError}
+      onRetry={props.onRetry}
       advancedFilters={props.reportsTable.advancedFilters}
       onSearchChange={props.reportsTable.onSearchChange}
       isFetching={props.reportsTable.isFetching}

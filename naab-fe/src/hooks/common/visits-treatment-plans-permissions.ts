@@ -3,19 +3,15 @@ import { usePermissions } from '@/hooks/common/permissions';
 import { buildVisitsTreatmentPlansPermissionState } from '@/utils/core/permissions/visits-treatment-plans-permissions';
 
 export function useVisitsTreatmentPlansPermissions() {
-  const permissions = usePermissions();
+  const { permissionsData, isPermissionsReady, dentistId } = usePermissions();
 
   return useMemo(
     () =>
       buildVisitsTreatmentPlansPermissionState(
-        permissions.permissionsData,
-        permissions.isPermissionsReady,
-        permissions.dentistId ?? null
+        permissionsData,
+        isPermissionsReady,
+        dentistId ?? null
       ),
-    [
-      permissions.dentistId,
-      permissions.isPermissionsReady,
-      permissions.permissionsData
-    ]
+    [dentistId, isPermissionsReady, permissionsData]
   );
 }

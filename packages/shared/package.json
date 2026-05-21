@@ -1,40 +1,198 @@
 {
+
   "name": "@naab/shared",
+
   "version": "0.0.0",
+
   "private": true,
+
   "type": "module",
+
   "sideEffects": false,
+
   "exports": {
+
+    "./billing": {
+
+      "types": "./src/billing.ts",
+
+      "default": "./src/billing.ts"
+
+    },
+
     "./clinical": {
+
       "types": "./src/clinical.ts",
+
       "default": "./src/clinical.ts"
+
     },
+
+    "./currency": {
+
+      "types": "./src/currency.ts",
+
+      "default": "./src/currency.ts"
+
+    },
+
+    "./display-name": {
+
+      "types": "./src/display-name.ts",
+
+      "default": "./src/display-name.ts"
+
+    },
+
     "./errors": {
+
       "types": "./src/errors.ts",
+
       "default": "./src/errors.ts"
+
     },
+
     "./family-head": {
+
       "types": "./src/family-head.ts",
+
       "default": "./src/family-head.ts"
+
     },
+
     "./invoice-display": {
+
       "types": "./src/invoice-display.ts",
+
       "default": "./src/invoice-display.ts"
+
     },
+
     "./listing": {
+
       "types": "./src/listing.ts",
+
       "default": "./src/listing.ts"
+
     },
-    "./search-text": {
-      "types": "./src/search-text.ts",
-      "default": "./src/search-text.ts"
+
+    "./notifications": {
+
+      "types": "./src/notifications.ts",
+
+      "default": "./src/notifications.ts"
+
     },
+
+    "./numbers": {
+
+      "types": "./src/numbers.ts",
+
+      "default": "./src/numbers.ts"
+
+    },
+
+    "./patient-activity": {
+
+      "types": "./src/patient-activity.ts",
+
+      "default": "./src/patient-activity.ts"
+
+    },
+
+    "./phone": {
+
+      "types": "./src/phone.ts",
+
+      "default": "./src/phone.ts"
+
+    },
+
     "./rbac": {
+
       "types": "./src/rbac.ts",
+
       "default": "./src/rbac.ts"
+
+    },
+
+    "./search-text": {
+
+      "types": "./src/search-text.ts",
+
+      "default": "./src/search-text.ts"
+
+    },
+
+    "./stock": {
+
+      "types": "./src/stock.ts",
+
+      "default": "./src/stock.ts"
+
+    },
+
+    "./subscriptions": {
+
+      "types": "./src/subscriptions.ts",
+
+      "default": "./src/subscriptions.ts"
+
+    },
+
+    "./time": {
+
+      "types": "./src/time.ts",
+
+      "default": "./src/time.ts"
+
+    },
+
+    "./uploads": {
+
+      "types": "./src/uploads.ts",
+
+      "default": "./src/uploads.ts"
+
+    },
+
+    "./validation": {
+
+      "types": "./src/validation.ts",
+
+      "default": "./src/validation.ts"
+
+    },
+
+    "./warmup-paths": {
+
+      "types": "./src/warmup-paths.ts",
+
+      "default": "./src/warmup-paths.ts"
+
+    },
+
+    "./warmup-reservations": {
+
+      "types": "./src/warmup-reservations.ts",
+
+      "default": "./src/warmup-reservations.ts"
+
     }
+
   },
+
   "scripts": {
+
     "check": "tsc -p tsconfig.json --noEmit --pretty"
+
+  },
+
+  "dependencies": {
+
+    "libphonenumber-js": "^1.12.42"
+
   }
+
 }
+

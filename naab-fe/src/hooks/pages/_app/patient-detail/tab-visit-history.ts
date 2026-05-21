@@ -33,6 +33,10 @@ import {
   isVisitLate,
   mapVisitCalendarColor
 } from '@/utils/common/visit-status';
+import {
+  executeBulkVisitDeletes,
+  showBulkVisitDeleteToasts
+} from '@/utils/common/bulk-visit-delete';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 
 const DOCTOR_COLORS = [
@@ -140,11 +144,7 @@ export function useTabVisitHistory(
     }
   });
 
-  const deleteVisitMutation = visitsHooks.useDeleteVisit({
-    onError: (error) => {
-      handleError(error);
-    }
-  });
+  const deleteVisitMutation = visitsHooks.useDeleteVisit();
 
   const [view, setView] = useState<CalendarView>(storedPreferences.view);
   const [rangeDays, setRangeDays] = useState<RangeDays>(
@@ -596,24 +596,33 @@ export function useTabVisitHistory(
   );
 
   const executeDeleteVisits = useCallback(
-    (events: CalendarEvent[]) => {
-      events.forEach((event) => {
-        if (!event.visitId || !event.patientId) return;
-
+    async (events: CalendarEvent[]) => {
+      const targets = events.flatMap((event) => {
+        if (!event.visitId || !event.patientId) {
+          return [];
+        }
         if (
           !visitsTreatmentPlansPermissions.canDeleteVisitForDentist(
             event.dentistId
           )
-        )
-          return;
+        ) {
+          return [];
+        }
 
-        deleteVisitMutation.mutate({
-          visitId: String(event.visitId),
-          patientId: event.patientId
-        });
+        return [
+          {
+            visitId: String(event.visitId),
+            patientId: event.patientId
+          }
+        ];
       });
+
+      const result = await executeBulkVisitDeletes(targets, (target) =>
+        deleteVisitMutation.mutateAsync(target)
+      );
+      showBulkVisitDeleteToasts(t, result);
     },
-    [visitsTreatmentPlansPermissions, deleteVisitMutation]
+    [deleteVisitMutation.mutateAsync, t, visitsTreatmentPlansPermissions]
   );
 
   const deleteDialog = useDeleteDialogState(executeDeleteVisits);
@@ -681,6 +690,7 @@ export function useTabVisitHistory(
     handleEventsDelete,
     deleteVisitDialog: {
       isOpen: deleteDialog.isOpen,
+      isConfirming: deleteDialog.isConfirming,
       events: deleteDialog.items,
       closeDialog: deleteDialog.close,
       confirmDelete: deleteDialog.confirm

@@ -1,11 +1,9 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
   applyOptimisticFamilyCreate,
-  applyOptimisticFamilyDelete,
   applyOptimisticFamilyMemberRemove,
   applyOptimisticFamilyMembersUpdate,
   applyOptimisticFamilyUpdate,
-  removeFamilyFromCache,
   replaceOptimisticFamilyCreate,
   syncFamilyToCache
 } from '@/lib/convex/data/families/optimistics';
@@ -13,7 +11,6 @@ import { queries as familyQueries } from '@/lib/convex/data/families/queries';
 import type {
   CreateFamilyRequest,
   CreateFamilyResponse,
-  DeleteFamilyResponse,
   FamiliesQueryOptions,
   GetFamiliesQueryParams,
   ManageFamilyMembersRequest,
@@ -28,31 +25,7 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import {
-  type QueryClient,
-  useQuery,
-  useQueryClient
-} from '@tanstack/react-query';
-import { getFunctionName } from 'convex/server';
-
-const FAMILY_QUERY_NAMES = new Set([
-  getFunctionName(convexApi.families.list),
-  getFunctionName(convexApi.families.get)
-]);
-
-function isFamilyConvexQueryKey(queryKey: readonly unknown[]): boolean {
-  return (
-    queryKey[0] === 'convexQuery' &&
-    typeof queryKey[1] === 'string' &&
-    FAMILY_QUERY_NAMES.has(queryKey[1])
-  );
-}
-
-function refreshFamilyQueriesInBackground(queryClient: QueryClient) {
-  void queryClient.invalidateQueries({
-    predicate: (query) => isFamilyConvexQueryKey(query.queryKey)
-  });
-}
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export const hooks = {
   useGetFamily: (familyId: string | null, options?: FamiliesQueryOptions) => {
@@ -103,8 +76,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        syncFamilyToCache(queryClient, data);
-        refreshFamilyQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -215,35 +186,6 @@ export const hooks = {
       ...options,
       onSuccess: async (data, variables, context) => {
         syncFamilyToCache(queryClient, data);
-        await options?.onSuccess?.(data, variables, context);
-      }
-    });
-  },
-
-  useDeleteFamily: (
-    options?: MutationCallbacks<DeleteFamilyResponse, string, void>
-  ) => {
-    const queryClient = useQueryClient();
-    const deleteFamily = useConvexMutation(convexApi.families.remove);
-
-    return useConvexMutationRequest({
-      mutation: async (familyId: string) => {
-        const rollbackOptimisticDelete = applyOptimisticFamilyDelete(
-          queryClient,
-          familyId
-        );
-
-        try {
-          return await deleteFamily({ familyId });
-        } catch (error) {
-          rollbackOptimisticDelete?.();
-          throw error;
-        }
-      },
-      ...options,
-      onSuccess: async (data, variables, context) => {
-        removeFamilyFromCache(queryClient, data.familyId);
-        refreshFamilyQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });

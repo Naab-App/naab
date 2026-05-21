@@ -3,8 +3,7 @@ import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { internalQuery } from "../_generated/server";
 import type { ClinicQueryCtx } from "../functions";
-import { collectAdminWarmup, collectAppWarmup } from "../model/warmup/collect";
-import { userIsSuperAdminOrTemporaryBootstrap } from "../model/superAdminBootstrap";
+import { collectAppWarmup } from "../model/warmup/collect";
 import {
   warmupClientHintsValidator,
   warmupForPathsResultValidator,
@@ -77,35 +76,5 @@ export const forAppPathsCollect = internalQuery({
       args.paths,
       args.clientHints as WarmupClientHints | undefined,
     );
-  },
-});
-
-export const forAdminPathsCollect = internalQuery({
-  args: {
-    userId: v.id("users"),
-    paths: v.array(v.string()),
-  },
-  returns: warmupForPathsResultValidator,
-  handler: async (ctx, args): Promise<WarmupForPathsResult> => {
-    const user = await ctx.db.get(args.userId);
-    if (!user) {
-      return { entries: [], skippedPaths: args.paths };
-    }
-
-    const liftedUser = applyTemporarySuperAdminBootstrap(user);
-    if (!userIsSuperAdminOrTemporaryBootstrap(liftedUser)) {
-      return {
-        entries: [],
-        skippedPaths: args.paths,
-      };
-    }
-
-    const authedCtx = {
-      ...ctx,
-      userId: args.userId,
-      currentUser: liftedUser,
-    } as ClinicQueryCtx;
-
-    return await collectAdminWarmup(authedCtx, args.paths);
   },
 });

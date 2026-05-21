@@ -4,16 +4,8 @@ import type {
   NotificationMetadataRecord
 } from '@/@types/core/utils/notifications';
 import type { NotificationResponse } from '@/lib/convex/data/notifications';
+import { NOTIFICATION_I18N_TYPE_KEYS } from '@naab/shared/notifications';
 import { getTrimmedName } from '@/utils/common/trimmed-string';
-
-const OPTIONAL_METADATA_NOTIFICATION_TYPES = {
-  visit_assigned: 'visitAssigned',
-  visit_shifted: 'visitShifted',
-  visit_cancelled_by_other: 'visitCancelledByOther',
-  visit_no_show_by_other: 'visitNoShowByOther',
-  staff_added: 'staffAdded',
-  staff_removed: 'staffRemoved'
-} as const;
 
 function getMetadataRecord(
   notification: Pick<NotificationResponse, 'metadata'>
@@ -110,7 +102,7 @@ export function getNotificationCopy(
       return copyWithOptionalMetadata(
         notification,
         options,
-        OPTIONAL_METADATA_NOTIFICATION_TYPES[notification.type],
+        NOTIFICATION_I18N_TYPE_KEYS[notification.type] ?? notification.type,
         isStaffNotification ? affectedUserName : patientName,
         isStaffNotification ? 'name' : 'patientName'
       );

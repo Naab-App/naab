@@ -36,10 +36,6 @@ export type UpdateStockItemResponse = FunctionReturnType<
   typeof api.stockItems.updateForActiveClinic
 >;
 
-export type DeleteStockItemResponse = FunctionReturnType<
-  typeof api.stockItems.removeForActiveClinic
->;
-
 export type AddBranchStockRequest = Omit<
   UnbrandConvexIds<
     FunctionArgs<typeof api.stockItems.addBranchStockForActiveClinic>

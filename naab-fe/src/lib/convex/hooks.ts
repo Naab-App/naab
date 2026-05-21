@@ -7,7 +7,7 @@ import type {
 import {
   rememberMutationResultForConvexCacheReplay,
   syncMutationResultToMatchingConvexCache
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import {
   convexQueryClient,
   queryClient as globalQueryClient

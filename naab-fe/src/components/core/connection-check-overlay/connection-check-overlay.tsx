@@ -1,30 +1,21 @@
 import { useEffect, useRef } from 'react';
 import { useRouter } from '@tanstack/react-router';
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { BlockingOverlayCard } from '@/components/core/connection-check-overlay/blocking-overlay-card';
-import { BlockingOverlayShell } from '@/components/core/connection-check-overlay/blocking-overlay-shell';
-import { ConnectionCheckIcon } from '@/components/core/connection-check-overlay/connection-check-icon';
-import {
-  useConnectionIssue,
-  useOnlineStatus
-} from '@/hooks/core/online-status';
+import { useConnectionIssue, useOnlineStatus } from '@/hooks/core/online-status';
 
-function ConnectionCheckContent() {
+function OfflineStatusBanner() {
   const { t } = useTranslation();
 
   return (
-    <BlockingOverlayCard>
-      <div className="flex flex-col items-center px-8 py-10 text-center">
-        <ConnectionCheckIcon />
-        <h2 className="text-xl font-semibold text-text-primary">
-          {t('common.offline.title')}
-        </h2>
-        <p className="mt-3 max-w-xs text-sm leading-relaxed text-text-secondary text-center">
-          {t('common.offline.description')}
-        </p>
-      </div>
-    </BlockingOverlayCard>
+    <div className="rounded-lg border border-border-default bg-background-elevated px-4 py-3 shadow-md">
+      <p className="text-sm font-medium text-text-primary">
+        {t('common.offline.title')}
+      </p>
+      <p className="mt-1 text-xs leading-relaxed text-text-secondary">
+        {t('common.offline.description')}
+      </p>
+    </div>
   );
 }
 
@@ -35,12 +26,12 @@ export function ConnectionCheckOverlay() {
   const prevIssueRef = useRef(connectionIssue);
 
   useEffect(() => {
-    const wasBlocked = prevIssueRef.current !== null;
-    const isNowClear = connectionIssue === null;
+    const wasOffline = prevIssueRef.current !== null;
+    const isNowOnline = connectionIssue === null;
 
     prevIssueRef.current = connectionIssue;
 
-    if (wasBlocked && isNowClear) {
+    if (wasOffline && isNowOnline) {
       void router.invalidate();
     }
   }, [connectionIssue, router]);
@@ -48,9 +39,17 @@ export function ConnectionCheckOverlay() {
   return (
     <AnimatePresence>
       {connectionIssue && (
-        <BlockingOverlayShell>
-          <ConnectionCheckContent />
-        </BlockingOverlayShell>
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.2 }}
+          className="pointer-events-none fixed inset-x-0 top-0 z-100 flex justify-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))]"
+        >
+          <div className="pointer-events-auto w-full max-w-lg">
+            <OfflineStatusBanner />
+          </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );

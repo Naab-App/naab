@@ -1,14 +1,9 @@
 import { type ComponentProps, useState } from 'react';
-import {
-  PencilSimpleIcon,
-  PercentIcon,
-  WarningIcon
-} from '@phosphor-icons/react';
+import { PencilSimpleIcon, PercentIcon } from '@phosphor-icons/react';
 import { HexColorInput, HexColorPicker } from 'react-colorful';
 import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
-import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog';
 import {
   DialogWrapper,
   DialogWrapperForm
@@ -65,30 +60,6 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
 
     editDentistDialog.closeDialog();
   };
-
-  if (editDentistDialog.showDeleteConfirm) {
-    return (
-      <DeleteConfirmationDialog
-        open={editDentistDialog.isOpen}
-        onOpenChange={editDentistDialog.closeDialog}
-        title={t('dentists.editDentistDialog.deleteConfirmTitle')}
-        description={t('dentists.editDentistDialog.deleteConfirmDescription', {
-          name: editDentistDialog.selectedDentist?.name
-        })}
-        icon={WarningIcon}
-        cancelLabel={t('common.cancel')}
-        confirmLabel={t('dentists.editDentistDialog.deleteButton')}
-        confirmVariant="destructive"
-        onConfirm={editDentistDialog.handleDelete}
-      >
-        <div className="px-6 py-4">
-          <p className="text-sm text-text-secondary">
-            {t('dentists.editDentistDialog.deleteWarning')}
-          </p>
-        </div>
-      </DeleteConfirmationDialog>
-    );
-  }
 
   return (
     <DialogWrapper

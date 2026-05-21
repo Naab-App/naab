@@ -1,24 +1,41 @@
+import { installWarmupCacheGuard } from '@/lib/convex/data/warmup/hydrate-cache';
 import {
   isConvexQueryKey,
   replayRecentMutationResultsToMatchingConvexCache
-} from '@/lib/convex/cache-updates';
-import { installWarmupCacheGuard } from '@/lib/convex/data/warmup/hydrate-cache';
+} from '@/lib/convex/optimistics';
 import {
   CONVEX_INACTIVE_SUBSCRIPTION_PRUNE_MS,
   GC_TIME
 } from '@/lib/convex/query-timing';
 import { resolveConvexDeploymentUrl } from '@/lib/convex/resolve-deployment-url';
+import { getErrorMessage } from '@/lib/errors';
 import { ConvexQueryClient } from '@convex-dev/react-query';
 import {
   type Query,
+  QueryCache,
   QueryClient,
   keepPreviousData
 } from '@tanstack/react-query';
 import { ConvexHttpClient } from 'convex/browser';
 import { ConvexReactClient } from 'convex/react';
+import { toast } from 'sonner';
 
 const CONVEX_AUTH_JWT_STORAGE_KEY = '__convexAuthJWT';
 const CONVEX_AUTH_REFRESH_TOKEN_STORAGE_KEY = '__convexAuthRefreshToken';
+
+export type QueryErrorDisplayMode = 'toast' | 'inline' | 'silent';
+
+interface QueryMeta extends Record<string, unknown> {
+  errorDisplay?: QueryErrorDisplayMode;
+}
+
+declare module '@tanstack/react-query' {
+  interface Register {
+    queryMeta: QueryMeta;
+  }
+}
+
+const toastedQueryErrorSignatures = new Map<string, string>();
 
 const deploymentUrl = resolveConvexDeploymentUrl(
   import.meta.env.VITE_CONVEX_URL
@@ -188,11 +205,33 @@ export const convexQueryClient = convexClient
   ? new ConvexQueryClient(convexClient)
   : null;
 
+function handleQueryErrorToast(
+  error: Error,
+  query: Query<unknown, unknown, unknown, readonly unknown[]>
+): void {
+  const errorDisplay = query.meta?.errorDisplay ?? 'toast';
+  if (errorDisplay !== 'toast') {
+    return;
+  }
+  const message = getErrorMessage(error);
+  const previousSignature = toastedQueryErrorSignatures.get(query.queryHash);
+  if (previousSignature === message) {
+    return;
+  }
+
+  toastedQueryErrorSignatures.set(query.queryHash, message);
+  toast.error(message);
+}
+
 export const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: handleQueryErrorToast
+  }),
   defaultOptions: {
     queries: {
       gcTime: GC_TIME.DEFAULT,
       staleTime: Infinity,
+      networkMode: 'offlineFirst',
       placeholderData: keepPreviousData,
       ...(convexQueryClient
         ? {
@@ -201,6 +240,12 @@ export const queryClient = new QueryClient({
           }
         : {})
     }
+  }
+});
+
+queryClient.getQueryCache().subscribe((event) => {
+  if (event.type === 'updated' && event.query.state.status === 'success') {
+    toastedQueryErrorSignatures.delete(event.query.queryHash);
   }
 });
 

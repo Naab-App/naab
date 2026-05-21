@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { getCachedConvexAuthSession } from '@/lib/convex/auth-session';
 import { useSession } from '@/lib/convex/data/auth';
 import { STALE_TIME } from '@/lib/convex/query-timing';
 import {
@@ -54,13 +55,18 @@ function RouteComponent() {
     currentPathname === '/'
       ? 'app-shell-scroll-dashboard'
       : 'overflow-x-hidden overflow-y-auto';
+  const cachedAuthSession = getCachedConvexAuthSession();
+  const sessionUserId =
+    session.data?.user.id ?? cachedAuthSession?.user?.id ?? null;
+  const sessionOrganizationId =
+    session.data?.session.activeOrganizationId ??
+    (cachedAuthSession?.isAuthenticated ? 'cached-organization' : null);
   const routeCacheWarmupKey =
-    session.isPending || !session.data?.user.id
+    !sessionUserId
       ? null
-      : [
-          session.data.user.id,
-          session.data.session.activeOrganizationId ?? 'no-organization'
-        ].join(':');
+      : [sessionUserId, sessionOrganizationId ?? 'no-organization'].join(':');
+  const shouldHoldShellForSession =
+    session.isPending && sessionUserId === null;
 
   useEffect(() => {
     if (isLoggingOut) {
@@ -93,7 +99,8 @@ function RouteComponent() {
   if (
     !isProtectedAppPathname ||
     isLoggingOut ||
-    routePermissionRedirect.isDenied
+    routePermissionRedirect.isDenied ||
+    shouldHoldShellForSession
   ) {
     return <AppRouteAccessPending />;
   }

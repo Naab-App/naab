@@ -5,10 +5,11 @@ import {
   createOptimisticId,
   createOptimisticMutationSnapshot,
   getRecordId,
+  isConvexQueryKeyForFunctionName,
   isRecord,
   setQueryDataWithOptionalOptimisticRollback,
   updateMatchingConvexQueryData
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import { queries as familyQueries } from '@/lib/convex/data/families/queries';
 import type {
   CreateFamilyRequest,
@@ -38,40 +39,20 @@ interface OptimisticFamilyCreateSnapshot {
 }
 
 function combineRollbacks(rollbacks: Array<(() => void) | null>): () => void {
-  const activeRollbacks = rollbacks.filter(
-    (rollback): rollback is () => void => !!rollback
-  );
-
+  const active = rollbacks.filter((r): r is () => void => !!r);
   return () => {
-    for (let index = activeRollbacks.length - 1; index >= 0; index -= 1) {
-      activeRollbacks[index]?.();
-    }
+    for (let i = active.length - 1; i >= 0; i -= 1) active[i]?.();
   };
 }
 
 function uniqueIds(ids: string[]): string[] {
-  const seen = new Set<string>();
-  const ordered: string[] = [];
-
-  for (const id of ids) {
-    if (seen.has(id)) {
-      continue;
-    }
-    seen.add(id);
-    ordered.push(id);
-  }
-
-  return ordered;
+  return [...new Set(ids)];
 }
 
 function normalizeManageMemberIds(body: ManageFamilyMembersRequest): string[] {
   const ids = uniqueIds(body.memberPatientIds.map(String));
   const headPatientId = body.headPatientId ? String(body.headPatientId) : null;
-
-  if (headPatientId && !ids.includes(headPatientId)) {
-    ids.push(headPatientId);
-  }
-
+  if (headPatientId && !ids.includes(headPatientId)) ids.push(headPatientId);
   return ids;
 }
 
@@ -88,27 +69,18 @@ function getCachedFamilyFromLists(
   queryClient: QueryClient,
   familyId: string
 ): FamilyListItem | undefined {
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      query.queryKey[0] === 'convexQuery' &&
-      query.queryKey[1] === FAMILY_LIST_QUERY_NAME
-  });
-
-  for (const query of queries) {
+  for (const query of queryClient.getQueryCache().findAll({
+    predicate: (q) =>
+      isConvexQueryKeyForFunctionName(q.queryKey, FAMILY_LIST_QUERY_NAME)
+  })) {
     const value = query.state.data;
-    if (!isRecord(value) || !Array.isArray(value.data)) {
-      continue;
-    }
-
+    if (!isRecord(value) || !Array.isArray(value.data)) continue;
     const family = value.data.find(
       (item): item is FamilyListItem =>
         isRecord(item) && getRecordId(item) === familyId
     );
-    if (family) {
-      return family;
-    }
+    if (family) return family;
   }
-
   return undefined;
 }
 
@@ -160,36 +132,20 @@ function findPatientInValue(
   patientId: string,
   depth = 0
 ): PatientResponse | null {
-  if (depth > 5) {
-    return null;
-  }
-
+  if (depth > 5) return null;
   if (Array.isArray(value)) {
     for (const item of value) {
       const result = findPatientInValue(item, patientId, depth + 1);
-      if (result) {
-        return result;
-      }
+      if (result) return result;
     }
-
     return null;
   }
-
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  if (getRecordId(value) === patientId && isPatientLikeRecord(value)) {
-    return value;
-  }
-
+  if (!isRecord(value)) return null;
+  if (getRecordId(value) === patientId && isPatientLikeRecord(value)) return value;
   for (const child of Object.values(value)) {
     const result = findPatientInValue(child, patientId, depth + 1);
-    if (result) {
-      return result;
-    }
+    if (result) return result;
   }
-
   return null;
 }
 
@@ -197,15 +153,10 @@ function findCachedPatient(
   queryClient: QueryClient,
   patientId: string
 ): PatientResponse | null {
-  const queries = queryClient.getQueryCache().findAll();
-
-  for (const query of queries) {
+  for (const query of queryClient.getQueryCache().findAll()) {
     const result = findPatientInValue(query.state.data, patientId);
-    if (result) {
-      return result;
-    }
+    if (result) return result;
   }
-
   return null;
 }
 
@@ -215,7 +166,6 @@ function toFamilyMemberFromPatient(
   isHead: boolean
 ): FamilyMember {
   const timestamp = new Date().toISOString();
-
   return {
     id: patientId as FamilyMember['id'],
     customId: patient?.customId ?? null,
@@ -240,10 +190,7 @@ function getHeadPatientName(
   members: FamilyMember[],
   headPatientId: string | null
 ): string | null {
-  if (!headPatientId) {
-    return null;
-  }
-
+  if (!headPatientId) return null;
   return (
     members.find((member) => String(member.id) === headPatientId)?.fullName ??
     null
@@ -262,16 +209,13 @@ function resolveOptimisticFamilyHeadPatientId(
   ) {
     return preferredHeadPatientId;
   }
-
   const currentById = new Map(
     currentMembers.map((member) => [String(member.id), member])
   );
-
   return selectNextFamilyHeadPatientId(
     memberPatientIds.map((patientId) => {
       const current = currentById.get(patientId);
       const cached = current ? null : findCachedPatient(queryClient, patientId);
-
       return {
         id: patientId,
         fullName: current?.fullName ?? cached?.fullName ?? ''
@@ -291,7 +235,6 @@ function resolveHeadAfterMemberRemoval(
   ) {
     return currentHeadPatientId;
   }
-
   return selectNextFamilyHeadPatientId(
     members
       .filter((member) => !removedPatientIds.has(String(member.id)))
@@ -331,7 +274,6 @@ function buildStats(
       lastVisitAt: null as string | null
     }
   );
-
   return {
     ...previous,
     memberCount: members.length,
@@ -354,15 +296,12 @@ function buildMembers(
   const currentById = new Map(
     currentMembers.map((member) => [String(member.id), member])
   );
-
   return memberPatientIds.map((patientId) => {
     const current = currentById.get(patientId);
     const isHead = patientId === headPatientId;
-
     if (current) {
       return { ...current, isHead, updatedAt: new Date().toISOString() };
     }
-
     return toFamilyMemberFromPatient(
       findCachedPatient(queryClient, patientId),
       patientId,
@@ -397,20 +336,13 @@ function updateFamilyLists(
     queryClient,
     FAMILY_LIST_QUERY_NAME,
     (previous) => {
-      if (!previous) {
-        return previous;
-      }
-
+      if (!previous) return previous;
       let didChange = false;
       const data = previous.data.map((family) => {
         const next = updater(family, previous);
-        if (next !== family) {
-          didChange = true;
-        }
-
+        if (next !== family) didChange = true;
         return next;
       });
-
       return didChange ? { ...previous, data } : previous;
     },
     rollbacks
@@ -445,21 +377,28 @@ function toFamilyListItem(family: FamilyResponse): FamilyListItem {
   };
 }
 
+function patchListMetaTotal<TMeta>(meta: TMeta, delta: number): TMeta {
+  if (!isRecord(meta)) return meta;
+  return {
+    ...meta,
+    total:
+      typeof meta.total === 'number'
+        ? Math.max(0, meta.total + delta)
+        : meta.total
+  } as TMeta;
+}
+
 function upsertFamilyInLists(
   queryClient: QueryClient,
   family: FamilyResponse,
   rollbacks?: OptimisticCacheRollback[]
 ): void {
   const listItem = toFamilyListItem(family);
-
   updateMatchingConvexQueryData<FamilyListResponse>(
     queryClient,
     FAMILY_LIST_QUERY_NAME,
     (previous) => {
-      if (!previous) {
-        return previous;
-      }
-
+      if (!previous) return previous;
       const existingIndex = previous.data.findIndex(
         (item) => String(item.id) === String(family.id)
       );
@@ -469,19 +408,12 @@ function upsertFamilyInLists(
           : previous.data.map((item) =>
               String(item.id) === String(family.id) ? listItem : item
             );
-
       return {
         ...previous,
         data,
         meta:
           existingIndex === -1 && isRecord(previous.meta)
-            ? {
-                ...previous.meta,
-                total:
-                  typeof previous.meta.total === 'number'
-                    ? previous.meta.total + 1
-                    : previous.meta.total
-              }
+            ? patchListMetaTotal(previous.meta, 1)
             : previous.meta
       };
     },
@@ -493,13 +425,9 @@ export function syncFamilyToCache(
   queryClient: QueryClient,
   family: unknown
 ): void {
-  if (!isFamilyResponse(family)) {
-    return;
-  }
-
+  if (!isFamilyResponse(family)) return;
   queryClient.setQueryData(familyQueries.detail(family.id).queryKey, family);
   upsertFamilyInLists(queryClient, family);
-
   for (const member of family.members) {
     applyOptimisticPatientFamilyUpdate(
       queryClient,
@@ -540,7 +468,6 @@ export function applyOptimisticFamilyCreate(
     updatedAt: timestamp
   };
   const rollbacks: OptimisticCacheRollback[] = [];
-
   upsertFamilyInLists(queryClient, family, rollbacks);
   const patientRollbacks = members.map((member) =>
     applyOptimisticPatientFamilyUpdate(
@@ -553,7 +480,6 @@ export function applyOptimisticFamilyCreate(
   const snapshot = createOptimisticMutationSnapshot(queryClient, rollbacks, {
     optimisticFamily: family
   });
-
   return {
     optimisticFamily: family,
     rollback: combineRollbacks([snapshot.rollback, ...patientRollbacks])
@@ -567,43 +493,6 @@ export function replaceOptimisticFamilyCreate(
 ): void {
   snapshot.rollback();
   syncFamilyToCache(queryClient, family);
-}
-
-export function removeFamilyFromCache(
-  queryClient: QueryClient,
-  familyId: string
-): void {
-  queryClient.setQueryData(familyQueries.detail(familyId).queryKey, undefined);
-  updateMatchingConvexQueryData<FamilyListResponse>(
-    queryClient,
-    FAMILY_LIST_QUERY_NAME,
-    (previous) => {
-      if (!previous) {
-        return previous;
-      }
-
-      const data = previous.data.filter(
-        (family) => String(family.id) !== familyId
-      );
-      if (data.length === previous.data.length) {
-        return previous;
-      }
-
-      return {
-        ...previous,
-        data,
-        meta: isRecord(previous.meta)
-          ? {
-              ...previous.meta,
-              total:
-                typeof previous.meta.total === 'number'
-                  ? Math.max(0, previous.meta.total - 1)
-                  : previous.meta.total
-            }
-          : previous.meta
-      };
-    }
-  );
 }
 
 function applyFamilyMembershipPatch(
@@ -624,15 +513,11 @@ function applyFamilyMembershipPatch(
   );
   const headPatientName = getHeadPatientName(members, headPatientId);
   const updatedAt = new Date().toISOString();
-
   updateFamilyDetail(
     queryClient,
     familyId,
     (previous) => {
-      if (!previous) {
-        return previous;
-      }
-
+      if (!previous) return previous;
       return {
         ...previous,
         headPatientId: headPatientId as FamilyResponse['headPatientId'],
@@ -645,14 +530,10 @@ function applyFamilyMembershipPatch(
     },
     rollbacks
   );
-
   updateFamilyLists(
     queryClient,
     (listFamily) => {
-      if (String(listFamily.id) !== familyId) {
-        return listFamily;
-      }
-
+      if (String(listFamily.id) !== familyId) return listFamily;
       return {
         ...listFamily,
         name: family?.name ?? listFamily.name,
@@ -664,7 +545,6 @@ function applyFamilyMembershipPatch(
     },
     rollbacks
   );
-
   return members;
 }
 
@@ -674,10 +554,7 @@ function removePatientsFromFamilyCaches(
   patientIds: Set<string>,
   rollbacks: OptimisticCacheRollback[]
 ): void {
-  if (patientIds.size === 0) {
-    return;
-  }
-
+  if (patientIds.size === 0) return;
   const currentDetail = getCachedFamilyDetail(queryClient, familyId);
   const currentHeadPatientId = currentDetail?.headPatientId
     ? String(currentDetail.headPatientId)
@@ -691,15 +568,11 @@ function removePatientsFromFamilyCaches(
     currentHeadPatientId,
     patientIds
   );
-
   updateFamilyDetail(
     queryClient,
     familyId,
     (previous) => {
-      if (!previous) {
-        return previous;
-      }
-
+      if (!previous) return previous;
       const members = previous.members.filter(
         (member) => !patientIds.has(String(member.id))
       );
@@ -708,7 +581,6 @@ function removePatientsFromFamilyCaches(
         previous.headPatientId ? String(previous.headPatientId) : null,
         patientIds
       );
-
       return {
         ...previous,
         headPatientId: headPatientId as FamilyResponse['headPatientId'],
@@ -724,20 +596,15 @@ function removePatientsFromFamilyCaches(
     },
     rollbacks
   );
-
   updateFamilyLists(
     queryClient,
     (family) => {
-      if (String(family.id) !== familyId) {
-        return family;
-      }
-
+      if (String(family.id) !== familyId) return family;
       const removedCount = currentDetail
         ? currentDetail.members.filter((member) =>
             patientIds.has(String(member.id))
           ).length
         : patientIds.size;
-
       return {
         ...family,
         headPatientId: currentDetail
@@ -762,7 +629,6 @@ function addPatientToFamilyCaches(
 ): void {
   const currentDetail = getCachedFamilyDetail(queryClient, familyId);
   const family = getCachedFamily(queryClient, familyId);
-
   if (currentDetail) {
     const memberPatientIds = uniqueIds([
       ...currentDetail.members.map((member) => String(member.id)),
@@ -771,31 +637,24 @@ function addPatientToFamilyCaches(
     const preferredHeadPatientId = currentDetail.headPatientId
       ? String(currentDetail.headPatientId)
       : null;
-    const headPatientId = resolveOptimisticFamilyHeadPatientId(
-      queryClient,
-      currentDetail.members,
-      memberPatientIds,
-      preferredHeadPatientId
-    );
-
     applyFamilyMembershipPatch(
       queryClient,
       familyId,
       memberPatientIds,
-      headPatientId,
+      resolveOptimisticFamilyHeadPatientId(
+        queryClient,
+        currentDetail.members,
+        memberPatientIds,
+        preferredHeadPatientId
+      ),
       rollbacks
     );
-
     return;
   }
-
   updateFamilyLists(
     queryClient,
     (listFamily) => {
-      if (String(listFamily.id) !== familyId) {
-        return listFamily;
-      }
-
+      if (String(listFamily.id) !== familyId) return listFamily;
       return {
         ...listFamily,
         name: family?.name ?? listFamily.name,
@@ -816,20 +675,16 @@ function applyPatientFamilyPatches(
 ): Array<(() => void) | null> {
   const patientFamily = toPatientFamilySummary(family, familyId);
   const rollbacks: Array<(() => void) | null> = [];
-
   for (const patientId of memberPatientIds) {
     rollbacks.push(
       applyOptimisticPatientFamilyUpdate(
         queryClient,
         patientId,
         patientFamily,
-        {
-          syncFamily: false
-        }
+        { syncFamily: false }
       )
     );
   }
-
   for (const patientId of removedPatientIds) {
     rollbacks.push(
       applyOptimisticPatientFamilyUpdate(queryClient, patientId, null, {
@@ -837,7 +692,6 @@ function applyPatientFamilyPatches(
       })
     );
   }
-
   return rollbacks;
 }
 
@@ -871,19 +725,16 @@ function applyOptimisticManageFamilyMembers(
     (patientId) => !memberPatientIdSet.has(patientId)
   );
   const previousFamilyIdsByPatient = new Map<string, string>();
-
   for (const patientId of memberPatientIds) {
     const patient = findCachedPatient(queryClient, patientId);
     const previousFamilyId =
       isRecord(patient) && typeof patient.familyId === 'string'
         ? patient.familyId
         : null;
-
     if (previousFamilyId && previousFamilyId !== familyId) {
       previousFamilyIdsByPatient.set(patientId, previousFamilyId);
     }
   }
-
   const members = applyFamilyMembershipPatch(
     queryClient,
     familyId,
@@ -891,7 +742,6 @@ function applyOptimisticManageFamilyMembers(
     headPatientId,
     rollbacks
   );
-
   for (const [patientId, previousFamilyId] of previousFamilyIdsByPatient) {
     removePatientsFromFamilyCaches(
       queryClient,
@@ -900,39 +750,23 @@ function applyOptimisticManageFamilyMembers(
       rollbacks
     );
   }
-
+  const cachedFamily = getCachedFamily(queryClient, familyId);
   const family = {
-    ...(getCachedFamily(queryClient, familyId) ?? {}),
+    ...(cachedFamily ?? {}),
     id: familyId,
-    name: getCachedFamily(queryClient, familyId)?.name ?? null,
+    name: cachedFamily?.name ?? null,
     memberCount: members.length
   } as FamilyResponse | FamilyListItem;
-  const patientRollbacks = applyPatientFamilyPatches(
-    queryClient,
-    familyId,
-    family,
-    memberPatientIds,
-    removedPatientIds
-  );
-  const familyRollback = createOptimisticCacheRollback(queryClient, rollbacks);
-
-  return combineRollbacks([familyRollback, ...patientRollbacks]);
-}
-
-function applyOptimisticRemoveFamilyMember(
-  queryClient: QueryClient,
-  familyId: string,
-  body: RemoveFamilyMemberRequest
-): (() => void) | null {
-  const currentMembers =
-    getCachedFamilyDetail(queryClient, familyId)?.members ?? [];
-  const memberPatientIds = currentMembers
-    .map((member) => String(member.id))
-    .filter((patientId) => patientId !== String(body.patientId));
-
-  return applyOptimisticManageFamilyMembers(queryClient, familyId, {
-    memberPatientIds
-  });
+  return combineRollbacks([
+    createOptimisticCacheRollback(queryClient, rollbacks),
+    ...applyPatientFamilyPatches(
+      queryClient,
+      familyId,
+      family,
+      memberPatientIds,
+      removedPatientIds
+    )
+  ]);
 }
 
 export function applyOptimisticFamilyMembersUpdate(
@@ -948,8 +782,12 @@ export function applyOptimisticFamilyMemberRemove(
   familyId: string,
   patientId: RemoveFamilyMemberRequest['patientId']
 ): (() => void) | null {
-  return applyOptimisticRemoveFamilyMember(queryClient, familyId, {
-    patientId
+  return applyOptimisticManageFamilyMembers(queryClient, familyId, {
+    memberPatientIds: (
+      getCachedFamilyDetail(queryClient, familyId)?.members ?? []
+    )
+      .map((member) => String(member.id))
+      .filter((id) => id !== String(patientId))
   });
 }
 
@@ -964,13 +802,8 @@ export function applyOptimisticPatientFamilyChange(
       ? patient.familyId
       : null;
   const normalizedNextFamilyId = nextFamilyId ? String(nextFamilyId) : null;
-
-  if (previousFamilyId === normalizedNextFamilyId) {
-    return null;
-  }
-
+  if (previousFamilyId === normalizedNextFamilyId) return null;
   const rollbacks: OptimisticCacheRollback[] = [];
-
   if (previousFamilyId) {
     removePatientsFromFamilyCaches(
       queryClient,
@@ -979,7 +812,6 @@ export function applyOptimisticPatientFamilyChange(
       rollbacks
     );
   }
-
   if (normalizedNextFamilyId) {
     addPatientToFamilyCaches(
       queryClient,
@@ -988,7 +820,6 @@ export function applyOptimisticPatientFamilyChange(
       rollbacks
     );
   }
-
   return rollbacks.length > 0
     ? createOptimisticCacheRollback(queryClient, rollbacks)
     : null;
@@ -1023,15 +854,11 @@ export function applyOptimisticFamilyUpdate(
   );
   const nextName = body.name?.trim() || family?.name;
   const updatedAt = new Date().toISOString();
-
   updateFamilyDetail(
     queryClient,
     familyId,
     (previous) => {
-      if (!previous) {
-        return previous;
-      }
-
+      if (!previous) return previous;
       return {
         ...previous,
         ...(nextName ? { name: nextName } : {}),
@@ -1045,14 +872,10 @@ export function applyOptimisticFamilyUpdate(
     },
     rollbacks
   );
-
   updateFamilyLists(
     queryClient,
     (listFamily) => {
-      if (String(listFamily.id) !== familyId) {
-        return listFamily;
-      }
-
+      if (String(listFamily.id) !== familyId) return listFamily;
       return {
         ...listFamily,
         ...(nextName ? { name: nextName } : {}),
@@ -1064,69 +887,18 @@ export function applyOptimisticFamilyUpdate(
     },
     rollbacks
   );
-
-  const familyRollback = createOptimisticCacheRollback(queryClient, rollbacks);
   const patientFamily = toPatientFamilySummary(
     { ...(family ?? {}), id: familyId, name: nextName ?? null } as
       | FamilyResponse
       | FamilyListItem,
     familyId
   );
-  const patientRollbacks = memberPatientIds.map((patientId) =>
-    applyOptimisticPatientFamilyUpdate(queryClient, patientId, patientFamily, {
-      syncFamily: false
-    })
-  );
-
-  return combineRollbacks([familyRollback, ...patientRollbacks]);
-}
-
-export function applyOptimisticFamilyDelete(
-  queryClient: QueryClient,
-  familyId: string
-): (() => void) | null {
-  const rollbacks: OptimisticCacheRollback[] = [];
-  const members = getCachedFamilyDetail(queryClient, familyId)?.members ?? [];
-
-  updateFamilyDetail(queryClient, familyId, () => undefined, rollbacks);
-  updateMatchingConvexQueryData<FamilyListResponse>(
-    queryClient,
-    FAMILY_LIST_QUERY_NAME,
-    (previous) => {
-      if (!previous) {
-        return previous;
-      }
-
-      const data = previous.data.filter(
-        (family) => String(family.id) !== familyId
-      );
-      if (data.length === previous.data.length) {
-        return previous;
-      }
-
-      return {
-        ...previous,
-        data,
-        meta: isRecord(previous.meta)
-          ? {
-              ...previous.meta,
-              total:
-                typeof previous.meta.total === 'number'
-                  ? Math.max(0, previous.meta.total - 1)
-                  : previous.meta.total
-            }
-          : previous.meta
-      };
-    },
-    rollbacks
-  );
-
-  const familyRollback = createOptimisticCacheRollback(queryClient, rollbacks);
-  const patientRollbacks = members.map((member) =>
-    applyOptimisticPatientFamilyUpdate(queryClient, String(member.id), null, {
-      syncFamily: false
-    })
-  );
-
-  return combineRollbacks([familyRollback, ...patientRollbacks]);
+  return combineRollbacks([
+    createOptimisticCacheRollback(queryClient, rollbacks),
+    ...memberPatientIds.map((patientId) =>
+      applyOptimisticPatientFamilyUpdate(queryClient, patientId, patientFamily, {
+        syncFamily: false
+      })
+    )
+  ]);
 }

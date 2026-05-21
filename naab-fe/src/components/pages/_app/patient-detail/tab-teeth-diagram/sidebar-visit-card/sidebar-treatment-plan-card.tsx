@@ -4,6 +4,7 @@ import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import { CaretRightIcon, TrashIcon } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   SidebarCardFooter,
   SidebarGhostAction,
@@ -71,11 +72,12 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
       )}
     >
       <div className="relative flex w-full items-center gap-1 px-4 pt-4 pb-3 overflow-hidden">
-        <span className="pointer-events-none min-w-0 flex-1 text-start">
-          <span className="block text-base font-medium leading-6 text-text-primary">
-            {props.title}
-          </span>
-        </span>
+        <TruncateText
+          as="span"
+          className="pointer-events-none min-w-0 flex-1 text-start text-base font-medium leading-6 text-text-primary"
+        >
+          {props.title}
+        </TruncateText>
         {props.canDelete && props.onRequestDelete ? (
           <IconButton
             icon={TrashIcon}

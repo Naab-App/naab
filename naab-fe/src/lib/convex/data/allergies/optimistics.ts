@@ -9,7 +9,7 @@ import {
   setQueryDataWithOptimisticRollback,
   setQueryDataWithOptionalOptimisticRollback,
   updateMatchingConvexQueryData
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import { queries as allergyQueries } from '@/lib/convex/data/allergies/queries';
 import type {
   AllergyListItem,

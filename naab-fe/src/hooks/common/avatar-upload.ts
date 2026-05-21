@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -38,34 +38,24 @@ export function useAvatarUpload(props: AvatarUploadPropsHook) {
   const retainedPreviewRef = useRef<RetainedPreview | null>(null);
   const blobUrlRef = useRef<string | null>(null);
 
-  const disabled = props.disabled ?? false;
-  const isUploading = props.isUploading ?? false;
+  const isDisabled =
+    (props.disabled ?? false) ||
+    (props.isUploading ?? false) ||
+    isLocallyProcessing;
   const isDeleting = props.isDeleting ?? false;
-  const isDisabled = disabled || isUploading || isLocallyProcessing;
   const currentImage = isOptimisticallyDeleted
     ? null
     : (previewUrl ?? props.imageUrl ?? null);
 
-  const initials = useMemo(() => {
-    if (!props.name) return '';
-
-    return props.name
-      .split(' ')
-      .filter((v) => !!v)
-      .map((part) => part[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
-  }, [props.name]);
-
-  useEffect(() => {
-    return () => {
-      if (isBlobUrl(blobUrlRef.current)) {
-        URL.revokeObjectURL(blobUrlRef.current);
-        blobUrlRef.current = null;
-      }
-    };
-  }, []);
+  const initials = !props.name
+    ? ''
+    : props.name
+        .split(' ')
+        .filter(Boolean)
+        .map((part) => part[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2);
 
   const revokePreviousBlob = useCallback(() => {
     if (isBlobUrl(blobUrlRef.current)) {
@@ -74,43 +64,36 @@ export function useAvatarUpload(props: AvatarUploadPropsHook) {
     }
   }, []);
 
+  useEffect(() => () => revokePreviousBlob(), [revokePreviousBlob]);
+
   useEffect(() => {
     const nextImageUrl = props.imageUrl ?? null;
-
-    if (previousImageUrlRef.current === nextImageUrl) {
-      return;
-    }
+    if (previousImageUrlRef.current === nextImageUrl) return;
 
     previousImageUrlRef.current = nextImageUrl;
 
     if (isOptimisticallyDeleted) {
-      if (nextImageUrl !== null) {
-        setIsOptimisticallyDeleted(false);
-      }
+      if (nextImageUrl !== null) setIsOptimisticallyDeleted(false);
 
       return;
     }
+    if (!previewUrl || isLocallyProcessing) return;
 
-    if (!previewUrl || isLocallyProcessing) {
-      return;
-    }
-
-    const retainedPreview = retainedPreviewRef.current;
-    if (retainedPreview?.previewUrl === previewUrl) {
-      if (retainedPreview.confirmedImageUrl === nextImageUrl) {
-        if (retainedPreview.acceptNextImageUrlChange) {
+    const retained = retainedPreviewRef.current;
+    if (retained?.previewUrl === previewUrl) {
+      if (retained.confirmedImageUrl === nextImageUrl) {
+        if (retained.acceptNextImageUrlChange) {
           retainedPreviewRef.current = {
-            ...retainedPreview,
+            ...retained,
             acceptNextImageUrlChange: false
           };
         }
 
         return;
       }
-
-      if (retainedPreview.acceptNextImageUrlChange) {
+      if (retained.acceptNextImageUrlChange) {
         retainedPreviewRef.current = {
-          ...retainedPreview,
+          ...retained,
           confirmedImageUrl: nextImageUrl,
           acceptNextImageUrlChange: false
         };
@@ -131,14 +114,12 @@ export function useAvatarUpload(props: AvatarUploadPropsHook) {
   ]);
 
   const handlePickFile = useCallback(() => {
-    if (isDisabled) return;
-    inputRef.current?.click();
+    if (!isDisabled) inputRef.current?.click();
   }, [isDisabled]);
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (isDisabled) return;
-      if (event.key === 'Enter' || event.key === ' ') {
+      if (!isDisabled && (event.key === 'Enter' || event.key === ' ')) {
         event.preventDefault();
         handlePickFile();
       }
@@ -156,14 +137,12 @@ export function useAvatarUpload(props: AvatarUploadPropsHook) {
       const file = event.target.files?.[0];
       if (!file) return;
 
-      if (props.onValidate) {
-        const validationMessage = props.onValidate(file);
-        if (validationMessage) {
-          props.onError?.(new Error(validationMessage));
-          event.target.value = '';
+      const validationMessage = props.onValidate?.(file);
+      if (validationMessage) {
+        props.onError?.(new Error(validationMessage));
+        event.target.value = '';
 
-          return;
-        }
+        return;
       }
 
       retainedPreviewRef.current = null;
@@ -181,15 +160,14 @@ export function useAvatarUpload(props: AvatarUploadPropsHook) {
 
       try {
         const uploadedImageUrl = await props.onUpload(file, nextPreviewUrl);
-        const didImageUrlChangeDuringUpload =
-          previousImageUrlRef.current !== imageUrlBeforeUpload;
         retainedPreviewRef.current = {
           confirmedImageUrl:
             typeof uploadedImageUrl === 'string' && uploadedImageUrl
               ? uploadedImageUrl
               : previousImageUrlRef.current,
           previewUrl: nextPreviewUrl,
-          acceptNextImageUrlChange: !didImageUrlChangeDuringUpload
+          acceptNextImageUrlChange:
+            previousImageUrlRef.current === imageUrlBeforeUpload
         };
         toast.success(t('fileUpload.photoUploaded'), {
           id: toastId,
@@ -198,9 +176,7 @@ export function useAvatarUpload(props: AvatarUploadPropsHook) {
       } catch {
         retainedPreviewRef.current = null;
         setPreviewUrl(null);
-        if (blobUrlRef.current === nextPreviewUrl) {
-          blobUrlRef.current = null;
-        }
+        if (blobUrlRef.current === nextPreviewUrl) blobUrlRef.current = null;
         URL.revokeObjectURL(nextPreviewUrl);
         toast.error(t('fileUpload.photoUploadFailed'), {
           id: toastId,
@@ -214,20 +190,14 @@ export function useAvatarUpload(props: AvatarUploadPropsHook) {
     [isDisabled, props, revokePreviousBlob, t]
   );
 
-  const openDeleteDialog = useCallback(() => {
-    setIsDeleteDialogOpen(true);
-  }, []);
+  const openDeleteDialog = useCallback(() => setIsDeleteDialogOpen(true), []);
 
   const closeDeleteDialog = useCallback(() => {
-    if (!isDeleting) {
-      setIsDeleteDialogOpen(false);
-    }
+    if (!isDeleting) setIsDeleteDialogOpen(false);
   }, [isDeleting]);
 
   const handleConfirmDelete = useCallback(async () => {
-    if (!props.onDelete) {
-      return;
-    }
+    if (!props.onDelete) return;
 
     const wasOptimisticallyDeleted = isOptimisticallyDeleted;
     retainedPreviewRef.current = null;

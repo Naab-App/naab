@@ -1,7 +1,7 @@
 import {
   createSearchValidator,
   optionalEnumSearchParam,
-  optionalStringSearchParam
+  optionalStringSearchParam as optionalString
 } from '@/schemas/common/search-params';
 
 export const patientDetailSearchSchema = createSearchValidator({
@@ -12,7 +12,7 @@ export const patientDetailSearchSchema = createSearchValidator({
     'invoices',
     'prescriptions'
   ]),
-  visitId: optionalStringSearchParam,
-  treatmentPlanId: optionalStringSearchParam,
-  filters: optionalStringSearchParam
+  visitId: optionalString,
+  treatmentPlanId: optionalString,
+  filters: optionalString
 });

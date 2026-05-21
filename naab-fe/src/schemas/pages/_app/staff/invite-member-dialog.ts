@@ -4,10 +4,6 @@ import z from 'zod';
 export { INVITABLE_STAFF_ROLES } from '@/constants/pages/_app/staff';
 export type { InvitableStaffRole } from '@/constants/pages/_app/staff';
 
-function isValidEmail(value: string): boolean {
-  return z.string().trim().email().safeParse(value).success;
-}
-
 export function createInviteMemberFormSchema(t: TFunction, userEmail?: string) {
   return z.object({
     email: z
@@ -19,18 +15,11 @@ export function createInviteMemberFormSchema(t: TFunction, userEmail?: string) {
         message: t('staff.inviteMemberDialog.validation.emailRequired')
       })
       .max(255, { message: t('staff.inviteMemberDialog.validation.emailMax') })
-      .refine((val) => isValidEmail(val), {
-        message: t('staff.inviteMemberDialog.validation.emailInvalid')
-      })
+      .email({ message: t('staff.inviteMemberDialog.validation.emailInvalid') })
       .refine(
-        (val) => {
-          if (!userEmail || !isValidEmail(val)) return true;
-
-          return val.trim().toLowerCase() !== userEmail.toLowerCase();
-        },
-        {
-          message: t('staff.inviteMemberDialog.validation.cannotInviteSelf')
-        }
+        (val) =>
+          !userEmail || val.trim().toLowerCase() !== userEmail.toLowerCase(),
+        { message: t('staff.inviteMemberDialog.validation.cannotInviteSelf') }
       ),
     roleId: z
       .string({

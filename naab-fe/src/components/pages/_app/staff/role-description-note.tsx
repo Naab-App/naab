@@ -1,4 +1,5 @@
 import { InfoIcon } from '@phosphor-icons/react';
+import { TruncateText } from '@/components/common/truncate-text';
 import { useTranslation } from 'react-i18next';
 
 interface RoleDescriptionNoteProps {
@@ -21,7 +22,12 @@ export function RoleDescriptionNote(props: RoleDescriptionNoteProps) {
         className="size-4.5 shrink-0 text-primary mt-0.5"
         weight="fill"
       />
-      <p className="text-sm text-primary leading-relaxed">{description}</p>
+      <TruncateText
+        as="p"
+        className="min-w-0 flex-1 text-sm text-primary leading-relaxed"
+      >
+        {description}
+      </TruncateText>
     </div>
   );
 }

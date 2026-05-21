@@ -2,7 +2,7 @@ import { api as convexApi } from '@/lib/convex/api';
 import {
   applyCurrentUserImageToCache,
   syncClinicLogoUploadToCache
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { queries as uploadQueries } from '@/lib/convex/data/uploads/queries';
 import type {

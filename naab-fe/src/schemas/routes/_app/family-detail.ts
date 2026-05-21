@@ -7,9 +7,8 @@ export const familyDetailSearchSchema = createSearchValidator({
   tab: optionalEnumSearchParam(['all', 'outstanding', 'recentVisits'])
 });
 
-type FamilyDetailSearch = ReturnType<typeof familyDetailSearchSchema>;
 export type FamilyDetailMemberTabFilter = NonNullable<
-  FamilyDetailSearch['tab']
+  ReturnType<typeof familyDetailSearchSchema>['tab']
 >;
 export type FamilyDetailMemberSpecificTabFilter = Exclude<
   FamilyDetailMemberTabFilter,

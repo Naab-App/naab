@@ -1,68 +1,29 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, extname, join, relative, resolve } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import * as ts from 'typescript';
-
-interface CliOptions {
-  apply: boolean;
-  verify: boolean;
-  fix: boolean;
-}
-
-function parseCliArgs(argv: string[]): CliOptions {
-  return {
-    apply: !argv.includes('--dry-run'),
-    verify: !argv.includes('--no-verify'),
-    fix: !argv.includes('--no-fix')
-  };
-}
+import {
+  findNodeModulesDir,
+  isAlwaysUsedSourceFile,
+  toPosixPath
+} from './shared/source-entry-patterns';
 
 const repoRoot = resolve('.');
+const repoRootPosix = repoRoot.replaceAll('\\', '/');
+const cliArgv = process.argv.slice(2);
+const options = {
+  apply: !cliArgv.includes('--dry-run'),
+  verify: !cliArgv.includes('--no-verify'),
+  fix: !cliArgv.includes('--no-fix')
+};
 
-function findNodeModulesDir(startDir = repoRoot) {
-  let dir = startDir;
-
-  while (true) {
-    const candidate = join(dir, 'node_modules');
-    if (existsSync(candidate)) {
-      return candidate;
-    }
-
-    const parent = dirname(dir);
-    if (parent === dir) {
-      return candidate;
-    }
-
-    dir = parent;
-  }
-}
-
-function toPosix(filePath: string): string {
-  return filePath.replaceAll('\\', '/');
-}
-
-const ALWAYS_USED_PATTERNS: RegExp[] = [
-  /\/main\.tsx$/,
-  /\/server\.ts$/,
-  /\/routeTree\.gen\.ts$/,
-  /\/vite-env\.d\.ts$/,
-  /\.config\.(?:ts|js|mjs|cjs)$/,
-  /\/eslint\.config\.(?:js|ts|mjs|cjs)$/,
-  /\/prettier\.config\.(?:js|ts|mjs|cjs)$/,
-  /\/scripts\/.*\.(?:ts|tsx|js|jsx|mjs|cjs)$/
-];
-
-function isAlwaysUsedFile(filePath: string): boolean {
-  const posix = toPosix(filePath);
-  return ALWAYS_USED_PATTERNS.some((pattern) => pattern.test(posix));
-}
+const toPosix = toPosixPath;
+const isAlwaysUsedFile = isAlwaysUsedSourceFile;
 
 function isInternalSourceFile(sf: ts.SourceFile): boolean {
   if (sf.isDeclarationFile) return false;
   const path = toPosix(sf.fileName);
-  if (!path.startsWith(toPosix(repoRoot))) return false;
-  if (path.includes('/node_modules/')) return false;
-  return true;
+  return path.startsWith(repoRootPosix) && !path.includes('/node_modules/');
 }
 
 function loadProgram(): ts.Program {
@@ -113,8 +74,7 @@ function resolveAlias(symbol: ts.Symbol, checker: ts.TypeChecker): ts.Symbol {
 function isInsideReExportClause(node: ts.Node): boolean {
   let p: ts.Node | undefined = node.parent;
   while (p) {
-    if (ts.isExportSpecifier(p)) return true;
-    if (ts.isExportDeclaration(p)) return true;
+    if (ts.isExportSpecifier(p) || ts.isExportDeclaration(p)) return true;
     if (ts.isSourceFile(p)) return false;
     p = p.parent;
   }
@@ -127,26 +87,25 @@ function isDeclarationName(id: ts.Identifier): boolean {
   if (
     ts.isImportSpecifier(parent) ||
     ts.isImportClause(parent) ||
-    ts.isNamespaceImport(parent)
+    ts.isNamespaceImport(parent) ||
+    ts.isShorthandPropertyAssignment(parent)
   ) {
     return false;
   }
-  if (ts.isShorthandPropertyAssignment(parent)) return false;
   const named = parent as { name?: ts.Node; propertyName?: ts.Node };
-  if (named.name === id) return true;
-  if (named.propertyName === id) return true;
+  if (named.name === id || named.propertyName === id) return true;
   if (ts.isParameter(parent) && parent.name === id) return true;
-  if (ts.isTypeParameterDeclaration(parent) && parent.name === id) return true;
-  return false;
+  return ts.isTypeParameterDeclaration(parent) && parent.name === id;
 }
 
 function isPropertyName(id: ts.Identifier): boolean {
   const parent = id.parent;
   if (!parent) return false;
-  if (ts.isPropertyAccessExpression(parent) && parent.name === id) return true;
-  if (ts.isQualifiedName(parent) && parent.right === id) return true;
-  if (ts.isPropertyAssignment(parent) && parent.name === id) return true;
-  return false;
+  return (
+    (ts.isPropertyAccessExpression(parent) && parent.name === id) ||
+    (ts.isQualifiedName(parent) && parent.right === id) ||
+    (ts.isPropertyAssignment(parent) && parent.name === id)
+  );
 }
 
 function collectUsedSymbols(
@@ -154,42 +113,35 @@ function collectUsedSymbols(
   checker: ts.TypeChecker
 ): Set<ts.Symbol> {
   const used = new Set<ts.Symbol>();
-
-  function add(symbol: ts.Symbol): void {
+  const add = (symbol: ts.Symbol): void => {
     if (used.has(symbol)) return;
     used.add(symbol);
     const resolved = resolveAlias(symbol, checker);
     if (resolved !== symbol) used.add(resolved);
-  }
+  };
 
   for (const sf of program.getSourceFiles()) {
     if (!isInternalSourceFile(sf)) continue;
-
     const visit = (node: ts.Node): void => {
-      if (ts.isIdentifier(node)) {
-        if (
-          !isDeclarationName(node) &&
-          !isPropertyName(node) &&
-          !isInsideReExportClause(node)
-        ) {
-          const symbol = checker.getSymbolAtLocation(node);
-          if (symbol) add(symbol);
-        }
+      if (
+        ts.isIdentifier(node) &&
+        !isDeclarationName(node) &&
+        !isPropertyName(node) &&
+        !isInsideReExportClause(node)
+      ) {
+        const symbol = checker.getSymbolAtLocation(node);
+        if (symbol) add(symbol);
       }
       ts.forEachChild(node, visit);
     };
-
     ts.forEachChild(sf, visit);
   }
 
   for (const sf of program.getSourceFiles()) {
-    if (!isInternalSourceFile(sf)) continue;
-    if (!isAlwaysUsedFile(sf.fileName)) continue;
+    if (!isInternalSourceFile(sf) || !isAlwaysUsedFile(sf.fileName)) continue;
     const moduleSymbol = checker.getSymbolAtLocation(sf);
     if (!moduleSymbol) continue;
-    for (const exp of checker.getExportsOfModule(moduleSymbol)) {
-      add(exp);
-    }
+    for (const exp of checker.getExportsOfModule(moduleSymbol)) add(exp);
   }
 
   return used;
@@ -207,40 +159,47 @@ function expandToLineBoundaries(
   end: number
 ): { start: number; end: number } {
   let s = start;
-  while (s > 0 && source[s - 1] !== '\n' && /[ \t]/.test(source[s - 1])) {
-    s -= 1;
-  }
+  while (s > 0 && source[s - 1] !== '\n' && /[ \t]/.test(source[s - 1])) s -= 1;
   let e = end;
   if (e < source.length && source[e] === '\r') e += 1;
   if (e < source.length && source[e] === '\n') e += 1;
   return { start: s, end: e };
 }
 
-function findExportModifier(
-  node: ts.Node,
-  sf: ts.SourceFile
-): { start: number; end: number } | null {
-  const modifiers = (node as { modifiers?: ts.NodeArray<ts.ModifierLike> })
-    .modifiers;
-  if (!modifiers) return null;
-  const exportMod = modifiers.find(
-    (m) => m.kind === ts.SyntaxKind.ExportKeyword
-  );
-  if (!exportMod) return null;
-  const fullText = sf.getFullText();
-  const start = exportMod.getStart(sf);
-  let end = exportMod.getEnd();
-  while (
-    end < fullText.length &&
-    (fullText[end] === ' ' || fullText[end] === '\t')
-  ) {
-    end += 1;
-  }
-  return { start, end };
+function stmtStart(stmt: ts.Statement, sf: ts.SourceFile): number {
+  return stmt.getStart(sf, true);
 }
 
-function getStartIncludingJsDoc(node: ts.Node, sf: ts.SourceFile): number {
-  return node.getStart(sf, true);
+function lineRemoval(
+  source: string,
+  stmt: ts.Statement,
+  sf: ts.SourceFile
+): Removal {
+  const span = expandToLineBoundaries(source, stmtStart(stmt, sf), stmt.getEnd());
+  return { start: span.start, end: span.end, replacement: '' };
+}
+
+function stmtReplacement(
+  stmt: ts.Statement,
+  sf: ts.SourceFile,
+  replacement: string
+): Removal {
+  return { start: stmt.getStart(sf), end: stmt.getEnd(), replacement };
+}
+
+function partitionUnused<T>(
+  items: readonly T[],
+  unusedNames: Set<string>,
+  nameOf: (item: T) => string | undefined
+): { kept: T[]; removed: number } {
+  const kept: T[] = [];
+  let removed = 0;
+  for (const item of items) {
+    const name = nameOf(item);
+    if (name !== undefined && unusedNames.has(name)) removed += 1;
+    else kept.push(item);
+  }
+  return { kept, removed };
 }
 
 function rebuildVariableStatement(
@@ -263,12 +222,28 @@ function rebuildNamedExports(
   usedElements: ts.ExportSpecifier[],
   sf: ts.SourceFile
 ): string {
-  const isTypeOnly = stmt.isTypeOnly;
   const elementsText = usedElements.map((e) => e.getText(sf)).join(', ');
   const fromClause = stmt.moduleSpecifier
     ? ` from ${stmt.moduleSpecifier.getText(sf)}`
     : '';
-  return `export ${isTypeOnly ? 'type ' : ''}{ ${elementsText} }${fromClause};`;
+  return `export ${stmt.isTypeOnly ? 'type ' : ''}{ ${elementsText} }${fromClause};`;
+}
+
+function isStandaloneExportDecl(stmt: ts.Statement): boolean {
+  return (
+    ts.isFunctionDeclaration(stmt) ||
+    ts.isClassDeclaration(stmt) ||
+    ts.isInterfaceDeclaration(stmt) ||
+    ts.isTypeAliasDeclaration(stmt) ||
+    ts.isEnumDeclaration(stmt) ||
+    ts.isModuleDeclaration(stmt)
+  );
+}
+
+function findOwningStatement(decl: ts.Declaration): ts.Statement | null {
+  let node: ts.Node = decl;
+  while (node && !ts.isSourceFile(node.parent)) node = node.parent;
+  return node && ts.isStatement(node) ? node : null;
 }
 
 interface FilePlan {
@@ -284,9 +259,7 @@ function buildFilePlans(
   const plans = new Map<string, FilePlan>();
 
   for (const sf of program.getSourceFiles()) {
-    if (!isInternalSourceFile(sf)) continue;
-    if (isAlwaysUsedFile(sf.fileName)) continue;
-
+    if (!isInternalSourceFile(sf) || isAlwaysUsedFile(sf.fileName)) continue;
     const moduleSymbol = checker.getSymbolAtLocation(sf);
     if (!moduleSymbol) continue;
 
@@ -298,9 +271,7 @@ function buildFilePlans(
     for (const exportSymbol of exports) {
       const resolved = resolveAlias(exportSymbol, checker);
       if (used.has(exportSymbol) || used.has(resolved)) continue;
-
-      const declarations = exportSymbol.getDeclarations() ?? [];
-      for (const decl of declarations) {
+      for (const decl of exportSymbol.getDeclarations() ?? []) {
         if (decl.getSourceFile() !== sf) continue;
         const stmt = findOwningStatement(decl);
         if (!stmt) continue;
@@ -318,15 +289,6 @@ function buildFilePlans(
   return plans;
 }
 
-function findOwningStatement(decl: ts.Declaration): ts.Statement | null {
-  let node: ts.Node = decl;
-  while (node && !ts.isSourceFile(node.parent)) {
-    node = node.parent;
-  }
-  if (node && ts.isStatement(node)) return node;
-  return null;
-}
-
 function applyPlanToFile(plan: FilePlan): {
   newSource: string;
   removed: number;
@@ -338,68 +300,35 @@ function applyPlanToFile(plan: FilePlan): {
 
   for (const stmt of sf.statements) {
     const unusedNames = unusedNamesByStmt.get(stmt);
-    if (!unusedNames || unusedNames.size === 0) continue;
+    if (!unusedNames?.size) continue;
 
     if (
-      ts.isFunctionDeclaration(stmt) ||
-      ts.isClassDeclaration(stmt) ||
-      ts.isInterfaceDeclaration(stmt) ||
-      ts.isTypeAliasDeclaration(stmt) ||
-      ts.isEnumDeclaration(stmt) ||
-      ts.isModuleDeclaration(stmt)
+      isStandaloneExportDecl(stmt) &&
+      stmt.name &&
+      ts.isIdentifier(stmt.name) &&
+      unusedNames.has(stmt.name.text)
     ) {
-      if (
-        stmt.name &&
-        ts.isIdentifier(stmt.name) &&
-        unusedNames.has(stmt.name.text)
-      ) {
-        const expanded = expandToLineBoundaries(
-          source,
-          getStartIncludingJsDoc(stmt, sf),
-          stmt.getEnd()
-        );
-        removals.push({
-          start: expanded.start,
-          end: expanded.end,
-          replacement: ''
-        });
-        removed += 1;
-      }
+      removals.push(lineRemoval(source, stmt, sf));
+      removed += 1;
       continue;
     }
 
     if (ts.isVariableStatement(stmt)) {
-      const decls = stmt.declarationList.declarations;
-      const usedDecls: ts.VariableDeclaration[] = [];
-      let stmtRemoved = 0;
-      for (const d of decls) {
-        if (ts.isIdentifier(d.name) && unusedNames.has(d.name.text)) {
-          stmtRemoved += 1;
-        } else {
-          usedDecls.push(d);
-        }
-      }
+      const { kept, removed: stmtRemoved } = partitionUnused(
+        stmt.declarationList.declarations,
+        unusedNames,
+        (d) => (ts.isIdentifier(d.name) ? d.name.text : undefined)
+      );
       if (stmtRemoved === 0) continue;
-
-      if (usedDecls.length === 0) {
-        const expanded = expandToLineBoundaries(
-          source,
-          getStartIncludingJsDoc(stmt, sf),
-          stmt.getEnd()
-        );
-        removals.push({
-          start: expanded.start,
-          end: expanded.end,
-          replacement: ''
-        });
-      } else {
-        const newText = rebuildVariableStatement(stmt, usedDecls, sf);
-        removals.push({
-          start: stmt.getStart(sf),
-          end: stmt.getEnd(),
-          replacement: newText
-        });
-      }
+      removals.push(
+        kept.length === 0
+          ? lineRemoval(source, stmt, sf)
+          : stmtReplacement(
+              stmt,
+              sf,
+              rebuildVariableStatement(stmt, kept, sf)
+            )
+      );
       removed += stmtRemoved;
       continue;
     }
@@ -409,72 +338,36 @@ function applyPlanToFile(plan: FilePlan): {
 
       if (ts.isNamespaceExport(stmt.exportClause)) {
         if (unusedNames.has(stmt.exportClause.name.text)) {
-          const expanded = expandToLineBoundaries(
-            source,
-            getStartIncludingJsDoc(stmt, sf),
-            stmt.getEnd()
-          );
-          removals.push({
-            start: expanded.start,
-            end: expanded.end,
-            replacement: ''
-          });
+          removals.push(lineRemoval(source, stmt, sf));
           removed += 1;
         }
         continue;
       }
 
       if (ts.isNamedExports(stmt.exportClause)) {
-        const elements = stmt.exportClause.elements;
-        const usedElements: ts.ExportSpecifier[] = [];
-        let stmtRemoved = 0;
-        for (const el of elements) {
-          if (unusedNames.has(el.name.text)) {
-            stmtRemoved += 1;
-          } else {
-            usedElements.push(el);
-          }
-        }
+        const { kept, removed: stmtRemoved } = partitionUnused(
+          stmt.exportClause.elements,
+          unusedNames,
+          (el) => el.name.text
+        );
         if (stmtRemoved === 0) continue;
-
-        if (usedElements.length === 0) {
-          const expanded = expandToLineBoundaries(
-            source,
-            getStartIncludingJsDoc(stmt, sf),
-            stmt.getEnd()
-          );
-          removals.push({
-            start: expanded.start,
-            end: expanded.end,
-            replacement: ''
-          });
-        } else {
-          const newText = rebuildNamedExports(stmt, usedElements, sf);
-          removals.push({
-            start: stmt.getStart(sf),
-            end: stmt.getEnd(),
-            replacement: newText
-          });
-        }
+        removals.push(
+          kept.length === 0
+            ? lineRemoval(source, stmt, sf)
+            : stmtReplacement(stmt, sf, rebuildNamedExports(stmt, kept, sf))
+        );
         removed += stmtRemoved;
       }
       continue;
     }
 
-    if (ts.isExportAssignment(stmt) && !stmt.isExportEquals) {
-      if (unusedNames.has('default')) {
-        const expanded = expandToLineBoundaries(
-          source,
-          getStartIncludingJsDoc(stmt, sf),
-          stmt.getEnd()
-        );
-        removals.push({
-          start: expanded.start,
-          end: expanded.end,
-          replacement: ''
-        });
-        removed += 1;
-      }
+    if (
+      ts.isExportAssignment(stmt) &&
+      !stmt.isExportEquals &&
+      unusedNames.has('default')
+    ) {
+      removals.push(lineRemoval(source, stmt, sf));
+      removed += 1;
     }
   }
 
@@ -483,12 +376,9 @@ function applyPlanToFile(plan: FilePlan): {
   for (const r of removals) {
     result = result.slice(0, r.start) + r.replacement + result.slice(r.end);
   }
-  result = result.replace(/\n{3,}/g, '\n\n');
 
-  return { newSource: result, removed };
+  return { newSource: result.replace(/\n{3,}/g, '\n\n'), removed };
 }
-
-const options = parseCliArgs(process.argv.slice(2));
 
 console.log('Loading TypeScript program...');
 const program = loadProgram();
@@ -505,9 +395,7 @@ console.log(`Files with unused exports: ${plans.size}`);
 
 let plannedRemovals = 0;
 for (const plan of plans.values()) {
-  for (const set of plan.unusedNamesByStmt.values()) {
-    plannedRemovals += set.size;
-  }
+  for (const set of plan.unusedNamesByStmt.values()) plannedRemovals += set.size;
 }
 console.log(`Total unused export entries to remove: ${plannedRemovals}`);
 console.log(`Mode: ${options.apply ? 'WRITE' : 'DRY-RUN'}`);
@@ -521,9 +409,7 @@ for (const [filePath, plan] of plans) {
   const original = readFileSync(filePath, 'utf8');
   const result = applyPlanToFile(plan);
   totalRemoved += result.removed;
-
   if (result.newSource === original) continue;
-
   if (options.apply) {
     backups.set(filePath, original);
     writeFileSync(filePath, result.newSource, 'utf8');
@@ -568,7 +454,6 @@ if (options.fix && fileChanges.length > 0) {
   const filesToFix = fileChanges.map((change) =>
     toPosix(relative(repoRoot, change.path))
   );
-
   for (const file of filesToFix) {
     const absPath = resolve(repoRoot, file);
     if (!backups.has(absPath)) {
@@ -579,15 +464,16 @@ if (options.fix && fileChanges.length > 0) {
       }
     }
   }
-
-  const eslintBin = join(findNodeModulesDir(), '.bin', 'eslint');
-  const args = [
-    eslintBin,
-    '--fix',
-    '--no-error-on-unmatched-pattern',
-    ...filesToFix
-  ];
-  const eslint = spawnSync('bun', args, { stdio: 'inherit', cwd: repoRoot });
+  const eslint = spawnSync(
+    'bun',
+    [
+      join(findNodeModulesDir(repoRoot), '.bin', 'eslint'),
+      '--fix',
+      '--no-error-on-unmatched-pattern',
+      ...filesToFix
+    ],
+    { stdio: 'inherit', cwd: repoRoot }
+  );
   if (eslint.status !== 0) {
     console.warn(
       'eslint reported errors after --fix; continuing to tsc verification.'
@@ -621,10 +507,8 @@ if (options.verify) {
     writeFileSync(path, edited, 'utf8');
   }
   console.log(`Baseline errors: ${baselineErrors}`);
-
   const afterErrors = countTscErrors('after changes');
   console.log(`Post-change errors: ${afterErrors}`);
-
   if (afterErrors > baselineErrors) {
     rollback(
       `tsc reported ${afterErrors - baselineErrors} new error(s) after our changes.`
@@ -640,4 +524,3 @@ console.log('Done.');
 console.log(
   `Removed ${totalRemoved} unused exports across ${fileChanges.length} files.`
 );
-void extname;

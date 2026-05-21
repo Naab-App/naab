@@ -106,7 +106,14 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     [allAllergies]
   );
 
-  const formSchema = useMemo(() => createPatientFormSchema(t), [t]);
+  const formSchema = useMemo(
+    () =>
+      createPatientFormSchema(t, {
+        allowUnchangedLegacyPhone: Boolean(patientId),
+        originalPhone: fullPatient?.phone ?? patientPhone ?? null
+      }),
+    [t, patientId, fullPatient?.phone, patientPhone]
+  );
 
   const defaultFormValues = useMemo(() => {
     if (patientId) {

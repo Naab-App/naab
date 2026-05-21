@@ -1,15 +1,44 @@
 import { describe, expect, test } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
-import { PERMISSIONS } from "../convex/lib/rbac/constants";
 import { bootstrapClinic, createAuthedUser, makeTest } from "./helpers";
 
-type TestRunCtx = Parameters<
-  Parameters<ReturnType<typeof makeTest>["run"]>[0]
->[0];
+type T = ReturnType<typeof makeTest>;
+type Owner = Awaited<ReturnType<typeof bootstrapClinic>>["owner"];
+type TestRunCtx = Parameters<Parameters<T["run"]>[0]>[0];
+
+const COMMISSION_INVOICE = { total: 100, paid: 60 } as const;
+const COMMISSION_STATS = { sales: 12, unpaid: 8, payments: 1 } as const;
+
+async function getOwnerClinicalSetup(
+  t: T,
+  owner: Owner,
+  clinicId: Id<"clinics">,
+) {
+  return await t.run(async (ctx) => {
+    const member = await ctx.db
+      .query("clinicMembers")
+      .withIndex("by_user_and_clinic", (q) =>
+        q.eq("userId", owner.userId).eq("clinicId", clinicId),
+      )
+      .unique();
+    if (!member) throw new Error("owner member missing");
+    const dentist = await ctx.db
+      .query("dentists")
+      .withIndex("by_member", (q) => q.eq("memberId", member._id))
+      .unique();
+    if (!dentist) throw new Error("owner dentist missing");
+    const branch = await ctx.db
+      .query("branches")
+      .withIndex("by_clinic", (q) => q.eq("clinicId", clinicId))
+      .first();
+    if (!branch) throw new Error("branch missing");
+    return { dentistId: dentist._id, branchId: branch._id };
+  });
+}
 
 async function addDashboardDentistMember(
-  t: ReturnType<typeof makeTest>,
+  t: T,
   clinicId: Id<"clinics">,
   options: { email: string; commissionRate: number },
 ) {
@@ -17,7 +46,6 @@ async function addDashboardDentistMember(
     email: options.email,
     name: options.email,
   });
-
   const dentistId = await t.run(async (ctx) => {
     const role = await ctx.db
       .query("roles")
@@ -25,10 +53,7 @@ async function addDashboardDentistMember(
         q.eq("name", "dentist").eq("clinicId", null),
       )
       .unique();
-    if (!role) {
-      throw new Error("dentist role missing");
-    }
-
+    if (!role) throw new Error("dentist role missing");
     const memberId = await ctx.db.insert("clinicMembers", {
       userId: user.userId,
       clinicId,
@@ -37,8 +62,7 @@ async function addDashboardDentistMember(
       joinedAt: Date.now(),
     });
     await ctx.db.patch(user.userId, { activeClinicId: clinicId });
-
-    return await ctx.db.insert("dentists", {
+    return ctx.db.insert("dentists", {
       memberId,
       color: "#336699",
       commissionRate: options.commissionRate,
@@ -46,28 +70,22 @@ async function addDashboardDentistMember(
       updatedAt: Date.now(),
     });
   });
-
   return { user, dentistId };
 }
 
-async function getFirstBranchId(
-  t: ReturnType<typeof makeTest>,
-  clinicId: Id<"clinics">,
-): Promise<Id<"branches">> {
+async function getFirstBranchId(t: T, clinicId: Id<"clinics">) {
   return await t.run(async (ctx) => {
     const branch = await ctx.db
       .query("branches")
       .withIndex("by_clinic", (q) => q.eq("clinicId", clinicId))
       .first();
-    if (!branch) {
-      throw new Error("branch missing");
-    }
+    if (!branch) throw new Error("branch missing");
     return branch._id;
   });
 }
 
 async function createPaidDashboardInvoice(args: {
-  owner: Awaited<ReturnType<typeof bootstrapClinic>>["owner"];
+  owner: Owner;
   clinicId: Id<"clinics">;
   branchId: Id<"branches">;
   dentistId: Id<"dentists">;
@@ -76,10 +94,7 @@ async function createPaidDashboardInvoice(args: {
 }) {
   const { id: patientId } = await args.owner.authed.mutation(
     api.patients.create,
-    {
-      clinicId: args.clinicId,
-      fullName: "Dashboard Money Patient",
-    },
+    { clinicId: args.clinicId, fullName: "Dashboard Money Patient" },
   );
   const { visitId } = await args.owner.authed.mutation(api.visits.create, {
     clinicId: args.clinicId,
@@ -114,6 +129,22 @@ async function createPaidDashboardInvoice(args: {
   });
 }
 
+async function setupCommissionDashboardScenario(t: T, email: string) {
+  const { owner, clinicId } = await bootstrapClinic(t);
+  const dentist = await addDashboardDentistMember(t, clinicId, {
+    email,
+    commissionRate: 20,
+  });
+  await createPaidDashboardInvoice({
+    owner,
+    clinicId,
+    branchId: await getFirstBranchId(t, clinicId),
+    dentistId: dentist.dentistId,
+    ...COMMISSION_INVOICE,
+  });
+  return { owner, clinicId, dentist };
+}
+
 describe("dashboard KPI stats", () => {
   test("uses commission rate as a percentage for monetary totals", async () => {
     const t = makeTest();
@@ -122,34 +153,7 @@ describe("dashboard KPI stats", () => {
       clinicId,
       fullName: "KPI Patient",
     });
-
-    const setup = await t.run(async (ctx) => {
-      const member = await ctx.db
-        .query("clinicMembers")
-        .withIndex("by_user_and_clinic", (q) =>
-          q.eq("userId", owner.userId).eq("clinicId", clinicId),
-        )
-        .unique();
-      if (!member) {
-        throw new Error("owner member missing");
-      }
-      const dentist = await ctx.db
-        .query("dentists")
-        .withIndex("by_member", (q) => q.eq("memberId", member._id))
-        .unique();
-      if (!dentist) {
-        throw new Error("owner dentist missing");
-      }
-      const branch = await ctx.db
-        .query("branches")
-        .withIndex("by_clinic", (q) => q.eq("clinicId", clinicId))
-        .first();
-      if (!branch) {
-        throw new Error("branch missing");
-      }
-      return { branchId: branch._id, dentistId: dentist._id };
-    });
-
+    const setup = await getOwnerClinicalSetup(t, owner, clinicId);
     const { visitId } = await owner.authed.mutation(api.visits.create, {
       clinicId,
       patientId,
@@ -189,20 +193,10 @@ describe("dashboard KPI stats", () => {
 describe("dashboard money stats", () => {
   test("uses dentist commission rate as a percentage for sales stats", async () => {
     const t = makeTest();
-    const { owner, clinicId } = await bootstrapClinic(t);
-    const dentist = await addDashboardDentistMember(t, clinicId, {
-      email: "dashboard-sales-dentist@example.com",
-      commissionRate: 20,
-    });
-    const branchId = await getFirstBranchId(t, clinicId);
-    await createPaidDashboardInvoice({
-      owner,
-      clinicId,
-      branchId,
-      dentistId: dentist.dentistId,
-      total: 100,
-      paid: 60,
-    });
+    const { dentist } = await setupCommissionDashboardScenario(
+      t,
+      "dashboard-sales-dentist@example.com",
+    );
 
     const result = await dentist.user.authed.query(
       api.dashboard.getSalesStats,
@@ -212,53 +206,35 @@ describe("dashboard money stats", () => {
       },
     );
 
-    expect(result.totalSales).toBe(12);
-    expect(result.totalUnpaid).toBe(8);
-    expect(result.totalPayments).toBe(1);
+    expect(result.totalSales).toBe(COMMISSION_STATS.sales);
+    expect(result.totalUnpaid).toBe(COMMISSION_STATS.unpaid);
+    expect(result.totalPayments).toBe(COMMISSION_STATS.payments);
   });
 
   test("uses dentist commission rate as a percentage for cash flow", async () => {
     const t = makeTest();
-    const { owner, clinicId } = await bootstrapClinic(t);
-    const dentist = await addDashboardDentistMember(t, clinicId, {
-      email: "dashboard-cash-flow-dentist@example.com",
-      commissionRate: 20,
-    });
-    const branchId = await getFirstBranchId(t, clinicId);
-    await createPaidDashboardInvoice({
-      owner,
-      clinicId,
-      branchId,
-      dentistId: dentist.dentistId,
-      total: 100,
-      paid: 60,
-    });
+    const { dentist } = await setupCommissionDashboardScenario(
+      t,
+      "dashboard-cash-flow-dentist@example.com",
+    );
 
     const result = await dentist.user.authed.query(api.dashboard.getCashFlow, {
       period: "weekly",
       referenceTimestamp: Date.now(),
     });
 
-    expect(result.total).toBe(12);
-    expect(result.data.some((bucket) => bucket.amount === 12)).toBe(true);
+    expect(result.total).toBe(COMMISSION_STATS.sales);
+    expect(result.data.some((bucket) => bucket.amount === COMMISSION_STATS.sales)).toBe(
+      true,
+    );
   });
 
   test("uses rebuilt financial aggregates for sales and cash flow", async () => {
     const t = makeTest();
-    const { owner, clinicId } = await bootstrapClinic(t);
-    const dentist = await addDashboardDentistMember(t, clinicId, {
-      email: "dashboard-aggregate-dentist@example.com",
-      commissionRate: 20,
-    });
-    const branchId = await getFirstBranchId(t, clinicId);
-    await createPaidDashboardInvoice({
-      owner,
-      clinicId,
-      branchId,
-      dentistId: dentist.dentistId,
-      total: 100,
-      paid: 60,
-    });
+    const { clinicId, dentist } = await setupCommissionDashboardScenario(
+      t,
+      "dashboard-aggregate-dentist@example.com",
+    );
 
     await t.mutation(internal.internal.financialAggregates.rebuildClinic, {
       clinicId,
@@ -268,19 +244,18 @@ describe("dashboard money stats", () => {
       referenceTimestamp: Date.now(),
       timezoneOffsetMinutes: 0,
     });
-    const cashFlow = await dentist.user.authed.query(
-      api.dashboard.getCashFlow,
-      {
-        period: "weekly",
-        referenceTimestamp: Date.now(),
-      },
-    );
+    const cashFlow = await dentist.user.authed.query(api.dashboard.getCashFlow, {
+      period: "weekly",
+      referenceTimestamp: Date.now(),
+    });
 
-    expect(sales.totalSales).toBe(12);
-    expect(sales.totalUnpaid).toBe(8);
-    expect(sales.totalPayments).toBe(1);
-    expect(cashFlow.total).toBe(12);
-    expect(cashFlow.data.some((bucket) => bucket.amount === 12)).toBe(true);
+    expect(sales.totalSales).toBe(COMMISSION_STATS.sales);
+    expect(sales.totalUnpaid).toBe(COMMISSION_STATS.unpaid);
+    expect(sales.totalPayments).toBe(COMMISSION_STATS.payments);
+    expect(cashFlow.total).toBe(COMMISSION_STATS.sales);
+    expect(
+      cashFlow.data.some((bucket) => bucket.amount === COMMISSION_STATS.sales),
+    ).toBe(true);
   });
 });
 
@@ -297,25 +272,19 @@ describe("dashboard - popular treatments", () => {
           q.eq("userId", owner.userId).eq("clinicId", clinicId),
         )
         .unique();
-      if (!ownerMember) {
-        throw new Error("owner member missing");
-      }
+      if (!ownerMember) throw new Error("owner member missing");
 
       const ownerDentist = await ctx.db
         .query("dentists")
         .withIndex("by_member", (q) => q.eq("memberId", ownerMember._id))
         .unique();
-      if (!ownerDentist) {
-        throw new Error("owner dentist missing");
-      }
+      if (!ownerDentist) throw new Error("owner dentist missing");
 
       const branch = await ctx.db
         .query("branches")
         .withIndex("by_clinic", (q) => q.eq("clinicId", clinicId))
         .first();
-      if (!branch) {
-        throw new Error("branch missing");
-      }
+      if (!branch) throw new Error("branch missing");
 
       const otherUserId = await ctx.db.insert("users", {
         email: "other-dentist@example.com",
@@ -351,12 +320,7 @@ describe("dashboard - popular treatments", () => {
       });
       const cleaningId = await insertTreatment(ctx, clinicId, "Cleaning", now);
       const fillingId = await insertTreatment(ctx, clinicId, "Filling", now);
-      const whiteningId = await insertTreatment(
-        ctx,
-        clinicId,
-        "Whitening",
-        now,
-      );
+      const whiteningId = await insertTreatment(ctx, clinicId, "Whitening", now);
 
       const ownerScheduledVisitId = await insertPopularTreatmentVisit(ctx, {
         clinicId,
@@ -387,13 +351,7 @@ describe("dashboard - popular treatments", () => {
         status: "cancelled",
         at: now,
       });
-      await insertLine(
-        ctx,
-        clinicId,
-        ignoredCancelledVisitId,
-        whiteningId,
-        now,
-      );
+      await insertLine(ctx, clinicId, ignoredCancelledVisitId, whiteningId, now);
 
       const ignoredDeletedVisitId = await insertPopularTreatmentVisit(ctx, {
         clinicId,
@@ -428,14 +386,12 @@ describe("dashboard - popular treatments", () => {
       { title: "Filling", count: 1 },
     ]);
 
-    const otherAuthed = t.withIdentity({
-      subject: setup.otherUserId,
-      tokenIdentifier: `token|${setup.otherUserId}`,
-    });
-    const otherResult = await otherAuthed.query(
-      api.dashboard.getPopularTreatments,
-      {},
-    );
+    const otherResult = await t
+      .withIdentity({
+        subject: setup.otherUserId,
+        tokenIdentifier: `token|${setup.otherUserId}`,
+      })
+      .query(api.dashboard.getPopularTreatments, {});
     expect(otherResult.data).toEqual([{ title: "Whitening", count: 1 }]);
   });
 });
@@ -457,16 +413,12 @@ describe("dashboard information permission", () => {
           q.eq("userId", dentist.user.userId).eq("clinicId", clinicId),
         )
         .unique();
-      if (!member) {
-        throw new Error("dentist member missing");
-      }
+      if (!member) throw new Error("dentist member missing");
       const branch = await ctx.db
         .query("branches")
         .withIndex("by_clinic", (q) => q.eq("clinicId", clinicId))
         .first();
-      if (!branch) {
-        throw new Error("branch missing");
-      }
+      if (!branch) throw new Error("branch missing");
 
       const patientId = await ctx.db.insert("patients", {
         clinicId,
@@ -554,13 +506,15 @@ describe("dashboard information permission", () => {
 });
 
 describe("dashboard today visits", () => {
+  const todayRef = Date.UTC(2026, 0, 15, 12, 0, 0, 0);
+
   test("allows clients to omit the current timestamp", async () => {
     const t = makeTest();
     const { owner } = await bootstrapClinic(t);
 
     await expect(
       owner.authed.query(api.dashboard.getTodayVisits, {
-        referenceTimestamp: Date.UTC(2026, 0, 15, 12, 0, 0, 0),
+        referenceTimestamp: todayRef,
         timezoneOffsetMinutes: 0,
       }),
     ).resolves.toEqual([]);
@@ -575,33 +529,12 @@ describe("dashboard today visits", () => {
     });
 
     const currentTimestamp = Date.UTC(2026, 0, 15, 10, 0, 0, 0);
+    const { dentistId, branchId } = await getOwnerClinicalSetup(
+      t,
+      owner,
+      clinicId,
+    );
     const visitIds = await t.run(async (ctx) => {
-      const member = await ctx.db
-        .query("clinicMembers")
-        .withIndex("by_user_and_clinic", (q) =>
-          q.eq("userId", owner.userId).eq("clinicId", clinicId),
-        )
-        .unique();
-      if (!member) {
-        throw new Error("owner member missing");
-      }
-
-      const dentist = await ctx.db
-        .query("dentists")
-        .withIndex("by_member", (q) => q.eq("memberId", member._id))
-        .unique();
-      if (!dentist) {
-        throw new Error("owner dentist missing");
-      }
-
-      const branch = await ctx.db
-        .query("branches")
-        .withIndex("by_clinic", (q) => q.eq("clinicId", clinicId))
-        .first();
-      if (!branch) {
-        throw new Error("branch missing");
-      }
-
       const insertVisit = async (
         title: string,
         scheduledAt: number,
@@ -610,12 +543,12 @@ describe("dashboard today visits", () => {
           | "completed"
           | "cancelled"
           | "no_show" = "scheduled",
-      ): Promise<Id<"visits">> =>
-        await ctx.db.insert("visits", {
+      ) =>
+        ctx.db.insert("visits", {
           clinicId,
           patientId,
-          dentistId: dentist._id,
-          branchId: branch._id,
+          dentistId,
+          branchId,
           title,
           status,
           scheduledAt,
@@ -651,28 +584,30 @@ describe("dashboard today visits", () => {
       };
     });
 
-    const rows = await owner.authed.query(api.dashboard.getTodayVisits, {
-      currentTimestamp,
-      referenceTimestamp: Date.UTC(2026, 0, 15, 12, 0, 0, 0),
-      timezoneOffsetMinutes: 0,
-    });
+    const todayQuery = (currentTs: number) =>
+      owner.authed.query(api.dashboard.getTodayVisits, {
+        currentTimestamp: currentTs,
+        referenceTimestamp: todayRef,
+        timezoneOffsetMinutes: 0,
+      });
 
-    expect(rows.map((row) => row.id)).toEqual([
-      visitIds.futureSoon,
+    const rowIds = (rows: Awaited<ReturnType<typeof todayQuery>>) =>
+      rows.map((row) => row.id);
+
+    const rows = await todayQuery(currentTimestamp);
+    expect(rowIds(rows)).toEqual([visitIds.futureSoon, visitIds.futureLater]);
+    for (const excluded of [
+      visitIds.past,
+      visitIds.exactlyNow,
+      visitIds.tomorrow,
+      visitIds.completedFuture,
+    ]) {
+      expect(rowIds(rows)).not.toContain(excluded);
+    }
+
+    expect(rowIds(await todayQuery(currentTimestamp + 45 * 60 * 1000))).toEqual([
       visitIds.futureLater,
     ]);
-    expect(rows.map((row) => row.id)).not.toContain(visitIds.past);
-    expect(rows.map((row) => row.id)).not.toContain(visitIds.exactlyNow);
-    expect(rows.map((row) => row.id)).not.toContain(visitIds.tomorrow);
-    expect(rows.map((row) => row.id)).not.toContain(visitIds.completedFuture);
-
-    const laterRows = await owner.authed.query(api.dashboard.getTodayVisits, {
-      currentTimestamp: currentTimestamp + 45 * 60 * 1000,
-      referenceTimestamp: Date.UTC(2026, 0, 15, 12, 0, 0, 0),
-      timezoneOffsetMinutes: 0,
-    });
-
-    expect(laterRows.map((row) => row.id)).toEqual([visitIds.futureLater]);
   });
 
   test("uses treatment plan invoice targets for treatment plan visits", async () => {
@@ -682,36 +617,12 @@ describe("dashboard today visits", () => {
       clinicId,
       fullName: "Plan Patient",
     });
+    const { dentistId, branchId } = await getOwnerClinicalSetup(
+      t,
+      owner,
+      clinicId,
+    );
 
-    const { dentistId, branchId } = await t.run(async (ctx) => {
-      const member = await ctx.db
-        .query("clinicMembers")
-        .withIndex("by_user_and_clinic", (q) =>
-          q.eq("userId", owner.userId).eq("clinicId", clinicId),
-        )
-        .unique();
-      if (!member) {
-        throw new Error("owner member missing");
-      }
-
-      const dentist = await ctx.db
-        .query("dentists")
-        .withIndex("by_member", (q) => q.eq("memberId", member._id))
-        .unique();
-      if (!dentist) {
-        throw new Error("owner dentist missing");
-      }
-
-      const branch = await ctx.db
-        .query("branches")
-        .withIndex("by_clinic", (q) => q.eq("clinicId", clinicId))
-        .first();
-      if (!branch) {
-        throw new Error("branch missing");
-      }
-
-      return { dentistId: dentist._id, branchId: branch._id };
-    });
     const currentTimestamp = Date.UTC(2026, 0, 15, 10, 0, 0, 0);
     const scheduledAt = currentTimestamp + 60 * 60 * 1000;
     const treatmentPlan = await owner.authed.mutation(
@@ -724,9 +635,8 @@ describe("dashboard today visits", () => {
       },
     );
     const planInvoiceId = treatmentPlan.invoice?.id;
-    if (!planInvoiceId) {
-      throw new Error("treatment plan invoice missing");
-    }
+    if (!planInvoiceId) throw new Error("treatment plan invoice missing");
+
     const { visitId } = await owner.authed.mutation(api.visits.create, {
       clinicId,
       patientId,
@@ -737,12 +647,13 @@ describe("dashboard today visits", () => {
       endTime: scheduledAt + 30 * 60 * 1000,
     });
 
-    const rows = await owner.authed.query(api.dashboard.getTodayVisits, {
-      currentTimestamp,
-      referenceTimestamp: Date.UTC(2026, 0, 15, 12, 0, 0, 0),
-      timezoneOffsetMinutes: 0,
-    });
-    const row = rows.find((item) => item.id === visitId);
+    const row = (
+      await owner.authed.query(api.dashboard.getTodayVisits, {
+        currentTimestamp,
+        referenceTimestamp: todayRef,
+        timezoneOffsetMinutes: 0,
+      })
+    ).find((item) => item.id === visitId);
 
     expect(row).toMatchObject({
       id: visitId,
@@ -758,8 +669,8 @@ async function insertTreatment(
   clinicId: Id<"clinics">,
   name: string,
   at: number,
-): Promise<Id<"treatments">> {
-  return await ctx.db.insert("treatments", {
+) {
+  return ctx.db.insert("treatments", {
     clinicId,
     name,
     price: 100,
@@ -780,8 +691,8 @@ async function insertPopularTreatmentVisit(
     deletedAt?: number;
     at: number;
   },
-): Promise<Id<"visits">> {
-  return await ctx.db.insert("visits", {
+) {
+  return ctx.db.insert("visits", {
     clinicId: args.clinicId,
     patientId: args.patientId,
     dentistId: args.dentistId,
@@ -800,7 +711,7 @@ async function insertLine(
   visitId: Id<"visits">,
   treatmentId: Id<"treatments">,
   at: number,
-): Promise<void> {
+) {
   await ctx.db.insert("visitToothTreatments", {
     clinicId,
     visitId,

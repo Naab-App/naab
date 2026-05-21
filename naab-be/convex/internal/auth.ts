@@ -1,12 +1,6 @@
-import {
-  invalidateSessions,
-  modifyAccountCredentials,
-} from '@convex-dev/auth/server';
-import type { GenericActionCtx, GenericDataModel } from 'convex/server';
 import { v } from 'convex/values';
 import { internalMutation } from '../_generated/server';
 import { AppError, ERROR_CODES } from '../lib/errors';
-import { validatePasswordRequirements } from '../model/auth/password';
 
 export const recycleUnverifiedPasswordSignup = internalMutation({
   args: {
@@ -82,35 +76,4 @@ export const recycleUnverifiedPasswordSignup = internalMutation({
     await ctx.db.delete(user._id);
     return { recycled: true };
   }
-});
-
-export const setPasswordForEmail = internalMutation({
-  args: {
-    email: v.string(),
-    newPassword: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const email = args.email.trim().toLowerCase();
-    validatePasswordRequirements(args.newPassword);
-
-    const account = await ctx.db
-      .query('authAccounts')
-      .withIndex('providerAndAccountId', (q) =>
-        q.eq('provider', 'password').eq('providerAccountId', email),
-      )
-      .unique();
-
-    if (!account) {
-      throw new AppError(ERROR_CODES.INVALID_CREDENTIALS);
-    }
-
-    const actionCtx = ctx as unknown as GenericActionCtx<GenericDataModel>;
-    await modifyAccountCredentials(actionCtx, {
-      provider: 'password',
-      account: { id: email, secret: args.newPassword },
-    });
-    await invalidateSessions(actionCtx, { userId: account.userId });
-
-    return { ok: true as const, userId: account.userId };
-  },
 });

@@ -1,11 +1,11 @@
 import {
   createSearchValidator,
   optionalEnumSearchParam,
-  optionalStringSearchParam
+  optionalStringSearchParam as optionalString
 } from '@/schemas/common/search-params';
 
 export const reportsSearchSchema = createSearchValidator({
   tab: optionalEnumSearchParam(['all', 'payments', 'invoices', 'expenses']),
-  filters: optionalStringSearchParam,
-  highlightId: optionalStringSearchParam
+  filters: optionalString,
+  highlightId: optionalString
 });

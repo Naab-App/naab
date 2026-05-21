@@ -2,7 +2,6 @@ import type { Dispatch, SetStateAction } from 'react';
 import { DeleteInvoiceDialog } from '@/components/dialogts/common/delete-invoice-dialog';
 import { DeleteVisitDialog } from '@/components/dialogts/common/delete-visit-dialog';
 import { SendSmsDialog } from '@/components/dialogts/common/send-sms-dialog';
-import { DeletePatientDialog } from '@/components/dialogts/pages/_app/patient-detail/delete-patient-dialog';
 import { AddToFamilyDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/add-to-family-dialog';
 import { BulkDeleteAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/bulk-delete-attachments-dialog';
 import { DeleteAttachmentDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/delete-attachment-dialog';
@@ -62,7 +61,6 @@ export function PatientDetailDialogs(props: PatientDetailDialogsProps) {
       <RefundBalanceDialog
         refundBalanceDialog={props.patientInformationPage.refundBalanceDialog}
       />
-      <DeletePatientDialog patientHeader={props.patientHeader} />
       <EditNotesDialog patientHeader={props.patientHeader} />
       <SendSmsDialog />
       {patient ? (

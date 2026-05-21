@@ -396,9 +396,9 @@ export function useFamilyDetail(props: FamilyDetailPropsHook = {}) {
                   )}
                 </div>
                 {member.customId ? (
-                  <span className="text-xs text-text-tertiary">
+                  <TruncateText className="text-xs text-text-tertiary">
                     {member.customId}
-                  </span>
+                  </TruncateText>
                 ) : null}
               </div>
             </div>

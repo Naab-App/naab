@@ -18,8 +18,12 @@ import {
 import { formatInvoiceDisplayId } from "./lib/invoiceDisplay";
 import { PERMISSIONS } from "./lib/rbac/constants";
 import { sortOrderValidator as listSortOrderValidator } from "./lib/validators";
-import { requireDentistScopedAccess } from "./model/authz/owned";
+import {
+  requireDentistScopedAccess,
+  requireDentistScopedReadAccess,
+} from "./model/authz/owned";
 import { invoiceScopeFor } from "./model/authz/dentist";
+import { requireAccessiblePatient } from "./model/authz/patients";
 import { requireInvoice, requirePatient } from "./model/clinical/records";
 import {
   ensureInvoice,
@@ -27,7 +31,6 @@ import {
   softDeleteInvoice,
 } from "./model/billing/invoices";
 import { refreshInvoiceSearchText } from "./model/billing/invoiceSearch";
-import { applyLifoRefund } from "./model/billing/refunds";
 import { recomputeInvoice, recomputePatient } from "./model/billing/recompute";
 import {
   buildInvoiceListRowModel,
@@ -78,7 +81,7 @@ async function listVisibleInvoices(
 ) {
   const scope = invoiceScopeFor(ctx);
   if (scope === "none") {
-    throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
+    return [];
   }
   const searchTerm = normalizeSearchTerm(options?.search);
 
@@ -188,11 +191,12 @@ async function getReadableInvoice(
   invoiceId: Doc<"invoices">["_id"],
 ) {
   const invoice = await requireInvoice(ctx, ctx.clinicId, invoiceId);
-  requireDentistScopedAccess(
+  requireDentistScopedReadAccess(
     ctx,
     invoice.dentistId,
     PERMISSIONS.MY_INVOICES_READ,
     PERMISSIONS.OTHER_INVOICES_READ,
+    ERROR_CODES.INVOICE_NOT_FOUND,
   );
 
   return invoice;
@@ -421,6 +425,10 @@ export const listDetailedPage = clinicQuery({
     sortOrder: v.optional(listSortOrderValidator),
   },
   handler: async (ctx, args): Promise<InvoiceListResponse> => {
+    if (args.patientId !== undefined) {
+      await requireAccessiblePatient(ctx, args.patientId);
+    }
+
     const page = clampPage(args.page);
     const limit =
       args.limit === undefined && args.page === undefined
@@ -608,33 +616,6 @@ export const remove = clinicMutation({
       PERMISSIONS.MY_INVOICES_DELETE,
       PERMISSIONS.OTHER_INVOICES_DELETE,
     );
-
-    if (invoice.paidAmount > 0 && args.transferPaidAmountToBalance === true) {
-      await applyLifoRefund(
-        ctx,
-        ctx.clinicId,
-        invoice._id,
-        invoice.paidAmount,
-        "invoice_deleted",
-        "invoice",
-        ctx.userId,
-      );
-    } else if (invoice.paidAmount > 0) {
-      const payments = await ctx.db
-        .query("payments")
-        .withIndex("by_invoice", (q) => q.eq("invoiceId", invoice._id))
-        .collect();
-
-      await Promise.all(
-        payments
-          .filter((payment) => payment.effectiveAmount > 0)
-          .map((payment) =>
-            ctx.db.patch(payment._id, {
-              effectiveAmount: 0,
-            }),
-          ),
-      );
-    }
 
     await softDeleteInvoice(ctx, invoice._id);
     await recomputeInvoice(ctx, ctx.clinicId, invoice._id, ctx.userId);

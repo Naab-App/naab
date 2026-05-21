@@ -1,5 +1,6 @@
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/common/cn';
 import { formatSubscriptionPlanPrice } from '@/utils/common/subscription-display-pricing';
@@ -36,13 +37,19 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
     >
       <div className="flex flex-col gap-y-1 mb-4">
         <div className="flex items-center gap-2">
-          <h3 className="text-base font-semibold text-text-primary">
+          <TruncateText
+            as="h3"
+            className="min-w-0 text-base font-semibold text-text-primary"
+          >
             {t(props.plan.nameKey)}
-          </h3>
+          </TruncateText>
         </div>
-        <p className="text-sm text-text-secondary">
+        <TruncateText
+          as="p"
+          className="text-sm text-text-secondary"
+        >
           {t(props.plan.descriptionKey)}
-        </p>
+        </TruncateText>
       </div>
       <div className="flex items-baseline gap-1 mb-4">
         <span className="text-3xl font-semibold text-text-primary">

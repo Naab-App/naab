@@ -12,6 +12,10 @@ import {
   listLiveVisitsForPlan,
   patientName as formatPatientName,
 } from "./clinical/common";
+import {
+  mapLegacyInvoiceStatus,
+  mapPaymentMethodToApi,
+} from "@naab/shared/billing";
 import { formatUserDisplayName } from "./users";
 
 type ReadCtx = Pick<QueryCtx, "db"> | Pick<MutationCtx, "db">;
@@ -54,26 +58,14 @@ export function mapVisitStatus(
   return visit.status;
 }
 
-export function mapLegacyInvoiceStatus(
-  invoice:
-    | Pick<Doc<"invoices">, "totalAmount" | "paidAmount">
-    | null
-    | undefined,
-): "pending" | "partial" | "paid" | null {
-  if (!invoice) {
-    return null;
-  }
-
-  if (invoice.totalAmount > 0 && invoice.paidAmount >= invoice.totalAmount) {
-    return "paid";
-  }
-
-  if (invoice.paidAmount > 0) {
-    return "partial";
-  }
-
-  return "pending";
+export function isVisitInvoiceBillable(
+  visit: Pick<Doc<"visits">, "status" | "scheduledAt">,
+): boolean {
+  const status = mapVisitStatus(visit);
+  return status === "scheduled" || status === "completed";
 }
+
+export { mapLegacyInvoiceStatus };
 
 async function getDentistSnapshot(
   ctx: ReadCtx,
@@ -497,20 +489,6 @@ export async function buildVisitReadModel(ctx: ReadCtx, visit: Doc<"visits">) {
   };
 }
 
-function mapPaymentMethod(method: string): string {
-  switch (method) {
-    case "card":
-      return "credit_card";
-    case "bank_transfer":
-      return "bank_transfer";
-    case "credit":
-      return "credit";
-    case "cash":
-    default:
-      return "cash";
-  }
-}
-
 async function buildPaymentReadModels(ctx: ReadCtx, invoice: Doc<"invoices">) {
   const [payments, dentist] = await Promise.all([
     ctx.db
@@ -531,7 +509,7 @@ async function buildPaymentReadModels(ctx: ReadCtx, invoice: Doc<"invoices">) {
       organizationId: payment.clinicId,
       paymentNumber: payments.length - index,
       amount: String(payment.amount),
-      paymentMethod: mapPaymentMethod(payment.method),
+      paymentMethod: mapPaymentMethodToApi(payment.method),
       sourceType:
         payment.method === "credit" ? "patient_balance" : "direct_payment",
       isReadOnly: payment.method === "credit",

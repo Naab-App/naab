@@ -1,14 +1,9 @@
 import { queryClient as defaultQueryClient } from '@/lib/convex/client';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
 import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
-import { normalizeAppWarmupPath } from '@/lib/convex/data/warmup/app-warmup-paths';
-import {
-  areWarmupQuerySpecsCached,
-  prefetchWarmupQuerySpecs
-} from '@/lib/convex/data/warmup/prefetch-query-specs';
-import { buildWarmupQuerySpecsForPath } from '@/lib/convex/data/warmup/table-page-warmup-specs';
+import { prefetchDirectWarmupQueries } from '@/lib/convex/data/warmup/prefetch-direct';
 import type { QueryClient } from '@tanstack/react-query';
-import { loadDashboardRouteData } from '@/utils/core/loaders/dashboard-route-data';
+import { isBrowserOffline } from '@/utils/common/network-status';
 
 function warnAppRouteData(message: string, error?: unknown): void {
   if (!import.meta.env.DEV) {
@@ -27,6 +22,14 @@ function warnAppRouteData(message: string, error?: unknown): void {
 async function fetchActiveClinicId(
   queryClient: QueryClient
 ): Promise<string | null> {
+  if (isBrowserOffline()) {
+    const cached = queryClient.getQueryData<ActiveClinicResponse | null>(
+      clinicQueries.active(undefined, true).queryKey
+    );
+
+    return cached?.id ?? null;
+  }
+
   try {
     const activeClinic = await queryClient.fetchQuery({
       ...clinicQueries.active(undefined, true)
@@ -56,13 +59,6 @@ export async function loadAppRouteData(
     return;
   }
 
-  const path = normalizeAppWarmupPath(pathname);
-  if (path === '/' || path === '/dashboard') {
-    await loadDashboardRouteData(queryClient);
-
-    return;
-  }
-
   const activeClinicId = await fetchActiveClinicId(queryClient);
   if (!activeClinicId) {
     warnAppRouteData('skipped: active clinic not available');
@@ -70,14 +66,5 @@ export async function loadAppRouteData(
     return;
   }
 
-  const specs = buildWarmupQuerySpecsForPath(path, activeClinicId);
-  if (specs.length === 0) {
-    return;
-  }
-
-  if (areWarmupQuerySpecsCached(specs, queryClient)) {
-    return;
-  }
-
-  await prefetchWarmupQuerySpecs(specs, queryClient);
+  await prefetchDirectWarmupQueries([pathname]);
 }

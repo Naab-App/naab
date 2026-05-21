@@ -1,35 +1,38 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
   createOptimisticId,
+  createOptimisticMutationSnapshot,
   isOptimisticId,
   restoreQueryCacheSnapshots,
-  takeConvexQuerySnapshotsForFunctionNames
-} from '@/lib/convex/cache-updates';
+  takeConvexQuerySnapshotsForFunctionNames,
+  type OptimisticCacheRollback,
+  updateMatchingConvexQueryData
+} from '@/lib/convex/optimistics';
 import {
   createOptimisticInvoiceId,
   isOptimisticInvoiceId
 } from '@/lib/convex/data/invoices/optimistics';
-import {
-  removeTreatmentPlanFromCache,
-  replaceTreatmentPlanListItemInCache,
-  syncTreatmentPlanListItemToCache
-} from '@/lib/convex/data/treatment-plans/cache-updates';
+import { queries as treatmentPlanQueries } from '@/lib/convex/data/treatment-plans/queries';
 import type {
   CreateTreatmentPlanMutationVariables,
   CreateTreatmentPlanResponse,
-  TreatmentPlanListItem
+  GetTreatmentPlansQueryParams,
+  TreatmentPlanListItem,
+  TreatmentPlanResponse,
+  TreatmentPlansListResponse,
+  UpdateTreatmentPlanRequest,
+  UpdateTreatmentPlanResponse
 } from '@/lib/convex/data/treatment-plans/types';
 import {
+  OPTIMISTIC_VISIT_ID_PREFIX,
   collectCachedVisitIdsForTreatmentPlan,
   getVisitFromCache,
   removeDashboardTodayVisitFromCache,
   removeVisitFromCache,
+  replaceOptimisticVisitInCache,
   syncVisitResponseToCache
-} from '@/lib/convex/data/visits/cache-updates';
-import {
-  OPTIMISTIC_VISIT_ID_PREFIX,
-  replaceOptimisticVisitInCache
 } from '@/lib/convex/data/visits/optimistics';
+import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import type { VisitResponse } from '@/lib/convex/data/visits/types';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
@@ -65,6 +68,58 @@ export interface OptimisticTreatmentPlanCreateSnapshot {
 interface OptimisticTreatmentPlanDeleteSnapshot {
   visitIds: string[];
   rollback: () => void;
+}
+
+interface OptimisticTreatmentPlanUpdateSnapshot {
+  rollback: () => void;
+}
+
+function applyTreatmentPlanPatch(
+  current: TreatmentPlanListItem,
+  body: UpdateTreatmentPlanRequest
+): TreatmentPlanListItem {
+  return {
+    ...current,
+    title: body.title === undefined ? current.title : (body.title ?? ''),
+    updatedAt: new Date().toISOString()
+  };
+}
+
+function getCachedTreatmentPlan(
+  queryClient: QueryClient,
+  treatmentPlanId: string
+): TreatmentPlanListItem | null {
+  const detailQueryKey = getTreatmentPlanDetailQueryKey(treatmentPlanId);
+  if (detailQueryKey) {
+    const detail = queryClient.getQueryData<TreatmentPlanResponse>(detailQueryKey);
+    if (detail) {
+      return detail;
+    }
+  }
+
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      query.queryKey[0] === 'convexQuery' &&
+      query.queryKey[1] === TREATMENT_PLAN_LIST_QUERY_NAME
+  });
+
+  for (const query of queries) {
+    const list = queryClient.getQueryData<TreatmentPlansListResponse>(
+      query.queryKey
+    );
+    const plan = list?.data.find((item) => item.id === treatmentPlanId);
+    if (plan) {
+      return plan;
+    }
+  }
+
+  return null;
+}
+
+function createNoopTreatmentPlanUpdateSnapshot(): OptimisticTreatmentPlanUpdateSnapshot {
+  return {
+    rollback: () => undefined
+  };
 }
 
 function createOptimisticTreatmentPlanId(): string {
@@ -155,7 +210,6 @@ function buildOptimisticTreatmentPlanListItem(
   optimisticTreatmentPlanId: string,
   optimisticInvoiceId: string,
   baseVisit: VisitResponse,
-  _optimisticVisit: VisitResponse | null,
   nowIso: string
 ): TreatmentPlanListItem {
   return {
@@ -331,7 +385,6 @@ export function applyOptimisticTreatmentPlanCreate(
       optimisticTreatmentPlanId,
       optimisticInvoiceId,
       baseVisit,
-      optimisticVisit,
       nowIso
     )
   );
@@ -386,7 +439,7 @@ export function replaceOptimisticTreatmentPlanCreate(
       getVisitFromCache(queryClient, visitSummary.id) ??
       (visitSummary.id === snapshot.baseVisitId
         ? snapshot.baseVisit
-        : visitSummary.id === snapshot.optimisticVisitId
+        : visitSummary.id === data.createdVisitId
           ? snapshot.optimisticVisit
           : null);
 
@@ -453,4 +506,219 @@ export function applyOptimisticTreatmentPlanDelete(
     visitIds,
     rollback: () => restoreQueryCacheSnapshots(queryClient, snapshots)
   };
+}
+
+function buildTreatmentPlanListMeta(
+  previous: TreatmentPlansListResponse['meta'],
+  total: number,
+  args: GetTreatmentPlansQueryParams
+): TreatmentPlansListResponse['meta'] {
+  const page = previous.page;
+  const limit =
+    args.page !== undefined || args.limit !== undefined
+      ? previous.limit
+      : Math.max(total, 1);
+  const totalPages = Math.max(Math.ceil(total / limit), 1);
+
+  return {
+    total,
+    page,
+    limit,
+    totalPages,
+    hasNextPage: page < totalPages,
+    hasPrevPage: page > 1
+  };
+}
+
+function matchesTreatmentPlanListArgs(
+  plan: TreatmentPlanListItem,
+  args: GetTreatmentPlansQueryParams
+): boolean {
+  if (args.patientId && plan.patientId !== args.patientId) {
+    return false;
+  }
+
+  return true;
+}
+
+function upsertTreatmentPlanInList(
+  previous: TreatmentPlansListResponse | undefined,
+  plan: TreatmentPlanListItem,
+  args: GetTreatmentPlansQueryParams
+): TreatmentPlansListResponse | undefined {
+  if (!previous) {
+    return previous;
+  }
+
+  if (!matchesTreatmentPlanListArgs(plan, args)) {
+    return previous;
+  }
+
+  const existingIndex = previous.data.findIndex((item) => item.id === plan.id);
+  const data =
+    existingIndex === -1
+      ? [plan, ...previous.data]
+      : previous.data.map((item) => (item.id === plan.id ? plan : item));
+  const total =
+    existingIndex === -1 ? previous.meta.total + 1 : previous.meta.total;
+
+  return {
+    data,
+    meta: buildTreatmentPlanListMeta(previous.meta, total, args)
+  };
+}
+
+function replaceTreatmentPlanInList(
+  previous: TreatmentPlansListResponse | undefined,
+  optimisticTreatmentPlanId: string,
+  plan: TreatmentPlanListItem,
+  args: GetTreatmentPlansQueryParams
+): TreatmentPlansListResponse | undefined {
+  if (!previous) {
+    return previous;
+  }
+
+  const withoutOptimisticPlan = removeTreatmentPlanFromList(
+    previous,
+    optimisticTreatmentPlanId,
+    args
+  );
+
+  return upsertTreatmentPlanInList(withoutOptimisticPlan, plan, args);
+}
+
+function removeTreatmentPlanFromList(
+  previous: TreatmentPlansListResponse | undefined,
+  treatmentPlanId: string,
+  args: GetTreatmentPlansQueryParams
+): TreatmentPlansListResponse | undefined {
+  if (!previous || !previous.data.some((item) => item.id === treatmentPlanId)) {
+    return previous;
+  }
+
+  const data = previous.data.filter((item) => item.id !== treatmentPlanId);
+  const total = Math.max(0, previous.meta.total - 1);
+
+  return {
+    data,
+    meta: buildTreatmentPlanListMeta(previous.meta, total, args)
+  };
+}
+
+function getTreatmentPlanDetailQueryKey(treatmentPlanId: string) {
+  return isLikelyConvexDocumentId(treatmentPlanId)
+    ? treatmentPlanQueries.detail(treatmentPlanId).queryKey
+    : null;
+}
+
+function setTreatmentPlanDetail(
+  queryClient: QueryClient,
+  plan: TreatmentPlanListItem
+) {
+  const detailQueryKey = getTreatmentPlanDetailQueryKey(plan.id);
+  if (detailQueryKey) {
+    queryClient.setQueryData(detailQueryKey, plan);
+  }
+}
+
+export function syncTreatmentPlanToCache(
+  queryClient: QueryClient,
+  plan: TreatmentPlanListItem | UpdateTreatmentPlanResponse
+): void {
+  setTreatmentPlanDetail(queryClient, plan);
+  updateMatchingConvexQueryData<TreatmentPlansListResponse>(
+    queryClient,
+    TREATMENT_PLAN_LIST_QUERY_NAME,
+    (previous, args) =>
+      args ? upsertTreatmentPlanInList(previous, plan, args) : previous
+  );
+}
+
+function syncTreatmentPlanListItemToCache(
+  queryClient: QueryClient,
+  plan: TreatmentPlanListItem
+): void {
+  syncTreatmentPlanToCache(queryClient, plan);
+}
+
+export function applyOptimisticTreatmentPlanUpdate(
+  queryClient: QueryClient,
+  treatmentPlanId: string,
+  body: UpdateTreatmentPlanRequest
+): OptimisticTreatmentPlanUpdateSnapshot {
+  const cachedPlan = getCachedTreatmentPlan(queryClient, treatmentPlanId);
+  if (!cachedPlan) {
+    return createNoopTreatmentPlanUpdateSnapshot();
+  }
+
+  const optimisticPlan = applyTreatmentPlanPatch(cachedPlan, body);
+  const rollbacks: OptimisticCacheRollback[] = [];
+  updateMatchingConvexQueryData<TreatmentPlansListResponse>(
+    queryClient,
+    TREATMENT_PLAN_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? upsertTreatmentPlanInList(previous, optimisticPlan, args)
+        : previous,
+    rollbacks
+  );
+
+  return createOptimisticMutationSnapshot(queryClient, rollbacks, {});
+}
+
+export function replaceOptimisticTreatmentPlanUpdate(
+  queryClient: QueryClient,
+  snapshot: OptimisticTreatmentPlanUpdateSnapshot,
+  plan: UpdateTreatmentPlanResponse
+): void {
+  snapshot.rollback();
+  syncTreatmentPlanToCache(queryClient, plan);
+}
+
+function replaceTreatmentPlanListItemInCache(
+  queryClient: QueryClient,
+  optimisticTreatmentPlanId: string,
+  plan: TreatmentPlanListItem
+): void {
+  setTreatmentPlanDetail(queryClient, plan);
+  const optimisticDetailQueryKey = getTreatmentPlanDetailQueryKey(
+    optimisticTreatmentPlanId
+  );
+  if (optimisticDetailQueryKey) {
+    queryClient.removeQueries({
+      queryKey: optimisticDetailQueryKey,
+      exact: true
+    });
+  }
+  updateMatchingConvexQueryData<TreatmentPlansListResponse>(
+    queryClient,
+    TREATMENT_PLAN_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? replaceTreatmentPlanInList(
+            previous,
+            optimisticTreatmentPlanId,
+            plan,
+            args
+          )
+        : previous
+  );
+}
+
+function removeTreatmentPlanFromCache(
+  queryClient: QueryClient,
+  treatmentPlanId: string
+): void {
+  const detailQueryKey = getTreatmentPlanDetailQueryKey(treatmentPlanId);
+  if (detailQueryKey) {
+    queryClient.removeQueries({ queryKey: detailQueryKey, exact: true });
+  }
+  updateMatchingConvexQueryData<TreatmentPlansListResponse>(
+    queryClient,
+    TREATMENT_PLAN_LIST_QUERY_NAME,
+    (previous, args) =>
+      args
+        ? removeTreatmentPlanFromList(previous, treatmentPlanId, args)
+        : previous
+  );
 }

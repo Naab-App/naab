@@ -1,5 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/cache-updates';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import {
   applyOptimisticMedicineCreate,
@@ -27,6 +26,7 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
+import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/optimistics';
 import {
   type QueryClient,
   useQuery,
@@ -70,7 +70,10 @@ const hooks = {
   useGetMedicine: (medicineId: string, options?: MedicinesQueryOptions) => {
     const isEnabled = !!medicineId && (options?.enabled ?? true);
     const query = useQuery({
-      ...medicineQueries.detail(medicineId, isEnabled)
+      ...medicineQueries.detail(medicineId, isEnabled),
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {
@@ -95,7 +98,10 @@ const hooks = {
             }
           : undefined,
         isEnabled
-      )
+      ),
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {
@@ -123,7 +129,10 @@ const hooks = {
             }
           : undefined,
         isEnabled
-      )
+      ),
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {
@@ -172,7 +181,6 @@ const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        refreshMedicineQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -217,7 +225,6 @@ const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        refreshMedicineQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -250,8 +257,6 @@ const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        replaceOptimisticMedicineDelete(queryClient, data.medicineId);
-        refreshMedicineQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });

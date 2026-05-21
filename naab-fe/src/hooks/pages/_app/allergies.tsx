@@ -6,7 +6,7 @@ import type {
 } from '@/@types/common/data-table';
 import { hooks as allergiesHooks } from '@/lib/convex/data/allergies';
 import type {
-  AllergyResponse,
+  AllergyListItem,
   DangerLevel,
   UpdateAllergyRequest
 } from '@/lib/convex/data/allergies/types';
@@ -24,7 +24,9 @@ import {
   TrashIcon,
   WarningDiamondIcon
 } from '@phosphor-icons/react';
+import { ALLERGY_DANGER_LEVELS } from '@naab/shared/clinical';
 import type { ColumnDef } from '@tanstack/react-table';
+import type { TFunction } from 'i18next';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -42,11 +44,60 @@ interface AllergyRow {
 }
 
 interface AllergiesPropsHook {
-  allergiesData: AllergyResponse[];
+  allergiesData: AllergyListItem[];
   isLoading?: boolean;
   isFetching?: boolean;
   tabFilter: AllergyTabFilter;
   onTabFilterChange: (value: AllergyTabFilter) => void;
+  columns: ColumnDef<AllergyRow>[];
+}
+
+export function buildAllergiesColumns(t: TFunction): ColumnDef<AllergyRow>[] {
+  return [
+    {
+      accessorKey: 'name',
+      header: t('allergies.columns.name'),
+      cell: (info) => (
+        <TruncateText className="font-medium text-text-primary">
+          {info.getValue<string>()}
+        </TruncateText>
+      )
+    },
+    {
+      accessorKey: 'dangerLevel',
+      header: t('allergies.columns.dangerLevel'),
+      meta: {
+        align: 'center',
+        filterType: 'enum',
+        filterOptions: ALLERGY_DANGER_LEVELS.map((value) => ({
+          label: t(`allergies.dangerLevel.${value}`),
+          value
+        }))
+      },
+      cell: (info) => {
+        const level = info.getValue<DangerLevel>();
+
+        return (
+          <Badge variant={level === 'danger' ? 'destructive' : 'secondary'}>
+            {t(`allergies.dangerLevel.${level}`)}
+          </Badge>
+        );
+      }
+    },
+    {
+      accessorKey: 'description',
+      header: t('allergies.columns.description'),
+      cell: (info) => {
+        const desc = info.getValue<string | null>();
+
+        return (
+          <TruncateText className="text-text-secondary">
+            {desc || '—'}
+          </TruncateText>
+        );
+      }
+    }
+  ];
 }
 
 interface AllergyDialogState {
@@ -121,13 +172,13 @@ export function useAllergies(props: AllergiesPropsHook) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const deleteInFlightRef = useRef(false);
   const allergyDuplicateContextRef = useRef<{
-    existingAllergies: { id: string; name: string }[];
-    editingAllergyId: string | null;
-  }>({ existingAllergies: [], editingAllergyId: null });
+    existing: { id: string; name: string }[];
+    editingId: string | null;
+  }>({ existing: [], editingId: null });
 
   allergyDuplicateContextRef.current = {
-    existingAllergies: data.map((a) => ({ id: a.id, name: a.name })),
-    editingAllergyId: selectedAllergy?.id ?? null
+    existing: data.map((a) => ({ id: a.id, name: a.name })),
+    editingId: selectedAllergy?.id ?? null
   };
 
   const formSchema = useMemo(
@@ -347,54 +398,15 @@ export function useAllergies(props: AllergiesPropsHook) {
     t
   ]);
 
-  const baseColumns: ColumnDef<AllergyRow>[] = [
-    {
-      accessorKey: 'name',
-      header: t('allergies.columns.name'),
-      cell: (info) => (
-        <TruncateText className="font-medium text-text-primary">
-          {info.getValue<string>()}
-        </TruncateText>
-      )
-    },
-    {
-      accessorKey: 'dangerLevel',
-      header: t('allergies.columns.dangerLevel'),
-      meta: { align: 'center' },
-      cell: (info) => {
-        const level = info.getValue<DangerLevel>();
-
-        return (
-          <Badge variant={level === 'danger' ? 'destructive' : 'secondary'}>
-            {t(`allergies.dangerLevel.${level}`)}
-          </Badge>
-        );
-      }
-    },
-    {
-      accessorKey: 'description',
-      header: t('allergies.columns.description'),
-      cell: (info) => {
-        const desc = info.getValue<string | null>();
-
-        return (
-          <TruncateText className="text-text-secondary">
-            {desc || '—'}
-          </TruncateText>
-        );
-      }
-    }
-  ];
-
   const actionsColumn: ColumnDef<AllergyRow> = {
     id: 'actions',
     header: '',
-    meta: { align: 'end' }
+    meta: { align: 'end', filterable: false }
   };
 
   const columns: ColumnDef<AllergyRow>[] = canUseAllergyRowActions
-    ? [...baseColumns, actionsColumn]
-    : baseColumns;
+    ? [...props.columns, actionsColumn]
+    : props.columns;
 
   const tabs: DataTableTabsConfig<AllergyRow> = {
     field: 'dangerLevel',

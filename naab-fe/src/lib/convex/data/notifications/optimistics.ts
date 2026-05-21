@@ -5,7 +5,7 @@ import {
   getConvexQueryArgs,
   isConvexQueryKeyForFunctionName,
   updateMatchingConvexQueryData
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import type {
   NotificationListResponse,
   NotificationResponse,

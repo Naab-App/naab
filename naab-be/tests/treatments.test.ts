@@ -1,13 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { api } from '../convex/_generated/api';
 import { ERROR_CODES } from '../convex/lib/errors';
-import { bootstrapClinic, expectAppErrorCode, makeTest } from './helpers';
+import { bootstrapClinic, expectRejectedWithCode, makeTest } from './helpers';
 
-describe('treatments - create / get', () => {
-  test('creates a treatment using the active clinic fallback and returns the frontend DTO shape', async () => {
+describe('treatments', () => {
+  test('create returns frontend DTO; get resolves by id', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
-
     const treatment = await owner.authed.mutation(api.treatments.create, {
       name: 'Composite Filling',
       code: 'CF-01',
@@ -17,41 +16,37 @@ describe('treatments - create / get', () => {
       sortOrder: 3
     });
 
-    expect(treatment.id).toBeTruthy();
-    expect(treatment.treatmentId).toBeTruthy();
-    expect(treatment.organizationId).toBe(String(clinicId));
-    expect(treatment.name).toBe('Composite Filling');
-    expect(treatment.code).toBe('CF-01');
-    expect(treatment.description).toBe('Posterior composite restoration');
-    expect(treatment.price).toBe('175');
-    expect(treatment.color).toBe('#22AA88');
-    expect(treatment.sortOrder).toBe(3);
-    expect(treatment.isActive).toBe(true);
-    expect(treatment.createdAt).toMatch(/T/);
-    expect(treatment.updatedAt).toMatch(/T/);
-
-    const fetched = await owner.authed.query(api.treatments.get, {
-      treatmentId: treatment.id
+    expect(treatment).toMatchObject({
+      id: expect.any(String),
+      treatmentId: expect.any(String),
+      organizationId: String(clinicId),
+      name: 'Composite Filling',
+      code: 'CF-01',
+      description: 'Posterior composite restoration',
+      price: '175',
+      color: '#22AA88',
+      sortOrder: 3,
+      isActive: true,
+      createdAt: expect.stringMatching(/T/),
+      updatedAt: expect.stringMatching(/T/)
     });
-
-    expect(fetched.id).toBe(treatment.id);
-    expect(fetched.organizationId).toBe(String(clinicId));
+    expect(
+      await owner.authed.query(api.treatments.get, { treatmentId: treatment.id })
+    ).toMatchObject({ id: treatment.id, organizationId: String(clinicId) });
   });
-});
 
-describe('treatments - list / summary', () => {
-  test('listPage respects sort params; summary lists newest-created first (excluding soft-deleted)', async () => {
+  test('listPage sorts by sortOrder; summary is newest-first and omits soft-deleted', async () => {
     const t = makeTest();
     const { owner } = await bootstrapClinic(t);
 
-    const later = await owner.authed.mutation(api.treatments.create, {
+    await owner.authed.mutation(api.treatments.create, {
       name: 'Extraction',
       code: 'EXT',
       price: 120,
       color: '#D97706',
       sortOrder: 2
     });
-    const first = await owner.authed.mutation(api.treatments.create, {
+    await owner.authed.mutation(api.treatments.create, {
       name: 'Cleaning',
       code: 'CLN',
       price: 80,
@@ -67,69 +62,57 @@ describe('treatments - list / summary', () => {
       sortOrder: 5
     });
 
-    await t.run(async (ctx) => {
-      await ctx.db.patch(removed.id, {
-        deletedAt: Date.now(),
-        updatedAt: Date.now(),
-        isActive: false
-      });
-    });
+    const now = Date.now();
+    await t.run((ctx) =>
+      ctx.db.patch(removed.id, { deletedAt: now, updatedAt: now, isActive: false })
+    );
 
-    const page = await owner.authed.query(api.treatments.listPage, {
-      sortBy: 'sortOrder',
-      sortOrder: 'asc'
-    });
-    const summary = await owner.authed.query(api.treatments.summary, {});
+    const names = (rows: { name: string }[]) => rows.map((row) => row.name);
+    const [page, summary] = await Promise.all([
+      owner.authed.query(api.treatments.listPage, {
+        sortBy: 'sortOrder',
+        sortOrder: 'asc'
+      }),
+      owner.authed.query(api.treatments.summary, {})
+    ]);
 
-    expect(page.data.map((item) => item.name)).toEqual([
-      'Cleaning',
-      'Extraction'
-    ]);
-    expect(summary.data.map((item) => item.name)).toEqual([
-      'Cleaning',
-      'Extraction'
-    ]);
-    expect(summary.data[0]?.isActive).toBe(false);
-    expect(summary.data[0]?.createdAt).toMatch(/T/);
-    expect(summary.data[0]?.updatedAt).toMatch(/T/);
-    expect(summary.data.find((item) => item.id === removed.id)).toBeUndefined();
+    expect(names(page.data)).toEqual(['Cleaning', 'Extraction']);
+    expect(names(summary.data)).toEqual(['Cleaning', 'Extraction']);
+    expect(summary.data[0]).toMatchObject({
+      isActive: false,
+      createdAt: expect.stringMatching(/T/),
+      updatedAt: expect.stringMatching(/T/)
+    });
+    expect(summary.data.some((row) => row.id === removed.id)).toBe(false);
   });
-});
 
-describe('treatments - validation', () => {
-  test('rejects duplicate names and codes within the same clinic', async () => {
+  test('rejects duplicate name and code in the same clinic', async () => {
     const t = makeTest();
     const { owner } = await bootstrapClinic(t);
+    const base = { price: 300, color: '#DC2626' };
 
     await owner.authed.mutation(api.treatments.create, {
+      ...base,
       name: 'Root Canal',
-      code: 'RCT',
-      price: 300,
-      color: '#DC2626'
+      code: 'RCT'
     });
-
-    try {
-      await owner.authed.mutation(api.treatments.create, {
+    await expectRejectedWithCode(
+      owner.authed.mutation(api.treatments.create, {
+        ...base,
         name: 'Root Canal',
         code: 'RCT-2',
-        price: 310,
-        color: '#DC2626'
-      });
-      throw new Error('expected duplicate treatment name to be rejected');
-    } catch (error) {
-      expectAppErrorCode(error, ERROR_CODES.TREATMENT_NAME_TAKEN);
-    }
-
-    try {
-      await owner.authed.mutation(api.treatments.create, {
+        price: 310
+      }),
+      ERROR_CODES.TREATMENT_NAME_TAKEN
+    );
+    await expectRejectedWithCode(
+      owner.authed.mutation(api.treatments.create, {
+        ...base,
         name: 'Root Canal Retreatment',
         code: 'RCT',
-        price: 320,
-        color: '#DC2626'
-      });
-      throw new Error('expected duplicate treatment code to be rejected');
-    } catch (error) {
-      expectAppErrorCode(error, ERROR_CODES.TREATMENT_CODE_TAKEN);
-    }
+        price: 320
+      }),
+      ERROR_CODES.TREATMENT_CODE_TAKEN
+    );
   });
 });

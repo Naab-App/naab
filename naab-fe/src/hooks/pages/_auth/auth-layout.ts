@@ -1,8 +1,13 @@
 import { useCallback, useEffect } from 'react';
-import { performConvexAuthLogout } from '@/lib/convex/auth-session';
+import {
+  isSignInSubmitInProgressActive,
+  performConvexAuthLogout
+} from '@/lib/convex/auth-session';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { useRouterState } from '@tanstack/react-router';
+import { getRouteType } from '@/constants/core/route-config';
 import { useAuthStore } from '@/stores/auth';
+import { normalizePathname } from '@/utils/core/pathname';
 
 function isConvexAuthSetupSurface(pathname: string): boolean {
   return (
@@ -35,11 +40,10 @@ export function useAuthLayout() {
     void performConvexAuthLogout();
   }, [isAuthLoading, isAuthenticated, isLoggingOut, pathname]);
 
+  const normalizedPathname = normalizePathname(pathname);
   const shouldShowSignOut =
-    pathname.startsWith('/select-clinic') ||
-    pathname.startsWith('/create-clinic') ||
-    pathname === '/' ||
-    pathname.startsWith('/dashboard');
+    !isSignInSubmitInProgressActive() &&
+    getRouteType(normalizedPathname) === 'setup';
 
   const handleSignOut = useCallback(() => {
     void performConvexAuthLogout();

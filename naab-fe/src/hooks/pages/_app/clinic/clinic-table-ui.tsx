@@ -67,6 +67,19 @@ export function useClinicTableUi() {
         accessorKey: 'category',
         header: t('clinic.tables.expenses.columns.category'),
         size: 150,
+        meta: {
+          filterType: 'enum',
+          filterOptions: [
+            {
+              label: t('clinic.tables.expenses.categoryStockPurchase'),
+              value: 'stock_purchase'
+            },
+            {
+              label: t('clinic.tables.expenses.categoryOther'),
+              value: 'other'
+            }
+          ]
+        },
         cell: (info) => {
           const expense = info.row.original;
           const categoryKey = getExpenseCategoryLabelKey(expense);
@@ -94,7 +107,7 @@ export function useClinicTableUi() {
         accessorKey: 'totalAmount',
         header: t('clinic.tables.expenses.columns.amount'),
         size: 150,
-        meta: { align: 'center' },
+        meta: { align: 'center', filterType: 'number' },
         cell: (info) => (
           <span className="font-medium text-error">
             {formatNegativeCurrency(parseNumeric(info.getValue<string>()))}
@@ -105,7 +118,7 @@ export function useClinicTableUi() {
         accessorKey: 'createdAt',
         header: t('clinic.tables.expenses.columns.date'),
         size: 180,
-        meta: { align: 'start' },
+        meta: { align: 'start', filterType: 'date' },
         cell: (info) => (
           <span className="text-sm text-text-secondary">
             {formatDateTime(i18n.language, info.getValue<string>())}
@@ -116,6 +129,7 @@ export function useClinicTableUi() {
         accessorKey: 'notes',
         header: t('clinic.tables.expenses.columns.notes'),
         size: 200,
+        meta: { filterType: 'string' },
         cell: (info) => (
           <TruncateText className="text-text-secondary">
             {info.getValue<string>() || '-'}

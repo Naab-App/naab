@@ -1,12 +1,13 @@
+import { INVOICE_LIST_STATUSES } from '@naab/shared/billing';
 import {
   createSearchValidator,
   optionalEnumSearchParam,
-  optionalStringSearchParam
+  optionalStringSearchParam as optionalString
 } from '@/schemas/common/search-params';
 
 export const salesSearchSchema = createSearchValidator({
-  tab: optionalEnumSearchParam(['all', 'pending', 'partial', 'paid']),
-  filters: optionalStringSearchParam,
-  highlightId: optionalStringSearchParam,
-  paymentId: optionalStringSearchParam
+  tab: optionalEnumSearchParam(['all', ...INVOICE_LIST_STATUSES]),
+  filters: optionalString,
+  highlightId: optionalString,
+  paymentId: optionalString
 });

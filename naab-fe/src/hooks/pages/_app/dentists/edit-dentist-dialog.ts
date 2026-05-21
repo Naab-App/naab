@@ -33,7 +33,6 @@ export function useEditDentistDialog() {
   const dialogOpenState = useDialogOpenState();
   const [selectedDentist, setSelectedDentist] =
     useState<EditDentistData | null>(null);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const formSchema = useMemo(() => createEditDentistFormSchema(t), [t]);
   const form = useForm<EditDentistDialogFormSchema>({
     defaultValues: EDIT_DENTIST_DEFAULT_VALUES,
@@ -43,7 +42,6 @@ export function useEditDentistDialog() {
   });
   const { reset } = form;
   const updateDentist = dentistsHooks.useUpdateDentist();
-  const deleteDentist = dentistsHooks.useDeleteDentist();
 
   useEffect(() => {
     if (selectedDentist) {
@@ -56,7 +54,6 @@ export function useEditDentistDialog() {
 
   const openDialog = useCallback(
     (dentist: EditDentistData) => {
-      setShowDeleteConfirm(false);
       setSelectedDentist(dentist);
       dialogOpenState.openDialog();
     },
@@ -97,36 +94,13 @@ export function useEditDentistDialog() {
 
   const onSubmit = form.handleSubmit(handleSubmitValues);
 
-  const handleDelete = useCallback(() => {
-    if (!selectedDentist) return;
-
-    void (async () => {
-      try {
-        await deleteDentist.mutateAsync(selectedDentist.dentistId);
-        toast.success(t('dentists.editDentistDialog.deleteSuccess'));
-      } catch (error) {
-        handleError(error);
-      } finally {
-        dialogOpenState.closeDialog();
-      }
-    })();
-  }, [deleteDentist, dialogOpenState.closeDialog, selectedDentist, t]);
-
-  const openDeleteConfirm = useCallback(() => setShowDeleteConfirm(true), []);
-  const closeDeleteConfirm = useCallback(() => setShowDeleteConfirm(false), []);
-
   return {
     isOpen: dialogOpenState.isOpen,
     canUpdateDentist: true,
-    canDeleteDentist: true,
     openDialog,
     closeDialog: dialogOpenState.closeDialog,
     form,
     onSubmit,
-    selectedDentist,
-    showDeleteConfirm,
-    openDeleteConfirm,
-    closeDeleteConfirm,
-    handleDelete
+    selectedDentist
   };
 }

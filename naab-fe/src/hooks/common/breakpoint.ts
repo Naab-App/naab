@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 const BREAKPOINTS = {
   sm: 640,
@@ -9,45 +9,31 @@ const BREAKPOINTS = {
 } as const;
 
 type BreakpointKey = keyof typeof BREAKPOINTS;
+const { md, lg, xl } = BREAKPOINTS;
 
-interface BreakpointState {
-  width: number;
-  isMobile: boolean;
-  isTablet: boolean;
-  isDesktop: boolean;
-  isAbove: (breakpoint: BreakpointKey) => boolean;
-  isBelow: (breakpoint: BreakpointKey) => boolean;
+function subscribeWidth(onStoreChange: () => void) {
+  window.addEventListener('resize', onStoreChange);
+
+  return () => window.removeEventListener('resize', onStoreChange);
 }
 
-export function useBreakpoint(): BreakpointState {
-  const [width, setWidth] = useState(() => {
-    if (typeof window === 'undefined') return BREAKPOINTS.xl;
+function getWidthSnapshot() {
+  return typeof window === 'undefined' ? xl : window.innerWidth;
+}
 
-    return window.innerWidth;
-  });
-
-  useEffect(() => {
-    const handleResize = () => {
-      const nextWidth = window.innerWidth;
-      setWidth(nextWidth);
-    };
-
-    window.addEventListener('resize', handleResize);
-
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  const isAbove = (breakpoint: BreakpointKey) =>
-    width >= BREAKPOINTS[breakpoint];
-  const isBelow = (breakpoint: BreakpointKey) =>
-    width < BREAKPOINTS[breakpoint];
+export function useBreakpoint() {
+  const width = useSyncExternalStore(
+    subscribeWidth,
+    getWidthSnapshot,
+    () => xl
+  );
 
   return {
     width,
-    isMobile: width < BREAKPOINTS.md,
-    isTablet: width >= BREAKPOINTS.md && width < BREAKPOINTS.lg,
-    isDesktop: width >= BREAKPOINTS.lg,
-    isAbove,
-    isBelow
+    isMobile: width < md,
+    isTablet: width >= md && width < lg,
+    isDesktop: width >= lg,
+    isAbove: (breakpoint: BreakpointKey) => width >= BREAKPOINTS[breakpoint],
+    isBelow: (breakpoint: BreakpointKey) => width < BREAKPOINTS[breakpoint]
   };
 }

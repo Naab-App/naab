@@ -2,6 +2,7 @@ import { queryClient } from '@/lib/convex/client';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
 import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
 import { prefetchDirectWarmupQueries } from '@/lib/convex/data/warmup/prefetch-direct';
+import type { WarmupPrefetchResult } from '@/lib/convex/data/warmup/prefetch-query-specs';
 import type { AnyRouter } from '@tanstack/react-router';
 import { resetDashboardRouteWarmup } from '@/utils/core/loaders/dashboard-route-data';
 import {
@@ -106,26 +107,26 @@ function warnRouteCacheWarmup(message: string, error?: unknown): void {
 async function runRouteCacheWarmupAttempt(
   scope: RouteCacheWarmupScope,
   runId: number
-): Promise<boolean> {
+): Promise<WarmupPrefetchResult | null> {
   if (scope === 'app') {
     const hasActiveClinic = await waitForActiveClinic();
     if (!hasActiveClinic) {
       warnRouteCacheWarmup('skipped: active clinic not available');
 
-      return false;
+      return null;
     }
 
-    const count = await prefetchDirectWarmupQueries();
+    const result = await prefetchDirectWarmupQueries();
     if (runId !== warmupRunId) {
-      return false;
+      return null;
     }
 
-    return count > 0;
+    return result;
   }
 
   warnRouteCacheWarmup('admin warmup not implemented via client prefetch');
 
-  return false;
+  return null;
 }
 
 export function resetRouteCacheWarmup(): void {
@@ -186,7 +187,10 @@ export function startRouteCacheWarmup(
 
       void (async () => {
         try {
-          const succeeded = await runRouteCacheWarmupAttempt(scope, runId);
+          const warmupResult = await runRouteCacheWarmupAttempt(scope, runId);
+          const succeeded =
+            warmupResult !== null &&
+            warmupResult.fetched + warmupResult.cached > 0;
           if (succeeded) {
             warmupCompletedForRunId = runId;
           } else if (attempt + 1 < MAX_WARMUP_ATTEMPTS) {
@@ -208,5 +212,7 @@ export function startRouteCacheWarmup(
     });
   };
 
-  scheduleAfterPageLoad(runWarmup);
+  scheduleAfterPageLoad(() => {
+    runWarmup(0);
+  });
 }

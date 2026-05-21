@@ -28,7 +28,9 @@ export interface LanguageOption {
   icon?: Icon;
 }
 
-export type BillingPlanId = 'starter' | 'professional' | 'enterprise';
+import type { BillingPlanId } from '@naab/shared/subscriptions';
+
+export type { BillingPlanId };
 
 export interface BillingPlan {
   id: BillingPlanId;

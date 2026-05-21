@@ -227,9 +227,9 @@ export function useAllPatientsTable(): AllPatientsTableHook {
         id: 'phone',
         header: t('dashboard.allCustomers.table.headers.phone'),
         cell: ({ row }) => (
-          <span dir="ltr">
+          <TruncateText className="text-start" dir="ltr">
             {row.original.phone?.trim() ? row.original.phone : '-'}
-          </span>
+          </TruncateText>
         )
       },
       {

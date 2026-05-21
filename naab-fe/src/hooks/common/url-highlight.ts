@@ -9,16 +9,8 @@ interface UseUrlHighlightArgs {
   highlightId: string | undefined;
 }
 
-interface UrlHighlightResultHook {
-  highlightedRowId: string | undefined;
-  onHighlightHandled: () => void;
-}
-
-export function useUrlHighlight(
-  args: UseUrlHighlightArgs
-): UrlHighlightResultHook {
+export function useUrlHighlight(args: UseUrlHighlightArgs) {
   const navigate = useNavigate();
-
   const onHighlightHandled = useCallback(() => {
     navigate({
       to: args.to,
@@ -30,8 +22,5 @@ export function useUrlHighlight(
     });
   }, [navigate, args.to]);
 
-  return {
-    highlightedRowId: args.highlightId,
-    onHighlightHandled
-  };
+  return { highlightedRowId: args.highlightId, onHighlightHandled };
 }

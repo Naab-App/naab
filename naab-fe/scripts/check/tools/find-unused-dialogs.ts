@@ -35,90 +35,43 @@ interface Candidate {
   reachable: boolean;
 }
 
-interface CliOptions {
-  json: boolean;
-  includeSupport: boolean;
-  verbose: boolean;
-}
-
 interface DependencyScan {
   dependencies: string[];
   unresolvedDynamicImports: string[];
 }
 
-interface TsConfig {
-  compilerOptions: ts.CompilerOptions;
-}
+const cliArgv = process.argv.slice(2);
+const options = {
+  json: cliArgv.includes('--json'),
+  includeSupport: cliArgv.includes('--include-support'),
+  verbose: cliArgv.includes('--verbose')
+};
 
-function parseCliArgs(argv: string[]): CliOptions {
-  return {
-    json: argv.includes('--json'),
-    includeSupport: argv.includes('--include-support'),
-    verbose: argv.includes('--verbose')
-  };
-}
+const toPosix = (filePath: string) => filePath.replaceAll('\\', '/');
+const formatRelative = (filePath: string) => toPosix(relative(repoRoot, filePath));
 
-function toPosix(filePath: string): string {
-  return filePath.replaceAll('\\', '/');
-}
-
-function isIgnoredPath(filePath: string): boolean {
+const isIgnoredPath = (filePath: string) => {
   const normalized = `/${toPosix(filePath)}/`;
-
   return IGNORED_SEGMENTS.some((segment) => normalized.includes(segment));
-}
+};
 
-async function listFiles(pattern: string): Promise<string[]> {
-  const files: string[] = [];
-  const glob = new Bun.Glob(pattern);
+const hasExtension =
+  (extensions: readonly string[]) => (filePath: string) =>
+    extensions.includes(extname(filePath) as (typeof extensions)[number]);
 
-  for await (const file of glob.scan({ cwd: repoRoot, onlyFiles: true })) {
-    const fullPath = normalize(join(repoRoot, file));
-    if (!isIgnoredPath(fullPath) && existsSync(fullPath)) {
-      files.push(fullPath);
-    }
-  }
+const isCodeFile = hasExtension(CODE_EXTENSIONS);
+const isDialogFile = hasExtension(DIALOG_EXTENSIONS);
 
-  return files.sort();
-}
+const isInsideDir = (root: string, filePath: string) => {
+  const rel = relative(root, filePath);
+  return rel === '' || (!!rel && !rel.startsWith('..') && !isAbsolute(rel));
+};
 
-function isCodeFile(filePath: string): boolean {
-  return CODE_EXTENSIONS.includes(
-    extname(filePath) as (typeof CODE_EXTENSIONS)[number]
-  );
-}
-
-function isDialogFile(filePath: string): boolean {
-  return DIALOG_EXTENSIONS.includes(
-    extname(filePath) as (typeof DIALOG_EXTENSIONS)[number]
-  );
-}
-
-function isInsideDialogs(filePath: string): boolean {
-  const relativePath = relative(dialogsRoot, filePath);
-
-  return (
-    relativePath === '' ||
-    (!!relativePath &&
-      !relativePath.startsWith('..') &&
-      !isAbsolute(relativePath))
-  );
-}
-
-function isInsideDialogsStore(filePath: string): boolean {
-  const relativePath = relative(dialogsStoreRoot, filePath);
-
-  return (
-    relativePath === '' ||
-    (!!relativePath &&
-      !relativePath.startsWith('..') &&
-      !isAbsolute(relativePath))
-  );
-}
-
-function isDialogCandidate(filePath: string): CandidateKind {
-  return isDialogFile(filePath) ? 'dialog' : 'support';
-}
+const isInsideDialogs = (filePath: string) => isInsideDir(dialogsRoot, filePath);
+const isInsideDialogsStore = (filePath: string) =>
+  isInsideDir(dialogsStoreRoot, filePath);
+const isUsageRoot = (filePath: string) =>
+  !isInsideDialogs(filePath) || isInsideDialogsStore(filePath);
 
 function getScriptKind(filePath: string): ts.ScriptKind {
   switch (extname(filePath)) {
@@ -135,30 +88,19 @@ function getScriptKind(filePath: string): ts.ScriptKind {
   }
 }
 
-function readTsConfig(): TsConfig {
+function readCompilerOptions(): ts.CompilerOptions {
   const tsconfigPath = ts.findConfigFile(repoRoot, ts.sys.fileExists);
-
-  if (!tsconfigPath) {
-    return { compilerOptions: {} };
-  }
+  if (!tsconfigPath) return {};
 
   const config = ts.readConfigFile(tsconfigPath, ts.sys.readFile);
-
   if (config.error) {
-    const message = ts.flattenDiagnosticMessageText(
-      config.error.messageText,
-      '\n'
+    throw new Error(
+      `Failed to read ${tsconfigPath}: ${ts.flattenDiagnosticMessageText(config.error.messageText, '\n')}`
     );
-    throw new Error(`Failed to read ${tsconfigPath}: ${message}`);
   }
 
-  const parsed = ts.parseJsonConfigFileContent(
-    config.config,
-    ts.sys,
-    dirname(tsconfigPath)
-  );
-
-  return { compilerOptions: parsed.options };
+  return ts.parseJsonConfigFileContent(config.config, ts.sys, dirname(tsconfigPath))
+    .options;
 }
 
 function createResolver(
@@ -179,77 +121,45 @@ function createResolver(
       ts.sys,
       cache
     ).resolvedModule;
+    if (!resolved) return null;
 
-    if (!resolved) {
-      return null;
-    }
-
-    const resolvedFileName = normalize(resolved.resolvedFileName);
-
-    if (!codeFiles.has(resolvedFileName)) {
-      return null;
-    }
-
-    return resolvedFileName;
+    const path = normalize(resolved.resolvedFileName);
+    return codeFiles.has(path) ? path : null;
   };
 }
 
-function getLiteralText(node: ts.Node): string | null {
-  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-    return node.text;
-  }
-
-  return null;
-}
+const getLiteralText = (node: ts.Node): string | null =>
+  ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)
+    ? node.text
+    : null;
 
 function getImportTypeSpecifier(node: ts.ImportTypeNode): string | null {
   const argument = node.argument;
-
-  if (!ts.isLiteralTypeNode(argument)) {
-    return null;
-  }
-
-  return getLiteralText(argument.literal);
+  return ts.isLiteralTypeNode(argument)
+    ? getLiteralText(argument.literal)
+    : null;
 }
 
-function isRequireCall(node: ts.CallExpression): boolean {
-  return (
-    ts.isIdentifier(node.expression) &&
-    node.expression.text === 'require' &&
-    node.arguments.length > 0
-  );
-}
-
-function isDynamicImportCall(node: ts.CallExpression): boolean {
-  return node.expression.kind === ts.SyntaxKind.ImportKeyword;
-}
-
-function isImportMetaGlobCall(
-  node: ts.CallExpression,
-  sourceFile: ts.SourceFile
-): boolean {
-  const expressionText = node.expression.getText(sourceFile);
-
-  return (
-    expressionText === 'import.meta.glob' ||
-    expressionText === 'import.meta.globEager'
-  );
-}
-
-function collectGlobSpecifiers(node: ts.Expression): string[] {
+const collectGlobSpecifiers = (node: ts.Expression): string[] => {
   const literal = getLiteralText(node);
-
-  if (literal) {
-    return [literal];
-  }
-
-  if (!ts.isArrayLiteralExpression(node)) {
-    return [];
-  }
+  if (literal) return [literal];
+  if (!ts.isArrayLiteralExpression(node)) return [];
 
   return node.elements
     .map((element) => getLiteralText(element))
     .filter((specifier): specifier is string => !!specifier);
+};
+
+async function listFiles(pattern: string): Promise<string[]> {
+  const files: string[] = [];
+  const glob = new Bun.Glob(pattern);
+
+  for await (const file of glob.scan({ cwd: repoRoot, onlyFiles: true })) {
+    const fullPath = normalize(join(repoRoot, file));
+    if (!isIgnoredPath(fullPath) && existsSync(fullPath)) files.push(fullPath);
+  }
+
+  return files.sort();
 }
 
 async function resolveGlobSpecifier(
@@ -265,20 +175,14 @@ async function resolveGlobSpecifier(
     absolutePattern = resolve(dirname(importer), specifier);
   }
 
-  if (!absolutePattern) {
-    return [];
-  }
+  if (!absolutePattern) return [];
 
-  const relativePattern = toPosix(relative(repoRoot, absolutePattern));
-  const glob = new Bun.Glob(relativePattern);
+  const glob = new Bun.Glob(toPosix(relative(repoRoot, absolutePattern)));
   const resolved: string[] = [];
 
   for await (const file of glob.scan({ cwd: repoRoot, onlyFiles: true })) {
     const fullPath = normalize(join(repoRoot, file));
-
-    if (codeFiles.has(fullPath)) {
-      resolved.push(fullPath);
-    }
+    if (codeFiles.has(fullPath)) resolved.push(fullPath);
   }
 
   return resolved;
@@ -289,10 +193,9 @@ async function collectDependencies(
   codeFiles: Set<string>,
   resolveModule: (specifier: string, importer: string) => string | null
 ): Promise<DependencyScan> {
-  const content = readFileSync(filePath, 'utf8');
   const sourceFile = ts.createSourceFile(
     filePath,
-    content,
+    readFileSync(filePath, 'utf8'),
     ts.ScriptTarget.Latest,
     true,
     getScriptKind(filePath)
@@ -301,60 +204,58 @@ async function collectDependencies(
   const globSpecifiers = new Set<string>();
   const unresolvedDynamicImports: string[] = [];
 
-  function addResolvedDependency(specifier: string): void {
+  const addResolved = (specifier: string) => {
     const resolved = resolveModule(specifier, filePath);
+    if (resolved) dependencies.add(resolved);
+  };
 
-    if (resolved) {
-      dependencies.add(resolved);
-    }
-  }
-
-  function visit(node: ts.Node): void {
+  const visit = (node: ts.Node): void => {
     if (
       (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
       node.moduleSpecifier
     ) {
       const specifier = getLiteralText(node.moduleSpecifier);
-
-      if (specifier) {
-        addResolvedDependency(specifier);
-      }
+      if (specifier) addResolved(specifier);
     } else if (ts.isImportTypeNode(node)) {
       const specifier = getImportTypeSpecifier(node);
-
-      if (specifier) {
-        addResolvedDependency(specifier);
-      }
+      if (specifier) addResolved(specifier);
     } else if (ts.isCallExpression(node)) {
-      if (isImportMetaGlobCall(node, sourceFile) && node.arguments[0]) {
+      const expressionText = node.expression.getText(sourceFile);
+
+      if (
+        (expressionText === 'import.meta.glob' ||
+          expressionText === 'import.meta.globEager') &&
+        node.arguments[0]
+      ) {
         for (const specifier of collectGlobSpecifiers(node.arguments[0])) {
           globSpecifiers.add(specifier);
         }
-      } else if (isDynamicImportCall(node) || isRequireCall(node)) {
-        const argument = node.arguments[0];
-        const specifier = argument ? getLiteralText(argument) : null;
+      } else if (
+        node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+        (ts.isIdentifier(node.expression) &&
+          node.expression.text === 'require' &&
+          node.arguments.length > 0)
+      ) {
+        const specifier = node.arguments[0]
+          ? getLiteralText(node.arguments[0])
+          : null;
 
-        if (specifier) {
-          addResolvedDependency(specifier);
-        } else {
-          unresolvedDynamicImports.push(formatRelative(filePath));
-        }
+        if (specifier) addResolved(specifier);
+        else unresolvedDynamicImports.push(formatRelative(filePath));
       }
     }
 
     ts.forEachChild(node, visit);
-  }
+  };
 
   visit(sourceFile);
 
   for (const specifier of globSpecifiers) {
-    const resolvedFiles = await resolveGlobSpecifier(
+    for (const resolved of await resolveGlobSpecifier(
       specifier,
       filePath,
       codeFiles
-    );
-
-    for (const resolved of resolvedFiles) {
+    )) {
       dependencies.add(resolved);
     }
   }
@@ -363,20 +264,6 @@ async function collectDependencies(
     dependencies: [...dependencies],
     unresolvedDynamicImports
   };
-}
-
-function formatRelative(filePath: string): string {
-  return toPosix(relative(repoRoot, filePath));
-}
-
-function formatCandidate(candidate: Candidate): string {
-  const scope = candidate.kind === 'dialog' ? 'dialog' : 'support';
-  const refs =
-    candidate.incoming.length > 0
-      ? ` (${candidate.incoming.length} dead ref${candidate.incoming.length === 1 ? '' : 's'})`
-      : '';
-
-  return `- ${formatRelative(candidate.file)} [${scope}]${refs}`;
 }
 
 function findNearestLiveAncestors(
@@ -390,9 +277,7 @@ function findNearestLiveAncestors(
 
   while (queue.length > 0) {
     const current = queue.shift();
-    if (!current || seen.has(current)) {
-      continue;
-    }
+    if (!current || seen.has(current)) continue;
     seen.add(current);
 
     if (reachable.has(current)) {
@@ -406,21 +291,29 @@ function findNearestLiveAncestors(
   return [...new Set(liveAncestors)].sort();
 }
 
-function isUsageRoot(filePath: string): boolean {
-  if (!isInsideDialogs(filePath)) {
-    return true;
-  }
+function formatCandidate(candidate: Candidate): string {
+  const refs =
+    candidate.incoming.length > 0
+      ? ` (${candidate.incoming.length} dead ref${candidate.incoming.length === 1 ? '' : 's'})`
+      : '';
 
-  return isInsideDialogsStore(filePath);
+  return `- ${formatRelative(candidate.file)} [${candidate.kind === 'dialog' ? 'dialog' : 'support'}]${refs}`;
 }
 
-const options = parseCliArgs(process.argv.slice(2));
+function pushReverseEdge(
+  reverseGraph: Map<string, string[]>,
+  dependency: string,
+  importer: string
+): void {
+  const existing = reverseGraph.get(dependency);
+  if (existing) existing.push(importer);
+  else reverseGraph.set(dependency, [importer]);
+}
 
 const allRepoFiles = await listFiles('**/*');
 const codeFiles = allRepoFiles.filter(isCodeFile);
 const codeFileSet = new Set(codeFiles);
-const { compilerOptions } = readTsConfig();
-const resolveModule = createResolver(compilerOptions, codeFileSet);
+const resolveModule = createResolver(readCompilerOptions(), codeFileSet);
 
 const graph = new Map<string, string[]>();
 const reverseGraph = new Map<string, string[]>();
@@ -435,9 +328,7 @@ for (const filePath of codeFiles) {
   }
 
   for (const dependency of scan.dependencies) {
-    const existing = reverseGraph.get(dependency) ?? [];
-    existing.push(filePath);
-    reverseGraph.set(dependency, existing);
+    pushReverseEdge(reverseGraph, dependency, filePath);
   }
 }
 
@@ -447,33 +338,25 @@ const stack = [...usageRoots];
 
 while (stack.length > 0) {
   const current = stack.pop();
-  if (!current || reachable.has(current)) {
-    continue;
-  }
+  if (!current || reachable.has(current)) continue;
 
   reachable.add(current);
 
   for (const dependency of graph.get(current) ?? []) {
-    if (!reachable.has(dependency)) {
-      stack.push(dependency);
-    }
+    if (!reachable.has(dependency)) stack.push(dependency);
   }
 }
 
-const dialogFiles = codeFiles.filter((filePath) => isInsideDialogs(filePath));
+const dialogFiles = codeFiles.filter(isInsideDialogs);
 const candidates = dialogFiles
-  .map<Candidate>((filePath) => {
-    const incoming = (reverseGraph.get(filePath) ?? []).filter(
-      (importer) => !reachable.has(importer)
-    );
-
-    return {
-      file: filePath,
-      kind: isDialogCandidate(filePath),
-      incoming: incoming.sort(),
-      reachable: reachable.has(filePath)
-    };
-  })
+  .map<Candidate>((filePath) => ({
+    file: filePath,
+    kind: isDialogFile(filePath) ? 'dialog' : 'support',
+    incoming: (reverseGraph.get(filePath) ?? [])
+      .filter((importer) => !reachable.has(importer))
+      .sort(),
+    reachable: reachable.has(filePath)
+  }))
   .filter((candidate) => !candidate.reachable)
   .filter((candidate) => options.includeSupport || candidate.kind === 'dialog')
   .sort((left, right) => left.file.localeCompare(right.file));
@@ -510,12 +393,10 @@ if (options.json) {
   const byKind = {
     dialog: candidates.filter((candidate) => candidate.kind === 'dialog'),
     support: candidates.filter((candidate) => candidate.kind === 'support')
-  } as const;
+  };
 
   console.log(
-    `Usage roots: ${usageRoots.length} files outside src/components/dialogts | scanned dialog files: ${
-      dialogFiles.filter(isDialogFile).length
-    }`
+    `Usage roots: ${usageRoots.length} files outside src/components/dialogts | scanned dialog files: ${dialogFiles.filter(isDialogFile).length}`
   );
   console.log(
     `Unused dialog files: ${byKind.dialog.length}${

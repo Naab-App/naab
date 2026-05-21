@@ -1,6 +1,6 @@
 ---
 description: "Use when creating or modifying frontend API layers in src/lib/convex/data with Convex + TanStack Query."
-globs: ["src/lib/convex/data/**/*.ts"]
+globs: ["src/lib/convex/data/**/*.ts", "src/lib/convex/optimistics.ts"]
 alwaysApply: false
 ---
 
@@ -24,9 +24,12 @@ Use this folder as the only template:
 src/lib/convex/data/patients/
 |-- hooks.ts
 |-- index.ts
+|-- optimistics.ts
 |-- queries.ts
 `-- types.ts
 ```
+
+Shared optimistic/cache helpers live in `src/lib/convex/optimistics.ts` (not `cache-updates`).
 
 Every new feature API layer must follow the same shape unless the user explicitly asks for something different.
 
@@ -38,7 +41,8 @@ The API layer owns:
 2. Query option builders created with Convex query helpers.
 3. TanStack Query hooks that wrap those query option builders.
 4. Convex mutation hooks wrapped with `useConvexMutationRequest`.
-5. Barrel exports for the feature API module.
+5. Optimistic updates and TanStack Query cache sync in `optimistics.ts` when mutations affect cached lists or detail queries.
+6. Barrel exports for the feature API module.
 
 The API layer does not own:
 
@@ -74,7 +78,7 @@ src/lib/convex/data/appointments/
 
 ### 2.2 Required Files
 
-Each feature API folder must contain exactly these core files:
+Each feature API folder must contain these core files:
 
 ```txt
 hooks.ts
@@ -82,6 +86,8 @@ queries.ts
 types.ts
 index.ts
 ```
+
+Add `optimistics.ts` when the feature has create/update/delete mutations that should update cached Convex query data immediately (most table/detail entities). Do not create `cache-updates.ts` or other cache helper filenames.
 
 Add extra files only when the feature genuinely becomes too large and there is already a clear local pattern for doing so. Do not create extra abstraction files by default.
 
@@ -91,8 +97,9 @@ Add extra files only when the feature genuinely becomes too large and there is a
 | --- | --- |
 | `types.ts` | Derive request, response, item, params, sort, and options types from Convex APIs. |
 | `queries.ts` | Create reusable TanStack Query option builders with `makeConvexQuery` and `makeConvexIdQuery`. |
-| `hooks.ts` | Expose feature API hooks using `useQuery`, `useConvexMutation`, and `useConvexMutationRequest`. |
-| `index.ts` | Re-export `hooks`, `queries`, and `types`. |
+| `hooks.ts` | Expose feature API hooks using `useQuery`, `useConvexMutation`, and `useConvexMutationRequest`. Wire optimistic updates by calling helpers from `optimistics.ts`. |
+| `optimistics.ts` | Optimistic IDs, cache snapshots, rollbacks, list/detail sync, and `applyOptimistic*` / `sync*ToCache` helpers for this feature. |
+| `index.ts` | Re-export `hooks`, `optimistics`, `queries`, and `types` (export `optimistics` when the module has public cache helpers). |
 
 ---
 
@@ -270,7 +277,7 @@ import { api as convexApi } from '@/lib/convex/api';
 import {
   makeConvexIdQuery,
   makeConvexQuery
-} from '@/lib/convex/convex-query-options';
+} from '@/lib/convex/query-options';
 ```
 
 Use `convexApi` for runtime query builders. Use the type-only `api` from `convex-server-api` only in `types.ts`.
@@ -394,11 +401,17 @@ These converters are the correct way to prepare frontend params for Convex outsi
 
 ```ts
 import { api as convexApi } from '@/lib/convex/api';
-import { useMutation as useConvexMutation } from '@/lib/convex/convex-react-bindings';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import {
+  applyOptimisticPatientCreate,
+  replaceOptimisticPatientCreate
+} from '@/lib/convex/data/patients/optimistics';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
-import { useConvexMutationRequest } from '@/lib/convex/use-convex-mutation-request';
-import { useQuery } from '@tanstack/react-query';
+import {
+  useMutation as useConvexMutation,
+  useConvexMutationRequest
+} from '@/lib/convex/hooks';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 ```
 
 For a new feature, alias the imported queries object:
@@ -452,8 +465,6 @@ Use action names that match the Convex mutation:
 ```ts
 useCreatePatient
 useUpdatePatient
-useDeletePatient
-useRestorePatient
 useRegenerateLink
 ```
 
@@ -462,7 +473,6 @@ Prefer the domain name in the hook when the action is generic:
 ```ts
 useCreatePatient
 useUpdatePatient
-useDeletePatient
 ```
 
 It is acceptable to omit the domain when the action is already feature-specific in context:
@@ -617,12 +627,12 @@ Delete mutation hooks must return `void` when the Convex mutation result is not 
 Pattern:
 
 ```ts
-useDeletePatient: (options?: MutationCallbacks<void, string, void>) => {
-  const deletePatient = useConvexMutation(convexApi.patients.remove);
+useDeleteMedicine: (options?: MutationCallbacks<void, string, void>) => {
+  const deleteMedicine = useConvexMutation(convexApi.medicines.remove);
 
   return useConvexMutationRequest({
-    mutation: async (patientId: string) => {
-      await deletePatient({ patientId });
+    mutation: async (medicineId: string) => {
+      await deleteMedicine({ medicineId });
     },
     ...options
   });
@@ -634,23 +644,12 @@ Rules:
 1. Accept the entity ID as a string.
 2. Call the Convex mutation with an object containing the expected ID arg.
 3. `await` the mutation inside an async function when returning `void`.
+4. Do not add patient delete hooks. Patients are not deletable in this system.
+5. Do not add stock catalog delete hooks. Stock catalog items are not deletable in this system.
 
 ### 5.11 Other ID Mutation Hooks
 
-For restore, regenerate, activate, archive, or similar ID-only mutations, accept the ID string directly and call Convex with the expected ID arg.
-
-```ts
-useRestorePatient: (
-  options?: MutationCallbacks<RestorePatientResponse, string, void>
-) => {
-  const restorePatient = useConvexMutation(convexApi.patients.restore);
-
-  return useConvexMutationRequest({
-    mutation: (patientId: string) => restorePatient({ patientId }),
-    ...options
-  });
-};
-```
+For regenerate, activate, archive, or similar ID-only mutations, accept the ID string directly and call Convex with the expected ID arg.
 
 If TypeScript cannot infer the callback context type correctly, provide explicit generics to `useConvexMutationRequest`, as in the patients pattern.
 
@@ -666,10 +665,11 @@ Mutation hooks should return whatever `useConvexMutationRequest` returns. Do not
 
 ## 6. Barrel Export Rules
 
-`index.ts` must only re-export the three API files:
+`index.ts` must re-export the API files. Always include `optimistics` when the feature has an `optimistics.ts` file:
 
 ```ts
 export * from './hooks';
+export * from './optimistics';
 export * from './queries';
 export * from './types';
 ```
@@ -772,9 +772,13 @@ Do not add placeholder data, transformed display labels, translated strings, tab
 
 The API hook returns server data. Page hooks decide how to display it.
 
-### 8.4 No Manual Invalidation By Default
+### 8.4 Cache Updates Belong In `optimistics.ts`
 
-The patients API layer does not perform manual query invalidation inside mutation hooks. Do not add invalidation logic by default.
+Do not add a `cache-updates.ts` file. All optimistic and cache-sync logic for a feature lives in `optimistics.ts`.
+
+Shared primitives (`createOptimisticId`, `syncEntityInConvexListQueries`, `updateMatchingConvexQueryData`, rollback snapshots, etc.) come from `@/lib/convex/optimistics`.
+
+Prefer optimistic cache writes plus targeted `setQueryData` / list sync in mutation hooks. Background invalidation is acceptable when the patients pattern uses it (for example `refreshPatientQueriesInBackground` after create/update). Do not hand-roll unrelated invalidation in page hooks.
 
 Use the callback options accepted by `useConvexMutationRequest` for caller-specific behavior.
 
@@ -917,7 +921,92 @@ Consumers should not import Convex runtime APIs directly.
 
 ---
 
-## 12. Anti-Patterns
+## 12. Optimistics Rules
+
+### 12.1 Shared Module
+
+Import shared helpers from `@/lib/convex/optimistics` only. Never import from `cache-updates`.
+
+Typical shared imports:
+
+```ts
+import {
+  createOptimisticId,
+  createOptimisticMutationSnapshot,
+  isOptimisticId,
+  removeEntityFromConvexListQueries,
+  setQueryDataWithOptionalOptimisticRollback,
+  syncEntityInConvexListQueries,
+  updateMatchingConvexQueryData
+} from '@/lib/convex/optimistics';
+```
+
+### 12.2 Feature `optimistics.ts`
+
+Each feature that optimistically updates the UI must implement helpers in `src/lib/convex/data/<feature>/optimistics.ts`.
+
+This file owns:
+
+1. Optimistic ID prefixes (`OPTIMISTIC_<ENTITY>_ID_PREFIX`).
+2. `applyOptimistic*` functions that patch TanStack Query cache before the mutation resolves.
+3. `replaceOptimistic*` / `rollbackOptimistic*` helpers for create flows.
+4. `sync*ToCache` / `remove*FromCache` helpers that merge server results into list and detail queries.
+5. Cross-query helpers used only by this feature (for example visit list merge logic in `visits/optimistics.ts`).
+
+Do not split the same feature across `optimistics.ts` and `cache-updates.ts`. One file name only: `optimistics.ts`.
+
+### 12.3 Wiring In `hooks.ts`
+
+Mutation hooks call optimistic helpers inside the `mutation` function passed to `useConvexMutationRequest`:
+
+1. Apply optimistic cache update and capture rollback handles.
+2. `await` the Convex mutation.
+3. On success, replace optimistic rows with server data (`replaceOptimistic*`, `sync*ToCache`).
+4. On failure, call rollback helpers and rethrow.
+
+Use `useQueryClient()` in the hook when cache access is required.
+
+Import optimistic helpers from the same feature:
+
+```ts
+import {
+  applyOptimisticPatientCreate,
+  replaceOptimisticPatientCreate
+} from '@/lib/convex/data/patients/optimistics';
+```
+
+Cross-feature cache updates may import another feature's `optimistics.ts` (for example patients importing `families/optimistics`), never a `cache-updates` path.
+
+### 12.4 Naming Conventions
+
+| Pattern | Use for |
+| --- | --- |
+| `OPTIMISTIC_<ENTITY>_ID_PREFIX` | Temporary client IDs before Convex returns a real ID. |
+| `applyOptimistic<Entity><Action>` | Patch cache before mutation (create, update, delete). |
+| `replaceOptimistic<Entity><Action>` | Swap optimistic record with server response after create. |
+| `rollbackOptimistic<Entity><Action>` | Undo optimistic patch on mutation failure. |
+| `sync<Entity>ToCache` | Merge a server entity into detail + matching list queries. |
+| `remove<Entity>FromCache` | Remove entity from detail + list queries after delete. |
+
+### 12.5 Barrel Export
+
+When other modules need cache helpers (calendar, dialogs, cross-feature flows), export them from `index.ts`:
+
+```ts
+export * from './optimistics';
+```
+
+Internal-only helpers can stay unexported if only `hooks.ts` uses them.
+
+### 12.6 What Not To Put In Optimistics
+
+1. Toast, i18n, or permissions.
+2. TanStack Query hook calls (`useQuery`, `useMutation`).
+3. Direct Convex client calls (mutations stay in `hooks.ts`).
+
+---
+
+## 13. Anti-Patterns
 
 | Do not | Do instead |
 | --- | --- |
@@ -931,15 +1020,17 @@ Consumers should not import Convex runtime APIs directly.
 | Forget the `isPending` override. | Return `isPending` based on effective enabled state. |
 | Create default exports. | Use named exports only. |
 | Copy patterns from older API folders. | Copy `src/lib/convex/data/patients` only. |
+| Create `cache-updates.ts` or put optimistic logic in page hooks. | Add `optimistics.ts` and call helpers from mutation hooks in `hooks.ts`. |
+| Import from `@/lib/convex/cache-updates`. | Import from `@/lib/convex/optimistics`. |
 
 ---
 
-## 13. Build Checklist
+## 14. Build Checklist
 
 Before submitting a new or modified API layer:
 
 - [ ] Read `src/lib/convex/data/patients`.
-- [ ] Created or updated `types.ts`, `queries.ts`, `hooks.ts`, and `index.ts`.
+- [ ] Created or updated `types.ts`, `queries.ts`, `hooks.ts`, `optimistics.ts` (when mutations need cache updates), and `index.ts`.
 - [ ] All request and response types are derived from Convex.
 - [ ] All frontend request/query param types use `UnbrandConvexIds` when Convex IDs may appear.
 - [ ] Update request body types omit the entity ID.
@@ -952,13 +1043,15 @@ Before submitting a new or modified API layer:
 - [ ] Mutation hooks use `useConvexMutation` and `useConvexMutationRequest`.
 - [ ] Mutation callback types use `MutationCallbacks`.
 - [ ] The feature exports both `hooks` and the plural feature alias.
-- [ ] `index.ts` re-exports hooks, queries, and types only.
+- [ ] `optimistics.ts` uses `@/lib/convex/optimistics` for shared helpers (no `cache-updates` imports).
+- [ ] Mutation hooks apply/replace/rollback optimistic cache updates via feature `optimistics.ts` helpers.
+- [ ] `index.ts` re-exports hooks, optimistics (when present), queries, and types.
 - [ ] No UI logic, translations, permissions, table columns, or form schemas were added to the API layer.
 - [ ] No `any` types were introduced.
 
 ---
 
-## 14. Minimal Template
+## 15. Minimal Template
 
 Use this as a shape reference only. Replace names with the feature domain and always verify against `src/lib/convex/data/patients`.
 
@@ -1003,7 +1096,7 @@ import { api as convexApi } from '@/lib/convex/api';
 import {
   makeConvexIdQuery,
   makeConvexQuery
-} from '@/lib/convex/convex-query-options';
+} from '@/lib/convex/query-options';
 
 const featureListIds = {
   clinicId: 'clinics'
@@ -1025,7 +1118,6 @@ export const toFeatureRequestArgs = queries.detail.args;
 
 ```ts
 import { api as convexApi } from '@/lib/convex/api';
-import { useMutation as useConvexMutation } from '@/lib/convex/convex-react-bindings';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { queries as featureQueries } from '@/lib/convex/data/features/queries';
 import type {
@@ -1036,7 +1128,10 @@ import type {
   UpdateFeatureRequest,
   UpdateFeatureResponse
 } from '@/lib/convex/data/features/types';
-import { useConvexMutationRequest } from '@/lib/convex/use-convex-mutation-request';
+import {
+  useMutation as useConvexMutation,
+  useConvexMutationRequest
+} from '@/lib/convex/hooks';
 import { useQuery } from '@tanstack/react-query';
 
 export const hooks = {
@@ -1108,6 +1203,7 @@ export const features = hooks;
 
 ```ts
 export * from './hooks';
+export * from './optimistics';
 export * from './queries';
 export * from './types';
 ```

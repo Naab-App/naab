@@ -9,6 +9,7 @@ import {
   clinicQuery,
   type AuthedMutationCtx,
 } from "./functions";
+import { DEFAULT_CURRENCY } from "@naab/shared/currency";
 import { AppError, ERROR_CODES } from "./lib/errors";
 import { isDefined } from "./lib/listing";
 import { assertConfiguredPublicAssetUrl } from "./lib/s3";
@@ -112,7 +113,7 @@ export const create = authedMutation({
       name: args.name,
       slug: args.slug,
       logo,
-      currency: "ILS",
+      currency: DEFAULT_CURRENCY,
       ownerId: ctx.userId,
       nextInvoiceNumber: 1,
       createdAt: now,

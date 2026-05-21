@@ -1,14 +1,20 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
   type OptimisticCacheRollback,
+  compareNumbersByOrder,
+  compareOptionalStrings,
   createOptimisticId,
+  createOptimisticMutationSnapshot,
   createOptionalOptimisticCacheRollback,
+  getListLimit,
   invalidateConvexQueriesForFunctionNames,
   isConvexQueryKeyForFunctionName,
+  isFirstPageArgs,
   setQueryDataWithOptionalOptimisticRollback,
+  textIncludes,
   updateMatchingConvexQueryData,
   updatePaginatedMetaTotal
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
 import type {
   CreateDentistRequest,
@@ -34,7 +40,6 @@ import { getTrimmedName } from '@/utils/common/trimmed-string';
 const OPTIMISTIC_DENTIST_ID_PREFIX = 'optimistic-dentist:';
 const DEFAULT_DENTIST_COLOR = '#4f46e5';
 const DEFAULT_DENTIST_COMMISSION_RATE = 0;
-
 const DENTIST_LIST_QUERY_NAME = getFunctionName(convexApi.dentists.list);
 const DENTIST_SUMMARY_QUERY_NAME = getFunctionName(convexApi.dentists.summary);
 const ELIGIBLE_MEMBERS_QUERY_NAME = getFunctionName(
@@ -47,6 +52,26 @@ const STAFF_CONTEXT_QUERY_NAME = getFunctionName(
 const DENTIST_DERIVED_QUERY_NAMES = new Set([
   getFunctionName(convexApi.clinicOverview.getDentistInformation),
   getFunctionName(convexApi.treasury.getSummary)
+]);
+const DENTIST_BODY_PATCH_KEYS = [
+  'licenseNumber',
+  'specialization',
+  'phone',
+  'bio',
+  'commissionRate',
+  'color'
+] as const;
+const DENTIST_RESPONSE_PATCH_KEYS = [
+  ...DENTIST_BODY_PATCH_KEYS,
+  'isArchived',
+  'updatedAt'
+] as const;
+const STAFF_ROLES = new Set([
+  'owner',
+  'admin',
+  'dentist',
+  'receptionist',
+  'member'
 ]);
 
 interface OptimisticDentistSnapshot {
@@ -70,59 +95,34 @@ interface StaffDentistProfileSyncOptions {
 type DentistListItem = DentistListResponse['data'][number];
 type DentistSummaryListItem = DentistSummaryListResponse['data'][number];
 type EligibleMember = EligibleMembersResponse[number];
-
 type DentistQueryArgs = Record<string, unknown> | null;
 type OptimisticDentistCreateRequest = Pick<
   CreateDentistRequest,
   'memberId' | 'licenseNumber' | 'specialization'
 >;
+type PaginatedDentistList<T extends { id: string }> = { data: T[]; meta: DentistListResponse['meta'] };
 
-function createRollback(
+const argStr = (args: DentistQueryArgs, key: string) =>
+  typeof args?.[key] === 'string' ? (args[key] as string) : undefined;
+const sortOrder = (args: DentistQueryArgs): 'asc' | 'desc' =>
+  argStr(args, 'sortOrder') === 'asc' ? 'asc' : 'desc';
+
+function findCachedRow<T>(
   queryClient: QueryClient,
-  rollbacks: OptimisticCacheRollback[]
-): OptimisticDentistSnapshot {
-  return {
-    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
-  };
-}
+  queryName: string,
+  predicate: (row: T) => boolean
+): T | null {
+  for (const { queryKey } of queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(query.queryKey, queryName)
+  })) {
+    const row = queryClient.getQueryData<T[]>(queryKey)?.find(predicate);
+    if (row) {
+      return row;
+    }
+  }
 
-function createOptimisticDentistId(): DentistResponse['id'] {
-  return createOptimisticId(
-    OPTIMISTIC_DENTIST_ID_PREFIX
-  ) as DentistResponse['id'];
-}
-
-function getStringArg(args: DentistQueryArgs, key: string): string | undefined {
-  const value = args?.[key];
-
-  return typeof value === 'string' ? value : undefined;
-}
-
-function getNumberArg(args: DentistQueryArgs, key: string): number | undefined {
-  const value = args?.[key];
-
-  return typeof value === 'number' && Number.isFinite(value)
-    ? value
-    : undefined;
-}
-
-function isFirstPage(args: DentistQueryArgs): boolean {
-  return (getNumberArg(args, 'page') ?? 1) <= 1;
-}
-
-function getLimit(args: DentistQueryArgs, fallback: number): number {
-  return Math.max(1, getNumberArg(args, 'limit') ?? fallback);
-}
-
-function getDentistSearchValues(
-  dentist: Pick<DentistResponse, 'licenseNumber' | 'specialization' | 'user'>
-) {
-  return [
-    dentist.user.name,
-    dentist.user.email,
-    dentist.specialization ?? '',
-    dentist.licenseNumber ?? ''
-  ];
+  return null;
 }
 
 function matchesSearch(
@@ -134,22 +134,25 @@ function matchesSearch(
     return true;
   }
 
-  return getDentistSearchValues(dentist).some((value) =>
-    value.toLowerCase().includes(needle)
-  );
+  const { user, licenseNumber, specialization } = dentist;
+
+  return [
+    user.name,
+    user.email,
+    specialization ?? '',
+    licenseNumber ?? ''
+  ].some((value) => textIncludes(value, needle));
 }
 
 function matchesDentistListArgs(
   dentist: DentistListItem,
   args: DentistQueryArgs
 ): boolean {
-  if (!matchesSearch(dentist, getStringArg(args, 'search'))) {
+  if (!matchesSearch(dentist, argStr(args, 'search'))) {
     return false;
   }
 
-  const specialization = getStringArg(args, 'specialization')
-    ?.trim()
-    .toLowerCase();
+  const specialization = argStr(args, 'specialization')?.trim().toLowerCase();
   if (
     specialization &&
     (dentist.specialization ?? '').trim().toLowerCase() !== specialization
@@ -157,7 +160,7 @@ function matchesDentistListArgs(
     return false;
   }
 
-  const hasCommission = getStringArg(args, 'hasCommission');
+  const hasCommission = argStr(args, 'hasCommission');
   if (hasCommission === 'true') {
     return dentist.commissionRate > 0;
   }
@@ -172,26 +175,14 @@ function matchesDentistSummaryArgs(
   dentist: DentistSummaryListItem,
   args: DentistQueryArgs
 ): boolean {
-  const needle = getStringArg(args, 'search')?.trim().toLowerCase();
+  const needle = argStr(args, 'search')?.trim().toLowerCase();
   if (!needle) {
     return true;
   }
 
   return [dentist.user.name, dentist.specialization ?? ''].some((value) =>
-    value.toLowerCase().includes(needle)
+    textIncludes(value, needle)
   );
-}
-
-function compareStrings(left: string, right: string, order: 'asc' | 'desc') {
-  const result = left.localeCompare(right, undefined, { sensitivity: 'base' });
-
-  return order === 'asc' ? result : -result;
-}
-
-function compareNumbers(left: number, right: number, order: 'asc' | 'desc') {
-  const result = left - right;
-
-  return order === 'asc' ? result : -result;
 }
 
 function compareDentistListItems(
@@ -199,28 +190,27 @@ function compareDentistListItems(
   right: DentistListItem,
   args: DentistQueryArgs
 ) {
-  const order = getStringArg(args, 'sortOrder') === 'asc' ? 'asc' : 'desc';
+  const order = sortOrder(args);
 
-  switch (getStringArg(args, 'sortBy')) {
+  switch (argStr(args, 'sortBy')) {
     case 'commissionRate':
-      return compareNumbers(left.commissionRate, right.commissionRate, order);
+      return compareNumbersByOrder(
+        left.commissionRate,
+        right.commissionRate,
+        order
+      );
     case 'phone':
-      return compareStrings(left.phone ?? '', right.phone ?? '', order);
+      return compareOptionalStrings(left.phone, right.phone, order);
     case 'name':
-      return compareStrings(left.user.name, right.user.name, order);
+      return compareOptionalStrings(
+        left.user.name,
+        right.user.name,
+        order
+      );
     case 'createdAt':
     default:
-      return compareStrings(left.createdAt, right.createdAt, order);
+      return compareOptionalStrings(left.createdAt, right.createdAt, order);
   }
-}
-
-function compareDentistSummaryItems(
-  left: DentistSummaryListItem,
-  right: DentistSummaryListItem
-) {
-  return left.user.name.localeCompare(right.user.name, undefined, {
-    sensitivity: 'base'
-  });
 }
 
 function toDentistSummaryItem(
@@ -259,37 +249,16 @@ function upsertListItem<TItem extends { id: string }>(
   return didReplace ? next : [item, ...next];
 }
 
-function trimToQueryLimit<TItem>(
-  items: TItem[],
-  args: DentistQueryArgs,
-  fallback: number
-) {
-  return items.slice(0, getLimit(args, fallback));
-}
-
 function patchDentistRecord<T extends Record<string, unknown>>(
   dentist: T,
   body: UpdateDentistRequest
 ): T {
   const next: Record<string, unknown> = { ...dentist };
 
-  if (body.licenseNumber !== undefined && 'licenseNumber' in next) {
-    next.licenseNumber = body.licenseNumber;
-  }
-  if (body.specialization !== undefined && 'specialization' in next) {
-    next.specialization = body.specialization;
-  }
-  if (body.phone !== undefined && 'phone' in next) {
-    next.phone = body.phone;
-  }
-  if (body.bio !== undefined && 'bio' in next) {
-    next.bio = body.bio;
-  }
-  if (body.commissionRate !== undefined && 'commissionRate' in next) {
-    next.commissionRate = body.commissionRate;
-  }
-  if (body.color !== undefined && 'color' in next) {
-    next.color = body.color;
+  for (const key of DENTIST_BODY_PATCH_KEYS) {
+    if (body[key] !== undefined && key in next) {
+      next[key] = body[key];
+    }
   }
   if ('updatedAt' in next) {
     next.updatedAt = new Date().toISOString();
@@ -304,18 +273,9 @@ function patchDentistWithResponse<T extends Record<string, unknown>>(
 ): T {
   const next: Record<string, unknown> = { ...dentist };
 
-  for (const key of [
-    'licenseNumber',
-    'specialization',
-    'phone',
-    'bio',
-    'commissionRate',
-    'color',
-    'isArchived',
-    'updatedAt'
-  ]) {
+  for (const key of DENTIST_RESPONSE_PATCH_KEYS) {
     if (key in next) {
-      next[key] = response[key as keyof UpdateDentistResponse];
+      next[key] = response[key];
     }
   }
 
@@ -333,79 +293,61 @@ function getCachedDentist(
     return detail;
   }
 
-  const listQueries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, DENTIST_LIST_QUERY_NAME)
-  });
-
-  for (const query of listQueries) {
-    const list = queryClient.getQueryData<DentistListResponse>(query.queryKey);
-    const dentist = list?.data.find((item) => item.id === dentistId);
-    if (dentist) {
-      return dentist as DentistResponse;
-    }
-  }
-
-  return null;
+  return (
+    findCachedRow(queryClient, DENTIST_LIST_QUERY_NAME, (item: DentistListItem) =>
+      item.id === dentistId
+    ) as DentistResponse | null
+  );
 }
 
-function getCachedStaffRow(
+function mapDentistInPaginatedQueries<T extends { id: string }>(
   queryClient: QueryClient,
-  predicate: (row: StaffMemberRow) => boolean
-): StaffMemberRow | null {
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, STAFF_LIST_QUERY_NAME)
-  });
+  queryName: string,
+  dentistId: string,
+  mapItem: (item: T) => T,
+  rollbacks?: OptimisticCacheRollback[]
+) {
+  updateMatchingConvexQueryData<PaginatedDentistList<T>>(
+    queryClient,
+    queryName,
+    (previous) => {
+      if (!previous?.data.some((item) => item.id === dentistId)) {
+        return previous;
+      }
 
-  for (const query of queries) {
-    const rows = queryClient.getQueryData<StaffListResponse>(query.queryKey);
-    const row = rows?.find(predicate);
-    if (row) {
-      return row;
-    }
-  }
-
-  return null;
+      return {
+        ...previous,
+        data: previous.data.map((item) =>
+          item.id === dentistId ? mapItem(item) : item
+        )
+      };
+    },
+    rollbacks
+  );
 }
 
-function getCachedStaffRowForDentist(
+function removeDentistFromPaginatedQuery<T extends { id: string }>(
   queryClient: QueryClient,
-  dentistId: string
-): StaffMemberRow | null {
-  return getCachedStaffRow(queryClient, (row) => row.dentistId === dentistId);
-}
+  queryName: string,
+  dentistId: string,
+  rollbacks?: OptimisticCacheRollback[]
+) {
+  updateMatchingConvexQueryData<PaginatedDentistList<T>>(
+    queryClient,
+    queryName,
+    (previous) => {
+      if (!previous?.data.some((item) => item.id === dentistId)) {
+        return previous;
+      }
 
-function getCachedStaffRowForMember(
-  queryClient: QueryClient,
-  memberId: string
-): StaffMemberRow | null {
-  return getCachedStaffRow(queryClient, (row) => row.memberId === memberId);
-}
-
-function getCachedEligibleMember(
-  queryClient: QueryClient,
-  memberId: string
-): EligibleMember | null {
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        ELIGIBLE_MEMBERS_QUERY_NAME
-      )
-  });
-
-  for (const query of queries) {
-    const rows = queryClient.getQueryData<EligibleMembersResponse>(
-      query.queryKey
-    );
-    const row = rows?.find((member) => member.memberId === memberId);
-    if (row) {
-      return row;
-    }
-  }
-
-  return null;
+      return {
+        ...previous,
+        data: previous.data.filter((item) => item.id !== dentistId),
+        meta: updatePaginatedMetaTotal(previous.meta, -1)
+      };
+    },
+    rollbacks
+  );
 }
 
 function removeDentistDetail(
@@ -426,35 +368,67 @@ function removeDentistFromLists(
   dentistId: string,
   rollbacks?: OptimisticCacheRollback[]
 ) {
-  updateMatchingConvexQueryData<DentistListResponse>(
+  removeDentistFromPaginatedQuery<DentistListItem>(
     queryClient,
     DENTIST_LIST_QUERY_NAME,
-    (previous) => {
-      if (!previous?.data.some((item) => item.id === dentistId)) {
-        return previous;
-      }
-
-      return {
-        ...previous,
-        data: previous.data.filter((item) => item.id !== dentistId),
-        meta: updatePaginatedMetaTotal(previous.meta, -1)
-      };
-    },
+    dentistId,
     rollbacks
   );
-
-  updateMatchingConvexQueryData<DentistSummaryListResponse>(
+  removeDentistFromPaginatedQuery<DentistSummaryListItem>(
     queryClient,
     DENTIST_SUMMARY_QUERY_NAME,
-    (previous) => {
-      if (!previous?.data.some((item) => item.id === dentistId)) {
+    dentistId,
+    rollbacks
+  );
+}
+
+function addDentistToPaginatedQuery<TItem extends { id: string }>(
+  queryClient: QueryClient,
+  queryName: string,
+  item: TItem,
+  options: {
+    matches: (item: TItem, args: DentistQueryArgs) => boolean;
+    compare: (left: TItem, right: TItem, args: DentistQueryArgs) => number;
+  },
+  rollbacks?: OptimisticCacheRollback[]
+) {
+  updateMatchingConvexQueryData<PaginatedDentistList<TItem>>(
+    queryClient,
+    queryName,
+    (previous, args) => {
+      if (!previous) {
         return previous;
       }
 
+      const alreadyExists = previous.data.some(
+        (existing) => existing.id === item.id
+      );
+      const mustInclude = argStr(args, 'mustInclude') === item.id;
+      if (
+        !alreadyExists &&
+        !mustInclude &&
+        (!isFirstPageArgs(args ?? {}) ||
+          !options.matches(item, args))
+      ) {
+        return previous;
+      }
+
+      const data = upsertListItem(previous.data, item)
+        .sort((left, right) => options.compare(left, right, args))
+        .slice(
+          0,
+          Math.max(
+            1,
+            getListLimit(args ?? {}, undefined, previous.data.length + 1)
+          )
+        );
+
       return {
         ...previous,
-        data: previous.data.filter((item) => item.id !== dentistId),
-        meta: updatePaginatedMetaTotal(previous.meta, -1)
+        data,
+        meta: alreadyExists
+          ? previous.meta
+          : updatePaginatedMetaTotal(previous.meta, 1)
       };
     },
     rollbacks
@@ -466,79 +440,26 @@ function addDentistToLists(
   dentist: DentistResponse,
   rollbacks?: OptimisticCacheRollback[]
 ) {
-  updateMatchingConvexQueryData<DentistListResponse>(
+  addDentistToPaginatedQuery(
     queryClient,
     DENTIST_LIST_QUERY_NAME,
-    (previous, args) => {
-      if (!previous) {
-        return previous;
-      }
-
-      const alreadyExists = previous.data.some(
-        (item) => item.id === dentist.id
-      );
-      const mustInclude = getStringArg(args, 'mustInclude') === dentist.id;
-      if (
-        !alreadyExists &&
-        !mustInclude &&
-        (!isFirstPage(args) || !matchesDentistListArgs(dentist, args))
-      ) {
-        return previous;
-      }
-
-      const data = trimToQueryLimit(
-        upsertListItem(previous.data, dentist).sort((left, right) =>
-          compareDentistListItems(left, right, args)
-        ),
-        args,
-        previous.data.length + 1
-      );
-
-      return {
-        ...previous,
-        data,
-        meta: alreadyExists
-          ? previous.meta
-          : updatePaginatedMetaTotal(previous.meta, 1)
-      };
+    dentist,
+    {
+      matches: matchesDentistListArgs,
+      compare: compareDentistListItems
     },
     rollbacks
   );
 
   const summary = toDentistSummaryItem(dentist);
-  updateMatchingConvexQueryData<DentistSummaryListResponse>(
+  addDentistToPaginatedQuery(
     queryClient,
     DENTIST_SUMMARY_QUERY_NAME,
-    (previous, args) => {
-      if (!previous) {
-        return previous;
-      }
-
-      const alreadyExists = previous.data.some(
-        (item) => item.id === dentist.id
-      );
-      const mustInclude = getStringArg(args, 'mustInclude') === dentist.id;
-      if (
-        !alreadyExists &&
-        !mustInclude &&
-        (!isFirstPage(args) || !matchesDentistSummaryArgs(summary, args))
-      ) {
-        return previous;
-      }
-
-      const data = trimToQueryLimit(
-        upsertListItem(previous.data, summary).sort(compareDentistSummaryItems),
-        args,
-        previous.data.length + 1
-      );
-
-      return {
-        ...previous,
-        data,
-        meta: alreadyExists
-          ? previous.meta
-          : updatePaginatedMetaTotal(previous.meta, 1)
-      };
+    summary,
+    {
+      matches: matchesDentistSummaryArgs,
+      compare: (left, right) =>
+        compareOptionalStrings(left.user.name, right.user.name, 'asc')
     },
     rollbacks
   );
@@ -560,39 +481,21 @@ function syncDentistListsWithBody(
   body: UpdateDentistRequest,
   rollbacks?: OptimisticCacheRollback[]
 ) {
-  updateMatchingConvexQueryData<DentistListResponse>(
+  const mapItem = <T extends { id: string }>(item: T) =>
+    patchDentistRecord(item, body);
+
+  mapDentistInPaginatedQueries(
     queryClient,
     DENTIST_LIST_QUERY_NAME,
-    (previous) => {
-      if (!previous?.data.some((item) => item.id === dentistId)) {
-        return previous;
-      }
-
-      return {
-        ...previous,
-        data: previous.data.map((item) =>
-          item.id === dentistId ? patchDentistRecord(item, body) : item
-        )
-      };
-    },
+    dentistId,
+    mapItem,
     rollbacks
   );
-
-  updateMatchingConvexQueryData<DentistSummaryListResponse>(
+  mapDentistInPaginatedQueries(
     queryClient,
     DENTIST_SUMMARY_QUERY_NAME,
-    (previous) => {
-      if (!previous?.data.some((item) => item.id === dentistId)) {
-        return previous;
-      }
-
-      return {
-        ...previous,
-        data: previous.data.map((item) =>
-          item.id === dentistId ? patchDentistRecord(item, body) : item
-        )
-      };
-    },
+    dentistId,
+    mapItem,
     rollbacks
   );
 }
@@ -602,41 +505,18 @@ function syncDentistListsWithResponse(
   response: UpdateDentistResponse,
   rollbacks?: OptimisticCacheRollback[]
 ) {
-  updateMatchingConvexQueryData<DentistListResponse>(
+  mapDentistInPaginatedQueries<DentistListItem>(
     queryClient,
     DENTIST_LIST_QUERY_NAME,
-    (previous) => {
-      if (!previous?.data.some((item) => item.id === response.id)) {
-        return previous;
-      }
-
-      return {
-        ...previous,
-        data: previous.data.map((item) =>
-          item.id === response.id ? { ...item, ...response } : item
-        )
-      };
-    },
+    response.id,
+    (item) => ({ ...item, ...response }),
     rollbacks
   );
-
-  updateMatchingConvexQueryData<DentistSummaryListResponse>(
+  mapDentistInPaginatedQueries(
     queryClient,
     DENTIST_SUMMARY_QUERY_NAME,
-    (previous) => {
-      if (!previous?.data.some((item) => item.id === response.id)) {
-        return previous;
-      }
-
-      return {
-        ...previous,
-        data: previous.data.map((item) =>
-          item.id === response.id
-            ? patchDentistWithResponse(item, response)
-            : item
-        )
-      };
-    },
+    response.id,
+    (item) => patchDentistWithResponse(item, response),
     rollbacks
   );
 }
@@ -661,31 +541,6 @@ function getUserNameFromRecord(user: Record<string, unknown> | null) {
   return email || 'Member';
 }
 
-function getUserEmailFromRecord(user: Record<string, unknown> | null) {
-  return typeof user?.email === 'string' ? user.email.trim() : '';
-}
-
-function getUserImageFromRecord(user: Record<string, unknown> | null) {
-  return typeof user?.image === 'string' ? user.image : null;
-}
-
-function buildEligibleMemberFromDentist(
-  dentist: DentistResponse,
-  staffRow: StaffMemberRow | null
-): EligibleMember {
-  return {
-    memberId: dentist.memberId,
-    userId: dentist.userId,
-    role: staffRow?.role ?? 'member',
-    user: {
-      id: dentist.user.id,
-      name: dentist.user.name,
-      email: dentist.user.email,
-      image: dentist.user.image
-    }
-  };
-}
-
 function removeEligibleMember(
   queryClient: QueryClient,
   memberId: string,
@@ -694,35 +549,10 @@ function removeEligibleMember(
   updateMatchingConvexQueryData<EligibleMembersResponse>(
     queryClient,
     ELIGIBLE_MEMBERS_QUERY_NAME,
-    (previous) => {
-      if (!previous?.some((member) => member.memberId === memberId)) {
-        return previous;
-      }
-
-      return previous.filter((member) => member.memberId !== memberId);
-    },
-    rollbacks
-  );
-}
-
-function addEligibleMember(
-  queryClient: QueryClient,
-  member: EligibleMember,
-  rollbacks?: OptimisticCacheRollback[]
-) {
-  updateMatchingConvexQueryData<EligibleMembersResponse>(
-    queryClient,
-    ELIGIBLE_MEMBERS_QUERY_NAME,
-    (previous) => {
-      if (
-        !previous ||
-        previous.some((row) => row.memberId === member.memberId)
-      ) {
-        return previous;
-      }
-
-      return [...previous, member];
-    },
+    (previous) =>
+      previous?.some((member) => member.memberId === memberId)
+        ? previous.filter((member) => member.memberId !== memberId)
+        : previous,
     rollbacks
   );
 }
@@ -741,38 +571,33 @@ function syncStaffDentistFields(
   >(
     queryClient,
     STAFF_LIST_QUERY_NAME,
-    (previous) => {
-      if (!previous?.some((row) => row.dentistId === dentist.id)) {
-        return previous;
-      }
-
-      return previous.map((row) =>
-        row.dentistId === dentist.id
-          ? {
-              ...row,
-              color: dentist.color ?? row.color,
-              commissionRate: dentist.commissionRate ?? row.commissionRate
-            }
-          : row
-      );
-    },
+    (previous) =>
+      previous?.some((row) => row.dentistId === dentist.id)
+        ? previous.map((row) =>
+            row.dentistId === dentist.id
+              ? {
+                  ...row,
+                  color: dentist.color ?? row.color,
+                  commissionRate:
+                    dentist.commissionRate ?? row.commissionRate
+                }
+              : row
+          )
+        : previous,
     rollbacks
   );
 
   updateMatchingConvexQueryData<StaffContextResponse>(
     queryClient,
     STAFF_CONTEXT_QUERY_NAME,
-    (previous, args) => {
-      if (!args || !previous || previous.dentistId !== dentist.id) {
-        return previous;
-      }
-
-      return {
-        ...previous,
-        dentistColor: dentist.color ?? previous.dentistColor,
-        commissionRate: dentist.commissionRate ?? previous.commissionRate
-      };
-    },
+    (previous, args) =>
+      args && previous?.dentistId === dentist.id
+        ? {
+            ...previous,
+            dentistColor: dentist.color ?? previous.dentistColor,
+            commissionRate: dentist.commissionRate ?? previous.commissionRate
+          }
+        : previous,
     rollbacks
   );
 }
@@ -794,32 +619,40 @@ function patchStaffRowWithDentist(
   };
 }
 
-function getStaffRoleArg(args: DentistQueryArgs) {
-  const role = getStringArg(args, 'role');
-
-  return role === 'owner' ||
-    role === 'admin' ||
-    role === 'dentist' ||
-    role === 'receptionist' ||
-    role === 'member'
-    ? role
-    : null;
-}
-
 function staffRowMatchesRoleFilter(
   row: Pick<StaffMemberRow, 'role' | 'dentistId'>,
   args: DentistQueryArgs
 ) {
-  const role = getStaffRoleArg(args);
-  if (!role) {
+  const role = argStr(args, 'role');
+  if (!role || !STAFF_ROLES.has(role)) {
     return true;
   }
-
   if (role === 'dentist') {
     return row.role === 'dentist' || row.dentistId !== null;
   }
 
   return row.role === role;
+}
+
+function mapStaffRowsForDentist(
+  previous: StaffListResponse,
+  args: DentistQueryArgs,
+  match: (row: StaffMemberRow) => boolean,
+  update: (row: StaffMemberRow) => StaffMemberRow
+) {
+  if (!previous.some(match)) {
+    return previous;
+  }
+
+  return previous.flatMap((row) => {
+    if (!match(row)) {
+      return [row];
+    }
+
+    const updated = update(row);
+
+    return staffRowMatchesRoleFilter(updated, args) ? [updated] : [];
+  });
 }
 
 function syncStaffDentistProfile(
@@ -831,77 +664,15 @@ function syncStaffDentistProfile(
   updateMatchingConvexQueryData<StaffListResponse>(
     queryClient,
     STAFF_LIST_QUERY_NAME,
-    (previous, args) => {
-      if (
-        !previous?.some(
-          (row: StaffMemberRow) => row.memberId === dentist.memberId
-        )
-      ) {
-        return previous;
-      }
-
-      return previous.flatMap((row: StaffMemberRow) => {
-        if (row.memberId !== dentist.memberId) {
-          return [row];
-        }
-
-        const updated = patchStaffRowWithDentist(row, dentist, options);
-
-        return staffRowMatchesRoleFilter(updated, args) ? [updated] : [];
-      });
-    },
-    rollbacks
-  );
-}
-
-function clearStaffDentistProfile(
-  queryClient: QueryClient,
-  dentistId: string,
-  rollbacks?: OptimisticCacheRollback[]
-) {
-  updateMatchingConvexQueryData<StaffListResponse>(
-    queryClient,
-    STAFF_LIST_QUERY_NAME,
-    (previous, args) => {
-      if (
-        !previous?.some((row: StaffMemberRow) => row.dentistId === dentistId)
-      ) {
-        return previous;
-      }
-
-      return previous.flatMap((row: StaffMemberRow) => {
-        if (row.dentistId !== dentistId) {
-          return [row];
-        }
-
-        const updated = {
-          ...row,
-          dentistId: null,
-          color: null,
-          commissionRate: null
-        };
-
-        return staffRowMatchesRoleFilter(updated, args) ? [updated] : [];
-      });
-    },
-    rollbacks
-  );
-
-  updateMatchingConvexQueryData<StaffContextResponse>(
-    queryClient,
-    STAFF_CONTEXT_QUERY_NAME,
-    (previous) => {
-      if (!previous || previous.dentistId !== dentistId) {
-        return previous;
-      }
-
-      return {
-        ...previous,
-        dentistId: null,
-        dentistColor: null,
-        commissionRate: null
-      };
-    },
+    (previous, args) =>
+      previous
+        ? mapStaffRowsForDentist(
+            previous,
+            args,
+            (row) => row.memberId === dentist.memberId,
+            (row) => patchStaffRowWithDentist(row, dentist, options)
+          )
+        : previous,
     rollbacks
   );
 }
@@ -910,8 +681,16 @@ function buildOptimisticDentistFromMember(
   queryClient: QueryClient,
   body: PromoteMemberRequest | OptimisticDentistCreateRequest
 ): DentistResponse | null {
-  const staffRow = getCachedStaffRowForMember(queryClient, body.memberId);
-  const eligibleMember = getCachedEligibleMember(queryClient, body.memberId);
+  const staffRow = findCachedRow<StaffMemberRow>(
+    queryClient,
+    STAFF_LIST_QUERY_NAME,
+    (row) => row.memberId === body.memberId
+  );
+  const eligibleMember = findCachedRow<EligibleMember>(
+    queryClient,
+    ELIGIBLE_MEMBERS_QUERY_NAME,
+    (member) => member.memberId === body.memberId
+  );
   const userRecord =
     (staffRow?.user as Record<string, unknown> | null | undefined) ??
     (eligibleMember?.user as Record<string, unknown> | null | undefined) ??
@@ -925,7 +704,9 @@ function buildOptimisticDentistFromMember(
   const now = new Date().toISOString();
 
   return {
-    id: createOptimisticDentistId(),
+    id: createOptimisticId(
+      OPTIMISTIC_DENTIST_ID_PREFIX
+    ) as DentistResponse['id'],
     memberId: body.memberId as DentistResponse['memberId'],
     userId: userId as DentistResponse['userId'],
     licenseNumber:
@@ -941,18 +722,21 @@ function buildOptimisticDentistFromMember(
     user: {
       id: userId as DentistResponse['user']['id'],
       name: getUserNameFromRecord(userRecord),
-      email: getUserEmailFromRecord(userRecord),
-      image: getUserImageFromRecord(userRecord)
+      email:
+        typeof userRecord?.email === 'string' ? userRecord.email.trim() : '',
+      image:
+        typeof userRecord?.image === 'string' ? userRecord.image : null
     },
     createdAt: now,
     updatedAt: now
   };
 }
 
-function syncDentistCreate(
+function syncDentistUpsert(
   queryClient: QueryClient,
   dentist: DentistResponse,
-  rollbacks?: OptimisticCacheRollback[]
+  rollbacks?: OptimisticCacheRollback[],
+  options?: StaffDentistProfileSyncOptions
 ) {
   setQueryDataWithOptionalOptimisticRollback<DentistResponse>(
     queryClient,
@@ -961,47 +745,51 @@ function syncDentistCreate(
     rollbacks
   );
   addDentistToLists(queryClient, dentist, rollbacks);
-  syncStaffDentistProfile(queryClient, dentist, rollbacks);
+  syncStaffDentistProfile(queryClient, dentist, rollbacks, options);
   removeEligibleMember(queryClient, dentist.memberId, rollbacks);
 }
 
-function syncDentistPromote(
+function applyOptimisticDentistUpsert(
   queryClient: QueryClient,
-  dentist: DentistResponse,
-  rollbacks?: OptimisticCacheRollback[]
-) {
-  setQueryDataWithOptionalOptimisticRollback<DentistResponse>(
+  body: PromoteMemberRequest | OptimisticDentistCreateRequest,
+  options?: StaffDentistProfileSyncOptions
+): OptimisticPromoteDentistSnapshot {
+  const optimisticDentist = buildOptimisticDentistFromMember(
     queryClient,
-    dentistQueries.detail(dentist.id).queryKey,
-    () => dentist,
-    rollbacks
+    body
   );
-  addDentistToLists(queryClient, dentist, rollbacks);
-  syncStaffDentistProfile(queryClient, dentist, rollbacks, {
-    promoteMemberRole: true
-  });
-  removeEligibleMember(queryClient, dentist.memberId, rollbacks);
+
+  if (!optimisticDentist) {
+    return {
+      optimisticDentistId: null,
+      rollback: () => undefined
+    };
+  }
+
+  const rollbacks: OptimisticCacheRollback[] = [];
+  syncDentistUpsert(queryClient, optimisticDentist, rollbacks, options);
+
+  return {
+    optimisticDentistId: optimisticDentist.id,
+    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
+  };
 }
 
-function syncDentistRemove(
+function replaceOptimisticDentistUpsert(
   queryClient: QueryClient,
-  dentistId: string,
-  rollbacks?: OptimisticCacheRollback[]
+  snapshot: OptimisticPromoteDentistSnapshot,
+  response: DentistResponse,
+  sync: (queryClient: QueryClient, dentist: DentistResponse) => void
 ) {
-  const cachedDentist = getCachedDentist(queryClient, dentistId);
-  const staffRow = getCachedStaffRowForDentist(queryClient, dentistId);
-
-  removeDentistDetail(queryClient, dentistId, rollbacks);
-  removeDentistFromLists(queryClient, dentistId, rollbacks);
-  clearStaffDentistProfile(queryClient, dentistId, rollbacks);
-
-  if (cachedDentist) {
-    addEligibleMember(
+  if (snapshot.optimisticDentistId) {
+    replaceDentistInLists(
       queryClient,
-      buildEligibleMemberFromDentist(cachedDentist, staffRow),
-      rollbacks
+      snapshot.optimisticDentistId,
+      response
     );
   }
+
+  sync(queryClient, response);
 }
 
 export function refreshDentistDerivedQueriesInBackground(
@@ -1022,11 +810,10 @@ export function applyOptimisticDentistUpdate(
   const cachedDentist = getCachedDentist(queryClient, dentistId);
 
   if (cachedDentist) {
-    const optimisticDentist = patchDentistRecord(cachedDentist, body);
     setQueryDataWithOptionalOptimisticRollback<DentistResponse>(
       queryClient,
       dentistQueries.detail(dentistId).queryKey,
-      () => optimisticDentist,
+      () => patchDentistRecord(cachedDentist, body),
       rollbacks
     );
   }
@@ -1042,36 +829,21 @@ export function applyOptimisticDentistUpdate(
     rollbacks
   );
 
-  return createRollback(queryClient, rollbacks);
+  return createOptimisticMutationSnapshot(queryClient, rollbacks, {});
 }
 
 export function applyOptimisticDentistCreate(
   queryClient: QueryClient,
   body: CreateDentistRequest
 ): OptimisticPromoteDentistSnapshot {
-  const optimisticDentist = buildOptimisticDentistFromMember(queryClient, body);
-
-  if (!optimisticDentist) {
-    return {
-      optimisticDentistId: null,
-      rollback: () => undefined
-    };
-  }
-
-  const rollbacks: OptimisticCacheRollback[] = [];
-  syncDentistCreate(queryClient, optimisticDentist, rollbacks);
-
-  return {
-    optimisticDentistId: optimisticDentist.id,
-    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
-  };
+  return applyOptimisticDentistUpsert(queryClient, body);
 }
 
 export function syncDentistCreateToCache(
   queryClient: QueryClient,
   response: CreateDentistResponse
 ) {
-  syncDentistCreate(queryClient, response);
+  syncDentistUpsert(queryClient, response);
 }
 
 export function replaceOptimisticDentistCreate(
@@ -1079,58 +851,30 @@ export function replaceOptimisticDentistCreate(
   snapshot: OptimisticPromoteDentistSnapshot,
   response: CreateDentistResponse
 ) {
-  if (snapshot.optimisticDentistId) {
-    replaceDentistInLists(queryClient, snapshot.optimisticDentistId, response);
-  }
-
-  syncDentistCreateToCache(queryClient, response);
-}
-
-export function applyOptimisticDentistRemove(
-  queryClient: QueryClient,
-  dentistId: string
-): OptimisticDentistSnapshot {
-  const rollbacks: OptimisticCacheRollback[] = [];
-
-  syncDentistRemove(queryClient, dentistId, rollbacks);
-
-  return createRollback(queryClient, rollbacks);
-}
-
-export function syncDentistRemoveToCache(
-  queryClient: QueryClient,
-  dentistId: string
-) {
-  syncDentistRemove(queryClient, dentistId);
+  replaceOptimisticDentistUpsert(
+    queryClient,
+    snapshot,
+    response,
+    syncDentistCreateToCache
+  );
 }
 
 export function applyOptimisticDentistPromote(
   queryClient: QueryClient,
   body: PromoteMemberRequest
 ): OptimisticPromoteDentistSnapshot {
-  const optimisticDentist = buildOptimisticDentistFromMember(queryClient, body);
-
-  if (!optimisticDentist) {
-    return {
-      optimisticDentistId: null,
-      rollback: () => undefined
-    };
-  }
-
-  const rollbacks: OptimisticCacheRollback[] = [];
-  syncDentistPromote(queryClient, optimisticDentist, rollbacks);
-
-  return {
-    optimisticDentistId: optimisticDentist.id,
-    rollback: createOptionalOptimisticCacheRollback(queryClient, rollbacks)
-  };
+  return applyOptimisticDentistUpsert(queryClient, body, {
+    promoteMemberRole: true
+  });
 }
 
 export function syncDentistPromoteToCache(
   queryClient: QueryClient,
   response: PromoteMemberResponse
 ) {
-  syncDentistPromote(queryClient, response);
+  syncDentistUpsert(queryClient, response, undefined, {
+    promoteMemberRole: true
+  });
 }
 
 export function replaceOptimisticDentistPromote(
@@ -1138,11 +882,12 @@ export function replaceOptimisticDentistPromote(
   snapshot: OptimisticPromoteDentistSnapshot,
   response: PromoteMemberResponse
 ) {
-  if (snapshot.optimisticDentistId) {
-    replaceDentistInLists(queryClient, snapshot.optimisticDentistId, response);
-  }
-
-  syncDentistPromoteToCache(queryClient, response);
+  replaceOptimisticDentistUpsert(
+    queryClient,
+    snapshot,
+    response,
+    syncDentistPromoteToCache
+  );
 }
 
 export function syncDentistUpdateToCache(

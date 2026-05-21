@@ -9,7 +9,6 @@ import { usePatientDetail } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAttachmentDropLayer } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
 import { usePatientHeader } from '@/hooks/pages/_app/patient-detail/patient-header';
 import { usePatientInvoicesPage } from '@/hooks/pages/_app/patient-detail/patient-invoices-page';
-import { usePatientPrescriptionsPage } from '@/hooks/pages/_app/patient-detail/patient-prescriptions-page';
 import { usePrescriptionsTable } from '@/hooks/pages/_app/patient-detail/prescriptions-table';
 import { useStandaloneTreatmentDialog } from '@/hooks/pages/_app/patient-detail/standalone-treatment-dialog';
 import { useTabPatientInformationPage } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
@@ -31,12 +30,8 @@ export function PatientDetailPage() {
     patientDetail.patient?.fullName
   );
   const patientInvoicesPage = usePatientInvoicesPage({ patientDetail });
-  const patientPrescriptionsPage = usePatientPrescriptionsPage({
-    patientDetail
-  });
   const prescriptionsTable = usePrescriptionsTable({
-    patientDetail,
-    ...patientPrescriptionsPage
+    patientDetail
   });
   const standaloneTreatmentDialog = useStandaloneTreatmentDialog();
   const queryClient = useQueryClient();

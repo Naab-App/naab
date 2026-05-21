@@ -6,7 +6,7 @@ import {
   isConvexQueryKeyForFunctionName,
   setQueryDataWithOptionalOptimisticRollback,
   updateMatchingConvexQueryData
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import { queries as savedFilterQueries } from '@/lib/convex/data/saved-filters/queries';
 import type {
   CreateSavedFilterRequest,

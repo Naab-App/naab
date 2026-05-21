@@ -1,15 +1,16 @@
 import {
   createSearchValidator,
   optionalEnumSearchParam,
-  optionalStringSearchParam
+  optionalStringSearchParam as optionalString
 } from '@/schemas/common/search-params';
 
 export const medicinesSearchSchema = createSearchValidator({
   tab: optionalEnumSearchParam(['all', 'recently']),
-  filters: optionalStringSearchParam,
-  editId: optionalStringSearchParam,
-  highlightId: optionalStringSearchParam
+  filters: optionalString,
+  editId: optionalString,
+  highlightId: optionalString
 });
 
-type MedicinesSearch = ReturnType<typeof medicinesSearchSchema>;
-export type MedicineTabFilter = NonNullable<MedicinesSearch['tab']>;
+export type MedicineTabFilter = NonNullable<
+  ReturnType<typeof medicinesSearchSchema>['tab']
+>;

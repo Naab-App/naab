@@ -2,15 +2,10 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { parseEnvFile, patchEnvFileContent } from './lib/parse-env-file.mjs';
 import { resolveAuthEnv } from './lib/auth-env.mjs';
+import { runMain } from './lib/script-utils.mjs';
 
-async function main() {
-  const args = parseArgs({
-    options: {
-      file: { type: 'string' }
-    }
-  });
-
-  const filePath = args.values.file;
+runMain(async () => {
+  const { values: { file: filePath } } = parseArgs({ options: { file: { type: 'string' } } });
   const jwtPrivateKey = process.env.JWT_PRIVATE_KEY;
   const jwks = process.env.JWKS;
 
@@ -27,10 +22,7 @@ async function main() {
   const original = await readFile(filePath, 'utf8');
   const before = parseEnvFile(original);
   const resolved = resolveAuthEnv({ jwtPrivateKey, jwks });
-  const updates = {
-    JWT_PRIVATE_KEY: resolved.jwtPrivateKey,
-    JWKS: resolved.jwks
-  };
+  const updates = { JWT_PRIVATE_KEY: resolved.jwtPrivateKey, JWKS: resolved.jwks };
   const { content, changed } = patchEnvFileContent(original, updates);
 
   if (!changed) {
@@ -39,15 +31,5 @@ async function main() {
   }
 
   await writeFile(filePath, content, 'utf8');
-
-  const touchedKeys = Object.keys(updates).filter(
-    (key) => before.get(key) !== updates[key]
-  );
-
-  console.log(`CHANGED ${touchedKeys.join(',')}`);
-}
-
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exit(1);
+  console.log(`CHANGED ${Object.keys(updates).filter((key) => before.get(key) !== updates[key]).join(',')}`);
 });

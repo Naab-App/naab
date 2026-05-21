@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { setFieldIfChanged } from '@/stores/zustand-utils';
 
 interface AuthState {
   isLoggingOut: boolean;
@@ -7,8 +8,5 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>()((set) => ({
   isLoggingOut: false,
-  setLoggingOut: (value: boolean) =>
-    set((state) =>
-      state.isLoggingOut === value ? state : { isLoggingOut: value }
-    )
+  setLoggingOut: (value) => setFieldIfChanged(set, 'isLoggingOut', value)
 }));

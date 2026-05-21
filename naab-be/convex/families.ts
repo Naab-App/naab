@@ -24,7 +24,6 @@ import {
 import { PERMISSIONS } from "./lib/rbac/constants";
 import { sortOrderValidator } from "./lib/validators";
 import { now } from "./model/clinical/common";
-import { cascadeDeleteFamily } from "./model/cascade/families";
 import { requireFamily, requirePatient } from "./model/clinical/records";
 import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
 import {
@@ -848,18 +847,5 @@ export const removeMember = clinicMutation({
     });
 
     return await buildFamilyMutationResponse(ctx, family._id);
-  },
-});
-
-export const remove = clinicMutation({
-  args: {
-    familyId: v.id("families"),
-  },
-  handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.FAMILIES_DELETE);
-    const family = await requireFamily(ctx, ctx.clinicId, args.familyId);
-    await cascadeDeleteFamily(ctx, ctx.clinicId, family._id);
-
-    return { familyId: family._id };
   },
 });

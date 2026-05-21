@@ -1,17 +1,17 @@
 import { useMemo } from 'react';
 import {
   type GetStockItemsQueryParams,
+  type StockItemListItem,
   type StockSortBy,
-  hooks as stockHooks,
   stockListPageQuery
 } from '@/lib/convex/data/stock';
+import type { ColumnDef } from '@tanstack/react-table';
 import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { getStockFilterFields } from '@/constants/pages/_app/stock/filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { useUrlHighlight } from '@/hooks/common/url-highlight';
-import { type StockStatusTab, useStock } from '@/hooks/pages/_app/stock';
+import { buildStockColumns, type StockStatusTab, useStock } from '@/hooks/pages/_app/stock';
 import { useRestockDialog } from '@/hooks/pages/_app/stock/restock-dialog';
 import { useStockFilters } from '@/hooks/pages/_app/stock/stock-filters';
 
@@ -40,22 +40,24 @@ export function useStockPage() {
     from: '/_app/stock'
   });
   const tabFilter = (tab ?? DEFAULT_TAB_FILTER) as StockStatusTab;
-  const filterFields = useMemo(() => getStockFilterFields(t), [t]);
+  const columns = useMemo(() => buildStockColumns(t), [t]);
   const restockDialog = useRestockDialog();
   const stockFilters = useStockFilters();
-  const stockCatalogQuery = stockHooks.useGetStockItems({ limit: 1 });
+
+  const filterColumns = columns as ColumnDef<StockItemListItem, unknown>[];
 
   const tablePage = useTablePageQuery({
     route: { to: '/stock' },
     defaultTab: DEFAULT_TAB_FILTER,
     currentTab: tabFilter,
     currentFilters: filters,
-    filterFields,
+    columns: filterColumns,
     feature: 'stock',
     columnSortMapping: COLUMN_SORT_MAPPING,
     query: stockListPageQuery,
     tabToParams: stockTabToParams,
-    sourceQueryParams: { limit: 1 },
+    sourceScopeParams: {},
+    serverPagination: true,
     extraParams: stockFilters.branchIdForConvexList
       ? { branchId: stockFilters.branchIdForConvexList }
       : undefined
@@ -63,9 +65,7 @@ export function useStockPage() {
 
   const stock = useStock({
     stockData: tablePage.data,
-    isStockCatalogEmpty:
-      stockCatalogQuery.data !== undefined &&
-      stockCatalogQuery.data.meta.total === 0,
+    isStockCatalogEmpty: tablePage.isSourceEmpty === true,
     isLoading: tablePage.isLoading,
     isFetching: tablePage.isFetching,
     onRestockClick: (item) =>
@@ -78,7 +78,8 @@ export function useStockPage() {
         stockFilters.restockTargetBranchId
       ),
     tabFilter,
-    onTabFilterChange: tablePage.onTabFilterChange
+    onTabFilterChange: tablePage.onTabFilterChange,
+    columns
   });
 
   const highlight = useUrlHighlight({ to: '/stock', highlightId });
@@ -88,10 +89,9 @@ export function useStockPage() {
     stockFilters,
     advancedFilters: tablePage.advancedFilters,
     onSearchChange: tablePage.onSearchChange,
-    isSourceEmpty:
-      tablePage.isSourceEmpty ??
-      (stockCatalogQuery.data !== undefined &&
-        stockCatalogQuery.data.meta.total === 0),
+    isSourceEmpty: tablePage.isSourceEmpty,
+    isError: tablePage.isError,
+    onRetry: tablePage.refetch,
     tableSort: tablePage.tableSort,
     serverPagination: tablePage.serverPagination,
     highlightedRowId: highlight.highlightedRowId,

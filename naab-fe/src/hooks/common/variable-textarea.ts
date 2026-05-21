@@ -71,7 +71,6 @@ const INITIAL_TOOLBAR_FOLLOWUP: ToolbarFollowUpState = {
 };
 
 const VARIABLE_CHIP_SELECTOR = 'span[data-variable]';
-
 const VARIABLE_TRIGGER_CHAR = '@';
 
 export const VARIABLE_TOKEN_PARSE_PATTERN =
@@ -79,6 +78,9 @@ export const VARIABLE_TOKEN_PARSE_PATTERN =
 
 const CHIP_CLASSES =
   'inline-flex items-center rounded-md border border-border-default bg-background-surface text-text-secondary px-1.5 py-0.5 text-xs font-medium mx-0.5 cursor-default whitespace-nowrap align-middle leading-normal data-[selected=true]:border-primary';
+
+const FLOATING_VARIABLE_LIST_MIN_WIDTH_PX = 224;
+const FLOATING_PANEL_VIEWPORT_PADDING = 16;
 
 function createChipNode(
   variableId: string,
@@ -89,9 +91,7 @@ function createChipNode(
   chip.contentEditable = 'false';
   chip.className = CHIP_CLASSES;
   chip.dataset.variable = variableId;
-  if (metadata) {
-    chip.dataset.metadata = metadata;
-  }
+  if (metadata) chip.dataset.metadata = metadata;
   chip.textContent = label;
 
   return chip;
@@ -101,8 +101,8 @@ function serializeNodes(nodes: NodeListOf<ChildNode>): string {
   let result = '';
   let isFirstBlock = true;
 
-  function walk(childNodes: NodeListOf<ChildNode>) {
-    for (const node of Array.from(childNodes)) {
+  const walk = (childNodes: NodeListOf<ChildNode>) => {
+    for (const node of childNodes) {
       if (node.nodeType === Node.TEXT_NODE) {
         result += (node.textContent ?? '').replace(/\u200B/g, '');
       } else if (node instanceof HTMLBRElement) {
@@ -121,7 +121,7 @@ function serializeNodes(nodes: NodeListOf<ChildNode>): string {
         walk(node.childNodes);
       }
     }
-  }
+  };
 
   walk(nodes);
 
@@ -133,8 +133,7 @@ function serializeEditorContent(editor: HTMLDivElement): string {
 }
 
 function appendTextSegment(parent: Node, text: string) {
-  const lines = text.split('\n');
-  lines.forEach((line, i) => {
+  text.split('\n').forEach((line, i) => {
     if (i > 0) parent.appendChild(document.createElement('br'));
     if (line) parent.appendChild(document.createTextNode(line));
   });
@@ -174,12 +173,12 @@ function buildEditorContent(
     const variable = variableMap.get(variableId);
 
     if (variable) {
-      let displayLabel = variable.label;
-      if (metadata && variable.followUpItems) {
-        const found = variable.followUpItems.find((fi) => fi.id === metadata);
-        if (found) displayLabel = found.label;
-      }
-      fragment.appendChild(createChipNode(variableId, displayLabel, metadata));
+      const followUp = metadata
+        ? variable.followUpItems?.find((fi) => fi.id === metadata)
+        : undefined;
+      fragment.appendChild(
+        createChipNode(variableId, followUp?.label ?? variable.label, metadata)
+      );
     } else {
       fragment.appendChild(document.createTextNode(match[0]));
     }
@@ -198,10 +197,9 @@ function findVariableTrigger(
   options: { allowSingleSpaces?: boolean } = {}
 ): TriggerInfo | null {
   const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0) return null;
+  if (!selection?.rangeCount || !selection.getRangeAt(0).collapsed) return null;
 
   const range = selection.getRangeAt(0);
-  if (!range.collapsed) return null;
   if (!editor.contains(range.startContainer)) return null;
 
   const node = range.startContainer;
@@ -211,20 +209,16 @@ function findVariableTrigger(
   const offset = range.startOffset;
   const beforeCursor = text.slice(0, offset);
   const triggerIndex = beforeCursor.lastIndexOf(VARIABLE_TRIGGER_CHAR);
-
   if (triggerIndex === -1) return null;
 
   const charBefore = triggerIndex === 0 ? null : text[triggerIndex - 1];
-  if (charBefore !== null && !/\s/u.test(charBefore)) {
-    return null;
-  }
+  if (charBefore !== null && !/\s/u.test(charBefore)) return null;
 
   const query = beforeCursor.slice(triggerIndex + 1).replace(/\u200B/g, '');
-  if (options.allowSingleSpaces) {
-    if (/[\t\n\r]/.test(query) || / {2,}/.test(query)) return null;
-  } else if (/\s/.test(query)) {
-    return null;
-  }
+  const queryInvalid = options.allowSingleSpaces
+    ? /[\t\n\r]/.test(query) || / {2,}/.test(query)
+    : /\s/.test(query);
+  if (queryInvalid) return null;
 
   return {
     query,
@@ -234,44 +228,26 @@ function findVariableTrigger(
   };
 }
 
-const FLOATING_VARIABLE_LIST_MIN_WIDTH_PX = 224;
-const FLOATING_PANEL_VIEWPORT_PADDING = 16;
-
 function getResolvedTextDirection(
   anchorElement?: HTMLElement | null
 ): 'ltr' | 'rtl' {
-  if (typeof document === 'undefined') {
-    return 'ltr';
-  }
+  if (typeof document === 'undefined') return 'ltr';
 
   let el: HTMLElement | null | undefined = anchorElement;
   while (el) {
-    const dirAttr = el.getAttribute('dir');
-    if (dirAttr === 'rtl') {
-      return 'rtl';
-    }
-    if (dirAttr === 'ltr') {
-      return 'ltr';
-    }
+    const dir = el.getAttribute('dir');
+    if (dir === 'rtl' || dir === 'ltr') return dir;
     el = el.parentElement ?? undefined;
   }
 
-  const fromComputed = anchorElement
+  const computed = anchorElement
     ? getComputedStyle(anchorElement).direction
     : '';
-  if (fromComputed === 'rtl') {
-    return 'rtl';
-  }
-  if (fromComputed === 'ltr') {
-    return 'ltr';
-  }
+  if (computed === 'rtl' || computed === 'ltr') return computed;
 
-  const docDir = document.documentElement.dir || document.body?.dir;
-  if (docDir === 'rtl') {
-    return 'rtl';
-  }
-
-  return 'ltr';
+  return (document.documentElement.dir || document.body?.dir) === 'rtl'
+    ? 'rtl'
+    : 'ltr';
 }
 
 function getFloatingDropdownLeftPx(
@@ -281,15 +257,12 @@ function getFloatingDropdownLeftPx(
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
   const estimatedWidth = FLOATING_VARIABLE_LIST_MIN_WIDTH_PX;
   const pad = FLOATING_PANEL_VIEWPORT_PADDING;
-
-  let left =
+  const raw =
     direction === 'rtl'
       ? referenceRect.right - estimatedWidth
       : referenceRect.left;
 
-  left = Math.max(pad, Math.min(left, vw - estimatedWidth - pad));
-
-  return left;
+  return Math.max(pad, Math.min(raw, vw - estimatedWidth - pad));
 }
 
 function getDropdownPosition(
@@ -298,7 +271,6 @@ function getDropdownPosition(
   triggerOffset?: number
 ): DropdownPosition | null {
   const editorRect = editor.getBoundingClientRect();
-
   let rect: DOMRect;
 
   if (triggerNode && triggerOffset !== undefined) {
@@ -309,39 +281,34 @@ function getDropdownPosition(
       rect = triggerRange.getBoundingClientRect();
     } catch {
       const selection = window.getSelection();
-      if (!selection || selection.rangeCount === 0) return null;
+      if (!selection?.rangeCount) return null;
       rect = selection.getRangeAt(0).getBoundingClientRect();
     }
   } else {
     const selection = window.getSelection();
-    if (!selection || selection.rangeCount === 0) return null;
+    if (!selection?.rangeCount) return null;
     const range = selection.getRangeAt(0);
     if (!editor.contains(range.startContainer)) return null;
     rect = range.getBoundingClientRect();
   }
 
-  let top: number;
-
-  const useEditorHorizontalFallback =
-    rect.height === 0 && rect.width === 0 && rect.top === 0;
-
-  if (useEditorHorizontalFallback) {
-    top = editorRect.bottom + 4;
-  } else {
-    top = rect.bottom + 4;
-  }
-
+  const emptyRect = rect.height === 0 && rect.width === 0 && rect.top === 0;
+  const horizontalRect = emptyRect ? editorRect : rect;
+  let top = horizontalRect.bottom + 4;
   const maxHeight = 256;
+
   if (top + maxHeight > window.innerHeight - 16) {
     const baseTop = rect.top === 0 ? editorRect.top : rect.top;
     top = baseTop - maxHeight - 4;
   }
 
-  const horizontalAnchorRect = useEditorHorizontalFallback ? editorRect : rect;
-  const direction = getResolvedTextDirection(editor);
-  const left = getFloatingDropdownLeftPx(horizontalAnchorRect, direction);
-
-  return { top, left };
+  return {
+    top,
+    left: getFloatingDropdownLeftPx(
+      horizontalRect,
+      getResolvedTextDirection(editor)
+    )
+  };
 }
 
 function clearTriggerText(info: TriggerInfo): void {
@@ -373,25 +340,29 @@ function placeCaretAfter(node: Node): void {
   selection.addRange(range);
 }
 
+function getEditorCaretRange(editor: HTMLDivElement): Range | null {
+  const selection = window.getSelection();
+  if (!selection?.rangeCount || !editor.contains(selection.anchorNode)) {
+    return null;
+  }
+
+  const range = selection.getRangeAt(0);
+  if (!range.collapsed) range.deleteContents();
+
+  return range;
+}
+
 function insertChipAtCaret(
   editor: HTMLDivElement,
   chip: HTMLSpanElement
 ): void {
-  const selection = window.getSelection();
-
-  if (
-    !selection ||
-    selection.rangeCount === 0 ||
-    !editor.contains(selection.anchorNode)
-  ) {
+  const range = getEditorCaretRange(editor);
+  if (!range) {
     editor.appendChild(chip);
     placeCaretAfter(chip);
 
     return;
   }
-
-  const range = selection.getRangeAt(0);
-  if (!range.collapsed) range.deleteContents();
 
   range.insertNode(chip);
   placeCaretAfter(chip);
@@ -401,30 +372,19 @@ function insertFragmentAtCaret(
   editor: HTMLDivElement,
   fragment: DocumentFragment
 ): void {
-  const selection = window.getSelection();
   const insertedNodes = Array.from(fragment.childNodes);
-
-  if (insertedNodes.length === 0) {
-    return;
-  }
+  if (insertedNodes.length === 0) return;
 
   const lastInserted = insertedNodes[insertedNodes.length - 1];
+  const range = getEditorCaretRange(editor);
 
-  if (
-    !selection ||
-    selection.rangeCount === 0 ||
-    !editor.contains(selection.anchorNode)
-  ) {
-    for (const node of insertedNodes) {
-      editor.appendChild(node);
-    }
+  if (!range) {
+    insertedNodes.forEach((node) => editor.appendChild(node));
     placeCaretAfter(lastInserted);
 
     return;
   }
 
-  const range = selection.getRangeAt(0);
-  if (!range.collapsed) range.deleteContents();
   range.insertNode(fragment);
   placeCaretAfter(lastInserted);
 }
@@ -439,49 +399,35 @@ function doesRangeIntersectNode(range: Range, node: Node): boolean {
 
 function getSelectedVariableChipsRange(editor: HTMLDivElement): Range | null {
   const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0) {
-    return null;
-  }
+  if (!selection?.rangeCount) return null;
 
   const range = selection.getRangeAt(0);
-  if (range.collapsed || !doesRangeIntersectNode(range, editor)) {
-    return null;
-  }
+  if (range.collapsed || !doesRangeIntersectNode(range, editor)) return null;
 
   return range;
 }
 
 function syncSelectedVariableChips(editor: HTMLDivElement): void {
   const range = getSelectedVariableChipsRange(editor);
-  const chips = editor.querySelectorAll<HTMLSpanElement>(
-    VARIABLE_CHIP_SELECTOR
-  );
-
-  chips.forEach((chip) => {
-    if (range && doesRangeIntersectNode(range, chip)) {
-      chip.dataset.selected = 'true';
-
-      return;
-    }
-
-    delete chip.dataset.selected;
-  });
+  editor
+    .querySelectorAll<HTMLSpanElement>(VARIABLE_CHIP_SELECTOR)
+    .forEach((chip) => {
+      if (range && doesRangeIntersectNode(range, chip)) {
+        chip.dataset.selected = 'true';
+      } else {
+        delete chip.dataset.selected;
+      }
+    });
 }
 
 function getEventVariableChip(
   editor: HTMLDivElement,
   target: EventTarget | null
 ): HTMLSpanElement | null {
-  if (!(target instanceof HTMLElement)) {
-    return null;
-  }
-
+  if (!(target instanceof HTMLElement)) return null;
   const chip = target.closest<HTMLSpanElement>(VARIABLE_CHIP_SELECTOR);
-  if (!chip || !editor.contains(chip)) {
-    return null;
-  }
 
-  return chip;
+  return chip && editor.contains(chip) ? chip : null;
 }
 
 function selectVariableChip(
@@ -500,16 +446,88 @@ function selectVariableChip(
 
 function getSerializedSelection(editor: HTMLDivElement): string {
   const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0) {
-    return '';
-  }
+  if (!selection?.rangeCount) return '';
 
   const range = selection.getRangeAt(0);
-  if (range.collapsed || !doesRangeIntersectNode(range, editor)) {
-    return '';
-  }
+  if (range.collapsed || !doesRangeIntersectNode(range, editor)) return '';
 
   return serializeNodes(range.cloneContents().childNodes);
+}
+
+function useClampSelectedIndex<TState extends { selectedIndex: number }>(
+  isOpen: boolean,
+  length: number,
+  setState: React.Dispatch<React.SetStateAction<TState>>
+) {
+  React.useLayoutEffect(() => {
+    if (!isOpen || length === 0) return;
+    setState((prev) => {
+      const nextIndex = Math.min(prev.selectedIndex, length - 1);
+
+      return nextIndex === prev.selectedIndex
+        ? prev
+        : { ...prev, selectedIndex: nextIndex };
+    });
+  }, [isOpen, length, setState]);
+}
+
+function blockListKeyboardEvent(
+  event: React.KeyboardEvent<HTMLDivElement>,
+  onKeyboardNav: () => void
+) {
+  event.preventDefault();
+  event.stopPropagation();
+  onKeyboardNav();
+}
+
+function handleOpenListKeyboard(
+  event: React.KeyboardEvent<HTMLDivElement>,
+  options: {
+    itemCount: number;
+    selectedIndex: number;
+    setSelectedIndex: (next: number) => void;
+    onConfirm: () => void;
+    onDismiss: () => void;
+    onKeyboardNav: () => void;
+    confirmKeys?: ReadonlyArray<'Enter' | 'Tab'>;
+  }
+): boolean {
+  const confirmKeys = options.confirmKeys ?? ['Enter'];
+  const {
+    itemCount,
+    selectedIndex,
+    setSelectedIndex,
+    onConfirm,
+    onDismiss,
+    onKeyboardNav
+  } = options;
+
+  if (event.key === 'ArrowDown') {
+    blockListKeyboardEvent(event, onKeyboardNav);
+    setSelectedIndex(Math.min(selectedIndex + 1, Math.max(itemCount - 1, 0)));
+
+    return true;
+  }
+  if (event.key === 'ArrowUp') {
+    blockListKeyboardEvent(event, onKeyboardNav);
+    setSelectedIndex(Math.max(selectedIndex - 1, 0));
+
+    return true;
+  }
+  if (confirmKeys.includes(event.key as 'Enter' | 'Tab')) {
+    blockListKeyboardEvent(event, onKeyboardNav);
+    onConfirm();
+
+    return true;
+  }
+  if (event.key === 'Escape') {
+    blockListKeyboardEvent(event, onKeyboardNav);
+    onDismiss();
+
+    return true;
+  }
+
+  return false;
 }
 
 export function useVariableTextarea(props: VariableTextareaPropsHook) {
@@ -547,6 +565,7 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
         hasFollowUp: false
       }));
     }
+
     const normalizedQuery = normalizeVariableSearchText(dropdown.query);
 
     return props.variables
@@ -571,50 +590,16 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
 
   const toolbarFollowUpItems: FollowUpItem[] = React.useMemo(() => {
     if (!toolbarFollowUp.variableId) return [];
-    const variable = variableMap.get(toolbarFollowUp.variableId);
 
-    return variable?.followUpItems ?? [];
+    return variableMap.get(toolbarFollowUp.variableId)?.followUpItems ?? [];
   }, [toolbarFollowUp.variableId, variableMap]);
 
-  React.useLayoutEffect(() => {
-    if (!dropdown.isOpen) {
-      return;
-    }
-
-    const length = dropdownItems.length;
-    if (length === 0) {
-      return;
-    }
-
-    setDropdown((prev) => {
-      const nextIndex = Math.min(prev.selectedIndex, length - 1);
-      if (nextIndex === prev.selectedIndex) {
-        return prev;
-      }
-
-      return { ...prev, selectedIndex: nextIndex };
-    });
-  }, [dropdown.isOpen, dropdownItems.length]);
-
-  React.useLayoutEffect(() => {
-    if (!toolbarFollowUp.isOpen) {
-      return;
-    }
-
-    const length = toolbarFollowUpItems.length;
-    if (length === 0) {
-      return;
-    }
-
-    setToolbarFollowUp((prev) => {
-      const nextIndex = Math.min(prev.selectedIndex, length - 1);
-      if (nextIndex === prev.selectedIndex) {
-        return prev;
-      }
-
-      return { ...prev, selectedIndex: nextIndex };
-    });
-  }, [toolbarFollowUp.isOpen, toolbarFollowUpItems.length]);
+  useClampSelectedIndex(dropdown.isOpen, dropdownItems.length, setDropdown);
+  useClampSelectedIndex(
+    toolbarFollowUp.isOpen,
+    toolbarFollowUpItems.length,
+    setToolbarFollowUp
+  );
 
   const isEmpty = !props.value || props.value.trim() === '';
 
@@ -746,7 +731,6 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
 
     const editor = editorRef.current;
     if (!editor) return;
-
     if (dropdown.mode === 'followUp') return;
 
     const trigger = findVariableTrigger(editor, {
@@ -809,96 +793,38 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
   const handleKeyDown = React.useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (toolbarFollowUp.isOpen) {
-        const items = toolbarFollowUpItems;
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          e.stopPropagation();
-          setToolbarFloatingListNavigationSource('keyboard');
-          setToolbarFollowUp((prev) => ({
-            ...prev,
-            selectedIndex: Math.min(prev.selectedIndex + 1, items.length - 1)
-          }));
-
-          return;
-        }
-        if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          e.stopPropagation();
-          setToolbarFloatingListNavigationSource('keyboard');
-          setToolbarFollowUp((prev) => ({
-            ...prev,
-            selectedIndex: Math.max(prev.selectedIndex - 1, 0)
-          }));
-
-          return;
-        }
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          e.stopPropagation();
-          setToolbarFloatingListNavigationSource('keyboard');
-          const item = items[toolbarFollowUp.selectedIndex];
-          if (item) selectToolbarFollowUpItem(item);
-
-          return;
-        }
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          e.stopPropagation();
-          setToolbarFloatingListNavigationSource('keyboard');
-          closeToolbarFollowUp();
-
-          return;
-        }
+        const handled = handleOpenListKeyboard(e, {
+          itemCount: toolbarFollowUpItems.length,
+          selectedIndex: toolbarFollowUp.selectedIndex,
+          setSelectedIndex: (next) =>
+            setToolbarFollowUp((prev) => ({ ...prev, selectedIndex: next })),
+          onConfirm: () => {
+            const item = toolbarFollowUpItems[toolbarFollowUp.selectedIndex];
+            if (item) selectToolbarFollowUpItem(item);
+          },
+          onDismiss: closeToolbarFollowUp,
+          onKeyboardNav: () =>
+            setToolbarFloatingListNavigationSource('keyboard')
+        });
+        if (handled) return;
       }
 
       if (dropdown.isOpen) {
-        const count = dropdownItems.length;
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          e.stopPropagation();
-          setDropdownFloatingListNavigationSource('keyboard');
-          setDropdown((prev) => ({
-            ...prev,
-            selectedIndex: Math.min(
-              prev.selectedIndex + 1,
-              Math.max(count - 1, 0)
-            )
-          }));
-
-          return;
-        }
-        if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          e.stopPropagation();
-          setDropdownFloatingListNavigationSource('keyboard');
-          setDropdown((prev) => ({
-            ...prev,
-            selectedIndex: Math.max(prev.selectedIndex - 1, 0)
-          }));
-
-          return;
-        }
-        if (e.key === 'Enter' || e.key === 'Tab') {
-          e.preventDefault();
-          e.stopPropagation();
-          setDropdownFloatingListNavigationSource('keyboard');
-          selectItem(dropdown.selectedIndex);
-
-          return;
-        }
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          e.stopPropagation();
-          setDropdownFloatingListNavigationSource('keyboard');
-          closeDropdown();
-
-          return;
-        }
+        const handled = handleOpenListKeyboard(e, {
+          itemCount: dropdownItems.length,
+          selectedIndex: dropdown.selectedIndex,
+          setSelectedIndex: (next) =>
+            setDropdown((prev) => ({ ...prev, selectedIndex: next })),
+          onConfirm: () => selectItem(dropdown.selectedIndex),
+          onDismiss: closeDropdown,
+          onKeyboardNav: () =>
+            setDropdownFloatingListNavigationSource('keyboard'),
+          confirmKeys: ['Enter', 'Tab']
+        });
+        if (handled) return;
       }
 
-      if (e.key === 'Enter') {
-        e.stopPropagation();
-      }
+      if (e.key === 'Enter') e.stopPropagation();
     },
     [
       dropdown,
@@ -938,7 +864,7 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
       e.clipboardData.setData('text/plain', serialized);
 
       const selection = window.getSelection();
-      if (!selection || selection.rangeCount === 0) return;
+      if (!selection?.rangeCount) return;
 
       selection.getRangeAt(0).deleteContents();
       syncSelectedVariableChips(editor);
@@ -976,9 +902,7 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
       }
 
       setTimeout(() => {
-        if (dropdown.mode !== 'followUp') {
-          closeDropdown();
-        }
+        if (dropdown.mode !== 'followUp') closeDropdown();
         closeToolbarFollowUp();
       }, 150);
     },
@@ -997,7 +921,6 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
 
       if (variable.hasFollowUp && variable.followUpItems?.length) {
         const rect = anchorEl.getBoundingClientRect();
-        const dir = getResolvedTextDirection(editor);
         setToolbarFloatingListNavigationSource('pointer');
         setToolbarFollowUp({
           isOpen: true,
@@ -1005,7 +928,10 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
           selectedIndex: 0,
           anchorRect: {
             top: rect.bottom + 4,
-            left: getFloatingDropdownLeftPx(rect, dir)
+            left: getFloatingDropdownLeftPx(
+              rect,
+              getResolvedTextDirection(editor)
+            )
           }
         });
       } else {

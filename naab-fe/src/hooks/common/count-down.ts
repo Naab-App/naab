@@ -13,82 +13,49 @@ interface CountDownPropsHook {
   onDisplaySegmentsChange?: (segments: CountDownSegment[]) => void;
 }
 
-const getSecondsLeft = (targetDate: Date) => {
-  const diff = differenceInMilliseconds(targetDate, new Date());
-  if (Number.isNaN(diff)) {
-    return 0;
-  }
+const getSecondsLeft = (target: Date) => {
+  const diff = differenceInMilliseconds(target, new Date());
 
-  return Math.max(0, Math.ceil(diff / 1000));
+  return Number.isNaN(diff) ? 0 : Math.max(0, Math.ceil(diff / 1000));
 };
 
-const getSegments = (totalSeconds: number): CountDownSegment[] => {
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-
-  return [
-    { label: 'Hours', value: hours },
-    { label: 'Minutes', value: minutes },
-    { label: 'Seconds', value: seconds }
-  ];
-};
+const getSegments = (total: number): CountDownSegment[] => [
+  { label: 'Hours', value: Math.floor(total / 3600) },
+  { label: 'Minutes', value: Math.floor((total % 3600) / 60) },
+  { label: 'Seconds', value: total % 60 }
+];
 
 export function useCountDown(props: CountDownPropsHook) {
-  const resolvedTargetDate = useMemo(
+  const target = useMemo(
     () => props.targetDate ?? new Date(),
     [props.targetDate]
   );
-  const [secondsLeft, setSecondsLeft] = useState(() =>
-    getSecondsLeft(resolvedTargetDate)
-  );
+  const [secondsLeft, setSecondsLeft] = useState(() => getSecondsLeft(target));
 
   useEffect(() => {
-    let intervalId: number | null = null;
-
-    const syncRemaining = () => {
-      const seconds = getSecondsLeft(resolvedTargetDate);
+    const sync = () => {
+      const seconds = getSecondsLeft(target);
       setSecondsLeft((prev) => (prev === seconds ? prev : seconds));
 
       return seconds;
     };
+    if (sync() <= 0) return;
+    const id = window.setInterval(() => {
+      if (sync() <= 0) clearInterval(id);
+    }, 1000);
 
-    const initialSeconds = syncRemaining();
-
-    if (initialSeconds > 0) {
-      intervalId = window.setInterval(() => {
-        const nextSeconds = syncRemaining();
-        if (nextSeconds <= 0 && intervalId) {
-          clearInterval(intervalId);
-          intervalId = null;
-        }
-      }, 1000);
-    }
-
-    return () => {
-      if (intervalId) {
-        clearInterval(intervalId);
-      }
-    };
-  }, [resolvedTargetDate]);
-
-  const segments = useMemo(() => getSegments(secondsLeft), [secondsLeft]);
+    return () => clearInterval(id);
+  }, [target]);
 
   const displaySegments = useMemo(() => {
-    const hasHours = segments[0]?.label === 'Hours';
-    if (hasHours && segments[0].value <= 0) {
-      return segments.filter((segment) => segment.label !== 'Hours');
-    }
+    const segments = getSegments(secondsLeft);
 
-    return segments;
-  }, [segments]);
+    return segments[0].value > 0 ? segments : segments.slice(1);
+  }, [secondsLeft]);
 
-  const onDisplaySegmentsChange = props.onDisplaySegmentsChange;
   useEffect(() => {
-    onDisplaySegmentsChange?.(displaySegments);
-  }, [displaySegments, onDisplaySegmentsChange]);
+    props.onDisplaySegmentsChange?.(displaySegments);
+  }, [displaySegments, props.onDisplaySegmentsChange]);
 
-  return {
-    displaySegments
-  };
+  return { displaySegments };
 }

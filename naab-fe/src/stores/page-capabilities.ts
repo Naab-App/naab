@@ -1,4 +1,9 @@
 import { create } from 'zustand';
+import {
+  decrementMountCount,
+  incrementMountCount,
+  setFieldIfChanged
+} from '@/stores/zustand-utils';
 
 interface DataTablePageJumpTarget {
   currentPage: number;
@@ -39,70 +44,31 @@ export const usePageCapabilitiesStore = create<PageCapabilitiesState>()(
     dataTableTogglePageSizeSelector: null,
     dataTablePageJumpTarget: null,
     isDataTablePageJumpDialogOpen: false,
-    registerBigCalendarPage: () =>
-      set((state) => ({
-        bigCalendarMountCount: state.bigCalendarMountCount + 1
-      })),
-    unregisterBigCalendarPage: () =>
-      set((state) =>
-        state.bigCalendarMountCount === 0
-          ? state
-          : {
-              bigCalendarMountCount: state.bigCalendarMountCount - 1
-            }
-      ),
-    registerDataTablePage: () =>
-      set((state) => ({
-        dataTableMountCount: state.dataTableMountCount + 1
-      })),
-    unregisterDataTablePage: () =>
-      set((state) =>
-        state.dataTableMountCount === 0
-          ? state
-          : {
-              dataTableMountCount: state.dataTableMountCount - 1
-            }
-      ),
-    registerTeethDiagramPage: () =>
-      set((state) => ({
-        teethDiagramMountCount: state.teethDiagramMountCount + 1
-      })),
-    unregisterTeethDiagramPage: () =>
-      set((state) =>
-        state.teethDiagramMountCount === 0
-          ? state
-          : {
-              teethDiagramMountCount: state.teethDiagramMountCount - 1
-            }
-      ),
+    registerBigCalendarPage: incrementMountCount(set, 'bigCalendarMountCount'),
+    unregisterBigCalendarPage: decrementMountCount(
+      set,
+      'bigCalendarMountCount'
+    ),
+    registerDataTablePage: incrementMountCount(set, 'dataTableMountCount'),
+    unregisterDataTablePage: decrementMountCount(set, 'dataTableMountCount'),
+    registerTeethDiagramPage: incrementMountCount(
+      set,
+      'teethDiagramMountCount'
+    ),
+    unregisterTeethDiagramPage: decrementMountCount(
+      set,
+      'teethDiagramMountCount'
+    ),
     setDataTableFocusSearch: (fn) =>
-      set((state) =>
-        state.dataTableFocusSearch === fn ? state : { dataTableFocusSearch: fn }
-      ),
+      setFieldIfChanged(set, 'dataTableFocusSearch', fn),
     clearDataTableFocusSearch: () =>
-      set((state) =>
-        state.dataTableFocusSearch === null
-          ? state
-          : { dataTableFocusSearch: null }
-      ),
+      setFieldIfChanged(set, 'dataTableFocusSearch', null),
     setDataTableTogglePageSizeSelector: (fn) =>
-      set((state) =>
-        state.dataTableTogglePageSizeSelector === fn
-          ? state
-          : { dataTableTogglePageSizeSelector: fn }
-      ),
+      setFieldIfChanged(set, 'dataTableTogglePageSizeSelector', fn),
     clearDataTableTogglePageSizeSelector: () =>
-      set((state) =>
-        state.dataTableTogglePageSizeSelector === null
-          ? state
-          : { dataTableTogglePageSizeSelector: null }
-      ),
+      setFieldIfChanged(set, 'dataTableTogglePageSizeSelector', null),
     setDataTablePageJumpTarget: (target) =>
-      set((state) =>
-        state.dataTablePageJumpTarget === target
-          ? state
-          : { dataTablePageJumpTarget: target }
-      ),
+      setFieldIfChanged(set, 'dataTablePageJumpTarget', target),
     clearDataTablePageJumpTarget: () =>
       set((state) =>
         state.dataTablePageJumpTarget === null
@@ -119,10 +85,6 @@ export const usePageCapabilitiesStore = create<PageCapabilitiesState>()(
           : state
       ),
     closeDataTablePageJumpDialog: () =>
-      set((state) =>
-        state.isDataTablePageJumpDialogOpen
-          ? { isDataTablePageJumpDialogOpen: false }
-          : state
-      )
+      setFieldIfChanged(set, 'isDataTablePageJumpDialogOpen', false)
   })
 );

@@ -2,23 +2,17 @@ import { api } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
 import {
-  buildAdminUsersListParams,
-  buildAdminUsersSourceListParams,
   buildAllergyListParams,
   buildBranchListParams,
-  buildBranchSourceListParams,
   buildFamilyListParams,
-  buildFamilySourceListParams,
   buildInvoiceListParams,
   buildMedicineListParams,
   buildPatientListParams,
-  buildPatientSourceListParams,
   buildReportListParams,
   buildStaffListParams,
   buildStockListParams,
   buildStockSourceListParams,
   buildTreatmentListParams,
-  buildTreatmentSourceListParams,
   getDashboardCashFlowParams,
   getDashboardTodayVisitsParams,
   getSalesStatsQueryParams,
@@ -176,7 +170,7 @@ async function collectSettingsEntries(
     entries,
     WARMUP_QUERY_REF.branchesList,
     api.branches.list,
-    { includeInactive: true },
+    {},
   );
   await runWarmupQuery(
     runner,
@@ -277,13 +271,6 @@ export async function collectAppWarmupEntriesForPath(
         api.patients.list,
         listArgs,
       );
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.patientsList,
-        api.patients.list,
-        buildPatientSourceListParams(nowMs),
-      );
       break;
     }
     case "/reservations": {
@@ -355,13 +342,6 @@ export async function collectAppWarmupEntriesForPath(
         api.families.list,
         buildFamilyListParams(),
       );
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.familiesList,
-        api.families.list,
-        buildFamilySourceListParams(),
-      );
       break;
     }
     case "/branches": {
@@ -375,16 +355,9 @@ export async function collectAppWarmupEntriesForPath(
       await runWarmupQuery(
         runner,
         entries,
-        WARMUP_QUERY_REF.branchesListPage,
-        api.branches.listPage,
-        buildBranchSourceListParams(),
-      );
-      await runWarmupQuery(
-        runner,
-        entries,
         WARMUP_QUERY_REF.branchesList,
         api.branches.list,
-        { includeInactive: true },
+        {},
       );
       break;
     }
@@ -488,13 +461,6 @@ export async function collectAppWarmupEntriesForPath(
         WARMUP_QUERY_REF.treatmentsListPage,
         api.treatments.listPage,
         buildTreatmentListParams(),
-      );
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.treatmentsListPage,
-        api.treatments.listPage,
-        buildTreatmentSourceListParams(),
       );
       break;
     }

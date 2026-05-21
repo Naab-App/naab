@@ -7,8 +7,9 @@ import {
   isConvexQueryKeyForFunctionName,
   normalizeOptionalText,
   setQueryDataWithOptionalOptimisticRollback,
+  textIncludes,
   updateMatchingConvexQueryData
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import { queries as prescriptionQueries } from '@/lib/convex/data/prescriptions/queries';
 import type {
   CreatePrescriptionRequest,
@@ -20,10 +21,7 @@ import type {
   UpdatePrescriptionRequest,
   UpdatePrescriptionResponse
 } from '@/lib/convex/data/prescriptions/types';
-import {
-  type UnbrandConvexIds,
-  isLikelyConvexDocumentId
-} from '@/lib/convex/ids';
+import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
@@ -34,11 +32,6 @@ const OPTIMISTIC_PRESCRIPTION_ID_PREFIX = 'optimistic-prescription:';
 const OPTIMISTIC_PRESCRIPTION_MEDICATION_ID_PREFIX =
   'optimistic-prescription-medication:';
 
-type PrescriptionId = PrescriptionResponse['id'];
-type PrescriptionMedicationInput =
-  | CreatePrescriptionRequest['medications'][number]
-  | NonNullable<UpdatePrescriptionRequest['medications']>[number];
-
 interface OptimisticPrescriptionSnapshot {
   optimisticPrescription: PrescriptionResponse | null;
   rollback: () => void;
@@ -48,10 +41,14 @@ interface OptimisticPrescriptionDeleteSnapshot {
   rollback: () => void;
 }
 
-function createOptimisticPrescriptionId(): PrescriptionId {
+type PrescriptionMedicationInput =
+  | CreatePrescriptionRequest['medications'][number]
+  | NonNullable<UpdatePrescriptionRequest['medications']>[number];
+
+function createOptimisticPrescriptionId(): PrescriptionResponse['id'] {
   return createOptimisticId(
     OPTIMISTIC_PRESCRIPTION_ID_PREFIX
-  ) as PrescriptionId;
+  ) as PrescriptionResponse['id'];
 }
 
 function createOptimisticMedicationId(
@@ -78,12 +75,10 @@ function buildOptimisticMedication(
   index: number,
   nowIso: string
 ): PrescriptionMedicationResponse {
-  const drugName = resolveMedicationDrugName(medication);
-
   return {
     id: createOptimisticMedicationId(prescriptionId),
     medicineId: '',
-    drugName,
+    drugName: resolveMedicationDrugName(medication),
     dosage: normalizeOptionalText(medication.dosage),
     route: normalizeOptionalText(medication.route),
     frequency: normalizeOptionalText(medication.frequency),
@@ -100,8 +95,9 @@ function buildOptimisticPrescription(
 ): PrescriptionResponse {
   const nowIso = new Date().toISOString();
   const prescriptionId = createOptimisticPrescriptionId();
-  const medications = body.medications.map((medication, index) =>
-    buildOptimisticMedication(prescriptionId, medication, index, nowIso)
+  const medications = body.medications.map(
+    (medication: PrescriptionMedicationInput, index: number) =>
+      buildOptimisticMedication(prescriptionId, medication, index, nowIso)
   );
 
   return {
@@ -129,26 +125,20 @@ function matchesPrescriptionSearch(
     return true;
   }
 
-  const medicationValues = prescription.medications.flatMap((medication) => [
-    medication.drugName,
-    medication.dosage,
-    medication.route,
-    medication.frequency,
-    medication.duration,
-    medication.specialInstructions
-  ]);
-  const values = [
-    prescription.clinicalDiagnosis,
-    prescription.notes,
-    prescription.dentistName,
-    prescription.status,
-    ...medicationValues
-  ];
-
-  return values.some((value) =>
-    String(value ?? '')
-      .toLowerCase()
-      .includes(needle)
+  return (
+    textIncludes(prescription.clinicalDiagnosis, needle) ||
+    textIncludes(prescription.notes, needle) ||
+    textIncludes(prescription.dentistName, needle) ||
+    textIncludes(prescription.status, needle) ||
+    prescription.medications.some(
+      (medication: PrescriptionMedicationResponse) =>
+        textIncludes(medication.drugName, needle) ||
+        textIncludes(medication.dosage, needle) ||
+        textIncludes(medication.route, needle) ||
+        textIncludes(medication.frequency, needle) ||
+        textIncludes(medication.duration, needle) ||
+        textIncludes(medication.specialInstructions, needle)
+    )
   );
 }
 
@@ -157,20 +147,12 @@ function matchesPrescriptionListArgs(
   args: GetPrescriptionsQueryParams,
   isExistingListItem: boolean
 ): boolean {
-  if (args.patientId && args.patientId !== prescription.patientId) {
-    return false;
-  }
-  if (args.status && args.status !== prescription.status) {
-    return false;
-  }
-  if (!matchesPrescriptionSearch(prescription, args.search)) {
-    return false;
-  }
-  if (args.filter && !isExistingListItem) {
-    return false;
-  }
-
-  return true;
+  return (
+    (!args.patientId || args.patientId === prescription.patientId) &&
+    (!args.status || args.status === prescription.status) &&
+    matchesPrescriptionSearch(prescription, args.search) &&
+    (!args.filter || isExistingListItem)
+  );
 }
 
 function sortPrescriptionListData(
@@ -226,33 +208,19 @@ function removePrescriptionFromList(
   return previous.filter((item) => item.id !== prescriptionId);
 }
 
-function replacePrescriptionInList(
-  previous: PrescriptionResponse[] | undefined,
-  optimisticPrescriptionId: string,
-  prescription: PrescriptionResponse,
-  args: GetPrescriptionsQueryParams
-): PrescriptionResponse[] | undefined {
-  const withoutOptimisticPrescription = removePrescriptionFromList(
-    previous,
-    optimisticPrescriptionId
-  );
-
-  return upsertPrescriptionInList(
-    withoutOptimisticPrescription,
-    prescription,
-    args
-  );
-}
-
-function removePrescriptionLists(
+function updatePrescriptionLists(
   queryClient: QueryClient,
-  prescriptionId: string,
+  updater: (
+    previous: PrescriptionResponse[] | undefined,
+    args: GetPrescriptionsQueryParams
+  ) => PrescriptionResponse[] | undefined,
   rollbacks?: OptimisticCacheRollback[]
 ): void {
   updateMatchingConvexQueryData<PrescriptionResponse[]>(
     queryClient,
     PRESCRIPTION_LIST_QUERY_NAME,
-    (previous) => removePrescriptionFromList(previous, prescriptionId),
+    (previous, args) =>
+      args ? updater(previous, args as GetPrescriptionsQueryParams) : previous,
     rollbacks
   );
 }
@@ -261,6 +229,37 @@ function getPrescriptionDetailQueryKey(prescriptionId: string) {
   return isLikelyConvexDocumentId(prescriptionId)
     ? prescriptionQueries.detail(prescriptionId).queryKey
     : null;
+}
+
+function getPrescriptionFromCache(
+  queryClient: QueryClient,
+  prescriptionId: string
+): PrescriptionResponse | null {
+  const detailQueryKey = getPrescriptionDetailQueryKey(prescriptionId);
+  if (detailQueryKey) {
+    const detail =
+      queryClient.getQueryData<PrescriptionResponse>(detailQueryKey);
+    if (detail) {
+      return detail;
+    }
+  }
+
+  for (const query of queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      isConvexQueryKeyForFunctionName(
+        query.queryKey,
+        PRESCRIPTION_LIST_QUERY_NAME
+      )
+  })) {
+    const prescription = queryClient
+      .getQueryData<PrescriptionResponse[]>(query.queryKey)
+      ?.find((item) => item.id === prescriptionId);
+    if (prescription) {
+      return prescription;
+    }
+  }
+
+  return null;
 }
 
 function syncPrescriptionToCache(
@@ -278,17 +277,9 @@ function syncPrescriptionToCache(
     );
   }
 
-  updateMatchingConvexQueryData<PrescriptionResponse[]>(
+  updatePrescriptionLists(
     queryClient,
-    PRESCRIPTION_LIST_QUERY_NAME,
-    (previous, args) =>
-      args
-        ? upsertPrescriptionInList(
-            previous,
-            prescription,
-            args as UnbrandConvexIds<GetPrescriptionsQueryParams>
-          )
-        : previous,
+    (previous, args) => upsertPrescriptionInList(previous, prescription, args),
     rollbacks
   );
 }
@@ -298,55 +289,14 @@ function replaceOptimisticPrescriptionInCache(
   optimisticPrescriptionId: string,
   prescription: PrescriptionResponse
 ): void {
-  updateMatchingConvexQueryData<PrescriptionResponse[]>(
-    queryClient,
-    PRESCRIPTION_LIST_QUERY_NAME,
-    (previous, args) =>
+  updatePrescriptionLists(queryClient, (previous, args) =>
+    upsertPrescriptionInList(
+      removePrescriptionFromList(previous, optimisticPrescriptionId),
+      prescription,
       args
-        ? replacePrescriptionInList(
-            previous,
-            optimisticPrescriptionId,
-            prescription,
-            args as UnbrandConvexIds<GetPrescriptionsQueryParams>
-          )
-        : previous
+    )
   );
-
   syncPrescriptionToCache(queryClient, prescription);
-}
-
-function getPrescriptionFromCache(
-  queryClient: QueryClient,
-  prescriptionId: string
-): PrescriptionResponse | null {
-  const detailQueryKey = getPrescriptionDetailQueryKey(prescriptionId);
-  if (detailQueryKey) {
-    const detail =
-      queryClient.getQueryData<PrescriptionResponse>(detailQueryKey);
-    if (detail) {
-      return detail;
-    }
-  }
-
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        PRESCRIPTION_LIST_QUERY_NAME
-      )
-  });
-
-  for (const query of queries) {
-    const list = queryClient.getQueryData<PrescriptionResponse[]>(
-      query.queryKey
-    );
-    const prescription = list?.find((item) => item.id === prescriptionId);
-    if (prescription) {
-      return prescription;
-    }
-  }
-
-  return null;
 }
 
 function removePrescriptionFromCache(
@@ -361,7 +311,11 @@ function removePrescriptionFromCache(
     >(queryClient, detailQueryKey, () => undefined, rollbacks);
   }
 
-  removePrescriptionLists(queryClient, prescriptionId, rollbacks);
+  updatePrescriptionLists(
+    queryClient,
+    (previous) => removePrescriptionFromList(previous, prescriptionId),
+    rollbacks
+  );
 }
 
 function applyPrescriptionUpdate(
@@ -372,8 +326,9 @@ function applyPrescriptionUpdate(
   const medications =
     body.medications === undefined
       ? prescription.medications
-      : body.medications.map((medication, index) =>
-          buildOptimisticMedication(prescription.id, medication, index, nowIso)
+      : body.medications.map(
+          (medication: PrescriptionMedicationInput, index: number) =>
+            buildOptimisticMedication(prescription.id, medication, index, nowIso)
         );
 
   return {
@@ -390,10 +345,7 @@ function applyPrescriptionUpdate(
 }
 
 function createNoopSnapshot(): OptimisticPrescriptionSnapshot {
-  return {
-    optimisticPrescription: null,
-    rollback: () => undefined
-  };
+  return { optimisticPrescription: null, rollback: () => undefined };
 }
 
 export function applyOptimisticPrescriptionCreate(
@@ -402,7 +354,6 @@ export function applyOptimisticPrescriptionCreate(
 ): OptimisticPrescriptionSnapshot {
   const optimisticPrescription = buildOptimisticPrescription(body);
   const rollbacks: OptimisticCacheRollback[] = [];
-
   syncPrescriptionToCache(queryClient, optimisticPrescription, rollbacks);
 
   return createOptimisticMutationSnapshot(queryClient, rollbacks, {
@@ -447,7 +398,6 @@ export function applyOptimisticPrescriptionUpdate(
     body
   );
   const rollbacks: OptimisticCacheRollback[] = [];
-
   syncPrescriptionToCache(queryClient, optimisticPrescription, rollbacks);
 
   return createOptimisticMutationSnapshot(queryClient, rollbacks, {

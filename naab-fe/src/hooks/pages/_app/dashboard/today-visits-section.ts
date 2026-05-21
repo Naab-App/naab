@@ -31,6 +31,10 @@ import {
   isVisitPatientAttendanceToggleable,
   mapVisitCalendarColor
 } from '@/utils/common/visit-status';
+import {
+  executeBulkVisitDeletes,
+  showBulkVisitDeleteToasts
+} from '@/utils/common/bulk-visit-delete';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 
 type ApiVisit = VisitListResponse['data'][number];
@@ -216,6 +220,7 @@ export function useTodayVisitsSection() {
   const [pendingDeleteVisits, setPendingDeleteVisits] = useState<TodayVisit[]>(
     []
   );
+  const [isDeleteConfirming, setIsDeleteConfirming] = useState(false);
 
   const isEnabled = allowedToFetchTodayVisits;
   const timezoneOffsetMinutes = useMemo(
@@ -263,11 +268,7 @@ export function useTodayVisitsSection() {
     }
   });
 
-  const deleteVisit = visitsHooks.useDeleteVisit({
-    onError: (error) => {
-      toast.error(getErrorMessage(error));
-    }
-  });
+  const deleteVisit = visitsHooks.useDeleteVisit();
 
   const visits = useMemo(() => {
     if (!liveTodayVisits) {
@@ -399,34 +400,58 @@ export function useTodayVisitsSection() {
   );
 
   const closeDeleteVisitDialog = useCallback(() => {
+    if (isDeleteConfirming) {
+      return;
+    }
     setPendingDeleteVisits([]);
-  }, []);
+  }, [isDeleteConfirming]);
 
   const confirmDeleteVisits = useCallback(() => {
-    if (pendingDeleteVisits.length === 0) {
+    if (pendingDeleteVisits.length === 0 || isDeleteConfirming) {
       return;
     }
 
     const visitsToDelete = pendingDeleteVisits;
-    setPendingDeleteVisits([]);
+    setIsDeleteConfirming(true);
 
-    visitsToDelete.forEach((visit) => {
-      if (!visit.id || !visit.patientId) {
-        return;
+    void (async () => {
+      try {
+        const targets = visitsToDelete.flatMap((visit) => {
+          if (!visit.id || !visit.patientId) {
+            return [];
+          }
+          if (
+            !visitsTreatmentPlansPermissions.canDeleteVisitForDentist(
+              visit.dentistId
+            )
+          ) {
+            return [];
+          }
+
+          return [
+            {
+              visitId: visit.id,
+              patientId: visit.patientId
+            }
+          ];
+        });
+
+        const result = await executeBulkVisitDeletes(targets, (target) =>
+          deleteVisit.mutateAsync(target)
+        );
+        showBulkVisitDeleteToasts(t, result);
+        setPendingDeleteVisits([]);
+      } finally {
+        setIsDeleteConfirming(false);
       }
-      if (
-        !visitsTreatmentPlansPermissions.canDeleteVisitForDentist(
-          visit.dentistId
-        )
-      ) {
-        return;
-      }
-      deleteVisit.mutate({
-        visitId: visit.id,
-        patientId: visit.patientId
-      });
-    });
-  }, [visitsTreatmentPlansPermissions, deleteVisit, pendingDeleteVisits]);
+    })();
+  }, [
+    deleteVisit.mutateAsync,
+    isDeleteConfirming,
+    pendingDeleteVisits,
+    t,
+    visitsTreatmentPlansPermissions
+  ]);
 
   const deleteVisitEvents = useMemo(
     () => pendingDeleteVisits.map(mapVisitToCalendarEvent),
@@ -463,6 +488,7 @@ export function useTodayVisitsSection() {
     handleDeleteVisit,
     deleteVisitDialog: {
       isOpen: pendingDeleteVisits.length > 0,
+      isConfirming: isDeleteConfirming,
       events: deleteVisitEvents,
       closeDialog: closeDeleteVisitDialog,
       confirmDelete: confirmDeleteVisits

@@ -1,21 +1,8 @@
-import { v, type Value } from 'convex/values';
+import type { Value } from 'convex/values';
 import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
 import { SYSTEM_ROLES } from '../lib/rbac/constants';
 import type { SubscriptionPlanId } from '../lib/subscriptions';
-
-export const notificationContextIdValidator = v.union(v.string(), v.null());
-
-export const notificationCreateFields = {
-  clinicId: v.union(v.id('clinics'), v.null()),
-  actorUserId: v.union(v.id('users'), v.null()),
-  type: v.string(),
-  title: v.string(),
-  body: v.union(v.string(), v.null()),
-  actionUrl: v.union(v.string(), v.null()),
-  entityType: v.union(v.string(), v.null()),
-  entityId: notificationContextIdValidator
-} as const;
 
 export type NotificationMetadata = Record<string, Value>;
 

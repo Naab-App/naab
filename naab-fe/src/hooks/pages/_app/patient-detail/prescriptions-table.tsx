@@ -3,8 +3,10 @@ import type {
   DataTableAction,
   DataTableRowActionsConfig
 } from '@/@types/common/data-table';
+import type { GetPrescriptionsQueryParams } from '@/lib/convex/data/prescriptions';
 import type { PrescriptionResponse } from '@/lib/convex/data/prescriptions';
 import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
+import { medicines as medicinesApi } from '@/lib/convex/data/medicines';
 import { handleError } from '@/lib/errors';
 import {
   EyeIcon,
@@ -20,23 +22,16 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
+import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
+import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import type { PatientPrescriptionsPageResult } from '@/hooks/pages/_app/patient-detail/patient-prescriptions-page';
 import {
   getPrescriptionDialogPermission,
   getPrescriptionEditPermission
 } from '@/hooks/pages/_app/patient-detail/prescription-permissions';
 import { downloadPrescriptionOnDemand as previewPrescription } from '@/utils/pages/_app/patient-detail/download-prescription-loader';
 
-interface PrescriptionsTablePropsHook extends Pick<
-  PatientPrescriptionsPageResult,
-  | 'data'
-  | 'onSearchChange'
-  | 'isSourceEmpty'
-  | 'isMedicineCatalogEmpty'
-  | 'isLoading'
-  | 'isFetching'
-> {
+interface PrescriptionsTablePropsHook {
   patientDetail: PatientDetailHook;
 }
 
@@ -50,7 +45,8 @@ const prescriptionStatusBadgeVariants: Partial<
 
 export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
   const { t } = useTranslation();
-  const { data, onSearchChange, isLoading, isFetching } = props;
+  const patientId = props.patientDetail.patientId;
+  const [search, setSearch] = useState('');
   const permissions = usePermissions();
   const canCreatePrescriptions =
     permissions.isPermissionsReady &&
@@ -81,6 +77,128 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
     }
   });
 
+  const columns = useMemo<ColumnDef<PrescriptionResponse, unknown>[]>(
+    () => [
+      {
+        accessorKey: 'clinicalDiagnosis',
+        header: t('patientDetail.prescriptions.columns.clinicalDiagnosis'),
+        meta: { filterType: 'string' },
+        cell: ({ row }) => {
+          const diagnosis = row.original.clinicalDiagnosis;
+          if (!diagnosis) return '\u2014';
+
+          return (
+            <TruncateText className="text-text-primary">
+              {diagnosis}
+            </TruncateText>
+          );
+        }
+      },
+      {
+        accessorKey: 'medicationCount',
+        header: t('patientDetail.prescriptions.columns.medications'),
+        meta: { filterable: false },
+        cell: ({ row }) => {
+          return t('patientDetail.prescriptions.medicationCount', {
+            count: row.original.medicationCount
+          });
+        }
+      },
+      {
+        accessorKey: 'dentistName',
+        header: t('patientDetail.prescriptions.columns.dentist'),
+        meta: { filterable: false },
+        cell: ({ row }) => (
+          <TruncateText className="text-text-primary">
+            {row.original.dentistName ?? '\u2014'}
+          </TruncateText>
+        )
+      },
+      {
+        accessorKey: 'status',
+        header: t('patientDetail.prescriptions.columns.status'),
+        meta: {
+          filterType: 'enum',
+          filterOptions: (['active', 'completed', 'cancelled'] as const).map(
+            (value) => ({
+              label: t(`patientDetail.prescriptions.status.${value}`),
+              value
+            })
+          )
+        },
+        cell: ({ row }) => {
+          const status = row.original.status;
+
+          return (
+            <Badge
+              variant={prescriptionStatusBadgeVariants[status] ?? 'outline'}
+            >
+              {t(`patientDetail.prescriptions.status.${status}`)}
+            </Badge>
+          );
+        }
+      },
+      {
+        accessorKey: 'createdAt',
+        header: t('patientDetail.prescriptions.columns.date'),
+        meta: { filterType: 'date' },
+        cell: ({ row }) => {
+          const date = new Date(row.original.createdAt);
+
+          return date.toLocaleDateString();
+        }
+      },
+      {
+        id: 'actions',
+        header: '',
+        enableSorting: false,
+        meta: { actionsWidth: 120 }
+      }
+    ],
+    [t]
+  );
+
+  const prescriptionFilterFields = useTableFilterFields(columns, []);
+  const prescriptionTableFilters = useServerAdvancedFilters({
+    fields: prescriptionFilterFields,
+    feature: 'patient-prescriptions'
+  });
+
+  const queryParams = useMemo<GetPrescriptionsQueryParams>(() => {
+    const params: GetPrescriptionsQueryParams = { patientId };
+    const trimmedSearch = search.trim();
+
+    if (trimmedSearch) {
+      params.search = trimmedSearch;
+    }
+    if (prescriptionTableFilters.serializedFilter) {
+      params.filter = prescriptionTableFilters.serializedFilter;
+    }
+
+    return params;
+  }, [patientId, prescriptionTableFilters.serializedFilter, search]);
+
+  const prescriptionsQuery = prescriptionsHooks.useGetPrescriptions(
+    queryParams,
+    {
+      errorDisplay: 'inline'
+    }
+  );
+  const sourcePrescriptionsQuery = prescriptionsHooks.useGetPrescriptions(
+    { patientId },
+    { errorDisplay: 'silent' }
+  );
+  const medicinesCatalogQuery = medicinesApi.useGetMedicines();
+  const data = prescriptionsQuery.data ?? [];
+  const isLoading = prescriptionsQuery.isLoading;
+  const isFetching = prescriptionsQuery.isFetching;
+  const isSourceEmpty =
+    sourcePrescriptionsQuery.data !== undefined &&
+    sourcePrescriptionsQuery.data.length === 0;
+  const isMedicineCatalogEmpty =
+    medicinesCatalogQuery.data !== undefined &&
+    medicinesCatalogQuery.medicines.length === 0;
+
   const openCreateDialog = useCallback(() => {
     if (permissions.isPermissionsReady && !canCreatePrescriptions) {
       toast.error(t('patientDetail.prescriptions.dialog.permissionLostToast'));
@@ -88,8 +206,8 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
       return;
     }
 
-    if (props.isMedicineCatalogEmpty) {
-      toast.error(t('patientDetail.prescriptions.addDisabledNoMedicines'));
+    if (isMedicineCatalogEmpty) {
+      toast.info(t('patientDetail.prescriptions.addDisabledNoMedicines'));
 
       return;
     }
@@ -98,8 +216,8 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
     setDialogOpen(true);
   }, [
     canCreatePrescriptions,
+    isMedicineCatalogEmpty,
     permissions.isPermissionsReady,
-    props.isMedicineCatalogEmpty,
     t
   ]);
 
@@ -180,74 +298,6 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
     [props.patientDetail.patient, t]
   );
 
-  const columns = useMemo<ColumnDef<PrescriptionResponse, unknown>[]>(
-    () => [
-      {
-        accessorKey: 'clinicalDiagnosis',
-        header: t('patientDetail.prescriptions.columns.clinicalDiagnosis'),
-        cell: ({ row }) => {
-          const diagnosis = row.original.clinicalDiagnosis;
-          if (!diagnosis) return '\u2014';
-
-          return (
-            <TruncateText className="text-text-primary">
-              {diagnosis}
-            </TruncateText>
-          );
-        }
-      },
-      {
-        accessorKey: 'medicationCount',
-        header: t('patientDetail.prescriptions.columns.medications'),
-        cell: ({ row }) => {
-          return t('patientDetail.prescriptions.medicationCount', {
-            count: row.original.medicationCount
-          });
-        }
-      },
-      {
-        accessorKey: 'dentistName',
-        header: t('patientDetail.prescriptions.columns.dentist'),
-        cell: ({ row }) => (
-          <TruncateText className="text-text-primary">
-            {row.original.dentistName ?? '\u2014'}
-          </TruncateText>
-        )
-      },
-      {
-        accessorKey: 'status',
-        header: t('patientDetail.prescriptions.columns.status'),
-        cell: ({ row }) => {
-          const status = row.original.status;
-
-          return (
-            <Badge
-              variant={prescriptionStatusBadgeVariants[status] ?? 'outline'}
-            >
-              {t(`patientDetail.prescriptions.status.${status}`)}
-            </Badge>
-          );
-        }
-      },
-      {
-        accessorKey: 'createdAt',
-        header: t('patientDetail.prescriptions.columns.date'),
-        cell: ({ row }) => {
-          const date = new Date(row.original.createdAt);
-
-          return date.toLocaleDateString();
-        }
-      },
-      {
-        id: 'actions',
-        header: '',
-        enableSorting: false,
-        meta: { actionsWidth: 120 }
-      }
-    ],
-    [t]
-  );
-
   const rowActions = useMemo(() => {
     type RowAction = ReturnType<
       NonNullable<DataTableRowActionsConfig<PrescriptionResponse>['getActions']>
@@ -290,13 +340,13 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
       label: t('patientDetail.prescriptions.addPrescription'),
       onClick: openCreateDialog,
       icon: PlusIcon,
-      disabled: props.isMedicineCatalogEmpty,
-      disabledReason: props.isMedicineCatalogEmpty
+      disabled: isMedicineCatalogEmpty,
+      disabledReason: isMedicineCatalogEmpty
         ? t('patientDetail.prescriptions.addDisabledNoMedicines')
         : undefined,
       permission: getPrescriptionDialogPermission('create')
     }),
-    [t, openCreateDialog, props.isMedicineCatalogEmpty]
+    [isMedicineCatalogEmpty, openCreateDialog, t]
   );
 
   const labels = useMemo(
@@ -317,13 +367,18 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
   return {
     data,
     columns,
+    advancedFilters: prescriptionTableFilters.advancedFilters,
     rowActions,
     action,
     labels,
-    isSourceEmpty: props.isSourceEmpty,
-    onSearchChange,
+    isSourceEmpty,
+    onSearchChange: setSearch,
     isLoading,
     isFetching,
+    isError: prescriptionsQuery.isError,
+    onRetry: () => {
+      void prescriptionsQuery.refetch();
+    },
     dialogOpen,
     editingPrescription,
     openCreateDialog,

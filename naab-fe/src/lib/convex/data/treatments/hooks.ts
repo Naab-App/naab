@@ -3,8 +3,7 @@ import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
   applyOptimisticTreatmentUpdate,
   invalidateTreatmentConvexQueries,
-  replaceOptimisticTreatmentUpdate,
-  syncTreatmentToCache
+  replaceOptimisticTreatmentUpdate
 } from '@/lib/convex/data/treatments/optimistics';
 import { queries as treatmentQueries } from '@/lib/convex/data/treatments/queries';
 import type {
@@ -156,8 +155,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        syncTreatmentToCache(queryClient, data);
-        refreshTreatmentQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });

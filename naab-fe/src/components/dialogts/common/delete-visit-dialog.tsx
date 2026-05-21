@@ -15,7 +15,7 @@ export function DeleteVisitDialog(props: DeleteVisitDialogProps) {
   const isBulkDelete = visitsCount > 1;
 
   const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen) {
+    if (!nextOpen && !dialog.isConfirming) {
       dialog.closeDialog();
     }
   };
@@ -38,7 +38,7 @@ export function DeleteVisitDialog(props: DeleteVisitDialogProps) {
             })
           : t('bigCalendar.deleteVisitDialog.description')
       }
-      isLoading={false}
+      isLoading={dialog.isConfirming}
       showCloseButton
       cancelLabel={t('common.cancel')}
       confirmLabel={

@@ -12,6 +12,8 @@ interface FamiliesTableProps {
   tableSort: TableSortHook;
   serverPagination?: ServerPaginationConfig;
   isSourceEmpty?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
 }
 
 export function FamiliesTable(props: FamiliesTableProps) {
@@ -28,6 +30,8 @@ export function FamiliesTable(props: FamiliesTableProps) {
       rowActions={props.families.rowActions}
       labels={props.families.labels}
       isSourceEmpty={props.isSourceEmpty}
+      isError={props.isError}
+      onRetry={props.onRetry}
       advancedFilters={props.advancedFilters}
       onSearchChange={props.onSearchChange}
       tabFilter={props.families.tabFilter}

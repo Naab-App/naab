@@ -1,15 +1,16 @@
 import {
   createSearchValidator,
   optionalEnumSearchParam,
-  optionalStringSearchParam
+  optionalStringSearchParam as optionalString
 } from '@/schemas/common/search-params';
 
 export const allergiesSearchSchema = createSearchValidator({
   tab: optionalEnumSearchParam(['all', 'danger', 'normal']),
-  filters: optionalStringSearchParam,
-  editId: optionalStringSearchParam,
-  highlightId: optionalStringSearchParam
+  filters: optionalString,
+  editId: optionalString,
+  highlightId: optionalString
 });
 
-type AllergiesSearch = ReturnType<typeof allergiesSearchSchema>;
-export type AllergyTabFilter = NonNullable<AllergiesSearch['tab']>;
+export type AllergyTabFilter = NonNullable<
+  ReturnType<typeof allergiesSearchSchema>['tab']
+>;

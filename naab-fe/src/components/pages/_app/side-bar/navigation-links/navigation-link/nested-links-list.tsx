@@ -1,7 +1,8 @@
 import { type CSSProperties, memo } from 'react';
 import type { NestedLink } from '@/@types/pages/_app/side-bar/navigation-links/navigation-link/nested-links-list';
-import { useRouterState } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip-stable';
+import { TruncateText } from '@/components/common/truncate-text';
 import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/navigation-link';
 import { buttonVariants } from '@/components/ui/button';
 import { useDirection } from '@/hooks/common/direction';
@@ -55,6 +56,7 @@ const ROW_MS = 400;
 const EDGE_MS = 300;
 const LABEL_TRANSITION_CLASS_NAME =
   'transition-[opacity,width,margin] duration-300';
+const NESTED_LINK_PRELOAD_DELAY_MS = 80;
 const GUTTER_TRANSITION = [
   `margin-inline-start ${EDGE_MS}ms ${ROW_EASE}`,
   `margin-top ${EDGE_MS}ms ${ROW_EASE}`
@@ -92,15 +94,16 @@ const NestedLinkLabel = memo(function NestedLinkLabel(
   props: NestedLinkLabelProps
 ) {
   return (
-    <p
+    <TruncateText
+      as="p"
       className={cn(
-        'text-sm font-medium text-start whitespace-nowrap overflow-hidden',
+        'text-sm font-medium text-start',
         props.labelTransitionClassName,
         props.isSidebarOpen ? 'opacity-100 w-full ms-2' : 'opacity-0 w-0 ms-0'
       )}
     >
       {props.label}
-    </p>
+    </TruncateText>
   );
 });
 
@@ -112,8 +115,10 @@ const NestedLinkItem = memo(function NestedLinkItem(
   });
 
   const nestedLink = (
-    <a
-      href={props.child.href}
+    <Link
+      to={props.child.href}
+      preload="intent"
+      preloadDelay={NESTED_LINK_PRELOAD_DELAY_MS}
       className={cn(
         buttonVariants({
           variant: isChildLinkActive ? 'secondary' : 'ghost',
@@ -146,7 +151,7 @@ const NestedLinkItem = memo(function NestedLinkItem(
         isSidebarOpen={props.isSidebarOpen}
         labelTransitionClassName={props.labelTransitionClassName}
       />
-    </a>
+    </Link>
   );
 
   return (

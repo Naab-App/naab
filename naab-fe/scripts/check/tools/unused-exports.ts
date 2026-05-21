@@ -4,6 +4,11 @@ import {
   pluralize,
   sortCountEntries
 } from '../summary';
+import {
+  finishChecker,
+  loadChildJsonReport,
+  parseCheckerArgv
+} from './shared/child-json-report';
 
 interface UnusedExport {
   file: string;
@@ -15,48 +20,17 @@ interface UnusedExport {
 interface ExportReport {
   totalFiles?: number;
   totalExports?: number;
-  unusedCount?: number;
   byKind?: Record<string, number>;
   unused?: UnusedExport[];
 }
 
 const MAX_HOTSPOT_FILES = 12;
-const verbose = process.argv.includes('--verbose');
-const reportOnly = process.argv.includes('--report-only');
-
-const proc = Bun.spawn(
-  ['bun', 'run', 'scripts/check/tools/find-unused-exports.ts', '--json'],
-  {
-    stdout: 'pipe',
-    stderr: 'inherit'
-  }
+const { verbose, reportOnly } = parseCheckerArgv();
+const { report } = await loadChildJsonReport<ExportReport>(
+  'scripts/check/tools/find-unused-exports.ts'
 );
 
-const stdout = await new Response(proc.stdout).text();
-await proc.exited;
-
-let report: ExportReport;
-try {
-  report = JSON.parse(stdout) as ExportReport;
-} catch (error) {
-  if (proc.exitCode !== 0) {
-    console.error(
-      `find-unused-exports.ts exited with code ${proc.exitCode ?? 'unknown'}`
-    );
-  }
-  console.error('Failed to parse JSON output from find-unused-exports.ts');
-  console.error(error);
-  console.error(stdout);
-  process.exit(proc.exitCode ?? 1);
-}
-
-if (proc.exitCode !== 0 && proc.exitCode !== 1) {
-  process.exit(proc.exitCode ?? 1);
-}
-
 const unused = report.unused ?? [];
-const totalFiles = report.totalFiles ?? 0;
-const totalExports = report.totalExports ?? 0;
 const byKind = report.byKind
   ? new Map(Object.entries(report.byKind))
   : groupCounts(unused.map((item) => item.kind));
@@ -73,7 +47,9 @@ const hotspotFiles = [...unusedByFile.entries()].sort(
     rightItems.length - leftItems.length || leftFile.localeCompare(rightFile)
 );
 
-console.log(`Scanned ${totalFiles} files | ${totalExports} exports`);
+console.log(
+  `Scanned ${report.totalFiles ?? 0} files | ${report.totalExports ?? 0} exports`
+);
 console.log(
   `Unused exports: ${unused.length} across ${unusedByFile.size} ${pluralize(unusedByFile.size, 'file')}`
 );
@@ -81,7 +57,7 @@ console.log(
 if (unused.length === 0) {
   console.log();
   console.log('No unused exports found.');
-  process.exit(0);
+  finishChecker({ reportOnly, hasIssues: false, reportOnlyLabel: 'unused exports' });
 }
 
 if (byKind.size > 0) {
@@ -129,12 +105,4 @@ if (verbose) {
   );
 }
 
-if (reportOnly) {
-  console.log();
-  console.log(
-    'Report-only mode: unused exports do not fail the aggregate check.'
-  );
-  process.exit(0);
-}
-
-process.exit(1);
+finishChecker({ reportOnly, hasIssues: true, reportOnlyLabel: 'unused exports' });

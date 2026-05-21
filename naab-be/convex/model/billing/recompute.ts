@@ -8,6 +8,7 @@ import { listLiveVisitsForPlan } from '../clinical/common';
 import { adjustOutstandingForInvoiceChange } from '../financialAggregates';
 import { refreshInvoiceSearchText } from './invoiceSearch';
 import { createPerfTracker } from '../perf';
+import { isVisitInvoiceBillable } from '../readModels';
 
 type ReadCtx = Pick<QueryCtx, 'db'> | Pick<MutationCtx, 'db'>;
 type WriteCtx = Pick<MutationCtx, 'db'>;
@@ -31,17 +32,13 @@ async function computeInvoiceTargetTotal(
       return 0;
     }
 
-    return visit.status === 'scheduled' || visit.status === 'completed'
-      ? visit.totalPrice
-      : 0;
+    return isVisitInvoiceBillable(visit) ? visit.totalPrice : 0;
   }
 
   if (invoice.treatmentPlanId) {
     const visits = await listLiveVisitsForPlan(ctx, invoice.treatmentPlanId);
     return visits
-      .filter(
-        (visit) => visit.status === 'scheduled' || visit.status === 'completed'
-      )
+      .filter((visit) => isVisitInvoiceBillable(visit))
       .reduce((sum, visit) => sum + visit.totalPrice, 0);
   }
 

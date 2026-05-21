@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 import type {
   PatientAttachment,
@@ -14,10 +15,16 @@ interface AttachmentsSectionPropsHook {
 }
 
 export function useAttachmentsSection(props: AttachmentsSectionPropsHook) {
-  const { isPermissionsReady } = usePermissions();
-  const canView = isPermissionsReady;
-  const canUpload = isPermissionsReady;
-  const canDelete = isPermissionsReady;
+  const permissions = usePermissions();
+  const canView =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.PATIENT_ATTACHMENTS_READ);
+  const canUpload =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.PATIENT_ATTACHMENTS_CREATE);
+  const canDelete =
+    permissions.isPermissionsReady &&
+    permissions.hasPermission(PERMISSIONS.PATIENT_ATTACHMENTS_DELETE);
   const attachments = props.patientAttachments.attachments;
   const bulkDeleteAttachments = props.patientAttachments.bulkDeleteAttachments;
   const handlePreviewPdf = props.patientAttachments.handlePreviewPdf;

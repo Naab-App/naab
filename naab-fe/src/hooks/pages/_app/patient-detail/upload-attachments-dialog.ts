@@ -10,12 +10,11 @@ import {
   type LocalizedMessage,
   resolveLocalizedMessage
 } from '@/utils/common/localized-message';
+import { MAX_FILE_SIZE } from '@naab/shared/uploads';
 import {
   PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES,
   isPatientAttachmentFile
 } from '@/utils/common/patient-attachment-upload';
-
-const FALLBACK_MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 function getContentType(file: File): string {
   return file.type || 'application/octet-stream';
@@ -97,7 +96,7 @@ export function useUploadAttachmentsDialog(
 
   const uploadConfigQuery = uploadsHooks.useUploadConfig();
   const maxFileSize =
-    uploadConfigQuery.data?.maxFileSize ?? FALLBACK_MAX_FILE_SIZE;
+    uploadConfigQuery.data?.maxFileSize ?? MAX_FILE_SIZE;
   const acceptedFileTypes = PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES;
   const isUploading = activeUploadCount > 0;
 

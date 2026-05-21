@@ -20,6 +20,8 @@ export function PatientsTable(props: PatientsPageResultHook) {
         rowActions={props.patients.rowActions}
         labels={props.patients.labels}
         isSourceEmpty={props.isSourceEmpty}
+        isError={props.isError}
+        onRetry={props.onRetry}
         advancedFilters={props.advancedFilters}
         onSearchChange={props.onSearchChange}
         onRowClick={props.patients.handleRowClick}

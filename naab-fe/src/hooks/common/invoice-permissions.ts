@@ -3,19 +3,15 @@ import { usePermissions } from '@/hooks/common/permissions';
 import { buildInvoicePermissionState } from '@/utils/core/permissions/invoice-permissions';
 
 export function useInvoicePermissions() {
-  const permissions = usePermissions();
+  const { permissionsData, isPermissionsReady, dentistId } = usePermissions();
 
   return useMemo(
     () =>
       buildInvoicePermissionState(
-        permissions.permissionsData,
-        permissions.isPermissionsReady,
-        permissions.dentistId ?? null
+        permissionsData,
+        isPermissionsReady,
+        dentistId ?? null
       ),
-    [
-      permissions.dentistId,
-      permissions.isPermissionsReady,
-      permissions.permissionsData
-    ]
+    [dentistId, isPermissionsReady, permissionsData]
   );
 }

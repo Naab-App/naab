@@ -31,6 +31,7 @@ import { DraggableTableHeader } from './draggable-table-header';
 import { DataTableRowActionsCell } from '@/components/common/data-table/data-table-row-actions-cell/data-table-row-actions-cell';
 import { DataTableRowContextMenuItems } from '@/components/common/data-table/data-table-row-actions-cell/data-table-row-context-menu-items';
 import { TruncateText } from '@/components/common/truncate-text';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   ContextMenu,
@@ -104,24 +105,36 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
           criteriaEmptyDescription:
             props.labels?.criteriaEmptyDescription ??
             props.criteriaEmptyDescription,
+          errorTitle: props.labels?.errorTitle ?? props.errorTitle,
+          errorDescription:
+            props.labels?.errorDescription ?? props.errorDescription,
+          retryLabel: props.labels?.retryLabel ?? props.retryLabel,
           emptyIcon: props.labels?.emptyIcon ?? props.emptyIcon
         },
         {
-          isSourceEmpty: props.isSourceEmpty
+          isSourceEmpty: props.isSourceEmpty,
+          emptyStateKind: props.emptyStateKind
         }
       ),
     [
       props.criteriaEmptyDescription,
       props.criteriaEmptyTitle,
       props.emptyDescription,
+      props.emptyStateKind,
       props.emptyIcon,
       props.emptyTitle,
+      props.errorDescription,
+      props.errorTitle,
       props.isSourceEmpty,
       props.labels?.criteriaEmptyDescription,
       props.labels?.criteriaEmptyTitle,
       props.labels?.emptyDescription,
       props.labels?.emptyIcon,
-      props.labels?.emptyTitle
+      props.labels?.emptyTitle,
+      props.labels?.errorDescription,
+      props.labels?.errorTitle,
+      props.labels?.retryLabel,
+      props.retryLabel
     ]
   );
 
@@ -550,6 +563,16 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
                     </EmptyDescription>
                   )}
                 </EmptyHeader>
+                {labels.retryLabel && props.onRetry && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={props.onRetry}
+                  >
+                    {labels.retryLabel}
+                  </Button>
+                )}
               </Empty>
             </TableCell>
           </tr>
@@ -594,11 +617,16 @@ function areDataTableCorePropsEqual<TData>(
     previous.headerCellClassName === next.headerCellClassName &&
     previous.labels === next.labels &&
     previous.isSourceEmpty === next.isSourceEmpty &&
+    previous.emptyStateKind === next.emptyStateKind &&
     previous.emptyTitle === next.emptyTitle &&
     previous.emptyDescription === next.emptyDescription &&
     previous.criteriaEmptyTitle === next.criteriaEmptyTitle &&
     previous.criteriaEmptyDescription === next.criteriaEmptyDescription &&
+    previous.errorTitle === next.errorTitle &&
+    previous.errorDescription === next.errorDescription &&
+    previous.retryLabel === next.retryLabel &&
     previous.emptyIcon === next.emptyIcon &&
+    previous.onRetry === next.onRetry &&
     previous.onRowClick === next.onRowClick &&
     previous.isRowClickable === next.isRowClickable &&
     previous.shouldIgnoreRowClick === next.shouldIgnoreRowClick &&

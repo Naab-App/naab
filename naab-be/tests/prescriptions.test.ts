@@ -7,17 +7,17 @@ import {
   SYSTEM_ROLES,
   type SystemRole
 } from '../convex/lib/rbac/constants';
+import { listRolePermissionNames } from '../convex/model/authz/rolePermissions';
 import {
   bootstrapClinic,
   createAuthedUser,
-  expectAppErrorCode,
+  expectRejectedWithCode,
   getSystemRoleId,
-  makeTest,
-  type AuthedUser
+  makeTest
 } from './helpers';
-import { listRolePermissionNames } from '../convex/model/authz/rolePermissions';
 
-type TestHandle = ReturnType<typeof makeTest>;
+type T = ReturnType<typeof makeTest>;
+type AuthedUser = Awaited<ReturnType<typeof createAuthedUser>>;
 
 interface ClinicMemberFixture {
   user: AuthedUser;
@@ -26,22 +26,19 @@ interface ClinicMemberFixture {
 }
 
 async function expectRolePermissions(
-  t: TestHandle,
+  t: T,
   roleName: SystemRole,
   permissions: string[]
 ): Promise<void> {
   const roleId = await getSystemRoleId(t, roleName);
-  const rolePermissions = await t.run(
-    async (ctx) => await listRolePermissionNames(ctx, roleId)
+  const rolePermissions = await t.run(async (ctx) =>
+    listRolePermissionNames(ctx, roleId)
   );
-
-  for (const permission of permissions) {
-    expect(rolePermissions).toContain(permission);
-  }
+  expect(rolePermissions).toEqual(expect.arrayContaining(permissions));
 }
 
 async function addClinicMember(
-  t: TestHandle,
+  t: T,
   clinicId: Id<'clinics'>,
   roleName: SystemRole,
   withDentist: boolean
@@ -51,14 +48,14 @@ async function addClinicMember(
     name: `${roleName} member`
   });
   const roleId = await getSystemRoleId(t, roleName);
-  const member = await t.run(async (ctx) => {
-    const timestamp = Date.now();
+  const { memberId, dentistId } = await t.run(async (ctx) => {
+    const ts = Date.now();
     const memberId = await ctx.db.insert('clinicMembers', {
       userId: user.userId,
       clinicId,
       roleId,
       status: 'active',
-      joinedAt: timestamp
+      joinedAt: ts
     });
     await ctx.db.patch(user.userId, { activeClinicId: clinicId });
     const dentistId = withDentist
@@ -66,19 +63,15 @@ async function addClinicMember(
           memberId,
           color: '#123456',
           commissionRate: 0,
-          createdAt: timestamp,
-          updatedAt: timestamp
+          createdAt: ts,
+          updatedAt: ts
         })
       : null;
 
     return { memberId, dentistId };
   });
 
-  return {
-    user,
-    memberId: member.memberId,
-    dentistId: member.dentistId
-  };
+  return { user, memberId, dentistId };
 }
 
 describe('prescriptions — dentist-scoped permissions', () => {
@@ -100,17 +93,15 @@ describe('prescriptions — dentist-scoped permissions', () => {
       PERMISSIONS.MY_PRESCRIPTIONS_CREATE
     ]);
 
-    try {
-      await dentist.user.authed.mutation(api.prescriptions.create, {
+    await expectRejectedWithCode(
+      dentist.user.authed.mutation(api.prescriptions.create, {
         clinicId,
         patientId: patient.id,
         dentistId: otherDentist.dentistId!,
         medications: [{ name: 'Ibuprofen' }]
-      });
-      throw new Error('expected other-dentist prescription create to be rejected');
-    } catch (error) {
-      expectAppErrorCode(error, ERROR_CODES.INSUFFICIENT_PERMISSIONS);
-    }
+      }),
+      ERROR_CODES.INSUFFICIENT_PERMISSIONS
+    );
   });
 
   test('other prescription read permission does not allow writes', async () => {
@@ -136,46 +127,38 @@ describe('prescriptions — dentist-scoped permissions', () => {
       dentistId: dentist.dentistId!,
       medications: [{ name: 'Amoxicillin' }]
     });
-    expect(prescription.id).toBe(prescription.prescriptionId);
-    expect(prescription.medications).toHaveLength(1);
-    expect(prescription.medications[0]?.id).toEqual(expect.any(String));
+    expect(prescription).toMatchObject({
+      id: prescription.prescriptionId,
+      medications: [expect.objectContaining({ id: expect.any(String) })]
+    });
 
-    const updatedPrescription = await owner.authed.mutation(
-      api.prescriptions.update,
-      {
+    const updated = await owner.authed.mutation(api.prescriptions.update, {
+      clinicId,
+      prescriptionId: prescription.prescriptionId,
+      medications: [{ name: 'Amoxicillin' }, { name: 'Ibuprofen' }]
+    });
+    expect(updated.id).toBe(prescription.prescriptionId);
+    expect(updated.medications.map((item) => item.drugName)).toEqual([
+      'Amoxicillin',
+      'Ibuprofen'
+    ]);
+    expect(new Set(updated.medications.map((item) => item.id)).size).toBe(2);
+
+    await expectRejectedWithCode(
+      receptionist.user.authed.mutation(api.prescriptions.update, {
         clinicId,
         prescriptionId: prescription.prescriptionId,
-        medications: [{ name: 'Amoxicillin' }, { name: 'Ibuprofen' }]
-      }
+        clinicalDiagnosis: 'Updated diagnosis'
+      }),
+      ERROR_CODES.INSUFFICIENT_PERMISSIONS
     );
-    expect(updatedPrescription.id).toBe(prescription.prescriptionId);
-    expect(updatedPrescription.medications.map((item) => item.drugName)).toEqual(
-      ['Amoxicillin', 'Ibuprofen']
+    await expectRejectedWithCode(
+      receptionist.user.authed.mutation(api.prescriptions.remove, {
+        clinicId,
+        prescriptionId: prescription.prescriptionId
+      }),
+      ERROR_CODES.INSUFFICIENT_PERMISSIONS
     );
-    expect(
-      new Set(updatedPrescription.medications.map((item) => item.id)).size
-    ).toBe(2);
-
-    for (const write of [
-      () =>
-        receptionist.user.authed.mutation(api.prescriptions.update, {
-          clinicId,
-          prescriptionId: prescription.prescriptionId,
-          clinicalDiagnosis: 'Updated diagnosis'
-        }),
-      () =>
-        receptionist.user.authed.mutation(api.prescriptions.remove, {
-          clinicId,
-          prescriptionId: prescription.prescriptionId
-        })
-    ]) {
-      try {
-        await write();
-        throw new Error('expected read-only prescription access to be rejected');
-      } catch (error) {
-        expectAppErrorCode(error, ERROR_CODES.INSUFFICIENT_PERMISSIONS);
-      }
-    }
   });
 
   test('clinic owner cannot create prescription with another clinic dentist', async () => {
@@ -191,10 +174,7 @@ describe('prescriptions — dentist-scoped permissions', () => {
     });
     const { clinicId: otherClinicId } = await otherOwner.authed.mutation(
       api.clinics.create,
-      {
-        name: 'Beta Clinic',
-        slug: 'beta-clinic'
-      }
+      { name: 'Beta Clinic', slug: 'beta-clinic' }
     );
     const otherDentistId = await t.run(async (ctx) => {
       const member = await ctx.db
@@ -206,27 +186,25 @@ describe('prescriptions — dentist-scoped permissions', () => {
       if (!member) {
         throw new Error('other owner member missing');
       }
-      const timestamp = Date.now();
+      const ts = Date.now();
 
-      return await ctx.db.insert('dentists', {
+      return ctx.db.insert('dentists', {
         memberId: member._id,
         color: '#654321',
         commissionRate: 0,
-        createdAt: timestamp,
-        updatedAt: timestamp
+        createdAt: ts,
+        updatedAt: ts
       });
     });
 
-    try {
-      await owner.authed.mutation(api.prescriptions.create, {
+    await expectRejectedWithCode(
+      owner.authed.mutation(api.prescriptions.create, {
         clinicId,
         patientId: patient.id,
         dentistId: otherDentistId,
         medications: [{ name: 'Paracetamol' }]
-      });
-      throw new Error('expected cross-clinic dentist assignment to be rejected');
-    } catch (error) {
-      expectAppErrorCode(error, ERROR_CODES.DENTIST_NOT_FOUND);
-    }
+      }),
+      ERROR_CODES.DENTIST_NOT_FOUND
+    );
   });
 });

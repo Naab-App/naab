@@ -2,47 +2,41 @@ import { describe, expect, test } from 'vitest';
 import { api } from '../convex/_generated/api';
 import { bootstrapClinic, makeTest } from './helpers';
 
+const PENICILLIN = {
+  name: 'Penicillin',
+  description: 'Medication reaction',
+  dangerLevel: 'danger' as const
+};
+
+const REACTION_FILTER = JSON.stringify({
+  kind: 'group',
+  op: 'and',
+  children: [{ kind: 'rule', field: 'description', operator: 'contains', value: 'reaction' }]
+});
+
 describe('allergies - list', () => {
   test('applies serialized advanced filters on top of search and tab filters', async () => {
     const t = makeTest();
     const { owner, clinicId } = await bootstrapClinic(t);
 
-    await owner.authed.mutation(api.allergies.create, {
-      clinicId,
-      name: 'Penicillin',
-      description: 'Medication reaction',
-      dangerLevel: 'danger'
-    });
-    await owner.authed.mutation(api.allergies.create, {
-      clinicId,
-      name: 'Latex',
-      description: 'Glove sensitivity',
-      dangerLevel: 'normal'
-    });
+    await Promise.all([
+      owner.authed.mutation(api.allergies.create, { clinicId, ...PENICILLIN }),
+      owner.authed.mutation(api.allergies.create, {
+        clinicId,
+        name: 'Latex',
+        description: 'Glove sensitivity',
+        dangerLevel: 'normal'
+      })
+    ]);
 
     const result = await owner.authed.query(api.allergies.list, {
       clinicId,
       dangerLevel: 'danger',
       search: 'pen',
-      filter: JSON.stringify({
-        kind: 'group',
-        op: 'and',
-        children: [
-          {
-            kind: 'rule',
-            field: 'description',
-            operator: 'contains',
-            value: 'reaction'
-          }
-        ]
-      })
+      filter: REACTION_FILTER
     });
 
-    expect(result.data).toHaveLength(1);
-    expect(result.data[0]).toMatchObject({
-      name: 'Penicillin',
-      dangerLevel: 'danger'
-    });
+    expect(result.data).toEqual([expect.objectContaining(PENICILLIN)]);
   });
 });
 
@@ -57,9 +51,7 @@ describe('patientAllergies - listForPatient', () => {
     });
     const allergy = await owner.authed.mutation(api.allergies.create, {
       clinicId,
-      name: 'Penicillin',
-      description: 'Medication reaction',
-      dangerLevel: 'danger'
+      ...PENICILLIN
     });
 
     await owner.authed.mutation(api.patientAllergies.setForPatient, {
@@ -73,12 +65,8 @@ describe('patientAllergies - listForPatient', () => {
       patientId: patient.id
     });
 
-    expect(result.data).toHaveLength(1);
-    expect(result.data[0]).toMatchObject({
-      allergyId: allergy.id,
-      name: 'Penicillin',
-      description: 'Medication reaction',
-      dangerLevel: 'danger'
-    });
+    expect(result.data).toEqual([
+      expect.objectContaining({ allergyId: allergy.id, ...PENICILLIN })
+    ]);
   });
 });

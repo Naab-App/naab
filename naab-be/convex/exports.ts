@@ -27,18 +27,17 @@ import { PERMISSIONS } from "./lib/rbac/constants";
 import { invoiceScopeFor } from "./model/authz/dentist";
 import { getBranchPublicId, requireBranchByExternalId } from "./model/branches";
 import { now } from "./model/clinical/common";
-import {
-  buildExportJobSearchText,
-  refreshExportJobSearchText,
-} from "./model/exportSearch";
+import { buildExportJobSearchText } from "./model/exportSearch";
 import {
   toPublicExportJobStatus,
   type PublicExportJobStatus,
 } from "./model/exportStatus";
 import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
 
-const DEFAULT_EXPORT_LIST_LIMIT = 10;
-const MAX_EXPORT_LIST_LIMIT = 100;
+import {
+  DEFAULT_EXPORT_LIST_LIMIT,
+  MAX_EXPORT_LIST_LIMIT,
+} from "@naab/shared/clinical";
 
 export interface ExportJobDto {
   id: Id<"exportJobs">;
@@ -277,13 +276,17 @@ export const getDownloadUrl = clinicQuery({
       throw new AppError(ERROR_CODES.EXPORT_JOB_NOT_FOUND);
     }
 
+    if (job.status === "pending" || job.status === "processing") {
+      throw new AppError(ERROR_CODES.EXPORT_JOB_PROCESSING);
+    }
+
     if (!job.storageId) {
-      throw new AppError(ERROR_CODES.EXPORT_JOB_NOT_FOUND);
+      throw new AppError(ERROR_CODES.EXPORT_JOB_FILE_UNAVAILABLE);
     }
 
     const url = await ctx.storage.getUrl(job.storageId);
     if (!url) {
-      throw new AppError(ERROR_CODES.EXPORT_JOB_NOT_FOUND);
+      throw new AppError(ERROR_CODES.EXPORT_JOB_FILE_UNAVAILABLE);
     }
 
     return {
@@ -351,42 +354,5 @@ export const create = clinicMutation({
     }
 
     return await enrichExportJob(ctx, job);
-  },
-});
-
-export const cancel = clinicMutation({
-  args: {
-    exportJobId: v.id("exportJobs"),
-  },
-  handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.EXPORTS_CREATE);
-
-    const job = await ctx.db.get(args.exportJobId);
-    if (!job || job.clinicId !== ctx.clinicId) {
-      throw new AppError(ERROR_CODES.EXPORT_JOB_NOT_FOUND);
-    }
-
-    if (job.createdBy !== ctx.userId) {
-      throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
-    }
-
-    if (job.status !== "pending" && job.status !== "processing") {
-      return await enrichExportJob(ctx, job);
-    }
-
-    const timestamp = now();
-    await ctx.db.patch(job._id, {
-      status: "cancelled",
-      updatedAt: timestamp,
-      finishedAt: timestamp,
-    });
-    await refreshExportJobSearchText(ctx, job._id);
-
-    const refreshed = await ctx.db.get(job._id);
-    if (!refreshed) {
-      throw new AppError(ERROR_CODES.EXPORT_JOB_NOT_FOUND);
-    }
-
-    return await enrichExportJob(ctx, refreshed);
   },
 });

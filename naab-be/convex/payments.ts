@@ -10,7 +10,10 @@ import { AppError, ERROR_CODES } from './lib/errors';
 import { paymentMethodValidator } from './lib/clinical';
 import { PERMISSIONS } from './lib/rbac/constants';
 import { resolveDentistUser } from './model/authz/dentist';
-import { requireDentistScopedAccess } from './model/authz/owned';
+import {
+  requireDentistScopedAccess,
+  requireDentistScopedReadAccess
+} from './model/authz/owned';
 import {
   requireInvoice,
   requirePatient,
@@ -44,11 +47,12 @@ async function requireReadableInvoice(
   invoiceId: Id<'invoices'>
 ) {
   const invoice = await requireInvoice(ctx, ctx.clinicId, invoiceId);
-  requireDentistScopedAccess(
+  requireDentistScopedReadAccess(
     ctx,
     invoice.dentistId,
     PERMISSIONS.MY_INVOICES_READ,
-    PERMISSIONS.OTHER_INVOICES_READ
+    PERMISSIONS.OTHER_INVOICES_READ,
+    ERROR_CODES.INVOICE_NOT_FOUND
   );
 
   return invoice;

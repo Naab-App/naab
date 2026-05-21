@@ -16,7 +16,10 @@ import {
   presignGetObject,
   presignPutObject,
 } from './lib/s3';
-import { buildPatientAttachmentKey } from './lib/s3Keys';
+import {
+  buildPatientAttachmentKey,
+  isPatientAttachmentStorageKey
+} from './lib/s3Keys';
 import { requireAccessiblePatient } from './model/authz/patients';
 import { now } from './model/clinical/common';
 import { requireAttachment } from './model/clinical/records';
@@ -273,6 +276,16 @@ export const confirmUpload = action({
         patientId: args.patientId
       }
     );
+
+    if (
+      !isPatientAttachmentStorageKey(
+        args.storageId,
+        clinicId,
+        args.patientId
+      )
+    ) {
+      throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
+    }
 
     const head = await headObject(args.storageId);
     assertFileSize(head.contentLength ?? 0, MAX_FILE_SIZE);

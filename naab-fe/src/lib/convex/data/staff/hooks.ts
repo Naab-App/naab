@@ -37,7 +37,10 @@ export const hooks = {
     options?: StaffQueryOptions
   ) => {
     const query = useQuery({
-      ...staffQueries.list(params, options?.enabled)
+      ...staffQueries.list(params, options?.enabled),
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {
@@ -48,7 +51,10 @@ export const hooks = {
 
   useGetStaffContext: (options?: StaffQueryOptions) => {
     const query = useQuery({
-      ...staffQueries.context(undefined, options?.enabled)
+      ...staffQueries.context(undefined, options?.enabled),
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {
@@ -59,7 +65,10 @@ export const hooks = {
 
   useGetStaffPermissionGroups: (options?: StaffQueryOptions) => {
     const query = useQuery({
-      ...staffQueries.permissionGroups(undefined, options?.enabled)
+      ...staffQueries.permissionGroups(undefined, options?.enabled),
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {
@@ -74,7 +83,10 @@ export const hooks = {
   ) => {
     const isEnabled = !!memberId && (options?.enabled ?? true);
     const query = useQuery({
-      ...staffQueries.memberPermissions(memberId, isEnabled)
+      ...staffQueries.memberPermissions(memberId, isEnabled),
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {

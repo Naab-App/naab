@@ -1,9 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, normalize, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import * as ts from 'typescript';
 
 const repoRoot = resolve('.');
-const hooksRoot = join(repoRoot, 'src', 'hooks');
 
 interface CliOptions {
   json: boolean;
@@ -44,6 +42,9 @@ interface UnusedHooksReport {
   unusedReturnProperties: UnusedHookReturnProperty[];
 }
 
+const EXPORT_KINDS = ['function', 'const', 'let', 'var'] as const;
+const EXPORT_KINDS_WITH_TYPES = [...EXPORT_KINDS, 'interface', 'type'] as const;
+
 function parseCliArgs(argv: string[]): CliOptions {
   const options: CliOptions = {
     json: argv.includes('--json'),
@@ -53,26 +54,16 @@ function parseCliArgs(argv: string[]): CliOptions {
     checkReturnProperties: argv.includes('--return-properties'),
     checkLocalFunctions: argv.includes('--local-functions')
   };
-
-  for (const arg of argv) {
-    if (arg.startsWith('--limit=')) {
-      const value = Number.parseInt(arg.slice('--limit='.length), 10);
-      if (!Number.isNaN(value) && value > 0) {
-        options.limit = value;
-      }
-    }
+  const limitArg = argv.find((arg) => arg.startsWith('--limit='));
+  if (limitArg) {
+    const value = Number.parseInt(limitArg.slice('--limit='.length), 10);
+    if (!Number.isNaN(value) && value > 0) options.limit = value;
   }
-
   return options;
 }
 
-function toPosix(filePath: string): string {
-  return filePath.replaceAll('\\', '/');
-}
-
-function formatRelative(filePath: string): string {
-  return toPosix(relative(repoRoot, filePath));
-}
+const toPosix = (filePath: string) => filePath.replaceAll('\\', '/');
+const formatRelative = (filePath: string) => toPosix(relative(repoRoot, filePath));
 
 function isHookSourceFile(filePath: string): boolean {
   const posix = toPosix(filePath);
@@ -83,23 +74,20 @@ function isHookSourceFile(filePath: string): boolean {
   );
 }
 
+function exitWithConfigError(message: string): never {
+  console.error(message);
+  process.exit(1);
+}
+
 function loadProgram(): ts.Program {
-  const configPath = ts.findConfigFile(
-    repoRoot,
-    ts.sys.fileExists,
-    'tsconfig.json'
-  );
-  if (!configPath) {
-    console.error('tsconfig.json not found.');
-    process.exit(1);
-  }
+  const configPath = ts.findConfigFile(repoRoot, ts.sys.fileExists, 'tsconfig.json');
+  if (!configPath) exitWithConfigError('tsconfig.json not found.');
 
   const configFile = ts.readConfigFile(configPath, ts.sys.readFile);
   if (configFile.error) {
-    console.error(
+    exitWithConfigError(
       ts.flattenDiagnosticMessageText(configFile.error.messageText, '\n')
     );
-    process.exit(1);
   }
 
   const parsed = ts.parseJsonConfigFileContent(
@@ -114,10 +102,7 @@ function loadProgram(): ts.Program {
     process.exit(1);
   }
 
-  return ts.createProgram({
-    rootNames: parsed.fileNames,
-    options: parsed.options
-  });
+  return ts.createProgram({ rootNames: parsed.fileNames, options: parsed.options });
 }
 
 async function loadUnusedHookExports(
@@ -131,11 +116,7 @@ async function loadUnusedHookExports(
       '--json',
       '--path=/hooks/'
     ],
-    {
-      cwd: repoRoot,
-      stdout: 'pipe',
-      stderr: 'inherit'
-    }
+    { cwd: repoRoot, stdout: 'pipe', stderr: 'inherit' }
   );
 
   const stdout = await new Response(proc.stdout).text();
@@ -145,21 +126,13 @@ async function loadUnusedHookExports(
     console.error(
       `find-unused-exports.ts exited with code ${proc.exitCode ?? 'unknown'}`
     );
-    if (stdout.trim()) {
-      console.error(stdout);
-    }
+    if (stdout.trim()) console.error(stdout);
     process.exit(proc.exitCode ?? 1);
   }
 
   let payload: {
-    unused?: {
-      file: string;
-      name: string;
-      kind: string;
-      line: number;
-    }[];
+    unused?: { file: string; name: string; kind: string; line: number }[];
   };
-
   try {
     payload = JSON.parse(stdout) as typeof payload;
   } catch (error) {
@@ -170,9 +143,7 @@ async function loadUnusedHookExports(
   }
 
   const allowedKinds = new Set(
-    includeTypes
-      ? ['function', 'const', 'let', 'var', 'interface', 'type']
-      : ['function', 'const', 'let', 'var']
+    includeTypes ? EXPORT_KINDS_WITH_TYPES : EXPORT_KINDS
   );
 
   return (payload.unused ?? [])
@@ -183,21 +154,28 @@ async function loadUnusedHookExports(
       kind: item.kind,
       line: item.line
     }))
-    .sort(
-      (left, right) =>
-        left.file.localeCompare(right.file) ||
-        left.line - right.line ||
-        left.name.localeCompare(right.name)
-    );
+    .sort(compareByFileLineName);
 }
 
-function getLineNumber(sourceFile: ts.SourceFile, node: ts.Node): number {
-  const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart());
-  return line + 1;
-}
+const getLineNumber = (sourceFile: ts.SourceFile, node: ts.Node) =>
+  sourceFile.getLineAndCharacterOfPosition(node.getStart()).line + 1;
 
 function isUseHookName(name: string): boolean {
   return name.startsWith('use') && name.length > 3 && name[3] === name[3].toUpperCase();
+}
+
+const hasExportModifier = (modifiers: ts.NodeArray<ts.ModifierLike> | undefined) =>
+  modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false;
+
+function compareByFileLineName<T extends { file: string; line: number; name: string }>(
+  left: T,
+  right: T
+): number {
+  return (
+    left.file.localeCompare(right.file) ||
+    left.line - right.line ||
+    left.name.localeCompare(right.name)
+  );
 }
 
 function collectHookReturnProperties(
@@ -205,14 +183,10 @@ function collectHookReturnProperties(
   checker: ts.TypeChecker
 ): string[] {
   const signature = checker.getSignatureFromDeclaration(hookFn);
-  if (!signature) {
-    return [];
-  }
+  if (!signature) return [];
 
   const returnType = checker.getReturnTypeOfSignature(signature);
-  if (!(returnType.flags & ts.TypeFlags.Object)) {
-    return [];
-  }
+  if (!(returnType.flags & ts.TypeFlags.Object)) return [];
 
   return returnType
     .getProperties()
@@ -221,31 +195,26 @@ function collectHookReturnProperties(
     .sort();
 }
 
-function collectHookTypeAliases(
-  sourceFile: ts.SourceFile
-): Map<string, string> {
+function collectHookTypeAliases(sourceFile: ts.SourceFile): Map<string, string> {
   const hookTypeToHookFn = new Map<string, string>();
 
   for (const statement of sourceFile.statements) {
-    if (!ts.isTypeAliasDeclaration(statement)) {
+    if (!ts.isTypeAliasDeclaration(statement)) continue;
+
+    const typeNode = statement.type;
+    if (
+      !ts.isTypeReferenceNode(typeNode) ||
+      typeNode.typeName.getText(sourceFile) !== 'ReturnType' ||
+      !typeNode.typeArguments?.length
+    ) {
       continue;
     }
 
-    const typeName = statement.name.text;
-    const typeNode = statement.type;
-
-    if (
-      ts.isTypeReferenceNode(typeNode) &&
-      typeNode.typeName.getText(sourceFile) === 'ReturnType' &&
-      typeNode.typeArguments &&
-      typeNode.typeArguments.length === 1
-    ) {
-      const arg = typeNode.typeArguments[0];
-      if (ts.isTypeQueryNode(arg) && ts.isIdentifier(arg.exprName)) {
-        const hookFnName = arg.exprName.text;
-        if (isUseHookName(hookFnName)) {
-          hookTypeToHookFn.set(typeName, hookFnName);
-        }
+    const arg = typeNode.typeArguments[0];
+    if (ts.isTypeQueryNode(arg) && ts.isIdentifier(arg.exprName)) {
+      const hookFnName = arg.exprName.text;
+      if (isUseHookName(hookFnName)) {
+        hookTypeToHookFn.set(statement.name.text, hookFnName);
       }
     }
   }
@@ -259,81 +228,57 @@ function collectHookTypeConsumers(
 ): Map<string, Set<string>> {
   const consumersByHookType = new Map<string, Set<string>>();
 
-  for (const sourceFile of program.getSourceFiles()) {
-    if (sourceFile.isDeclarationFile) {
-      continue;
+  const visit = (node: ts.Node, sourceFile: ts.SourceFile): void => {
+    if (
+      (ts.isPropertySignature(node) || ts.isPropertyDeclaration(node)) &&
+      node.type &&
+      ts.isIdentifier(node.name)
+    ) {
+      const trimmed = node.type.getText(sourceFile).replace(/^typeof\s+/, '').trim();
+      if (hookTypeNames.has(trimmed)) {
+        const roots = consumersByHookType.get(trimmed) ?? new Set<string>();
+        roots.add(node.name.text);
+        consumersByHookType.set(trimmed, roots);
+      }
     }
+    ts.forEachChild(node, (child) => visit(child, sourceFile));
+  };
 
-    const visit = (node: ts.Node): void => {
-      if (ts.isPropertySignature(node) && node.type && ts.isIdentifier(node.name)) {
-        const typeText = node.type.getText(sourceFile);
-        const trimmed = typeText.replace(/^typeof\s+/, '').trim();
-        if (hookTypeNames.has(trimmed)) {
-          const roots = consumersByHookType.get(trimmed) ?? new Set<string>();
-          roots.add(node.name.text);
-          consumersByHookType.set(trimmed, roots);
-        }
-      }
-
-      if (
-        ts.isPropertyDeclaration(node) &&
-        node.type &&
-        ts.isIdentifier(node.name)
-      ) {
-        const typeText = node.type.getText(sourceFile);
-        const trimmed = typeText.replace(/^typeof\s+/, '').trim();
-        if (hookTypeNames.has(trimmed)) {
-          const roots = consumersByHookType.get(trimmed) ?? new Set<string>();
-          roots.add(node.name.text);
-          consumersByHookType.set(trimmed, roots);
-        }
-      }
-
-      ts.forEachChild(node, visit);
-    };
-
-    visit(sourceFile);
+  for (const sourceFile of program.getSourceFiles()) {
+    if (!sourceFile.isDeclarationFile) visit(sourceFile, sourceFile);
   }
 
   return consumersByHookType;
 }
 
-function collectHookCallRoots(
-  program: ts.Program,
-  hookName: string
-): Set<string> {
+function addHookCallRoot(roots: Set<string>, parent: ts.Node | undefined): void {
+  if (
+    parent &&
+    (ts.isVariableDeclaration(parent) ||
+      ts.isPropertyAssignment(parent) ||
+      ts.isJsxAttribute(parent)) &&
+    ts.isIdentifier(parent.name)
+  ) {
+    roots.add(parent.name.text);
+  }
+}
+
+function collectHookCallRoots(program: ts.Program, hookName: string): Set<string> {
   const roots = new Set<string>();
 
-  for (const sourceFile of program.getSourceFiles()) {
-    if (sourceFile.isDeclarationFile) {
-      continue;
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === hookName
+    ) {
+      addHookCallRoot(roots, node.parent);
     }
+    ts.forEachChild(node, visit);
+  };
 
-    const visit = (node: ts.Node): void => {
-      if (
-        ts.isCallExpression(node) &&
-        ts.isIdentifier(node.expression) &&
-        node.expression.text === hookName
-      ) {
-        const parent = node.parent;
-
-        if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
-          roots.add(parent.name.text);
-        }
-
-        if (ts.isPropertyAssignment(parent) && ts.isIdentifier(parent.name)) {
-          roots.add(parent.name.text);
-        }
-
-        if (ts.isJsxAttribute(parent) && ts.isIdentifier(parent.name)) {
-          roots.add(parent.name.text);
-        }
-      }
-
-      ts.forEachChild(node, visit);
-    };
-
-    visit(sourceFile);
+  for (const sourceFile of program.getSourceFiles()) {
+    if (!sourceFile.isDeclarationFile) visit(sourceFile);
   }
 
   return roots;
@@ -344,35 +289,22 @@ function countSymbolReferences(
   node: ts.Identifier,
   sourceFile: ts.SourceFile
 ): number {
-  const position = node.getStart(sourceFile) + 1;
   const references = languageService.findReferences(
     sourceFile.fileName,
-    position
+    node.getStart(sourceFile) + 1
   );
-
-  if (!references) {
-    return 0;
-  }
-
-  let count = 0;
-  for (const entry of references) {
-    count += entry.references.length;
-  }
-
-  return count;
+  return (
+    references?.reduce((count, entry) => count + entry.references.length, 0) ?? 0
+  );
 }
 
-function createLanguageServiceHost(
-  program: ts.Program
-): ts.LanguageServiceHost {
+function createLanguageServiceHost(program: ts.Program): ts.LanguageServiceHost {
   return {
     getScriptFileNames: () => program.getRootFileNames(),
     getScriptVersion: () => '0',
     getScriptSnapshot: (fileName) => {
       const source = program.getSourceFile(fileName);
-      return source
-        ? ts.ScriptSnapshot.fromString(source.getFullText())
-        : undefined;
+      return source ? ts.ScriptSnapshot.fromString(source.getFullText()) : undefined;
     },
     getCurrentDirectory: () => repoRoot,
     getCompilationSettings: () => program.getCompilerOptions(),
@@ -383,9 +315,7 @@ function createLanguageServiceHost(
   };
 }
 
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function isPropertyUsedInProject(
   propertyName: string,
@@ -393,37 +323,28 @@ function isPropertyUsedInProject(
   roots: Set<string>,
   fileSources: Map<string, string>
 ): boolean {
-  const inlineAccess = new RegExp(
-    `\\b${escapeRegex(hookName)}\\(\\)(?:\\?\\.|\\.)${escapeRegex(propertyName)}\\b`
-  );
-  const destructureFromCall = new RegExp(
-    `\\{[^}]*\\b${escapeRegex(propertyName)}\\b[^}]*\\}\\s*=\\s*${escapeRegex(hookName)}\\(\\)`
-  );
+  const patterns = [
+    new RegExp(
+      `\\b${escapeRegex(hookName)}\\(\\)(?:\\?\\.|\\.)${escapeRegex(propertyName)}\\b`
+    ),
+    new RegExp(
+      `\\{[^}]*\\b${escapeRegex(propertyName)}\\b[^}]*\\}\\s*=\\s*${escapeRegex(hookName)}\\(\\)`
+    )
+  ];
+
+  for (const root of roots) {
+    patterns.push(
+      new RegExp(
+        `\\b${escapeRegex(root)}(?:\\?\\.|\\.)${escapeRegex(propertyName)}\\b`
+      ),
+      new RegExp(
+        `\\{[^}]*\\b${escapeRegex(propertyName)}\\b[^}]*\\}\\s*=\\s*${escapeRegex(root)}\\b`
+      )
+    );
+  }
 
   for (const source of fileSources.values()) {
-    if (inlineAccess.test(source)) {
-      return true;
-    }
-
-    if (destructureFromCall.test(source)) {
-      return true;
-    }
-
-    for (const root of roots) {
-      const dotAccess = new RegExp(
-        `\\b${escapeRegex(root)}(?:\\?\\.|\\.)${escapeRegex(propertyName)}\\b`
-      );
-      if (dotAccess.test(source)) {
-        return true;
-      }
-
-      const destructureFromRoot = new RegExp(
-        `\\{[^}]*\\b${escapeRegex(propertyName)}\\b[^}]*\\}\\s*=\\s*${escapeRegex(root)}\\b`
-      );
-      if (destructureFromRoot.test(source)) {
-        return true;
-      }
-    }
+    if (patterns.some((pattern) => pattern.test(source))) return true;
   }
 
   return false;
@@ -437,25 +358,17 @@ function findUnusedLocalFunctions(
 
   for (const sourceFile of hookFiles) {
     for (const statement of sourceFile.statements) {
-      if (!ts.isFunctionDeclaration(statement) || !statement.name) {
-        continue;
-      }
-
       if (
-        statement.modifiers?.some(
-          (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword
-        )
+        !ts.isFunctionDeclaration(statement) ||
+        !statement.name ||
+        hasExportModifier(statement.modifiers)
       ) {
         continue;
       }
 
-      const referenceCount = countSymbolReferences(
-        languageService,
-        statement.name,
-        sourceFile
-      );
-
-      if (referenceCount <= 1) {
+      if (
+        countSymbolReferences(languageService, statement.name, sourceFile) <= 1
+      ) {
         unused.push({
           file: formatRelative(sourceFile.fileName),
           name: statement.name.text,
@@ -465,12 +378,7 @@ function findUnusedLocalFunctions(
     }
   }
 
-  return unused.sort(
-    (left, right) =>
-      left.file.localeCompare(right.file) ||
-      left.line - right.line ||
-      left.name.localeCompare(right.name)
-  );
+  return unused.sort(compareByFileLineName);
 }
 
 function findUnusedReturnProperties(
@@ -497,46 +405,26 @@ function findUnusedReturnProperties(
       if (
         !ts.isFunctionDeclaration(statement) ||
         !statement.name ||
-        !isUseHookName(statement.name.text)
-      ) {
-        continue;
-      }
-
-      if (
-        !statement.modifiers?.some(
-          (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword
-        )
+        !isUseHookName(statement.name.text) ||
+        !hasExportModifier(statement.modifiers)
       ) {
         continue;
       }
 
       const hookName = statement.name.text;
       const properties = collectHookReturnProperties(statement, checker);
-      if (properties.length === 0) {
-        continue;
-      }
+      if (properties.length === 0) continue;
 
       const roots = collectHookCallRoots(program, hookName);
-
       for (const [typeName, mappedHookName] of hookTypeToHookFn) {
-        if (mappedHookName !== hookName) {
-          continue;
-        }
-        const typeRoots = consumersByHookType.get(typeName);
-        if (typeRoots) {
-          for (const root of typeRoots) {
-            roots.add(root);
-          }
-        }
+        if (mappedHookName !== hookName) continue;
+        consumersByHookType.get(typeName)?.forEach((root) => roots.add(root));
       }
 
       for (const propertyName of properties) {
-        if (
-          isPropertyUsedInProject(propertyName, hookName, roots, fileSources)
-        ) {
+        if (isPropertyUsedInProject(propertyName, hookName, roots, fileSources)) {
           continue;
         }
-
         unused.push({
           file: formatRelative(sourceFile.fileName),
           hookName,
@@ -555,24 +443,153 @@ function findUnusedReturnProperties(
   );
 }
 
-function applyLimit<T>(items: T[], limit: number | null): T[] {
-  if (!limit) {
-    return items;
-  }
-  return items.slice(0, limit);
-}
+const applyLimit = <T>(items: T[], limit: number | null) =>
+  limit ? items.slice(0, limit) : items;
 
 async function countHookFiles(): Promise<number> {
   const glob = new Bun.Glob('src/hooks/**/*.{ts,tsx}');
   let count = 0;
-  for await (const _file of glob.scan({ cwd: repoRoot, onlyFiles: true })) {
-    count += 1;
-  }
+  for await (const _file of glob.scan({ cwd: repoRoot, onlyFiles: true })) count += 1;
   return count;
 }
 
-const options = parseCliArgs(process.argv.slice(2));
+function stripCommentsForScan(source: string): string {
+  let result = '';
+  let i = 0;
+  let stringChar: string | null = null;
 
+  while (i < source.length) {
+    const ch = source[i];
+    const next = source[i + 1];
+
+    if (stringChar) {
+      result += ch;
+      if (ch === '\\' && i + 1 < source.length) {
+        result += source[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === stringChar) stringChar = null;
+      i += 1;
+      continue;
+    }
+
+    if (ch === '/' && next === '/') {
+      while (i < source.length && source[i] !== '\n') i += 1;
+      continue;
+    }
+
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) {
+        if (source[i] === '\n') result += '\n';
+        i += 1;
+      }
+      i += 2;
+      continue;
+    }
+
+    if (ch === '"' || ch === "'") {
+      stringChar = ch;
+      result += ch;
+      i += 1;
+      continue;
+    }
+
+    result += ch;
+    i += 1;
+  }
+
+  return result;
+}
+
+function printMoreIfLimited(
+  options: CliOptions,
+  total: number,
+  shown: number,
+  label: string,
+  prefix = '    '
+): void {
+  if (options.limit && total > shown) {
+    console.log(`${prefix}... ${total - shown} more ${label}`);
+  }
+}
+
+function printHumanReport(
+  report: UnusedHooksReport,
+  options: CliOptions,
+  totalIssues: number
+): void {
+  console.log(`Scanned ${report.hookFilesScanned} hook files under src/hooks`);
+  console.log(
+    `Unused hook symbols: ${totalIssues} (${report.unusedExportCount} exports, ${report.unusedLocalFunctionCount} local functions, ${report.unusedReturnPropertyCount} return properties)`
+  );
+  console.log();
+
+  if (totalIssues === 0) {
+    console.log('No unused hook symbols found.');
+    return;
+  }
+
+  if (report.unusedExports.length > 0) {
+    console.log('Unused exports in hook files:');
+    let currentFile: string | null = null;
+    for (const item of report.unusedExports) {
+      if (item.file !== currentFile) {
+        currentFile = item.file;
+        console.log(`  ${item.file}`);
+      }
+      console.log(`    - ${item.name} [${item.kind}] :${item.line}`);
+    }
+    printMoreIfLimited(
+      options,
+      report.unusedExportCount,
+      report.unusedExports.length,
+      'exports'
+    );
+    console.log();
+  }
+
+  if (report.unusedLocalFunctions.length > 0) {
+    console.log('Unused module-level functions in hook files:');
+    for (const item of report.unusedLocalFunctions) {
+      console.log(`  - ${item.file}:${item.line} ${item.name}()`);
+    }
+    printMoreIfLimited(
+      options,
+      report.unusedLocalFunctionCount,
+      report.unusedLocalFunctions.length,
+      'local functions',
+      '  '
+    );
+    console.log();
+  }
+
+  if (report.unusedReturnProperties.length > 0) {
+    console.log('Unused return properties from hooks:');
+    for (const item of report.unusedReturnProperties) {
+      console.log(
+        `  - ${item.file}:${item.line} ${item.hookName}().${item.propertyName}`
+      );
+    }
+    printMoreIfLimited(
+      options,
+      report.unusedReturnPropertyCount,
+      report.unusedReturnProperties.length,
+      'return properties',
+      '  '
+    );
+    console.log();
+  }
+
+  if (!options.verbose) {
+    console.log(
+      'Run with --verbose for full output, --include-types for unused type/interface exports, --return-properties or --local-functions for deeper analysis, or --json for machine-readable output.'
+    );
+  }
+}
+
+const options = parseCliArgs(process.argv.slice(2));
 const unusedExports = await loadUnusedHookExports(options.includeTypes);
 
 let unusedLocalFunctions: UnusedHookLocalFunction[] = [];
@@ -588,12 +605,11 @@ if (options.checkLocalFunctions || options.checkReturnProperties) {
   hookFilesScanned = hookFiles.length;
 
   if (options.checkLocalFunctions) {
-    const languageService = ts.createLanguageService(
-      createLanguageServiceHost(program),
-      ts.createDocumentRegistry()
-    );
     unusedLocalFunctions = findUnusedLocalFunctions(
-      languageService,
+      ts.createLanguageService(
+        createLanguageServiceHost(program),
+        ts.createDocumentRegistry()
+      ),
       hookFiles
     );
   }
@@ -601,15 +617,13 @@ if (options.checkLocalFunctions || options.checkReturnProperties) {
   if (options.checkReturnProperties) {
     const fileSources = new Map<string, string>();
     for (const sourceFile of program.getSourceFiles()) {
-      if (sourceFile.isDeclarationFile) {
-        continue;
+      if (!sourceFile.isDeclarationFile) {
+        fileSources.set(
+          sourceFile.fileName,
+          stripCommentsForScan(sourceFile.getFullText())
+        );
       }
-      fileSources.set(
-        sourceFile.fileName,
-        stripCommentsForScan(sourceFile.getFullText())
-      );
     }
-
     unusedReturnProperties = findUnusedReturnProperties(
       program,
       checker,
@@ -643,140 +657,3 @@ if (options.json) {
 }
 
 process.exit(totalIssues > 0 ? 1 : 0);
-
-function stripCommentsForScan(source: string): string {
-  let result = '';
-  let i = 0;
-  let stringChar: string | null = null;
-
-  while (i < source.length) {
-    const ch = source[i];
-    const next = source[i + 1];
-
-    if (stringChar) {
-      result += ch;
-      if (ch === '\\' && i + 1 < source.length) {
-        result += source[i + 1];
-        i += 2;
-        continue;
-      }
-      if (ch === stringChar) {
-        stringChar = null;
-      }
-      i += 1;
-      continue;
-    }
-
-    if (ch === '/' && next === '/') {
-      while (i < source.length && source[i] !== '\n') {
-        i += 1;
-      }
-      continue;
-    }
-
-    if (ch === '/' && next === '*') {
-      i += 2;
-      while (
-        i < source.length &&
-        !(source[i] === '*' && source[i + 1] === '/')
-      ) {
-        if (source[i] === '\n') {
-          result += '\n';
-        }
-        i += 1;
-      }
-      i += 2;
-      continue;
-    }
-
-    if (ch === '"' || ch === "'") {
-      stringChar = ch;
-      result += ch;
-      i += 1;
-      continue;
-    }
-
-    result += ch;
-    i += 1;
-  }
-
-  return result;
-}
-
-function printHumanReport(
-  report: UnusedHooksReport,
-  options: CliOptions,
-  totalIssues: number
-): void {
-  console.log(`Scanned ${report.hookFilesScanned} hook files under src/hooks`);
-  console.log(
-    `Unused hook symbols: ${totalIssues} (${report.unusedExportCount} exports, ${report.unusedLocalFunctionCount} local functions, ${report.unusedReturnPropertyCount} return properties)`
-  );
-  console.log();
-
-  if (totalIssues === 0) {
-    console.log('No unused hook symbols found.');
-    return;
-  }
-
-  if (report.unusedExports.length > 0) {
-    console.log('Unused exports in hook files:');
-    let currentFile: string | null = null;
-    for (const item of report.unusedExports) {
-      if (item.file !== currentFile) {
-        currentFile = item.file;
-        console.log(`  ${item.file}`);
-      }
-      console.log(`    - ${item.name} [${item.kind}] :${item.line}`);
-    }
-    if (
-      options.limit &&
-      report.unusedExportCount > report.unusedExports.length
-    ) {
-      console.log(
-        `    ... ${report.unusedExportCount - report.unusedExports.length} more exports`
-      );
-    }
-    console.log();
-  }
-
-  if (report.unusedLocalFunctions.length > 0) {
-    console.log('Unused module-level functions in hook files:');
-    for (const item of report.unusedLocalFunctions) {
-      console.log(`  - ${item.file}:${item.line} ${item.name}()`);
-    }
-    if (
-      options.limit &&
-      report.unusedLocalFunctionCount > report.unusedLocalFunctions.length
-    ) {
-      console.log(
-        `  ... ${report.unusedLocalFunctionCount - report.unusedLocalFunctions.length} more local functions`
-      );
-    }
-    console.log();
-  }
-
-  if (report.unusedReturnProperties.length > 0) {
-    console.log('Unused return properties from hooks:');
-    for (const item of report.unusedReturnProperties) {
-      console.log(
-        `  - ${item.file}:${item.line} ${item.hookName}().${item.propertyName}`
-      );
-    }
-    if (
-      options.limit &&
-      report.unusedReturnPropertyCount > report.unusedReturnProperties.length
-    ) {
-      console.log(
-        `  ... ${report.unusedReturnPropertyCount - report.unusedReturnProperties.length} more return properties`
-      );
-    }
-    console.log();
-  }
-
-  if (!options.verbose) {
-    console.log(
-      'Run with --verbose for full output, --include-types for unused type/interface exports, --return-properties or --local-functions for deeper analysis, or --json for machine-readable output.'
-    );
-  }
-}

@@ -73,10 +73,15 @@ export function deriveFilterFields<TData, TValue>(
 
     if (meta.filterable === false) continue;
 
-    if (!isSimpleAccessor(column) && !meta.filterType) continue;
+    if (!isSimpleAccessor(column) && !meta.filterType && !meta.filterFieldId) {
+      continue;
+    }
 
     const label = meta.filterLabel ?? getColumnLabel(column, colId);
-    const fieldId = getTableColumnAccessorKey(column) ?? colId;
+    const fieldId =
+      meta.filterFieldId ??
+      getTableColumnAccessorKey(column) ??
+      colId;
 
     if (meta.filterType) {
       const field: FilterFieldDefinition = {
@@ -94,7 +99,9 @@ export function deriveFilterFields<TData, TValue>(
       continue;
     }
 
-    const sampleValue = findFirstNonNullValue(data, fieldId);
+    const accessorKey = getTableColumnAccessorKey(column);
+    const sampleFieldId = accessorKey ?? colId;
+    const sampleValue = findFirstNonNullValue(data, sampleFieldId);
     const inferredType = inferFieldType(sampleValue);
 
     if (!inferredType) continue;

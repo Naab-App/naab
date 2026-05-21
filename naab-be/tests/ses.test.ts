@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { ERROR_CODES, isAppErrorWithCode } from '../convex/lib/errors';
+import { ERROR_CODES } from '../convex/lib/errors';
 
 const sendMock = vi.fn();
 
@@ -16,10 +16,12 @@ import { sendSesEmail } from '../convex/lib/email/ses';
 
 describe('sendSesEmail', () => {
   test('throws AppError(EMAIL_DELIVERY_FAILED) when SES rejects the recipient identity', async () => {
-    process.env.AWS_SES_REGION = 'eu-north-1';
-    process.env.AWS_SES_ACCESS_KEY_ID = 'test-key';
-    process.env.AWS_SES_SECRET_ACCESS_KEY = 'test-secret';
-    process.env.AWS_SES_FROM_EMAIL = 'noreply@example.com';
+    Object.assign(process.env, {
+      AWS_SES_REGION: 'eu-north-1',
+      AWS_SES_ACCESS_KEY_ID: 'test-key',
+      AWS_SES_SECRET_ACCESS_KEY: 'test-secret',
+      AWS_SES_FROM_EMAIL: 'noreply@example.com'
+    });
 
     sendMock.mockRejectedValueOnce(
       Object.assign(
@@ -30,17 +32,12 @@ describe('sendSesEmail', () => {
       )
     );
 
-    try {
-      await sendSesEmail({
+    await expect(
+      sendSesEmail({
         to: 'test@gmail.com',
         subject: 'Your code',
         text: '123456'
-      });
-      throw new Error('expected sendSesEmail to throw');
-    } catch (error) {
-      expect(
-        isAppErrorWithCode(error, ERROR_CODES.EMAIL_DELIVERY_FAILED)
-      ).toBe(true);
-    }
+      })
+    ).rejects.toMatchObject({ code: ERROR_CODES.EMAIL_DELIVERY_FAILED });
   });
 });

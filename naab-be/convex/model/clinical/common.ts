@@ -45,13 +45,3 @@ export function getTreatmentPlanSortCreatedAt(
     plan.createdAt
   );
 }
-
-export async function listLivePaymentsForInvoice(
-  ctx: ReadCtx,
-  invoiceId: Id<'invoices'>
-) {
-  return await ctx.db
-    .query('payments')
-    .withIndex('by_invoice', (q) => q.eq('invoiceId', invoiceId))
-    .collect();
-}

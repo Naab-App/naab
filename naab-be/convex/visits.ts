@@ -26,8 +26,10 @@ import { sortOrderValidator } from "./lib/validators";
 import {
   resolveOwnedDentistTarget,
   requireDentistScopedAccess,
+  requireDentistScopedReadAccess,
 } from "./model/authz/owned";
 import { syncPatientAccess } from "./model/authz/patientAccess";
+import { requireAccessiblePatient } from "./model/authz/patients";
 import {
   requireDentistForClinic,
   resolveDentistUser,
@@ -38,6 +40,7 @@ import { now, patientName as formatPatientName } from "./model/clinical/common";
 import {
   cascadeDeleteVisit,
   handleVisitTerminalStatus,
+  recomputeOwningInvoiceForVisit,
 } from "./model/cascade/visits";
 import {
   requirePatient,
@@ -68,6 +71,7 @@ import {
 } from "./model/notifications";
 import {
   buildVisitReadModel,
+  isVisitInvoiceBillable,
   mapLegacyInvoiceStatus,
 } from "./model/readModels";
 import { createPerfTracker } from "./model/perf";
@@ -159,7 +163,7 @@ async function loadVisibleVisitCandidatesForDetailedList(
 ): Promise<Doc<"visits">[]> {
   const scope = visitScopeFor(ctx);
   if (scope === "none") {
-    throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
+    return [];
   }
   const includeEditableOthersForPatient =
     args.patientId !== undefined && canListEditableOtherVisits(ctx);
@@ -355,7 +359,7 @@ function resolveDetailedVisitDentistKey(
 ): Id<"dentists"> | null | "empty" {
   const scope = visitScopeFor(ctx);
   if (scope === "none") {
-    throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
+    return "empty";
   }
 
   const includeEditableOthersForPatient =
@@ -669,7 +673,7 @@ async function listVisibleVisits(
 ) {
   const scope = visitScopeFor(ctx);
   if (scope === "none") {
-    throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
+    return [];
   }
   const includeEditableOthers =
     options?.includeEditableOthers === true && canListEditableOtherVisits(ctx);
@@ -699,11 +703,12 @@ async function getReadableVisit(
   visitId: Doc<"visits">["_id"],
 ) {
   const visit = await requireVisit(ctx, ctx.clinicId, visitId);
-  requireDentistScopedAccess(
+  requireDentistScopedReadAccess(
     ctx,
     visit.dentistId,
     PERMISSIONS.MY_VISITS_READ,
     PERMISSIONS.OTHER_VISITS_READ,
+    ERROR_CODES.VISIT_NOT_FOUND,
   );
 
   return visit;
@@ -713,6 +718,10 @@ async function buildDetailedVisitList(
   ctx: ClinicQueryCtx,
   args: DetailedVisitListArgs,
 ) {
+  if (args.patientId !== undefined) {
+    await requireAccessiblePatient(ctx, args.patientId);
+  }
+
   const startMs = toTimestamp(args.start);
   const endMs = toTimestamp(args.end);
   const upcomingCutoffMs = args.currentTimestamp ?? startMs;
@@ -851,9 +860,9 @@ function normalizeNullableString(value: string | null | undefined) {
 function resolveCreateVisitStatus(
   scheduledAt: number | undefined,
   explicitStatus: "draft" | "scheduled" | undefined,
-): "scheduled" {
+): "draft" | "scheduled" {
   if (explicitStatus === "draft" || scheduledAt === undefined) {
-    return "scheduled";
+    return "draft";
   }
 
   return "scheduled";
@@ -896,7 +905,7 @@ async function createVisitRecord(
     PERMISSIONS.OTHER_VISITS_CREATE,
   );
   const [patient, branch] = await Promise.all([
-    requirePatient(ctx, ctx.clinicId, args.patientId),
+    requireAccessiblePatient(ctx, args.patientId),
     requireBranchByExternalId(ctx, ctx.clinicId, args.branchId),
     requireDentistForClinic(ctx, ctx.clinicId, dentistId),
   ]);
@@ -911,6 +920,10 @@ async function createVisitRecord(
     }
   }
 
+  const createStatus = resolveCreateVisitStatus(
+    args.scheduledAt ?? undefined,
+    args.status,
+  );
   const visitId = await ctx.db.insert("visits", {
     clinicId: ctx.clinicId,
     patientId: args.patientId,
@@ -920,12 +933,11 @@ async function createVisitRecord(
     title: normalizeNullableString(args.title),
     notes: normalizeNullableString(args.notes),
     dentition: args.dentition ?? getDentitionForPatient(patient),
-    status: resolveCreateVisitStatus(
-      args.scheduledAt ?? undefined,
-      args.status,
-    ),
-    scheduledAt: args.scheduledAt ?? undefined,
-    endTime: args.endTime ?? undefined,
+    status: "scheduled",
+    scheduledAt:
+      createStatus === "draft" ? undefined : (args.scheduledAt ?? undefined),
+    endTime:
+      createStatus === "draft" ? undefined : (args.endTime ?? undefined),
     totalPrice: 0,
     createdAt: now(),
     updatedAt: now(),
@@ -1065,6 +1077,7 @@ async function applyVisitUpdateRecord(
     args.status === "no_show"
       ? args.status
       : null;
+  const wasInvoiceBillable = isVisitInvoiceBillable(visit);
 
   await ctx.db.patch(visit._id, {
     dentistId,
@@ -1078,9 +1091,11 @@ async function applyVisitUpdateRecord(
         ? normalizeNullableString(args.notes)
         : visit.notes,
     scheduledAt:
-      args.scheduledAt !== undefined
-        ? (args.scheduledAt ?? undefined)
-        : visit.scheduledAt,
+      args.status === "draft"
+        ? undefined
+        : args.scheduledAt !== undefined
+          ? (args.scheduledAt ?? undefined)
+          : visit.scheduledAt,
     endTime:
       args.endTime !== undefined ? (args.endTime ?? undefined) : visit.endTime,
     patientArrived:
@@ -1108,6 +1123,17 @@ async function applyVisitUpdateRecord(
     const invoice = await getInvoiceDocForVisit(ctx, refreshedForSearch);
     if (invoice) {
       await refreshInvoiceSearchText(ctx, invoice._id);
+    }
+    if (
+      !terminalStatus &&
+      wasInvoiceBillable !== isVisitInvoiceBillable(refreshedForSearch)
+    ) {
+      await recomputeOwningInvoiceForVisit(
+        ctx,
+        ctx.clinicId,
+        refreshedForSearch,
+        ctx.userId,
+      );
     }
   }
 
@@ -1550,6 +1576,7 @@ export const getToothHistoryByPatient = clinicQuery({
     patientId: v.id("patients"),
   },
   handler: async (ctx, args) => {
+    await requireAccessiblePatient(ctx, args.patientId);
     const visits = (
       await listVisibleVisits(ctx, { includeEditableOthers: true })
     ).filter((visit) => visit.patientId === args.patientId);
@@ -1589,6 +1616,7 @@ export const getPatientPunctuality = clinicQuery({
     patientId: v.id("patients"),
   },
   handler: async (ctx, args) => {
+    await requireAccessiblePatient(ctx, args.patientId);
     const visits = (
       await listVisibleVisits(ctx, { includeEditableOthers: true })
     ).filter((visit) => visit.patientId === args.patientId);

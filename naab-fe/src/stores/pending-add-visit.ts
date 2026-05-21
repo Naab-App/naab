@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { setFieldIfChanged } from '@/stores/zustand-utils';
 
 interface PendingAddVisitState {
   patientId: string | null;
@@ -9,17 +10,15 @@ interface PendingAddVisitState {
 export const usePendingAddVisitStore = create<PendingAddVisitState>()(
   (set, get) => ({
     patientId: null,
-    setPending: (patientId) =>
-      set((state) => (state.patientId === patientId ? state : { patientId })),
+    setPending: (patientId) => setFieldIfChanged(set, 'patientId', patientId),
     consumePending: (patientId) => {
-      const { patientId: pending } = get();
-      if (pending === patientId) {
-        set({ patientId: null });
-
-        return true;
+      if (get().patientId !== patientId) {
+        return false;
       }
 
-      return false;
+      set({ patientId: null });
+
+      return true;
     }
   })
 );

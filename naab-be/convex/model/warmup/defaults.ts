@@ -1,3 +1,9 @@
+import {
+  floorTimestampToIntervalMs,
+  getPatientActivityReferenceTimestampMs,
+} from "@naab/shared/patient-activity";
+import { DEFAULT_LIST_PAGE_SIZE } from "@naab/shared/listing";
+import { getReservationsInitialVisitListParams } from "@naab/shared/warmup-reservations";
 import type { Id } from "../../_generated/dataModel";
 import type { WarmupClientHints } from "./types";
 
@@ -5,13 +11,11 @@ const HOUR_MS = 60 * 60 * 1000;
 const MINUTES_TO_MS = 60 * 1000;
 const LOCAL_MONTH_REFERENCE_DAY = 15;
 const LOCAL_MONTH_REFERENCE_HOUR = 12;
-const RESERVATION_VISIT_RANGE_PAST_DAYS = 7;
-const RESERVATION_VISIT_RANGE_FUTURE_DAYS = 30;
 export const ALL_BRANCH_STOCK_SCOPE_VALUE = "__all_branches__";
 
 /** Matches `useTablePageQuery` defaults in naab-fe (`initialPage` 1, `initialPageSize` 10). */
 export const DEFAULT_TABLE_PAGE = 1;
-export const DEFAULT_TABLE_PAGE_SIZE = 10;
+export const DEFAULT_TABLE_PAGE_SIZE = DEFAULT_LIST_PAGE_SIZE;
 
 export function buildTablePageListParams(
   extra: Record<string, unknown> = {},
@@ -32,40 +36,16 @@ export function buildTablePageSourceParams(
   };
 }
 
-export function floorTimestampToIntervalMs(
-  nowMs: number = Date.now(),
-  intervalMs: number = HOUR_MS,
-): number {
-  return Math.floor(nowMs / intervalMs) * intervalMs;
-}
-
-export function getPatientActivityReferenceTimestampMs(
-  nowMs: number = Date.now(),
-): number {
-  return floorTimestampToIntervalMs(nowMs);
-}
+export { floorTimestampToIntervalMs, getPatientActivityReferenceTimestampMs };
 
 export function buildPatientListParams(nowMs: number = Date.now()) {
   return buildTablePageListParams({
-    includeInactive: true,
     referenceTimestamp: getPatientActivityReferenceTimestampMs(nowMs),
   });
 }
 
-export function buildPatientSourceListParams(nowMs: number = Date.now()) {
-  return {
-    includeInactive: true,
-    referenceTimestamp: getPatientActivityReferenceTimestampMs(nowMs),
-    limit: 1,
-  };
-}
-
 export function buildBranchListParams() {
-  return buildTablePageListParams({ includeInactive: true });
-}
-
-export function buildBranchSourceListParams() {
-  return buildTablePageSourceParams({ includeInactive: true });
+  return buildTablePageListParams();
 }
 
 export function buildFamilyListParams() {
@@ -76,20 +56,8 @@ export function buildFamilyListParams() {
   };
 }
 
-export function buildFamilySourceListParams() {
-  return {
-    page: 1,
-    limit: 1,
-    sortOrder: "asc" as const,
-  };
-}
-
 export function buildTreatmentListParams() {
   return buildTablePageListParams();
-}
-
-export function buildTreatmentSourceListParams() {
-  return buildTablePageSourceParams();
 }
 
 export function buildStaffListParams() {
@@ -128,22 +96,9 @@ export function getSalesStatsQueryParams(
   };
 }
 
+/** Matches default reservations calendar mount (doctor day view). */
 export function getVisitRangeForSearch(nowMs: number = Date.now()) {
-  const baseDate = new Date(nowMs);
-  baseDate.setHours(0, 0, 0, 0);
-
-  const start = new Date(baseDate);
-  start.setDate(start.getDate() - RESERVATION_VISIT_RANGE_PAST_DAYS);
-
-  const end = new Date(baseDate);
-  end.setDate(end.getDate() + RESERVATION_VISIT_RANGE_FUTURE_DAYS);
-
-  return {
-    start: start.toISOString(),
-    end: end.toISOString(),
-    sortBy: "scheduledAt" as const,
-    sortOrder: "asc" as const,
-  };
+  return getReservationsInitialVisitListParams(nowMs);
 }
 
 export function getTodayVisitsReferenceTimestampMs(
@@ -248,11 +203,3 @@ export function buildAdminUsersListParams(nowMs: number = Date.now()) {
   });
 }
 
-export function buildAdminUsersSourceListParams(nowMs: number = Date.now()) {
-  const referenceTimestamp = getAdminUsersReferenceTimestampMs(nowMs);
-
-  return buildTablePageSourceParams({
-    includeArchived: true,
-    referenceTimestamp,
-  });
-}

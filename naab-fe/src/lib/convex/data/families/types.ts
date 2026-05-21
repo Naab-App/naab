@@ -39,10 +39,6 @@ export type RemoveFamilyMemberResponse = FunctionReturnType<
   typeof api.families.removeMember
 >;
 
-export type DeleteFamilyResponse = FunctionReturnType<
-  typeof api.families.remove
->;
-
 export type GetFamiliesQueryParams = UnbrandConvexIds<
   FunctionArgs<typeof api.families.list>
 >;

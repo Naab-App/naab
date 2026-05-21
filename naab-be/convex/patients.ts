@@ -16,7 +16,6 @@ import {
   clampLimit,
   clampPage,
   isDefined,
-  matchesBooleanRule,
   matchesFilterNode,
   matchesNumberRule,
   matchesStringRule,
@@ -27,7 +26,6 @@ import { sortOrderValidator } from "./lib/validators";
 import { requireDentistForClinic } from "./model/authz/dentist";
 import {
   canReadAllPatients,
-  canAccessPatient,
   filterAccessiblePatients,
   requireAccessiblePatient,
 } from "./model/authz/patients";
@@ -43,10 +41,10 @@ import {
   getPatientLedgerBalance,
 } from "./model/billing/ledger";
 import { refreshInvoiceSearchTextForPatient } from "./model/billing/invoiceSearch";
-import { cascadeDeletePatient } from "./model/cascade/patients";
 import {
   now,
 } from "./model/clinical/common";
+import { normalizeOptionalPhone } from "./model/phone";
 import { buildPatientSearchText } from "./model/patientSearch";
 import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
 import { requireFamily } from "./model/clinical/records";
@@ -67,7 +65,6 @@ type PatientSortBy =
   | "totalPaid"
   | "totalUnpaid"
   | "availableBalance"
-  | "isActive"
   | "lastVisitAt";
 
 function requirePatientBalanceRefundPermission(ctx: {
@@ -123,7 +120,6 @@ interface PatientDto {
   userId: Id<"users"> | null;
   createdByUserId: Id<"users"> | null;
   organizationId: Id<"clinics">;
-  isActive: boolean;
   balance: number;
   totalInvoiced: number;
   totalPaid: number;
@@ -225,7 +221,6 @@ async function toPatientDto(
     userId: patient.userId ?? null,
     createdByUserId: patient.createdByUserId ?? null,
     organizationId: patient.clinicId,
-    isActive: patient.deletedAt === undefined,
     balance: patient.balance,
     totalInvoiced: patient.totalInvoiced,
     totalPaid: patient.totalPaid,
@@ -276,19 +271,6 @@ async function selectNextFamilyHeadIdAfterPatientLeaves(
   );
 
   return nextPatientId ? (nextPatientId as Id<"patients">) : undefined;
-}
-
-function applyActiveFilter(
-  patient: Doc<"patients">,
-  isActive: boolean | undefined,
-  includeInactive: boolean | undefined,
-): boolean {
-  const patientActive = patient.deletedAt === undefined;
-  if (isActive === undefined) {
-    return includeInactive === true || patientActive;
-  }
-
-  return patientActive === isActive;
 }
 
 function applyGenderFilter(
@@ -345,8 +327,6 @@ function sortKeyFor(sortBy: PatientSortBy, dto: PatientDto): number | string {
       return dto.totalUnpaid;
     case "availableBalance":
       return dto.availableBalance;
-    case "isActive":
-      return Number(dto.isActive);
     case "lastVisitAt":
       return dto.lastVisitAt ? new Date(dto.lastVisitAt).getTime() : 0;
     case "createdAt":
@@ -384,8 +364,6 @@ function matchesFilterRule(dto: PatientDto, rule: BackendFilterRule): boolean {
       return matchesStringRule(dto.email, rule.operator, rule.value);
     case "gender":
       return matchesStringRule(dto.gender, rule.operator, rule.value);
-    case "isActive":
-      return matchesBooleanRule(dto.isActive, rule.operator, rule.value);
     case "totalPaid":
       return matchesNumberRule(dto.totalPaid, rule.operator, rule.value);
     case "totalUnpaid":
@@ -416,8 +394,6 @@ function rawPatientSortKeyFor(
       return patient.totalUnpaid;
     case "availableBalance":
       return Math.max(patient.balance, 0);
-    case "isActive":
-      return Number(patient.deletedAt === undefined);
     case "lastVisitAt":
       return patient.lastVisitAt ?? 0;
     case "createdAt":
@@ -448,8 +424,6 @@ function compareRawPatients(
 function canUseIndexedPatientPage(args: {
   search?: string;
   filter?: string;
-  includeInactive?: boolean;
-  isActive?: boolean;
   activityFilter?: unknown;
   gender?: PatientGender;
   familyId?: Id<"families">;
@@ -458,15 +432,10 @@ function canUseIndexedPatientPage(args: {
   sortBy?: PatientSortBy;
 }): boolean {
   const sortBy = args.sortBy ?? "createdAt";
-  const canUseActivePage =
-    args.includeInactive !== true && args.isActive !== false;
-  const canUseAllPage =
-    args.includeInactive === true && args.isActive === undefined;
 
   return (
     normalizeSearchTerm(args.search) === null &&
     !args.filter &&
-    (canUseActivePage || canUseAllPage) &&
     args.activityFilter === undefined &&
     args.gender === undefined &&
     args.familyId === undefined &&
@@ -479,8 +448,6 @@ function canUseIndexedPatientPage(args: {
 async function loadPatientCandidates(
   ctx: PatientReadCtx & { clinicId: Id<"clinics"> },
   args: {
-    includeInactive?: boolean;
-    isActive?: boolean;
     familyId?: Id<"families">;
     excludeFamilyId?: Id<"families">;
     primaryDentistId?: Id<"dentists">;
@@ -493,7 +460,8 @@ async function loadPatientCandidates(
       .collect();
 
     return familyPatients.filter(
-      (patient) => patient.clinicId === ctx.clinicId,
+      (patient) =>
+        patient.clinicId === ctx.clinicId && patient.deletedAt === undefined,
     );
   }
 
@@ -502,7 +470,7 @@ async function loadPatientCandidates(
     args.familyId === undefined &&
     args.excludeFamilyId === undefined
   ) {
-    return await ctx.db
+    const dentistPatients = await ctx.db
       .query("patients")
       .withIndex("by_clinic_primary_dentist", (q) =>
         q
@@ -510,20 +478,15 @@ async function loadPatientCandidates(
           .eq("primaryDentistId", args.primaryDentistId),
       )
       .collect();
-  }
 
-  if (args.includeInactive !== true && args.isActive !== false) {
-    return await ctx.db
-      .query("patients")
-      .withIndex("by_clinic_deleted_created_at", (q) =>
-        q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
-      )
-      .collect();
+    return dentistPatients.filter((patient) => patient.deletedAt === undefined);
   }
 
   return await ctx.db
     .query("patients")
-    .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
+    .withIndex("by_clinic_deleted_created_at", (q) =>
+      q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
+    )
     .collect();
 }
 
@@ -540,12 +503,6 @@ function matchesRawPatientFilterRule(
       return matchesStringRule(patient.email, rule.operator, rule.value);
     case "gender":
       return matchesStringRule(patient.gender, rule.operator, rule.value);
-    case "isActive":
-      return matchesBooleanRule(
-        patient.deletedAt === undefined,
-        rule.operator,
-        rule.value,
-      );
     case "totalPaid":
       return matchesNumberRule(patient.totalPaid, rule.operator, rule.value);
     case "totalUnpaid":
@@ -591,8 +548,6 @@ export const list = clinicQuery({
     limit: v.optional(v.number()),
     search: v.optional(v.string()),
     filter: v.optional(v.string()),
-    includeInactive: v.optional(v.boolean()),
-    isActive: v.optional(v.boolean()),
     activityFilter: v.optional(patientActivityFilterValidator),
     referenceTimestamp: v.optional(v.number()),
     gender: v.optional(patientGenderValidator),
@@ -610,7 +565,6 @@ export const list = clinicQuery({
         v.literal("totalPaid"),
         v.literal("totalUnpaid"),
         v.literal("availableBalance"),
-        v.literal("isActive"),
         v.literal("lastVisitAt"),
       ),
     ),
@@ -628,32 +582,18 @@ export const list = clinicQuery({
       args.referenceTimestamp ?? args.currentTimestamp ?? now();
 
     if (canReadAllPatients(ctx) && canUseIndexedPatientPage(args)) {
-      const includeInactive =
-        args.includeInactive === true && args.isActive === undefined;
       const query =
         sortBy === "fullName"
-          ? includeInactive
-            ? ctx.db
-                .query("patients")
-                .withIndex("by_clinic_full_name", (q) =>
-                  q.eq("clinicId", ctx.clinicId),
-                )
-            : ctx.db
-                .query("patients")
-                .withIndex("by_clinic_deleted_full_name", (q) =>
-                  q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
-                )
-          : includeInactive
-            ? ctx.db
-                .query("patients")
-                .withIndex("by_clinic_created_at", (q) =>
-                  q.eq("clinicId", ctx.clinicId),
-                )
-            : ctx.db
-                .query("patients")
-                .withIndex("by_clinic_deleted_created_at", (q) =>
-                  q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
-                );
+          ? ctx.db
+              .query("patients")
+              .withIndex("by_clinic_deleted_full_name", (q) =>
+                q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
+              )
+          : ctx.db
+              .query("patients")
+              .withIndex("by_clinic_deleted_created_at", (q) =>
+                q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
+              );
       const rows = await query
         .order(sortOrder)
         .take(pageWindowReadLimit(page, limit));
@@ -677,7 +617,6 @@ export const list = clinicQuery({
 
     const filtered = accessibleAll.filter(
       (patient) =>
-        applyActiveFilter(patient, args.isActive, args.includeInactive) &&
         matchesPatientActivity(
           patient,
           args.activityFilter,
@@ -924,11 +863,11 @@ export const create = clinicMutation({
       familyId: args.familyId,
       customId: customId && customId.length > 0 ? customId : undefined,
       fullName,
-      phone: args.phone?.trim() || undefined,
+      phone: normalizeOptionalPhone(args.phone),
       email: args.email?.trim() || undefined,
       searchText: buildPatientSearchText({
         fullName,
-        phone: args.phone?.trim() || undefined,
+        phone: normalizeOptionalPhone(args.phone),
         email: args.email?.trim() || undefined,
         customId: customId && customId.length > 0 ? customId : undefined,
       }),
@@ -983,7 +922,6 @@ export const update = clinicMutation({
     notes: v.optional(v.union(v.string(), v.null())),
     familyId: v.optional(v.union(v.id("families"), v.null())),
     primaryDentistId: v.optional(v.union(v.id("dentists"), v.null())),
-    isActive: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.PATIENTS_UPDATE);
@@ -1013,10 +951,7 @@ export const update = clinicMutation({
     }
 
     if (args.phone !== undefined) {
-      patch.phone =
-        args.phone === null || args.phone.trim().length === 0
-          ? undefined
-          : args.phone.trim();
+      patch.phone = normalizeOptionalPhone(args.phone);
     }
     if (args.email !== undefined) {
       patch.email =
@@ -1093,21 +1028,6 @@ export const update = clinicMutation({
       patch.searchText = buildPatientSearchText({ ...patient, ...patch });
     }
 
-    if (args.isActive !== undefined) {
-      if (args.isActive === true && patient.deletedAt !== undefined) {
-        patch.deletedAt = undefined;
-      }
-      if (args.isActive === false && patient.deletedAt === undefined) {
-        await cascadeDeletePatient(ctx, ctx.clinicId, patient._id, ctx.userId);
-        const refreshed = await ctx.db.get(patient._id);
-        if (!refreshed) {
-          throw new AppError(ERROR_CODES.PATIENT_NOT_FOUND);
-        }
-
-        return await toPatientDto(ctx, refreshed, timestamp);
-      }
-    }
-
     if (args.familyId !== undefined && args.familyId !== patient.familyId) {
       if (patient.familyId) {
         const priorFamily = await ctx.db.get(patient.familyId);
@@ -1134,7 +1054,7 @@ export const update = clinicMutation({
     ) {
       await refreshInvoiceSearchTextForPatient(ctx, patient._id);
     }
-    if (args.primaryDentistId !== undefined || args.isActive !== undefined) {
+    if (args.primaryDentistId !== undefined) {
       await syncPatientAccess(
         ctx,
         ctx.clinicId,
@@ -1149,70 +1069,6 @@ export const update = clinicMutation({
     }
 
     return await toPatientDto(ctx, refreshed, timestamp);
-  },
-});
-
-export const remove = clinicMutation({
-  args: {
-    patientId: v.id("patients"),
-  },
-  handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.PATIENTS_DELETE);
-    const patient = await requireAccessiblePatient(ctx, args.patientId);
-
-    if (patient.familyId) {
-      const family = await ctx.db.get(patient.familyId);
-      if (family?.headPatientId === patient._id) {
-        const nextHeadPatientId =
-          await selectNextFamilyHeadIdAfterPatientLeaves(
-            ctx,
-            family._id,
-            patient._id,
-          );
-        await ctx.db.patch(family._id, {
-          headPatientId: nextHeadPatientId,
-          updatedAt: now(),
-        });
-      }
-    }
-
-    await cascadeDeletePatient(ctx, ctx.clinicId, patient._id, ctx.userId);
-
-    return { patientId: patient._id };
-  },
-});
-
-export const restore = clinicMutation({
-  args: {
-    patientId: v.id("patients"),
-  },
-  handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.PATIENTS_UPDATE);
-    const patient = await ctx.db.get(args.patientId);
-    if (
-      !patient ||
-      patient.clinicId !== ctx.clinicId ||
-      !(await canAccessPatient(ctx, patient))
-    ) {
-      throw new AppError(ERROR_CODES.PATIENT_NOT_FOUND);
-    }
-
-    if (patient.deletedAt === undefined) {
-      return await toPatientDto(ctx, patient, now());
-    }
-
-    await ctx.db.patch(patient._id, {
-      deletedAt: undefined,
-      updatedAt: now(),
-    });
-    await syncPatientAccess(ctx, ctx.clinicId, patient._id);
-
-    const refreshed = await ctx.db.get(patient._id);
-    if (!refreshed) {
-      throw new AppError(ERROR_CODES.PATIENT_NOT_FOUND);
-    }
-
-    return await toPatientDto(ctx, refreshed, now());
   },
 });
 

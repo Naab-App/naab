@@ -12,30 +12,7 @@ function metadataString(
   key: string
 ): string | null {
   const value = metadata?.[key];
-
   return typeof value === 'string' && value.length > 0 ? value : null;
-}
-
-function resolveAssignedVisitTarget(
-  notification: Pick<
-    NotificationResponse,
-    'actionUrl' | 'entityId' | 'metadata'
-  >
-): { patientId: string; visitId: string } | null {
-  const metadata = notification.metadata as Record<string, unknown> | null;
-  const visitId = metadataString(metadata, 'visitId') ?? notification.entityId;
-
-  if (!visitId) {
-    return null;
-  }
-
-  const patientId =
-    metadataString(metadata, 'patientId') ??
-    (notification.actionUrl
-      ? (PATIENT_ACTION_URL_PATTERN.exec(notification.actionUrl)?.[1] ?? null)
-      : null);
-
-  return patientId ? { patientId, visitId } : null;
 }
 
 export function useOpenAssignedVisitNotification() {
@@ -44,28 +21,26 @@ export function useOpenAssignedVisitNotification() {
   return useCallback(
     async (notification: NotificationResponse) => {
       try {
-        const target = resolveAssignedVisitTarget(notification);
+        const metadata = notification.metadata as Record<string, unknown> | null;
+        const visitId =
+          metadataString(metadata, 'visitId') ?? notification.entityId;
+        if (!visitId) return false;
 
-        if (!target) {
-          return false;
-        }
+        const patientId =
+          metadataString(metadata, 'patientId') ??
+          PATIENT_ACTION_URL_PATTERN.exec(notification.actionUrl ?? '')?.[1] ??
+          null;
+        if (!patientId) return false;
 
-        preparePatientVisitHighlight(target.visitId);
+        preparePatientVisitHighlight(visitId);
         await navigate({
           to: '/patients/$patientId',
-          params: {
-            patientId: target.patientId
-          },
-          search: {
-            tab: 'teeth-diagram',
-            visitId: target.visitId
-          }
+          params: { patientId },
+          search: { tab: 'teeth-diagram', visitId }
         });
-
         return true;
       } catch (error) {
         toast.error(getErrorMessage(error));
-
         return false;
       }
     },

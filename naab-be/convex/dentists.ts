@@ -472,56 +472,6 @@ export const update = clinicMutation({
   },
 });
 
-export const remove = clinicMutation({
-  args: {
-    dentistId: v.id("dentists"),
-  },
-  handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.DENTISTS_DELETE);
-
-    const dentist = await loadDentistForClinic(ctx, args.dentistId);
-    await ctx.db.patch(dentist._id, {
-      deletedAt: now(),
-      updatedAt: now(),
-    });
-
-    return { dentistId: dentist._id };
-  },
-});
-
-export const restore = clinicMutation({
-  args: {
-    dentistId: v.id("dentists"),
-  },
-  handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.DENTISTS_UPDATE);
-
-    const dentist = await ctx.db.get(args.dentistId);
-    if (!dentist) {
-      throw new AppError(ERROR_CODES.DENTIST_NOT_FOUND);
-    }
-
-    const member = await ctx.db.get(dentist.memberId);
-    if (
-      !member ||
-      member.deletedAt !== undefined ||
-      member.clinicId !== ctx.clinicId
-    ) {
-      throw new AppError(ERROR_CODES.DENTIST_NOT_FOUND);
-    }
-
-    await ctx.db.patch(dentist._id, {
-      deletedAt: undefined,
-      updatedAt: now(),
-    });
-
-    return await buildDentistDto(
-      ctx,
-      await loadDentistForClinic(ctx, dentist._id),
-    );
-  },
-});
-
 export const eligibleMembers = clinicQuery({
   args: {},
   handler: async (ctx) => {

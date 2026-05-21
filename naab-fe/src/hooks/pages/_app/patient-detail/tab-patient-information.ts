@@ -262,7 +262,7 @@ export function useTabPatientInformationPage(
   });
   const attachmentsSection = useAttachmentsSection({
     patientAttachments,
-    patientId: options.patientDetail.patient?.id
+    patientId: options.patientDetail.patientId
   });
 
   return useMemo(

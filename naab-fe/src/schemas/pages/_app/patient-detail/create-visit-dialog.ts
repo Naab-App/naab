@@ -2,22 +2,17 @@ import type { TFunction } from 'i18next';
 import z from 'zod';
 
 export function createVisitFormSchema(t: TFunction) {
+  const patientRequiredMessage = t(
+    'patientDetail.createVisitDialog.validation.patientRequired',
+    'Patient is required'
+  );
+
   return z
     .object({
       patientId: z
-        .string({
-          message: t(
-            'patientDetail.createVisitDialog.validation.patientRequired',
-            'Patient is required'
-          )
-        })
+        .string({ message: patientRequiredMessage })
         .trim()
-        .min(1, {
-          message: t(
-            'patientDetail.createVisitDialog.validation.patientRequired',
-            'Patient is required'
-          )
-        }),
+        .min(1, { message: patientRequiredMessage }),
       dentistId: z.string().optional().default(''),
       branchId: z.string().optional().default(''),
       title: z.string().optional(),

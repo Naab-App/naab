@@ -1,438 +1,290 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { api, internal } from '../convex/_generated/api';
+import type { Id } from '../convex/_generated/dataModel';
 import { ERROR_CODES } from '../convex/lib/errors';
-import { toMsFromDays } from '../convex/lib/subscriptions';
+import { DEFAULT_TRIAL_DAYS, toMsFromDays } from '../convex/lib/subscriptions';
 import {
   createAuthedUser,
-  expectAppErrorCode,
+  expectRejectedWithCode,
   insertSystemRole,
   makeTest
 } from './helpers';
 
-afterEach(() => {
-  vi.useRealTimers();
-});
+const TRIAL_START = new Date('2026-04-18T00:00:00.000Z');
+const MIGRATION_TIME = new Date('2026-05-04T00:00:00.000Z');
+type T = ReturnType<typeof makeTest>;
+type Authed = Awaited<ReturnType<typeof createAuthedUser>>['authed'];
+
+afterEach(() => vi.useRealTimers());
+
+async function setupOwner(t: T, at = TRIAL_START) {
+  vi.useFakeTimers();
+  vi.setSystemTime(at);
+  await insertSystemRole(t, 'owner');
+  return createAuthedUser(t);
+}
+
+async function setupOwnerPlain(t: T) {
+  await insertSystemRole(t, 'owner');
+  return createAuthedUser(t);
+}
+
+const createClinic = (authed: Authed, name: string, slug: string) =>
+  authed.mutation(api.clinics.create, { name, slug });
+
+const subscriptionView = (authed: Authed, clinicId: Id<'clinics'>) =>
+  authed.query(api.subscriptions.getForClinic, {
+    clinicId,
+    currentTimestamp: Date.now()
+  });
+
+const clinicSub = (t: T, clinicId: Id<'clinics'>) =>
+  t.run((ctx) =>
+    ctx.db
+      .query('clinicSubscriptions')
+      .withIndex('by_clinic', (q) => q.eq('clinicId', clinicId))
+      .unique()
+  );
+
+const accountTrial = (t: T, userId: Id<'users'>) =>
+  t.run((ctx) =>
+    ctx.db
+      .query('accountTrials')
+      .withIndex('by_user', (q) => q.eq('userId', userId))
+      .unique()
+  );
+
+const advanceTrialDays = (days: number, extraMs = 0) =>
+  vi.advanceTimersByTime(toMsFromDays(days) + extraMs);
+
+async function ownerSuperAdminWithTwoClinics(t: T) {
+  vi.useFakeTimers();
+  vi.setSystemTime(TRIAL_START);
+  await insertSystemRole(t, 'owner');
+  const owner = await createAuthedUser(t, { email: 'owner@example.com' });
+  const superAdmin = await createAuthedUser(t, {
+    email: 'superadmin@example.com',
+    isSuperAdmin: true
+  });
+  const paidClinic = await createClinic(owner.authed, 'Alpha Clinic', 'alpha-clinic');
+  const trialClinic = await createClinic(owner.authed, 'Beta Clinic', 'beta-clinic');
+  return { owner, superAdmin, paidClinic, trialClinic, now: Date.now() };
+}
 
 describe('subscriptions', () => {
   test('creating a clinic provisions a starter trial automatically', async () => {
     const t = makeTest();
-    await insertSystemRole(t, 'owner');
-    const { authed, userId } = await createAuthedUser(t);
+    const { authed, userId } = await setupOwner(t);
+    const { clinicId } = await createClinic(authed, 'Alpha Clinic', 'alpha-clinic');
+    const subscription = await subscriptionView(authed, clinicId);
 
-    const created = await authed.mutation(api.clinics.create, {
-      name: 'Alpha Clinic',
-      slug: 'alpha-clinic'
+    expect(subscription).toMatchObject({
+      plan: 'STARTER',
+      status: 'trialing',
+      hasAccess: true,
+      isTrialExpired: false
     });
-
-    const subscription = await authed.query(api.subscriptions.getForClinic, {
-      clinicId: created.clinicId,
-      currentTimestamp: Date.now()
-    });
-
-    expect(subscription.plan).toBe('STARTER');
-    expect(subscription.status).toBe('trialing');
-    expect(subscription.hasAccess).toBe(true);
-    expect(subscription.isTrialExpired).toBe(false);
     expect(subscription.trialEnd).not.toBeNull();
 
-    const stored = await t.run(async (ctx) => {
-      const clinicSubscription = await ctx.db
-        .query('clinicSubscriptions')
-        .withIndex('by_clinic', (q) => q.eq('clinicId', created.clinicId))
-        .unique();
-      const accountTrial = await ctx.db
-        .query('accountTrials')
-        .withIndex('by_user', (q) => q.eq('userId', userId))
-        .unique();
-
-      return { clinicSubscription, accountTrial };
+    const [clinicSubscription, trial] = await Promise.all([
+      clinicSub(t, clinicId),
+      accountTrial(t, userId)
+    ]);
+    expect(clinicSubscription).toMatchObject({
+      source: 'system_trial',
+      trialConsumedPlans: ['STARTER'],
+      trialStartedAt: trial?.startedAt,
+      trialEndsAt: trial?.endsAt
     });
-
-    expect(stored.clinicSubscription?.source).toBe('system_trial');
-    expect(stored.clinicSubscription?.trialConsumedPlans).toEqual(['STARTER']);
-    expect(stored.clinicSubscription?.trialStartedAt).toBe(
-      stored.accountTrial?.startedAt
-    );
-    expect(stored.clinicSubscription?.trialEndsAt).toBe(
-      stored.accountTrial?.endsAt
-    );
-    expect(typeof stored.clinicSubscription?.scheduledTransitionId).toBe(
-      'string'
-    );
+    expect(typeof clinicSubscription?.scheduledTransitionId).toBe('string');
   });
 
   test('multiple clinics from one owner share the account trial window', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-04-18T00:00:00.000Z'));
-
     const t = makeTest();
-    await insertSystemRole(t, 'owner');
-    const { authed, userId } = await createAuthedUser(t);
+    const { authed, userId } = await setupOwner(t);
+    const first = await createClinic(authed, 'Alpha Clinic', 'alpha-clinic');
+    advanceTrialDays(1);
+    const second = await createClinic(authed, 'Beta Clinic', 'beta-clinic');
+    const [firstSubscription, secondSubscription, trial] = await Promise.all([
+      clinicSub(t, first.clinicId),
+      clinicSub(t, second.clinicId),
+      accountTrial(t, userId)
+    ]);
 
-    const first = await authed.mutation(api.clinics.create, {
-      name: 'Alpha Clinic',
-      slug: 'alpha-clinic'
-    });
-
-    vi.advanceTimersByTime(toMsFromDays(1));
-
-    const second = await authed.mutation(api.clinics.create, {
-      name: 'Beta Clinic',
-      slug: 'beta-clinic'
-    });
-
-    const stored = await t.run(async (ctx) => {
-      const firstSubscription = await ctx.db
-        .query('clinicSubscriptions')
-        .withIndex('by_clinic', (q) => q.eq('clinicId', first.clinicId))
-        .unique();
-      const secondSubscription = await ctx.db
-        .query('clinicSubscriptions')
-        .withIndex('by_clinic', (q) => q.eq('clinicId', second.clinicId))
-        .unique();
-      const accountTrial = await ctx.db
-        .query('accountTrials')
-        .withIndex('by_user', (q) => q.eq('userId', userId))
-        .unique();
-
-      return { firstSubscription, secondSubscription, accountTrial };
-    });
-
-    expect(stored.firstSubscription?.trialStartedAt).toBe(
-      stored.accountTrial?.startedAt
-    );
-    expect(stored.secondSubscription?.trialStartedAt).toBe(
-      stored.accountTrial?.startedAt
-    );
-    expect(stored.firstSubscription?.trialEndsAt).toBe(
-      stored.secondSubscription?.trialEndsAt
-    );
-    expect(stored.secondSubscription?.trialEndsAt).toBe(
-      stored.accountTrial?.endsAt
-    );
+    expect(firstSubscription?.trialStartedAt).toBe(trial?.startedAt);
+    expect(secondSubscription?.trialStartedAt).toBe(trial?.startedAt);
+    expect(firstSubscription?.trialEndsAt).toBe(secondSubscription?.trialEndsAt);
+    expect(secondSubscription?.trialEndsAt).toBe(trial?.endsAt);
   });
 
   test('creating a clinic after the account trial expires does not grant another trial', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-04-18T00:00:00.000Z'));
-
     const t = makeTest();
-    await insertSystemRole(t, 'owner');
-    const { authed, userId } = await createAuthedUser(t);
+    const { authed, userId } = await setupOwner(t);
+    await createClinic(authed, 'Alpha Clinic', 'alpha-clinic');
+    advanceTrialDays(DEFAULT_TRIAL_DAYS, 1_000);
+    const second = await createClinic(authed, 'Beta Clinic', 'beta-clinic');
+    const [subscription, secondSubscription, trial] = await Promise.all([
+      subscriptionView(authed, second.clinicId),
+      clinicSub(t, second.clinicId),
+      accountTrial(t, userId)
+    ]);
 
-    await authed.mutation(api.clinics.create, {
-      name: 'Alpha Clinic',
-      slug: 'alpha-clinic'
-    });
-
-    vi.advanceTimersByTime(toMsFromDays(14) + 1_000);
-
-    const second = await authed.mutation(api.clinics.create, {
-      name: 'Beta Clinic',
-      slug: 'beta-clinic'
-    });
-
-    const subscription = await authed.query(api.subscriptions.getForClinic, {
-      clinicId: second.clinicId,
-      currentTimestamp: Date.now()
-    });
-    const stored = await t.run(async (ctx) => {
-      const secondSubscription = await ctx.db
-        .query('clinicSubscriptions')
-        .withIndex('by_clinic', (q) => q.eq('clinicId', second.clinicId))
-        .unique();
-      const accountTrial = await ctx.db
-        .query('accountTrials')
-        .withIndex('by_user', (q) => q.eq('userId', userId))
-        .unique();
-
-      return { secondSubscription, accountTrial };
-    });
-
-    expect(subscription.status).toBe('none');
-    expect(subscription.trialEnd).toBeNull();
-    expect(stored.secondSubscription).toBeNull();
-    expect(stored.accountTrial?.endsAt).toBeLessThanOrEqual(Date.now());
+    expect(subscription).toMatchObject({ status: 'none', trialEnd: null });
+    expect(secondSubscription).toBeNull();
+    expect(trial?.endsAt).toBeLessThanOrEqual(Date.now());
   });
 
   test('trial expiry flips access off once the scheduled transition runs', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-04-18T00:00:00.000Z'));
-
     const t = makeTest();
-    await insertSystemRole(t, 'owner');
-    const { authed } = await createAuthedUser(t);
+    const { authed } = await setupOwner(t);
+    const { clinicId } = await createClinic(authed, 'Alpha Clinic', 'alpha-clinic');
+    advanceTrialDays(DEFAULT_TRIAL_DAYS, 1_000);
+    await t.finishAllScheduledFunctions(() => vi.runOnlyPendingTimers());
 
-    const created = await authed.mutation(api.clinics.create, {
-      name: 'Alpha Clinic',
-      slug: 'alpha-clinic'
+    expect(await subscriptionView(authed, clinicId)).toMatchObject({
+      status: 'trialing',
+      hasAccess: false,
+      isTrialExpired: true
     });
-
-    vi.advanceTimersByTime(toMsFromDays(14) + 1_000);
-    await t.finishAllScheduledFunctions(() => {
-      vi.runOnlyPendingTimers();
-    });
-
-    const subscription = await authed.query(api.subscriptions.getForClinic, {
-      clinicId: created.clinicId,
-      currentTimestamp: Date.now()
-    });
-
-    expect(subscription.status).toBe('trialing');
-    expect(subscription.hasAccess).toBe(false);
-    expect(subscription.isTrialExpired).toBe(true);
   });
 
   test('startTrial reuses the account window and fails after account trial expiry', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-04-18T00:00:00.000Z'));
-
     const t = makeTest();
-    await insertSystemRole(t, 'owner');
-    const { authed } = await createAuthedUser(t);
-
-    await authed.mutation(api.clinics.create, {
-      name: 'Alpha Clinic',
-      slug: 'alpha-clinic'
-    });
-
-    vi.advanceTimersByTime(toMsFromDays(1));
-
-    const second = await authed.mutation(api.clinics.create, {
-      name: 'Beta Clinic',
-      slug: 'beta-clinic'
-    });
-
-    const before = await t.run(async (ctx) => {
-      return await ctx.db
-        .query('clinicSubscriptions')
-        .withIndex('by_clinic', (q) => q.eq('clinicId', second.clinicId))
-        .unique();
-    });
+    const { authed } = await setupOwner(t);
+    await createClinic(authed, 'Alpha Clinic', 'alpha-clinic');
+    advanceTrialDays(1);
+    const second = await createClinic(authed, 'Beta Clinic', 'beta-clinic');
+    const before = await clinicSub(t, second.clinicId);
 
     await authed.mutation(api.subscriptions.startTrial, {
       clinicId: second.clinicId,
       plan: 'PROFESSIONAL'
     });
 
-    const updated = await authed.query(api.subscriptions.getForClinic, {
-      clinicId: second.clinicId,
-      currentTimestamp: Date.now()
+    expect(await subscriptionView(authed, second.clinicId)).toMatchObject({
+      plan: 'PROFESSIONAL',
+      status: 'trialing',
+      hasAccess: true,
+      trialEnd: before?.trialEndsAt
+        ? new Date(before.trialEndsAt).toISOString()
+        : null
     });
 
-    expect(updated.plan).toBe('PROFESSIONAL');
-    expect(updated.status).toBe('trialing');
-    expect(updated.hasAccess).toBe(true);
-    expect(updated.trialEnd).toBe(
-      before?.trialEndsAt ? new Date(before.trialEndsAt).toISOString() : null
-    );
-
-    vi.advanceTimersByTime(toMsFromDays(14));
-
-    const third = await authed.mutation(api.clinics.create, {
-      name: 'Gamma Clinic',
-      slug: 'gamma-clinic'
-    });
-
-    try {
-      await authed.mutation(api.subscriptions.startTrial, {
+    advanceTrialDays(DEFAULT_TRIAL_DAYS);
+    const third = await createClinic(authed, 'Gamma Clinic', 'gamma-clinic');
+    await expectRejectedWithCode(
+      authed.mutation(api.subscriptions.startTrial, {
         clinicId: third.clinicId,
         plan: 'STARTER'
-      });
-      throw new Error('expected expired account trial to fail');
-    } catch (error) {
-      expectAppErrorCode(error, ERROR_CODES.SUBSCRIPTION_TRIAL_ALREADY_USED);
-    }
+      }),
+      ERROR_CODES.SUBSCRIPTION_TRIAL_ALREADY_USED
+    );
   });
 
   test('super admins can activate a paid plan without ending the owner free trial', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-04-18T00:00:00.000Z'));
-
     const t = makeTest();
-    await insertSystemRole(t, 'owner');
-    const { authed: ownerAuthed, userId } = await createAuthedUser(t, {
-      email: 'owner@example.com'
-    });
-    const { authed: superAdminAuthed } = await createAuthedUser(t, {
-      email: 'superadmin@example.com',
-      isSuperAdmin: true
-    });
+    const { superAdmin, owner, paidClinic, trialClinic, now } =
+      await ownerSuperAdminWithTwoClinics(t);
 
-    const paidClinic = await ownerAuthed.mutation(api.clinics.create, {
-      name: 'Alpha Clinic',
-      slug: 'alpha-clinic'
-    });
-    const trialClinic = await ownerAuthed.mutation(api.clinics.create, {
-      name: 'Beta Clinic',
-      slug: 'beta-clinic'
-    });
-
-    const now = Date.now();
-    await superAdminAuthed.mutation(api.subscriptions.adminActivatePlan, {
+    await superAdmin.authed.mutation(api.subscriptions.adminActivatePlan, {
       clinicId: paidClinic.clinicId,
       plan: 'PROFESSIONAL',
       status: 'active'
     });
 
-    const stored = await t.run(async (ctx) => {
-      const paidSubscription = await ctx.db
-        .query('clinicSubscriptions')
-        .withIndex('by_clinic', (q) => q.eq('clinicId', paidClinic.clinicId))
-        .unique();
-      const trialSubscription = await ctx.db
-        .query('clinicSubscriptions')
-        .withIndex('by_clinic', (q) => q.eq('clinicId', trialClinic.clinicId))
-        .unique();
-      const accountTrial = await ctx.db
-        .query('accountTrials')
-        .withIndex('by_user', (q) => q.eq('userId', userId))
-        .unique();
+    const [paidSubscription, trialSubscription, trial] = await Promise.all([
+      clinicSub(t, paidClinic.clinicId),
+      clinicSub(t, trialClinic.clinicId),
+      accountTrial(t, owner.userId)
+    ]);
 
-      return { paidSubscription, trialSubscription, accountTrial };
+    expect(paidSubscription).toMatchObject({
+      status: 'active',
+      plan: 'PROFESSIONAL'
     });
-
-    expect(stored.paidSubscription?.status).toBe('active');
-    expect(stored.paidSubscription?.plan).toBe('PROFESSIONAL');
-    expect(stored.accountTrial?.endsAt).toBeGreaterThan(now);
-    expect(stored.trialSubscription?.status).toBe('trialing');
-    expect(stored.trialSubscription?.trialEndsAt).toBe(
-      stored.accountTrial?.endsAt
-    );
-    expect(stored.trialSubscription?.deactivatedAt).toBeUndefined();
+    expect(trial?.endsAt).toBeGreaterThan(now);
+    expect(trialSubscription).toMatchObject({
+      status: 'trialing',
+      trialEndsAt: trial?.endsAt
+    });
+    expect(trialSubscription?.deactivatedAt).toBeUndefined();
   });
 
   test('super admins can end the owner free trial while activating a paid plan', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-04-18T00:00:00.000Z'));
-
     const t = makeTest();
-    await insertSystemRole(t, 'owner');
-    const { authed: ownerAuthed, userId } = await createAuthedUser(t, {
-      email: 'owner@example.com'
-    });
-    const { authed: superAdminAuthed } = await createAuthedUser(t, {
-      email: 'superadmin@example.com',
-      isSuperAdmin: true
-    });
+    const { superAdmin, owner, paidClinic, trialClinic, now } =
+      await ownerSuperAdminWithTwoClinics(t);
 
-    const paidClinic = await ownerAuthed.mutation(api.clinics.create, {
-      name: 'Alpha Clinic',
-      slug: 'alpha-clinic'
-    });
-    const trialClinic = await ownerAuthed.mutation(api.clinics.create, {
-      name: 'Beta Clinic',
-      slug: 'beta-clinic'
-    });
-
-    const now = Date.now();
-    await superAdminAuthed.mutation(api.subscriptions.adminActivatePlan, {
+    await superAdmin.authed.mutation(api.subscriptions.adminActivatePlan, {
       clinicId: paidClinic.clinicId,
       plan: 'PROFESSIONAL',
       status: 'active',
       endFreeTrial: true
     });
 
-    const stored = await t.run(async (ctx) => {
-      const paidSubscription = await ctx.db
-        .query('clinicSubscriptions')
-        .withIndex('by_clinic', (q) => q.eq('clinicId', paidClinic.clinicId))
-        .unique();
-      const trialSubscription = await ctx.db
-        .query('clinicSubscriptions')
-        .withIndex('by_clinic', (q) => q.eq('clinicId', trialClinic.clinicId))
-        .unique();
-      const accountTrial = await ctx.db
-        .query('accountTrials')
-        .withIndex('by_user', (q) => q.eq('userId', userId))
-        .unique();
+    const [paidSubscription, trialSubscription, trial] = await Promise.all([
+      clinicSub(t, paidClinic.clinicId),
+      clinicSub(t, trialClinic.clinicId),
+      accountTrial(t, owner.userId)
+    ]);
 
-      return { paidSubscription, trialSubscription, accountTrial };
+    expect(paidSubscription).toMatchObject({
+      status: 'active',
+      plan: 'PROFESSIONAL'
     });
-
-    expect(stored.paidSubscription?.status).toBe('active');
-    expect(stored.paidSubscription?.plan).toBe('PROFESSIONAL');
-    expect(stored.accountTrial?.endsAt).toBe(now);
-    expect(stored.trialSubscription?.status).toBe('trialing');
-    expect(stored.trialSubscription?.trialEndsAt).toBe(now);
-    expect(stored.trialSubscription?.deactivatedAt).toBe(now);
+    expect(trial?.endsAt).toBe(now);
+    expect(trialSubscription).toMatchObject({
+      status: 'trialing',
+      trialEndsAt: now,
+      deactivatedAt: now
+    });
   });
 
   test('migration resets owner account trials without downgrading paid subscriptions', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-04-18T00:00:00.000Z'));
-
     const t = makeTest();
-    await insertSystemRole(t, 'owner');
-    const { authed: ownerAuthed, userId } = await createAuthedUser(t, {
-      email: 'owner@example.com'
-    });
-    const { authed: superAdminAuthed } = await createAuthedUser(t, {
-      email: 'superadmin@example.com',
-      isSuperAdmin: true
-    });
+    const { superAdmin, owner, paidClinic, trialClinic } =
+      await ownerSuperAdminWithTwoClinics(t);
 
-    const paidClinic = await ownerAuthed.mutation(api.clinics.create, {
-      name: 'Alpha Clinic',
-      slug: 'alpha-clinic'
-    });
-    const trialClinic = await ownerAuthed.mutation(api.clinics.create, {
-      name: 'Beta Clinic',
-      slug: 'beta-clinic'
-    });
-
-    await superAdminAuthed.mutation(api.subscriptions.adminActivatePlan, {
+    await superAdmin.authed.mutation(api.subscriptions.adminActivatePlan, {
       clinicId: paidClinic.clinicId,
       plan: 'PROFESSIONAL',
       status: 'active'
     });
 
     await t.run(async (ctx) => {
-      const trials = await ctx.db.query('accountTrials').collect();
-      for (const trial of trials) {
-        await ctx.db.delete(trial._id);
+      for (const row of await ctx.db.query('accountTrials').collect()) {
+        await ctx.db.delete(row._id);
       }
     });
 
-    vi.setSystemTime(new Date('2026-05-04T00:00:00.000Z'));
-
+    vi.setSystemTime(MIGRATION_TIME);
     const migrationResult = await t.mutation(
       internal['internal/migrations'].resetAccountTrialsForCurrentOwners,
       {}
     );
+    const [paidSubscription, trialSubscription, trial] = await Promise.all([
+      clinicSub(t, paidClinic.clinicId),
+      clinicSub(t, trialClinic.clinicId),
+      accountTrial(t, owner.userId)
+    ]);
 
-    const stored = await t.run(async (ctx) => {
-      const paidSubscription = await ctx.db
-        .query('clinicSubscriptions')
-        .withIndex('by_clinic', (q) => q.eq('clinicId', paidClinic.clinicId))
-        .unique();
-      const trialSubscription = await ctx.db
-        .query('clinicSubscriptions')
-        .withIndex('by_clinic', (q) => q.eq('clinicId', trialClinic.clinicId))
-        .unique();
-      const accountTrial = await ctx.db
-        .query('accountTrials')
-        .withIndex('by_user', (q) => q.eq('userId', userId))
-        .unique();
-
-      return { paidSubscription, trialSubscription, accountTrial };
+    expect(migrationResult).toMatchObject({
+      ownersReset: 1,
+      totalClinics: 2,
+      resetSubscriptions: 1,
+      preservedPaidSubscriptions: 1
     });
-
-    expect(migrationResult.ownersReset).toBe(1);
-    expect(migrationResult.totalClinics).toBe(2);
-    expect(migrationResult.resetSubscriptions).toBe(1);
-    expect(migrationResult.preservedPaidSubscriptions).toBe(1);
-    expect(stored.paidSubscription?.status).toBe('active');
-    expect(stored.paidSubscription?.plan).toBe('PROFESSIONAL');
-    expect(stored.paidSubscription?.source).toBe('admin');
-    expect(stored.trialSubscription?.status).toBe('trialing');
-    expect(stored.trialSubscription?.source).toBe('system_trial');
-    expect(stored.trialSubscription?.trialStartedAt).toBe(
-      stored.accountTrial?.startedAt
-    );
-    expect(stored.trialSubscription?.trialEndsAt).toBe(
-      stored.accountTrial?.endsAt
-    );
-    expect(stored.accountTrial?.startedAt).toBe(Date.now());
+    expect(paidSubscription).toMatchObject({
+      status: 'active',
+      plan: 'PROFESSIONAL',
+      source: 'admin'
+    });
+    expect(trialSubscription).toMatchObject({
+      status: 'trialing',
+      source: 'system_trial',
+      trialStartedAt: trial?.startedAt,
+      trialEndsAt: trial?.endsAt
+    });
+    expect(trial?.startedAt).toBe(Date.now());
   });
 });

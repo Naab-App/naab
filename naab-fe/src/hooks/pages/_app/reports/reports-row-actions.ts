@@ -3,26 +3,20 @@ import type {
   DataTableRowAction
 } from '@/@types/common/data-table';
 import type { ExportJobResponse } from '@/lib/convex/data/reports';
-import { DownloadSimpleIcon, ProhibitIcon } from '@phosphor-icons/react';
+import { DownloadSimpleIcon } from '@phosphor-icons/react';
 import { COPY_CONTROL_TRANSITION_CLASSNAME } from '@/constants/common/copy-control';
 
 interface CreateReportsRowActionsParams {
   exportJob: ExportJobResponse;
-  currentUserId: string | null;
   downloadingExportId: string | null;
   downloadSuccessExportId: string | null;
-  cancellingExportId: string | null;
   onDownload: (exportJob: ExportJobResponse) => void;
-  onCancel: (exportJob: ExportJobResponse) => void;
   t: (key: string) => string;
 }
 
 export function createReportsRowActions(
   params: CreateReportsRowActionsParams
 ): DataTableRowAction<ExportJobResponse>[] {
-  const canCancel =
-    params.exportJob.createdByUserId === params.currentUserId &&
-    params.exportJob.status === 'pending';
   const canDownload = params.exportJob.status === 'completed';
   const isDownloading = params.downloadingExportId === params.exportJob.id;
   const downloadInlineVariant: DataTableInlineButtonVariant | undefined =
@@ -45,20 +39,6 @@ export function createReportsRowActions(
                 : undefined,
             onClick: (exportJob: ExportJobResponse) => {
               params.onDownload(exportJob);
-            }
-          }
-        ]
-      : []),
-    ...(canCancel
-      ? [
-          {
-            key: 'cancel',
-            label: params.t('reports.actions.cancel'),
-            icon: ProhibitIcon,
-            destructive: true,
-            disabled: params.cancellingExportId !== null,
-            onClick: (exportJob: ExportJobResponse) => {
-              params.onCancel(exportJob);
             }
           }
         ]

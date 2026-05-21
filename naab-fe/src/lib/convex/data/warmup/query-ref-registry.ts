@@ -3,6 +3,7 @@ import type { FunctionReference } from 'convex/server';
 
 type WarmupQueryReference = FunctionReference<'query'>;
 
+/** Maps BE `WARMUP_QUERY_REF` strings to Convex query functions for cache hydration. */
 export const WARMUP_QUERY_REF_REGISTRY: Record<string, WarmupQueryReference> = {
   'dashboard:getKpiStats': convexApi.dashboard.getKpiStats,
   'dashboard:getCashFlow': convexApi.dashboard.getCashFlow,

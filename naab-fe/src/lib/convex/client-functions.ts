@@ -23,8 +23,6 @@ import type {
   ExportDownloadUrlResponse,
   ExportJobResponse
 } from '@/lib/convex/data/reports/types';
-import { toStockItemRequestArgs } from '@/lib/convex/data/stock/queries';
-import type { StockItemResponse } from '@/lib/convex/data/stock/types';
 import { toVisitListRequestArgs } from '@/lib/convex/data/visits/queries';
 import type {
   SyncVisitInvoicesRequest,
@@ -39,6 +37,13 @@ const TERMINAL_EXPORT_JOB_STATUSES = new Set<ExportJobResponse['status']>([
 ]);
 const EXPORT_STATUS_POLL_INTERVAL_MS = 300;
 const EXPORT_STATUS_MAX_WAIT_MS = 10 * 60 * 1000;
+
+export class ExportJobCompletionTimeoutError extends Error {
+  constructor() {
+    super('Timed out while waiting for export completion.');
+    this.name = 'ExportJobCompletionTimeoutError';
+  }
+}
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -75,15 +80,6 @@ export async function getInvoice(invoiceId: string): Promise<InvoiceResponse> {
   return await requireConvexClient().query(
     convexApi.invoices.getDetailed,
     toInvoiceRequestArgs(invoiceId)
-  );
-}
-
-export async function getStockItem(
-  stockItemId: string
-): Promise<StockItemResponse> {
-  return await requireConvexClient().query(
-    convexApi.stockItems.getForActiveClinic,
-    toStockItemRequestArgs(stockItemId)
   );
 }
 
@@ -157,7 +153,7 @@ export async function waitForExportJobCompletion(
     await wait(EXPORT_STATUS_POLL_INTERVAL_MS);
   }
 
-  throw new Error('Timed out while waiting for export completion.');
+  throw new ExportJobCompletionTimeoutError();
 }
 
 export const branchFunctions = {

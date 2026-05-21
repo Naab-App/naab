@@ -8,18 +8,8 @@ interface DialogOpenState {
 
 export function useDialogOpenState(initialOpen = false): DialogOpenState {
   const [isOpen, setIsOpen] = useState(initialOpen);
+  const openDialog = useCallback(() => setIsOpen(true), []);
+  const closeDialog = useCallback(() => setIsOpen(false), []);
 
-  const openDialog = useCallback(() => {
-    setIsOpen(true);
-  }, []);
-
-  const closeDialog = useCallback(() => {
-    setIsOpen(false);
-  }, []);
-
-  return {
-    isOpen,
-    openDialog,
-    closeDialog
-  };
+  return { isOpen, openDialog, closeDialog };
 }

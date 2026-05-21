@@ -30,15 +30,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { getInvoiceFilterFields } from '@/constants/pages/_app/sales/filter-fields';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useSingleBranchMode } from '@/hooks/common/default-branch';
 import { useInvoicePermissions } from '@/hooks/common/invoice-permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
+import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
@@ -174,16 +175,176 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
   const { isMobile } = useBreakpoint();
-  const invoiceFilterFields = useMemo(() => getInvoiceFilterFields(t), [t]);
-  const tableFilters = useServerAdvancedFilters({
-    fields: invoiceFilterFields,
-    feature: 'sales',
-    initialFilterParam: props?.initialFilterParam,
-    onFiltersChange: props?.onFiltersChange
-  });
   const tableSort = useTableSort(INVOICES_SORT_MAPPING);
 
   const onDeleteInvoice = props?.onDeleteInvoice;
+
+  const columns: ColumnDef<InvoiceListItem>[] = useMemo(
+    () => [
+      {
+        accessorKey: 'invoiceNumber',
+        header: t('sales.table.columns.invoiceNumber'),
+        meta: {
+          filterType: 'string',
+          filterLabel: t('sales.table.columns.invoiceNumber')
+        },
+        cell: (info) => {
+          const invoice = info.row.original;
+          const isNew = isNewInvoice(invoice.createdAt);
+
+          return (
+            <div className="flex items-center gap-2">
+              <TruncateText
+                dir="ltr"
+                className="text-text-primary max-w-32 font-medium"
+              >
+                {formatInvoiceDisplayId(String(invoice.invoiceNumber))}
+              </TruncateText>
+              {isNew && (
+                <Badge variant="secondary" icon={<StarIcon weight="fill" />}>
+                  {t('sales.table.newBadge')}
+                </Badge>
+              )}
+            </div>
+          );
+        }
+      },
+      {
+        accessorKey: 'patient',
+        header: t('sales.table.columns.patientName'),
+        meta: {
+          filterFieldId: 'patientName',
+          filterType: 'string',
+          filterLabel: t('sales.table.columns.patientName')
+        },
+        cell: (info) => {
+          const invoice = info.row.original;
+          const patientName = getPatientFullName(invoice.patient);
+
+          return (
+            <div className="flex min-w-0 max-w-48 items-center gap-3">
+              <UserAvatar name={patientName} size="md" />
+              <TruncateText className="font-medium text-secondary-foreground">
+                {patientName}
+              </TruncateText>
+            </div>
+          );
+        }
+      },
+      {
+        id: 'dentist',
+        accessorFn: (row) => getInvoiceDentistName(row),
+        header: t('common.dentist'),
+        meta: { filterable: false },
+        cell: (info) => (
+          <TruncateText className="text-text-secondary block">
+            {info.getValue<string>()}
+          </TruncateText>
+        )
+      },
+      ...(!isSingleBranchMode
+        ? [
+            {
+              accessorKey: 'branchName',
+              header: t('sales.table.columns.branch'),
+              meta: { filterable: false },
+              cell: (info) => {
+                const invoice = info.row.original;
+                const branchName = invoice.branchName?.trim();
+
+                return (
+                  <TruncateText className="text-text-secondary block max-w-48">
+                    {branchName || '-'}
+                  </TruncateText>
+                );
+              }
+            } satisfies ColumnDef<InvoiceListItem>
+          ]
+        : []),
+      {
+        accessorKey: 'createdAt',
+        header: t('sales.table.columns.createdAt'),
+        meta: { filterable: false },
+        cell: (info) => (
+          <span className="text-text-primary">
+            {formatDate(i18n.language, info.getValue<string>())}
+          </span>
+        )
+      },
+      {
+        accessorKey: 'totalAmount',
+        header: t('sales.table.columns.totalAmount'),
+        meta: {
+          filterType: 'number',
+          filterLabel: t('sales.table.columns.totalAmount')
+        },
+        cell: (info) => (
+          <span className="text-text-primary font-medium">
+            {formatCurrency(info.getValue<number>())}
+          </span>
+        )
+      },
+      {
+        accessorKey: 'balance',
+        header: t('sales.table.columns.balance'),
+        meta: {
+          filterType: 'number',
+          filterLabel: t('sales.table.columns.balance')
+        },
+        cell: (info) => {
+          const balance = info.getValue<number>();
+          const colorClass = balance > 0 ? 'text-red-500' : 'text-green-600';
+
+          return (
+            <span className={cn('font-medium', colorClass)}>
+              {formatCurrency(balance)}
+            </span>
+          );
+        }
+      },
+      {
+        accessorKey: 'status',
+        header: t('sales.table.columns.status'),
+        meta: {
+          filterType: 'enum',
+          filterLabel: t('sales.table.columns.status'),
+          filterOptions: (['pending', 'partial', 'paid'] as const).map(
+            (value) => ({
+              label: t(`sales.table.status.${value}`),
+              value
+            })
+          )
+        },
+        cell: (info) => {
+          const status = info.getValue<InvoiceStatus>();
+          const meta =
+            INVOICE_STATUS_META[status as keyof typeof INVOICE_STATUS_META] ??
+            INVOICE_STATUS_META.pending;
+
+          return (
+            <Badge variant={meta.variant} icon={meta.icon}>
+              {t(`sales.table.status.${status}`)}
+            </Badge>
+          );
+        }
+      },
+      {
+        id: 'actions',
+        header: '',
+        enableSorting: false,
+        meta: { actionsWidth: 132 }
+      }
+    ],
+    [i18n.language, isSingleBranchMode, t]
+  );
+
+  const invoiceFilterFields = useTableFilterFields(columns, []);
+  const tableFilters = useServerAdvancedFilters({
+    fields: invoiceFilterFields,
+    feature: props?.patientId ? 'patient-invoices' : 'sales',
+    initialFilterParam: props?.initialFilterParam,
+    onFiltersChange: props?.onFiltersChange
+  });
 
   const queryParams = useMemo<GetInvoicesQueryParams>(
     () => ({
@@ -211,7 +372,8 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
 
   const shouldFetch = props?.patientId ? !!props.patientId : true;
   const invoicesQuery = invoiceHooks.useGetInvoices(queryParams, {
-    enabled: shouldFetch
+    enabled: shouldFetch,
+    errorDisplay: 'inline'
   });
   const sourceQueryParams = useMemo<GetInvoicesQueryParams>(
     () => ({
@@ -221,7 +383,8 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
     [props?.patientId]
   );
   const sourceInvoicesQuery = invoiceHooks.useGetInvoices(sourceQueryParams, {
-    enabled: shouldFetch
+    enabled: shouldFetch,
+    errorDisplay: 'silent'
   });
   const listData = invoicesQuery.data;
   const invoices = listData?.data ?? [];
@@ -275,11 +438,11 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
       try {
         const detailedInvoice = await fetchInvoiceDetail(invoice);
         await previewInvoice(detailedInvoice);
-      } catch (error) {
-        console.error('Failed to preview invoice PDF:', error);
+      } catch {
+        toast.error(t('sales.previewInvoiceError'));
       }
     },
-    [fetchInvoiceDetail]
+    [fetchInvoiceDetail, t]
   );
 
   const handleNavigateToPatient = useCallback(
@@ -348,132 +511,6 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
       permissions.isPermissionsReady
     ]
   );
-
-  const columns: ColumnDef<InvoiceListItem>[] = [
-    {
-      accessorKey: 'invoiceNumber',
-      header: t('sales.table.columns.invoiceNumber'),
-      cell: (info) => {
-        const invoice = info.row.original;
-        const isNew = isNewInvoice(invoice.createdAt);
-
-        return (
-          <div className="flex items-center gap-2">
-            <TruncateText
-              dir="ltr"
-              className="text-text-primary max-w-32 font-medium"
-            >
-              {formatInvoiceDisplayId(String(invoice.invoiceNumber))}
-            </TruncateText>
-            {isNew && (
-              <Badge variant="secondary" icon={<StarIcon weight="fill" />}>
-                {t('sales.table.newBadge')}
-              </Badge>
-            )}
-          </div>
-        );
-      }
-    },
-    {
-      accessorKey: 'patient',
-      header: t('sales.table.columns.patientName'),
-      cell: (info) => {
-        const invoice = info.row.original;
-        const patientName = getPatientFullName(invoice.patient);
-
-        return (
-          <div className="flex min-w-0 max-w-48 items-center gap-3">
-            <UserAvatar name={patientName} size="md" />
-            <TruncateText className="font-medium text-secondary-foreground">
-              {patientName}
-            </TruncateText>
-          </div>
-        );
-      }
-    },
-    {
-      id: 'dentist',
-      accessorFn: (row) => getInvoiceDentistName(row),
-      header: t('common.dentist'),
-      cell: (info) => (
-        <TruncateText className="text-text-secondary block">
-          {info.getValue<string>()}
-        </TruncateText>
-      )
-    },
-    ...(!isSingleBranchMode
-      ? [
-          {
-            accessorKey: 'branchName',
-            header: t('sales.table.columns.branch'),
-            cell: (info) => {
-              const invoice = info.row.original;
-              const branchName = invoice.branchName?.trim();
-
-              return (
-                <TruncateText className="text-text-secondary block max-w-48">
-                  {branchName || '-'}
-                </TruncateText>
-              );
-            }
-          } satisfies ColumnDef<InvoiceListItem>
-        ]
-      : []),
-    {
-      accessorKey: 'createdAt',
-      header: t('sales.table.columns.createdAt'),
-      cell: (info) => (
-        <span className="text-text-primary">
-          {formatDate(i18n.language, info.getValue<string>())}
-        </span>
-      )
-    },
-    {
-      accessorKey: 'totalAmount',
-      header: t('sales.table.columns.totalAmount'),
-      cell: (info) => (
-        <span className="text-text-primary font-medium">
-          {formatCurrency(info.getValue<number>())}
-        </span>
-      )
-    },
-    {
-      accessorKey: 'balance',
-      header: t('sales.table.columns.balance'),
-      cell: (info) => {
-        const balance = info.getValue<number>();
-        const colorClass = balance > 0 ? 'text-red-500' : 'text-green-600';
-
-        return (
-          <span className={cn('font-medium', colorClass)}>
-            {formatCurrency(balance)}
-          </span>
-        );
-      }
-    },
-    {
-      accessorKey: 'status',
-      header: t('sales.table.columns.status'),
-      cell: (info) => {
-        const status = info.getValue<InvoiceStatus>();
-        const meta =
-          INVOICE_STATUS_META[status as keyof typeof INVOICE_STATUS_META] ??
-          INVOICE_STATUS_META.pending;
-
-        return (
-          <Badge variant={meta.variant} icon={meta.icon}>
-            {t(`sales.table.status.${status}`)}
-          </Badge>
-        );
-      }
-    },
-    {
-      id: 'actions',
-      header: '',
-      enableSorting: false,
-      meta: { actionsWidth: 132 }
-    }
-  ];
 
   const tabs: DataTableTabsConfig<InvoiceListItem> = {
     field: 'status',

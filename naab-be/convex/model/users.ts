@@ -61,29 +61,4 @@ export function assertEmailVerified(user: {
 }
 
 
-export function formatUserDisplayName(
-  user: Pick<Doc<'users'>, 'firstName' | 'lastName' | 'name' | 'email'> | null
-): string {
-  if (!user) {
-    return 'Someone';
-  }
-
-  if (typeof user.name === 'string' && user.name.trim().length > 0) {
-    return user.name.trim();
-  }
-
-  const combined = [user.firstName, user.lastName]
-    .filter((part): part is string => typeof part === 'string' && part.trim().length > 0)
-    .join(' ')
-    .trim();
-
-  if (combined.length > 0) {
-    return combined;
-  }
-
-  if (typeof user.email === 'string' && user.email.trim().length > 0) {
-    return user.email.trim();
-  }
-
-  return 'Someone';
-}
+export { formatUserDisplayName } from '@naab/shared/display-name';

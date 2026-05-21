@@ -64,7 +64,10 @@ export interface BulkDeletePatientAttachmentsRequest {
 }
 
 export interface BulkDeletePatientAttachmentsResponse {
-  deletedCount: number;
+  deletedAttachmentIds: string[];
+  failedAttachmentIds: string[];
+  succeededCount: number;
+  failedCount: number;
 }
 
 export interface PatientAttachmentsQueryOptions {

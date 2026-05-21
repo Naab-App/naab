@@ -22,52 +22,33 @@ interface UseSaveFilterDialogProps {
 export function useSaveFilterDialog(props: UseSaveFilterDialogProps) {
   const { t } = useTranslation();
   const nameInputRef = useRef<HTMLInputElement | null>(null);
-
+  const defaultName = props.initialName ?? '';
   const formSchema = useMemo(() => createSaveFilterFormSchema(t), [t]);
 
   const form = useForm<SaveFilterFormSchema>({
-    defaultValues: {
-      name: props.initialName ?? ''
-    },
+    defaultValues: { name: defaultName },
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
 
   useEffect(() => {
-    if (props.open) {
-      form.reset({ name: props.initialName ?? '' });
-    }
-  }, [props.open, props.initialName, form]);
+    if (props.open) form.reset({ name: defaultName });
+  }, [props.open, defaultName, form]);
 
   useEffect(() => {
-    if (!resolveAutoFocus(props.open)) {
-      return;
-    }
-
+    if (!resolveAutoFocus(props.open)) return;
     const input = nameInputRef.current;
-    if (!input) {
-      return;
-    }
-
-    if (focusAutoFocusTarget(input)) {
-      const valueLength = input.value.length;
-      input.setSelectionRange(valueLength, valueLength);
+    if (input && focusAutoFocusTarget(input)) {
+      const len = input.value.length;
+      input.setSelectionRange(len, len);
     }
   }, [props.open]);
 
-  const handleOpenChange = (open: boolean) => {
-    props.onOpenChange(open);
-  };
-
-  const onSubmit = form.handleSubmit((values) => {
-    props.onSave(values.name);
-  });
-
   return {
     form,
-    onSubmit,
-    handleOpenChange,
+    onSubmit: form.handleSubmit((values) => props.onSave(values.name)),
+    handleOpenChange: props.onOpenChange,
     nameInputRef,
     confirmDisabled: !!props.isLoading
   };

@@ -134,9 +134,12 @@ export function PricingCard(props: PricingCardProps) {
           {props.plan.isPopular && !isCurrentPlan && (
             <StarIcon weight="duotone" className="size-7 text-primary" />
           )}
-          <h2 className="text-xl font-medium text-text-primary">
+          <TruncateText
+            as="h2"
+            className="min-w-0 text-xl font-medium text-text-primary"
+          >
             {t(props.plan.nameKey)}
-          </h2>
+          </TruncateText>
         </div>
         <p className="text-base text-text-secondary leading-normal">
           {t(props.plan.descriptionKey)}

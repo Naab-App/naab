@@ -1,18 +1,12 @@
 import { api as convexApi } from '@/lib/convex/api';
-import {
-  branchListPageQuery,
-  queries as branchQueries
-} from '@/lib/convex/data/branches/queries';
+import { branchListPageQuery } from '@/lib/convex/data/branches/queries';
 import { familyListPageQuery } from '@/lib/convex/data/families/queries';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import { queries as medicineQueries } from '@/lib/convex/data/medicines/queries';
 import { patientListPageQuery } from '@/lib/convex/data/patients/queries';
 import { queries as reportsQueries } from '@/lib/convex/data/reports/queries';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
-import {
-  stockListPageQuery,
-  queries as stockQueries
-} from '@/lib/convex/data/stock/queries';
+import { stockListPageQuery } from '@/lib/convex/data/stock/queries';
 import { queries as treasuryQueries } from '@/lib/convex/data/treasury/queries';
 import { treatmentListPageQuery } from '@/lib/convex/data/treatments';
 import { asConvexId } from '@/lib/convex/ids';
@@ -24,12 +18,11 @@ import {
 import type { WarmupQuerySpec } from '@/lib/convex/data/warmup/prefetch-query-specs';
 import { floorTimestampToIntervalMs } from '@/utils/common/floor-timestamp-to-interval';
 import { getPatientActivityReferenceTimestampMs } from '@/utils/common/patient-activity-filter';
+import { getReservationsInitialVisitListParams } from '@naab/shared/warmup-reservations';
 
 const DEFAULT_TABLE_PAGE = 1;
 const DEFAULT_TABLE_PAGE_SIZE = 10;
 const FAMILIES_CONVEX_MAX_LIMIT = 100;
-const RESERVATION_VISIT_RANGE_PAST_DAYS = 7;
-const RESERVATION_VISIT_RANGE_FUTURE_DAYS = 30;
 const LOCAL_MONTH_REFERENCE_DAY = 15;
 const LOCAL_MONTH_REFERENCE_HOUR = 12;
 const MINUTES_TO_MS = 60 * 1000;
@@ -38,34 +31,7 @@ function buildPatientListArgs(nowMs: number) {
   return {
     page: DEFAULT_TABLE_PAGE,
     limit: DEFAULT_TABLE_PAGE_SIZE,
-    includeInactive: true,
     referenceTimestamp: getPatientActivityReferenceTimestampMs(nowMs)
-  };
-}
-
-function buildPatientSourceArgs(nowMs: number) {
-  return {
-    includeInactive: true,
-    referenceTimestamp: getPatientActivityReferenceTimestampMs(nowMs),
-    limit: 1
-  };
-}
-
-function getVisitRangeForSearch(nowMs: number = Date.now()) {
-  const baseDate = new Date(nowMs);
-  baseDate.setHours(0, 0, 0, 0);
-
-  const start = new Date(baseDate);
-  start.setDate(start.getDate() - RESERVATION_VISIT_RANGE_PAST_DAYS);
-
-  const end = new Date(baseDate);
-  end.setDate(end.getDate() + RESERVATION_VISIT_RANGE_FUTURE_DAYS);
-
-  return {
-    start: start.toISOString(),
-    end: end.toISOString(),
-    sortBy: 'scheduledAt' as const,
-    sortOrder: 'asc' as const
   };
 }
 
@@ -112,22 +78,6 @@ function getDashboardTodayVisitsParams(nowMs: number) {
   };
 }
 
-function dedupeWarmupSpecs(specs: WarmupQuerySpec[]): WarmupQuerySpec[] {
-  const seen = new Set<string>();
-  const deduped: WarmupQuerySpec[] = [];
-
-  for (const spec of specs) {
-    const key = JSON.stringify(spec.queryKey);
-    if (seen.has(key)) {
-      continue;
-    }
-    seen.add(key);
-    deduped.push(spec);
-  }
-
-  return deduped;
-}
-
 function asWarmupSpecs(specs: readonly object[]): WarmupQuerySpec[] {
   return specs as WarmupQuerySpec[];
 }
@@ -138,7 +88,6 @@ function buildTreatmentsWarmupSpecs(): WarmupQuerySpec[] {
       page: DEFAULT_TABLE_PAGE,
       limit: DEFAULT_TABLE_PAGE_SIZE
     }),
-    convexQueryOptions(treatmentListPageQuery, { limit: 1 }),
     convexQueryOptions(convexApi.savedFilters.list, { feature: 'treatments' })
   ]);
 }
@@ -146,7 +95,6 @@ function buildTreatmentsWarmupSpecs(): WarmupQuerySpec[] {
 function buildPatientsWarmupSpecs(nowMs: number): WarmupQuerySpec[] {
   return asWarmupSpecs([
     convexQueryOptions(patientListPageQuery, buildPatientListArgs(nowMs)),
-    convexQueryOptions(patientListPageQuery, buildPatientSourceArgs(nowMs)),
     convexQueryOptions(convexApi.savedFilters.list, { feature: 'patients' })
   ]);
 }
@@ -155,12 +103,7 @@ function buildBranchesWarmupSpecs(): WarmupQuerySpec[] {
   return asWarmupSpecs([
     convexQueryOptions(branchListPageQuery, {
       page: DEFAULT_TABLE_PAGE,
-      limit: DEFAULT_TABLE_PAGE_SIZE,
-      includeInactive: true
-    }),
-    branchQueries.list({
-      includeInactive: true,
-      limit: 1
+      limit: DEFAULT_TABLE_PAGE_SIZE
     }),
     convexQueryOptions(convexApi.savedFilters.list, { feature: 'branches' })
   ]);
@@ -171,11 +114,6 @@ function buildFamiliesWarmupSpecs(): WarmupQuerySpec[] {
     convexQueryOptions(familyListPageQuery, {
       page: DEFAULT_TABLE_PAGE,
       limit: FAMILIES_CONVEX_MAX_LIMIT,
-      sortOrder: 'asc'
-    }),
-    convexQueryOptions(familyListPageQuery, {
-      page: DEFAULT_TABLE_PAGE,
-      limit: 1,
       sortOrder: 'asc'
     }),
     convexQueryOptions(convexApi.savedFilters.list, { feature: 'families' })
@@ -197,8 +135,6 @@ function buildStockWarmupSpecs(): WarmupQuerySpec[] {
       page: DEFAULT_TABLE_PAGE,
       limit: DEFAULT_TABLE_PAGE_SIZE
     }),
-    convexQueryOptions(stockListPageQuery, { limit: 1 }),
-    stockQueries.list({ limit: 1 }),
     convexQueryOptions(convexApi.savedFilters.list, { feature: 'stock' })
   ]);
 }
@@ -241,7 +177,7 @@ function buildReservationsWarmupSpecs(nowMs: number): WarmupQuerySpec[] {
   return asWarmupSpecs([
     convexQueryOptions(
       convexApi.visits.listDetailed,
-      getVisitRangeForSearch(nowMs)
+      getReservationsInitialVisitListParams(nowMs)
     ),
     convexQueryOptions(convexApi.dentists.summary, {
       page: 1,
@@ -268,7 +204,7 @@ function buildClinicWarmupSpecs(): WarmupQuerySpec[] {
 function buildSettingsWarmupSpecs(): WarmupQuerySpec[] {
   return asWarmupSpecs([
     convexQueryOptions(convexApi.settings.getBackendVersion, {}),
-    convexQueryOptions(convexApi.branches.list, { includeInactive: true }),
+    convexQueryOptions(convexApi.branches.list, {}),
     convexQueryOptions(convexApi.subscriptions.getForActiveClinic, {}),
     convexQueryOptions(convexApi.subscriptions.getPlans, {})
   ]);
@@ -351,33 +287,3 @@ export function buildWarmupQuerySpecsForPath(
   }
 }
 
-/**
- * Query options for idle cache warmup across all table routes.
- */
-export function buildAppTableWarmupQuerySpecs(
-  activeClinicId: string
-): WarmupQuerySpec[] {
-  const paths = [
-    '/treatments',
-    '/patients',
-    '/branches',
-    '/families',
-    '/allergies',
-    '/stock',
-    '/medicines',
-    '/sales',
-    '/staff',
-    '/reports',
-    '/treasury',
-    '/reservations',
-    '/schedule',
-    '/clinic',
-    '/settings',
-    '/',
-    '/dashboard'
-  ] as const;
-
-  return dedupeWarmupSpecs(
-    paths.flatMap((path) => buildWarmupQuerySpecsForPath(path, activeClinicId))
-  );
-}

@@ -1,3 +1,4 @@
+import type { QueryErrorDisplayMode } from '@/lib/convex/client';
 import type { BranchCollectionResponse } from '@/lib/convex/data/branches';
 import type { UnbrandConvexIds } from '@/lib/convex/ids';
 import type { api } from '@convex-be/_generated/api';
@@ -14,13 +15,6 @@ export type CreateExportJobRequest = UnbrandConvexIds<
 >;
 export type CreateExportJobResponse = FunctionReturnType<
   typeof api.exports.create
->;
-
-export type CancelExportJobRequest = UnbrandConvexIds<
-  FunctionArgs<typeof api.exports.cancel>
->;
-export type CancelExportJobResponse = FunctionReturnType<
-  typeof api.exports.cancel
 >;
 
 export type GetExportJobsQueryParams = UnbrandConvexIds<
@@ -41,4 +35,5 @@ export interface ExportDownloadResponse {
 
 export interface ReportsQueryOptions {
   enabled?: boolean;
+  errorDisplay?: QueryErrorDisplayMode;
 }

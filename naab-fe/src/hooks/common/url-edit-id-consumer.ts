@@ -17,26 +17,23 @@ export function useUrlEditIdConsumer<TItem>(
 ): void {
   const navigate = useNavigate();
   const consumedRef = useRef<string | null>(null);
-  const getIdRef = useRef(args.getId);
-  getIdRef.current = args.getId;
-  const onConsumeRef = useRef(args.onConsume);
-  onConsumeRef.current = args.onConsume;
+  const argsRef = useRef(args);
+  argsRef.current = args;
 
   useEffect(() => {
-    if (!args.editId) {
-      return;
-    }
-    if (consumedRef.current === args.editId) {
-      return;
-    }
-    const rows = args.items;
-    if (!rows?.length) {
+    if (
+      !args.editId ||
+      consumedRef.current === args.editId ||
+      !args.items?.length
+    ) {
       return;
     }
     consumedRef.current = args.editId;
-    const item = rows.find((row) => getIdRef.current(row) === args.editId);
+    const item = args.items.find(
+      (row) => argsRef.current.getId(row) === args.editId
+    );
     if (item) {
-      onConsumeRef.current(item);
+      argsRef.current.onConsume(item);
     }
     navigate({
       to: args.to,

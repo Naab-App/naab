@@ -1,5 +1,5 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/cache-updates';
+import { invalidateConvexQueriesForFunctionNames } from '@/lib/convex/optimistics';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
   applyOptimisticSavedFilterCreate,

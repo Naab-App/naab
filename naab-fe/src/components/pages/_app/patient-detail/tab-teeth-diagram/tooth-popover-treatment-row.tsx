@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { XCircleIcon } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
+import { TruncateText } from '@/components/common/truncate-text';
 import { isSlabOverItem } from '@/components/ui/floating-list-slab';
 import {
   useToothPopoverHighlight,
@@ -35,9 +36,9 @@ export function ToothPopoverTreatmentRow(props: ToothPopoverTreatmentRowProps) {
           className="size-5 shrink-0 rounded-full ring-1 ring-black/5"
           style={{ backgroundColor: props.treatment.color }}
         />
-        <span className="flex-1 truncate text-sm font-medium text-text-primary">
+        <TruncateText className="flex-1 text-sm font-medium text-text-primary">
           {props.treatment.name}
-        </span>
+        </TruncateText>
         <span className="shrink-0 text-xs tabular-nums text-text-tertiary">
           {formatCurrency(props.treatment.price)}
         </span>
@@ -79,9 +80,9 @@ export function ToothPopoverTreatmentRow(props: ToothPopoverTreatmentRowProps) {
           <XCircleIcon className="size-5 text-error" weight="fill" />
         </motion.span>
       </span>
-      <span className="flex-1 truncate text-sm font-medium text-inherit">
+      <TruncateText className="flex-1 text-sm font-medium text-inherit">
         {props.treatment.name}
-      </span>
+      </TruncateText>
       <span
         className={cn(
           'shrink-0 text-xs tabular-nums transition-colors duration-200',

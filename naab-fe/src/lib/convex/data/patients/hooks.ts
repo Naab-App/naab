@@ -1,5 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { removeEntityFromConvexListQueries } from '@/lib/convex/cache-updates';
 import type { SetPatientAllergiesResponse } from '@/lib/convex/data/allergies/types';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
@@ -15,14 +14,11 @@ import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import type {
   CreatePatientRequest,
   CreatePatientResponse,
-  DeletePatientResponse,
   GetPatientsQueryParams,
   GetPatientsSummaryQueryParams,
-  PatientResponse,
   PatientsQueryOptions,
   RefundPatientBalanceRequest,
   RefundPatientBalanceResponse,
-  RestorePatientResponse,
   UpdatePatientRequest,
   UpdatePatientResponse
 } from '@/lib/convex/data/patients/types';
@@ -30,11 +26,7 @@ import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
-import {
-  type QueryClient,
-  useQuery,
-  useQueryClient
-} from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
 const PATIENT_QUERY_NAMES = new Set([
@@ -42,7 +34,6 @@ const PATIENT_QUERY_NAMES = new Set([
   getFunctionName(convexApi.patients.get),
   getFunctionName(convexApi.patients.getSummary)
 ]);
-const PATIENT_LIST_QUERY_NAME = getFunctionName(convexApi.patients.list);
 
 interface UpdatePatientWithAllergiesVariables {
   patientId: string;
@@ -65,30 +56,6 @@ export function isPatientConvexQueryKey(queryKey: readonly unknown[]): boolean {
     queryKey[0] === 'convexQuery' &&
     typeof queryKey[1] === 'string' &&
     PATIENT_QUERY_NAMES.has(queryKey[1])
-  );
-}
-
-function invalidatePatientConvexQueries(
-  queryClient: QueryClient
-): Promise<void> {
-  return queryClient.invalidateQueries({
-    predicate: (query) => isPatientConvexQueryKey(query.queryKey)
-  });
-}
-
-function refreshPatientQueriesInBackground(queryClient: QueryClient) {
-  void invalidatePatientConvexQueries(queryClient);
-}
-
-function removePatientFromCache(queryClient: QueryClient, patientId: string) {
-  queryClient.removeQueries({
-    queryKey: patientQueries.detail(patientId).queryKey,
-    exact: true
-  });
-  removeEntityFromConvexListQueries<PatientResponse>(
-    queryClient,
-    PATIENT_LIST_QUERY_NAME,
-    patientId
   );
 }
 
@@ -183,8 +150,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        syncPatientToCache(queryClient, data);
-        refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -290,40 +255,6 @@ export const hooks = {
     });
   },
 
-  useDeletePatient: (
-    options?: MutationCallbacks<DeletePatientResponse, string, void>
-  ) => {
-    const queryClient = useQueryClient();
-    const deletePatient = useConvexMutation(convexApi.patients.remove);
-
-    return useConvexMutationRequest({
-      mutation: (patientId: string) => deletePatient({ patientId }),
-      ...options,
-      onSuccess: async (data, variables, context) => {
-        removePatientFromCache(queryClient, data.patientId);
-        refreshPatientQueriesInBackground(queryClient);
-        await options?.onSuccess?.(data, variables, context);
-      }
-    });
-  },
-
-  useRestorePatient: (
-    options?: MutationCallbacks<RestorePatientResponse, string, void>
-  ) => {
-    const queryClient = useQueryClient();
-    const restorePatient = useConvexMutation(convexApi.patients.restore);
-
-    return useConvexMutationRequest({
-      mutation: (patientId: string) => restorePatient({ patientId }),
-      ...options,
-      onSuccess: async (data, variables, context) => {
-        syncPatientToCache(queryClient, data);
-        refreshPatientQueriesInBackground(queryClient);
-        await options?.onSuccess?.(data, variables, context);
-      }
-    });
-  },
-
   useRefundPatientBalance: (
     options?: MutationCallbacks<
       RefundPatientBalanceResponse,
@@ -356,8 +287,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        syncPatientToCache(queryClient, data);
-        refreshPatientQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });

@@ -1,6 +1,7 @@
 import type { Id } from '../../_generated/dataModel';
-import { AppError, ERROR_CODES } from '../../lib/errors';
+import { AppError, ERROR_CODES, type ErrorCode } from '../../lib/errors';
 import { RBAC } from '../../lib/rbac/constants';
+import { canAccessOwnedDentistResource } from './dentist';
 
 type ScopedCtx = {
   permissions: ReadonlySet<string>;
@@ -63,6 +64,36 @@ export function requireDentistScopedAccess(
     ctx.permissions.has(ownPermission)
   ) {
     return;
+  }
+
+  throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
+}
+
+export function requireDentistScopedReadAccess(
+  ctx: ScopedCtx,
+  resourceDentistId: Id<'dentists'>,
+  ownPermission: string,
+  otherPermission: string,
+  notFoundCode: ErrorCode
+): void {
+  if (
+    canAccessOwnedDentistResource(
+      ctx,
+      resourceDentistId,
+      ownPermission,
+      otherPermission
+    )
+  ) {
+    return;
+  }
+
+  const hasAnyReadScope =
+    ctx.permissions.has(RBAC.OWNER_WILDCARD) ||
+    ctx.permissions.has(otherPermission) ||
+    (ctx.dentistId !== null && ctx.permissions.has(ownPermission));
+
+  if (hasAnyReadScope) {
+    throw new AppError(notFoundCode);
   }
 
   throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);

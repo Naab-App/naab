@@ -2,13 +2,15 @@ import { api as convexApi } from '@/lib/convex/api';
 import {
   invalidateTreatmentPlanConvexQueries,
   invalidateVisitConvexQueries
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
   type OptimisticTreatmentPlanCreateSnapshot,
   applyOptimisticTreatmentPlanCreate,
   applyOptimisticTreatmentPlanDelete,
-  replaceOptimisticTreatmentPlanCreate
+  applyOptimisticTreatmentPlanUpdate,
+  replaceOptimisticTreatmentPlanCreate,
+  replaceOptimisticTreatmentPlanUpdate
 } from '@/lib/convex/data/treatment-plans/optimistics';
 import { queries as treatmentPlanQueries } from '@/lib/convex/data/treatment-plans/queries';
 import type {
@@ -142,16 +144,38 @@ export const hooks = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     const updateTreatmentPlan = useConvexMutation(
       convexApi.treatmentPlans.update
     );
 
     return useConvexMutationRequest({
-      mutation: ({ treatmentPlanId, body }) =>
-        updateTreatmentPlan({
+      mutation: async ({ treatmentPlanId, body }) => {
+        const optimisticUpdate = applyOptimisticTreatmentPlanUpdate(
+          queryClient,
           treatmentPlanId,
-          ...body
-        }),
+          body
+        );
+
+        try {
+          const data = await updateTreatmentPlan({
+            treatmentPlanId,
+            ...body
+          });
+          replaceOptimisticTreatmentPlanUpdate(
+            queryClient,
+            optimisticUpdate,
+            data
+          );
+
+          return data;
+        } catch (error) {
+          optimisticUpdate.rollback();
+          refreshTreatmentPlanQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
       ...options
     });
   },
@@ -183,8 +207,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        refreshTreatmentPlanQueriesInBackground(queryClient);
-        refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });

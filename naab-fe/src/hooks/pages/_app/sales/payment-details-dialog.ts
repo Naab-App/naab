@@ -1,4 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import {
   type InvoiceListItem,
   hooks as invoiceHooks
@@ -50,6 +52,7 @@ export type UsePaymentDetailsDialogHook = ReturnType<
 >;
 
 export function usePaymentDetailsDialog() {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [invoice, setInvoice] = useState<InvoiceListItem | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
@@ -130,12 +133,12 @@ export function usePaymentDetailsDialog() {
       await previewPaymentReceipt({
         invoice: invoiceSnapshot
       });
-    } catch (error) {
-      console.error('Failed to preview payment receipt PDF:', error);
+    } catch {
+      toast.error(t('sales.previewPaymentReceiptError'));
     } finally {
       setIsPrinting(false);
     }
-  }, [invoiceSnapshot]);
+  }, [invoiceSnapshot, t]);
   const handlePrintReceiptIntent = handlePrintReceipt;
 
   return {

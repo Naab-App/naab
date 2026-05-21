@@ -59,9 +59,9 @@ function normalizeString(value: string | null | undefined) {
 function resolveCreateVisitStatus(
   scheduledAt: number | undefined,
   explicitStatus: "draft" | "scheduled" | undefined,
-): "scheduled" {
+): "draft" | "scheduled" {
   if (explicitStatus === "draft" || scheduledAt === undefined) {
-    return "scheduled";
+    return "draft";
   }
 
   return "scheduled";
@@ -125,6 +125,10 @@ async function createTreatmentPlanVisit(
     throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
   }
 
+  const createStatus = resolveCreateVisitStatus(
+    args.scheduledAt ?? undefined,
+    args.status,
+  );
   const visitId = await ctx.db.insert("visits", {
     clinicId: ctx.clinicId,
     patientId: args.patientId,
@@ -134,12 +138,11 @@ async function createTreatmentPlanVisit(
     title: normalizeString(args.title),
     notes: normalizeString(args.notes),
     dentition: args.dentition ?? getDentitionForPatient(patient),
-    status: resolveCreateVisitStatus(
-      args.scheduledAt ?? undefined,
-      args.status,
-    ),
-    scheduledAt: args.scheduledAt ?? undefined,
-    endTime: args.endTime ?? undefined,
+    status: "scheduled",
+    scheduledAt:
+      createStatus === "draft" ? undefined : (args.scheduledAt ?? undefined),
+    endTime:
+      createStatus === "draft" ? undefined : (args.endTime ?? undefined),
     totalPrice: 0,
     createdAt: now(),
     updatedAt: now(),
@@ -173,7 +176,7 @@ async function listVisibleTreatmentPlans(
 ) {
   const scope = treatmentPlanScopeFor(ctx);
   if (scope === "none") {
-    throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
+    return [];
   }
   const includeEditableOthers =
     options?.includeEditableOthers === true &&
@@ -233,6 +236,10 @@ export const listDetailed = clinicQuery({
     sortOrder: v.optional(sortOrderValidator),
   },
   handler: async (ctx, args) => {
+    if (args.patientId !== undefined) {
+      await requireAccessiblePatient(ctx, args.patientId);
+    }
+
     const plans = await listVisibleTreatmentPlans(ctx, {
       includeEditableOthers: args.patientId !== undefined,
     });

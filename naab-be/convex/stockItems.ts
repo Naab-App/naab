@@ -45,11 +45,15 @@ import {
   normalizeSearchTerm,
   searchTextIncludes,
 } from "./model/searchText";
+import {
+  STOCK_STATUSES,
+  resolveStockStatus,
+  type StockStatus,
+} from "@naab/shared/stock";
+import { literalUnion } from "./lib/validators";
 
 type ReadCtx = Pick<QueryCtx | MutationCtx, "db">;
 type WriteCtx = Pick<MutationCtx, "db" | "scheduler">;
-
-type StockStatus = "in_stock" | "low_stock" | "out_of_stock";
 type StockSortBy =
   | "name"
   | "quantity"
@@ -122,11 +126,7 @@ const stockSortByValidator = v.union(
   v.literal("updatedAt"),
 );
 
-const stockStatusValidator = v.union(
-  v.literal("in_stock"),
-  v.literal("low_stock"),
-  v.literal("out_of_stock"),
-);
+const stockStatusValidator = literalUnion(STOCK_STATUSES);
 const branchStocksValidator = v.optional(
   v.array(
     v.object({
@@ -186,14 +186,7 @@ function statusFromQuantity(
   quantity: number,
   lowStockThreshold: number,
 ): StockStatus {
-  if (quantity <= 0) {
-    return "out_of_stock";
-  }
-  if (quantity <= lowStockThreshold) {
-    return "low_stock";
-  }
-
-  return "in_stock";
+  return resolveStockStatus(quantity, lowStockThreshold);
 }
 
 async function listActiveClinicBranches(
@@ -620,22 +613,6 @@ async function updateStockItemRecord(
   return stockItem._id;
 }
 
-async function removeStockItemRecord(
-  ctx: WriteCtx,
-  clinicId: Id<"clinics">,
-  stockItemId: Id<"stockItems">,
-): Promise<Id<"stockItems">> {
-  const stockItem = await requireStockItem(ctx, clinicId, stockItemId);
-  await ctx.db.patch(stockItem._id, {
-    deletedAt: now(),
-    isActive: false,
-    updatedAt: now(),
-  });
-  await scheduleDeleteStockImage(ctx, stockItem.imageStorageId);
-
-  return stockItem._id;
-}
-
 function normalizeStockItemId(
   ctx: Pick<QueryCtx | MutationCtx, "db">,
   stockItemId: string,
@@ -934,27 +911,6 @@ export const updateForActiveClinic = activeClinicMutation({
     );
 
     return await buildStockDetail(ctx, ctx.clinicId, stockItemId);
-  },
-});
-
-export const removeForActiveClinic = activeClinicMutation({
-  args: {
-    stockItemId: v.string(),
-  },
-  handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.STOCK_DELETE);
-    const stockItem = await requireStockItemByExternalId(
-      ctx,
-      ctx.clinicId,
-      args.stockItemId,
-    );
-    const stockItemId = await removeStockItemRecord(
-      ctx,
-      ctx.clinicId,
-      stockItem._id,
-    );
-
-    return { stockItemId };
   },
 });
 

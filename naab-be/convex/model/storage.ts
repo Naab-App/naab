@@ -1,11 +1,11 @@
+import {
+  ALLOWED_IMAGE_TYPES,
+  MAX_FILE_SIZE,
+  MAX_IMAGE_SIZE,
+} from "@naab/shared/uploads";
 import { AppError, ERROR_CODES } from "../lib/errors";
 
-export const ALLOWED_IMAGE_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-] as const;
+export { ALLOWED_IMAGE_TYPES, MAX_FILE_SIZE, MAX_IMAGE_SIZE };
 
 export const IMAGE_SIZES = {
   thumbnail: { width: 200, height: 200 },
@@ -13,9 +13,6 @@ export const IMAGE_SIZES = {
   medium: { width: 800, height: 800 },
   large: { width: 1200, height: 1200 },
 } as const;
-
-export const MAX_FILE_SIZE = 10 * 1024 * 1024;
-export const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 export function normaliseImageContentType(value: string | null): string | null {
   const contentType = value?.split(";")[0]?.trim().toLowerCase() ?? null;

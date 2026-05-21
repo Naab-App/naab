@@ -15,6 +15,8 @@ interface StockTableProps {
   tableSort: TableSortHook;
   serverPagination?: ServerPaginationConfig;
   isSourceEmpty?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
 }
@@ -33,6 +35,8 @@ export function StockTable(props: StockTableProps) {
       rowActions={props.stock.rowActions}
       labels={props.stock.labels}
       isSourceEmpty={props.isSourceEmpty}
+      isError={props.isError}
+      onRetry={props.onRetry}
       advancedFilters={props.advancedFilters}
       onSearchChange={props.onSearchChange}
       onRowClick={props.stock.handleRowClick}

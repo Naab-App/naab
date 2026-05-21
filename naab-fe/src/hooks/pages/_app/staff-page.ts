@@ -12,18 +12,19 @@ import type {
   StaffSortBy
 } from '@/lib/convex/data/staff';
 import type { StaffSearch } from '@/schemas/routes/_app/staff';
+import { formatUserDisplayName } from '@naab/shared/display-name';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useTranslation } from 'react-i18next';
 import { STAFF_NOTIFICATION_SCROLL_TARGET_STORAGE_KEY } from '@/constants/core/notifications-popover';
-import { getStaffFilterFields } from '@/constants/pages/_app/staff/filter-fields';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
+import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import {
   type StaffMember,
   type StaffTabFilter,
-  useStaff
+  useStaff,
+  useStaffColumns
 } from '@/hooks/pages/_app/staff';
 import { getTrimmedName } from '@/utils/common/trimmed-string';
 
@@ -74,17 +75,9 @@ function resolveStaffHighlightMemberId(
 function memberDisplayName(
   user: NonNullable<StaffMemberRow['user']>
 ): string | null {
-  const fromName = user.name?.trim();
-  if (fromName) {
-    return fromName;
-  }
+  const displayName = formatUserDisplayName(user, '');
 
-  const fromParts = [user.firstName, user.lastName]
-    .filter((v) => !!v)
-    .join(' ')
-    .trim();
-
-  return fromParts.length > 0 ? fromParts : null;
+  return displayName.length > 0 ? displayName : null;
 }
 
 function splitConvexMembers(rows: StaffMemberRow[] | undefined): {
@@ -145,12 +138,12 @@ function splitConvexMembers(rows: StaffMemberRow[] | undefined): {
 export function useStaffPage() {
   const navigate = useNavigate();
   const { tab, filters, memberId } = useSearch({ from: '/_app/staff' });
-  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [staffScrollTargetId, setStaffScrollTargetId] = useState(
     readStaffNotificationScrollTargetId
   );
-  const staffFilterFields = useMemo(() => getStaffFilterFields(t), [t]);
+  const staffColumns = useStaffColumns();
+  const staffFilterFields = useTableFilterFields(staffColumns, []);
   const tableSort = useTableSort(STAFF_SORT_MAPPING);
 
   const { onFiltersChange: handleFiltersChange } = useUrlFilterSync({
@@ -194,12 +187,14 @@ export function useStaffPage() {
     return params;
   }, [search, tableFilters.serializedFilter, tableSort.sortParams, tabFilter]);
   const memberRowsQuery = staffHooks.useGetStaffMembers(queryParams, {
-    enabled: !!activeClinicId
+    enabled: !!activeClinicId,
+    errorDisplay: 'inline'
   });
   const sourceMemberRowsQuery = staffHooks.useGetStaffMembers(
     {},
     {
-      enabled: !!activeClinicId
+      enabled: !!activeClinicId,
+      errorDisplay: 'silent'
     }
   );
   const memberRows = memberRowsQuery.data;
@@ -303,6 +298,10 @@ export function useStaffPage() {
     isSourceEmpty:
       sourceMemberRowsQuery.data !== undefined &&
       sourceMemberRowsQuery.data.length === 0,
+    isError: memberRowsQuery.isError,
+    onRetry: () => {
+      void memberRowsQuery.refetch();
+    },
     highlightedRowId,
     onHighlightHandled: handleStaffHighlightHandled,
     tableSort

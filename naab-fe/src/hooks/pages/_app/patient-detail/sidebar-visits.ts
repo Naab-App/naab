@@ -192,12 +192,26 @@ function pickPrimaryInvoiceFromPlanVisits(
   return { invoiceId: null, invoiceStatus: null };
 }
 
-function sumVisitInvoicePaidAmounts(visits: VisitResponse[]): number {
-  return visits.reduce((sum, v) => {
-    if (!v.invoiceId) return sum;
+function isInvoiceBillableVisitStatus(status: VisitResponse['status']): boolean {
+  return status === 'scheduled' || status === 'completed';
+}
 
-    return sum + (v.invoicePaidAmount ?? 0);
-  }, 0);
+function sumVisitInvoicePaidAmounts(visits: VisitResponse[]): number {
+  const paidByInvoiceId = new Map<string, number>();
+
+  for (const visit of visits) {
+    if (!visit.invoiceId) {
+      continue;
+    }
+
+    if (paidByInvoiceId.has(visit.invoiceId)) {
+      continue;
+    }
+
+    paidByInvoiceId.set(visit.invoiceId, visit.invoicePaidAmount ?? 0);
+  }
+
+  return Array.from(paidByInvoiceId.values()).reduce((sum, paid) => sum + paid, 0);
 }
 
 function resolveInvoiceStatus(
@@ -437,9 +451,16 @@ function getTreatmentPlanSidebarTotalPrice(
     return invoiceTotal;
   }
 
-  const visitIds = new Set(diagramVisits.map((v) => v.id));
+  const billableDiagramVisits = diagramVisits.filter((visit) =>
+    isInvoiceBillableVisitStatus(visit.status)
+  );
+  const visitIds = new Set(billableDiagramVisits.map((visit) => visit.id));
   const sumFromPlanApi = plan.visits.reduce((sum, row) => {
     if (!visitIds.has(row.id)) {
+      return sum;
+    }
+
+    if (!isInvoiceBillableVisitStatus(row.status)) {
       return sum;
     }
 
@@ -450,8 +471,8 @@ function getTreatmentPlanSidebarTotalPrice(
     return sumFromPlanApi;
   }
 
-  const sumFromDiagramVisits = diagramVisits.reduce(
-    (sum, v) => sum + parseNumeric(v.totalPrice),
+  const sumFromDiagramVisits = billableDiagramVisits.reduce(
+    (sum, visit) => sum + parseNumeric(visit.totalPrice),
     0
   );
 
@@ -758,7 +779,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const handlePayInvoice = useCallback(
     (invoice: InvoiceListItem | null | undefined) => {
       if (!invoice) {
-        toast.error(t('errors.default'));
+        toast.info(t('teethDiagram.payInvoiceUnavailable'));
 
         return;
       }

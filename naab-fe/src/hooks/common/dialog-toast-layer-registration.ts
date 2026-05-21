@@ -7,14 +7,10 @@ export function useDialogToastLayerRegistration(
   closeDialog: () => void
 ) {
   useLayoutEffect(() => {
-    if (isOpen) {
-      useDialogsStore.getState().registerDialog(dialogId, closeDialog);
-    } else {
-      useDialogsStore.getState().unregisterDialog(dialogId);
-    }
+    const { registerDialog, unregisterDialog } = useDialogsStore.getState();
+    if (isOpen) registerDialog(dialogId, closeDialog);
+    else unregisterDialog(dialogId);
 
-    return () => {
-      useDialogsStore.getState().unregisterDialog(dialogId);
-    };
+    return () => unregisterDialog(dialogId);
   }, [isOpen, dialogId, closeDialog]);
 }

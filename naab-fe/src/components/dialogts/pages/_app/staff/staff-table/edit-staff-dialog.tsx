@@ -37,33 +37,6 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
   const { t } = useTranslation();
   const editStaffDialog = props.editStaffDialog;
 
-  if (editStaffDialog.showRemoveDentistConfirm) {
-    return (
-      <DeleteConfirmationDialog
-        open={editStaffDialog.isOpen}
-        onOpenChange={editStaffDialog.closeDialog}
-        title={t('staff.editStaffDialog.removeDentistConfirmTitle')}
-        description={t(
-          'staff.editStaffDialog.removeDentistConfirmDescription',
-          {
-            name: editStaffDialog.selectedStaff?.name
-          }
-        )}
-        icon={WarningIcon}
-        cancelLabel={t('common.cancel')}
-        confirmLabel={t('staff.editStaffDialog.removeDentistButton')}
-        confirmVariant="destructive"
-        onConfirm={editStaffDialog.handleRemoveFromDentists}
-      >
-        <div className="px-6">
-          <p className="text-sm text-text-secondary">
-            {t('staff.editStaffDialog.removeDentistWarning')}
-          </p>
-        </div>
-      </DeleteConfirmationDialog>
-    );
-  }
-
   if (editStaffDialog.showRemoveConfirm) {
     return (
       <DeleteConfirmationDialog
@@ -115,7 +88,7 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
                 {editStaffDialog.selectedStaff?.email}
               </TruncateText>
             </div>
-            {!editStaffDialog.isCurrentUserSelected && !isOwner && (
+            {editStaffDialog.canRemoveSelectedStaff && (
               <Button
                 type="button"
                 variant="ghost"

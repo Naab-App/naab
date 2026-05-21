@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { handleError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { AvatarUpload } from '@/components/common/avatar-upload';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/common/permissions';
 import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
@@ -43,9 +44,12 @@ export function ClinicLogo(props: ClinicLogoProps) {
         onError={(error) => handleError(error)}
       />
       <div className="flex flex-col">
-        <span className="text-sm md:text-base font-medium text-text-primary">
+        <TruncateText
+          as="span"
+          className="text-sm md:text-base font-medium text-text-primary"
+        >
           {clinic.clinicData.name || t('settings.clinic.noName')}
-        </span>
+        </TruncateText>
         <Button
           variant="link"
           size="link"

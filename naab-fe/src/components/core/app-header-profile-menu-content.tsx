@@ -196,7 +196,9 @@ export function AppHeaderProfileMenuContent(
               onMouseEnter={(event) => handleMouseEnter(item.key, event)}
             >
               <Icon className={iconClassName} weight={item.iconWeight} />
-              {item.label}
+              <TruncateText className="min-w-0 flex-1 text-start text-inherit">
+                {item.label}
+              </TruncateText>
             </button>
           );
         })}

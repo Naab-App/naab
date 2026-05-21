@@ -1,34 +1,25 @@
 import { writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { resolveAuthEnv } from './lib/auth-env.mjs';
-import { formatEnvValue, formatJsonEnvValue } from './lib/parse-env-file.mjs';
+import { formatEnvKeyValue } from './lib/parse-env-file.mjs';
+import { errorMessage } from './lib/script-utils.mjs';
 
-const args = parseArgs({
-  options: {
-    out: { type: 'string' },
-    'allow-generate': { type: 'boolean', default: false }
-  }
+const { values: { out, 'allow-generate': allowGenerate } } = parseArgs({
+  options: { out: { type: 'string' }, 'allow-generate': { type: 'boolean', default: false } }
 });
 
 try {
   const resolved = resolveAuthEnv({
     jwtPrivateKey: process.env.JWT_PRIVATE_KEY,
     jwks: process.env.JWKS,
-    allowGenerate: args.values['allow-generate']
+    allowGenerate
   });
-  const content = [
-    `JWT_PRIVATE_KEY=${formatEnvValue(resolved.jwtPrivateKey)}`,
-    `JWKS=${formatJsonEnvValue(resolved.jwks)}`,
-    ''
-  ].join('\n');
-
-  if (args.values.out) {
-    writeFileSync(args.values.out, content, 'utf8');
+  const content = `JWT_PRIVATE_KEY=${formatEnvKeyValue('JWT_PRIVATE_KEY', resolved.jwtPrivateKey)}\nJWKS=${formatEnvKeyValue('JWKS', resolved.jwks)}\n`;
+  if (out) {
+    writeFileSync(out, content, 'utf8');
     console.log(`Resolved Convex auth env: ${resolved.source}.`);
-  } else {
-    process.stdout.write(content);
-  }
+  } else process.stdout.write(content);
 } catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
+  console.error(errorMessage(error));
   process.exit(1);
 }

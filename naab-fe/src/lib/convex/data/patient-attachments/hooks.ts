@@ -7,7 +7,6 @@ import {
   applyOptimisticPatientAttachmentDelete,
   applyOptimisticPatientAttachmentUpdate,
   invalidatePatientAttachmentConvexQueries,
-  removePatientAttachmentFromCache,
   removePatientAttachmentsFromCache,
   replaceOptimisticPatientAttachmentCreate,
   syncPatientAttachmentToCache
@@ -312,8 +311,6 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        removePatientAttachmentFromCache(queryClient, data.attachmentId);
-        void invalidatePatientAttachmentConvexQueries(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -345,20 +342,39 @@ export const hooks = {
         const deletedAttachmentIds = results.flatMap((result, index) =>
           result.status === 'fulfilled' ? [body.attachmentIds[index]!] : []
         );
+        const failedAttachmentIds = results.flatMap((result, index) =>
+          result.status === 'rejected' ? [body.attachmentIds[index]!] : []
+        );
+        const succeededCount = deletedAttachmentIds.length;
+        const failedCount = failedAttachmentIds.length;
 
-        if (deletedAttachmentIds.length !== body.attachmentIds.length) {
+        if (failedCount > 0) {
           optimisticDelete.rollback();
-          removePatientAttachmentsFromCache(queryClient, deletedAttachmentIds);
+          if (succeededCount > 0) {
+            removePatientAttachmentsFromCache(
+              queryClient,
+              deletedAttachmentIds
+            );
+          }
           void invalidatePatientAttachmentConvexQueries(queryClient);
-          throw new Error('Failed to delete one or more patient attachments');
         }
 
-        return { deletedCount: deletedAttachmentIds.length };
+        return {
+          deletedAttachmentIds,
+          failedAttachmentIds,
+          succeededCount,
+          failedCount
+        };
       },
       ...options,
       onSuccess: async (data, variables, context) => {
-        removePatientAttachmentsFromCache(queryClient, variables.attachmentIds);
-        void invalidatePatientAttachmentConvexQueries(queryClient);
+        if (data.succeededCount > 0) {
+          removePatientAttachmentsFromCache(
+            queryClient,
+            data.deletedAttachmentIds
+          );
+          void invalidatePatientAttachmentConvexQueries(queryClient);
+        }
         await options?.onSuccess?.(data, variables, context);
       }
     });

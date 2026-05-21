@@ -14,7 +14,10 @@ const hooks = {
   ) => {
     const query = useQuery({
       ...clinicQueries.dentistInformation(params, options?.enabled),
-      placeholderData: keepPreviousData
+      placeholderData: keepPreviousData,
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {
@@ -29,7 +32,10 @@ const hooks = {
   ) => {
     const query = useQuery({
       ...clinicQueries.financialSummary(params, options?.enabled),
-      placeholderData: keepPreviousData
+      placeholderData: keepPreviousData,
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {
@@ -44,7 +50,10 @@ const hooks = {
   ) => {
     const query = useQuery({
       ...clinicQueries.financialExpenses(params, options?.enabled),
-      placeholderData: keepPreviousData
+      placeholderData: keepPreviousData,
+      ...(options?.errorDisplay
+        ? { meta: { errorDisplay: options.errorDisplay } }
+        : {})
     });
 
     return {

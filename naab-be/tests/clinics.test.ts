@@ -1,18 +1,48 @@
 import { describe, expect, test } from 'vitest';
 import { api, internal } from '../convex/_generated/api';
+import type { Id } from '../convex/_generated/dataModel';
 import { ERROR_CODES } from '../convex/lib/errors';
 import {
   createAuthedUser,
-  expectAppErrorCode,
+  expectRejectedWithCode,
   insertSystemRole,
   makeTest
 } from './helpers';
+
+type T = ReturnType<typeof makeTest>;
+const migrations = internal['internal/migrations'];
+
+async function insertMemberClinic(
+  t: T,
+  userId: Id<'users'>,
+  ownerRoleId: Id<'roles'>,
+  name: string,
+  slug: string
+): Promise<Id<'clinics'>> {
+  return t.run(async (ctx) => {
+    const ts = Date.now();
+    const clinicId = await ctx.db.insert('clinics', {
+      name,
+      slug,
+      currency: 'ILS',
+      ownerId: userId,
+      createdAt: ts,
+      updatedAt: ts
+    });
+    await ctx.db.insert('clinicMembers', {
+      userId,
+      clinicId,
+      roleId: ownerRoleId,
+      joinedAt: ts
+    });
+    return clinicId;
+  });
+}
 
 describe('clinics', () => {
   test('create bootstraps system roles on a fresh database', async () => {
     const t = makeTest();
     const { userId, authed } = await createAuthedUser(t);
-
     const result = await authed.mutation(api.clinics.create, {
       name: 'Alpha Clinic',
       slug: 'alpha-clinic'
@@ -49,139 +79,118 @@ describe('clinics', () => {
       return { clinic, user, memberships, ownerRole, branches, dentistRows };
     });
 
-    expect(snapshot.clinic?.name).toBe('Alpha Clinic');
-    expect(snapshot.clinic?.slug).toBe('alpha-clinic');
-    expect(snapshot.clinic?.currency).toBe('ILS');
+    const membership = snapshot.memberships[0];
+    const branch = snapshot.branches[0];
+    const dentist = snapshot.dentistRows[0];
+
+    expect(snapshot.clinic).toMatchObject({
+      name: 'Alpha Clinic',
+      slug: 'alpha-clinic',
+      currency: 'ILS'
+    });
     expect(snapshot.user?.activeClinicId).toBe(result.clinicId);
     expect(snapshot.memberships).toHaveLength(1);
-    expect(snapshot.memberships[0]?.deletedAt).toBeUndefined();
-    expect(snapshot.memberships[0]?.roleId).toBe(snapshot.ownerRole?._id);
-
+    expect(membership?.deletedAt).toBeUndefined();
+    expect(membership?.roleId).toBe(snapshot.ownerRole?._id);
     expect(snapshot.branches).toHaveLength(1);
-    expect(snapshot.branches[0]?.name).toBe('Alpha Clinic');
-    expect(snapshot.branches[0]?.isMain).toBe(true);
-    expect(snapshot.branches[0]?.deletedAt).toBeUndefined();
-
+    expect(branch).toMatchObject({ name: 'Alpha Clinic', isMain: true });
+    expect(branch?.deletedAt).toBeUndefined();
     expect(snapshot.dentistRows).toHaveLength(1);
-    expect(snapshot.dentistRows[0]?.deletedAt).toBeUndefined();
-    expect(snapshot.dentistRows[0]?.memberId).toBe(snapshot.memberships[0]?._id);
-    expect(snapshot.dentistRows[0]?.commissionRate).toBe(100);
+    expect(dentist?.deletedAt).toBeUndefined();
+    expect(dentist?.memberId).toBe(membership?._id);
+    expect(dentist?.commissionRate).toBe(100);
   });
 
   test('create rejects duplicate slugs', async () => {
     const t = makeTest();
     const { authed } = await createAuthedUser(t);
-
     await authed.mutation(api.clinics.create, {
       name: 'Alpha Clinic',
       slug: 'alpha-clinic'
     });
-
-    try {
-      await authed.mutation(api.clinics.create, {
-        name: 'Another Clinic',
-        slug: 'alpha-clinic'
-      });
-      throw new Error('expected create to reject duplicate slugs');
-    } catch (error) {
-      expectAppErrorCode(error, ERROR_CODES.CLINIC_SLUG_TAKEN);
-    }
+    await expectRejectedWithCode(
+      () =>
+        authed.mutation(api.clinics.create, {
+          name: 'Another Clinic',
+          slug: 'alpha-clinic'
+        }),
+      ERROR_CODES.CLINIC_SLUG_TAKEN,
+      'create to reject duplicate slugs'
+    );
   });
 
   test('create rejects unverified users', async () => {
     const t = makeTest();
     const { authed } = await createAuthedUser(t, { verified: false });
-
-    try {
-      await authed.mutation(api.clinics.create, {
-        name: 'Alpha Clinic',
-        slug: 'alpha-clinic'
-      });
-      throw new Error('expected create to reject unverified users');
-    } catch (error) {
-      expectAppErrorCode(error, ERROR_CODES.EMAIL_NOT_VERIFIED);
-    }
+    await expectRejectedWithCode(
+      () =>
+        authed.mutation(api.clinics.create, {
+          name: 'Alpha Clinic',
+          slug: 'alpha-clinic'
+        }),
+      ERROR_CODES.EMAIL_NOT_VERIFIED,
+      'create to reject unverified users'
+    );
   });
 
   test('backfillClinicBranches seeds a default main branch for clinics with zero branches', async () => {
     const t = makeTest();
     const { userId } = await createAuthedUser(t);
 
-    const snapshotBefore = await t.run(async (ctx) => {
-      const timestamp = Date.now();
-      const emptyClinicId = await ctx.db.insert('clinics', {
-        name: 'Legacy Clinic',
-        slug: 'legacy-clinic',
-        currency: 'ILS',
-        ownerId: userId,
-        createdAt: timestamp,
-        updatedAt: timestamp
-      });
-      const healthyClinicId = await ctx.db.insert('clinics', {
-        name: 'Healthy Clinic',
-        slug: 'healthy-clinic',
-        currency: 'ILS',
-        ownerId: userId,
-        createdAt: timestamp,
-        updatedAt: timestamp
-      });
-
+    const { emptyClinicId, healthyClinicId } = await t.run(async (ctx) => {
+      const ts = Date.now();
+      const insertClinic = (name: string, slug: string) =>
+        ctx.db.insert('clinics', {
+          name,
+          slug,
+          currency: 'ILS',
+          ownerId: userId,
+          createdAt: ts,
+          updatedAt: ts
+        });
+      const emptyClinicId = await insertClinic('Legacy Clinic', 'legacy-clinic');
+      const healthyClinicId = await insertClinic('Healthy Clinic', 'healthy-clinic');
       await ctx.db.insert('branches', {
         clinicId: healthyClinicId,
         name: 'Existing Branch',
         code: 'EXIST',
         isMain: true,
-        createdAt: timestamp,
-        updatedAt: timestamp
+        createdAt: ts,
+        updatedAt: ts
       });
-
       return { emptyClinicId, healthyClinicId };
     });
 
-    const firstRun = await t.mutation(
-      internal['internal/migrations'].backfillClinicBranches,
-      {}
-    );
-
-    expect(firstRun).toEqual({
+    expect(await t.mutation(migrations.backfillClinicBranches, {})).toEqual({
       totalClinics: 2,
       seeded: 1,
       skipped: 1
     });
 
-    const snapshotAfter = await t.run(async (ctx) => {
-      const emptyClinicBranches = await ctx.db
-        .query('branches')
-        .withIndex('by_clinic', (q) =>
-          q.eq('clinicId', snapshotBefore.emptyClinicId)
-        )
-        .collect();
-      const healthyClinicBranches = await ctx.db
-        .query('branches')
-        .withIndex('by_clinic', (q) =>
-          q.eq('clinicId', snapshotBefore.healthyClinicId)
-        )
-        .collect();
+    const { emptyClinicBranches, healthyClinicBranches } = await t.run(
+      async (ctx) => ({
+        emptyClinicBranches: await ctx.db
+          .query('branches')
+          .withIndex('by_clinic', (q) => q.eq('clinicId', emptyClinicId))
+          .collect(),
+        healthyClinicBranches: await ctx.db
+          .query('branches')
+          .withIndex('by_clinic', (q) => q.eq('clinicId', healthyClinicId))
+          .collect()
+      })
+    );
 
-      return { emptyClinicBranches, healthyClinicBranches };
-    });
-
-    expect(snapshotAfter.emptyClinicBranches).toHaveLength(1);
-    expect(snapshotAfter.emptyClinicBranches[0]).toMatchObject({
+    expect(emptyClinicBranches).toHaveLength(1);
+    expect(emptyClinicBranches[0]).toMatchObject({
       name: 'Legacy Clinic',
       code: 'MAIN',
       isMain: true
     });
-    expect(snapshotAfter.emptyClinicBranches[0]?.deletedAt).toBeUndefined();
-    expect(snapshotAfter.healthyClinicBranches).toHaveLength(1);
-    expect(snapshotAfter.healthyClinicBranches[0]?.name).toBe('Existing Branch');
+    expect(emptyClinicBranches[0]?.deletedAt).toBeUndefined();
+    expect(healthyClinicBranches).toHaveLength(1);
+    expect(healthyClinicBranches[0]?.name).toBe('Existing Branch');
 
-    const secondRun = await t.mutation(
-      internal['internal/migrations'].backfillClinicBranches,
-      {}
-    );
-
-    expect(secondRun).toEqual({
+    expect(await t.mutation(migrations.backfillClinicBranches, {})).toEqual({
       totalClinics: 2,
       seeded: 0,
       skipped: 2
@@ -218,12 +227,7 @@ describe('clinics', () => {
       slug: 'modern-clinic'
     });
 
-    const firstRun = await t.mutation(
-      internal['internal/migrations'].backfillOwnerDentists,
-      {}
-    );
-
-    expect(firstRun).toEqual({
+    expect(await t.mutation(migrations.backfillOwnerDentists, {})).toEqual({
       totalClinics: 2,
       seeded: 1,
       skippedAlreadyDentist: 1,
@@ -255,12 +259,7 @@ describe('clinics', () => {
     expect(after.rows[0]?.deletedAt).toBeUndefined();
     expect(after.modernDentists).toHaveLength(1);
 
-    const secondRun = await t.mutation(
-      internal['internal/migrations'].backfillOwnerDentists,
-      {}
-    );
-
-    expect(secondRun).toEqual({
+    expect(await t.mutation(migrations.backfillOwnerDentists, {})).toEqual({
       totalClinics: 2,
       seeded: 0,
       skippedAlreadyDentist: 2,
@@ -285,22 +284,19 @@ describe('clinics', () => {
         createdAt: ts,
         updatedAt: ts
       });
-      const dentistUserId = await ctx.db.insert('users', {
-        name: 'Dentist No Profile',
-        email: 'dentist-no-profile@example.com'
-      });
-      const profiledDentistUserId = await ctx.db.insert('users', {
-        name: 'Dentist With Profile',
-        email: 'dentist-with-profile@example.com'
-      });
-      const pendingDentistUserId = await ctx.db.insert('users', {
-        name: 'Pending Dentist',
-        email: 'pending-dentist@example.com'
-      });
-      const adminUserId = await ctx.db.insert('users', {
-        name: 'Admin Member',
-        email: 'admin-member@example.com'
-      });
+      const insertUser = (name: string, email: string) =>
+        ctx.db.insert('users', { name, email });
+      const [
+        dentistUserId,
+        profiledDentistUserId,
+        pendingDentistUserId,
+        adminUserId
+      ] = await Promise.all([
+        insertUser('Dentist No Profile', 'dentist-no-profile@example.com'),
+        insertUser('Dentist With Profile', 'dentist-with-profile@example.com'),
+        insertUser('Pending Dentist', 'pending-dentist@example.com'),
+        insertUser('Admin Member', 'admin-member@example.com')
+      ]);
       const dentistMemberId = await ctx.db.insert('clinicMembers', {
         userId: dentistUserId,
         clinicId,
@@ -336,16 +332,10 @@ describe('clinics', () => {
         createdAt: ts,
         updatedAt: ts
       });
-
       return { dentistMemberId, profiledDentistMemberId };
     });
 
-    const firstRun = await t.mutation(
-      internal['internal/migrations'].backfillDentistRoleProfiles,
-      {}
-    );
-
-    expect(firstRun).toEqual({
+    expect(await t.mutation(migrations.backfillDentistRoleProfiles, {})).toEqual({
       totalMembers: 4,
       seeded: 1,
       skippedAlreadyDentist: 1,
@@ -353,31 +343,24 @@ describe('clinics', () => {
       skippedNonDentistRole: 1
     });
 
-    const after = await t.run(async (ctx) => {
-      const seededRows = await ctx.db
+    const after = await t.run(async (ctx) => ({
+      seededRows: await ctx.db
         .query('dentists')
         .withIndex('by_member', (q) => q.eq('memberId', legacy.dentistMemberId))
-        .collect();
-      const existingRows = await ctx.db
+        .collect(),
+      existingRows: await ctx.db
         .query('dentists')
         .withIndex('by_member', (q) =>
           q.eq('memberId', legacy.profiledDentistMemberId)
         )
-        .collect();
-
-      return { seededRows, existingRows };
-    });
+        .collect()
+    }));
 
     expect(after.seededRows).toHaveLength(1);
     expect(after.seededRows[0]?.deletedAt).toBeUndefined();
     expect(after.existingRows).toHaveLength(1);
 
-    const secondRun = await t.mutation(
-      internal['internal/migrations'].backfillDentistRoleProfiles,
-      {}
-    );
-
-    expect(secondRun).toEqual({
+    expect(await t.mutation(migrations.backfillDentistRoleProfiles, {})).toEqual({
       totalMembers: 4,
       seeded: 0,
       skippedAlreadyDentist: 2,
@@ -390,99 +373,56 @@ describe('clinics', () => {
     const t = makeTest();
     const ownerRoleId = await insertSystemRole(t, 'owner');
     const { userId, authed } = await createAuthedUser(t);
-
     const created = await authed.mutation(api.clinics.create, {
       name: 'Alpha Clinic',
       slug: 'alpha-clinic'
     });
-
-    const secondClinicId = await t.run(async (ctx) => {
-      const clinicId = await ctx.db.insert('clinics', {
-        name: 'Beta Clinic',
-        slug: 'beta-clinic',
-        currency: 'ILS',
-        ownerId: userId,
-        createdAt: Date.now(),
-        updatedAt: Date.now()
-      });
-
-      await ctx.db.insert('clinicMembers', {
-        userId,
-        clinicId,
-        roleId: ownerRoleId,
-        joinedAt: Date.now()
-      });
-
-      return clinicId;
-    });
-
+    const secondClinicId = await insertMemberClinic(
+      t,
+      userId,
+      ownerRoleId,
+      'Beta Clinic',
+      'beta-clinic'
+    );
     const clinics = await authed.query(api.clinics.listForSelection, {
       currentTimestamp: Date.now()
     });
-
     expect(clinics).toHaveLength(2);
-    expect(clinics.find((clinic) => clinic.id === created.clinicId)?.isActive).toBe(
-      true
-    );
-    expect(clinics.find((clinic) => clinic.id === secondClinicId)?.isActive).toBe(
-      false
-    );
+    expect(clinics.find((c) => c.id === created.clinicId)?.isActive).toBe(true);
+    expect(clinics.find((c) => c.id === secondClinicId)?.isActive).toBe(false);
   });
 
   test('getActive returns null when the user has no active clinic', async () => {
     const t = makeTest();
     const { authed } = await createAuthedUser(t);
-
-    const activeClinic = await authed.query(api.clinics.getActive, {});
-
-    expect(activeClinic).toBeNull();
+    expect(await authed.query(api.clinics.getActive, {})).toBeNull();
   });
 
   test('listForSelection returns an empty list for fresh users without a timestamp', async () => {
     const t = makeTest();
     const { authed } = await createAuthedUser(t);
-
-    const clinics = await authed.query(api.clinics.listForSelection, {});
-
-    expect(clinics).toEqual([]);
+    expect(await authed.query(api.clinics.listForSelection, {})).toEqual([]);
   });
 
   test('setActive succeeds for a member clinic', async () => {
     const t = makeTest();
     const ownerRoleId = await insertSystemRole(t, 'owner');
     const { userId, authed } = await createAuthedUser(t);
-
     await authed.mutation(api.clinics.create, {
       name: 'Alpha Clinic',
       slug: 'alpha-clinic'
     });
-
-    const secondClinicId = await t.run(async (ctx) => {
-      const clinicId = await ctx.db.insert('clinics', {
-        name: 'Beta Clinic',
-        slug: 'beta-clinic',
-        currency: 'ILS',
-        ownerId: userId,
-        createdAt: Date.now(),
-        updatedAt: Date.now()
-      });
-
-      await ctx.db.insert('clinicMembers', {
-        userId,
-        clinicId,
-        roleId: ownerRoleId,
-        joinedAt: Date.now()
-      });
-
-      return clinicId;
-    });
-
+    const secondClinicId = await insertMemberClinic(
+      t,
+      userId,
+      ownerRoleId,
+      'Beta Clinic',
+      'beta-clinic'
+    );
     const result = await authed.mutation(api.clinics.setActive, {
       clinicId: secondClinicId
     });
-
     const activeUser = await t.run(async (ctx) => await ctx.db.get(userId));
-
     expect(result.clinicId).toBe(secondClinicId);
     expect(activeUser?.activeClinicId).toBe(secondClinicId);
   });
@@ -491,26 +431,21 @@ describe('clinics', () => {
     const t = makeTest();
     await insertSystemRole(t, 'owner');
     const { userId, authed } = await createAuthedUser(t);
-
-    const foreignClinicId = await t.run(async (ctx) => {
-      return await ctx.db.insert('clinics', {
+    const foreignClinicId = await t.run(async (ctx) =>
+      ctx.db.insert('clinics', {
         name: 'Foreign Clinic',
         slug: 'foreign-clinic',
         currency: 'ILS',
         ownerId: userId,
         createdAt: Date.now(),
         updatedAt: Date.now()
-      });
-    });
-
-    try {
-      await authed.mutation(api.clinics.setActive, {
-        clinicId: foreignClinicId
-      });
-      throw new Error('expected setActive to reject non-members');
-    } catch (error) {
-      expectAppErrorCode(error, ERROR_CODES.NOT_A_CLINIC_MEMBER);
-    }
+      })
+    );
+    await expectRejectedWithCode(
+      () => authed.mutation(api.clinics.setActive, { clinicId: foreignClinicId }),
+      ERROR_CODES.NOT_A_CLINIC_MEMBER,
+      'setActive to reject non-members'
+    );
   });
 
   test('removing a member clears their activeClinicId when that clinic is active', async () => {
@@ -525,12 +460,10 @@ describe('clinics', () => {
       email: 'member@example.com',
       name: 'Member'
     });
-
     const created = await ownerAuthed.mutation(api.clinics.create, {
       name: 'Alpha Clinic',
       slug: 'alpha-clinic'
     });
-
     const memberId = await t.run(async (ctx) => {
       const createdMemberId = await ctx.db.insert('clinicMembers', {
         userId: memberUserId,
@@ -538,28 +471,19 @@ describe('clinics', () => {
         roleId: adminRoleId,
         joinedAt: Date.now()
       });
-
-      await ctx.db.patch(memberUserId, {
-        activeClinicId: created.clinicId
-      });
-
+      await ctx.db.patch(memberUserId, { activeClinicId: created.clinicId });
       return createdMemberId;
     });
-
     await ownerAuthed.mutation(api.clinicMembers.remove, {
       clinicId: created.clinicId,
       memberId
     });
-
-    const snapshot = await t.run(async (ctx) => {
-      return {
-        removedUser: await ctx.db.get(memberUserId),
-        removedMembership: await ctx.db.get(memberId),
-        ownerUser: await ctx.db.get(ownerUserId),
-        ownerRole: await ctx.db.get(ownerRoleId)
-      };
-    });
-
+    const snapshot = await t.run(async (ctx) => ({
+      removedUser: await ctx.db.get(memberUserId),
+      removedMembership: await ctx.db.get(memberId),
+      ownerUser: await ctx.db.get(ownerUserId),
+      ownerRole: await ctx.db.get(ownerRoleId)
+    }));
     expect(snapshot.removedMembership?.deletedAt).toBeTypeOf('number');
     expect(snapshot.removedUser?.activeClinicId).toBeUndefined();
     expect(snapshot.ownerUser?.activeClinicId).toBe(created.clinicId);

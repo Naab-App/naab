@@ -13,13 +13,7 @@ import type {
   TransactionSortBy
 } from '@/lib/convex/data/clinic';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useTranslation } from 'react-i18next';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import {
-  getClinicDentistFilterFields,
-  getClinicExpenseFilterFields,
-  getClinicTransactionFilterFields
-} from '@/constants/pages/_app/clinic/filter-fields';
 import {
   FINANCE_DENTIST_SORT_MAPPING,
   FINANCE_TRANSACTION_SORT_MAPPING,
@@ -27,6 +21,7 @@ import {
 } from '@/hooks/common/finance-summary-tables';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
+import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import type {
   ColumnSortMapping,
   TableSortParams
@@ -115,7 +110,6 @@ function buildFinancialSummaryQueryParams(options: {
 }
 
 export function useClinicPage() {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const { tab, filters } = useSearch({ from: '/_app/clinic' });
   const requestedTabFilter = toClinicTabFilter(tab);
@@ -165,19 +159,6 @@ export function useClinicPage() {
   const [transactionSearch, setTransactionSearch] = useState('');
   const [expenseSearch, setExpenseSearch] = useState('');
 
-  const clinicDentistFilterFields = useMemo(
-    () => getClinicDentistFilterFields(t),
-    [t]
-  );
-  const clinicTransactionFilterFields = useMemo(
-    () => getClinicTransactionFilterFields(t),
-    [t]
-  );
-  const clinicExpenseFilterFields = useMemo(
-    () => getClinicExpenseFilterFields(t),
-    [t]
-  );
-
   const { onFiltersChange: handleFiltersChange } = useUrlFilterSync({
     to: '/clinic'
   });
@@ -212,22 +193,26 @@ export function useClinicPage() {
     tabFilter === 'transactions' ? filters : undefined;
   const expenseFilterParam = tabFilter === 'expenses' ? filters : undefined;
 
+  const dentistFilterFields = useTableFilterFields(dentistColumns, []);
+  const transactionFilterFields = useTableFilterFields(transactionColumns, []);
+  const expenseFilterFields = useTableFilterFields(expenseColumns, []);
+
   const dentistTableFilters = useServerAdvancedFilters({
-    fields: clinicDentistFilterFields,
+    fields: dentistFilterFields,
     feature: 'clinic-dentists',
     initialFilterParam: dentistFilterParam,
     onFiltersChange:
       tabFilter === 'top-doctors' ? handleFiltersChange : undefined
   });
   const transactionTableFilters = useServerAdvancedFilters({
-    fields: clinicTransactionFilterFields,
+    fields: transactionFilterFields,
     feature: 'clinic-transactions',
     initialFilterParam: transactionFilterParam,
     onFiltersChange:
       tabFilter === 'transactions' ? handleFiltersChange : undefined
   });
   const expenseTableFilters = useServerAdvancedFilters({
-    fields: clinicExpenseFilterFields,
+    fields: expenseFilterFields,
     feature: 'clinic-expenses',
     initialFilterParam: expenseFilterParam,
     onFiltersChange: tabFilter === 'expenses' ? handleFiltersChange : undefined
@@ -283,31 +268,37 @@ export function useClinicPage() {
   const dentistInformationQuery = clinic.useGetDentistInformation(
     dentistInformationQueryParams,
     {
-      enabled: canViewDentistInformation && tabFilter === 'top-doctors'
+      enabled: canViewDentistInformation && tabFilter === 'top-doctors',
+      errorDisplay: 'inline'
     }
   );
   const financialSummaryQuery = clinic.useGetFinancialSummary(
     financialSummaryQueryParams,
     {
-      enabled: canViewFinancials && tabFilter === 'transactions'
+      enabled: canViewFinancials && tabFilter === 'transactions',
+      errorDisplay: 'inline'
     }
   );
   const expensesQuery = clinic.useGetFinancialExpenses(expenseQueryParams, {
-    enabled: canViewFinancials && tabFilter === 'expenses'
+    enabled: canViewFinancials && tabFilter === 'expenses',
+    errorDisplay: 'inline'
   });
   const sourceDentistInformationQuery = clinic.useGetDentistInformation(
     undefined,
     {
-      enabled: canViewDentistInformation
+      enabled: canViewDentistInformation,
+      errorDisplay: 'silent'
     }
   );
   const sourceFinancialSummaryQuery = clinic.useGetFinancialSummary(undefined, {
-    enabled: canViewFinancials
+    enabled: canViewFinancials,
+    errorDisplay: 'silent'
   });
   const sourceExpensesQuery = clinic.useGetFinancialExpenses(
     { limit: 1 },
     {
-      enabled: canViewFinancials
+      enabled: canViewFinancials,
+      errorDisplay: 'silent'
     }
   );
 
@@ -350,6 +341,8 @@ export function useClinicPage() {
         columns: dentistColumns,
         data: dentistsData,
         isSourceEmpty: isDentistSourceEmpty,
+        isError: dentistInformationQuery.isError,
+        onRetry: dentistInformationQuery.refetch,
         isLoading: dentistInformationQuery.isLoading,
         isFetching: dentistInformationQuery.isFetching,
         labels: labels.topDoctors,
@@ -364,6 +357,8 @@ export function useClinicPage() {
       isDentistSourceEmpty,
       dentistInformationQuery.isLoading,
       dentistInformationQuery.isFetching,
+      dentistInformationQuery.isError,
+      dentistInformationQuery.refetch,
       labels.topDoctors,
       dentistTableFilters.advancedFilters,
       setDentistSearch,
@@ -378,6 +373,8 @@ export function useClinicPage() {
         columns: transactionColumns,
         data: transactionsData,
         isSourceEmpty: isTransactionSourceEmpty,
+        isError: financialSummaryQuery.isError,
+        onRetry: financialSummaryQuery.refetch,
         isLoading: financialSummaryQuery.isLoading,
         isFetching: financialSummaryQuery.isFetching,
         labels: labels.transactions,
@@ -392,6 +389,8 @@ export function useClinicPage() {
       isTransactionSourceEmpty,
       financialSummaryQuery.isLoading,
       financialSummaryQuery.isFetching,
+      financialSummaryQuery.isError,
+      financialSummaryQuery.refetch,
       labels.transactions,
       transactionTableFilters.advancedFilters,
       setTransactionSearch,
@@ -405,6 +404,8 @@ export function useClinicPage() {
       columns: expenseColumns,
       data: expensesData,
       isSourceEmpty: isExpenseSourceEmpty,
+      isError: expensesQuery.isError,
+      onRetry: expensesQuery.refetch,
       isLoading: expensesQuery.isLoading,
       isFetching: expensesQuery.isFetching,
       labels: labels.expenses,
@@ -419,6 +420,8 @@ export function useClinicPage() {
       isExpenseSourceEmpty,
       expensesQuery.isLoading,
       expensesQuery.isFetching,
+      expensesQuery.isError,
+      expensesQuery.refetch,
       labels.expenses,
       expenseTableFilters.advancedFilters,
       setExpenseSearch,

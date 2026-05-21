@@ -1,3 +1,4 @@
+import type { QueryErrorDisplayMode } from '@/lib/convex/client';
 import type { UnbrandConvexIds } from '@/lib/convex/ids';
 import type { api } from '@convex-be/_generated/api';
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
@@ -93,4 +94,5 @@ export type DeleteInvoicePaymentResponse = FunctionReturnType<
 
 export interface InvoicesQueryOptions {
   enabled?: boolean;
+  errorDisplay?: QueryErrorDisplayMode;
 }

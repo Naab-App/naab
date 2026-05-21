@@ -1,10 +1,10 @@
 import {
   createSearchValidator,
   optionalEnumSearchParam,
-  optionalStringSearchParam
+  optionalStringSearchParam as optionalString
 } from '@/schemas/common/search-params';
 
 export const clinicSearchSchema = createSearchValidator({
   tab: optionalEnumSearchParam(['top-doctors', 'transactions', 'expenses']),
-  filters: optionalStringSearchParam
+  filters: optionalString
 });

@@ -12,17 +12,29 @@ export function createRefundBalanceFormSchema(
   availableBalance: number
 ) {
   return z.object({
-    amount: z
-      .string()
-      .refine((value) => Number.isFinite(parseAmount(value)), {
-        message: t('patientDetail.refundBalanceDialog.validation.required')
-      })
-      .refine((value) => parseAmount(value) > 0, {
-        message: t('patientDetail.refundBalanceDialog.validation.positive')
-      })
-      .refine((value) => parseAmount(value) <= availableBalance, {
-        message: t('patientDetail.refundBalanceDialog.validation.max')
-      })
+    amount: z.string().superRefine((value, ctx) => {
+      const amount = parseAmount(value);
+      if (!Number.isFinite(amount)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: t('patientDetail.refundBalanceDialog.validation.required')
+        });
+        return;
+      }
+      if (amount <= 0) {
+        ctx.addIssue({
+          code: 'custom',
+          message: t('patientDetail.refundBalanceDialog.validation.positive')
+        });
+        return;
+      }
+      if (amount > availableBalance) {
+        ctx.addIssue({
+          code: 'custom',
+          message: t('patientDetail.refundBalanceDialog.validation.max')
+        });
+      }
+    })
   });
 }
 

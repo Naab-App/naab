@@ -1,3 +1,4 @@
+import type { QueryErrorDisplayMode } from '@/lib/convex/client';
 import type { UnbrandConvexIds } from '@/lib/convex/ids';
 import type { api } from '@convex-be/_generated/api';
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
@@ -40,4 +41,5 @@ export type ExpenseSortBy = NonNullable<
 
 export interface ClinicQueryOptions {
   enabled?: boolean;
+  errorDisplay?: QueryErrorDisplayMode;
 }

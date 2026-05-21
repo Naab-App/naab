@@ -1,5 +1,6 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
 import type { AllPatientsTableHook } from '@/hooks/pages/_app/dashboard/all-patients-table';
 
@@ -13,14 +14,17 @@ export function AllPatientsTableFooter(props: AllPatientsTableFooterProps) {
 
   return (
     <div className="flex w-full min-w-0 flex-row items-center justify-between gap-2 md:gap-3 border-t border-border-default pt-3 md:pt-4 text-sm text-text-secondary">
-      <span className="min-w-0 flex-1 text-start tabular-nums text-text-tertiary truncate">
+      <TruncateText
+        as="span"
+        className="min-w-0 flex-1 text-start tabular-nums text-text-tertiary"
+      >
         {dataTable.totalRows > 0 &&
           t('common.dataTable.showingEntries', {
             start: dataTable.startEntry,
             end: dataTable.endEntry,
             total: dataTable.totalRows
           })}
-      </span>
+      </TruncateText>
       <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
         <Button
           variant="outline"

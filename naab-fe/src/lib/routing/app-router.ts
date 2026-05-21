@@ -16,6 +16,7 @@ export const router = createRouter({
   context: { queryClient },
   defaultStructuralSharing: true,
   defaultStaleTime: Infinity,
+  defaultPreloadStaleTime: 0,
   defaultViewTransition: false,
   disableGlobalCatchBoundary: true,
   defaultErrorComponent: RouteErrorFallback,

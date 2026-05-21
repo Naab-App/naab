@@ -9,19 +9,8 @@ interface EntityDialogState<T> {
 
 export function useEntityDialogState<T>(): EntityDialogState<T> {
   const [item, setItem] = useState<T | null>(null);
+  const open = useCallback((nextItem: T) => setItem(nextItem), []);
+  const close = useCallback(() => setItem(null), []);
 
-  const open = useCallback((nextItem: T) => {
-    setItem(nextItem);
-  }, []);
-
-  const close = useCallback(() => {
-    setItem(null);
-  }, []);
-
-  return {
-    isOpen: item !== null,
-    item,
-    open,
-    close
-  };
+  return { isOpen: item !== null, item, open, close };
 }

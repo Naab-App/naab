@@ -61,21 +61,3 @@ export const forAdminPaths = authedQuery({
     return await collectAdminWarmup(ctx, args.paths);
   },
 });
-
-export const forAdminPathsAction = action({
-  args: {
-    paths: v.array(v.string()),
-  },
-  returns: warmupForPathsResultValidator,
-  handler: async (ctx, args): Promise<WarmupForPathsResult> => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) {
-      throw new AppError(ERROR_CODES.UNAUTHENTICATED);
-    }
-
-    return await ctx.runQuery(internal.internal.warmup.forAdminPathsCollect, {
-      userId,
-      paths: args.paths,
-    });
-  },
-});

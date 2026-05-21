@@ -7,6 +7,10 @@ import {
   relative,
   resolve
 } from 'node:path';
+import {
+  isAlwaysUsedSourceFile,
+  toPosixPath
+} from './shared/source-entry-patterns';
 
 const repoRoot = resolve('.');
 const srcRoot = join(repoRoot, 'src');
@@ -23,23 +27,6 @@ const IGNORED_SEGMENTS = [
   '/eslint-local-rules/'
 ] as const;
 
-const ALWAYS_USED_PATTERNS: RegExp[] = [
-  /\/main\.tsx$/,
-  /\/server\.ts$/,
-  /\/navigation-progress\.tsx$/,
-  /\/age-input\.tsx$/,
-  /\/tooth-schema\.tsx$/,
-  /\/swatch-frame\.tsx$/,
-  /\/routeTree\.gen\.ts$/,
-  /\/route-data-warmup\.ts$/,
-  /\/route-intent-warmup\.ts$/,
-  /\/vite-env\.d\.ts$/,
-  /\.config\.(?:ts|js|mjs|cjs)$/,
-  /\/eslint\.config\.(?:js|ts|mjs|cjs)$/,
-  /\/prettier\.config\.(?:js|ts|mjs|cjs)$/,
-  /\/scripts\/.*\.(?:ts|tsx|js|jsx|mjs|cjs)$/
-];
-
 type ExportKind =
   | 'function'
   | 'const'
@@ -53,6 +40,20 @@ type ExportKind =
   | 'default'
   | 'reexport-namespace';
 
+const EXPORT_KIND_ORDER: ExportKind[] = [
+  'function',
+  'const',
+  'let',
+  'var',
+  'class',
+  'interface',
+  'type',
+  'enum',
+  'namespace',
+  'reexport-namespace',
+  'default'
+];
+
 interface OwnExport {
   name: string;
   kind: ExportKind;
@@ -65,10 +66,6 @@ interface NamedReExport {
   source: string;
 }
 
-interface WildcardReExport {
-  source: string;
-}
-
 interface NamespaceReExport {
   exposedName: string;
   source: string;
@@ -77,7 +74,7 @@ interface NamespaceReExport {
 interface FileExports {
   own: Map<string, OwnExport>;
   namedReExports: NamedReExport[];
-  wildcardReExports: WildcardReExport[];
+  wildcardReExports: { source: string }[];
   namespaceReExports: NamespaceReExport[];
 }
 
@@ -99,6 +96,13 @@ interface CliOptions {
   limit: number | null;
 }
 
+interface UnusedExport {
+  file: string;
+  name: string;
+  kind: ExportKind;
+  line: number;
+}
+
 function parseCliArgs(argv: string[]): CliOptions {
   const options: CliOptions = {
     json: argv.includes('--json'),
@@ -107,41 +111,29 @@ function parseCliArgs(argv: string[]): CliOptions {
     showLines: !argv.includes('--no-lines'),
     limit: null
   };
-
   for (const arg of argv) {
     if (arg.startsWith('--kinds=')) {
-      const kinds = arg
-        .slice('--kinds='.length)
-        .split(',')
-        .filter((v) => !!v);
-      options.filterKinds = new Set(kinds as ExportKind[]);
-    }
-    if (arg.startsWith('--path=')) {
-      options.filterPath = arg.slice('--path='.length);
-    }
-    if (arg.startsWith('--limit=')) {
-      const value = Number.parseInt(arg.slice('--limit='.length), 10);
+      options.filterKinds = new Set(
+        arg.slice(8).split(',').filter(Boolean) as ExportKind[]
+      );
+    } else if (arg.startsWith('--path=')) {
+      options.filterPath = arg.slice(7);
+    } else if (arg.startsWith('--limit=')) {
+      const value = Number.parseInt(arg.slice(8), 10);
       if (!Number.isNaN(value) && value > 0) options.limit = value;
     }
   }
-
   return options;
 }
 
-function toPosix(filePath: string): string {
-  return filePath.replaceAll('\\', '/');
-}
+const toPosix = toPosixPath;
 
 function isIgnoredPath(filePath: string): boolean {
   const normalized = `/${toPosix(filePath)}/`;
   return IGNORED_SEGMENTS.some((segment) => normalized.includes(segment));
 }
 
-function isAlwaysUsedFile(filePath: string): boolean {
-  return ALWAYS_USED_PATTERNS.some((pattern) =>
-    pattern.test(toPosix(filePath))
-  );
-}
+const isAlwaysUsedFile = isAlwaysUsedSourceFile;
 
 function isCodeFile(filePath: string): boolean {
   return CODE_EXTENSIONS.includes(
@@ -149,17 +141,23 @@ function isCodeFile(filePath: string): boolean {
   );
 }
 
+function tallyKinds(items: Iterable<{ kind: ExportKind }>): Map<ExportKind, number> {
+  const counts = new Map<ExportKind, number>();
+  for (const { kind } of items) {
+    counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  }
+  return counts;
+}
+
 async function listFiles(pattern: string): Promise<string[]> {
   const files: string[] = [];
-  const glob = new Bun.Glob(pattern);
-
-  for await (const file of glob.scan({ cwd: repoRoot, onlyFiles: true })) {
+  for await (const file of new Bun.Glob(pattern).scan({
+    cwd: repoRoot,
+    onlyFiles: true
+  })) {
     const fullPath = normalize(join(repoRoot, file));
-    if (!isIgnoredPath(file) && existsSync(fullPath)) {
-      files.push(fullPath);
-    }
+    if (!isIgnoredPath(file) && existsSync(fullPath)) files.push(fullPath);
   }
-
   return files.sort();
 }
 
@@ -174,15 +172,12 @@ function resolveImportPath(
     );
     return codeFiles.has(sonnerPath) ? sonnerPath : null;
   }
-
   if (specifier.startsWith('@/')) {
     return resolveFromBase(join(srcRoot, specifier.slice(2)), codeFiles);
   }
-
   if (specifier.startsWith('./') || specifier.startsWith('../')) {
     return resolveFromBase(resolve(dirname(importer), specifier), codeFiles);
   }
-
   return null;
 }
 
@@ -190,44 +185,25 @@ function resolveFromBase(
   basePath: string,
   codeFiles: Set<string>
 ): string | null {
-  const fileCandidates: string[] = [];
-  const indexCandidates: string[] = [];
-
-  for (const extension of CODE_EXTENSIONS) {
-    fileCandidates.push(`${basePath}${extension}`);
-    indexCandidates.push(join(basePath, `index${extension}`));
-  }
-
-  for (const candidate of fileCandidates) {
-    const normalized = normalize(candidate);
-    if (codeFiles.has(normalized)) {
-      return normalized;
+  const pick = (paths: string[]) => {
+    for (const candidate of paths) {
+      const normalized = normalize(candidate);
+      if (codeFiles.has(normalized)) return normalized;
     }
+    return null;
+  };
+  const indexPaths = CODE_EXTENSIONS.map((ext) => join(basePath, `index${ext}`));
+  const hit = pick([
+    ...CODE_EXTENSIONS.map((ext) => `${basePath}${ext}`),
+    ...indexPaths
+  ]);
+  if (hit) return hit;
+  if (!existsSync(basePath)) return null;
+  try {
+    return statSync(basePath).isDirectory() ? pick(indexPaths) : null;
+  } catch {
+    return null;
   }
-
-  for (const candidate of indexCandidates) {
-    const normalized = normalize(candidate);
-    if (codeFiles.has(normalized)) {
-      return normalized;
-    }
-  }
-
-  if (existsSync(basePath)) {
-    try {
-      if (statSync(basePath).isDirectory()) {
-        for (const candidate of indexCandidates) {
-          const normalized = normalize(candidate);
-          if (codeFiles.has(normalized)) {
-            return normalized;
-          }
-        }
-      }
-    } catch {
-      return null;
-    }
-  }
-
-  return null;
 }
 
 function stripComments(source: string): string {
@@ -332,11 +308,7 @@ function stripComments(source: string): string {
 }
 
 function lineNumberAt(source: string, index: number): number {
-  let line = 1;
-  for (let i = 0; i < index && i < source.length; i += 1) {
-    if (source[i] === '\n') line += 1;
-  }
-  return line;
+  return (source.slice(0, index).match(/\n/g) ?? []).length + 1;
 }
 
 function collectTopLevelBindings(source: string, start: number): string[] {
@@ -403,9 +375,7 @@ function collectTopLevelBindings(source: string, start: number): string[] {
 
     if (depth === 0 && expectName && /[\w$]/.test(ch)) {
       const name = tryReadIdentifier();
-      if (name && name !== 'as' && name !== 'satisfies') {
-        names.push(name);
-      }
+      if (name && name !== 'as' && name !== 'satisfies') names.push(name);
       expectName = false;
       continue;
     }
@@ -455,52 +425,49 @@ function collectTopLevelBindings(source: string, start: number): string[] {
 function splitNamedClause(
   clause: string
 ): { imported: string; local: string }[] {
-  return clause
-    .split(',')
-    .map((part) => part.trim())
-    .filter((v) => !!v)
-    .map((part) => part.replace(/^type\s+/, '').trim())
-    .filter((v) => !!v)
-    .map((part) => {
-      const asMatch = part.match(/^([\w$]+)\s+as\s+([\w$]+)$/);
-      if (asMatch) return { imported: asMatch[1], local: asMatch[2] };
-      const match = part.match(/^([\w$]+)$/);
-      if (match) return { imported: match[1], local: match[1] };
-      return null;
-    })
-    .filter((entry): entry is { imported: string; local: string } =>
-      Boolean(entry)
-    );
+  return clause.split(',').flatMap((part) => {
+    const trimmed = part.trim().replace(/^type\s+/, '').trim();
+    if (!trimmed) return [];
+    const asMatch = trimmed.match(/^([\w$]+)\s+as\s+([\w$]+)$/);
+    if (asMatch) return [{ imported: asMatch[1], local: asMatch[2] }];
+    const match = trimmed.match(/^([\w$]+)$/);
+    return match ? [{ imported: match[1], local: match[1] }] : [];
+  });
+}
+
+function importRecord(
+  source: string,
+  overrides: Partial<ImportRecord> = {}
+): ImportRecord {
+  return {
+    source,
+    resolved: null,
+    named: [],
+    defaultLocal: null,
+    namespaceLocal: null,
+    isSideEffectOnly: false,
+    isDynamic: false,
+    ...overrides
+  };
 }
 
 function parseImports(source: string): ImportRecord[] {
   const records: ImportRecord[] = [];
+  let match: RegExpExecArray | null;
 
   const sideEffectRe = /^[ \t]*import\s+(['"])([^'"]+)\1[ \t]*;?[ \t]*$/gm;
-  let match: RegExpExecArray | null;
   while ((match = sideEffectRe.exec(source))) {
-    records.push({
-      source: match[2],
-      resolved: null,
-      named: [],
-      defaultLocal: null,
-      namespaceLocal: null,
-      isSideEffectOnly: true,
-      isDynamic: false
-    });
+    records.push(importRecord(match[2], { isSideEffectOnly: true }));
   }
 
   const staticRe = /import\s+(?:type\s+)?([\s\S]+?)\s+from\s+(['"])([^'"]+)\2/g;
   while ((match = staticRe.exec(source))) {
     const clause = match[1].trim();
     const src = match[3];
-
     let defaultLocal: string | null = null;
     let namespaceLocal: string | null = null;
     let named: { imported: string; local: string }[] = [];
-
     let remaining = clause;
-
     const defaultMatch = remaining.match(/^([\w$]+)\s*(?:,\s*)?/);
     if (
       defaultMatch &&
@@ -510,39 +477,19 @@ function parseImports(source: string): ImportRecord[] {
       defaultLocal = defaultMatch[1];
       remaining = remaining.slice(defaultMatch[0].length).trim();
     }
-
     if (remaining.startsWith('*')) {
       const nsMatch = remaining.match(/^\*\s+as\s+([\w$]+)/);
       if (nsMatch) namespaceLocal = nsMatch[1];
     } else if (remaining.startsWith('{')) {
       const braceEnd = remaining.indexOf('}');
-      if (braceEnd > -1) {
-        named = splitNamedClause(remaining.slice(1, braceEnd));
-      }
+      if (braceEnd > -1) named = splitNamedClause(remaining.slice(1, braceEnd));
     }
-
-    records.push({
-      source: src,
-      resolved: null,
-      named,
-      defaultLocal,
-      namespaceLocal,
-      isSideEffectOnly: false,
-      isDynamic: false
-    });
+    records.push(importRecord(src, { named, defaultLocal, namespaceLocal }));
   }
 
   const dynamicRe = /(?:import|require)\s*\(\s*(['"])([^'"]+)\1\s*\)/g;
   while ((match = dynamicRe.exec(source))) {
-    records.push({
-      source: match[2],
-      resolved: null,
-      named: [],
-      defaultLocal: null,
-      namespaceLocal: null,
-      isSideEffectOnly: false,
-      isDynamic: true
-    });
+    records.push(importRecord(match[2], { isDynamic: true }));
   }
 
   return records;
@@ -556,11 +503,11 @@ function parseExports(source: string): FileExports {
     namespaceReExports: []
   };
 
-  function addOwn(name: string, kind: ExportKind, index: number): void {
+  const addOwn = (name: string, kind: ExportKind, index: number): void => {
     if (!result.own.has(name)) {
       result.own.set(name, { name, kind, line: lineNumberAt(source, index) });
     }
-  }
+  };
 
   const patterns: { regex: RegExp; kind: ExportKind }[] = [
     {
@@ -583,57 +530,45 @@ function parseExports(source: string): FileExports {
   for (const { regex, kind } of patterns) {
     regex.lastIndex = 0;
     let m: RegExpExecArray | null;
-    while ((m = regex.exec(source))) {
-      addOwn(m[1], kind, m.index);
-    }
+    while ((m = regex.exec(source))) addOwn(m[1], kind, m.index);
   }
 
   const multiBindingRe = /^[ \t]*export\s+(const|let|var)\s+/gm;
   let m: RegExpExecArray | null;
   while ((m = multiBindingRe.exec(source))) {
-    const start = m.index + m[0].length;
-    const bindings = collectTopLevelBindings(source, start);
-    for (const binding of bindings) {
+    for (const binding of collectTopLevelBindings(source, m.index + m[0].length)) {
       addOwn(binding, 'const', m.index);
     }
   }
 
   const defaultRe = /^[ \t]*export\s+default\s+/gm;
-  while ((m = defaultRe.exec(source))) {
-    addOwn('default', 'default', m.index);
-  }
+  while ((m = defaultRe.exec(source))) addOwn('default', 'default', m.index);
 
   const namedExportRe =
     /^[ \t]*export\s+(?:type\s+)?\{([^}]+)\}(?:\s*from\s+(['"])([^'"]+)\2)?/gm;
   while ((m = namedExportRe.exec(source))) {
-    const inside = m[1];
-    const fromSource = m[3];
-    const entries = splitNamedClause(inside);
-    if (fromSource) {
+    const entries = splitNamedClause(m[1]);
+    if (m[3]) {
       for (const entry of entries) {
         result.namedReExports.push({
           exposedName: entry.local,
           originalName: entry.imported,
-          source: fromSource
+          source: m[3]
         });
       }
     } else {
-      for (const entry of entries) {
-        addOwn(entry.local, 'const', m.index);
-      }
+      for (const entry of entries) addOwn(entry.local, 'const', m.index);
     }
   }
 
   const wildcardRe =
     /^[ \t]*export\s+(?:type\s+)?\*(?:\s+as\s+([\w$]+))?\s+from\s+(['"])([^'"]+)\2/gm;
   while ((m = wildcardRe.exec(source))) {
-    const ns = m[1];
-    const src = m[3];
-    if (ns) {
-      result.namespaceReExports.push({ exposedName: ns, source: src });
-      addOwn(ns, 'reexport-namespace', m.index);
+    if (m[1]) {
+      result.namespaceReExports.push({ exposedName: m[1], source: m[3] });
+      addOwn(m[1], 'reexport-namespace', m.index);
     } else {
-      result.wildcardReExports.push({ source: src });
+      result.wildcardReExports.push({ source: m[3] });
     }
   }
 
@@ -651,20 +586,17 @@ const fileExports = new Map<string, FileExports>();
 const fileImports = new Map<string, ImportRecord[]>();
 
 for (const file of codeFiles) {
-  if (!existsSync(file)) {
-    continue;
-  }
-
-  const raw = readFileSync(file, 'utf8');
-  const stripped = stripComments(raw);
+  if (!existsSync(file)) continue;
+  const stripped = stripComments(readFileSync(file, 'utf8'));
   fileSources.set(file, stripped);
   fileExports.set(file, parseExports(stripped));
-
-  const imports = parseImports(stripped).map((record) => ({
-    ...record,
-    resolved: resolveImportPath(record.source, file, codeFileSet)
-  }));
-  fileImports.set(file, imports);
+  fileImports.set(
+    file,
+    parseImports(stripped).map((record) => ({
+      ...record,
+      resolved: resolveImportPath(record.source, file, codeFileSet)
+    }))
+  );
 }
 
 const usedExports = new Set<string>();
@@ -701,13 +633,10 @@ function markExportUsed(
   const key = `${file}:${name}`;
   if (visited.has(key)) return;
   visited.add(key);
-
   usedExports.add(key);
 
   const exports = fileExports.get(file);
-  if (!exports) return;
-
-  if (exports.own.has(name)) return;
+  if (!exports || exports.own.has(name)) return;
 
   for (const r of exports.namedReExports) {
     if (r.exposedName === name) {
@@ -720,20 +649,12 @@ function markExportUsed(
   for (const r of exports.wildcardReExports) {
     const resolved = resolveImportPath(r.source, file, codeFileSet);
     if (!resolved) continue;
-    const subNames = exposedNamesOf(resolved);
-    if (subNames.has(name)) {
-      markExportUsed(resolved, name, visited);
-    }
+    if (exposedNamesOf(resolved).has(name)) markExportUsed(resolved, name, visited);
   }
 }
 
 function markAllExportsUsed(file: string): void {
-  const exports = fileExports.get(file);
-  if (!exports) return;
-  for (const name of exposedNamesOf(file)) {
-    markExportUsed(file, name);
-  }
-  void exports;
+  for (const name of exposedNamesOf(file)) markExportUsed(file, name);
 }
 
 function escapeRegex(value: string): string {
@@ -760,36 +681,29 @@ function processNamespaceImport(
     markAllExportsUsed(resolvedFile);
     return;
   }
-
   for (const name of accessed) markExportUsed(resolvedFile, name);
 }
 
-for (const file of codeFiles) {
+function applyImportUsage(file: string, markDynamicAsAll: boolean): void {
   const imports = fileImports.get(file) ?? [];
   const source = fileSources.get(file) ?? '';
-
   for (const record of imports) {
-    if (!record.resolved) continue;
-
-    if (record.isSideEffectOnly) continue;
-
+    if (!record.resolved || record.isSideEffectOnly) continue;
     if (record.isDynamic) {
-      markAllExportsUsed(record.resolved);
+      if (markDynamicAsAll) markAllExportsUsed(record.resolved);
       continue;
     }
-
     if (record.defaultLocal) markExportUsed(record.resolved, 'default');
-
     for (const entry of record.named) {
       markExportUsed(record.resolved, entry.imported);
     }
-
     if (record.namespaceLocal) {
       processNamespaceImport(source, record.namespaceLocal, record.resolved);
     }
   }
 }
 
+for (const file of codeFiles) applyImportUsage(file, true);
 for (const file of codeFiles) {
   if (isAlwaysUsedFile(file)) markAllExportsUsed(file);
 }
@@ -801,7 +715,6 @@ const forcedEntryImporters = [
   normalize(join(repoRoot, 'src/routes/_admin.tsx')),
   normalize(join(repoRoot, 'src/routes/_auth.tsx')),
   normalize(join(repoRoot, 'src/utils/core/route-intent-warmup.ts')),
-  normalize(join(repoRoot, 'src/components/common/tag-combobox/use-tag-combobox.ts')),
   normalize(join(repoRoot, 'src/components/common/tag-combobox/tag-combobox.tsx')),
   normalize(
     join(repoRoot, 'src/components/pages/_app/staff-detail/permission-constants.ts')
@@ -814,47 +727,19 @@ const forcedEntryImporters = [
   )
 ].filter((file) => codeFileSet.has(file));
 
-for (const importer of forcedEntryImporters) {
-  const imports = fileImports.get(importer) ?? [];
-  const source = fileSources.get(importer) ?? '';
-
-  for (const record of imports) {
-    if (!record.resolved) continue;
-    if (record.isSideEffectOnly) continue;
-
-    if (record.defaultLocal) markExportUsed(record.resolved, 'default');
-
-    for (const entry of record.named) {
-      markExportUsed(record.resolved, entry.imported);
-    }
-
-    if (record.namespaceLocal) {
-      processNamespaceImport(source, record.namespaceLocal, record.resolved);
-    }
-  }
-}
-
-interface UnusedExport {
-  file: string;
-  name: string;
-  kind: ExportKind;
-  line: number;
-}
+for (const importer of forcedEntryImporters) applyImportUsage(importer, false);
 
 const unused: UnusedExport[] = [];
 let totalExports = 0;
 
 for (const [file, exports] of fileExports) {
-  const isAlwaysUsed = isAlwaysUsedFile(file);
+  const reportUnused = !isAlwaysUsedFile(file);
   for (const ownExport of exports.own.values()) {
     totalExports += 1;
-    if (isAlwaysUsed) continue;
-    const key = `${file}:${ownExport.name}`;
-    if (usedExports.has(key)) continue;
-    if (options.filterKinds && !options.filterKinds.has(ownExport.kind))
-      continue;
-    if (options.filterPath && !toPosix(file).includes(options.filterPath))
-      continue;
+    if (!reportUnused) continue;
+    if (usedExports.has(`${file}:${ownExport.name}`)) continue;
+    if (options.filterKinds && !options.filterKinds.has(ownExport.kind)) continue;
+    if (options.filterPath && !toPosix(file).includes(options.filterPath)) continue;
     unused.push({
       file,
       name: ownExport.name,
@@ -866,22 +751,14 @@ for (const [file, exports] of fileExports) {
 
 unused.sort((left, right) => {
   const fileCmp = left.file.localeCompare(right.file);
-  if (fileCmp !== 0) return fileCmp;
-  return left.line - right.line;
+  return fileCmp !== 0 ? fileCmp : left.line - right.line;
 });
 
 const limited = options.limit ? unused.slice(0, options.limit) : unused;
-
-function formatRelative(filePath: string): string {
-  return toPosix(relative(repoRoot, filePath));
-}
+const formatRelative = (filePath: string) => toPosix(relative(repoRoot, filePath));
 
 if (options.json) {
-  const byKind: Record<string, number> = {};
-  for (const item of unused) {
-    byKind[item.kind] = (byKind[item.kind] ?? 0) + 1;
-  }
-
+  const byKind = Object.fromEntries(tallyKinds(unused));
   console.log(
     JSON.stringify(
       {
@@ -902,29 +779,12 @@ if (options.json) {
     )
   );
 } else {
-  const byKind = new Map<ExportKind, number>();
-  for (const item of unused) {
-    byKind.set(item.kind, (byKind.get(item.kind) ?? 0) + 1);
-  }
-
+  const byKind = tallyKinds(unused);
   console.log(`Scanned ${codeFiles.length} files | ${totalExports} exports`);
   console.log(`Unused exports: ${unused.length}`);
   if (byKind.size > 0) {
     console.log('By kind:');
-    const kindOrder: ExportKind[] = [
-      'function',
-      'const',
-      'let',
-      'var',
-      'class',
-      'interface',
-      'type',
-      'enum',
-      'namespace',
-      'reexport-namespace',
-      'default'
-    ];
-    for (const kind of kindOrder) {
+    for (const kind of EXPORT_KIND_ORDER) {
       const count = byKind.get(kind);
       if (count) console.log(`  - ${kind}: ${count}`);
     }

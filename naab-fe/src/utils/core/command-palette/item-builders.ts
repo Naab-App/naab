@@ -27,6 +27,10 @@ import {
   parseDateOnlyStringToLocalDate
 } from '@/utils/common/date-format';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
+import {
+  EXPORT_JOB_ENTITY_TYPES,
+  EXPORT_JOB_FORMATS
+} from '@naab/shared/clinical';
 import type { CommandPaletteTranslate } from '@/utils/core/command-palette/filter';
 
 export type {
@@ -45,18 +49,15 @@ function createOptionalSubLevelHandler<T>(
   return onOpenSubLevel ? () => onOpenSubLevel(item) : undefined;
 }
 
-type ReportExportEntityType = 'payments' | 'invoices' | 'expenses';
-type ReportExportFileFormat = 'csv' | 'xlsx';
+type ReportExportEntityType = (typeof EXPORT_JOB_ENTITY_TYPES)[number];
+type ReportExportFileFormat = (typeof EXPORT_JOB_FORMATS)[number];
 
-const REPORT_EXPORT_ENTITY_TYPES = new Set<ReportExportEntityType>([
-  'payments',
-  'invoices',
-  'expenses'
-]);
-const REPORT_EXPORT_FILE_FORMATS = new Set<ReportExportFileFormat>([
-  'csv',
-  'xlsx'
-]);
+const REPORT_EXPORT_ENTITY_TYPES = new Set<ReportExportEntityType>(
+  EXPORT_JOB_ENTITY_TYPES
+);
+const REPORT_EXPORT_FILE_FORMATS = new Set<ReportExportFileFormat>(
+  EXPORT_JOB_FORMATS
+);
 const REPORT_EXPORT_FILE_NAME_PATTERN =
   /^(payments|invoices|expenses)-(\d{4}-\d{2}-\d{2})T\d{2}-\d{2}-\d{2}Z\.(csv|xlsx)$/i;
 const REPORT_EXPORT_FALLBACK_LABEL_PATTERN =

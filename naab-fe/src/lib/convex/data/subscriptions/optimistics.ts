@@ -4,7 +4,7 @@ import {
   type OptimisticMutationSnapshot,
   createOptimisticMutationSnapshot,
   updateMatchingConvexQueryDataForFunctionNames
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import type {
   AdminUserClinicListItem,
   AdminUserClinicListResponse,

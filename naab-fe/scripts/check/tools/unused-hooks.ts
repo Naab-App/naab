@@ -1,68 +1,31 @@
 import { groupCounts, pluralize, sortCountEntries } from '../summary';
-
-interface UnusedHookExport {
-  file: string;
-  name: string;
-  kind: string;
-  line: number;
-}
-
-interface UnusedHookLocalFunction {
-  file: string;
-  name: string;
-  line: number;
-}
-
-interface UnusedHookReturnProperty {
-  file: string;
-  hookName: string;
-  propertyName: string;
-  line: number;
-}
+import {
+  finishChecker,
+  loadChildJsonReport,
+  parseCheckerArgv,
+  printSection
+} from './shared/child-json-report';
 
 interface HooksReport {
   hookFilesScanned?: number;
   unusedExportCount?: number;
   unusedLocalFunctionCount?: number;
   unusedReturnPropertyCount?: number;
-  unusedExports?: UnusedHookExport[];
-  unusedLocalFunctions?: UnusedHookLocalFunction[];
-  unusedReturnProperties?: UnusedHookReturnProperty[];
+  unusedExports?: { file: string; name: string; kind: string; line: number }[];
+  unusedLocalFunctions?: { file: string; name: string; line: number }[];
+  unusedReturnProperties?: {
+    file: string;
+    hookName: string;
+    propertyName: string;
+    line: number;
+  }[];
 }
 
 const MAX_ROWS = 25;
-const verbose = process.argv.includes('--verbose');
-const reportOnly = process.argv.includes('--report-only');
-
-const proc = Bun.spawn(
-  ['bun', 'run', 'scripts/check/tools/find-unused-hooks.ts', '--json'],
-  {
-    stdout: 'pipe',
-    stderr: 'inherit'
-  }
+const { verbose, reportOnly } = parseCheckerArgv();
+const { report } = await loadChildJsonReport<HooksReport>(
+  'scripts/check/tools/find-unused-hooks.ts'
 );
-
-const stdout = await new Response(proc.stdout).text();
-await proc.exited;
-
-let report: HooksReport;
-try {
-  report = JSON.parse(stdout) as HooksReport;
-} catch (error) {
-  if (proc.exitCode !== 0) {
-    console.error(
-      `find-unused-hooks.ts exited with code ${proc.exitCode ?? 'unknown'}`
-    );
-  }
-  console.error('Failed to parse JSON output from find-unused-hooks.ts');
-  console.error(error);
-  console.error(stdout);
-  process.exit(proc.exitCode ?? 1);
-}
-
-if (proc.exitCode !== 0 && proc.exitCode !== 1) {
-  process.exit(proc.exitCode ?? 1);
-}
 
 const unusedExports = report.unusedExports ?? [];
 const unusedLocalFunctions = report.unusedLocalFunctions ?? [];
@@ -73,11 +36,8 @@ const localFunctionCount =
 const returnPropertyCount =
   report.unusedReturnPropertyCount ?? unusedReturnProperties.length;
 const totalIssues = exportCount + localFunctionCount + returnPropertyCount;
-const hookFilesScanned = report.hookFilesScanned ?? 0;
 
-const exportKinds = groupCounts(unusedExports.map((item) => item.kind));
-
-console.log(`Scanned ${hookFilesScanned} hook files under src/hooks`);
+console.log(`Scanned ${report.hookFilesScanned ?? 0} hook files under src/hooks`);
 console.log(
   `Unused hook symbols: ${totalIssues} (${exportCount} ${pluralize(exportCount, 'export')}, ${localFunctionCount} local ${pluralize(localFunctionCount, 'function')}, ${returnPropertyCount} return ${pluralize(returnPropertyCount, 'property', 'properties')})`
 );
@@ -85,9 +45,10 @@ console.log(
 if (totalIssues === 0) {
   console.log();
   console.log('No unused hook symbols found.');
-  process.exit(0);
+  finishChecker({ reportOnly, hasIssues: false, reportOnlyLabel: 'unused hook symbols' });
 }
 
+const exportKinds = groupCounts(unusedExports.map((item) => item.kind));
 if (exportKinds.size > 0) {
   console.log();
   console.log('Unused exports by kind:');
@@ -96,55 +57,36 @@ if (exportKinds.size > 0) {
   }
 }
 
-function printSection<T>(
-  title: string,
-  items: T[],
-  total: number,
-  formatItem: (item: T) => string
-): void {
-  if (total === 0) {
-    return;
-  }
+const hint =
+  'Run "bun run scripts/check/tools/unused-hooks.ts --verbose" for the full list.';
 
-  const visible = verbose ? items : items.slice(0, MAX_ROWS);
-  console.log();
-  console.log(
-    verbose ? `${title}:` : `${title} (${visible.length} of ${total}):`
-  );
-  for (const item of visible) {
-    console.log(`- ${formatItem(item)}`);
-  }
-  if (!verbose && total > MAX_ROWS) {
-    console.log(
-      `... ${total - MAX_ROWS} more ${pluralize(total - MAX_ROWS, 'item')}`
-    );
-    console.log(
-      'Run "bun run scripts/check/tools/unused-hooks.ts --verbose" for the full list.'
-    );
-  }
-}
+printSection({
+  title: 'Unused exports in hook files',
+  items: unusedExports,
+  total: exportCount,
+  verbose,
+  maxRows: MAX_ROWS,
+  formatItem: (item) => `${item.file}:${item.line} ${item.name} [${item.kind}]`,
+  verboseHint: hint
+});
+printSection({
+  title: 'Unused module-level functions in hook files',
+  items: unusedLocalFunctions,
+  total: localFunctionCount,
+  verbose,
+  maxRows: MAX_ROWS,
+  formatItem: (item) => `${item.file}:${item.line} ${item.name}()`,
+  verboseHint: hint
+});
+printSection({
+  title: 'Unused return properties from hooks',
+  items: unusedReturnProperties,
+  total: returnPropertyCount,
+  verbose,
+  maxRows: MAX_ROWS,
+  formatItem: (item) =>
+    `${item.file}:${item.line} ${item.hookName}().${item.propertyName}`,
+  verboseHint: hint
+});
 
-printSection('Unused exports in hook files', unusedExports, exportCount, (item) =>
-  `${item.file}:${item.line} ${item.name} [${item.kind}]`
-);
-printSection(
-  'Unused module-level functions in hook files',
-  unusedLocalFunctions,
-  localFunctionCount,
-  (item) => `${item.file}:${item.line} ${item.name}()`
-);
-printSection(
-  'Unused return properties from hooks',
-  unusedReturnProperties,
-  returnPropertyCount,
-  (item) => `${item.file}:${item.line} ${item.hookName}().${item.propertyName}`
-);
-
-if (reportOnly) {
-  console.log();
-  console.log(
-    'Report-only mode: unused hook symbols do not fail the aggregate check.'
-  );
-}
-
-process.exit(reportOnly ? 0 : 1);
+finishChecker({ reportOnly, hasIssues: true, reportOnlyLabel: 'unused hook symbols' });

@@ -8,10 +8,7 @@ const calendarDayPattern = /^\d{4}-\d{2}-\d{2}$/;
 const calendarViews = new Set(['month', 'doctor']);
 
 function isValidCalendarDay(value: string): boolean {
-  if (!calendarDayPattern.test(value)) {
-    return false;
-  }
-
+  if (!calendarDayPattern.test(value)) return false;
   const [yearPart, monthPart, dayPart] = value.split('-');
   const year = Number(yearPart);
   const month = Number(monthPart);
@@ -27,20 +24,16 @@ function isValidCalendarDay(value: string): boolean {
 
 function optionalCalendarDaySearchParam(value: unknown): string | undefined {
   const parsedValue = optionalStringSearchParam(value);
-
-  if (parsedValue === undefined || !isValidCalendarDay(parsedValue)) {
+  if (parsedValue === undefined || !isValidCalendarDay(parsedValue))
     return undefined;
-  }
 
   return parsedValue;
 }
 
 function optionalCalendarViewSearchParam(value: unknown): string | undefined {
   const parsedValue = optionalStringSearchParam(value);
-
-  if (parsedValue === undefined || !calendarViews.has(parsedValue)) {
+  if (parsedValue === undefined || !calendarViews.has(parsedValue))
     return undefined;
-  }
 
   return parsedValue;
 }

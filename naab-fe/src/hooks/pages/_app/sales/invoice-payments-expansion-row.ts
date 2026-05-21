@@ -271,11 +271,11 @@ export function useInvoicePaymentsExpansionRow(
           invoice,
           paymentHint: payment ? { paymentId: payment.id } : { paymentId }
         });
-      } catch (error) {
-        console.error('Failed to preview payment receipt:', error);
+      } catch {
+        toast.error(t('sales.previewPaymentReceiptError'));
       }
     },
-    [invoice, payments]
+    [invoice, payments, t]
   );
 
   return {

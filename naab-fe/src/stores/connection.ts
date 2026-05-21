@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { setFieldIfChanged } from '@/stores/zustand-utils';
+import { isBrowserOffline } from '@/utils/common/network-status';
 
 export type ConnectionIssue = 'offline' | null;
 
@@ -7,22 +9,11 @@ interface ConnectionState {
   setIssue: (issue: ConnectionIssue) => void;
 }
 
-function getInitialConnectionIssue(): ConnectionIssue {
-  if (isBrowserOffline()) {
-    return 'offline';
-  }
-
-  return null;
-}
-
-function isBrowserOffline(): boolean {
-  return typeof navigator !== 'undefined' && !navigator.onLine;
-}
+const initialIssue: ConnectionIssue = isBrowserOffline() ? 'offline' : null;
 
 export const useConnectionStore = create<ConnectionState>()((set) => ({
-  issue: getInitialConnectionIssue(),
-  setIssue: (issue) =>
-    set((state) => (state.issue === issue ? state : { issue }))
+  issue: initialIssue,
+  setIssue: (issue) => setFieldIfChanged(set, 'issue', issue)
 }));
 
 export function isBlockingConnectionIssue(issue: ConnectionIssue): boolean {

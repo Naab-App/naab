@@ -1,6 +1,11 @@
+import {
+  PASSWORD_DIGIT_RE,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_SPECIAL_SYMBOL_RE
+} from '@naab/shared/validation';
 import type { TFunction } from 'i18next';
 import z from 'zod';
-import { PASSWORD_SPECIAL_SYMBOL_RE } from '@/components/common/password-input/password-strength';
 
 export function createSignUpFormSchema(t: TFunction) {
   return z.object({
@@ -25,9 +30,9 @@ export function createSignUpFormSchema(t: TFunction) {
     password: z
       .string({ message: t('signUp.validation.passwordRequired') })
       .min(1, { message: t('signUp.validation.passwordRequired') })
-      .min(8, { message: t('signUp.validation.passwordMin') })
-      .max(128, { message: t('signUp.validation.passwordMax') })
-      .regex(/\d/, { message: t('signUp.validation.passwordNumber') })
+      .min(PASSWORD_MIN_LENGTH, { message: t('signUp.validation.passwordMin') })
+      .max(PASSWORD_MAX_LENGTH, { message: t('signUp.validation.passwordMax') })
+      .regex(PASSWORD_DIGIT_RE, { message: t('signUp.validation.passwordNumber') })
       .regex(PASSWORD_SPECIAL_SYMBOL_RE, {
         message: t('signUp.validation.passwordSpecialSymbol')
       })

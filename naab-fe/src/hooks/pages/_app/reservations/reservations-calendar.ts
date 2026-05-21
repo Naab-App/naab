@@ -26,15 +26,10 @@ import {
   isOptimisticVisit,
   hooks as visitsHooks
 } from '@/lib/convex/data/visits';
+import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
 import { getErrorMessage } from '@/lib/errors';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
-import {
-  addDays,
-  addMinutes,
-  addMonths,
-  startOfDay,
-  startOfMonth
-} from 'date-fns';
+import { addDays, addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { RESERVATIONS_NOTIFICATION_HIGHLIGHT_STORAGE_KEY } from '@/constants/core/notifications-popover';
@@ -52,8 +47,16 @@ import { filterEventsByView } from '@/utils/common/big-calendar';
 import { getSystemTimeZone } from '@/utils/common/time-zone';
 import { getTrimmedName } from '@/utils/common/trimmed-string';
 import { mapVisitCalendarColor } from '@/utils/common/visit-status';
+import {
+  executeBulkVisitDeletes,
+  showBulkVisitDeleteToasts
+} from '@/utils/common/bulk-visit-delete';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 import { normalizePathname } from '@/utils/core/pathname';
+import {
+  type ReservationsCalendarView,
+  getVisitQueryWindow
+} from '@/utils/pages/_app/reservations/visit-query-window';
 
 const DOCTOR_COLORS = [
   '#4f46e5',
@@ -68,8 +71,6 @@ const DOCTOR_COLORS = [
   '#2563eb'
 ];
 const DEFAULT_VISIT_DURATION_MINUTES = 30;
-type ReservationsCalendarView = Exclude<CalendarView, 'range'>;
-
 const RESERVATIONS_DEFAULT_VIEW: ReservationsCalendarView = 'doctor';
 const RESERVATIONS_FILTER_RANGE_DAYS: RangeDays = 1;
 const calendarDaySearchParamPattern = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -246,27 +247,6 @@ function getInitialSelectedDate(
   return target?.scheduledAt ? new Date(target.scheduledAt) : new Date();
 }
 
-function getVisitQueryWindow(
-  selectedDate: Date,
-  view: ReservationsCalendarView
-): { start: Date; end: Date } {
-  const dayStart = startOfDay(selectedDate);
-
-  if (view === 'month') {
-    const monthStart = startOfMonth(selectedDate);
-
-    return {
-      start: addDays(monthStart, -1),
-      end: addDays(addMonths(monthStart, 1), 1)
-    };
-  }
-
-  return {
-    start: addDays(dayStart, -1),
-    end: addDays(dayStart, 2)
-  };
-}
-
 type ApiDentist = DentistSummaryListResponse['data'][number];
 type ApiVisit = VisitListResponse['data'][number];
 type ApiVisitWithPatientName = ApiVisit & {
@@ -434,11 +414,7 @@ export function useReservationsCalendar() {
       toast.error(getErrorMessage(error));
     }
   });
-  const deleteVisitMutation = visitsHooks.useDeleteVisit({
-    onError: (error) => {
-      toast.error(getErrorMessage(error));
-    }
-  });
+  const deleteVisitMutation = visitsHooks.useDeleteVisit();
   const { dentistId: currentUserDentistId } = usePermissions();
   const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
   const canCreateVisitForDentist = useCallback(
@@ -545,16 +521,19 @@ export function useReservationsCalendar() {
     () => getVisitQueryWindow(selectedDate, calendarView),
     [calendarView, selectedDate]
   );
-
-  const visitsQuery = visitsHooks.useGetVisits(
-    {
+  const visitListParams = useMemo(
+    () => ({
       start: visitQueryWindow.start.toISOString(),
       end: visitQueryWindow.end.toISOString(),
-      sortBy: 'scheduledAt',
-      sortOrder: 'asc'
-    },
-    { staleWhileRevalidate: true }
+      sortBy: 'scheduledAt' as const,
+      sortOrder: 'asc' as const
+    }),
+    [visitQueryWindow.end, visitQueryWindow.start]
   );
+
+  const visitsQuery = visitsHooks.useGetVisits(visitListParams, {
+    staleWhileRevalidate: true
+  });
   const visitsData = visitsQuery.data;
 
   const mustIncludeDentistId = useMemo(
@@ -1083,18 +1062,22 @@ export function useReservationsCalendar() {
   );
 
   const executeDeleteVisits = useCallback(
-    (eventsList: CalendarEvent[]) => {
-      eventsList.forEach((event) => {
+    async (eventsList: CalendarEvent[]) => {
+      const targets = eventsList.flatMap((event) => {
         const visitId = getDeletableVisitId(event);
-        if (!visitId || !event.patientId) return;
+        if (!visitId || !event.patientId) {
+          return [];
+        }
 
-        deleteVisitMutation.mutate({
-          visitId,
-          patientId: event.patientId
-        });
+        return [{ visitId, patientId: event.patientId }];
       });
+
+      const result = await executeBulkVisitDeletes(targets, (target) =>
+        deleteVisitMutation.mutateAsync(target)
+      );
+      showBulkVisitDeleteToasts(t, result);
     },
-    [deleteVisitMutation, getDeletableVisitId]
+    [deleteVisitMutation.mutateAsync, getDeletableVisitId, t]
   );
 
   const deleteDialog = useDeleteDialogState(executeDeleteVisits);
@@ -1211,6 +1194,7 @@ export function useReservationsCalendar() {
     handleEventsDelete: handleEventsDelete,
     deleteVisitDialog: {
       isOpen: deleteDialog.isOpen,
+      isConfirming: deleteDialog.isConfirming,
       events: deleteDialog.items,
       closeDialog: deleteDialog.close,
       confirmDelete: deleteDialog.confirm

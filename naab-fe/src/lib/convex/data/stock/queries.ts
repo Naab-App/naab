@@ -20,5 +20,3 @@ export const queries = {
     mapArgs: (stockItemId) => ({ stockItemId: stockItemId ?? '' })
   })
 };
-
-export const toStockItemRequestArgs = queries.detail.args;

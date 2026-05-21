@@ -1,24 +1,29 @@
+import { useEffect } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import {
   invalidateInvoiceConvexQueries,
   invalidateVisitConvexQueries,
   invalidateVisitDerivedConvexQueries
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
+import {
+  syncVisitBillingTotalsToInvoiceCaches,
+  type VisitInvoiceBillingSnapshot
+} from '@/lib/convex/data/invoices/optimistics';
 import { syncVisitInvoices } from '@/lib/convex/client-functions';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
+  applyOptimisticVisitCreate,
+  applyOptimisticVisitUpdate,
   getDashboardTodayVisitCacheSnapshots,
   getVisitFromCache,
   removeDashboardTodayVisitFromCache,
   removeVisitFromCache,
+  replaceOptimisticVisitCreate,
+  replaceOptimisticVisitUpdate,
   restoreDashboardTodayVisitCacheSnapshots,
+  rollbackOptimisticVisitCreate,
   syncVisitResponseToCache,
   syncVisitResponsesToCache
-} from '@/lib/convex/data/visits/cache-updates';
-import {
-  applyOptimisticVisitCreate,
-  replaceOptimisticVisitCreate,
-  rollbackOptimisticVisitCreate
 } from '@/lib/convex/data/visits/optimistics';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
 import type {
@@ -142,6 +147,16 @@ function refreshVisitDerivedQueriesInBackground(queryClient: QueryClient) {
   void invalidateVisitDerivedConvexQueries(queryClient);
 }
 
+export function useSyncOptimisticVisitInvoiceTotals(
+  visits: VisitInvoiceBillingSnapshot[]
+) {
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    syncVisitBillingTotalsToInvoiceCaches(queryClient, visits);
+  }, [queryClient, visits]);
+}
+
 export const hooks = {
   useGetVisits: (
     params?: GetVisitsQueryParams,
@@ -248,12 +263,27 @@ export const hooks = {
     const updateVisit = useConvexMutation(convexApi.visits.update);
 
     return useConvexMutationRequest({
-      mutation: ({ visitId, body }: UpdateVisitMutationVariables) =>
-        updateVisit(toUpdateVisitArgs(visitId, body)),
+      mutation: async ({ visitId, body }: UpdateVisitMutationVariables) => {
+        const optimisticUpdate = applyOptimisticVisitUpdate(
+          queryClient,
+          visitId,
+          body
+        );
+
+        try {
+          const data = await updateVisit(toUpdateVisitArgs(visitId, body));
+          replaceOptimisticVisitUpdate(queryClient, optimisticUpdate, data.visit);
+
+          return data;
+        } catch (error) {
+          optimisticUpdate.rollback();
+          refreshVisitQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
-        syncVisitResponseToCache(queryClient, data.visit);
-        refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -302,7 +332,6 @@ export const hooks = {
       onSuccess: async (data, variables, context) => {
         removeVisitFromCache(queryClient, data.visitId);
         removeDashboardTodayVisitFromCache(queryClient, data.visitId);
-        refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -320,16 +349,19 @@ export const hooks = {
     );
 
     return useConvexMutationRequest({
-      mutation: ({ visitId, body }) =>
-        addToothTreatment({
+      mutation: async ({ visitId, body }) => {
+        const data = await addToothTreatment({
           visitId,
           ...body,
           priceOverride: body.priceOverride ?? undefined
-        }),
+        });
+        syncVisitResponseToCache(queryClient, data.visit);
+        syncVisitBillingTotalsToInvoiceCaches(queryClient, [data.visit]);
+
+        return data;
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
-        syncVisitResponseToCache(queryClient, data.visit);
-        refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -352,15 +384,18 @@ export const hooks = {
     );
 
     return useConvexMutationRequest({
-      mutation: ({ toothTreatmentId, body }) =>
-        updateToothTreatment({
+      mutation: async ({ toothTreatmentId, body }) => {
+        const data = await updateToothTreatment({
           visitToothTreatmentId: toothTreatmentId,
           ...body
-        }),
+        });
+        syncVisitResponseToCache(queryClient, data.visit);
+        syncVisitBillingTotalsToInvoiceCaches(queryClient, [data.visit]);
+
+        return data;
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
-        syncVisitResponseToCache(queryClient, data.visit);
-        refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -378,12 +413,17 @@ export const hooks = {
     );
 
     return useConvexMutationRequest({
-      mutation: ({ toothTreatmentId }) =>
-        removeToothTreatment({ visitToothTreatmentId: toothTreatmentId }),
+      mutation: async ({ toothTreatmentId }) => {
+        const data = await removeToothTreatment({
+          visitToothTreatmentId: toothTreatmentId
+        });
+        syncVisitResponseToCache(queryClient, data.visit);
+        syncVisitBillingTotalsToInvoiceCaches(queryClient, [data.visit]);
+
+        return data;
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
-        syncVisitResponseToCache(queryClient, data.visit);
-        refreshVisitQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -429,6 +469,7 @@ export const hooks = {
       ...options,
       onSuccess: async (data, variables, context) => {
         syncVisitResponsesToCache(queryClient, data.changedVisits);
+        syncVisitBillingTotalsToInvoiceCaches(queryClient, data.changedVisits);
         const removedVisitIds =
           data.removedVisitIds ?? variables.operations.deleteVisitIds ?? [];
         for (const visitId of removedVisitIds) {

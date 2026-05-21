@@ -1,44 +1,18 @@
-import { floorTimestampToIntervalMs } from '@/utils/common/floor-timestamp-to-interval';
+import {
+  PATIENT_ACTIVITY_TAB_FILTER_VALUES,
+  getPatientActivityFilter,
+  getPatientActivityReferenceTimestampMs,
+  type PatientActivityFilter as PatientActivityQueryFilter
+} from '@naab/shared/patient-activity';
 
-export const PATIENT_ACTIVITY_FILTER_VALUES = [
-  'all',
-  'recently_visited',
-  'idle',
-  'no_visits'
-] as const;
+export const PATIENT_ACTIVITY_FILTER_VALUES = PATIENT_ACTIVITY_TAB_FILTER_VALUES;
 
 export type PatientActivityFilter =
   (typeof PATIENT_ACTIVITY_FILTER_VALUES)[number];
 
-export type PatientActivityQueryFilter = Exclude<PatientActivityFilter, 'all'>;
+export type { PatientActivityQueryFilter };
 
 export const DEFAULT_PATIENT_ACTIVITY_FILTER =
   'all' satisfies PatientActivityFilter;
 
-const PATIENT_ACTIVITY_IDLE_MS = 30 * 24 * 60 * 60 * 1000;
-
-export function getPatientActivityReferenceTimestampMs(
-  nowMs: number = Date.now()
-): number {
-  return floorTimestampToIntervalMs(nowMs);
-}
-
-export function getPatientActivityFilter(params: {
-  visitCount: number;
-  lastVisitAt: string | null;
-  referenceTimestamp: number;
-}): PatientActivityQueryFilter {
-  if (params.visitCount <= 0 || !params.lastVisitAt) {
-    return 'no_visits';
-  }
-
-  const lastVisitTimestamp = new Date(params.lastVisitAt).getTime();
-  if (!Number.isFinite(lastVisitTimestamp)) {
-    return 'no_visits';
-  }
-
-  return params.referenceTimestamp - lastVisitTimestamp <=
-    PATIENT_ACTIVITY_IDLE_MS
-    ? 'recently_visited'
-    : 'idle';
-}
+export { getPatientActivityFilter, getPatientActivityReferenceTimestampMs };

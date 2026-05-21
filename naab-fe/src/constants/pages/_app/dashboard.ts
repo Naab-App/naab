@@ -10,15 +10,8 @@ export const DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY =
   'dashboard:all-patients:skip-loading';
 
 export const VISIBLE_ITEM_COUNT_COLLAPSED = 4;
-const ITEM_HEIGHT = 44;
-const ITEM_GAP = 6;
-
-export function getCollapsedListHeight(): number {
-  return (
-    VISIBLE_ITEM_COUNT_COLLAPSED * ITEM_HEIGHT +
-    (VISIBLE_ITEM_COUNT_COLLAPSED - 1) * ITEM_GAP
-  );
-}
+export const getCollapsedListHeight = (): number =>
+  VISIBLE_ITEM_COUNT_COLLAPSED * 44 + (VISIBLE_ITEM_COUNT_COLLAPSED - 1) * 6;
 
 export const ANIMATION = {
   duration: { fast: 0.15, normal: 0.2, slow: 0.3, expand: 0.35 },
@@ -32,14 +25,16 @@ export const EXPAND_BUTTON = {
 
 export const DEFAULT_PERIOD: CashFlowPeriod = 'weekly';
 
-export const PERIOD_OPTIONS: { value: CashFlowPeriod; labelKey: string }[] = [
-  { value: 'weekly', labelKey: 'dashboard.cashFlow.periods.weekly' },
-  { value: 'monthly', labelKey: 'dashboard.cashFlow.periods.monthly' }
-];
+export const PERIOD_OPTIONS = (
+  ['weekly', 'monthly'] as const satisfies readonly CashFlowPeriod[]
+).map((value) => ({
+  value,
+  labelKey: `dashboard.cashFlow.periods.${value}`
+}));
 
-export const CASH_FLOW_CHART_MARGIN_TOP = 12;
-export const CASH_FLOW_CHART_MARGIN_BOTTOM = 12;
-export const CASH_FLOW_X_AXIS_HEIGHT = 22;
+export const CASH_FLOW_CHART_MARGIN_TOP = 12,
+  CASH_FLOW_CHART_MARGIN_BOTTOM = 12,
+  CASH_FLOW_X_AXIS_HEIGHT = 22;
 
 export const TOTAL_VISITORS_CHART_OUTER_CLASSNAME =
   'relative w-full min-w-0 flex-none shrink-0 overflow-visible h-[200px] md:h-[280px]';

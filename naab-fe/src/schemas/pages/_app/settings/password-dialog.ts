@@ -1,3 +1,9 @@
+import {
+  PASSWORD_DIGIT_RE,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_SPECIAL_SYMBOL_RE
+} from '@naab/shared/validation';
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
@@ -13,8 +19,18 @@ export function createPasswordDialogFormSchema(
         .refine((val) => val.trim().length > 0, {
           message: t('settings.password.validation.passwordRequired')
         })
-        .min(8, { message: t('settings.password.validation.passwordMin') })
-        .max(128, { message: t('settings.password.validation.passwordMax') }),
+        .min(PASSWORD_MIN_LENGTH, {
+          message: t('settings.password.validation.passwordMin')
+        })
+        .max(PASSWORD_MAX_LENGTH, {
+          message: t('settings.password.validation.passwordMax')
+        })
+        .regex(PASSWORD_DIGIT_RE, {
+          message: t('settings.password.validation.passwordNumber')
+        })
+        .regex(PASSWORD_SPECIAL_SYMBOL_RE, {
+          message: t('settings.password.validation.passwordSpecialSymbol')
+        }),
       confirmPassword: z
         .string({
           message: t('settings.password.validation.confirmPasswordRequired')

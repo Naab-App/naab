@@ -33,8 +33,10 @@ import {
   searchTextIncludes,
 } from "./model/searchText";
 
-const DEFAULT_TREATMENT_COLOR = "#888888";
-const HEX_COLOR_REGEX = /^#[0-9A-F]{6}$/i;
+import {
+  DEFAULT_TREATMENT_COLOR,
+} from "@naab/shared/clinical";
+import { HEX_COLOR_REGEX } from "@naab/shared/validation";
 
 type TreatmentReadCtx = Pick<QueryCtx | MutationCtx, "db">;
 type TreatmentAccessCtx = (QueryCtx | MutationCtx) & {

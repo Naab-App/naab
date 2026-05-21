@@ -4,7 +4,7 @@ import {
   assertUserCanAuthenticate,
   getCurrentUserOrNull
 } from '../convex/model/users';
-import { expectAppErrorCode } from './helpers';
+import { expectThrowsAppError } from './helpers';
 
 describe('getCurrentUserOrNull', () => {
   test('returns null when unauthenticated', async () => {
@@ -39,10 +39,12 @@ describe('getCurrentUserOrNull', () => {
       }
     });
 
-    expect(result?._id).toBe('user_1');
-    expect(result?.firstName).toBe('Jane');
-    expect(result?.lastName).toBe('Doe');
-    expect(result?.email).toBe('jane@example.com');
+    expect(result).toMatchObject({
+      _id: 'user_1',
+      firstName: 'Jane',
+      lastName: 'Doe',
+      email: 'jane@example.com'
+    });
   });
 
   test('reads the user id from the auth subject before loading the user', async () => {
@@ -75,11 +77,9 @@ describe('getCurrentUserOrNull', () => {
 
 describe('assertUserCanAuthenticate', () => {
   test('rejects missing auth users with a typed app error', () => {
-    try {
-      assertUserCanAuthenticate(null);
-      throw new Error('expected missing user to be rejected');
-    } catch (error) {
-      expectAppErrorCode(error, ERROR_CODES.USER_NOT_FOUND);
-    }
+    expectThrowsAppError(
+      () => assertUserCanAuthenticate(null),
+      ERROR_CODES.USER_NOT_FOUND
+    );
   });
 });

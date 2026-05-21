@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { ToothPopoverTreatmentRow } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tooth-popover-treatment-row';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
@@ -113,9 +114,9 @@ export function MobileToothTreatmentsContent(
                           style={{ backgroundColor: treatment.color }}
                         />
                       </span>
-                      <span className="flex-1 truncate text-sm font-medium text-text-primary">
+                      <TruncateText className="flex-1 text-sm font-medium text-text-primary">
                         {treatment.name}
-                      </span>
+                      </TruncateText>
                       <span className="shrink-0 text-xs tabular-nums text-text-tertiary">
                         {formatCurrency(parseNumeric(treatment.price))}
                       </span>

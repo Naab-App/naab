@@ -98,7 +98,7 @@ export type DialogId =
   | 'sendSms'
   | 'addPatient';
 
-interface DialogPayloads {
+export interface DialogPayloads {
   commandPalette: CommandPaletteOpenOptions | undefined;
   keyboardShortcuts: undefined;
   mobileSidebar: undefined;
@@ -119,7 +119,7 @@ interface DialogExtras {
   };
 }
 
-export interface DialogSubmitHandler {
+interface DialogSubmitHandler {
   id: string;
   priority: number;
   onSubmit: () => void;
@@ -168,6 +168,63 @@ function getOpenLayerCount(state: DialogsState): number {
   return state.openDialogs.size + state.registeredDialogs.size;
 }
 
+function resolveDialogExtras(
+  id: DialogId,
+  payload: DialogPayloads[DialogId] | undefined,
+  existingExtras: DialogEntry['extras']
+): DialogEntry['extras'] {
+  if (id === 'createVisit') {
+    const opts = payload as CreateVisitDialogOpenOptions | undefined;
+
+    return { isEditMode: !!opts?.editData };
+  }
+
+  if (id === 'payment') {
+    const opts = payload as PaymentDialogPayload | undefined;
+    const shouldOpenOnSuccessStep = opts?.invoice?.status === 'paid';
+
+    return {
+      defaultStep: opts?.defaultStep ?? (shouldOpenOnSuccessStep ? 2 : 0),
+      source: opts?.source ?? 'sales',
+      visitDetails: opts?.visitDetails ?? null
+    };
+  }
+
+  return existingExtras ?? getDefaultExtras(id as keyof DialogExtras);
+}
+
+function openLayerToastPatch(
+  state: DialogsState,
+  previousOpenLayerCount: number,
+  nextOpenLayerCount: number
+) {
+  const isFirstOpenDialog =
+    previousOpenLayerCount === 0 && nextOpenLayerCount > 0;
+  const nextToastLayerSequence = isFirstOpenDialog
+    ? state.toastLayerSequence + 1
+    : state.toastLayerSequence;
+
+  return {
+    toastLayerSequence: nextToastLayerSequence,
+    activeToastLayerId: isFirstOpenDialog
+      ? `dialog-layer-${nextToastLayerSequence}`
+      : state.activeToastLayerId
+  };
+}
+
+function clearToastLayerIfAllClosed(
+  state: DialogsState,
+  previousOpenLayerCount: number,
+  nextOpenLayerCount: number
+) {
+  return {
+    activeToastLayerId:
+      previousOpenLayerCount > 0 && nextOpenLayerCount === 0
+        ? null
+        : state.activeToastLayerId
+  };
+}
+
 const getDefaultExtras = <T extends keyof DialogExtras>(
   id: T
 ): DialogExtras[T] | undefined => {
@@ -197,42 +254,20 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
     set((state) => {
       const previousOpenLayerCount = getOpenLayerCount(state);
       const next = new Map(state.openDialogs);
-      const existingEntry = next.get(id);
-      let extras = existingEntry?.extras;
-
-      if (id === 'createVisit') {
-        const opts = payload as CreateVisitDialogOpenOptions | undefined;
-        extras = { isEditMode: !!opts?.editData };
-      } else if (id === 'payment') {
-        const opts = payload as PaymentDialogPayload | undefined;
-        const shouldOpenOnSuccessStep = opts?.invoice?.status === 'paid';
-        extras = {
-          defaultStep: opts?.defaultStep ?? (shouldOpenOnSuccessStep ? 2 : 0),
-          source: opts?.source ?? 'sales',
-          visitDetails: opts?.visitDetails ?? null
-        };
-      } else if (!extras) {
-        extras = getDefaultExtras(id as keyof DialogExtras);
-      }
-
       next.set(id, {
         payload: payload as DialogPayloads[DialogId],
-        extras
+        extras: resolveDialogExtras(id, payload, next.get(id)?.extras)
       });
 
       const nextOpenLayerCount = next.size + state.registeredDialogs.size;
-      const isFirstOpenDialog =
-        previousOpenLayerCount === 0 && nextOpenLayerCount > 0;
-      const nextToastLayerSequence = isFirstOpenDialog
-        ? state.toastLayerSequence + 1
-        : state.toastLayerSequence;
 
       return {
         openDialogs: next,
-        toastLayerSequence: nextToastLayerSequence,
-        activeToastLayerId: isFirstOpenDialog
-          ? `dialog-layer-${nextToastLayerSequence}`
-          : state.activeToastLayerId
+        ...openLayerToastPatch(
+          state,
+          previousOpenLayerCount,
+          nextOpenLayerCount
+        )
       };
     });
   },
@@ -247,10 +282,11 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
 
       return {
         openDialogs: next,
-        activeToastLayerId:
-          previousOpenLayerCount > 0 && nextOpenLayerCount === 0
-            ? null
-            : state.activeToastLayerId
+        ...clearToastLayerIfAllClosed(
+          state,
+          previousOpenLayerCount,
+          nextOpenLayerCount
+        )
       };
     });
   },
@@ -330,18 +366,14 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
       const next = new Map(state.registeredDialogs);
       next.set(id, closeCallback);
       const nextOpenLayerCount = state.openDialogs.size + next.size;
-      const isFirstOpenDialog =
-        previousOpenLayerCount === 0 && nextOpenLayerCount > 0;
-      const nextToastLayerSequence = isFirstOpenDialog
-        ? state.toastLayerSequence + 1
-        : state.toastLayerSequence;
 
       return {
         registeredDialogs: next,
-        toastLayerSequence: nextToastLayerSequence,
-        activeToastLayerId: isFirstOpenDialog
-          ? `dialog-layer-${nextToastLayerSequence}`
-          : state.activeToastLayerId
+        ...openLayerToastPatch(
+          state,
+          previousOpenLayerCount,
+          nextOpenLayerCount
+        )
       };
     });
   },
@@ -359,10 +391,11 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
 
       return {
         registeredDialogs: next,
-        activeToastLayerId:
-          previousOpenLayerCount > 0 && nextOpenLayerCount === 0
-            ? null
-            : state.activeToastLayerId
+        ...clearToastLayerIfAllClosed(
+          state,
+          previousOpenLayerCount,
+          nextOpenLayerCount
+        )
       };
     });
   },
@@ -386,22 +419,16 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
     });
   },
 
-  getTopSubmitHandler: () => {
-    const { submitHandlers } = get();
-    if (submitHandlers.size === 0) return undefined;
-
-    let topHandler: DialogSubmitHandler | undefined;
-    let maxPriority = -Infinity;
-
-    for (const handler of submitHandlers.values()) {
-      if (handler.priority > maxPriority) {
-        maxPriority = handler.priority;
-        topHandler = handler;
-      }
-    }
-
-    return topHandler;
-  },
+  getTopSubmitHandler: () =>
+    Array.from(get().submitHandlers.values()).reduce<
+      DialogSubmitHandler | undefined
+    >(
+      (topHandler, handler) =>
+        !topHandler || handler.priority > topHandler.priority
+          ? handler
+          : topHandler,
+      undefined
+    ),
 
   triggerTopSubmit: () => {
     const topHandler = get().getTopSubmitHandler();

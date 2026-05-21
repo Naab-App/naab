@@ -1,18 +1,17 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { auth as authHooks } from '@/lib/convex/data/auth';
 import type {
   ExportEntityType,
   GetExportJobsQueryParams
 } from '@/lib/convex/data/reports';
 import { hooks as reportsHooks } from '@/lib/convex/data/reports';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useTranslation } from 'react-i18next';
-import { getReportFilterFields } from '@/constants/pages/_app/reports/filter-fields';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
+import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
 import {
   DEFAULT_TAB_FILTER,
   type ReportsTabFilter,
+  useReportsColumns,
   useReportsTable
 } from '@/hooks/pages/_app/reports/reports-table';
 
@@ -24,12 +23,10 @@ export function useReportsPage(props: ReportsPagePropsHook) {
   const navigate = useNavigate();
   const { tab, filters, highlightId } = useSearch({ from: '/_app/reports' });
   const tabFilter: ReportsTabFilter = tab ?? DEFAULT_TAB_FILTER;
-  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
-  const reportFilterFields = useMemo(() => getReportFilterFields(t), [t]);
-  const currentUser = authHooks.useGetCurrentUser().data;
-  const currentUserId = currentUser?._id ?? null;
+  const reportColumns = useReportsColumns();
+  const reportFilterFields = useTableFilterFields(reportColumns, []);
 
   const { onFiltersChange: handleFiltersChange } = useUrlFilterSync({
     to: '/reports'
@@ -57,8 +54,13 @@ export function useReportsPage(props: ReportsPagePropsHook) {
     return Object.keys(params).length > 0 ? params : undefined;
   }, [deferredSearch, tableFilters.serializedFilter, tabFilter]);
 
-  const exportsQuery = reportsHooks.useGetExportJobs(exportsQueryParams);
-  const exportsSourceQuery = reportsHooks.useGetExportJobs({ limit: 1 });
+  const exportsQuery = reportsHooks.useGetExportJobs(exportsQueryParams, {
+    errorDisplay: 'inline'
+  });
+  const exportsSourceQuery = reportsHooks.useGetExportJobs(
+    { limit: 1 },
+    { errorDisplay: 'silent' }
+  );
 
   const handleTabFilterChange = useCallback(
     (value: ReportsTabFilter) => {
@@ -80,8 +82,7 @@ export function useReportsPage(props: ReportsPagePropsHook) {
     tabFilter,
     onTabFilterChange: handleTabFilterChange,
     advancedFilters: tableFilters.advancedFilters,
-    onSearchChange: setSearch,
-    currentUserId
+    onSearchChange: setSearch
   });
 
   const handleHighlightHandled = useCallback(() => {
@@ -96,6 +97,10 @@ export function useReportsPage(props: ReportsPagePropsHook) {
     reportsTable,
     isSourceEmpty:
       exportsSourceQuery.isFetched && exportsSourceQuery.data.meta.total === 0,
+    isError: exportsQuery.isError,
+    onRetry: () => {
+      void exportsQuery.refetch();
+    },
     highlightedRowId: highlightId,
     onHighlightHandled: handleHighlightHandled
   };

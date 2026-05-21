@@ -1,39 +1,25 @@
 import { useEffect, useState } from 'react';
 
-function getOtpResendCooldownSecondsRemaining(
-  resendAvailableAt: Date | null
-): number {
-  if (!resendAvailableAt) {
-    return 0;
-  }
-  const msRemaining = resendAvailableAt.getTime() - Date.now();
-
-  return Math.max(0, Math.ceil(msRemaining / 1000));
-}
+const getSecondsRemaining = (resendAt: Date | null) =>
+  resendAt
+    ? Math.max(0, Math.ceil((resendAt.getTime() - Date.now()) / 1000))
+    : 0;
 
 export function useOtpResendCooldownSeconds(
   resendAvailableAt: Date | null
 ): number {
   const [secondsRemaining, setSecondsRemaining] = useState(() =>
-    getOtpResendCooldownSecondsRemaining(resendAvailableAt)
+    getSecondsRemaining(resendAvailableAt)
   );
 
   useEffect(() => {
-    const syncSecondsRemaining = () => {
-      setSecondsRemaining(
-        getOtpResendCooldownSecondsRemaining(resendAvailableAt)
-      );
-    };
+    const sync = () =>
+      setSecondsRemaining(getSecondsRemaining(resendAvailableAt));
+    sync();
+    if (!resendAvailableAt) return;
+    const intervalId = window.setInterval(sync, 1000);
 
-    syncSecondsRemaining();
-    if (!resendAvailableAt) {
-      return;
-    }
-    const intervalId = window.setInterval(syncSecondsRemaining, 1000);
-
-    return () => {
-      window.clearInterval(intervalId);
-    };
+    return () => window.clearInterval(intervalId);
   }, [resendAvailableAt]);
 
   return secondsRemaining;

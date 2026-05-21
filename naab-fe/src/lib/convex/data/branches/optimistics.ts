@@ -1,11 +1,14 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
   type OptimisticCacheRollback,
+  compareNumbersByOrder,
+  compareOptionalStrings,
   createOptimisticMutationSnapshot,
   getListLimit,
   getRecordId,
   isConvexQueryKey,
   isConvexQueryKeyForFunctionName,
+  isConvexQueryKeyForFunctionNames,
   isFirstPageArgs,
   isRecord,
   normalizeOptionalText,
@@ -13,14 +16,14 @@ import {
   textIncludes,
   updateMatchingConvexQueryData,
   updatePaginatedMetaTotal
-} from '@/lib/convex/cache-updates';
+} from '@/lib/convex/optimistics';
 import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
 import type {
+  BranchCollectionItem,
   BranchCollectionResponse,
   BranchListItem,
   BranchListResponse,
   BranchResponse,
-  GetBranchCollectionQueryParams,
   GetBranchesQueryParams,
   UpdateBranchRequest,
   UpdateBranchResponse
@@ -30,6 +33,26 @@ import { getFunctionName } from 'convex/server';
 
 const BRANCH_LIST_QUERY_NAME = getFunctionName(convexApi.branches.listPage);
 const BRANCH_COLLECTION_QUERY_NAME = getFunctionName(convexApi.branches.list);
+const BRANCH_SYNC_EXCLUDED_QUERY_NAMES = new Set([
+  BRANCH_LIST_QUERY_NAME,
+  BRANCH_COLLECTION_QUERY_NAME
+]);
+const BRANCH_OPTIONAL_TEXT_KEYS = [
+  'phone',
+  'email',
+  'address',
+  'city',
+  'state',
+  'postalCode',
+  'country'
+] as const;
+const BRANCH_PATCH_KEYS = [
+  'name',
+  'code',
+  ...BRANCH_OPTIONAL_TEXT_KEYS,
+  'isMain',
+  'updatedAt'
+] as const;
 
 interface OptimisticBranchUpdateSnapshot {
   optimisticBranch: BranchResponse | null;
@@ -44,46 +67,38 @@ function applyBranchUpdate(
     ...branch,
     updatedAt: new Date().toISOString()
   };
-
-  if (body.name !== undefined) {
-    next.name = body.name.trim();
+  if (body.name !== undefined) next.name = body.name.trim();
+  if (body.code !== undefined) next.code = body.code.trim();
+  for (const key of BRANCH_OPTIONAL_TEXT_KEYS) {
+    if (body[key] !== undefined) {
+      next[key] = normalizeOptionalText(body[key]);
+    }
   }
-  if (body.code !== undefined) {
-    next.code = body.code.trim();
-  }
-  if (body.phone !== undefined) {
-    next.phone = normalizeOptionalText(body.phone);
-  }
-  if (body.email !== undefined) {
-    next.email = normalizeOptionalText(body.email);
-  }
-  if (body.address !== undefined) {
-    next.address = normalizeOptionalText(body.address);
-  }
-  if (body.city !== undefined) {
-    next.city = normalizeOptionalText(body.city);
-  }
-  if (body.state !== undefined) {
-    next.state = normalizeOptionalText(body.state);
-  }
-  if (body.postalCode !== undefined) {
-    next.postalCode = normalizeOptionalText(body.postalCode);
-  }
-  if (body.country !== undefined) {
-    next.country = normalizeOptionalText(body.country);
-  }
-  if (body.isMain !== undefined) {
-    next.isMain = body.isMain;
-  }
-  if (body.isActive !== undefined) {
-    next.isActive = body.isActive;
-  }
+  if (body.isMain !== undefined) next.isMain = body.isMain;
 
   return next;
 }
 
 function getBranchDetailQueryKey(branchId: string): QueryKey | null {
   return branchId ? branchQueries.detail(branchId).queryKey : null;
+}
+
+function findCachedBranch<T>(
+  queryClient: QueryClient,
+  queryName: string,
+  select: (value: T | undefined) => BranchResponse | undefined
+): BranchResponse | null {
+  for (const query of queryClient.getQueryCache().findAll({
+    predicate: (entry) =>
+      isConvexQueryKeyForFunctionName(entry.queryKey, queryName)
+  })) {
+    const branch = select(queryClient.getQueryData<T>(query.queryKey));
+    if (branch) {
+      return branch;
+    }
+  }
+
+  return null;
 }
 
 function getCachedBranch(
@@ -98,36 +113,23 @@ function getCachedBranch(
     }
   }
 
-  const listQueries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(query.queryKey, BRANCH_LIST_QUERY_NAME)
-  });
-  for (const query of listQueries) {
-    const list = queryClient.getQueryData<BranchListResponse>(query.queryKey);
-    const branch = list?.data.find((item) => item.id === branchId);
-    if (branch) {
-      return branch;
-    }
-  }
-
-  const collectionQueries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        BRANCH_COLLECTION_QUERY_NAME
-      )
-  });
-  for (const query of collectionQueries) {
-    const collection = queryClient.getQueryData<BranchCollectionResponse>(
-      query.queryKey
-    );
-    const branch = collection?.find((item) => item.id === branchId);
-    if (branch) {
-      return branch;
-    }
-  }
-
-  return null;
+  return (
+    findCachedBranch<BranchListResponse>(
+      queryClient,
+      BRANCH_LIST_QUERY_NAME,
+      (list) =>
+        list?.data.find((item: BranchListItem) => item.id === branchId) as
+          | BranchResponse
+          | undefined
+    ) ??
+    findCachedBranch<BranchCollectionResponse>(
+      queryClient,
+      BRANCH_COLLECTION_QUERY_NAME,
+      (collection) =>
+        collection?.find((item: BranchCollectionItem) => item.id === branchId)
+    ) ??
+    null
+  );
 }
 
 function matchesBranchSearch(
@@ -139,18 +141,14 @@ function matchesBranchSearch(
     return true;
   }
 
-  return (
-    textIncludes(branch.name, needle) ||
-    textIncludes(branch.code, needle) ||
-    textIncludes(branch.phone, needle) ||
-    textIncludes(branch.address, needle) ||
-    textIncludes(branch.email, needle) ||
-    textIncludes(branch.city, needle)
-  );
-}
-
-function hasBranchInformation(branch: BranchListItem): boolean {
-  return Boolean(branch.phone?.trim() || branch.address?.trim());
+  return [
+    branch.name,
+    branch.code,
+    branch.phone,
+    branch.address,
+    branch.email,
+    branch.city
+  ].some((value) => textIncludes(value, needle));
 }
 
 function matchesBranchListArgs(
@@ -158,9 +156,6 @@ function matchesBranchListArgs(
   args: GetBranchesQueryParams,
   isExistingListItem: boolean
 ): boolean {
-  if (args.includeInactive !== true && !branch.isActive) {
-    return false;
-  }
   if (args.isActive !== undefined && branch.isActive !== args.isActive) {
     return false;
   }
@@ -169,37 +164,16 @@ function matchesBranchListArgs(
   }
   if (
     args.hasInformation !== undefined &&
-    hasBranchInformation(branch) !== args.hasInformation
+    Boolean(branch.phone?.trim() || branch.address?.trim()) !==
+      args.hasInformation
   ) {
     return false;
   }
   if (!matchesBranchSearch(branch, args.search)) {
     return false;
   }
-  if (args.filter && !isExistingListItem) {
-    return false;
-  }
 
-  return true;
-}
-
-function getBranchSortValue(
-  branch: BranchListItem,
-  sortBy: GetBranchesQueryParams['sortBy']
-): number | string {
-  switch (sortBy) {
-    case 'name':
-      return branch.name.toLowerCase();
-    case 'phone':
-      return branch.phone?.toLowerCase() ?? '';
-    case 'address':
-      return branch.address?.toLowerCase() ?? '';
-    case 'isActive':
-      return Number(branch.isActive);
-    case 'createdAt':
-    default:
-      return Date.parse(branch.createdAt);
-  }
+  return !(args.filter && !isExistingListItem);
 }
 
 function sortBranchListData(
@@ -210,16 +184,21 @@ function sortBranchListData(
   const sortOrder = args.sortOrder ?? 'desc';
 
   return [...data].sort((left, right) => {
-    const leftValue = getBranchSortValue(left, sortBy);
-    const rightValue = getBranchSortValue(right, sortBy);
-    const comparison =
-      typeof leftValue === 'number' && typeof rightValue === 'number'
-        ? leftValue - rightValue
-        : String(leftValue).localeCompare(String(rightValue), undefined, {
-            sensitivity: 'base'
-          });
-
-    return sortOrder === 'asc' ? comparison : -comparison;
+    switch (sortBy) {
+      case 'name':
+        return compareOptionalStrings(left.name, right.name, sortOrder);
+      case 'phone':
+        return compareOptionalStrings(left.phone, right.phone, sortOrder);
+      case 'address':
+        return compareOptionalStrings(left.address, right.address, sortOrder);
+      case 'createdAt':
+      default:
+        return compareNumbersByOrder(
+          Date.parse(left.createdAt),
+          Date.parse(right.createdAt),
+          sortOrder
+        );
+    }
   });
 }
 
@@ -233,7 +212,7 @@ function upsertBranchInList(
   }
 
   const existingIndex = previous.data.findIndex(
-    (item) => item.id === branch.id
+    (item: BranchListItem) => item.id === branch.id
   );
   const shouldInclude = matchesBranchListArgs(
     branch,
@@ -246,7 +225,9 @@ function upsertBranchInList(
       ? previous
       : {
           ...previous,
-          data: previous.data.filter((item) => item.id !== branch.id),
+          data: previous.data.filter(
+            (item: BranchListItem) => item.id !== branch.id
+          ),
           meta: updatePaginatedMetaTotal(previous.meta, -1)
         };
   }
@@ -261,15 +242,16 @@ function upsertBranchInList(
   const data =
     existingIndex === -1
       ? [branch, ...previous.data]
-      : previous.data.map((item) => (item.id === branch.id ? branch : item));
-  const sortedData = sortBranchListData(data, args).slice(
-    0,
-    getListLimit(args, previous.meta, previous.data.length)
-  );
+      : previous.data.map((item: BranchListItem) =>
+          item.id === branch.id ? branch : item
+        );
 
   return {
     ...previous,
-    data: sortedData,
+    data: sortBranchListData(data, args).slice(
+      0,
+      getListLimit(args, previous.meta, previous.data.length)
+    ),
     meta:
       existingIndex === -1
         ? updatePaginatedMetaTotal(previous.meta, 1)
@@ -277,45 +259,35 @@ function upsertBranchInList(
   };
 }
 
-function matchesBranchCollectionArgs(
-  branch: BranchResponse,
-  args: GetBranchCollectionQueryParams
-): boolean {
-  return args.includeInactive === true || branch.isActive;
-}
-
-function sortBranchCollection(
-  data: BranchCollectionResponse
-): BranchCollectionResponse {
-  return [...data].sort(
-    (left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt)
-  );
-}
-
 function upsertBranchInCollection(
   previous: BranchCollectionResponse | undefined,
-  branch: BranchResponse,
-  args: GetBranchCollectionQueryParams
+  branch: BranchResponse
 ): BranchCollectionResponse | undefined {
   if (!previous) {
     return previous;
   }
 
-  const existingIndex = previous.findIndex((item) => item.id === branch.id);
-  const shouldInclude = matchesBranchCollectionArgs(branch, args);
+  const existingIndex = previous.findIndex(
+    (item: BranchCollectionItem) => item.id === branch.id
+  );
+  const shouldInclude = branch.isActive;
 
   if (!shouldInclude) {
     return existingIndex === -1
       ? previous
-      : previous.filter((item) => item.id !== branch.id);
+      : previous.filter((item: BranchCollectionItem) => item.id !== branch.id);
   }
 
   const data =
     existingIndex === -1
       ? [branch, ...previous]
-      : previous.map((item) => (item.id === branch.id ? branch : item));
+      : previous.map((item: BranchCollectionItem) =>
+          item.id === branch.id ? branch : item
+        );
 
-  return sortBranchCollection(data);
+  return [...data].sort(
+    (left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt)
+  );
 }
 
 function setRecordValue(
@@ -340,21 +312,8 @@ function patchBranchFields(
 ): Record<string, unknown> {
   let next = record;
 
-  for (const key of [
-    'name',
-    'code',
-    'phone',
-    'email',
-    'address',
-    'city',
-    'state',
-    'postalCode',
-    'country',
-    'isMain',
-    'isActive',
-    'updatedAt'
-  ] as const) {
-    if (Object.prototype.hasOwnProperty.call(next, key)) {
+  for (const key of BRANCH_PATCH_KEYS) {
+    if (Object.hasOwn(next, key)) {
       next = setRecordValue(record, next, key, branch[key]);
     }
   }
@@ -380,7 +339,7 @@ function syncBranchInRecord(
   }
 
   if (next.branchId === branch.id) {
-    if (Object.prototype.hasOwnProperty.call(next, 'branchName')) {
+    if (Object.hasOwn(next, 'branchName')) {
       next = setRecordValue(value, next, 'branchName', branch.name);
     }
     if (isRecord(next.branch)) {
@@ -421,38 +380,7 @@ function syncBranchInCachedValue(
   return syncedRecord === value ? value : syncedRecord;
 }
 
-function syncBranchAcrossConvexQueries(
-  queryClient: QueryClient,
-  branch: BranchResponse,
-  rollbacks?: OptimisticCacheRollback[]
-): void {
-  const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) =>
-      isConvexQueryKey(query.queryKey) &&
-      !isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        BRANCH_LIST_QUERY_NAME
-      ) &&
-      !isConvexQueryKeyForFunctionName(
-        query.queryKey,
-        BRANCH_COLLECTION_QUERY_NAME
-      )
-  });
-
-  for (const query of queries) {
-    const updater = (previous: unknown) =>
-      syncBranchInCachedValue(previous, branch);
-
-    setQueryDataWithOptionalOptimisticRollback(
-      queryClient,
-      query.queryKey,
-      updater,
-      rollbacks
-    );
-  }
-}
-
-function syncBranchLists(
+function syncBranchCaches(
   queryClient: QueryClient,
   branch: BranchResponse,
   rollbacks?: OptimisticCacheRollback[]
@@ -466,33 +394,31 @@ function syncBranchLists(
         : previous,
     rollbacks
   );
-}
-
-function syncBranchCollections(
-  queryClient: QueryClient,
-  branch: BranchResponse,
-  rollbacks?: OptimisticCacheRollback[]
-): void {
   updateMatchingConvexQueryData<BranchCollectionResponse>(
     queryClient,
     BRANCH_COLLECTION_QUERY_NAME,
     (previous, args) =>
       args
-        ? upsertBranchInCollection(
-            previous,
-            branch,
-            args as GetBranchCollectionQueryParams
-          )
+        ? upsertBranchInCollection(previous, branch)
         : previous,
     rollbacks
   );
-}
 
-function createNoopSnapshot(): OptimisticBranchUpdateSnapshot {
-  return {
-    optimisticBranch: null,
-    rollback: () => undefined
-  };
+  for (const query of queryClient.getQueryCache().findAll({
+    predicate: (entry) =>
+      isConvexQueryKey(entry.queryKey) &&
+      !isConvexQueryKeyForFunctionNames(
+        entry.queryKey,
+        BRANCH_SYNC_EXCLUDED_QUERY_NAMES
+      )
+  })) {
+    setQueryDataWithOptionalOptimisticRollback(
+      queryClient,
+      query.queryKey,
+      (previous) => syncBranchInCachedValue(previous, branch),
+      rollbacks
+    );
+  }
 }
 
 export function syncBranchToCache(
@@ -504,25 +430,7 @@ export function syncBranchToCache(
     queryClient.setQueryData(detailQueryKey, branch);
   }
 
-  syncBranchLists(queryClient, branch);
-  syncBranchCollections(queryClient, branch);
-  syncBranchAcrossConvexQueries(queryClient, branch);
-}
-
-function shouldOptimisticallyUpdateBranch(
-  queryClient: QueryClient,
-  branchId: string,
-  body: UpdateBranchRequest
-): boolean {
-  const cachedBranch = getCachedBranch(queryClient, branchId);
-  if (!cachedBranch) {
-    return false;
-  }
-  if (body.name === undefined) {
-    return true;
-  }
-
-  return body.name.trim() === cachedBranch.name.trim();
+  syncBranchCaches(queryClient, branch);
 }
 
 export function applyOptimisticBranchUpdate(
@@ -533,9 +441,10 @@ export function applyOptimisticBranchUpdate(
   const cachedBranch = getCachedBranch(queryClient, branchId);
   if (
     !cachedBranch ||
-    !shouldOptimisticallyUpdateBranch(queryClient, branchId, body)
+    (body.name !== undefined &&
+      body.name.trim() !== cachedBranch.name.trim())
   ) {
-    return createNoopSnapshot();
+    return { optimisticBranch: null, rollback: () => undefined };
   }
 
   const optimisticBranch = applyBranchUpdate(cachedBranch, body);
@@ -550,9 +459,7 @@ export function applyOptimisticBranchUpdate(
     );
   }
 
-  syncBranchLists(queryClient, optimisticBranch, rollbacks);
-  syncBranchCollections(queryClient, optimisticBranch, rollbacks);
-  syncBranchAcrossConvexQueries(queryClient, optimisticBranch, rollbacks);
+  syncBranchCaches(queryClient, optimisticBranch, rollbacks);
 
   return createOptimisticMutationSnapshot(queryClient, rollbacks, {
     optimisticBranch

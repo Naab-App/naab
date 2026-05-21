@@ -9,7 +9,6 @@ import {
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { usePwaShellBehavior } from '@/hooks/core/pwa-shell-behavior';
-import { useRemoteSessionRevocation } from '@/hooks/core/remote-session-revocation';
 import { useTouchFocusReset } from '@/hooks/core/touch-focus-reset';
 import { useUserPreferencesSync } from '@/hooks/core/user-preferences-sync';
 import { createLocalStorageOrNoop } from '@/stores/persist-storage';
@@ -21,41 +20,35 @@ interface GlobalState {
   syncLanguage: (language: Locale) => void;
 }
 
-type GlobalStore = GlobalState;
-
 const storageKey = 'global-settings';
 
-function changeLanguageWithResources(language: Locale): void {
-  void changeAppLanguage(language).catch(() => undefined);
+function applyResolvedLanguage(
+  set: (partial: Partial<GlobalState>) => void,
+  get: () => GlobalState,
+  language: Locale,
+  loadResources: boolean
+): void {
+  const resolved = resolveLocale(language);
+  if (get().language === resolved) {
+    return;
+  }
+
+  set({ language: resolved, direction: getDirection(resolved) });
+
+  if (loadResources) {
+    void changeAppLanguage(resolved).catch(() => undefined);
+  }
 }
 
-export const useGlobalStore = create<GlobalStore>()(
+export const useGlobalStore = create<GlobalState>()(
   persist(
     (set, get) => ({
       language: resolveLocale(i18n.language),
       direction: getDirection(resolveLocale(i18n.language)),
-      setLanguage: (language) => {
-        const resolved = resolveLocale(language);
-        if (get().language === resolved) {
-          return;
-        }
-
-        const direction = getDirection(resolved);
-
-        set({ language: resolved, direction });
-
-        changeLanguageWithResources(resolved);
-      },
-      syncLanguage: (language) => {
-        const resolved = resolveLocale(language);
-        if (get().language === resolved) {
-          return;
-        }
-
-        const direction = getDirection(resolved);
-
-        set({ language: resolved, direction });
-      }
+      setLanguage: (language) =>
+        applyResolvedLanguage(set, get, language, true),
+      syncLanguage: (language) =>
+        applyResolvedLanguage(set, get, language, false)
     }),
     {
       name: storageKey,
@@ -83,7 +76,6 @@ export function GlobalInitializer() {
   useUserPreferencesSync();
   useTouchFocusReset();
   usePwaShellBehavior();
-  useRemoteSessionRevocation();
 
   return null;
 }

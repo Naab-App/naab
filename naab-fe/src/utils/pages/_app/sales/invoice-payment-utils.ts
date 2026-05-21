@@ -121,6 +121,25 @@ export function resolveInvoicePaymentMethodLabel(
   return label === key ? trimmed : label;
 }
 
+export function resolvePaymentReceiptHint(
+  invoice: InvoiceListItem,
+  paymentHint: PaymentPreviewHint
+): PaymentPreviewHint {
+  const payments = invoice.payments ?? [];
+  const matchingPayment =
+    payments.find((payment) => matchesPaymentHint(payment, paymentHint)) ??
+    payments.find((payment) => matchesPaymentHintTotals(payment, paymentHint));
+
+  if (!matchingPayment) {
+    return paymentHint;
+  }
+
+  return {
+    ...paymentHint,
+    paymentId: matchingPayment.id
+  };
+}
+
 export function selectInvoicePaymentForReceipt(
   payments: InvoicePayment[],
   paymentHint?: PaymentPreviewHint
@@ -154,6 +173,40 @@ export function selectInvoicePaymentForReceipt(
   return getLatestInvoicePayment(printablePayments);
 }
 
+function matchesPaymentHintTotals(
+  payment: InvoicePayment,
+  paymentHint: PaymentPreviewHint
+): boolean {
+  const hintAmount = paymentHint.amountPaid;
+  if (typeof hintAmount !== 'number') {
+    return false;
+  }
+
+  const amountMatches =
+    Math.abs(parseNumeric(payment.amount) - hintAmount) < 0.001;
+  const normalizedHintMethod = normalizePaymentMethod(
+    paymentHint.paymentMethod
+  );
+  const methodMatches =
+    !normalizedHintMethod ||
+    normalizePaymentMethod(payment.paymentMethod) === normalizedHintMethod;
+
+  return amountMatches && methodMatches;
+}
+
+function invoiceAlreadyReflectsPaymentHint(
+  invoice: InvoiceListItem,
+  paymentHint: PaymentPreviewHint
+): boolean {
+  const payments = invoice.payments ?? [];
+
+  return payments.some(
+    (payment) =>
+      matchesPaymentHint(payment, paymentHint) ||
+      matchesPaymentHintTotals(payment, paymentHint)
+  );
+}
+
 export function resolveReceiptAmounts(params: {
   invoice: InvoiceListItem;
   selectedPayment: InvoicePayment | null;
@@ -168,17 +221,28 @@ export function resolveReceiptAmounts(params: {
     selectedPaymentAmount ?? params.paymentHint?.amountPaid ?? totalPaid,
     0
   );
+  const invoiceAlreadyIncludesHint =
+    Boolean(params.paymentHint) &&
+    !params.selectedPayment &&
+    invoiceAlreadyReflectsPaymentHint(params.invoice, params.paymentHint!);
   const totalPaidAfterPayment =
-    params.paymentHint && !params.selectedPayment
+    params.paymentHint && !params.selectedPayment && !invoiceAlreadyIncludesHint
       ? totalPaid + amountApplied
       : totalPaid;
+  const invoiceBalance =
+    params.invoice.balance !== null && params.invoice.balance !== undefined
+      ? parseNumeric(params.invoice.balance)
+      : null;
 
   return {
     amountApplied,
-    remainingBalance: Math.max(
-      invoiceTotal - Math.min(totalPaidAfterPayment, invoiceTotal),
-      0
-    )
+    remainingBalance:
+      invoiceBalance !== null && invoiceAlreadyIncludesHint
+        ? Math.max(invoiceBalance, 0)
+        : Math.max(
+            invoiceTotal - Math.min(totalPaidAfterPayment, invoiceTotal),
+            0
+          )
   };
 }
 

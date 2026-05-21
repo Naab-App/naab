@@ -207,6 +207,20 @@ function Form({ onSubmit, label }: FormProps) {
 - **Bundled `DataTablePage` props**: For screens that render multiple `DataTablePage` trees with the same shape (e.g. tabbed clinic or treasury), build **memoized `DataTablePageProps` objects** in the page hook and render with spread plus local overrides: `<DataTablePage {...hook.dentistDataTableProps} containerClassName={…} />`. Avoid repeating `columns`, `data`, `isLoading`, `isFetching`, `labels`, sort mapping, `onSearchChange`, and `advancedFilters` on every tab branch.
 - **Exception**: `DataTableActionBar` still supports **flat props** (no `dataTablePage`) for toolbars that are **not** tied to `useDataTablePage`, e.g. the dashboard all-patients card.
 
+### 5.4 Table columns and advanced filters (single source of truth)
+
+- **Do not** add `constants/pages/**/filter-fields.ts` or duplicate filter field lists. Column definitions are the only source of truth for both the grid and advanced filters.
+- Export a `build*Columns(...)` function from the table hook file; page hooks call it once and pass the same `columns` to the table and to server filter wiring.
+- **Server-paginated pages** (`useTablePageQuery`): pass `columns` (not `filterFields`). Filters are derived via `deriveFilterFields(columns, [])`.
+- **Other server-filtered pages**: `useTableFilterFields(columns, data)` from `@/hooks/common/table-filter-fields`.
+- **Client-only pages** (`useDataTablePage` without external `advancedFilters`): omit `filterFields`; `useTableAdvancedFilters` derives from columns + data automatically.
+- Configure filters on column `meta`:
+  - `filterable: false` — hide from filter dropdown (actions, display-only cells)
+  - `filterType` — `'date' | 'enum' | 'boolean' | 'number' | 'string'` when inference from empty data is not enough
+  - `filterFieldId` — backend filter field when it differs from `accessorKey` (e.g. `name` column → `fullName`)
+  - `filterOptions` / `filterLabel` — enums and custom labels
+- Advanced filter options must match **visible table columns** only (do not expose API-only fields that are not shown as columns).
+
 ---
 
 ## 6. Naming Conventions
@@ -560,9 +574,9 @@ hasPermission('patients:create');
 
 | Resource          | Actions                                                 |
 | ----------------- | ------------------------------------------------------- |
-| `patients`        | `create`, `read`, `update`, `delete`                    |
-| `dentists`        | `create`, `read`, `update`, `delete`                    |
-| `branches`        | `create`, `read`, `update`, `delete`                    |
+| `patients`        | `create`, `read`, `update`                              |
+| `dentists`        | `create`, `read`, `update`                              |
+| `branches`        | `create`, `read`, `update`                              |
 | `appointments`    | `create`, `read`, `update`, `delete`                    |
 | `treatment_plans` | `create`, `read`, `update`, `delete`                    |
 | `invoices`        | `create`, `read`, `update`, `delete`, `issue`, `cancel` |
@@ -589,10 +603,7 @@ function PatientActions() {
   const canCreate = hasPermission(PERMISSIONS.PATIENTS_CREATE);
 
   // Multiple permissions (OR logic)
-  const canModify = hasAnyPermission([
-    PERMISSIONS.PATIENTS_UPDATE,
-    PERMISSIONS.PATIENTS_DELETE
-  ]);
+  const canModify = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
 
   return (
     <>

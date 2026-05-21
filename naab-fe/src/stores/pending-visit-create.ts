@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { setFieldIfChanged } from '@/stores/zustand-utils';
 
 export interface PendingVisitCreateSelection {
   startDate: string;
@@ -16,7 +17,6 @@ export const usePendingVisitCreateStore = create<PendingVisitCreateState>()(
   (set) => ({
     selection: null,
     setSelection: (selection) => set({ selection }),
-    clearSelection: () =>
-      set((state) => (state.selection === null ? state : { selection: null }))
+    clearSelection: () => setFieldIfChanged(set, 'selection', null)
   })
 );

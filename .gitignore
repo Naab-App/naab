@@ -1,5 +1,7 @@
 .git-backups/
 .turbo/
+.tmp/
+.tmp-bun/
 node_modules/
 .cache/
 .env
@@ -15,6 +17,9 @@ naab-be/scripts/naab-ssm-restart.json
 naab-be/scripts/naab-ssm-psql.json
 naab-be/scripts/bootstrap-ec2-alb.env
 naab-be/scripts/tmplog.json
+naab-be/scripts/debug-auth-local.mjs
+naab-be/scripts/lib/debug-session-log.mjs
+naab-be/.cursor/plans/
 .DS_Store
 .VSCodeCounter/
 dist/

@@ -1,18 +1,19 @@
 import { useMemo } from 'react';
 import type {
   GetTreatmentsQueryParams,
+  TreatmentListResponse,
   TreatmentSortBy
 } from '@/lib/convex/data/treatments';
+import type { ColumnDef } from '@tanstack/react-table';
 import { treatmentListPageQuery } from '@/lib/convex/data/treatments';
 import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
 import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { getTreatmentFilterFields } from '@/constants/pages/_app/treatments/filter-fields';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';
 import { useUrlHighlight } from '@/hooks/common/url-highlight';
-import { useTreatments } from '@/hooks/pages/_app/treatments';
+import { buildTreatmentsColumns, useTreatments } from '@/hooks/pages/_app/treatments';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<TreatmentSortBy> = {
   name: 'name',
@@ -37,19 +38,25 @@ export function useTreatmentsPage() {
   const { tab, filters, editId, highlightId } = useSearch({
     from: '/_app/treatments'
   });
-  const filterFields = useMemo(() => getTreatmentFilterFields(t), [t]);
+  const columns = useMemo(() => buildTreatmentsColumns(t), [t]);
+
+  const filterColumns = columns as ColumnDef<
+    TreatmentListResponse['data'][number],
+    unknown
+  >[];
 
   const tablePage = useTablePageQuery({
     route: { to: '/treatments' },
     defaultTab: DEFAULT_TAB_FILTER,
     currentTab: tab,
     currentFilters: filters,
-    filterFields,
+    columns: filterColumns,
     feature: 'treatments',
     columnSortMapping: COLUMN_SORT_MAPPING,
     query: treatmentListPageQuery,
     tabToParams: treatmentsTabToParams,
-    sourceQueryParams: { limit: 1 }
+    sourceScopeParams: {},
+    serverPagination: true
   });
 
   const treatments = useTreatments({
@@ -57,7 +64,8 @@ export function useTreatmentsPage() {
     isLoading: tablePage.isLoading,
     isFetching: tablePage.isFetching,
     tabFilter: tablePage.tabFilter,
-    onTabFilterChange: tablePage.onTabFilterChange
+    onTabFilterChange: tablePage.onTabFilterChange,
+    columns
   });
 
   useUrlEditIdConsumer({
@@ -84,6 +92,8 @@ export function useTreatmentsPage() {
     advancedFilters: tablePage.advancedFilters,
     onSearchChange: tablePage.onSearchChange,
     isSourceEmpty: tablePage.isSourceEmpty,
+    isError: tablePage.isError,
+    onRetry: tablePage.refetch,
     highlightedRowId: highlight.highlightedRowId,
     onHighlightHandled: highlight.onHighlightHandled,
     tableSort: tablePage.tableSort,

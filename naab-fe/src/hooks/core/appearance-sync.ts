@@ -17,40 +17,20 @@ interface AppearanceSyncOptions {
 
 export function useAppearanceSync(options: AppearanceSyncOptions = {}) {
   const disableTransitions = options.disableTransitions ?? false;
-  const primaryColor = useUserPreferencesStore(
-    (store) => store.appearance.primaryColor
-  );
-  const foregroundOverride = useUserPreferencesStore(
-    (store) => store.appearance.foregroundOverride
-  );
-  const fontSize = useUserPreferencesStore(
-    (store) => store.appearance.fontSize
-  );
-  const effectivePrimaryColor = options.useDefaultAppearance
-    ? DEFAULT_APPEARANCE.primaryColor
-    : primaryColor;
-  const effectiveForegroundOverride = options.useDefaultAppearance
-    ? DEFAULT_APPEARANCE.foregroundOverride
-    : foregroundOverride;
-  const effectiveFontSize = options.useDefaultAppearance
-    ? DEFAULT_APPEARANCE.fontSize
-    : fontSize;
+  const stored = useUserPreferencesStore((store) => store.appearance);
+  const { primaryColor, foregroundOverride, fontSize } =
+    options.useDefaultAppearance ? DEFAULT_APPEARANCE : stored;
+
   useLayoutEffect(() => {
     ensureLightAppearance();
   }, []);
+
   useLayoutEffect(() => {
     if (disableTransitions) {
-      applyPrimaryColorWithoutTransitions(
-        effectivePrimaryColor,
-        effectiveForegroundOverride
-      );
-
-      return;
+      applyPrimaryColorWithoutTransitions(primaryColor, foregroundOverride);
+    } else {
+      applyPrimaryColor(primaryColor, foregroundOverride);
     }
-
-    applyPrimaryColor(effectivePrimaryColor, effectiveForegroundOverride);
-  }, [disableTransitions, effectivePrimaryColor, effectiveForegroundOverride]);
-  useLayoutEffect(() => {
-    applyFontSize(effectiveFontSize);
-  }, [effectiveFontSize]);
+    applyFontSize(fontSize);
+  }, [disableTransitions, primaryColor, foregroundOverride, fontSize]);
 }

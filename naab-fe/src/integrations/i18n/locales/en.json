@@ -103,6 +103,9 @@
       "searchPlaceholder": "Search...",
       "criteriaEmptyTitle": "No matching results",
       "criteriaEmptyDescription": "Your criteria doesn't match what's currently in here.",
+      "errorTitle": "Data could not be loaded",
+      "errorDescription": "Please try again in a moment.",
+      "retry": "Try again",
       "searchPlaceholders": {
         "patients": "Search patients...",
         "treatments": "Search treatments...",
@@ -310,40 +313,12 @@
       "close": "Close"
     },
     "keywords": {
-      "dashboard": [
-        "dashboard",
-        "home",
-        "clinic"
-      ],
-      "patients": [
-        "patients",
-        "customers",
-        "people"
-      ],
-      "staff": [
-        "staff",
-        "team",
-        "members",
-        "employees"
-      ],
-      "branches": [
-        "branches",
-        "locations",
-        "offices",
-        "clinic"
-      ],
-      "reservations": [
-        "reservations",
-        "appointments",
-        "calendar",
-        "schedule"
-      ],
-      "sales": [
-        "sales",
-        "revenue",
-        "profit",
-        "invoices"
-      ],
+      "dashboard": ["dashboard", "home", "clinic"],
+      "patients": ["patients", "customers", "people"],
+      "staff": ["staff", "team", "members", "employees"],
+      "branches": ["branches", "locations", "offices", "clinic"],
+      "reservations": ["reservations", "appointments", "calendar", "schedule"],
+      "sales": ["sales", "revenue", "profit", "invoices"],
       "clinic": [
         "clinic",
         "finance",
@@ -352,37 +327,11 @@
         "practice",
         "center"
       ],
-      "settings": [
-        "settings",
-        "preferences",
-        "config",
-        "clinic"
-      ],
-      "stock": [
-        "stock",
-        "inventory",
-        "items",
-        "supplies",
-        "products"
-      ],
-      "reports": [
-        "reports",
-        "exports",
-        "download",
-        "files"
-      ],
-      "treatments": [
-        "treatments",
-        "procedures",
-        "tooth",
-        "catalog"
-      ],
-      "allergies": [
-        "allergies",
-        "allergy",
-        "sensitivity",
-        "reaction"
-      ],
+      "settings": ["settings", "preferences", "config", "clinic"],
+      "stock": ["stock", "inventory", "items", "supplies", "products"],
+      "reports": ["reports", "exports", "download", "files"],
+      "treatments": ["treatments", "procedures", "tooth", "catalog"],
+      "allergies": ["allergies", "allergy", "sensitivity", "reaction"],
       "medicines": [
         "medicines",
         "prescriptions",
@@ -702,10 +651,6 @@
     "columns": {
       "name": "Dentist name"
     },
-    "deleteDialog": {
-      "title": "Archive dentist?",
-      "description": "Archiving {{name}} will keep past reservations in history (read-only) and permanently delete only upcoming reservations that did not happen yet."
-    },
     "addDentistDialog": {
       "title": "Add Dentist",
       "description": "Select a team member to assign as a dentist in your clinic."
@@ -713,12 +658,7 @@
     "editDentistDialog": {
       "title": "Edit Dentist",
       "commissionRateLabel": "Commission rate",
-      "deleteButton": "Delete",
-      "deleteConfirmTitle": "Remove Dentist",
-      "deleteConfirmDescription": "Are you sure you want to remove {{name}} from your clinic?",
-      "deleteWarning": "This action will remove the dentist from your clinic and delete their profile. This cannot be undone.",
       "updateSuccess": "Dentist updated successfully",
-      "deleteSuccess": "Dentist removed successfully",
       "validation": {
         "commissionRateMin": "Commission rate must be at least 0%",
         "colorInvalid": "Color must be a valid hex code like #AABBCC"
@@ -802,12 +742,7 @@
       "validation": {
         "roleRequired": "Please select a role"
       },
-      "removeDentistConfirmTitle": "Remove from dentists",
-      "removeDentistConfirmDescription": "Are you sure you want to remove {{name}} from the dentists list?",
-      "removeDentistWarning": "This will delete their dentist profile and may affect associated visits.",
-      "removeDentistButton": "Remove from dentists",
       "addDentistSuccess": "Successfully added as dentist",
-      "removeDentistSuccess": "Successfully removed from dentists",
       "dentistRoleNote": "Staff with dentist role are always dentists"
     },
     "deleteStaffDialog": {
@@ -888,11 +823,7 @@
       "impersonate": "Log in as user",
       "makeAdmin": "Make admin",
       "removeAdmin": "Remove admin",
-      "managePlans": "Manage clinic plans",
-      "endSubscription": "End subscription",
-      "restoreSubscription": "Restore subscription",
-      "extendTrial": "Extend trial period",
-      "endTrial": "End trial period"
+      "manageSubscription": "Manage subscription"
     },
     "action": {
       "createUser": "Create user"
@@ -919,12 +850,29 @@
     "ownedClinicCount_one": "{{count}} owned",
     "ownedClinicCount_other": "{{count}} owned",
     "managePlanDialog": {
-      "title": "Manage clinic plans",
+      "title": "Manage subscription",
+      "description": "Subscription and access for {{name}}",
+      "footerHint": "Plan changes apply when you save. Access and trial actions apply immediately.",
       "searchPlaceholder": "Search clinics...",
       "noClinics": "No clinics yet",
       "noClinicsDescription": "This user is not a member of any clinic.",
+      "planLabel": "Plan",
       "planPlaceholder": "Select a plan",
-      "removeFreeTrial": "End free trial when saving",
+      "trialDaysRemaining_one": "{{count}} day left in trial",
+      "trialDaysRemaining_other": "{{count}} days left in trial",
+      "accessTitle": "Clinic access",
+      "accessDescription": "Block or restore this user's access to the app.",
+      "accessActiveLabel": "Active",
+      "accessBlockedLabel": "Blocked",
+      "blockAccess": "Block access",
+      "restoreAccess": "Restore access",
+      "accessBlocked": "Access blocked",
+      "accessRestored": "Access restored",
+      "trialTitle": "Trial period",
+      "extendTrialPlaceholder": "Days to add",
+      "extendTrial": "Add days",
+      "extendTrialSaved_one": "Added {{count}} day to the trial",
+      "extendTrialSaved_other": "Added {{count}} days to the trial",
       "saved_one": "Plan updated successfully",
       "saved_other": "{{count}} plans updated successfully"
     },
@@ -1247,6 +1195,11 @@
       "NAME_LENGTH_INVALID": "Name must be between 2 and 50 characters.",
       "PASSWORD_REQUIRED": "Password is required.",
       "PASSWORD_TOO_SHORT": "Password must be at least 8 characters long.",
+      "PASSWORD_TOO_LONG": "Password must be at most 128 characters long.",
+      "PASSWORD_REQUIRES_NUMBER": "Password must include a number.",
+      "PASSWORD_REQUIRES_SPECIAL_SYMBOL": "Password must include a special symbol.",
+      "PHONE_REQUIRED": "Phone number is required.",
+      "PHONE_INVALID": "Invalid phone number.",
       "NEW_PASSWORD_REQUIRED": "Please choose a new password.",
       "EMAIL_NOT_VERIFIED": "Please verify your email before continuing.",
       "ACCOUNT_ALREADY_EXISTS": "An account with this email already exists.",
@@ -1293,6 +1246,9 @@
       "BRANCH_NOT_FOUND": "Branch not found.",
       "INVOICE_NOT_FOUND": "Invoice not found.",
       "PAYMENT_NOT_FOUND": "Payment not found.",
+      "EXPORT_JOB_NOT_FOUND": "Export was not found.",
+      "EXPORT_JOB_PROCESSING": "This export is still being prepared. Try again shortly.",
+      "EXPORT_JOB_FILE_UNAVAILABLE": "The export file is not available to download.",
       "BALANCE_WOULD_GO_NEGATIVE": "Amount exceeds the available patient balance.",
       "INVALID_TOOTH_NUMBER": "This tooth does not belong to the selected visit's tooth mode.",
       "FILE_TOO_LARGE": "The file is too large. Please select a smaller file.",
@@ -1309,16 +1265,10 @@
       "phone": "Phone",
       "address": "Address",
       "createdAt": "Created at",
-      "status": "Status",
       "code": "Code",
       "email": "Email",
       "city": "City",
       "isMain": "Main branch"
-    },
-    "tabs": {
-      "all": "All branches",
-      "active": "Active",
-      "inactive": "Inactive"
     },
     "action": {
       "addBranch": "Add branch"
@@ -1335,10 +1285,6 @@
       "emptyDescription": "Create a branch to get started.",
       "criteriaEmptyTitle": "No matching branches",
       "criteriaEmptyDescription": "Your criteria doesn't match what's currently in here."
-    },
-    "status": {
-      "active": "Active",
-      "inactive": "Inactive"
     },
     "addBranchDialog": {
       "title": "Add New Branch",
@@ -1422,6 +1368,17 @@
       "confirmButton": "Delete visit",
       "confirmButtonMultiple": "Delete {{count}} visits"
     },
+    "deleteVisitToast": {
+      "success_one": "Deleted {{count}} visit",
+      "success_other": "Deleted {{count}} visits",
+      "failed_one": "Failed to delete {{count}} visit",
+      "failed_other": "Failed to delete {{count}} visits",
+      "partial": "{{deleted}}. {{failed}}.",
+      "partialDeleted_one": "Deleted {{count}} visit",
+      "partialDeleted_other": "Deleted {{count}} visits",
+      "partialFailed_one": "{{count}} could not be deleted",
+      "partialFailed_other": "{{count}} could not be deleted"
+    },
     "eventActionsSheetTitle": "Visit actions",
     "eventActionsSheetDescription": "Quick actions for this calendar visit.",
     "eventActions": {
@@ -1456,13 +1413,6 @@
     "editPatientDialog": {
       "title": "Edit Patient"
     },
-    "deleteSuccess": "Patient deleted successfully",
-    "deleteDialog": {
-      "title": "Delete patient?",
-      "description": "Past reservations for {{name}} will be archived in history, and only upcoming reservations that did not happen yet will be permanently deleted.",
-      "cancelButton": "Cancel",
-      "confirmButton": "Delete patient"
-    },
     "noNotes": "No notes available",
     "avatar": {
       "changePhoto": "Change photo",
@@ -1483,6 +1433,9 @@
         "notesMin": "Notes must be at least 5 characters",
         "notesMax": "Notes must be at most 500 characters"
       }
+    },
+    "teethDiagram": {
+      "saveFailed": "Couldn't save teeth diagram changes. Please try again."
     },
     "refundBalanceDialog": {
       "button": "Refund",
@@ -1507,8 +1460,10 @@
         "empty": "No patients yet"
       },
       "noPatientsToast": "You currently do not have any patients.",
+      "patientsLoadFailedToast": "Couldn't load patients. Please try again.",
       "noPermissionToast": "You don't have permission to create visits.",
       "noBranchesToast": "No active branches available. Please add a branch first.",
+      "branchesLoadFailedToast": "Couldn't load branches. Please try again.",
       "permissionLostToast": "You no longer have permission for this visit dialog.",
       "cancelButton": "Cancel",
       "validation": {
@@ -1581,8 +1536,15 @@
         "cancelButton": "Cancel",
         "confirmButton": "Delete"
       },
-      "bulkDeleteSuccess": "Deleted {{count}} attachments",
-      "bulkDeleteFailed": "Failed to delete attachments",
+      "bulkDeleteSuccess_one": "Deleted {{count}} attachment",
+      "bulkDeleteSuccess_other": "Deleted {{count}} attachments",
+      "bulkDeleteFailed_one": "Failed to delete {{count}} attachment",
+      "bulkDeleteFailed_other": "Failed to delete {{count}} attachments",
+      "bulkDeletePartialSuccess": "{{deleted}}. {{failed}}.",
+      "bulkDeletePartialDeleted_one": "Deleted {{count}} attachment",
+      "bulkDeletePartialDeleted_other": "Deleted {{count}} attachments",
+      "bulkDeletePartialFailed_one": "{{count}} could not be deleted",
+      "bulkDeletePartialFailed_other": "{{count}} could not be deleted",
       "deleteSuccess": "Attachment deleted successfully",
       "deleteFailed": "Failed to delete attachment",
       "previewFailed": "Failed to preview attachment"
@@ -1863,6 +1825,8 @@
         "passwordRequired": "Please enter a password",
         "passwordMin": "Password must be at least 8 characters",
         "passwordMax": "Password must be at most 128 characters",
+        "passwordNumber": "Password must include a number",
+        "passwordSpecialSymbol": "Password must include a special symbol",
         "currentPasswordRequired": "Please enter your current password",
         "currentPasswordInvalid": "Current password is incorrect",
         "passwordMustBeNew": "New password must be different from your current password",
@@ -1960,18 +1924,6 @@
       "validation": {
         "nameMin": "Name must be at least 2 characters",
         "nameMax": "Name must be at most 100 characters"
-      }
-    },
-    "deleteAccount": {
-      "label": "Delete account",
-      "description": "Permanently delete your account and all associated data",
-      "action": "Delete",
-      "title": "Delete Account",
-      "confirmEmailPrompt": "To confirm, enter your email address:",
-      "cancelButton": "Cancel",
-      "confirmButton": "Delete account",
-      "clinicWarning": {
-        "title": "Delete Clinics"
       }
     },
     "appearance": {
@@ -2331,6 +2283,8 @@
     }
   },
   "sales": {
+    "previewInvoiceError": "Failed to preview invoice PDF",
+    "previewPaymentReceiptError": "Failed to preview payment receipt PDF",
     "tabs": {
       "all": "All",
       "pending": "Pending",
@@ -2533,8 +2487,7 @@
     },
     "actions": {
       "export": "Export",
-      "download": "Download",
-      "cancel": "Cancel"
+      "download": "Download"
     },
     "columns": {
       "createdAt": "Created at",
@@ -2582,9 +2535,7 @@
       "allBranches": "All branches"
     },
     "toast": {
-      "downloadFailed": "Failed to download export file.",
-      "cancelSuccess": "Export cancelled.",
-      "cancelFailed": "Failed to cancel export."
+      "downloadFailed": "Failed to download export file."
     },
     "exportDialog": {
       "title": "Create Export",
@@ -2607,6 +2558,7 @@
       },
       "permissionLostToast": "You don't have permission to access this export form anymore.",
       "submitFailed": "Failed to start export job.",
+      "timeout": "Export is taking longer than expected. Check Reports for the latest status.",
       "states": {
         "pending": {
           "title": "Export In Progress",
@@ -2619,6 +2571,10 @@
         "cancelled": {
           "title": "Export Cancelled",
           "description": "This export was cancelled."
+        },
+        "failed": {
+          "title": "Export Failed",
+          "description": "The export could not be completed."
         }
       }
     }
@@ -3012,6 +2968,7 @@
       "reset": "Reset to original price"
     },
     "payInvoice": "Pay invoice",
+    "payInvoiceUnavailable": "No invoice is available to pay yet",
     "contextMenu": {
       "goToCalendar": "Go to patient calendar",
       "goToPatientInformation": "Go to patient information"
@@ -3128,15 +3085,12 @@
     "toast": {
       "created": "Family created successfully",
       "updated": "Family updated successfully",
-      "deleted": "Family deleted successfully",
       "memberAdded": "Patient added to family",
       "memberUpdated": "Family member updated successfully"
     },
     "dialog": {
       "createTitle": "Create Family",
       "editTitle": "Edit Family",
-      "deleteTitle": "Delete Family",
-      "deleteConfirm": "Are you sure you want to delete this family? Members will be unlinked but not deleted.",
       "detailsTitle": "Family Details",
       "nameLabel": "Family name",
       "namePlaceholder": "Enter family name",

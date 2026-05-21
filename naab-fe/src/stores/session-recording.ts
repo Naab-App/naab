@@ -20,12 +20,16 @@ interface SessionRecordingState {
 
 let recordingEvents: eventWithTime[] = [];
 
+const idleState = {
+  status: 'idle' as const,
+  startedAt: null,
+  stopFn: null,
+  pendingReplay: false
+};
+
 export const useSessionRecordingStore = create<SessionRecordingState>()(
   (set, get) => ({
-    status: 'idle',
-    startedAt: null,
-    stopFn: null,
-    pendingReplay: false,
+    ...idleState,
 
     beginRecording: () => {
       recordingEvents = [];
@@ -40,19 +44,13 @@ export const useSessionRecordingStore = create<SessionRecordingState>()(
     attachStopFn: (stopFn) => set({ stopFn }),
 
     stopRecording: () => {
-      const { stopFn } = get();
-      stopFn?.();
+      get().stopFn?.();
       set({ status: 'submitting', stopFn: null, pendingReplay: true });
     },
 
     openSubmitDialogWithoutRecording: () => {
       recordingEvents = [];
-      set({
-        status: 'submitting',
-        startedAt: null,
-        stopFn: null,
-        pendingReplay: false
-      });
+      set({ ...idleState, status: 'submitting' });
     },
 
     addEvent: (event) => {
@@ -63,12 +61,7 @@ export const useSessionRecordingStore = create<SessionRecordingState>()(
 
     reset: () => {
       recordingEvents = [];
-      set({
-        status: 'idle',
-        startedAt: null,
-        stopFn: null,
-        pendingReplay: false
-      });
+      set(idleState);
     }
   })
 );

@@ -1,4 +1,7 @@
-const DEFAULT_CURRENCY = 'ILS';
+import { DEFAULT_CURRENCY } from '@naab/shared/currency';
+import { parseNumeric } from '@naab/shared/numbers';
+
+export { parseNumeric };
 const DEFAULT_CURRENCY_SYMBOL = '\u20AA';
 const DEFAULT_CURRENCY_LOCALE = 'en-IL';
 
@@ -17,16 +20,6 @@ export function getCurrencyCode(): typeof DEFAULT_CURRENCY {
 
 export function getCurrencyLocale(): string {
   return DEFAULT_CURRENCY_LOCALE;
-}
-
-export function parseNumeric(
-  value: string | number | null | undefined
-): number {
-  if (value === null || value === undefined) return 0;
-  if (typeof value === 'number') return value;
-  const parsed = parseFloat(value);
-
-  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 export function formatCurrency(amount: number | string): string {

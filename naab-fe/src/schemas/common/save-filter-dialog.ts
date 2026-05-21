@@ -1,7 +1,6 @@
+import { SAVED_FILTER_NAME_MAX_LENGTH } from '@naab/shared/validation';
 import type { TFunction } from 'i18next';
 import z from 'zod';
-
-const SAVED_FILTER_NAME_MAX_LENGTH = 20;
 
 export function createSaveFilterFormSchema(t: TFunction) {
   return z.object({

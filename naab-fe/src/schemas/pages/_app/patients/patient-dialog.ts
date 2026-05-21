@@ -24,18 +24,15 @@ function isValidIsoBirthDate(value: string): boolean {
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
-
-  if (month < 1 || month > 12) return false;
-  if (day < 1 || day > 31) return false;
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
 
   const date = new Date(year, month - 1, day);
   if (
     date.getFullYear() !== year ||
     date.getMonth() !== month - 1 ||
     date.getDate() !== day
-  ) {
+  )
     return false;
-  }
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -43,23 +40,17 @@ function isValidIsoBirthDate(value: string): boolean {
 
   const minDate = new Date(today);
   minDate.setFullYear(minDate.getFullYear() - MAX_AGE_YEARS);
-  if (date < minDate) return false;
 
-  return true;
+  return date >= minDate;
 }
 
 function buildPatientDateOfBirthSchema(invalidMessage: string) {
   return z
     .string()
     .nullable()
-    .refine(
-      (value) => {
-        if (value === null) return true;
-
-        return isValidIsoBirthDate(value);
-      },
-      { message: invalidMessage }
-    );
+    .refine((value) => value === null || isValidIsoBirthDate(value), {
+      message: invalidMessage
+    });
 }
 
 function buildPatientPhoneSchema(

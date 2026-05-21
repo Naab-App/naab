@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { getRoutePermission } from '@/constants/core/route-config';
 import { usePermissions } from '@/hooks/common/permissions';
+import type { PermissionData } from '@/utils/core/permissions/permission-evaluator';
 import { resolveDeniedRouteRedirectPath } from '@/utils/core/permissions/route-permission-gates';
 
 interface RoutePermissionRedirectOptions {
@@ -9,45 +10,31 @@ interface RoutePermissionRedirectOptions {
 }
 
 export function useRoutePermissionRedirect(
-  options?: RoutePermissionRedirectOptions
+  options: RoutePermissionRedirectOptions = {}
 ) {
+  const enabled = options.enabled ?? true;
   const router = useRouter();
-  const isEnabled = options?.enabled ?? true;
-  const permissions = usePermissions({ enabled: isEnabled });
-  const currentPathname = useRouterState({
+  const pathname = useRouterState({
     select: (state) => state.location.pathname
   });
-  const routePermission = useMemo(
-    () => getRoutePermission(currentPathname),
-    [currentPathname]
-  );
+  const permissions = usePermissions({ enabled });
+  const routePermission = getRoutePermission(pathname);
   const isDenied =
-    isEnabled &&
+    enabled &&
     permissions.isPermissionsReady &&
     !!routePermission &&
     !permissions.canAccess(routePermission);
 
   useEffect(() => {
-    if (!isEnabled || !isDenied) {
-      return;
-    }
-
+    if (!isDenied) return;
     void router.navigate({
       to: resolveDeniedRouteRedirectPath(
-        permissions.permissionsData,
-        currentPathname
+        permissions.permissionsData as PermissionData | null | undefined,
+        pathname
       ),
       replace: true
     });
-  }, [
-    currentPathname,
-    isDenied,
-    isEnabled,
-    permissions.permissionsData,
-    router
-  ]);
+  }, [isDenied, pathname, permissions.permissionsData, router]);
 
-  return {
-    isDenied
-  };
+  return { isDenied };
 }

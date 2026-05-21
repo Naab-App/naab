@@ -106,6 +106,9 @@
       "searchPlaceholder": "ابحث...",
       "criteriaEmptyTitle": "لا توجد نتائج مطابقة",
       "criteriaEmptyDescription": "معاييرك لا تطابق ما هو موجود هنا حاليًا.",
+      "errorTitle": "تعذر تحميل البيانات",
+      "errorDescription": "يرجى المحاولة مرة أخرى بعد قليل.",
+      "retry": "حاول مرة أخرى",
       "searchPlaceholders": {
         "patients": "ابحث عن المرضى",
         "treatments": "ابحث عن العلاجات",
@@ -324,78 +327,19 @@
       "close": "إغلاق"
     },
     "keywords": {
-      "dashboard": [
-        "الرئيسية",
-        "لوحة",
-        "العيادة"
-      ],
-      "patients": [
-        "المرضى",
-        "العملاء"
-      ],
-      "staff": [
-        "الفريق",
-        "الموظفين",
-        "الأعضاء"
-      ],
-      "branches": [
-        "الفروع",
-        "المواقع",
-        "المكاتب",
-        "العيادة"
-      ],
-      "reservations": [
-        "الحجوزات",
-        "المواعيد",
-        "التقويم"
-      ],
-      "sales": [
-        "المبيعات",
-        "الإيرادات",
-        "الأرباح",
-        "الفواتير"
-      ],
-      "clinic": [
-        "العيادة",
-        "المالية",
-        "الإيرادات",
-        "المركز"
-      ],
-      "settings": [
-        "الإعدادات",
-        "تفضيلات",
-        "العيادة"
-      ],
-      "stock": [
-        "المخزون",
-        "المنتجات",
-        "المواد",
-        "المستلزمات"
-      ],
-      "reports": [
-        "التقارير",
-        "التصدير",
-        "تنزيل",
-        "ملفات"
-      ],
-      "treatments": [
-        "العلاجات",
-        "الإجراءات",
-        "الأسنان",
-        "الألوان"
-      ],
-      "allergies": [
-        "الحساسيات",
-        "حساسية",
-        "تفاعل",
-        "خطر"
-      ],
-      "medicines": [
-        "الأدوية",
-        "وصفات",
-        "أدوية",
-        "صيدلية"
-      ]
+      "dashboard": ["الرئيسية", "لوحة", "العيادة"],
+      "patients": ["المرضى", "العملاء"],
+      "staff": ["الفريق", "الموظفين", "الأعضاء"],
+      "branches": ["الفروع", "المواقع", "المكاتب", "العيادة"],
+      "reservations": ["الحجوزات", "المواعيد", "التقويم"],
+      "sales": ["المبيعات", "الإيرادات", "الأرباح", "الفواتير"],
+      "clinic": ["العيادة", "المالية", "الإيرادات", "المركز"],
+      "settings": ["الإعدادات", "تفضيلات", "العيادة"],
+      "stock": ["المخزون", "المنتجات", "المواد", "المستلزمات"],
+      "reports": ["التقارير", "التصدير", "تنزيل", "ملفات"],
+      "treatments": ["العلاجات", "الإجراءات", "الأسنان", "الألوان"],
+      "allergies": ["الحساسيات", "حساسية", "تفاعل", "خطر"],
+      "medicines": ["الأدوية", "وصفات", "أدوية", "صيدلية"]
     }
   },
   "header": {
@@ -716,10 +660,6 @@
     "columns": {
       "name": "اسم الطبيب"
     },
-    "deleteDialog": {
-      "title": "أرشفة الطبيب؟",
-      "description": "أرشفة {{name}} ستُبقي الحجوزات السابقة في السجل (للقراءة فقط)، وسيتم حذف الحجوزات القادمة التي لم تحدث بعد فقط بشكل نهائي."
-    },
     "addDentistDialog": {
       "title": "إضافة طبيب",
       "description": "اختر عضواً من الفريق لتعيينه كطبيب في العيادة."
@@ -727,12 +667,7 @@
     "editDentistDialog": {
       "title": "تعديل الطبيب",
       "commissionRateLabel": "نسبة العمولة",
-      "deleteButton": "حذف",
-      "deleteConfirmTitle": "إزالة الطبيب",
-      "deleteConfirmDescription": "هل أنت متأكد من إزالة {{name}} من عيادتك؟",
-      "deleteWarning": "هذا الإجراء سيزيل الطبيب من عيادتك ويحذف ملفه الشخصي.",
       "updateSuccess": "تم تحديث الطبيب بنجاح",
-      "deleteSuccess": "تم إزالة الطبيب بنجاح",
       "validation": {
         "commissionRateMin": "يجب أن تكون نسبة العمولة 0% على الأقل",
         "colorInvalid": "يجب أن يكون اللون بصيغة hex مثل #AABBCC"
@@ -824,12 +759,7 @@
       "validation": {
         "roleRequired": "يرجى اختيار دور"
       },
-      "removeDentistConfirmTitle": "إزالة من الأطباء",
-      "removeDentistConfirmDescription": "هل أنت متأكد من إزالة {{name}} من قائمة الأطباء؟",
-      "removeDentistWarning": "سيؤدي هذا الإجراء إلى حذف ملفه الشخصي كطبيب وقد يؤثر على الزيارات المرتبطة به.",
-      "removeDentistButton": "إزالة من الأطباء",
       "addDentistSuccess": "تمت إضافته كطبيب بنجاح",
-      "removeDentistSuccess": "تمت إزالته من الأطباء بنجاح",
       "dentistRoleNote": "الموظفون بدور طبيب هم دائماً أطباء"
     },
     "deleteStaffDialog": {
@@ -910,11 +840,7 @@
       "impersonate": "الدخول كمستخدم",
       "makeAdmin": "جعله مسؤولاً",
       "removeAdmin": "إزالة المسؤول",
-      "managePlans": "إدارة باقات العيادات",
-      "endSubscription": "إنهاء الاشتراك",
-      "restoreSubscription": "استعادة الاشتراك",
-      "extendTrial": "تمديد الفترة التجريبية",
-      "endTrial": "إنهاء الفترة التجريبية"
+      "manageSubscription": "إدارة الاشتراك"
     },
     "action": {
       "createUser": "إنشاء مستخدم"
@@ -953,12 +879,37 @@
     "ownedClinicCount_many": "يملك {{count}} عيادة",
     "ownedClinicCount_other": "يملك {{count}} عيادة",
     "managePlanDialog": {
-      "title": "إدارة باقات العيادات",
+      "title": "إدارة الاشتراك",
+      "description": "الاشتراك والوصول لـ {{name}}",
+      "footerHint": "تغيير الباقة يُطبَّق عند الحفظ. حظر الوصول وتمديد التجربة فوري.",
       "searchPlaceholder": "ابحث عن عيادة...",
       "noClinics": "لا توجد عيادات",
       "noClinicsDescription": "هذا المستخدم ليس عضوًا في أي عيادة.",
+      "planLabel": "الباقة",
       "planPlaceholder": "اختر باقة",
-      "removeFreeTrial": "إنهاء الفترة التجريبية عند الحفظ",
+      "trialDaysRemaining_zero": "انتهت الفترة التجريبية",
+      "trialDaysRemaining_one": "يوم واحد متبقٍ في التجربة",
+      "trialDaysRemaining_two": "يومان متبقيان في التجربة",
+      "trialDaysRemaining_few": "{{count}} أيام متبقية في التجربة",
+      "trialDaysRemaining_many": "{{count}} يومًا متبقيًا في التجربة",
+      "trialDaysRemaining_other": "{{count}} يوم متبقٍ في التجربة",
+      "accessTitle": "وصول العيادة",
+      "accessDescription": "حظر أو استعادة وصول هذا المستخدم إلى التطبيق.",
+      "accessActiveLabel": "نشط",
+      "accessBlockedLabel": "محظور",
+      "blockAccess": "حظر الوصول",
+      "restoreAccess": "استعادة الوصول",
+      "accessBlocked": "تم حظر الوصول",
+      "accessRestored": "تمت استعادة الوصول",
+      "trialTitle": "الفترة التجريبية",
+      "extendTrialPlaceholder": "عدد الأيام",
+      "extendTrial": "إضافة أيام",
+      "extendTrialSaved_zero": "لم تتم إضافة أيام للفترة التجريبية",
+      "extendTrialSaved_one": "تمت إضافة يوم واحد للفترة التجريبية",
+      "extendTrialSaved_two": "تمت إضافة يومين للفترة التجريبية",
+      "extendTrialSaved_few": "تمت إضافة {{count}} أيام للفترة التجريبية",
+      "extendTrialSaved_many": "تمت إضافة {{count}} يومًا للفترة التجريبية",
+      "extendTrialSaved_other": "تمت إضافة {{count}} يوم للفترة التجريبية",
       "saved_zero": "لم يتم تحديث أي باقة",
       "saved_one": "تم تحديث الباقة بنجاح",
       "saved_two": "تم تحديث باقتين بنجاح",
@@ -1305,6 +1256,11 @@
       "NAME_LENGTH_INVALID": "يجب أن يتراوح الاسم بين 2 و50 حرفاً.",
       "PASSWORD_REQUIRED": "كلمة المرور مطلوبة.",
       "PASSWORD_TOO_SHORT": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
+      "PASSWORD_TOO_LONG": "يجب ألا تتجاوز كلمة المرور 128 حرفاً.",
+      "PASSWORD_REQUIRES_NUMBER": "يجب أن تتضمن كلمة المرور رقماً.",
+      "PASSWORD_REQUIRES_SPECIAL_SYMBOL": "يجب أن تتضمن كلمة المرور رمزاً خاصاً.",
+      "PHONE_REQUIRED": "رقم الهاتف مطلوب.",
+      "PHONE_INVALID": "رقم الهاتف غير صالح.",
       "NEW_PASSWORD_REQUIRED": "يرجى اختيار كلمة مرور جديدة.",
       "EMAIL_NOT_VERIFIED": "يرجى التحقق من بريدك الإلكتروني قبل المتابعة.",
       "ACCOUNT_ALREADY_EXISTS": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
@@ -1351,6 +1307,9 @@
       "BRANCH_NOT_FOUND": "الفرع غير موجود.",
       "INVOICE_NOT_FOUND": "الفاتورة غير موجودة.",
       "PAYMENT_NOT_FOUND": "الدفعة غير موجودة.",
+      "EXPORT_JOB_NOT_FOUND": "عملية التصدير غير موجودة.",
+      "EXPORT_JOB_PROCESSING": "لا يزال يتم تجهيز هذا التصدير. حاول مرة أخرى بعد قليل.",
+      "EXPORT_JOB_FILE_UNAVAILABLE": "ملف التصدير غير متاح للتنزيل.",
       "BALANCE_WOULD_GO_NEGATIVE": "المبلغ يتجاوز رصيد المريض المتاح.",
       "INVALID_TOOTH_NUMBER": "هذا السن لا يتبع نمط الأسنان المحدد لهذه الزيارة.",
       "FILE_TOO_LARGE": "الملف كبير جداً. يرجى اختيار ملف أصغر.",
@@ -1367,16 +1326,10 @@
       "phone": "الهاتف",
       "address": "العنوان",
       "createdAt": "تاريخ الإنشاء",
-      "status": "الحالة",
       "code": "الرمز",
       "email": "البريد الإلكتروني",
       "city": "المدينة",
       "isMain": "الفرع الرئيسي"
-    },
-    "tabs": {
-      "all": "جميع الفروع",
-      "active": "نشط",
-      "inactive": "غير نشط"
     },
     "action": {
       "addBranch": "إضافة فرع"
@@ -1401,10 +1354,6 @@
       "emptyDescription": "أنشئ فرعاً للبدء.",
       "criteriaEmptyTitle": "لا توجد فروع مطابقة",
       "criteriaEmptyDescription": "معاييرك لا تطابق ما هو موجود هنا حاليًا."
-    },
-    "status": {
-      "active": "نشط",
-      "inactive": "غير نشط"
     },
     "addBranchDialog": {
       "title": "إضافة فرع جديد",
@@ -1496,6 +1445,33 @@
       "confirmButton": "حذف الزيارة",
       "confirmButtonMultiple": "حذف {{count}} زيارات"
     },
+    "deleteVisitToast": {
+      "success_zero": "لم يتم حذف أي زيارة",
+      "success_one": "تم حذف زيارة واحدة",
+      "success_two": "تم حذف زيارتين",
+      "success_few": "تم حذف {{count}} زيارات",
+      "success_many": "تم حذف {{count}} زيارة",
+      "success_other": "تم حذف {{count}} زيارة",
+      "failed_zero": "لم يفشل حذف أي زيارة",
+      "failed_one": "فشل حذف زيارة واحدة",
+      "failed_two": "فشل حذف زيارتين",
+      "failed_few": "فشل حذف {{count}} زيارات",
+      "failed_many": "فشل حذف {{count}} زيارة",
+      "failed_other": "فشل حذف {{count}} زيارة",
+      "partial": "{{deleted}}. {{failed}}.",
+      "partialDeleted_zero": "لم يتم حذف أي زيارة",
+      "partialDeleted_one": "تم حذف زيارة واحدة",
+      "partialDeleted_two": "تم حذف زيارتين",
+      "partialDeleted_few": "تم حذف {{count}} زيارات",
+      "partialDeleted_many": "تم حذف {{count}} زيارة",
+      "partialDeleted_other": "تم حذف {{count}} زيارة",
+      "partialFailed_zero": "لم يفشل حذف أي زيارة",
+      "partialFailed_one": "تعذر حذف زيارة واحدة",
+      "partialFailed_two": "تعذر حذف زيارتين",
+      "partialFailed_few": "تعذر حذف {{count}} زيارات",
+      "partialFailed_many": "تعذر حذف {{count}} زيارة",
+      "partialFailed_other": "تعذر حذف {{count}} زيارة"
+    },
     "eventActionsSheetTitle": "إجراءات الزيارة",
     "eventActionsSheetDescription": "إجراءات سريعة لهذه الزيارة في التقويم.",
     "eventActions": {
@@ -1530,13 +1506,6 @@
     "editPatientDialog": {
       "title": "تعديل المريض"
     },
-    "deleteSuccess": "تم حذف المريض بنجاح",
-    "deleteDialog": {
-      "title": "حذف المريض؟",
-      "description": "سيتم أرشفة الحجوزات السابقة للمريض {{name}} في السجل، وسيتم حذف الحجوزات القادمة التي لم تحدث بعد فقط بشكل نهائي.",
-      "cancelButton": "إلغاء",
-      "confirmButton": "حذف المريض"
-    },
     "noNotes": "لا توجد ملاحظات",
     "avatar": {
       "changePhoto": "تغيير الصورة",
@@ -1557,6 +1526,9 @@
         "notesMin": "يجب أن تكون الملاحظات 5 أحرف على الأقل",
         "notesMax": "يجب ألا تتجاوز الملاحظات 500 حرف"
       }
+    },
+    "teethDiagram": {
+      "saveFailed": "تعذر حفظ تغييرات مخطط الأسنان. يرجى المحاولة مرة أخرى."
     },
     "refundBalanceDialog": {
       "button": "رد مبلغ",
@@ -1581,8 +1553,10 @@
         "empty": "لا يوجد مرضى بعد"
       },
       "noPatientsToast": "لا يوجد لديك أي مرضى حاليًا.",
+      "patientsLoadFailedToast": "تعذر تحميل المرضى. يرجى المحاولة مرة أخرى.",
       "noPermissionToast": "ليس لديك صلاحية لإنشاء الزيارات.",
       "noBranchesToast": "لا توجد فروع نشطة. يرجى إضافة فرع أولاً.",
+      "branchesLoadFailedToast": "تعذر تحميل الفروع. يرجى المحاولة مرة أخرى.",
       "permissionLostToast": "لم يعد لديك صلاحية لهذا النموذج.",
       "cancelButton": "إلغاء",
       "validation": {
@@ -1655,8 +1629,31 @@
         "cancelButton": "إلغاء",
         "confirmButton": "حذف"
       },
-      "bulkDeleteSuccess": "تم حذف {{count}} من المرفقات",
-      "bulkDeleteFailed": "فشل حذف المرفقات",
+      "bulkDeleteSuccess_zero": "لم يتم حذف أي مرفق",
+      "bulkDeleteSuccess_one": "تم حذف مرفق واحد",
+      "bulkDeleteSuccess_two": "تم حذف مرفقين",
+      "bulkDeleteSuccess_few": "تم حذف {{count}} مرفقات",
+      "bulkDeleteSuccess_many": "تم حذف {{count}} مرفقاً",
+      "bulkDeleteSuccess_other": "تم حذف {{count}} مرفق",
+      "bulkDeleteFailed_zero": "لم يفشل حذف أي مرفق",
+      "bulkDeleteFailed_one": "فشل حذف مرفق واحد",
+      "bulkDeleteFailed_two": "فشل حذف مرفقين",
+      "bulkDeleteFailed_few": "فشل حذف {{count}} مرفقات",
+      "bulkDeleteFailed_many": "فشل حذف {{count}} مرفقاً",
+      "bulkDeleteFailed_other": "فشل حذف {{count}} مرفق",
+      "bulkDeletePartialSuccess": "{{deleted}}. {{failed}}.",
+      "bulkDeletePartialDeleted_zero": "لم يتم حذف أي مرفق",
+      "bulkDeletePartialDeleted_one": "تم حذف مرفق واحد",
+      "bulkDeletePartialDeleted_two": "تم حذف مرفقين",
+      "bulkDeletePartialDeleted_few": "تم حذف {{count}} مرفقات",
+      "bulkDeletePartialDeleted_many": "تم حذف {{count}} مرفقاً",
+      "bulkDeletePartialDeleted_other": "تم حذف {{count}} مرفق",
+      "bulkDeletePartialFailed_zero": "لم يفشل حذف أي مرفق",
+      "bulkDeletePartialFailed_one": "تعذر حذف مرفق واحد",
+      "bulkDeletePartialFailed_two": "تعذر حذف مرفقين",
+      "bulkDeletePartialFailed_few": "تعذر حذف {{count}} مرفقات",
+      "bulkDeletePartialFailed_many": "تعذر حذف {{count}} مرفقاً",
+      "bulkDeletePartialFailed_other": "تعذر حذف {{count}} مرفق",
       "deleteSuccess": "تم حذف المرفق بنجاح",
       "deleteFailed": "فشل حذف المرفق",
       "previewFailed": "فشل معاينة المرفق"
@@ -1961,6 +1958,8 @@
         "passwordRequired": "الرجاء إدخال كلمة المرور",
         "passwordMin": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
         "passwordMax": "يجب ألا تتجاوز كلمة المرور 128 حرف",
+        "passwordNumber": "يجب أن تتضمن كلمة المرور رقماً",
+        "passwordSpecialSymbol": "يجب أن تتضمن كلمة المرور رمزاً خاصاً",
         "currentPasswordRequired": "الرجاء إدخال كلمة المرور الحالية",
         "currentPasswordInvalid": "كلمة المرور الحالية غير صحيحة",
         "passwordMustBeNew": "يجب أن تختلف كلمة المرور الجديدة عن كلمة المرور الحالية",
@@ -2058,18 +2057,6 @@
       "validation": {
         "nameMin": "يجب أن يكون الاسم حرفين على الأقل",
         "nameMax": "يجب ألا يتجاوز الاسم 100 حرف"
-      }
-    },
-    "deleteAccount": {
-      "label": "حذف الحساب",
-      "description": "حذف حسابك وجميع البيانات المرتبطة به نهائياً",
-      "action": "حذف",
-      "title": "حذف الحساب",
-      "confirmEmailPrompt": "للتأكيد، أدخل بريدك الإلكتروني:",
-      "cancelButton": "إلغاء",
-      "confirmButton": "حذف الحساب",
-      "clinicWarning": {
-        "title": "حذف العيادات"
       }
     },
     "appearance": {
@@ -2441,6 +2428,8 @@
     }
   },
   "sales": {
+    "previewInvoiceError": "فشل معاينة ملف الفاتورة",
+    "previewPaymentReceiptError": "فشل معاينة إيصال الدفع",
     "tabs": {
       "all": "الكل",
       "pending": "قيد الانتظار",
@@ -2655,8 +2644,7 @@
     },
     "actions": {
       "export": "تصدير",
-      "download": "تنزيل",
-      "cancel": "إلغاء"
+      "download": "تنزيل"
     },
     "columns": {
       "createdAt": "تاريخ الإنشاء",
@@ -2712,9 +2700,7 @@
       "allBranches": "كل الفروع"
     },
     "toast": {
-      "downloadFailed": "فشل تنزيل ملف التصدير.",
-      "cancelSuccess": "تم إلغاء عملية التصدير.",
-      "cancelFailed": "تعذر إلغاء عملية التصدير."
+      "downloadFailed": "فشل تنزيل ملف التصدير."
     },
     "exportDialog": {
       "title": "إنشاء تصدير",
@@ -2737,6 +2723,7 @@
       },
       "permissionLostToast": "لم تعد لديك صلاحية الوصول إلى نموذج التصدير.",
       "submitFailed": "فشل بدء عملية التصدير.",
+      "timeout": "استغرق التصدير وقتاً أطول من المتوقع. تحقق من التقارير لمعرفة آخر حالة.",
       "states": {
         "pending": {
           "title": "جار تجهيز التصدير",
@@ -2749,6 +2736,10 @@
         "cancelled": {
           "title": "تم إلغاء التصدير",
           "description": "تم إلغاء هذه العملية."
+        },
+        "failed": {
+          "title": "فشل التصدير",
+          "description": "تعذر إكمال عملية التصدير."
         }
       }
     }
@@ -3186,6 +3177,7 @@
       "reset": "إعادة تعيين السعر الأصلي"
     },
     "payInvoice": "دفع الفاتورة",
+    "payInvoiceUnavailable": "لا توجد فاتورة متاحة للدفع بعد",
     "contextMenu": {
       "goToCalendar": "عرض سجل الزيارات",
       "goToPatientInformation": "عرض المريض"
@@ -3318,15 +3310,12 @@
     "toast": {
       "created": "تم إنشاء العائلة بنجاح",
       "updated": "تم تحديث العائلة بنجاح",
-      "deleted": "تم حذف العائلة بنجاح",
       "memberAdded": "تمت إضافة المريض إلى العائلة",
       "memberUpdated": "تم تحديث بيانات عضو العائلة بنجاح"
     },
     "dialog": {
       "createTitle": "إنشاء عائلة",
       "editTitle": "تعديل العائلة",
-      "deleteTitle": "حذف العائلة",
-      "deleteConfirm": "هل أنت متأكد من حذف هذه العائلة؟ سيتم فك ارتباط الأعضاء دون حذفهم.",
       "detailsTitle": "تفاصيل العائلة",
       "nameLabel": "اسم العائلة",
       "namePlaceholder": "أدخل اسم العائلة",

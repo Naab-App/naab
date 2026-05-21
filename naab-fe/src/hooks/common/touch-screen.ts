@@ -15,9 +15,11 @@ export function useTouchScreen(): TouchScreenState {
       return;
     }
 
-    const pointerQuery = window.matchMedia('(pointer: coarse)');
-    const hoverQuery = window.matchMedia('(hover: none)');
-    const anyPointerQuery = window.matchMedia('(any-pointer: coarse)');
+    const queries = [
+      '(pointer: coarse)',
+      '(hover: none)',
+      '(any-pointer: coarse)'
+    ].map((query) => window.matchMedia(query));
     const update = () => {
       const next = detectTouchScreen();
       setState((prev) =>
@@ -29,15 +31,10 @@ export function useTouchScreen(): TouchScreenState {
     };
 
     update();
-    pointerQuery.addEventListener('change', update);
-    hoverQuery.addEventListener('change', update);
-    anyPointerQuery.addEventListener('change', update);
+    queries.forEach((mq) => mq.addEventListener('change', update));
 
-    return () => {
-      pointerQuery.removeEventListener('change', update);
-      hoverQuery.removeEventListener('change', update);
-      anyPointerQuery.removeEventListener('change', update);
-    };
+    return () =>
+      queries.forEach((mq) => mq.removeEventListener('change', update));
   }, []);
 
   return state;

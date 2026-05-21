@@ -47,6 +47,28 @@ export interface BigCalendarResultHook {
   goToNext: () => void;
 }
 
+function syncCalendarPreferences() {
+  scheduleUserPreferencesUpdate(
+    buildCalendarPreferencesUpdate(useUserPreferencesStore.getState().calendar)
+  );
+}
+
+function patchField<T>(
+  controlled: T | undefined,
+  setInternal: (value: T) => void,
+  value: T,
+  options?: {
+    onChange?: (value: T) => void;
+    setStored?: (value: T) => void;
+    persist?: boolean;
+  }
+) {
+  if (controlled === undefined) setInternal(value);
+  options?.setStored?.(value);
+  if (options?.persist) syncCalendarPreferences();
+  options?.onChange?.(value);
+}
+
 export function useBigCalendar(
   props: BigCalendarPropsHook
 ): BigCalendarResultHook {
@@ -61,49 +83,25 @@ export function useBigCalendar(
     (state) => state.setCalendarTimeZone
   );
 
-  const {
-    events,
-    users,
-    doctors = [],
-    view: controlledView,
-    defaultView,
-    onViewChange,
-    rangeDays: controlledRangeDays,
-    defaultRangeDays,
-    onRangeDaysChange,
-    selectedDate: controlledSelectedDate,
-    defaultSelectedDate,
-    onSelectedDateChange,
-    selectedUserId: controlledSelectedUserId,
-    defaultSelectedUserId = 'all',
-    onSelectedUserIdChange,
-    weekStartsOn = 0,
-    visibleHours = DEFAULT_VISIBLE_HOURS,
-    workingHours = DEFAULT_WORKING_HOURS,
-    badgeVariant = 'colored'
-  } = props;
-
-  const resolvedDefaultView = defaultView ?? storedPreferences.view;
-  const resolvedDefaultRangeDays =
-    defaultRangeDays ?? storedPreferences.rangeDays;
-
-  const [internalView, setInternalView] =
-    useState<CalendarView>(resolvedDefaultView);
+  const [internalView, setInternalView] = useState<CalendarView>(
+    () => props.defaultView ?? storedPreferences.view
+  );
   const [internalRangeDays, setInternalRangeDays] = useState<RangeDays>(
-    resolvedDefaultRangeDays
+    () => props.defaultRangeDays ?? storedPreferences.rangeDays
   );
   const [internalSelectedDate, setInternalSelectedDate] = useState<Date>(
-    defaultSelectedDate ?? new Date()
+    () => props.defaultSelectedDate ?? new Date()
   );
   const [internalSelectedUserId, setInternalSelectedUserId] = useState<
     string | 'all'
-  >(defaultSelectedUserId);
+  >(() => props.defaultSelectedUserId ?? 'all');
   const [systemTimeZone, setSystemTimeZone] = useState(getSystemTimeZone);
 
-  const view = controlledView ?? internalView;
-  const rangeDays = controlledRangeDays ?? internalRangeDays;
-  const selectedDate = controlledSelectedDate ?? internalSelectedDate;
-  const selectedUserId = controlledSelectedUserId ?? internalSelectedUserId;
+  const view = props.view ?? internalView;
+  const rangeDays = props.rangeDays ?? internalRangeDays;
+  const selectedDate = props.selectedDate ?? internalSelectedDate;
+  const selectedUserId = props.selectedUserId ?? internalSelectedUserId;
+  const weekStartsOn = props.weekStartsOn ?? 0;
   const timeZone =
     storedPreferences.timeZoneMode === 'manual'
       ? storedPreferences.timeZone
@@ -112,16 +110,14 @@ export function useBigCalendar(
   useEffect(() => {
     const syncSystemTimeZone = () => {
       const nextTimeZone = getSystemTimeZone();
-      setSystemTimeZone((currentTimeZone) =>
-        currentTimeZone === nextTimeZone ? currentTimeZone : nextTimeZone
+      setSystemTimeZone((current) =>
+        current === nextTimeZone ? current : nextTimeZone
       );
     };
 
     syncSystemTimeZone();
-
     window.addEventListener('focus', syncSystemTimeZone);
     document.addEventListener('visibilitychange', syncSystemTimeZone);
-
     const intervalId = window.setInterval(syncSystemTimeZone, 60_000);
 
     return () => {
@@ -132,56 +128,41 @@ export function useBigCalendar(
   }, []);
 
   const setView = useCallback(
-    (newView: CalendarView) => {
-      if (controlledView === undefined) {
-        setInternalView(newView);
-      }
-      setStoredView(newView);
-      scheduleUserPreferencesUpdate(
-        buildCalendarPreferencesUpdate(
-          useUserPreferencesStore.getState().calendar
-        )
-      );
-      onViewChange?.(newView);
-    },
-    [controlledView, onViewChange, setStoredView]
+    (newView: CalendarView) =>
+      patchField(props.view, setInternalView, newView, {
+        setStored: setStoredView,
+        persist: true,
+        onChange: props.onViewChange
+      }),
+    [props.view, props.onViewChange, setStoredView]
+  );
+
+  const setRangeDays = useCallback(
+    (newRangeDays: RangeDays) =>
+      patchField(props.rangeDays, setInternalRangeDays, newRangeDays, {
+        setStored: setStoredRangeDays,
+        persist: true,
+        onChange: props.onRangeDaysChange
+      }),
+    [props.rangeDays, props.onRangeDaysChange, setStoredRangeDays]
   );
 
   const setSelectedDate = useCallback(
     (date: Date | undefined) => {
       if (!date) return;
-      if (controlledSelectedDate === undefined) {
-        setInternalSelectedDate(date);
-      }
-      onSelectedDateChange?.(date);
+      patchField(props.selectedDate, setInternalSelectedDate, date, {
+        onChange: props.onSelectedDateChange
+      });
     },
-    [controlledSelectedDate, onSelectedDateChange]
-  );
-
-  const setRangeDays = useCallback(
-    (newRangeDays: RangeDays) => {
-      if (controlledRangeDays === undefined) {
-        setInternalRangeDays(newRangeDays);
-      }
-      setStoredRangeDays(newRangeDays);
-      scheduleUserPreferencesUpdate(
-        buildCalendarPreferencesUpdate(
-          useUserPreferencesStore.getState().calendar
-        )
-      );
-      onRangeDaysChange?.(newRangeDays);
-    },
-    [controlledRangeDays, onRangeDaysChange, setStoredRangeDays]
+    [props.selectedDate, props.onSelectedDateChange]
   );
 
   const setSelectedUserId = useCallback(
-    (userId: string | 'all') => {
-      if (controlledSelectedUserId === undefined) {
-        setInternalSelectedUserId(userId);
-      }
-      onSelectedUserIdChange?.(userId);
-    },
-    [controlledSelectedUserId, onSelectedUserIdChange]
+    (userId: string | 'all') =>
+      patchField(props.selectedUserId, setInternalSelectedUserId, userId, {
+        onChange: props.onSelectedUserIdChange
+      }),
+    [props.selectedUserId, props.onSelectedUserIdChange]
   );
 
   const setTimeZone = useCallback(
@@ -192,49 +173,47 @@ export function useBigCalendar(
         nextTimeZone === currentSystemTimeZone ? 'system' : 'manual';
 
       setStoredTimeZone(nextTimeZone, nextMode);
-      scheduleUserPreferencesUpdate(
-        buildCalendarPreferencesUpdate(
-          useUserPreferencesStore.getState().calendar
-        )
-      );
-      if (nextMode === 'system') {
-        setSystemTimeZone(currentSystemTimeZone);
-      }
+      syncCalendarPreferences();
+      if (nextMode === 'system') setSystemTimeZone(currentSystemTimeZone);
     },
     [setStoredTimeZone]
   );
 
-  const filteredEvents = useMemo(() => {
-    return filterEventsByView(
-      events,
+  const filteredEvents = useMemo(
+    () =>
+      filterEventsByView(
+        props.events,
+        selectedDate,
+        selectedUserId,
+        view,
+        weekStartsOn,
+        rangeDays,
+        timeZone
+      ),
+    [
+      props.events,
+      rangeDays,
       selectedDate,
       selectedUserId,
+      timeZone,
       view,
-      weekStartsOn,
-      rangeDays,
-      timeZone
-    );
-  }, [
-    events,
-    rangeDays,
-    selectedDate,
-    selectedUserId,
-    timeZone,
-    view,
-    weekStartsOn
-  ]);
+      weekStartsOn
+    ]
+  );
 
-  const goToToday = useCallback(() => {
-    setSelectedDate(new Date());
-  }, [setSelectedDate]);
-
-  const goToPrevious = useCallback(() => {
-    setSelectedDate(navigateDate(selectedDate, view, 'previous', rangeDays));
-  }, [selectedDate, view, rangeDays, setSelectedDate]);
-
-  const goToNext = useCallback(() => {
-    setSelectedDate(navigateDate(selectedDate, view, 'next', rangeDays));
-  }, [selectedDate, view, rangeDays, setSelectedDate]);
+  const goToToday = useCallback(
+    () => setSelectedDate(new Date()),
+    [setSelectedDate]
+  );
+  const goToPrevious = useCallback(
+    () =>
+      setSelectedDate(navigateDate(selectedDate, view, 'previous', rangeDays)),
+    [selectedDate, view, rangeDays, setSelectedDate]
+  );
+  const goToNext = useCallback(
+    () => setSelectedDate(navigateDate(selectedDate, view, 'next', rangeDays)),
+    [selectedDate, view, rangeDays, setSelectedDate]
+  );
 
   return {
     view,
@@ -246,12 +225,12 @@ export function useBigCalendar(
     selectedUserId,
     setSelectedUserId,
     filteredEvents,
-    users,
-    doctors,
-    events,
-    workingHours,
-    visibleHours,
-    badgeVariant,
+    users: props.users,
+    doctors: props.doctors ?? [],
+    events: props.events,
+    workingHours: props.workingHours ?? DEFAULT_WORKING_HOURS,
+    visibleHours: props.visibleHours ?? DEFAULT_VISIBLE_HOURS,
+    badgeVariant: props.badgeVariant ?? 'colored',
     weekStartsOn,
     timeZone,
     setTimeZone,

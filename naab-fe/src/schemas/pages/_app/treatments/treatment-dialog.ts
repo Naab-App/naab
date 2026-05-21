@@ -1,16 +1,14 @@
+import {
+  type UniqueNameDuplicateContext,
+  superRefineUniqueName
+} from '@/schemas/common/unique-name-refine';
+import { HEX_COLOR_REGEX } from '@naab/shared/validation';
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
-
-type TreatmentFormDuplicateContext = () => {
-  existingTreatments: { id: string; name: string }[];
-  editingTreatmentId: string | null;
-};
-
 export function createTreatmentFormSchema(
   t: TFunction,
-  getDuplicateContext?: TreatmentFormDuplicateContext
+  getDuplicateContext?: UniqueNameDuplicateContext
 ) {
   const priceRequiredMessage = t(
     'treatments.addTreatmentDialog.validation.priceRequired'
@@ -37,18 +35,12 @@ export function createTreatmentFormSchema(
           z.literal(''),
           z.undefined(),
           z
-            .number({
-              message: priceRequiredMessage
-            })
-            .int({
-              message: t('common.validation.numberExceededMax')
-            })
+            .number({ message: priceRequiredMessage })
+            .int({ message: t('common.validation.numberExceededMax') })
             .min(0, {
               message: t('treatments.addTreatmentDialog.validation.priceMin')
             })
-            .max(99999, {
-              message: t('common.validation.numberExceededMax')
-            })
+            .max(99999, { message: t('common.validation.numberExceededMax') })
         ])
         .refine((v) => v !== '' && v !== undefined, {
           message: priceRequiredMessage
@@ -75,31 +67,18 @@ export function createTreatmentFormSchema(
         })
         .max(99999, { message: t('common.validation.numberExceededMax') })
     })
-    .superRefine((data, ctx) => {
-      if (!getDuplicateContext) return;
-
-      const { existingTreatments, editingTreatmentId } = getDuplicateContext();
-      const normalized = data.name.trim().toLowerCase();
-      const duplicate = existingTreatments.some(
-        (treatment) =>
-          treatment.id !== editingTreatmentId &&
-          treatment.name.trim().toLowerCase() === normalized
-      );
-
-      if (duplicate) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t('treatments.addTreatmentDialog.validation.nameDuplicate'),
-          path: ['name']
-        });
-      }
-    });
+    .superRefine(
+      superRefineUniqueName(
+        getDuplicateContext,
+        t,
+        'treatments.addTreatmentDialog.validation.nameDuplicate'
+      )
+    );
 }
 
 export type TreatmentFormSchema = z.infer<
   ReturnType<typeof createTreatmentFormSchema>
 >;
-
 export type TreatmentFormInputSchema = z.input<
   ReturnType<typeof createTreatmentFormSchema>
 >;

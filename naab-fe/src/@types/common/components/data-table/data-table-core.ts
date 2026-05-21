@@ -13,8 +13,16 @@ export interface DataTableCoreLabels {
   emptyDescription?: string;
   criteriaEmptyTitle?: string;
   criteriaEmptyDescription?: string;
+  errorTitle?: string;
+  errorDescription?: string;
+  retryLabel?: string;
   emptyIcon?: ElementType;
 }
+
+export type DataTableEmptyStateKind =
+  | 'source-empty'
+  | 'criteria-empty'
+  | 'error';
 
 export interface DataTableCoreProps<TData> {
   dataTable: Pick<DataTableHook<TData>, 'table' | 'tableRenderState'>;
@@ -24,11 +32,16 @@ export interface DataTableCoreProps<TData> {
   headerCellClassName?: string;
   labels?: DataTableCoreLabels;
   isSourceEmpty?: boolean;
+  emptyStateKind?: DataTableEmptyStateKind;
   emptyTitle?: string;
   emptyDescription?: string;
   criteriaEmptyTitle?: string;
   criteriaEmptyDescription?: string;
+  errorTitle?: string;
+  errorDescription?: string;
+  retryLabel?: string;
   emptyIcon?: ElementType;
+  onRetry?: () => void;
   onRowClick?: (row: TData) => void;
   isRowClickable?: (row: TData) => boolean;
   shouldIgnoreRowClick?: (

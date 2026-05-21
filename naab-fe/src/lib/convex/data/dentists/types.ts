@@ -30,13 +30,6 @@ export type UpdateDentistResponse = FunctionReturnType<
   typeof api.dentists.update
 >;
 
-export type DeleteDentistResponse = FunctionReturnType<
-  typeof api.dentists.remove
->;
-export type RestoreDentistResponse = FunctionReturnType<
-  typeof api.dentists.restore
->;
-
 export type PromoteMemberRequest = UnbrandConvexIds<
   FunctionArgs<typeof api.dentists.promoteMember>
 >;

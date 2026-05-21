@@ -38,7 +38,7 @@ export type MedicineSortBy =
 
 export type MedicineTab = "recently";
 
-const RECENTLY_ADDED_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+import { RECENTLY_ADDED_WINDOW_MS } from "@naab/shared/clinical";
 
 const medicineSortByValidator = v.union(
   v.literal("createdAt"),

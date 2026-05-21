@@ -14,47 +14,37 @@ export interface PaginatedListResponse<TItem> {
   meta: PaginationMeta;
 }
 
-function createEmptyPaginatedResponse<TItem>(options?: {
-  page?: number;
-  limit?: number;
-}): PaginatedListResponse<TItem> {
-  return {
-    data: [],
-    meta: {
-      total: 0,
-      page: options?.page ?? 1,
-      limit: options?.limit ?? 100,
-      totalPages: 1,
-      hasNextPage: false,
-      hasPrevPage: false
-    }
-  };
-}
+const emptyPaginated = <TItem>(): PaginatedListResponse<TItem> => ({
+  data: [],
+  meta: {
+    total: 0,
+    page: 1,
+    limit: 100,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPrevPage: false
+  }
+});
 
 export function useResolvedPaginatedQueryData<TItem>(
   data: PaginatedListResponse<TItem> | undefined,
   isLoading: boolean,
-  enabled: boolean
+  enabled: boolean,
+  isError = false
 ): PaginatedListResponse<TItem> {
   const lastRef = useRef<PaginatedListResponse<TItem> | undefined>(undefined);
 
-  const resolved = useMemo(() => {
+  return useMemo(() => {
     if (!enabled) {
       lastRef.current = undefined;
-
-      return createEmptyPaginatedResponse<TItem>();
-    }
-    if (data != null) {
+    } else if (data != null) {
       lastRef.current = data;
 
       return data;
-    }
-    if (isLoading && lastRef.current != null) {
+    } else if ((isLoading || isError) && lastRef.current) {
       return lastRef.current;
     }
 
-    return createEmptyPaginatedResponse<TItem>();
-  }, [data, enabled, isLoading]);
-
-  return resolved;
+    return emptyPaginated<TItem>();
+  }, [data, enabled, isError, isLoading]);
 }

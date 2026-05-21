@@ -2,28 +2,24 @@ import { api as convexApi } from '@/lib/convex/api';
 import {
   applyOptimisticDentistCreate,
   applyOptimisticDentistPromote,
-  applyOptimisticDentistRemove,
   applyOptimisticDentistUpdate,
   refreshDentistDerivedQueriesInBackground,
   replaceOptimisticDentistCreate,
   replaceOptimisticDentistPromote,
   syncDentistCreateToCache,
   syncDentistPromoteToCache,
-  syncDentistRemoveToCache,
   syncDentistUpdateToCache
 } from '@/lib/convex/data/dentists/optimistics';
 import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
 import type {
   CreateDentistRequest,
   CreateDentistResponse,
-  DeleteDentistResponse,
   DentistsQueryOptions,
   GetDentistScheduleQueryParams,
   GetDentistsQueryParams,
   GetDentistsSummaryQueryParams,
   PromoteMemberRequest,
   PromoteMemberResponse,
-  RestoreDentistResponse,
   UpdateDentistRequest,
   UpdateDentistResponse
 } from '@/lib/convex/data/dentists/types';
@@ -178,52 +174,6 @@ export const hooks = {
         syncDentistUpdateToCache(queryClient, data);
         await options?.onSuccess?.(data, variables, context);
       }
-    });
-  },
-
-  useDeleteDentist: (
-    options?: MutationCallbacks<DeleteDentistResponse, string, void>
-  ) => {
-    const queryClient = useQueryClient();
-    const deleteDentist = useConvexMutation(convexApi.dentists.remove);
-
-    return useConvexMutationRequest({
-      mutation: async (dentistId: string) => {
-        const optimisticDentist = applyOptimisticDentistRemove(
-          queryClient,
-          dentistId
-        );
-
-        try {
-          const data = await deleteDentist({ dentistId });
-          syncDentistRemoveToCache(queryClient, data.dentistId);
-          refreshDentistDerivedQueriesInBackground(queryClient);
-
-          return data;
-        } catch (error) {
-          optimisticDentist.rollback();
-          refreshDentistDerivedQueriesInBackground(queryClient);
-
-          throw error;
-        }
-      },
-      ...options,
-      onSuccess: async (data, variables, context) => {
-        syncDentistRemoveToCache(queryClient, data.dentistId);
-        refreshDentistDerivedQueriesInBackground(queryClient);
-        await options?.onSuccess?.(data, variables, context);
-      }
-    });
-  },
-
-  useRestoreDentist: (
-    options?: MutationCallbacks<RestoreDentistResponse, string, void>
-  ) => {
-    const restoreDentist = useConvexMutation(convexApi.dentists.restore);
-
-    return useConvexMutationRequest({
-      mutation: (dentistId: string) => restoreDentist({ dentistId }),
-      ...options
     });
   },
 

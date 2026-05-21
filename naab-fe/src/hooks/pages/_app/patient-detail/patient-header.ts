@@ -35,7 +35,6 @@ interface PatientHeaderPropsHook {
 
 export function usePatientHeader(props: PatientHeaderPropsHook) {
   const { t } = useTranslation();
-  const [isDeletePatientOpen, setIsDeletePatientOpen] = useState(false);
   const [isAddToFamilyOpen, setIsAddToFamilyOpen] = useState(false);
   const [isPhoneCopied, setIsPhoneCopied] = useState(false);
   const phoneCallPointerTypeRef = useRef<string | null>(null);
@@ -109,7 +108,7 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     permissions.hasPermission(PERMISSIONS.FAMILIES_MANAGE_MEMBERS);
   const canUploadAttachments =
     permissions.isPermissionsReady &&
-    permissions.hasPermission(PERMISSIONS.UPLOADS_CREATE);
+    permissions.hasPermission(PERMISSIONS.PATIENT_ATTACHMENTS_CREATE);
   const manageFamilyPermissionToastShownRef = useRef(false);
 
   const preferredDentistIdForVisitCreation =
@@ -208,14 +207,6 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     setActiveTab('teeth-diagram');
   }, [patientId, setActiveTab, setPendingAddVisit]);
 
-  const openDeletePatientDialog = useCallback(
-    () => setIsDeletePatientOpen(true),
-    []
-  );
-  const closeDeletePatientDialog = useCallback(
-    () => setIsDeletePatientOpen(false),
-    []
-  );
   const openUploadDialog = useCallback(() => {
     if (permissions.isPermissionsReady && !canUploadAttachments) {
       toast.error(t('errors.permissionDenied'));
@@ -312,7 +303,6 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
       editPatientDialog,
       canCreateVisit,
       canEditPatient: props.patientDetail.canUpdatePatient,
-      canDeletePatient: props.patientDetail.canDeletePatient,
       canUploadAttachments,
       canManageFamily,
       showActionsMenu: true,
@@ -325,9 +315,6 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
       handlePhoneCallPointerDown,
       handlePhoneCallPointerCancel,
       handlePhoneCallClick,
-      isDeletePatientOpen,
-      openDeletePatientDialog,
-      closeDeletePatientDialog,
       openUploadDialog,
       handleOpenCreateVisit,
       handleContactAction,
@@ -346,7 +333,6 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
       canManageFamily,
       canUploadAttachments,
       closeAddToFamilyDialog,
-      closeDeletePatientDialog,
       contactAction,
       editPatientDialog,
       handleContactAction,
@@ -358,10 +344,8 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
       handleToggleDentitionDefault,
       hasPhone,
       isAddToFamilyOpen,
-      isDeletePatientOpen,
       isPhoneCopied,
       openAddToFamilyDialog,
-      openDeletePatientDialog,
       openUploadDialog,
       patient,
       patientEmail,

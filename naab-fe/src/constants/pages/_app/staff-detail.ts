@@ -91,78 +91,29 @@ export const CLINIC_RESOURCE_KEY = 'clinic';
 export const DASHBOARD_INFORMATION_RESOURCE_KEY = 'dashboard_information';
 export const DASHBOARD_INFORMATION_RESOURCES = new Set(['dashboard']);
 
-const PERMISSION_CATEGORIES: PermissionCategory[] = [
-  {
-    key: 'dashboard',
-    labelKey: 'staffPermissions.categories.dashboard',
-    resources: [DASHBOARD_INFORMATION_RESOURCE_KEY]
-  },
-  {
-    key: 'clinic',
-    labelKey: 'staffPermissions.categories.clinic',
-    resources: [CLINIC_RESOURCE_KEY]
-  },
-  {
-    key: 'patients',
-    labelKey: 'staffPermissions.categories.patients',
-    resources: ['patients']
-  },
-  {
-    key: 'stock',
-    labelKey: 'staffPermissions.categories.stock',
-    resources: ['stock']
-  },
-  {
-    key: 'families',
-    labelKey: 'staffPermissions.categories.families',
-    resources: ['families']
-  },
-  {
-    key: 'invoices',
-    labelKey: 'staffPermissions.categories.invoices',
-    resources: ['invoices']
-  },
-  {
-    key: 'visitsTreatmentPlans',
-    labelKey: 'staffPermissions.categories.visitsTreatmentPlans',
-    resources: ['visits_treatment_plans']
-  },
-  {
-    key: 'reports',
-    labelKey: 'staffPermissions.categories.reports',
-    resources: ['reports']
-  },
-  {
-    key: 'staff',
-    labelKey: 'staffPermissions.categories.staff',
-    resources: ['staff']
-  },
-  {
-    key: 'branches',
-    labelKey: 'staffPermissions.categories.branches',
-    resources: ['branches']
-  },
-  {
-    key: 'treatments',
-    labelKey: 'staffPermissions.categories.treatments',
-    resources: ['treatments']
-  },
-  {
-    key: 'allergies',
-    labelKey: 'staffPermissions.categories.allergies',
-    resources: ['allergies']
-  },
-  {
-    key: 'medicines',
-    labelKey: 'staffPermissions.categories.medicines',
-    resources: ['medicines']
-  },
-  {
-    key: 'prescriptions',
-    labelKey: 'staffPermissions.categories.prescriptions',
-    resources: ['prescriptions']
-  }
-];
+const PERMISSION_CATEGORY_SPECS = [
+  ['dashboard', DASHBOARD_INFORMATION_RESOURCE_KEY],
+  ['clinic', CLINIC_RESOURCE_KEY],
+  ['patients', 'patients'],
+  ['stock', 'stock'],
+  ['families', 'families'],
+  ['invoices', 'invoices'],
+  ['visitsTreatmentPlans', 'visits_treatment_plans'],
+  ['reports', 'reports'],
+  ['staff', 'staff'],
+  ['branches', 'branches'],
+  ['treatments', 'treatments'],
+  ['allergies', 'allergies'],
+  ['medicines', 'medicines'],
+  ['prescriptions', 'prescriptions']
+] as const;
+
+const PERMISSION_CATEGORIES: PermissionCategory[] =
+  PERMISSION_CATEGORY_SPECS.map(([key, resource]) => ({
+    key,
+    labelKey: `staffPermissions.categories.${key}`,
+    resources: [resource]
+  }));
 
 function toDisplayPermissionResourceKey(resource: string): string {
   if (DASHBOARD_INFORMATION_RESOURCES.has(resource)) {
@@ -172,131 +123,130 @@ function toDisplayPermissionResourceKey(resource: string): string {
   return RESOURCES_TO_MERGE.has(resource) ? MERGED_RESOURCE_KEY : resource;
 }
 
-export const DISPLAY_PERMISSION_RESOURCE_KEYS: readonly string[] = (() => {
-  const ordered: string[] = [];
-  const seen = new Set<string>();
-
-  for (const category of PERMISSION_CATEGORIES) {
-    for (const resource of category.resources) {
-      const key = toDisplayPermissionResourceKey(resource);
-
-      if (!seen.has(key)) {
-        seen.add(key);
-        ordered.push(key);
-      }
-    }
-  }
-
-  return ordered;
-})();
+export const DISPLAY_PERMISSION_RESOURCE_KEYS: readonly string[] = [
+  ...new Set(
+    PERMISSION_CATEGORIES.flatMap((category) =>
+      category.resources.map(toDisplayPermissionResourceKey)
+    )
+  )
+];
 
 export const HIDDEN_PERMISSIONS: readonly string[] = [];
+
+const backend = (...names: string[]) => names;
 
 export const UI_PERMISSION_BACKEND_PERMISSION_NAMES: Record<
   string,
   readonly string[]
 > = {
-  'dashboard:read': ['dashboard:read'],
-  'clinic:read': ['clinic:read'],
-  'clinic:dentist_information': ['clinic:dentist_information'],
-  'clinic:financials': ['clinic:financials'],
-  'patients:read': ['patients:read', 'patients:read_all'],
-  'patients:read_all': ['patients:read_all'],
-  'patients:create': ['patients:create'],
-  'patients:update': ['patients:update'],
-  'families:read': ['families:read'],
-  'families:create': ['families:create'],
-  'families:update': ['families:update'],
-  'families:manage_members': ['families:manage_members'],
-  'invoices:read': ['my_invoices:read'],
-  'invoices:read_all': ['other_invoices:read'],
-  'invoices:refund': [
+  'dashboard:read': backend('dashboard:read'),
+  'clinic:read': backend('clinic:read'),
+  'clinic:dentist_information': backend('clinic:dentist_information'),
+  'clinic:financials': backend('clinic:financials'),
+  'patients:read': backend('patients:read', 'patients:read_all'),
+  'patients:read_all': backend('patients:read_all'),
+  'patients:create': backend('patients:create'),
+  'patients:update': backend('patients:update'),
+  'families:read': backend('families:read'),
+  'families:create': backend('families:create'),
+  'families:update': backend('families:update'),
+  'families:manage_members': backend('families:manage_members'),
+  'invoices:read': backend('my_invoices:read'),
+  'invoices:read_all': backend('other_invoices:read'),
+  'invoices:refund': backend(
     'my_invoices:update',
     'my_invoices:delete',
     'other_invoices:update',
     'other_invoices:delete'
-  ],
-  'visits_treatment_plans:read': ['my_visits:read', 'my_treatment_plans:read'],
-  'visits_treatment_plans:read_all': [
+  ),
+  'visits_treatment_plans:read': backend(
+    'my_visits:read',
+    'my_treatment_plans:read'
+  ),
+  'visits_treatment_plans:read_all': backend(
     'other_visits:read',
     'other_treatment_plans:read'
-  ],
-  'visits_treatment_plans:create_update_self': [
+  ),
+  'visits_treatment_plans:create_update_self': backend(
     'my_visits:create',
     'my_visits:update',
     'my_treatment_plans:create',
     'my_treatment_plans:update'
-  ],
-  'visits_treatment_plans:create_update_others': [
+  ),
+  'visits_treatment_plans:create_update_others': backend(
     'other_visits:create',
     'other_visits:update',
     'other_treatment_plans:create',
     'other_treatment_plans:update'
-  ],
-  'prescriptions:read': ['my_prescriptions:read', 'other_prescriptions:read'],
-  'prescriptions:create': ['my_prescriptions:create'],
-  'prescriptions:update': ['my_prescriptions:update'],
-  'reports:read': ['exports:read'],
-  'reports:create': ['exports:create'],
-  'staff:read': ['staff:read', 'roles:read'],
-  'staff:create': ['staff:invite', 'roles:read'],
-  'staff:update': ['staff:manage', 'roles:update'],
-  'branches:read': ['branches:read'],
-  'branches:create': ['branches:create'],
-  'stock:read': ['stock:read'],
-  'stock:create': ['stock:create'],
-  'stock:update': ['stock:update'],
-  'stock:refill': ['stock:refill'],
-  'treatments:read': ['treatments:read'],
-  'treatments:create': ['treatments:create'],
-  'treatments:update': ['treatments:update'],
-  'allergies:read': ['allergies:read'],
-  'allergies:create': ['allergies:create'],
-  'allergies:update': ['allergies:update'],
-  'allergies:delete': ['allergies:delete'],
-  'medicines:read': ['medicines:read'],
-  'medicines:create': ['medicines:create'],
-  'medicines:update': ['medicines:update']
+  ),
+  'prescriptions:read': backend('my_prescriptions:read', 'other_prescriptions:read'),
+  'prescriptions:create': backend('my_prescriptions:create'),
+  'prescriptions:update': backend('my_prescriptions:update'),
+  'reports:read': backend('exports:read'),
+  'reports:create': backend('exports:create'),
+  'staff:read': backend('staff:read', 'roles:read'),
+  'staff:create': backend('staff:invite', 'roles:read'),
+  'staff:update': backend('staff:manage', 'roles:update'),
+  'branches:read': backend('branches:read'),
+  'branches:create': backend('branches:create'),
+  'stock:read': backend('stock:read'),
+  'stock:create': backend('stock:create'),
+  'stock:update': backend('stock:update'),
+  'stock:refill': backend('stock:refill'),
+  'treatments:read': backend('treatments:read'),
+  'treatments:create': backend('treatments:create'),
+  'treatments:update': backend('treatments:update'),
+  'allergies:read': backend('allergies:read'),
+  'allergies:create': backend('allergies:create'),
+  'allergies:update': backend('allergies:update'),
+  'allergies:delete': backend('allergies:delete'),
+  'medicines:read': backend('medicines:read'),
+  'medicines:create': backend('medicines:create'),
+  'medicines:update': backend('medicines:update')
 };
-
-function permission(resource: string, action: string) {
-  const name = `${resource}:${action}`;
-
-  return {
-    id: `ui:${name}`,
-    name,
-    description: null,
-    resource,
-    action,
-    createdAt: '2026-05-03T00:00:00.000Z'
-  };
-}
 
 function group(resource: string, actions: string[]): StaffPermissionGroup {
   return {
     resource,
-    permissions: actions.map((action) => permission(resource, action))
+    permissions: actions.map((action) => {
+      const name = `${resource}:${action}`;
+
+      return {
+        id: `ui:${name}`,
+        name,
+        description: null,
+        resource,
+        action,
+        createdAt: '2026-05-03T00:00:00.000Z'
+      };
+    })
   };
 }
 
-export const STAFF_PERMISSION_UI_GROUPS: StaffPermissionGroup[] = [
-  group('dashboard', ['read']),
-  group('clinic', ['read', 'dentist_information', 'financials']),
-  group('patients', ['read', 'create', 'update']),
-  group('families', ['read', 'create', 'update', 'manage_members']),
-  group('invoices', ['read', 'read_all', 'refund']),
-  group('visits_treatment_plans', [
-    'read',
-    'read_all',
-    'create_update_self',
-    'create_update_others'
-  ]),
-  group('prescriptions', ['read', 'create', 'update']),
-  group('reports', ['read', 'create']),
-  group('staff', ['read', 'create', 'update']),
-  group('branches', ['read', 'create']),
-  group('stock', ['read', 'create', 'update', 'refill']),
-  group('treatments', ['read', 'create', 'update']),
-  group('allergies', ['read', 'create', 'update', 'delete']),
-  group('medicines', ['read', 'create', 'update'])
+const STAFF_PERMISSION_UI_GROUP_SPECS: readonly (readonly [
+  string,
+  readonly string[]
+])[] = [
+  ['dashboard', ['read']],
+  ['clinic', ['read', 'dentist_information', 'financials']],
+  ['patients', ['read', 'create', 'update']],
+  ['families', ['read', 'create', 'update', 'manage_members']],
+  ['invoices', ['read', 'read_all', 'refund']],
+  [
+    'visits_treatment_plans',
+    ['read', 'read_all', 'create_update_self', 'create_update_others']
+  ],
+  ['prescriptions', ['read', 'create', 'update']],
+  ['reports', ['read', 'create']],
+  ['staff', ['read', 'create', 'update']],
+  ['branches', ['read', 'create']],
+  ['stock', ['read', 'create', 'update', 'refill']],
+  ['treatments', ['read', 'create', 'update']],
+  ['allergies', ['read', 'create', 'update', 'delete']],
+  ['medicines', ['read', 'create', 'update']]
 ];
+
+export const STAFF_PERMISSION_UI_GROUPS: StaffPermissionGroup[] =
+  STAFF_PERMISSION_UI_GROUP_SPECS.map(([resource, actions]) =>
+    group(resource, [...actions])
+  );

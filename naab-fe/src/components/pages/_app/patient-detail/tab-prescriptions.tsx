@@ -20,9 +20,11 @@ export function TabPrescriptions(props: TabPrescriptionsProps) {
         rowActions={prescriptionsTable.rowActions}
         labels={prescriptionsTable.labels}
         isSourceEmpty={prescriptionsTable.isSourceEmpty}
+        isError={prescriptionsTable.isError}
+        onRetry={prescriptionsTable.onRetry}
+        advancedFilters={prescriptionsTable.advancedFilters}
         onSearchChange={prescriptionsTable.onSearchChange}
         containerClassName="px-0"
-        searchFields={['clinicalDiagnosis', 'dentistName', 'status']}
         initialSorting={[{ id: 'createdAt', desc: true }]}
         serverSideSearch
       />

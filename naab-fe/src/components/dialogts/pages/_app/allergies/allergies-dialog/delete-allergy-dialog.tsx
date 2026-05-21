@@ -27,14 +27,9 @@ export function DeleteAllergyDialog(props: DeleteAllergyDialogProps) {
       confirmLabel={t('allergies.deleteAllergyDialog.confirmButton')}
       confirmVariant="destructive"
       confirmDisabled={dialog.isDeleting}
-    >
-      <div className="flex flex-col gap-4 px-6">
-        <p className="text-sm text-text-secondary">
-          {t('allergies.deleteAllergyDialog.description', {
-            name: dialog.allergy?.name ?? ''
-          })}
-        </p>
-      </div>
-    </DialogWrapper>
+      description={t('allergies.deleteAllergyDialog.description', {
+        name: dialog.allergy?.name ?? ''
+      })}
+    />
   );
 }

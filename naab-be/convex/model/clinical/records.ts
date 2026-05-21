@@ -141,19 +141,6 @@ export async function requirePrescriptionTemplate(
   return template;
 }
 
-export async function requireExpense(
-  ctx: ReadCtx,
-  clinicId: Id<'clinics'>,
-  expenseId: Id<'expenses'>
-): Promise<Doc<'expenses'>> {
-  const expense = await ctx.db.get(expenseId);
-  if (!expense || !matchesClinic(expense, clinicId)) {
-    throw new AppError(ERROR_CODES.EXPENSE_NOT_FOUND);
-  }
-
-  return expense;
-}
-
 export async function requireInvoice(
   ctx: ReadCtx,
   clinicId: Id<'clinics'>,

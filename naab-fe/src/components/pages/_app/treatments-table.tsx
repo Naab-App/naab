@@ -12,6 +12,8 @@ interface TreatmentsTableProps {
   tableSort: TableSortHook;
   serverPagination?: ServerPaginationConfig;
   isSourceEmpty?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
 }
@@ -30,6 +32,8 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
       rowActions={props.treatments.rowActions}
       labels={props.treatments.labels}
       isSourceEmpty={props.isSourceEmpty}
+      isError={props.isError}
+      onRetry={props.onRetry}
       advancedFilters={props.advancedFilters}
       onSearchChange={props.onSearchChange}
       tabFilter={props.treatments.tabFilter}

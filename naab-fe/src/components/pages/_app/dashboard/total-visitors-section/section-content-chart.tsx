@@ -127,10 +127,12 @@ export function SectionContentChart(props: SectionContentChartProps) {
   const profitValueRef = useRef<HTMLSpanElement>(null);
   const chartTouchAreaRef = useRef<HTMLDivElement>(null);
   const rafIdRef = useRef(0);
+  const tooltipShowTokenRef = useRef(0);
   const [isActiveDotVisible, setIsActiveDotVisible] = useState(false);
   const isXAxisReversed = shouldReverseCashFlowXAxis(isRTL);
 
   const hideTooltip = useCallback(() => {
+    tooltipShowTokenRef.current += 1;
     cancelAnimationFrame(rafIdRef.current);
     setIsActiveDotVisible(false);
     if (tooltipRef.current) tooltipRef.current.style.opacity = '0';
@@ -139,8 +141,14 @@ export function SectionContentChart(props: SectionContentChartProps) {
   const showTooltipForPoint = useCallback(
     (point: ChartTooltipPoint) => {
       cancelAnimationFrame(rafIdRef.current);
+      const showToken = tooltipShowTokenRef.current + 1;
+      tooltipShowTokenRef.current = showToken;
       setIsActiveDotVisible(true);
       rafIdRef.current = requestAnimationFrame(() => {
+        if (tooltipShowTokenRef.current !== showToken) {
+          return;
+        }
+
         const el = tooltipRef.current;
         if (!el) return;
 
@@ -328,6 +336,15 @@ export function SectionContentChart(props: SectionContentChartProps) {
     hideTooltip();
   }, [handleFigureTouchEnd, hideTooltip]);
 
+  const handleFigurePointerLeaveAndHideTooltip = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      if (event.pointerType === 'mouse') {
+        hideTooltip();
+      }
+    },
+    [hideTooltip]
+  );
+
   const formatXAxisTick = useCallback(
     (value: string) => {
       const row = chartData.find((d) => d.originalDate === value);
@@ -364,6 +381,7 @@ export function SectionContentChart(props: SectionContentChartProps) {
         className="m-0 min-w-0 shrink-0 touch-pan-y overflow-x-visible"
         onPointerDown={handleFigurePointerDownAndShowTouchTooltip}
         onPointerMove={handleFigurePointerMoveAndShowTouchTooltip}
+        onPointerLeave={handleFigurePointerLeaveAndHideTooltip}
         onTouchStartCapture={handleFigureTouchStartAndShowTooltip}
         onTouchMoveCapture={handleFigureTouchMoveAndShowTooltip}
         onPointerUp={handleFigurePointerEndAndHideTooltip}
@@ -408,6 +426,7 @@ export function SectionContentChart(props: SectionContentChartProps) {
             <div
               ref={chartTouchAreaRef}
               className={TOTAL_VISITORS_CHART_OUTER_CLASSNAME}
+              onPointerLeave={handleFigurePointerLeaveAndHideTooltip}
             >
               <div className="pointer-events-none absolute inset-0">
                 {yAxisLabels.map((item) => (

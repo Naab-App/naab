@@ -16,42 +16,42 @@ export function usePatientSummaryList(
     setPageCount(1);
   }, [enabled, normalizedSearch]);
 
-  const pageNumbers = useMemo(
-    () => Array.from({ length: pageCount }, (_, index) => index + 1),
-    [pageCount]
-  );
-
   const pageQueries = useQueries({
-    queries: pageNumbers.map((page) =>
-      patientQueries.summary(
-        {
-          page,
-          limit: CREATE_VISIT_DIALOG_PATIENT_SUMMARY_LIMIT,
-          search: normalizedSearch
-        },
-        enabled
-      )
+    queries: useMemo(
+      () =>
+        Array.from({ length: pageCount }, (_, index) =>
+          patientQueries.summary(
+            {
+              page: index + 1,
+              limit: CREATE_VISIT_DIALOG_PATIENT_SUMMARY_LIMIT,
+              search: normalizedSearch
+            },
+            enabled
+          )
+        ),
+      [pageCount, normalizedSearch, enabled]
     )
   });
 
-  const loadedPages = pageQueries
-    .map((query) => query.data)
-    .filter((page): page is PatientSummaryListResponse => page !== undefined)
-    .sort((left, right) => left.meta.page - right.meta.page);
+  const loadedPages = useMemo(
+    () =>
+      pageQueries
+        .map((query) => query.data)
+        .filter(
+          (page): page is PatientSummaryListResponse => page !== undefined
+        )
+        .sort((left, right) => left.meta.page - right.meta.page),
+    [pageQueries]
+  );
 
   const patients = useMemo(() => {
     const seenPatientIds = new Set<string>();
 
     return loadedPages.flatMap((page) =>
-      page.data.filter((patient) => {
-        if (seenPatientIds.has(patient.id)) {
-          return false;
-        }
-
-        seenPatientIds.add(patient.id);
-
-        return true;
-      })
+      page.data.filter(
+        (patient) =>
+          !seenPatientIds.has(patient.id) && !!seenPatientIds.add(patient.id)
+      )
     );
   }, [loadedPages]);
 
@@ -64,24 +64,22 @@ export function usePatientSummaryList(
     isAnyPageLoading;
 
   const fetchNextPage = useCallback(() => {
-    if (!enabled || !hasNextPage || isAnyPageLoading) {
-      return;
-    }
+    if (!enabled || !hasNextPage || isAnyPageLoading) return;
 
     setPageCount((current) => (current === pageCount ? current + 1 : current));
   }, [enabled, hasNextPage, isAnyPageLoading, pageCount]);
 
-  const firstQuery = pageQueries[0];
+  const firstPageData = pageQueries[0]?.data;
   const raw = useMemo(
     () =>
-      firstQuery?.data
+      firstPageData
         ? {
-            ...firstQuery.data,
+            ...firstPageData,
             data: patients,
-            meta: lastLoadedPage?.meta ?? firstQuery.data.meta
+            meta: lastLoadedPage?.meta ?? firstPageData.meta
           }
         : undefined,
-    [firstQuery?.data, lastLoadedPage?.meta, patients]
+    [firstPageData, lastLoadedPage?.meta, patients]
   );
 
   return {

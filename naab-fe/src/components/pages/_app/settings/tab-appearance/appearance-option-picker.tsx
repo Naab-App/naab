@@ -1,4 +1,5 @@
 import type { AppearancePickerOption } from '@/@types/pages/_app/settings/tab-appearance/appearance-option-picker';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   Select,
   SelectContent,
@@ -49,12 +50,14 @@ export function AppearanceOptionPicker(props: AppearanceOptionPickerProps) {
               itemLabel={option.label}
             >
               {option.icon ? (
-                <span className="flex items-center gap-2">
+                <span className="flex min-w-0 items-center gap-2">
                   {option.icon}
-                  <span>{option.label}</span>
+                  <TruncateText className="min-w-0 text-inherit">
+                    {option.label}
+                  </TruncateText>
                 </span>
               ) : (
-                option.label
+                <TruncateText className="text-inherit">{option.label}</TruncateText>
               )}
             </SelectItem>
           ))}
@@ -79,7 +82,7 @@ export function AppearanceOptionPicker(props: AppearanceOptionPickerProps) {
             disabled={props.disabled}
           >
             {option.icon}
-            <span>{option.label}</span>
+            <TruncateText className="min-w-0 text-inherit">{option.label}</TruncateText>
           </TabsTab>
         ))}
       </TabsList>

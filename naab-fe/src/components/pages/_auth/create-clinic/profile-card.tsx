@@ -1,4 +1,5 @@
 import { UserIcon } from '@phosphor-icons/react';
+import { TruncateText } from '@/components/common/truncate-text';
 import type { CreateClinicHook } from '@/hooks/pages/_auth/create-clinic';
 
 interface ProfileCardProps {
@@ -16,9 +17,12 @@ export function ProfileCard(props: ProfileCardProps) {
           <p className="text-text-primary text-base font-medium">
             {props.createClinic.profile.name}
           </p>
-          <p className="text-text-secondary truncate text-xs">
+          <TruncateText
+            as="p"
+            className="text-text-secondary text-xs"
+          >
             {props.createClinic.profile.email}
-          </p>
+          </TruncateText>
         </div>
       </div>
     </div>

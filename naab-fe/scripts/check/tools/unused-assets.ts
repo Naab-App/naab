@@ -1,4 +1,9 @@
-import { groupCounts, pluralize, sortCountEntries } from '../summary';
+import { groupCounts, sortCountEntries } from '../summary';
+import {
+  finishChecker,
+  loadChildJsonReport,
+  parseCheckerArgv
+} from './shared/child-json-report';
 
 interface UnusedAsset {
   file: string;
@@ -9,60 +14,28 @@ interface UnusedAsset {
 
 interface AssetReport {
   totalAssets?: number;
-  unusedCount?: number;
   unused?: UnusedAsset[];
 }
 
 const MAX_SCOPE_ROWS = 6;
-const verbose = process.argv.includes('--verbose');
-const reportOnly = process.argv.includes('--report-only');
-
-const proc = Bun.spawn(
-  ['bun', 'run', 'scripts/check/tools/find-unused-assets.ts', '--json'],
-  {
-    stdout: 'pipe',
-    stderr: 'inherit'
-  }
+const { verbose, reportOnly } = parseCheckerArgv();
+const { report } = await loadChildJsonReport<AssetReport>(
+  'scripts/check/tools/find-unused-assets.ts',
+  { allowExitCode1: false }
 );
 
-const stdout = await new Response(proc.stdout).text();
-await proc.exited;
-
-if (proc.exitCode !== 0) {
-  console.error(
-    `find-unused-assets.ts exited with code ${proc.exitCode ?? 'unknown'}`
-  );
-  if (stdout.trim()) {
-    console.error(stdout);
-  }
-  process.exit(proc.exitCode ?? 1);
-}
-
-let report: AssetReport;
-try {
-  report = JSON.parse(stdout) as AssetReport;
-} catch (error) {
-  console.error('Failed to parse JSON output from find-unused-assets.ts');
-  console.error(error);
-  console.error(stdout);
-  process.exit(1);
-}
-
 const unused = report.unused ?? [];
-const totalAssets = report.totalAssets ?? 0;
 const byCategory = groupCounts(unused.map((item) => item.category));
 const byScope = groupCounts(unused.map((item) => item.scope));
 const mockupCount = unused.filter((item) => item.isMockup).length;
 
-console.log(`Scanned ${totalAssets} asset files.`);
-console.log(
-  `Unused assets: ${unused.length} across ${byScope.size} ${pluralize(byScope.size, 'scope')}`
-);
+console.log(`Scanned ${report.totalAssets ?? 0} asset files.`);
+console.log(`Unused assets: ${unused.length}`);
 
 if (unused.length === 0) {
   console.log();
   console.log('No unused assets found.');
-  process.exit(0);
+  finishChecker({ reportOnly, hasIssues: false, reportOnlyLabel: 'unused assets' });
 }
 
 console.log();
@@ -73,10 +46,7 @@ for (const [category, count] of sortCountEntries(byCategory.entries())) {
 
 console.log();
 console.log('By scope:');
-for (const [scope, count] of sortCountEntries(byScope.entries()).slice(
-  0,
-  MAX_SCOPE_ROWS
-)) {
+for (const [scope, count] of sortCountEntries(byScope.entries()).slice(0, MAX_SCOPE_ROWS)) {
   console.log(`- ${scope}: ${count}`);
 }
 
@@ -99,11 +69,4 @@ if (verbose) {
   );
 }
 
-if (reportOnly) {
-  console.log();
-  console.log(
-    'Report-only mode: unused assets do not fail the aggregate check.'
-  );
-}
-
-process.exit(reportOnly ? 0 : 1);
+finishChecker({ reportOnly, hasIssues: true, reportOnlyLabel: 'unused assets' });

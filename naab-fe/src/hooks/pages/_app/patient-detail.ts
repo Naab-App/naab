@@ -121,9 +121,6 @@ export function usePatientDetail(props: PatientDetailPropsHook = {}) {
   const canUpdatePatient =
     permissions.isPermissionsReady &&
     permissions.hasPermission(PERMISSIONS.PATIENTS_UPDATE);
-  const canDeletePatient =
-    permissions.isPermissionsReady &&
-    permissions.hasPermission(PERMISSIONS.PATIENTS_DELETE);
   const patientDetailAccessFlags = useMemo(
     () => ({
       canViewInvoices,
@@ -160,37 +157,9 @@ export function usePatientDetail(props: PatientDetailPropsHook = {}) {
     }
   );
 
-  const deletePatientMutation = patientsHooks.useDeletePatient();
-  const deletePatient = deletePatientMutation.mutateAsync;
-
-  const handleDeletePatient = useCallback(() => {
-    if (!patientId) {
-      return;
-    }
-    if (permissions.isPermissionsReady && !canDeletePatient) {
-      toast.error(t('errors.permissionDenied'));
-
-      return;
-    }
-    void deletePatient(patientId)
-      .then(() => {
-        toast.success(t('patientDetail.deleteSuccess'));
-      })
-      .catch(() => {
-        toast.error(t('errors.default'));
-      });
-    void navigate({ to: '/patients' });
-  }, [
-    canDeletePatient,
-    deletePatient,
-    navigate,
-    patientId,
-    permissions.isPermissionsReady,
-    t
-  ]);
-
   const patientData = patientRecordQuery.data ?? props.patientData ?? null;
-  const isPatientReady = !!patientData;
+  const isPatientReady =
+    patientData !== null && patientData.id === patientId;
   const livePatientAllergies = patientAllergiesResponse.data?.data;
 
   const patient: PatientData = useMemo(
@@ -395,7 +364,6 @@ export function usePatientDetail(props: PatientDetailPropsHook = {}) {
       activeTab,
       canViewPrescriptions,
       canUpdatePatient,
-      canDeletePatient,
       tabAccessRights: patientDetailAccessFlags,
       setActiveTab: handleSetActiveTab,
       isEditNotesOpen,
@@ -405,19 +373,14 @@ export function usePatientDetail(props: PatientDetailPropsHook = {}) {
       toggleFullScreen,
       isUploadDialogOpen,
       setIsUploadDialogOpen,
-      deletePatient: handleDeletePatient,
-      isDeletingPatient: deletePatientMutation.isPending,
       editPatientDialog
     }),
     [
       activeTab,
-      canDeletePatient,
       canUpdatePatient,
       canViewPrescriptions,
       closeEditNotesDialog,
-      deletePatientMutation.isPending,
       editPatientDialog,
-      handleDeletePatient,
       handleSetActiveTab,
       isEditNotesOpen,
       isFullScreen,

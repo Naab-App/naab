@@ -21,12 +21,6 @@ export async function runWarmupQuery<Query extends WarmupQuery>(
   entries.push({ ref, args, data });
 }
 
-export function createActionWarmupRunner(
-  runQuery: WarmupQueryRunner["runQuery"],
-): WarmupQueryRunner {
-  return { runQuery };
-}
-
 export function createClinicWarmupRunner(
   runQuery: WarmupQueryRunner["runQuery"],
 ): WarmupQueryRunner {

@@ -11,7 +11,9 @@ import type {
 } from '@/lib/convex/data/stock';
 import { PackageIcon, PlusIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
+import { STOCK_STATUSES } from '@naab/shared/stock';
 import type { ColumnDef } from '@tanstack/react-table';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { ProductImage } from '@/components/common/product-image';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -41,6 +43,86 @@ interface StockPropsHook {
   onRestockClick?: (item: StockItem) => void;
   tabFilter: StockStatusTab;
   onTabFilterChange: (value: StockStatusTab) => void;
+  columns: ColumnDef<StockItem>[];
+}
+
+export function buildStockColumns(t: TFunction): ColumnDef<StockItem>[] {
+  return [
+    {
+      accessorKey: 'name',
+      header: t('stock.columns.name'),
+      cell: (info) => {
+        const item = info.row.original;
+
+        return (
+          <div className="flex items-center gap-3">
+            {item.imageUrl ? (
+              <ProductImage
+                name={item.name}
+                imageUrl={item.imageUrl}
+                size="md"
+                className="rounded-md"
+              />
+            ) : (
+              <div className="bg-background-elevated shrink-0 flex h-10 w-10 items-center justify-center rounded-md">
+                <PackageIcon className="text-muted-foreground h-5 w-5" />
+              </div>
+            )}
+            <TruncateText className="text-text-primary font-medium">
+              {item.name}
+            </TruncateText>
+          </div>
+        );
+      }
+    },
+    {
+      accessorKey: 'quantity',
+      header: t('stock.columns.quantity'),
+      meta: { align: 'center', filterType: 'number' },
+      cell: (info) => (
+        <span className="text-text-primary font-medium">
+          {info.getValue<number>()}
+        </span>
+      )
+    },
+    {
+      accessorKey: 'status',
+      header: t('stock.columns.status'),
+      meta: {
+        align: 'center',
+        filterType: 'enum',
+        filterOptions: STOCK_STATUSES.map((value) => ({
+          label: t(`stock.status.${value}`),
+          value
+        }))
+      },
+      cell: (info) => {
+        const status = info.getValue<StockStatus>();
+        const variants: Record<
+          StockStatus,
+          'success' | 'warning' | 'destructive'
+        > = {
+          in_stock: 'success',
+          low_stock: 'warning',
+          out_of_stock: 'destructive'
+        };
+
+        return (
+          <Badge variant={variants[status]}>{t(`stock.status.${status}`)}</Badge>
+        );
+      }
+    },
+    {
+      accessorKey: 'assetValue',
+      header: t('stock.columns.assetValue'),
+      meta: { align: 'center', filterType: 'number' },
+      cell: (info) => (
+        <span dir="ltr" className="text-text-primary font-medium">
+          {formatCurrency(parseNumeric(info.getValue<string>()))}
+        </span>
+      )
+    }
+  ];
 }
 
 export type StockHook = ReturnType<typeof useStock>;
@@ -74,79 +156,14 @@ export function useStock(props: StockPropsHook) {
       assetValue: item.assetValue
     })) ?? [];
 
-  const getStatusBadge = (status: StockStatus) => {
-    const variants: Record<StockStatus, 'success' | 'warning' | 'destructive'> =
-      {
-        in_stock: 'success',
-        low_stock: 'warning',
-        out_of_stock: 'destructive'
-      };
-
-    return (
-      <Badge variant={variants[status]}>{t(`stock.status.${status}`)}</Badge>
-    );
-  };
-
   const columns: ColumnDef<StockItem>[] = [
-    {
-      accessorKey: 'name',
-      header: t('stock.columns.name'),
-      cell: (info) => {
-        const item = info.row.original;
-
-        return (
-          <div className="flex items-center gap-3">
-            {item.imageUrl ? (
-              <ProductImage
-                name={item.name}
-                imageUrl={item.imageUrl}
-                size="md"
-                className="rounded-md"
-              />
-            ) : (
-              <div className="bg-background-elevated shrink-0 flex h-10 w-10 items-center justify-center rounded-md">
-                <PackageIcon className="text-muted-foreground h-5 w-5" />
-              </div>
-            )}
-            <TruncateText className="text-text-primary font-medium">
-              {item.name}
-            </TruncateText>
-          </div>
-        );
-      }
-    },
-    {
-      accessorKey: 'quantity',
-      header: t('stock.columns.quantity'),
-      meta: { align: 'center' },
-      cell: (info) => (
-        <span className="text-text-primary font-medium">
-          {info.getValue<number>()}
-        </span>
-      )
-    },
-    {
-      accessorKey: 'status',
-      header: t('stock.columns.status'),
-      meta: { align: 'center' },
-      cell: (info) => getStatusBadge(info.getValue<StockStatus>())
-    },
-    {
-      accessorKey: 'assetValue',
-      header: t('stock.columns.assetValue'),
-      meta: { align: 'center' },
-      cell: (info) => (
-        <span dir="ltr" className="text-text-primary font-medium">
-          {formatCurrency(parseNumeric(info.getValue<string>()))}
-        </span>
-      )
-    },
+    ...props.columns,
     ...(canRefillStock
       ? [
           {
             id: 'actions',
             header: t('stock.columns.actions'),
-            meta: { align: 'center' as const }
+            meta: { align: 'center' as const, filterable: false }
           }
         ]
       : [])

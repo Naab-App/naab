@@ -1,62 +1,35 @@
 import { groupCounts, pluralize, sortCountEntries } from '../summary';
+import {
+  finishChecker,
+  loadChildJsonReport,
+  parseCheckerArgv,
+  printTruncatedList
+} from './shared/child-json-report';
+import { formatDeadRefSuffix } from './shared/dead-file-report';
 
 interface UnusedComponent {
   file: string;
   kind: string;
   deadIncoming: string[];
-  nearestLiveAncestors: string[];
 }
 
 interface ComponentReport {
   totalFiles?: number;
   totalComponents?: number;
   usageRootCount?: number;
-  usageRoots?: string[];
   unresolvedDynamicImporters?: string[];
   unused?: UnusedComponent[];
 }
 
 const MAX_REFERENCE_ROWS = 10;
 const MAX_UNUSED_ROWS = 20;
-const verbose = process.argv.includes('--verbose');
-const reportOnly = process.argv.includes('--report-only');
-
-const proc = Bun.spawn(
-  ['bun', 'run', 'scripts/check/tools/find-unused-components.ts', '--json'],
-  {
-    stdout: 'pipe',
-    stderr: 'inherit'
-  }
+const { verbose, reportOnly } = parseCheckerArgv();
+const { report } = await loadChildJsonReport<ComponentReport>(
+  'scripts/check/tools/find-unused-components.ts',
+  { allowExitCode1: false }
 );
 
-const stdout = await new Response(proc.stdout).text();
-await proc.exited;
-
-if (proc.exitCode !== 0) {
-  console.error(
-    `find-unused-components.ts exited with code ${proc.exitCode ?? 'unknown'}`
-  );
-  if (stdout.trim()) {
-    console.error(stdout);
-  }
-  process.exit(proc.exitCode ?? 1);
-}
-
-let report: ComponentReport;
-try {
-  report = JSON.parse(stdout) as ComponentReport;
-} catch (error) {
-  console.error('Failed to parse JSON output from find-unused-components.ts');
-  console.error(error);
-  console.error(stdout);
-  process.exit(1);
-}
-
 const unused = report.unused ?? [];
-const usageRootCount = report.usageRootCount ?? report.usageRoots?.length ?? 0;
-const totalFiles = report.totalFiles ?? 0;
-const totalComponents = report.totalComponents ?? 0;
-const unresolvedDynamicImporters = report.unresolvedDynamicImporters ?? [];
 const byKind = groupCounts(unused.map((item) => item.kind));
 const withDeadRefs = unused
   .filter((item) => item.deadIncoming.length > 0)
@@ -67,9 +40,9 @@ const withDeadRefs = unused
   );
 
 console.log(
-  `Scanned ${totalFiles} source files | ${totalComponents} component files`
+  `Scanned ${report.totalFiles ?? 0} source files | ${report.totalComponents ?? 0} component files`
 );
-console.log(`Usage roots: ${usageRootCount} non-component source files`);
+console.log(`Usage roots: ${report.usageRootCount ?? 0} non-component source files`);
 console.log(
   `Unused component files: ${unused.length} across ${byKind.size} ${pluralize(byKind.size, 'kind')}`
 );
@@ -77,7 +50,7 @@ console.log(
 if (unused.length === 0) {
   console.log();
   console.log('No unused component files found.');
-  process.exit(0);
+  finishChecker({ reportOnly, hasIssues: false, reportOnlyLabel: 'unused components' });
 }
 
 console.log();
@@ -94,51 +67,27 @@ if (withDeadRefs.length > 0) {
   }
 }
 
-const visibleUnused = verbose ? unused : unused.slice(0, MAX_UNUSED_ROWS);
-
-console.log();
-console.log(
-  verbose
-    ? 'Unused component files under src/components:'
-    : `Unused component files (${visibleUnused.length} of ${unused.length}):`
-);
-for (const item of visibleUnused) {
-  const deadRefs =
-    item.deadIncoming.length > 0
-      ? ` (${item.deadIncoming.length} dead ${pluralize(item.deadIncoming.length, 'ref')})`
-      : '';
-  console.log(`- ${item.file} [${item.kind}]${deadRefs}`);
-}
-
-if (!verbose && unused.length > MAX_UNUSED_ROWS) {
-  console.log(
-    `... ${unused.length - MAX_UNUSED_ROWS} more ${pluralize(
-      unused.length - MAX_UNUSED_ROWS,
-      'file'
-    )}`
-  );
-  console.log(
+printTruncatedList({
+  title: 'Unused component files under src/components',
+  items: unused,
+  total: unused.length,
+  verbose,
+  maxRows: MAX_UNUSED_ROWS,
+  formatItem: (item) =>
+    `${item.file} [${item.kind}]${formatDeadRefSuffix(item.deadIncoming)}`,
+  verboseHint:
     'Run "bun run scripts/check/tools/unused-components.ts --verbose" for the full file list.'
-  );
-}
+});
 
-if (unresolvedDynamicImporters.length > 0) {
+const unresolved = report.unresolvedDynamicImporters ?? [];
+if (unresolved.length > 0) {
   console.log();
-  console.log(
-    `Non-literal dynamic import sites observed: ${unresolvedDynamicImporters.length}`
-  );
+  console.log(`Non-literal dynamic import sites observed: ${unresolved.length}`);
   if (verbose) {
-    for (const importer of unresolvedDynamicImporters) {
+    for (const importer of unresolved) {
       console.log(`- ${importer}`);
     }
   }
 }
 
-if (reportOnly) {
-  console.log();
-  console.log(
-    'Report-only mode: unused components do not fail the aggregate check.'
-  );
-}
-
-process.exit(reportOnly ? 0 : 1);
+finishChecker({ reportOnly, hasIssues: true, reportOnlyLabel: 'unused components' });
