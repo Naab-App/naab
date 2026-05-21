@@ -78,20 +78,19 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
         >
           {props.title}
         </TruncateText>
-        {props.canDelete && props.onRequestDelete ? (
-          <IconButton
-            icon={TrashIcon}
-            tooltip={props.deleteTooltip ?? props.t('common.delete')}
-            variant="emptyDestructive"
-            size="equal"
-            className="relative z-[2] size-7 shrink-0"
-            iconProps={{ className: 'size-4' }}
-            onClick={(event) => {
-              event.stopPropagation();
-              props.onRequestDelete?.();
-            }}
-          />
-        ) : null}
+        <IconButton
+          icon={TrashIcon}
+          tooltip={props.deleteTooltip ?? props.t('common.delete')}
+          variant="emptyDestructive"
+          size="equal"
+          className="relative z-[2] size-7 shrink-0"
+          iconProps={{ className: 'size-4' }}
+          disabled={!props.canDelete}
+          onClick={(event) => {
+            event.stopPropagation();
+            props.onRequestDelete?.();
+          }}
+        />
         <span className="pointer-events-none flex shrink-0 text-text-secondary">
           <span
             style={{
@@ -120,14 +119,13 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
         >
           <div className="space-y-3 px-4 pt-1 pb-4">
             {props.children}
-            {props.canCreateVisit !== false ? (
-              <SidebarGhostAction
-                label={props.t('teethDiagram.addNewVisitGhost')}
-                onClick={() => {
-                  props.onCreateVisit();
-                }}
-              />
-            ) : null}
+            <SidebarGhostAction
+              label={props.t('teethDiagram.addNewVisitGhost')}
+              disabled={props.canCreateVisit === false}
+              onClick={() => {
+                props.onCreateVisit();
+              }}
+            />
           </div>
         </div>
       </div>
