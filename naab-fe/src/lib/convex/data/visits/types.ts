@@ -140,7 +140,7 @@ export interface SyncVisitInvoicesResponse {
   data: VisitListResponse['data'];
 }
 
-interface BatchSyncOperations {
+export interface BatchSyncOperations {
   createVisits?: CreateVisitRequest[];
   updateVisits?: { visitId: string; body: UpdateVisitRequest }[];
   deleteVisitIds?: string[];
@@ -161,6 +161,7 @@ export type BatchSyncRequest = Omit<
 > & {
   operations: BatchSyncOperations;
   preAppliedPatientPriceDelta?: number;
+  optimisticVisits?: VisitResponse[];
 };
 export type BatchSyncResponse = UnbrandConvexIds<
   FunctionReturnType<typeof api.visits.batchSync>

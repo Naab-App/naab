@@ -1,7 +1,12 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
+  applyOptimisticInvoiceDelete,
+  collectBillingSnapshotsForVisit,
   createOptimisticInvoiceId,
-  isOptimisticInvoiceId
+  isOptimisticInvoiceId,
+  syncCrossEntityBillingFromVisits,
+  takeCrossEntityBillingCacheSnapshots,
+  upsertOptimisticInvoiceCachesForTreatmentPlan
 } from '@/lib/convex/data/invoices/optimistics';
 import { queries as treatmentPlanQueries } from '@/lib/convex/data/treatment-plans/queries';
 import type {
@@ -332,12 +337,67 @@ function resolveBaseVisitForTreatmentPlanCreate(
   return getVisitFromCache(queryClient, body.baseVisitId);
 }
 
+function buildOptimisticTreatmentPlanWithoutBaseVisit(
+  body: CreateTreatmentPlanMutationVariables,
+  optimisticTreatmentPlanId: string,
+  optimisticInvoiceId: string,
+  nowIso: string
+): TreatmentPlanListItem {
+  return {
+    id: optimisticTreatmentPlanId,
+    patientId: body.patientId,
+    organizationId: body.optimisticContext?.organizationId ?? '',
+    title: body.title ?? '',
+    sortCreatedAt: nowIso,
+    invoice: {
+      id: optimisticInvoiceId,
+      invoiceNumber: '-',
+      totalAmount: '0',
+      paidAmount: '0',
+      balance: '0',
+      status: 'pending',
+      createdAt: nowIso,
+      updatedAt: nowIso
+    },
+    visits: [],
+    createdAt: nowIso,
+    updatedAt: nowIso
+  };
+}
+
 export function applyOptimisticTreatmentPlanCreate(
   queryClient: QueryClient,
   body: CreateTreatmentPlanMutationVariables
 ): OptimisticTreatmentPlanCreateSnapshot {
   if (!body.baseVisitId) {
-    return createNoopSnapshot();
+    const snapshots = [
+      ...takeCrossEntityBillingCacheSnapshots(queryClient),
+      ...takeConvexQuerySnapshotsForFunctionNames(
+        queryClient,
+        TREATMENT_PLAN_SNAPSHOT_QUERY_NAMES
+      )
+    ];
+    const optimisticTreatmentPlanId = createOptimisticTreatmentPlanId();
+    const optimisticInvoiceId = createOptimisticInvoiceId();
+    const nowIso = new Date().toISOString();
+    const optimisticPlan = buildOptimisticTreatmentPlanWithoutBaseVisit(
+      body,
+      optimisticTreatmentPlanId,
+      optimisticInvoiceId,
+      nowIso
+    );
+    syncTreatmentPlanListItemToCache(queryClient, optimisticPlan);
+    upsertOptimisticInvoiceCachesForTreatmentPlan(queryClient, optimisticPlan);
+
+    return {
+      optimisticTreatmentPlanId,
+      optimisticInvoiceId,
+      optimisticVisitId: null,
+      baseVisitId: null,
+      baseVisit: null,
+      optimisticVisit: null,
+      rollback: () => restoreQueryCacheSnapshots(queryClient, snapshots)
+    };
   }
 
   const baseVisit = resolveBaseVisitForTreatmentPlanCreate(queryClient, body);
@@ -345,10 +405,13 @@ export function applyOptimisticTreatmentPlanCreate(
     return createNoopSnapshot();
   }
 
-  const snapshots = takeConvexQuerySnapshotsForFunctionNames(
-    queryClient,
-    VISIT_SNAPSHOT_QUERY_NAMES
-  );
+  const snapshots = [
+    ...takeCrossEntityBillingCacheSnapshots(queryClient),
+    ...takeConvexQuerySnapshotsForFunctionNames(
+      queryClient,
+      VISIT_SNAPSHOT_QUERY_NAMES
+    )
+  ];
   const optimisticTreatmentPlanId = createOptimisticTreatmentPlanId();
   const optimisticInvoiceId =
     baseVisit.invoiceId ?? createOptimisticInvoiceId();
@@ -379,15 +442,22 @@ export function applyOptimisticTreatmentPlanCreate(
     syncVisitResponseToCache(queryClient, optimisticVisit);
   }
 
-  syncTreatmentPlanListItemToCache(
+  const optimisticPlan = buildOptimisticTreatmentPlanListItem(
+    body,
+    optimisticTreatmentPlanId,
+    optimisticInvoiceId,
+    baseVisit,
+    nowIso
+  );
+  syncTreatmentPlanListItemToCache(queryClient, optimisticPlan);
+  upsertOptimisticInvoiceCachesForTreatmentPlan(queryClient, optimisticPlan);
+  syncCrossEntityBillingFromVisits(
     queryClient,
-    buildOptimisticTreatmentPlanListItem(
-      body,
-      optimisticTreatmentPlanId,
-      optimisticInvoiceId,
-      baseVisit,
-      nowIso
-    )
+    collectBillingSnapshotsForVisit(queryClient, {
+      ...baseVisit,
+      treatmentPlanId: optimisticTreatmentPlanId,
+      invoiceId: optimisticInvoiceId
+    })
   );
 
   return {
@@ -475,6 +545,25 @@ export function replaceOptimisticTreatmentPlanCreate(
   if (!createdVisitId) {
     removeVisitFromCache(queryClient, snapshot.optimisticVisitId);
   }
+
+  upsertOptimisticInvoiceCachesForTreatmentPlan(
+    queryClient,
+    treatmentPlanListItem
+  );
+  syncCrossEntityBillingFromVisits(
+    queryClient,
+    data.visits.flatMap((visitSummary) => {
+      const cachedVisit =
+        getVisitFromCache(queryClient, visitSummary.id) ??
+        (visitSummary.id === snapshot.baseVisitId
+          ? snapshot.baseVisit
+          : visitSummary.id === data.createdVisitId
+            ? snapshot.optimisticVisit
+            : null);
+
+      return cachedVisit ? [cachedVisit] : [];
+    })
+  );
 }
 
 export function applyOptimisticTreatmentPlanDelete(
@@ -482,6 +571,7 @@ export function applyOptimisticTreatmentPlanDelete(
   treatmentPlanId: string
 ): OptimisticTreatmentPlanDeleteSnapshot {
   const snapshots = [
+    ...takeCrossEntityBillingCacheSnapshots(queryClient),
     ...takeConvexQuerySnapshotsForFunctionNames(
       queryClient,
       TREATMENT_PLAN_SNAPSHOT_QUERY_NAMES
@@ -491,6 +581,8 @@ export function applyOptimisticTreatmentPlanDelete(
       VISIT_SNAPSHOT_QUERY_NAMES
     )
   ];
+  const cachedPlan = getCachedTreatmentPlan(queryClient, treatmentPlanId);
+  const invoiceId = cachedPlan?.invoice?.id ?? null;
   const visitIds = collectCachedVisitIdsForTreatmentPlan(
     queryClient,
     treatmentPlanId
@@ -501,6 +593,10 @@ export function applyOptimisticTreatmentPlanDelete(
   for (const visitId of visitIds) {
     removeVisitFromCache(queryClient, visitId);
     removeDashboardTodayVisitFromCache(queryClient, visitId);
+  }
+
+  if (invoiceId) {
+    applyOptimisticInvoiceDelete(queryClient, invoiceId);
   }
 
   return {

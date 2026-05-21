@@ -18,6 +18,11 @@ import type {
   UpdatePatientRequest
 } from '@/lib/convex/data/patients/types';
 import {
+  applyStatImpacts,
+  buildDashboardPatientCreateImpact,
+  mergeStatSnapshotIntoRollback
+} from '@/lib/convex/data/statistics/optimistics';
+import {
   type OptimisticCacheRollback,
   createOptimisticCacheRollback,
   createOptimisticId,
@@ -720,9 +725,32 @@ export function applyOptimisticPatientCreate(
   }
   upsertPatientInCachedLists(queryClient, optimisticPatient, rollbacks);
 
-  return createOptimisticMutationSnapshot(queryClient, rollbacks, {
-    optimisticPatient
+  const dashboardImpact = buildDashboardPatientCreateImpact(queryClient, {
+    id: optimisticPatient.id,
+    fullName: optimisticPatient.fullName,
+    customId: optimisticPatient.customId,
+    phone: optimisticPatient.phone,
+    gender: optimisticPatient.gender,
+    lastVisitAt: null,
+    createdAt: Date.parse(optimisticPatient.createdAt)
   });
+  const statSnapshot = dashboardImpact
+    ? applyStatImpacts(queryClient, [dashboardImpact])
+    : null;
+  const baseSnapshot = createOptimisticMutationSnapshot(
+    queryClient,
+    rollbacks,
+    {
+      optimisticPatient
+    }
+  );
+
+  return {
+    optimisticPatient: baseSnapshot.optimisticPatient,
+    rollback: statSnapshot
+      ? mergeStatSnapshotIntoRollback(baseSnapshot.rollback, statSnapshot)
+      : baseSnapshot.rollback
+  };
 }
 
 export function replaceOptimisticPatientCreate(
@@ -772,17 +800,17 @@ export function applyOptimisticPatientUpdate(
   );
 }
 
-export function applyOptimisticPatientBalanceRefund(
+export function applyOptimisticPatientBalanceAdjustment(
   queryClient: QueryClient,
   patientId: string,
-  amount: number
+  delta: number
 ): (() => void) | null {
-  if (!Number.isFinite(amount) || amount <= 0) return null;
+  if (!Number.isFinite(delta) || delta === 0) return null;
   const patient = queryClient.getQueryData<PatientResponse>(
     patientQueries.detail(patientId).queryKey
   );
   if (!patient) return null;
-  const nextBalance = patient.balance - amount;
+  const nextBalance = patient.balance + delta;
 
   return applyPatientCachePatch(queryClient, {
     id: patientId,
@@ -790,6 +818,20 @@ export function applyOptimisticPatientBalanceRefund(
     availableBalance: Math.max(nextBalance, 0),
     updatedAt: new Date().toISOString()
   });
+}
+
+export function applyOptimisticPatientBalanceRefund(
+  queryClient: QueryClient,
+  patientId: string,
+  amount: number
+): (() => void) | null {
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+
+  return applyOptimisticPatientBalanceAdjustment(
+    queryClient,
+    patientId,
+    -amount
+  );
 }
 
 export function applyOptimisticPatientFamilyUpdate(

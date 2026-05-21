@@ -35,6 +35,12 @@ import {
   updateMatchingConvexQueryData,
   updatePaginatedMetaTotal
 } from '@/lib/convex/optimistics';
+import {
+  applyStatImpacts,
+  buildExpenseImpacts,
+  mergeStatSnapshotIntoRollback
+} from '@/lib/convex/data/statistics/optimistics';
+import { parseMoneyAmount } from '@naab/shared/financial-stats';
 import { resolveStockStatus } from '@naab/shared/stock';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
@@ -1262,6 +1268,27 @@ export function applyOptimisticBranchStockUpdate(
   return quantitySnapshot(queryClient, rollbacks);
 }
 
+function computeBulkRestockExpenseAmount(
+  queryClient: QueryClient,
+  body: BulkRestockOptimisticRequest,
+  targetBranchIds: string[]
+): number {
+  const branchCount = targetBranchIds.length;
+  let totalAmount = 0;
+
+  for (const item of body.items) {
+    if (item.quantity <= 0) {
+      continue;
+    }
+
+    const stockItem = getCachedStockItem(queryClient, item.stockItemId);
+    const assetValue = parseMoneyAmount(stockItem?.assetValue ?? 0);
+    totalAmount += assetValue * item.quantity * branchCount;
+  }
+
+  return totalAmount;
+}
+
 export function applyOptimisticBulkRestock(
   queryClient: QueryClient,
   body: BulkRestockOptimisticRequest
@@ -1287,7 +1314,29 @@ export function applyOptimisticBulkRestock(
     }
   }
 
-  return quantitySnapshot(queryClient, rollbacks);
+  const baseSnapshot = quantitySnapshot(queryClient, rollbacks);
+  if (body.recordExpense !== true) {
+    return baseSnapshot;
+  }
+
+  const expenseAmount = computeBulkRestockExpenseAmount(
+    queryClient,
+    body,
+    targetBranchIds
+  );
+  const statSnapshot = applyStatImpacts(
+    queryClient,
+    buildExpenseImpacts({
+      amount: expenseAmount,
+      expenseAtMs: Date.now()
+    })
+  );
+
+  return {
+    rollback: statSnapshot
+      ? mergeStatSnapshotIntoRollback(baseSnapshot.rollback, statSnapshot)
+      : baseSnapshot.rollback
+  };
 }
 
 function upsertBranchStockByBranch(

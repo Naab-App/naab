@@ -3,9 +3,27 @@ import type {
   DashboardTodayVisit,
   DashboardTodayVisitsResponse
 } from '@/lib/convex/data/dashboard/types';
-import { createOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
+import {
+  applyOptimisticVisitDeleteBilling,
+  collectBillingSnapshotsForVisit,
+  createOptimisticInvoiceId,
+  isOptimisticInvoiceId,
+  removeInvoiceFromCache,
+  resolvePlanInvoiceFieldsForVisit,
+  syncCrossEntityBillingFromVisits,
+  takeCrossEntityBillingCacheSnapshots,
+  upsertOptimisticInvoiceCachesForVisit
+} from '@/lib/convex/data/invoices/optimistics';
+import {
+  applyStatImpacts,
+  buildPopularTreatmentImpacts,
+  buildVisitMyPatientImpacts,
+  mergeStatSnapshotIntoRollback,
+  type StatOptimisticSnapshot
+} from '@/lib/convex/data/statistics/optimistics';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
 import type {
+  BatchSyncOperations,
   CreateVisitRequest,
   GetVisitsQueryParams,
   UpdateVisitRequest,
@@ -16,8 +34,8 @@ import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import {
   type OptimisticCacheRollback,
   createOptimisticId,
-  createOptimisticMutationSnapshot,
   isOptimisticId,
+  restoreQueryCacheSnapshots,
   setQueryDataWithOptimisticRollback
 } from '@/lib/convex/optimistics';
 import { mapLegacyInvoiceStatus } from '@naab/shared/billing';
@@ -231,6 +249,15 @@ function createNoopVisitUpdateSnapshot(): OptimisticVisitUpdateSnapshot {
   return {
     rollback: () => undefined
   };
+}
+
+function mergeBillingRollbackWithStats(
+  billingRollback: () => void,
+  statSnapshot: StatOptimisticSnapshot | null
+): () => void {
+  return statSnapshot
+    ? mergeStatSnapshotIntoRollback(billingRollback, statSnapshot)
+    : billingRollback;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -528,15 +555,122 @@ export function applyOptimisticVisitUpdate(
     return createNoopVisitUpdateSnapshot();
   }
 
+  const snapshots = takeCrossEntityBillingCacheSnapshots(queryClient);
   const optimisticVisit = applyVisitPatch(cachedVisit, body);
-  const rollbacks: OptimisticCacheRollback[] = [];
-  syncVisitResponseToCacheWithRollbacks(
+  syncVisitResponseToCache(queryClient, optimisticVisit);
+  const statSnapshot = syncCrossEntityBillingFromVisits(
     queryClient,
-    optimisticVisit,
-    rollbacks
+    collectBillingSnapshotsForVisit(queryClient, optimisticVisit)
   );
 
-  return createOptimisticMutationSnapshot(queryClient, rollbacks, {});
+  return {
+    rollback: mergeBillingRollbackWithStats(
+      () => restoreQueryCacheSnapshots(queryClient, snapshots),
+      statSnapshot
+    )
+  };
+}
+
+export function applyOptimisticVisitPriceDelta(
+  queryClient: QueryClient,
+  visitId: string,
+  totalPriceDelta: number
+): OptimisticVisitUpdateSnapshot {
+  if (!Number.isFinite(totalPriceDelta) || totalPriceDelta === 0) {
+    return createNoopVisitUpdateSnapshot();
+  }
+
+  const cachedVisit = getVisitFromCache(queryClient, visitId);
+  if (!cachedVisit) {
+    return createNoopVisitUpdateSnapshot();
+  }
+
+  const snapshots = takeCrossEntityBillingCacheSnapshots(queryClient);
+  const nextTotalPrice = Math.max(0, cachedVisit.totalPrice + totalPriceDelta);
+  const optimisticVisit: VisitResponse = {
+    ...cachedVisit,
+    totalPrice: nextTotalPrice,
+    updatedAt: new Date().toISOString()
+  };
+  syncVisitResponseToCache(queryClient, optimisticVisit);
+  const statSnapshot = syncCrossEntityBillingFromVisits(
+    queryClient,
+    collectBillingSnapshotsForVisit(queryClient, optimisticVisit)
+  );
+
+  return {
+    rollback: mergeBillingRollbackWithStats(
+      () => restoreQueryCacheSnapshots(queryClient, snapshots),
+      statSnapshot
+    )
+  };
+}
+
+export function getToothTreatmentPriceDelta(
+  visit: VisitResponse,
+  change:
+    | { type: 'add'; effectivePrice: number }
+    | { type: 'remove'; toothTreatmentId: string }
+    | {
+        type: 'update';
+        toothTreatmentId: string;
+        effectivePrice: number;
+      }
+): number {
+  if (change.type === 'add') {
+    return change.effectivePrice;
+  }
+
+  const line = visit.toothTreatments.find(
+    (item) => item.id === change.toothTreatmentId
+  );
+  if (!line) {
+    return 0;
+  }
+
+  if (change.type === 'remove') {
+    return -(line.effectivePrice ?? 0);
+  }
+
+  return change.effectivePrice - (line.effectivePrice ?? 0);
+}
+
+export function applyOptimisticBatchSyncVisits(
+  queryClient: QueryClient,
+  visits: VisitResponse[],
+  operations: Pick<BatchSyncOperations, 'deleteVisitIds'>
+): OptimisticVisitUpdateSnapshot {
+  const snapshots = takeCrossEntityBillingCacheSnapshots(queryClient);
+  const deletedIds = new Set(operations.deleteVisitIds ?? []);
+
+  for (const visitId of deletedIds) {
+    applyOptimisticVisitDeleteBilling(queryClient, visitId);
+    removeVisitFromCache(queryClient, visitId);
+    removeDashboardTodayVisitFromCache(queryClient, visitId);
+  }
+
+  for (const visit of visits) {
+    if (deletedIds.has(visit.id)) {
+      continue;
+    }
+
+    syncVisitResponseToCache(queryClient, visit);
+    if (visit.invoiceId) {
+      upsertOptimisticInvoiceCachesForVisit(queryClient, visit);
+    }
+  }
+
+  const statSnapshot = syncCrossEntityBillingFromVisits(
+    queryClient,
+    visits.filter((visit) => !deletedIds.has(visit.id))
+  );
+
+  return {
+    rollback: mergeBillingRollbackWithStats(
+      () => restoreQueryCacheSnapshots(queryClient, snapshots),
+      statSnapshot
+    )
+  };
 }
 
 export function replaceOptimisticVisitUpdate(
@@ -546,6 +680,10 @@ export function replaceOptimisticVisitUpdate(
 ): void {
   snapshot.rollback();
   syncVisitResponseToCache(queryClient, visit);
+  void syncCrossEntityBillingFromVisits(
+    queryClient,
+    collectBillingSnapshotsForVisit(queryClient, visit)
+  );
 }
 
 function replaceVisitInCache(
@@ -810,14 +948,65 @@ function buildOptimisticVisit(body: CreateVisitRequest): VisitResponse {
   };
 }
 
+export interface OptimisticVisitCreateResult {
+  visit: VisitResponse;
+  rollback: () => void;
+}
+
 export function applyOptimisticVisitCreate(
   queryClient: QueryClient,
   body: CreateVisitRequest
-): VisitResponse {
-  const optimisticVisit = buildOptimisticVisit(body);
+): OptimisticVisitCreateResult {
+  const snapshots = takeCrossEntityBillingCacheSnapshots(queryClient);
+  const planInvoiceFields = body.treatmentPlanId
+    ? resolvePlanInvoiceFieldsForVisit(queryClient, body.treatmentPlanId)
+    : null;
+  const optimisticVisit = {
+    ...buildOptimisticVisit(body),
+    ...(planInvoiceFields ?? {})
+  };
   syncVisitResponseToCache(queryClient, optimisticVisit);
+  if (optimisticVisit.invoiceId) {
+    upsertOptimisticInvoiceCachesForVisit(queryClient, optimisticVisit);
+  }
+  const billingStatSnapshot = syncCrossEntityBillingFromVisits(
+    queryClient,
+    collectBillingSnapshotsForVisit(queryClient, optimisticVisit)
+  );
+  const visitStatSnapshot = applyStatImpacts(queryClient, [
+    ...buildVisitMyPatientImpacts({
+      resourceDentistId: optimisticVisit.dentistId,
+      patientId: optimisticVisit.patientId,
+      countDelta: 1
+    })
+  ]);
+  const statSnapshot =
+    billingStatSnapshot && visitStatSnapshot
+      ? {
+          rollback: () => {
+            billingStatSnapshot.rollback();
+            visitStatSnapshot.rollback();
+          },
+          skippedQueryNames: new Set([
+            ...billingStatSnapshot.skippedQueryNames,
+            ...visitStatSnapshot.skippedQueryNames
+          ])
+        }
+      : (billingStatSnapshot ?? visitStatSnapshot);
 
-  return optimisticVisit;
+  return {
+    visit: optimisticVisit,
+    rollback: mergeBillingRollbackWithStats(() => {
+      restoreQueryCacheSnapshots(queryClient, snapshots);
+      removeVisitFromCache(queryClient, optimisticVisit.id);
+      if (
+        optimisticVisit.invoiceId &&
+        isOptimisticInvoiceId(optimisticVisit.invoiceId)
+      ) {
+        removeInvoiceFromCache(queryClient, optimisticVisit.invoiceId);
+      }
+    }, statSnapshot)
+  };
 }
 
 export function replaceOptimisticVisitInCache(
@@ -833,15 +1022,43 @@ export function replaceOptimisticVisitCreate(
   optimisticVisitId: string,
   visit: VisitResponse
 ): void {
-  replaceOptimisticVisitInCache(queryClient, optimisticVisitId, {
+  const nextVisit = {
     ...visit,
     isOptimistic: undefined
-  });
+  };
+  replaceOptimisticVisitInCache(queryClient, optimisticVisitId, nextVisit);
+  if (nextVisit.invoiceId) {
+    upsertOptimisticInvoiceCachesForVisit(queryClient, nextVisit);
+  }
+  void syncCrossEntityBillingFromVisits(
+    queryClient,
+    collectBillingSnapshotsForVisit(queryClient, nextVisit)
+  );
+}
+
+export function applyOptimisticToothTreatmentStatImpacts(
+  queryClient: QueryClient,
+  visit: VisitResponse,
+  treatmentTitle: string,
+  countDelta: number
+): StatOptimisticSnapshot | null {
+  return applyStatImpacts(
+    queryClient,
+    buildPopularTreatmentImpacts({
+      resourceDentistId: visit.dentistId,
+      treatmentTitle,
+      countDelta
+    })
+  );
 }
 
 export function rollbackOptimisticVisitCreate(
   queryClient: QueryClient,
   optimisticVisitId: string
 ): void {
+  const visit = getVisitFromCache(queryClient, optimisticVisitId);
   removeVisitFromCache(queryClient, optimisticVisitId);
+  if (visit?.invoiceId && isOptimisticInvoiceId(visit.invoiceId)) {
+    removeInvoiceFromCache(queryClient, visit.invoiceId);
+  }
 }

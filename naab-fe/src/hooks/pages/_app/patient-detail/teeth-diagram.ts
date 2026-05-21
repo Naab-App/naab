@@ -1345,7 +1345,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       operations,
       syncInvoices: true,
       dentistContext,
-      preAppliedPatientPriceDelta: removalPreAppliedPatientPriceDeltaRef.current
+      preAppliedPatientPriceDelta:
+        removalPreAppliedPatientPriceDeltaRef.current,
+      optimisticVisits: visits
     }).finally(() => {
       batchSavePromiseRef.current = null;
     });
@@ -1362,7 +1364,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     defaultDentistId,
     permissions.dentistId,
     permissions.commissionRate,
-    serverVisits
+    serverVisits,
+    visits
   ]);
 
   const resolveVisitId = useCallback(

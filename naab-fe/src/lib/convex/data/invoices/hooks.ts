@@ -1,12 +1,14 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
   applyOptimisticInvoiceBillingPatient,
+  applyOptimisticInvoiceCreate,
   applyOptimisticInvoiceDelete,
   applyOptimisticInvoicePayment,
   applyOptimisticInvoicePaymentAmount,
   applyOptimisticInvoicePaymentDeletion,
   removeInvoiceFromCache,
   replaceOptimisticInvoicePaymentIds,
+  syncCrossEntityBillingFromVisits,
   syncInvoicePaymentSummaryToRelatedCaches,
   syncInvoiceToCache
 } from '@/lib/convex/data/invoices/optimistics';
@@ -30,6 +32,8 @@ import type {
 } from '@/lib/convex/data/invoices/types';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { isPatientConvexQueryKey } from '@/lib/convex/data/patients/hooks';
+import { invalidateStatQueriesInBackground } from '@/lib/convex/data/statistics/optimistics';
+import { getVisitFromCache } from '@/lib/convex/data/visits/optimistics';
 import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
@@ -59,6 +63,7 @@ function parseAmount(value: number | string) {
 
 function refreshInvoiceQueriesInBackground(queryClient: QueryClient) {
   void invalidateInvoiceConvexQueries(queryClient);
+  refreshStatQueriesInBackground(queryClient);
 }
 
 function refreshVisitQueriesInBackground(queryClient: QueryClient) {
@@ -73,6 +78,10 @@ function refreshPatientQueriesInBackground(queryClient: QueryClient) {
   void queryClient.invalidateQueries({
     predicate: (query) => isPatientConvexQueryKey(query.queryKey)
   });
+}
+
+function refreshStatQueriesInBackground(queryClient: QueryClient) {
+  invalidateStatQueriesInBackground(queryClient);
 }
 
 export const hooks = {
@@ -116,10 +125,45 @@ export const hooks = {
     const createInvoice = useConvexMutation(convexApi.invoices.create);
 
     return useConvexMutationRequest({
-      mutation: (body: CreateInvoiceRequest) => createInvoice(body),
+      mutation: async (body: CreateInvoiceRequest) => {
+        const optimisticCreate = applyOptimisticInvoiceCreate(
+          queryClient,
+          body
+        );
+
+        try {
+          const data = await createInvoice(body);
+          syncInvoiceToCache(queryClient, data.invoice);
+          if (body.visitId) {
+            const visit = getVisitFromCache(queryClient, body.visitId);
+            if (visit) {
+              syncCrossEntityBillingFromVisits(queryClient, [
+                {
+                  ...visit,
+                  invoiceId: data.invoice.id,
+                  invoiceStatus: data.invoice.status,
+                  invoicePaidAmount:
+                    parseAmount(data.invoice.paidAmount) ??
+                    visit.invoicePaidAmount
+                }
+              ]);
+            }
+          }
+
+          return data;
+        } catch (error) {
+          optimisticCreate.rollback();
+          refreshInvoiceQueriesInBackground(queryClient);
+          refreshVisitQueriesInBackground(queryClient);
+          refreshTreatmentPlanQueriesInBackground(queryClient);
+
+          throw error;
+        }
+      },
       ...options,
       onSuccess: async (data, variables, context) => {
-        await invalidateInvoiceConvexQueries(queryClient);
+        syncInvoiceToCache(queryClient, data.invoice);
+        syncInvoicePaymentSummaryToRelatedCaches(queryClient, data.invoice);
         await options?.onSuccess?.(data, variables, context);
       }
     });

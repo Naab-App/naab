@@ -144,6 +144,7 @@
         "vite": "^8.0.10",
         "vite-plugin-compression2": "^2.5.3",
         "vite-plugin-pwa": "^1.2.0",
+        "vitest": "^4.1.4",
         "wawoff2": "^2.0.1",
         "xlsx": "0.18.5",
       },
@@ -153,6 +154,9 @@
       "version": "0.0.0",
       "dependencies": {
         "libphonenumber-js": "^1.12.42",
+      },
+      "devDependencies": {
+        "vitest": "^4.1.4",
       },
     },
   },

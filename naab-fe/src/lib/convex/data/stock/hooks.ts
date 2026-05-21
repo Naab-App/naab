@@ -29,6 +29,7 @@ import type {
   UpdateStockItemRequest,
   UpdateStockItemResponse
 } from '@/lib/convex/data/stock/types';
+import { invalidateStatQueriesInBackground } from '@/lib/convex/data/statistics/optimistics';
 import {
   useMutation as useConvexMutation,
   useConvexMutationRequest
@@ -65,6 +66,7 @@ function invalidateStockConvexQueries(queryClient: QueryClient): Promise<void> {
 
 function refreshStockQueriesInBackground(queryClient: QueryClient) {
   void invalidateStockConvexQueries(queryClient);
+  invalidateStatQueriesInBackground(queryClient);
 }
 
 function syncBranchStocksFromMutationResponse(

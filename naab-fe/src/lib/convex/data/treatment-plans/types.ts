@@ -20,7 +20,9 @@ export type CreateTreatmentPlanResponse = UnbrandConvexIds<
 export type CreateTreatmentPlanMutationVariables =
   CreateTreatmentPlanRequest & {
     optimisticContext?: {
-      baseVisit: VisitResponse;
+      baseVisit?: VisitResponse;
+      organizationId?: string;
+      dentistName?: string;
     };
   };
 
