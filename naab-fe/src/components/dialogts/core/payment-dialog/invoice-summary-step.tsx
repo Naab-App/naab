@@ -4,6 +4,7 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { StepsDialogStep } from '@/components/dialogts/common/steps-dialog/steps-dialog-step';
 import { TreatmentsTable } from '@/components/dialogts/core/payment-dialog/treatments-table';
 import { Button } from '@/components/ui/button';
+import { useInvoiceSummaryStep } from '@/hooks/pages/_app/sales/invoice-summary-step';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
@@ -17,6 +18,9 @@ interface InvoiceSummaryStepProps {
 
 export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
   const { t, i18n } = useTranslation();
+  const invoiceSummaryStep = useInvoiceSummaryStep({
+    paymentDialog: props.paymentDialog
+  });
   const showBackButton = props.paymentDialog.source === 'visits';
   const billingTargetStatusLabel = props.paymentDialog.isBillingToFamilyHead
     ? t('sales.paymentDetailsDialog.billingStatusFamilyHead')
@@ -32,14 +36,7 @@ export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
         props.paymentDialog.isUpdatingBillingPatient ||
         !props.paymentDialog.hasPayableAmount
       }
-      onNext={() => {
-        if (!props.paymentDialog.hasPayableAmount) {
-          return false;
-        }
-        props.paymentDialog.selectCashPayment();
-
-        return undefined;
-      }}
+      onNext={invoiceSummaryStep.handlePayWithCash}
       showBackButton={showBackButton}
       onBack={
         showBackButton

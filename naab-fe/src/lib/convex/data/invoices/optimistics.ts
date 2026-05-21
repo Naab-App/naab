@@ -19,6 +19,7 @@ import {
 } from '@/lib/convex/data/patients/optimistics';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import type { PatientResponse } from '@/lib/convex/data/patients/types';
+import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import {
   type StatImpact,
   type StatOptimisticSnapshot,
@@ -172,6 +173,11 @@ export function createOptimisticInvoiceId() {
 export function isOptimisticInvoiceId(id: string | null | undefined): boolean {
   return isOptimisticId(id, OPTIMISTIC_INVOICE_ID_PREFIX);
 }
+function canUseInvoiceDetailQueryKey(invoiceId: string): boolean {
+  return (
+    !isOptimisticInvoiceId(invoiceId) && isLikelyConvexDocumentId(invoiceId)
+  );
+}
 function toPaymentMethod(
   method: OptimisticPaymentMethod
 ): InvoicePayment['paymentMethod'] {
@@ -213,6 +219,10 @@ function getCachedInvoiceById(
   queryClient: QueryClient,
   invoiceId: string
 ): InvoiceResponse | undefined {
+  if (!canUseInvoiceDetailQueryKey(invoiceId)) {
+    return undefined;
+  }
+
   return queryClient.getQueryData<InvoiceResponse>(
     invoiceQueries.detail(invoiceId).queryKey
   );
@@ -1164,6 +1174,9 @@ function applyInvoicePaymentChangeToCaches(
       : null;
     if (invoice && resourceDentistId) {
       const receivedAtMs = Date.parse(cachedPaymentBefore.payment.receivedAt);
+      const totalAmount = parseAmount(invoice.totalAmount) ?? 0;
+      const nextPaidAmount = parseAmount(invoice.paidAmount) ?? 0;
+      const previousPaidAmount = Math.max(0, nextPaidAmount - paymentUpdate.delta);
       statSnapshot = applyInvoiceStatImpacts(
         queryClient,
         collectInvoicePaymentDeltaStatImpacts({
@@ -1178,7 +1191,10 @@ function applyInvoicePaymentChangeToCaches(
           receivedAtMs: Number.isFinite(receivedAtMs)
             ? receivedAtMs
             : Date.now(),
-          paymentsCountDelta: options.mode === 'delete' ? -1 : 0
+          paymentsCountDelta: options.mode === 'delete' ? -1 : 0,
+          totalAmount,
+          previousPaidAmount,
+          nextPaidAmount
         })
       );
     }
@@ -1350,6 +1366,7 @@ export function applyOptimisticInvoicePayment(
   const snapshots: QueryCacheSnapshot[] = [];
   const nowIso = new Date().toISOString();
   let patientBalanceRollback: (() => void) | null = null;
+  const invoiceBeforePayment = getCachedInvoiceById(queryClient, invoiceId);
   if (patch) {
     updateInvoiceCaches(queryClient, snapshots, patch, nowIso);
     updateVisitCaches(queryClient, snapshots, patch);
@@ -1379,6 +1396,13 @@ export function applyOptimisticInvoicePayment(
       const receivedAtMs = firstEntry?.receivedAt
         ? Date.parse(firstEntry.receivedAt)
         : Date.parse(nowIso);
+      const paymentAmount = getTotalPaymentAmount(patch.entries);
+      const totalAmount = parseAmount(invoice.totalAmount) ?? 0;
+      const nextPaidAmount = parseAmount(invoice.paidAmount) ?? 0;
+      const previousPaidAmount =
+        invoiceBeforePayment !== undefined
+          ? (parseAmount(invoiceBeforePayment.paidAmount) ?? 0)
+          : Math.max(0, nextPaidAmount - paymentAmount);
       statSnapshot = applyInvoiceStatImpacts(
         queryClient,
         collectInvoicePaymentAddStatImpacts({
@@ -1389,10 +1413,13 @@ export function applyOptimisticInvoicePayment(
             queryClient,
             patch.paidByPatientId
           ),
-          paymentAmount: getTotalPaymentAmount(patch.entries),
+          paymentAmount,
           receivedAtMs: Number.isFinite(receivedAtMs)
             ? receivedAtMs
-            : Date.now()
+            : Date.now(),
+          totalAmount,
+          previousPaidAmount,
+          nextPaidAmount
         })
       );
     }
@@ -1760,11 +1787,13 @@ function findCachedInvoiceListItem(
   queryClient: QueryClient,
   invoiceId: string
 ): InvoiceListItem | null {
-  const detail = queryClient.getQueryData<InvoiceResponse>(
-    invoiceQueries.detail(invoiceId).queryKey
-  );
-  if (detail) {
-    return detail;
+  if (canUseInvoiceDetailQueryKey(invoiceId)) {
+    const detail = queryClient.getQueryData<InvoiceResponse>(
+      invoiceQueries.detail(invoiceId).queryKey
+    );
+    if (detail) {
+      return detail;
+    }
   }
 
   const queries = queryClient.getQueryCache().findAll({
@@ -1938,12 +1967,14 @@ export function upsertOptimisticInvoiceCachesForVisit(
     findCachedInvoiceListItem(queryClient, visit.invoiceId)
   );
 
-  queryClient.setQueryData(
-    invoiceQueries.detail(visit.invoiceId).queryKey,
-    (previous) =>
-      previous ??
-      ({ ...item, payments: item.payments ?? [] } as InvoiceResponse)
-  );
+  if (canUseInvoiceDetailQueryKey(visit.invoiceId)) {
+    queryClient.setQueryData(
+      invoiceQueries.detail(visit.invoiceId).queryKey,
+      (previous) =>
+        previous ??
+        ({ ...item, payments: item.payments ?? [] } as InvoiceResponse)
+    );
+  }
   syncEntityInConvexListQueries(queryClient, INVOICE_LIST_QUERY_NAME, item);
 }
 
@@ -1963,12 +1994,14 @@ export function upsertOptimisticInvoiceCachesForTreatmentPlan(
     return;
   }
 
-  queryClient.setQueryData(
-    invoiceQueries.detail(plan.invoice.id).queryKey,
-    (previous) =>
-      previous ??
-      ({ ...item, payments: item.payments ?? [] } as InvoiceResponse)
-  );
+  if (canUseInvoiceDetailQueryKey(plan.invoice.id)) {
+    queryClient.setQueryData(
+      invoiceQueries.detail(plan.invoice.id).queryKey,
+      (previous) =>
+        previous ??
+        ({ ...item, payments: item.payments ?? [] } as InvoiceResponse)
+    );
+  }
   syncEntityInConvexListQueries(queryClient, INVOICE_LIST_QUERY_NAME, item);
 }
 
@@ -2333,10 +2366,12 @@ export function removeInvoiceFromCache(
   queryClient: QueryClient,
   invoiceId: string
 ) {
-  queryClient.removeQueries({
-    queryKey: invoiceQueries.detail(invoiceId).queryKey,
-    exact: true
-  });
+  if (canUseInvoiceDetailQueryKey(invoiceId)) {
+    queryClient.removeQueries({
+      queryKey: invoiceQueries.detail(invoiceId).queryKey,
+      exact: true
+    });
+  }
   removeEntityFromConvexListQueries<InvoiceListItem>(
     queryClient,
     INVOICE_LIST_QUERY_NAME,

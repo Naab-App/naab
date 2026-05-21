@@ -303,7 +303,16 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
       setRemoteSyncPaused: (isRemoteSyncPaused) =>
         setFieldIfChanged(set, 'isRemoteSyncPaused', isRemoteSyncPaused),
       syncFromServer: (serverPreferences) => {
-        const { dirtyFields, appearance } = get();
+        const syncKey = getServerUserPreferencesSyncKey(serverPreferences);
+        const current = get();
+        if (
+          current.lastRemoteSyncUserId === serverPreferences.userId &&
+          current.lastRemoteSyncKey === syncKey
+        ) {
+          return;
+        }
+
+        const { dirtyFields, appearance } = current;
         const serverAppearanceInput = withoutLegacyAppearanceFields(
           serverPreferences.appearance
         );

@@ -7,8 +7,19 @@ import type {
   DashboardPopularTreatmentsResponse
 } from '@/lib/convex/data/dashboard/types';
 import type { FamilyResponse } from '@/lib/convex/data/families/types';
+import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
+import type { DentistResponse } from '@/lib/convex/data/dentists/types';
+import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
+import type {
+  InvoiceListItem,
+  InvoiceListResponse,
+  InvoiceResponse
+} from '@/lib/convex/data/invoices/types';
+import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
+import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import type {
   PatientListResponse,
+  PatientResponse,
   PatientSummaryListResponse
 } from '@/lib/convex/data/patients/types';
 import type { SalesStatsResponse } from '@/lib/convex/data/sales-stats/types';
@@ -74,6 +85,10 @@ const CLINIC_DENTIST_INFO_QUERY_NAME = getFunctionName(
 const CLINIC_EXPENSES_QUERY_NAME = getFunctionName(
   convexApi.clinicOverview.listFinancialExpenses
 );
+const INVOICE_LIST_QUERY_NAME = getFunctionName(
+  convexApi.invoices.listDetailedPage
+);
+const DENTIST_LIST_QUERY_NAME = getFunctionName(convexApi.dentists.list);
 const FAMILIES_GET_QUERY_NAME = getFunctionName(convexApi.families.get);
 const PATIENT_LIST_QUERY_NAME = getFunctionName(convexApi.patients.list);
 const PATIENT_SUMMARY_QUERY_NAME = getFunctionName(
@@ -1767,7 +1782,7 @@ export function buildExpenseImpacts(input: {
   amount: number;
   expenseAtMs: number;
 }): StatImpact[] {
-  if (!Number.isFinite(input.amount) || input.amount <= 0) {
+  if (!Number.isFinite(input.amount) || input.amount === 0) {
     return [];
   }
 
@@ -1799,6 +1814,441 @@ export function buildVisitMyPatientImpacts(input: {
   ];
 }
 
+export type InvoiceStatSource = Pick<
+  InvoiceResponse,
+  | 'id'
+  | 'totalAmount'
+  | 'paidAmount'
+  | 'payments'
+  | 'patientId'
+  | 'dentistId'
+  | 'visit'
+  | 'treatmentPlanId'
+>;
+
+export function getCachedInvoiceById(
+  queryClient: QueryClient,
+  invoiceId: string
+): InvoiceResponse | undefined {
+  if (!isLikelyConvexDocumentId(invoiceId)) {
+    return undefined;
+  }
+
+  return queryClient.getQueryData<InvoiceResponse>(
+    invoiceQueries.detail(invoiceId).queryKey
+  );
+}
+
+function findCachedInvoiceListItem(
+  queryClient: QueryClient,
+  invoiceId: string
+): InvoiceListItem | null {
+  const listQueries = queryClient.getQueryCache().findAll({
+    predicate: (query) => query.queryKey[1] === INVOICE_LIST_QUERY_NAME
+  });
+
+  for (const query of listQueries) {
+    const list = queryClient.getQueryData<InvoiceListResponse>(query.queryKey);
+    const invoice = list?.data.find((item) => item.id === invoiceId);
+    if (invoice) {
+      return invoice;
+    }
+  }
+
+  return null;
+}
+
+function getCachedDentistCommissionRate(
+  queryClient: QueryClient,
+  dentistId: string
+): number | null {
+  const detail = queryClient.getQueryData<DentistResponse>(
+    dentistQueries.detail(dentistId).queryKey
+  );
+  if (typeof detail?.commissionRate === 'number') {
+    return detail.commissionRate;
+  }
+
+  const listQueries = queryClient.getQueryCache().findAll({
+    predicate: (query) => query.queryKey[1] === DENTIST_LIST_QUERY_NAME
+  });
+
+  for (const query of listQueries) {
+    const list = queryClient.getQueryData<{ data: DentistResponse[] }>(
+      query.queryKey
+    );
+    const dentist = list?.data.find((item) => item.id === dentistId);
+    if (typeof dentist?.commissionRate === 'number') {
+      return dentist.commissionRate;
+    }
+  }
+
+  return null;
+}
+
+export function resolveCachedInvoiceForStatImpacts(
+  queryClient: QueryClient,
+  invoiceId: string
+): InvoiceStatSource | null {
+  const detail = getCachedInvoiceById(queryClient, invoiceId);
+  if (detail) {
+    return detail;
+  }
+
+  return findCachedInvoiceListItem(queryClient, invoiceId);
+}
+
+export interface VisitInvoiceDeleteFallback {
+  id?: string;
+  invoiceId: string;
+  patientId: string;
+  dentistId: string;
+  treatmentPlanId?: string | null;
+  totalPrice: number | string;
+  invoicePaidAmount?: number | string | null;
+  commissionRate?: number | null;
+}
+
+export function buildInvoiceStatSourceFromVisit(
+  visit: VisitInvoiceDeleteFallback
+): InvoiceStatSource {
+  const visitSummary = {
+    id: visit.invoiceId,
+    title: null,
+    dentistId: visit.dentistId,
+    dentistName: '',
+    commissionRate: visit.commissionRate ?? null,
+    startTime: null,
+    scheduledAt: null,
+    branchName: null,
+    notes: null
+  } as NonNullable<InvoiceStatSource['visit']>;
+
+  return {
+    id: visit.invoiceId as InvoiceStatSource['id'],
+    totalAmount: String(visit.totalPrice ?? '0'),
+    paidAmount: String(visit.invoicePaidAmount ?? '0'),
+    payments: [],
+    patientId: visit.patientId as InvoiceStatSource['patientId'],
+    dentistId: visit.dentistId as InvoiceStatSource['dentistId'],
+    treatmentPlanId: (visit.treatmentPlanId ??
+      null) as InvoiceStatSource['treatmentPlanId'],
+    visit: visitSummary
+  };
+}
+
+export function resolveInvoiceForDeleteStatImpacts(
+  queryClient: QueryClient,
+  invoiceId: string,
+  visitFallback?: VisitInvoiceDeleteFallback | null
+): InvoiceStatSource | null {
+  const cached = resolveCachedInvoiceForStatImpacts(queryClient, invoiceId);
+  if (cached) {
+    return cached;
+  }
+
+  if (visitFallback && visitFallback.invoiceId === invoiceId) {
+    return buildInvoiceStatSourceFromVisit(visitFallback);
+  }
+
+  return null;
+}
+
+export function getInvoiceCommissionRate(
+  invoice: Pick<InvoiceStatSource, 'visit' | 'dentistId'>,
+  queryClient?: QueryClient
+): number | null {
+  const visitCommissionRate = invoice.visit?.commissionRate;
+  if (typeof visitCommissionRate === 'number') {
+    return visitCommissionRate;
+  }
+
+  if (!queryClient || !invoice.dentistId) {
+    return null;
+  }
+
+  return getCachedDentistCommissionRate(queryClient, invoice.dentistId);
+}
+
+export function resolveInvoicePatientFamilyId(
+  queryClient: QueryClient,
+  patientId: string
+): string | null {
+  const patient = queryClient.getQueryData<PatientResponse>(
+    patientQueries.detail(patientId).queryKey
+  );
+
+  return patient?.familyId ?? patient?.family?.id ?? null;
+}
+
+export interface InvoiceBillingBeforeEntry {
+  invoiceId: string;
+  totalAmount: number;
+  paidAmount: number;
+  resourceDentistId: string;
+  commissionRate: number | null;
+  patientId: string;
+  familyId: string | null;
+}
+
+export type InvoiceBillingBeforeState = Map<string, InvoiceBillingBeforeEntry>;
+
+export function captureInvoiceBillingBeforeState(
+  queryClient: QueryClient,
+  visits: ReadonlyArray<{ invoiceId?: string | null }>
+): InvoiceBillingBeforeState {
+  const before: InvoiceBillingBeforeState = new Map();
+
+  for (const visit of visits) {
+    if (!visit.invoiceId || before.has(visit.invoiceId)) {
+      continue;
+    }
+
+    const invoice = resolveCachedInvoiceForStatImpacts(
+      queryClient,
+      visit.invoiceId
+    );
+    const resourceDentistId = invoice
+      ? resolveResourceDentistId(invoice)
+      : null;
+    if (!invoice || !resourceDentistId) {
+      continue;
+    }
+
+    before.set(visit.invoiceId, {
+      invoiceId: visit.invoiceId,
+      totalAmount: parseMoneyAmount(invoice.totalAmount),
+      paidAmount: parseMoneyAmount(invoice.paidAmount),
+      resourceDentistId,
+      commissionRate: getInvoiceCommissionRate(invoice, queryClient),
+      patientId: invoice.patientId,
+      familyId: resolveInvoicePatientFamilyId(queryClient, invoice.patientId)
+    });
+  }
+
+  return before;
+}
+
+export function collectBillingSyncTreasuryStatImpactsFromBefore(
+  queryClient: QueryClient,
+  before: InvoiceBillingBeforeState,
+  eventMs?: number
+): StatImpact[] {
+  const impacts: StatImpact[] = [];
+
+  for (const [invoiceId, entry] of before) {
+    const invoice = resolveCachedInvoiceForStatImpacts(queryClient, invoiceId);
+    if (!invoice) {
+      continue;
+    }
+
+    const nextPaidAmount = parseMoneyAmount(invoice.paidAmount);
+    const paidDelta = nextPaidAmount - entry.paidAmount;
+    if (paidDelta === 0) {
+      continue;
+    }
+
+    impacts.push(
+      ...buildBillingPaymentDeltaImpacts({
+        resourceDentistId: entry.resourceDentistId,
+        amountDelta: paidDelta,
+        receivedAtMs: eventMs ?? Date.now(),
+        commissionRate: entry.commissionRate,
+        paymentsCountDelta: 0
+      })
+    );
+  }
+
+  return impacts;
+}
+
+export function collectInvoiceDeleteStatImpacts(input: {
+  queryClient: QueryClient;
+  invoice: InvoiceStatSource;
+  deletedAtMs?: number;
+}): StatImpact[] {
+  const resourceDentistId = resolveResourceDentistId(input.invoice);
+  if (!resourceDentistId) {
+    return [];
+  }
+
+  const commissionRate = getInvoiceCommissionRate(
+    input.invoice,
+    input.queryClient
+  );
+  const totalAmount = parseMoneyAmount(input.invoice.totalAmount);
+  const paidAmount = parseMoneyAmount(input.invoice.paidAmount);
+  const fallbackReceivedAtMs = input.deletedAtMs ?? Date.now();
+  const impacts: StatImpact[] = [
+    ...buildBillingOutstandingChangeImpacts({
+      resourceDentistId,
+      previousTotalAmount: totalAmount,
+      previousPaidAmount: paidAmount,
+      nextTotalAmount: 0,
+      nextPaidAmount: 0,
+      commissionRate
+    })
+  ];
+
+  const paymentLines = (input.invoice.payments ?? []).filter(
+    (payment) => parseMoneyAmount(payment.amount) > 0
+  );
+  if (paymentLines.length > 0) {
+    for (const payment of paymentLines) {
+      const amount = parseMoneyAmount(payment.amount);
+      const parsedReceivedAtMs = Date.parse(payment.receivedAt);
+      const receivedAtMs = Number.isFinite(parsedReceivedAtMs)
+        ? parsedReceivedAtMs
+        : fallbackReceivedAtMs;
+
+      impacts.push(
+        ...buildBillingPaymentDeltaImpacts({
+          resourceDentistId,
+          amountDelta: -amount,
+          receivedAtMs,
+          commissionRate,
+          paymentsCountDelta: -1
+        })
+      );
+    }
+
+    return impacts;
+  }
+
+  if (paidAmount !== 0) {
+    impacts.push(
+      ...buildBillingPaymentDeltaImpacts({
+        resourceDentistId,
+        amountDelta: -paidAmount,
+        receivedAtMs: fallbackReceivedAtMs,
+        commissionRate,
+        paymentsCountDelta: -1
+      })
+    );
+  }
+
+  return impacts;
+}
+
+export function collectDeleteStatImpactsForVisitDeletes(
+  queryClient: QueryClient,
+  options: {
+    deleteVisitIds: readonly string[];
+    visits: readonly VisitInvoiceDeleteFallback[];
+    shouldRemoveInvoice: (visit: VisitInvoiceDeleteFallback) => boolean;
+  }
+): StatImpact[] {
+  const impacts: StatImpact[] = [];
+
+  for (const visitId of options.deleteVisitIds) {
+    const visit = options.visits.find((item) => item.id === visitId);
+    if (!visit?.invoiceId || !options.shouldRemoveInvoice(visit)) {
+      continue;
+    }
+
+    const invoice = resolveInvoiceForDeleteStatImpacts(
+      queryClient,
+      visit.invoiceId,
+      visit
+    );
+    if (!invoice) {
+      continue;
+    }
+
+    impacts.push(
+      ...collectInvoiceDeleteStatImpacts({
+        queryClient,
+        invoice
+      })
+    );
+  }
+
+  return impacts;
+}
+
+export function applyDeleteStatImpactsForVisitDeletes(
+  queryClient: QueryClient,
+  options: {
+    deleteVisitIds: readonly string[];
+    visits: readonly VisitInvoiceDeleteFallback[];
+    shouldRemoveInvoice: (visit: VisitInvoiceDeleteFallback) => boolean;
+  }
+): StatOptimisticSnapshot | null {
+  const impacts = collectDeleteStatImpactsForVisitDeletes(queryClient, options);
+  if (impacts.length === 0) {
+    return null;
+  }
+
+  return applyStatImpacts(queryClient, impacts);
+}
+
+export function mapVisitToInvoiceDeleteFallback(visit: {
+  id: string;
+  invoiceId?: string | null;
+  patientId: string;
+  dentistId: string;
+  treatmentPlanId?: string | null;
+  totalPrice: number | string;
+  invoicePaidAmount?: number | string | null;
+  commissionRate?: number | null;
+}): (VisitInvoiceDeleteFallback & { id: string }) | null {
+  if (!visit.invoiceId) {
+    return null;
+  }
+
+  return {
+    id: visit.id,
+    invoiceId: visit.invoiceId,
+    patientId: visit.patientId,
+    dentistId: visit.dentistId,
+    treatmentPlanId: visit.treatmentPlanId,
+    totalPrice: visit.totalPrice,
+    invoicePaidAmount: visit.invoicePaidAmount,
+    commissionRate: visit.commissionRate
+  };
+}
+
+export function applyInvoiceDeleteStatImpacts(
+  queryClient: QueryClient,
+  invoiceId: string,
+  visitFallback?: VisitInvoiceDeleteFallback | null
+): StatOptimisticSnapshot | null {
+  const invoice = resolveInvoiceForDeleteStatImpacts(
+    queryClient,
+    invoiceId,
+    visitFallback
+  );
+  if (!invoice) {
+    return null;
+  }
+
+  const impacts = collectInvoiceDeleteStatImpacts({
+    queryClient,
+    invoice
+  });
+  if (impacts.length === 0) {
+    return null;
+  }
+
+  return applyStatImpacts(queryClient, impacts);
+}
+
+export function mergeStatOptimisticSnapshots(
+  first: StatOptimisticSnapshot,
+  second: StatOptimisticSnapshot
+): StatOptimisticSnapshot {
+  return {
+    rollback: () => {
+      second.rollback();
+      first.rollback();
+    },
+    skippedQueryNames: new Set([
+      ...first.skippedQueryNames,
+      ...second.skippedQueryNames
+    ])
+  };
+}
+
 export function resolveResourceDentistId(source: {
   dentistId?: string | null;
   visit?: { dentistId?: string } | null;
@@ -1822,6 +2272,9 @@ export function collectInvoicePaymentAddStatImpacts(input: {
   familyId: string | null;
   paymentAmount: number;
   receivedAtMs: number;
+  totalAmount: number;
+  previousPaidAmount: number;
+  nextPaidAmount: number;
 }): StatImpact[] {
   return [
     ...buildBillingPaymentAddImpacts({
@@ -1830,12 +2283,15 @@ export function collectInvoicePaymentAddStatImpacts(input: {
       receivedAtMs: input.receivedAtMs,
       commissionRate: input.commissionRate
     }),
-    ...buildPatientFinancialImpacts({
+    ...collectInvoiceOutstandingChangeStatImpacts({
+      resourceDentistId: input.resourceDentistId,
+      commissionRate: input.commissionRate,
+      previousTotalAmount: input.totalAmount,
+      previousPaidAmount: input.previousPaidAmount,
+      nextTotalAmount: input.totalAmount,
+      nextPaidAmount: input.nextPaidAmount,
       patientId: input.patientId,
-      familyId: input.familyId,
-      deltaInvoiced: 0,
-      deltaPaid: input.paymentAmount,
-      deltaUnpaid: -input.paymentAmount
+      familyId: input.familyId
     })
   ];
 }
@@ -1849,6 +2305,9 @@ export function collectInvoicePaymentDeltaStatImpacts(input: {
   receivedAtMs: number;
   previousReceivedAtMs?: number;
   paymentsCountDelta: number;
+  totalAmount: number;
+  previousPaidAmount: number;
+  nextPaidAmount: number;
 }): StatImpact[] {
   return [
     ...buildBillingPaymentDeltaImpacts({
@@ -1859,12 +2318,15 @@ export function collectInvoicePaymentDeltaStatImpacts(input: {
       commissionRate: input.commissionRate,
       paymentsCountDelta: input.paymentsCountDelta
     }),
-    ...buildPatientFinancialImpacts({
+    ...collectInvoiceOutstandingChangeStatImpacts({
+      resourceDentistId: input.resourceDentistId,
+      commissionRate: input.commissionRate,
+      previousTotalAmount: input.totalAmount,
+      previousPaidAmount: input.previousPaidAmount,
+      nextTotalAmount: input.totalAmount,
+      nextPaidAmount: input.nextPaidAmount,
       patientId: input.patientId,
-      familyId: input.familyId,
-      deltaInvoiced: 0,
-      deltaPaid: input.amountDelta,
-      deltaUnpaid: -input.amountDelta
+      familyId: input.familyId
     })
   ];
 }

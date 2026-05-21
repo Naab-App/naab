@@ -5,7 +5,10 @@ import type {
   NavigationLinkConfig,
   NavigationLinksHook
 } from '@/hooks/pages/_app/side-bar/navigation-links';
-import { getLinkKey } from '@/hooks/pages/_app/side-bar/navigation-links';
+import {
+  getLinkKey,
+  getVisiblePatientLinks
+} from '@/hooks/pages/_app/side-bar/navigation-links';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
@@ -22,19 +25,12 @@ interface NavigationLinksProps {
   onNavigate?: () => void;
 }
 
-const HIDDEN_LINKS_WHEN_NO_VISITS = new Set(['/reservations']);
-
 function NavigationLinksComponent(props: NavigationLinksProps) {
   const { t, filterLinks } = props.navigationLinks;
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
   const visiblePatientLinks = useMemo(
-    () =>
-      useVisits
-        ? filterLinks.patient
-        : filterLinks.patient.filter(
-            (link) => !link.href || !HIDDEN_LINKS_WHEN_NO_VISITS.has(link.href)
-          ),
+    () => getVisiblePatientLinks(filterLinks.patient, useVisits),
     [filterLinks.patient, useVisits]
   );
 

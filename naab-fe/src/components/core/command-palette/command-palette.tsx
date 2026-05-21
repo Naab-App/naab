@@ -73,7 +73,11 @@ function CommandPaletteSelectionRestorer(props: {
           ? preferredItem
           : root.querySelector<HTMLElement>(ENABLED_COMMAND_ITEM_SELECTOR);
 
-      if (item) {
+      if (
+        item &&
+        item.getAttribute('aria-selected') !== 'true' &&
+        item.getAttribute('data-selected') !== 'true'
+      ) {
         dispatchCommandItemIntent(item);
       }
     });

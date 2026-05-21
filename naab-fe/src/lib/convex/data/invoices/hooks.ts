@@ -6,6 +6,8 @@ import {
   applyOptimisticInvoicePayment,
   applyOptimisticInvoicePaymentAmount,
   applyOptimisticInvoicePaymentDeletion,
+  isOptimisticInvoiceId,
+  type VisitInvoiceBillingSnapshot,
   removeInvoiceFromCache,
   replaceOptimisticInvoicePaymentIds,
   syncCrossEntityBillingFromVisits,
@@ -28,11 +30,19 @@ import type {
   UpdateInvoiceBillingPatientRequest,
   UpdateInvoiceBillingPatientResponse,
   UpdateInvoicePaymentRequest,
-  UpdateInvoicePaymentResponse
+  UpdateInvoicePaymentResponse,
 } from '@/lib/convex/data/invoices/types';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { isPatientConvexQueryKey } from '@/lib/convex/data/patients/hooks';
-import { invalidateStatQueriesInBackground } from '@/lib/convex/data/statistics/optimistics';
+import {
+  applyInvoiceDeleteStatImpacts,
+  captureInvoiceBillingBeforeState,
+  collectBillingSyncTreasuryStatImpactsFromBefore,
+  applyStatImpacts,
+  invalidateStatQueriesInBackground,
+  mergeStatOptimisticSnapshots,
+  mergeStatSnapshotIntoRollback
+} from '@/lib/convex/data/statistics/optimistics';
 import { getVisitFromCache } from '@/lib/convex/data/visits/optimistics';
 import {
   useMutation as useConvexMutation,
@@ -84,9 +94,33 @@ function refreshStatQueriesInBackground(queryClient: QueryClient) {
   invalidateStatQueriesInBackground(queryClient);
 }
 
+function runBillingSyncWithTreasuryStats(
+  queryClient: QueryClient,
+  visits: VisitInvoiceBillingSnapshot[]
+) {
+  const before = captureInvoiceBillingBeforeState(queryClient, visits);
+  const syncSnap = syncCrossEntityBillingFromVisits(queryClient, visits);
+  const treasuryImpacts = collectBillingSyncTreasuryStatImpactsFromBefore(
+    queryClient,
+    before
+  );
+  const treasurySnap =
+    treasuryImpacts.length > 0
+      ? applyStatImpacts(queryClient, treasuryImpacts)
+      : null;
+  if (syncSnap && treasurySnap) {
+    return mergeStatOptimisticSnapshots(syncSnap, treasurySnap);
+  }
+
+  return syncSnap ?? treasurySnap;
+}
+
 export const hooks = {
   useGetInvoice: (invoiceId: string, options?: InvoicesQueryOptions) => {
-    const isEnabled = !!invoiceId && (options?.enabled ?? true);
+    const isEnabled =
+      !!invoiceId &&
+      !isOptimisticInvoiceId(invoiceId) &&
+      (options?.enabled ?? true);
     const query = useQuery({
       ...invoiceQueries.detail(invoiceId, isEnabled)
     });
@@ -137,7 +171,7 @@ export const hooks = {
           if (body.visitId) {
             const visit = getVisitFromCache(queryClient, body.visitId);
             if (visit) {
-              syncCrossEntityBillingFromVisits(queryClient, [
+              runBillingSyncWithTreasuryStats(queryClient, [
                 {
                   ...visit,
                   invoiceId: data.invoice.id,
@@ -181,15 +215,25 @@ export const hooks = {
 
     return useConvexMutationRequest({
       mutation: async (body: DeleteInvoiceRequest) => {
+        const deleteStatSnapshot = applyInvoiceDeleteStatImpacts(
+          queryClient,
+          body.invoiceId
+        );
         const optimisticDelete = applyOptimisticInvoiceDelete(
           queryClient,
           body.invoiceId
         );
+        const rollback = deleteStatSnapshot
+          ? mergeStatSnapshotIntoRollback(
+              optimisticDelete.rollback,
+              deleteStatSnapshot
+            )
+          : optimisticDelete.rollback;
 
         try {
           return await deleteInvoice(body);
         } catch (error) {
-          optimisticDelete.rollback();
+          rollback();
           refreshInvoiceQueriesInBackground(queryClient);
           refreshVisitQueriesInBackground(queryClient);
           refreshTreatmentPlanQueriesInBackground(queryClient);

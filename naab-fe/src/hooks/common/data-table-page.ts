@@ -283,10 +283,12 @@ export function useDataTablePage<
   const {
     currentPage,
     goToPage,
+    handleTabChange: syncDataTableTabFilter,
     pageCount,
     pageSize,
     setPageSize: setDataTablePageSize,
     setSearchQuery,
+    tabFilter: dataTableTabFilter,
     table
   } = dataTable;
   const wasMobileRef = useRef(isMobile);
@@ -506,15 +508,16 @@ export function useDataTablePage<
       return;
     }
     const nextTab = (props.tabFilter as string | undefined) ?? 'all';
-    if (nextTab !== dataTable.tabFilter) {
-      dataTable.handleTabChange(nextTab);
+    if (nextTab !== dataTableTabFilter) {
+      syncDataTableTabFilter(nextTab);
     }
   }, [
-    dataTable,
+    dataTableTabFilter,
     hasControlledTabs,
     props.data.length,
     props.tabFilter,
-    showLoading
+    showLoading,
+    syncDataTableTabFilter
   ]);
   useEffect(() => {
     if (!props.highlightedRowId || !props.getRowId) {

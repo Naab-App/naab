@@ -1,5 +1,9 @@
 import { api } from '@/lib/convex/api';
-import { queryClient, requireConvexClient } from '@/lib/convex/client';
+import {
+  queryClient,
+  readStoredConvexAuthTokens,
+  requireConvexClient
+} from '@/lib/convex/client';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
 import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
 import { normalizeAppWarmupPath } from '@/lib/convex/data/warmup/app-warmup-paths';
@@ -58,6 +62,10 @@ async function fetchWarmupEntriesFromServer(
   skippedPaths: string[];
   transport: ServerWarmupResult['transport'];
 }> {
+  if (!readStoredConvexAuthTokens()) {
+    return { entries: [], skippedPaths: paths, transport: 'none' };
+  }
+
   const convex = requireConvexClient();
   const args = { paths, clientHints };
 
@@ -69,8 +77,13 @@ async function fetchWarmupEntriesFromServer(
       skippedPaths: result.skippedPaths,
       transport: 'query'
     };
-  } catch {
-    void 0;
+  } catch (queryError) {
+    if (import.meta.env.DEV) {
+      console.warn(
+        '[server-warmup] warmup.forAppPaths query failed; trying action fallback',
+        queryError
+      );
+    }
   }
 
   try {
@@ -81,7 +94,14 @@ async function fetchWarmupEntriesFromServer(
       skippedPaths: result.skippedPaths,
       transport: 'action'
     };
-  } catch {
+  } catch (actionError) {
+    if (import.meta.env.DEV) {
+      console.warn(
+        '[server-warmup] warmup.forAppPathsAction failed; using client fallback',
+        actionError
+      );
+    }
+
     return { entries: [], skippedPaths: paths, transport: 'none' };
   }
 }

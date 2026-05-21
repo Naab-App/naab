@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import {
   type AdvancedFiltersResultHook,
@@ -56,7 +56,7 @@ export function useServerAdvancedFilters(
 
   const prevEncodedRef = useRef(props.initialFilterParam);
 
-  useEffect(() => {
+  const syncEncodedFiltersToUrl = useCallback(() => {
     const { isActive, appliedRoot } = advancedFilters.getSnapshot();
     const nextEncoded = isActive ? encodeFiltersToUrl(appliedRoot) : undefined;
 
@@ -64,7 +64,13 @@ export function useServerAdvancedFilters(
       prevEncodedRef.current = nextEncoded;
       onFiltersChangeRef.current?.(nextEncoded);
     }
-  });
+  }, [advancedFilters]);
+
+  useEffect(() => {
+    syncEncodedFiltersToUrl();
+
+    return advancedFilters.subscribe(syncEncodedFiltersToUrl);
+  }, [advancedFilters, syncEncodedFiltersToUrl]);
 
   return { advancedFilters, serializedFilter };
 }

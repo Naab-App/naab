@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { getCachedConvexAuthSession } from '@/lib/convex/auth-session';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import type { CurrentUser } from '@/lib/convex/data/auth/types';
@@ -16,10 +16,13 @@ export function useLiveUserPreferences() {
     enabled: isAuthenticated
   });
 
+  const preferences = useMemo(
+    () => (preferencesQuery.data as ServerUserPreferences | undefined) ?? null,
+    [preferencesQuery.data]
+  );
+
   return {
-    preferences: preferencesQuery.data
-      ? ({ ...preferencesQuery.data } as ServerUserPreferences)
-      : null,
+    preferences,
     preferencesError: preferencesQuery.error,
     hasError: isAuthenticated && preferencesQuery.isError,
     isAuthenticated,
@@ -40,16 +43,27 @@ export function useUserPreferencesSync() {
   const syncFromServer = useUserPreferencesStore(
     (state) => state.syncFromServer
   );
-  const latestPreferencesRef = useRef<ServerUserPreferences | null>(null);
+  const preferencesRef = useRef(preferences);
+  preferencesRef.current = preferences;
+  const preferencesSyncKey = preferences
+    ? getServerUserPreferencesSyncKey(preferences)
+    : null;
+  const lastSyncedKeyRef = useRef<string | null>(null);
 
   useLayoutEffect(() => {
-    if (preferences) {
-      latestPreferencesRef.current = preferences;
+    if (isRemoteSyncPaused || !preferencesSyncKey) {
+      return;
     }
-    if (!isRemoteSyncPaused && latestPreferencesRef.current) {
-      syncFromServer(latestPreferencesRef.current);
+    if (preferencesSyncKey === lastSyncedKeyRef.current) {
+      return;
     }
-  }, [isRemoteSyncPaused, preferences, syncFromServer]);
+    const latestPreferences = preferencesRef.current;
+    if (!latestPreferences) {
+      return;
+    }
+    lastSyncedKeyRef.current = preferencesSyncKey;
+    syncFromServer(latestPreferences);
+  }, [isRemoteSyncPaused, preferencesSyncKey, syncFromServer]);
 }
 
 export function useUserPreferencesSyncStatus(options?: { enabled?: boolean }) {

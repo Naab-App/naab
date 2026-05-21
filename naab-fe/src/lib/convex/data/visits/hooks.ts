@@ -7,7 +7,18 @@ import {
   syncCrossEntityBillingFromVisits
 } from '@/lib/convex/data/invoices/optimistics';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
-import { invalidateStatQueriesInBackground } from '@/lib/convex/data/statistics/optimistics';
+import {
+  applyDeleteStatImpactsForVisitDeletes,
+  applyInvoiceDeleteStatImpacts,
+  applyStatImpacts,
+  captureInvoiceBillingBeforeState,
+  collectBillingSyncTreasuryStatImpactsFromBefore,
+  invalidateStatQueriesInBackground,
+  mapVisitToInvoiceDeleteFallback,
+  mergeStatOptimisticSnapshots,
+  mergeStatSnapshotIntoRollback,
+  type InvoiceBillingBeforeState
+} from '@/lib/convex/data/statistics/optimistics';
 import {
   applyOptimisticBatchSyncVisits,
   applyOptimisticVisitCreate,
@@ -64,6 +75,7 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
+import { getFunctionName } from 'convex/server';
 
 type CreateVisitCallbacks = MutationCallbacks<
   CreateVisitResponse,
@@ -154,13 +166,86 @@ function refreshVisitDerivedQueriesInBackground(queryClient: QueryClient) {
   invalidateStatQueriesInBackground(queryClient);
 }
 
+function runBillingSyncWithTreasuryStats(
+  queryClient: QueryClient,
+  visits: VisitInvoiceBillingSnapshot[]
+) {
+  const before = captureInvoiceBillingBeforeState(queryClient, visits);
+  const syncSnap = syncCrossEntityBillingFromVisits(queryClient, visits);
+  const treasuryImpacts = collectBillingSyncTreasuryStatImpactsFromBefore(
+    queryClient,
+    before
+  );
+  const treasurySnap =
+    treasuryImpacts.length > 0
+      ? applyStatImpacts(queryClient, treasuryImpacts)
+      : null;
+  if (syncSnap && treasurySnap) {
+    return mergeStatOptimisticSnapshots(syncSnap, treasurySnap);
+  }
+
+  return syncSnap ?? treasurySnap;
+}
+
+function shouldRemoveInvoiceTreasuryOnVisitDelete(
+  queryClient: QueryClient,
+  visit: Pick<VisitResponse, 'id' | 'invoiceId' | 'treatmentPlanId'>
+): boolean {
+  if (!visit.invoiceId) {
+    return false;
+  }
+  if (!visit.treatmentPlanId) {
+    return true;
+  }
+
+  const visitListQueryName = getFunctionName(convexApi.visits.listDetailed);
+  const listQueries = queryClient.getQueryCache().findAll({
+    predicate: (query) => query.queryKey[1] === visitListQueryName
+  });
+  let planVisitCount = 0;
+
+  for (const query of listQueries) {
+    const list = queryClient.getQueryData<VisitListResponse>(query.queryKey);
+    for (const row of list?.data ?? []) {
+      if (row.treatmentPlanId === visit.treatmentPlanId) {
+        planVisitCount += 1;
+      }
+    }
+  }
+
+  return planVisitCount <= 1;
+}
+
+function mergeTreasuryStatsFromBeforeIntoOptimisticPriceDelta(
+  queryClient: QueryClient,
+  before: InvoiceBillingBeforeState,
+  optimisticPriceDelta: { rollback: () => void }
+) {
+  const treasuryImpacts = collectBillingSyncTreasuryStatImpactsFromBefore(
+    queryClient,
+    before
+  );
+  if (treasuryImpacts.length === 0) {
+    return optimisticPriceDelta;
+  }
+
+  const treasurySnap = applyStatImpacts(queryClient, treasuryImpacts);
+
+  return {
+    rollback: mergeStatSnapshotIntoRollback(
+      optimisticPriceDelta.rollback,
+      treasurySnap
+    )
+  };
+}
+
 export function useSyncOptimisticVisitInvoiceTotals(
   visits: VisitInvoiceBillingSnapshot[]
 ) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    syncCrossEntityBillingFromVisits(queryClient, visits);
+    runBillingSyncWithTreasuryStats(queryClient, visits);
   }, [queryClient, visits]);
 }
 
@@ -320,17 +405,49 @@ export const hooks = {
           queryClient,
           visitId
         );
-        const optimisticDeleteBilling = applyOptimisticVisitDeleteBilling(
+        const billingBefore = cachedVisit
+          ? captureInvoiceBillingBeforeState(queryClient, [cachedVisit])
+          : null;
+        const willRemoveInvoice =
+          cachedVisit !== null &&
+          cachedVisit !== undefined &&
+          shouldRemoveInvoiceTreasuryOnVisitDelete(queryClient, cachedVisit);
+        const visitDeleteFallback = cachedVisit
+          ? mapVisitToInvoiceDeleteFallback(cachedVisit)
+          : null;
+        const deleteStatSnapshot =
+          willRemoveInvoice && visitDeleteFallback
+            ? applyInvoiceDeleteStatImpacts(
+                queryClient,
+                visitDeleteFallback.invoiceId,
+                visitDeleteFallback
+              )
+            : null;
+        let optimisticDeleteBilling = applyOptimisticVisitDeleteBilling(
           queryClient,
           visitId
         );
+        if (billingBefore && !willRemoveInvoice) {
+          optimisticDeleteBilling =
+            mergeTreasuryStatsFromBeforeIntoOptimisticPriceDelta(
+              queryClient,
+              billingBefore,
+              optimisticDeleteBilling
+            );
+        }
+        const rollback = deleteStatSnapshot
+          ? mergeStatSnapshotIntoRollback(
+              optimisticDeleteBilling.rollback,
+              deleteStatSnapshot
+            )
+          : optimisticDeleteBilling.rollback;
         removeVisitFromCache(queryClient, visitId);
         removeDashboardTodayVisitFromCache(queryClient, visitId);
 
         try {
           return await deleteVisit({ visitId });
         } catch (error) {
-          optimisticDeleteBilling.rollback();
+          rollback();
           if (cachedVisit) {
             syncVisitResponseToCache(queryClient, cachedVisit);
           }
@@ -371,8 +488,11 @@ export const hooks = {
     return useConvexMutationRequest({
       mutation: async ({ visitId, body }) => {
         const cachedVisit = getVisitFromCache(queryClient, visitId);
+        const billingBefore = cachedVisit
+          ? captureInvoiceBillingBeforeState(queryClient, [cachedVisit])
+          : null;
         const effectivePrice = body.priceOverride ?? 0;
-        const optimisticPriceDelta = cachedVisit
+        let optimisticPriceDelta = cachedVisit
           ? applyOptimisticVisitPriceDelta(
               queryClient,
               visitId,
@@ -382,6 +502,13 @@ export const hooks = {
               })
             )
           : null;
+        if (billingBefore && optimisticPriceDelta) {
+          optimisticPriceDelta = mergeTreasuryStatsFromBeforeIntoOptimisticPriceDelta(
+            queryClient,
+            billingBefore,
+            optimisticPriceDelta
+          );
+        }
 
         try {
           const data = await addToothTreatment({
@@ -390,7 +517,7 @@ export const hooks = {
             priceOverride: body.priceOverride ?? undefined
           });
           syncVisitResponseToCache(queryClient, data.visit);
-          syncCrossEntityBillingFromVisits(queryClient, [data.visit]);
+          runBillingSyncWithTreasuryStats(queryClient, [data.visit]);
 
           return data;
         } catch (error) {
@@ -427,8 +554,11 @@ export const hooks = {
     return useConvexMutationRequest({
       mutation: async ({ visitId, toothTreatmentId, body }) => {
         const cachedVisit = getVisitFromCache(queryClient, visitId);
+        const billingBefore = cachedVisit
+          ? captureInvoiceBillingBeforeState(queryClient, [cachedVisit])
+          : null;
         const effectivePrice = body.priceOverride ?? 0;
-        const optimisticPriceDelta =
+        let optimisticPriceDelta =
           cachedVisit && body.priceOverride !== undefined
             ? applyOptimisticVisitPriceDelta(
                 queryClient,
@@ -440,6 +570,13 @@ export const hooks = {
                 })
               )
             : null;
+        if (billingBefore && optimisticPriceDelta) {
+          optimisticPriceDelta = mergeTreasuryStatsFromBeforeIntoOptimisticPriceDelta(
+            queryClient,
+            billingBefore,
+            optimisticPriceDelta
+          );
+        }
 
         try {
           const data = await updateToothTreatment({
@@ -447,7 +584,7 @@ export const hooks = {
             ...body
           });
           syncVisitResponseToCache(queryClient, data.visit);
-          syncCrossEntityBillingFromVisits(queryClient, [data.visit]);
+          runBillingSyncWithTreasuryStats(queryClient, [data.visit]);
 
           return data;
         } catch (error) {
@@ -479,7 +616,10 @@ export const hooks = {
     return useConvexMutationRequest({
       mutation: async ({ visitId, toothTreatmentId }) => {
         const cachedVisit = getVisitFromCache(queryClient, visitId);
-        const optimisticPriceDelta = cachedVisit
+        const billingBefore = cachedVisit
+          ? captureInvoiceBillingBeforeState(queryClient, [cachedVisit])
+          : null;
+        let optimisticPriceDelta = cachedVisit
           ? applyOptimisticVisitPriceDelta(
               queryClient,
               visitId,
@@ -489,13 +629,20 @@ export const hooks = {
               })
             )
           : null;
+        if (billingBefore && optimisticPriceDelta) {
+          optimisticPriceDelta = mergeTreasuryStatsFromBeforeIntoOptimisticPriceDelta(
+            queryClient,
+            billingBefore,
+            optimisticPriceDelta
+          );
+        }
 
         try {
           const data = await removeToothTreatment({
             visitToothTreatmentId: toothTreatmentId
           });
           syncVisitResponseToCache(queryClient, data.visit);
-          syncCrossEntityBillingFromVisits(queryClient, [data.visit]);
+          runBillingSyncWithTreasuryStats(queryClient, [data.visit]);
 
           return data;
         } catch (error) {
@@ -551,6 +698,37 @@ export const hooks = {
       }: BatchSyncRequest & {
         dentistContext?: BatchSyncDentistContext | null;
       }) => {
+        const deleteVisitIds = request.operations.deleteVisitIds ?? [];
+        const visitDeleteFallbacks = deleteVisitIds.flatMap((visitId) => {
+          const visit =
+            optimisticVisits?.find((item) => item.id === visitId) ??
+            getVisitFromCache(queryClient, visitId);
+          if (!visit) {
+            return [];
+          }
+
+          const fallback = mapVisitToInvoiceDeleteFallback(visit);
+
+          return fallback ? [fallback] : [];
+        });
+        const deleteStatSnapshot =
+          deleteVisitIds.length > 0 && visitDeleteFallbacks.length > 0
+            ? applyDeleteStatImpactsForVisitDeletes(queryClient, {
+                deleteVisitIds,
+                visits: visitDeleteFallbacks,
+                shouldRemoveInvoice: (visit) => {
+                  if (!visit.id) {
+                    return false;
+                  }
+
+                  return shouldRemoveInvoiceTreasuryOnVisitDelete(queryClient, {
+                    id: visit.id,
+                    invoiceId: visit.invoiceId,
+                    treatmentPlanId: visit.treatmentPlanId ?? null
+                  });
+                }
+              })
+            : null;
         const optimisticBatch =
           optimisticVisits && optimisticVisits.length > 0
             ? applyOptimisticBatchSyncVisits(
@@ -559,13 +737,19 @@ export const hooks = {
                 request.operations
               )
             : null;
+        const rollback = deleteStatSnapshot
+          ? mergeStatSnapshotIntoRollback(
+              optimisticBatch?.rollback,
+              deleteStatSnapshot
+            )
+          : optimisticBatch?.rollback;
 
         try {
           return await batchSyncVisits(
             request as Parameters<typeof batchSyncVisits>[0]
           );
         } catch (error) {
-          optimisticBatch?.rollback();
+          rollback?.();
           refreshVisitQueriesInBackground(queryClient);
           void invalidateInvoiceConvexQueries(queryClient);
 
@@ -575,7 +759,7 @@ export const hooks = {
       ...options,
       onSuccess: async (data, variables, context) => {
         syncVisitResponsesToCache(queryClient, data.changedVisits);
-        syncCrossEntityBillingFromVisits(queryClient, data.changedVisits);
+        runBillingSyncWithTreasuryStats(queryClient, data.changedVisits);
         const removedVisitIds =
           data.removedVisitIds ?? variables.operations.deleteVisitIds ?? [];
         for (const visitId of removedVisitIds) {

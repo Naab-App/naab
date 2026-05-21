@@ -514,6 +514,32 @@ export function usePaymentDialog() {
     setCashAmountReplaceSessionId((s) => s + 1);
   }, [amountDue]);
 
+  const beginCashPaymentWithSeed = useCallback(
+    (key: string) => {
+      if (!hasPayableAmount) {
+        return false;
+      }
+
+      const seed =
+        key === '.' || key === ','
+          ? '0.'
+          : /^\d$/.test(key)
+            ? key
+            : null;
+
+      if (!seed) {
+        return false;
+      }
+
+      cashAmountRef.current = seed;
+      setCashAmount(seed);
+      setPaymentMethod('cash');
+
+      return true;
+    },
+    [hasPayableAmount]
+  );
+
   const selectCreditCardPayment = () => {
     setPaymentMethod('credit_card');
   };
@@ -729,6 +755,7 @@ export function usePaymentDialog() {
     handleBackToVisitDetails,
     toggleShowDetails,
     selectCashPayment,
+    beginCashPaymentWithSeed,
     selectCreditCardPayment,
     togglePatientBalanceUsage,
     clearPaymentMethod,

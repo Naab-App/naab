@@ -24,6 +24,7 @@ import {
   useNavigationLinks,
   useSidebarNavPathnameSync
 } from '@/hooks/pages/_app/side-bar/navigation-links';
+import { useSidebarNumberHotkeys } from '@/hooks/pages/_app/side-bar/sidebar-number-hotkeys';
 import { useSidebarToggleHotkey } from '@/hooks/pages/_app/side-bar/sidebar-toggle-hotkey';
 import { useSuperAdminModeSwitch } from '@/hooks/pages/_app/side-bar/super-admin-mode-switch';
 import { useUpgradeReminder } from '@/hooks/pages/_app/side-bar/upgrade-reminder';
@@ -146,8 +147,9 @@ function MobileSidebarLayer(props: MobileSidebarLayerProps) {
 function SidebarComponent(props?: SidebarProps) {
   const sidebar = useSidebar();
   const { isMobile } = useBreakpoint();
-  useSidebarToggleHotkey({ sidebar });
   const linkConfigs = props?.linkConfigs ?? DEFAULT_LINK_CONFIGS;
+  useSidebarToggleHotkey({ sidebar });
+  useSidebarNumberHotkeys({ sidebar, ...linkConfigs });
   const showGlobalSearch = props?.showGlobalSearch ?? true;
   const showClinicSwitcher = props?.showClinicSwitcher ?? true;
   const showSuperAdminModeSwitch = props?.showSuperAdminModeSwitch ?? true;

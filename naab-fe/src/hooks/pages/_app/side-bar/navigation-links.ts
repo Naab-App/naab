@@ -15,6 +15,37 @@ import {
 
 type Route = FileRouteTypes['fullPaths'];
 
+const HIDDEN_LINKS_WHEN_NO_VISITS = new Set<Route>(['/reservations']);
+
+export function getVisiblePatientLinks(
+  filteredPatientLinks: NavigationLinkConfig[],
+  useVisits: boolean
+): NavigationLinkConfig[] {
+  if (useVisits) {
+    return filteredPatientLinks;
+  }
+
+  return filteredPatientLinks.filter(
+    (link) => !link.href || !HIDDEN_LINKS_WHEN_NO_VISITS.has(link.href)
+  );
+}
+
+export function getFlatTopLevelSidebarNavHrefs(
+  patientLinks: NavigationLinkConfig[],
+  clinicLinks: NavigationLinkConfig[],
+  settingsLinks: NavigationLinkConfig[]
+): Route[] {
+  const hrefs: Route[] = [];
+
+  for (const link of [...patientLinks, ...clinicLinks, ...settingsLinks]) {
+    if (link.href) {
+      hrefs.push(link.href);
+    }
+  }
+
+  return hrefs.slice(0, 9);
+}
+
 interface NavigationLinkChild {
   icon: Icon;
   labelKey: string;
@@ -114,7 +145,7 @@ function filterNavigationLinksByPermission(
 
 export type NavigationLinksHook = ReturnType<typeof useNavigationLinks>;
 
-interface NavigationLinksPropsHook {
+export interface NavigationLinksPropsHook {
   sidebar: SidebarHook;
   patientLinks: NavigationLinkConfig[];
   clinicLinks: NavigationLinkConfig[];

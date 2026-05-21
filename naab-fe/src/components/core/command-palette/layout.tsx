@@ -66,11 +66,11 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
     }
 
     if (hasBaselineForSessionRef.current) {
-      if (
-        baselineHeightRef.current &&
-        lockedHeight !== baselineHeightRef.current
-      ) {
-        setLockedHeight(baselineHeightRef.current);
+      const baseline = baselineHeightRef.current;
+      if (baseline) {
+        setLockedHeight((current) =>
+          current === baseline ? current : baseline
+        );
       }
 
       return;
@@ -85,9 +85,11 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
     if (naturalHeight > 0) {
       hasBaselineForSessionRef.current = true;
       baselineHeightRef.current = naturalHeight;
-      setLockedHeight(naturalHeight);
+      setLockedHeight((current) =>
+        current === naturalHeight ? current : naturalHeight
+      );
     }
-  }, [isOpen, props.isDefaultRootView, lockedHeight]);
+  }, [isOpen, props.isDefaultRootView]);
 
   useDialogToastLayerRegistration(isOpen, COMMAND_PALETTE_DIALOG_ID, close);
 
