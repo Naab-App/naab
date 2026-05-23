@@ -118,7 +118,6 @@ export function CommandPalette() {
           backKey={commandPalette.backKey}
           canGoBack={commandPalette.canGoBack}
           drillInKey={commandPalette.drillInKey}
-          isFetchingNextPage={commandPalette.isFetchingNextPage}
           isFetchingVisibleResults={commandPalette.isFetchingVisibleResults}
           subLevelItemIds={commandPalette.subLevelItemIds}
         />

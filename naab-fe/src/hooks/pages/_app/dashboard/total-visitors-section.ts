@@ -1,24 +1,19 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import type { CashFlowPeriod } from '@/lib/convex/data/dashboard';
-import { DEFAULT_PERIOD } from '@/components/pages/_app/dashboard/total-visitors-section/constants';
+import { DEFAULT_PERIOD } from '@/constants/pages/_app/dashboard';
 import { useSensitiveNumbers } from '@/hooks/common/sensitive-numbers';
 
-export interface TotalVisitorsSectionState {
-  period: CashFlowPeriod;
-  handlePeriodChange: (period: CashFlowPeriod) => void;
-  sensitiveNumbers: ReturnType<typeof useSensitiveNumbers>;
-}
+export type TotalVisitorsSectionState = ReturnType<
+  typeof useTotalVisitorsSection
+>;
 
-export function useTotalVisitorsSection(): TotalVisitorsSectionState {
+export function useTotalVisitorsSection() {
   const [period, setPeriod] = useState<CashFlowPeriod>(DEFAULT_PERIOD);
   const sensitiveNumbers = useSensitiveNumbers();
-  const handlePeriodChange = useCallback((newPeriod: CashFlowPeriod) => {
-    setPeriod(newPeriod);
-  }, []);
 
   return {
     period,
-    handlePeriodChange,
+    handlePeriodChange: setPeriod,
     sensitiveNumbers
   };
 }

@@ -4,14 +4,12 @@ import {
   isPwaDisplayMode
 } from '@/utils/common/pwa-display-mode';
 
-const PWA_HTML_ATTR = 'data-pwa';
-
 function syncPwaHtmlAttribute(): void {
   const root = document.documentElement;
   if (isPwaDisplayMode()) {
-    root.setAttribute(PWA_HTML_ATTR, 'true');
+    root.setAttribute('data-pwa', 'true');
   } else {
-    root.removeAttribute(PWA_HTML_ATTR);
+    root.removeAttribute('data-pwa');
   }
 }
 
@@ -20,11 +18,10 @@ export function usePwaShellBehavior(): void {
     syncPwaHtmlAttribute();
 
     const displayModeMq = window.matchMedia(PWA_DISPLAY_MODE_MEDIA_QUERY);
-    const onDisplayModeChange = () => syncPwaHtmlAttribute();
-    displayModeMq.addEventListener('change', onDisplayModeChange);
+    displayModeMq.addEventListener('change', syncPwaHtmlAttribute);
 
     const onContextMenu = (event: MouseEvent) => {
-      if (!isPwaDisplayMode()) return;
+      if (!document.documentElement.hasAttribute('data-pwa')) return;
       const target = event.target;
       if (
         target instanceof Element &&
@@ -35,14 +32,12 @@ export function usePwaShellBehavior(): void {
       event.preventDefault();
     };
 
-    document.addEventListener('contextmenu', onContextMenu, { capture: true });
+    document.addEventListener('contextmenu', onContextMenu, true);
 
     return () => {
-      displayModeMq.removeEventListener('change', onDisplayModeChange);
-      document.removeEventListener('contextmenu', onContextMenu, {
-        capture: true
-      });
-      document.documentElement.removeAttribute(PWA_HTML_ATTR);
+      displayModeMq.removeEventListener('change', syncPwaHtmlAttribute);
+      document.removeEventListener('contextmenu', onContextMenu, true);
+      document.documentElement.removeAttribute('data-pwa');
     };
   }, []);
 }

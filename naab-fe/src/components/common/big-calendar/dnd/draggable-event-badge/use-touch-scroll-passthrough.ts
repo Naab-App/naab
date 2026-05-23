@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef } from 'react';
-import type { TouchState } from '@/@types/common/components/big-calendar/dnd/draggable-event-badge/use-touch-scroll-passthrough';
+
+interface TouchState {
+  startX: number;
+  startY: number;
+  startTime: number;
+  isScrolling: boolean;
+  lastX: number;
+  lastY: number;
+}
 
 const DRAG_ACTIVATION_DELAY = 200;
 const SCROLL_ACTIVATION_THRESHOLD = 8;

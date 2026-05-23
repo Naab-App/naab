@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
@@ -26,13 +26,22 @@ export function usePatientInvoicesPage(props: PatientInvoicesPagePropsHook) {
     [openPaymentDialog]
   );
 
-  return {
-    invoicesTable,
-    advancedFilters: invoicesTable.advancedFilters,
-    onSearchChange: invoicesTable.onSearchChange,
-    deleteInvoiceDialog,
-    handleRowClick
-  };
+  return useMemo(
+    () => ({
+      invoicesTable,
+      advancedFilters: invoicesTable.advancedFilters,
+      onSearchChange: invoicesTable.onSearchChange,
+      deleteInvoiceDialog,
+      handleRowClick
+    }),
+    [
+      deleteInvoiceDialog,
+      handleRowClick,
+      invoicesTable.advancedFilters,
+      invoicesTable.onSearchChange,
+      invoicesTable
+    ]
+  );
 }
 
 export type PatientInvoicesPageHook = ReturnType<typeof usePatientInvoicesPage>;

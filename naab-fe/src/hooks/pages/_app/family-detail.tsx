@@ -5,15 +5,9 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { hooks as familiesHooks } from '@/lib/convex/data/families';
-import type {
-  FamilyMember,
-  FamilyResponse
-} from '@/lib/convex/data/families/types';
+import type { FamilyResponse } from '@/lib/convex/data/families/types';
 import { handleError } from '@/lib/errors';
-import type {
-  FamilyDetailMemberSpecificTabFilter,
-  FamilyDetailMemberTabFilter
-} from '@/schemas/routes/_app/family-detail';
+import type { FamilyDetailMemberTabFilter } from '@/schemas/routes/_app/family-detail';
 import {
   CalendarCheckIcon,
   ClockCounterClockwiseIcon,
@@ -37,9 +31,15 @@ import { UserAvatar } from '@/components/ui/avatar';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 import { prefetchFamilyAssignMembersDialogQueries } from '@/hooks/pages/_app/families/family-assign-members-dialog-prefetch';
+import {
+  type FamilyDetailMemberRow,
+  formatInteger,
+  formatNullableDate,
+  getCurrentWeekRange,
+  toMemberRow
+} from '@/hooks/pages/_app/family-detail-members';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
-import { formatDate } from '@/utils/common/date-format';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
 
 interface FamilyDetailPropsHook {
@@ -54,22 +54,6 @@ interface FamilyDetailStatCard {
   sensitive?: boolean;
 }
 
-interface FamilyDetailMemberRow {
-  id: string;
-  customId: string | null;
-  name: string;
-  phone: string | null;
-  email: string | null;
-  avatar: string | null;
-  totalInvoiced: number;
-  totalPaid: number;
-  totalUnpaid: number;
-  visitCount: number;
-  lastVisitAt: string | null;
-  isHead: boolean;
-  tabFilters: FamilyDetailMemberSpecificTabFilter[];
-}
-
 const FAMILY_DETAIL_MEMBER_SEARCH_FIELDS: (keyof FamilyDetailMemberRow)[] = [
   'name',
   'phone',
@@ -77,76 +61,6 @@ const FAMILY_DETAIL_MEMBER_SEARCH_FIELDS: (keyof FamilyDetailMemberRow)[] = [
 ];
 
 const DEFAULT_FAMILY_DETAIL_MEMBER_TAB: FamilyDetailMemberTabFilter = 'all';
-
-interface WeekRange {
-  start: Date;
-  end: Date;
-}
-
-function formatInteger(value: number): string {
-  return value.toLocaleString('en-US', {
-    maximumFractionDigits: 0
-  });
-}
-
-function formatNullableDate(language: string, value: string | null): string {
-  return value ? formatDate(language, value) : '-';
-}
-
-function getCurrentWeekRange(): WeekRange {
-  const end = new Date();
-  const start = new Date(end);
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - start.getDay());
-
-  return { start, end };
-}
-
-function isDateInRange(value: string | null, range: WeekRange): boolean {
-  if (!value) {
-    return false;
-  }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return false;
-  }
-
-  return date >= range.start && date <= range.end;
-}
-
-function toMemberRow(
-  member: FamilyMember,
-  currentWeekRange: WeekRange
-): FamilyDetailMemberRow {
-  const hasOutstandingBalance = member.totalUnpaid > 0;
-  const hasRecentVisitThisWeek = isDateInRange(
-    member.lastVisitAt,
-    currentWeekRange
-  );
-  const tabFilters: FamilyDetailMemberSpecificTabFilter[] = [];
-  if (hasOutstandingBalance) {
-    tabFilters.push('outstanding');
-  }
-  if (hasRecentVisitThisWeek) {
-    tabFilters.push('recentVisits');
-  }
-
-  return {
-    id: member.id,
-    customId: member.customId,
-    name: member.fullName,
-    phone: member.phone,
-    email: member.email,
-    avatar: member.photoUrl,
-    totalInvoiced: member.totalInvoiced,
-    totalPaid: member.totalPaid,
-    totalUnpaid: member.totalUnpaid,
-    visitCount: member.visitCount,
-    lastVisitAt: member.lastVisitAt,
-    isHead: member.isHead,
-    tabFilters
-  };
-}
 
 export function useFamilyDetail(props: FamilyDetailPropsHook = {}) {
   const { t, i18n } = useTranslation();
@@ -326,9 +240,7 @@ export function useFamilyDetail(props: FamilyDetailPropsHook = {}) {
         });
         toast.success(t('families.toast.memberUpdated'));
       } catch (error) {
-        handleError(error, {
-          onUnknown: (unknown) => handleError(unknown)
-        });
+        handleError(error);
       }
     },
     [
@@ -353,9 +265,7 @@ export function useFamilyDetail(props: FamilyDetailPropsHook = {}) {
         });
         toast.success(t('families.detail.toast.memberRemoved'));
       } catch (error) {
-        handleError(error, {
-          onUnknown: (unknown) => handleError(unknown)
-        });
+        handleError(error);
       }
     },
     [canManageMembers, family, isMemberMutationPending, removeMemberMutation, t]
@@ -384,14 +294,10 @@ export function useFamilyDetail(props: FamilyDetailPropsHook = {}) {
                   </TruncateText>
                   {member.isHead && (
                     <span
+                      title={t('families.dialog.head')}
                       className="inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-amber-200/70 bg-amber-50 text-amber-700"
-                      aria-label={t('families.dialog.head')}
                     >
-                      <CrownIcon
-                        className="size-3.5"
-                        weight="fill"
-                        aria-hidden="true"
-                      />
+                      <CrownIcon className="size-3.5" weight="fill" />
                     </span>
                   )}
                 </div>
@@ -553,46 +459,25 @@ export function useFamilyDetail(props: FamilyDetailPropsHook = {}) {
     [t]
   );
 
-  return useMemo(
-    () => ({
-      familyId,
-      family,
-      members,
-      columns,
-      rowActions,
-      statCards,
-      tabs,
-      memberTabFilter,
-      handleMemberTabFilterChange,
-      assignMembersAction,
-      tableLabels,
-      isAssignMembersDialogOpen,
-      closeAssignMembersDialog,
-      isMembersLoading: familyQuery.isPending && members.length === 0,
-      isMembersFetching: familyQuery.isFetching,
-      searchFields: FAMILY_DETAIL_MEMBER_SEARCH_FIELDS,
-      handleMemberClick,
-      handleMemberHover: undefined,
-      isMemberRowClickable: () => canReadPatients
-    }),
-    [
-      assignMembersAction,
-      canReadPatients,
-      closeAssignMembersDialog,
-      columns,
-      family,
-      familyId,
-      familyQuery.isFetching,
-      familyQuery.isPending,
-      handleMemberTabFilterChange,
-      handleMemberClick,
-      isAssignMembersDialogOpen,
-      memberTabFilter,
-      members,
-      rowActions,
-      statCards,
-      tabs,
-      tableLabels
-    ]
-  );
+  return {
+    familyId,
+    family,
+    members,
+    columns,
+    rowActions,
+    statCards,
+    tabs,
+    memberTabFilter,
+    handleMemberTabFilterChange,
+    assignMembersAction,
+    tableLabels,
+    isAssignMembersDialogOpen,
+    closeAssignMembersDialog,
+    isMembersLoading: familyQuery.isPending && members.length === 0,
+    isMembersFetching: familyQuery.isFetching,
+    searchFields: FAMILY_DETAIL_MEMBER_SEARCH_FIELDS,
+    handleMemberClick,
+    handleMemberHover: undefined,
+    isMemberRowClickable: () => canReadPatients
+  };
 }

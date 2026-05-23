@@ -3,9 +3,7 @@ import type {
   ToothData,
   ToothTreatmentCatalogItem,
   ToothTreatmentCatalogMap
-} from '@/components/common/teeth-schema/types';
-
-export type { ToothColorPalette } from '@/@types/common/components/teeth-schema/treatment-colors';
+} from '@/@types/common/components/teeth-schema/types';
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));

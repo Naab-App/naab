@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
-import type { PatientSummaryListResponse } from '@/lib/convex/data/patients/types';
 import { useQueries } from '@tanstack/react-query';
 import { CREATE_VISIT_DIALOG_PATIENT_SUMMARY_LIMIT } from '@/constants/core/create-visit-dialog';
 import { getTrimmedName } from '@/utils/common/trimmed-string';
@@ -35,52 +34,40 @@ export function usePatientSummaryList(
 
   const loadedPages = useMemo(
     () =>
-      pageQueries
-        .map((query) => query.data)
-        .filter(
-          (page): page is PatientSummaryListResponse => page !== undefined
-        )
-        .sort((left, right) => left.meta.page - right.meta.page),
+      pageQueries.flatMap((query) =>
+        query.data !== undefined ? [query.data] : []
+      ),
     [pageQueries]
   );
 
-  const patients = useMemo(() => {
-    const seenPatientIds = new Set<string>();
-
-    return loadedPages.flatMap((page) =>
-      page.data.filter(
-        (patient) =>
-          !seenPatientIds.has(patient.id) && !!seenPatientIds.add(patient.id)
-      )
-    );
-  }, [loadedPages]);
+  const patients = useMemo(
+    () => loadedPages.flatMap((page) => page.data),
+    [loadedPages]
+  );
 
   const lastLoadedPage = loadedPages.at(-1);
-  const hasNextPage = lastLoadedPage?.meta.hasNextPage ?? false;
   const isAnyPageLoading = pageQueries.some((query) => query.isLoading);
+  const hasNextPage = lastLoadedPage?.meta.hasNextPage ?? false;
   const isLoadingNextPage =
     pageCount > 1 &&
-    !loadedPages.some((page) => page.meta.page === pageCount) &&
+    lastLoadedPage?.meta.page !== pageCount &&
     isAnyPageLoading;
 
   const fetchNextPage = useCallback(() => {
     if (!enabled || !hasNextPage || isAnyPageLoading) return;
 
-    setPageCount((current) => (current === pageCount ? current + 1 : current));
-  }, [enabled, hasNextPage, isAnyPageLoading, pageCount]);
+    setPageCount((current) => current + 1);
+  }, [enabled, hasNextPage, isAnyPageLoading]);
 
   const firstPageData = pageQueries[0]?.data;
-  const raw = useMemo(
-    () =>
-      firstPageData
-        ? {
-            ...firstPageData,
-            data: patients,
-            meta: lastLoadedPage?.meta ?? firstPageData.meta
-          }
-        : undefined,
-    [firstPageData, lastLoadedPage?.meta, patients]
-  );
+  const raw =
+    firstPageData === undefined
+      ? undefined
+      : {
+          ...firstPageData,
+          data: patients,
+          meta: lastLoadedPage?.meta ?? firstPageData.meta
+        };
 
   return {
     patients,

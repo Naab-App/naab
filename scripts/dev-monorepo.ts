@@ -1,33 +1,16 @@
 import path from 'node:path';
 import process from 'node:process';
 import { spawn } from 'node:child_process';
+import {
+  registerChildSignalForwarding,
+  waitForAllChildrenExit
+} from './lib/child-process.mjs';
+import { runCommand } from './lib/run-command.mjs';
 
 const root = path.join(import.meta.dir, '..');
 
-function forwardSignalToChildren(
-  children: ReturnType<typeof spawn>[],
-  signal: NodeJS.Signals
-) {
-  for (const child of children) {
-    if (child.exitCode !== null || child.signalCode !== null) {
-      continue;
-    }
-
-    child.kill(signal);
-  }
-}
-
 try {
-  const sync = spawn('bun', ['run', 'sync:convex'], {
-    cwd: path.join(root, 'naab-fe'),
-    stdio: 'inherit',
-    env: process.env,
-    shell: false,
-  });
-  const syncExitCode = await new Promise<number | null>((resolve, reject) => {
-    sync.once('error', reject);
-    sync.once('exit', (code) => resolve(code));
-  });
+  const syncExitCode = await runCommand(['bun', 'run', 'sync:convex'], path.join(root, 'naab-fe'));
 
   if (syncExitCode !== 0) {
     process.exit(syncExitCode ?? 1);
@@ -37,44 +20,19 @@ try {
     cwd: path.join(root, 'naab-fe'),
     stdio: 'inherit',
     env: process.env,
-    shell: false,
+    shell: false
   });
   const be = spawn('bun', ['run', 'dev'], {
     cwd: path.join(root, 'naab-be'),
     stdio: 'inherit',
     env: process.env,
-    shell: false,
+    shell: false
   });
 
   const children = [fe, be];
-  const onSignal = (signal: NodeJS.Signals) => {
-    forwardSignalToChildren(children, signal);
-  };
+  registerChildSignalForwarding(children);
 
-  process.once('SIGINT', () => onSignal('SIGINT'));
-  process.once('SIGTERM', () => onSignal('SIGTERM'));
-
-  const exitCode = await new Promise<number>((resolve, reject) => {
-    let pending = children.length;
-    let code = 0;
-
-    const onExit = (childExitCode: number | null) => {
-      if (childExitCode !== 0 && childExitCode !== null) {
-        code = childExitCode;
-      }
-
-      pending -= 1;
-      if (pending === 0) {
-        resolve(code);
-      }
-    };
-
-    for (const child of children) {
-      child.once('error', reject);
-      child.once('exit', onExit);
-    }
-  });
-
+  const exitCode = await waitForAllChildrenExit(children);
   process.exit(exitCode);
 } catch (error) {
   console.error(error);

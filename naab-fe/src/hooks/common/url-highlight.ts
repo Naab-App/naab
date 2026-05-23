@@ -4,23 +4,17 @@ import { useNavigate } from '@tanstack/react-router';
 
 type Route = FileRouteTypes['fullPaths'];
 
-interface UseUrlHighlightArgs {
-  to: Route;
-  highlightId: string | undefined;
-}
-
-export function useUrlHighlight(args: UseUrlHighlightArgs) {
+export function useUrlHighlight(to: Route) {
   const navigate = useNavigate();
-  const onHighlightHandled = useCallback(() => {
+
+  return useCallback(() => {
     navigate({
-      to: args.to,
+      to,
       search: (prev: Record<string, unknown>) => ({
         ...prev,
         highlightId: undefined
       }),
       replace: true
     });
-  }, [navigate, args.to]);
-
-  return { highlightedRowId: args.highlightId, onHighlightHandled };
+  }, [navigate, to]);
 }

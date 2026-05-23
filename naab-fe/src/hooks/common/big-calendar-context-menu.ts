@@ -8,32 +8,21 @@ export function useEventContextMenu(
   isDraggingOverride?: boolean
 ) {
   const calendar = useCalendarContext();
-  const {
-    patientId,
-    visitId,
-    status,
-    isReadOnly = false,
-    invoiceId,
-    invoiceStatus,
-    id
-  } = event;
-  const hasPatient = !!patientId;
-  const hasVisitId = !!visitId;
   const patientArrived = calendar.getEffectivePatientArrived(event);
   const isDragging = isDraggingOverride ?? calendar.activeEventId !== null;
-  const canShowDetails = !!(calendar.onShowDetails && hasVisitId);
-  const canViewPatient = !!(calendar.onViewPatientPress && hasPatient);
+  const canShowDetails = !!(calendar.onShowDetails && event.visitId);
+  const canViewPatient = !!(calendar.onViewPatientPress && event.patientId);
   const canTogglePatientArrival =
     !!calendar.onPatientArrivalChange &&
-    hasVisitId &&
-    isVisitPatientAttendanceToggleable(status) &&
-    !isReadOnly;
+    !!event.visitId &&
+    isVisitPatientAttendanceToggleable(event.status) &&
+    !event.isReadOnly;
   const canPayInvoice =
     !!calendar.onPayInvoicePress &&
-    !!invoiceId &&
-    !isOptimisticInvoiceId(invoiceId) &&
-    invoiceStatus !== 'paid';
-  const canDelete = !!calendar.onEventsDelete && !isReadOnly;
+    !!event.invoiceId &&
+    !isOptimisticInvoiceId(event.invoiceId) &&
+    event.invoiceStatus !== 'paid';
+  const canDelete = !!calendar.onEventsDelete && !event.isReadOnly;
   const hasAnyAction =
     canShowDetails ||
     canViewPatient ||
@@ -53,8 +42,8 @@ export function useEventContextMenu(
     handleShowDetails: () => calendar.onShowDetails?.(event),
     handleViewPatient: () => calendar.onViewPatientPress?.(event),
     handlePatientArrivalToggle: () => {
-      const next = !calendar.getEffectivePatientArrived(event);
-      calendar.setPendingPatientArrival(id, next);
+      const next = !patientArrived;
+      calendar.setPendingPatientArrival(event.id, next);
       calendar.onPatientArrivalChange?.(event, next);
     },
     handlePayInvoice: () => calendar.onPayInvoicePress?.(event),

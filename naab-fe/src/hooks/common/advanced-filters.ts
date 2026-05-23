@@ -3,17 +3,21 @@ import type {
   FilterConnector,
   FilterFieldDefinition,
   FilterGroup,
-  FilterItem,
-  FilterOperator,
   FilterRule
 } from '@/@types/common/advanced-filters';
-import { matchesDateRule } from '@naab/shared/listing';
+import { filterDataByAppliedRoot } from '@/hooks/common/advanced-filters-evaluate';
 import {
-  getDefaultOperatorForField,
-  getDefaultValueForField,
-  isNoValueOperator
-} from '@/utils/common/advanced-filter-defaults';
-import { createClientId } from '@/utils/common/client-id';
+  cloneRootGroup,
+  countRulesInGroup,
+  createEmptyGroup,
+  createEmptyRule,
+  createRootGroup,
+  duplicateItemInGroup,
+  turnRuleIntoGroup,
+  updateGroup,
+  updateGroupConnector as updateGroupConnectorInTree,
+  updateRuleInGroup
+} from '@/hooks/common/advanced-filters-tree';
 import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
 
 interface AdvancedFiltersPropsHook {
@@ -55,10 +59,6 @@ interface AdvancedFiltersSnapshot {
 }
 
 type StoreListener = () => void;
-interface FilterTransforms {
-  group?: (group: FilterGroup) => FilterGroup;
-  rule?: (rule: FilterRule) => FilterRule;
-}
 
 export interface AdvancedFiltersResultHook {
   readonly root: FilterGroup;
@@ -98,279 +98,6 @@ export interface AdvancedFiltersResultHook {
 
 interface AdvancedFiltersController extends AdvancedFiltersResultHook {
   setFields: (fields: FilterFieldDefinition[]) => void;
-}
-
-function createEmptyRule(fields: FilterFieldDefinition[]): FilterRule {
-  const fieldId = fields[0]?.id ?? '';
-  const operator = getDefaultOperatorForField(fields, fieldId);
-
-  return {
-    id: createClientId(),
-    type: 'rule',
-    field: fieldId,
-    operator,
-    value: getDefaultValueForField(fields, fieldId, operator)
-  };
-}
-
-function createEmptyGroup(fields: FilterFieldDefinition[]): FilterGroup {
-  return {
-    id: createClientId(),
-    type: 'group',
-    connector: 'and',
-    items: [createEmptyRule(fields)]
-  };
-}
-
-function createRootGroup(): FilterGroup {
-  return { id: 'root', type: 'group', connector: 'and', items: [] };
-}
-
-function cloneRootGroup(group: FilterGroup): FilterGroup {
-  return { ...group, items: [...group.items] };
-}
-
-function deepCloneItem(item: FilterItem): FilterItem {
-  if (item.type === 'rule') {
-    return {
-      ...item,
-      id: createClientId(),
-      value: Array.isArray(item.value) ? [...item.value] : item.value
-    };
-  }
-
-  return {
-    ...item,
-    id: createClientId(),
-    items: item.items.map(deepCloneItem)
-  };
-}
-
-function mapFilterItem(
-  item: FilterItem,
-  transforms: FilterTransforms
-): FilterItem {
-  if (item.type === 'group') {
-    const nextGroup: FilterGroup = {
-      ...item,
-      items: item.items.map((child) => mapFilterItem(child, transforms))
-    };
-
-    return transforms.group ? transforms.group(nextGroup) : nextGroup;
-  }
-
-  return transforms.rule ? transforms.rule(item) : item;
-}
-
-function updateGroup(
-  group: FilterGroup,
-  targetGroupId: string,
-  updater: (group: FilterGroup) => FilterGroup
-): FilterGroup {
-  return mapFilterItem(group, {
-    group: (current) =>
-      current.id === targetGroupId ? updater(current) : current
-  }) as FilterGroup;
-}
-
-function updateRuleInGroup(
-  group: FilterGroup,
-  ruleId: string,
-  updates: Partial<FilterRule>
-): FilterGroup {
-  return mapFilterItem(group, {
-    rule: (rule) => (rule.id === ruleId ? { ...rule, ...updates } : rule)
-  }) as FilterGroup;
-}
-
-function forEachRule(
-  group: FilterGroup,
-  visitor: (rule: FilterRule) => void
-): void {
-  for (const item of group.items) {
-    if (item.type === 'rule') visitor(item);
-    else forEachRule(item, visitor);
-  }
-}
-
-function isRuleValid(rule: FilterRule): boolean {
-  if (!rule.field || !rule.operator) return false;
-  if (isNoValueOperator(rule.operator)) return true;
-  const value = rule.value;
-  if (Array.isArray(value)) return value.length > 0;
-  if (typeof value === 'string') return value.trim().length > 0;
-  if (typeof value === 'number' || typeof value === 'boolean') return true;
-
-  return false;
-}
-
-function countRulesInGroup(group: FilterGroup): number {
-  let count = 0;
-  forEachRule(group, (rule) => {
-    if (isRuleValid(rule)) count += 1;
-  });
-
-  return count;
-}
-
-const STRING_OPS: Partial<
-  Record<FilterOperator, (cell: string, filter: string) => boolean>
-> = {
-  contains: (cell, filter) => cell.includes(filter),
-  notContains: (cell, filter) => !cell.includes(filter),
-  equals: (cell, filter) => cell === filter,
-  notEquals: (cell, filter) => cell !== filter,
-  startsWith: (cell, filter) => cell.startsWith(filter),
-  endsWith: (cell, filter) => cell.endsWith(filter)
-};
-
-const NUMBER_OPS: Partial<
-  Record<FilterOperator, (cell: number, filter: number) => boolean>
-> = {
-  equals: (cell, filter) => cell === filter,
-  notEquals: (cell, filter) => cell !== filter,
-  greaterThan: (cell, filter) => cell > filter,
-  greaterThanOrEqual: (cell, filter) => cell >= filter,
-  lessThan: (cell, filter) => cell < filter,
-  lessThanOrEqual: (cell, filter) => cell <= filter
-};
-
-const BOOL_OPS: Partial<Record<FilterOperator, (cell: boolean) => boolean>> = {
-  isTrue: (cell) => cell === true,
-  isFalse: (cell) => cell === false
-};
-
-const DATE_OPERATOR_TO_BACKEND: Partial<Record<FilterOperator, string>> = {
-  equals: 'eq',
-  notEquals: 'neq',
-  greaterThan: 'gt',
-  greaterThanOrEqual: 'gte',
-  lessThan: 'lt',
-  lessThanOrEqual: 'lte',
-  isEmpty: 'isEmpty',
-  isNotEmpty: 'isNotEmpty'
-};
-
-function evaluateStringRule(
-  cellValue: string,
-  operator: FilterOperator,
-  filterValue: string | number | boolean | string[]
-): boolean {
-  const evaluate = STRING_OPS[operator];
-
-  return evaluate
-    ? evaluate(cellValue.toLowerCase(), String(filterValue).toLowerCase())
-    : true;
-}
-
-function evaluateNumberRule(
-  cellValue: number,
-  operator: FilterOperator,
-  filterValue: string | number | boolean | string[]
-): boolean {
-  const filter = Number(filterValue);
-  if (Number.isNaN(filter)) return true;
-  const evaluate = NUMBER_OPS[operator];
-
-  return evaluate ? evaluate(cellValue, filter) : true;
-}
-
-function evaluateBooleanRule(
-  cellValue: boolean,
-  operator: FilterOperator
-): boolean {
-  const evaluate = BOOL_OPS[operator];
-
-  return evaluate ? evaluate(cellValue) : true;
-}
-
-function evaluateDateRule(
-  cellValue: unknown,
-  operator: FilterOperator,
-  filterValue: string | number | boolean | string[]
-): boolean {
-  const backendOperator = DATE_OPERATOR_TO_BACKEND[operator];
-  if (!backendOperator) {
-    return true;
-  }
-
-  const cell =
-    cellValue === null || cellValue === undefined ? '' : String(cellValue);
-
-  return matchesDateRule(cell, backendOperator, filterValue);
-}
-
-function evaluateEnumRule(
-  cellValue: string,
-  operator: FilterOperator,
-  filterValue: string | number | boolean | string[]
-): boolean {
-  switch (operator) {
-    case 'is':
-      return cellValue === String(filterValue);
-    case 'isNot':
-      return cellValue !== String(filterValue);
-    case 'isAnyOf':
-    case 'isNoneOf': {
-      const values = Array.isArray(filterValue) ? filterValue : [filterValue];
-      const matches = values.some((value) => String(value) === cellValue);
-
-      return operator === 'isAnyOf' ? matches : !matches;
-    }
-    default:
-      return true;
-  }
-}
-
-function evaluateRule<TData>(
-  row: TData,
-  rule: FilterRule,
-  fields: FilterFieldDefinition[]
-): boolean {
-  if (!isRuleValid(rule)) return true;
-  const field = fields.find((candidate) => candidate.id === rule.field);
-  if (!field) return true;
-
-  const rawValue = (row as Record<string, unknown>)[rule.field];
-  const { operator } = rule;
-
-  if (operator === 'isEmpty') {
-    return rawValue == null || rawValue === '' || rawValue === undefined;
-  }
-  if (operator === 'isNotEmpty') {
-    return rawValue != null && rawValue !== '' && rawValue !== undefined;
-  }
-
-  switch (field.type) {
-    case 'string':
-      return evaluateStringRule(String(rawValue ?? ''), operator, rule.value);
-    case 'date':
-      return evaluateDateRule(rawValue, operator, rule.value);
-    case 'number':
-      return evaluateNumberRule(Number(rawValue ?? 0), operator, rule.value);
-    case 'boolean':
-      return evaluateBooleanRule(!!rawValue, operator);
-    case 'enum':
-      return evaluateEnumRule(String(rawValue ?? ''), operator, rule.value);
-    default:
-      return true;
-  }
-}
-
-function evaluateGroup<TData>(
-  row: TData,
-  group: FilterGroup,
-  fields: FilterFieldDefinition[]
-): boolean {
-  if (group.items.length === 0) return true;
-  const evaluateItem = (item: FilterItem) =>
-    item.type === 'rule'
-      ? evaluateRule(row, item, fields)
-      : evaluateGroup(row, item, fields);
-
-  return group.connector === 'and'
-    ? group.items.every(evaluateItem)
-    : group.items.some(evaluateItem);
 }
 
 function serializedFilterFor(
@@ -535,33 +262,16 @@ function createAdvancedFiltersController(
     },
     duplicateItem(itemId: string, parentGroupId: string) {
       updateDraftRoot((previousRoot) =>
-        updateGroup(previousRoot, parentGroupId, (group) => {
-          const index = group.items.findIndex((item) => item.id === itemId);
-          if (index === -1) return group;
-          const items = [...group.items];
-          items.splice(index + 1, 0, deepCloneItem(group.items[index]));
-
-          return { ...group, items };
-        })
+        updateGroup(previousRoot, parentGroupId, (group) =>
+          duplicateItemInGroup(group, itemId)
+        )
       );
     },
     turnIntoGroup(ruleId: string, parentGroupId: string) {
       updateDraftRoot((previousRoot) =>
-        updateGroup(previousRoot, parentGroupId, (group) => {
-          const index = group.items.findIndex(
-            (item) => item.id === ruleId && item.type === 'rule'
-          );
-          if (index === -1) return group;
-          const items = [...group.items];
-          items[index] = {
-            id: createClientId(),
-            type: 'group',
-            connector: 'and',
-            items: [group.items[index] as FilterRule]
-          };
-
-          return { ...group, items };
-        })
+        updateGroup(previousRoot, parentGroupId, (group) =>
+          turnRuleIntoGroup(group, ruleId)
+        )
       );
     },
     updateRule(ruleId: string, updates: Partial<FilterRule>) {
@@ -571,7 +281,7 @@ function createAdvancedFiltersController(
     },
     updateGroupConnector(groupId: string, connector: FilterConnector) {
       updateDraftRoot((previousRoot) =>
-        updateGroup(previousRoot, groupId, (group) => ({ ...group, connector }))
+        updateGroupConnectorInTree(previousRoot, groupId, connector)
       );
     },
     clearAll() {
@@ -615,10 +325,11 @@ function createAdvancedFiltersController(
       commitAppliedRoot(cloneRootGroup(state.draftRoot));
     },
     filterData<TData>(data: TData[]): TData[] {
-      if (!state.isActive || state.appliedRoot.items.length === 0) return data;
-
-      return data.filter((row) =>
-        evaluateGroup(row, state.appliedRoot, state.fields)
+      return filterDataByAppliedRoot(
+        data,
+        state.appliedRoot,
+        state.fields,
+        state.isActive
       );
     },
     subscribe(listener: StoreListener) {

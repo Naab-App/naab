@@ -11,50 +11,48 @@ export type EntityActionType =
 
 interface EntityActionItem {
   id: string;
-  name: string;
 }
 
-interface EntityActions {
-  click: (item: EntityActionItem) => void;
-}
-
-const ENTITY_LIST_ROUTE = {
+const LIST_ROUTE = {
   branches: '/branches',
   treatments: '/treatments',
   allergies: '/allergies',
   medicines: '/medicines',
-  reports: '/reports',
-  stock: '/stock'
-} as const;
+  reports: '/reports'
+} as const satisfies Record<Exclude<EntityActionType, 'stock'>, string>;
 
 const CLEARED_LIST_SEARCH = {
   tab: undefined,
   filters: undefined
 } as const;
 
-const HIGHLIGHT_ON_CLICK = new Set<EntityActionType>(['medicines', 'reports']);
+function listSearchParams(
+  entityType: Exclude<EntityActionType, 'stock'>,
+  itemId: string
+) {
+  if (entityType === 'reports') {
+    return { ...CLEARED_LIST_SEARCH, highlightId: itemId };
+  }
+  if (entityType === 'medicines') {
+    return {
+      ...CLEARED_LIST_SEARCH,
+      editId: undefined,
+      highlightId: itemId
+    };
+  }
 
-export function useEntityActions(entityType: EntityActionType): EntityActions {
+  return {
+    ...CLEARED_LIST_SEARCH,
+    editId: itemId,
+    highlightId: undefined
+  };
+}
+
+export function useEntityActions(entityType: EntityActionType) {
   const router = useRouter();
 
   const click = useCallback(
     (item: EntityActionItem) => {
-      if (HIGHLIGHT_ON_CLICK.has(entityType)) {
-        void router.navigate({
-          to: ENTITY_LIST_ROUTE[entityType],
-          search:
-            entityType === 'reports'
-              ? { ...CLEARED_LIST_SEARCH, highlightId: item.id }
-              : {
-                  ...CLEARED_LIST_SEARCH,
-                  editId: undefined,
-                  highlightId: item.id
-                }
-        });
-
-        return;
-      }
-
       if (entityType === 'stock') {
         void router.navigate({
           to: '/stock/$stockId/edit',
@@ -65,12 +63,8 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
       }
 
       void router.navigate({
-        to: ENTITY_LIST_ROUTE[entityType],
-        search: {
-          ...CLEARED_LIST_SEARCH,
-          editId: item.id,
-          highlightId: undefined
-        }
+        to: LIST_ROUTE[entityType],
+        search: listSearchParams(entityType, item.id)
       });
     },
     [entityType, router]

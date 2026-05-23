@@ -44,22 +44,6 @@ interface MedicinesPropsHook {
   onSearchChange: (value: string) => void;
 }
 
-interface MedicineDialogState {
-  isOpen: boolean;
-  medicine: MedicineRow | null;
-  openCreate: () => void;
-  openEdit: (medicine: MedicineRow) => void;
-  close: () => void;
-}
-
-interface DeleteDialogState {
-  isOpen: boolean;
-  medicine: MedicineRow | null;
-  open: (medicine: MedicineRow) => void;
-  close: () => void;
-  confirm: () => void;
-}
-
 export type MedicinesHook = ReturnType<typeof useMedicines>;
 
 export function useMedicinesColumns() {
@@ -329,22 +313,6 @@ export function useMedicines(props: MedicinesPropsHook) {
     searchPlaceholder: t('medicinesPage.labels.searchPlaceholder')
   };
 
-  const medicineDialog: MedicineDialogState = {
-    isOpen: isMedicineDialogOpen,
-    medicine: medicineDialogTarget,
-    openCreate: openMedicineDialogCreate,
-    openEdit: openMedicineDialogEdit,
-    close: closeMedicineDialog
-  };
-
-  const deleteDialog: DeleteDialogState = {
-    isOpen: isDeleteOpen,
-    medicine: deleteTarget,
-    open: handleDelete,
-    close: closeDeleteDialog,
-    confirm: confirmDelete
-  };
-
   return {
     columns: columnsWithActions,
     data,
@@ -357,7 +325,19 @@ export function useMedicines(props: MedicinesPropsHook) {
     tabFilter: props.tabFilter,
     handleTabFilterChange: props.onTabFilterChange,
     onSearchChange: props.onSearchChange,
-    medicineDialog,
-    deleteDialog
+    medicineDialog: {
+      isOpen: isMedicineDialogOpen,
+      medicine: medicineDialogTarget,
+      openCreate: openMedicineDialogCreate,
+      openEdit: openMedicineDialogEdit,
+      close: closeMedicineDialog
+    },
+    deleteDialog: {
+      isOpen: isDeleteOpen,
+      medicine: deleteTarget,
+      open: handleDelete,
+      close: closeDeleteDialog,
+      confirm: confirmDelete
+    }
   };
 }

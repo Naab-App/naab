@@ -1,6 +1,3 @@
-import type { ComponentProps } from 'react';
-import type { DynamicTooltipProvider } from '@/components/common/dynamic-tooltip-stable';
+import type { DynamicTooltipSide } from '@/@types/common/components/dynamic-tooltip/dynamic-tooltip';
 
-export type DynamicTooltipPositionSide = NonNullable<
-  ComponentProps<typeof DynamicTooltipProvider>['side']
->;
+export type DynamicTooltipPositionSide = DynamicTooltipSide;

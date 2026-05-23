@@ -1,17 +1,18 @@
-import type { HideNumbersState } from '@/@types/common/components/sensitive-section/sensitive-section.types';
+import type { SensitiveNumbersState } from '@/@types/common/components/sensitive-section/sensitive-section.types';
 import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { isSensitiveNumbersEnabled } from '@/components/common/sensitive-section/sensitive-section-utils';
 import { IconButton } from '@/components/ui/icon-button';
 
 interface SensitiveSectionToggleProps {
   className?: string;
-  hideNumbers: HideNumbersState;
+  sensitiveNumbers: SensitiveNumbersState;
 }
 
 export function SensitiveSectionToggle(props: SensitiveSectionToggleProps) {
   const { t } = useTranslation();
 
-  if (!props.hideNumbers.hideByDefault) {
+  if (!isSensitiveNumbersEnabled(props.sensitiveNumbers)) {
     return null;
   }
 
@@ -20,14 +21,14 @@ export function SensitiveSectionToggle(props: SensitiveSectionToggleProps) {
       variant="ghost"
       size="equal"
       className="h-9"
-      onClick={props.hideNumbers.toggle}
-      icon={props.hideNumbers.isHidden ? EyeIcon : EyeSlashIcon}
+      onClick={props.sensitiveNumbers.toggle}
+      icon={props.sensitiveNumbers.isHidden ? EyeIcon : EyeSlashIcon}
       iconProps={{
         className: 'size-4.5 text-text-tertiary',
         weight: 'duotone'
       }}
       tooltip={
-        props.hideNumbers.isHidden
+        props.sensitiveNumbers.isHidden
           ? t('common.tooltips.showNumbers')
           : t('common.tooltips.hideNumbers')
       }

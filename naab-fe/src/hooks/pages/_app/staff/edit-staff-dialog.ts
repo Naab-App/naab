@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { auth as authHooks } from '@/lib/convex/data/auth';
-import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import type { DentistListItem } from '@/lib/convex/data/dentists/types';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
@@ -16,7 +15,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { getDeleteStaffRestriction } from '@/hooks/pages/_app/staff/delete-staff-dialog';
+import { useEntityDialogState } from '@/hooks/common/entity-dialog-state';
+import { useStaffMembershipContext } from '@/hooks/pages/_app/staff/staff-membership-context';
+import { getDeleteStaffRestriction } from '@/utils/pages/_app/staff/delete-staff-restriction';
 
 export type UseEditStaffDialogHook = ReturnType<typeof useEditStaffDialog>;
 
@@ -38,19 +39,11 @@ interface EditStaffDialogPropsHook {
 
 export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
-  const [selectedStaff, setSelectedStaff] = useState<EditStaffData | null>(
-    null
-  );
+  const entityDialogState = useEntityDialogState<EditStaffData>();
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
-
   const currentUser = authHooks.useGetCurrentUser().data;
-  const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
-  const activeClinicId = activeClinic?.id ?? null;
-  const membershipContextQuery = staffHooks.useGetStaffContext({
-    enabled: !!activeClinicId
-  });
-  const currentUserRole = membershipContextQuery.data?.role ?? null;
+  const { activeClinicId, currentUserId, currentUserRole } =
+    useStaffMembershipContext();
   const roles = useQuery(
     convexApi.roles.listForClinic,
     !activeClinicId ? 'skip' : {}
@@ -69,6 +62,8 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
   const updateMemberRole = staffHooks.useUpdateStaffRole();
   const removeClinicMember = staffHooks.useRemoveStaffMember();
   const promoteMember = dentistsHooks.usePromoteMember();
+
+  const selectedStaff = entityDialogState.item;
 
   const selectedDentist = useMemo(() => {
     if (!selectedStaff || !props.dentistsData?.data) return undefined;
@@ -89,16 +84,29 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
     return null;
   }, [selectedStaff, t]);
 
-  const openDialog = (staff: EditStaffData) => {
-    setSelectedStaff(staff);
-    form.reset({ role: staff.currentRole });
-    setShowRemoveConfirm(false);
-    setIsOpen(true);
-  };
+  const selectedStaffDeleteRestriction = selectedStaff
+    ? getDeleteStaffRestriction(
+        { odataUserId: selectedStaff.userId, role: selectedStaff.currentRole },
+        currentUserId,
+        currentUserRole
+      )
+    : null;
+  const canRemoveSelectedStaff =
+    !!selectedStaff && selectedStaffDeleteRestriction === null;
+  const isCurrentUserSelected = selectedStaff?.userId === currentUser?._id;
 
-  const closeDialog = () => {
-    setIsOpen(false);
-  };
+  const openDialog = useCallback(
+    (staff: EditStaffData) => {
+      entityDialogState.open(staff);
+      form.reset({ role: staff.currentRole });
+      setShowRemoveConfirm(false);
+    },
+    [entityDialogState.open, form]
+  );
+
+  const closeDialog = useCallback(() => {
+    entityDialogState.close();
+  }, [entityDialogState.close]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     if (!selectedStaff || !activeClinicId) return;
@@ -126,13 +134,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
   });
 
   const handleRemove = async () => {
-    if (!selectedStaff || !activeClinicId) return;
-    const restriction = getDeleteStaffRestriction(
-      { odataUserId: selectedStaff.userId, role: selectedStaff.currentRole },
-      currentUser?._id,
-      currentUserRole
-    );
-    if (restriction !== null) return;
+    if (!selectedStaff || !activeClinicId || !canRemoveSelectedStaff) return;
 
     closeDialog();
     try {
@@ -158,26 +160,17 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
     })();
   }, [activeClinicId, promoteMember, selectedStaff, t]);
 
-  const selectedStaffDeleteRestriction = selectedStaff
-    ? getDeleteStaffRestriction(
-        { odataUserId: selectedStaff.userId, role: selectedStaff.currentRole },
-        currentUser?._id,
-        currentUserRole
-      )
-    : null;
-  const canRemoveSelectedStaff =
-    !!selectedStaff && selectedStaffDeleteRestriction === null;
-  const openRemoveConfirm = () => {
+  const openRemoveConfirm = useCallback(() => {
     if (!canRemoveSelectedStaff) return;
     setShowRemoveConfirm(true);
-  };
-  const closeRemoveConfirm = () => setShowRemoveConfirm(false);
+  }, [canRemoveSelectedStaff]);
 
-  const isCurrentUserSelected = selectedStaff?.userId === currentUser?._id;
+  const closeRemoveConfirm = useCallback(() => {
+    setShowRemoveConfirm(false);
+  }, []);
 
   return {
-    isOpen,
-    canUpdateRoles: true,
+    isOpen: entityDialogState.isOpen,
     openDialog,
     closeDialog,
     form,

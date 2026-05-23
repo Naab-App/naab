@@ -11,7 +11,6 @@ import {
 import { AppHeader } from '@/components/core/app-header';
 import { Sidebar } from '@/components/pages/_app/side-bar/sidebar';
 import { getRouteType } from '@/constants/core/route-config';
-import { useDocumentTitle } from '@/hooks/core/document-title';
 import { useRoutePermissionRedirect } from '@/hooks/core/route-permission-redirect';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/utils/common/cn';
@@ -41,7 +40,6 @@ function AppRouteAccessPending() {
 
 function RouteComponent() {
   const router = useRouter();
-  useDocumentTitle();
   const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
   const session = useSession();
   const currentPathname = useRouterState({

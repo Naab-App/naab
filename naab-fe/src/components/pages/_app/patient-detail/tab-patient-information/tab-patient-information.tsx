@@ -155,7 +155,6 @@ function arePatientAttachmentsEqual(
 ) {
   return (
     prev.attachments === next.attachments &&
-    prev.isUploading === next.isUploading &&
     prev.isLoading === next.isLoading &&
     prev.fetchNextAttachmentsPage === next.fetchNextAttachmentsPage &&
     prev.hasNextAttachmentsPage === next.hasNextAttachmentsPage &&

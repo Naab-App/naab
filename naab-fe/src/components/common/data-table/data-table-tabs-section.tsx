@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { type Tab, Tabs } from '@/components/common/custom-tabs';
+import type { Tab } from '@/@types/common/components/custom-tabs';
+import { Tabs } from '@/components/common/custom-tabs';
 import { cn } from '@/utils/common/cn';
 
 interface DataTableTabsSectionProps {

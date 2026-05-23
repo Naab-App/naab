@@ -1,42 +1,13 @@
 import { COLORS } from './constants';
+import { CHECK_RESULT_GROUPS } from './task-groups';
 import type { TaskResult } from './types';
-
-const GROUPS = [
-  'eslint',
-  'prettier',
-  'tsc',
-  'structure',
-  'i18n-parity',
-  'i18n-unused',
-  'empty-folders',
-  'single-file-component-folders',
-  'unused-assets',
-  'unused-components',
-  'unused-exports',
-  'unused-utils',
-  'unused-constants',
-  'unused-schemas',
-  'unused-stores',
-  'unused-lib',
-  'unused-types',
-  'unused-hooks',
-  'unused-route-warmup',
-  'unused-dialogs',
-  'unused-permissions',
-  'unused-pages',
-  'unused-routes',
-  'component-placement',
-  'barrel-exports',
-  'file-size-complexity',
-  'class-name-composition',
-  'unused-exports'
-] as const;
 
 const GROUP_COLORS: Record<string, string> = {
   eslint: COLORS.cyan,
   prettier: COLORS.yellow,
   tsc: COLORS.green,
   structure: COLORS.cyan,
+  'dialog-structure': COLORS.cyan,
   'i18n-parity': COLORS.yellow,
   'i18n-unused': COLORS.yellow,
   'empty-folders': COLORS.cyan,
@@ -95,14 +66,14 @@ export function printBanner(stats: BannerStats): void {
 export function printGroupResults(results: TaskResult[]): TaskResult[] {
   const allFailed: TaskResult[] = [];
 
-  for (const group of GROUPS) {
+  for (const group of CHECK_RESULT_GROUPS) {
     const groupResults = results.filter((result) => result.group === group);
     if (groupResults.length === 0) {
       continue;
     }
 
     const groupFailed = groupResults.filter((result) => result.exitCode !== 0);
-    const color = GROUP_COLORS[group];
+    const color = GROUP_COLORS[group] ?? COLORS.cyan;
 
     if (groupResults.length === 1) {
       printResult(groupResults[0], color);

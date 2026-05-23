@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { queries as settingsQueries } from '@/lib/convex/data/settings';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
+import { useCopyToClipboardFeedback } from '@/hooks/common/copy-to-clipboard-feedback';
 import { usePermissions } from '@/hooks/common/permissions';
-import { useUserAvatarUpload } from '@/hooks/pages/_app/settings/avatar-upload';
 import { useEditNameDialog } from '@/hooks/pages/_app/settings/edit-name-dialog';
 import { usePasswordDialog } from '@/hooks/pages/_app/settings/password-dialog';
-import { writeClipboardText } from '@/utils/common/clipboard';
+import {
+  resolveBackendVersionStatus,
+  resolveHasPasswordAccount
+} from '@/hooks/pages/_app/settings/profile.logic';
+import { useUserAvatarUpload } from '@/hooks/pages/_app/settings/avatar-upload';
 import { CURRENT_APP_VERSION } from '@/utils/core/loaders/app-version';
 
 export type ProfileHook = ReturnType<typeof useProfile>;
@@ -18,30 +20,20 @@ const FRONTEND_VERSION_DISPLAY = `fe-${CURRENT_APP_VERSION}`;
 
 export function useProfile() {
   const { t } = useTranslation();
-  const [isIdCopied, setIsIdCopied] = useState(false);
-  const [isEmailCopied, setIsEmailCopied] = useState(false);
-  const [isBackendVersionCopied, setIsBackendVersionCopied] = useState(false);
-  const copyIdTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const copyEmailTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null
+  const copyId = useCopyToClipboardFeedback(t('settings.profile.idCopied'));
+  const copyEmail = useCopyToClipboardFeedback(t('settings.profile.emailCopied'));
+  const copyBackendVersion = useCopyToClipboardFeedback(
+    t('settings.profile.backendVersionCopied')
   );
-  const copyBackendVersionTimeoutRef = useRef<ReturnType<
-    typeof setTimeout
-  > | null>(null);
   const currentUserQuery = authHooks.useGetCurrentUser();
   const currentUser = currentUserQuery.data;
   const backendVersion = useQuery({
     ...settingsQueries.backendVersion(undefined, !!currentUser)
   });
-  const backendVersionStatus = !currentUser
-    ? 'waiting-for-user'
-    : backendVersion.isPending
-      ? 'loading'
-      : backendVersion.isError
-        ? 'error'
-        : backendVersion.data?.version
-          ? 'ready'
-          : 'missing';
+  const backendVersionStatus = resolveBackendVersionStatus({
+    currentUser,
+    backendVersionQuery: backendVersion
+  });
   const permissions = usePermissions();
   const listAccountsQuery = authHooks.useGetCurrentUserAuthAccounts({
     enabled: !!currentUser
@@ -58,13 +50,7 @@ export function useProfile() {
       ? new Date(currentUser._creationTime).toISOString()
       : null
   };
-  const hasPassword = listAccounts
-    ? listAccounts.some(
-        (account) =>
-          account.providerId === 'password' ||
-          account.providerId === 'credential'
-      )
-    : true;
+  const hasPassword = resolveHasPasswordAccount(listAccounts);
   const isPasswordStatusLoading = !!currentUser && listAccountsQuery.isPending;
   const avatarUpload = useUserAvatarUpload({
     userId: profileData.id
@@ -77,71 +63,22 @@ export function useProfile() {
     hasPassword
   });
 
-  useEffect(() => {
-    return () => {
-      if (copyIdTimeoutRef.current) {
-        clearTimeout(copyIdTimeoutRef.current);
-      }
-      if (copyEmailTimeoutRef.current) {
-        clearTimeout(copyEmailTimeoutRef.current);
-      }
-      if (copyBackendVersionTimeoutRef.current) {
-        clearTimeout(copyBackendVersionTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  const handleCopyId = useCallback(() => {
-    if (profileData.id) {
-      void writeClipboardText(profileData.id).then((didCopy) => {
-        if (!didCopy) return;
-        toast.success(t('settings.profile.idCopied'));
-        setIsIdCopied(true);
-        if (copyIdTimeoutRef.current) {
-          clearTimeout(copyIdTimeoutRef.current);
-        }
-        copyIdTimeoutRef.current = setTimeout(() => {
-          setIsIdCopied(false);
-        }, COPY_FEEDBACK_MS);
-      });
-    }
-  }, [profileData.id, t]);
-
-  const handleCopyEmail = useCallback(() => {
-    if (profileData.email) {
-      void writeClipboardText(profileData.email).then((didCopy) => {
-        if (!didCopy) return;
-        toast.success(t('settings.profile.emailCopied'));
-        setIsEmailCopied(true);
-        if (copyEmailTimeoutRef.current) {
-          clearTimeout(copyEmailTimeoutRef.current);
-        }
-        copyEmailTimeoutRef.current = setTimeout(() => {
-          setIsEmailCopied(false);
-        }, COPY_FEEDBACK_MS);
-      });
-    }
-  }, [profileData.email, t]);
-
   const backendVersionStr = backendVersion.data?.version ?? null;
   const appVersionsStr = backendVersionStr
     ? `${FRONTEND_VERSION_DISPLAY}|${backendVersionStr}`
     : FRONTEND_VERSION_DISPLAY;
+
+  const handleCopyId = useCallback(() => {
+    copyId.copy(profileData.id);
+  }, [copyId, profileData.id]);
+
+  const handleCopyEmail = useCallback(() => {
+    copyEmail.copy(profileData.email);
+  }, [copyEmail, profileData.email]);
+
   const handleCopyBackendVersion = useCallback(() => {
-    if (appVersionsStr) {
-      void writeClipboardText(appVersionsStr).then((didCopy) => {
-        if (!didCopy) return;
-        toast.success(t('settings.profile.backendVersionCopied'));
-        setIsBackendVersionCopied(true);
-        if (copyBackendVersionTimeoutRef.current) {
-          clearTimeout(copyBackendVersionTimeoutRef.current);
-        }
-        copyBackendVersionTimeoutRef.current = setTimeout(() => {
-          setIsBackendVersionCopied(false);
-        }, COPY_FEEDBACK_MS);
-      });
-    }
-  }, [appVersionsStr, t]);
+    copyBackendVersion.copy(appVersionsStr);
+  }, [appVersionsStr, copyBackendVersion]);
 
   const handleOpenPasswordDialog = useCallback(() => {
     if (!profileData.email) {
@@ -161,9 +98,9 @@ export function useProfile() {
     isBackendVersionLoading: !!currentUser && backendVersion.isPending,
     hasPassword,
     isPasswordStatusLoading,
-    isIdCopied,
-    isEmailCopied,
-    isBackendVersionCopied,
+    isIdCopied: copyId.isCopied,
+    isEmailCopied: copyEmail.isCopied,
+    isBackendVersionCopied: copyBackendVersion.isCopied,
     handleCopyId,
     handleCopyEmail,
     handleCopyBackendVersion,

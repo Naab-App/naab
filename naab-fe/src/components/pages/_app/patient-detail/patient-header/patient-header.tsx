@@ -67,15 +67,10 @@ function areBadgeStackPropsEqual(
     prevHeader.badgeStack.total === nextHeader.badgeStack.total &&
     prevHeader.badgeStack.hasMultiple === nextHeader.badgeStack.hasMultiple &&
     prevHeader.badgeStack.activeIndex === nextHeader.badgeStack.activeIndex &&
-    prevHeader.badgeStack.nextIndex === nextHeader.badgeStack.nextIndex &&
     prevHeader.badgeStack.cycle === nextHeader.badgeStack.cycle &&
     areBadgeItemsEqual(
       prevHeader.badgeStack.activeBadge,
       nextHeader.badgeStack.activeBadge
-    ) &&
-    areBadgeItemsEqual(
-      prevHeader.badgeStack.nextBadge,
-      nextHeader.badgeStack.nextBadge
     )
   );
 }

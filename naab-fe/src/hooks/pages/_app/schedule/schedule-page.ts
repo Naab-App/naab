@@ -16,8 +16,6 @@ type ApiVisit = VisitListResponse['data'][number];
 
 type VisitStatus = ApiVisitStatus;
 
-type VisitDisplayStatus = VisitStatus;
-
 export interface ScheduleVisit {
   id: string;
   startTime: Date;
@@ -26,7 +24,7 @@ export interface ScheduleVisit {
   treatmentInfo: string;
   branchName: string;
   status: VisitStatus;
-  displayStatus: VisitDisplayStatus;
+  displayStatus: VisitStatus;
   isLate: boolean;
   isMultipleTreatments: boolean;
   invoiceId: string | null;
@@ -134,7 +132,6 @@ function transformApiVisit(
     endTime
   );
   const isLate = !patientArrived && isVisitLate(lateByMinutes);
-  const displayStatus = visit.status;
 
   return {
     id: visit.id,
@@ -144,7 +141,7 @@ function transformApiVisit(
     treatmentInfo: visit.notes ?? '',
     branchName,
     status: visit.status,
-    displayStatus,
+    displayStatus: visit.status,
     isLate,
     isMultipleTreatments: visit.toothTreatments.length > 1,
     invoiceId: visit.invoiceId ?? null,

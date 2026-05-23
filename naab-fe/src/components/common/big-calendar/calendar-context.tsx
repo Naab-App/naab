@@ -1,8 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { CalendarContextValue } from '@/@types/common/components/big-calendar/calendar-context';
 
-export type { CalendarContextValue } from '@/@types/common/components/big-calendar/calendar-context';
-
 export const CalendarContext = createContext<CalendarContextValue | null>(null);
 
 export function useCalendarContext(): CalendarContextValue {

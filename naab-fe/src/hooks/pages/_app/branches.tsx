@@ -1,6 +1,9 @@
 import { useCallback, useMemo } from 'react';
 import type { DataTableAction } from '@/@types/common/data-table';
-import type { BranchListResponse } from '@/lib/convex/data/branches';
+import type {
+  BranchListItem,
+  BranchListResponse
+} from '@/lib/convex/data/branches';
 import { BuildingsIcon, PlusIcon } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
@@ -13,26 +16,18 @@ import { useAddBranchDialog } from '@/hooks/pages/_app/branches/add-branch-dialo
 import { formatDate } from '@/utils/common/date-format';
 import { getTrimmedName } from '@/utils/common/trimmed-string';
 
-interface Branch {
-  id: string;
-  name: string;
-  phone: string | null;
-  address: string | null;
-  createdAt: string;
-}
-
 interface BranchesPropsHook {
   branchesData: BranchListResponse;
   isBranchCatalogEmpty: boolean;
   isLoading?: boolean;
   isFetching?: boolean;
-  columns: ColumnDef<Branch>[];
+  columns: ColumnDef<BranchListItem>[];
 }
 
 export function buildBranchesColumns(
   t: TFunction,
   language: string
-): ColumnDef<Branch>[] {
+): ColumnDef<BranchListItem>[] {
   return [
     {
       accessorKey: 'name',
@@ -89,16 +84,6 @@ export function buildBranchesColumns(
   ];
 }
 
-function mapBranch(branch: BranchListResponse['data'][number]): Branch {
-  return {
-    id: branch.id,
-    name: branch.name,
-    phone: branch.phone,
-    address: branch.address,
-    createdAt: branch.createdAt
-  };
-}
-
 export type BranchesHook = ReturnType<typeof useBranches>;
 
 export function useBranches(props: BranchesPropsHook) {
@@ -111,7 +96,7 @@ export function useBranches(props: BranchesPropsHook) {
     permissions.isPermissionsReady &&
     permissions.hasPermission(PERMISSIONS.BRANCHES_UPDATE);
 
-  const rawBranches = useMemo(
+  const data = useMemo(
     () => props.branchesData.data ?? [],
     [props.branchesData.data]
   );
@@ -120,17 +105,8 @@ export function useBranches(props: BranchesPropsHook) {
     isPermissionsReady: permissions.isPermissionsReady,
     canCreateBranches,
     canUpdateBranches,
-    localBranches: rawBranches
+    localBranches: data
   });
-
-  const data = useMemo<Branch[]>(
-    () => rawBranches.map(mapBranch),
-    [rawBranches]
-  );
-
-  const originalBranchesMap = useMemo(() => {
-    return new Map(rawBranches.map((branch) => [branch.id, branch]));
-  }, [rawBranches]);
 
   const action = useMemo<DataTableAction>(
     () => ({
@@ -159,17 +135,14 @@ export function useBranches(props: BranchesPropsHook) {
   );
 
   const handleRowClick = useCallback(
-    (branch: Branch) => {
+    (branch: BranchListItem) => {
       if (!canUpdateBranches) {
         return;
       }
 
-      const originalBranch = originalBranchesMap.get(branch.id);
-      if (originalBranch) {
-        addBranchDialog.openDialog(originalBranch);
-      }
+      addBranchDialog.openDialog(branch);
     },
-    [addBranchDialog, canUpdateBranches, originalBranchesMap]
+    [addBranchDialog, canUpdateBranches]
   );
 
   return {

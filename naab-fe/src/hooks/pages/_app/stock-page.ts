@@ -86,7 +86,7 @@ export function useStockPage() {
     columns
   });
 
-  const highlight = useUrlHighlight({ to: '/stock', highlightId });
+  const onHighlightHandled = useUrlHighlight('/stock');
 
   return {
     stock,
@@ -98,8 +98,8 @@ export function useStockPage() {
     onRetry: tablePage.refetch,
     tableSort: tablePage.tableSort,
     serverPagination: tablePage.serverPagination,
-    highlightedRowId: highlight.highlightedRowId,
-    onHighlightHandled: highlight.onHighlightHandled,
+    highlightedRowId: highlightId,
+    onHighlightHandled,
     restockDialog
   };
 }

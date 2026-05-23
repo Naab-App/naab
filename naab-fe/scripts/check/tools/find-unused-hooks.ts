@@ -1,5 +1,9 @@
 import { dirname, join, relative, resolve } from 'node:path';
 import * as ts from 'typescript';
+import {
+  filterCachedUnusedExports,
+  readUnusedExportsCache
+} from './shared/unused-exports-cache';
 
 const repoRoot = resolve('.');
 
@@ -108,6 +112,25 @@ function loadProgram(): ts.Program {
 async function loadUnusedHookExports(
   includeTypes: boolean
 ): Promise<UnusedHookExport[]> {
+  if (readUnusedExportsCache()) {
+    const allowedKinds = new Set(
+      includeTypes ? EXPORT_KINDS_WITH_TYPES : EXPORT_KINDS
+    );
+
+    return filterCachedUnusedExports({
+      pathFilter: 'hooks',
+      includeTypes
+    })
+      .filter((item) => allowedKinds.has(item.kind))
+      .map((item) => ({
+        file: item.file,
+        name: item.name,
+        kind: item.kind,
+        line: item.line
+      }))
+      .sort(compareByFileLineName);
+  }
+
   const proc = Bun.spawn(
     [
       'bun',

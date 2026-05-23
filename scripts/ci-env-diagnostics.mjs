@@ -1,42 +1,11 @@
 import { readFile } from "node:fs/promises";
 import dns from "node:dns/promises";
 import path from "node:path";
+import { parseEnvFile } from "./lib/env.mjs";
 
 const SENSITIVE_NAME_PATTERN =
   /(SECRET|TOKEN|PASSWORD|PASS|PRIVATE|CREDENTIAL|KEY|ADMIN|AUTH|COOKIE|SESSION|JWT|JWKS|OAUTH|DATABASE|POSTGRES|CONNECTION|DSN|WEBHOOK)/i;
 const URL_DIAGNOSTIC_PATTERN = /(DATABASE_URL|POSTGRES_URL|.*_URL)$/i;
-
-function stripQuotes(value) {
-  const trimmed = value.trim();
-  if (
-    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-    (trimmed.startsWith("'") && trimmed.endsWith("'"))
-  ) {
-    return trimmed.slice(1, -1);
-  }
-
-  return trimmed;
-}
-
-function parseEnvFile(content) {
-  const entries = new Map();
-
-  for (const rawLine of content.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith("#")) {
-      continue;
-    }
-
-    const match = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$/.exec(line);
-    if (!match) {
-      continue;
-    }
-
-    entries.set(match[1], stripQuotes(match[2]));
-  }
-
-  return entries;
-}
 
 function hasCredentialsInUrl(value) {
   try {

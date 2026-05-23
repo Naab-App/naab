@@ -245,7 +245,7 @@ function getResolvedTextDirection(
     : '';
   if (computed === 'rtl' || computed === 'ltr') return computed;
 
-  return (document.documentElement.dir || document.body?.dir) === 'rtl'
+  return document.documentElement.dir === 'rtl' || document.body?.dir === 'rtl'
     ? 'rtl'
     : 'ltr';
 }
@@ -471,15 +471,6 @@ function useClampSelectedIndex<TState extends { selectedIndex: number }>(
   }, [isOpen, length, setState]);
 }
 
-function blockListKeyboardEvent(
-  event: React.KeyboardEvent<HTMLDivElement>,
-  onKeyboardNav: () => void
-) {
-  event.preventDefault();
-  event.stopPropagation();
-  onKeyboardNav();
-}
-
 function handleOpenListKeyboard(
   event: React.KeyboardEvent<HTMLDivElement>,
   options: {
@@ -492,36 +483,42 @@ function handleOpenListKeyboard(
     confirmKeys?: ReadonlyArray<'Enter' | 'Tab'>;
   }
 ): boolean {
-  const confirmKeys = options.confirmKeys ?? ['Enter'];
   const {
     itemCount,
     selectedIndex,
     setSelectedIndex,
     onConfirm,
     onDismiss,
-    onKeyboardNav
+    onKeyboardNav,
+    confirmKeys = ['Enter']
   } = options;
 
+  const block = () => {
+    event.preventDefault();
+    event.stopPropagation();
+    onKeyboardNav();
+  };
+
   if (event.key === 'ArrowDown') {
-    blockListKeyboardEvent(event, onKeyboardNav);
+    block();
     setSelectedIndex(Math.min(selectedIndex + 1, Math.max(itemCount - 1, 0)));
 
     return true;
   }
   if (event.key === 'ArrowUp') {
-    blockListKeyboardEvent(event, onKeyboardNav);
+    block();
     setSelectedIndex(Math.max(selectedIndex - 1, 0));
 
     return true;
   }
-  if (confirmKeys.includes(event.key as 'Enter' | 'Tab')) {
-    blockListKeyboardEvent(event, onKeyboardNav);
+  if (confirmKeys.some((key) => key === event.key)) {
+    block();
     onConfirm();
 
     return true;
   }
   if (event.key === 'Escape') {
-    blockListKeyboardEvent(event, onKeyboardNav);
+    block();
     onDismiss();
 
     return true;
@@ -534,7 +531,6 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
   const editorRef = React.useRef<HTMLDivElement>(null);
   const lastValueRef = React.useRef(props.value);
   const triggerInfoRef = React.useRef<TriggerInfo | null>(null);
-  const pendingFollowUpVarRef = React.useRef<string | null>(null);
   const onChange = props.onChange;
 
   const [dropdown, setDropdown] =
@@ -580,13 +576,7 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
         icon: v.icon,
         hasFollowUp: v.hasFollowUp ?? false
       }));
-  }, [
-    dropdown.mode,
-    dropdown.followUpVariableId,
-    dropdown.query,
-    props.variables,
-    variableMap
-  ]);
+  }, [dropdown.mode, dropdown.followUpVariableId, dropdown.query, props.variables]);
 
   const toolbarFollowUpItems: FollowUpItem[] = React.useMemo(() => {
     if (!toolbarFollowUp.variableId) return [];
@@ -643,7 +633,6 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
   const closeDropdown = React.useCallback(() => {
     setDropdown(INITIAL_DROPDOWN);
     triggerInfoRef.current = null;
-    pendingFollowUpVarRef.current = null;
   }, []);
 
   const closeToolbarFollowUp = React.useCallback(() => {
@@ -661,6 +650,13 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
       if (dropdown.mode === 'followUp') {
         const variableId = dropdown.followUpVariableId;
         if (!variableId) return;
+
+        const trigger = triggerInfoRef.current;
+        if (trigger) {
+          clearTriggerText(trigger);
+          triggerInfoRef.current = null;
+        }
+
         insertChipAtCaret(
           editor,
           createChipNode(variableId, item.label, item.id)
@@ -681,7 +677,6 @@ export function useVariableTextarea(props: VariableTextareaPropsHook) {
       }
 
       if (variable.hasFollowUp && variable.followUpItems?.length) {
-        pendingFollowUpVarRef.current = variable.id;
         setDropdownFloatingListNavigationSource('pointer');
         setDropdown((prev) => ({
           ...prev,

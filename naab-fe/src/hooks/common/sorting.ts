@@ -11,10 +11,10 @@ export type { SortOrder } from '@naab/shared/listing';
 
 export type DataTableSortType = 'string' | 'number' | 'date' | 'boolean';
 
-interface ColumnSortDefinition<TSortBy extends string = string> {
+type ColumnSortDefinition<TSortBy extends string = string> = {
   field: TSortBy;
   type?: DataTableSortType;
-}
+};
 
 type ColumnSortMappingValue<TSortBy extends string = string> =
   | TSortBy
@@ -37,23 +37,17 @@ export interface TableSortHook<TSortBy extends string = string> {
   columnSortMapping: ColumnSortMapping<TSortBy>;
 }
 
-function getColumnSortField<TSortBy extends string>(
+function parseSortDefinition<TSortBy extends string>(
   value: ColumnSortMappingValue<TSortBy> | undefined
-): TSortBy | undefined {
-  if (!value) return undefined;
+): { field?: TSortBy; type?: DataTableSortType } {
+  if (!value) return {};
+  if (typeof value === 'string') return { field: value };
 
-  return typeof value === 'string' ? value : value.field;
-}
-
-function getColumnSortType(value: ColumnSortMappingValue | undefined) {
-  return typeof value === 'string' ? undefined : value?.type;
+  return { field: value.field, type: value.type };
 }
 
 const isNil = (value: unknown) =>
   value === null || value === undefined || value === '';
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === 'object';
 
 function compareNil(left: unknown, right: unknown): number | null {
   const leftNil = isNil(left);
@@ -64,92 +58,57 @@ function compareNil(left: unknown, right: unknown): number | null {
   return leftNil ? 1 : -1;
 }
 
-function compareAfterNil(
-  left: unknown,
-  right: unknown,
-  compare: (left: unknown, right: unknown) => number
-): number {
-  const nilCompare = compareNil(left, right);
-  if (nilCompare !== null) return nilCompare;
-
-  return compare(left, right);
-}
-
-function compareString(left: unknown, right: unknown): number {
-  return compareAfterNil(left, right, (l, r) =>
-    String(l).localeCompare(String(r), undefined, {
-      numeric: true,
-      sensitivity: 'base'
-    })
-  );
-}
-
-function compareNumber(left: unknown, right: unknown): number {
-  return compareAfterNil(left, right, (l, r) => {
-    const ln = Number(l);
-    const rn = Number(r);
-
-    return Number.isFinite(ln) && Number.isFinite(rn)
-      ? ln - rn
-      : compareString(l, r);
-  });
-}
-
-function toTime(value: unknown): number {
-  return value instanceof Date ? value.getTime() : Date.parse(String(value));
-}
-
-function compareDate(left: unknown, right: unknown): number {
-  return compareAfterNil(left, right, (l, r) => {
-    const lt = toTime(l);
-    const rt = toTime(r);
-
-    return Number.isFinite(lt) && Number.isFinite(rt)
-      ? lt - rt
-      : compareString(l, r);
-  });
-}
-
-function compareBoolean(left: unknown, right: unknown): number {
-  return compareAfterNil(left, right, (l, r) =>
-    typeof l === 'boolean' && typeof r === 'boolean'
-      ? Number(l) - Number(r)
-      : compareString(l, r)
-  );
-}
-
-const SORT_COMPARERS: Record<
-  DataTableSortType,
-  (left: unknown, right: unknown) => number
-> = {
-  string: compareString,
-  number: compareNumber,
-  date: compareDate,
-  boolean: compareBoolean
-};
-
 function compareValues(
   left: unknown,
   right: unknown,
   type: DataTableSortType
 ): number {
-  return SORT_COMPARERS[type](left, right);
-}
+  const nilCompare = compareNil(left, right);
+  if (nilCompare !== null) return nilCompare;
 
-function looksLikeDateValue(value: unknown): boolean {
-  return (
-    value instanceof Date ||
-    (typeof value === 'string' &&
-      /^\d{4}-\d{2}-\d{2}/.test(value) &&
-      Number.isFinite(Date.parse(value)))
-  );
+  if (type === 'number') {
+    const leftNumber = Number(left);
+    const rightNumber = Number(right);
+
+    return Number.isFinite(leftNumber) && Number.isFinite(rightNumber)
+      ? leftNumber - rightNumber
+      : compareValues(left, right, 'string');
+  }
+
+  if (type === 'date') {
+    const leftTime = left instanceof Date ? left.getTime() : Date.parse(String(left));
+    const rightTime =
+      right instanceof Date ? right.getTime() : Date.parse(String(right));
+
+    return Number.isFinite(leftTime) && Number.isFinite(rightTime)
+      ? leftTime - rightTime
+      : compareValues(left, right, 'string');
+  }
+
+  if (type === 'boolean') {
+    return typeof left === 'boolean' && typeof right === 'boolean'
+      ? Number(left) - Number(right)
+      : compareValues(left, right, 'string');
+  }
+
+  return String(left).localeCompare(String(right), undefined, {
+    numeric: true,
+    sensitivity: 'base'
+  });
 }
 
 function inferSortType(left: unknown, right: unknown): DataTableSortType {
   const sample = isNil(left) ? right : left;
   if (typeof sample === 'number') return 'number';
   if (typeof sample === 'boolean') return 'boolean';
-  if (looksLikeDateValue(sample)) return 'date';
+  if (
+    sample instanceof Date ||
+    (typeof sample === 'string' &&
+      /^\d{4}-\d{2}-\d{2}/.test(sample) &&
+      Number.isFinite(Date.parse(sample)))
+  ) {
+    return 'date';
+  }
 
   return 'string';
 }
@@ -157,40 +116,43 @@ function inferSortType(left: unknown, right: unknown): DataTableSortType {
 function getRowSortValue<TData>(
   row: Row<TData>,
   columnId: string,
-  sortField: string | undefined
+  sortField: string
 ): unknown {
-  if (sortField && isRecord(row.original) && sortField in row.original) {
-    return row.original[sortField];
+  const original = row.original;
+  if (
+    original &&
+    typeof original === 'object' &&
+    sortField in original
+  ) {
+    return (original as Record<string, unknown>)[sortField];
   }
 
   return row.getValue(columnId);
 }
 
-function dataTableAutoSortingFn<TData>(
-  leftRow: Row<TData>,
-  rightRow: Row<TData>,
-  columnId: string
-): number {
-  const left = leftRow.getValue(columnId);
-  const right = rightRow.getValue(columnId);
-  const type =
-    leftRow.getAllCells().find((cell) => cell.column.id === columnId)?.column
-      .columnDef.meta?.sortType ?? inferSortType(left, right);
-
-  return compareValues(left, right, type);
-}
-
-function getDataTableSortingFn<TData>(
-  type?: DataTableSortType,
+function createDataTableSortingFn<TData>(
+  resolvedType?: DataTableSortType,
   sortField?: string
 ): SortingFn<TData> {
-  if (!type && !sortField) return dataTableAutoSortingFn;
-
   return (leftRow, rightRow, columnId) => {
-    const left = getRowSortValue(leftRow, columnId, sortField);
-    const right = getRowSortValue(rightRow, columnId, sortField);
+    const left = sortField
+      ? getRowSortValue(leftRow, columnId, sortField)
+      : leftRow.getValue(columnId);
+    const right = sortField
+      ? getRowSortValue(rightRow, columnId, sortField)
+      : rightRow.getValue(columnId);
 
-    return compareValues(left, right, type ?? inferSortType(left, right));
+    const type =
+      resolvedType ??
+      (!sortField
+        ? leftRow
+            .getAllCells()
+            .find((cell) => cell.column.id === columnId)?.column.columnDef.meta
+            ?.sortType
+        : undefined) ??
+      inferSortType(left, right);
+
+    return compareValues(left, right, type);
   };
 }
 
@@ -199,9 +161,9 @@ export function getTableSortParams<T extends string>(
   columnMapping: ColumnSortMapping<T>
 ): TableSortParams<T> {
   const sort = sorting[0];
-  const mappedField = sort
-    ? getColumnSortField(columnMapping[sort.id])
-    : undefined;
+  const { field: mappedField } = parseSortDefinition(
+    sort ? columnMapping[sort.id] : undefined
+  );
   if (!sort || !mappedField) return {};
 
   return { sortBy: mappedField, sortOrder: sort.desc ? 'desc' : 'asc' };
@@ -219,15 +181,12 @@ export function applyColumnSortMapping<TData, TValue>(
       '';
     if (!id || id === 'actions') return col;
 
-    const sortDefinition = mapping?.[id];
+    const { field: sortField, type } = parseSortDefinition(mapping?.[id]);
     const sortingFn =
       col.sortingFn ??
-      getDataTableSortingFn<TData>(
-        col.meta?.sortType ?? getColumnSortType(sortDefinition),
-        getColumnSortField(sortDefinition)
-      );
+      createDataTableSortingFn<TData>(col.meta?.sortType ?? type, sortField);
 
-    return !clientSortedColumnIds.includes(id) && mapping && !sortDefinition
+    return !clientSortedColumnIds.includes(id) && mapping && !mapping[id]
       ? { ...col, enableSorting: false, sortingFn }
       : { ...col, sortingFn };
   });

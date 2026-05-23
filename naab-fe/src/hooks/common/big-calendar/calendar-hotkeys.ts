@@ -1,6 +1,5 @@
-import { useMemo } from 'react';
 import type { CalendarView, RangeDays } from '@/@types/common/big-calendar';
-import { useHotkey } from '@tanstack/react-hotkeys';
+import { useHotkeys } from '@tanstack/react-hotkeys';
 
 interface CalendarHotkeysPropsHook {
   enabled?: boolean;
@@ -33,106 +32,67 @@ function runUnlessPrevented(action: () => void) {
   };
 }
 
-function useRangeDayHotkeys(
-  enabled: boolean,
-  view: CalendarView,
-  setRangeDays: (days: RangeDays) => void
-) {
-  const rangeEnabled = enabled && view === 'range';
-
-  const onRangeDay = (days: RangeDays) => (event: KeyboardEvent) => {
-    if (event.defaultPrevented || view !== 'range') {
-      return;
-    }
-    setRangeDays(days);
-  };
-
-  useHotkey('1', onRangeDay(1), {
-    enabled: rangeEnabled,
-    ...INPUT_HOTKEY_OPTIONS
-  });
-  useHotkey('2', onRangeDay(2), {
-    enabled: rangeEnabled,
-    ...INPUT_HOTKEY_OPTIONS
-  });
-  useHotkey('3', onRangeDay(3), {
-    enabled: rangeEnabled,
-    ...INPUT_HOTKEY_OPTIONS
-  });
-  useHotkey('4', onRangeDay(4), {
-    enabled: rangeEnabled,
-    ...INPUT_HOTKEY_OPTIONS
-  });
-  useHotkey('5', onRangeDay(5), {
-    enabled: rangeEnabled,
-    ...INPUT_HOTKEY_OPTIONS
-  });
-  useHotkey('6', onRangeDay(6), {
-    enabled: rangeEnabled,
-    ...INPUT_HOTKEY_OPTIONS
-  });
-  useHotkey('7', onRangeDay(7), {
-    enabled: rangeEnabled,
-    ...INPUT_HOTKEY_OPTIONS
-  });
+function buildReservedKeys(view: CalendarView): string {
+  return ['f', 't', ...(view === 'range' ? RANGE_DAY_KEYS : [])].join(',');
 }
 
 export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
-  const {
-    enabled = true,
-    view,
-    isFullScreen,
-    onFullScreenToggle,
-    isEventInteractionActive,
-    hasEscapeCancelAction,
-    cancelEscapeCancelAction,
-    goToToday,
-    setRangeDays
-  } = props;
+  const enabled = props.enabled ?? true;
+  const rangeEnabled = enabled && props.view === 'range';
 
-  const reservedKeys = useMemo(
-    () => ['f', 't', ...(view === 'range' ? RANGE_DAY_KEYS : [])].join(','),
-    [view]
+  useHotkeys(
+    [
+      {
+        hotkey: 'Escape',
+        callback: (event: KeyboardEvent) => {
+          if (props.cancelEscapeCancelAction()) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            return;
+          }
+
+          if (props.isEventInteractionActive || !props.isFullScreen) {
+            return;
+          }
+
+          event.preventDefault();
+          event.stopPropagation();
+          props.onFullScreenToggle?.();
+        },
+        options: {
+          enabled:
+            enabled &&
+            (props.isFullScreen ||
+              props.hasEscapeCancelAction ||
+              props.isEventInteractionActive),
+          ignoreInputs: false,
+          ...ESCAPE_HOTKEY_OPTIONS
+        }
+      },
+      {
+        hotkey: 'F',
+        callback: runUnlessPrevented(() => props.onFullScreenToggle?.()),
+        options: { enabled }
+      },
+      {
+        hotkey: 'T',
+        callback: runUnlessPrevented(props.goToToday),
+        options: { enabled }
+      },
+      ...RANGE_DAY_KEYS.map((key, index) => ({
+        hotkey: key,
+        callback: (event: KeyboardEvent) => {
+          if (event.defaultPrevented) {
+            return;
+          }
+          props.setRangeDays((index + 1) as RangeDays);
+        },
+        options: { enabled: rangeEnabled }
+      }))
+    ],
+    INPUT_HOTKEY_OPTIONS
   );
 
-  useHotkey(
-    'Escape',
-    (event: KeyboardEvent) => {
-      if (cancelEscapeCancelAction()) {
-        event.preventDefault();
-        event.stopPropagation();
-
-        return;
-      }
-
-      if (isEventInteractionActive || !isFullScreen) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-      onFullScreenToggle?.();
-    },
-    {
-      enabled:
-        enabled &&
-        (isFullScreen || hasEscapeCancelAction || isEventInteractionActive),
-      ignoreInputs: false,
-      ...ESCAPE_HOTKEY_OPTIONS
-    }
-  );
-
-  useHotkey(
-    'F',
-    runUnlessPrevented(() => onFullScreenToggle?.()),
-    { enabled, ...INPUT_HOTKEY_OPTIONS }
-  );
-  useHotkey('T', runUnlessPrevented(goToToday), {
-    enabled,
-    ...INPUT_HOTKEY_OPTIONS
-  });
-
-  useRangeDayHotkeys(enabled, view, setRangeDays);
-
-  return enabled ? reservedKeys : undefined;
+  return enabled ? buildReservedKeys(props.view) : undefined;
 }

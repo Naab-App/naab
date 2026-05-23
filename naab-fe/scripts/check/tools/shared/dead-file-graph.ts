@@ -28,6 +28,16 @@ export const IGNORED_SEGMENTS = [
   '/.turbo/'
 ] as const;
 
+export const FE_EXPORT_CHECK_EXTRA_IGNORED_SEGMENTS = [
+  '/convex-dist/',
+  '/.convex-source/',
+  '/eslint-local-rules/'
+] as const;
+
+export interface ListRepoFilesOptions {
+  extraIgnoredSegments?: readonly string[];
+}
+
 const CODE_EXT_SET = new Set<string>(CODE_EXTENSIONS);
 
 const SCRIPT_KIND_BY_EXT: Record<string, ts.ScriptKind> = {
@@ -70,22 +80,28 @@ export function isUnderDirectory(rootDir: string, filePath: string): boolean {
   );
 }
 
-function isIgnoredPath(filePath: string): boolean {
-  const normalized = `/${toPosix(filePath)}/`;
+function createIgnoredPathMatcher(extraIgnoredSegments: readonly string[] = []) {
+  const segments = [...IGNORED_SEGMENTS, ...extraIgnoredSegments];
 
-  return IGNORED_SEGMENTS.some((segment) => normalized.includes(segment));
+  return (filePath: string): boolean => {
+    const normalized = `/${toPosix(filePath)}/`;
+
+    return segments.some((segment) => normalized.includes(segment));
+  };
 }
 
 export async function listRepoFiles(
   repoRoot: string,
-  pattern = '**/*'
+  pattern = '**/*',
+  options: ListRepoFilesOptions = {}
 ): Promise<string[]> {
+  const isIgnoredPath = createIgnoredPathMatcher(options.extraIgnoredSegments ?? []);
   const files: string[] = [];
   const glob = new Bun.Glob(pattern);
 
   for await (const file of glob.scan({ cwd: repoRoot, onlyFiles: true })) {
     const fullPath = normalize(join(repoRoot, file));
-    if (!isIgnoredPath(file) && existsSync(fullPath)) {
+    if (!isIgnoredPath(fullPath) && existsSync(fullPath)) {
       files.push(fullPath);
     }
   }
@@ -230,6 +246,10 @@ async function collectDependencies(
   codeFiles: Set<string>,
   resolveModule: (specifier: string, importer: string) => string | null
 ): Promise<DependencyScan> {
+  if (!existsSync(filePath)) {
+    return { dependencies: [], unresolvedDynamicImports: [] };
+  }
+
   const sourceFile = ts.createSourceFile(
     filePath,
     readFileSync(filePath, 'utf8'),
@@ -318,9 +338,12 @@ async function collectDependencies(
 
 export async function buildDeadFileGraph(
   repoRoot: string,
-  srcRoot: string
+  srcRoot: string,
+  options: ListRepoFilesOptions = {}
 ): Promise<DeadFileGraph> {
-  const codeFiles = (await listRepoFiles(repoRoot)).filter(isCodeFile);
+  const codeFiles = (await listRepoFiles(repoRoot, '**/*', options))
+    .filter(isCodeFile)
+    .filter((filePath) => existsSync(filePath));
   const codeFileSet = new Set(codeFiles);
   const resolveModule = createModuleResolver(
     repoRoot,

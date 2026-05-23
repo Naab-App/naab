@@ -75,8 +75,7 @@ function TeethDiagramWorkspaceDateToolbar(
     dentists: props.dentists,
     branches: props.branches,
     stockItems: props.stockItems,
-    onUpdateVisit: props.onUpdateVisit,
-    useVisits: props.useVisits
+    onUpdateVisit: props.onUpdateVisit
   });
 
   const visitDateLabel = formatVisitScheduleLabel({

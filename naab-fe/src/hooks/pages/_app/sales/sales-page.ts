@@ -31,7 +31,7 @@ export function useSalesPage(props?: SalesPagePropsHook) {
   const statusParam =
     tabFilter === 'all' ? undefined : (tabFilter as InvoiceStatus);
 
-  const { onFiltersChange } = useUrlFilterSync({ to: '/sales' });
+  const onFiltersChange = useUrlFilterSync('/sales');
 
   const invoicesTable = useInvoicesTable({
     onDeleteInvoice: props?.onDeleteInvoice,

@@ -1,8 +1,9 @@
 import * as React from 'react';
+import type { DateTimePickerProps } from '@/@types/common/components/date-time-picker/date-time-picker';
 import type {
-  ConflictCheckParams,
-  DateTimePickerMode
-} from '@/@types/common/components/date-time-picker/date-time-picker';
+  DateTimeInputHandle,
+  DurationInputHandle
+} from '@/@types/common/components/date-time-picker/picker-shared';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useTranslation } from 'react-i18next';
 import { PickerDesktopContent } from '@/components/common/date-time-picker/picker-desktop-content';
@@ -19,25 +20,6 @@ import type { LocalizedMessage } from '@/utils/common/localized-message';
 
 export type { ConflictCheckParams } from '@/@types/common/components/date-time-picker/date-time-picker';
 
-interface DateTimePickerProps {
-  value?: Date | null;
-  onChange?: (date: Date | null) => void;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  duration?: number;
-  defaultDuration?: number;
-  onDurationChange?: (minutes: number) => void;
-  triggerRef?: React.RefObject<HTMLElement | null>;
-  className?: string;
-  mode?: DateTimePickerMode;
-  showDuration?: boolean;
-  hideInput?: boolean;
-  onBeforeApply?: (
-    params: ConflictCheckParams
-  ) => Promise<LocalizedMessage | null>;
-  forceTextStart?: boolean;
-}
-
 const PICKER_HEIGHT_DATETIME = 480;
 const PICKER_HEIGHT_DATE = 380;
 const PICKER_HEIGHT_TIME = 340;
@@ -45,34 +27,36 @@ const PICKER_WIDTH_DATETIME = 504;
 const PICKER_WIDTH_DATE = 296;
 const PICKER_WIDTH_TIME = 296;
 
+function getPickerHeight(mode: NonNullable<DateTimePickerProps['mode']>) {
+  if (mode === 'date') return PICKER_HEIGHT_DATE;
+  if (mode === 'time') return PICKER_HEIGHT_TIME;
+
+  return PICKER_HEIGHT_DATETIME;
+}
+
+function getPickerWidth(
+  mode: NonNullable<DateTimePickerProps['mode']>,
+  showDuration: boolean
+) {
+  if (mode === 'date') return PICKER_WIDTH_DATE;
+  if (mode === 'time') return PICKER_WIDTH_TIME;
+
+  return showDuration ? PICKER_WIDTH_DATETIME : PICKER_WIDTH_DATE;
+}
+
 export function DateTimePicker(props: DateTimePickerProps) {
-  const {
-    value,
-    onChange,
-    open,
-    onOpenChange,
-    duration,
-    defaultDuration = 30,
-    onDurationChange,
-    triggerRef,
-    className,
-    mode: modeProp,
-    showDuration: showDurationProp,
-    hideInput = false,
-    onBeforeApply,
-    forceTextStart
-  } = props;
   const { i18n } = useTranslation();
   const { isMobile } = useBreakpoint();
   const direction = resolveFloatingPickerDirection(
-    triggerRef?.current,
+    props.triggerRef?.current,
     i18n.dir() as 'ltr' | 'rtl'
   );
-  const mode = modeProp ?? 'datetime';
+  const mode = props.mode ?? 'datetime';
   const includesDate = mode === 'date' || mode === 'datetime';
   const includesTime = mode === 'time' || mode === 'datetime';
-  const showDuration = (showDurationProp ?? true) && includesTime;
-  const showInput = !hideInput && (includesDate || includesTime);
+  const showDuration = (props.showDuration ?? true) && includesTime;
+  const showInput = !props.hideInput && (includesDate || includesTime);
+  const defaultDuration = props.defaultDuration ?? 30;
   const [isVisible, setIsVisible] = React.useState(false);
   const [shouldAnimate, setShouldAnimate] = React.useState(false);
   const [isChecking, setIsChecking] = React.useState(false);
@@ -80,7 +64,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
     React.useState<LocalizedMessage | null>(null);
 
   React.useEffect(() => {
-    if (open) {
+    if (props.open) {
       setIsVisible(true);
       setShouldAnimate(false);
       setConflictError(null);
@@ -94,76 +78,58 @@ export function DateTimePicker(props: DateTimePickerProps) {
         window.cancelAnimationFrame(animationFrameId);
       };
     }
-  }, [open]);
+  }, [props.open]);
 
   const handleAnimationEnd = React.useCallback(
     (e: React.TransitionEvent) => {
       if (e.propertyName !== 'opacity') return;
-      if (!open) {
+      if (!props.open) {
         setIsVisible(false);
         setPosition(null);
       }
     },
-    [open]
+    [props.open]
   );
 
   const pickerRef = React.useRef<HTMLDivElement>(null);
-  const durationInputRef = React.useRef<{ focus: () => void }>(null);
-  const dateTimeInputRef = React.useRef<{
-    focusTime: () => void;
-    focusDate: () => void;
-  }>(null);
+  const durationInputRef = React.useRef<DurationInputHandle>(null);
+  const dateTimeInputRef = React.useRef<DateTimeInputHandle>(null);
   const [position, setPosition] = React.useState<FloatingPickerPosition | null>(
     null
   );
 
   const dateTimePicker = useDateTimePicker({
-    value,
-    onChange,
-    duration,
+    value: props.value,
+    onChange: props.onChange,
+    duration: props.duration,
     defaultDuration: showDuration ? defaultDuration : undefined,
     locale: i18n.language === 'ar' ? 'ar-SA' : 'en-US',
     mode,
-    open
+    open: props.open
   });
 
   React.useLayoutEffect(() => {
-    if (open) {
-      const pickerHeight =
-        mode === 'date'
-          ? PICKER_HEIGHT_DATE
-          : mode === 'time'
-            ? PICKER_HEIGHT_TIME
-            : PICKER_HEIGHT_DATETIME;
-      const pickerWidth =
-        mode === 'date'
-          ? PICKER_WIDTH_DATE
-          : mode === 'time'
-            ? PICKER_WIDTH_TIME
-            : showDuration
-              ? PICKER_WIDTH_DATETIME
-              : PICKER_WIDTH_DATE;
-
+    if (props.open) {
       const viewportPosition = getFloatingPickerPosition({
-        triggerElement: triggerRef?.current,
-        pickerHeight,
-        pickerWidth
+        triggerElement: props.triggerRef?.current,
+        pickerHeight: getPickerHeight(mode),
+        pickerWidth: getPickerWidth(mode, showDuration)
       });
       if (viewportPosition) {
         setPosition(viewportPosition);
       }
     }
-  }, [open, triggerRef, mode, showDuration]);
+  }, [props.open, props.triggerRef, mode, showDuration]);
 
   useHotkey(
     'Escape',
     () => {
       if (isChecking) return;
       setConflictError(null);
-      onOpenChange(false);
+      props.onOpenChange(false);
     },
     {
-      enabled: open,
+      enabled: props.open,
       preventDefault: true,
       stopPropagation: true,
       ignoreInputs: false,
@@ -174,24 +140,27 @@ export function DateTimePicker(props: DateTimePickerProps) {
   const handleBackdropClick = React.useCallback(() => {
     if (isChecking) return;
     setConflictError(null);
-    onOpenChange(false);
-  }, [onOpenChange, isChecking]);
+    props.onOpenChange(false);
+  }, [props.onOpenChange, isChecking]);
 
   const handleCancel = React.useCallback(() => {
     if (isChecking) return;
     setConflictError(null);
-    onOpenChange(false);
-  }, [onOpenChange, isChecking]);
+    props.onOpenChange(false);
+  }, [props.onOpenChange, isChecking]);
 
   const handleApply = React.useCallback(async () => {
     const finalDate = dateTimePicker.getFinalDateTime();
     const durationMinutes = dateTimePicker.selectedDuration ?? defaultDuration;
 
-    if (onBeforeApply && finalDate) {
+    if (props.onBeforeApply && finalDate) {
       setIsChecking(true);
       setConflictError(null);
       try {
-        const error = await onBeforeApply({ date: finalDate, durationMinutes });
+        const error = await props.onBeforeApply({
+          date: finalDate,
+          durationMinutes
+        });
         if (error) {
           setConflictError(error);
           setIsChecking(false);
@@ -207,20 +176,20 @@ export function DateTimePicker(props: DateTimePickerProps) {
     }
 
     requestAnimationFrame(() => {
-      onChange?.(finalDate);
+      props.onChange?.(finalDate);
       if (showDuration && dateTimePicker.selectedDuration !== undefined) {
-        onDurationChange?.(dateTimePicker.selectedDuration);
+        props.onDurationChange?.(dateTimePicker.selectedDuration);
       }
       setConflictError(null);
-      onOpenChange(false);
+      props.onOpenChange(false);
     });
   }, [
     dateTimePicker,
-    onChange,
-    onDurationChange,
-    onOpenChange,
+    props.onChange,
+    props.onDurationChange,
+    props.onOpenChange,
+    props.onBeforeApply,
     showDuration,
-    onBeforeApply,
     defaultDuration
   ]);
 
@@ -228,7 +197,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
     showDuration && dateTimePicker.selectedDuration === undefined;
 
   useDialogSubmit({
-    open,
+    open: props.open,
     onSubmit: handleApply,
     isDisabled: () => {
       if (isChecking) return true;
@@ -256,8 +225,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
   if (isMobile) {
     return (
       <PickerMobileContent
-        open={open}
-        onOpenChange={onOpenChange}
+        open={props.open}
+        onOpenChange={props.onOpenChange}
         direction={direction}
         includesDate={includesDate}
         includesTime={includesTime}
@@ -273,7 +242,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         isDurationMissing={isDurationMissing}
         isChecking={isChecking}
         conflictError={conflictError}
-        forceTextStart={forceTextStart}
+        forceTextStart={props.forceTextStart}
       />
     );
   }
@@ -282,11 +251,11 @@ export function DateTimePicker(props: DateTimePickerProps) {
 
   return (
     <PickerDesktopContent
-      open={open}
+      open={props.open}
       shouldAnimate={shouldAnimate}
       position={position}
       direction={direction}
-      className={className}
+      className={props.className}
       includesDate={includesDate}
       includesTime={includesTime}
       showInput={showInput}
@@ -304,7 +273,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
       isDurationMissing={isDurationMissing}
       isChecking={isChecking}
       conflictError={conflictError}
-      forceTextStart={forceTextStart}
+      forceTextStart={props.forceTextStart}
     />
   );
 }

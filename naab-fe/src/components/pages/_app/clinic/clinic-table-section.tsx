@@ -43,7 +43,7 @@ export function ClinicTableSection(props: ClinicTableSectionProps) {
 
   return (
     <DataTableTabsSection
-      tabs={props.clinicPage.tabs.tabs}
+      tabs={props.clinicPage.tabs}
       activeTab={props.clinicPage.tabFilter}
       onTabChange={props.clinicPage.handleTabFilterChange}
     >

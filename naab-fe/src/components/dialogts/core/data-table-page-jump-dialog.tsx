@@ -26,7 +26,6 @@ export function DataTablePageJumpDialog() {
           step={1}
           required
           autoComplete="off"
-          autoFocus
           value={dataTablePageJumpDialog.value}
           placeholder={dataTablePageJumpDialog.placeholder}
           onChange={dataTablePageJumpDialog.handleInputChange}

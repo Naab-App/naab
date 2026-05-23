@@ -22,38 +22,24 @@ function readRecentTimeZones(): string[] {
   }
 }
 
-function persistRecentTimeZones(timeZone: string): string[] {
-  const updated = [
-    timeZone,
-    ...readRecentTimeZones().filter((v) => v !== timeZone)
-  ].slice(0, MAX_RECENT);
-  try {
-    window.localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(updated));
-  } catch {
-    /* storage unavailable */
-  }
-
-  return updated;
-}
-
-interface TimeZoneSelectorPropsHook {
+interface UseTimeZoneSelectorProps {
   value: string;
   onChange: (timeZone: string) => void;
 }
 
-export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
+export function useTimeZoneSelector(props: UseTimeZoneSelectorProps) {
   const { i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [recentValues, setRecentValues] = useState(readRecentTimeZones);
 
-  const isArabic = i18n.language.startsWith('ar');
-  const locale = isArabic ? 'ar-EG' : 'en-US';
-
+  const locale = i18n.language.startsWith('ar') ? 'ar-EG' : 'en-US';
   const allOptions = useMemo(() => getTimeZoneOptions({ locale }), [locale]);
 
-  const selectedOption = useMemo(
-    () => allOptions.find((o) => o.value === props.value),
+  const triggerLabel = useMemo(
+    () =>
+      allOptions.find((o) => o.value === props.value)?.compactOffsetLabel ??
+      props.value,
     [allOptions, props.value]
   );
 
@@ -81,7 +67,15 @@ export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
   const handleSelect = useCallback(
     (timeZone: string) => {
       props.onChange(timeZone);
-      setRecentValues(persistRecentTimeZones(timeZone));
+      setRecentValues((recent) => {
+        const updated = [
+          timeZone,
+          ...recent.filter((v) => v !== timeZone)
+        ].slice(0, MAX_RECENT);
+        writeRecentTimeZones(updated);
+
+        return updated;
+      });
       setIsOpen(false);
       setQuery('');
     },
@@ -95,10 +89,9 @@ export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
 
   return {
     isOpen,
-    isArabic,
     query,
     options,
-    triggerLabel: selectedOption?.compactOffsetLabel ?? props.value,
+    triggerLabel,
     setQuery,
     handleSelect,
     handleOpenChange

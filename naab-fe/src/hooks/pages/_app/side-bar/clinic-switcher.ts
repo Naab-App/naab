@@ -1,47 +1,34 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
-import type { BranchCollectionResponse } from '@/lib/convex/data/branches';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
-import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import {
+  CLINIC_SWITCHER_ICON_TRANSITION,
+  resolveClinicBranchCount,
+  shouldLoadClinicBranchCollection
+} from '@/hooks/pages/_app/side-bar/clinic-switcher.logic';
 
 type AvatarImageLoadingStatus = 'idle' | 'loading' | 'loaded' | 'error';
 
 export type ClinicSwitcherHook = ReturnType<typeof useClinicSwitcher>;
-
-type BranchCountClinic = Pick<
-  NonNullable<ActiveClinicResponse>,
-  'branchesCount'
->;
-
-function resolveClinicBranchCount(
-  activeClinic: BranchCountClinic | null | undefined,
-  branches: BranchCollectionResponse | undefined
-) {
-  return typeof activeClinic?.branchesCount === 'number'
-    ? activeClinic.branchesCount
-    : (branches?.length ?? 0);
-}
 
 export function useClinicSwitcher() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const activeClinicQuery = clinicHooks.useGetActiveClinicSelection();
   const activeClinic = activeClinicQuery.data;
-  const shouldLoadBranchCollection =
-    !!activeClinic?.id && typeof activeClinic.branchesCount !== 'number';
+  const shouldLoadBranchCollection = shouldLoadClinicBranchCollection(activeClinic);
   const branchesQuery = branchesHooks.useGetBranchCollection(
     activeClinic?.id ? { clinicId: activeClinic.id } : undefined,
     { enabled: shouldLoadBranchCollection }
   );
   const [clinicImageLoadingStatus, setClinicImageLoadingStatus] =
     useState<AvatarImageLoadingStatus>('error');
-  const iconTransition = { duration: 0.3, ease: [0.4, 0, 0.2, 1] as const };
 
-  const handleSwitchClinic = () => {
+  const handleSwitchClinic = useCallback(() => {
     navigate({ to: '/select-clinic' });
-  };
+  }, [navigate]);
 
   const isActiveClinicLoading = activeClinicQuery.isPending;
   const branchCount = resolveClinicBranchCount(
@@ -68,7 +55,7 @@ export function useClinicSwitcher() {
     shouldShowClinicImageSkeleton,
     clinicImageLoadingStatus,
     setClinicImageLoadingStatus,
-    iconTransition,
+    iconTransition: CLINIC_SWITCHER_ICON_TRANSITION,
     handleSwitchClinic
   };
 }

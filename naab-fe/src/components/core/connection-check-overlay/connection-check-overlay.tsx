@@ -2,10 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import {
-  useConnectionIssue,
-  useOnlineStatus
-} from '@/hooks/core/online-status';
+import { useConnectionIssue } from '@/hooks/core/online-status';
 
 function OfflineStatusBanner() {
   const { t } = useTranslation();
@@ -23,7 +20,6 @@ function OfflineStatusBanner() {
 }
 
 export function ConnectionCheckOverlay() {
-  useOnlineStatus();
   const router = useRouter();
   const connectionIssue = useConnectionIssue();
   const prevIssueRef = useRef(connectionIssue);

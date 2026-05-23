@@ -18,22 +18,10 @@ import {
   focusFirstFormError,
   scheduleFocusFirstFormError
 } from '@/utils/common/form-error-focus';
-import { collectFieldErrorEntries } from '@/utils/common/form-error-tree';
-
-function getFormErrorFocusSignature(
-  entries: ReturnType<typeof collectFieldErrorEntries>
-): string {
-  return entries
-    .map((entry) => {
-      const message =
-        typeof entry.error.message === 'string' ? entry.error.message : '';
-      const type = typeof entry.error.type === 'string' ? entry.error.type : '';
-
-      return `${entry.path}:${type}:${message}`;
-    })
-    .sort()
-    .join('|');
-}
+import {
+  buildFormFieldErrorSignature,
+  collectFieldErrorEntries
+} from '@/utils/common/form-error-tree';
 
 function FormErrorFocus(props: {
   formRef: React.RefObject<HTMLFormElement | null>;
@@ -55,7 +43,7 @@ function FormErrorFocus(props: {
       return;
     }
 
-    const focusSignature = `${submitCount}:${getFormErrorFocusSignature(
+    const focusSignature = `${submitCount}:${buildFormFieldErrorSignature(
       errorEntries
     )}`;
     if (focusSignature === previousFocusSignatureRef.current) {

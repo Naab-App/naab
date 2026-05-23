@@ -32,15 +32,11 @@ export function useLanguageSync(resolvedPathname?: string) {
   const defer = deferLanguageOnPath(resolvedPathname);
 
   useLayoutEffect(() => {
-    const onChange = (language: string) =>
+    const onI18nChange = (language: string) =>
       syncLanguage(resolveLocale(language));
     syncLanguage(resolveLocale(i18n.language));
-    i18n.on('languageChanged', onChange);
+    i18n.on('languageChanged', onI18nChange);
 
-    return () => i18n.off('languageChanged', onChange);
-  }, [syncLanguage]);
-
-  useLayoutEffect(() => {
     if (!languageDetected) {
       if (languagePreference === 'system') {
         setAppearance({
@@ -51,12 +47,13 @@ export function useLanguageSync(resolvedPathname?: string) {
         setAppearance({ languageDetected: true });
       }
     }
-    if (defer) return;
-
+    if (defer) {
+      return () => i18n.off('languageChanged', onI18nChange);
+    }
     if (languagePreference !== 'system') {
       applyIfNeeded(resolveLanguagePreference(languagePreference));
 
-      return;
+      return () => i18n.off('languageChanged', onI18nChange);
     }
 
     const onSystemChange = () =>
@@ -64,6 +61,9 @@ export function useLanguageSync(resolvedPathname?: string) {
     onSystemChange();
     window.addEventListener('languagechange', onSystemChange);
 
-    return () => window.removeEventListener('languagechange', onSystemChange);
-  }, [defer, languageDetected, languagePreference, setAppearance]);
+    return () => {
+      i18n.off('languageChanged', onI18nChange);
+      window.removeEventListener('languagechange', onSystemChange);
+    };
+  }, [defer, languageDetected, languagePreference, setAppearance, syncLanguage]);
 }

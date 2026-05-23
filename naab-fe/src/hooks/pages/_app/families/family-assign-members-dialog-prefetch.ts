@@ -1,16 +1,9 @@
 import { queries as familyQueries } from '@/lib/convex/data/families/queries';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import { type QueryClient } from '@tanstack/react-query';
-
-type PrefetchQueryArg = Parameters<QueryClient['prefetchQuery']>[0];
+import { prefetchQuery } from '@/utils/common/prefetch-query';
 
 export const FAMILY_ASSIGN_MEMBERS_PICKER_PAGE_SIZE = 100;
-
-function prefetchQuery(queryClient: QueryClient, options: unknown): void {
-  void queryClient
-    .prefetchQuery(options as PrefetchQueryArg)
-    .catch(() => undefined);
-}
 
 export function prefetchFamilyAssignMembersDialogQueries(
   queryClient: QueryClient,

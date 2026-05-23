@@ -1,3 +1,4 @@
+import { GENDER_VALUES } from '@/@types/common/components/gender-select/gender-select';
 import {
   createPhoneSchema,
   normalizePhoneForSubmission,
@@ -104,7 +105,7 @@ export function createPatientFormSchema(
       allowUnchangedLegacyPhone,
       originalPhone
     ),
-    gender: z.enum(['male', 'female']).nullable().optional(),
+    gender: z.enum(GENDER_VALUES).nullable().optional(),
     dateOfBirth: buildPatientDateOfBirthSchema(
       t('patients.patientDialog.validation.dateOfBirthInvalid')
     )

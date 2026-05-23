@@ -1,61 +1,34 @@
-import * as React from 'react';
-import { resolveLocale } from '@/integrations/i18n/config';
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  createElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState
+} from 'react';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
-import type { VisitListItem } from '@/lib/convex/data/visits/types';
+import type { VisitResponse } from '@/lib/convex/data/visits/types';
 import { CalendarIcon, HospitalIcon, UserIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { usePermissions } from '@/hooks/common/permissions';
-import {
-  VARIABLE_TOKEN_PARSE_PATTERN,
-  type VariableDefinition
-} from '@/hooks/common/variable-textarea';
+import { VARIABLE_TOKEN_PARSE_PATTERN } from '@/hooks/common/variable-textarea';
+import type { VariableDefinition } from '@/hooks/common/variable-textarea';
 import { useSendSmsDialog as useSendSmsDialogStore } from '@/stores/dialogs/selectors';
 import type {
   SendSmsDialogPayload,
   SendSmsDialogRecipient
 } from '@/stores/dialogs/store';
-import { withLatinNumeralsIfArabic } from '@/utils/common/date-format';
+import { formatDate } from '@/utils/common/date-format';
 
-type SmsVisit = Pick<VisitListItem, 'id' | 'scheduledAt'>;
+type SmsVisit = Pick<VisitResponse, 'id' | 'scheduledAt'>;
 
-const VARIABLE_TOKEN_REGEX = new RegExp(
-  VARIABLE_TOKEN_PARSE_PATTERN.source,
-  VARIABLE_TOKEN_PARSE_PATTERN.flags
-);
 const MOCK_SMS_SEND_MS = 1600;
 const PREVIEW_END_EVENTS = ['blur', 'pointerup', 'pointercancel'] as const;
-
-function formatVisitDate(
-  language: string,
-  dateStr: string | number | null | undefined
-): string {
-  if (!dateStr) return '';
-
-  const locale = resolveLocale(language);
-
-  try {
-    return new Intl.DateTimeFormat(locale, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      calendar: 'gregory',
-      ...withLatinNumeralsIfArabic(locale)
-    }).format(new Date(dateStr));
-  } catch {
-    return String(dateStr);
-  }
-}
-
-function getVisitTime(visit: SmsVisit): number | null {
-  if (!visit.scheduledAt) return null;
-
-  const time = new Date(visit.scheduledAt).getTime();
-
-  return Number.isNaN(time) ? null : time;
-}
+const VARIABLE_ICON = { size: 14, weight: 'duotone' } as const;
 
 function getBoundaryVisit(
   visits: SmsVisit[],
@@ -64,18 +37,16 @@ function getBoundaryVisit(
   const now = Date.now();
   const upcoming = kind === 'upcoming';
   let match: SmsVisit | null = null;
-  let matchTime = upcoming
-    ? Number.POSITIVE_INFINITY
-    : Number.NEGATIVE_INFINITY;
+  let matchTime = upcoming ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
 
   for (const visit of visits) {
-    const time = getVisitTime(visit);
-    if (time === null) continue;
+    if (!visit.scheduledAt) continue;
+    const time = new Date(visit.scheduledAt).getTime();
+    if (Number.isNaN(time)) continue;
     if (upcoming ? time < now : time > now) continue;
-    if (upcoming ? time < matchTime : time > matchTime) {
-      match = visit;
-      matchTime = time;
-    }
+    if (upcoming ? time >= matchTime : time <= matchTime) continue;
+    match = visit;
+    matchTime = time;
   }
 
   return match;
@@ -108,11 +79,10 @@ function resolveSmsMessage(
 ): string {
   const upcoming = getBoundaryVisit(options.visits, 'upcoming');
   const last = getBoundaryVisit(options.visits, 'last');
-  const fallbackVisit = upcoming ?? last;
 
   return message.replace(
-    VARIABLE_TOKEN_REGEX,
-    (_token, variableId, metadata) => {
+    VARIABLE_TOKEN_PARSE_PATTERN,
+    (_token, variableId) => {
       switch (variableId) {
         case 'patient_name':
           return options.patientName;
@@ -120,19 +90,14 @@ function resolveSmsMessage(
           return options.clinicName;
         case 'dentist_name':
           return options.dentistName;
-        case 'current_date':
-          return formatVisitDate(options.language, new Date().toISOString());
-        case 'visit_date': {
-          const visit = metadata
-            ? options.visits.find((item) => item.id === metadata)
-            : fallbackVisit;
-
-          return formatVisitDate(options.language, visit?.scheduledAt);
-        }
         case 'last_visit_date':
-          return formatVisitDate(options.language, last?.scheduledAt);
+          return last?.scheduledAt
+            ? formatDate(options.language, last.scheduledAt)
+            : '';
         case 'next_visit_date':
-          return formatVisitDate(options.language, upcoming?.scheduledAt);
+          return upcoming?.scheduledAt
+            ? formatDate(options.language, upcoming.scheduledAt)
+            : '';
         default:
           return '';
       }
@@ -140,39 +105,26 @@ function resolveSmsMessage(
   );
 }
 
-function variableIcon(Icon: typeof UserIcon) {
-  return React.createElement(Icon, { size: 14, weight: 'duotone' });
-}
-
 export function useSendSmsDialog() {
   const { t, i18n } = useTranslation();
   const dialog = useSendSmsDialogStore();
   const permissions = usePermissions();
-  const [message, setMessage] = React.useState('');
-  const [isSending, setIsSending] = React.useState(false);
-  const [isPreviewing, setIsPreviewing] = React.useState(false);
-  const appliedDefaultRef = React.useRef<string | null>(null);
+  const [message, setMessage] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  const [isPreviewing, setIsPreviewing] = useState(false);
 
   const defaultMessage = dialog.payload?.defaultMessage;
-  const recipients = React.useMemo(
+  const recipients = useMemo(
     () => getSmsRecipients(dialog.payload),
     [dialog.payload]
   );
   const isBulk = recipients.length > 1;
   const language = i18n.resolvedLanguage ?? i18n.language;
+  const isPreviewDisabled = !message.trim();
 
-  React.useEffect(() => {
-    if (!dialog.isOpen) {
-      appliedDefaultRef.current = null;
-
-      return;
-    }
-
-    const messageToApply = defaultMessage ?? '';
-    if (appliedDefaultRef.current !== messageToApply) {
-      setMessage(messageToApply);
-      appliedDefaultRef.current = messageToApply;
-    }
+  useEffect(() => {
+    if (!dialog.isOpen) return;
+    setMessage(defaultMessage ?? '');
   }, [dialog.isOpen, defaultMessage]);
 
   const patientId = isBulk ? '' : (recipients[0]?.patientId ?? '');
@@ -187,11 +139,8 @@ export function useSendSmsDialog() {
     { patientId, limit: 500 },
     { enabled: dialog.isOpen && !!patientId && !isBulk }
   );
-  const visits = React.useMemo(
-    () => visitsQuery.data?.data ?? [],
-    [visitsQuery.data?.data]
-  );
-  const previewMessage = React.useMemo(() => {
+  const visits = visitsQuery.data?.data ?? [];
+  const previewMessage = useMemo(() => {
     const payload = dialog.payload;
     if (!payload) return '';
 
@@ -210,51 +159,45 @@ export function useSendSmsDialog() {
     message,
     visits
   ]);
-  const isPreviewDisabled = !message.trim();
 
-  const variables: VariableDefinition[] = React.useMemo(
+  const variables: VariableDefinition[] = useMemo(
     () => [
       {
         id: 'patient_name',
         label: t('variableTextarea.variables.patientName'),
-        icon: variableIcon(UserIcon)
+        icon: createElement(UserIcon, VARIABLE_ICON)
       },
       {
         id: 'clinic_name',
         label: t('variableTextarea.variables.clinicName'),
-        icon: variableIcon(HospitalIcon)
+        icon: createElement(HospitalIcon, VARIABLE_ICON)
       },
       {
         id: 'dentist_name',
         label: t('variableTextarea.variables.dentistName'),
-        icon: variableIcon(UserIcon)
+        icon: createElement(UserIcon, VARIABLE_ICON)
       },
       {
         id: 'last_visit_date',
         label: t('variableTextarea.variables.lastVisitDate'),
-        icon: variableIcon(CalendarIcon)
+        icon: createElement(CalendarIcon, VARIABLE_ICON)
       },
       {
         id: 'next_visit_date',
         label: t('variableTextarea.variables.nextVisitDate'),
-        icon: variableIcon(CalendarIcon)
+        icon: createElement(CalendarIcon, VARIABLE_ICON)
       }
     ],
     [t]
   );
 
-  const resetUiState = React.useCallback(() => {
+  const resetUiState = useCallback(() => {
     setMessage('');
     setIsSending(false);
     setIsPreviewing(false);
   }, []);
 
-  const handleClose = React.useCallback(() => {
-    dialog.close();
-    resetUiState();
-  }, [dialog, resetUiState]);
-
-  const handleOpenChange = React.useCallback(
+  const handleOpenChange = useCallback(
     (open: boolean) => {
       if (!open) {
         dialog.close();
@@ -264,21 +207,21 @@ export function useSendSmsDialog() {
     [dialog, resetUiState]
   );
 
-  const stopPreview = React.useCallback(() => setIsPreviewing(false), []);
-  const startPreview = React.useCallback(() => {
+  const stopPreview = useCallback(() => setIsPreviewing(false), []);
+  const startPreview = useCallback(() => {
     if (!isPreviewDisabled) setIsPreviewing(true);
   }, [isPreviewDisabled]);
 
-  const handlePreviewPointerDown = React.useCallback(
-    (event: React.PointerEvent<HTMLButtonElement>) => {
+  const handlePreviewPointerDown = useCallback(
+    (event: PointerEvent<HTMLButtonElement>) => {
       event.preventDefault();
       startPreview();
     },
     [startPreview]
   );
 
-  const handlePreviewKeyDown = React.useCallback(
-    (event: React.KeyboardEvent<HTMLButtonElement>) => {
+  const handlePreviewKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>) => {
       if (!event.repeat && (event.key === 'Enter' || event.key === ' ')) {
         event.preventDefault();
         startPreview();
@@ -287,8 +230,8 @@ export function useSendSmsDialog() {
     [startPreview]
   );
 
-  const handlePreviewKeyUp = React.useCallback(
-    (event: React.KeyboardEvent<HTMLButtonElement>) => {
+  const handlePreviewKeyUp = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         stopPreview();
@@ -297,7 +240,7 @@ export function useSendSmsDialog() {
     [stopPreview]
   );
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isPreviewing) return;
 
     const handleEndPreview = () => setIsPreviewing(false);
@@ -313,13 +256,10 @@ export function useSendSmsDialog() {
     };
   }, [isPreviewing]);
 
-  const handleSend = React.useCallback(() => {
-    if (isSending) return;
+  const handleSend = useCallback(() => {
+    if (isSending || !dialog.payload) return;
 
-    const payload = dialog.payload;
-    if (!payload) return;
-
-    const phones = getSmsRecipients(payload)
+    const phones = recipients
       .map((recipient) =>
         normalizeSmsPhone(recipient.patientPhoneRaw ?? recipient.patientPhone)
       )
@@ -342,6 +282,7 @@ export function useSendSmsDialog() {
     if (!resolvedMessage) return;
 
     setIsSending(true);
+    setIsPreviewing(false);
     const toastId = toast.defaultLayer.loading(
       t('sendSms.sending', 'Sending message...'),
       { duration: Number.POSITIVE_INFINITY }
@@ -356,7 +297,7 @@ export function useSendSmsDialog() {
       );
       setIsSending(false);
     }, MOCK_SMS_SEND_MS);
-  }, [dialog, isBulk, isSending, previewMessage, t]);
+  }, [dialog, isBulk, isSending, previewMessage, recipients, t]);
 
   return {
     isOpen: dialog.isOpen,
@@ -370,7 +311,6 @@ export function useSendSmsDialog() {
     previewMessage,
     setMessage,
     variables,
-    handleClose,
     handleOpenChange,
     handlePreviewPointerDown,
     handlePreviewKeyDown,

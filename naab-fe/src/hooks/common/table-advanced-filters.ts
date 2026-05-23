@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type { ColumnDef } from '@tanstack/react-table';
 import { deriveFilterFields } from '@/components/common/data-table/advanced-filters/derive-filter-fields';
@@ -10,7 +10,7 @@ import {
 
 interface TableAdvancedFiltersResultHook<TData> {
   data: TData[];
-  advancedFilterData: ((data: TData[]) => TData[]) | undefined;
+  advancedFilterData: (data: TData[]) => TData[];
   advancedFilters: AdvancedFiltersResultHook | undefined;
 }
 
@@ -20,23 +20,20 @@ export function useTableAdvancedFilters<TData, TValue = unknown>(
   filterFields?: FilterFieldDefinition[],
   feature?: string
 ): TableAdvancedFiltersResultHook<TData> {
-  const inferredFilterFields = useMemo(
-    () => filterFields ?? deriveFilterFields(columns, data),
-    [filterFields, columns, data]
-  );
-  const [retainedInferredFilterFields, setRetainedInferredFilterFields] =
-    useState<FilterFieldDefinition[]>([]);
-  const resolvedFilterFields =
-    filterFields ??
-    (inferredFilterFields.length > 0
-      ? inferredFilterFields
-      : retainedInferredFilterFields);
+  const retainedFieldsRef = useRef<FilterFieldDefinition[]>([]);
 
-  useEffect(() => {
-    if (!filterFields && inferredFilterFields.length > 0) {
-      setRetainedInferredFilterFields(inferredFilterFields);
+  const resolvedFilterFields = useMemo(() => {
+    if (filterFields) return filterFields;
+
+    const inferred = deriveFilterFields(columns, data);
+    if (inferred.length > 0) {
+      retainedFieldsRef.current = inferred;
+
+      return inferred;
     }
-  }, [filterFields, inferredFilterFields]);
+
+    return retainedFieldsRef.current;
+  }, [filterFields, columns, data]);
 
   const advancedFilters = useAdvancedFilters({
     fields: resolvedFilterFields,

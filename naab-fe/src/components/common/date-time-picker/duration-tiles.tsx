@@ -1,12 +1,7 @@
+import type { DurationTilesProps } from '@/@types/common/components/date-time-picker/duration-tiles';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/common/cn';
-
-interface DurationTilesProps {
-  selectedDuration?: number;
-  onSelect: (minutes: number) => void;
-  className?: string;
-}
 
 const DURATIONS = [
   { key: '15m', minutes: 15 },

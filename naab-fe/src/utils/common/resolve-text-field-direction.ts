@@ -1,7 +1,10 @@
 import type {
   ResolveTextFieldDirectionOptions,
+  ResolveTextFieldStateOptions,
+  TextDirection,
   TextFieldValue
 } from '@/@types/common/utils/resolve-text-field-direction';
+import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
 import { computeTextDirection } from '@/utils/common/text-direction';
 
 export type {
@@ -35,4 +38,26 @@ export function resolveTextFieldDirection(
     computeTextDirection(normalizedValue || placeholder || '') ??
     fallbackDirection
   );
+}
+
+export function resolveTextFieldState(
+  fallbackDirection: TextDirection,
+  options: ResolveTextFieldStateOptions
+) {
+  const currentValue = normalizeTextFieldValue(options.value);
+
+  return {
+    currentValue,
+    hasValue: currentValue.length > 0,
+    resolvedAutoFocus: resolveAutoFocus(Boolean(options.autoFocus)),
+    resolvedDir: options.ignoreEffectiveDir
+      ? fallbackDirection
+      : resolveTextFieldDirection({
+          fallbackDirection,
+          inputMode: options.inputMode,
+          placeholder: options.placeholder,
+          type: options.type,
+          value: currentValue
+        })
+  };
 }

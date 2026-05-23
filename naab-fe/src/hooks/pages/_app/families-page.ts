@@ -1,78 +1,34 @@
 import { useMemo } from 'react';
 import { familyListPageQuery } from '@/lib/convex/data/families';
-import type {
-  FamilyListItem,
-  FamilySortBy,
-  GetFamiliesQueryParams
-} from '@/lib/convex/data/families/types';
-import type { FamilyTabFilter } from '@/schemas/routes/_app/families';
+import type { FamilyListItem } from '@/lib/convex/data/families/types';
 import { useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import type { ColumnSortMapping } from '@/hooks/common/sorting';
+import { pickTablePageChrome } from '@/hooks/common/table-page-chrome';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
+import {
+  FAMILIES_COLUMN_SORT_MAPPING,
+  FAMILIES_CONVEX_MAX_LIMIT,
+  FAMILIES_DEFAULT_TAB_FILTER,
+  familiesTabToParams
+} from '@/hooks/pages/_app/families-page-params';
 import { buildFamiliesColumns, useFamilies } from '@/hooks/pages/_app/families';
-import { serializeBackendRuleFilter } from '@/utils/common/filter-serializer';
 
-const COLUMN_SORT_MAPPING: ColumnSortMapping<FamilySortBy> = {
-  name: 'name',
-  headPatientName: 'headPatientName',
-  memberCount: { field: 'memberCount', type: 'number' }
-};
-
-const FAMILIES_CONVEX_MAX_LIMIT = 100;
-
-const DEFAULT_TAB_FILTER: FamilyTabFilter = 'all';
-
-function familiesTabToParams(
-  tab: FamilyTabFilter
-): Partial<GetFamiliesQueryParams> {
-  if (tab === 'outstanding') {
-    return {
-      filter: serializeBackendRuleFilter({
-        field: 'familyTotalUnpaid',
-        operator: 'gt',
-        value: 0
-      })
-    };
-  }
-  if (tab === 'upcoming') {
-    return {
-      filter: serializeBackendRuleFilter({
-        field: 'upcomingVisitCount',
-        operator: 'gt',
-        value: 0
-      })
-    };
-  }
-  if (tab === 'noMembers') {
-    return {
-      filter: serializeBackendRuleFilter({
-        field: 'memberCount',
-        operator: 'eq',
-        value: 0
-      })
-    };
-  }
-
-  return {};
-}
+export type FamiliesPageResultHook = ReturnType<typeof useFamiliesPage>;
 
 export function useFamiliesPage() {
   const { t } = useTranslation();
   const { tab, filters } = useSearch({ from: '/_app/families' });
   const columns = useMemo(() => buildFamiliesColumns(t), [t]);
 
-  const filterColumns = columns as ColumnDef<FamilyListItem, unknown>[];
-
   const tablePage = useTablePageQuery({
     route: { to: '/families' },
-    defaultTab: DEFAULT_TAB_FILTER,
+    defaultTab: FAMILIES_DEFAULT_TAB_FILTER,
     currentTab: tab,
     currentFilters: filters,
-    columns: filterColumns,
+    columns: columns as ColumnDef<FamilyListItem, unknown>[],
     feature: 'families',
-    columnSortMapping: COLUMN_SORT_MAPPING,
+    columnSortMapping: FAMILIES_COLUMN_SORT_MAPPING,
     query: familyListPageQuery,
     tabToParams: familiesTabToParams,
     extraParams: {
@@ -96,12 +52,6 @@ export function useFamiliesPage() {
 
   return {
     families,
-    advancedFilters: tablePage.advancedFilters,
-    onSearchChange: tablePage.onSearchChange,
-    isSourceEmpty: tablePage.isSourceEmpty,
-    isError: tablePage.isError,
-    onRetry: tablePage.refetch,
-    tableSort: tablePage.tableSort,
-    serverPagination: tablePage.serverPagination
+    ...pickTablePageChrome(tablePage)
   };
 }

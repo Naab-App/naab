@@ -1,6 +1,7 @@
 import { type ReactNode, memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type Tab, Tabs } from '@/components/common/custom-tabs';
+import type { Tab } from '@/@types/common/components/custom-tabs';
+import { Tabs } from '@/components/common/custom-tabs';
 import { TabInvoices } from '@/components/pages/_app/patient-detail/tab-invoices';
 import { TabPatientInformation } from '@/components/pages/_app/patient-detail/tab-patient-information/tab-patient-information';
 import { TabPrescriptions } from '@/components/pages/_app/patient-detail/tab-prescriptions';
@@ -10,7 +11,7 @@ import type {
   PatientDetailHook,
   PatientDetailTab
 } from '@/hooks/pages/_app/patient-detail';
-import { canAccessPatientDetailTab } from '@/hooks/pages/_app/patient-detail/patient-detail-permissions';
+import { canAccessPatientDetailTab } from '@/utils/pages/_app/patient-detail/patient-detail-permissions';
 import type { PatientInvoicesPageHook } from '@/hooks/pages/_app/patient-detail/patient-invoices-page';
 import type { PrescriptionsTableHook } from '@/hooks/pages/_app/patient-detail/prescriptions-table';
 import type { StandaloneTreatmentDialogHook } from '@/hooks/pages/_app/patient-detail/standalone-treatment-dialog';
@@ -199,8 +200,6 @@ function arePatientAttachmentsEqual(
   return (
     prev.patientAttachments.attachments ===
       next.patientAttachments.attachments &&
-    prev.patientAttachments.isUploading ===
-      next.patientAttachments.isUploading &&
     prev.patientAttachments.isLoading === next.patientAttachments.isLoading &&
     prev.patientAttachments.fetchNextAttachmentsPage ===
       next.patientAttachments.fetchNextAttachmentsPage &&

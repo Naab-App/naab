@@ -48,7 +48,6 @@ const DOCTOR_EVENT_WINDOW_OVERSCAN_MINUTES = 0;
 const EMPTY_DOCTORS: CalendarDoctor[] = [];
 const EMPTY_EVENTS: CalendarEvent[] = [];
 const EMPTY_SEGMENTS: CalendarEventRenderSegment[] = [];
-const STATIC_IS_DRAGGING_REF = { current: false };
 
 const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
   const { i18n } = useTranslation();
@@ -110,8 +109,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
   const layout = useDoctorViewLayout({
     scrollAreaRef,
     containerRef,
-    doctorCount: doctors.length,
-    isDraggingRef: STATIC_IS_DRAGGING_REF
+    doctorCount: doctors.length
   });
 
   const dnd = useDoctorViewDnd({

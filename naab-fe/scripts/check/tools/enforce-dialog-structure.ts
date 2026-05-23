@@ -1,13 +1,5 @@
 import { relative } from 'node:path';
-
-const COLORS = {
-  reset: '\x1b[0m',
-  red: '\x1b[31m',
-  green: '\x1b[32m',
-  cyan: '\x1b[36m',
-  bold: '\x1b[1m',
-  dim: '\x1b[2m'
-} as const;
+import { COLORS } from '../constants';
 
 const NON_ROUTE_SEGMENTS = [
   'patients-table',

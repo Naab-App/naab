@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import type { SettingsTab } from '@/@types/pages/_app/settings';
 import { useTranslation } from 'react-i18next';
-import { type Tab, Tabs } from '@/components/common/custom-tabs';
+import type { Tab } from '@/@types/common/components/custom-tabs';
+import { Tabs } from '@/components/common/custom-tabs';
 import { TabAppearance } from '@/components/pages/_app/settings/tab-appearance/tab-appearance';
 import { TabBilling } from '@/components/pages/_app/settings/tab-billing/tab-billing';
 import { TabClinic } from '@/components/pages/_app/settings/tab-clinic/tab-clinic';

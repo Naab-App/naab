@@ -1,5 +1,7 @@
-import { SensitiveSection } from '@/components/common/sensitive-section/sensitive-section';
-import { SensitiveSectionToggle } from '@/components/common/sensitive-section/sensitive-section-toggle';
+import {
+  SensitiveSection,
+  SensitiveSectionToggle
+} from '@/components/common/sensitive-section';
 import { SectionContentChart } from '@/components/pages/_app/dashboard/total-visitors-section/section-content-chart';
 import { SectionHeader } from '@/components/pages/_app/dashboard/total-visitors-section/section-header';
 import { Card } from '@/components/ui/card';
@@ -16,13 +18,13 @@ export function TotalVisitorsSection() {
         section={totalVisitorsSection}
         toggleSlot={
           <SensitiveSectionToggle
-            hideNumbers={totalVisitorsSection.sensitiveNumbers}
+            sensitiveNumbers={totalVisitorsSection.sensitiveNumbers}
           />
         }
       />
       <SensitiveSection
         className="-mx-3 -my-2 px-3 py-2 md:-mx-5 md:px-5"
-        hideNumbers={totalVisitorsSection.sensitiveNumbers}
+        sensitiveNumbers={totalVisitorsSection.sensitiveNumbers}
       >
         <SectionContentChart sectionContent={sectionContent} />
       </SensitiveSection>

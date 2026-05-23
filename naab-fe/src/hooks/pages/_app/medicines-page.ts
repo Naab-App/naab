@@ -34,8 +34,8 @@ export function useMedicinesPage() {
   const tableSort = useTableSort(COLUMN_SORT_MAPPING);
   const tabFilter = (tab ?? 'all') as MedicineTabFilter;
   const medicinesColumns = useMedicinesColumns();
-  const filterFields = useTableFilterFields(medicinesColumns, []);
-  const { onFiltersChange } = useUrlFilterSync({ to: '/medicines' });
+  const filterFields = useTableFilterFields(medicinesColumns);
+  const onFiltersChange = useUrlFilterSync('/medicines');
   const tableFilters = useServerAdvancedFilters({
     fields: filterFields,
     feature: 'medicines',

@@ -1073,6 +1073,10 @@
       "phoneLabel": "رقم الهاتف",
       "phonePlaceholder": "أدخل رقم الهاتف",
       "genderLabel": "الجنس",
+      "gender": {
+        "male": "ذكر",
+        "female": "أنثى"
+      },
       "dateOfBirthLabel": "تاريخ الميلاد",
       "dateOfBirthDayPlaceholder": "يوم",
       "dateOfBirthMonthPlaceholder": "شهر",

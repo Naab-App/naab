@@ -16,9 +16,6 @@ function isOwnDentistRecord(
 }
 
 interface InvoicePermissionState {
-  canView: boolean;
-  canViewOwnScope: boolean;
-  canViewAllScope: boolean;
   canDeleteForDentist: (recordDentistId: string | null | undefined) => boolean;
   canRefundForDentist: (recordDentistId: string | null | undefined) => boolean;
   canViewForDentist: (recordDentistId: string | null | undefined) => boolean;
@@ -31,9 +28,6 @@ export function buildInvoicePermissionState(
 ): InvoicePermissionState {
   if (!isPermissionsReady || !data) {
     return {
-      canView: false,
-      canViewOwnScope: false,
-      canViewAllScope: false,
       canDeleteForDentist: () => false,
       canRefundForDentist: () => false,
       canViewForDentist: () => false
@@ -69,9 +63,6 @@ export function buildInvoicePermissionState(
   };
 
   return {
-    canView: canViewOwnScope || canViewAllScope,
-    canViewOwnScope,
-    canViewAllScope,
     canDeleteForDentist: (recordDentistId) =>
       resolveScopedAccess(
         recordDentistId,

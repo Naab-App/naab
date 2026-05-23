@@ -36,7 +36,6 @@ function RootShell() {
   });
   useLanguageSync(resolvedPathname);
   useAppearanceSync({
-    disableTransitions: true,
     useDefaultAppearance: !isAppRoute || !userPreferencesSync.isReady
   });
 

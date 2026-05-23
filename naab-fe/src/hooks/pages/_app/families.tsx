@@ -28,24 +28,18 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useFamilyDetailPreload } from '@/hooks/pages/_app/families/family-detail-preload';
 
-interface FamilyRow {
-  id: string;
-  name: string;
-  headPatientId: string | null;
-  headPatientName: string | null;
-  memberCount: number;
-}
-
 interface FamiliesPropsHook {
   familiesData: FamilyListItem[];
   isLoading?: boolean;
   isFetching?: boolean;
   tabFilter: FamilyTabFilter;
   onTabFilterChange: (value: FamilyTabFilter) => void;
-  columns: ColumnDef<FamilyRow>[];
+  columns: ColumnDef<FamilyListItem>[];
 }
 
-export function buildFamiliesColumns(t: TFunction): ColumnDef<FamilyRow>[] {
+export function buildFamiliesColumns(
+  t: TFunction
+): ColumnDef<FamilyListItem>[] {
   return [
     {
       accessorKey: 'name',
@@ -80,26 +74,9 @@ export function buildFamiliesColumns(t: TFunction): ColumnDef<FamilyRow>[] {
   ];
 }
 
-interface FamilyDialogState {
-  isOpen: boolean;
-  isEditMode: boolean;
-  selectedFamily: FamilyRow | null;
-  form: ReturnType<typeof useForm<FamilyFormSchema>>;
-  openCreateDialog: () => void;
-  openEditDialog: (family: FamilyRow) => void;
-  closeDialog: () => void;
-  onSubmit: () => void;
-}
-
 export type FamiliesHook = ReturnType<typeof useFamilies>;
 
-function getInitialFormValues(): FamilyFormSchema {
-  return { name: '' };
-}
-
-function getFormValuesFromFamily(family: FamilyRow): FamilyFormSchema {
-  return { name: family.name };
-}
+const EMPTY_FAMILY_FORM: FamilyFormSchema = { name: '' };
 
 export function useFamilies(props: FamiliesPropsHook) {
   const { t } = useTranslation();
@@ -119,27 +96,20 @@ export function useFamilies(props: FamiliesPropsHook) {
     permissions.isPermissionsReady &&
     permissions.hasPermission(PERMISSIONS.FAMILIES_UPDATE);
 
-  const familyFormPermissionToastShownRef = useRef(false);
-
-  const data: FamilyRow[] = useMemo(
-    () =>
-      props.familiesData.map((f) => ({
-        id: f.id,
-        name: f.name,
-        headPatientId: f.headPatientId,
-        headPatientName: f.headPatientName,
-        memberCount: f.memberCount
-      })),
-    [props.familiesData]
-  );
+  const permissionCloseToastShownRef = useRef(false);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedFamily, setSelectedFamily] = useState<FamilyRow | null>(null);
+  const [editingFamilyId, setEditingFamilyId] = useState<string | null>(null);
+
+  const isEditMode = editingFamilyId !== null;
+  const hasRequiredPermission = isEditMode
+    ? canUpdateFamilies
+    : canCreateFamilies;
 
   const formSchema = useMemo(() => createFamilyFormSchema(t), [t]);
 
   const form = useForm<FamilyFormSchema>({
-    defaultValues: getInitialFormValues(),
+    defaultValues: EMPTY_FAMILY_FORM,
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange'
@@ -148,7 +118,7 @@ export function useFamilies(props: FamiliesPropsHook) {
   const closeDialog = useCallback(() => {
     setIsDialogOpen(false);
     setTimeout(() => {
-      setSelectedFamily(null);
+      setEditingFamilyId(null);
     }, 300);
   }, []);
 
@@ -156,44 +126,40 @@ export function useFamilies(props: FamiliesPropsHook) {
     if (!canCreateFamilies) {
       return;
     }
-    setSelectedFamily(null);
-    form.reset(getInitialFormValues());
+    setEditingFamilyId(null);
+    form.reset(EMPTY_FAMILY_FORM);
     setIsDialogOpen(true);
   }, [canCreateFamilies, form]);
 
   const openEditDialog = useCallback(
-    (family: FamilyRow) => {
+    (family: FamilyListItem) => {
       if (!canUpdateFamilies) {
         return;
       }
-      setSelectedFamily(family);
-      form.reset(getFormValuesFromFamily(family));
+      setEditingFamilyId(family.id);
+      form.reset({ name: family.name });
       setIsDialogOpen(true);
     },
     [canUpdateFamilies, form]
   );
 
   const onSubmit = form.handleSubmit((values) => {
-    const payload = { name: values.name.trim() };
-    const family = selectedFamily;
+    const name = values.name.trim();
+    const familyId = editingFamilyId;
 
     closeDialog();
 
-    if (family) {
+    if (familyId) {
       updateFamilyMutation.mutate(
         {
-          familyId: family.id,
-          body: { name: payload.name }
+          familyId,
+          body: { name }
         },
         {
           onSuccess: () => {
             toast.success(t('families.toast.updated'));
           },
-          onError: (error) =>
-            handleError(error, {
-              forceToast: true,
-              onUnknown: (unknown) => handleError(unknown)
-            })
+          onError: (error) => handleError(error, { forceToast: true })
         }
       );
 
@@ -201,65 +167,60 @@ export function useFamilies(props: FamiliesPropsHook) {
     }
 
     createFamilyMutation.mutate(
-      { name: payload.name },
+      { name },
       {
         onSuccess: () => {
           toast.success(t('families.toast.created'));
         },
-        onError: (error) =>
-          handleError(error, {
-            forceToast: true,
-            onUnknown: (unknown) => handleError(unknown)
-          })
+        onError: (error) => handleError(error, { forceToast: true })
       }
     );
   });
 
   useEffect(() => {
     if (!isDialogOpen) {
-      familyFormPermissionToastShownRef.current = false;
+      permissionCloseToastShownRef.current = false;
 
       return;
     }
     if (!permissions.isPermissionsReady) {
       return;
     }
-    const isEditMode = selectedFamily !== null;
-    const allowed = isEditMode ? canUpdateFamilies : canCreateFamilies;
-    if (allowed) {
-      familyFormPermissionToastShownRef.current = false;
+    if (hasRequiredPermission) {
+      permissionCloseToastShownRef.current = false;
 
       return;
     }
+
     closeDialog();
-    if (!familyFormPermissionToastShownRef.current) {
-      familyFormPermissionToastShownRef.current = true;
+    if (!permissionCloseToastShownRef.current) {
+      permissionCloseToastShownRef.current = true;
       toast.error(t('families.dialog.permissionLostToast'));
     }
   }, [
-    canCreateFamilies,
-    canUpdateFamilies,
     closeDialog,
+    hasRequiredPermission,
     isDialogOpen,
     permissions.isPermissionsReady,
-    selectedFamily,
     t
   ]);
 
-  const columns: ColumnDef<FamilyRow>[] = useMemo(() => {
+  const columns: ColumnDef<FamilyListItem>[] = useMemo(() => {
     if (!canUpdateFamilies) {
       return props.columns;
     }
-    const actionsColumn: ColumnDef<FamilyRow> = {
-      id: 'actions',
-      header: '',
-      meta: { actionsWidth: 48, align: 'end', filterable: false }
-    };
 
-    return [...props.columns, actionsColumn];
+    return [
+      ...props.columns,
+      {
+        id: 'actions',
+        header: '',
+        meta: { actionsWidth: 48, align: 'end', filterable: false }
+      }
+    ];
   }, [canUpdateFamilies, props.columns]);
 
-  const tabs: DataTableTabsConfig<FamilyRow> = {
+  const tabs: DataTableTabsConfig<FamilyListItem> = {
     field: 'memberCount',
     tabs: [
       { label: t('families.tabs.outstanding'), value: 'outstanding' },
@@ -287,7 +248,7 @@ export function useFamilies(props: FamiliesPropsHook) {
       enableRowContextMenu: true,
       menuWidthClassName: 'w-44',
       actionsColumnWidth: 48,
-      getActions: (family: FamilyRow) => [
+      getActions: (family: FamilyListItem) => [
         {
           key: 'edit',
           label: t('common.edit'),
@@ -311,7 +272,7 @@ export function useFamilies(props: FamiliesPropsHook) {
   };
 
   const handleRowClick = useCallback(
-    (family: FamilyRow) => {
+    (family: FamilyListItem) => {
       if (!canReadFamilies) {
         return;
       }
@@ -324,7 +285,7 @@ export function useFamilies(props: FamiliesPropsHook) {
   );
 
   const handleRowHover = useCallback(
-    (family: FamilyRow) => {
+    (family: FamilyListItem) => {
       if (!canReadFamilies) {
         return;
       }
@@ -334,20 +295,9 @@ export function useFamilies(props: FamiliesPropsHook) {
     [canReadFamilies, familyDetailPreload]
   );
 
-  const familyDialogState: FamilyDialogState = {
-    isOpen: isDialogOpen,
-    isEditMode: selectedFamily !== null,
-    selectedFamily,
-    form,
-    openCreateDialog,
-    openEditDialog,
-    closeDialog,
-    onSubmit
-  };
-
   return {
     columns,
-    data,
+    data: props.familiesData,
     tabs,
     action,
     rowActions,
@@ -359,6 +309,12 @@ export function useFamilies(props: FamiliesPropsHook) {
     handleRowClick,
     handleRowHover,
     canReadFamilies,
-    familyDialog: familyDialogState
+    familyDialog: {
+      isOpen: isDialogOpen,
+      isEditMode,
+      form,
+      closeDialog,
+      onSubmit
+    }
   };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import {
   type EditNotesDialogFormSchema,
@@ -84,9 +84,9 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
 
   const updatePatientMutation = patientsHooks.useUpdatePatient();
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     options.onClose();
-  };
+  }, [options.onClose]);
 
   const onSubmit = form.handleSubmit((values) => {
     if (permissions.isPermissionsReady && !canUpdatePatient) {

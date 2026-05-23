@@ -156,7 +156,7 @@ function TransferOwnershipDialogContent(props: TransferOwnershipDialogProps) {
 function TransferOwnershipDialogFooter(props: TransferOwnershipDialogProps) {
   const { t } = useTranslation();
   const dialog = props.clinic.transferOwnershipDialog;
-  const isLoading = dialog.isSendingCode;
+  const isLoading = dialog.isSubmitting;
   const dialogWrapperFormId = useDialogWrapperFormId();
 
   if (dialog.step === 'password') {

@@ -5,8 +5,12 @@ import type {
   ResolvedDataTableRowAction
 } from '@/@types/common/data-table';
 import type { Cell, Header } from '@tanstack/react-table';
-import type { getAlignClasses } from '@/components/common/data-table/data-table-core/data-table-core.logic';
 import type { DataTableHook } from '@/hooks/common/data-table';
+
+export interface DataTableHeaderAlignClasses {
+  text: string;
+  justify: string;
+}
 
 export interface DataTableCoreLabels {
   emptyTitle?: string;
@@ -33,14 +37,6 @@ export interface DataTableCoreProps<TData> {
   labels?: DataTableCoreLabels;
   isSourceEmpty?: boolean;
   emptyStateKind?: DataTableEmptyStateKind;
-  emptyTitle?: string;
-  emptyDescription?: string;
-  criteriaEmptyTitle?: string;
-  criteriaEmptyDescription?: string;
-  errorTitle?: string;
-  errorDescription?: string;
-  retryLabel?: string;
-  emptyIcon?: ElementType;
   onRetry?: () => void;
   onRowClick?: (row: TData) => void;
   isRowClickable?: (row: TData) => boolean;
@@ -67,7 +63,7 @@ export interface DataTableCoreProps<TData> {
 
 export interface HeaderRenderModel<TData> {
   header: Header<TData, unknown>;
-  alignClasses: ReturnType<typeof getAlignClasses>;
+  alignClasses: DataTableHeaderAlignClasses;
   width: string | undefined;
   minWidth: string | undefined;
   canSort: boolean;

@@ -1,16 +1,5 @@
-import {
-  type ReactNode,
-  type RefObject,
-  useCallback,
-  useEffect,
-  useRef,
-  useState
-} from 'react';
-
-interface UseTruncateTextOptions {
-  children: ReactNode;
-  title?: string;
-}
+import type { UseTruncateTextOptions } from '@/@types/common/components/truncate-text';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 function getTruncatedTitle(
   element: HTMLElement,
@@ -26,11 +15,19 @@ function getTruncatedTitle(
 }
 
 export function useTruncateText(options: UseTruncateTextOptions) {
-  const elementRef = useRef<HTMLElement | null>(null);
+  const elementRef = useRef<HTMLParagraphElement | HTMLSpanElement | null>(
+    null
+  );
   const [title, setTitle] = useState<string | undefined>(undefined);
-  const rafId = useRef<number | null>(null);
 
-  const sync = useCallback(() => {
+  const assignElementRef = useCallback(
+    (node: HTMLParagraphElement | HTMLSpanElement | null) => {
+      elementRef.current = node;
+    },
+    []
+  );
+
+  useEffect(() => {
     const element = elementRef.current;
     if (!element) {
       setTitle(undefined);
@@ -38,38 +35,19 @@ export function useTruncateText(options: UseTruncateTextOptions) {
       return;
     }
 
-    const nextTitle = getTruncatedTitle(element, options.title);
-    setTitle((previous) => (previous === nextTitle ? previous : nextTitle));
-  }, [options.title]);
+    const sync = () => {
+      setTitle(getTruncatedTitle(element, options.title));
+    };
 
-  const schedule = useCallback(() => {
-    if (rafId.current !== null) {
-      return;
-    }
-
-    rafId.current = requestAnimationFrame(() => {
-      rafId.current = null;
-      sync();
-    });
-  }, [sync]);
-
-  useEffect(() => {
     sync();
-  }, [options.children, sync]);
-
-  useEffect(() => {
-    const element = elementRef.current;
-    if (!element) {
-      return;
-    }
 
     const resizeObserver =
       typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(schedule)
+        ? new ResizeObserver(sync)
         : null;
     resizeObserver?.observe(element);
 
-    const mutationObserver = new MutationObserver(schedule);
+    const mutationObserver = new MutationObserver(sync);
     mutationObserver.observe(element, {
       childList: true,
       subtree: true,
@@ -79,14 +57,11 @@ export function useTruncateText(options: UseTruncateTextOptions) {
     return () => {
       resizeObserver?.disconnect();
       mutationObserver.disconnect();
-      if (rafId.current !== null) {
-        cancelAnimationFrame(rafId.current);
-      }
     };
-  }, [options.children, schedule, sync]);
+  }, [options.children, options.title]);
 
   return {
-    elementRef: elementRef as RefObject<HTMLElement | null>,
+    assignElementRef,
     title
   };
 }

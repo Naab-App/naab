@@ -1,15 +1,7 @@
 import * as React from 'react';
-import type { DateTimePickerResultHook } from '@/hooks/common/date-time-picker';
+import type { DurationInputProps } from '@/@types/common/components/date-time-picker/duration-input';
+import type { DurationInputHandle } from '@/@types/common/components/date-time-picker/picker-shared';
 import { cn } from '@/utils/common/cn';
-
-interface DurationInputProps {
-  dateTimePicker: DateTimePickerResultHook;
-  onPrev?: () => void;
-  onApply?: () => void;
-  hasError?: boolean;
-  className?: string;
-  direction?: 'ltr' | 'rtl';
-}
 
 function formatDurationValue(hours: number, minutes: number): string {
   const h = String(hours).padStart(2, '0');
@@ -19,7 +11,7 @@ function formatDurationValue(hours: number, minutes: number): string {
 }
 
 export const DurationInput = React.forwardRef<
-  { focus: () => void },
+  DurationInputHandle,
   DurationInputProps
 >((props, ref) => {
   const isRtl = props.direction === 'rtl';
@@ -59,6 +51,16 @@ export const DurationInput = React.forwardRef<
     }
   }, [isEditing]);
 
+  const processInput = (shouldClose = true) => {
+    const trimmed = editValue.trim();
+    if (trimmed) {
+      void props.dateTimePicker.handleDurationInput(trimmed);
+    }
+    if (shouldClose) {
+      setIsEditing(false);
+    }
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -86,16 +88,6 @@ export const DurationInput = React.forwardRef<
         processInput(true);
       }
     } else if (e.key === 'Escape') {
-      setIsEditing(false);
-    }
-  };
-
-  const processInput = (shouldClose = true) => {
-    const trimmed = editValue.trim();
-    if (trimmed) {
-      void props.dateTimePicker.handleDurationInput(trimmed);
-    }
-    if (shouldClose) {
       setIsEditing(false);
     }
   };

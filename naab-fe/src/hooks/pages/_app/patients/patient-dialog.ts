@@ -136,7 +136,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     return {
       name: '',
       phone: '',
-      gender: null as 'male' | 'female' | null,
+      gender: null,
       dateOfBirth: null as string | null
     };
   }, [

@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { differenceInHours } from 'date-fns';
 import type { CountDownSegment } from '@/components/common/count-down';
 import type {
   TodayVisit,
@@ -12,31 +11,25 @@ interface VisitPropsHook {
 }
 
 export function useVisit(props: VisitPropsHook) {
-  const { visit, todayVisits } = props;
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
   const [hasHoursSegment, setHasHoursSegment] = useState(
-    () => differenceInHours(visit.startTime, new Date()) > 0
+    () => props.visit.startTime.getTime() - Date.now() >= 3_600_000
   );
-
-  const isDeleteDialogOpenForThisVisit =
-    todayVisits.deleteVisitDialog.isOpen &&
-    todayVisits.deleteVisitDialog.events.some((e) => e.id === visit.id);
-  const keepHoverState = isContextMenuOpen || isDeleteDialogOpenForThisVisit;
 
   const handleDisplaySegmentsChange = useCallback(
     (segments: CountDownSegment[]) => {
-      const nextHasHours = segments.some(
-        (segment) => segment.label === 'Hours'
-      );
-      setHasHoursSegment((prev) =>
-        prev === nextHasHours ? prev : nextHasHours
-      );
+      setHasHoursSegment(segments.some((segment) => segment.label === 'Hours'));
     },
     []
   );
 
+  const deleteDialog = props.todayVisits.deleteVisitDialog;
+  const keepHoverState =
+    isContextMenuOpen ||
+    (deleteDialog.isOpen &&
+      deleteDialog.events.some((event) => event.id === props.visit.id));
+
   return {
-    isContextMenuOpen,
     setIsContextMenuOpen,
     hasHoursSegment,
     handleDisplaySegmentsChange,

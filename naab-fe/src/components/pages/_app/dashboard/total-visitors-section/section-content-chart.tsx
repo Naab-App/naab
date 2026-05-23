@@ -35,7 +35,10 @@ import { CardContent } from '@/components/ui/card';
 import { ChartContainer } from '@/components/ui/chart';
 import type { SectionContentHook } from '@/hooks/pages/_app/dashboard/section-content';
 import { cn } from '@/utils/common/cn';
-import { formatCurrency } from '@/utils/common/currency';
+import {
+  formatCompactCurrency,
+  formatCurrency
+} from '@/utils/common/currency';
 
 interface SectionContentChartProps {
   sectionContent: SectionContentHook;
@@ -111,7 +114,6 @@ export function SectionContentChart(props: SectionContentChartProps) {
     handleFigureTouchEnd,
     shouldHandleMouseTooltipMove,
     chartConfig,
-    formatCompactCurrency,
     tooltipDailyDateFormatter,
     tooltipMonthlyDateFormatter,
     chartData,

@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { DashboardPatientSortBy } from '@/lib/convex/data/dashboard';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import type {
+  DashboardPatientRow,
+  DashboardPatientSortBy
+} from '@/lib/convex/data/dashboard';
 import type { PatientGender } from '@naab/shared/clinical';
 import { useRouter } from '@tanstack/react-router';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
-import { DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY } from '@/constants/pages/_app/dashboard';
 import { type DataTableHook, useDataTable } from '@/hooks/common/data-table';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';
@@ -23,8 +25,6 @@ const DASHBOARD_PATIENTS_SORT_MAPPING: ColumnSortMapping<DashboardPatientSortBy>
     gender: 'gender'
   };
 
-export type { PatientGender } from '@naab/shared/clinical';
-
 export interface PatientRow {
   id: string;
   name: string;
@@ -34,46 +34,25 @@ export interface PatientRow {
 
 export interface AllPatientsTableHook {
   dataTable: DataTableHook<PatientRow>;
-  patients: PatientRow[];
   activityFilterOptions: {
     value: PatientActivityQueryFilter;
     label: string;
   }[];
-  searchTerm: string;
   activityFilter: PatientActivityFilter;
-  sorting: SortingState;
   setActivityFilter: (value: PatientActivityFilter) => void;
-  filtersAreActive: boolean;
   isSourceEmpty?: boolean;
-  handleResetFilters: () => void;
   handleSearchChange: (value: string) => void;
-  handleSortingChange: (columnId: string) => void;
-  resetKey: number;
-  isLoading: boolean;
-  isPlaceholderData: boolean;
   showLoadingState: boolean;
   handleRowClick: (patientId: string) => void;
 }
 
-function shouldSkipAllPatientsLoadingState(): boolean {
-  if (typeof window === 'undefined') {
-    return false;
-  }
-
-  return (
-    window.sessionStorage.getItem(DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY) ===
-    '1'
-  );
-}
-
-function getDashboardPatientsQueryStateKey(params: {
-  search: string;
-  activityFilter: PatientActivityFilter;
-  sortBy: DashboardPatientSortBy | undefined;
-  sortOrder: 'asc' | 'desc' | undefined;
-  pageIndex: number;
-}): string {
-  return JSON.stringify(params);
+function mapDashboardPatientRows(rows: DashboardPatientRow[]): PatientRow[] {
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.fullName,
+    phone: row.phone,
+    gender: row.gender
+  }));
 }
 
 export function useAllPatientsTable(): AllPatientsTableHook {
@@ -83,24 +62,16 @@ export function useAllPatientsTable(): AllPatientsTableHook {
   const [activityFilter, setActivityFilter] = useState<PatientActivityFilter>(
     DEFAULT_PATIENT_ACTIVITY_FILTER
   );
-  const [skipLoadingState, setSkipLoadingState] = useState(
-    shouldSkipAllPatientsLoadingState
-  );
-  const [settledPatients, setSettledPatients] = useState<PatientRow[]>([]);
-  const [settledQueryStateKey, setSettledQueryStateKey] = useState<
-    string | null
-  >(null);
   const tableSort = useTableSort(DASHBOARD_PATIENTS_SORT_MAPPING);
-  const [resetKey, setResetKey] = useState(0);
 
-  const normalizedSearchTerm = searchTerm.trim();
+  const trimmedSearch = searchTerm.trim();
+  const filtersAreActive =
+    trimmedSearch.length > 0 ||
+    activityFilter !== DEFAULT_PATIENT_ACTIVITY_FILTER;
   const queryActivityFilter =
     activityFilter === DEFAULT_PATIENT_ACTIVITY_FILTER
       ? undefined
       : activityFilter;
-  const filtersAreActive =
-    normalizedSearchTerm.length > 0 ||
-    activityFilter !== DEFAULT_PATIENT_ACTIVITY_FILTER;
 
   const {
     rows: dentistPatientRows,
@@ -131,15 +102,15 @@ export function useAllPatientsTable(): AllPatientsTableHook {
 
   const queryStateKey = useMemo(
     () =>
-      getDashboardPatientsQueryStateKey({
-        search: searchTerm.trim(),
+      JSON.stringify({
+        search: trimmedSearch,
         activityFilter,
         sortBy: tableSort.sortParams.sortBy,
         sortOrder: tableSort.sortParams.sortOrder,
         pageIndex: dentistPatientPageIndex
       }),
     [
-      searchTerm,
+      trimmedSearch,
       activityFilter,
       tableSort.sortParams.sortBy,
       tableSort.sortParams.sortOrder,
@@ -147,49 +118,23 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     ]
   );
 
-  const queryPatients = useMemo<PatientRow[]>(() => {
-    return dentistPatientRows.map((row) => ({
-      id: row.id,
-      name: row.fullName,
-      phone: row.phone,
-      gender: (row.gender as PatientGender | null) ?? null
-    }));
-  }, [dentistPatientRows]);
+  const queryPatients = useMemo(
+    () => mapDashboardPatientRows(dentistPatientRows),
+    [dentistPatientRows]
+  );
 
-  useEffect(() => {
-    if (dentistPatientsLoading) {
-      return;
-    }
-
-    setSettledPatients(queryPatients);
-    setSettledQueryStateKey(queryStateKey);
-  }, [dentistPatientsLoading, queryPatients, queryStateKey]);
+  const settledRef = useRef({ key: queryStateKey, patients: queryPatients });
+  if (!dentistPatientsLoading) {
+    settledRef.current = { key: queryStateKey, patients: queryPatients };
+  }
 
   const isQueryStateTransitioning =
-    settledQueryStateKey !== null &&
-    settledQueryStateKey !== queryStateKey &&
-    dentistPatientsLoading;
-
-  useEffect(() => {
-    if (!skipLoadingState) {
-      return;
-    }
-
-    if (dentistPatientsLoading || isQueryStateTransitioning) {
-      return;
-    }
-
-    window.sessionStorage.removeItem(DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY);
-    setSkipLoadingState(false);
-  }, [dentistPatientsLoading, isQueryStateTransitioning, skipLoadingState]);
-
+    dentistPatientsLoading && settledRef.current.key !== queryStateKey;
+  const allPatients = isQueryStateTransitioning
+    ? settledRef.current.patients
+    : queryPatients;
   const showLoadingState =
-    !skipLoadingState && (dentistPatientsLoading || isQueryStateTransitioning);
-
-  const allPatients = useMemo(
-    () => (isQueryStateTransitioning ? settledPatients : queryPatients),
-    [isQueryStateTransitioning, queryPatients, settledPatients]
-  );
+    dentistPatientsLoading || isQueryStateTransitioning;
 
   const activityFilterOptions = useMemo(
     () => [
@@ -281,34 +226,6 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     setSearchTerm(value);
   }, []);
 
-  const handleSortingChange = useCallback(
-    (columnId: string) => {
-      tableSort.onSortingChange(
-        ((previousSorting: SortingState) => {
-          const currentSort = previousSorting.find(
-            (item) => item.id === columnId
-          );
-          if (!currentSort) {
-            return [{ id: columnId, desc: true }];
-          }
-          if (currentSort.desc) {
-            return [{ id: columnId, desc: false }];
-          }
-
-          return [];
-        })(tableSort.sorting)
-      );
-    },
-    [tableSort]
-  );
-
-  const handleResetFilters = useCallback(() => {
-    setSearchTerm('');
-    setActivityFilter(DEFAULT_PATIENT_ACTIVITY_FILTER);
-    dataTable.setSearchQuery('');
-    setResetKey((k) => k + 1);
-  }, [dataTable]);
-
   const handleRowClick = useCallback(
     (patientId: string) => {
       router.navigate({ to: '/patients/$patientId', params: { patientId } });
@@ -324,20 +241,11 @@ export function useAllPatientsTable(): AllPatientsTableHook {
 
   return {
     dataTable,
-    patients: allPatients,
     activityFilterOptions,
-    searchTerm,
     activityFilter,
-    sorting: tableSort.sorting,
     setActivityFilter,
-    filtersAreActive,
     isSourceEmpty,
-    handleResetFilters,
     handleSearchChange,
-    handleSortingChange,
-    resetKey,
-    isLoading: dentistPatientsLoading,
-    isPlaceholderData: isQueryStateTransitioning,
     showLoadingState,
     handleRowClick
   };

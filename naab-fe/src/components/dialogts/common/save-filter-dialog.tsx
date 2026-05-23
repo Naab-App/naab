@@ -29,7 +29,7 @@ export function SaveFilterDialog(props: SaveFilterDialogProps) {
   return (
     <DialogWrapper
       open={props.open}
-      onOpenChange={saveFilterDialog.handleOpenChange}
+      onOpenChange={props.onOpenChange}
       title={
         props.initialName
           ? t('common.advancedFilter.saveDialog.editTitle')
@@ -40,7 +40,7 @@ export function SaveFilterDialog(props: SaveFilterDialogProps) {
       cancelLabel={t('common.cancel')}
       confirmLabel={t('common.save')}
       confirmType="submit"
-      confirmDisabled={saveFilterDialog.confirmDisabled}
+      confirmDisabled={!!props.isLoading}
     >
       <DialogWrapperForm
         form={saveFilterDialog.form}

@@ -8,10 +8,10 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
+import { useReportsColumns } from '@/hooks/pages/_app/reports/reports-columns';
 import {
   DEFAULT_TAB_FILTER,
   type ReportsTabFilter,
-  useReportsColumns,
   useReportsTable
 } from '@/hooks/pages/_app/reports/reports-table';
 
@@ -26,17 +26,15 @@ export function useReportsPage(props: ReportsPagePropsHook) {
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
   const reportsColumns = useReportsColumns();
-  const reportFilterFields = useTableFilterFields(reportsColumns, []);
+  const reportFilterFields = useTableFilterFields(reportsColumns);
 
-  const { onFiltersChange: handleFiltersChange } = useUrlFilterSync({
-    to: '/reports'
-  });
+  const onFiltersChange = useUrlFilterSync('/reports');
 
   const tableFilters = useServerAdvancedFilters({
     fields: reportFilterFields,
     feature: 'reports',
     initialFilterParam: filters,
-    onFiltersChange: handleFiltersChange
+    onFiltersChange
   });
 
   const exportsQueryParams = useMemo(() => {
@@ -82,7 +80,8 @@ export function useReportsPage(props: ReportsPagePropsHook) {
     tabFilter,
     onTabFilterChange: handleTabFilterChange,
     advancedFilters: tableFilters.advancedFilters,
-    onSearchChange: setSearch
+    onSearchChange: setSearch,
+    columns: reportsColumns
   });
 
   const handleHighlightHandled = useCallback(() => {

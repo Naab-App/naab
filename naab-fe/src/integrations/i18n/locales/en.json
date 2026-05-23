@@ -1025,6 +1025,10 @@
       "phoneLabel": "Phone",
       "phonePlaceholder": "Enter phone number",
       "genderLabel": "Gender",
+      "gender": {
+        "male": "Male",
+        "female": "Female"
+      },
       "dateOfBirthLabel": "Date of birth",
       "dateOfBirthDayPlaceholder": "DD",
       "dateOfBirthMonthPlaceholder": "MM",

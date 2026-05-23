@@ -23,9 +23,9 @@ export function useGlobalDropOverlay(props: GlobalDropOverlayPropsHook) {
   const [dragClass, setDragClass] =
     useState<PatientAttachmentDragClass>('indeterminate');
   const dragCounter = useRef(0);
-  const { onDrop } = props;
   const isEnabled = props.isEnabled ?? true;
   const isStorageFull = props.isStorageFull ?? false;
+  const onDrop = props.onDrop;
 
   const mouseRef = useRef<MousePosition>({ x: 0.5, y: 0.5 });
   const [mousePos, setMousePos] = useState<MousePosition>({ x: 0.5, y: 0.5 });
@@ -69,11 +69,7 @@ export function useGlobalDropOverlay(props: GlobalDropOverlayPropsHook) {
       e.stopPropagation();
       if (!isEnabled) return;
       if (e.dataTransfer?.types?.includes('Files')) {
-        if (!isStorageFull) {
-          e.dataTransfer.dropEffect = 'copy';
-        } else {
-          e.dataTransfer.dropEffect = 'none';
-        }
+        e.dataTransfer.dropEffect = isStorageFull ? 'none' : 'copy';
         dragCounter.current += 1;
         if (dragCounter.current === 1) {
           setIsDragging(true);
@@ -104,11 +100,7 @@ export function useGlobalDropOverlay(props: GlobalDropOverlayPropsHook) {
       e.preventDefault();
       e.stopPropagation();
       if (e.dataTransfer?.types?.includes('Files')) {
-        if (!isStorageFull) {
-          e.dataTransfer.dropEffect = 'copy';
-        } else {
-          e.dataTransfer.dropEffect = 'none';
-        }
+        e.dataTransfer.dropEffect = isStorageFull ? 'none' : 'copy';
       }
       const nx = e.clientX / window.innerWidth;
       const ny = e.clientY / window.innerHeight;

@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
-import { differenceInMilliseconds } from 'date-fns';
+import { useEffect, useState } from 'react';
 
 type SegmentLabel = 'Hours' | 'Minutes' | 'Seconds';
 
@@ -13,49 +12,45 @@ interface CountDownPropsHook {
   onDisplaySegmentsChange?: (segments: CountDownSegment[]) => void;
 }
 
-const getSecondsLeft = (target: Date) => {
-  const diff = differenceInMilliseconds(target, new Date());
+function secondsLeftUntil(target: Date): number {
+  const ms = target.getTime() - Date.now();
 
-  return Number.isNaN(diff) ? 0 : Math.max(0, Math.ceil(diff / 1000));
-};
+  return Number.isFinite(ms) ? Math.max(0, Math.ceil(ms / 1000)) : 0;
+}
 
-const getSegments = (total: number): CountDownSegment[] => [
-  { label: 'Hours', value: Math.floor(total / 3600) },
-  { label: 'Minutes', value: Math.floor((total % 3600) / 60) },
-  { label: 'Seconds', value: total % 60 }
-];
+function displaySegmentsFromSeconds(total: number): CountDownSegment[] {
+  const segments: CountDownSegment[] = [
+    { label: 'Hours', value: Math.floor(total / 3600) },
+    { label: 'Minutes', value: Math.floor((total % 3600) / 60) },
+    { label: 'Seconds', value: total % 60 }
+  ];
+
+  return segments[0].value > 0 ? segments : segments.slice(1);
+}
 
 export function useCountDown(props: CountDownPropsHook) {
-  const target = useMemo(
-    () => props.targetDate ?? new Date(),
-    [props.targetDate]
+  const [secondsLeft, setSecondsLeft] = useState(() =>
+    secondsLeftUntil(props.targetDate)
   );
-  const [secondsLeft, setSecondsLeft] = useState(() => getSecondsLeft(target));
 
   useEffect(() => {
-    const sync = () => {
-      const seconds = getSecondsLeft(target);
-      setSecondsLeft((prev) => (prev === seconds ? prev : seconds));
+    const tick = () => {
+      const next = secondsLeftUntil(props.targetDate);
+      const segments = displaySegmentsFromSeconds(next);
+      setSecondsLeft((prev) => (prev === next ? prev : next));
+      props.onDisplaySegmentsChange?.(segments);
 
-      return seconds;
+      return next;
     };
-    if (sync() <= 0) return;
+
+    if (tick() <= 0) return;
+
     const id = window.setInterval(() => {
-      if (sync() <= 0) clearInterval(id);
+      if (tick() <= 0) window.clearInterval(id);
     }, 1000);
 
-    return () => clearInterval(id);
-  }, [target]);
+    return () => window.clearInterval(id);
+  }, [props.targetDate, props.onDisplaySegmentsChange]);
 
-  const displaySegments = useMemo(() => {
-    const segments = getSegments(secondsLeft);
-
-    return segments[0].value > 0 ? segments : segments.slice(1);
-  }, [secondsLeft]);
-
-  useEffect(() => {
-    props.onDisplaySegmentsChange?.(displaySegments);
-  }, [displaySegments, props.onDisplaySegmentsChange]);
-
-  return { displaySegments };
+  return { displaySegments: displaySegmentsFromSeconds(secondsLeft) };
 }

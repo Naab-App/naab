@@ -1,6 +1,6 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
-import type { PickerPosition } from '@/@types/common/components/date-time-picker/picker-desktop-content';
+import type { PickerDesktopContentProps } from '@/@types/common/components/date-time-picker/picker-desktop-content';
 import { useTranslation } from 'react-i18next';
 import { DateTimeInput } from '@/components/common/date-time-input/date-time-input';
 import { CalendarPicker } from '@/components/common/date-time-picker/calendar-picker';
@@ -8,60 +8,35 @@ import { DurationInput } from '@/components/common/date-time-picker/duration-inp
 import { DurationTiles } from '@/components/common/date-time-picker/duration-tiles';
 import { PickerConflictError } from '@/components/common/date-time-picker/picker-conflict-error';
 import { Button } from '@/components/ui/button';
-import type { DateTimePickerResultHook } from '@/hooks/common/date-time-picker';
 import { cn } from '@/utils/common/cn';
-import type { LocalizedMessage } from '@/utils/common/localized-message';
 
-interface PickerDesktopContentProps {
-  open: boolean;
-  shouldAnimate: boolean;
-  position: PickerPosition | null;
-  direction: 'ltr' | 'rtl';
-  className?: string;
-  includesDate: boolean;
-  includesTime: boolean;
-  showInput: boolean;
-  showDuration: boolean;
-  dateTimePicker: DateTimePickerResultHook;
-  dateTimeInputRef: React.RefObject<{
-    focusTime: () => void;
-    focusDate: () => void;
-  } | null>;
-  durationInputRef: React.RefObject<{ focus: () => void } | null>;
-  pickerRef: React.RefObject<HTMLDivElement | null>;
-  handleTimeNext: () => void;
-  handleDurationPrev: () => void;
-  handleBackdropClick: () => void;
-  handleCancel: () => void;
-  handleApply: () => void;
-  handleAnimationEnd: (e: React.TransitionEvent) => void;
-  isDurationMissing: boolean;
-  isChecking: boolean;
-  conflictError: LocalizedMessage | string | null;
-  forceTextStart?: boolean;
+function buildPositionStyle(
+  position: NonNullable<PickerDesktopContentProps['position']>
+): React.CSSProperties {
+  const positionStyle: React.CSSProperties = {
+    left: position.left
+  };
+
+  if (position.transformX === 'center') {
+    positionStyle.transform = 'translateX(-50%)';
+  } else if (position.transformX === 'right') {
+    positionStyle.transform = 'translateX(-100%)';
+  }
+
+  if (position.top !== undefined) {
+    positionStyle.top = position.top;
+  }
+  if (position.bottom !== undefined) {
+    positionStyle.bottom = position.bottom;
+  }
+
+  return positionStyle;
 }
 
 export function PickerDesktopContent(props: PickerDesktopContentProps) {
   const { t } = useTranslation();
 
   if (!props.position) return null;
-
-  const positionStyle: React.CSSProperties = {
-    left: props.position.left
-  };
-
-  if (props.position.transformX === 'center') {
-    positionStyle.transform = 'translateX(-50%)';
-  } else if (props.position.transformX === 'right') {
-    positionStyle.transform = 'translateX(-100%)';
-  }
-
-  if (props.position.top !== undefined) {
-    positionStyle.top = props.position.top;
-  }
-  if (props.position.bottom !== undefined) {
-    positionStyle.bottom = props.position.bottom;
-  }
 
   return ReactDOM.createPortal(
     <>
@@ -77,7 +52,7 @@ export function PickerDesktopContent(props: PickerDesktopContentProps) {
         data-dms-floating-overlay=""
         data-state={props.open && props.shouldAnimate ? 'open' : 'closed'}
         dir={props.direction}
-        style={{ ...positionStyle, zIndex: 61 }}
+        style={{ ...buildPositionStyle(props.position), zIndex: 61 }}
         className={cn(
           'fixed bg-background-base rounded-xl shadow-xl border-2 border-border-dark overflow-hidden w-fit pointer-events-auto',
           'transition-all duration-100 data-[state=open]:opacity-100 data-[state=open]:translate-y-0 data-[state=closed]:opacity-0 data-[state=closed]:translate-y-1',

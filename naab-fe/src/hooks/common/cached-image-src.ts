@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { normalizeRemoteAssetUrl } from '@/utils/common/remote-assets';
 
 interface CachedImageSrcPropsHook {
@@ -39,16 +39,7 @@ export function markImageSrcLoaded(src: string | null | undefined): void {
   }
 }
 
-function decodeImageSrc(
-  src: string,
-  loadedSrc: string | null | undefined = src
-): Promise<void> {
-  if (typeof window === 'undefined') {
-    markImageSrcLoaded(loadedSrc);
-
-    return Promise.resolve();
-  }
-
+function decodeImageSrc(src: string): Promise<void> {
   return new Promise<void>((resolve) => {
     const image = new window.Image();
     let settled = false;
@@ -60,7 +51,7 @@ function decodeImageSrc(
       resolve();
     };
     const handleLoad = () => {
-      markImageSrcLoaded(loadedSrc);
+      markImageSrcLoaded(src);
       if (typeof image.decode === 'function') {
         void image
           .decode()
@@ -93,11 +84,9 @@ function loadImageSrc(src: string | null | undefined): Promise<void> {
   const existingLoad = inFlightImageLoads.get(normalizedSrc);
   if (existingLoad) return existingLoad;
 
-  const loadPromise = decodeImageSrc(normalizedSrc, normalizedSrc).finally(
-    () => {
-      inFlightImageLoads.delete(normalizedSrc);
-    }
-  );
+  const loadPromise = decodeImageSrc(normalizedSrc).finally(() => {
+    inFlightImageLoads.delete(normalizedSrc);
+  });
   inFlightImageLoads.set(normalizedSrc, loadPromise);
 
   return loadPromise;
@@ -118,22 +107,17 @@ export function useCachedImageSrc(
 ): string | null {
   const keepPreviousWhileLoading = props?.keepPreviousWhileLoading ?? true;
   const normalizedSrc = normalizeImageSrc(src);
-  const [resolvedSrc, setResolvedSrc] = useState<string | null>(
-    () => normalizedSrc
-  );
+  const [resolvedSrc, setResolvedSrc] = useState(() => normalizedSrc);
   const keepPrevious = shouldKeepPreviousImage(
     normalizedSrc,
     resolvedSrc,
     keepPreviousWhileLoading
   );
 
-  useLayoutEffect(() => {
-    if (!keepPrevious) setResolvedSrc(normalizedSrc);
-  }, [keepPrevious, normalizedSrc]);
-
   useEffect(() => {
-    if (!keepPrevious) return;
-    if (typeof window === 'undefined') {
+    if (!keepPreviousWhileLoading) return;
+
+    if (!keepPrevious) {
       setResolvedSrc(normalizedSrc);
 
       return;
@@ -147,7 +131,9 @@ export function useCachedImageSrc(
     return () => {
       isCancelled = true;
     };
-  }, [keepPrevious, normalizedSrc]);
+  }, [keepPrevious, keepPreviousWhileLoading, normalizedSrc]);
 
-  return resolvedSrc;
+  if (!keepPreviousWhileLoading) return normalizedSrc;
+
+  return keepPrevious ? resolvedSrc : normalizedSrc;
 }

@@ -27,6 +27,7 @@ export interface DeadFileUnusedReportOptions<T extends DeadFileEntry> {
   maxReferenceRows?: number;
   maxUnusedRows?: number;
   summarize: (report: DeadFileJsonReport<T>) => void;
+  printKindBreakdown?: (items: T[]) => void;
   formatUnusedItem: (item: T) => string;
   unusedListTitle: string;
   verboseHint: string;
@@ -60,6 +61,10 @@ export async function runDeadFileUnusedReport<T extends DeadFileEntry>(
     console.log();
     console.log(options.noIssuesMessage);
     finishChecker({ reportOnly, hasIssues: false, reportOnlyLabel: options.reportOnlyLabel });
+  }
+
+  if (options.printKindBreakdown) {
+    options.printKindBreakdown(unused);
   }
 
   if (withDeadRefs.length > 0) {

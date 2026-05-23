@@ -55,12 +55,6 @@ interface VisitsTreatmentPlansPermissionState {
   canDeleteVisitForDentist: (
     recordDentistId: string | null | undefined
   ) => boolean;
-  canMutateTreatmentPlanForDentist: (
-    recordDentistId: string | null | undefined
-  ) => boolean;
-  canDeleteTreatmentPlanForDentist: (
-    recordDentistId: string | null | undefined
-  ) => boolean;
   canChangeAssignedDentist: boolean;
 }
 
@@ -79,8 +73,6 @@ export function buildVisitsTreatmentPlansPermissionState(
       canCreateEditForDentist: () => false,
       canMutateVisitForDentist: () => false,
       canDeleteVisitForDentist: () => false,
-      canMutateTreatmentPlanForDentist: () => false,
-      canDeleteTreatmentPlanForDentist: () => false,
       canChangeAssignedDentist: false
     };
   }
@@ -101,31 +93,6 @@ export function buildVisitsTreatmentPlansPermissionState(
   const canVisitDeleteOther = hasPermission(
     data,
     PERMISSIONS.OTHER_VISITS_DELETE
-  );
-
-  const canPlanUpdateOwn = hasPermission(
-    data,
-    PERMISSIONS.MY_TREATMENT_PLANS_UPDATE
-  );
-  const canPlanUpdateOther = hasPermission(
-    data,
-    PERMISSIONS.OTHER_TREATMENT_PLANS_UPDATE
-  );
-  const canPlanDeleteOwn = hasPermission(
-    data,
-    PERMISSIONS.MY_TREATMENT_PLANS_DELETE
-  );
-  const canPlanDeleteOther = hasPermission(
-    data,
-    PERMISSIONS.OTHER_TREATMENT_PLANS_DELETE
-  );
-  const canPlanCreateOwn = hasPermission(
-    data,
-    PERMISSIONS.MY_TREATMENT_PLANS_CREATE
-  );
-  const canPlanCreateOther = hasPermission(
-    data,
-    PERMISSIONS.OTHER_TREATMENT_PLANS_CREATE
   );
 
   const canCreateEditForDentist = (
@@ -161,28 +128,6 @@ export function buildVisitsTreatmentPlansPermissionState(
     return canVisitDeleteOther;
   };
 
-  const canMutateTreatmentPlanForDentist = (
-    recordDentistId: string | null | undefined
-  ): boolean => {
-    if (!recordDentistId) return false;
-    if (isOwnDentistRecord(memberDentistId, recordDentistId)) {
-      return canPlanCreateOwn || canPlanUpdateOwn;
-    }
-
-    return canPlanCreateOther || canPlanUpdateOther;
-  };
-
-  const canDeleteTreatmentPlanForDentist = (
-    recordDentistId: string | null | undefined
-  ): boolean => {
-    if (!recordDentistId) return false;
-    if (isOwnDentistRecord(memberDentistId, recordDentistId)) {
-      return canPlanDeleteOwn;
-    }
-
-    return canPlanDeleteOther;
-  };
-
   return {
     canView,
     canViewOwnScope,
@@ -192,8 +137,6 @@ export function buildVisitsTreatmentPlansPermissionState(
     canCreateEditForDentist,
     canMutateVisitForDentist,
     canDeleteVisitForDentist,
-    canMutateTreatmentPlanForDentist,
-    canDeleteTreatmentPlanForDentist,
     canChangeAssignedDentist: canCreateEditAll
   };
 }

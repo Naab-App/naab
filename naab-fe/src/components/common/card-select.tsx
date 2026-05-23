@@ -1,5 +1,5 @@
 import { type ComponentPropsWithoutRef, useEffect, useId, useRef } from 'react';
-import type { CardSelectOption } from '@/@types/common/components/card-select/card-select';
+import type { CardSelectProps } from '@/@types/common/components/card-select/card-select';
 import { cva } from 'class-variance-authority';
 import { cn } from '@/utils/common/cn';
 
@@ -94,96 +94,103 @@ const cardSelectIconVariants = cva('size-5 transition-colors', {
   }
 });
 
-export type { CardSelectOption } from '@/@types/common/components/card-select/card-select';
+function resolveFormControlInputId<T extends string>(params: {
+  formControlId: ComponentPropsWithoutRef<'fieldset'>['id'];
+  groupName: string;
+  optionValue: T;
+  valueForFormLabel: T | null;
+}): string {
+  if (
+    params.formControlId != null &&
+    params.valueForFormLabel === params.optionValue
+  ) {
+    return String(params.formControlId);
+  }
 
-interface CardSelectOwnProps<T extends string> {
-  options: CardSelectOption<T>[];
-  value?: T | null;
-  defaultValue?: T;
-  onChange?: (value: T) => void;
-  disabled?: boolean;
-  className?: string;
-  error?: boolean;
+  return `${params.groupName}-${params.optionValue}`;
 }
 
-export type CardSelectProps<T extends string> = CardSelectOwnProps<T> &
-  Omit<ComponentPropsWithoutRef<'fieldset'>, 'onChange' | 'children'>;
-
-export function CardSelect<T extends string>(props: CardSelectProps<T>) {
+function getFieldsetPassthrough<T extends string>(
+  props: CardSelectProps<T>
+): Omit<
+  ComponentPropsWithoutRef<'fieldset'>,
+  'onChange' | 'children' | 'disabled' | 'className'
+> {
   const {
-    options,
-    value,
-    defaultValue,
-    onChange,
-    disabled,
-    className,
-    error,
-    id: formControlId,
-    ...fieldsetRest
+    options: _options,
+    value: _value,
+    defaultValue: _defaultValue,
+    onChange: _onChange,
+    disabled: _disabled,
+    className: _className,
+    error: _error,
+    id: _id,
+    ...fieldsetProps
   } = props;
 
-  const appliedDefaultValueRef = useRef<T | null>(null);
+  return fieldsetProps;
+}
+
+export function CardSelect<T extends string>(props: CardSelectProps<T>) {
   const groupReactId = useId();
   const groupName = `card-select-${groupReactId.replace(/:/g, '')}`;
+  const emittedDefaultRef = useRef<T | null>(null);
 
-  const currentValue = value ?? defaultValue ?? null;
+  const currentValue = props.value ?? props.defaultValue ?? null;
+  const showValidationError = Boolean(props.error && currentValue == null);
+  const valueForFormLabel =
+    props.value ?? props.defaultValue ?? props.options[0]?.value ?? null;
 
   useEffect(() => {
-    if (defaultValue == null) {
-      appliedDefaultValueRef.current = null;
+    if (props.value != null || props.defaultValue == null || !props.onChange) {
+      emittedDefaultRef.current = null;
 
       return;
     }
 
-    if (value != null) {
-      appliedDefaultValueRef.current = null;
-
+    if (emittedDefaultRef.current === props.defaultValue) {
       return;
     }
 
-    if (!onChange) return;
-
-    if (appliedDefaultValueRef.current === defaultValue) return;
-
-    appliedDefaultValueRef.current = defaultValue;
-    onChange(defaultValue);
-  }, [defaultValue, onChange, value]);
+    emittedDefaultRef.current = props.defaultValue;
+    props.onChange(props.defaultValue);
+  }, [props.defaultValue, props.onChange, props.value]);
 
   const handleSelect = (next: T) => {
-    if (disabled) return;
-    onChange?.(next);
-  };
+    if (props.disabled) {
+      return;
+    }
 
-  const valueForFormLabel = value ?? defaultValue ?? options[0]?.value ?? null;
+    props.onChange?.(next);
+  };
 
   return (
     <fieldset
-      {...fieldsetRest}
-      disabled={disabled}
+      {...getFieldsetPassthrough(props)}
+      disabled={props.disabled}
       className="border-0 p-0 m-0 min-w-0 w-full"
     >
-      <div className={cn('flex w-full min-w-0 gap-3', className)}>
-        {options.map((option) => {
+      <div className={cn('flex w-full min-w-0 gap-3', props.className)}>
+        {props.options.map((option) => {
           const isSelected = currentValue === option.value;
           const Icon = option.icon;
           const optionVariant = option.variant ?? 'default';
-          const inputId =
-            formControlId != null && valueForFormLabel === option.value
-              ? formControlId
-              : `${groupName}-${option.value}`;
+          const inputId = resolveFormControlInputId({
+            formControlId: props.id,
+            groupName,
+            optionValue: option.value,
+            valueForFormLabel
+          });
 
           return (
             <label
               key={option.value}
-              className={cn(
-                cardSelectItemVariants({
-                  variant: optionVariant,
-                  selected: isSelected,
-                  disabled,
-                  hasError: !!(error && currentValue == null)
-                }),
-                disabled && 'cursor-not-allowed'
-              )}
+              className={cardSelectItemVariants({
+                variant: optionVariant,
+                selected: isSelected,
+                disabled: props.disabled,
+                hasError: showValidationError
+              })}
               htmlFor={inputId}
             >
               <input
@@ -192,11 +199,11 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
                 name={groupName}
                 value={option.value}
                 checked={isSelected}
-                disabled={disabled}
+                disabled={props.disabled}
                 className="sr-only outline-none"
                 onChange={() => handleSelect(option.value)}
               />
-              {Icon && (
+              {Icon ? (
                 <Icon
                   className={cn(
                     cardSelectIconVariants({
@@ -205,7 +212,7 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
                     })
                   )}
                 />
-              )}
+              ) : null}
               <span className="text-sm font-medium">{option.label}</span>
             </label>
           );

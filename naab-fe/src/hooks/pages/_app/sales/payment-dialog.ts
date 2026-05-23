@@ -13,8 +13,15 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { VisitDetails } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
-import { parseNumeric } from '@/utils/common/currency';
+import {
+  isInvoiceAtLeastAsFresh,
+  isPrintablePayment,
+  normalizeInvoiceTreatmentQuantity
+} from '@/hooks/pages/_app/sales/payment-dialog.logic';
 import { resolvePaymentReceiptHint } from '@/utils/pages/_app/sales/invoice-payment-utils';
+
+export { normalizeInvoiceTreatmentQuantity } from '@/hooks/pages/_app/sales/payment-dialog.logic';
+import { parseNumeric } from '@/utils/common/currency';
 import { previewPaymentReceipt } from '@/utils/pages/sales';
 
 interface Visit {
@@ -47,32 +54,6 @@ export type UsePaymentDialogHook = ReturnType<typeof usePaymentDialog>;
 type InvoiceParty =
   | InvoicePersonSummary
   | NonNullable<InvoiceListItem['patient']>;
-
-function getInvoiceUpdatedAtTime(invoice: Pick<InvoiceListItem, 'updatedAt'>) {
-  const time = Date.parse(invoice.updatedAt);
-
-  return Number.isFinite(time) ? time : 0;
-}
-
-function isInvoiceAtLeastAsFresh(
-  candidate: InvoiceListItem,
-  current: InvoiceListItem
-) {
-  return getInvoiceUpdatedAtTime(candidate) >= getInvoiceUpdatedAtTime(current);
-}
-
-function isPrintablePayment(payment: {
-  sourceType?: string;
-  isReadOnly?: boolean;
-}) {
-  return !payment.isReadOnly && payment.sourceType !== 'patient_balance';
-}
-
-export function normalizeInvoiceTreatmentQuantity(
-  quantity: number | string | null | undefined
-) {
-  return Math.max(1, Math.floor(parseNumeric(quantity ?? 1)));
-}
 
 export function openPaymentDialogForSalesInvoice(
   invoiceData: InvoiceListItem

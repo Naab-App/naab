@@ -1,6 +1,9 @@
-import { existsSync } from 'node:fs';
 import { join, normalize, relative, resolve } from 'node:path';
 import { groupCounts, pluralize, sortCountEntries } from '../../summary';
+import {
+  filterCachedUnusedExports,
+  readUnusedExportsCache
+} from './unused-exports-cache';
 
 const repoRoot = resolve('.');
 
@@ -49,12 +52,22 @@ async function countFilesMatching(pathFilter: string): Promise<number> {
 export async function loadScopedUnusedExports(
   config: ScopedFindConfig
 ): Promise<UnusedScopedExport[]> {
+  const pathFilter = config.pathFilter.replace(/^\/+|\/+$/g, '');
+
+  if (readUnusedExportsCache()) {
+    return filterCachedUnusedExports({
+      pathFilter,
+      includeTypes: config.includeTypes,
+      exportKinds: config.exportKinds
+    });
+  }
+
   const args = [
     'bun',
     'run',
     'scripts/check/tools/find-unused-exports.ts',
     '--json',
-    `--path=/${config.pathFilter.replace(/^\/+|\/+$/g, '')}/`
+    `--path=/${pathFilter}/`
   ];
 
   if (config.includeTypes) {

@@ -88,6 +88,13 @@ function resolveOtpBackspaceChange(
   return { otpSlots: nextSlots, cursorIndex: previousIndex };
 }
 
+const OTP_HOTKEY_OPTIONS: UseHotkeyOptions = {
+  ignoreInputs: false,
+  preventDefault: false,
+  stopPropagation: false,
+  conflictBehavior: 'allow'
+};
+
 function useOtpInputFieldHotkeys(
   enabled: boolean,
   handlers: {
@@ -97,16 +104,7 @@ function useOtpInputFieldHotkeys(
     onMoveForward: (event: KeyboardEvent) => void;
   }
 ) {
-  const options = useMemo<UseHotkeyOptions>(
-    () => ({
-      enabled,
-      ignoreInputs: false,
-      preventDefault: false,
-      stopPropagation: false,
-      conflictBehavior: 'allow'
-    }),
-    [enabled]
-  );
+  const options = { ...OTP_HOTKEY_OPTIONS, enabled };
 
   useHotkey('0', handlers.onDigit, options);
   useHotkey('1', handlers.onDigit, options);
@@ -239,14 +237,9 @@ export function useOtpInputField(props: UseOtpInputFieldProps) {
     [props.disabled, props.otpLength, setCode]
   );
 
-  const isSlotReachable = useCallback(
-    (index: number) => index >= 0 && index < props.otpLength,
-    [props.otpLength]
-  );
-
   const onSlotClick = useCallback(
     (index: number) => {
-      if (props.disabled || !isSlotReachable(index)) {
+      if (props.disabled || index < 0 || index >= props.otpLength) {
         return;
       }
 
@@ -254,7 +247,7 @@ export function useOtpInputField(props: UseOtpInputFieldProps) {
       props.inputRef.current?.focus();
       props.inputRef.current?.setSelectionRange(index, index);
     },
-    [isSlotReachable, props.disabled, props.inputRef]
+    [props.disabled, props.inputRef, props.otpLength]
   );
 
   const onSlotPointerDown = useCallback(
@@ -385,6 +378,7 @@ export function useOtpInputField(props: UseOtpInputFieldProps) {
     onInputChange,
     onSlotPointerDown,
     onSlotClick,
-    isSlotReachable
+    isSlotReachable: (index: number) =>
+      index >= 0 && index < props.otpLength
   };
 }

@@ -26,24 +26,14 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import type { CardSelectOption } from '@/components/common/card-select';
+import type { CardSelectOption } from '@/@types/common/components/card-select/card-select';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import {
   getSingleBranchModeBranch,
   useDefaultBranchScope
 } from '@/hooks/common/default-branch';
 import { usePermissions } from '@/hooks/common/permissions';
-
-function triggerBrowserDownload(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
+import { triggerBrowserDownload } from '@/utils/common/trigger-browser-download';
 
 export type UseExportDialogHook = ReturnType<typeof useExportDialog>;
 

@@ -23,7 +23,6 @@ import {
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
-import type { UseFormReturn } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -130,20 +129,6 @@ export function buildTreatmentsColumns(
   ];
 }
 
-interface TreatmentDialogState {
-  isOpen: boolean;
-  isEditMode: boolean;
-  isSubmitting: boolean;
-  canCreateTreatments: boolean;
-  canUpdateTreatments: boolean;
-  selectedTreatment: TreatmentRow | null;
-  form: UseFormReturn<TreatmentFormInputSchema, unknown, TreatmentFormSchema>;
-  openCreateDialog: () => void;
-  openEditDialog: (treatment: TreatmentRow) => void;
-  closeDialog: () => void;
-  onSubmit: () => void;
-}
-
 export type TreatmentsHook = ReturnType<typeof useTreatments>;
 
 function getFormValuesFromTreatment(
@@ -212,7 +197,6 @@ export function useTreatments(props: TreatmentsPropsHook) {
 
   const createTreatmentMutation = treatmentsHooks.useCreateTreatment();
   const updateTreatmentMutation = treatmentsHooks.useUpdateTreatment();
-  const isSubmitting = false;
 
   const openCreateDialog = useCallback(() => {
     if (permissions.isPermissionsReady && !canCreateTreatments) {
@@ -368,20 +352,6 @@ export function useTreatments(props: TreatmentsPropsHook) {
     searchPlaceholder: t('common.dataTable.searchPlaceholders.treatments')
   };
 
-  const dialogState: TreatmentDialogState = {
-    isOpen: isDialogOpen,
-    isEditMode: selectedTreatment !== null,
-    isSubmitting,
-    canCreateTreatments,
-    canUpdateTreatments,
-    selectedTreatment,
-    form,
-    openCreateDialog,
-    openEditDialog,
-    closeDialog,
-    onSubmit
-  };
-
   return {
     columns,
     data,
@@ -396,6 +366,19 @@ export function useTreatments(props: TreatmentsPropsHook) {
     tabFilter: props.tabFilter,
     handleTabFilterChange: props.onTabFilterChange,
     handleRowClick: openEditDialog,
-    treatmentDialog: dialogState
+    treatmentDialog: {
+      isOpen: isDialogOpen,
+      isEditMode: selectedTreatment !== null,
+      isSubmitting:
+        createTreatmentMutation.isPending || updateTreatmentMutation.isPending,
+      canCreateTreatments,
+      canUpdateTreatments,
+      selectedTreatment,
+      form,
+      openCreateDialog,
+      openEditDialog,
+      closeDialog,
+      onSubmit
+    }
   };
 }

@@ -88,7 +88,7 @@ export function useTreatmentsPage() {
     }
   });
 
-  const highlight = useUrlHighlight({ to: '/treatments', highlightId });
+  const onHighlightHandled = useUrlHighlight('/treatments');
 
   return {
     treatments,
@@ -97,8 +97,8 @@ export function useTreatmentsPage() {
     isSourceEmpty: tablePage.isSourceEmpty,
     isError: tablePage.isError,
     onRetry: tablePage.refetch,
-    highlightedRowId: highlight.highlightedRowId,
-    onHighlightHandled: highlight.onHighlightHandled,
+    highlightedRowId: highlightId,
+    onHighlightHandled,
     tableSort: tablePage.tableSort,
     serverPagination: tablePage.serverPagination
   };

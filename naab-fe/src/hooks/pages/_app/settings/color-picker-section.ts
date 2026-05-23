@@ -8,11 +8,20 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { COLOR_OPTIONS } from '@/constants/pages/_app/settings';
 import {
+  type TempCustomColor,
+  type VisibleCustomColor,
+  MAX_CUSTOM_COLORS,
+  FOREGROUND_OVERRIDE_ORDER,
+  buildVisibleCustomColors,
+  cleanupTempCustomColors,
+  countUniqueCustomColors,
+  getButtonCenterCoords,
   getStarClickAction,
+  isPresetColor,
   isSameColor,
-  normalizeColor
+  isStarredColor,
+  isVisibleCustomColor
 } from '@/hooks/pages/_app/settings/color-picker-section.logic';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import type {
@@ -27,142 +36,11 @@ interface ColorPickerSectionPropsHook {
   onForegroundOverrideChange: (override: ForegroundOverride) => void;
 }
 
-interface TempCustomColor {
-  id: string;
-  color: string;
-  order: number;
-}
-
-export interface VisibleCustomColor {
-  anchorKey: string;
-  color: string;
-  order: number;
-  source: 'starred' | 'temp';
-  tempId?: string;
-}
-
-function getButtonCenterCoords(
-  event: React.MouseEvent<HTMLButtonElement>
-): ColorTransitionCoords {
-  const rect = event.currentTarget.getBoundingClientRect();
-
-  return {
-    x: rect.left + rect.width / 2,
-    y: rect.top + rect.height / 2
-  };
-}
-
-const isStarredColor = (color: string, starredColors: string[]) =>
-  starredColors.some((value) => isSameColor(value, color));
-
-const isPresetColor = (color: string) =>
-  COLOR_OPTIONS.some((option) => isSameColor(option.value, color));
-
-function isVisibleCustomColor(
-  color: string,
-  starredColors: string[],
-  tempCustomColors: TempCustomColor[]
-) {
-  return (
-    isPresetColor(color) ||
-    isStarredColor(color, starredColors) ||
-    tempCustomColors.some((tempColor) => isSameColor(tempColor.color, color))
-  );
-}
-
-function buildVisibleCustomColors(
-  starredColors: string[],
-  tempCustomColors: TempCustomColor[],
-  getCustomColorOrder: (color: string) => number
-): VisibleCustomColor[] {
-  const customColors: VisibleCustomColor[] = [
-    ...starredColors
-      .filter((color) => !isPresetColor(color))
-      .map((color) => ({
-        anchorKey: `starred-${color}`,
-        color,
-        order: getCustomColorOrder(color),
-        source: 'starred' as const
-      })),
-    ...tempCustomColors
-      .filter(
-        (tempColor) =>
-          !isPresetColor(tempColor.color) &&
-          !isStarredColor(tempColor.color, starredColors)
-      )
-      .map((tempColor) => ({
-        anchorKey: `temp-${tempColor.id}`,
-        color: tempColor.color,
-        order: tempColor.order,
-        source: 'temp' as const,
-        tempId: tempColor.id
-      }))
-  ].sort((first, second) => first.order - second.order);
-
-  const dedupedByColor: VisibleCustomColor[] = [];
-  const seenNormalizedColors = new Set<string>();
-
-  for (let index = customColors.length - 1; index >= 0; index -= 1) {
-    const entry = customColors[index];
-    const normalized = normalizeColor(entry.color);
-    if (seenNormalizedColors.has(normalized)) continue;
-    seenNormalizedColors.add(normalized);
-    dedupedByColor.push(entry);
-  }
-
-  dedupedByColor.reverse();
-
-  return dedupedByColor;
-}
-
-function cleanupTempCustomColors(
-  tempCustomColors: TempCustomColor[],
-  starredColors: string[],
-  editingTempColorId: string | null,
-  editingColor: string
-) {
-  const updatedColors =
-    editingTempColorId === null
-      ? tempCustomColors
-      : tempCustomColors.map((tempColor) =>
-          tempColor.id === editingTempColorId
-            ? { ...tempColor, color: editingColor }
-            : tempColor
-        );
-
-  const filteredColors = updatedColors.filter(
-    (tempColor) =>
-      !isPresetColor(tempColor.color) &&
-      !isStarredColor(tempColor.color, starredColors)
-  );
-
-  if (editingTempColorId === null) {
-    return filteredColors;
-  }
-
-  const editingTempColor = filteredColors.find(
-    (tempColor) => tempColor.id === editingTempColorId
-  );
-  if (!editingTempColor) {
-    return filteredColors;
-  }
-
-  return filteredColors.filter(
-    (tempColor) =>
-      tempColor.id === editingTempColorId ||
-      !isSameColor(tempColor.color, editingTempColor.color)
-  );
-}
-
-const MAX_CUSTOM_COLORS = 10;
-const EMPTY_STARRED_COLORS: string[] = [];
-const FOREGROUND_OVERRIDE_ORDER: ForegroundOverride[] = [
-  'auto',
-  'dark',
-  'light'
-];
+export type { VisibleCustomColor } from '@/hooks/pages/_app/settings/color-picker-section.logic';
 
 export type ColorPickerSectionHook = ReturnType<typeof useColorPickerSection>;
+
+const EMPTY_STARRED_COLORS: string[] = [];
 
 export function useColorPickerSection(props: ColorPickerSectionPropsHook) {
   const { t } = useTranslation();
@@ -230,22 +108,10 @@ export function useColorPickerSection(props: ColorPickerSectionPropsHook) {
     [localColor, starredColors]
   );
 
-  const customColorCount = useMemo(() => {
-    const uniqueCustomColors = new Set<string>();
-
-    for (const color of starredColors) {
-      if (isPresetColor(color)) continue;
-      uniqueCustomColors.add(normalizeColor(color));
-    }
-
-    for (const tempColor of tempCustomColors) {
-      if (isPresetColor(tempColor.color)) continue;
-      if (isStarredColor(tempColor.color, starredColors)) continue;
-      uniqueCustomColors.add(normalizeColor(tempColor.color));
-    }
-
-    return uniqueCustomColors.size;
-  }, [starredColors, tempCustomColors]);
+  const customColorCount = useMemo(
+    () => countUniqueCustomColors(starredColors, tempCustomColors),
+    [starredColors, tempCustomColors]
+  );
 
   const isCustomColorLimitReached = customColorCount >= MAX_CUSTOM_COLORS;
 

@@ -1,39 +1,64 @@
-import type { ComponentPropsWithoutRef, ElementType, ReactNode } from 'react';
-import type { TruncateTextElement } from '@/@types/common/components/truncate-text';
+import type { TruncateTextProps } from '@/@types/common/components/truncate-text';
 import { useTruncateText } from '@/hooks/common/truncate-text';
 import { cn } from '@/utils/common/cn';
 
-type TruncateTextProps<T extends TruncateTextElement = 'span'> = Omit<
-  ComponentPropsWithoutRef<T>,
-  'children'
-> & {
-  children: ReactNode;
-  as?: T;
-  title?: string;
-};
+const TRUNCATE_TEXT_CLASSNAME =
+  'block min-w-0 max-w-full truncate [unicode-bidi:isolate]';
 
-export function TruncateText<T extends TruncateTextElement = 'span'>(
-  props: TruncateTextProps<T>
-) {
-  const { as, children, className, dir, title, ...rest } = props;
-  const Component = (as ?? 'span') as ElementType;
+export function TruncateText(props: TruncateTextProps) {
   const truncateText = useTruncateText({
-    children,
-    title
+    children: props.children,
+    title: props.title
   });
+  const className = cn(TRUNCATE_TEXT_CLASSNAME, props.className);
+  const dir = props.dir ?? 'auto';
+
+  if (props.as === 'p') {
+    const {
+      as: _as,
+      children,
+      className: _className,
+      dir: _dir,
+      title: _title,
+      ...rest
+    } = props;
+
+    return (
+      <p
+        {...rest}
+        ref={truncateText.assignElementRef}
+        title={truncateText.title}
+        dir={dir}
+        className={className}
+      >
+        {children}
+      </p>
+    );
+  }
+
+  const {
+    as: _as,
+    children,
+    className: _className,
+    dir: _dir,
+    title: _title,
+    ...rest
+  } = props;
 
   return (
-    <Component
+    <span
       {...rest}
-      ref={truncateText.elementRef}
+      ref={truncateText.assignElementRef}
       title={truncateText.title}
-      dir={dir ?? 'auto'}
-      className={cn(
-        'block min-w-0 max-w-full truncate [unicode-bidi:isolate]',
-        className
-      )}
+      dir={dir}
+      className={className}
     >
       {children}
-    </Component>
+    </span>
   );
 }
+
+export type {
+  TruncateTextElement,
+  TruncateTextProps
+} from '@/@types/common/components/truncate-text';

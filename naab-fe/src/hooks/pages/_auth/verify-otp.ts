@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { waitForAuthenticatedConvexAuthSession } from '@/lib/convex/auth-session';
+import { useCallback, useRef, useState } from 'react';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { handleError } from '@/lib/errors';
 import {
@@ -7,41 +6,24 @@ import {
   type VerifyOtpFormSchema,
   createVerifyOtpFormSchema
 } from '@/schemas/pages/_auth/verify-otp';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { ERROR_CODES } from '@naab/shared/errors';
 import { useRouter, useSearch } from '@tanstack/react-router';
-import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-otp';
-import { useOtpResendCooldownSeconds } from '@/hooks/common/otp-resend-cooldown-seconds';
+import { useAuthForm } from '@/hooks/pages/_auth/use-auth-form';
+import { useOtpResendAvailability } from '@/hooks/pages/_auth/otp-resend-availability';
 import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
 import { hapticTap } from '@/utils/common/haptics';
+import { INVALID_VERIFICATION_CODE_MODE_OVERRIDES } from '@/utils/core/auth/auth-error-overrides';
+import { isConvexAuthInvalidVerificationCode } from '@/utils/core/auth/convex-auth-invalid-code';
+import { navigateAfterAuthenticatedSignIn } from '@/utils/core/auth/navigate-after-auth';
 import {
   OTP_RESEND_COOLDOWN_MS,
   clearOtpResendCooldown,
   getOtpResendFlowFromVerifyOtpType,
-  persistOtpResendNotBefore,
-  resolveInitialResendAvailableAt
+  persistOtpResendNotBefore
 } from '@/utils/core/auth/otp-resend-cooldown';
-import { resolveConvexSetupEntryPath } from '@/utils/core/convex/convex-setup-entry';
-
-const CONVEX_MODE_OVERRIDES = {
-  [ERROR_CODES.INVALID_VERIFICATION_CODE]: 'toast' as const
-};
-const CONVEX_AUTH_INVALID_CODE_MESSAGE = 'Could not verify code';
-
-function isConvexAuthInvalidVerificationCode(error: unknown): boolean {
-  if (!error || typeof error !== 'object') {
-    return false;
-  }
-  const message = (error as { message?: unknown }).message;
-
-  return (
-    typeof message === 'string' &&
-    message.includes(CONVEX_AUTH_INVALID_CODE_MESSAGE)
-  );
-}
 
 export function useVerifyOtp() {
   const { t } = useTranslation();
@@ -51,24 +33,25 @@ export function useVerifyOtp() {
   const isResetPasswordFlow = type === 'reset-password';
   const isEmailVerificationFlow = type === 'email-verification';
   const otpLength = EMAIL_OTP_LENGTH;
-  const formSchema = useMemo(
-    () => createVerifyOtpFormSchema(t, otpLength),
-    [t, otpLength]
-  );
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
-  const [resendAvailableAt, setResendAvailableAt] = useState<Date | null>(() =>
-    resolveInitialResendAvailableAt(type, email)
-  );
-  const resendCooldownSecondsRemaining =
-    useOtpResendCooldownSeconds(resendAvailableAt);
+  const {
+    resendAvailableAt,
+    resendCooldownSecondsRemaining,
+    setResendAvailableAt,
+    isResendCooldownActive
+  } = useOtpResendAvailability(type, email);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const form = useForm<VerifyOtpFormSchema>({
-    defaultValues: FORM_DEFAULT_VALUES,
-    resolver: zodResolver(formSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
+  const createSchema = useCallback(
+    (translate: Parameters<typeof createVerifyOtpFormSchema>[0]) =>
+      createVerifyOtpFormSchema(translate, otpLength),
+    [otpLength]
+  );
+  const form = useAuthForm<VerifyOtpFormSchema>({
+    createSchema,
+    defaultValues: FORM_DEFAULT_VALUES
   });
+
   const clearRejectedOtpCode = useCallback(() => {
     form.reset(FORM_DEFAULT_VALUES);
     window.requestAnimationFrame(() => {
@@ -78,41 +61,35 @@ export function useVerifyOtp() {
     });
   }, [form]);
 
-  useEffect(() => {
-    setResendAvailableAt(resolveInitialResendAvailableAt(type, email));
-  }, [type, email]);
-  useEffect(() => {
-    if (!resendAvailableAt) {
-      return;
-    }
-    const msRemaining = resendAvailableAt.getTime() - Date.now();
-    const flow = getOtpResendFlowFromVerifyOtpType(type);
-    if (!flow) {
-      return;
-    }
-    const emailForStorage = email ?? null;
-    if (!emailForStorage) {
-      return;
-    }
-    if (msRemaining <= 0) {
-      setResendAvailableAt(null);
-      clearOtpResendCooldown(flow, emailForStorage);
+  const handleInvalidVerificationCode = useCallback(
+    (error: unknown): void => {
+      if (isConvexAuthInvalidVerificationCode(error)) {
+        hapticTap('medium');
+        toast.error(t('errors.code.INVALID_VERIFICATION_CODE'));
+        setIsVerifying(false);
+        clearRejectedOtpCode();
 
-      return;
-    }
-    const timeoutId = window.setTimeout(() => {
-      setResendAvailableAt(null);
-      clearOtpResendCooldown(flow, emailForStorage);
-    }, msRemaining);
+        return;
+      }
 
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [resendAvailableAt, type, email]);
+      const { code } = handleError(error, {
+        form,
+        modeOverrides: INVALID_VERIFICATION_CODE_MODE_OVERRIDES
+      });
+      setIsVerifying(false);
+
+      if (code === ERROR_CODES.INVALID_VERIFICATION_CODE) {
+        hapticTap('medium');
+        clearRejectedOtpCode();
+      }
+    },
+    [clearRejectedOtpCode, form, t]
+  );
+
   const hasEmail = !!email;
   const canResend =
     hasEmail && (isEmailVerificationFlow || isResetPasswordFlow);
-  const isResendCooldownActive = !!resendAvailableAt;
+
   const verifyOtp = useCallback(
     async (otp: string) => {
       if (!email) {
@@ -120,6 +97,7 @@ export function useVerifyOtp() {
 
         return;
       }
+
       if (isResetPasswordFlow) {
         await router.navigate({
           to: '/set-new-password',
@@ -129,11 +107,13 @@ export function useVerifyOtp() {
 
         return;
       }
+
       if (!isEmailVerificationFlow) {
         handleError(new Error('Unsupported verification flow'));
 
         return;
       }
+
       setIsVerifying(true);
       try {
         const result = await signIn('password', {
@@ -149,49 +129,27 @@ export function useVerifyOtp() {
 
           return;
         }
-        clearOtpResendCooldown('email-verification', email);
-        const session = await waitForAuthenticatedConvexAuthSession();
-        if (!session.isAuthenticated) {
-          throw new Error('Verification did not complete');
-        }
 
-        const target = await resolveConvexSetupEntryPath();
-        router.navigate({
-          to: target,
-          replace: true
+        clearOtpResendCooldown('email-verification', email);
+        await navigateAfterAuthenticatedSignIn({
+          router,
+          incompleteMessage: 'Verification did not complete'
         });
       } catch (error) {
-        if (isConvexAuthInvalidVerificationCode(error)) {
-          hapticTap('medium');
-          toast.error(t('errors.code.INVALID_VERIFICATION_CODE'));
-          setIsVerifying(false);
-          clearRejectedOtpCode();
-
-          return;
-        }
-        const { code } = handleError(error, {
-          form,
-          modeOverrides: CONVEX_MODE_OVERRIDES
-        });
-        setIsVerifying(false);
-
-        if (code === ERROR_CODES.INVALID_VERIFICATION_CODE) {
-          hapticTap('medium');
-          clearRejectedOtpCode();
-        }
+        handleInvalidVerificationCode(error);
       }
     },
     [
       email,
       form,
+      handleInvalidVerificationCode,
       isEmailVerificationFlow,
       isResetPasswordFlow,
-      clearRejectedOtpCode,
       router,
-      signIn,
-      t
+      signIn
     ]
   );
+
   const onSubmit = form.handleSubmit(async (values) => {
     await verifyOtp(values.code);
   });
@@ -200,6 +158,7 @@ export function useVerifyOtp() {
     if (!email) {
       return;
     }
+
     setIsResending(true);
     try {
       if (isResetPasswordFlow) {
@@ -215,17 +174,15 @@ export function useVerifyOtp() {
       } else {
         return;
       }
+
       const flow = getOtpResendFlowFromVerifyOtpType(type);
       if (!flow) {
         return;
       }
-      const emailForStorage = email ?? null;
-      if (!emailForStorage) {
-        return;
-      }
+
       const nextAvailableAt = Date.now() + OTP_RESEND_COOLDOWN_MS;
       setResendAvailableAt(new Date(nextAvailableAt));
-      persistOtpResendNotBefore(flow, emailForStorage, nextAvailableAt);
+      persistOtpResendNotBefore(flow, email, nextAvailableAt);
     } catch (error) {
       handleError(error);
     } finally {

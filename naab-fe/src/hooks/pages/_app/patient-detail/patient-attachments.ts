@@ -1,24 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { PatientAttachment as ApiPatientAttachment } from '@/lib/convex/data/patient-attachments';
 import { hooks as patientAttachmentsHooks } from '@/lib/convex/data/patient-attachments';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import type { PatientAttachment } from '@/@types/pages/_app/patient-detail/patient-attachments';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { formatLocalizedFileSize } from '@/utils/common/file-size';
-import { isPdfFile, printPdfFromUrl } from '@/utils/common/pdf-preview';
+import { printPdfFromUrl } from '@/utils/common/pdf-preview';
+import {
+  getAttachmentTypeLabels,
+  isPdfPatientAttachment,
+  mapPatientAttachments,
+  showBulkDeleteAttachmentsResultToast
+} from '@/utils/pages/_app/patient-detail/patient-attachments';
 
-export type AttachmentType =
-  | 'image'
-  | 'document'
-  | 'xray'
-  | 'lab_result'
-  | 'other';
-
-export interface PatientAttachment extends ApiPatientAttachment {
-  name: string;
-  type: AttachmentType;
-  uploadedAt: string;
-}
+export type {
+  AttachmentType,
+  PatientAttachment
+} from '@/@types/pages/_app/patient-detail/patient-attachments';
 
 interface PatientAttachmentsPropsHook {
   patientDetail: PatientDetailHook;
@@ -26,29 +24,6 @@ interface PatientAttachmentsPropsHook {
 }
 
 export type PatientAttachmentsHook = ReturnType<typeof usePatientAttachments>;
-
-function getAttachmentType(contentType: string): AttachmentType {
-  if (contentType.startsWith('image/')) {
-    return 'image';
-  }
-  if (contentType === 'application/pdf') {
-    return 'document';
-  }
-  if (
-    contentType.includes('word') ||
-    contentType.includes('document') ||
-    contentType.includes('excel') ||
-    contentType.includes('spreadsheet')
-  ) {
-    return 'document';
-  }
-
-  return 'other';
-}
-
-function isPdfAttachment(attachment: PatientAttachment): boolean {
-  return isPdfFile(attachment.name, attachment.contentType);
-}
 
 export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
   const { t } = useTranslation();
@@ -87,28 +62,11 @@ export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
     return attachmentsQuery.data?.pages.flatMap((page) => page.data) ?? [];
   }, [attachmentsQuery.data]);
 
-  const typeLabels: Record<AttachmentType, string> = useMemo(
-    () => ({
-      image: t('patientDetail.attachments.types.image'),
-      document: t('patientDetail.attachments.types.document'),
-      xray: t('patientDetail.attachments.types.xray'),
-      lab_result: t('patientDetail.attachments.types.labResult'),
-      other: t('patientDetail.attachments.types.other')
-    }),
-    [t]
-  );
-
-  const getFileExtension = useCallback((filename: string): string => {
-    const parts = filename.split('.');
-
-    return parts.length > 1 ? parts[parts.length - 1].toUpperCase() : '';
-  }, []);
-
-  const handleUpload = useCallback(async (_files: FileList) => {}, []);
+  const typeLabels = useMemo(() => getAttachmentTypeLabels(t), [t]);
 
   const handlePreviewPdf = useCallback(
     async (attachment: PatientAttachment) => {
-      if (!attachment.url || !isPdfAttachment(attachment)) return;
+      if (!attachment.url || !isPdfPatientAttachment(attachment)) return;
 
       try {
         await printPdfFromUrl(attachment.url);
@@ -150,37 +108,10 @@ export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
         { attachmentIds },
         {
           onSuccess: (data) => {
-            if (data.failedCount === 0) {
-              toast.success(
-                t('patientDetail.attachments.bulkDeleteSuccess', {
-                  count: data.succeededCount
-                })
-              );
+            showBulkDeleteAttachmentsResultToast(t, data);
+            if (data.failedCount === 0 || data.succeededCount > 0) {
               callbacks?.onSuccess?.();
-
-              return;
             }
-            if (data.succeededCount === 0) {
-              toast.error(
-                t('patientDetail.attachments.bulkDeleteFailed', {
-                  count: data.failedCount
-                })
-              );
-
-              return;
-            }
-            toast.warning(
-              t('patientDetail.attachments.bulkDeletePartialSuccess', {
-                deleted: t(
-                  'patientDetail.attachments.bulkDeletePartialDeleted',
-                  { count: data.succeededCount }
-                ),
-                failed: t('patientDetail.attachments.bulkDeletePartialFailed', {
-                  count: data.failedCount
-                })
-              })
-            );
-            callbacks?.onSuccess?.();
           }
         }
       );
@@ -188,14 +119,10 @@ export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
     [bulkDeleteAttachmentsRequest, patientId, t]
   );
 
-  const mappedAttachments = useMemo((): PatientAttachment[] => {
-    return attachments.map((att: ApiPatientAttachment) => ({
-      ...att,
-      name: att.filename,
-      type: getAttachmentType(att.contentType),
-      uploadedAt: att.createdAt
-    }));
-  }, [attachments]);
+  const mappedAttachments = useMemo(
+    () => mapPatientAttachments(attachments),
+    [attachments]
+  );
 
   const formatFileSize = useCallback(
     (bytes: number) =>
@@ -206,7 +133,6 @@ export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
   return useMemo(
     () => ({
       attachments: mappedAttachments,
-      isUploading: false,
       isLoading: attachmentsQuery.isLoading,
       fetchNextAttachmentsPage,
       hasNextAttachmentsPage: attachmentsQuery.hasNextPage ?? false,
@@ -217,8 +143,6 @@ export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
       isBulkDeleting: bulkDeleteAttachmentsMutation.isPending,
       typeLabels,
       formatFileSize,
-      getFileExtension,
-      handleUpload,
       handlePreviewPdf,
       requestDelete,
       confirmDelete,
@@ -234,9 +158,7 @@ export function usePatientAttachments(props: PatientAttachmentsPropsHook) {
       confirmDelete,
       fetchNextAttachmentsPage,
       formatFileSize,
-      getFileExtension,
       handlePreviewPdf,
-      handleUpload,
       mappedAttachments,
       pendingDeleteId,
       pendingDeleteName,

@@ -1,7 +1,12 @@
 import type { OtpResendFlow } from '@/@types/common/lib/otp-resend-cooldown';
+import { OTP_RESEND_COOLDOWN_MS } from '@/constants/common/otp-resend-cooldown';
 
 export type { OtpResendFlow } from '@/@types/common/lib/otp-resend-cooldown';
-export { OTP_RESEND_COOLDOWN_MS } from '@/constants/common/otp-resend-cooldown';
+export { OTP_RESEND_COOLDOWN_MS };
+
+export function nextOtpResendNotBefore(): number {
+  return Date.now() + OTP_RESEND_COOLDOWN_MS;
+}
 
 function isLocalStorageAvailable(): boolean {
   return (

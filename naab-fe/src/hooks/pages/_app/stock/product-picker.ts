@@ -5,8 +5,10 @@ import {
 } from '@/lib/convex/data/stock';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
-import { EQUIPMENT_STOCK_PICKER_PAGE_SIZE } from '@/hooks/pages/_app/stock/equipment-stock-picker-prefetch';
-import { ALL_BRANCH_STOCK_SCOPE_VALUE } from '@/stores/stock-branch-scope';
+import {
+  EQUIPMENT_STOCK_PICKER_PAGE_SIZE,
+  resolveStockProductPickerQueryBranchId
+} from '@/hooks/pages/_app/stock/equipment-stock-picker-prefetch';
 
 interface ProductPickerPropsHook {
   branchId: string;
@@ -21,6 +23,20 @@ type ProductPickerEmptyReason =
   | 'noVisibleProducts'
   | 'noResults';
 
+function buildStockListParams(options: {
+  queryBranchId: string | undefined;
+  excludeOutOfStock: boolean;
+  search?: string;
+}) {
+  return {
+    page: 1,
+    limit: EQUIPMENT_STOCK_PICKER_PAGE_SIZE,
+    branchId: options.queryBranchId,
+    search: options.search || undefined,
+    ...(options.excludeOutOfStock ? { excludeOutOfStock: 'true' as const } : {})
+  };
+}
+
 export function useProductPicker(props: ProductPickerPropsHook) {
   const [isOpen, setIsOpen] = React.useState(false);
   const [inputValue, setInputValue] = React.useState('');
@@ -33,47 +49,47 @@ export function useProductPicker(props: ProductPickerPropsHook) {
     { wait: SEARCH_INPUT_DEBOUNCE_MS },
     () => null
   );
-  const isAllBranchesScope = props.branchId === ALL_BRANCH_STOCK_SCOPE_VALUE;
-  const queryBranchId = isAllBranchesScope
-    ? undefined
-    : props.branchId || undefined;
+  const queryBranchId = resolveStockProductPickerQueryBranchId(props.branchId);
+  const excludeOutOfStock = props.excludeOutOfStock ?? false;
+  const isPickerEnabled = isOpen && !!props.branchId;
 
   const listParamsWithoutSearch = React.useMemo(
-    () => ({
-      page: 1,
-      limit: EQUIPMENT_STOCK_PICKER_PAGE_SIZE,
-      branchId: queryBranchId,
-      ...(props.excludeOutOfStock ? { excludeOutOfStock: 'true' as const } : {})
-    }),
-    [props.excludeOutOfStock, queryBranchId]
+    () =>
+      buildStockListParams({
+        queryBranchId,
+        excludeOutOfStock
+      }),
+    [excludeOutOfStock, queryBranchId]
   );
   const listParams = React.useMemo(
-    () => ({
-      ...listParamsWithoutSearch,
-      search: debouncedSearch || undefined
-    }),
-    [debouncedSearch, listParamsWithoutSearch]
+    () =>
+      buildStockListParams({
+        queryBranchId,
+        excludeOutOfStock,
+        search: debouncedSearch
+      }),
+    [debouncedSearch, excludeOutOfStock, queryBranchId]
   );
   const stockListQuery = stockHooks.useGetStockItems(listParams, {
-    enabled: isOpen && !!props.branchId
+    enabled: isPickerEnabled
   });
   const allProductsCountQuery = stockHooks.useGetStockItems(
     { page: 1, limit: 1 },
-    { enabled: isOpen && !!props.branchId }
+    { enabled: isPickerEnabled }
   );
   const visibleProductsCountQuery = stockHooks.useGetStockItems(
     { ...listParamsWithoutSearch, limit: 1 },
-    { enabled: isOpen && !!props.branchId }
+    { enabled: isPickerEnabled }
   );
 
   const filteredItems = React.useMemo(() => {
     const rows = stockListQuery.data?.data ?? [];
-    if (!props.excludeOutOfStock) {
+    if (!excludeOutOfStock) {
       return rows;
     }
 
     return rows.filter((item) => Math.floor(Number(item.quantity ?? 0)) > 0);
-  }, [props.excludeOutOfStock, stockListQuery.data?.data]);
+  }, [excludeOutOfStock, stockListQuery.data?.data]);
 
   const handleSelect = React.useCallback(
     (item: StockItemListItem) => {
@@ -107,7 +123,7 @@ export function useProductPicker(props: ProductPickerPropsHook) {
   );
 
   const isSearching = inputValue !== debouncedSearch;
-  const listLoading = !!(isOpen && props.branchId) && stockListQuery.isPending;
+  const listLoading = isPickerEnabled && stockListQuery.isPending;
   const isCountLoading =
     allProductsCountQuery.isPending || visibleProductsCountQuery.isPending;
   const allProductsCount = allProductsCountQuery.data?.meta.total;

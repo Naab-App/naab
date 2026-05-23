@@ -106,10 +106,7 @@ function FloatingList(props: FloatingListProps) {
     }
 
     const ix = clampListIndex(props.selectedIndex, itemCount);
-    floatingHighlight.requestHighlightForIndex(ix, {
-      scroll: true,
-      reason: 'keyboard'
-    });
+    floatingHighlight.requestHighlightForIndex(ix, { scroll: true });
   }, [
     floatingHighlight.requestHighlightForIndex,
     itemCount,

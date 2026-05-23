@@ -1,8 +1,5 @@
 import * as React from 'react';
-import {
-  type FloatingListHighlightScrollReason,
-  useFloatingListHighlight
-} from '@/hooks/common/floating-list-highlight';
+import { useFloatingListHighlight } from '@/hooks/common/floating-list-highlight';
 
 interface UseDropdownListNavigationProps<T> {
   isOpen: boolean;
@@ -15,62 +12,38 @@ interface UseDropdownListNavigationProps<T> {
   stopPropagationOnSelect?: boolean;
   onSelect: (item: T, index: number) => void;
   onClose?: () => void;
-  onScrollToItem?: (
-    item: T,
-    index: number,
-    reason: FloatingListHighlightScrollReason
-  ) => void;
 }
 
 export function useDropdownListNavigation<T>(
   props: UseDropdownListNavigationProps<T>
 ) {
-  const {
-    onSelect,
-    onClose,
-    stopPropagationOnSelect,
-    isOpen,
-    ...highlightProps
-  } = props;
-  const itemsRef = React.useRef(props.items);
-  itemsRef.current = props.items;
-
-  const highlight = useFloatingListHighlight<T>({ isOpen, ...highlightProps });
+  const highlight = useFloatingListHighlight(props);
   const { highlightedIndexRef, onArrowDown, onArrowUp } = highlight;
 
   const handleKeyDown = React.useCallback(
     (event: React.KeyboardEvent) => {
-      if (!isOpen) return false;
+      if (!props.isOpen) return false;
 
-      const length = itemsRef.current.length;
       switch (event.key) {
         case 'Escape':
           event.preventDefault();
-          onClose?.();
-
+          props.onClose?.();
           return true;
         case 'ArrowDown':
-          if (length === 0) return false;
-          event.preventDefault();
-          onArrowDown();
-
-          return true;
         case 'ArrowUp':
-          if (length === 0) return false;
+          if (props.items.length === 0) return false;
           event.preventDefault();
-          onArrowUp();
-
+          if (event.key === 'ArrowDown') onArrowDown();
+          else onArrowUp();
           return true;
         case 'Enter': {
-          if (length === 0) return false;
           if (event.repeat || event.nativeEvent.isComposing) return false;
           const index = highlightedIndexRef.current;
-          const item = itemsRef.current[index];
+          const item = props.items[index];
           if (!item) return false;
           event.preventDefault();
-          if (stopPropagationOnSelect) event.stopPropagation();
-          onSelect(item, index);
-
+          if (props.stopPropagationOnSelect) event.stopPropagation();
+          props.onSelect(item, index);
           return true;
         }
         default:
@@ -79,12 +52,13 @@ export function useDropdownListNavigation<T>(
     },
     [
       highlightedIndexRef,
-      isOpen,
+      props.isOpen,
+      props.items,
       onArrowDown,
       onArrowUp,
-      onClose,
-      onSelect,
-      stopPropagationOnSelect
+      props.onClose,
+      props.onSelect,
+      props.stopPropagationOnSelect
     ]
   );
 

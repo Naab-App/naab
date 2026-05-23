@@ -4,7 +4,6 @@ import {
   type StockItemResponse,
   hooks as stockHooks
 } from '@/lib/convex/data/stock';
-import { uploadFileToS3PresignedUrl } from '@/lib/convex/storage';
 import {
   type StockFormInputSchema,
   type StockFormSchema,
@@ -17,72 +16,28 @@ import { useNavigate } from '@tanstack/react-router';
 import type { UseFormReturn } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
+import {
+  buildDefaultBranchStocks,
+  shouldSyncStockFormBranchStocks,
+  syncStockFormBranchStocks
+} from '@/hooks/pages/_app/stock/stock-form-branch-stocks';
+import {
+  type StockFormImageHook,
+  useStockFormImage
+} from '@/hooks/pages/_app/stock/stock-form-image';
 import { canManageBranchStocks } from '@/hooks/pages/_app/stock/stock-form-permissions';
+import {
+  showStockFormErrorToast,
+  showStockFormSuccessToast,
+  submitStockFormCreate,
+  submitStockFormUpdate
+} from '@/hooks/pages/_app/stock/stock-form-submit';
 import { parseNumeric } from '@/utils/common/currency';
 
-interface StockFormImagePropsHook {
-  currentImageUrl: string;
-  currentImageStorageId: string | null;
-  onImageChange: (value: {
-    imageUrl: string;
-    imageStorageId: string | null;
-  }) => void;
-}
-
-export function useStockFormImage(props: StockFormImagePropsHook) {
-  const [isUploading, setIsUploading] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const generateUploadUrl = stockHooks.useGenerateStockUploadUrl();
-
-  const handleUpload = async (file: File, previewUrl: string) => {
-    setIsUploading(true);
-    try {
-      const contentType = file.type || 'application/octet-stream';
-      const { uploadUrl, storageId, uploadHeaders } =
-        await generateUploadUrl.mutateAsync({
-          contentType
-        });
-      await uploadFileToS3PresignedUrl(
-        uploadUrl,
-        file,
-        contentType,
-        uploadHeaders
-      );
-
-      props.onImageChange({
-        imageUrl: previewUrl,
-        imageStorageId: storageId
-      });
-    } catch (error) {
-      console.error('Upload failed:', error);
-      throw error;
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    setIsDeleting(true);
-    try {
-      props.onImageChange({
-        imageUrl: '',
-        imageStorageId: null
-      });
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  return {
-    isUploading,
-    isDeleting,
-    handleUpload,
-    handleDelete
-  };
-}
+export { useStockFormImage };
+export type { StockFormImageHook };
 
 export interface StockFormPageOptions {
   stockItem?: StockItemResponse;
@@ -91,7 +46,7 @@ export interface StockFormPageOptions {
 
 interface StockFormPageHook {
   form: UseFormReturn<StockFormInputSchema, unknown, StockFormSchema>;
-  imageUpload: ReturnType<typeof useStockFormImage>;
+  imageUpload: StockFormImageHook;
   branches: { id: string; name: string }[];
   isLoading: boolean;
   hasChanges: boolean;
@@ -100,6 +55,14 @@ interface StockFormPageHook {
   BackIcon: Icon;
   handleSubmit: () => void;
   handleNavigateBack: () => void;
+}
+
+function resolveStockFormLowStockThreshold(stockItem?: StockItemResponse) {
+  return (
+    stockItem as StockItemResponse & {
+      lowStockThreshold?: number;
+    }
+  )?.lowStockThreshold ?? null;
 }
 
 export function useStockFormPage(
@@ -132,19 +95,9 @@ export function useStockFormPage(
 
   const existingBranchStocks = props.stockItem?.branchStocks ?? [];
 
-  const defaultBranchStocks = useMemo<StockFormInputSchema['branchStocks']>(
-    () =>
-      branches.map((branch) => {
-        const existing = existingBranchStocks.find(
-          (bs) => bs.branchId === branch.id
-        );
-
-        return {
-          branchId: branch.id,
-          quantity: existing?.quantity ?? 0
-        };
-      }),
-    [branches, props.stockItem?.branchStocks]
+  const defaultBranchStocks = useMemo(
+    () => buildDefaultBranchStocks(branches, existingBranchStocks),
+    [branches, existingBranchStocks]
   );
 
   const formSchema = useMemo(() => createStockFormSchema(t), [t]);
@@ -159,12 +112,7 @@ export function useStockFormPage(
         props.stockItem?.assetValue != null
           ? parseNumeric(props.stockItem.assetValue)
           : null,
-      lowStockThreshold:
-        (
-          props.stockItem as StockItemResponse & {
-            lowStockThreshold?: number;
-          }
-        )?.lowStockThreshold ?? null,
+      lowStockThreshold: resolveStockFormLowStockThreshold(props.stockItem),
       branchStocks: defaultBranchStocks
     },
     resolver: zodResolver(formSchema),
@@ -175,34 +123,19 @@ export function useStockFormPage(
   useEffect(() => {
     if (branches.length === 0) return;
 
-    const nextBranchStocks = defaultBranchStocks;
     const currentBranchStocks = form.getValues('branchStocks');
-    const shouldSyncBranchStocks =
-      currentBranchStocks.length !== nextBranchStocks.length ||
-      currentBranchStocks.some((branchStock, index) => {
-        const nextBranchStock = nextBranchStocks[index];
-
-        if (!nextBranchStock) return true;
-
-        return (
-          branchStock?.branchId !== nextBranchStock.branchId ||
-          (!form.formState.isDirty &&
-            branchStock?.quantity !== nextBranchStock.quantity)
-        );
-      });
-
-    if (!shouldSyncBranchStocks) return;
-
-    form.setValue('branchStocks', nextBranchStocks, {
-      shouldDirty: false,
-      shouldTouch: false,
-      shouldValidate: false
+    const shouldSync = shouldSyncStockFormBranchStocks({
+      currentBranchStocks,
+      nextBranchStocks: defaultBranchStocks,
+      isDirty: form.formState.isDirty
     });
+
+    if (!shouldSync) return;
+
+    syncStockFormBranchStocks(form, defaultBranchStocks);
   }, [branches.length, defaultBranchStocks, form, form.formState.isDirty]);
 
   const imageUpload = useStockFormImage({
-    currentImageUrl: form.watch('imageUrl'),
-    currentImageStorageId: form.watch('imageStorageId'),
     onImageChange: ({ imageUrl, imageStorageId }) => {
       form.setValue('imageUrl', imageUrl, { shouldDirty: true });
       form.setValue('imageStorageId', imageStorageId, { shouldDirty: true });
@@ -211,89 +144,48 @@ export function useStockFormPage(
 
   const handleSubmit = form.handleSubmit(async (data) => {
     setIsSaving(true);
-    const basePayload = {
-      name: data.name,
-      imageStorageId: data.imageStorageId,
-      description: data.description || null,
-      assetValue: parseNumeric(data.assetValue ?? 0),
-      lowStockThreshold: data.lowStockThreshold ?? 0
-    };
 
     if (props.mode === 'create') {
-      const branchStocksPayload = data.branchStocks
-        .filter((bs) => bs.quantity !== null && bs.quantity > 0)
-        .map((bs) => ({
-          branchId: bs.branchId,
-          quantity: bs.quantity ?? 0
-        }));
-
-      try {
-        await createStockItem.mutateAsync({
-          ...basePayload,
-          branchStocks:
-            branchStocksPayload.length > 0 ? branchStocksPayload : undefined
-        });
-        toast.success(t('stock.form.createSuccess'));
-        navigate({ to: '/stock' });
-      } catch {
-        toast.error(t('stock.form.createError'));
-      } finally {
-        setIsSaving(false);
-      }
-    } else if (props.stockItem) {
-      try {
-        await updateStockItem.mutateAsync({
-          stockItemId: props.stockItem.id,
-          body: basePayload
-        });
-
-        if (canManageBranchStock) {
-          const branchStockMutations: Promise<unknown>[] = [];
-          for (const branchStock of data.branchStocks) {
-            const existing = existingBranchStocks.find(
-              (bs) => bs.branchId === branchStock.branchId
-            );
-            const newQuantity = branchStock.quantity ?? 0;
-
-            if (existing) {
-              if (existing.quantity !== newQuantity) {
-                branchStockMutations.push(
-                  updateBranchStock.mutateAsync({
-                    stockItemId: props.stockItem.id,
-                    branchId: branchStock.branchId,
-                    body: { quantity: newQuantity }
-                  })
-                );
-              }
-            } else if (newQuantity > 0) {
-              branchStockMutations.push(
-                addBranchStock.mutateAsync({
-                  stockItemId: props.stockItem.id,
-                  body: {
-                    branchId: branchStock.branchId,
-                    quantity: newQuantity
-                  }
-                })
-              );
-            }
-          }
-          await Promise.all(branchStockMutations);
+      await submitStockFormCreate({
+        data,
+        createStockItem,
+        onSuccess: () => {
+          showStockFormSuccessToast('create', t);
+          navigate({ to: '/stock' });
+        },
+        onError: () => {
+          showStockFormErrorToast('create', t);
         }
-
-        toast.success(t('stock.form.updateSuccess'));
-        navigate({ to: '/stock' });
-      } catch {
-        toast.error(t('stock.form.updateError'));
-      } finally {
-        setIsSaving(false);
-      }
-    } else {
+      });
       setIsSaving(false);
-    }
-  });
 
-  const isLoading = isSaving;
-  const hasChanges = form.formState.isDirty;
+      return;
+    }
+
+    if (!props.stockItem) {
+      setIsSaving(false);
+
+      return;
+    }
+
+    await submitStockFormUpdate({
+      data,
+      stockItem: props.stockItem,
+      canManageBranchStock,
+      existingBranchStocks,
+      updateStockItem,
+      addBranchStock,
+      updateBranchStock,
+      onSuccess: () => {
+        showStockFormSuccessToast('edit', t);
+        navigate({ to: '/stock' });
+      },
+      onError: () => {
+        showStockFormErrorToast('edit', t);
+      }
+    });
+    setIsSaving(false);
+  });
 
   const pageTitle =
     props.mode === 'create'
@@ -311,8 +203,8 @@ export function useStockFormPage(
     form,
     imageUpload,
     branches,
-    isLoading,
-    hasChanges,
+    isLoading: isSaving,
+    hasChanges: form.formState.isDirty,
     pageTitle,
     submitLabel,
     BackIcon,

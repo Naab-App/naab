@@ -22,7 +22,7 @@ import {
   PRESCRIPTIONS_VIEW_REQUIREMENT,
   canAccessPatientDetailTab,
   resolvePatientDetailTabAfterPermissionChange
-} from '@/hooks/pages/_app/patient-detail/patient-detail-permissions';
+} from '@/utils/pages/_app/patient-detail/patient-detail-permissions';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
@@ -99,6 +99,52 @@ const EMPTY_PATIENT: PatientData = {
 
 export type PatientDetailHook = ReturnType<typeof usePatientDetail>;
 
+function resolvePatientAllergies(
+  liveAllergies: PatientAllergyItem[] | undefined,
+  patientData: PatientResponse
+): PatientAllergyItem[] {
+  return liveAllergies ?? patientData.allergies ?? [];
+}
+
+function mapPatientDetail(
+  patientData: PatientResponse,
+  liveAllergies: PatientAllergyItem[] | undefined
+): PatientData {
+  const allergies = resolvePatientAllergies(liveAllergies, patientData);
+
+  return {
+    id: patientData.id,
+    customId: patientData.customId ?? null,
+    fullName: patientData.fullName,
+    name: patientData.fullName,
+    dateOfBirth: patientData.dateOfBirth ?? null,
+    age: patientData.age ?? null,
+    gender: patientData.gender ?? null,
+    isChild: patientData.isChild ?? false,
+    phone: patientData.phone ?? null,
+    email: patientData.email ?? null,
+    address: patientData.address ?? null,
+    city: patientData.city ?? null,
+    state: patientData.state ?? null,
+    postalCode: patientData.postalCode ?? null,
+    country: patientData.country ?? null,
+    notes: patientData.notes ?? null,
+    avatar: patientData.photoUrl ?? null,
+    primaryDentistId: patientData.primaryDentistId ?? null,
+    familyId: patientData.familyId ?? null,
+    family: patientData.family ?? null,
+    organizationId: patientData.organizationId,
+    createdAt: patientData.createdAt,
+    updatedAt: patientData.updatedAt,
+    allergies,
+    hasDangerAllergy: allergies.some(
+      (allergy) => allergy.dangerLevel === 'danger'
+    ),
+    availableBalance: patientData.availableBalance ?? 0,
+    userId: patientData.userId ?? null
+  };
+}
+
 export function usePatientDetail(props: PatientDetailPropsHook = {}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -164,60 +210,8 @@ export function usePatientDetail(props: PatientDetailPropsHook = {}) {
   const patient: PatientData = useMemo(
     () =>
       patientData
-        ? {
-            id: patientData.id,
-            customId: patientData.customId ?? null,
-            fullName: patientData.fullName,
-            name: patientData.fullName,
-            dateOfBirth: patientData.dateOfBirth ?? null,
-            age: patientData.age ?? null,
-            gender: patientData.gender ?? null,
-            isChild: patientData.isChild ?? false,
-            phone: patientData.phone ?? null,
-            email: patientData.email ?? null,
-            address: patientData.address ?? null,
-            city: patientData.city ?? null,
-            state: patientData.state ?? null,
-            postalCode: patientData.postalCode ?? null,
-            country: patientData.country ?? null,
-            notes: patientData.notes ?? null,
-            avatar: patientData.photoUrl ?? null,
-            primaryDentistId: patientData.primaryDentistId ?? null,
-            familyId:
-              (patientData as PatientResponse & { familyId?: string | null })
-                .familyId ?? null,
-            family: patientData.family ?? null,
-            organizationId: patientData.organizationId,
-            createdAt: patientData.createdAt,
-            updatedAt: patientData.updatedAt,
-            allergies:
-              livePatientAllergies ??
-              (
-                patientData as PatientResponse & {
-                  allergies?: PatientAllergyItem[];
-                }
-              ).allergies ??
-              [],
-            hasDangerAllergy: (
-              livePatientAllergies ??
-              (
-                patientData as PatientResponse & {
-                  allergies?: PatientAllergyItem[];
-                }
-              ).allergies ??
-              []
-            ).some((allergy) => allergy.dangerLevel === 'danger'),
-            availableBalance:
-              (patientData as PatientResponse & { availableBalance?: number })
-                .availableBalance ?? 0,
-            userId:
-              (patientData as PatientResponse & { userId?: string | null })
-                .userId ?? null
-          }
-        : {
-            ...EMPTY_PATIENT,
-            id: patientId
-          },
+        ? mapPatientDetail(patientData, livePatientAllergies)
+        : { ...EMPTY_PATIENT, id: patientId },
     [livePatientAllergies, patientData, patientId]
   );
 
@@ -355,41 +349,22 @@ export function usePatientDetail(props: PatientDetailPropsHook = {}) {
     ]
   );
 
-  return useMemo(
-    () => ({
-      patientId,
-      patient,
-      isPatientReady,
-      activeTab,
-      canViewPrescriptions,
-      canUpdatePatient,
-      tabAccessRights: patientDetailAccessFlags,
-      setActiveTab: handleSetActiveTab,
-      isEditNotesOpen,
-      openEditNotesDialog,
-      closeEditNotesDialog,
-      isFullScreen,
-      toggleFullScreen,
-      isUploadDialogOpen,
-      setIsUploadDialogOpen,
-      editPatientDialog
-    }),
-    [
-      activeTab,
-      canUpdatePatient,
-      canViewPrescriptions,
-      closeEditNotesDialog,
-      editPatientDialog,
-      handleSetActiveTab,
-      isEditNotesOpen,
-      isFullScreen,
-      isPatientReady,
-      isUploadDialogOpen,
-      openEditNotesDialog,
-      patient,
-      patientDetailAccessFlags,
-      patientId,
-      toggleFullScreen
-    ]
-  );
+  return {
+    patientId,
+    patient,
+    isPatientReady,
+    activeTab,
+    canViewPrescriptions,
+    canUpdatePatient,
+    tabAccessRights: patientDetailAccessFlags,
+    setActiveTab: handleSetActiveTab,
+    isEditNotesOpen,
+    openEditNotesDialog,
+    closeEditNotesDialog,
+    isFullScreen,
+    toggleFullScreen,
+    isUploadDialogOpen,
+    setIsUploadDialogOpen,
+    editPatientDialog
+  };
 }

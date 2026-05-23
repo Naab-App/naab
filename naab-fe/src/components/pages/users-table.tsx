@@ -22,7 +22,7 @@ export function AdminUsersTable(props: AdminUsersPageResultHook) {
         advancedFilters={props.advancedFilters}
         onSearchChange={props.onSearchChange}
         tabFilter={props.adminUsers.tabFilter}
-        onTabFilterChange={props.adminUsers.handleTabFilterChange}
+        onTabFilterChange={props.adminUsers.onTabFilterChange}
         columnSortMapping={props.tableSort.columnSortMapping}
         onSortingChange={props.tableSort.onSortingChange}
         serverPagination={props.serverPagination}

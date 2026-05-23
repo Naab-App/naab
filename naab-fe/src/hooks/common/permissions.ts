@@ -26,45 +26,32 @@ export function usePermissions(options?: UsePermissionsOptions) {
   const permissionsData = staffHooks.useGetStaffContext({
     enabled: isEnabled && !!activeClinic?.id
   }).data;
-
-  const isOwner = permissionsData?.isOwner ?? false;
-  const role = permissionsData?.role ?? '';
-  const dentistId = permissionsData?.dentistId ?? null;
-  const dentistColor = permissionsData?.dentistColor ?? null;
-  const isDentist = dentistId !== null;
-  const commissionRate = permissionsData?.commissionRate ?? 0;
   const isPermissionsReady =
     isEnabled && activeClinic != null && permissionsData !== undefined;
 
-  const permissionChecks = useMemo(() => {
-    const can = (permission: Permission) =>
-      hasPermission(permissionsData, permission);
-    const canAny = (permissions: readonly Permission[]) =>
-      hasAnyPermission(permissionsData, permissions);
-    const canAll = (permissions: readonly Permission[]) =>
-      hasAllPermission(permissionsData, permissions);
-    const canAccess = (requirement: PermissionRequirement | null | undefined) =>
-      canAccessPermissionRequirement(permissionsData, requirement);
-    const canAccessRow = <TData>(
-      row: TData,
-      requirement: RowPermissionRequirement<TData> | null | undefined
-    ) => canAccessRowPermissionRequirement(permissionsData, row, requirement);
-
-    return { can, canAny, canAll, canAccess, canAccessRow };
-  }, [permissionsData]);
-
-  return {
-    permissionsData,
-    role,
-    isOwner,
-    dentistId,
-    dentistColor,
-    isDentist,
-    commissionRate,
-    isPermissionsReady,
-    ...permissionChecks,
-    hasPermission: permissionChecks.can,
-    hasAnyPermission: permissionChecks.canAny,
-    hasAllPermission: permissionChecks.canAll
-  };
+  return useMemo(
+    () => ({
+      permissionsData,
+      role: permissionsData?.role ?? '',
+      isOwner: permissionsData?.isOwner ?? false,
+      dentistId: permissionsData?.dentistId ?? null,
+      dentistColor: permissionsData?.dentistColor ?? null,
+      commissionRate: permissionsData?.commissionRate ?? 0,
+      isPermissionsReady,
+      hasPermission: (permission: Permission) =>
+        hasPermission(permissionsData, permission),
+      hasAnyPermission: (permissions: readonly Permission[]) =>
+        hasAnyPermission(permissionsData, permissions),
+      hasAllPermission: (permissions: readonly Permission[]) =>
+        hasAllPermission(permissionsData, permissions),
+      canAccess: (requirement: PermissionRequirement | null | undefined) =>
+        canAccessPermissionRequirement(permissionsData, requirement),
+      canAccessRow: <TData>(
+        row: TData,
+        requirement: RowPermissionRequirement<TData> | null | undefined
+      ) =>
+        canAccessRowPermissionRequirement(permissionsData, row, requirement)
+    }),
+    [isPermissionsReady, permissionsData]
+  );
 }

@@ -4,9 +4,9 @@ import {
   pluralize,
   sortCountEntries
 } from '../summary';
+import { loadUnusedExportsPayload } from './shared/unused-exports-cache';
 import {
   finishChecker,
-  loadChildJsonReport,
   parseCheckerArgv
 } from './shared/child-json-report';
 
@@ -17,18 +17,9 @@ interface UnusedExport {
   line: number;
 }
 
-interface ExportReport {
-  totalFiles?: number;
-  totalExports?: number;
-  byKind?: Record<string, number>;
-  unused?: UnusedExport[];
-}
-
 const MAX_HOTSPOT_FILES = 12;
 const { verbose, reportOnly } = parseCheckerArgv();
-const { report } = await loadChildJsonReport<ExportReport>(
-  'scripts/check/tools/find-unused-exports.ts'
-);
+const report = await loadUnusedExportsPayload();
 
 const unused = report.unused ?? [];
 const byKind = report.byKind

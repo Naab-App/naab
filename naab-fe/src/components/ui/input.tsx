@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { type VariantProps, cva } from 'class-variance-authority';
-import { useTextFieldState } from '@/hooks/common/text-field-state';
+import { useDirection } from '@/hooks/common/direction';
+import { resolveTextFieldState } from '@/utils/common/resolve-text-field-direction';
 import { assignRef } from '@/utils/common/assign-ref';
 import { cn } from '@/utils/common/cn';
 import { isDataInvalid } from '@/utils/common/data-invalid';
@@ -119,9 +120,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       ...inputProps
     } = props;
     const { currentValue, hasValue, resolvedAutoFocus, resolvedDir } =
-      useTextFieldState({
+      resolveTextFieldState(preferredDir ?? useDirection(), {
         value,
-        preferredDir,
         ignoreEffectiveDir,
         autoFocus: rawAutoFocus,
         inputMode: inputProps.inputMode,

@@ -5,32 +5,31 @@ import {
 } from '@/stores/user-preferences';
 import {
   applyFontSize,
-  applyPrimaryColor,
   applyPrimaryColorWithoutTransitions,
   ensureLightAppearance
 } from '@/utils/common/apply-preferences';
 
 interface AppearanceSyncOptions {
   useDefaultAppearance?: boolean;
-  disableTransitions?: boolean;
 }
 
 export function useAppearanceSync(options: AppearanceSyncOptions = {}) {
-  const disableTransitions = options.disableTransitions ?? false;
-  const stored = useUserPreferencesStore((store) => store.appearance);
-  const { primaryColor, foregroundOverride, fontSize } =
-    options.useDefaultAppearance ? DEFAULT_APPEARANCE : stored;
+  const useDefault = options.useDefaultAppearance ?? false;
+  const primaryColor = useUserPreferencesStore((store) =>
+    useDefault ? DEFAULT_APPEARANCE.primaryColor : store.appearance.primaryColor
+  );
+  const foregroundOverride = useUserPreferencesStore((store) =>
+    useDefault
+      ? DEFAULT_APPEARANCE.foregroundOverride
+      : store.appearance.foregroundOverride
+  );
+  const fontSize = useUserPreferencesStore((store) =>
+    useDefault ? DEFAULT_APPEARANCE.fontSize : store.appearance.fontSize
+  );
 
   useLayoutEffect(() => {
     ensureLightAppearance();
-  }, []);
-
-  useLayoutEffect(() => {
-    if (disableTransitions) {
-      applyPrimaryColorWithoutTransitions(primaryColor, foregroundOverride);
-    } else {
-      applyPrimaryColor(primaryColor, foregroundOverride);
-    }
+    applyPrimaryColorWithoutTransitions(primaryColor, foregroundOverride);
     applyFontSize(fontSize);
-  }, [disableTransitions, primaryColor, foregroundOverride, fontSize]);
+  }, [primaryColor, foregroundOverride, fontSize]);
 }

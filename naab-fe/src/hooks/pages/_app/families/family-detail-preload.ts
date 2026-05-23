@@ -1,16 +1,9 @@
 import { useCallback, useRef } from 'react';
 import { queries as familyQueries } from '@/lib/convex/data/families/queries';
-import { type QueryClient, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { prefetchFamilyAssignMembersDialogQueries } from '@/hooks/pages/_app/families/family-assign-members-dialog-prefetch';
-
-type PrefetchQueryArg = Parameters<QueryClient['prefetchQuery']>[0];
-
-function prefetchQuery(queryClient: QueryClient, options: unknown) {
-  void queryClient
-    .prefetchQuery(options as PrefetchQueryArg)
-    .catch(() => undefined);
-}
+import { prefetchQuery } from '@/utils/common/prefetch-query';
 
 export function useFamilyDetailPreload() {
   const queryClient = useQueryClient();

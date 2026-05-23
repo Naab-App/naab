@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EligibleOwner } from '@/lib/convex/data/clinics';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { handleError } from '@/lib/errors';
@@ -11,6 +11,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
+import { useGuardedDialogClose } from '@/hooks/common/guarded-dialog-close';
 import {
   focusAutoFocusTarget,
   resolveAutoFocus
@@ -53,7 +54,9 @@ export function useTransferOwnershipDialog() {
   });
 
   useEffect(() => {
-    if (!dialogOpenState.isOpen) return;
+    if (!dialogOpenState.isOpen) {
+      return;
+    }
 
     setStep('select');
     setSelectedOwnerId(null);
@@ -92,12 +95,10 @@ export function useTransferOwnershipDialog() {
     })();
   });
 
-  const handleClose = useCallback(() => {
-    if (isSubmitting) {
-      return;
-    }
-    dialogOpenState.closeDialog();
-  }, [dialogOpenState.closeDialog, isSubmitting]);
+  const handleClose = useGuardedDialogClose(
+    dialogOpenState.closeDialog,
+    isSubmitting
+  );
 
   return {
     ...dialogOpenState,
@@ -109,8 +110,7 @@ export function useTransferOwnershipDialog() {
     setSelectedOwnerId,
     selectedOwner,
     passwordForm,
-    isSendingCode: isSubmitting,
-    isVerifying: false,
+    isSubmitting,
     passwordInputRef,
     onPasswordSubmit,
     handleClose

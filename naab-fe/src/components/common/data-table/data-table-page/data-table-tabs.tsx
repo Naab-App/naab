@@ -1,12 +1,14 @@
 import { useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { hooks as savedFiltersHooks } from '@/lib/convex/data/saved-filters';
 import type { SavedFilterResponse } from '@/lib/convex/data/saved-filters';
-import { type Tab, Tabs } from '@/components/common/custom-tabs';
+import type { Tab } from '@/@types/common/components/custom-tabs';
+import { Tabs } from '@/components/common/custom-tabs';
 import {
   type SavedFilterActivationSource,
   useOptionalAdvancedFiltersSelector
 } from '@/hooks/common/advanced-filters';
-import type { DataTablePageResult } from '@/hooks/common/data-table-page';
+import type { DataTablePageResult } from '@/@types/common/components/data-table/data-table-page';
 import { resolveSavedFilterData } from '@/utils/common/saved-filter-data';
 
 const SAVED_FILTER_TAB_PREFIX = 'saved-filter:';
@@ -86,6 +88,7 @@ function loadSavedFilterTab(
 }
 
 export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
+  const { t } = useTranslation();
   const { labels, tabsConfig, tabsDataTable } = props.dataTablePage;
   const advancedFilters = props.dataTablePage.advancedFilters;
   const savedFilter = useOptionalAdvancedFiltersSelector(
@@ -165,10 +168,10 @@ export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
       activeTab={activeTab}
       onTabChange={handleTabChange}
       onTabHover={props.onTabHover}
-      allLabel={labels?.allTabLabel}
+      allLabel={labels?.allTabLabel ?? t('common.filters.all')}
       tabMinWidth={tabsConfig.tabMinWidth}
       tabMaxWidth={tabsConfig.tabMaxWidth}
-      showAllTab
+      showAllTab={true}
     />
   );
 }

@@ -1,4 +1,4 @@
-import type { ElementType, MouseEvent, PointerEvent, ReactNode } from 'react';
+import type { ElementType, ReactNode, RefObject } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
@@ -9,11 +9,16 @@ import type {
 import type { PermissionRequirement } from '@/@types/common/permissions';
 import type { Icon } from '@phosphor-icons/react';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type { DataTableCoreProps } from '@/@types/common/components/data-table/data-table-core';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
-import type { ServerPaginationConfig } from '@/hooks/common/data-table';
+import type {
+  DataTableHook,
+  ServerPaginationConfig
+} from '@/hooks/common/data-table';
+import type { ColumnSettingsResultHook } from '@/hooks/common/column-settings';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 
-interface DataTablePageLabels {
+export interface DataTablePageLabels {
   allTabLabel?: string;
   entriesKey?: string;
   entriesIcon?: Icon;
@@ -52,16 +57,12 @@ export interface DataTablePageProps<
   labels?: DataTablePageLabels;
   onRowClick?: (row: TData) => void;
   isRowClickable?: (row: TData) => boolean;
-  shouldIgnoreRowClick?: (
-    row: TData,
-    event: MouseEvent<HTMLTableRowElement> | PointerEvent<HTMLTableRowElement>
-  ) => boolean;
+  shouldIgnoreRowClick?: DataTableCoreProps<TData>['shouldIgnoreRowClick'];
   getRowClassName?: (row: TData) => string;
   isRowExpanded?: (row: TData) => boolean;
   canExpand?: (row: TData) => boolean;
   renderExpandedRow?: (row: TData, colSpan: number) => ReactNode;
   onRowHover?: (row: TData) => void;
-  onVisibleRowsChange?: (rows: TData[]) => void;
   onSearchChange?: (value: string) => void;
   containerClassName?: string;
   tabFilter?: TTab;
@@ -89,4 +90,31 @@ export interface DataTablePageProps<
   getRowId?: (row: TData) => string;
   onHighlightHandled?: () => void;
   searchResetToken?: string;
+}
+
+export interface DataTablePageResult<TData> {
+  action: DataTablePageProps<TData, unknown>['action'];
+  advancedFilters: AdvancedFiltersResultHook | undefined;
+  columnSettings: ColumnSettingsResultHook | undefined;
+  containerClassName: string | undefined;
+  coreProps: DataTableCoreProps<TData>;
+  customFilter: DataTablePageProps<TData, unknown>['customFilter'];
+  dataTable: DataTableHook<TData>;
+  hasMoreRows: boolean;
+  isError: boolean;
+  isLoading: boolean;
+  isLoadingMore: boolean;
+  isMobile: boolean;
+  labels: DataTablePageProps<TData, unknown>['labels'];
+  onSearchChange: DataTablePageProps<TData, unknown>['onSearchChange'];
+  onRetry: DataTablePageProps<TData, unknown>['onRetry'];
+  scrollContainerRef: RefObject<HTMLDivElement | null>;
+  sentinelRef: RefObject<HTMLDivElement | null>;
+  selectionActions: ReactNode;
+  shouldRenderPagination: boolean;
+  showLoading: boolean;
+  tableContentMinHeight: number | undefined;
+  tabsConfig: DataTableTabsConfig<TData> | undefined;
+  tabsDataTable: DataTableHook<TData>;
+  hideSearch: boolean;
 }

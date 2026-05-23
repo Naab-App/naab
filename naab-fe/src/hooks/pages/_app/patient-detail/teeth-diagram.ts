@@ -28,11 +28,11 @@ import {
   EMPTY_PENDING,
   computeInvoicesRefetchAfterFirstTreatment,
   reconcileSyncedChanges
-} from '@/hooks/pages/_app/patient-detail/teeth-diagram/pending-changes';
+} from '@/utils/pages/_app/patient-detail/teeth-diagram/pending-changes';
 import type {
   BatchSyncOperations,
   PendingChanges
-} from '@/hooks/pages/_app/patient-detail/teeth-diagram/pending-changes';
+} from '@/utils/pages/_app/patient-detail/teeth-diagram/pending-changes';
 import {
   areNumberMapsEqual,
   areToothTreatmentMapsEqual,
@@ -49,31 +49,17 @@ import type {
 } from '@/hooks/pages/_app/patient-detail/teeth-diagram/visit-model';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { createClientId } from '@/utils/common/client-id';
+import {
+  DEFAULT_CREATED_VISIT_DURATION_MINUTES,
+  NEW_VISIT_AUTO_SAVE_DELAY_MS,
+  type PriceOverrideState,
+  generateTempId,
+  isVisitEditLocked
+} from '@/hooks/pages/_app/patient-detail/teeth-diagram/constants';
+import { useVisitIdResolution } from '@/hooks/pages/_app/patient-detail/teeth-diagram/use-visit-id-resolution';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
-function isVisitEditLocked(_visit: VisitResponse | null): boolean {
-  return false;
-}
-
-export interface PriceOverrideState {
-  treatmentId: string;
-  treatmentName: string;
-  originalPrice: number;
-  overriddenPrice: number | null;
-}
-
-interface PendingVisitIdResolution {
-  promise: Promise<string | null>;
-  resolve: (visitId: string | null) => void;
-}
-
-const DEFAULT_CREATED_VISIT_DURATION_MINUTES = 15;
-const NEW_VISIT_AUTO_SAVE_DELAY_MS = 220;
-
-function generateTempId(): string {
-  return `temp-${createClientId()}`;
-}
+export type { PriceOverrideState } from '@/hooks/pages/_app/patient-detail/teeth-diagram/constants';
 
 export type TeethDiagramHook = ReturnType<typeof useTeethDiagram>;
 
@@ -123,9 +109,12 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const savingSnapshotRef = useRef<PendingChanges | null>(null);
   const pendingChangesRef = useRef<PendingChanges>(EMPTY_PENDING);
   const batchSavePromiseRef = useRef<Promise<BatchSyncResponse> | null>(null);
-  const pendingVisitIdResolutionsRef = useRef<
-    Map<string, PendingVisitIdResolution>
-  >(new Map());
+  const {
+    getVisitIdResolution,
+    settleVisitIdResolution,
+    settleVisitIdResolutions,
+    clearPendingVisitIdResolutions
+  } = useVisitIdResolution(patientId);
   const invoicesRefetchAfterFirstTreatmentRef = useRef(false);
   const removalPreAppliedPatientPriceDeltaRef = useRef(0);
   const syncCompletedRef = useRef(false);
@@ -134,69 +123,6 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const previousToothTreatmentMapRef = useRef<ToothTreatmentMap | null>(null);
 
   pendingChangesRef.current = pendingChanges;
-
-  const getVisitIdResolution = useCallback((tempId: string) => {
-    const existing = pendingVisitIdResolutionsRef.current.get(tempId);
-    if (existing) {
-      return existing;
-    }
-
-    let resolve!: (visitId: string | null) => void;
-    const promise = new Promise<string | null>((promiseResolve) => {
-      resolve = promiseResolve;
-    });
-    const resolution = { promise, resolve };
-    pendingVisitIdResolutionsRef.current.set(tempId, resolution);
-
-    return resolution;
-  }, []);
-
-  const settleVisitIdResolution = useCallback(
-    (tempId: string, visitId: string | null) => {
-      const resolution = pendingVisitIdResolutionsRef.current.get(tempId);
-      if (!resolution) {
-        return;
-      }
-
-      resolution.resolve(visitId);
-      pendingVisitIdResolutionsRef.current.delete(tempId);
-    },
-    []
-  );
-
-  const settleVisitIdResolutions = useCallback(
-    (
-      snapshot: PendingChanges | null,
-      createdVisitIdsByTempId: ReadonlyMap<string, string>
-    ) => {
-      if (!snapshot) {
-        for (const [
-          tempId,
-          resolution
-        ] of pendingVisitIdResolutionsRef.current) {
-          resolution.resolve(createdVisitIdsByTempId.get(tempId) ?? null);
-        }
-        pendingVisitIdResolutionsRef.current.clear();
-
-        return;
-      }
-
-      for (const pendingVisit of snapshot.createVisits) {
-        settleVisitIdResolution(
-          pendingVisit.tempId,
-          createdVisitIdsByTempId.get(pendingVisit.tempId) ?? null
-        );
-      }
-    },
-    [settleVisitIdResolution]
-  );
-
-  const clearPendingVisitIdResolutions = useCallback(() => {
-    for (const resolution of pendingVisitIdResolutionsRef.current.values()) {
-      resolution.resolve(null);
-    }
-    pendingVisitIdResolutionsRef.current.clear();
-  }, []);
 
   useEffect(() => {
     tempIdMapRef.current.clear();
@@ -813,7 +739,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         }
       }
     },
-    [visits, t, patientId]
+    [visits, t]
   );
 
   const handleUpdateToothTreatmentPrice = useCallback(
@@ -1438,8 +1364,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   }, [
     clearPendingVisitIdResolutions,
     serverVisits,
-    selectedVisitId,
-    patientId
+    selectedVisitId
   ]);
 
   const isSelectedVisitLocked = useMemo(

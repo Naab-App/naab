@@ -30,7 +30,7 @@ import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import {
   getPrescriptionDialogPermission,
   getPrescriptionEditPermission
-} from '@/hooks/pages/_app/patient-detail/prescription-permissions';
+} from '@/utils/core/permissions/prescription-permissions';
 import { downloadPrescriptionOnDemand as previewPrescription } from '@/utils/pages/_app/patient-detail/download-prescription-loader';
 
 interface PrescriptionsTablePropsHook {
@@ -160,7 +160,7 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
     [t]
   );
 
-  const prescriptionFilterFields = useTableFilterFields(columns, []);
+  const prescriptionFilterFields = useTableFilterFields(columns);
   const prescriptionTableFilters = useServerAdvancedFilters({
     fields: prescriptionFilterFields,
     feature: 'patient-prescriptions'

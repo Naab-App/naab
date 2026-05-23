@@ -1,22 +1,14 @@
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 
-type PageMountCountKey =
-  | 'dataTableMountCount'
-  | 'bigCalendarMountCount'
-  | 'teethDiagramMountCount';
-
-function usePageMounted(key: PageMountCountKey): boolean {
-  return usePageCapabilitiesStore((state) => state[key] > 0);
-}
-
 export function useIsTablePage(): boolean {
-  return usePageMounted('dataTableMountCount');
+  return usePageCapabilitiesStore((state) => state.dataTableMountCount > 0);
 }
 
-export function useIsBigCalendarPage(): boolean {
-  return usePageMounted('bigCalendarMountCount');
-}
-
-export function useIsTeethDiagramPage(): boolean {
-  return usePageMounted('teethDiagramMountCount');
+export function useIsPageCapabilityMounted(): boolean {
+  return usePageCapabilitiesStore(
+    (state) =>
+      state.dataTableMountCount > 0 ||
+      state.bigCalendarMountCount > 0 ||
+      state.teethDiagramMountCount > 0
+  );
 }

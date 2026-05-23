@@ -8,11 +8,8 @@ import type {
   TeethData,
   ToothStatus,
   ToothTreatmentCatalogMap
-} from '@/components/common/teeth-schema/types';
+} from '@/@types/common/components/teeth-schema/types';
 import { cn } from '@/utils/common/cn';
-
-export type { ToothConfig } from '@/@types/common/components/teeth-schema/teeth-schema';
-export type { DentitionMode } from '@naab/shared/clinical';
 
 interface TeethSchemaProps {
   selectedTooth?: number | null;

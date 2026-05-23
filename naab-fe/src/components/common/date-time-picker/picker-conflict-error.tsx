@@ -1,14 +1,7 @@
+import type { PickerConflictErrorProps } from '@/@types/common/components/date-time-picker/picker-conflict-error';
 import { WarningCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import {
-  type LocalizedMessage,
-  resolveLocalizedMessage
-} from '@/utils/common/localized-message';
-
-interface PickerConflictErrorProps {
-  error: LocalizedMessage | string;
-  compact?: boolean;
-}
+import { resolveLocalizedMessage } from '@/utils/common/localized-message';
 
 export function PickerConflictError(props: PickerConflictErrorProps) {
   const { t } = useTranslation();

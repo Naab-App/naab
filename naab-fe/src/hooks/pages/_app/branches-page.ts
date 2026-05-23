@@ -13,7 +13,7 @@ import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';
 import { useUrlHighlight } from '@/hooks/common/url-highlight';
 import { buildBranchesColumns, useBranches } from '@/hooks/pages/_app/branches';
 
-const BRANCHES_SORT_MAPPING: ColumnSortMapping<BranchSortBy> = {
+const COLUMN_SORT_MAPPING: ColumnSortMapping<BranchSortBy> = {
   name: 'name',
   phone: 'phone',
   address: 'address',
@@ -30,18 +30,17 @@ export function useBranchesPage() {
     [i18n.language, t]
   );
 
-  const filterColumns = columns as ColumnDef<BranchListItem, unknown>[];
-
   const tablePage = useTablePageQuery({
     route: { to: '/branches' },
     defaultTab: 'all',
     currentTab: 'all',
     currentFilters: filters,
-    columns: filterColumns,
+    columns: columns as ColumnDef<BranchListItem, unknown>[],
     feature: 'branches',
-    columnSortMapping: BRANCHES_SORT_MAPPING,
+    columnSortMapping: COLUMN_SORT_MAPPING,
     query: branchListPageQuery,
     tabToParams: () => ({}),
+    sourceScopeParams: {},
     serverPagination: true
   });
 
@@ -63,7 +62,7 @@ export function useBranchesPage() {
     }
   });
 
-  const highlight = useUrlHighlight({ to: '/branches', highlightId });
+  const onHighlightHandled = useUrlHighlight('/branches');
 
   return {
     branches,
@@ -72,9 +71,9 @@ export function useBranchesPage() {
     isSourceEmpty: tablePage.isSourceEmpty,
     isError: tablePage.isError,
     onRetry: tablePage.refetch,
+    highlightedRowId: highlightId,
+    onHighlightHandled,
     tableSort: tablePage.tableSort,
-    serverPagination: tablePage.serverPagination,
-    highlightedRowId: highlight.highlightedRowId,
-    onHighlightHandled: highlight.onHighlightHandled
+    serverPagination: tablePage.serverPagination
   };
 }

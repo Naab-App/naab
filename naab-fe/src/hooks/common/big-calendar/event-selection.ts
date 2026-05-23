@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 
 interface EventSelectionPropsHook {
@@ -10,16 +10,6 @@ interface EventSelectionPropsHook {
 export function useEventSelection(props: EventSelectionPropsHook) {
   const [selectedEventIds, setSelectedEventIds] = useState(
     () => new Set<CalendarEvent['id']>()
-  );
-
-  const selectedEvents = useMemo(
-    () =>
-      selectedEventIds.size === 0
-        ? []
-        : props.eventsWithOverrides.filter((event) =>
-            selectedEventIds.has(event.id)
-          ),
-    [props.eventsWithOverrides, selectedEventIds]
   );
 
   const isEventSelected = useCallback(
@@ -44,10 +34,12 @@ export function useEventSelection(props: EventSelectionPropsHook) {
 
   const deleteSelectedEvents = useCallback(() => {
     if (!props.onEventsDelete || selectedEventIds.size === 0) return;
-    const deletableEvents = selectedEvents.filter((event) => !event.isReadOnly);
+    const deletableEvents = props.eventsWithOverrides.filter(
+      (event) => selectedEventIds.has(event.id) && !event.isReadOnly
+    );
     if (deletableEvents.length === 0) return;
     props.onEventsDelete(deletableEvents);
-  }, [props.onEventsDelete, selectedEventIds.size, selectedEvents]);
+  }, [props.onEventsDelete, props.eventsWithOverrides, selectedEventIds]);
 
   useEffect(() => {
     setSelectedEventIds((prev) => {
@@ -59,22 +51,11 @@ export function useEventSelection(props: EventSelectionPropsHook) {
     });
   }, [props.filteredEvents]);
 
-  return useMemo(
-    () => ({
-      selectedEventIds,
-      selectedEvents,
-      isEventSelected,
-      toggleEventSelection,
-      clearSelectedEvents,
-      deleteSelectedEvents
-    }),
-    [
-      selectedEventIds,
-      selectedEvents,
-      isEventSelected,
-      toggleEventSelection,
-      clearSelectedEvents,
-      deleteSelectedEvents
-    ]
-  );
+  return {
+    selectedEventIds,
+    isEventSelected,
+    toggleEventSelection,
+    clearSelectedEvents,
+    deleteSelectedEvents
+  };
 }

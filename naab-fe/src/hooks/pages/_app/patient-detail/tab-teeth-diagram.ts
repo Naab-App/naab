@@ -1,33 +1,23 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import type { StockItemListItem } from '@/lib/convex/data/stock';
-import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
-import {
-  PointerSensor,
-  TouchSensor,
-  useSensor,
-  useSensors
-} from '@dnd-kit/core';
-import type { DraggableTreatment } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useSidebarVisits } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
+import { buildStockItemsMap } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram/build-stock-items-map';
 import { createTreatmentDragStore } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram-drag-store';
+import {
+  useTreatmentDragHandlers,
+  useTreatmentDragSensors
+} from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram/treatment-drag-handlers';
+import {
+  canPlaceTreatmentOnTooth,
+  resolveTargetVisitForDrop
+} from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram/treatment-drop-policy';
 import { useTeethDiagram } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
-const TREATMENT_DRAG_MOUSE_DISTANCE_PX = 2;
-const TREATMENT_DRAG_TOUCH_DELAY_MS = 100;
-const TREATMENT_DRAG_TOUCH_TOLERANCE_PX = 6;
-
-export interface VisitStockItem {
-  id: string;
-  stockItemId: string;
-  name: string;
-  imageUrl?: string | null;
-  quantity: number;
-  maxQuantity?: number;
-}
+export type { VisitStockItem } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/visit-stock-item';
 
 export type TabTeethDiagramHook = ReturnType<typeof useTabTeethDiagram>;
 
@@ -54,17 +44,7 @@ export function useTabTeethDiagram(props: TabTeethDiagramPropsHook) {
   );
 
   const treatmentDragStore = useMemo(() => createTreatmentDragStore(), []);
-
-  const pointerSensor = useSensor(PointerSensor, {
-    activationConstraint: { distance: TREATMENT_DRAG_MOUSE_DISTANCE_PX }
-  });
-  const touchSensor = useSensor(TouchSensor, {
-    activationConstraint: {
-      delay: TREATMENT_DRAG_TOUCH_DELAY_MS,
-      tolerance: TREATMENT_DRAG_TOUCH_TOLERANCE_PX
-    }
-  });
-  const sensors = useSensors(pointerSensor, touchSensor);
+  const sensors = useTreatmentDragSensors();
 
   useEffect(() => {
     return () => {
@@ -73,49 +53,32 @@ export function useTabTeethDiagram(props: TabTeethDiagramPropsHook) {
     };
   }, [treatmentDragStore]);
 
-  const resolveTargetVisitForDrop = useCallback(() => {
-    if (diagram.selectedVisit) {
-      return diagram.selectedVisit;
-    }
+  const resolveTargetVisit = useCallback(
+    () =>
+      resolveTargetVisitForDrop({
+        selectedVisit: diagram.selectedVisit,
+        selectedVisitId: diagram.selectedVisitId,
+        visits: diagram.visits,
+        activeDentition: diagram.activeDentition
+      }),
+    [
+      diagram.activeDentition,
+      diagram.selectedVisit,
+      diagram.selectedVisitId,
+      diagram.visits
+    ]
+  );
 
-    if (!diagram.selectedVisitId) {
-      return (
-        diagram.visits.find(
-          (visit) =>
-            visit.status === 'draft' &&
-            visit.dentition === diagram.activeDentition
-        ) ?? null
-      );
-    }
-
-    return (
-      diagram.visits.find((visit) => visit.id === diagram.selectedVisitId) ??
-      null
-    );
-  }, [
-    diagram.activeDentition,
-    diagram.selectedVisit,
-    diagram.selectedVisitId,
-    diagram.visits
-  ]);
-
-  const canPlaceTreatmentOnTooth = useCallback(
-    (toothNumber: number, treatmentId: string) => {
-      const targetVisit = resolveTargetVisitForDrop();
-      if (!targetVisit) return true;
-
-      return !targetVisit.toothTreatments.some(
-        (tt) => tt.toothNumber === toothNumber && tt.treatmentId === treatmentId
-      );
-    },
-    [resolveTargetVisitForDrop]
+  const getCanPlaceTreatmentOnTooth = useCallback(
+    (toothNumber: number, treatmentId: string) =>
+      canPlaceTreatmentOnTooth(resolveTargetVisit(), toothNumber, treatmentId),
+    [resolveTargetVisit]
   );
 
   const getIsTreatmentDropDisabled = useCallback(
-    (toothNumber: number, treatmentId: string) => {
-      return !canPlaceTreatmentOnTooth(toothNumber, treatmentId);
-    },
-    [canPlaceTreatmentOnTooth]
+    (toothNumber: number, treatmentId: string) =>
+      !getCanPlaceTreatmentOnTooth(toothNumber, treatmentId),
+    [getCanPlaceTreatmentOnTooth]
   );
 
   useEffect(() => {
@@ -126,47 +89,12 @@ export function useTabTeethDiagram(props: TabTeethDiagramPropsHook) {
     };
   }, [registerTeethDiagramPage, unregisterTeethDiagramPage]);
 
-  const handleDragStart = useCallback(
-    (event: DragStartEvent) => {
-      const treatment = event.active.data.current?.treatment as
-        | DraggableTreatment
-        | undefined;
-      if (treatment) {
-        treatmentDragStore.setActiveTreatment(treatment);
-        document.body.style.cursor = 'grabbing';
-      }
-    },
-    [treatmentDragStore]
-  );
-
-  const handleDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      treatmentDragStore.clearActiveTreatment();
-      document.body.style.cursor = '';
-
-      const { active, over } = event;
-      if (!active || !over) return;
-
-      const treatmentId = active.data.current?.treatmentId as
-        | string
-        | undefined;
-      const toothNumber = over.data.current?.toothNumber as number | undefined;
-
-      if (
-        treatmentId &&
-        toothNumber &&
-        canPlaceTreatmentOnTooth(toothNumber, treatmentId)
-      ) {
-        diagram.addTreatmentToTooth(treatmentId, toothNumber);
-      }
-    },
-    [canPlaceTreatmentOnTooth, diagram, treatmentDragStore]
-  );
-
-  const handleDragCancel = useCallback(() => {
-    treatmentDragStore.clearActiveTreatment();
-    document.body.style.cursor = '';
-  }, [treatmentDragStore]);
+  const { handleDragStart, handleDragEnd, handleDragCancel } =
+    useTreatmentDragHandlers({
+      treatmentDragStore,
+      diagram,
+      canPlaceTreatmentOnTooth: getCanPlaceTreatmentOnTooth
+    });
 
   const handleSelectStockItem = useCallback(
     (visitId: string, item: StockItemListItem, quantity: number) => {
@@ -196,25 +124,7 @@ export function useTabTeethDiagram(props: TabTeethDiagramPropsHook) {
   );
 
   const stockItemsMap = useMemo(
-    () =>
-      diagram.visits.reduce(
-        (acc, visit) => {
-          const items =
-            visit.stockItems?.map((s) => ({
-              id: s.id,
-              stockItemId: s.stockItemId,
-              name: s.stockItemName,
-              imageUrl: s.stockItemImageUrl,
-              quantity: s.quantity
-            })) ?? [];
-          if (items.length > 0) {
-            acc[visit.id] = items;
-          }
-
-          return acc;
-        },
-        {} as Record<string, VisitStockItem[]>
-      ),
+    () => buildStockItemsMap(diagram.visits),
     [diagram.visits]
   );
 

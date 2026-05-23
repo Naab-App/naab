@@ -1,12 +1,7 @@
 import type {
   BadgeHeightTier,
   BadgeLayout
-} from '@/@types/common/components/big-calendar/shared/month-event-badge/badge-layout-utils';
-
-export type {
-  BadgeHeightTier,
-  BadgeLayout
-} from '@/@types/common/components/big-calendar/shared/month-event-badge/badge-layout-utils';
+} from '@/@types/common/components/big-calendar/shared/month-event-badge';
 
 export function resolveBadgeHeightTier(height: number): BadgeHeightTier {
   if (height <= 24) return 'tiny';

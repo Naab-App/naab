@@ -1,4 +1,4 @@
-import type { DataTableHeaderAlignClasses } from '@/@types/common/components/data-table/data-table-header-content';
+import type { DataTableHeaderAlignClasses } from '@/@types/common/components/data-table/data-table-core';
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 import { flexRender } from '@tanstack/react-table';
 import type { Header } from '@tanstack/react-table';

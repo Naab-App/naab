@@ -1,82 +1,45 @@
 import { useCallback, useMemo, useState } from 'react';
 import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
-import { uploadFileToS3PresignedUrl } from '@/lib/convex/storage';
-import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from '@naab/shared/uploads';
-import { useTranslation } from 'react-i18next';
-import { formatBytesAsMbLabel } from '@/utils/common/format-file-size';
+import {
+  uploadImageAsset,
+  useImageUploadValidation
+} from '@/hooks/common/image-upload-validation';
 
 interface PatientAvatarUploadPropsHook {
   patientId: string;
-  currentPhotoUrl?: string | null;
 }
 
 export function usePatientAvatarUpload(props: PatientAvatarUploadPropsHook) {
-  const { t } = useTranslation();
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const uploadConfig = uploadsHooks.useUploadConfig();
+  const { accept, validateFile } = useImageUploadValidation({
+    invalidTypeKey: 'patientDetail.avatar.invalidType',
+    fileTooLargeKey: 'patientDetail.avatar.fileTooLarge'
+  });
   const generateUploadUrl = uploadsHooks.useGenerateUploadUrl();
   const savePatientPhoto = uploadsHooks.useSavePatientPhoto();
   const removePatientPhoto = uploadsHooks.useRemovePatientPhoto();
 
-  const allowedTypes = uploadConfig.data?.allowedImageTypes ?? [
-    ...ALLOWED_IMAGE_TYPES
-  ];
-  const maxImageSize = uploadConfig.data?.maxImageSize ?? MAX_IMAGE_SIZE;
-
-  const validateFile = useCallback(
-    (file: File) => {
-      if (
-        !file.type ||
-        !(allowedTypes as readonly string[]).includes(file.type)
-      ) {
-        return t('patientDetail.avatar.invalidType', {
-          types: [...allowedTypes].join(', ')
-        });
-      }
-
-      if (file.size > maxImageSize) {
-        return t('patientDetail.avatar.fileTooLarge', {
-          size: formatBytesAsMbLabel(maxImageSize)
-        });
-      }
-
-      return null;
-    },
-    [allowedTypes, maxImageSize, t]
-  );
-
   const uploadAvatar = useCallback(
     async (file: File, _previewUrl: string) => {
-      const validationMessage = validateFile(file);
-      if (validationMessage) {
-        throw new Error(validationMessage);
-      }
-
       setIsUploading(true);
       try {
-        const { uploadUrl, storageId, uploadHeaders } =
-          await generateUploadUrl.mutateAsync({
-            category: 'patient-photo',
-            contentType: file.type || 'application/octet-stream',
-            patientId: props.patientId
-          });
-        await uploadFileToS3PresignedUrl(
-          uploadUrl,
+        return await uploadImageAsset({
           file,
-          file.type || 'application/octet-stream',
-          uploadHeaders
-        );
-        const result = await savePatientPhoto.mutateAsync({
-          patientId: props.patientId,
-          storageId
+          category: 'patient-photo',
+          validateFile,
+          generateUploadUrl: (args) =>
+            generateUploadUrl.mutateAsync({
+              ...args,
+              patientId: props.patientId
+            }),
+          saveImage: (args) =>
+            savePatientPhoto.mutateAsync({
+              patientId: props.patientId,
+              storageId: args.storageId
+            }),
+          getImageUrl: (result) => result.photoUrl
         });
-
-        if (!result.photoUrl) {
-          throw new Error('No photo URL returned');
-        }
-
-        return result.photoUrl;
       } finally {
         setIsUploading(false);
       }
@@ -97,8 +60,6 @@ export function usePatientAvatarUpload(props: PatientAvatarUploadPropsHook) {
       setIsDeleting(false);
     }
   }, [props.patientId, removePatientPhoto.mutateAsync]);
-
-  const accept = useMemo(() => [...allowedTypes].join(','), [allowedTypes]);
 
   return useMemo(
     () => ({

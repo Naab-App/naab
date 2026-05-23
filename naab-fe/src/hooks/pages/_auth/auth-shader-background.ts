@@ -1,46 +1,14 @@
 import { useEffect, useState } from 'react';
+import {
+  decodeAuthShaderImage,
+  scheduleAuthShaderReveal
+} from '@/utils/pages/_auth/auth-shader-image';
 
 const SHADOW_SHADER_MODULE = () =>
   import('@/assets/pages/_auth/shadow-shader.webp');
 
 let cachedShaderSrc: string | null = null;
 let shaderRevealSettled = false;
-
-function decodeAuthShaderImage(src: string): Promise<void> {
-  return new Promise<void>((resolve) => {
-    const image = new Image();
-    image.decoding = 'async';
-
-    const settle = () => {
-      resolve();
-    };
-
-    image.onload = () => {
-      if (typeof image.decode === 'function') {
-        void image
-          .decode()
-          .catch(() => undefined)
-          .finally(settle);
-
-        return;
-      }
-
-      settle();
-    };
-    image.onerror = settle;
-    image.src = src;
-
-    if (image.complete && image.naturalWidth > 0) {
-      image.onload?.(new Event('load'));
-    }
-  });
-}
-
-function scheduleAuthShaderReveal(onReveal: () => void): void {
-  requestAnimationFrame(() => {
-    requestAnimationFrame(onReveal);
-  });
-}
 
 export function useAuthShaderBackground() {
   const [imageSrc, setImageSrc] = useState<string | null>(cachedShaderSrc);

@@ -74,6 +74,53 @@ interface PatientsPropsHook {
   columns: ColumnDef<Patient>[];
 }
 
+type ListPatient = PatientListResponse['data'][number];
+
+function mapPatientFromListItem(
+  patient: ListPatient,
+  referenceTimestamp: number
+): Patient {
+  return {
+    id: patient.id,
+    customId: patient.customId,
+    name: patient.fullName,
+    familyId: patient.familyId ?? null,
+    family: patient.family?.name,
+    phone: patient.phone,
+    email: patient.email,
+    address: patient.address,
+    registered: patient.createdAt,
+    totalPaid: patient.totalPaid,
+    totalUnpaid: patient.totalUnpaid,
+    totalAmount: patient.totalPaid + patient.totalUnpaid,
+    activityFilter: getPatientActivityFilter({
+      visitCount: patient.visitCount,
+      lastVisitAt: patient.lastVisitAt,
+      referenceTimestamp
+    }),
+    gender: patient.gender,
+    dateOfBirth: patient.dateOfBirth,
+    visitCount: patient.visitCount,
+    lastVisitAt: patient.lastVisitAt,
+    avatar: patient.photoUrl,
+    allergyIds: patient.allergies.map((allergy) => allergy.allergyId),
+    primaryDentistId: patient.primaryDentistId ?? null,
+    isOptimistic: isOptimisticPatientId(patient.id)
+  };
+}
+
+function renderPatientAmountCell(className: string) {
+  return (info: { getValue: () => number | null | undefined }) => {
+    const value = parseNumeric(info.getValue());
+
+    return (
+      <span dir="ltr" className={className}>
+        {formatCurrency(value)}
+      </span>
+    );
+  };
+}
+
 export function buildPatientsColumns(t: TFunction): ColumnDef<Patient>[] {
   return [
     {
@@ -120,12 +167,9 @@ export function buildPatientsColumns(t: TFunction): ColumnDef<Patient>[] {
           return <span className="text-text-primary">-</span>;
         }
 
-        const displayPhone =
-          formatIsraelPalestinePhoneForLocalListDisplay(phone);
-
         return (
           <CopyableText
-            value={displayPhone}
+            value={formatIsraelPalestinePhoneForLocalListDisplay(phone)}
             textClassName="text-text-primary"
           />
         );
@@ -139,29 +183,13 @@ export function buildPatientsColumns(t: TFunction): ColumnDef<Patient>[] {
         filterFieldId: 'totalInvoiced',
         filterType: 'number'
       },
-      cell: (info) => {
-        const value = parseNumeric(info.getValue<number | null | undefined>());
-
-        return (
-          <span dir="ltr" className="font-medium text-text-primary">
-            {formatCurrency(value)}
-          </span>
-        );
-      }
+      cell: renderPatientAmountCell('font-medium text-text-primary')
     },
     {
       accessorKey: 'totalPaid',
       header: t('patients.columns.totalPaid'),
       meta: { align: 'center', filterType: 'number' },
-      cell: (info) => {
-        const value = parseNumeric(info.getValue<number | null | undefined>());
-
-        return (
-          <span dir="ltr" className="text-success font-medium">
-            {formatCurrency(value)}
-          </span>
-        );
-      }
+      cell: renderPatientAmountCell('text-success font-medium')
     },
     {
       accessorKey: 'totalUnpaid',
@@ -209,11 +237,9 @@ export function usePatients(props: PatientsPropsHook) {
   const [activityReferenceTimestamp] = useState(
     getPatientActivityReferenceTimestampMs
   );
-
   const [dialogPatient, setDialogPatient] = useState<Patient | null>(null);
-  const [addToFamilyPatient, setAddToFamilyPatient] = useState<Patient | null>(
-    null
-  );
+  const [addToFamilyPatient, setAddToFamilyPatient] =
+    useState<Patient | null>(null);
   const [uploadDialogPatient, setUploadDialogPatient] =
     useState<Patient | null>(null);
   const sendSmsDialog = useSendSmsDialog();
@@ -235,64 +261,31 @@ export function usePatients(props: PatientsPropsHook) {
       setDialogPatient(null);
     }
   });
-  const handleUploadDialogOpenChange = useCallback((open: boolean) => {
-    if (!open) {
-      setUploadDialogPatient(null);
-    }
-  }, []);
   const uploadAttachmentsDialog = useUploadAttachmentsDialog({
     patientId: uploadDialogPatient?.id ?? '',
     isOpen: !!uploadDialogPatient,
-    setOpen: handleUploadDialogOpenChange,
+    setOpen: useCallback((open: boolean) => {
+      if (!open) {
+        setUploadDialogPatient(null);
+      }
+    }, []),
     canUpload: canUploadAttachments
   });
   const uploadAttachmentsDialogUi = useUploadAttachmentsDialogUi({
     uploadAttachmentsDialog
   });
-
   const patientsDataItems = props.patientsData.data;
-  const data: Patient[] = useMemo(
+  const data = useMemo(
     () =>
-      patientsDataItems?.map((p) => ({
-        id: p.id,
-        customId: p.customId,
-        name: p.fullName,
-        familyId: p.familyId ?? null,
-        family: p.family?.name,
-        phone: p.phone,
-        email: p.email,
-        address: p.address,
-        registered: p.createdAt,
-        totalPaid: p.totalPaid,
-        totalUnpaid: p.totalUnpaid,
-        totalAmount: p.totalPaid + p.totalUnpaid,
-        activityFilter: getPatientActivityFilter({
-          visitCount: p.visitCount,
-          lastVisitAt: p.lastVisitAt,
-          referenceTimestamp: activityReferenceTimestamp
-        }),
-        gender: p.gender,
-        dateOfBirth: p.dateOfBirth,
-        visitCount: p.visitCount,
-        lastVisitAt: p.lastVisitAt,
-        avatar: p.photoUrl,
-        allergyIds: p.allergies.map((a) => a.allergyId),
-        primaryDentistId:
-          (p as { primaryDentistId?: string | null }).primaryDentistId ?? null,
-        isOptimistic: isOptimisticPatientId(p.id)
-      })) ?? [],
+      patientsDataItems?.map((patient) =>
+        mapPatientFromListItem(patient, activityReferenceTimestamp)
+      ) ?? [],
     [activityReferenceTimestamp, patientsDataItems]
   );
-
-  const openPatientDialog = patientDialog.openDialog;
-  const handleEdit = useCallback(
-    (patient: Patient) => {
-      setDialogPatient(patient);
-      openPatientDialog();
-    },
-    [openPatientDialog]
-  );
-
+  const handleEdit = useCallback((patient: Patient) => {
+    setDialogPatient(patient);
+    patientDialog.openDialog();
+  }, [patientDialog.openDialog]);
   const handleAddVisit = useCallback(
     (patient: Patient) => {
       setPendingAddVisit(patient.id);
@@ -304,33 +297,28 @@ export function usePatients(props: PatientsPropsHook) {
     },
     [navigate, setPendingAddVisit]
   );
-
   const handleUploadFiles = useCallback((patient: Patient) => {
     setUploadDialogPatient(patient);
   }, []);
-
   const handleOpenSendSmsDialog = useCallback(
-    (patient: Patient, defaultMessage?: string) => {
+    (patient: Patient) => {
       const patientPhoneRaw = patient.phone?.trim() ?? '';
-      const patientPhone = patientPhoneRaw
-        ? formatIsraelPalestinePhoneForLocalListDisplay(patientPhoneRaw)
-        : '';
 
       sendSmsDialog.open({
         patientId: patient.id,
         patientName: patient.name,
-        patientPhone,
+        patientPhone: patientPhoneRaw
+          ? formatIsraelPalestinePhoneForLocalListDisplay(patientPhoneRaw)
+          : '',
         patientPhoneRaw,
-        defaultMessage
+        defaultMessage: undefined
       });
     },
     [sendSmsDialog]
   );
-
   const handleOpenAddToFamilyDialog = useCallback((patient: Patient) => {
     setAddToFamilyPatient(patient);
   }, []);
-
   const handleCloseAddToFamilyDialog = useCallback(() => {
     setAddToFamilyPatient(null);
   }, []);
@@ -341,14 +329,14 @@ export function usePatients(props: PatientsPropsHook) {
 
       return;
     }
-    if (!permissions.isPermissionsReady) {
-      return;
-    }
-    if (canManageFamilyMembers) {
-      addToFamilyPermissionToastShownRef.current = false;
+    if (!permissions.isPermissionsReady || canManageFamilyMembers) {
+      if (canManageFamilyMembers) {
+        addToFamilyPermissionToastShownRef.current = false;
+      }
 
       return;
     }
+
     handleCloseAddToFamilyDialog();
     if (!addToFamilyPermissionToastShownRef.current) {
       addToFamilyPermissionToastShownRef.current = true;
@@ -376,7 +364,6 @@ export function usePatients(props: PatientsPropsHook) {
     }),
     [t]
   );
-
   const openAddDialog = useCallback(() => {
     if (permissions.isPermissionsReady && !canCreatePatients) {
       toast.error(t('errors.permissionDenied'));
@@ -385,17 +372,21 @@ export function usePatients(props: PatientsPropsHook) {
     }
 
     setDialogPatient(null);
-    openPatientDialog();
-  }, [canCreatePatients, openPatientDialog, permissions.isPermissionsReady, t]);
+    patientDialog.openDialog();
+  }, [
+    canCreatePatients,
+    patientDialog.openDialog,
+    permissions.isPermissionsReady,
+    t
+  ]);
   const action = useMemo<DataTableAction>(
     () => ({
       label: t('patients.action.addPatient'),
       icon: PlusIcon,
-      onClick: () => openAddDialog()
+      onClick: openAddDialog
     }),
     [openAddDialog, t]
   );
-
   const labels = useMemo(
     () => ({
       allTabLabel: t('patients.tabs.all'),
@@ -409,8 +400,7 @@ export function usePatients(props: PatientsPropsHook) {
     }),
     [t]
   );
-
-  const rowActions: DataTableRowActionsConfig<Patient> | undefined = useMemo(
+  const rowActions = useMemo<DataTableRowActionsConfig<Patient>>(
     () => ({
       mode: 'menu',
       menuWidthClassName: 'w-52',
@@ -429,7 +419,6 @@ export function usePatients(props: PatientsPropsHook) {
           visitsTreatmentPlansPermissions.canCreateEditForDentist(
             preferredDentistId
           );
-        const hasPhone = !!patient.phone?.trim();
         const actions: DataTableRowAction<Patient>[] = [
           {
             key: 'edit',
@@ -449,30 +438,31 @@ export function usePatients(props: PatientsPropsHook) {
           });
         }
 
-        actions.push({
-          key: 'upload-files',
-          label: t('patientDetail.uploadFilesAction'),
-          icon: FileArrowUpIcon,
-          permission: { permission: PERMISSIONS.UPLOADS_CREATE },
-          onClick: handleUploadFiles
-        });
+        actions.push(
+          {
+            key: 'upload-files',
+            label: t('patientDetail.uploadFilesAction'),
+            icon: FileArrowUpIcon,
+            permission: { permission: PERMISSIONS.UPLOADS_CREATE },
+            onClick: handleUploadFiles
+          },
+          {
+            key: 'family',
+            label: patient.familyId
+              ? t('families.dialog.editTitle')
+              : t('families.action.addToFamily'),
+            icon: UsersFourIcon,
+            permission: { permission: PERMISSIONS.FAMILIES_MANAGE_MEMBERS },
+            onClick: handleOpenAddToFamilyDialog
+          }
+        );
 
-        actions.push({
-          key: 'family',
-          label: patient.familyId
-            ? t('families.dialog.editTitle')
-            : t('families.action.addToFamily'),
-          icon: UsersFourIcon,
-          permission: { permission: PERMISSIONS.FAMILIES_MANAGE_MEMBERS },
-          onClick: handleOpenAddToFamilyDialog
-        });
-
-        if (hasPhone) {
+        if (patient.phone?.trim()) {
           actions.push({
             key: 'send-sms',
             label: t('patientDetail.smsAction'),
             icon: ChatCircleDotsIcon,
-            onClick: (row) => handleOpenSendSmsDialog(row)
+            onClick: handleOpenSendSmsDialog
           });
         }
 
@@ -480,8 +470,6 @@ export function usePatients(props: PatientsPropsHook) {
       }
     }),
     [
-      canManageFamilyMembers,
-      visitsTreatmentPlansPermissions,
       handleAddVisit,
       handleEdit,
       handleOpenAddToFamilyDialog,
@@ -489,15 +477,16 @@ export function usePatients(props: PatientsPropsHook) {
       handleUploadFiles,
       permissions.dentistId,
       permissions.isPermissionsReady,
-      t
+      t,
+      visitsTreatmentPlansPermissions
     ]
   );
-
   const handleRowClick = useCallback(
     (patient: Patient) => {
       if (patient.isOptimistic) {
         return;
       }
+
       navigate({
         to: '/patients/$patientId',
         params: { patientId: patient.id }
@@ -507,11 +496,9 @@ export function usePatients(props: PatientsPropsHook) {
   );
   const handleRowHover = useCallback(
     (patient: Patient) => {
-      if (patient.isOptimistic) {
-        return;
+      if (!patient.isOptimistic) {
+        patientDetailPreload(patient.id);
       }
-
-      patientDetailPreload(patient.id);
     },
     [patientDetailPreload]
   );

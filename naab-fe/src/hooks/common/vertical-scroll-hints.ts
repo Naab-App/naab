@@ -20,11 +20,11 @@ const VERTICAL_SCROLL_HINTS_OPTIONS = {
       container.scrollHeight - container.clientHeight
     );
     if (shouldHideScrollHints(maxScrollTop)) return EMPTY;
-    const scrollTop = container.scrollTop;
 
     return {
-      showTop: scrollTop > SCROLL_EDGE_EPSILON,
-      showBottom: scrollTop < maxScrollTop - SCROLL_EDGE_EPSILON
+      showTop: container.scrollTop > SCROLL_EDGE_EPSILON,
+      showBottom:
+        container.scrollTop < maxScrollTop - SCROLL_EDGE_EPSILON
     };
   },
   areEqual: (a: VerticalScrollHints, b: VerticalScrollHints) =>

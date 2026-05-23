@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableRowActionsConfig,
@@ -48,6 +47,13 @@ import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
+import {
+  INVOICE_STATUS_META,
+  getInvoiceDentistName,
+  getPatientFullName,
+  invoiceHasOrderItemsForPreview,
+  isNewInvoice
+} from '@/hooks/pages/_app/sales/sales-table.helpers';
 import { downloadInvoice as previewInvoice } from '@/utils/pages/sales';
 
 const INVOICES_SORT_MAPPING: ColumnSortMapping<InvoiceSortBy> = {
@@ -63,29 +69,6 @@ const INVOICES_SORT_MAPPING: ColumnSortMapping<InvoiceSortBy> = {
 
 export type InvoiceTabFilter = 'all' | 'pending' | 'partial' | 'paid';
 
-type BadgeVariant =
-  | 'default'
-  | 'secondary'
-  | 'destructive'
-  | 'outline'
-  | 'success'
-  | 'warning';
-
-const INVOICE_STATUS_META = {
-  pending: {
-    variant: 'warning',
-    icon: <ClockIcon weight="bold" />
-  },
-  partial: {
-    variant: 'default',
-    icon: <PercentIcon weight="bold" />
-  },
-  paid: {
-    variant: 'success',
-    icon: <CheckCircleIcon weight="bold" />
-  }
-} satisfies Record<string, { variant: BadgeVariant; icon: ReactNode }>;
-
 export type PaymentMethodType = string;
 export interface PaymentRecord {
   id: string;
@@ -95,63 +78,6 @@ export interface PaymentRecord {
   receiptNumber: string;
   paidByPatientName: string;
   isReadOnly?: boolean;
-}
-
-function getPatientFullName(patient: InvoiceListItem['patient']): string {
-  if (!patient) return '-';
-
-  return patient.fullName;
-}
-
-function pickDentistName(value: unknown): string | null {
-  if (!value || typeof value !== 'object') {
-    return null;
-  }
-
-  const dentistName = (value as { dentistName?: unknown }).dentistName;
-  if (typeof dentistName !== 'string') {
-    return null;
-  }
-
-  const normalized = dentistName.trim();
-
-  return normalized.length > 0 ? normalized : null;
-}
-
-function getInvoiceDentistName(invoice: InvoiceListItem): string {
-  const invoiceRecord = invoice as unknown as Record<string, unknown>;
-  const visitDetails = invoiceRecord.visitDetails;
-  const dentistName = [
-    invoiceRecord.visit,
-    ...(Array.isArray(invoiceRecord.visits) ? invoiceRecord.visits : []),
-    ...(Array.isArray(visitDetails) ? visitDetails : [visitDetails])
-  ]
-    .map(pickDentistName)
-    .find((name): name is string => !!name);
-
-  return dentistName ?? '-';
-}
-
-function isNewInvoice(createdAt: string): boolean {
-  const createdDate = new Date(createdAt);
-  const now = new Date();
-  const diffInHours =
-    (now.getTime() - createdDate.getTime()) / (1000 * 60 * 60);
-
-  return diffInHours < 24;
-}
-
-function invoiceHasOrderItemsForPreview(invoice: InvoiceListItem): boolean {
-  const invoiceRecord = invoice as InvoiceListItem & {
-    hasTreatments?: boolean;
-    treatmentCount?: number;
-  };
-
-  return (
-    invoiceRecord.hasTreatments === true ||
-    (invoiceRecord.treatmentCount ?? 0) > 0 ||
-    (invoice.treatments?.length ?? 0) > 0
-  );
 }
 
 export const DEFAULT_SALES_TAB_FILTER: InvoiceTabFilter = 'all';
@@ -338,7 +264,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
     [i18n.language, isSingleBranchMode, t]
   );
 
-  const invoiceFilterFields = useTableFilterFields(columns, []);
+  const invoiceFilterFields = useTableFilterFields(columns);
   const tableFilters = useServerAdvancedFilters({
     fields: invoiceFilterFields,
     feature: props?.patientId ? 'patient-invoices' : 'sales',
@@ -550,7 +476,6 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
           !!(invoice.visitId || invoice.treatmentPlanId);
         const canExpandRow = canExpand(invoice);
         const expanded = expandedRows.has(invoice.id);
-        const showExpandedIcon = expanded;
         const canPreviewInvoice = invoiceHasOrderItemsForPreview(invoice);
 
         return [
@@ -589,7 +514,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
           {
             key: 'togglePayments',
             label: t('sales.table.actions.togglePayments'),
-            icon: showExpandedIcon ? (
+            icon: expanded ? (
               <CaretDownIcon className="size-5" weight="bold" />
             ) : (
               <CaretRightIcon className="size-5 rtl:rotate-180" weight="bold" />

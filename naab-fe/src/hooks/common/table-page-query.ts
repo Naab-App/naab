@@ -79,7 +79,7 @@ function isActiveConvexQueryKey(
   return queryKey[0] === 'convexQuery' && queryKey[2] !== 'skip';
 }
 
-function getSourceEmptyScope(params: Record<string, unknown>) {
+function sourceEmptyScopeKey(params: Record<string, unknown>): string {
   const scope: Record<string, unknown> = {};
 
   for (const [key, value] of Object.entries(params)) {
@@ -88,24 +88,10 @@ function getSourceEmptyScope(params: Record<string, unknown>) {
     }
   }
 
-  return scope;
-}
-
-function stableRecordKey(record: Record<string, unknown>): string {
   return JSON.stringify(
-    Object.entries(record).sort(([leftKey], [rightKey]) =>
+    Object.entries(scope).sort(([leftKey], [rightKey]) =>
       leftKey.localeCompare(rightKey)
     )
-  );
-}
-
-function sourceEmptyScopesMatch(
-  mainParams: Record<string, unknown>,
-  sourceParams: Record<string, unknown>
-): boolean {
-  return (
-    stableRecordKey(getSourceEmptyScope(mainParams)) ===
-    stableRecordKey(getSourceEmptyScope(sourceParams))
   );
 }
 
@@ -135,9 +121,7 @@ interface UseTablePageQueryConfig<
   defaultTab: TTab;
   currentTab: string | undefined;
   currentFilters: string | undefined;
-  /** Explicit filter fields; omit when using columns as the source of truth */
   filterFields?: FilterFieldDefinition[];
-  /** Table columns used to derive filter fields when filterFields is omitted */
   columns?: ColumnDef<TItem, unknown>[];
   feature: string;
   columnSortMapping: ColumnSortMapping<TSortBy>;
@@ -192,9 +176,9 @@ export function useTablePageQuery<
   const [pageSize, setPageSize] = useState(
     typeof extraParams?.limit === 'number' ? extraParams.limit : 10
   );
-  const [clientSortableQueryKey, setClientSortableQueryKey] = useState<
-    string | null
-  >(null);
+  const [clientSortBaseKey, setClientSortBaseKey] = useState<string | null>(
+    null
+  );
   const tableSort = useTableSort(config.columnSortMapping);
   const resetPage = useCallback(() => setPage(1), []);
 
@@ -203,7 +187,7 @@ export function useTablePageQuery<
     defaultTab: config.defaultTab,
     currentTab: config.currentTab
   });
-  const { onFiltersChange } = useUrlFilterSync({ to: config.route.to });
+  const onFiltersChange = useUrlFilterSync(config.route.to);
   const handleFiltersChange = useCallback(
     (encoded: string | undefined) => {
       resetPage();
@@ -270,7 +254,7 @@ export function useTablePageQuery<
     >;
     const tabFilterSerialized =
       typeof tabRecord.filter === 'string' ? tabRecord.filter : undefined;
-    const { filter: _omitTabFilter, ...tabRest } = tabRecord;
+    const { filter: _tabFilter, ...tabRest } = tabRecord;
     const merged: Record<string, unknown> = {
       ...extraParams,
       ...tabRest,
@@ -299,42 +283,28 @@ export function useTablePageQuery<
     [baseQueryParams]
   );
   const canSortCurrentQueryLocally =
-    isServerPaginationEnabled && clientSortableQueryKey === baseQueryKey;
+    isServerPaginationEnabled && clientSortBaseKey === baseQueryKey;
   const effectiveSortParams: TableSortParams<TSortBy> =
     canSortCurrentQueryLocally
       ? (EMPTY_SORT_PARAMS as TableSortParams<TSortBy>)
       : tableSort.sortParams;
-  const queryParams = useMemo(() => {
+  const queryParams = useMemo((): TQueryParams => {
     const { sortBy, sortOrder } = effectiveSortParams;
+    if (!sortBy) return baseQueryParams;
 
-    return sortBy
-      ? ({
-          ...(baseQueryParams as Record<string, unknown>),
-          sortBy,
-          sortOrder
-        } as unknown as TQueryParams)
-      : baseQueryParams;
+    return { ...baseQueryParams, sortBy, sortOrder };
   }, [baseQueryParams, effectiveSortParams]);
 
-  const queryFn = config.query as unknown as FunctionReference<
-    'query',
-    'public',
-    Record<string, unknown>,
-    ListOrPaginated<TItem>
-  >;
   const isEnabled = config.enabled ?? true;
   const queryOptions = convexQueryOptions(
-    queryFn,
+    config.query,
     isEnabled ? queryParams : 'skip'
   );
-  const canUseMainCache =
-    isEnabled && isActiveConvexQueryKey(queryOptions.queryKey);
-  const cachedMainData = canUseMainCache
+  const cachedMainData = isActiveConvexQueryKey(queryOptions.queryKey)
     ? (queryClient.getQueryData(queryOptions.queryKey) as
         | ListOrPaginated<TItem>
         | undefined)
     : undefined;
-
   const query = useQuery({
     ...queryOptions,
     meta: {
@@ -345,20 +315,51 @@ export function useTablePageQuery<
       queryOptions.queryKey
     )
   });
+  const isLoading =
+    isEnabled && query.isPending && cachedMainData === undefined;
+  const data = useResolvedPaginatedQueryData<TItem>(
+    coerceToPaginatedListResponse(query.data),
+    isLoading,
+    isEnabled,
+    query.isError
+  );
+  const hasCompleteLocalData =
+    isServerPaginationEnabled &&
+    !data.meta.hasNextPage &&
+    data.data.length >= data.meta.total;
+
+  useEffect(() => {
+    if (!isServerPaginationEnabled) {
+      setClientSortBaseKey((current) => (current === null ? current : null));
+
+      return;
+    }
+    if (isLoading) return;
+
+    setClientSortBaseKey((current) => {
+      if (hasCompleteLocalData) {
+        return current === baseQueryKey ? current : baseQueryKey;
+      }
+
+      return current === baseQueryKey ? null : current;
+    });
+  }, [
+    baseQueryKey,
+    hasCompleteLocalData,
+    isLoading,
+    isServerPaginationEnabled
+  ]);
+
   const canDeriveSourceEmptyFromMain =
     isEnabled &&
     sourceScopeParams !== undefined &&
     urlTab.tabFilter === config.defaultTab &&
     search === '' &&
     !tableFilters.serializedFilter &&
-    sourceEmptyScopesMatch(
-      baseQueryParams as Record<string, unknown>,
-      sourceScopeParams
-    );
+    sourceEmptyScopeKey(baseQueryParams as Record<string, unknown>) ===
+      sourceEmptyScopeKey(sourceScopeParams);
   const sourceBaselineParams = useMemo(() => {
-    if (sourceScopeParams === undefined) {
-      return undefined;
-    }
+    if (sourceScopeParams === undefined) return undefined;
 
     return {
       ...sourceScopeParams,
@@ -366,7 +367,7 @@ export function useTablePageQuery<
     } as TQueryParams;
   }, [isServerPaginationEnabled, pageSize, sourceScopeParams]);
   const sourceBaselineQueryOptions = convexQueryOptions(
-    queryFn,
+    config.query,
     isEnabled &&
       sourceBaselineParams !== undefined &&
       !canDeriveSourceEmptyFromMain
@@ -383,47 +384,16 @@ export function useTablePageQuery<
       sourceBaselineQueryOptions.queryKey
     )
   });
-
-  const isLoading =
-    isEnabled && query.isPending && cachedMainData === undefined;
-  const data = useResolvedPaginatedQueryData<TItem>(
-    coerceToPaginatedListResponse(query.data),
-    isLoading,
-    isEnabled,
-    query.isError
-  );
   const normalizedSource = coerceToPaginatedListResponse(
     sourceBaselineQuery.data
   );
-  const hasCompleteLocalData =
-    isServerPaginationEnabled &&
-    !data.meta.hasNextPage &&
-    data.data.length >= data.meta.total;
-
-  useEffect(() => {
-    if (!isServerPaginationEnabled) {
-      setClientSortableQueryKey((current) =>
-        current === null ? current : null
-      );
-
-      return;
-    }
-    if (isLoading) return;
-    setClientSortableQueryKey((current) =>
-      hasCompleteLocalData
-        ? current === baseQueryKey
-          ? current
-          : baseQueryKey
-        : current === baseQueryKey
-          ? null
-          : current
-    );
-  }, [
-    baseQueryKey,
-    hasCompleteLocalData,
-    isLoading,
-    isServerPaginationEnabled
-  ]);
+  const isSourceEmpty = canDeriveSourceEmptyFromMain
+    ? query.data === undefined
+      ? undefined
+      : data.meta.total === 0
+    : normalizedSource
+      ? normalizedSource.meta.total === 0
+      : undefined;
 
   const serverPagination = useMemo<ServerPaginationConfig | undefined>(
     () =>
@@ -458,10 +428,6 @@ export function useTablePageQuery<
     }),
     [effectiveSortParams, handleSortingChange, tableSort]
   );
-  const refetch = query.refetch;
-  const handleRetry = useCallback(() => {
-    void refetch();
-  }, [refetch]);
 
   return {
     queryParams,
@@ -470,19 +436,15 @@ export function useTablePageQuery<
     isFetching: isEnabled && query.isFetching,
     isError: isEnabled && query.isError,
     error: query.error,
-    refetch: handleRetry,
+    refetch: () => {
+      void query.refetch();
+    },
     tabFilter: urlTab.tabFilter,
     onTabFilterChange: handleTabFilterChange,
     advancedFilters: tableFilters.advancedFilters,
     onSearchChange: handleSearchChange,
     tableSort: exposedTableSort,
     serverPagination,
-    isSourceEmpty: canDeriveSourceEmptyFromMain
-      ? query.data === undefined
-        ? undefined
-        : data.meta.total === 0
-      : normalizedSource
-        ? normalizedSource.meta.total === 0
-        : undefined
+    isSourceEmpty
   };
 }

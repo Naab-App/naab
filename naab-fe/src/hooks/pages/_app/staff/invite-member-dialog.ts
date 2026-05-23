@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { type ConvexClinicRole, api as convexApi } from '@/lib/convex/api';
+import { api as convexApi } from '@/lib/convex/api';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import { useQuery } from '@/lib/convex/hooks';
 import { handleError } from '@/lib/errors';
 import {
-  INVITABLE_STAFF_ROLES,
-  type InvitableStaffRole,
   type InviteMemberDialogFormSchema,
   createInviteMemberFormSchema
 } from '@/schemas/pages/_app/staff/invite-member-dialog';
@@ -17,56 +15,18 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
+import { buildInvitableRoleOptions } from '@/utils/pages/_app/staff/build-invitable-role-options';
 
-interface InvitableRoleOption {
-  id: string;
-  name: string;
-  isSystem: boolean;
-}
+export type { InvitableRoleOption } from '@/utils/pages/_app/staff/build-invitable-role-options';
 
 export type UseInviteMemberDialogHook = ReturnType<
   typeof useInviteMemberDialog
 >;
 
-const INVITABLE_ROLE_ORDER = new Map<string, number>(
-  INVITABLE_STAFF_ROLES.map((role, index) => [role, index])
-);
-
-function buildInvitableRoleOptions(
-  roles: ConvexClinicRole[] | undefined
-): InvitableRoleOption[] {
-  if (!roles) {
-    return [];
-  }
-
-  const filtered = roles.filter(
-    (role) => role.name !== 'owner' && role.name !== 'patient'
-  );
-
-  return filtered
-    .map((role) => ({
-      id: role._id,
-      name: role.name,
-      isSystem: INVITABLE_ROLE_ORDER.has(role.name as InvitableStaffRole)
-    }))
-    .sort((a, b) => {
-      const aIndex =
-        INVITABLE_ROLE_ORDER.get(a.name) ?? Number.MAX_SAFE_INTEGER;
-      const bIndex =
-        INVITABLE_ROLE_ORDER.get(b.name) ?? Number.MAX_SAFE_INTEGER;
-      if (aIndex !== bIndex) {
-        return aIndex - bIndex;
-      }
-
-      return a.name.localeCompare(b.name);
-    });
-}
-
 export function useInviteMemberDialog() {
   const { t } = useTranslation();
   const permissions = usePermissions();
   const [isOpen, setIsOpen] = useState(false);
-  const [isSuccessClosing, setIsSuccessClosing] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
   const currentUser = authHooks.useGetCurrentUser().data;
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
@@ -122,7 +82,6 @@ export function useInviteMemberDialog() {
     }
 
     resetForm({ email: '', roleId: defaultRoleId });
-    setIsSuccessClosing(false);
     setIsOpen(true);
   }, [
     canInviteStaff,
@@ -132,10 +91,9 @@ export function useInviteMemberDialog() {
     t
   ]);
 
-  const closeDialog = () => {
+  const closeDialog = useCallback(() => {
     setIsOpen(false);
-    setIsSuccessClosing(false);
-  };
+  }, []);
 
   useEffect(() => {
     if (!isOpen || !permissions.isPermissionsReady || canInviteStaff) {
@@ -143,14 +101,12 @@ export function useInviteMemberDialog() {
     }
 
     setIsOpen(false);
-    setIsSuccessClosing(false);
     toast.error(t('errors.permissionDenied'));
   }, [canInviteStaff, isOpen, permissions.isPermissionsReady, t]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     if (!canInviteStaff) {
-      setIsOpen(false);
-      setIsSuccessClosing(false);
+      closeDialog();
       toast.error(t('errors.permissionDenied'));
 
       return;
@@ -163,8 +119,7 @@ export function useInviteMemberDialog() {
     }
 
     const role = invitableRoles.find((item) => item.id === values.roleId);
-    setIsOpen(false);
-    setIsSuccessClosing(false);
+    closeDialog();
     setIsMutating(true);
     void inviteMember
       .mutateAsync({
@@ -183,7 +138,6 @@ export function useInviteMemberDialog() {
       });
   });
 
-  const isSubmitting = isMutating || isSuccessClosing;
   const isLoadingRoles = !!activeClinicId && roles === undefined;
 
   return {
@@ -192,7 +146,7 @@ export function useInviteMemberDialog() {
     closeDialog,
     form,
     onSubmit,
-    isSubmitting,
+    isSubmitting: isMutating,
     isMutating,
     isLoadingRoles,
     invitableRoles

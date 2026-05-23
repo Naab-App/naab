@@ -1,42 +1,32 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { handleError } from '@/lib/errors';
-import {
-  type ForgotPasswordFormSchema,
-  createForgotPasswordFormSchema
-} from '@/schemas/pages/_auth/forgot-password';
-import { zodResolver } from '@hookform/resolvers/zod';
+import type { ForgotPasswordFormSchema } from '@/schemas/pages/_auth/forgot-password';
+import { createForgotPasswordFormSchema } from '@/schemas/pages/_auth/forgot-password';
 import { useRouter } from '@tanstack/react-router';
-import { useForm } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/forgot-password';
+import { useAuthForm } from '@/hooks/pages/_auth/use-auth-form';
 import {
-  OTP_RESEND_COOLDOWN_MS,
+  nextOtpResendNotBefore,
   persistOtpResendNotBefore
 } from '@/utils/core/auth/otp-resend-cooldown';
 import { clearResetPasswordContext } from '@/utils/core/auth/reset-password-context';
 
-function nextOtpResendNotBefore(): number {
-  return Date.now() + OTP_RESEND_COOLDOWN_MS;
-}
-
 export type ForgotPasswordHook = ReturnType<typeof useForgotPassword>;
 
 export function useForgotPassword() {
-  const { t } = useTranslation();
   const router = useRouter();
   const { signIn } = authHooks.useAuthActions();
   const [isLoading, setIsLoading] = useState(false);
-  const formSchema = useMemo(() => createForgotPasswordFormSchema(t), [t]);
+  const form = useAuthForm<ForgotPasswordFormSchema>({
+    createSchema: createForgotPasswordFormSchema,
+    defaultValues: FORM_DEFAULT_VALUES
+  });
+
   useEffect(() => {
     clearResetPasswordContext();
   }, []);
-  const form = useForm<ForgotPasswordFormSchema>({
-    defaultValues: FORM_DEFAULT_VALUES,
-    resolver: zodResolver(formSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
-  });
+
   const onSubmit = form.handleSubmit(async (values) => {
     setIsLoading(true);
     try {

@@ -1,117 +1,18 @@
 import { useEffect, useMemo } from 'react';
-import type { PermissionRequirement } from '@/@types/common/permissions';
-import type { FileRouteTypes } from '@/routeTree.gen';
-import type { Icon } from '@phosphor-icons/react';
 import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/navigation-link';
 import { usePermissions } from '@/hooks/common/permissions';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
-import { useSidebarNavStore } from '@/stores/sidebar-nav';
 import {
-  type PermissionData,
-  canAccess
-} from '@/utils/core/permissions/permission-evaluator';
+  type NavigationLinkConfig,
+  filterNavigationLinksByPermission,
+  findActiveGroupKey,
+  getLinkKey,
+  isNavigationGroupActiveForPathname
+} from '@/hooks/pages/_app/side-bar/navigation-links.logic';
+import { useSidebarNavStore } from '@/stores/sidebar-nav';
 
-type Route = FileRouteTypes['fullPaths'];
-
-interface NavigationLinkChild {
-  icon: Icon;
-  labelKey: string;
-  href: Route;
-  permission?: PermissionRequirement;
-}
-
-export interface NavigationLinkConfig {
-  icon: Icon;
-  labelKey: string;
-  href?: Route;
-  permission?: PermissionRequirement;
-  children?: NavigationLinkChild[];
-}
-
-function getLinkKey(link: NavigationLinkConfig) {
-  if (link.children?.length) {
-    return link.labelKey;
-  }
-
-  return link.href ?? link.labelKey;
-}
-
-function isNavigationGroupActiveForPath(
-  pathname: string,
-  link: NavigationLinkConfig
-): boolean {
-  if (!link.children?.length) {
-    return false;
-  }
-
-  const parentActive = link.href ? isPathActive(pathname, link.href) : false;
-  const childActive = link.children.some((child) =>
-    isPathActive(pathname, child.href)
-  );
-
-  return parentActive || childActive;
-}
-
-function findActiveGroupKey(
-  pathname: string,
-  allLinks: NavigationLinkConfig[]
-): string | null {
-  for (const link of allLinks) {
-    if (!link.children?.length) continue;
-    if (isNavigationGroupActiveForPath(pathname, link)) {
-      return getLinkKey(link);
-    }
-  }
-
-  return null;
-}
-
-function canAccessNavigationItem(
-  data: PermissionData | null | undefined,
-  isPermissionsReady: boolean,
-  permission: PermissionRequirement | undefined
-): boolean {
-  if (!permission) {
-    return true;
-  }
-
-  return isPermissionsReady && canAccess(data, permission);
-}
-
-function filterNavigationLinksByPermission(
-  links: NavigationLinkConfig[],
-  data: PermissionData | null | undefined,
-  isPermissionsReady: boolean
-): NavigationLinkConfig[] {
-  return links.flatMap((link) => {
-    const filteredChildren = link.children?.filter((child) =>
-      canAccessNavigationItem(data, isPermissionsReady, child.permission)
-    );
-    const canAccessLink = canAccessNavigationItem(
-      data,
-      isPermissionsReady,
-      link.permission
-    );
-
-    if (
-      !canAccessLink &&
-      (!filteredChildren || filteredChildren.length === 0)
-    ) {
-      return [];
-    }
-
-    return [
-      {
-        ...link,
-        href: canAccessLink ? link.href : undefined,
-        children: filteredChildren?.length ? filteredChildren : undefined
-      }
-    ];
-  });
-}
-
+export type { NavigationLinkConfig } from '@/hooks/pages/_app/side-bar/navigation-links.logic';
 export type NavigationLinksHook = ReturnType<typeof useNavigationLinks>;
 
 interface NavigationLinksPropsHook {
@@ -163,7 +64,7 @@ export function useSidebarNavPathnameSync(props: NavigationLinksPropsHook) {
             return false;
           }
 
-          return isNavigationGroupActiveForPath(currentPathname, link);
+          return isNavigationGroupActiveForPathname(currentPathname, link);
         });
         if (
           activeGroupKeyForPath &&

@@ -33,7 +33,6 @@ interface BreadcrumbItem {
   label: string;
   icon: Icon;
   isCurrent: boolean;
-  isLoading?: boolean;
 }
 
 interface BreadcrumbsHook {
@@ -130,36 +129,20 @@ function routeItem(
   };
 }
 
-function detailTrail(
-  t: Translate,
+function withDetail(
   parent: BreadcrumbItem,
   pathname: string,
-  entityId: string,
-  name: string | null,
-  fallbackKey: BreadcrumbLabelKey,
+  detailId: string,
+  label: string,
   icon: Icon,
-  isLoading: boolean
+  hideDetail: boolean
 ): BreadcrumbItem[] {
-  if (!entityId) return [{ ...parent, isCurrent: true }];
+  if (!detailId || hideDetail) return [{ ...parent, isCurrent: true }];
 
   return [
     parent,
-    {
-      href: pathname,
-      label: name || t(fallbackKey),
-      icon,
-      isCurrent: true,
-      isLoading
-    }
+    { href: pathname, label, icon, isCurrent: true }
   ];
-}
-
-function trimTrailingLoadingItems(items: BreadcrumbItem[]) {
-  const next = [...items];
-  while (next.length > 1 && next.at(-1)?.isLoading) next.pop();
-  const last = next.length - 1;
-
-  return next.map((item, i) => ({ ...item, isCurrent: i === last }));
 }
 
 export function useBreadcrumbs(): BreadcrumbsHook {
@@ -191,86 +174,78 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     enabled: isStockEdit
   });
 
-  const staffMemberName = useMemo(() => {
-    if (!isStaffDetail || !detailId) return null;
-
-    return (
-      (staffQuery.data as StaffMemberRow[] | undefined)?.find(
-        (member) => member.memberId === detailId
-      )?.user?.name ?? null
-    );
-  }, [detailId, isStaffDetail, staffQuery.data]);
-
   const items = useMemo(() => {
+    const translate = t as Translate;
+
     if (isDashboardPath(primaryPath)) {
       return [
         {
           href: '/',
-          label: t('commandPalette.items.dashboard'),
+          label: translate('commandPalette.items.dashboard'),
           icon: HouseIcon,
           isCurrent: true
         }
       ];
     }
 
-    const parent = routeItem(t, primaryPath, primarySegment);
-    const stockParent = routeItem(t, '/stock', 'stock');
+    const parent = routeItem(translate, primaryPath, primarySegment);
+    const stockParent = routeItem(translate, '/stock', 'stock');
 
     if (isPatientDetail) {
-      return detailTrail(
-        t,
+      const patient = patientQuery.data as PatientResponse | undefined;
+
+      return withDetail(
         parent,
         normalizedPathname,
         detailId,
-        (patientQuery.data as PatientResponse | undefined)?.fullName ?? null,
-        'breadcrumbs.patient',
+        patient?.fullName ?? translate('breadcrumbs.patient'),
         UserIcon,
-        !!detailId && patientQuery.data === undefined
+        !!detailId && !patient && patientQuery.isPending
       );
     }
     if (isFamilyDetail) {
-      return detailTrail(
-        t,
+      const family = familyQuery.data as FamilyResponse | undefined;
+
+      return withDetail(
         parent,
         normalizedPathname,
         detailId,
-        (familyQuery.data as FamilyResponse | undefined)?.name ?? null,
-        'breadcrumbs.family',
+        family?.name ?? translate('breadcrumbs.family'),
         UsersIcon,
-        !!detailId && familyQuery.data === undefined
+        !!detailId && !family && familyQuery.isPending
       );
     }
     if (isStaffDetail) {
-      return detailTrail(
-        t,
-        routeItem(t, '/staff', 'staff'),
+      const staffRows = staffQuery.data as StaffMemberRow[] | undefined;
+      const staffName =
+        staffRows?.find((member) => member.memberId === detailId)?.user?.name ??
+        null;
+
+      return withDetail(
+        routeItem(translate, '/staff', 'staff'),
         normalizedPathname,
         detailId,
-        staffMemberName,
-        'breadcrumbs.staffMember',
+        staffName ?? translate('breadcrumbs.staffMember'),
         UserIcon,
         isStaffDetail && staffQuery.isPending
       );
     }
     if (isStockNew) {
+      const leaf = routeItem(translate, '/stock/new', 'new');
+
       return [
         stockParent,
-        {
-          href: normalizedPathname,
-          label: t('breadcrumbs.newStock'),
-          icon: PackageIcon,
-          isCurrent: true
-        }
+        { ...leaf, href: normalizedPathname, isCurrent: true }
       ];
     }
     if (isStockEdit) {
-      return detailTrail(
-        t,
+      const stockItem = stockQuery.data as StockItemResponse | undefined;
+
+      return withDetail(
         stockParent,
         normalizedPathname,
         detailId,
-        (stockQuery.data as StockItemResponse | undefined)?.name ?? null,
-        'breadcrumbs.editStock',
+        stockItem?.name ?? translate('breadcrumbs.editStock'),
         PackageIcon,
         !!detailId && stockQuery.isPending
       );
@@ -280,6 +255,7 @@ export function useBreadcrumbs(): BreadcrumbsHook {
   }, [
     detailId,
     familyQuery.data,
+    familyQuery.isPending,
     isFamilyDetail,
     isPatientDetail,
     isStaffDetail,
@@ -287,9 +263,10 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     isStockNew,
     normalizedPathname,
     patientQuery.data,
+    patientQuery.isPending,
     primaryPath,
     primarySegment,
-    staffMemberName,
+    staffQuery.data,
     staffQuery.isPending,
     stockQuery.data,
     stockQuery.isPending,
@@ -297,7 +274,7 @@ export function useBreadcrumbs(): BreadcrumbsHook {
   ]);
 
   return {
-    items: trimTrailingLoadingItems(items),
+    items,
     direction,
     navigate: (href) => router.navigate({ to: href })
   };

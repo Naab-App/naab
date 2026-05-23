@@ -12,6 +12,8 @@ export type AttachmentsSectionHook = ReturnType<typeof useAttachmentsSection>;
 interface AttachmentsSectionPropsHook {
   patientAttachments: PatientAttachmentsHook;
   patientId: string | undefined;
+  isStorageFull: boolean;
+  storageMessage?: string;
 }
 
 export function useAttachmentsSection(props: AttachmentsSectionPropsHook) {
@@ -136,8 +138,6 @@ export function useAttachmentsSection(props: AttachmentsSectionPropsHook) {
     [selectedImageAttachmentIds]
   );
 
-  const isStorageFull = false;
-  const storageMessage = undefined;
   const hasAttachments = attachments.length > 0;
 
   return useMemo(
@@ -149,8 +149,8 @@ export function useAttachmentsSection(props: AttachmentsSectionPropsHook) {
       imageDialogOpen,
       handleAttachmentClick,
       handleDialogClose,
-      isStorageFull,
-      storageMessage,
+      isStorageFull: props.isStorageFull,
+      storageMessage: props.storageMessage,
       hasAttachments,
       selectedImageAttachmentCount,
       hasSelectedImageAttachments: selectedImageAttachmentCount > 0,
@@ -172,11 +172,11 @@ export function useAttachmentsSection(props: AttachmentsSectionPropsHook) {
       hasAttachments,
       imageDialogOpen,
       isAttachmentSelected,
-      isStorageFull,
+      props.isStorageFull,
+      props.storageMessage,
       requestBulkDelete,
       selectedImage,
-      selectedImageAttachmentCount,
-      storageMessage
+      selectedImageAttachmentCount
     ]
   );
 }

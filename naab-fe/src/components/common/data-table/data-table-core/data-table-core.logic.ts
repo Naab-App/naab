@@ -3,11 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DataTableCoreLabels,
   DataTableEmptyStateKind,
+  DataTableHeaderAlignClasses,
   HeaderRenderModel,
   RowRenderModel
 } from '@/@types/common/components/data-table/data-table-core';
 import type {
-  ColumnAlign,
   ColumnSizingResult,
   ColumnSortValue,
   DataTableCoreLogicPropsHook,
@@ -27,7 +27,10 @@ import type { PermissionData } from '@/utils/core/permissions/permission-evaluat
 
 const ICON_ACTIONS_WIDTH = 70;
 const ACTIONS_WIDTH = 140;
-const ALIGN_CLASSES = { text: 'text-start', justify: 'justify-start' } as const;
+export const DATA_TABLE_HEADER_ALIGN_CLASSES: DataTableHeaderAlignClasses = {
+  text: 'text-start',
+  justify: 'justify-start'
+};
 const OPEN_ROW_MENU_POPUP_SELECTOR = '[data-slot="menu-popup"][data-open]';
 const INTERACTIVE_SELECTOR =
   'button, a[href], input, select, textarea, [role="button"], [role="menuitem"]';
@@ -69,18 +72,16 @@ function getDataColumnMinWidth<TData>(column: Column<TData, unknown>): number {
     return metaMinWidth;
   }
 
-  const explicitSize = (column.columnDef as { size?: number }).size;
+  const explicitSize = column.columnDef.size;
   if (isPositiveFiniteNumber(explicitSize)) {
     return explicitSize;
   }
 
-  const align = getColumnAlign(column.columnDef.meta);
-
-  return align === 'start' ? 120 : 100;
+  return 120;
 }
 
 function getExplicitDataColumnWidth<TData>(column: Column<TData, unknown>) {
-  const explicitSize = (column.columnDef as { size?: number }).size;
+  const explicitSize = column.columnDef.size;
   if (isPositiveFiniteNumber(explicitSize)) {
     return explicitSize;
   }
@@ -143,14 +144,6 @@ function buildColumnSizing<TData>(
   }
 
   return { widths, minWidths };
-}
-
-export function getColumnAlign(_meta?: unknown): ColumnAlign {
-  return 'start';
-}
-
-export function getAlignClasses(_align: ColumnAlign) {
-  return ALIGN_CLASSES;
 }
 
 function getColumnSort(
@@ -241,7 +234,6 @@ export function buildHeaderRenderModel<TData>(
     fallbackColumnWidth: string | undefined;
   }
 ): HeaderRenderModel<TData> {
-  const align = getColumnAlign(header.column.columnDef.meta);
   const isPlaceholder = header.isPlaceholder;
   const isActionsColumn = header.column.id === 'actions';
   const canSort = header.column.getCanSort();
@@ -249,7 +241,7 @@ export function buildHeaderRenderModel<TData>(
 
   return {
     header,
-    alignClasses: getAlignClasses(align),
+    alignClasses: DATA_TABLE_HEADER_ALIGN_CLASSES,
     width: options.widths[header.column.id] ?? options.fallbackColumnWidth,
     minWidth: options.minWidths[header.column.id],
     canSort,

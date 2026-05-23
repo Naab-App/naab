@@ -1,4 +1,8 @@
 import { formatCountBreakdown, groupCounts, pluralize } from '../summary';
+import {
+  loadChildJsonReport,
+  parseCheckerArgv
+} from './shared/child-json-report';
 import type {
   ComponentPlacementReport,
   ComponentPlacementViolation
@@ -10,39 +14,10 @@ const MAX_ROUTE_SAMPLES = 4;
 const verbose = process.argv.includes('--verbose');
 const strict = process.argv.includes('--strict');
 
-const proc = Bun.spawn(
-  ['bun', 'run', 'scripts/check/tools/find-component-placement.ts', '--json'],
-  {
-    stdout: 'pipe',
-    stderr: 'inherit'
-  }
+const { report } = await loadChildJsonReport<ComponentPlacementReport>(
+  'scripts/check/tools/find-component-placement.ts',
+  { allowExitCode1: false }
 );
-
-const stdout = await new Response(proc.stdout).text();
-await proc.exited;
-
-if (proc.exitCode !== 0) {
-  console.error(
-    `find-component-placement.ts exited with code ${proc.exitCode ?? 'unknown'}`
-  );
-
-  if (stdout.trim()) {
-    console.error(stdout);
-  }
-
-  process.exit(proc.exitCode ?? 1);
-}
-
-let report: ComponentPlacementReport;
-
-try {
-  report = JSON.parse(stdout) as ComponentPlacementReport;
-} catch (error) {
-  console.error('Failed to parse JSON output from find-component-placement.ts');
-  console.error(error);
-  console.error(stdout);
-  process.exit(1);
-}
 
 const violations = report.violations ?? [];
 const byRule = groupCounts(violations.map((violation) => violation.rule));

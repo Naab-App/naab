@@ -2,108 +2,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import type { VisitResponse } from '@/lib/convex/data/visits';
-import { addMinutes } from 'date-fns';
-import type { TFunction } from 'i18next';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
-import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
+import type { VisitStockItem } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/visit-stock-item';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
-import { useVisitCardPickersCoordinator } from '@/hooks/pages/_app/patient-detail/visit-card-pickers-coordinator';
+import { useVisitCardPickers } from '@/hooks/pages/_app/patient-detail/sidebar-visit-card/picker-coordination';
 import {
-  formatDayMonth,
-  formatDurationHumanReadable,
-  formatTime
-} from '@/utils/common/date-format';
+  DEFAULT_VISIT_DURATION_MINUTES,
+  formatVisitScheduleLabel,
+  resolveDurationMinutes,
+  resolveVisitEndTime
+} from '@/hooks/pages/_app/patient-detail/sidebar-visit-card/schedule-label';
 
-const DEFAULT_DURATION_MINUTES = 30;
-
-function resolveDurationMinutes(
-  scheduledAt: string | null | undefined,
-  endTime: string | null | undefined
-): number {
-  if (!scheduledAt || !endTime) {
-    return DEFAULT_DURATION_MINUTES;
-  }
-
-  const start = new Date(scheduledAt).getTime();
-  const end = new Date(endTime).getTime();
-
-  if (!Number.isFinite(start) || !Number.isFinite(end)) {
-    return DEFAULT_DURATION_MINUTES;
-  }
-
-  const diff = Math.round((end - start) / 60000);
-
-  return diff > 0 ? diff : DEFAULT_DURATION_MINUTES;
-}
-
-function isCoordinatedPickerOpen(
-  coordinator: ReturnType<typeof useVisitCardPickersCoordinator>,
-  visitId: string,
-  kind: 'dentist' | 'branch',
-  fallbackOpen: boolean
-) {
-  if (!coordinator) {
-    return fallbackOpen;
-  }
-
-  return (
-    coordinator.active?.visitId === visitId && coordinator.active?.kind === kind
-  );
-}
-
-function updateCoordinatedPickerOpenState(
-  coordinator: NonNullable<ReturnType<typeof useVisitCardPickersCoordinator>>,
-  visitId: string,
-  kind: 'dentist' | 'branch',
-  open: boolean
-) {
-  coordinator.setActive((previous) => {
-    if (open) {
-      return { visitId, kind };
-    }
-
-    if (previous?.visitId === visitId && previous?.kind === kind) {
-      return null;
-    }
-
-    return previous;
-  });
-}
-
-interface FormatVisitScheduleLabelOptions {
-  visit: Pick<VisitResponse, 'scheduledAt' | 'endTime'>;
-  locale: string;
-  notScheduledLabel: string;
-  includeDuration?: boolean;
-  t: TFunction;
-}
-
-export function formatVisitScheduleLabel(
-  options: FormatVisitScheduleLabelOptions
-) {
-  const {
-    visit,
-    locale,
-    notScheduledLabel,
-    includeDuration = true,
-    t
-  } = options;
-  if (!visit.scheduledAt) {
-    return notScheduledLabel;
-  }
-
-  const datePart = `${formatDayMonth(locale, visit.scheduledAt)}, ${formatTime(locale, visit.scheduledAt)}`;
-  if (!includeDuration || !visit.endTime) {
-    return datePart;
-  }
-
-  const durationText = formatDurationHumanReadable(
-    resolveDurationMinutes(visit.scheduledAt, visit.endTime),
-    t
-  );
-
-  return durationText ? `${datePart} (${durationText})` : datePart;
-}
+export { formatVisitScheduleLabel };
 
 interface SidebarVisitCardPropsHook {
   visit: VisitResponse;
@@ -113,97 +23,35 @@ interface SidebarVisitCardPropsHook {
   onUpdateVisit: TeethDiagramHook['updateVisit'];
   onPayInvoice?: (invoice: InvoiceListItem) => Promise<void> | void;
   paymentInvoice?: InvoiceListItem | null;
-  useVisits?: boolean;
 }
 
 export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
-  const {
-    visit,
-    dentists,
-    branches,
-    stockItems,
-    onUpdateVisit,
-    onPayInvoice,
-    paymentInvoice
-  } = props;
   const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
-
   const canMutateAssignments =
-    visitsTreatmentPlansPermissions.canMutateVisitForDentist(visit.dentistId);
-  const visitCardPickersCoordinator = useVisitCardPickersCoordinator();
+    visitsTreatmentPlansPermissions.canMutateVisitForDentist(
+      props.visit.dentistId
+    );
+  const {
+    isDentistPopoverOpen,
+    setIsDentistPopoverOpen,
+    isBranchPopoverOpen,
+    setIsBranchPopoverOpen
+  } = useVisitCardPickers(props.visit.id);
 
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
-  const [localDentistPopoverOpen, setLocalDentistPopoverOpen] = useState(false);
-  const [localBranchPopoverOpen, setLocalBranchPopoverOpen] = useState(false);
-
-  const isDentistPopoverOpen = isCoordinatedPickerOpen(
-    visitCardPickersCoordinator,
-    visit.id,
-    'dentist',
-    localDentistPopoverOpen
-  );
-
-  const isBranchPopoverOpen = isCoordinatedPickerOpen(
-    visitCardPickersCoordinator,
-    visit.id,
-    'branch',
-    localBranchPopoverOpen
-  );
-
-  const setIsDentistPopoverOpen = useCallback(
-    (open: boolean) => {
-      if (visitCardPickersCoordinator) {
-        updateCoordinatedPickerOpenState(
-          visitCardPickersCoordinator,
-          visit.id,
-          'dentist',
-          open
-        );
-
-        return;
-      }
-
-      setLocalDentistPopoverOpen(open);
-      if (open) {
-        setLocalBranchPopoverOpen(false);
-      }
-    },
-    [visitCardPickersCoordinator, visit.id]
-  );
-
-  const setIsBranchPopoverOpen = useCallback(
-    (open: boolean) => {
-      if (visitCardPickersCoordinator) {
-        updateCoordinatedPickerOpenState(
-          visitCardPickersCoordinator,
-          visit.id,
-          'branch',
-          open
-        );
-
-        return;
-      }
-
-      setLocalBranchPopoverOpen(open);
-      if (open) {
-        setLocalDentistPopoverOpen(false);
-      }
-    },
-    [visitCardPickersCoordinator, visit.id]
-  );
   const isPayingInvoiceRef = useRef(false);
   const datePickerTriggerRef = useRef<HTMLButtonElement>(null);
 
   const dateValue = useMemo(() => {
-    if (!visit.scheduledAt) return null;
-    const parsed = new Date(visit.scheduledAt);
+    if (!props.visit.scheduledAt) return null;
+    const parsed = new Date(props.visit.scheduledAt);
 
     return Number.isNaN(parsed.getTime()) ? null : parsed;
-  }, [visit.scheduledAt]);
+  }, [props.visit.scheduledAt]);
 
   const initialDuration = useMemo(
-    () => resolveDurationMinutes(visit.scheduledAt, visit.endTime),
-    [visit.scheduledAt, visit.endTime]
+    () => resolveDurationMinutes(props.visit.scheduledAt, props.visit.endTime),
+    [props.visit.scheduledAt, props.visit.endTime]
   );
 
   const [duration, setDuration] = useState(initialDuration);
@@ -218,37 +66,38 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
   }, [dateValue]);
 
   const currentDentist = useMemo(
-    () => dentists.find((dentist) => dentist.id === visit.dentistId),
-    [dentists, visit.dentistId]
+    () =>
+      props.dentists.find((dentist) => dentist.id === props.visit.dentistId),
+    [props.dentists, props.visit.dentistId]
   );
 
   const currentBranch = useMemo(
-    () => branches.find((branch) => branch.id === visit.branchId),
-    [branches, visit.branchId]
+    () => props.branches.find((branch) => branch.id === props.visit.branchId),
+    [props.branches, props.visit.branchId]
   );
 
-  const treatmentCount = visit.toothTreatments.length;
-  const stockItemCount = stockItems.reduce(
+  const treatmentCount = props.visit.toothTreatments.length;
+  const stockItemCount = props.stockItems.reduce(
     (sum, item) => sum + item.quantity,
     0
   );
-  const isTemp = visit.id.startsWith('temp-');
-  const isInvoicePaid = visit.invoiceStatus === 'paid';
-  const hasZeroPrice = visit.totalPrice === 0;
+  const isTemp = props.visit.id.startsWith('temp-');
+  const isInvoicePaid = props.visit.invoiceStatus === 'paid';
+  const hasZeroPrice = props.visit.totalPrice === 0;
   const canPayInvoice =
-    !!paymentInvoice &&
+    !!props.paymentInvoice &&
     !isInvoicePaid &&
-    !isOptimisticInvoiceId(paymentInvoice.id) &&
+    !isOptimisticInvoiceId(props.paymentInvoice.id) &&
     !isTemp &&
     !hasZeroPrice &&
-    !!onPayInvoice;
+    !!props.onPayInvoice;
 
   const handleDateChange = useCallback(
     (date: Date | null) => {
       if (!canMutateAssignments) return;
       if (!date) {
         pendingScheduledAtRef.current = null;
-        onUpdateVisit(visit.id, {
+        props.onUpdateVisit(props.visit.id, {
           scheduledAt: null,
           endTime: null
         });
@@ -257,14 +106,12 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
       }
 
       pendingScheduledAtRef.current = date;
-
-      const endDate = addMinutes(date, duration);
-      onUpdateVisit(visit.id, {
+      props.onUpdateVisit(props.visit.id, {
         scheduledAt: date.toISOString(),
-        endTime: endDate.toISOString()
+        endTime: resolveVisitEndTime(date, duration)
       });
     },
-    [canMutateAssignments, duration, onUpdateVisit, visit.id]
+    [canMutateAssignments, duration, props.onUpdateVisit, props.visit.id]
   );
 
   const handleDurationChange = useCallback(
@@ -272,19 +119,18 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
       if (!canMutateAssignments) return;
       const nextDuration = Number.isFinite(minutes)
         ? Math.max(1, Math.round(minutes))
-        : DEFAULT_DURATION_MINUTES;
+        : DEFAULT_VISIT_DURATION_MINUTES;
       setDuration(nextDuration);
 
       const baseScheduledAt = pendingScheduledAtRef.current ?? dateValue;
       if (baseScheduledAt) {
-        const endDate = addMinutes(baseScheduledAt, nextDuration);
-        onUpdateVisit(visit.id, {
+        props.onUpdateVisit(props.visit.id, {
           scheduledAt: baseScheduledAt.toISOString(),
-          endTime: endDate.toISOString()
+          endTime: resolveVisitEndTime(baseScheduledAt, nextDuration)
         });
       }
     },
-    [canMutateAssignments, dateValue, onUpdateVisit, visit.id]
+    [canMutateAssignments, dateValue, props.onUpdateVisit, props.visit.id]
   );
 
   const handleDentistSelect = useCallback(
@@ -292,33 +138,41 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
       if (
         !canMutateAssignments ||
         !visitsTreatmentPlansPermissions.canChangeAssignedDentist
-      )
+      ) {
         return;
-      if (!visitsTreatmentPlansPermissions.canMutateVisitForDentist(dentistId))
+      }
+      if (!visitsTreatmentPlansPermissions.canMutateVisitForDentist(dentistId)) {
         return;
-      onUpdateVisit(visit.id, { dentistId });
+      }
+      props.onUpdateVisit(props.visit.id, { dentistId });
       setIsDentistPopoverOpen(false);
     },
     [
-      visitsTreatmentPlansPermissions,
       canMutateAssignments,
-      onUpdateVisit,
-      visit.id
+      props,
+      setIsDentistPopoverOpen,
+      visitsTreatmentPlansPermissions
     ]
   );
 
   const handleBranchSelect = useCallback(
     (branchId: string) => {
       if (!canMutateAssignments) return;
-      if (branchId === visit.branchId) {
+      if (branchId === props.visit.branchId) {
         setIsBranchPopoverOpen(false);
 
         return;
       }
-      onUpdateVisit(visit.id, { branchId });
+      props.onUpdateVisit(props.visit.id, { branchId });
       setIsBranchPopoverOpen(false);
     },
-    [canMutateAssignments, onUpdateVisit, visit.branchId, visit.id]
+    [
+      canMutateAssignments,
+      props.onUpdateVisit,
+      props.visit.branchId,
+      props.visit.id,
+      setIsBranchPopoverOpen
+    ]
   );
 
   const handlePayInvoice = useCallback(
@@ -326,8 +180,8 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
       event.stopPropagation();
       if (
         !canPayInvoice ||
-        !onPayInvoice ||
-        !paymentInvoice ||
+        !props.onPayInvoice ||
+        !props.paymentInvoice ||
         isPayingInvoiceRef.current
       ) {
         return;
@@ -335,12 +189,12 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
 
       isPayingInvoiceRef.current = true;
       try {
-        await onPayInvoice(paymentInvoice);
+        await props.onPayInvoice(props.paymentInvoice);
       } finally {
         isPayingInvoiceRef.current = false;
       }
     },
-    [canPayInvoice, onPayInvoice, paymentInvoice]
+    [canPayInvoice, props.onPayInvoice, props.paymentInvoice]
   );
 
   return {

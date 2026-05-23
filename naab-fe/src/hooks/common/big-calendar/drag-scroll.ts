@@ -4,8 +4,49 @@ const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
 const EDGE_ZONE = 40;
 const MAX_SPEED = 10;
 
-function pointInRect(x: number, y: number, rect: DOMRect) {
-  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+function findViewportAtPoint(root: HTMLElement, x: number, y: number) {
+  for (const viewport of root.querySelectorAll<HTMLElement>(VIEWPORT_SELECTOR)) {
+    const { left, right, top, bottom } = viewport.getBoundingClientRect();
+    if (x >= left && x <= right && y >= top && y <= bottom) return viewport;
+  }
+
+  return null;
+}
+
+function scrollWheel(viewport: HTMLElement, event: WheelEvent) {
+  const canScrollY = viewport.scrollHeight > viewport.clientHeight;
+  const canScrollX = viewport.scrollWidth > viewport.clientWidth;
+  if (!canScrollY && !canScrollX) return false;
+
+  if (canScrollY && event.deltaY !== 0) viewport.scrollTop += event.deltaY;
+  if (canScrollX) {
+    const dx =
+      event.deltaX !== 0 ? event.deltaX : event.shiftKey ? event.deltaY : 0;
+    if (dx !== 0) viewport.scrollLeft += dx;
+  }
+
+  return true;
+}
+
+function scrollTouchEdges(root: HTMLElement, x: number, y: number) {
+  for (const viewport of root.querySelectorAll<HTMLElement>(VIEWPORT_SELECTOR)) {
+    if (viewport.scrollWidth <= viewport.clientWidth) continue;
+
+    const { left, right, top, bottom } = viewport.getBoundingClientRect();
+    if (y < top || y > bottom) continue;
+
+    const distLeft = x - left;
+    const distRight = right - x;
+    if (distLeft >= 0 && distLeft < EDGE_ZONE) {
+      viewport.scrollBy({
+        left: -Math.ceil(MAX_SPEED * (1 - distLeft / EDGE_ZONE))
+      });
+    } else if (distRight >= 0 && distRight < EDGE_ZONE) {
+      viewport.scrollBy({
+        left: Math.ceil(MAX_SPEED * (1 - distRight / EDGE_ZONE))
+      });
+    }
+  }
 }
 
 export function useDragScroll(
@@ -19,72 +60,27 @@ export function useDragScroll(
       const root = rootRef.current;
       if (!root) return;
 
-      let viewport: HTMLElement | null = null;
-      for (const candidate of root.querySelectorAll<HTMLElement>(
-        VIEWPORT_SELECTOR
-      )) {
-        if (
-          pointInRect(
-            event.clientX,
-            event.clientY,
-            candidate.getBoundingClientRect()
-          )
-        ) {
-          viewport = candidate;
-          break;
-        }
-      }
-      if (!viewport) return;
+      const viewport = findViewportAtPoint(root, event.clientX, event.clientY);
+      if (!viewport || !scrollWheel(viewport, event)) return;
 
-      const canScrollY = viewport.scrollHeight > viewport.clientHeight;
-      const canScrollX = viewport.scrollWidth > viewport.clientWidth;
-      if (!canScrollY && !canScrollX) return;
-
-      if (canScrollY && event.deltaY !== 0) viewport.scrollTop += event.deltaY;
-      if (canScrollX) {
-        const dx =
-          event.deltaX !== 0 ? event.deltaX : event.shiftKey ? event.deltaY : 0;
-        if (dx !== 0) viewport.scrollLeft += dx;
-      }
       event.preventDefault();
     };
 
-    let lastTouchX = -1;
-    let lastTouchY = -1;
-    let rafId: number | null = null;
+    let touchX = -1;
+    let touchY = -1;
+    let rafId = 0;
 
-    const onTouchMove = (e: TouchEvent) => {
-      const touch = e.touches[0];
-      if (touch) {
-        lastTouchX = touch.clientX;
-        lastTouchY = touch.clientY;
-      }
+    const onTouchMove = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      touchX = touch.clientX;
+      touchY = touch.clientY;
     };
 
     const tick = () => {
-      if (lastTouchX >= 0 && lastTouchY >= 0) {
-        const root = rootRef.current;
-        if (root) {
-          for (const viewport of root.querySelectorAll<HTMLElement>(
-            VIEWPORT_SELECTOR
-          )) {
-            if (viewport.scrollWidth <= viewport.clientWidth) continue;
-            const rect = viewport.getBoundingClientRect();
-            if (lastTouchY < rect.top || lastTouchY > rect.bottom) continue;
-
-            const distLeft = lastTouchX - rect.left;
-            const distRight = rect.right - lastTouchX;
-            if (distLeft >= 0 && distLeft < EDGE_ZONE) {
-              viewport.scrollBy({
-                left: -Math.ceil(MAX_SPEED * (1 - distLeft / EDGE_ZONE))
-              });
-            } else if (distRight >= 0 && distRight < EDGE_ZONE) {
-              viewport.scrollBy({
-                left: Math.ceil(MAX_SPEED * (1 - distRight / EDGE_ZONE))
-              });
-            }
-          }
-        }
+      const root = rootRef.current;
+      if (root && touchX >= 0 && touchY >= 0) {
+        scrollTouchEdges(root, touchX, touchY);
       }
       rafId = requestAnimationFrame(tick);
     };
@@ -99,7 +95,7 @@ export function useDragScroll(
     return () => {
       window.removeEventListener('wheel', handleWheel, true);
       window.removeEventListener('touchmove', onTouchMove);
-      if (rafId !== null) cancelAnimationFrame(rafId);
+      cancelAnimationFrame(rafId);
     };
   }, [isDraggingEvent, rootRef]);
 }

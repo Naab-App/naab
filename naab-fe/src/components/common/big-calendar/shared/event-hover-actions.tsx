@@ -9,10 +9,8 @@ import {
   XIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import {
-  type CalendarContextValue,
-  useCalendarContext
-} from '@/components/common/big-calendar/calendar-context';
+import type { CalendarContextValue } from '@/@types/common/components/big-calendar/calendar-context';
+import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { EventHoverActionButton } from '@/components/common/big-calendar/shared/event-hover-action-button';
 import { createDynamicTooltipHandle } from '@/components/common/dynamic-tooltip-stable';
 import { IconButtonTooltipGroup } from '@/components/ui/icon-button';

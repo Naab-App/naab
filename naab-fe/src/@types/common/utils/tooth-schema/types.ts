@@ -1,4 +1,4 @@
-import type { ToothColorPalette } from '@/components/common/teeth-schema';
+import type { ToothColorPalette } from '@/@types/common/components/teeth-schema/treatment-colors';
 
 export interface ToothSvgStyle {
   fillRule: 'evenodd';

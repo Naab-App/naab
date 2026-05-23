@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
-import { getErrorMessage } from '@/lib/errors';
 import {
   type RefundBalanceDialogFormSchema,
-  createRefundBalanceFormSchema,
-  parseRefundBalanceAmount
+  createRefundBalanceFormSchema
 } from '@/schemas/pages/_app/patient-detail/refund-balance-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -16,7 +14,7 @@ import {
   focusAutoFocusTarget,
   resolveAutoFocus
 } from '@/utils/common/can-auto-focus';
-import { formatCurrency } from '@/utils/common/currency';
+import { submitRefundBalance } from '@/utils/pages/_app/patient-detail/refund-balance-submit';
 
 interface RefundBalanceDialogOptions {
   patientId: string;
@@ -112,43 +110,32 @@ export function useRefundBalanceDialog(options: RefundBalanceDialogOptions) {
     setIsOpen(open);
   }, []);
 
+  const closeDialog = useCallback(() => {
+    setIsOpen(false);
+  }, []);
+
   const submitHandler = useCallback(
     (values: RefundBalanceDialogFormSchema) => {
-      if (!canRefund) {
-        setIsOpen(false);
-        toast.error(t('errors.permissionDenied'));
-
-        return;
-      }
-
-      const amount = parseRefundBalanceAmount(values.amount);
-      if (amount > availableBalance) {
-        form.setError('amount', {
-          type: 'max',
-          message: t('patientDetail.refundBalanceDialog.validation.max')
-        });
-
-        return;
-      }
-
-      setIsOpen(false);
-      form.reset({ amount: '' });
-      void refundBalance({
+      void submitRefundBalance({
+        values,
+        availableBalance,
+        canRefund,
         patientId: options.patientId,
-        body: { amount }
-      })
-        .then(() => {
-          toast.success(
-            t('patientDetail.refundBalanceDialog.success', {
-              amount: formatCurrency(amount)
-            })
-          );
-        })
-        .catch((error) => {
-          toast.error(getErrorMessage(error));
-        });
+        t,
+        form,
+        refundBalance,
+        onComplete: closeDialog
+      });
     },
-    [availableBalance, canRefund, form, options.patientId, refundBalance, t]
+    [
+      availableBalance,
+      canRefund,
+      closeDialog,
+      form,
+      options.patientId,
+      refundBalance,
+      t
+    ]
   );
 
   const onSubmit = useMemo(

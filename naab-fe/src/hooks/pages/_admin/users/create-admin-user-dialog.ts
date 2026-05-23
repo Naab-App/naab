@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { hooks as adminUsersHooks } from '@/lib/convex/data/admin-users';
 import { handleError } from '@/lib/errors';
 import {
@@ -10,6 +10,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
+import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 
 export type CreateAdminUserDialogHook = ReturnType<
   typeof useCreateAdminUserDialog
@@ -17,44 +18,27 @@ export type CreateAdminUserDialogHook = ReturnType<
 
 export function useCreateAdminUserDialog() {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
-
+  const { isOpen, openDialog, closeDialog } = useDialogOpenState();
   const formSchema = useMemo(() => createAdminCreateUserFormSchema(t), [t]);
-
   const form = useForm<CreateAdminCreateUserFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
-
-  const resetForm = form.reset;
-
   const createVerifiedUser = adminUsersHooks.useCreateVerifiedPasswordUser();
 
   useEffect(() => {
     if (isOpen) {
-      resetForm(FORM_DEFAULT_VALUES);
+      form.reset(FORM_DEFAULT_VALUES);
     }
-  }, [isOpen, resetForm]);
+  }, [isOpen, form]);
 
-  const closeDialog = useCallback(() => {
-    setIsOpen(false);
-    resetForm(FORM_DEFAULT_VALUES);
-  }, [resetForm]);
-
-  const handleOpenChange = useCallback(
-    (open: boolean) => {
-      if (!open) {
-        closeDialog();
-      }
-    },
-    [closeDialog]
-  );
-
-  const openDialog = useCallback(() => {
-    setIsOpen(true);
-  }, []);
+  const handleOpenChange = (open: boolean) => {
+    if (!open) {
+      closeDialog();
+    }
+  };
 
   const onSubmit = form.handleSubmit((values) => {
     closeDialog();
@@ -74,15 +58,12 @@ export function useCreateAdminUserDialog() {
     );
   });
 
-  const isProcessing = createVerifiedUser.isPending;
-
   return {
     isOpen,
     openDialog,
-    closeDialog,
     form,
     onSubmit,
     handleOpenChange,
-    isProcessing
+    isProcessing: createVerifiedUser.isPending
   };
 }

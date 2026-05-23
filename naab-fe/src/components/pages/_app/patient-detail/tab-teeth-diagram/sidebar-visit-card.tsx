@@ -369,8 +369,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
     stockItems: props.stockItems,
     onUpdateVisit: props.onUpdateVisit,
     onPayInvoice: props.onPayInvoice,
-    paymentInvoice: props.paymentInvoice,
-    useVisits: props.useVisits
+    paymentInvoice: props.paymentInvoice
   });
   const variant = props.variant ?? 'standalone';
   const showVisits = props.useVisits ?? true;

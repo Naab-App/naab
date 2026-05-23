@@ -40,8 +40,6 @@ export function useStockFilters() {
     return branchScopeForSelect;
   }, [branchScopeForSelect]);
 
-  const restockTargetBranchId = branchScopeForSelect;
-
   useEffect(() => {
     if (!branchId && branches.length > 0) {
       navigate({
@@ -77,7 +75,7 @@ export function useStockFilters() {
     branches,
     branchScopeForSelect,
     branchIdForConvexList,
-    restockTargetBranchId,
+    restockTargetBranchId: branchScopeForSelect,
     isSingleBranchMode:
       (branchesQuery.data?.meta.total ?? branches.length) === 1,
     handleBranchChange

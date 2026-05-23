@@ -16,7 +16,6 @@ interface FooterSectionProps {
   backKey: string;
   canGoBack: boolean;
   drillInKey: string;
-  isFetchingNextPage: boolean;
   isFetchingVisibleResults: boolean;
   subLevelItemIds: Set<string>;
 }
@@ -72,7 +71,7 @@ export const FooterSection = memo(function FooterSection(
 ) {
   const translation = useTranslation();
   const { isMobile } = useBreakpoint();
-  const isFetching = props.isFetchingVisibleResults || props.isFetchingNextPage;
+  const isFetching = props.isFetchingVisibleResults;
   const drillInKeyId = ARROW_KEY_ID_MAP[props.drillInKey] ?? 'arrowright';
   const backKeyId = ARROW_KEY_ID_MAP[props.backKey] ?? 'arrowleft';
 

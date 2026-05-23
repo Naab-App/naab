@@ -258,13 +258,11 @@ function areBadgeStacksEqual(
     prevBadgeStack.total === nextBadgeStack.total &&
     prevBadgeStack.hasMultiple === nextBadgeStack.hasMultiple &&
     prevBadgeStack.activeIndex === nextBadgeStack.activeIndex &&
-    prevBadgeStack.nextIndex === nextBadgeStack.nextIndex &&
     prevBadgeStack.cycle === nextBadgeStack.cycle &&
     areBadgeItemsEqual(
       prevBadgeStack.activeBadge,
       nextBadgeStack.activeBadge
-    ) &&
-    areBadgeItemsEqual(prevBadgeStack.nextBadge, nextBadgeStack.nextBadge)
+    )
   );
 }
 

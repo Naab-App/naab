@@ -2,75 +2,37 @@ import {
   useCallback,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState
 } from 'react';
 import { executeConvexClinicSwitch } from '@/lib/convex/clinic-switch';
-import { auth as authHooks } from '@/lib/convex/data/auth';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { handleError } from '@/lib/errors';
-import {
-  type CreateClinicFormSchema,
-  createClinicFormSchema
-} from '@/schemas/pages/_auth/create-clinic';
-import { zodResolver } from '@hookform/resolvers/zod';
+import type { CreateClinicFormSchema } from '@/schemas/pages/_auth/create-clinic';
+import { createClinicFormSchema } from '@/schemas/pages/_auth/create-clinic';
 import { useRouter } from '@tanstack/react-router';
-import { useForm, useWatch } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
+import { useWatch } from 'react-hook-form';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
+import { useCreateClinicAutoRedirect } from '@/hooks/pages/_auth/create-clinic-auto-redirect';
+import { useAuthForm } from '@/hooks/pages/_auth/use-auth-form';
+import { useStableSessionProfile } from '@/hooks/pages/_auth/use-stable-session-profile';
 import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
-
-function useStableSessionProfile() {
-  const currentUser = authHooks.useGetCurrentUser().data;
-  const nameRef = useRef(currentUser?.name ?? '');
-  const emailRef = useRef(currentUser?.email ?? '');
-
-  if (currentUser?.name) {
-    nameRef.current = currentUser.name;
-  }
-
-  if (currentUser?.email) {
-    emailRef.current = currentUser.email;
-  }
-
-  return { name: nameRef.current, email: emailRef.current };
-}
+import { generateClinicSlug } from '@/utils/common/generate-clinic-slug';
 
 export type CreateClinicHook = ReturnType<typeof useCreateClinic>;
 
-function generateSlug(name: string): string {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[\s_]+/g, '-')
-    .replace(/[^\w\u0600-\u06FF-]/g, '')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '');
-}
-
 export function useCreateClinic() {
-  const { t } = useTranslation();
   const router = useRouter();
   const stableSessionProfile = useStableSessionProfile();
   const createClinic = clinicHooks.useCreateClinic();
-  const [isNavigating, setIsNavigating] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fallbackSlugId = useId();
-
-  const formSchema = useMemo(() => createClinicFormSchema(t), [t]);
-
-  const form = useForm<CreateClinicFormSchema>({
-    defaultValues: FORM_DEFAULT_VALUES,
-    resolver: zodResolver(formSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
+  const form = useAuthForm<CreateClinicFormSchema>({
+    createSchema: createClinicFormSchema,
+    defaultValues: FORM_DEFAULT_VALUES
   });
-
   const inputRef = useRef<HTMLInputElement | null>(null);
   const clinicsQuery = clinicHooks.useGetClinics();
-  const hasSeenLoadedClinicListRef = useRef(false);
-  const previousHasPendingInvitationsRef = useRef(false);
   const hadExistingClinicsBeforeSubmitRef = useRef(false);
   const clinics = clinicsQuery.data ?? [];
   const isClinicsDataReady =
@@ -81,63 +43,27 @@ export function useCreateClinic() {
   const hasPendingInvitations = clinics.some(
     (clinic) => clinic.status === 'pending'
   );
-  const shouldGoToSelectClinic =
-    !hasActiveClinics &&
-    hasPendingInvitations &&
-    !isNavigating &&
-    !isSubmitting;
   const isCreatingFirstClinic =
     isSubmitting && !hadExistingClinicsBeforeSubmitRef.current;
   const canGoToSelectClinic = hasExistingClinics && !isCreatingFirstClinic;
+  const { isNavigating, setIsNavigating } = useCreateClinicAutoRedirect({
+    router,
+    isClinicsDataReady,
+    hasActiveClinics,
+    hasPendingInvitations,
+    isSubmitting
+  });
 
   useEffect(() => {
     focusAutoFocusTarget(inputRef.current);
   }, []);
-
-  useEffect(() => {
-    if (!isClinicsDataReady) {
-      return;
-    }
-
-    const hasSeenLoadedClinicList = hasSeenLoadedClinicListRef.current;
-    const hadPendingInvitations = previousHasPendingInvitationsRef.current;
-
-    hasSeenLoadedClinicListRef.current = true;
-    previousHasPendingInvitationsRef.current = hasPendingInvitations;
-
-    if (
-      !hasSeenLoadedClinicList ||
-      hadPendingInvitations ||
-      !shouldGoToSelectClinic
-    ) {
-      return;
-    }
-
-    let isCancelled = false;
-
-    setIsNavigating(true);
-    void router.navigate({ to: '/select-clinic', replace: true }).catch(() => {
-      if (!isCancelled) {
-        setIsNavigating(false);
-      }
-    });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [
-    hasPendingInvitations,
-    isClinicsDataReady,
-    router,
-    shouldGoToSelectClinic
-  ]);
 
   const handleGoToSelectClinic = useCallback(() => {
     void router.navigate({ to: '/select-clinic' });
   }, [router]);
 
   const onSubmit = form.handleSubmit(async (values) => {
-    const generatedSlug = generateSlug(values.clinicName);
+    const generatedSlug = generateClinicSlug(values.clinicName);
     const slug = generatedSlug || `clinic-${fallbackSlugId.replace(/:/g, '')}`;
 
     hadExistingClinicsBeforeSubmitRef.current = hasExistingClinics;
@@ -167,14 +93,8 @@ export function useCreateClinic() {
 
   const clinicName =
     useWatch({ control: form.control, name: 'clinicName' }) || '';
-
   const isLoading = isSubmitting || isNavigating;
   const isValid = form.formState.isValid && clinicName.length > 0 && !isLoading;
-
-  const profile = {
-    name: stableSessionProfile.name,
-    email: stableSessionProfile.email
-  };
 
   return {
     form,
@@ -182,7 +102,10 @@ export function useCreateClinic() {
     inputRef,
     isValid,
     isLoading,
-    profile,
+    profile: {
+      name: stableSessionProfile.name,
+      email: stableSessionProfile.email
+    },
     clinicsCount,
     canGoToSelectClinic,
     handleGoToSelectClinic

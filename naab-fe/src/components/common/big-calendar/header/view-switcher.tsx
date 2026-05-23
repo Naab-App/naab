@@ -7,7 +7,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/icon-button';
-import type { BigCalendarResultHook } from '@/hooks/common/big-calendar';
+import type { ViewSwitcherProps } from '@/@types/common/components/big-calendar/header/view-switcher';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { cn } from '@/utils/common/cn';
 
@@ -19,12 +19,6 @@ const VIEW_ICONS: Record<CalendarView, Icon> = {
 
 const VIEW_ORDER: readonly CalendarView[] = ['range', 'month', 'doctor'];
 const MOBILE_VIEW_ORDER = VIEW_ORDER.filter((view) => view !== 'month');
-
-export interface ViewSwitcherProps {
-  view: BigCalendarResultHook['view'];
-  setView: BigCalendarResultHook['setView'];
-  availableViews?: readonly CalendarView[];
-}
 
 export function ViewSwitcher(props: ViewSwitcherProps) {
   const { t } = useTranslation();

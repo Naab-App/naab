@@ -1,27 +1,23 @@
 import {
-  type ReactNode,
-  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
-  useRef,
-  useState
+  useRef
 } from 'react';
 import type { DataTableCoreProps } from '@/@types/common/components/data-table/data-table-core';
-import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
 import type {
-  DataTableSelectionState,
-  DataTableTabsConfig
-} from '@/@types/common/data-table';
+  DataTablePageProps,
+  DataTablePageResult
+} from '@/@types/common/components/data-table/data-table-page';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
-import type { ColumnSettingsResultHook } from '@/hooks/common/column-settings';
 import { useColumnSettings } from '@/hooks/common/column-settings';
-import { type DataTableHook, useDataTable } from '@/hooks/common/data-table';
+import { useDataTable } from '@/hooks/common/data-table';
+import { useDataTablePageHighlight } from '@/hooks/common/data-table-page-highlight';
+import { useDataTablePageSelection } from '@/hooks/common/data-table-page-selection';
 import { useMobileInfiniteScroll } from '@/hooks/common/mobile-infinite-scroll';
 import { useTableAdvancedFilters } from '@/hooks/common/table-advanced-filters';
 import { useHasConnectionIssue } from '@/hooks/core/online-status';
@@ -31,33 +27,6 @@ import { getTableColumnIdOrEmpty } from '@/utils/common/table-column-id';
 
 const DEFAULT_TABLE_ROW_HEIGHT = 45;
 const TABLE_HEADER_HEIGHT = 50;
-
-export interface DataTablePageResult<TData> {
-  action: DataTablePageProps<TData, unknown>['action'];
-  advancedFilters: AdvancedFiltersResultHook | undefined;
-  columnSettings: ColumnSettingsResultHook | undefined;
-  containerClassName: string | undefined;
-  coreProps: DataTableCoreProps<TData>;
-  customFilter: DataTablePageProps<TData, unknown>['customFilter'];
-  dataTable: DataTableHook<TData>;
-  hasMoreRows: boolean;
-  isError: boolean;
-  isLoading: boolean;
-  isLoadingMore: boolean;
-  isMobile: boolean;
-  labels: DataTablePageProps<TData, unknown>['labels'];
-  onSearchChange: DataTablePageProps<TData, unknown>['onSearchChange'];
-  onRetry: DataTablePageProps<TData, unknown>['onRetry'];
-  scrollContainerRef: RefObject<HTMLDivElement | null>;
-  sentinelRef: RefObject<HTMLDivElement | null>;
-  selectionActions: ReactNode;
-  shouldRenderPagination: boolean;
-  showLoading: boolean;
-  tableContentMinHeight: number | undefined;
-  tabsConfig: DataTableTabsConfig<TData> | undefined;
-  tabsDataTable: DataTableHook<TData>;
-  hideSearch: boolean;
-}
 
 function useRetainedTableData<TData>(
   data: TData[],
@@ -78,9 +47,7 @@ function useRetainedTableData<TData>(
 
 function runTableShortcut(callback: () => void) {
   const dialogsStore = useDialogsStore.getState();
-  if (dialogsStore.hasOpenDialogs()) {
-    dialogsStore.closeAll();
-  }
+  if (dialogsStore.hasOpenDialogs()) dialogsStore.closeAll();
   callback();
 }
 
@@ -124,20 +91,6 @@ export function useDataTablePage<
   const isLoading =
     !hasTableRows &&
     ((props.isFetching ?? false) || (props.isLoading ?? false));
-  const handledHighlightIdRef = useRef<string | null>(null);
-  const highlightEnterFrameRef = useRef<number | null>(null);
-  const highlightTimeoutRef = useRef<number | null>(null);
-  const [activeHighlightedRowId, setActiveHighlightedRowId] = useState<
-    string | undefined
-  >();
-  const [
-    shouldSuppressHighlightedRowTransition,
-    setShouldSuppressHighlightedRowTransition
-  ] = useState(false);
-  const [highlightVersion, setHighlightVersion] = useState(0);
-  const [selectedRowsById, setSelectedRowsById] = useState<Map<string, TData>>(
-    () => new Map()
-  );
 
   useEffect(() => {
     registerDataTablePage();
@@ -169,7 +122,7 @@ export function useDataTablePage<
   const mobileScroll = useMobileInfiniteScroll({
     data: props.data,
     isMobile,
-    isFetching: isLoading,
+    isFetching: props.isFetching ?? false,
     pageSize: defaultPageSize,
     serverPagination: props.serverPagination,
     scrollContainerRef
@@ -196,9 +149,7 @@ export function useDataTablePage<
     [props.labels, t]
   );
   const action = useMemo(() => {
-    if (!props.action || !props.actionPermission) {
-      return props.action;
-    }
+    if (!props.action || !props.actionPermission) return props.action;
 
     return {
       ...props.action,
@@ -207,8 +158,7 @@ export function useDataTablePage<
   }, [props.action, props.actionPermission]);
 
   const showLoading = isLoading && !mobileScroll.isLoadingMore;
-  const hasTabs = !!props.tabs;
-  const hasControlledTabs = hasTabs && props.tabFilter !== undefined;
+  const hasControlledTabs = !!props.tabs && props.tabFilter !== undefined;
   const hasExternalAdvancedFilters = !!props.advancedFilters;
   const internalFilters = useTableAdvancedFilters(
     props.columns,
@@ -239,9 +189,8 @@ export function useDataTablePage<
     columns: props.columns as ColumnDef<TData, unknown>[]
   });
   const columnOrder = useMemo<string[] | undefined>(() => {
-    if (!props.tableId || columnSettings.isLoading) {
-      return undefined;
-    }
+    if (!props.tableId || columnSettings.isLoading) return undefined;
+
     const seen = new Set(columnSettings.columnOrder);
     const order = [...columnSettings.columnOrder];
     for (const column of props.columns) {
@@ -265,7 +214,6 @@ export function useDataTablePage<
     tabs: props.tabs,
     pageSize: mobileScroll.effectivePageSize,
     initialTabFilter: props.tabFilter,
-    onVisibleRowsChange: props.onVisibleRowsChange,
     customFilterFn: props.customFilterFn,
     advancedFilterData: hasExternalAdvancedFilters
       ? undefined
@@ -290,161 +238,34 @@ export function useDataTablePage<
     table
   } = dataTable;
   const wasMobileRef = useRef(isMobile);
-  const clearSelection = useCallback(() => {
-    setSelectedRowsById((current) =>
-      current.size === 0 ? current : new Map()
-    );
-  }, []);
-  const handleToggleSelectedRow = useCallback(
-    (row: TData, selected: boolean) => {
-      const selection = props.selection;
-      if (!selection || selection.isRowSelectable?.(row) === false) {
-        return;
-      }
-      const rowId = selection.getRowId(row);
-      setSelectedRowsById((current) => {
-        if (
-          (selected && current.has(rowId) && current.get(rowId) === row) ||
-          (!selected && !current.has(rowId))
-        ) {
-          return current;
-        }
-        const next = new Map(current);
-        if (selected) {
-          next.set(rowId, row);
-        } else {
-          next.delete(rowId);
-        }
-
-        return next;
-      });
-    },
-    [props.selection]
-  );
   const visibleRows = table.getRowModel().rows;
-  const visibleSelectableRows = useMemo(() => {
-    if (!props.selection) {
-      return [];
-    }
-
-    return visibleRows
-      .map((row) => row.original)
-      .filter((row) => props.selection?.isRowSelectable?.(row) ?? true);
-  }, [props.selection, visibleRows]);
-  const handleToggleAllVisibleRows = useCallback(
-    (selected: boolean) => {
-      const selection = props.selection;
-      if (!selection) {
-        return;
-      }
-      setSelectedRowsById((current) => {
-        const next = new Map(current);
-        let changed = false;
-        for (const row of visibleSelectableRows) {
-          const rowId = selection.getRowId(row);
-          if (selected) {
-            if (!next.has(rowId) || next.get(rowId) !== row) {
-              next.set(rowId, row);
-              changed = true;
-            }
-          } else if (next.delete(rowId)) {
-            changed = true;
-          }
-        }
-
-        return changed ? next : current;
-      });
-    },
-    [props.selection, visibleSelectableRows]
-  );
-  const selectedRows = useMemo(
-    () => Array.from(selectedRowsById.values()),
-    [selectedRowsById]
-  );
-  const selectedRowIds = useMemo(
-    () => new Set(selectedRowsById.keys()),
-    [selectedRowsById]
-  );
-  const selectionState = useMemo<
-    DataTableSelectionState<TData> | undefined
-  >(() => {
-    const selection = props.selection;
-    if (!selection) {
-      return undefined;
-    }
-    const isAllVisibleRowsSelected =
-      visibleSelectableRows.length > 0 &&
-      visibleSelectableRows.every((row) =>
-        selectedRowIds.has(selection.getRowId(row))
-      );
-    const isSomeVisibleRowsSelected = visibleSelectableRows.some((row) =>
-      selectedRowIds.has(selection.getRowId(row))
-    );
-
-    return {
-      selectedRows,
-      selectedCount: selectedRows.length,
-      selectedRowIds,
-      isAllVisibleRowsSelected,
-      isSomeVisibleRowsSelected,
-      getRowId: selection.getRowId,
-      isRowSelected: (row) => selectedRowIds.has(selection.getRowId(row)),
-      isRowSelectable: (row) => selection.isRowSelectable?.(row) ?? true,
-      onToggleRow: handleToggleSelectedRow,
-      onToggleAllVisibleRows: handleToggleAllVisibleRows,
-      clearSelection
-    };
-  }, [
-    clearSelection,
-    handleToggleAllVisibleRows,
-    handleToggleSelectedRow,
-    props.selection,
-    selectedRowIds,
-    selectedRows,
-    visibleSelectableRows
-  ]);
-  const selectionActions = useMemo(() => {
-    if (!selectionState || selectionState.selectedCount === 0) {
-      return null;
-    }
-
-    return props.selection?.renderActions?.(selectionState) ?? null;
-  }, [props.selection, selectionState]);
+  const { selectionState, selectionActions } = useDataTablePageSelection({
+    selection: props.selection,
+    tableData,
+    visibleRows
+  });
+  const {
+    activeHighlightedRowId,
+    shouldSuppressHighlightedRowTransition,
+    highlightVersion
+  } = useDataTablePageHighlight({
+    highlightedRowId: props.highlightedRowId,
+    getRowId: props.getRowId,
+    instantHighlightedRowEntry: props.instantHighlightedRowEntry,
+    onHighlightHandled: props.onHighlightHandled,
+    isMobile,
+    pageSize,
+    currentPage,
+    goToPage,
+    table
+  });
 
   useEffect(() => {
-    if (!props.selection) {
-      clearSelection();
-    }
-  }, [clearSelection, props.selection]);
-  useEffect(() => {
-    const selection = props.selection;
-    if (!selection || tableData.length === 0) {
-      return;
-    }
-    setSelectedRowsById((current) => {
-      if (current.size === 0) {
-        return current;
-      }
-      const next = new Map(current);
-      let changed = false;
-      for (const row of tableData) {
-        const rowId = selection.getRowId(row);
-        if (next.has(rowId) && next.get(rowId) !== row) {
-          next.set(rowId, row);
-          changed = true;
-        }
-      }
-
-      return changed ? next : current;
-    });
-  }, [props.selection, tableData]);
-  useEffect(() => {
-    if (!props.searchResetToken) {
-      return;
-    }
+    if (!props.searchResetToken) return;
     setSearchQuery('');
     props.onSearchChange?.('');
   }, [props.onSearchChange, props.searchResetToken, setSearchQuery]);
+
   useEffect(() => {
     if (props.serverPagination) {
       wasMobileRef.current = isMobile;
@@ -460,9 +281,7 @@ export function useDataTablePage<
 
       return;
     }
-    if (wasMobile && !isMobile) {
-      setDataTablePageSize(defaultPageSize);
-    }
+    if (wasMobile && !isMobile) setDataTablePageSize(defaultPageSize);
   }, [
     isMobile,
     setDataTablePageSize,
@@ -471,6 +290,7 @@ export function useDataTablePage<
     dataTable.pageSize,
     mobileScroll.effectivePageSize
   ]);
+
   useEffect(() => {
     setDataTablePageJumpTarget({ currentPage, pageCount, goToPage });
 
@@ -483,14 +303,13 @@ export function useDataTablePage<
     clearDataTablePageJumpTarget
   ]);
 
+  const activeTabFilter = hasControlledTabs
+    ? ((props.tabFilter as string | undefined) ?? 'all')
+    : dataTable.tabFilter;
+
   const handleTabChange = useCallback(
     (value: string) => {
-      const currentTab = hasControlledTabs
-        ? ((props.tabFilter as string | undefined) ?? 'all')
-        : dataTable.tabFilter;
-      if (value === currentTab) {
-        return;
-      }
+      if (value === activeTabFilter) return;
       if (hasControlledTabs) {
         props.onTabFilterChange?.(value as TTab);
 
@@ -499,105 +318,23 @@ export function useDataTablePage<
       dataTable.handleTabChange(value);
       props.onTabFilterChange?.(value as TTab);
     },
-    [dataTable, hasControlledTabs, props.onTabFilterChange, props.tabFilter]
+    [activeTabFilter, dataTable, hasControlledTabs, props.onTabFilterChange]
   );
+
   useLayoutEffect(() => {
     if (!hasControlledTabs || (showLoading && props.data.length === 0)) {
       return;
     }
-    const nextTab = (props.tabFilter as string | undefined) ?? 'all';
-    if (nextTab !== dataTable.tabFilter) {
-      dataTable.handleTabChange(nextTab);
+    if (activeTabFilter !== dataTable.tabFilter) {
+      dataTable.handleTabChange(activeTabFilter);
     }
   }, [
+    activeTabFilter,
     dataTable,
     hasControlledTabs,
     props.data.length,
-    props.tabFilter,
     showLoading
   ]);
-  useEffect(() => {
-    if (!props.highlightedRowId || !props.getRowId) {
-      if (!props.highlightedRowId) {
-        handledHighlightIdRef.current = null;
-      }
-
-      return;
-    }
-    const allRows = table.getPrePaginationRowModel().rows;
-    const targetIndex = allRows.findIndex(
-      (row) => props.getRowId?.(row.original) === props.highlightedRowId
-    );
-    if (targetIndex < 0) {
-      return;
-    }
-    if (!isMobile) {
-      const targetPage = Math.floor(targetIndex / Math.max(pageSize, 1)) + 1;
-      if (currentPage !== targetPage) {
-        goToPage(targetPage);
-
-        return;
-      }
-    }
-    if (handledHighlightIdRef.current === props.highlightedRowId) {
-      return;
-    }
-    handledHighlightIdRef.current = props.highlightedRowId;
-    setActiveHighlightedRowId(props.highlightedRowId);
-    if (highlightEnterFrameRef.current !== null) {
-      window.cancelAnimationFrame(highlightEnterFrameRef.current);
-      highlightEnterFrameRef.current = null;
-    }
-    if (props.instantHighlightedRowEntry) {
-      setShouldSuppressHighlightedRowTransition(true);
-      highlightEnterFrameRef.current = window.requestAnimationFrame(() => {
-        setShouldSuppressHighlightedRowTransition(false);
-        highlightEnterFrameRef.current = null;
-      });
-    } else {
-      setShouldSuppressHighlightedRowTransition(false);
-    }
-    setHighlightVersion((previous) => previous + 1);
-    props.onHighlightHandled?.();
-  }, [
-    currentPage,
-    goToPage,
-    isMobile,
-    pageSize,
-    props.getRowId,
-    props.highlightedRowId,
-    props.instantHighlightedRowEntry,
-    props.onHighlightHandled,
-    table
-  ]);
-  useEffect(() => {
-    if (!activeHighlightedRowId) {
-      return;
-    }
-    if (highlightTimeoutRef.current !== null) {
-      window.clearTimeout(highlightTimeoutRef.current);
-    }
-    highlightTimeoutRef.current = window.setTimeout(() => {
-      setActiveHighlightedRowId((current) =>
-        current === activeHighlightedRowId ? undefined : current
-      );
-      highlightTimeoutRef.current = null;
-    }, 2200);
-
-    return () => {
-      if (highlightEnterFrameRef.current !== null) {
-        window.cancelAnimationFrame(highlightEnterFrameRef.current);
-        highlightEnterFrameRef.current = null;
-      }
-      if (highlightTimeoutRef.current !== null) {
-        window.clearTimeout(highlightTimeoutRef.current);
-        highlightTimeoutRef.current = null;
-      }
-    };
-  }, [activeHighlightedRowId, highlightVersion]);
-
-  const activeTabFilter =
-    (props.tabFilter as string | undefined) ?? dataTable.tabFilter;
   const hasServerSideCriteria =
     (isServerSideSearch && dataTable.searchQuery.trim().length > 0) ||
     ((props.manualTabFilter || props.serverSideTabs) &&
@@ -613,16 +350,12 @@ export function useDataTablePage<
     : isSourceEmpty
       ? 'source-empty'
       : 'criteria-empty';
-  const coreDataTable = useMemo(
-    () => ({
-      table: dataTable.table,
-      tableRenderState: dataTable.tableRenderState
-    }),
-    [dataTable.table, dataTable.tableRenderState]
-  );
   const coreProps = useMemo<DataTableCoreProps<TData>>(
     () => ({
-      dataTable: coreDataTable,
+      dataTable: {
+        table: dataTable.table,
+        tableRenderState: dataTable.tableRenderState
+      },
       labels,
       isSourceEmpty,
       emptyStateKind,
@@ -652,7 +385,8 @@ export function useDataTablePage<
     [
       activeHighlightedRowId,
       columnSettings.reorderColumns,
-      coreDataTable,
+      dataTable.table,
+      dataTable.tableRenderState,
       emptyStateKind,
       hasTableLoadError,
       highlightVersion,
@@ -703,12 +437,6 @@ export function useDataTablePage<
     showLoading,
     tableContentMinHeight,
     tabsConfig: props.tabs,
-    tabsDataTable: {
-      ...dataTable,
-      tabFilter: hasControlledTabs
-        ? ((props.tabFilter as string | undefined) ?? 'all')
-        : dataTable.tabFilter,
-      handleTabChange
-    }
+    tabsDataTable: { ...dataTable, tabFilter: activeTabFilter, handleTabChange }
   };
 }

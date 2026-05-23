@@ -1,8 +1,8 @@
-export * from './big-calendar';
-export * from './calendar-drag-handlers';
-export * from './calendar-hotkeys';
-export * from './calendar-zoom';
-export * from './drag-scroll';
-export * from './event-selection';
-export * from './doctor-view-dnd';
-export * from './doctor-view-layout';
+export { useBigCalendar } from './big-calendar';
+export { useCalendarDragHandlers } from './calendar-drag-handlers';
+export { useCalendarHotkeys } from './calendar-hotkeys';
+export { useCalendarZoom } from './calendar-zoom';
+export { useDragScroll } from './drag-scroll';
+export { useEventSelection } from './event-selection';
+export { useDoctorViewDnd } from './doctor-view-dnd';
+export { useDoctorViewLayout } from './doctor-view-layout';

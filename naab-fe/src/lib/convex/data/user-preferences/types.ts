@@ -9,6 +9,9 @@ export type UpdateUserPreferencesPatch = Partial<UpdateUserPreferencesRequest>;
 export type UpdateUserPreferencesResponse = FunctionReturnType<
   typeof api.userPreferences.updateMy
 >;
+export type RemoteUserPreferences = UnbrandConvexIds<
+  FunctionReturnType<typeof api.userPreferences.getMy>
+>;
 
 export interface UserPreferencesQueryOptions {
   enabled?: boolean;

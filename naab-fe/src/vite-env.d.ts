@@ -15,9 +15,10 @@ declare module 'virtual:pwa-register' {
 
 interface ImportMetaEnv {
   readonly VITE_CONVEX_URL?: string;
+  readonly VITE_CONVEX_SITE_URL?: string;
   readonly VITE_CONVEX_KEEP_LAN_WS_ON_LOCALHOST_ORIGIN?: string;
-  readonly VITE_WHATSAPP_NUMBER: string;
-  readonly VITE_GOOGLE_OAUTH_CLIENT_ID: string;
+  readonly VITE_WHATSAPP_NUMBER?: string;
+  readonly VITE_GOOGLE_OAUTH_CLIENT_ID?: string;
   readonly VITE_ENABLE_GOOGLE_OAUTH?: string;
   readonly VITE_BUILD_HASH?: string;
 }

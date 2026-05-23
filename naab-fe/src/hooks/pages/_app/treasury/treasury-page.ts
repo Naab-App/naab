@@ -4,8 +4,7 @@ import type {
   DentistEarning,
   DentistSortBy,
   RecentTransaction,
-  TransactionSortBy,
-  TreasuryQueryParams
+  TransactionSortBy
 } from '@/lib/convex/data/treasury';
 import {
   mapConvexTreasurySummaryToResponse,
@@ -15,7 +14,6 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import {
   FINANCE_DENTIST_SORT_MAPPING,
   FINANCE_TRANSACTION_SORT_MAPPING,
-  buildFinanceDataTableProps,
   buildFinanceSummaryQueryParams
 } from '@/hooks/common/finance-summary-tables';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
@@ -52,16 +50,14 @@ export function useTreasuryPage() {
     FINANCE_TRANSACTION_SORT_MAPPING
   );
 
-  const { onFiltersChange: handleFiltersChange } = useUrlFilterSync({
-    to: '/treasury'
-  });
+  const handleFiltersChange = useUrlFilterSync('/treasury');
 
   const dentistFilterParam = tabFilter === 'top-doctors' ? filters : undefined;
   const transactionFilterParam =
     tabFilter === 'transactions' ? filters : undefined;
 
-  const dentistFilterFields = useTableFilterFields(dentistColumns, []);
-  const transactionFilterFields = useTableFilterFields(transactionColumns, []);
+  const dentistFilterFields = useTableFilterFields(dentistColumns);
+  const transactionFilterFields = useTableFilterFields(transactionColumns);
 
   const dentistTableFilters = useServerAdvancedFilters({
     fields: dentistFilterFields,
@@ -79,11 +75,7 @@ export function useTreasuryPage() {
   });
 
   const summaryQueryParams = useMemo(() => {
-    return buildFinanceSummaryQueryParams<
-      DentistSortBy,
-      TransactionSortBy,
-      TreasuryQueryParams
-    >({
+    return buildFinanceSummaryQueryParams<DentistSortBy, TransactionSortBy>({
       isDentistTabActive: tabFilter === 'top-doctors',
       dentistSearch,
       transactionSearch,
@@ -163,8 +155,7 @@ export function useTreasuryPage() {
     sourceSummary.recentTransactions.length === 0;
 
   const dentistDataTableProps = useMemo(
-    (): DataTablePageProps<DentistEarning, unknown> =>
-      buildFinanceDataTableProps({
+    (): DataTablePageProps<DentistEarning, unknown> => ({
         tableId: 'treasury-top-doctors',
         columns: dentistColumns,
         data: dentistsData,
@@ -195,8 +186,7 @@ export function useTreasuryPage() {
   );
 
   const transactionDataTableProps = useMemo(
-    (): DataTablePageProps<RecentTransaction, unknown> =>
-      buildFinanceDataTableProps({
+    (): DataTablePageProps<RecentTransaction, unknown> => ({
         tableId: 'treasury-transactions',
         columns: transactionColumns,
         data: transactionsData,
@@ -229,20 +219,8 @@ export function useTreasuryPage() {
   return {
     tabFilter,
     tabs,
-    labels,
     handleTabFilterChange,
-    dentistColumns,
-    transactionColumns,
-    dentistsData,
-    transactionsData,
-    dentistAdvancedFilters: dentistTableFilters.advancedFilters,
-    onDentistSearchChange: setDentistSearch,
-    transactionAdvancedFilters: transactionTableFilters.advancedFilters,
-    onTransactionSearchChange: setTransactionSearch,
-    dentistSort,
-    transactionSort,
     isLoading: summaryQuery.isLoading,
-    isFetching: summaryQuery.isFetching,
     dentistDataTableProps,
     transactionDataTableProps
   };

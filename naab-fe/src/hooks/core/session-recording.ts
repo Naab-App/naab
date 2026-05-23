@@ -51,23 +51,21 @@ export function useSessionRecording() {
   const [elapsed, setElapsed] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitInFlightRef = useRef(false);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    if (status !== 'recording' || !startedAt) {
-      if (timerRef.current) clearInterval(timerRef.current);
+    if (status !== 'recording' || startedAt === null) {
       if (status === 'idle') setElapsed(0);
 
       return;
     }
 
-    timerRef.current = setInterval(() => {
+    const tick = () => {
       setElapsed(Math.floor((Date.now() - startedAt) / 1000));
-    }, 1000);
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
     };
+    tick();
+    const intervalId = setInterval(tick, 1000);
+
+    return () => clearInterval(intervalId);
   }, [status, startedAt]);
 
   const toggleRecording = useCallback(() => {
@@ -100,8 +98,6 @@ export function useSessionRecording() {
   }, [attachStopFn, beginRecording, reset, stopRecording, t]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-
     const onKeyDown = (event: KeyboardEvent) => {
       if (
         status === 'submitting' ||
@@ -155,108 +151,89 @@ export function useSessionRecording() {
         userAgent: navigator.userAgent
       };
 
-      const finishSubmit = () => {
-        submitInFlightRef.current = false;
-        setIsSubmitting(false);
-      };
+      void (async () => {
+        try {
+          const store = useSessionRecordingStore.getState();
 
-      const submitSuccess = () => {
-        reset();
-        toast.defaultLayer.success(t('sessionRecording.toast.submitted'), {
-          duration: 8000
-        });
-      };
+          if (!store.pendingReplay) {
+            await requireConvexClient().mutation(
+              convexApi.bugReports.create,
+              castConvexArgs<BugReportCreateArgs>({
+                ...sharedCreateArgs,
+                recordedAt: new Date().toISOString(),
+                durationMs: 0,
+                eventCount: 0
+              })
+            );
+          } else {
+            const events = store.getEventsSnapshot();
+            const recordingStartedAt = store.startedAt ?? Date.now();
+            const durationMs = Math.max(0, Date.now() - recordingStartedAt);
+            const recordedAt = new Date(recordingStartedAt).toISOString();
+            const replayFile = new File(
+              [
+                JSON.stringify({
+                  title,
+                  description,
+                  recordedAt,
+                  duration: durationMs,
+                  userAgent: navigator.userAgent,
+                  url: window.location.href,
+                  events
+                })
+              ],
+              'session-recording.json',
+              { type: BUG_REPORT_REPLAY_CONTENT_TYPE }
+            );
+            const client = requireConvexClient();
+            const upload = await client.action(
+              convexApi.bugReports.generateUploadUrl,
+              castConvexArgs<
+                FunctionArgs<typeof convexApi.bugReports.generateUploadUrl>
+              >({
+                clinicId,
+                contentType: BUG_REPORT_REPLAY_CONTENT_TYPE
+              })
+            );
 
-      const runSubmit = (task: () => Promise<void>) => {
-        void (async () => {
-          try {
-            await task();
-            submitSuccess();
-          } catch (error) {
-            handleError(error, { forceToast: true });
-          } finally {
-            finishSubmit();
+            await uploadFileToS3PresignedUrl(
+              upload.uploadUrl,
+              replayFile,
+              BUG_REPORT_REPLAY_CONTENT_TYPE
+            );
+            await client.mutation(
+              convexApi.bugReports.create,
+              castConvexArgs<BugReportCreateArgs>({
+                ...sharedCreateArgs,
+                recordedAt,
+                durationMs,
+                eventCount: events.length,
+                storageId: upload.storageId,
+                replayContentType: BUG_REPORT_REPLAY_CONTENT_TYPE,
+                replaySizeBytes: replayFile.size
+              })
+            );
           }
-        })();
-      };
 
-      if (!useSessionRecordingStore.getState().pendingReplay) {
-        runSubmit(async () => {
-          await requireConvexClient().mutation(
-            convexApi.bugReports.create,
-            castConvexArgs<BugReportCreateArgs>({
-              ...sharedCreateArgs,
-              recordedAt: new Date().toISOString(),
-              durationMs: 0,
-              eventCount: 0
-            })
-          );
-        });
-
-        return;
-      }
-
-      const state = useSessionRecordingStore.getState();
-      const events = state.getEventsSnapshot();
-      const recordingStartedAt = startedAt ?? Date.now();
-      const durationMs = Math.max(0, Date.now() - recordingStartedAt);
-      const recordedAt = new Date(recordingStartedAt).toISOString();
-      const replayFile = new File(
-        [
-          JSON.stringify({
-            title,
-            description,
-            recordedAt,
-            duration: durationMs,
-            userAgent: navigator.userAgent,
-            url: window.location.href,
-            events
-          })
-        ],
-        'session-recording.json',
-        { type: BUG_REPORT_REPLAY_CONTENT_TYPE }
-      );
-
-      runSubmit(async () => {
-        const client = requireConvexClient();
-        const upload = await client.action(
-          convexApi.bugReports.generateUploadUrl,
-          castConvexArgs<
-            FunctionArgs<typeof convexApi.bugReports.generateUploadUrl>
-          >({
-            clinicId,
-            contentType: BUG_REPORT_REPLAY_CONTENT_TYPE
-          })
-        );
-
-        await uploadFileToS3PresignedUrl(
-          upload.uploadUrl,
-          replayFile,
-          BUG_REPORT_REPLAY_CONTENT_TYPE
-        );
-        await client.mutation(
-          convexApi.bugReports.create,
-          castConvexArgs<BugReportCreateArgs>({
-            ...sharedCreateArgs,
-            recordedAt,
-            durationMs,
-            eventCount: events.length,
-            storageId: upload.storageId,
-            replayContentType: BUG_REPORT_REPLAY_CONTENT_TYPE,
-            replaySizeBytes: replayFile.size
-          })
-        );
-      });
+          reset();
+          toast.defaultLayer.success(t('sessionRecording.toast.submitted'), {
+            duration: 8000
+          });
+        } catch (error) {
+          handleError(error, { forceToast: true });
+        } finally {
+          submitInFlightRef.current = false;
+          setIsSubmitting(false);
+        }
+      })();
     },
-    [reset, session.data?.session?.activeOrganizationId, startedAt, t]
+    [reset, session.data?.session?.activeOrganizationId, t]
   );
 
   return {
     status,
     isSubmitting,
     elapsed,
-    startedAt,
-    toggleRecording,
     stopRecording,
     submitRecording,
     reset,

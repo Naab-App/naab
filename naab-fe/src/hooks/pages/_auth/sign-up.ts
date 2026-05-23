@@ -119,7 +119,7 @@ export function useSignUp() {
         }
 
         const target = await resolveConvexSetupEntryPath();
-        router.navigate({
+        await router.navigate({
           to: target,
           replace: true
         });

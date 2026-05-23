@@ -1,23 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
-import {
-  type DashboardStockOverviewCriticalItem,
-  type GetDashboardStockOverviewQueryParams,
-  hooks as dashboardHooks,
-  mapConvexStockOverviewToResponse
-} from '@/lib/convex/data/dashboard';
-import { useTranslation } from 'react-i18next';
-import type { LowStockBranchItem } from '@/components/pages/_app/dashboard/stock-availability-section/stock-item';
+import type { LowStockBranchItem } from '@/@types/pages/_app/dashboard/stock-availability-section/stock-item';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { STOCK_COLORS } from '@/constants/pages/_app/dashboard';
 import { useSingleBranchMode } from '@/hooks/common/default-branch';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useRestockDialog } from '@/hooks/pages/_app/stock/restock-dialog';
 import { canUseStockRestockAction } from '@/hooks/pages/_app/stock/stock-form-permissions';
+import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
+import {
+  type GetDashboardStockOverviewQueryParams,
+  hooks as dashboardHooks
+} from '@/lib/convex/data/dashboard';
 import {
   ALL_BRANCH_STOCK_SCOPE_VALUE,
   useStockBranchScopeStore
 } from '@/stores/stock-branch-scope';
+import { useTranslation } from 'react-i18next';
 
 export type StockAvailabilitySectionHook = ReturnType<
   typeof useStockAvailabilitySection
@@ -25,27 +23,6 @@ export type StockAvailabilitySectionHook = ReturnType<
 
 interface StockAvailabilitySectionOptions {
   enabled?: boolean;
-}
-
-function mapCriticalToLowStock(
-  items: DashboardStockOverviewCriticalItem[],
-  branches?: { id: string; name: string }[]
-): LowStockBranchItem[] {
-  return items.map((item) => {
-    const branchName =
-      item.branchName ||
-      branches?.find((b) => b.id === item.branchId)?.name ||
-      '';
-
-    return {
-      stockItemId: item.stockItemId,
-      stockItemName: item.stockItemName,
-      branchId: item.branchId,
-      branchName,
-      quantity: item.quantity,
-      assetValue: Number(item.assetValue) || 0
-    };
-  });
 }
 
 export function useStockAvailabilitySection(
@@ -58,8 +35,7 @@ export function useStockAvailabilitySection(
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const activeClinicQuery = clinicHooks.useGetActiveClinicSelection();
-  const activeClinicData = activeClinicQuery.data;
-  const activeClinicId = activeClinicData?.id ?? '';
+  const activeClinicId = activeClinicQuery.data?.id ?? '';
   const branchMode = useSingleBranchMode({ enabled: isEnabled });
   const stockBranchScope = useStockBranchScopeStore((state) =>
     activeClinicId
@@ -97,9 +73,9 @@ export function useStockAvailabilitySection(
     if (!element) return;
 
     const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (!entry) return;
-      requestAnimationFrame(() => setContainerWidth(entry.contentRect.width));
+      const width = entries[0]?.contentRect.width;
+      if (width === undefined) return;
+      setContainerWidth(width);
     });
 
     observer.observe(element);
@@ -115,39 +91,19 @@ export function useStockAvailabilitySection(
       enabled: isEnabled && activeClinicId.length > 0 && !isBranchScopeLoading
     }
   );
-  const stockOverviewRaw = stockOverviewQuery.data;
-  const stockOverviewData =
-    stockOverviewRaw !== undefined
-      ? mapConvexStockOverviewToResponse(stockOverviewRaw)
-      : undefined;
-  const branches = stockOverviewData?.branches;
+  const stockOverviewData = stockOverviewQuery.data;
   const criticalItems = useMemo(
-    () =>
-      mapCriticalToLowStock(stockOverviewData?.criticalItems ?? [], branches),
-    [stockOverviewData?.criticalItems, branches]
+    (): LowStockBranchItem[] =>
+      (stockOverviewData?.criticalItems ?? []).map((item) => ({
+        stockItemId: item.stockItemId,
+        stockItemName: item.stockItemName,
+        branchId: item.branchId,
+        branchName: item.branchName,
+        quantity: item.quantity,
+        assetValue: Number(item.assetValue) || 0
+      })),
+    [stockOverviewData?.criticalItems]
   );
-
-  const lowStockCount = stockOverviewData?.counts.lowStock ?? 0;
-  const outOfStockCount = stockOverviewData?.counts.outOfStock ?? 0;
-  const availableCount = stockOverviewData?.counts.available ?? 0;
-
-  const segments = [
-    {
-      value: availableCount,
-      color: STOCK_COLORS.available,
-      label: t('dashboard.stockAvailability.legend.available')
-    },
-    {
-      value: lowStockCount,
-      color: STOCK_COLORS.lowStock,
-      label: t('dashboard.stockAvailability.legend.lowStock')
-    },
-    {
-      value: outOfStockCount,
-      color: STOCK_COLORS.outOfStock,
-      label: t('dashboard.stockAvailability.legend.outOfStock')
-    }
-  ];
 
   const canUseStockControls = canUseStockRestockAction({
     isPermissionsReady: permissions.isPermissionsReady,
@@ -176,20 +132,32 @@ export function useStockAvailabilitySection(
     containerRef,
     showQuantity,
     stockOverviewQuery: {
-      data: stockOverviewData,
       isLoading:
         isEnabled &&
         (activeClinicQuery.isPending ||
           isBranchScopeLoading ||
-          stockOverviewQuery.isPending),
-      isFetching:
-        isEnabled &&
-        (branchMode.branchesQuery.isFetching || stockOverviewQuery.isFetching)
+          stockOverviewQuery.isPending)
     },
     criticalItems,
-    branches,
+    branches: stockOverviewData?.branches,
     isSingleBranchMode: branchMode.isSingleBranchMode,
-    segments,
+    segments: [
+      {
+        value: stockOverviewData?.counts.available ?? 0,
+        color: STOCK_COLORS.available,
+        label: t('dashboard.stockAvailability.legend.available')
+      },
+      {
+        value: stockOverviewData?.counts.lowStock ?? 0,
+        color: STOCK_COLORS.lowStock,
+        label: t('dashboard.stockAvailability.legend.lowStock')
+      },
+      {
+        value: stockOverviewData?.counts.outOfStock ?? 0,
+        color: STOCK_COLORS.outOfStock,
+        label: t('dashboard.stockAvailability.legend.outOfStock')
+      }
+    ],
     handleRestock
   };
 }

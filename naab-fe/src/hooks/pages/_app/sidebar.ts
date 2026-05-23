@@ -5,26 +5,10 @@ import {
 } from '@/lib/convex/user-preferences-sync';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useMobileSidebarDialog } from '@/stores/dialogs/selectors';
-import {
-  type SidebarPreference,
-  useUserPreferencesStore
-} from '@/stores/user-preferences';
+import { resolveSidebarLastOpenForPreference } from '@/hooks/pages/_app/settings/settings-appearance.logic';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 export type SidebarHook = ReturnType<typeof useSidebar>;
-
-function resolveInitialOpen(
-  sidebarPreference: SidebarPreference,
-  sidebarLastOpen: boolean
-) {
-  switch (sidebarPreference) {
-    case 'closed':
-      return false;
-    case 'remember':
-      return sidebarLastOpen;
-    default:
-      return true;
-  }
-}
 
 export function useSidebar() {
   const { isTablet, isMobile } = useBreakpoint();
@@ -37,7 +21,7 @@ export function useSidebar() {
   const setAppearance = useUserPreferencesStore((state) => state.setAppearance);
 
   const [isOpen, setIsOpen] = useState(() =>
-    resolveInitialOpen(sidebarPreference, sidebarLastOpen)
+    resolveSidebarLastOpenForPreference(sidebarPreference, sidebarLastOpen)
   );
   const mobileSidebar = useMobileSidebarDialog();
 

@@ -11,9 +11,8 @@ import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useHasConnectionIssue } from '@/hooks/core/online-status';
 import {
-  useIsBigCalendarPage,
-  useIsTablePage,
-  useIsTeethDiagramPage
+  useIsPageCapabilityMounted,
+  useIsTablePage
 } from '@/hooks/core/page-mounted';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
@@ -85,8 +84,7 @@ export function KeyboardShortcutsDialog() {
   const close = () => closeFn('keyboardShortcuts');
   const hasConnectionIssue = useHasConnectionIssue();
   const isTablePage = useIsTablePage();
-  const isBigCalendarPage = useIsBigCalendarPage();
-  const isTeethDiagramPage = useIsTeethDiagramPage();
+  const isPageCapabilityMounted = useIsPageCapabilityMounted();
   const isAppearanceSettingsTab = useRouterState({
     select: (state) =>
       state.location.pathname === '/settings' &&
@@ -166,9 +164,7 @@ export function KeyboardShortcutsDialog() {
 
   return (
     <>
-      {!isTablePage &&
-        !isBigCalendarPage &&
-        !isTeethDiagramPage &&
+      {!isPageCapabilityMounted &&
         !isPatientDetailPage &&
         !isAppearanceSettingsTab && (
           <IconButton

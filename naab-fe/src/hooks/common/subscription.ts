@@ -6,19 +6,16 @@ import {
   subscriptions as subscriptionHooks
 } from '@/lib/convex/data/subscriptions';
 
-type SubscriptionState = SubscriptionStatus | 'none';
-
 interface SubscriptionSnapshot {
   id: string;
   plan: SubscriptionPlan;
   periodEnd: string | null;
-  status: SubscriptionState;
+  status: SubscriptionStatus;
   trialEnd: string | null;
   cancelAtPeriodEnd: boolean;
-  stripeSubscriptionId: string | null;
 }
 
-type SubscriptionOverlayEligibility = Pick<
+type OverlaySubscription = Pick<
   SubscriptionResultHook,
   | 'isLoading'
   | 'isError'
@@ -28,16 +25,10 @@ type SubscriptionOverlayEligibility = Pick<
   | 'isTrialExpired'
 >;
 
-const INACTIVE_PLAN_STATUSES = new Set<SubscriptionState | null>([
-  'none',
-  'canceled'
-]);
-
+const INACTIVE_PLAN_STATUSES = new Set<SubscriptionStatus>(['none', 'canceled']);
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
-function isBlockingOverlayCandidate(
-  subscription: SubscriptionOverlayEligibility
-): boolean {
+function isOverlayReady(subscription: OverlaySubscription): boolean {
   return (
     !subscription.isLoading &&
     !subscription.isError &&
@@ -47,18 +38,18 @@ function isBlockingOverlayCandidate(
 }
 
 export function isSubscriptionAccessBlocking(
-  subscription: SubscriptionOverlayEligibility
+  subscription: OverlaySubscription
 ): boolean {
-  if (!isBlockingOverlayCandidate(subscription)) return false;
+  if (!isOverlayReady(subscription)) return false;
   if (subscription.isTrialing && subscription.isTrialExpired) return true;
 
   return subscription.status === 'none';
 }
 
 export function isSubscriptionEndedBlocking(
-  subscription: SubscriptionOverlayEligibility
+  subscription: OverlaySubscription
 ): boolean {
-  if (!isBlockingOverlayCandidate(subscription)) return false;
+  if (!isOverlayReady(subscription)) return false;
   if (subscription.isTrialing && subscription.isTrialExpired) return false;
 
   return subscription.status !== 'none';
@@ -68,20 +59,14 @@ export interface SubscriptionResultHook {
   subscription: SubscriptionSnapshot | null;
   isLoading: boolean;
   isError: boolean;
-  status: SubscriptionState | null;
+  status: SubscriptionStatus | null;
   plan: SubscriptionPlan | null;
   isActive: boolean;
   isTrialing: boolean;
-  isPastDue: boolean;
-  isCanceled: boolean;
   isTrialExpired: boolean;
   cancelAtPeriodEnd: boolean;
   trialDaysRemaining: number | null;
-  periodEnd: Date | null;
-  trialEnd: Date | null;
   hasAccess: boolean;
-  billingReferenceId: string | null;
-  refetch: () => void;
 }
 
 function daysRemaining(endDate: string | null | undefined): number | null {
@@ -93,40 +78,38 @@ function daysRemaining(endDate: string | null | undefined): number | null {
   );
 }
 
-function toDate(value: string | null | undefined): Date | null {
-  return value ? new Date(value) : null;
+function normalizePlan(
+  plan: string | undefined,
+  status: SubscriptionStatus | null
+): SubscriptionPlan | null {
+  if (!plan || !status || INACTIVE_PLAN_STATUSES.has(status)) {
+    return null;
+  }
+
+  return plan.toLowerCase() as SubscriptionPlan;
 }
 
 export function useSubscription(
-  organizationId?: string,
   options?: SubscriptionsQueryOptions
 ): SubscriptionResultHook {
   const { data, isLoading, isPending, isError } =
     subscriptionHooks.useGetActiveSubscription(options);
 
   return useMemo(() => {
-    const status = (data?.status as SubscriptionState | undefined) ?? null;
-    const plan =
-      data?.plan && !INACTIVE_PLAN_STATUSES.has(status)
-        ? (data.plan.toLowerCase() as SubscriptionPlan)
-        : null;
-    const billingReferenceId = data?.billingReferenceId ?? null;
+    const status = data?.status ?? null;
+    const plan = normalizePlan(data?.plan, status);
     const hasAccess = data?.hasAccess ?? false;
     const isTrialExpired = data?.isTrialExpired ?? false;
     const isTrialing = status === 'trialing';
     const subscription =
       data && status && status !== 'none' && plan
         ? {
-            id:
-              billingReferenceId ??
-              data.stripeSubscriptionId ??
-              `subscription-${organizationId ?? 'unknown'}`,
+            id: data.billingReferenceId ?? data.clinicId,
             plan,
             periodEnd: data.periodEnd ?? data.trialEnd,
             status,
             trialEnd: data.trialEnd,
-            cancelAtPeriodEnd: data.cancelAtPeriodEnd,
-            stripeSubscriptionId: data.stripeSubscriptionId ?? null
+            cancelAtPeriodEnd: data.cancelAtPeriodEnd
           }
         : null;
 
@@ -138,19 +121,13 @@ export function useSubscription(
       plan,
       isActive: status === 'active',
       isTrialing,
-      isPastDue: status === 'past_due',
-      isCanceled: status === 'canceled',
       isTrialExpired,
       cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,
       trialDaysRemaining:
         isTrialing && !isTrialExpired
           ? daysRemaining(subscription?.trialEnd)
           : null,
-      periodEnd: toDate(subscription?.periodEnd),
-      trialEnd: toDate(subscription?.trialEnd),
-      hasAccess,
-      billingReferenceId,
-      refetch: () => {}
+      hasAccess
     };
-  }, [data, isError, isLoading, isPending, organizationId]);
+  }, [data, isError, isLoading, isPending]);
 }

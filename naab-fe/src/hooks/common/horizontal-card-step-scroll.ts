@@ -1,11 +1,4 @@
-import {
-  type Dispatch,
-  type RefObject,
-  type SetStateAction,
-  useCallback,
-  useEffect,
-  useState
-} from 'react';
+import { type RefObject, useCallback, useEffect, useState } from 'react';
 import {
   SCROLL_EDGE_EPSILON,
   getMaxScrollLeft,
@@ -14,49 +7,16 @@ import {
 } from '@/utils/common/rtl-scroll';
 
 type ScrollDirection = 'previous' | 'next';
+
 interface BoundaryHide {
   hideLeftHint: boolean;
   hideRightHint: boolean;
 }
 
-interface HorizontalCardStepScroll extends BoundaryHide {
-  scrollToPreviousCard: () => void;
-  scrollToNextCard: () => void;
-}
+const NO_HIDE: BoundaryHide = { hideLeftHint: false, hideRightHint: false };
 
-const NO_BOUNDARY_HIDE: BoundaryHide = {
-  hideLeftHint: false,
-  hideRightHint: false
-};
-
-const boundaryHideEqual = (a: BoundaryHide, b: BoundaryHide) =>
+const hidesEqual = (a: BoundaryHide, b: BoundaryHide) =>
   a.hideLeftHint === b.hideLeftHint && a.hideRightHint === b.hideRightHint;
-
-const commitBoundaryHide = (
-  set: Dispatch<SetStateAction<BoundaryHide>>,
-  next: BoundaryHide
-) => set((prev) => (boundaryHideEqual(prev, next) ? prev : next));
-
-function getCardStepDistance(container: HTMLElement): number {
-  const offsets = Array.from(container.children, (child) =>
-    child instanceof HTMLElement ? child.offsetLeft : null
-  )
-    .filter((value): value is number => value !== null)
-    .sort((a, b) => a - b);
-
-  let minDistance = Number.POSITIVE_INFINITY;
-  for (let index = 1; index < offsets.length; index += 1) {
-    const gap = offsets[index]! - offsets[index - 1]!;
-    if (gap > SCROLL_EDGE_EPSILON) minDistance = Math.min(minDistance, gap);
-  }
-  if (Number.isFinite(minDistance)) return minDistance;
-
-  const firstCard = container.children[0];
-
-  return firstCard instanceof HTMLElement
-    ? firstCard.offsetWidth
-    : container.clientWidth;
-}
 
 function clampNormalizedScrollLeft(container: HTMLElement): number {
   const maxScrollLeft = getMaxScrollLeft(container);
@@ -66,15 +26,34 @@ function clampNormalizedScrollLeft(container: HTMLElement): number {
     : Math.min(maxScrollLeft, Math.max(0, getNormalizedScrollLeft(container)));
 }
 
+function getCardStepDistance(container: HTMLElement): number {
+  const offsets = [...container.children]
+    .filter((child): child is HTMLElement => child instanceof HTMLElement)
+    .map((child) => child.offsetLeft)
+    .sort((a, b) => a - b);
+
+  let minGap = Number.POSITIVE_INFINITY;
+  for (let index = 1; index < offsets.length; index += 1) {
+    const gap = offsets[index]! - offsets[index - 1]!;
+    if (gap > SCROLL_EDGE_EPSILON) minGap = Math.min(minGap, gap);
+  }
+  if (Number.isFinite(minGap)) return minGap;
+
+  const firstCard = container.children[0];
+
+  return firstCard instanceof HTMLElement
+    ? firstCard.offsetWidth
+    : container.clientWidth;
+}
+
 export function useHorizontalCardStepScroll(
   containerRef: RefObject<HTMLElement | null>
-): HorizontalCardStepScroll {
-  const [pendingBoundaryHide, setPendingBoundaryHide] =
-    useState<BoundaryHide>(NO_BOUNDARY_HIDE);
+) {
+  const [pendingHide, setPendingHide] = useState(NO_HIDE);
 
-  const clearPendingBoundaryHide = useCallback(() => {
-    setPendingBoundaryHide((prev) =>
-      prev.hideLeftHint || prev.hideRightHint ? NO_BOUNDARY_HIDE : prev
+  const resetHide = useCallback(() => {
+    setPendingHide((prev) =>
+      prev.hideLeftHint || prev.hideRightHint ? NO_HIDE : prev
     );
   }, []);
 
@@ -93,12 +72,16 @@ export function useHorizontalCardStepScroll(
         Math.max(0, current + (direction === 'next' ? step : -step))
       );
 
-      commitBoundaryHide(setPendingBoundaryHide, {
-        hideLeftHint:
-          direction === 'previous' && targetOffset <= SCROLL_EDGE_EPSILON,
-        hideRightHint:
-          direction === 'next' &&
-          targetOffset >= maxScrollLeft - SCROLL_EDGE_EPSILON
+      setPendingHide((prev) => {
+        const next: BoundaryHide = {
+          hideLeftHint:
+            direction === 'previous' && targetOffset <= SCROLL_EDGE_EPSILON,
+          hideRightHint:
+            direction === 'next' &&
+            targetOffset >= maxScrollLeft - SCROLL_EDGE_EPSILON
+        };
+
+        return hidesEqual(prev, next) ? prev : next;
       });
 
       if (Math.abs(targetOffset - current) <= SCROLL_EDGE_EPSILON) return;
@@ -115,16 +98,16 @@ export function useHorizontalCardStepScroll(
     const container = containerRef.current;
     if (!container) return;
 
-    const handleScroll = () => {
+    const onScroll = () => {
       const maxScrollLeft = getMaxScrollLeft(container);
       if (maxScrollLeft <= SCROLL_EDGE_EPSILON) {
-        clearPendingBoundaryHide();
+        resetHide();
 
         return;
       }
 
       const normalized = clampNormalizedScrollLeft(container);
-      setPendingBoundaryHide((prev) => {
+      setPendingHide((prev) => {
         const next: BoundaryHide = {
           hideLeftHint: prev.hideLeftHint && normalized > SCROLL_EDGE_EPSILON,
           hideRightHint:
@@ -132,29 +115,22 @@ export function useHorizontalCardStepScroll(
             normalized < maxScrollLeft - SCROLL_EDGE_EPSILON
         };
 
-        return boundaryHideEqual(prev, next) ? prev : next;
+        return hidesEqual(prev, next) ? prev : next;
       });
     };
 
-    const onPointer = clearPendingBoundaryHide;
-    const passiveListeners: Array<[string, typeof onPointer]> = [
-      ['scroll', handleScroll],
-      ['wheel', onPointer],
-      ['touchstart', onPointer]
-    ];
-
-    for (const [type, handler] of passiveListeners) {
-      container.addEventListener(type, handler, { passive: true });
-    }
-    container.addEventListener('pointerdown', onPointer);
+    container.addEventListener('scroll', onScroll, { passive: true });
+    container.addEventListener('wheel', resetHide, { passive: true });
+    container.addEventListener('touchstart', resetHide, { passive: true });
+    container.addEventListener('pointerdown', resetHide);
 
     return () => {
-      for (const [type, handler] of passiveListeners) {
-        container.removeEventListener(type, handler);
-      }
-      container.removeEventListener('pointerdown', onPointer);
+      container.removeEventListener('scroll', onScroll);
+      container.removeEventListener('wheel', resetHide);
+      container.removeEventListener('touchstart', resetHide);
+      container.removeEventListener('pointerdown', resetHide);
     };
-  }, [clearPendingBoundaryHide, containerRef]);
+  }, [resetHide, containerRef]);
 
   const scrollToPreviousCard = useCallback(
     () => scrollToAdjacentCard('previous'),
@@ -165,5 +141,10 @@ export function useHorizontalCardStepScroll(
     [scrollToAdjacentCard]
   );
 
-  return { scrollToPreviousCard, scrollToNextCard, ...pendingBoundaryHide };
+  return {
+    scrollToPreviousCard,
+    scrollToNextCard,
+    hideLeftHint: pendingHide.hideLeftHint,
+    hideRightHint: pendingHide.hideRightHint
+  };
 }

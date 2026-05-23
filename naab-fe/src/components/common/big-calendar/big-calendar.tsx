@@ -20,10 +20,8 @@ import { canAutoScrollCalendarElement } from '@/components/common/big-calendar/c
 import { CalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { CalendarDragOverlay } from '@/components/common/big-calendar/calendar-drag-overlay';
 import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
-import {
-  CalendarHeader,
-  type CalendarHeaderProps
-} from '@/components/common/big-calendar/header/calendar-header';
+import type { CalendarHeaderProps } from '@/@types/common/components/big-calendar/header/calendar-header';
+import { CalendarHeader } from '@/components/common/big-calendar/header/calendar-header';
 import { CalendarDoctorView } from '@/components/common/big-calendar/views/doctor-view/calendar-doctor-view';
 import { CalendarMonthView } from '@/components/common/big-calendar/views/month-view/calendar-month-view';
 import { CalendarRangeView } from '@/components/common/big-calendar/views/range-view/calendar-range-view';
@@ -360,7 +358,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
     [prepareEventVisitHighlight, props.onShowDetails]
   );
 
-  const { handleCalendarZoomWheel, isZooming } = useCalendarZoom({
+  const { isZooming } = useCalendarZoom({
     view: calendarState.view,
     isDraggingEvent: dragHandlers.isDraggingEvent,
     pixelsPerHour: dragHandlers.pixelsPerHour,
@@ -685,7 +683,6 @@ function BigCalendarComponent(props: BigCalendarProps) {
           )}
           data-dms-reserved-keys={reservedKeys}
           onClick={isInteractive ? handleRootClick : undefined}
-          onWheel={isInteractive ? handleCalendarZoomWheel : undefined}
         >
           <div
             ref={headerRef}

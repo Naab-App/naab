@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ActiveMoveLaneSnapshot } from '@/@types/common/components/big-calendar/active-move-lane-snapshot';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import { addDays, addMinutes, differenceInMinutes, parseISO } from 'date-fns';
+import { useCalendarPendingOverrides } from '@/hooks/common/big-calendar/calendar-pending-overrides';
 import {
   MINUTES_PER_SNAP,
   calculateSnappedMoveMinutes,
@@ -10,35 +12,10 @@ import {
   getPixelsPerHour
 } from '@/utils/common/big-calendar';
 import { hapticCommit, hapticDragPick } from '@/utils/common/haptics';
-import { deriveCalendarEventLateAndColor } from '@/utils/common/visit-status';
-
-interface PendingMoveOverride {
-  startDate: string;
-  endDate: string;
-  dentistId?: string;
-  setAt: number;
-}
-
-interface PendingResizeOverride {
-  startDate?: string;
-  endDate: string;
-  setAt: number;
-}
-
-export interface ActiveMoveLaneSnapshot {
-  eventId: CalendarEvent['id'];
-  orderedEventIds: CalendarEvent['id'][];
-  overlayWidthPx?: number;
-  overlayHeightPx?: number;
-  targetStartDate?: Date;
-  targetEndDate?: Date;
-}
 
 type DragInteractionType = 'move' | 'resize' | 'resize-top';
 
 const DEFAULT_DRAG_DURATION_MINUTES = MINUTES_PER_SNAP * 2;
-const PENDING_OVERRIDE_CONFIRMATION_MS = 5000;
-const PENDING_OVERRIDE_EXPIRATION_MS = 30000;
 
 function isEventEditLocked(event: CalendarEvent | null | undefined): boolean {
   return !!event?.isReadOnly;
@@ -71,41 +48,6 @@ function snapRawMinutes(deltaY: number, pixelsPerHour: number): number {
   const rawMinutes = (deltaY / pixelsPerHour) * 60;
 
   return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-}
-
-function pruneExpiredOverrides<T extends { setAt: number }>(
-  prev: Map<CalendarEvent['id'], T>
-): Map<CalendarEvent['id'], T> {
-  const now = Date.now();
-  const next = new Map(prev);
-  let changed = false;
-  prev.forEach((override, eventId) => {
-    if (now - override.setAt >= PENDING_OVERRIDE_EXPIRATION_MS) {
-      next.delete(eventId);
-      changed = true;
-    }
-  });
-
-  return changed ? next : prev;
-}
-
-function resolveOverrideDate(
-  move: PendingMoveOverride | undefined,
-  resize: PendingResizeOverride | undefined,
-  field: 'start' | 'end',
-  fallback: string
-): string {
-  const moveValue = field === 'start' ? move?.startDate : move?.endDate;
-  const resizeValue = field === 'start' ? resize?.startDate : resize?.endDate;
-  if (move && resize && resizeValue !== undefined) {
-    return move.setAt >= resize.setAt
-      ? field === 'start'
-        ? move.startDate
-        : move.endDate
-      : resizeValue;
-  }
-
-  return moveValue ?? resizeValue ?? fallback;
 }
 
 interface CalendarDragHandlersPropsHook {
@@ -146,12 +88,17 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
   const [isDraggingEvent, setIsDraggingEvent] = useState(false);
   const [isEventInteractionActive, setIsEventInteractionActive] =
     useState(false);
-  const [pendingMoves, setPendingMoves] = useState<
-    Map<CalendarEvent['id'], PendingMoveOverride>
-  >(new Map());
-  const [pendingResizes, setPendingResizes] = useState<
-    Map<CalendarEvent['id'], PendingResizeOverride>
-  >(new Map());
+  const {
+    pendingMoves,
+    setPendingMoves,
+    pendingResizes,
+    setPendingResizes,
+    clearPendingResizeForEvent,
+    applyPendingOverrides
+  } = useCalendarPendingOverrides({
+    events: props.events,
+    doctorById: props.doctorById
+  });
   const [sessionOverlapOrderByEventId, setSessionOverlapOrderByEventId] =
     useState<Map<CalendarEvent['id'], number>>(new Map());
   const [draggedOverlayPreviewWidth, setDraggedOverlayPreviewWidth] = useState<
@@ -163,7 +110,6 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
   const headerShieldRectRef = useRef<DOMRect | null>(null);
   const clearActiveEventIdRafRef = useRef<number | null>(null);
   const targetDoctorIdRef = useRef<string | null>(null);
-  const eventsForDragRef = useRef<CalendarEvent[]>(props.events);
   const activeMoveLaneSnapshotRef = useRef<ActiveMoveLaneSnapshot | null>(null);
 
   const setTargetDoctorId = useCallback((doctorId: string | null) => {
@@ -203,55 +149,31 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
     };
   }, []);
 
-  const calculateSnappedMinutes = useCallback(
-    (deltaY: number, originalStartDate: Date) =>
-      calculateSnappedMoveMinutes(deltaY, originalStartDate, pixelsPerHour),
-    [pixelsPerHour]
-  );
-
-  const calculateResizeMinutes = useCallback(
-    (deltaY: number, calendarEvent: CalendarEvent | null) => {
+  const calculateResizeSnappedMinutes = useCallback(
+    (
+      deltaY: number,
+      calendarEvent: CalendarEvent | null,
+      edge: 'bottom' | 'top'
+    ) => {
       if (!calendarEvent) return snapRawMinutes(deltaY, pixelsPerHour);
       const startDate = parseISO(calendarEvent.startDate);
       const endDate = parseISO(calendarEvent.endDate);
 
-      return calculateSnappedResizeMinutes(
-        deltaY,
-        endDate,
-        startDate,
-        pixelsPerHour
-      );
+      return edge === 'top'
+        ? calculateSnappedResizeTopMinutes(
+            deltaY,
+            startDate,
+            endDate,
+            pixelsPerHour
+          )
+        : calculateSnappedResizeMinutes(
+            deltaY,
+            endDate,
+            startDate,
+            pixelsPerHour
+          );
     },
     [pixelsPerHour]
-  );
-
-  const calculateResizeTopMinutes = useCallback(
-    (deltaY: number, calendarEvent: CalendarEvent | null) => {
-      if (!calendarEvent) return snapRawMinutes(deltaY, pixelsPerHour);
-      const startDate = parseISO(calendarEvent.startDate);
-      const endDate = parseISO(calendarEvent.endDate);
-
-      return calculateSnappedResizeTopMinutes(
-        deltaY,
-        startDate,
-        endDate,
-        pixelsPerHour
-      );
-    },
-    [pixelsPerHour]
-  );
-
-  const clearPendingResizeForEvent = useCallback(
-    (eventId: CalendarEvent['id']) => {
-      setPendingResizes((prev) => {
-        if (!prev.has(eventId)) return prev;
-        const next = new Map(prev);
-        next.delete(eventId);
-
-        return next;
-      });
-    },
-    []
   );
 
   const endInteraction = useCallback(
@@ -269,10 +191,8 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
     setActiveEvent(null);
     clearActiveEventId('nextFrame');
     setTargetDoctorId(null);
-    activeMoveLaneSnapshotRef.current = null;
-    setDraggedOverlayPreviewWidth(null);
-    setDraggedOverlayPreviewHeight(null);
-  }, [clearActiveEventId, setTargetDoctorId]);
+    setActiveMoveLaneSnapshot(null);
+  }, [clearActiveEventId, setTargetDoctorId, setActiveMoveLaneSnapshot]);
 
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
@@ -344,9 +264,10 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
         const originalEnd = calendarEvent
           ? parseISO(calendarEvent.endDate)
           : new Date();
-        const snappedMinutes = calculateSnappedMinutes(
+        const snappedMinutes = calculateSnappedMoveMinutes(
           event.delta.y,
-          originalStart
+          originalStart,
+          pixelsPerHour
         );
         const currentTargetDoctorId = targetDoctorIdRef.current;
         const doctorChanged =
@@ -435,9 +356,11 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
         pendingCallback?.();
       } else if (type === 'resize' || type === 'resize-top') {
         const resizeTop = type === 'resize-top';
-        const snappedMinutes = resizeTop
-          ? calculateResizeTopMinutes(event.delta.y, calendarEvent ?? null)
-          : calculateResizeMinutes(event.delta.y, calendarEvent ?? null);
+        const snappedMinutes = calculateResizeSnappedMinutes(
+          event.delta.y,
+          calendarEvent ?? null,
+          resizeTop ? 'top' : 'bottom'
+        );
 
         let resizeCallback: (() => void) | null = null;
 
@@ -483,9 +406,7 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
       }
     },
     [
-      calculateSnappedMinutes,
-      calculateResizeMinutes,
-      calculateResizeTopMinutes,
+      calculateResizeSnappedMinutes,
       clearPendingResizeForEvent,
       endInteraction,
       resetMoveDragChrome,
@@ -494,6 +415,7 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
       props.onEventDoctorChange,
       props.rangeDays,
       props.direction,
+      pixelsPerHour,
       setTargetDoctorId
     ]
   );
@@ -503,125 +425,8 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
     endInteraction({ clearActiveId: 'immediate' });
     setActiveEvent(null);
     setTargetDoctorId(null);
-    activeMoveLaneSnapshotRef.current = null;
-    setDraggedOverlayPreviewWidth(null);
-    setDraggedOverlayPreviewHeight(null);
-  }, [endInteraction, setTargetDoctorId]);
-
-  const applyPendingOverrides = useCallback(
-    (event: CalendarEvent): CalendarEvent => {
-      const moveOverride = pendingMoves.get(event.id);
-      const resizeOverride = pendingResizes.get(event.id);
-      if (!moveOverride && !resizeOverride) return event;
-
-      const overrideDoctor = moveOverride?.dentistId
-        ? props.doctorById.get(moveOverride.dentistId)
-        : undefined;
-      const startDate = resolveOverrideDate(
-        moveOverride,
-        resizeOverride,
-        'start',
-        event.startDate
-      );
-      const endDate = resolveOverrideDate(
-        moveOverride,
-        resizeOverride,
-        'end',
-        event.endDate
-      );
-      const lateFields = deriveCalendarEventLateAndColor({
-        status: event.status,
-        effectiveScheduledAt: parseISO(startDate),
-        effectiveEndAt: parseISO(endDate),
-        patientArrived: event.patientArrived ?? !!event.patientArrivedAt,
-        now: new Date()
-      });
-
-      return {
-        ...event,
-        startDate,
-        endDate,
-        dentistId: moveOverride?.dentistId ?? event.dentistId,
-        lateByMinutes: lateFields.lateByMinutes,
-        isLate: lateFields.isLate,
-        color: lateFields.color,
-        user: moveOverride?.dentistId
-          ? {
-              ...event.user,
-              id: moveOverride.dentistId,
-              name: overrideDoctor?.name ?? event.user.name,
-              picturePath: overrideDoctor?.avatar ?? event.user.picturePath
-            }
-          : event.user
-      };
-    },
-    [props.doctorById, pendingMoves, pendingResizes]
-  );
-
-  useEffect(() => {
-    if (pendingMoves.size === 0) return;
-    const now = Date.now();
-    setPendingMoves((prev) => {
-      const next = new Map(prev);
-      let changed = false;
-      props.events.forEach((event) => {
-        const override = next.get(event.id);
-        if (
-          override &&
-          ((override.startDate === event.startDate &&
-            override.endDate === event.endDate &&
-            (override.dentistId === undefined ||
-              override.dentistId === event.dentistId) &&
-            now - override.setAt >= PENDING_OVERRIDE_CONFIRMATION_MS) ||
-            now - override.setAt >= PENDING_OVERRIDE_EXPIRATION_MS)
-        ) {
-          next.delete(event.id);
-          changed = true;
-        }
-      });
-
-      return changed ? next : prev;
-    });
-  }, [props.events, pendingMoves.size]);
-
-  useEffect(() => {
-    if (pendingResizes.size === 0) return;
-    const now = Date.now();
-    setPendingResizes((prev) => {
-      const next = new Map(prev);
-      let changed = false;
-      props.events.forEach((event) => {
-        const override = next.get(event.id);
-        if (
-          override &&
-          ((override.endDate === event.endDate &&
-            (override.startDate === undefined ||
-              override.startDate === event.startDate) &&
-            now - override.setAt >= PENDING_OVERRIDE_CONFIRMATION_MS) ||
-            now - override.setAt >= PENDING_OVERRIDE_EXPIRATION_MS)
-        ) {
-          next.delete(event.id);
-          changed = true;
-        }
-      });
-
-      return changed ? next : prev;
-    });
-  }, [props.events, pendingResizes.size]);
-
-  useEffect(() => {
-    if (pendingMoves.size === 0 && pendingResizes.size === 0) return;
-    const intervalId = setInterval(() => {
-      setPendingMoves(pruneExpiredOverrides);
-      setPendingResizes(pruneExpiredOverrides);
-    }, 1000);
-
-    return () => clearInterval(intervalId);
-  }, [pendingMoves.size, pendingResizes.size]);
-
-  useEffect(() => {
-    eventsForDragRef.current = props.events;
-  }, [props.events]);
+    setActiveMoveLaneSnapshot(null);
+  }, [endInteraction, setTargetDoctorId, setActiveMoveLaneSnapshot]);
 
   const resolvedActiveEvent = useMemo(() => {
     if (activeEventId === null) return null;
@@ -643,14 +448,12 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
       draggedOverlayPreviewWidth,
       draggedOverlayPreviewHeight,
       headerShieldRectRef,
-      eventsForDragRef,
       pixelsPerHour,
       setTargetDoctorId,
       setActiveMoveLaneSnapshot,
       handleDragStart,
       handleDragEnd,
       handleDragCancel,
-      calculateSnappedMinutes,
       applyPendingOverrides
     }),
     [
@@ -670,7 +473,6 @@ export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
       handleDragStart,
       handleDragEnd,
       handleDragCancel,
-      calculateSnappedMinutes,
       applyPendingOverrides
     ]
   );

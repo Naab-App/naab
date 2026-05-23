@@ -30,7 +30,7 @@ import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters'
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { ColumnSettingsResultHook } from '@/hooks/common/column-settings';
 import type { DataTableHook } from '@/hooks/common/data-table';
-import type { DataTablePageResult } from '@/hooks/common/data-table-page';
+import type { DataTablePageResult } from '@/@types/common/components/data-table/data-table-page';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { usePermissions } from '@/hooks/common/permissions';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';

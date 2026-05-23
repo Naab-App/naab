@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { RecentTransaction } from '@/lib/convex/data/treasury';
-import type { CellContext, ColumnDef } from '@tanstack/react-table';
+import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
@@ -11,6 +11,8 @@ interface RecentTransactionsColumnsPropsHook {
   translationPrefix: string;
   dateAlign?: 'start' | 'end';
 }
+
+const centerMeta = { align: 'center' as const, filterType: 'number' as const };
 
 const CURRENCY_COLUMNS = [
   {
@@ -25,18 +27,6 @@ const CURRENCY_COLUMNS = [
   },
   { key: 'dentistShare', column: 'dentist', className: 'text-text-secondary' }
 ] as const;
-
-function currencyCell(className: string) {
-  function CurrencyCell(info: CellContext<RecentTransaction, string>) {
-    return (
-      <span className={className}>
-        {formatCurrency(parseNumeric(info.getValue()))}
-      </span>
-    );
-  }
-
-  return CurrencyCell;
-}
 
 export function useRecentTransactionsColumns(
   props: RecentTransactionsColumnsPropsHook
@@ -66,8 +56,12 @@ export function useRecentTransactionsColumns(
         accessorKey: key,
         header: t(`${prefix}.columns.${column}`),
         size: 120,
-        meta: { align: 'center' as const, filterType: 'number' as const },
-        cell: currencyCell(className)
+        meta: centerMeta,
+        cell: (info) => (
+          <span className={className}>
+            {formatCurrency(parseNumeric(info.getValue<string>()))}
+          </span>
+        )
       })),
       {
         accessorKey: 'receivedAt',

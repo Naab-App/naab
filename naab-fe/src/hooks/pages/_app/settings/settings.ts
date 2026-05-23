@@ -21,6 +21,17 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useUnsavedChanges } from '@/hooks/common/unsaved-changes';
 import {
+  type AppearanceFormOnlyKey,
+  type AppearanceFormSyncKey,
+  buildSidebarAppearancePatch,
+  getKeyboardEventTarget,
+  isOverlaySelectionElement,
+  isSubmitTriggerElement,
+  isTextLikeElement,
+  resolveSidebarLastOpenForPreference,
+  shouldDeferAppearanceEnterSave
+} from '@/hooks/pages/_app/settings/settings-appearance.logic';
+import {
   type FontSize,
   type SidebarPreference,
   type UnsavedChangesBehaviour,
@@ -64,125 +75,11 @@ function resolveSidebarOpenState(
   sidebar: SidebarPreference,
   sidebarLastOpen: boolean
 ) {
-  switch (sidebar) {
-    case 'closed':
-      return false;
-    case 'remember':
-      return sidebarLastOpen;
-    case 'open':
-    default:
-      return true;
-  }
-}
-
-function getKeyboardEventTarget(event: KeyboardEvent): HTMLElement | null {
-  if (event.target instanceof HTMLElement) {
-    return event.target;
-  }
-
-  return document.activeElement instanceof HTMLElement
-    ? document.activeElement
-    : null;
-}
-
-const NON_TEXT_INPUT_TYPES = new Set([
-  'checkbox',
-  'radio',
-  'button',
-  'submit',
-  'reset',
-  'file'
-]);
-
-function isTextLikeElement(element: HTMLElement | null) {
-  if (!element) {
-    return false;
-  }
-
-  if (element.tagName === 'TEXTAREA') {
-    return true;
-  }
-
-  if (element.tagName === 'INPUT') {
-    return !NON_TEXT_INPUT_TYPES.has((element as HTMLInputElement).type);
-  }
-
-  return !!(
-    element.isContentEditable ||
-    element.closest?.('[contenteditable="true"], [role="textbox"]')
-  );
-}
-
-function isSubmitTriggerElement(element: HTMLElement | null) {
-  return element instanceof HTMLButtonElement && element.type === 'submit';
-}
-
-function isOverlaySelectionElement(element: HTMLElement | null) {
-  if (!element) {
-    return false;
-  }
-
-  return !!element.closest?.(
-    [
-      '[role="option"]',
-      '[role="listbox"]',
-      '[data-slot="select-content"]',
-      '[data-slot="select-item"]',
-      '[data-slot="popover-content"]'
-    ].join(', ')
-  );
-}
-
-const APPEARANCE_ENTER_SAVE_DOM_BLOCKERS = [
-  '[data-dms-dialog-open="true"]',
-  '[data-slot="steps-dialog-content"]',
-  '[data-vaul-drawer][data-state="open"]',
-  'dialog[open]',
-  '[data-dms-command-palette-root="true"]'
-].join(', ');
-
-function isElementVisiblyLaidOut(element: HTMLElement) {
-  return element.getClientRects().length > 0;
-}
-
-function hasVisibleAppearanceEnterSaveDomBlocker() {
-  if (typeof document === 'undefined') {
-    return false;
-  }
-
-  const elements = document.querySelectorAll<HTMLElement>(
-    APPEARANCE_ENTER_SAVE_DOM_BLOCKERS
-  );
-
-  for (const element of elements) {
-    if (isElementVisiblyLaidOut(element)) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-function shouldDeferAppearanceEnterSave(target: HTMLElement | null) {
-  if (hasVisibleAppearanceEnterSaveDomBlocker()) {
-    return true;
-  }
-
-  if (typeof document === 'undefined') {
-    return false;
-  }
-
-  const root =
-    target ??
-    (document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null);
-
-  return !!root?.closest(APPEARANCE_ENTER_SAVE_DOM_BLOCKERS);
+  return resolveSidebarLastOpenForPreference(sidebar, sidebarLastOpen);
 }
 
 export function useSettings() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const setAppearance = useUserPreferencesStore((s) => s.setAppearance);
   const setRemoteSyncPaused = useUserPreferencesStore(
     (s) => s.setRemoteSyncPaused
@@ -258,6 +155,22 @@ export function useSettings() {
     }
   }, [activeTab, canAccessBilling, isPermissionsReady, navigate]);
 
+  const syncAppearanceField = useCallback(
+    <K extends AppearanceFormSyncKey>(key: K) =>
+      (value: AppearanceFormSchema[K]) => {
+        form.setValue(key, value as never, { shouldDirty: true });
+        setAppearance({ [key]: value });
+      },
+    [form, setAppearance]
+  );
+
+  const setDirtyFormField = useCallback(
+    <K extends AppearanceFormOnlyKey>(key: K, value: AppearanceFormSchema[K]) => {
+      form.setValue(key, value as never, { shouldDirty: true });
+    },
+    [form]
+  );
+
   const handlePrimaryColorChange = useCallback(
     (color: string, _coords?: ColorTransitionCoords) => {
       form.setValue('primaryColor', color, { shouldDirty: true });
@@ -299,101 +212,55 @@ export function useSettings() {
   const handleSidebarChange = useCallback(
     (sidebar: SidebarPreference) => {
       form.setValue('sidebar', sidebar, { shouldDirty: true });
-      const nextAppearance: Parameters<typeof setAppearance>[0] = {
-        sidebar
-      };
-      if (sidebar === 'open') {
-        nextAppearance.sidebarLastOpen = true;
-      } else if (sidebar === 'closed') {
-        nextAppearance.sidebarLastOpen = false;
-      } else if (sidebar === 'remember') {
-        nextAppearance.sidebarLastOpen = appearanceEntrySidebarOpenRef.current;
-      }
-      setAppearance(nextAppearance);
+      setAppearance(
+        buildSidebarAppearancePatch(
+          sidebar,
+          appearanceEntrySidebarOpenRef.current
+        )
+      );
     },
     [form, setAppearance]
   );
 
-  const handleHideNumbersChange = useCallback(
-    (hideNumbers: boolean) => {
-      form.setValue('hideNumbers', hideNumbers, { shouldDirty: true });
-      setAppearance({ hideNumbers });
-    },
-    [form, setAppearance]
+  const handleHideNumbersChange = useMemo(
+    () => syncAppearanceField('hideNumbers'),
+    [syncAppearanceField]
   );
-
-  const handleHideToothNumbersChange = useCallback(
-    (hideToothNumbers: boolean) => {
-      form.setValue('hideToothNumbers', hideToothNumbers, {
-        shouldDirty: true
-      });
-      setAppearance({ hideToothNumbers });
-    },
-    [form, setAppearance]
+  const handleHideToothNumbersChange = useMemo(
+    () => syncAppearanceField('hideToothNumbers'),
+    [syncAppearanceField]
   );
-
-  const handleOpenCommandPaletteOnTypeChange = useCallback(
-    (openCommandPaletteOnType: boolean) => {
-      form.setValue('openCommandPaletteOnType', openCommandPaletteOnType, {
-        shouldDirty: true
-      });
-      setAppearance({ openCommandPaletteOnType });
-    },
-    [form, setAppearance]
+  const handleOpenCommandPaletteOnTypeChange = useMemo(
+    () => syncAppearanceField('openCommandPaletteOnType'),
+    [syncAppearanceField]
   );
-
   const handleQueryPersistenceDisabledChange = useCallback(
     (queryPersistenceDisabled: boolean) => {
-      form.setValue('queryPersistenceDisabled', queryPersistenceDisabled, {
-        shouldDirty: true
-      });
+      setDirtyFormField('queryPersistenceDisabled', queryPersistenceDisabled);
     },
-    [form]
+    [setDirtyFormField]
   );
-
-  const handleShowQueryDevtoolsChange = useCallback(
-    (showQueryDevtools: boolean) => {
-      form.setValue('showQueryDevtools', showQueryDevtools, {
-        shouldDirty: true
-      });
-      setAppearance({ showQueryDevtools });
-    },
-    [form, setAppearance]
+  const handleShowQueryDevtoolsChange = useMemo(
+    () => syncAppearanceField('showQueryDevtools'),
+    [syncAppearanceField]
   );
-
   const handleUnsavedChangesBehaviourChange = useCallback(
     (unsavedChangesBehaviour: UnsavedChangesBehaviour) => {
-      form.setValue('unsavedChangesBehaviour', unsavedChangesBehaviour, {
-        shouldDirty: true
-      });
+      setDirtyFormField('unsavedChangesBehaviour', unsavedChangesBehaviour);
     },
-    [form]
+    [setDirtyFormField]
   );
-
-  const handleCalendarZoomChange = useCallback(
-    (calendarZoom: number) => {
-      form.setValue('calendarZoom', calendarZoom, { shouldDirty: true });
-      setAppearance({ calendarZoom });
-    },
-    [form, setAppearance]
+  const handleCalendarZoomChange = useMemo(
+    () => syncAppearanceField('calendarZoom'),
+    [syncAppearanceField]
   );
-
-  const handleUseVisitsChange = useCallback(
-    (useVisits: boolean) => {
-      form.setValue('useVisits', useVisits, { shouldDirty: true });
-      setAppearance({ useVisits });
-    },
-    [form, setAppearance]
+  const handleUseVisitsChange = useMemo(
+    () => syncAppearanceField('useVisits'),
+    [syncAppearanceField]
   );
-
-  const handleAlwaysShowNumpadChange = useCallback(
-    (alwaysShowNumpad: boolean) => {
-      form.setValue('alwaysShowNumpad', alwaysShowNumpad, {
-        shouldDirty: true
-      });
-      setAppearance({ alwaysShowNumpad });
-    },
-    [form, setAppearance]
+  const handleAlwaysShowNumpadChange = useMemo(
+    () => syncAppearanceField('alwaysShowNumpad'),
+    [syncAppearanceField]
   );
 
   const saveAppearance = useCallback(
@@ -446,7 +313,7 @@ export function useSettings() {
         setIsSaving(false);
       }
     },
-    [form, setAppearance, i18n, t]
+    [form, setAppearance, t]
   );
 
   const submitAppearanceForm = useMemo(
@@ -479,7 +346,7 @@ export function useSettings() {
     );
     setAppearance(savedAppearance);
     form.reset(getAppearanceDefaults(savedAppearance));
-  }, [form, setAppearance, i18n]);
+  }, [form, setAppearance]);
 
   const { dialog: unsavedChangesDialog } = useUnsavedChanges({
     isDirty: shouldWarnOnLeave,

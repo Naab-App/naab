@@ -12,6 +12,7 @@ import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-
 import { usePaymentDetailsDialog } from '@/hooks/pages/_app/sales/payment-details-dialog';
 import { openPaymentDialogForSalesInvoice } from '@/hooks/pages/_app/sales/payment-dialog';
 import { useSalesPage } from '@/hooks/pages/_app/sales/sales-page';
+import { invoiceHasOrderItemsForPreview } from '@/hooks/pages/_app/sales/sales-table.helpers';
 import { cn } from '@/utils/common/cn';
 
 interface SalesTableSectionPropsHook {
@@ -19,19 +20,6 @@ interface SalesTableSectionPropsHook {
 }
 
 export type SalesTableSectionHook = ReturnType<typeof useSalesTableSection>;
-
-function invoiceHasTreatments(invoice: InvoiceListItem): boolean {
-  const invoiceRecord = invoice as InvoiceListItem & {
-    hasTreatments?: boolean;
-    treatmentCount?: number;
-  };
-
-  return (
-    invoiceRecord.hasTreatments === true ||
-    (invoiceRecord.treatmentCount ?? 0) > 0 ||
-    (invoice.treatments?.length ?? 0) > 0
-  );
-}
 
 export function useSalesTableSection(props: SalesTableSectionPropsHook) {
   const { t } = useTranslation();
@@ -45,7 +33,7 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
   const openPaymentDetailsDialog = paymentDetailsDialog.openDialog;
   const handleRowClick = useCallback(
     (invoice: InvoiceListItem) => {
-      if (!invoiceHasTreatments(invoice)) {
+      if (!invoiceHasOrderItemsForPreview(invoice)) {
         toast.info(t('sales.table.toasts.noTreatmentsNoPayment'));
 
         return;
@@ -61,18 +49,13 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
   );
   const handleRowHover = useCallback(
     (invoice: InvoiceListItem) => {
-      if (!invoiceHasTreatments(invoice)) {
+      if (!invoiceHasOrderItemsForPreview(invoice)) {
         return;
       }
 
       salesTable.prefetchInvoiceDetail(invoice);
     },
     [salesTable.prefetchInvoiceDetail]
-  );
-
-  const isInvoiceRowClickable = useCallback(
-    (_invoice: InvoiceListItem) => true,
-    []
   );
 
   const shouldIgnoreInvoiceRowClick = useCallback(
@@ -126,7 +109,6 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
       onSearchChange: salesTable.onSearchChange,
       onRowClick: handleRowClick,
       onRowHover: handleRowHover,
-      isRowClickable: isInvoiceRowClickable,
       shouldIgnoreRowClick: shouldIgnoreInvoiceRowClick,
       getRowClassName: getInvoiceRowClassName,
       isRowExpanded: isInvoiceRowExpanded,
@@ -145,7 +127,6 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
       getInvoiceRowClassName,
       handleRowClick,
       handleRowHover,
-      isInvoiceRowClickable,
       isInvoiceRowExpanded,
       salesTable.action,
       salesTable.advancedFilters,
@@ -174,17 +155,9 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
   return {
     deleteInvoiceDialog,
     paymentDetailsDialog,
-    salesTable,
     dataTablePageProps,
-    handleRowClick,
-    handleRowHover,
-    isInvoiceRowClickable,
-    shouldIgnoreInvoiceRowClick,
-    getInvoiceRowClassName,
-    isInvoiceRowExpanded,
     highlightedInvoiceId: salesTable.highlightedRowId,
     highlightedPaymentId: salesTable.highlightedPaymentId,
-    handleHighlightHandled: salesTable.handleHighlightHandled,
     handlePaymentHighlightHandled: salesTable.handlePaymentHighlightHandled
   };
 }

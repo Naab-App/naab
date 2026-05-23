@@ -1,28 +1,31 @@
 import { useMemo, useState } from 'react';
-import { clearConvexAuthSession } from '@/lib/convex/auth-session';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { handleError } from '@/lib/errors';
-import {
-  type SetNewPasswordFormSchema,
-  createSetNewPasswordFormSchema
-} from '@/schemas/pages/_auth/set-new-password';
-import { zodResolver } from '@hookform/resolvers/zod';
+import type { SetNewPasswordFormSchema } from '@/schemas/pages/_auth/set-new-password';
+import { createSetNewPasswordFormSchema } from '@/schemas/pages/_auth/set-new-password';
 import { ERROR_CODES } from '@naab/shared/errors';
+import type { AnyRouter } from '@tanstack/react-router';
 import { useRouter } from '@tanstack/react-router';
-import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/set-new-password';
+import { useAuthForm } from '@/hooks/pages/_auth/use-auth-form';
+import { INVALID_VERIFICATION_CODE_MODE_OVERRIDES } from '@/utils/core/auth/auth-error-overrides';
+import { clearAuthSessionSafely } from '@/utils/core/auth/clear-auth-session';
 import {
   clearResetPasswordContext,
   readResetPasswordContext
 } from '@/utils/core/auth/reset-password-context';
 
-const CONVEX_MODE_OVERRIDES = {
-  [ERROR_CODES.INVALID_VERIFICATION_CODE]: 'toast' as const
-};
-
 export type SetNewPasswordHook = ReturnType<typeof useSetNewPassword>;
+
+function redirectToForgotPassword(router: AnyRouter) {
+  clearResetPasswordContext();
+  router.navigate({
+    to: '/forgot-password',
+    replace: true
+  });
+}
 
 export function useSetNewPassword() {
   const { t } = useTranslation();
@@ -32,23 +35,18 @@ export function useSetNewPassword() {
   const email = resetPasswordContext?.email ?? null;
   const otp = resetPasswordContext?.otp ?? null;
   const [isLoading, setIsLoading] = useState(false);
-  const formSchema = useMemo(() => createSetNewPasswordFormSchema(t), [t]);
-  const form = useForm<SetNewPasswordFormSchema>({
-    defaultValues: FORM_DEFAULT_VALUES,
-    resolver: zodResolver(formSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
+  const form = useAuthForm<SetNewPasswordFormSchema>({
+    createSchema: createSetNewPasswordFormSchema,
+    defaultValues: FORM_DEFAULT_VALUES
   });
+
   const onSubmit = form.handleSubmit(async (values) => {
     if (!email || !otp) {
-      clearResetPasswordContext();
-      router.navigate({
-        to: '/forgot-password',
-        replace: true
-      });
+      redirectToForgotPassword(router);
 
       return;
     }
+
     setIsLoading(true);
     try {
       const result = await signIn('password', {
@@ -60,19 +58,15 @@ export function useSetNewPassword() {
       if (!result.signingIn) {
         handleError(new Error('Password reset did not complete'), {
           form,
-          modeOverrides: CONVEX_MODE_OVERRIDES
+          modeOverrides: INVALID_VERIFICATION_CODE_MODE_OVERRIDES
         });
         setIsLoading(false);
 
         return;
       }
+
       clearResetPasswordContext();
-      try {
-        await signOut();
-      } catch {
-        void 0;
-      }
-      clearConvexAuthSession();
+      await clearAuthSessionSafely(signOut);
       toast.success(t('setNewPassword.success'));
       router.navigate({
         to: '/sign-in',
@@ -85,16 +79,12 @@ export function useSetNewPassword() {
     } catch (error) {
       const { code } = handleError(error, {
         form,
-        modeOverrides: CONVEX_MODE_OVERRIDES
+        modeOverrides: INVALID_VERIFICATION_CODE_MODE_OVERRIDES
       });
       setIsLoading(false);
 
       if (code === ERROR_CODES.INVALID_VERIFICATION_CODE) {
-        clearResetPasswordContext();
-        router.navigate({
-          to: '/forgot-password',
-          replace: true
-        });
+        redirectToForgotPassword(router);
       }
     }
   });

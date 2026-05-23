@@ -57,6 +57,8 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
 
   const createMutation = treatmentsHooks.useCreateTreatment();
   const updateMutation = treatmentsHooks.useUpdateTreatment();
+  const isSubmitting =
+    createMutation.isPending || updateMutation.isPending;
 
   const openCreateDialog = useCallback(() => {
     if (permissions.isPermissionsReady && !canCreateTreatments) {
@@ -90,8 +92,6 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
     },
     [canUpdateTreatments, form, openDialog, permissions.isPermissionsReady, t]
   );
-
-  const isSubmitting = false;
 
   useEffect(() => {
     if (!isOpen || !permissions.isPermissionsReady) {

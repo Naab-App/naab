@@ -1,0 +1,188 @@
+import type {
+  CalendarDoctor,
+  CalendarEvent,
+  CalendarUser
+} from '@/@types/common/big-calendar';
+import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
+import type { VisitResponse } from '@/lib/convex/data/visits';
+import { isOptimisticVisit } from '@/lib/convex/data/visits';
+import { addMinutes } from 'date-fns';
+import type { TFunction } from 'i18next';
+import {
+  DEFAULT_VISIT_DURATION_MINUTES,
+  generateDoctorColor
+} from '@/hooks/pages/_app/patient-detail/tab-visit-history/constants';
+import {
+  isVisitLate,
+  mapVisitCalendarColor
+} from '@/utils/common/visit-status';
+
+interface PatientDentistSummary {
+  id: string;
+  specialization?: string | null;
+  color?: string | null;
+  isArchived?: boolean;
+  user?: {
+    name?: string | null;
+    image?: string | null;
+  } | null;
+}
+
+interface DentistSummaryOption {
+  id: string;
+  specialization?: string | null;
+  color?: string | null;
+  isArchived?: boolean;
+  user?: {
+    name?: string | null;
+    image?: string | null;
+  };
+}
+
+interface BuildPatientVisitCalendarDataOptions {
+  fallbackPatientName?: string;
+  patientDentists: PatientDentistSummary[];
+  dentistOptions: DentistSummaryOption[];
+  visits: VisitResponse[];
+  scopeOwnOnly: boolean;
+  ownDentistId: string | null;
+  canMutateVisitForDentist: (dentistId: string) => boolean;
+  t: TFunction;
+}
+
+export function buildPatientVisitCalendarData(
+  options: BuildPatientVisitCalendarDataOptions
+): {
+  doctors: CalendarDoctor[];
+  users: CalendarUser[];
+  events: CalendarEvent[];
+} {
+  const resolvedFallbackPatientName =
+    options.fallbackPatientName?.trim() ||
+    options.t('patientDetail.visitHistory.unknownPatient', 'Patient');
+  const fallbackDentist = options.t(
+    'patientDetail.visitHistory.unknownDentist',
+    'Dentist'
+  );
+
+  const doctorsMap = new Map<string, CalendarDoctor>();
+  const usersMap = new Map<string, CalendarUser>();
+
+  options.patientDentists.forEach((doctor, index) => {
+    const name = doctor.user?.name?.trim() || fallbackDentist;
+    const avatar = doctor.user?.image ?? null;
+
+    doctorsMap.set(doctor.id, {
+      id: doctor.id,
+      name,
+      avatar,
+      specialty: doctor.specialization ?? '',
+      color: doctor.color ?? generateDoctorColor(index),
+      isArchived: doctor.isArchived === true
+    });
+    usersMap.set(doctor.id, {
+      id: doctor.id,
+      name,
+      picturePath: avatar
+    });
+  });
+
+  options.visits.forEach((visit) => {
+    if (doctorsMap.has(visit.dentistId)) return;
+    const summaryDentist = options.dentistOptions.find(
+      (dentist) => dentist.id === visit.dentistId
+    );
+    const name =
+      summaryDentist?.user?.name?.trim() ||
+      visit.dentistName ||
+      fallbackDentist;
+    const avatar = summaryDentist?.user?.image ?? null;
+
+    doctorsMap.set(visit.dentistId, {
+      id: visit.dentistId,
+      name,
+      avatar,
+      specialty: summaryDentist?.specialization ?? '',
+      color: summaryDentist?.color ?? generateDoctorColor(doctorsMap.size),
+      isArchived:
+        summaryDentist?.isArchived === true ||
+        visit.isDentistArchived === true
+    });
+    usersMap.set(visit.dentistId, {
+      id: visit.dentistId,
+      name,
+      picturePath: avatar
+    });
+  });
+
+  const fallbackUser: CalendarUser = {
+    id: 'unknown',
+    name: fallbackDentist,
+    picturePath: null
+  };
+
+  const visitEvents: CalendarEvent[] = options.visits
+    .filter((visit) => !!visit.scheduledAt)
+    .map((visit) => {
+      const isOptimistic = isOptimisticVisit(visit);
+      const invoiceId = isOptimisticInvoiceId(visit.invoiceId)
+        ? null
+        : (visit.invoiceId ?? null);
+      const user = usersMap.get(visit.dentistId) ?? fallbackUser;
+      const startDate = visit.scheduledAt as string;
+      const endDate =
+        visit.endTime ??
+        addMinutes(
+          new Date(startDate),
+          DEFAULT_VISIT_DURATION_MINUTES
+        ).toISOString();
+
+      const patientArrived = visit.patientArrived ?? !!visit.patientArrivedAt;
+      const late = !patientArrived && isVisitLate(visit.lateByMinutes);
+
+      return {
+        id: visit.id,
+        title: visit.title ?? null,
+        patientName: resolvedFallbackPatientName,
+        description: visit.notes ?? '',
+        startDate,
+        endDate,
+        color: mapVisitCalendarColor(
+          visit.status,
+          visit.lateByMinutes ?? null,
+          patientArrived
+        ),
+        user,
+        patientId: visit.patientId,
+        dentistId: visit.dentistId,
+        visitId: isOptimistic ? null : visit.id,
+        status: visit.status,
+        invoiceId,
+        invoiceStatus: visit.invoiceStatus ?? null,
+        isReadOnly:
+          isOptimistic ||
+          !options.canMutateVisitForDentist(visit.dentistId),
+        readOnlyReasons: [],
+        isLate: late,
+        lateByMinutes: visit.lateByMinutes ?? null,
+        patientArrived,
+        patientArrivedAt: visit.patientArrivedAt ?? null
+      };
+    });
+
+  return {
+    doctors:
+      options.scopeOwnOnly && options.ownDentistId
+        ? Array.from(doctorsMap.values()).filter(
+            (d) => d.id === options.ownDentistId
+          )
+        : Array.from(doctorsMap.values()),
+    users:
+      options.scopeOwnOnly && options.ownDentistId
+        ? Array.from(usersMap.values()).filter(
+            (u) => u.id === options.ownDentistId
+          )
+        : Array.from(usersMap.values()),
+    events: visitEvents
+  };
+}

@@ -2,9 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DentistListItem } from '@/lib/convex/data/dentists/types';
 import type {
   StaffGroupedPermissionsResponse,
-  StaffMemberPermissionsResponse,
-  StaffPermissionGroup,
-  StaffPermissionItem
+  StaffMemberPermissionsResponse
 } from '@/lib/convex/data/staff';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import { useHotkey } from '@tanstack/react-hotkeys';
@@ -12,138 +10,27 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
-  DASHBOARD_INFORMATION_RESOURCES,
-  DASHBOARD_INFORMATION_RESOURCE_KEY,
-  MERGED_RESOURCE_KEY,
-  RESOURCES_TO_MERGE,
-  STAFF_PERMISSION_UI_GROUPS
-} from '@/constants/pages/_app/staff-detail';
+  buildStaffDetailPermissionGroups,
+  buildStaffDetailRawPermissionGroups
+} from '@/hooks/pages/_app/staff-detail/staff-detail-permission-groups';
+import {
+  buildStaffDetailOverrideEffects,
+  resolveStaffDetailHasCustomPermissions
+} from '@/hooks/pages/_app/staff-detail/staff-detail-permission-state';
+import {
+  buildStaffMembersForList,
+  filterStaffMembersForList
+} from '@/hooks/pages/_app/staff-detail/staff-detail-members';
+import {
+  areStringSetsEqual,
+  getKeyboardEventTarget,
+  shouldDeferEnterSaveToFocusedElement
+} from '@/hooks/pages/_app/staff-detail/staff-detail-utils';
 import {
   applyStaffPermissionToggle,
   getStaffBackendPermissionNames
 } from '@/hooks/pages/_app/staff-detail/permission-toggle';
 import { useDialogsStore } from '@/stores/dialogs/store';
-
-function areStringSetsEqual(a: Set<string>, b: Set<string>) {
-  if (a === b) return true;
-  if (a.size !== b.size) return false;
-
-  for (const value of a) {
-    if (!b.has(value)) return false;
-  }
-
-  return true;
-}
-
-function mergeGroupsForDisplay(
-  groups: StaffPermissionGroup[],
-  resourcesToMerge: Set<string>,
-  displayResource: string
-): StaffPermissionGroup[] {
-  const mergedPermissions = groups
-    .filter((group) => resourcesToMerge.has(group.resource))
-    .flatMap((group) => group.permissions);
-  const displayGroups = groups.filter(
-    (group) => !resourcesToMerge.has(group.resource)
-  );
-
-  if (mergedPermissions.length === 0) {
-    return displayGroups;
-  }
-
-  displayGroups.push({
-    resource: displayResource,
-    permissions: mergedPermissions
-  });
-
-  return displayGroups;
-}
-
-function mergeStaffAndRolesForDisplay(
-  groups: StaffPermissionGroup[]
-): StaffPermissionGroup[] {
-  const mergedPermissions = groups
-    .filter((group) => RESOURCES_TO_MERGE.has(group.resource))
-    .flatMap((group) => group.permissions);
-
-  const displayGroups = groups.filter(
-    (group) => !RESOURCES_TO_MERGE.has(group.resource)
-  );
-
-  if (mergedPermissions.length === 0) {
-    return displayGroups;
-  }
-
-  const permissionsByAction = new Map<string, StaffPermissionItem>();
-
-  for (const permission of mergedPermissions) {
-    const existingPermission = permissionsByAction.get(permission.action);
-    const shouldReplaceExisting =
-      !existingPermission ||
-      (existingPermission.resource === 'staff' &&
-        permission.resource === 'roles');
-
-    if (shouldReplaceExisting) {
-      permissionsByAction.set(permission.action, permission);
-    }
-  }
-
-  displayGroups.push({
-    resource: MERGED_RESOURCE_KEY,
-    permissions: [...permissionsByAction.values()]
-  });
-
-  return displayGroups;
-}
-
-function buildAvailableBackendPermissionNames(
-  groupedPermissions: StaffGroupedPermissionsResponse | null
-) {
-  const names = new Set<string>();
-
-  for (const group of groupedPermissions?.groups ?? []) {
-    for (const permission of group.permissions) {
-      names.add(permission.name);
-    }
-  }
-
-  return names;
-}
-
-function filterPermissionGroupsByAvailableBackendPermissions(
-  groups: StaffPermissionGroup[],
-  availableBackendPermissionNames: Set<string>
-): StaffPermissionGroup[] {
-  if (availableBackendPermissionNames.size === 0) {
-    return [];
-  }
-
-  return groups
-    .map((group) => ({
-      ...group,
-      permissions: group.permissions.filter((permission) =>
-        getStaffBackendPermissionNames(permission.name).every(
-          (permissionName) =>
-            availableBackendPermissionNames.has(permissionName)
-        )
-      )
-    }))
-    .filter((group) => group.permissions.length > 0);
-}
-
-function getKeyboardEventTarget(event: KeyboardEvent): HTMLElement | null {
-  if (event.target instanceof HTMLElement) {
-    return event.target;
-  }
-
-  return document.activeElement instanceof HTMLElement
-    ? document.activeElement
-    : null;
-}
-
-function shouldDeferEnterSaveToFocusedElement(target: HTMLElement | null) {
-  return !!target?.closest('button, a[href]');
-}
 
 interface UseMembersData {
   id: string;
@@ -171,17 +58,6 @@ interface StaffDetailPropsHook {
   setSearchQuery: (query: string) => void;
 }
 
-interface StaffMemberForList {
-  id: string;
-  userId: string;
-  name: string;
-  email: string;
-  image: string | null;
-  role: string;
-  isDentist: boolean;
-  color: string | null;
-}
-
 export type UseStaffDetailHook = ReturnType<typeof useStaffDetail>;
 
 export function useStaffDetail(props: StaffDetailPropsHook) {
@@ -197,80 +73,31 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
 
   const setMemberPermissions = staffHooks.useSetStaffMemberPermissions();
 
-  const dentistByUserId = useMemo(() => {
-    const dentistsArray = Array.isArray(props.dentistsData?.data)
-      ? props.dentistsData.data
-      : [];
+  const allMembers = useMemo(
+    () => buildStaffMembersForList(props.membersData, props.dentistsData),
+    [props.dentistsData, props.membersData]
+  );
 
-    return new Map(
-      dentistsArray.map((dentist) => [
-        String(dentist.userId),
-        { color: dentist.color ?? null }
-      ])
-    );
-  }, [props.dentistsData]);
-
-  const allMembers: StaffMemberForList[] = useMemo(() => {
-    return props.membersData.map((member) => {
-      const dentist = dentistByUserId.get(member.userId);
-
-      return {
-        id: member.id,
-        userId: member.userId,
-        name: member.user.name,
-        email: member.user.email,
-        image: member.user.image,
-        role: member.role,
-        isDentist: !!dentist,
-        color: dentist?.color ?? null
-      };
-    });
-  }, [props.membersData, dentistByUserId]);
-
-  const filteredMembers = useMemo(() => {
-    const needle = searchQuery.trim().toLowerCase();
-
-    return allMembers.filter((member) => {
-      if (member.role === 'owner') {
-        return false;
-      }
-      if (!needle) {
-        return true;
-      }
-
-      return (
-        member.name.toLowerCase().includes(needle) ||
-        member.email.toLowerCase().includes(needle)
-      );
-    });
-  }, [allMembers, searchQuery]);
+  const filteredMembers = useMemo(
+    () => filterStaffMembersForList(allMembers, searchQuery),
+    [allMembers, searchQuery]
+  );
 
   const selectedMemberId = props.memberId;
 
   const selectedMember = useMemo(() => {
-    return allMembers.find((m) => m.id === selectedMemberId) ?? null;
+    return allMembers.find((member) => member.id === selectedMemberId) ?? null;
   }, [allMembers, selectedMemberId]);
 
-  const availableBackendPermissionNames = useMemo(() => {
-    return buildAvailableBackendPermissionNames(props.groupedPermissions);
-  }, [props.groupedPermissions]);
+  const rawPermissionGroups = useMemo(
+    () => buildStaffDetailRawPermissionGroups(props.groupedPermissions),
+    [props.groupedPermissions]
+  );
 
-  const rawPermissionGroups: StaffPermissionGroup[] = useMemo(() => {
-    return filterPermissionGroupsByAvailableBackendPermissions(
-      STAFF_PERMISSION_UI_GROUPS,
-      availableBackendPermissionNames
-    );
-  }, [availableBackendPermissionNames]);
-
-  const permissionGroups: StaffPermissionGroup[] = useMemo(() => {
-    return mergeStaffAndRolesForDisplay(
-      mergeGroupsForDisplay(
-        rawPermissionGroups,
-        DASHBOARD_INFORMATION_RESOURCES,
-        DASHBOARD_INFORMATION_RESOURCE_KEY
-      )
-    );
-  }, [rawPermissionGroups]);
+  const permissionGroups = useMemo(
+    () => buildStaffDetailPermissionGroups(props.groupedPermissions),
+    [props.groupedPermissions]
+  );
 
   const serverPermissions = useMemo<Set<string>>(() => {
     const perms = props.memberPermissions?.permissions ?? [];
@@ -284,51 +111,25 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
     return new Set(perms);
   }, [props.memberPermissions]);
 
-  const serverOverrideEffects = useMemo(() => {
-    const effects = new Map<string, 'grant' | 'revoke'>();
-
-    for (const override of props.memberPermissions?.overrides ?? []) {
-      effects.set(override.permissionName, override.effect);
-    }
-
-    return effects;
-  }, [props.memberPermissions]);
-
   const enabledPermissions = useMemo(() => {
     return pendingPermissions ?? serverPermissions;
   }, [pendingPermissions, serverPermissions]);
 
-  const overrideEffects = useMemo(() => {
-    if (!pendingPermissions) {
-      return serverOverrideEffects;
-    }
-
-    const effects = new Map<string, 'grant' | 'revoke'>();
-    const permissionNames = new Set([
-      ...rolePermissions,
-      ...pendingPermissions,
-      ...serverPermissions,
-      ...serverOverrideEffects.keys()
-    ]);
-
-    for (const permissionName of permissionNames) {
-      const isRolePermission = rolePermissions.has(permissionName);
-      const isEnabled = pendingPermissions.has(permissionName);
-
-      if (isEnabled && !isRolePermission) {
-        effects.set(permissionName, 'grant');
-      } else if (!isEnabled && isRolePermission) {
-        effects.set(permissionName, 'revoke');
-      }
-    }
-
-    return effects;
-  }, [
-    pendingPermissions,
-    rolePermissions,
-    serverOverrideEffects,
-    serverPermissions
-  ]);
+  const overrideEffects = useMemo(
+    () =>
+      buildStaffDetailOverrideEffects({
+        pendingPermissions,
+        rolePermissions,
+        serverPermissions,
+        memberPermissions: props.memberPermissions
+      }),
+    [
+      pendingPermissions,
+      props.memberPermissions,
+      rolePermissions,
+      serverPermissions
+    ]
+  );
 
   const hasUnsavedChanges = useMemo(() => {
     if (!pendingPermissions) return false;
@@ -336,9 +137,11 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
     return !areStringSetsEqual(pendingPermissions, serverPermissions);
   }, [pendingPermissions, serverPermissions]);
 
-  const hasCustomPermissions = pendingPermissions
-    ? overrideEffects.size > 0
-    : (props.memberPermissions?.hasCustomPermissions ?? false);
+  const hasCustomPermissions = resolveStaffDetailHasCustomPermissions({
+    pendingPermissions,
+    overrideEffects,
+    memberPermissions: props.memberPermissions
+  });
   const canSaveChanges =
     !!pendingPermissions &&
     !!props.clinicId &&

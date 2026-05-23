@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
+import type { DataTablePageLabels } from '@/@types/common/components/data-table/data-table-page';
 import type {
   DentistEarning,
   Expense,
@@ -10,6 +11,7 @@ import {
   ShoppingCartIcon,
   UsersIcon
 } from '@phosphor-icons/react';
+import type { Icon } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -19,32 +21,37 @@ import { useRecentTransactionsColumns } from '@/hooks/common/table-columns/recen
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { formatDateTime } from '@/utils/common/date-format';
 
-function getExpenseCategoryLabelKey(expense: Expense): string {
-  if (expense.category === 'stock_purchase') {
-    return 'clinic.tables.expenses.categoryStockPurchase';
-  }
+const EXPENSE_CATEGORY_LABEL_KEYS = {
+  stock_purchase: 'clinic.tables.expenses.categoryStockPurchase',
+  other: 'clinic.tables.expenses.categoryOther'
+} as const satisfies Record<Expense['category'], string>;
 
-  return 'clinic.tables.expenses.categoryOther';
-}
-
-function formatNegativeCurrency(value: number): string {
-  return formatCurrency(Math.abs(value));
-}
-
-interface ClinicTableLabels {
-  entriesKey: string;
-  documentsKey: string;
-  entriesIcon: typeof UsersIcon;
-  searchPlaceholder: string;
-  emptyTitle: string;
-  emptyDescription: string;
-  emptyIcon: typeof UsersIcon;
-}
+const EXPENSE_CATEGORY_FILTER_VALUES = [
+  'stock_purchase',
+  'other'
+] as const satisfies readonly Expense['category'][];
 
 interface ClinicTableLabelsMap {
-  topDoctors: ClinicTableLabels;
-  transactions: ClinicTableLabels;
-  expenses: ClinicTableLabels;
+  topDoctors: DataTablePageLabels;
+  transactions: DataTablePageLabels;
+  expenses: DataTablePageLabels;
+}
+
+function buildClinicTableLabels(options: {
+  prefix: string;
+  icon: Icon;
+  searchPlaceholder: string;
+  t: (key: string) => string;
+}): DataTablePageLabels {
+  return {
+    entriesKey: `${options.prefix}.entriesLabel`,
+    documentsKey: `${options.prefix}.documentsLabel`,
+    entriesIcon: options.icon,
+    searchPlaceholder: options.t(options.searchPlaceholder),
+    emptyTitle: options.t(`${options.prefix}.empty`),
+    emptyDescription: options.t(`${options.prefix}.emptyDescription`),
+    emptyIcon: options.icon
+  };
 }
 
 export function useClinicTableUi() {
@@ -69,20 +76,13 @@ export function useClinicTableUi() {
         size: 150,
         meta: {
           filterType: 'enum',
-          filterOptions: [
-            {
-              label: t('clinic.tables.expenses.categoryStockPurchase'),
-              value: 'stock_purchase'
-            },
-            {
-              label: t('clinic.tables.expenses.categoryOther'),
-              value: 'other'
-            }
-          ]
+          filterOptions: EXPENSE_CATEGORY_FILTER_VALUES.map((value) => ({
+            label: t(EXPENSE_CATEGORY_LABEL_KEYS[value]),
+            value
+          }))
         },
         cell: (info) => {
           const expense = info.row.original;
-          const categoryKey = getExpenseCategoryLabelKey(expense);
           const branchLabel = expense.isAllBranches
             ? [expense.branchName, `(${t('stock.filters.allBranches')})`]
                 .filter(Boolean)
@@ -92,7 +92,11 @@ export function useClinicTableUi() {
           return (
             <div className="flex flex-col min-w-0">
               <TruncateText className="font-medium text-text-primary">
-                {t(categoryKey)}
+                {t(
+                  expense.category === 'stock_purchase'
+                    ? EXPENSE_CATEGORY_LABEL_KEYS.stock_purchase
+                    : EXPENSE_CATEGORY_LABEL_KEYS.other
+                )}
               </TruncateText>
               {!isSingleBranchMode && branchLabel && (
                 <TruncateText className="text-xs text-text-secondary">
@@ -110,7 +114,9 @@ export function useClinicTableUi() {
         meta: { align: 'center', filterType: 'number' },
         cell: (info) => (
           <span className="font-medium text-error">
-            {formatNegativeCurrency(parseNumeric(info.getValue<string>()))}
+            {formatCurrency(
+              Math.abs(parseNumeric(info.getValue<string>()))
+            )}
           </span>
         )
       },
@@ -165,35 +171,24 @@ export function useClinicTableUi() {
 
   const labels = useMemo<ClinicTableLabelsMap>(
     () => ({
-      topDoctors: {
-        entriesKey: 'clinic.tables.topDoctors.entriesLabel',
-        documentsKey: 'clinic.tables.topDoctors.documentsLabel',
-        entriesIcon: UsersIcon,
-        searchPlaceholder: t('common.dataTable.searchPlaceholders.dentists'),
-        emptyTitle: t('clinic.tables.topDoctors.empty'),
-        emptyDescription: t('clinic.tables.topDoctors.emptyDescription'),
-        emptyIcon: UsersIcon
-      },
-      transactions: {
-        entriesKey: 'clinic.tables.transactions.entriesLabel',
-        documentsKey: 'clinic.tables.transactions.documentsLabel',
-        entriesIcon: ReceiptIcon,
-        searchPlaceholder: t(
-          'common.dataTable.searchPlaceholders.transactions'
-        ),
-        emptyTitle: t('clinic.tables.transactions.empty'),
-        emptyDescription: t('clinic.tables.transactions.emptyDescription'),
-        emptyIcon: ReceiptIcon
-      },
-      expenses: {
-        entriesKey: 'clinic.tables.expenses.entriesLabel',
-        documentsKey: 'clinic.tables.expenses.documentsLabel',
-        entriesIcon: ShoppingCartIcon,
-        searchPlaceholder: t('common.dataTable.searchPlaceholders.expenses'),
-        emptyTitle: t('clinic.tables.expenses.empty'),
-        emptyDescription: t('clinic.tables.expenses.emptyDescription'),
-        emptyIcon: ShoppingCartIcon
-      }
+      topDoctors: buildClinicTableLabels({
+        prefix: 'clinic.tables.topDoctors',
+        icon: UsersIcon,
+        searchPlaceholder: 'common.dataTable.searchPlaceholders.dentists',
+        t
+      }),
+      transactions: buildClinicTableLabels({
+        prefix: 'clinic.tables.transactions',
+        icon: ReceiptIcon,
+        searchPlaceholder: 'common.dataTable.searchPlaceholders.transactions',
+        t
+      }),
+      expenses: buildClinicTableLabels({
+        prefix: 'clinic.tables.expenses',
+        icon: ShoppingCartIcon,
+        searchPlaceholder: 'common.dataTable.searchPlaceholders.expenses',
+        t
+      })
     }),
     [t]
   );

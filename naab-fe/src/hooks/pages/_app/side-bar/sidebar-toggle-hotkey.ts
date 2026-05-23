@@ -22,7 +22,6 @@ export function useSidebarToggleHotkey(props: SidebarToggleHotkeyProps) {
         return;
       }
 
-      event.preventDefault();
       props.sidebar.toggleWithHotkey();
     },
     [

@@ -1,14 +1,11 @@
-interface CanManageBranchStocksOptions {
-  mode: 'create' | 'edit';
+interface CanUseStockRestockActionOptions {
   isPermissionsReady: boolean;
   hasStockUpdatePermission: boolean;
   hasStockRefillPermission: boolean;
 }
 
-interface CanUseStockRestockActionOptions {
-  isPermissionsReady: boolean;
-  hasStockUpdatePermission: boolean;
-  hasStockRefillPermission: boolean;
+interface CanManageBranchStocksOptions extends CanUseStockRestockActionOptions {
+  mode: 'create' | 'edit';
 }
 
 export function canUseStockRestockAction(

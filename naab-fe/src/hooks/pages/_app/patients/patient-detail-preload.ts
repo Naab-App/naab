@@ -8,16 +8,27 @@ import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import { queries as prescriptionQueries } from '@/lib/convex/data/prescriptions/queries';
 import { queries as treatmentQueries } from '@/lib/convex/data/treatments/queries';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
-import { type QueryClient, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
+import { prefetchQuery } from '@/utils/common/prefetch-query';
 
-type PrefetchQueryArg = Parameters<QueryClient['prefetchQuery']>[0];
-
-function prefetchQuery(queryClient: QueryClient, options: unknown) {
-  void queryClient
-    .prefetchQuery(options as PrefetchQueryArg)
-    .catch(() => undefined);
-}
+const PATIENT_DETAIL_PREFETCH_SPECS = [
+  (patientId: string) => patientQueries.detail(patientId),
+  (patientId: string) => allergyQueries.patient({ patientId }),
+  (patientId: string) => patientQueries.dentists(patientId),
+  (patientId: string) => visitQueries.punctuality(patientId),
+  (patientId: string) => visitQueries.toothHistory(patientId),
+  (patientId: string) => visitQueries.list({ patientId }),
+  (patientId: string) => visitQueries.list({ patientId, limit: 500 }),
+  (patientId: string) => invoiceQueries.list({ patientId }),
+  (patientId: string) => invoiceQueries.list({ patientId, limit: 1 }),
+  (patientId: string) => prescriptionQueries.list({ patientId }),
+  (patientId: string) => patientAttachmentQueries.list({ patientId }),
+  () => dentistQueries.summary({ page: 1, limit: 100 }),
+  () => branchQueries.list({ limit: 100, isActive: true }),
+  () => treatmentQueries.summary(),
+  () => treatmentQueries.summary({ isActive: true })
+] as const;
 
 export function usePatientDetailPreload() {
   const queryClient = useQueryClient();
@@ -41,27 +52,9 @@ export function usePatientDetailPreload() {
           warmedPatientIdsRef.current.delete(patientId);
         });
 
-      prefetchQuery(queryClient, patientQueries.detail(patientId));
-      prefetchQuery(queryClient, allergyQueries.patient({ patientId }));
-      prefetchQuery(queryClient, patientQueries.dentists(patientId));
-      prefetchQuery(queryClient, visitQueries.punctuality(patientId));
-      prefetchQuery(queryClient, visitQueries.toothHistory(patientId));
-      prefetchQuery(queryClient, visitQueries.list({ patientId }));
-      prefetchQuery(queryClient, visitQueries.list({ patientId, limit: 500 }));
-      prefetchQuery(queryClient, invoiceQueries.list({ patientId }));
-      prefetchQuery(queryClient, invoiceQueries.list({ patientId, limit: 1 }));
-      prefetchQuery(queryClient, prescriptionQueries.list({ patientId }));
-      prefetchQuery(queryClient, patientAttachmentQueries.list({ patientId }));
-      prefetchQuery(
-        queryClient,
-        dentistQueries.summary({ page: 1, limit: 100 })
-      );
-      prefetchQuery(
-        queryClient,
-        branchQueries.list({ limit: 100, isActive: true })
-      );
-      prefetchQuery(queryClient, treatmentQueries.summary());
-      prefetchQuery(queryClient, treatmentQueries.summary({ isActive: true }));
+      for (const buildQuery of PATIENT_DETAIL_PREFETCH_SPECS) {
+        prefetchQuery(queryClient, buildQuery(patientId));
+      }
     },
     [queryClient, router]
   );

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { type VariantProps, cva } from 'class-variance-authority';
-import { useTextFieldState } from '@/hooks/common/text-field-state';
+import { useDirection } from '@/hooks/common/direction';
+import { resolveTextFieldState } from '@/utils/common/resolve-text-field-direction';
 import { cn } from '@/utils/common/cn';
 import { isDataInvalid } from '@/utils/common/data-invalid';
 
@@ -43,13 +44,15 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       onChange,
       ...textareaProps
     } = props;
-    const { currentValue, resolvedAutoFocus, resolvedDir } = useTextFieldState({
-      value,
-      preferredDir,
-      ignoreEffectiveDir,
-      autoFocus: rawAutoFocus,
-      placeholder: textareaProps.placeholder
-    });
+    const { currentValue, resolvedAutoFocus, resolvedDir } = resolveTextFieldState(
+      preferredDir ?? useDirection(),
+      {
+        value,
+        ignoreEffectiveDir,
+        autoFocus: rawAutoFocus,
+        placeholder: textareaProps.placeholder
+      }
+    );
     const textareaVariant = isDataInvalid(textareaProps) ? 'error' : variant;
 
     return (

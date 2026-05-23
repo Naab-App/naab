@@ -7,21 +7,22 @@ import { invalidateClinicSwitchRoutes } from '@/utils/common/invalidate-clinic-s
 export function useOrganizationCacheBoundary() {
   const router = useRouter();
   const { data } = useSession();
-  const userId = data?.user.id;
-  const orgId = data?.session.activeOrganizationId;
-  const boundaryKey = userId && orgId ? `${userId}:${orgId}` : null;
-  const prevKeyRef = useRef<string | null | undefined>(undefined);
+  const boundaryKey =
+    data?.user.id && data.session.activeOrganizationId
+      ? `${data.user.id}:${data.session.activeOrganizationId}`
+      : null;
+  const prevKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!boundaryKey) return;
+    if (!boundaryKey || prevKeyRef.current === boundaryKey) return;
 
-    const prevKey = prevKeyRef.current;
+    const hadPreviousBoundary = prevKeyRef.current !== null;
     prevKeyRef.current = boundaryKey;
     if (
-      prevKey === undefined ||
-      prevKey === boundaryKey ||
+      !hadPreviousBoundary ||
       router.state.matches.some(
-        (m) => m.routeId === '/_auth' || m.routeId.startsWith('/_auth/')
+        (match) =>
+          match.routeId === '/_auth' || match.routeId.startsWith('/_auth/')
       )
     ) {
       return;

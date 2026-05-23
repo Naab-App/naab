@@ -17,8 +17,8 @@ import {
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { EventContextMenu } from '@/components/common/big-calendar/shared/event-context-menu';
 import { EventHoverActions } from '@/components/common/big-calendar/shared/event-hover-actions';
+import type { BadgeHeightTier } from '@/@types/common/components/big-calendar/shared/month-event-badge';
 import {
-  type BadgeHeightTier,
   getBadgeSizeClasses,
   resolveBadgeHeightTier,
   resolveBadgeLayout

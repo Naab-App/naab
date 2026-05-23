@@ -19,26 +19,30 @@ export function useDeleteInvoiceDialog() {
   const [transferPaidAmountToBalance, setTransferPaidAmountToBalance] =
     useState(false);
   const invoice = entityDialogState.item;
+
   const openDialog = (nextInvoice: InvoiceListItem) => {
     setTransferPaidAmountToBalance(false);
     entityDialogState.open(nextInvoice);
   };
+
   const closeDialog = () => {
     setTransferPaidAmountToBalance(false);
     entityDialogState.close();
   };
+
   const confirmDelete = () => {
     if (!invoice) {
       return;
     }
 
     const invoiceId = invoice.id;
+    const shouldTransferPaidAmountToBalance = transferPaidAmountToBalance;
     closeDialog();
 
     void deleteInvoice
       .mutateAsync({
         invoiceId,
-        transferPaidAmountToBalance
+        transferPaidAmountToBalance: shouldTransferPaidAmountToBalance
       })
       .then(() => {
         toast.success(t('sales.deleteInvoiceDialog.success'));

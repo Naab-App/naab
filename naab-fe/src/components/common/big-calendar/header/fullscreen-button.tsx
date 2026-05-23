@@ -1,12 +1,8 @@
 import { ArrowsInSimpleIcon, ArrowsOutSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/icon-button';
+import type { FullScreenButtonProps } from '@/@types/common/components/big-calendar/header/fullscreen-button';
 import { cn } from '@/utils/common/cn';
-
-export interface FullScreenButtonProps {
-  isFullScreen?: boolean;
-  onFullScreenToggle?: () => void;
-}
 
 export function FullScreenButton(props: FullScreenButtonProps) {
   const { t } = useTranslation();

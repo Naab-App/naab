@@ -1,14 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { BigCalendarResultHook } from '@/@types/common/components/big-calendar/big-calendar-result';
 import type {
-  BadgeVariant,
   BigCalendarPropsHook,
-  CalendarDoctor,
-  CalendarEvent,
-  CalendarUser,
   CalendarView,
-  RangeDays,
-  VisibleHours,
-  WorkingHours
+  RangeDays
 } from '@/@types/common/big-calendar';
 import {
   buildCalendarPreferencesUpdate,
@@ -22,30 +17,6 @@ import {
   navigateDate
 } from '@/utils/common/big-calendar';
 import { getSystemTimeZone } from '@/utils/common/time-zone';
-
-export interface BigCalendarResultHook {
-  view: CalendarView;
-  setView: (view: CalendarView) => void;
-  rangeDays: RangeDays;
-  setRangeDays: (rangeDays: RangeDays) => void;
-  selectedDate: Date;
-  setSelectedDate: (date: Date | undefined) => void;
-  selectedUserId: string | 'all';
-  setSelectedUserId: (userId: string | 'all') => void;
-  filteredEvents: CalendarEvent[];
-  users: CalendarUser[];
-  doctors: CalendarDoctor[];
-  events: CalendarEvent[];
-  workingHours: WorkingHours;
-  visibleHours: VisibleHours;
-  badgeVariant: BadgeVariant;
-  weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6;
-  timeZone: string;
-  setTimeZone: (timeZone: string) => void;
-  goToToday: () => void;
-  goToPrevious: () => void;
-  goToNext: () => void;
-}
 
 function syncCalendarPreferences() {
   scheduleUserPreferencesUpdate(

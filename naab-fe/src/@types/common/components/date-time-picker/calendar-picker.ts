@@ -1,3 +1,8 @@
-import type { DateTimePickerResultHook } from '@/hooks/common/date-time-picker';
+import type { DateTimePickerCalendarModel } from '@/@types/common/components/date-time-picker/date-time-picker-calendar-model';
 
-export type CalendarPickerModel = DateTimePickerResultHook;
+export interface CalendarPickerProps {
+  dateTimePicker: DateTimePickerCalendarModel;
+  direction?: 'ltr' | 'rtl';
+  lockYear?: number;
+  monthHeaderLabel?: string;
+}

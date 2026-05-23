@@ -1,5 +1,5 @@
-import type { ToothColorPalette } from '@/components/common/teeth-schema/treatment-colors';
-import type { ToothStatus } from '@/components/common/teeth-schema/types';
+import type { ToothColorPalette } from '@/@types/common/components/teeth-schema/treatment-colors';
+import type { ToothStatus } from '@/@types/common/components/teeth-schema/types';
 
 export { DEFAULT_TOOTH_SVG_STYLE } from '@/constants/common/tooth-schema';
 

@@ -1,46 +1,32 @@
 import * as React from 'react';
-import type { MobileTab } from '@/@types/common/components/date-time-picker/picker-mobile-content';
+import type {
+  MobileTab,
+  PickerMobileContentProps
+} from '@/@types/common/components/date-time-picker/picker-mobile-content';
 import { useTranslation } from 'react-i18next';
-import { DateTimeInput } from '@/components/common/date-time-input/date-time-input';
 import { CalendarPicker } from '@/components/common/date-time-picker/calendar-picker';
 import { DurationInput } from '@/components/common/date-time-picker/duration-input';
 import { DurationTiles } from '@/components/common/date-time-picker/duration-tiles';
+import { MobileTabDateTimeInput } from '@/components/common/date-time-picker/mobile-tab-date-time-input';
 import { PickerConflictError } from '@/components/common/date-time-picker/picker-conflict-error';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerFooter } from '@/components/ui/drawer';
-import type { DateTimePickerResultHook } from '@/hooks/common/date-time-picker';
 import { cn } from '@/utils/common/cn';
-import type { LocalizedMessage } from '@/utils/common/localized-message';
 
-interface PickerMobileContentProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  direction: 'ltr' | 'rtl';
-  includesDate: boolean;
-  includesTime: boolean;
-  showInput: boolean;
-  showDuration: boolean;
-  dateTimePicker: DateTimePickerResultHook;
-  dateTimeInputRef: React.RefObject<{
-    focusTime: () => void;
-    focusDate: () => void;
-  } | null>;
-  durationInputRef: React.RefObject<{ focus: () => void } | null>;
-  handleTimeNext: () => void;
-  handleDurationPrev: () => void;
-  handleCancel: () => void;
-  handleApply: () => void;
-  isDurationMissing: boolean;
-  isChecking: boolean;
-  conflictError: LocalizedMessage | string | null;
-  forceTextStart?: boolean;
+function getInitialMobileTab(includesDate: boolean): MobileTab {
+  return includesDate ? 'date' : 'time';
 }
 
 export function PickerMobileContent(props: PickerMobileContentProps) {
   const { t } = useTranslation();
-  const [mobileActiveTab, setMobileActiveTab] = React.useState<MobileTab>(
-    props.includesDate ? 'date' : 'time'
+  const [mobileActiveTab, setMobileActiveTab] = React.useState<MobileTab>(() =>
+    getInitialMobileTab(props.includesDate)
   );
+
+  React.useEffect(() => {
+    if (!props.open) return;
+    setMobileActiveTab(getInitialMobileTab(props.includesDate));
+  }, [props.open, props.includesDate]);
 
   const mobileTabs = React.useMemo(() => {
     const tabs: { id: MobileTab; label: string }[] = [];
@@ -93,26 +79,12 @@ export function PickerMobileContent(props: PickerMobileContentProps) {
         <div className="overflow-y-auto max-h-[60dvh]">
           {mobileActiveTab === 'date' && props.includesDate && (
             <div className="p-4">
-              {props.showInput && (
-                <DateTimeInput
-                  ref={props.dateTimeInputRef}
-                  date={props.dateTimePicker.selectedDate}
-                  hours={props.dateTimePicker.hours}
-                  minutes={props.dateTimePicker.minutes}
-                  onDateInput={props.dateTimePicker.handleFlexibleDateInput}
-                  onTimeInput={props.dateTimePicker.handleFlexibleTimeInput}
-                  onApply={props.handleApply}
-                  onTimeNext={props.handleTimeNext}
-                  dateError={props.dateTimePicker.dateInputError}
-                  timeError={props.dateTimePicker.timeInputError}
-                  autoFocus={false}
-                  showDate={true}
-                  showTime={false}
-                  direction={props.direction}
-                  forceTextStart={props.forceTextStart}
-                  className="w-full mb-4"
-                />
-              )}
+              <MobileTabDateTimeInput
+                picker={props}
+                showDate={true}
+                showTime={false}
+                className="mb-4"
+              />
               <CalendarPicker
                 dateTimePicker={props.dateTimePicker}
                 direction={props.direction}
@@ -121,26 +93,11 @@ export function PickerMobileContent(props: PickerMobileContentProps) {
           )}
           {mobileActiveTab === 'time' && props.includesTime && (
             <div className="p-4">
-              {props.showInput && (
-                <DateTimeInput
-                  ref={props.dateTimeInputRef}
-                  date={props.dateTimePicker.selectedDate}
-                  hours={props.dateTimePicker.hours}
-                  minutes={props.dateTimePicker.minutes}
-                  onDateInput={props.dateTimePicker.handleFlexibleDateInput}
-                  onTimeInput={props.dateTimePicker.handleFlexibleTimeInput}
-                  onApply={props.handleApply}
-                  onTimeNext={props.handleTimeNext}
-                  dateError={props.dateTimePicker.dateInputError}
-                  timeError={props.dateTimePicker.timeInputError}
-                  autoFocus={false}
-                  showDate={false}
-                  showTime={true}
-                  direction={props.direction}
-                  forceTextStart={props.forceTextStart}
-                  className="w-full"
-                />
-              )}
+              <MobileTabDateTimeInput
+                picker={props}
+                showDate={false}
+                showTime={true}
+              />
             </div>
           )}
           {mobileActiveTab === 'duration' && props.showDuration && (

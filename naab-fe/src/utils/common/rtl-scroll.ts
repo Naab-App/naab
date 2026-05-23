@@ -85,6 +85,14 @@ export function getNormalizedScrollLeft(container: HTMLElement): number {
   );
 }
 
+export function getClampedNormalizedScrollLeft(container: HTMLElement): number {
+  const maxScrollLeft = getMaxScrollLeft(container);
+
+  return maxScrollLeft <= SCROLL_EDGE_EPSILON
+    ? 0
+    : Math.min(maxScrollLeft, Math.max(0, getNormalizedScrollLeft(container)));
+}
+
 export function getRawScrollLeft(
   container: HTMLElement,
   normalizedScrollLeft: number

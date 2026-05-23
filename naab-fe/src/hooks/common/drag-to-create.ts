@@ -15,26 +15,12 @@ interface DragToCreatePropsHook {
   onClick: (hour: number, minute: number) => void;
 }
 
-interface PersistedDragToCreatePreviewStyleParams {
-  selection: PendingVisitCreateSelection | null;
-  dayKey: string;
-  firstHour: number;
-  pixelsPerHour: number;
-  timeZone?: string;
-  doctorId?: string;
-}
-
-interface DragToCreatePreviewStyle {
-  top: string;
-  height: string;
-}
-
 function getDragToCreatePreviewStyle(
   startMinute: number,
   currentMinute: number,
   firstHour: number,
   pixelsPerHour: number
-): DragToCreatePreviewStyle | null {
+): { top: string; height: string } | null {
   const from = Math.min(startMinute, currentMinute);
   const to = Math.max(startMinute, currentMinute);
   if (to - from < MINUTES_PER_SNAP) return null;
@@ -46,9 +32,14 @@ function getDragToCreatePreviewStyle(
   };
 }
 
-export function getPersistedDragToCreatePreviewStyle(
-  params: PersistedDragToCreatePreviewStyleParams
-) {
+export function getPersistedDragToCreatePreviewStyle(params: {
+  selection: PendingVisitCreateSelection | null;
+  dayKey: string;
+  firstHour: number;
+  pixelsPerHour: number;
+  timeZone?: string;
+  doctorId?: string;
+}) {
   const { selection, dayKey, firstHour, pixelsPerHour, timeZone, doctorId } =
     params;
   if (!selection) return null;
@@ -67,9 +58,7 @@ export function getPersistedDragToCreatePreviewStyle(
   const from = startTimeParts.hour * 60 + startTimeParts.minute;
   const to = endTimeParts.hour * 60 + endTimeParts.minute;
 
-  return to - from < MINUTES_PER_SNAP
-    ? null
-    : getDragToCreatePreviewStyle(from, to, firstHour, pixelsPerHour);
+  return getDragToCreatePreviewStyle(from, to, firstHour, pixelsPerHour);
 }
 
 export function useDragToCreate(props: DragToCreatePropsHook) {
@@ -94,20 +83,18 @@ export function useDragToCreate(props: DragToCreatePropsHook) {
     dragRef.current.previewKey = null;
   }, []);
 
-  const clearDrag = useCallback(() => {
-    const d = dragRef.current;
-    d.active = false;
-    d.didDrag = false;
-    hidePreview();
-    removeListenersRef.current?.();
-    removeListenersRef.current = null;
-  }, [hidePreview]);
-
-  const cancelDrag = useCallback(() => {
-    if (!dragRef.current.active) return;
-    dragRef.current.suppressClick = true;
-    clearDrag();
-  }, [clearDrag]);
+  const clearDrag = useCallback(
+    (options?: { suppressNextClick?: boolean }) => {
+      const d = dragRef.current;
+      if (options?.suppressNextClick) d.suppressClick = true;
+      d.active = false;
+      d.didDrag = false;
+      hidePreview();
+      removeListenersRef.current?.();
+      removeListenersRef.current = null;
+    },
+    [hidePreview]
+  );
 
   const getMinuteFromY = useCallback((clientY: number) => {
     const container = containerRef.current;
@@ -137,13 +124,12 @@ export function useDragToCreate(props: DragToCreatePropsHook) {
         return;
       }
       const key = `${style.top}:${style.height}`;
-      if (dragRef.current.previewKey !== key) {
-        el.style.top = style.top;
-        el.style.height = style.height;
-        dragRef.current.previewKey = key;
-      }
+      if (dragRef.current.previewKey === key) return;
+      el.style.top = style.top;
+      el.style.height = style.height;
       el.style.display = 'block';
       containerRef.current?.setAttribute('data-drag-to-create-active', 'true');
+      dragRef.current.previewKey = key;
     },
     [hidePreview]
   );
@@ -165,22 +151,22 @@ export function useDragToCreate(props: DragToCreatePropsHook) {
       const d = dragRef.current;
       if (!d.active) return;
       const endMinute = getMinuteFromY(event.clientY);
-      if (d.didDrag) {
-        d.suppressClick = true;
+      const didDrag = d.didDrag;
+      if (didDrag) {
         const from = Math.min(d.startMinute, endMinute);
         const to = Math.max(d.startMinute, endMinute);
         if (to - from >= MINUTES_PER_SNAP) {
           propsRef.current.onRangeSelect(from, to);
         }
       }
-      clearDrag();
+      clearDrag({ suppressNextClick: didDrag });
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || !dragRef.current.active) return;
       event.preventDefault();
       event.stopPropagation();
-      cancelDrag();
+      clearDrag({ suppressNextClick: true });
     };
 
     window.addEventListener('mousemove', onMove);
@@ -191,17 +177,17 @@ export function useDragToCreate(props: DragToCreatePropsHook) {
       window.removeEventListener('mouseup', onUp);
       document.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [cancelDrag, clearDrag, getMinuteFromY, updatePreview]);
+  }, [clearDrag, getMinuteFromY, updatePreview]);
 
   useEffect(() => {
     const onCancel = () => {
-      if (dragRef.current.active) cancelDrag();
+      if (dragRef.current.active) clearDrag({ suppressNextClick: true });
     };
     window.addEventListener(CALENDAR_CANCEL_SLOT_DRAG_EVENT, onCancel);
 
     return () =>
       window.removeEventListener(CALENDAR_CANCEL_SLOT_DRAG_EVENT, onCancel);
-  }, [cancelDrag]);
+  }, [clearDrag]);
 
   useEffect(() => clearDrag, [clearDrag]);
 

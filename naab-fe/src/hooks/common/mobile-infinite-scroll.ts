@@ -2,7 +2,10 @@ import type { RefObject } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 
-const NOOP = () => void 0;
+const INERT_SERVER_PAGINATION = {
+  onPageChange: () => undefined,
+  onPageSizeChange: () => undefined
+} as const;
 
 interface MobileInfiniteScrollPropsHook<TData> {
   data: TData[];
@@ -33,35 +36,42 @@ export function useMobileInfiniteScroll<TData>(
     serverPagination,
     scrollContainerRef
   } = props;
-  const isServerMode = isMobile && !!serverPagination;
+  const isServerMode = isMobile && Boolean(serverPagination);
   const listScopeKey = serverPagination?.listScopeKey ?? '';
 
   const [accumulatedData, setAccumulatedData] = useState<TData[]>([]);
   const [clientVisibleCount, setClientVisibleCount] = useState(pageSize);
   const lastProcessedPageRef = useRef(0);
   const loadTriggeredRef = useRef(false);
-  const clientBaselineRef = useRef('');
   const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const latestRef = useRef({ isFetching, serverPagination, pageSize });
-  latestRef.current = { isFetching, serverPagination, pageSize };
+  const latestRef = useRef({
+    isFetching,
+    serverPagination,
+    pageSize,
+    hasMoreServer: false,
+    hasMoreClient: false
+  });
 
   useEffect(() => {
     if (!isMobile || isServerMode) return;
-    const baseline = `${data.length}:${pageSize}`;
-    if (clientBaselineRef.current !== baseline) {
-      clientBaselineRef.current = baseline;
-      setClientVisibleCount(pageSize);
-    }
+    setClientVisibleCount(pageSize);
   }, [data.length, isMobile, isServerMode, pageSize]);
 
   useEffect(() => {
-    if (!isServerMode) return;
+    if (!isServerMode) {
+      if (!isMobile) {
+        setAccumulatedData([]);
+        lastProcessedPageRef.current = 0;
+      }
+      return;
+    }
     setAccumulatedData([]);
     lastProcessedPageRef.current = 0;
     loadTriggeredRef.current = false;
-  }, [isServerMode, listScopeKey]);
+  }, [isServerMode, isMobile, listScopeKey]);
 
   useEffect(() => {
+    if (!isFetching) loadTriggeredRef.current = false;
     if (!isServerMode || !serverPagination || isFetching) return;
     const page = serverPagination.page;
     if (page === 1) {
@@ -73,68 +83,60 @@ export function useMobileInfiniteScroll<TData>(
     }
   }, [isServerMode, serverPagination, isFetching, data]);
 
-  useEffect(() => {
-    if (!isFetching) loadTriggeredRef.current = false;
-    if (!isMobile) {
-      setAccumulatedData([]);
-      lastProcessedPageRef.current = 0;
-    }
-  }, [isFetching, isMobile]);
-
   const hasMoreServer =
     isServerMode &&
     (serverPagination?.hasNextPage ??
       (serverPagination?.total ?? 0) > accumulatedData.length);
   const isLoadingMore =
     isServerMode && isFetching && (serverPagination?.page ?? 1) > 1;
-  const slicedClientData =
+  const displayDataClient =
     isMobile && !isServerMode
       ? data.slice(0, Math.min(clientVisibleCount, data.length))
       : data;
   const hasMoreClient =
-    isMobile && !isServerMode && data.length > slicedClientData.length;
+    isMobile && !isServerMode && data.length > displayDataClient.length;
+
+  latestRef.current = {
+    isFetching,
+    serverPagination,
+    pageSize,
+    hasMoreServer,
+    hasMoreClient
+  };
 
   const triggerLoadMore = useCallback((mode: 'server' | 'client') => {
-    if (loadTriggeredRef.current || latestRef.current.isFetching) return;
+    const latest = latestRef.current;
+    if (loadTriggeredRef.current || latest.isFetching) return;
     loadTriggeredRef.current = true;
     if (mode === 'server') {
-      const sp = latestRef.current.serverPagination;
+      const sp = latest.serverPagination;
       if (sp) sp.onPageChange(sp.page + 1);
-
       return;
     }
-    setClientVisibleCount((n) => n + Math.max(1, latestRef.current.pageSize));
+    setClientVisibleCount((n) => n + Math.max(1, latest.pageSize));
     queueMicrotask(() => {
       loadTriggeredRef.current = false;
     });
   }, []);
 
   useEffect(() => {
+    if (!isMobile) return;
     const sentinel = sentinelRef.current;
     const root = scrollContainerRef.current;
-    if (!isMobile || !sentinel || !root) return;
-
+    if (!sentinel || !root) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry?.isIntersecting || latestRef.current.isFetching) return;
-        if (hasMoreServer) triggerLoadMore('server');
-        else if (hasMoreClient) triggerLoadMore('client');
+        if (!entry?.isIntersecting) return;
+        const latest = latestRef.current;
+        if (latest.isFetching) return;
+        if (latest.hasMoreServer) triggerLoadMore('server');
+        else if (latest.hasMoreClient) triggerLoadMore('client');
       },
       { root, rootMargin: '200px' }
     );
     observer.observe(sentinel);
-
     return () => observer.disconnect();
-  }, [
-    isMobile,
-    hasMoreServer,
-    hasMoreClient,
-    triggerLoadMore,
-    scrollContainerRef,
-    accumulatedData.length,
-    clientVisibleCount,
-    data.length
-  ]);
+  }, [isMobile, triggerLoadMore, scrollContainerRef]);
 
   if (!isMobile) {
     return {
@@ -146,10 +148,8 @@ export function useMobileInfiniteScroll<TData>(
       hasMore: false
     };
   }
-
   if (isServerMode && serverPagination) {
     const len = accumulatedData.length;
-
     return {
       displayData: len > 0 ? accumulatedData : data,
       effectivePageSize: Math.max(len, pageSize),
@@ -157,19 +157,16 @@ export function useMobileInfiniteScroll<TData>(
         page: 1,
         pageSize: Math.max(len, pageSize),
         total: serverPagination.total,
-        onPageChange: NOOP,
-        onPageSizeChange: NOOP
+        ...INERT_SERVER_PAGINATION
       },
       sentinelRef,
       isLoadingMore,
       hasMore: hasMoreServer
     };
   }
-
-  const visible = slicedClientData.length;
-
+  const visible = displayDataClient.length;
   return {
-    displayData: slicedClientData,
+    displayData: displayDataClient,
     effectivePageSize: Math.max(visible, pageSize),
     effectiveServerPagination: undefined,
     sentinelRef,

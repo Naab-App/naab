@@ -4,28 +4,27 @@ import {
   isPointWithinRect
 } from '@/utils/common/tab-indicator-preview';
 
-interface TabIndicatorPosition {
+interface TabIndicatorProps {
+  activeTab: string;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  scrollContainerRef?: React.RefObject<HTMLElement | null>;
+}
+
+interface IndicatorPosition {
   left: number;
   width: number;
 }
 
-interface TabIndicatorPropsHook {
-  activeTab: string;
-  containerRef: React.RefObject<HTMLDivElement | null>;
-  scrollContainerRef?: React.RefObject<HTMLElement | null>;
-  pressPreviewEnabled?: boolean;
-}
+const MOVE_CANCEL_PX = 10;
+const COMMIT_GRACE_MS = 180;
 
-const POINTER_MOVE_CANCEL_THRESHOLD_PX = 10;
-const POINTER_UP_COMMIT_GRACE_MS = 180;
-
-export function useTabIndicator(props: TabIndicatorPropsHook) {
-  const [activeIndicatorStyle, setActiveIndicatorStyle] =
-    React.useState<TabIndicatorPosition | null>(null);
-  const [previewIndicatorStyle, setPreviewIndicatorStyle] =
-    React.useState<TabIndicatorPosition | null>(null);
+export function useTabIndicator(props: TabIndicatorProps) {
+  const [activeStyle, setActiveStyle] =
+    React.useState<IndicatorPosition | null>(null);
+  const [previewStyle, setPreviewStyle] =
+    React.useState<IndicatorPosition | null>(null);
   const [shouldAnimate, setShouldAnimate] = React.useState(false);
-  const tabRefs = React.useRef<Map<string, HTMLButtonElement>>(new Map());
+  const tabRefs = React.useRef(new Map<string, HTMLButtonElement>());
   const prevActiveTab = React.useRef(props.activeTab);
   const pressedTabRef = React.useRef<string | null>(null);
   const pressedPointerRef = React.useRef<{
@@ -33,7 +32,7 @@ export function useTabIndicator(props: TabIndicatorPropsHook) {
     startX: number;
     startY: number;
   } | null>(null);
-  const previewCleanupTimeoutRef = React.useRef<number | null>(null);
+  const previewCleanupRef = React.useRef<number | null>(null);
 
   const registerTab = React.useCallback(
     (value: string, element: HTMLButtonElement | null) => {
@@ -43,26 +42,26 @@ export function useTabIndicator(props: TabIndicatorPropsHook) {
     []
   );
 
-  const clearScheduledPreviewCleanup = React.useCallback(() => {
-    if (previewCleanupTimeoutRef.current === null) return;
-    window.clearTimeout(previewCleanupTimeoutRef.current);
-    previewCleanupTimeoutRef.current = null;
+  const clearPreviewTimeout = React.useCallback(() => {
+    if (previewCleanupRef.current === null) return;
+    window.clearTimeout(previewCleanupRef.current);
+    previewCleanupRef.current = null;
   }, []);
 
   const clearPreview = React.useCallback(() => {
     pressedTabRef.current = null;
     pressedPointerRef.current = null;
-    clearScheduledPreviewCleanup();
-    setPreviewIndicatorStyle(null);
-  }, [clearScheduledPreviewCleanup]);
+    clearPreviewTimeout();
+    setPreviewStyle(null);
+  }, [clearPreviewTimeout]);
 
-  const measureIndicator = React.useCallback(
-    (value: string): TabIndicatorPosition | null => {
-      const activeButton = tabRefs.current.get(value);
+  const measure = React.useCallback(
+    (value: string): IndicatorPosition | null => {
+      const button = tabRefs.current.get(value);
       const container = props.containerRef.current;
-      if (!activeButton || !container) return null;
+      if (!button || !container) return null;
       const containerRect = container.getBoundingClientRect();
-      const buttonRect = activeButton.getBoundingClientRect();
+      const buttonRect = button.getBoundingClientRect();
 
       return {
         left: buttonRect.left - containerRect.left,
@@ -72,11 +71,10 @@ export function useTabIndicator(props: TabIndicatorPropsHook) {
     [props.containerRef]
   );
 
-  const getPressPreviewStyle = React.useCallback(
-    (pressedTab: string | null) => {
-      if (!pressedTab) return null;
-      const activePosition = measureIndicator(props.activeTab);
-      const targetPosition = measureIndicator(pressedTab);
+  const previewForTab = React.useCallback(
+    (tab: string) => {
+      const activePosition = measure(props.activeTab);
+      const targetPosition = measure(tab);
 
       return activePosition && targetPosition
         ? getPressPreviewIndicatorPosition({
@@ -85,34 +83,20 @@ export function useTabIndicator(props: TabIndicatorPropsHook) {
           })
         : null;
     },
-    [measureIndicator, props.activeTab]
+    [measure, props.activeTab]
   );
 
-  const updateIndicator = React.useCallback(() => {
-    setActiveIndicatorStyle(measureIndicator(props.activeTab));
-    setPreviewIndicatorStyle(
-      props.pressPreviewEnabled
-        ? getPressPreviewStyle(pressedTabRef.current)
-        : null
-    );
-  }, [
-    getPressPreviewStyle,
-    measureIndicator,
-    props.activeTab,
-    props.pressPreviewEnabled
-  ]);
+  const syncIndicator = React.useCallback(() => {
+    setActiveStyle(measure(props.activeTab));
+    const pressedTab = pressedTabRef.current;
+    setPreviewStyle(pressedTab ? previewForTab(pressedTab) : null);
+  }, [measure, previewForTab, props.activeTab]);
 
   const handlePointerDown = React.useCallback(
     (value: string, event: React.PointerEvent<HTMLButtonElement>) => {
-      if (
-        !props.pressPreviewEnabled ||
-        event.button !== 0 ||
-        value === props.activeTab
-      ) {
-        return;
-      }
-      clearScheduledPreviewCleanup();
-      const preview = getPressPreviewStyle(value);
+      if (event.button !== 0 || value === props.activeTab) return;
+      clearPreviewTimeout();
+      const preview = previewForTab(value);
       if (!preview) return;
       pressedTabRef.current = value;
       pressedPointerRef.current = {
@@ -121,35 +105,28 @@ export function useTabIndicator(props: TabIndicatorPropsHook) {
         startY: event.clientY
       };
       setShouldAnimate(true);
-      setPreviewIndicatorStyle(preview);
+      setPreviewStyle(preview);
     },
-    [
-      clearScheduledPreviewCleanup,
-      getPressPreviewStyle,
-      props.activeTab,
-      props.pressPreviewEnabled
-    ]
+    [clearPreviewTimeout, previewForTab, props.activeTab]
   );
 
   React.useEffect(() => {
-    if (!props.pressPreviewEnabled || !previewIndicatorStyle) return;
+    if (!previewStyle) return;
 
-    const handlePointerMove = (event: PointerEvent) => {
+    const onPointerMove = (event: PointerEvent) => {
       const pressedPointer = pressedPointerRef.current;
       if (!pressedPointer || event.pointerId !== pressedPointer.pointerId) {
         return;
       }
       if (
-        Math.abs(event.clientX - pressedPointer.startX) >
-          POINTER_MOVE_CANCEL_THRESHOLD_PX ||
-        Math.abs(event.clientY - pressedPointer.startY) >
-          POINTER_MOVE_CANCEL_THRESHOLD_PX
+        Math.abs(event.clientX - pressedPointer.startX) > MOVE_CANCEL_PX ||
+        Math.abs(event.clientY - pressedPointer.startY) > MOVE_CANCEL_PX
       ) {
         clearPreview();
       }
     };
 
-    const handlePointerUp = (event: PointerEvent) => {
+    const onPointerUp = (event: PointerEvent) => {
       const pressedPointer = pressedPointerRef.current;
       const pressedTab = pressedTabRef.current;
       if (
@@ -173,43 +150,34 @@ export function useTabIndicator(props: TabIndicatorPropsHook) {
 
         return;
       }
-      previewCleanupTimeoutRef.current = window.setTimeout(
+      previewCleanupRef.current = window.setTimeout(
         clearPreview,
-        POINTER_UP_COMMIT_GRACE_MS
+        COMMIT_GRACE_MS
       );
     };
 
-    const handlePointerCancel = () => {
-      clearPreview();
-    };
+    const onPointerCancel = () => clearPreview();
 
-    window.addEventListener('pointermove', handlePointerMove, true);
-    window.addEventListener('pointerup', handlePointerUp, true);
-    window.addEventListener('pointercancel', handlePointerCancel, true);
-    window.addEventListener('blur', handlePointerCancel);
+    window.addEventListener('pointermove', onPointerMove, true);
+    window.addEventListener('pointerup', onPointerUp, true);
+    window.addEventListener('pointercancel', onPointerCancel, true);
+    window.addEventListener('blur', onPointerCancel);
 
     return () => {
-      window.removeEventListener('pointermove', handlePointerMove, true);
-      window.removeEventListener('pointerup', handlePointerUp, true);
-      window.removeEventListener('pointercancel', handlePointerCancel, true);
-      window.removeEventListener('blur', handlePointerCancel);
+      window.removeEventListener('pointermove', onPointerMove, true);
+      window.removeEventListener('pointerup', onPointerUp, true);
+      window.removeEventListener('pointercancel', onPointerCancel, true);
+      window.removeEventListener('blur', onPointerCancel);
     };
-  }, [clearPreview, props.pressPreviewEnabled, previewIndicatorStyle]);
+  }, [clearPreview, previewStyle]);
 
-  React.useEffect(
-    () => clearScheduledPreviewCleanup,
-    [clearScheduledPreviewCleanup]
-  );
-
-  React.useEffect(() => {
-    if (!props.pressPreviewEnabled) clearPreview();
-  }, [clearPreview, props.pressPreviewEnabled]);
+  React.useEffect(() => clearPreviewTimeout, [clearPreviewTimeout]);
 
   React.useEffect(() => {
     const isTabChange = prevActiveTab.current !== props.activeTab;
     prevActiveTab.current = props.activeTab;
     setShouldAnimate(isTabChange);
-    updateIndicator();
+    syncIndicator();
     if (!isTabChange) return;
     clearPreview();
     const activeButton = tabRefs.current.get(props.activeTab);
@@ -223,36 +191,36 @@ export function useTabIndicator(props: TabIndicatorPropsHook) {
     };
     scrollActiveTabIntoView();
     requestAnimationFrame(scrollActiveTabIntoView);
-  }, [clearPreview, props.activeTab, updateIndicator]);
+  }, [clearPreview, props.activeTab, syncIndicator]);
 
   React.useEffect(() => {
     const container = props.containerRef.current;
     if (!container) return;
     const onResize = () => {
       setShouldAnimate(false);
-      updateIndicator();
+      syncIndicator();
     };
     const resizeObserver = new ResizeObserver(onResize);
     resizeObserver.observe(container);
     tabRefs.current.forEach((element) => resizeObserver.observe(element));
 
     return () => resizeObserver.disconnect();
-  }, [props.containerRef, updateIndicator]);
+  }, [props.containerRef, syncIndicator]);
 
   React.useEffect(() => {
     const scrollRoot = props.scrollContainerRef?.current;
     if (!scrollRoot) return;
     const onScroll = () => {
       setShouldAnimate(false);
-      updateIndicator();
+      syncIndicator();
     };
     scrollRoot.addEventListener('scroll', onScroll, { passive: true });
 
     return () => scrollRoot.removeEventListener('scroll', onScroll);
-  }, [props.scrollContainerRef, updateIndicator]);
+  }, [props.scrollContainerRef, syncIndicator]);
 
   return {
-    indicatorStyle: previewIndicatorStyle ?? activeIndicatorStyle,
+    indicatorStyle: previewStyle ?? activeStyle,
     shouldAnimate,
     registerTab,
     handlePointerDown

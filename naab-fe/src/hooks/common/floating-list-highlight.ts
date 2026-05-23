@@ -7,11 +7,6 @@ import {
 export const FLOATING_LIST_HIGHLIGHT_ITEM_ATTR =
   'data-floating-list-highlight-item';
 
-export type FloatingListHighlightScrollReason =
-  | 'initial'
-  | 'keyboard'
-  | 'reset';
-
 interface UseFloatingListHighlightProps<T> {
   isOpen: boolean;
   items: T[];
@@ -20,11 +15,6 @@ interface UseFloatingListHighlightProps<T> {
   resetKey?: string | number | boolean | null;
   initialIndex?: number;
   itemAttribute?: string;
-  onScrollToItem?: (
-    item: T,
-    index: number,
-    reason: FloatingListHighlightScrollReason
-  ) => void;
 }
 
 const clampIndex = (index: number, length: number) =>
@@ -37,6 +27,8 @@ const getInitialIndex = (initialIndex: number | undefined, length: number) =>
       ? 0
       : clampIndex(initialIndex, length);
 
+const SLAB_LAYOUT_MAX_ATTEMPTS = 16;
+
 export function useFloatingListHighlight<T>(
   props: UseFloatingListHighlightProps<T>
 ) {
@@ -47,8 +39,7 @@ export function useFloatingListHighlight<T>(
     listContainerElement,
     resetKey = null,
     initialIndex,
-    itemAttribute = FLOATING_LIST_HIGHLIGHT_ITEM_ATTR,
-    onScrollToItem
+    itemAttribute = FLOATING_LIST_HIGHLIGHT_ITEM_ATTR
   } = props;
 
   const length = items.length;
@@ -59,7 +50,6 @@ export function useFloatingListHighlight<T>(
   const highlightedIndexRef = React.useRef(-1);
   const itemsRef = React.useRef(items);
   const getItemKeyRef = React.useRef(getItemKey);
-  const onScrollToItemRef = React.useRef(onScrollToItem);
   const pendingScrollIntoViewRef = React.useRef(false);
   const prevOpenRef = React.useRef(false);
   const prevResetKeyRef = React.useRef(resetKey);
@@ -67,26 +57,9 @@ export function useFloatingListHighlight<T>(
 
   itemsRef.current = items;
   getItemKeyRef.current = getItemKey;
-  onScrollToItemRef.current = onScrollToItem;
-
-  const scrollToHighlightedItem = React.useCallback(
-    (index: number, reason: FloatingListHighlightScrollReason) => {
-      const item = itemsRef.current[index];
-      if (!item) return;
-      pendingScrollIntoViewRef.current = true;
-      onScrollToItemRef.current?.(item, index, reason);
-    },
-    []
-  );
 
   const requestHighlightForIndex = React.useCallback(
-    (
-      index: number,
-      options?: {
-        scroll?: boolean;
-        reason?: FloatingListHighlightScrollReason;
-      }
-    ) => {
+    (index: number, options?: { scroll?: boolean }) => {
       const nextIndex = clampIndex(index, length);
       if (nextIndex < 0) {
         setHighlightedIndexState(-1);
@@ -94,11 +67,11 @@ export function useFloatingListHighlight<T>(
         return;
       }
       if (options?.scroll) {
-        scrollToHighlightedItem(nextIndex, options.reason ?? 'keyboard');
+        pendingScrollIntoViewRef.current = true;
       }
       setHighlightedIndexState(nextIndex);
     },
-    [length, scrollToHighlightedItem]
+    [length]
   );
 
   React.useLayoutEffect(() => {
@@ -125,10 +98,7 @@ export function useFloatingListHighlight<T>(
         opened || resetChanged || current < 0
           ? getInitialIndex(initialIndex, length)
           : clampIndex(current, length);
-      scrollToHighlightedItem(
-        nextIndex,
-        opened ? 'initial' : resetChanged ? 'reset' : 'initial'
-      );
+      queueScrollIntoView();
       setHighlightedIndexState(nextIndex);
 
       return;
@@ -144,31 +114,22 @@ export function useFloatingListHighlight<T>(
     isOpen,
     length,
     listContainerElement,
-    resetKey,
-    scrollToHighlightedItem
+    resetKey
   ]);
 
   const effectiveIndex =
     !isOpen || length === 0 ? -1 : clampIndex(highlightedIndex, length);
   highlightedIndexRef.current = effectiveIndex;
 
-  const stepHighlight = React.useCallback(
-    (index: number) => {
-      if (!isOpen || length === 0) return;
-      requestHighlightForIndex(index, { scroll: true, reason: 'keyboard' });
-    },
-    [isOpen, length, requestHighlightForIndex]
-  );
+  const onArrowDown = React.useCallback(() => {
+    if (!isOpen || length === 0) return;
+    requestHighlightForIndex(highlightedIndexRef.current + 1, { scroll: true });
+  }, [isOpen, length, requestHighlightForIndex]);
 
-  const onArrowDown = React.useCallback(
-    () => stepHighlight(highlightedIndexRef.current + 1),
-    [stepHighlight]
-  );
-
-  const onArrowUp = React.useCallback(
-    () => stepHighlight(Math.max(0, highlightedIndexRef.current - 1)),
-    [stepHighlight]
-  );
+  const onArrowUp = React.useCallback(() => {
+    if (!isOpen || length === 0) return;
+    requestHighlightForIndex(highlightedIndexRef.current - 1, { scroll: true });
+  }, [isOpen, length, requestHighlightForIndex]);
 
   React.useLayoutEffect(() => {
     if (
@@ -184,10 +145,8 @@ export function useFloatingListHighlight<T>(
 
     const container = listContainerElement;
     let cancelled = false;
-    let rafChain = 0;
+    let retryRaf = 0;
     let scrollSyncRaf = 0;
-    let doubleRafOuter = 0;
-    let doubleRafInner = 0;
     let attempts = 0;
 
     const applySlab = (): boolean => {
@@ -201,19 +160,21 @@ export function useFloatingListHighlight<T>(
       }
 
       const item = itemsRef.current[idx];
-      const listEl = listContainerElement;
-      if (!item || !listEl) {
+      if (!item) {
         setSlabHighlight(null);
 
         return false;
       }
 
       const key = getItemKeyRef.current(item);
-      const el = listEl.querySelector(
+      const el = container.querySelector(
         `[${itemAttribute}="${CSS.escape(String(key))}"]`
       );
       if (!(el instanceof HTMLElement)) return false;
-      if (listEl.clientWidth === 0 || el.getBoundingClientRect().height === 0) {
+      if (
+        container.clientWidth === 0 ||
+        el.getBoundingClientRect().height === 0
+      ) {
         return false;
       }
 
@@ -221,13 +182,13 @@ export function useFloatingListHighlight<T>(
       let scrollChanged = false;
       if (shouldScroll) {
         pendingScrollIntoViewRef.current = false;
-        const scrollBefore = listEl.scrollTop;
+        const scrollBefore = container.scrollTop;
         el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        scrollChanged = Math.abs(listEl.scrollTop - scrollBefore) > 0.5;
+        scrollChanged = Math.abs(container.scrollTop - scrollBefore) > 0.5;
       }
 
       setSlabHighlight({
-        layout: getFloatingSlabLayout(el, listEl),
+        layout: getFloatingSlabLayout(el, container),
         itemKey: String(key),
         instantTransition: shouldScroll && scrollChanged
       });
@@ -239,17 +200,15 @@ export function useFloatingListHighlight<T>(
       if (!cancelled) applySlab();
     };
 
-    const tryApplySlab = () => {
-      if (cancelled || applySlab() || ++attempts >= 64) return;
-      rafChain = requestAnimationFrame(tryApplySlab);
+    const retryUntilReady = () => {
+      if (cancelled || applySlab() || ++attempts >= SLAB_LAYOUT_MAX_ATTEMPTS) {
+        return;
+      }
+      retryRaf = requestAnimationFrame(retryUntilReady);
     };
 
-    tryApplySlab();
-    queueMicrotask(scheduleApply);
-    const timeout0Id = window.setTimeout(scheduleApply, 0);
-    doubleRafOuter = requestAnimationFrame(() => {
-      doubleRafInner = requestAnimationFrame(scheduleApply);
-    });
+    retryUntilReady();
+    const timeoutId = window.setTimeout(scheduleApply, 0);
 
     const onScroll = () => {
       if (scrollSyncRaf) return;
@@ -268,23 +227,13 @@ export function useFloatingListHighlight<T>(
 
     return () => {
       cancelled = true;
-      cancelAnimationFrame(rafChain);
-      cancelAnimationFrame(doubleRafOuter);
-      cancelAnimationFrame(doubleRafInner);
-      window.clearTimeout(timeout0Id);
+      cancelAnimationFrame(retryRaf);
       if (scrollSyncRaf) cancelAnimationFrame(scrollSyncRaf);
+      window.clearTimeout(timeoutId);
       container.removeEventListener('scroll', onScroll);
       resizeObserver?.disconnect();
     };
-  }, [
-    effectiveIndex,
-    highlightedIndex,
-    isOpen,
-    itemAttribute,
-    length,
-    listContainerElement,
-    resetKey
-  ]);
+  }, [effectiveIndex, isOpen, itemAttribute, length, listContainerElement]);
 
   return React.useMemo(
     () => ({

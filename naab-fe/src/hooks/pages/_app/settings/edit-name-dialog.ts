@@ -19,28 +19,10 @@ import {
   focusAutoFocusTarget,
   resolveAutoFocus
 } from '@/utils/common/can-auto-focus';
+import { buildCurrentUserNamePatch } from '@/utils/pages/_app/settings/build-current-user-name-patch';
 
 interface EditNameDialogOptions {
   currentName: string;
-}
-
-function buildOptimisticNamePatch(value: string) {
-  const name = value.trim();
-  const parts = name.split(/\s+/).filter((part) => part.length > 0);
-
-  if (parts.length <= 1) {
-    return {
-      name,
-      firstName: name,
-      lastName: undefined
-    };
-  }
-
-  return {
-    name,
-    firstName: parts.slice(0, -1).join(' '),
-    lastName: parts.at(-1)
-  };
 }
 
 export function useEditNameDialog(options: EditNameDialogOptions) {
@@ -89,7 +71,7 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
     handleClose();
     const optimisticUpdate = applyOptimisticCurrentUserPatchToCache(
       queryClient,
-      buildOptimisticNamePatch(values.name)
+      buildCurrentUserNamePatch(values.name)
     );
 
     void (async () => {

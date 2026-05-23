@@ -10,11 +10,7 @@ import type {
   InvoiceStatus
 } from '@/lib/convex/data/invoices';
 import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
-import type {
-  VisitListResponse,
-  VisitResponse,
-  VisitStatus
-} from '@/lib/convex/data/visits';
+import type { VisitStatus } from '@/lib/convex/data/visits';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { getErrorMessage } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
@@ -37,69 +33,12 @@ import {
 } from '@/utils/common/visit-status';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 
-type ApiVisit = VisitListResponse['data'][number];
-
 function toIso(ms: number | null | undefined): string | null {
   if (ms == null || Number.isNaN(ms)) {
     return null;
   }
 
   return new Date(ms).toISOString();
-}
-
-function convexTodayRowToVisitResponse(
-  row: DashboardTodayVisit,
-  nowMs: number
-): VisitResponse {
-  const scheduledAt = toIso(row.scheduledAt);
-  const endTimeIso = toIso(row.endTime);
-  const patientArrived = row.patientArrived ?? row.patientArrivedAt !== null;
-  const scheduledDate = scheduledAt
-    ? new Date(scheduledAt)
-    : new Date(row.scheduledAt);
-  const endDate = endTimeIso ? new Date(endTimeIso) : null;
-  const lateByMinutes = computeVisitLateByMinutes(
-    row.status,
-    scheduledDate,
-    patientArrived,
-    new Date(nowMs),
-    endDate
-  );
-  const stamp = scheduledAt ?? new Date(row.scheduledAt).toISOString();
-
-  return {
-    id: row.id,
-    patientId: row.patientId,
-    patientName: row.patientName,
-    dentistId: row.dentistId,
-    branchId: row.branchId,
-    organizationId: row.organizationId,
-    treatmentPlanId: row.treatmentPlanId ?? null,
-    title: row.title,
-    notes: row.notes,
-    treatmentPriceOverrides: {},
-    dentition: 'adult',
-    status: row.status as VisitResponse['status'],
-    scheduledAt,
-    endTime: endTimeIso,
-    checkedInAt: null,
-    completedAt: null,
-    patientArrived,
-    patientArrivedAt: null,
-    lateByMinutes,
-    cancellationReason: null,
-    totalPrice: row.totalPrice,
-    dentistName: row.dentistName,
-    isDentistArchived: false,
-    toothTreatments: [],
-    stockItems: [],
-    invoiceId: row.invoiceId,
-    invoiceStatus:
-      (row.invoiceStatus as InvoiceStatus | null | undefined) ?? null,
-    invoicePaidAmount: row.invoicePaidAmount,
-    createdAt: stamp,
-    updatedAt: stamp
-  };
 }
 
 function getTodayVisitsReferenceTimestampMs(
@@ -123,17 +62,36 @@ function getTodayVisitsReferenceTimestampMs(
   );
 }
 
-function convexTodayRowToTodayVisit(
+export interface TodayVisitRaw {
+  status: VisitStatus;
+  patientArrived: boolean;
+  patientArrivedAt: string | null;
+  lateByMinutes: number | null;
+}
+
+function mapDashboardRowToTodayVisit(
   row: DashboardTodayVisit,
   nowMs: number
 ): TodayVisit {
-  const raw = convexTodayRowToVisitResponse(row, nowMs);
-  const startTime = raw.scheduledAt
-    ? parseISO(raw.scheduledAt)
+  const scheduledAt = toIso(row.scheduledAt);
+  const endTimeIso = toIso(row.endTime);
+  const patientArrived = row.patientArrived ?? row.patientArrivedAt !== null;
+  const startTime = scheduledAt
+    ? parseISO(scheduledAt)
     : new Date(row.scheduledAt);
-  const endTime = raw.endTime
-    ? parseISO(raw.endTime)
+  const endTime = endTimeIso
+    ? parseISO(endTimeIso)
     : addMinutes(startTime, FALLBACK_VISIT_END_DURATION_MINUTES);
+  const endDate = endTimeIso ? new Date(endTimeIso) : null;
+  const lateByMinutes = computeVisitLateByMinutes(
+    row.status,
+    startTime,
+    patientArrived,
+    new Date(nowMs),
+    endDate
+  );
+  const invoiceStatus =
+    (row.invoiceStatus as InvoiceStatus | null | undefined) ?? null;
 
   return {
     id: row.id,
@@ -144,12 +102,17 @@ function convexTodayRowToTodayVisit(
     startTime,
     endTime,
     treatment: row.notes ?? '',
-    status: raw.status,
-    treatmentPlanId: raw.treatmentPlanId ?? null,
+    status: row.status as VisitStatus,
+    treatmentPlanId: row.treatmentPlanId ?? null,
     invoiceId: row.invoiceId,
-    invoiceStatus: raw.invoiceStatus ?? null,
+    invoiceStatus,
     isReadOnly: false,
-    raw
+    raw: {
+      status: row.status as VisitStatus,
+      patientArrived,
+      patientArrivedAt: toIso(row.patientArrivedAt),
+      lateByMinutes
+    }
   };
 }
 
@@ -167,11 +130,11 @@ export interface TodayVisit {
   invoiceId?: string | null;
   invoiceStatus?: InvoiceStatus | null;
   isReadOnly?: boolean;
-  raw: ApiVisit;
+  raw: TodayVisitRaw;
 }
 
 function mapVisitToCalendarEvent(visit: TodayVisit): CalendarEvent {
-  const raw = visit.raw;
+  const { raw } = visit;
   const patientArrived = raw.patientArrived ?? !!raw.patientArrivedAt;
   const late = !patientArrived && isVisitLate(raw.lateByMinutes);
 
@@ -214,15 +177,13 @@ export function useTodayVisitsSection() {
   const paymentDialog = usePaymentDialog();
   const permissions = usePermissions();
   const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
-  const allowedToFetchTodayVisits =
+  const canFetchTodayVisits =
     permissions.isPermissionsReady && visitsTreatmentPlansPermissions.canView;
   const [clockMs, setClockMs] = useState(() => Date.now());
   const [pendingDeleteVisits, setPendingDeleteVisits] = useState<TodayVisit[]>(
     []
   );
   const [isDeleteConfirming, setIsDeleteConfirming] = useState(false);
-
-  const isEnabled = allowedToFetchTodayVisits;
   const timezoneOffsetMinutes = useMemo(
     () => new Date().getTimezoneOffset(),
     []
@@ -233,16 +194,10 @@ export function useTodayVisitsSection() {
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      setClockMs(Date.now());
-    }, 60_000);
-
-    return () => window.clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
+      const nowMs = Date.now();
+      setClockMs(nowMs);
       const next = getTodayVisitsReferenceTimestampMs(
-        Date.now(),
+        nowMs,
         timezoneOffsetMinutes
       );
       setReferenceTimestamp((previous) =>
@@ -258,9 +213,8 @@ export function useTodayVisitsSection() {
       referenceTimestamp,
       timezoneOffsetMinutes
     },
-    { enabled: isEnabled }
+    { enabled: canFetchTodayVisits }
   );
-  const liveTodayVisits = todayVisitsQuery.data;
 
   const updateVisit = visitsHooks.useUpdateVisit({
     onError: (error) => {
@@ -271,37 +225,35 @@ export function useTodayVisitsSection() {
   const deleteVisit = visitsHooks.useDeleteVisit();
 
   const visits = useMemo(() => {
-    if (!liveTodayVisits) {
+    const rows = todayVisitsQuery.data;
+    if (!rows) {
       return [];
     }
 
-    const mapped = liveTodayVisits.map((row) =>
-      convexTodayRowToTodayVisit(row, clockMs)
-    );
     const ownScopeOnly =
       visitsTreatmentPlansPermissions.canViewOwnScope &&
       !visitsTreatmentPlansPermissions.canViewAllScope &&
       permissions.dentistId;
 
-    const filtered = ownScopeOnly
-      ? mapped.filter((v) => v.dentistId === permissions.dentistId)
-      : mapped;
-
-    return filtered
-      .map((v) => ({
-        ...v,
-        isReadOnly: !visitsTreatmentPlansPermissions.canMutateVisitForDentist(
-          v.dentistId
-        )
+    return rows
+      .map((row) => mapDashboardRowToTodayVisit(row, clockMs))
+      .filter(
+        (visit) =>
+          !ownScopeOnly || visit.dentistId === permissions.dentistId
+      )
+      .map((visit) => ({
+        ...visit,
+        isReadOnly:
+          !visitsTreatmentPlansPermissions.canMutateVisitForDentist(
+            visit.dentistId
+          )
       }))
       .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
   }, [
     clockMs,
-    visitsTreatmentPlansPermissions,
-    visitsTreatmentPlansPermissions.canViewAllScope,
-    visitsTreatmentPlansPermissions.canViewOwnScope,
-    liveTodayVisits,
-    permissions.dentistId
+    permissions.dentistId,
+    todayVisitsQuery.data,
+    visitsTreatmentPlansPermissions
   ]);
 
   const handleVisitClick = useCallback(
@@ -317,8 +269,6 @@ export function useTodayVisitsSection() {
     },
     [navigate]
   );
-
-  const handleVisitHover = useCallback((_visit: TodayVisit) => undefined, []);
 
   const handleViewPatient = useCallback(
     (visit: TodayVisit) => {
@@ -416,26 +366,10 @@ export function useTodayVisitsSection() {
 
     void (async () => {
       try {
-        const targets = visitsToDelete.flatMap((visit) => {
-          if (!visit.id || !visit.patientId) {
-            return [];
-          }
-          if (
-            !visitsTreatmentPlansPermissions.canDeleteVisitForDentist(
-              visit.dentistId
-            )
-          ) {
-            return [];
-          }
-
-          return [
-            {
-              visitId: visit.id,
-              patientId: visit.patientId
-            }
-          ];
-        });
-
+        const targets = visitsToDelete.map((visit) => ({
+          visitId: visit.id,
+          patientId: visit.patientId
+        }));
         const result = await executeBulkVisitDeletes(targets, (target) =>
           deleteVisit.mutateAsync(target)
         );
@@ -449,8 +383,7 @@ export function useTodayVisitsSection() {
     deleteVisit.mutateAsync,
     isDeleteConfirming,
     pendingDeleteVisits,
-    t,
-    visitsTreatmentPlansPermissions
+    t
   ]);
 
   const deleteVisitEvents = useMemo(
@@ -460,28 +393,26 @@ export function useTodayVisitsSection() {
 
   const isLoading =
     !permissions.isPermissionsReady ||
-    (allowedToFetchTodayVisits && todayVisitsQuery.isPending);
+    (canFetchTodayVisits && todayVisitsQuery.isPending);
 
   return {
     visits,
     isLoading,
-    isFetching: todayVisitsQuery.isFetching,
     isEmpty: visits.length === 0,
     canViewPatient:
       permissions.isPermissionsReady && visitsTreatmentPlansPermissions.canView,
     canUpdateVisit:
       permissions.isPermissionsReady &&
-      visits.some((v) =>
-        visitsTreatmentPlansPermissions.canMutateVisitForDentist(v.dentistId)
+      visits.some((visit) =>
+        visitsTreatmentPlansPermissions.canMutateVisitForDentist(visit.dentistId)
       ),
     canDeleteVisit:
       permissions.isPermissionsReady &&
-      visits.some((v) =>
-        visitsTreatmentPlansPermissions.canDeleteVisitForDentist(v.dentistId)
+      visits.some((visit) =>
+        visitsTreatmentPlansPermissions.canDeleteVisitForDentist(visit.dentistId)
       ),
     canPayInvoice: permissions.isPermissionsReady,
     handleVisitClick,
-    handleVisitHover,
     handleViewPatient,
     handlePatientArrivalChange,
     handlePayInvoice,

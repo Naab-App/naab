@@ -26,35 +26,42 @@ export function useDataTablePageJumpDialog() {
 
   useEffect(() => {
     if (!isOpen) return;
-    if (!pageJumpTarget) {
+
+    const target = usePageCapabilitiesStore.getState().dataTablePageJumpTarget;
+    if (!target) {
       closeDialog();
 
       return;
     }
-    setValue(String(Math.min(pageJumpTarget.currentPage, maxPage)));
+
+    const max = Math.max(target.pageCount, 1);
+    setValue(String(Math.min(target.currentPage, max)));
     const frameId = requestAnimationFrame(() => {
-      inputRef.current?.setCustomValidity('');
-      focusAutoFocusTarget(inputRef.current, { selection: 'all' });
+      const input = inputRef.current;
+      if (!input) return;
+      input.setCustomValidity('');
+      focusAutoFocusTarget(input, { selection: 'all' });
     });
 
     return () => cancelAnimationFrame(frameId);
-  }, [closeDialog, isOpen, maxPage, pageJumpTarget]);
+  }, [closeDialog, isOpen]);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const input = inputRef.current;
-    if (!input || !pageJumpTarget) return;
+    const target = usePageCapabilitiesStore.getState().dataTablePageJumpTarget;
+    if (!input || !target) return;
 
-    input.setCustomValidity('');
+    const max = Math.max(target.pageCount, 1);
     const nextPage = Number(value);
-    if (Number.isInteger(nextPage) && nextPage >= 1 && nextPage <= maxPage) {
-      pageJumpTarget.goToPage(nextPage);
+    if (Number.isInteger(nextPage) && nextPage >= 1 && nextPage <= max) {
+      target.goToPage(nextPage);
       closeDialog();
 
       return;
     }
     input.setCustomValidity(
-      t('common.dataTable.pageJump.validation', { count: maxPage })
+      t('common.dataTable.pageJump.validation', { count: max })
     );
     input.reportValidity();
   };

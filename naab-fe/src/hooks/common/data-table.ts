@@ -6,13 +6,11 @@ import {
 } from '@naab/shared/search-text';
 import type {
   ColumnDef,
-  ColumnFiltersState,
   PaginationState,
   SortingState
 } from '@tanstack/react-table';
 import {
   getCoreRowModel,
-  getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable
@@ -45,14 +43,11 @@ interface DataTablePropsHook<TData, TValue> {
   tabs?: DataTableTabsConfig<TData>;
   pageSize?: number;
   initialTabFilter?: string;
-  onVisibleRowsChange?: (rows: TData[]) => void;
-  autoResetPageIndex?: boolean;
   customFilterFn?: (item: TData, filterValue: string) => boolean;
   searchFields?: (keyof TData)[];
   initialSorting?: SortingState;
   sortDescFirst?: boolean;
   onSortingChange?: (sorting: SortingState) => void;
-  manualSorting?: boolean;
   serverPagination?: ServerPaginationConfig;
   manualTabFilter?: boolean;
   serverSideSearch?: boolean;
@@ -128,103 +123,85 @@ function useShallowStableArray<TData>(data: TData[]): TData[] {
 export function useDataTable<TData, TValue = unknown>(
   props: DataTablePropsHook<TData, TValue>
 ) {
-  const {
-    columns,
-    data,
-    tabs,
-    pageSize: defaultPageSize = 10,
-    initialTabFilter = 'all',
-    onVisibleRowsChange,
-    autoResetPageIndex = true,
-    customFilterFn,
-    searchFields,
-    initialSorting = [],
-    sortDescFirst = true,
-    onSortingChange: onSortingChangeProp,
-    serverPagination,
-    manualTabFilter = false,
-    serverSideSearch = false,
-    columnSortMapping,
-    advancedFilterData,
-    clientSortedColumnIds,
-    columnOrder
-  } = props;
-
-  const isServerPaginated = !!serverPagination;
-  const isTableSortMapped = !!columnSortMapping;
+  const defaultPageSize = props.pageSize ?? 10;
+  const initialTabFilter = props.initialTabFilter ?? 'all';
+  const initialSorting = props.initialSorting ?? [];
+  const sortDescFirst = props.sortDescFirst ?? true;
+  const manualTabFilter = props.manualTabFilter ?? false;
+  const serverSideSearch = props.serverSideSearch ?? false;
+  const isServerPaginated = !!props.serverPagination;
   const skipClientTabFilter = isServerPaginated || manualTabFilter;
   const skipClientSearch = isServerPaginated || serverSideSearch;
 
   const effectiveColumns = useMemo(
     () =>
       applyColumnSortMapping(
-        columns,
-        columnSortMapping,
-        clientSortedColumnIds ?? []
+        props.columns,
+        props.columnSortMapping,
+        props.clientSortedColumnIds ?? []
       ),
-    [columns, columnSortMapping, clientSortedColumnIds]
+    [props.columns, props.columnSortMapping, props.clientSortedColumnIds]
   );
 
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: serverPagination ? serverPagination.page - 1 : 0,
-    pageSize: serverPagination?.pageSize ?? defaultPageSize
+    pageIndex: props.serverPagination ? props.serverPagination.page - 1 : 0,
+    pageSize: props.serverPagination?.pageSize ?? defaultPageSize
   });
   const [tabFilter, setTabFilter] = useState(initialTabFilter);
   const [searchQuery, setSearchQuery] = useState('');
   const [stableServerTotal, setStableServerTotal] = useState(
-    serverPagination?.total ?? 0
+    props.serverPagination?.total ?? 0
   );
 
   const serverTotal = isServerPaginated ? stableServerTotal : 0;
-  const serverHasNextPage = serverPagination?.hasNextPage;
+  const serverHasNextPage = props.serverPagination?.hasNextPage;
   const hasCompleteServerData =
     isServerPaginated &&
     serverHasNextPage === false &&
-    serverTotal <= data.length;
+    serverTotal <= props.data.length;
 
   useEffect(() => {
-    if (!serverPagination) return;
-    const pageIndex = serverPagination.page - 1;
-    const pageSize = serverPagination.pageSize;
+    if (!props.serverPagination) return;
+    const pageIndex = props.serverPagination.page - 1;
+    const pageSize = props.serverPagination.pageSize;
     setPagination((prev) =>
       prev.pageIndex === pageIndex && prev.pageSize === pageSize
         ? prev
         : { pageIndex, pageSize }
     );
-  }, [serverPagination?.page, serverPagination?.pageSize, serverPagination]);
+  }, [props.serverPagination]);
 
   useEffect(() => {
-    if (typeof serverPagination?.total === 'number') {
-      setStableServerTotal(serverPagination.total);
+    if (typeof props.serverPagination?.total === 'number') {
+      setStableServerTotal(props.serverPagination.total);
     }
-  }, [serverPagination?.total]);
+  }, [props.serverPagination?.total]);
 
   const filteredData = useShallowStableArray(
     useMemo(
       () =>
         isServerPaginated
-          ? data
+          ? props.data
           : resolveClientFilteredData({
-              data,
-              tabs,
+              data: props.data,
+              tabs: props.tabs,
               tabFilter,
               skipClientTabFilter,
-              customFilterFn,
-              advancedFilterData,
-              searchFields,
+              customFilterFn: props.customFilterFn,
+              advancedFilterData: props.advancedFilterData,
+              searchFields: props.searchFields,
               searchQuery,
               skipClientSearch
             }),
       [
-        data,
-        tabs,
+        props.data,
+        props.tabs,
         tabFilter,
-        customFilterFn,
-        advancedFilterData,
+        props.customFilterFn,
+        props.advancedFilterData,
         searchQuery,
-        searchFields,
+        props.searchFields,
         isServerPaginated,
         skipClientTabFilter,
         skipClientSearch
@@ -236,12 +213,12 @@ export function useDataTable<TData, TValue = unknown>(
     (updater: SortingState | ((old: SortingState) => SortingState)) => {
       setSorting((prev) => {
         const next = applyTableUpdater(prev, updater);
-        onSortingChangeProp?.(next);
+        props.onSortingChange?.(next);
 
         return next;
       });
     },
-    [onSortingChangeProp]
+    [props.onSortingChange]
   );
 
   const handlePaginationChange = useCallback(
@@ -273,23 +250,21 @@ export function useDataTable<TData, TValue = unknown>(
       : Math.ceil(serverTotal / pagination.pageSize)
     : undefined;
   const shouldSortManually =
-    (isServerPaginated || isTableSortMapped) && !hasCompleteServerData;
+    (!!props.columnSortMapping || isServerPaginated) && !hasCompleteServerData;
 
   const table = useReactTable({
     data: filteredData,
     columns: effectiveColumns,
-    state: { sorting, columnFilters, pagination, columnOrder },
+    state: { sorting, pagination, columnOrder: props.columnOrder },
     onSortingChange: handleSortingChange,
-    onColumnFiltersChange: setColumnFilters,
     onPaginationChange: handlePaginationChange,
-    autoResetPageIndex: isServerPaginated ? false : autoResetPageIndex,
+    autoResetPageIndex: !isServerPaginated,
     sortDescFirst,
     manualPagination: isServerPaginated,
     manualSorting: shouldSortManually,
     pageCount: serverPageCount,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
     ...(isServerPaginated
       ? {}
       : { getPaginationRowModel: getPaginationRowModel() })
@@ -324,18 +299,18 @@ export function useDataTable<TData, TValue = unknown>(
   );
 
   const goToNextPage = useCallback(() => {
-    if (isServerPaginated && serverPagination) {
+    if (isServerPaginated && props.serverPagination) {
       const nextPage =
         serverHasNextPage !== undefined
           ? currentPage + 1
           : Math.min(currentPage + 1, pageCount);
-      serverPagination.onPageChange(nextPage);
+      props.serverPagination.onPageChange(nextPage);
     } else {
       table.nextPage();
     }
   }, [
     isServerPaginated,
-    serverPagination,
+    props.serverPagination,
     serverHasNextPage,
     currentPage,
     pageCount,
@@ -343,17 +318,17 @@ export function useDataTable<TData, TValue = unknown>(
   ]);
 
   const goToPreviousPage = useCallback(() => {
-    if (isServerPaginated && serverPagination) {
-      serverPagination.onPageChange(Math.max(currentPage - 1, 1));
+    if (isServerPaginated && props.serverPagination) {
+      props.serverPagination.onPageChange(Math.max(currentPage - 1, 1));
     } else {
       table.previousPage();
     }
-  }, [isServerPaginated, serverPagination, currentPage, table]);
+  }, [isServerPaginated, props.serverPagination, currentPage, table]);
 
   const goToPage = useCallback(
     (page: number) => {
-      if (isServerPaginated && serverPagination) {
-        serverPagination.onPageChange(Math.max(1, Math.min(page, pageCount)));
+      if (isServerPaginated && props.serverPagination) {
+        props.serverPagination.onPageChange(Math.max(1, Math.min(page, pageCount)));
       } else {
         setPagination((prev) => ({
           ...prev,
@@ -361,18 +336,18 @@ export function useDataTable<TData, TValue = unknown>(
         }));
       }
     },
-    [isServerPaginated, serverPagination, pageCount]
+    [isServerPaginated, props.serverPagination, pageCount]
   );
 
   const setPageSize = useCallback(
     (size: number) => {
-      if (isServerPaginated && serverPagination?.onPageSizeChange) {
-        serverPagination.onPageSizeChange(size);
+      if (isServerPaginated && props.serverPagination?.onPageSizeChange) {
+        props.serverPagination.onPageSizeChange(size);
       } else {
         setPagination({ pageIndex: 0, pageSize: size });
       }
     },
-    [isServerPaginated, serverPagination]
+    [isServerPaginated, props.serverPagination]
   );
 
   const canGoNext = isServerPaginated
@@ -384,39 +359,22 @@ export function useDataTable<TData, TValue = unknown>(
     ? currentPage > 1
     : table.getCanPreviousPage();
 
-  useEffect(() => {
-    if (isServerPaginated || autoResetPageIndex) return;
-    setPagination((prev) => {
-      const maxPageIndex = Math.max(
-        0,
-        Math.ceil(filteredData.length / prev.pageSize) - 1
-      );
-
-      return prev.pageIndex > maxPageIndex
-        ? { ...prev, pageIndex: maxPageIndex }
-        : prev;
-    });
-  }, [autoResetPageIndex, filteredData.length, isServerPaginated]);
-
-  useEffect(() => {
-    onVisibleRowsChange?.(table.getRowModel().rows.map((row) => row.original));
-  }, [onVisibleRowsChange, table]);
-
   const sortParams: TableSortParams = useMemo(() => {
-    if (!columnSortMapping) return {};
+    if (!props.columnSortMapping) return {};
     const [active] = sorting;
     if (
       active &&
-      (clientSortedColumnIds?.includes(active.id) || hasCompleteServerData)
+      (props.clientSortedColumnIds?.includes(active.id) ||
+        hasCompleteServerData)
     ) {
       return {};
     }
 
-    return getTableSortParams(sorting, columnSortMapping);
+    return getTableSortParams(sorting, props.columnSortMapping);
   }, [
     sorting,
-    columnSortMapping,
-    clientSortedColumnIds,
+    props.columnSortMapping,
+    props.clientSortedColumnIds,
     hasCompleteServerData
   ]);
 
@@ -426,15 +384,13 @@ export function useDataTable<TData, TValue = unknown>(
       filteredData,
       effectiveColumns,
       sorting,
-      columnFilters,
       pagination,
-      columnOrder,
+      props.columnOrder,
       serverPageCount,
-      isServerPaginated,
-      isTableSortMapped,
       hasCompleteServerData,
-      shouldSortManually,
-      sortDescFirst
+      sortDescFirst,
+      isServerPaginated,
+      shouldSortManually
     ]
   );
 

@@ -2,7 +2,6 @@ import * as React from 'react';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import {
-  type BulkRestockItem,
   type StockItemListItem,
   hooks as stockHooks
 } from '@/lib/convex/data/stock';
@@ -16,24 +15,34 @@ import {
   prefetchRestockDialogWarmQueries,
   prefetchStockProductPickerConvexQueries
 } from '@/hooks/pages/_app/stock/equipment-stock-picker-prefetch';
+import {
+  addRestockItemToMap,
+  computeRestockTableContentMinHeight,
+  computeRestockTotalExpenseAmount,
+  createRestockItemFromMinimal,
+  createRestockItemsMap,
+  removeRestockItemFromMap,
+  type MinimalStockItem,
+  type RestockItem,
+  updateRestockItemQuantityInMap
+} from '@/hooks/pages/_app/stock/restock-dialog-helpers';
 import { canUseStockRestockAction } from '@/hooks/pages/_app/stock/stock-form-permissions';
 import { ALL_BRANCH_STOCK_SCOPE_VALUE } from '@/stores/stock-branch-scope';
 
-interface RestockItem extends BulkRestockItem {
-  name: string;
-  assetValue: number;
-}
-
-interface MinimalStockItem {
-  id: string;
-  name: string;
-  assetValue: number;
-}
-
-const RESTOCK_TABLE_ROW_HEIGHT = 58;
-const RESTOCK_TABLE_MAX_VISIBLE_ROWS = 3;
-
 export type RestockDialogHook = ReturnType<typeof useRestockDialog>;
+
+function resetRestockDialogFormState(options: {
+  branchId: string;
+  items?: RestockItem[];
+}) {
+  return {
+    selectedBranchId: options.branchId,
+    items: createRestockItemsMap(options.items),
+    notes: '',
+    recordExpense: true,
+    hasAttemptedSubmit: false
+  };
+}
 
 export function useRestockDialog() {
   const { t } = useTranslation();
@@ -78,6 +87,22 @@ export function useRestockDialog() {
     )
   });
 
+  const applyDialogOpenState = React.useCallback(
+    (branchId: string, initialItems?: RestockItem[]) => {
+      const nextState = resetRestockDialogFormState({
+        branchId,
+        items: initialItems
+      });
+      setSelectedBranchId(nextState.selectedBranchId);
+      setItems(nextState.items);
+      setNotes(nextState.notes);
+      setRecordExpense(nextState.recordExpense);
+      setHasAttemptedSubmit(nextState.hasAttemptedSubmit);
+      setIsOpen(true);
+    },
+    []
+  );
+
   const handleOpen = React.useCallback(() => {
     if (!canRefillStock) {
       toast.error(t('errors.permissionDenied'));
@@ -86,13 +111,8 @@ export function useRestockDialog() {
     }
 
     prefetchRestockDialogWarmQueries(queryClient, defaultBranchId ?? '');
-    setSelectedBranchId(defaultBranchId ?? '');
-    setItems(new Map());
-    setNotes('');
-    setRecordExpense(true);
-    setHasAttemptedSubmit(false);
-    setIsOpen(true);
-  }, [canRefillStock, defaultBranchId, queryClient, t]);
+    applyDialogOpenState(defaultBranchId ?? '');
+  }, [applyDialogOpenState, canRefillStock, defaultBranchId, queryClient, t]);
 
   const handleOpenWithItem = React.useCallback(
     (item: MinimalStockItem, branchId?: string) => {
@@ -102,30 +122,13 @@ export function useRestockDialog() {
         return;
       }
 
-      prefetchRestockDialogWarmQueries(
-        queryClient,
-        branchId ?? defaultBranchId ?? ''
-      );
-      setSelectedBranchId(branchId ?? defaultBranchId ?? '');
-      setNotes('');
-      setRecordExpense(true);
-      setHasAttemptedSubmit(false);
-      setItems(
-        new Map([
-          [
-            item.id,
-            {
-              stockItemId: item.id,
-              name: item.name,
-              quantity: 1,
-              assetValue: item.assetValue
-            }
-          ]
-        ])
-      );
-      setIsOpen(true);
+      const resolvedBranchId = branchId ?? defaultBranchId ?? '';
+      prefetchRestockDialogWarmQueries(queryClient, resolvedBranchId);
+      applyDialogOpenState(resolvedBranchId, [
+        createRestockItemFromMinimal(item)
+      ]);
     },
-    [canRefillStock, defaultBranchId, queryClient, t]
+    [applyDialogOpenState, canRefillStock, defaultBranchId, queryClient, t]
   );
 
   React.useEffect(() => {
@@ -155,46 +158,18 @@ export function useRestockDialog() {
   }, []);
 
   const addItem = React.useCallback((stockItem: StockItemListItem) => {
-    setItems((prev) => {
-      const newItems = new Map(prev);
-      if (!newItems.has(stockItem.id)) {
-        newItems.set(stockItem.id, {
-          stockItemId: stockItem.id,
-          name: stockItem.name,
-          quantity: 1,
-          assetValue: Number(stockItem.assetValue) || 0
-        });
-      }
-
-      return newItems;
-    });
+    setItems((prev) => addRestockItemToMap(prev, stockItem));
   }, []);
 
   const removeItem = React.useCallback((stockItemId: string) => {
-    setItems((prev) => {
-      const newItems = new Map(prev);
-      newItems.delete(stockItemId);
-
-      return newItems;
-    });
+    setItems((prev) => removeRestockItemFromMap(prev, stockItemId));
   }, []);
 
   const updateQuantity = React.useCallback(
     (stockItemId: string, quantity: number) => {
-      setItems((prev) => {
-        const newItems = new Map(prev);
-        const item = newItems.get(stockItemId);
-        if (item) {
-          if (quantity <= 0) {
-            newItems.delete(stockItemId);
-
-            return newItems;
-          }
-          newItems.set(stockItemId, { ...item, quantity });
-        }
-
-        return newItems;
-      });
+      setItems((prev) =>
+        updateRestockItemQuantityInMap(prev, stockItemId, quantity)
+      );
     },
     []
   );
@@ -251,41 +226,36 @@ export function useRestockDialog() {
         toast.error(t('stock.restockDialog.error'));
       });
   }, [
-    selectedBranchId,
+    branches,
+    bulkRestock,
+    handleClose,
     isAllBranchesSelected,
-    branches.length,
     items,
     notes,
     recordExpense,
-    bulkRestock,
-    t,
-    handleClose
+    selectedBranchId,
+    t
   ]);
 
   const itemsArray = React.useMemo(() => Array.from(items.values()), [items]);
 
-  const tableContentMinHeight = React.useMemo(() => {
-    const stockItemsCount = Math.max(
-      stockCatalogQuery.data?.meta.total ?? 0,
-      items.size
-    );
-    const visibleRowCount = Math.min(
-      stockItemsCount,
-      RESTOCK_TABLE_MAX_VISIBLE_ROWS
-    );
+  const tableContentMinHeight = React.useMemo(
+    () =>
+      computeRestockTableContentMinHeight({
+        catalogTotal: stockCatalogQuery.data?.meta.total,
+        selectedItemCount: items.size
+      }),
+    [items.size, stockCatalogQuery.data?.meta.total]
+  );
 
-    return visibleRowCount * RESTOCK_TABLE_ROW_HEIGHT;
-  }, [items.size, stockCatalogQuery.data?.meta.total]);
-
-  const totalExpenseAmount = React.useMemo(() => {
-    const branchMultiplier = isAllBranchesSelected ? branches.length : 1;
-
-    return Array.from(items.values()).reduce(
-      (total, item) =>
-        total + item.assetValue * item.quantity * branchMultiplier,
-      0
-    );
-  }, [branches.length, isAllBranchesSelected, items]);
+  const totalExpenseAmount = React.useMemo(
+    () =>
+      computeRestockTotalExpenseAmount({
+        items,
+        branchMultiplier: isAllBranchesSelected ? branches.length : 1
+      }),
+    [branches.length, isAllBranchesSelected, items]
+  );
 
   const canSubmit =
     items.size > 0 &&
@@ -309,7 +279,6 @@ export function useRestockDialog() {
     totalExpenseAmount,
     canSubmit,
     showBranchError,
-    setSelectedBranchId,
     setNotes,
     setRecordExpense,
     handleOpen,

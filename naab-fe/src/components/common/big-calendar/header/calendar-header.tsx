@@ -1,50 +1,13 @@
 import { memo } from 'react';
-import type { ReactNode } from 'react';
-import type {
-  BigCalendarProps,
-  CalendarEvent
-} from '@/@types/common/big-calendar';
-import { DatabaseIcon, TrashIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
-import {
-  DateNavigator,
-  type DateNavigatorProps
-} from '@/components/common/big-calendar/header/date-navigator';
-import {
-  FullScreenButton,
-  type FullScreenButtonProps
-} from '@/components/common/big-calendar/header/fullscreen-button';
-import {
-  RangeDaysSelect,
-  type RangeDaysSelectProps
-} from '@/components/common/big-calendar/header/range-days-select';
-import {
-  ViewSwitcher,
-  type ViewSwitcherProps
-} from '@/components/common/big-calendar/header/view-switcher';
+import { DatabaseIcon, TrashIcon } from '@phosphor-icons/react';import { useTranslation } from 'react-i18next';
+import type { CalendarHeaderProps } from '@/@types/common/components/big-calendar/header/calendar-header';
+import { DateNavigator } from '@/components/common/big-calendar/header/date-navigator';
+import { FullScreenButton } from '@/components/common/big-calendar/header/fullscreen-button';
+import { RangeDaysSelect } from '@/components/common/big-calendar/header/range-days-select';
+import { ViewSwitcher } from '@/components/common/big-calendar/header/view-switcher';
 import { TruncateText } from '@/components/common/truncate-text';
 import { IconButton } from '@/components/ui/icon-button';
 import { cn } from '@/utils/common/cn';
-
-export interface CalendarHeaderProps {
-  events: CalendarEvent[];
-  selectedEventIds: Set<CalendarEvent['id']>;
-  deleteSelectedEvents: () => void;
-  onEventsDelete?: BigCalendarProps['onEventsDelete'];
-  showCountSection?: boolean;
-  countValue?: number;
-  countLabel?: string;
-  headerClassName?: string;
-  isFullScreen?: boolean;
-  showDateNavigator: boolean;
-  showViewSwitcher: boolean;
-  showFullScreenButton: boolean;
-  renderHeaderActions?: () => ReactNode;
-  dateNavigatorProps: DateNavigatorProps;
-  rangeDaysSelectProps: RangeDaysSelectProps;
-  viewSwitcherProps: ViewSwitcherProps;
-  fullScreenButtonProps: FullScreenButtonProps;
-}
 
 export const CalendarHeader = memo(function CalendarHeader(
   props: CalendarHeaderProps

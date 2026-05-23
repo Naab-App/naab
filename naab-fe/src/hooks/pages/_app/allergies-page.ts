@@ -42,39 +42,37 @@ export function useAllergiesPage() {
   const { tab, filters, editId, highlightId } = useSearch({
     from: '/_app/allergies'
   });
-  const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const columns = useMemo(() => buildAllergiesColumns(t), [t]);
 
-  const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
-  const activeClinicParams =
-    activeClinic !== undefined && activeClinic !== null
-      ? { clinicId: activeClinic.id }
-      : undefined;
+  const activeClinicQuery = clinicHooks.useGetActiveClinicSelection();
+  const activeClinicId = activeClinicQuery.data?.id;
+  const clinicScope: Partial<GetAllergiesQueryParams> | undefined =
+    activeClinicId ? { clinicId: activeClinicId } : undefined;
 
   const filterColumns = columns as ColumnDef<AllergyListItem, unknown>[];
 
   const tablePage = useTablePageQuery({
     route: { to: '/allergies' },
     defaultTab: DEFAULT_TAB_FILTER,
-    currentTab: tabFilter,
+    currentTab: tab,
     currentFilters: filters,
     columns: filterColumns,
     feature: 'allergies',
     columnSortMapping: COLUMN_SORT_MAPPING,
     query: allergyListQuery,
     tabToParams: allergiesTabToParams,
-    extraParams: activeClinicParams,
-    sourceScopeParams: activeClinicParams as Partial<GetAllergiesQueryParams>,
-    enabled: activeClinic !== undefined && activeClinic !== null
+    extraParams: clinicScope,
+    sourceScopeParams: clinicScope,
+    enabled: clinicScope !== undefined
   });
 
-  const isAllergiesLoading = activeClinic === undefined || tablePage.isLoading;
+  const isClinicPending = activeClinicQuery.isPending;
 
   const allergies = useAllergies({
     allergiesData: tablePage.data.data,
-    isLoading: isAllergiesLoading,
-    isFetching: activeClinic === undefined || tablePage.isFetching,
-    tabFilter,
+    isLoading: isClinicPending || tablePage.isLoading,
+    isFetching: isClinicPending || tablePage.isFetching,
+    tabFilter: tablePage.tabFilter,
     onTabFilterChange: tablePage.onTabFilterChange,
     columns
   });
@@ -94,7 +92,7 @@ export function useAllergiesPage() {
     }
   });
 
-  const highlight = useUrlHighlight({ to: '/allergies', highlightId });
+  const onHighlightHandled = useUrlHighlight('/allergies');
 
   return {
     allergies,
@@ -103,8 +101,8 @@ export function useAllergiesPage() {
     isSourceEmpty: tablePage.isSourceEmpty,
     isError: tablePage.isError,
     onRetry: tablePage.refetch,
-    highlightedRowId: highlight.highlightedRowId,
-    onHighlightHandled: highlight.onHighlightHandled,
+    highlightedRowId: highlightId,
+    onHighlightHandled,
     tableSort: tablePage.tableSort,
     serverPagination: tablePage.serverPagination
   };

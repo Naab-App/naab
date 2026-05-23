@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState
-} from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const DECIMAL_KEYS = new Set(['.', ',']);
 const DIGIT_PATTERN = /^\d$/;
@@ -59,13 +52,12 @@ function formatDisplayParts(value: string, maxDecimals: number) {
 }
 
 export function useVirtualNumberInput(props: VirtualNumberInputPropsHook = {}) {
-  const initialValue = props.initialValue ?? '';
   const maxDecimals = props.maxDecimals ?? 2;
   const isControlled = props.initialValue !== undefined;
-  const [internalValue, setInternalValue] = useState(initialValue);
+  const [internalValue, setInternalValue] = useState(props.initialValue ?? '');
   const onChangeRef = useRef(props.onChange);
   const replaceFirstDigitPendingRef = useRef(false);
-  const value = isControlled ? initialValue : internalValue;
+  const value = isControlled ? (props.initialValue ?? '') : internalValue;
   const valueRef = useRef(value);
   valueRef.current = value;
 
@@ -75,9 +67,7 @@ export function useVirtualNumberInput(props: VirtualNumberInputPropsHook = {}) {
     }
   }, [props.replaceFirstDigitSessionId]);
 
-  useLayoutEffect(() => {
-    onChangeRef.current = props.onChange;
-  }, [props.onChange]);
+  onChangeRef.current = props.onChange;
 
   const commitValue = useCallback(
     (nextValue: string) => {
@@ -86,11 +76,6 @@ export function useVirtualNumberInput(props: VirtualNumberInputPropsHook = {}) {
     },
     [isControlled]
   );
-
-  const clear = useCallback(() => {
-    replaceFirstDigitPendingRef.current = false;
-    commitValue('');
-  }, [commitValue]);
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
@@ -122,7 +107,8 @@ export function useVirtualNumberInput(props: VirtualNumberInputPropsHook = {}) {
       }
 
       if (key === 'Delete') {
-        clear();
+        replaceFirstDigitPendingRef.current = false;
+        commitValue('');
 
         return;
       }
@@ -157,7 +143,7 @@ export function useVirtualNumberInput(props: VirtualNumberInputPropsHook = {}) {
         )
       );
     },
-    [clear, commitValue, maxDecimals, props.maxValue]
+    [commitValue, maxDecimals, props.maxValue]
   );
 
   useEffect(() => {
@@ -166,18 +152,8 @@ export function useVirtualNumberInput(props: VirtualNumberInputPropsHook = {}) {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [handleKeyDown]);
 
-  const displayParts = useMemo(
-    () => formatDisplayParts(value, maxDecimals),
-    [maxDecimals, value]
-  );
-
   return {
-    value,
-    setValue: commitValue,
-    displayValue: `${displayParts.integerPart}.${displayParts.enteredDecimals}${displayParts.paddingDecimals}`,
-    displayParts,
-    isEmpty: value === '' || value === '0',
-    numericValue: Number.parseFloat(value) || 0,
-    clear
+    displayParts: formatDisplayParts(value, maxDecimals),
+    isEmpty: value === '' || value === '0'
   };
 }

@@ -1,4 +1,4 @@
-import type React from 'react';
+import type { PointerEvent, TouchEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type CashFlowResponse,
@@ -17,7 +17,7 @@ import type { ChartConfig } from '@/components/ui/chart';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDirection } from '@/hooks/common/direction';
 import type { TotalVisitorsSectionState } from '@/hooks/pages/_app/dashboard/total-visitors-section';
-import { formatCompactCurrency, parseNumeric } from '@/utils/common/currency';
+import { parseNumeric } from '@/utils/common/currency';
 
 export type SectionContentHook = ReturnType<typeof useSectionContent>;
 
@@ -48,21 +48,6 @@ function pickEvenlySpacedIndices(length: number, maxTicks: number): number[] {
   }
 
   return [...indices].sort((a, b) => a - b);
-}
-
-function pickEvenlySpacedXAxisTickValues(
-  items: Array<{ originalDate?: string }>,
-  maxTicks: number
-): string[] {
-  const indices = pickEvenlySpacedIndices(items.length, maxTicks);
-
-  return indices
-    .map((i) => items[i]?.originalDate)
-    .filter((value): value is string => !!value);
-}
-
-function sortChronologicalTickValues(values: string[]): string[] {
-  return [...values].sort((a, b) => a.localeCompare(b));
 }
 
 function createDateFormatter(
@@ -100,141 +85,117 @@ export function useSectionContent(props: SectionContentPropsHook) {
   const touchInteractionActiveRef = useRef(false);
   const ignoreMouseMoveUntilRef = useRef(0);
 
-  const setTouchGestureStateValue = useCallback(
-    (nextState: TouchTooltipGestureState) => {
-      touchGestureStateRef.current = nextState;
-    },
-    []
-  );
+  const beginTouchInteraction = useCallback((point: TouchPoint) => {
+    mousePosition.current = point;
+    touchInteractionActiveRef.current = true;
+    ignoreMouseMoveUntilRef.current =
+      Date.now() + IGNORE_EMULATED_MOUSE_MOVE_MS;
+    touchGestureStart.current = point;
+    touchGestureStateRef.current = getNextTouchTooltipGestureState(
+      'idle',
+      point,
+      point,
+      { lockOnPress: true }
+    );
+  }, []);
 
-  const classifyTouchGesture = useCallback(
-    (point: TouchPoint) => {
-      const nextState = getNextTouchTooltipGestureState(
-        touchGestureStateRef.current,
-        touchGestureStart.current,
-        point
-      );
+  const endTouchInteraction = useCallback(() => {
+    touchInteractionActiveRef.current = false;
+    ignoreMouseMoveUntilRef.current =
+      Date.now() + IGNORE_EMULATED_MOUSE_MOVE_MS;
+    touchGestureStateRef.current = 'idle';
+  }, []);
 
-      setTouchGestureStateValue(nextState);
+  const applyTouchMove = useCallback((point: TouchPoint) => {
+    mousePosition.current = point;
+    const nextState = getNextTouchTooltipGestureState(
+      touchGestureStateRef.current,
+      touchGestureStart.current,
+      point
+    );
+    touchGestureStateRef.current = nextState;
 
-      return nextState;
-    },
-    [setTouchGestureStateValue]
-  );
+    return nextState;
+  }, []);
 
   const handleFigurePointerDown = useCallback(
-    (e: React.PointerEvent) => {
+    (e: PointerEvent<HTMLElement>) => {
       mousePosition.current = { x: e.clientX, y: e.clientY };
       if (e.pointerType !== 'touch') {
         return;
       }
 
-      touchInteractionActiveRef.current = true;
-      ignoreMouseMoveUntilRef.current =
-        Date.now() + IGNORE_EMULATED_MOUSE_MOVE_MS;
-      touchGestureStart.current = { x: e.clientX, y: e.clientY };
-      setTouchGestureStateValue(
-        getNextTouchTooltipGestureState(
-          'idle',
-          touchGestureStart.current,
-          mousePosition.current,
-          { lockOnPress: true }
-        )
-      );
-
+      beginTouchInteraction(mousePosition.current);
       if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
         e.currentTarget.setPointerCapture(e.pointerId);
       }
     },
-    [setTouchGestureStateValue]
-  );
-
-  const startTouchTooltipGesture = useCallback(
-    (point: TouchPoint) => {
-      mousePosition.current = point;
-      touchInteractionActiveRef.current = true;
-      ignoreMouseMoveUntilRef.current =
-        Date.now() + IGNORE_EMULATED_MOUSE_MOVE_MS;
-      touchGestureStart.current = point;
-      setTouchGestureStateValue(
-        getNextTouchTooltipGestureState('idle', point, point, {
-          lockOnPress: true
-        })
-      );
-    },
-    [setTouchGestureStateValue]
+    [beginTouchInteraction]
   );
 
   const handleFigureTouchStart = useCallback(
-    (e: React.TouchEvent) => {
+    (e: TouchEvent<HTMLElement>) => {
       const touch = e.touches[0];
       if (!touch) return;
 
-      startTouchTooltipGesture({ x: touch.clientX, y: touch.clientY });
+      beginTouchInteraction({ x: touch.clientX, y: touch.clientY });
     },
-    [startTouchTooltipGesture]
+    [beginTouchInteraction]
   );
 
   const handleFigurePointerMove = useCallback(
-    (e: React.PointerEvent) => {
-      mousePosition.current = { x: e.clientX, y: e.clientY };
+    (e: PointerEvent<HTMLElement>) => {
       if (e.pointerType !== 'touch') {
+        mousePosition.current = { x: e.clientX, y: e.clientY };
+
         return;
       }
 
-      const nextState = classifyTouchGesture({ x: e.clientX, y: e.clientY });
-      if (nextState === 'tooltipLocked') {
+      if (applyTouchMove({ x: e.clientX, y: e.clientY }) === 'tooltipLocked') {
         e.preventDefault();
       }
     },
-    [classifyTouchGesture]
+    [applyTouchMove]
   );
 
   const handleFigureTouchMove = useCallback(
-    (e: React.TouchEvent) => {
+    (e: TouchEvent<HTMLElement>) => {
       const touch = e.touches[0];
       if (!touch) return;
 
-      const point = { x: touch.clientX, y: touch.clientY };
-      mousePosition.current = point;
-      const nextState = classifyTouchGesture(point);
-      if (nextState === 'tooltipLocked') {
+      if (
+        applyTouchMove({ x: touch.clientX, y: touch.clientY }) ===
+        'tooltipLocked'
+      ) {
         e.preventDefault();
       }
     },
-    [classifyTouchGesture]
+    [applyTouchMove]
   );
 
   const handleFigurePointerEnd = useCallback(
-    (e: React.PointerEvent) => {
+    (e: PointerEvent<HTMLElement>) => {
       if (e.pointerType !== 'touch') {
         return;
       }
 
-      touchInteractionActiveRef.current = false;
-      ignoreMouseMoveUntilRef.current =
-        Date.now() + IGNORE_EMULATED_MOUSE_MOVE_MS;
-      setTouchGestureStateValue('idle');
-
+      endTouchInteraction();
       if (e.currentTarget.hasPointerCapture(e.pointerId)) {
         e.currentTarget.releasePointerCapture(e.pointerId);
       }
     },
-    [setTouchGestureStateValue]
+    [endTouchInteraction]
   );
 
   const handleFigureTouchEnd = useCallback(() => {
-    touchInteractionActiveRef.current = false;
-    ignoreMouseMoveUntilRef.current =
-      Date.now() + IGNORE_EMULATED_MOUSE_MOVE_MS;
-    setTouchGestureStateValue('idle');
-  }, [setTouchGestureStateValue]);
+    endTouchInteraction();
+  }, [endTouchInteraction]);
 
   const shouldHandleMouseTooltipMove = useCallback(() => {
-    const isTouchEventWindow =
-      touchInteractionActiveRef.current ||
-      Date.now() < ignoreMouseMoveUntilRef.current;
-    if (!isTouchEventWindow) {
+    if (
+      !touchInteractionActiveRef.current &&
+      Date.now() >= ignoreMouseMoveUntilRef.current
+    ) {
       return true;
     }
 
@@ -261,15 +222,14 @@ export function useSectionContent(props: SectionContentPropsHook) {
     period,
     referenceTimestamp
   });
-  const cashFlowRaw = cashFlowQuery.data;
+  const previousCashFlowRef = useRef<CashFlowResponse | undefined>(undefined);
   const mappedCashFlow = useMemo(
     () =>
-      cashFlowRaw !== undefined
-        ? mapConvexCashFlowToResponse(cashFlowRaw)
+      cashFlowQuery.data !== undefined
+        ? mapConvexCashFlowToResponse(cashFlowQuery.data)
         : undefined,
-    [cashFlowRaw]
+    [cashFlowQuery.data]
   );
-  const previousCashFlowRef = useRef<CashFlowResponse | undefined>(undefined);
   useEffect(() => {
     if (mappedCashFlow) {
       previousCashFlowRef.current = mappedCashFlow;
@@ -291,16 +251,15 @@ export function useSectionContent(props: SectionContentPropsHook) {
     [t]
   );
 
-  const dailyDateFormatter = useMemo(
+  const axisDateFormatter = useMemo(
     () =>
-      createDateFormatter(i18n.language, { month: 'short', day: 'numeric' }),
-    [i18n.language]
-  );
-
-  const monthlyDateFormatter = useMemo(
-    () =>
-      createDateFormatter(i18n.language, { month: 'short', year: 'numeric' }),
-    [i18n.language]
+      createDateFormatter(
+        i18n.language,
+        period === 'monthly'
+          ? { month: 'short', year: 'numeric' }
+          : { month: 'short', day: 'numeric' }
+      ),
+    [i18n.language, period]
   );
 
   const tooltipDailyDateFormatter = useMemo(
@@ -316,45 +275,42 @@ export function useSectionContent(props: SectionContentPropsHook) {
 
   const chartData = useMemo(() => {
     if (!cashFlowData?.data) return [];
+
     const isWeeklyPeriod = period === 'weekly';
     const isMonthlyPeriod = period === 'monthly';
-    const formatter = isMonthlyPeriod
-      ? monthlyDateFormatter
-      : dailyDateFormatter;
-    const data = cashFlowData.data.map((item) => {
-      return {
-        label: formatPeriodLabel(item.periodStart, item.label, formatter),
-        originalDate: item.periodStart,
-        periodEnd: item.periodEnd,
-        isWeekly: isWeeklyPeriod,
-        isMonthly: isMonthlyPeriod,
-        profit: item.amount
-      };
-    });
 
-    return data;
-  }, [cashFlowData?.data, period, dailyDateFormatter, monthlyDateFormatter]);
+    return cashFlowData.data.map((item) => ({
+      label: formatPeriodLabel(item.periodStart, item.label, axisDateFormatter),
+      originalDate: item.periodStart,
+      periodEnd: item.periodEnd,
+      isWeekly: isWeeklyPeriod,
+      isMonthly: isMonthlyPeriod,
+      profit: item.amount
+    }));
+  }, [cashFlowData?.data, period, axisDateFormatter]);
 
-  const yAxisScale = useMemo(() => {
-    const maxValue = chartData.reduce((highest, item) => {
-      return Math.max(highest, parseNumeric(item.profit));
-    }, 0);
+  const { domain: yAxisDomain, ticks: yAxisTicks } = useMemo(() => {
+    const maxValue = chartData.reduce(
+      (highest, item) => Math.max(highest, parseNumeric(item.profit)),
+      0
+    );
 
     return getCashFlowYAxisScale(maxValue);
   }, [chartData]);
 
-  const yAxisDomain = yAxisScale.domain;
-  const yAxisTicks = yAxisScale.ticks;
-
   const xAxisTicks = useMemo(() => {
     if (chartData.length === 0) return [];
-    const cap = isMobile ? X_AXIS_MAX_TICKS_MOBILE : X_AXIS_MAX_TICKS_DESKTOP;
-    const picked =
-      chartData.length <= cap
-        ? chartData.map((d) => d.originalDate).filter((v): v is string => !!v)
-        : pickEvenlySpacedXAxisTickValues(chartData, cap);
 
-    return sortChronologicalTickValues(picked);
+    const cap = isMobile ? X_AXIS_MAX_TICKS_MOBILE : X_AXIS_MAX_TICKS_DESKTOP;
+    if (chartData.length <= cap) {
+      return chartData
+        .map((d) => d.originalDate)
+        .filter((value): value is string => !!value);
+    }
+
+    return pickEvenlySpacedIndices(chartData.length, cap)
+      .map((i) => chartData[i]?.originalDate)
+      .filter((value): value is string => !!value);
   }, [chartData, isMobile]);
 
   return {
@@ -362,7 +318,6 @@ export function useSectionContent(props: SectionContentPropsHook) {
     isRefetching,
     isMobile,
     isRTL,
-    period,
     mousePosition,
     handleFigurePointerDown,
     handleFigurePointerMove,
@@ -371,9 +326,7 @@ export function useSectionContent(props: SectionContentPropsHook) {
     handleFigurePointerEnd,
     handleFigureTouchEnd,
     shouldHandleMouseTooltipMove,
-    cashFlowData,
     chartConfig,
-    formatCompactCurrency,
     tooltipDailyDateFormatter,
     tooltipMonthlyDateFormatter,
     chartData,

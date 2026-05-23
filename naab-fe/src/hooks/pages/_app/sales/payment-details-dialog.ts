@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import {
   type InvoiceTreatment,
   normalizeInvoiceTreatmentQuantity
-} from '@/hooks/pages/_app/sales/payment-dialog';
+} from '@/hooks/pages/_app/sales/payment-dialog.logic';
 import { parseNumeric } from '@/utils/common/currency';
 import { previewPaymentReceipt } from '@/utils/pages/sales';
 

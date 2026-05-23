@@ -2,40 +2,46 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type DashboardPatientRow,
   type DashboardPatientSortBy,
-  hooks as dashboardHooks,
-  getCashFlowReferenceTimestampMs
+  hooks as dashboardHooks
 } from '@/lib/convex/data/dashboard';
 import type { PatientActivityQueryFilter } from '@/utils/common/patient-activity-filter';
+import { getPatientActivityReferenceTimestampMs } from '@/utils/common/patient-activity-filter';
 import { getTrimmedName } from '@/utils/common/trimmed-string';
 
 const DASHBOARD_PATIENTS_PAGE_SIZE = 10;
 
+const ALLOWED_SORT_BY = new Set<DashboardPatientSortBy>([
+  'fullName',
+  'phone',
+  'gender',
+  'lastVisitAt',
+  'createdAt'
+]);
+
 function normalizeDashboardPatientsSort(
   sortBy: DashboardPatientSortBy | undefined,
   sortOrder: 'asc' | 'desc' | undefined
-): {
-  sortBy: DashboardPatientSortBy;
-  sortOrder: 'asc' | 'desc';
-} {
-  const allowed: DashboardPatientSortBy[] = [
-    'fullName',
-    'phone',
-    'gender',
-    'lastVisitAt',
-    'createdAt'
-  ];
-  const nextBy: DashboardPatientSortBy =
-    sortBy !== undefined && allowed.includes(sortBy as DashboardPatientSortBy)
-      ? (sortBy as DashboardPatientSortBy)
-      : 'createdAt';
+): { sortBy: DashboardPatientSortBy; sortOrder: 'asc' | 'desc' } {
+  const nextBy =
+    sortBy !== undefined && ALLOWED_SORT_BY.has(sortBy) ? sortBy : 'createdAt';
   const nextOrder: 'asc' | 'desc' =
     sortOrder ?? (nextBy === 'createdAt' ? 'desc' : 'asc');
 
   return { sortBy: nextBy, sortOrder: nextOrder };
 }
 
-function resolveDashboardQueryEnabled(enabled: unknown) {
-  return !(enabled === false);
+function setStackCursor(
+  stack: (string | null)[],
+  index: number,
+  cursor: string
+): (string | null)[] {
+  const next = [...stack];
+  while (next.length <= index) {
+    next.push(null);
+  }
+  next[index] = cursor;
+
+  return next;
 }
 
 export function useDashboardListPatients(
@@ -47,8 +53,8 @@ export function useDashboardListPatients(
   },
   options?: { enabled?: boolean }
 ) {
-  const { enabled } = options ?? {};
-  const isEnabled = resolveDashboardQueryEnabled(enabled);
+  const isEnabled = options?.enabled !== false;
+  const usesActivityFilter = filters.activityFilter !== undefined;
 
   const [pageIndex, setPageIndex] = useState(0);
   const [cursorStack, setCursorStack] = useState<(string | null)[]>([null]);
@@ -74,12 +80,15 @@ export function useDashboardListPatients(
   }, [filterKey]);
 
   const [referenceTimestamp, setReferenceTimestamp] = useState(
-    getCashFlowReferenceTimestampMs
+    getPatientActivityReferenceTimestampMs
   );
 
   useEffect(() => {
+    if (!usesActivityFilter) {
+      return;
+    }
     const tick = () => {
-      const next = getCashFlowReferenceTimestampMs();
+      const next = getPatientActivityReferenceTimestampMs();
       setReferenceTimestamp((previous) =>
         previous === next ? previous : next
       );
@@ -87,25 +96,26 @@ export function useDashboardListPatients(
     const id = window.setInterval(tick, 60_000);
 
     return () => window.clearInterval(id);
-  }, []);
+  }, [usesActivityFilter]);
 
   const { sortBy: convexSortBy, sortOrder: convexSortOrder } =
     normalizeDashboardPatientsSort(filters.sortBy, filters.sortOrder);
 
-  const paginationCursor = cursorStack[pageIndex] ?? null;
   const defaultSortOrder = convexSortBy === 'createdAt' ? 'desc' : 'asc';
-  const hasDefaultSort =
-    convexSortBy === 'createdAt' && convexSortOrder === defaultSortOrder;
+  const paginationCursor =
+    pageIndex === 0 ? undefined : (cursorStack[pageIndex] ?? null);
 
   const listArgs = {
     search: getTrimmedName(filters.search) ?? undefined,
     activityFilter: filters.activityFilter,
-    ...(hasDefaultSort ? {} : { sortBy: convexSortBy }),
+    ...(convexSortBy === 'createdAt' && convexSortOrder === defaultSortOrder
+      ? {}
+      : { sortBy: convexSortBy }),
     ...(convexSortOrder === defaultSortOrder
       ? {}
       : { sortOrder: convexSortOrder }),
-    ...(filters.activityFilter === undefined ? {} : { referenceTimestamp }),
-    ...(pageIndex === 0 ? {} : { cursor: paginationCursor })
+    ...(usesActivityFilter ? { referenceTimestamp } : {}),
+    ...(paginationCursor === undefined ? {} : { cursor: paginationCursor })
   };
 
   const patientsQuery = dashboardHooks.useGetDashboardPatients(listArgs, {
@@ -113,66 +123,35 @@ export function useDashboardListPatients(
   });
   const live = patientsQuery.data;
 
-  useEffect(() => {
-    if (!live || live.isDone || !live.continueCursor) {
-      return;
-    }
-    setCursorStack((stack) => {
-      if (stack[pageIndex + 1] === live.continueCursor) {
-        return stack;
-      }
-      const copy = [...stack];
-      while (copy.length <= pageIndex + 1) {
-        copy.push(null);
-      }
-      copy[pageIndex + 1] = live.continueCursor;
-
-      return copy;
-    });
-  }, [live, pageIndex]);
-
   const rows: DashboardPatientRow[] = live?.page ?? [];
   const isDone = live?.isDone ?? true;
   const totalCount = live
     ? pageIndex * DASHBOARD_PATIENTS_PAGE_SIZE + rows.length
     : 0;
-  const isLoading = patientsQuery.isPending;
-  const isFetched = patientsQuery.isFetched;
 
   const goToNextPage = useCallback(() => {
-    if (!live || live.isDone || !live.continueCursor) {
+    const nextCursor = live?.continueCursor;
+    if (!nextCursor || isDone) {
       return;
     }
-    const nextCursor = live.continueCursor;
-    setCursorStack((stack) => {
-      const copy = [...stack];
-      while (copy.length <= pageIndex + 1) {
-        copy.push(null);
-      }
-      copy[pageIndex + 1] = nextCursor;
-
-      return copy;
-    });
-    setPageIndex((i) => i + 1);
-  }, [live, pageIndex]);
+    setCursorStack((stack) => setStackCursor(stack, pageIndex + 1, nextCursor));
+    setPageIndex((index) => index + 1);
+  }, [isDone, live?.continueCursor, pageIndex]);
 
   const goToPreviousPage = useCallback(() => {
-    setPageIndex((i) => Math.max(0, i - 1));
+    setPageIndex((index) => Math.max(0, index - 1));
   }, []);
-
-  const canGoNext = !!(live && !isDone);
-  const canGoPrevious = pageIndex > 0;
 
   return {
     rows,
     totalCount,
     pageIndex,
     pageSize: DASHBOARD_PATIENTS_PAGE_SIZE,
-    isLoading,
-    isFetched,
+    isLoading: patientsQuery.isPending,
+    isFetched: patientsQuery.isFetched,
     goToNextPage,
     goToPreviousPage,
-    canGoNext,
-    canGoPrevious
+    canGoNext: Boolean(live && !isDone),
+    canGoPrevious: pageIndex > 0
   };
 }

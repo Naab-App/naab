@@ -1,5 +1,6 @@
 import type { CalendarView, RangeDays } from '@/@types/common/big-calendar';
 import type { LanguagePreference } from '@/integrations/i18n/config';
+import type { RemoteUserPreferences } from '@/lib/convex/data/user-preferences/types';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { createLocalStorageOrNoop } from '@/stores/persist-storage';
@@ -59,23 +60,7 @@ interface DirtyAppearanceFields {
   language: boolean;
 }
 
-type SyncedAppearancePreferences = Omit<
-  AppearancePreferences,
-  | 'languageDetected'
-  | 'hideToothNumbers'
-  | 'queryPersistenceDisabled'
-  | 'showQueryDevtools'
->;
-
-export interface ServerUserPreferences {
-  id: string | null;
-  userId: string;
-  appearance: SyncedAppearancePreferences;
-  calendar: CalendarPreferences;
-  tablePreferences: TablePreferences;
-  createdAt: number | null;
-  updatedAt: number | null;
-}
+export type ServerUserPreferences = RemoteUserPreferences;
 
 interface UserPreferencesState {
   calendar: CalendarPreferences;

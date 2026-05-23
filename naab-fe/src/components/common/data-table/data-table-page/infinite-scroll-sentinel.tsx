@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
-import type { DataTablePageResult } from '@/hooks/common/data-table-page';
+import type { DataTablePageResult } from '@/@types/common/components/data-table/data-table-page';
 import { cn } from '@/utils/common/cn';
 
 interface InfiniteScrollSentinelProps<TData> {

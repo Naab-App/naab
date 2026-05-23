@@ -26,21 +26,8 @@ interface DoctorViewDndPropsHook {
 
 type DoctorDragType = 'move' | 'resize' | 'resize-top';
 
-interface DoctorColumnHit {
-  doctorId: string | null;
-  pointerRatioWithinColumn: number | null;
-}
-
 const TIME_COLUMN_WIDTH = 72;
-const EMPTY_COLUMN_HIT: DoctorColumnHit = {
-  doctorId: null,
-  pointerRatioWithinColumn: null
-};
-const EMPTY_MOVE_PREVIEW = {
-  snappedDeltaMinutes: 0,
-  dragOverDoctorId: null as string | null,
-  pointerRatioWithinColumn: null as number | null
-};
+const EMPTY_MOVE_PREVIEW = { dragOverDoctorId: null as string | null };
 
 function getActivatorClientX(activatorEvent: Event): number | undefined {
   if ('clientX' in activatorEvent) {
@@ -70,6 +57,16 @@ function readDragPayload(active: {
   };
 }
 
+function resolvePointerClientX(event: {
+  activatorEvent: Event | null;
+  delta: { x: number };
+}): number | undefined {
+  if (!event.activatorEvent) return undefined;
+  const clientX = getActivatorClientX(event.activatorEvent);
+
+  return clientX === undefined ? undefined : clientX + event.delta.x;
+}
+
 export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
   const [dragType, setDragType] = useState<DoctorDragType | null>(null);
@@ -87,43 +84,27 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
   const hasDragConflictRef = useRef(false);
   const dragOverDoctorIdRef = useRef<string | null>(null);
   const lastPointerXRef = useRef<number | null>(null);
-  const isDraggingRef = useRef(false);
   const canTransfer = !!props.onEventDoctorChange;
 
-  const getRelativeX = useCallback(
-    (clientX: number): number | null => {
+  const getDoctorIdAtClientX = useCallback(
+    (clientX: number): string | null => {
       const viewport = props.viewportElement;
       if (!viewport) return null;
+
       const rect = viewport.getBoundingClientRect();
       const scrollLeft = viewport.scrollLeft;
       const relativeX = props.isRtlLayout
         ? rect.right - clientX - TIME_COLUMN_WIDTH - scrollLeft
         : clientX - rect.left - TIME_COLUMN_WIDTH + scrollLeft;
 
-      return relativeX < 0 ? null : relativeX;
-    },
-    [props.isRtlLayout, props.viewportElement]
-  );
+      if (relativeX < 0) return null;
 
-  const getDoctorLocationFromPosition = useCallback(
-    (clientX: number): DoctorColumnHit => {
-      const relativeX = getRelativeX(clientX);
-      if (relativeX === null) return EMPTY_COLUMN_HIT;
       const doctorIndex = Math.floor(relativeX / props.columnWidth);
-      if (doctorIndex < 0 || doctorIndex >= props.doctors.length) {
-        return EMPTY_COLUMN_HIT;
-      }
-      const columnStart = doctorIndex * props.columnWidth;
+      if (doctorIndex < 0 || doctorIndex >= props.doctors.length) return null;
 
-      return {
-        doctorId: props.doctors[doctorIndex].id,
-        pointerRatioWithinColumn: Math.max(
-          0,
-          Math.min(0.999999, (relativeX - columnStart) / props.columnWidth)
-        )
-      };
+      return props.doctors[doctorIndex].id;
     },
-    [getRelativeX, props.columnWidth, props.doctors]
+    [props.columnWidth, props.doctors, props.isRtlLayout, props.viewportElement]
   );
 
   const calculateSnappedMinutes = useCallback(
@@ -166,7 +147,6 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
 
   const clearDragState = () => {
     lastPointerXRef.current = null;
-    isDraggingRef.current = false;
     setActiveEvent(null);
     setDragType(null);
     setMovePreview(EMPTY_MOVE_PREVIEW);
@@ -179,31 +159,20 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
     setResizeTopDeltaMinutes(0);
   };
 
-  const setMovePreviewIfChanged = (
-    snapped: number,
-    dragOverDoctorId: string | null,
-    pointerX: number | null
-  ) => {
-    const location = getDoctorLocationFromPosition(pointerX ?? 0);
+  const setMovePreviewDoctorIfChanged = (dragOverDoctorId: string | null) => {
     setMovePreview((previous) =>
-      previous.snappedDeltaMinutes === snapped &&
-      previous.dragOverDoctorId === dragOverDoctorId &&
-      previous.pointerRatioWithinColumn === location.pointerRatioWithinColumn
+      previous.dragOverDoctorId === dragOverDoctorId
         ? previous
-        : {
-            snappedDeltaMinutes: snapped,
-            dragOverDoctorId,
-            pointerRatioWithinColumn: location.pointerRatioWithinColumn
-          }
+        : { dragOverDoctorId }
     );
   };
 
   const updateMovePointerHover = (
-    currentX: number,
+    clientX: number,
     calendarEvent: CalendarEvent
   ) => {
-    lastPointerXRef.current = currentX;
-    const hoveredDoctorId = getDoctorLocationFromPosition(currentX).doctorId;
+    lastPointerXRef.current = clientX;
+    const hoveredDoctorId = getDoctorIdAtClientX(clientX);
     dragOverDoctorIdRef.current = canTransfer
       ? hoveredDoctorId
       : (calendarEvent.dentistId ?? null);
@@ -215,7 +184,6 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
       const { calendarEvent, type } = readDragPayload(event.active);
       if (!calendarEvent || !type) return;
 
-      isDraggingRef.current = true;
       setDragType(type);
 
       if (type === 'move') {
@@ -223,23 +191,15 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
         const initialRect = event.active.rect.current.initial;
         const initialCenterX =
           initialRect != null ? initialRect.left + initialRect.width / 2 : null;
-        const initialLocation =
-          initialCenterX !== null
-            ? getDoctorLocationFromPosition(initialCenterX)
-            : {
-                doctorId: calendarEvent.dentistId ?? null,
-                pointerRatioWithinColumn: null as number | null
-              };
         const dragOverDoctorId =
-          initialLocation.doctorId ?? calendarEvent.dentistId ?? null;
+          (initialCenterX !== null
+            ? getDoctorIdAtClientX(initialCenterX)
+            : null) ??
+          calendarEvent.dentistId ??
+          null;
 
-        setMovePreview({
-          snappedDeltaMinutes: 0,
-          dragOverDoctorId,
-          pointerRatioWithinColumn: initialLocation.pointerRatioWithinColumn
-        });
+        setMovePreview({ dragOverDoctorId });
         snappedDeltaMinutesRef.current = 0;
-        hasDragConflictRef.current = false;
         dragOverDoctorIdRef.current = dragOverDoctorId;
 
         return;
@@ -264,20 +224,12 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
           event.delta.y,
           parseISO(calendarEvent.startDate)
         );
-        const activatorEvent = event.activatorEvent;
-        if (activatorEvent) {
-          const clientX = getActivatorClientX(activatorEvent);
-          if (clientX !== undefined) {
-            updateMovePointerHover(clientX + event.delta.x, calendarEvent);
-          }
+        const pointerClientX = resolvePointerClientX(event);
+        if (pointerClientX !== undefined) {
+          updateMovePointerHover(pointerClientX, calendarEvent);
         }
-        hasDragConflictRef.current = false;
         snappedDeltaMinutesRef.current = snapped;
-        setMovePreviewIfChanged(
-          snapped,
-          dragOverDoctorIdRef.current,
-          lastPointerXRef.current
-        );
+        setMovePreviewDoctorIfChanged(dragOverDoctorIdRef.current);
 
         return;
       }
@@ -300,17 +252,11 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
       const { calendarEvent, type } = readDragPayload(event.active);
 
       if (type === 'move' && calendarEvent) {
-        const activatorEvent = event.activatorEvent;
-        if (activatorEvent) {
-          const clientX = getActivatorClientX(activatorEvent);
-          if (clientX !== undefined) {
-            props.setTargetDoctorId(
-              canTransfer
-                ? getDoctorLocationFromPosition(clientX + event.delta.x)
-                    .doctorId
-                : null
-            );
-          }
+        const pointerClientX = resolvePointerClientX(event);
+        if (pointerClientX !== undefined) {
+          props.setTargetDoctorId(
+            canTransfer ? getDoctorIdAtClientX(pointerClientX) : null
+          );
         }
       }
 
@@ -333,21 +279,11 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
         const pointerX = lastPointerXRef.current;
         if (pointerX === null) return;
 
-        const location = getDoctorLocationFromPosition(pointerX);
-        const effective = canTransfer ? location.doctorId : null;
+        const doctorId = getDoctorIdAtClientX(pointerX);
+        const effective = canTransfer ? doctorId : null;
         dragOverDoctorIdRef.current = effective;
         props.setTargetDoctorId(effective);
-        setMovePreview((previous) =>
-          previous.dragOverDoctorId === effective &&
-          previous.pointerRatioWithinColumn ===
-            location.pointerRatioWithinColumn
-            ? previous
-            : {
-                ...previous,
-                dragOverDoctorId: effective,
-                pointerRatioWithinColumn: location.pointerRatioWithinColumn
-              }
-        );
+        setMovePreviewDoctorIfChanged(effective);
       });
     };
 
@@ -362,7 +298,7 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
   }, [
     canTransfer,
     dragType,
-    getDoctorLocationFromPosition,
+    getDoctorIdAtClientX,
     props.setTargetDoctorId,
     props.viewportElement
   ]);
@@ -377,7 +313,6 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
     resizeTopDeltaMinutes,
     snappedDeltaMinutesRef,
     hasDragConflictRef,
-    dragOverDoctorIdRef,
-    isDraggingRef
+    dragOverDoctorIdRef
   };
 }

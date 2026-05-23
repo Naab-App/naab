@@ -1,4 +1,4 @@
-import { type SyntheticEvent, useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 
 interface SimpleDatePickerPropsHook {
   value: Date | null;
@@ -12,40 +12,24 @@ function monthStart(date: Date): Date {
 export type UseSimpleDatePickerHook = ReturnType<typeof useSimpleDatePicker>;
 
 export function useSimpleDatePicker(props: SimpleDatePickerPropsHook) {
-  const { value, onChange } = props;
-
-  const [isOpen, setIsOpen] = useState(false);
-  const [month, setMonth] = useState(() => monthStart(value ?? new Date()));
-
-  useEffect(() => {
-    if (isOpen && value) setMonth(monthStart(value));
-  }, [isOpen, value]);
-
-  const handleDayClick = useCallback(
-    (date: Date) => {
-      onChange(date);
-      setIsOpen(false);
-    },
-    [onChange]
+  const [isOpen, setIsOpenState] = useState(false);
+  const [month, setMonth] = useState(() =>
+    monthStart(props.value ?? new Date())
   );
-
-  const handleClear = useCallback(
-    (e: SyntheticEvent) => {
-      e.stopPropagation();
-      onChange(null);
-    },
-    [onChange]
-  );
-
-  const openPicker = useCallback(() => setIsOpen(true), []);
 
   return {
     isOpen,
-    setIsOpen,
+    setIsOpen: (open: boolean) => {
+      setIsOpenState(open);
+      if (open && props.value) {
+        setMonth(monthStart(props.value));
+      }
+    },
     month,
     setMonth,
-    handleDayClick,
-    handleClear,
-    openPicker
+    handleDayClick: (date: Date) => {
+      props.onChange(date);
+      setIsOpenState(false);
+    }
   };
 }

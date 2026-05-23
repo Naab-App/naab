@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo } from 'react';
+import { useMemo } from 'react';
 import type { DentistEarning } from '@/lib/convex/data/treasury';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -9,10 +9,10 @@ interface DentistEarningsColumnsPropsHook {
   translationPrefix: string;
   earningsAlign?: 'start' | 'end';
 }
-const centerMeta = { align: 'center' as const };
-const secondary = (value: ReactNode) => (
-  <span className="text-text-secondary">{value}</span>
-);
+const numberCenterMeta = {
+  align: 'center' as const,
+  filterType: 'number' as const
+};
 
 export function useDentistEarningsColumns(
   props: DentistEarningsColumnsPropsHook
@@ -37,15 +37,15 @@ export function useDentistEarningsColumns(
         accessorKey: 'commissionRate',
         header: t(`${prefix}.columns.rate`),
         size: 100,
-        meta: { ...centerMeta, filterType: 'number' },
-        cell: (info) => secondary(`${info.getValue<number>()}%`)
+        meta: numberCenterMeta,
+        cell: (info) => <span className="text-text-secondary">{info.getValue<number>()}%</span>
       },
       {
         accessorKey: 'procedureCount',
         header: t(`${prefix}.columns.procedures`),
         size: 120,
-        meta: { ...centerMeta, filterType: 'number' },
-        cell: (info) => secondary(info.getValue<number>())
+        meta: numberCenterMeta,
+        cell: (info) => <span className="text-text-secondary">{info.getValue<number>()}</span>
       },
       {
         accessorKey: 'totalEarnings',

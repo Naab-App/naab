@@ -143,18 +143,16 @@ export function useStaffPage() {
     readStaffNotificationScrollTargetId
   );
   const staffColumns = useStaffColumns();
-  const staffFilterFields = useTableFilterFields(staffColumns, []);
+  const staffFilterFields = useTableFilterFields(staffColumns);
   const tableSort = useTableSort(STAFF_SORT_MAPPING);
 
-  const { onFiltersChange: handleFiltersChange } = useUrlFilterSync({
-    to: '/staff'
-  });
+  const onFiltersChange = useUrlFilterSync('/staff');
 
   const tableFilters = useServerAdvancedFilters({
     fields: staffFilterFields,
     feature: 'staff',
     initialFilterParam: filters,
-    onFiltersChange: handleFiltersChange
+    onFiltersChange
   });
 
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;

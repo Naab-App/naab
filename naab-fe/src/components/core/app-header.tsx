@@ -24,6 +24,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Separator } from '@/components/ui/separator';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
+import { useDocumentTitle } from '@/hooks/core/document-title';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { cn } from '@/utils/common/cn';
@@ -33,6 +34,10 @@ interface AppHeaderProps {
   showNotifications?: boolean;
   showSwitchClinic?: boolean;
   userRoleOverride?: string;
+}
+
+interface AppHeaderBreadcrumbsProps {
+  breadcrumbs: ReturnType<typeof useBreadcrumbs>;
 }
 
 interface AppHeaderMobileMenuButtonProps {
@@ -78,15 +83,17 @@ const AppHeaderMobileMenuButton = memo(function AppHeaderMobileMenuButton(
   );
 });
 
-const AppHeaderBreadcrumbs = memo(function AppHeaderBreadcrumbs() {
-  const breadcrumbs = useBreadcrumbs();
-  const currentBreadcrumb = breadcrumbs.items[breadcrumbs.items.length - 1];
+const AppHeaderBreadcrumbs = memo(function AppHeaderBreadcrumbs(
+  props: AppHeaderBreadcrumbsProps
+) {
+  const currentBreadcrumb =
+    props.breadcrumbs.items[props.breadcrumbs.items.length - 1];
 
   return (
     <>
       <nav className="hidden min-w-0 flex-1 items-center gap-x-2 overflow-hidden md:flex">
-        {breadcrumbs.items.map((item, index) => {
-          const isLastSegment = index === breadcrumbs.items.length - 1;
+        {props.breadcrumbs.items.map((item, index) => {
+          const isLastSegment = index === props.breadcrumbs.items.length - 1;
 
           return (
             <div
@@ -109,12 +116,13 @@ const AppHeaderBreadcrumbs = memo(function AppHeaderBreadcrumbs() {
                 onClick={(e) =>
                   e.button === 0 &&
                   !item.isCurrent &&
-                  breadcrumbs.navigate(item.href)
+                  props.breadcrumbs.navigate(item.href)
                 }
                 onKeyDown={(e) =>
                   (e.key === 'Enter' || e.key === ' ') &&
                   !item.isCurrent &&
-                  (e.preventDefault(), breadcrumbs.navigate(item.href))
+                  (e.preventDefault(),
+                  props.breadcrumbs.navigate(item.href))
                 }
               >
                 <TruncateText
@@ -123,8 +131,8 @@ const AppHeaderBreadcrumbs = memo(function AppHeaderBreadcrumbs() {
                   {item.label}
                 </TruncateText>
               </Button>
-              {index < breadcrumbs.items.length - 1 &&
-                (breadcrumbs.direction === 'rtl' ? (
+              {index < props.breadcrumbs.items.length - 1 &&
+                (props.breadcrumbs.direction === 'rtl' ? (
                   <CaretLeftIcon className="size-4 shrink-0 text-text-tertiary" />
                 ) : (
                   <CaretRightIcon className="size-4 shrink-0 text-text-tertiary" />
@@ -228,6 +236,8 @@ const AppHeaderActions = memo(function AppHeaderActions(
 
 function AppHeaderComponent(props?: AppHeaderProps) {
   const navigate = useNavigate();
+  const breadcrumbs = useBreadcrumbs();
+  useDocumentTitle(breadcrumbs.items.at(-1)?.label);
   const [activePanelId, setActivePanelId] = useState<string | null>(null);
   const session = useSession();
   const permissions = usePermissions();
@@ -278,7 +288,7 @@ function AppHeaderComponent(props?: AppHeaderProps) {
     <div className="relative z-30 flex min-w-0 items-center justify-between ps-3 md:ps-6 border-b border-border-default bg-background-base">
       <div className="flex min-w-0 flex-1 items-center gap-x-2 overflow-hidden">
         <AppHeaderMobileMenuButton onOpen={openMobileSidebar} />
-        <AppHeaderBreadcrumbs />
+        <AppHeaderBreadcrumbs breadcrumbs={breadcrumbs} />
       </div>
       <AppHeaderActions
         activePanelId={activePanelId}

@@ -1,6 +1,5 @@
-import { type CSSProperties, memo, useMemo } from 'react';
-import type { CalendarEvent } from '@/@types/common/big-calendar';
-import type { MonthEventBadgeVariant } from '@/@types/common/components/big-calendar/shared/month-event-badge';
+import { memo, useMemo } from 'react';
+import type { MonthEventBadgeProps } from '@/@types/common/components/big-calendar/shared/month-event-badge';
 import { addMinutes, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
@@ -9,23 +8,6 @@ import { MonthCellBadge } from '@/components/common/big-calendar/shared/month-ev
 import { useCalendarUiNow } from '@/hooks/common/calendar-ui-now';
 import { formatTimeInTimeZone } from '@/utils/common/time-zone';
 import { deriveCalendarEventLateAndColor } from '@/utils/common/visit-status';
-
-interface MonthEventBadgeProps {
-  event: CalendarEvent;
-  variant?: MonthEventBadgeVariant;
-  className?: string;
-  style?: CSSProperties;
-  showPersonBadge?: boolean;
-  enableHoverState?: boolean;
-  showDragHoverIndicator?: boolean;
-  showFocusRing?: boolean;
-  displayTitle?: string | null;
-  displayStartDate?: string;
-  displayEndDate?: string;
-  previewDeltaMinutes?: number;
-  previewResizeDeltaMinutes?: number;
-  previewResizeTopDeltaMinutes?: number;
-}
 
 export const MonthEventBadge = memo(function MonthEventBadge(
   props: MonthEventBadgeProps

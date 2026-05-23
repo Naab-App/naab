@@ -3,10 +3,8 @@ import type {
   CalendarEvent,
   CalendarView
 } from '@/@types/common/big-calendar';
-import type {
-  ActiveMoveLaneSnapshot,
-  BigCalendarResultHook
-} from '@/hooks/common/big-calendar';
+import type { BigCalendarResultHook } from '@/@types/common/components/big-calendar/big-calendar-result';
+import type { ActiveMoveLaneSnapshot } from '@/@types/common/components/big-calendar/active-move-lane-snapshot';
 
 interface CalendarDragOverlayState {
   event: CalendarEvent;

@@ -1,19 +1,12 @@
 import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
 import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
 import { type QueryClient } from '@tanstack/react-query';
+import { prefetchConvexQuery } from '@/hooks/pages/_app/stock/stock-query-prefetch';
 import { ALL_BRANCH_STOCK_SCOPE_VALUE } from '@/stores/stock-branch-scope';
-
-type PrefetchQueryArg = Parameters<QueryClient['prefetchQuery']>[0];
 
 export const EQUIPMENT_STOCK_PICKER_PAGE_SIZE = 250;
 
-function prefetchQuery(queryClient: QueryClient, options: unknown): void {
-  void queryClient
-    .prefetchQuery(options as PrefetchQueryArg)
-    .catch(() => undefined);
-}
-
-function resolveStockProductPickerQueryBranchId(
+export function resolveStockProductPickerQueryBranchId(
   branchId: string
 ): string | undefined {
   if (!branchId || branchId === ALL_BRANCH_STOCK_SCOPE_VALUE) {
@@ -35,9 +28,12 @@ export function prefetchStockProductPickerConvexQueries(
     ...(excludeOutOfStock ? { excludeOutOfStock: 'true' as const } : {})
   };
 
-  prefetchQuery(queryClient, stockQueries.list({ page: 1, limit: 1 }));
-  prefetchQuery(queryClient, stockQueries.list({ ...scopedBase, limit: 1 }));
-  prefetchQuery(
+  prefetchConvexQuery(queryClient, stockQueries.list({ page: 1, limit: 1 }));
+  prefetchConvexQuery(
+    queryClient,
+    stockQueries.list({ ...scopedBase, limit: 1 })
+  );
+  prefetchConvexQuery(
     queryClient,
     stockQueries.list({
       ...scopedBase,
@@ -46,19 +42,15 @@ export function prefetchStockProductPickerConvexQueries(
   );
 }
 
-function prefetchRestockDialogCatalogCount(queryClient: QueryClient): void {
-  prefetchQuery(queryClient, stockQueries.list({ limit: 1 }));
-}
-
 export function prefetchRestockDialogWarmQueries(
   queryClient: QueryClient,
   pickerBranchHint: string
 ): void {
-  prefetchQuery(
+  prefetchConvexQuery(
     queryClient,
     branchQueries.list({ limit: 100, isActive: true })
   );
-  prefetchRestockDialogCatalogCount(queryClient);
+  prefetchConvexQuery(queryClient, stockQueries.list({ limit: 1 }));
   prefetchStockProductPickerConvexQueries(queryClient, pickerBranchHint, false);
 }
 

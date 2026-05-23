@@ -1,3 +1,7 @@
-import type { useSensitiveNumbers } from '@/hooks/common/sensitive-numbers';
-
-export type HideNumbersState = ReturnType<typeof useSensitiveNumbers>;
+export interface SensitiveNumbersState {
+  hideByDefault: boolean;
+  isHidden: boolean;
+  toggle: () => void;
+  show: () => void;
+  hide: () => void;
+}

@@ -5,18 +5,23 @@ const TIME_COLUMN_WIDTH = 72;
 const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
 const SCROLL_THRESHOLD_PX = 80;
 const SCROLL_THROTTLE_MS = 100;
-const COLUMN_THROTTLE_MS = 150;
 
 interface DoctorViewLayoutPropsHook {
   scrollAreaRef: React.RefObject<HTMLDivElement | null>;
   containerRef: React.RefObject<HTMLDivElement | null>;
   doctorCount: number;
-  isDraggingRef: React.RefObject<boolean>;
 }
 
 interface DoctorViewScrollState {
   scrollTop: number;
   viewportHeight: number;
+}
+
+function readScrollState(viewport: HTMLElement): DoctorViewScrollState {
+  return {
+    scrollTop: viewport.scrollTop,
+    viewportHeight: viewport.clientHeight
+  };
 }
 
 export function useDoctorViewLayout(props: DoctorViewLayoutPropsHook) {
@@ -55,15 +60,11 @@ export function useDoctorViewLayout(props: DoctorViewLayoutPropsHook) {
     if (!viewport) return;
 
     let lastScrollUpdate = 0;
-    const runScrollUpdate = () => {
-      const next = {
-        scrollTop: viewport.scrollTop,
-        viewportHeight: viewport.clientHeight
-      };
+    const updateScrollState = () => {
+      const next = readScrollState(viewport);
       const prev = scrollStateRef.current;
       const now = Date.now();
       if (
-        !props.isDraggingRef.current &&
         Math.abs(next.scrollTop - prev.scrollTop) < SCROLL_THRESHOLD_PX &&
         prev.viewportHeight === next.viewportHeight &&
         now - lastScrollUpdate < SCROLL_THROTTLE_MS
@@ -74,18 +75,18 @@ export function useDoctorViewLayout(props: DoctorViewLayoutPropsHook) {
       commitScrollState(next);
     };
 
-    runScrollUpdate();
+    updateScrollState();
 
     let rafId: number | null = null;
     const onScroll = () => {
       if (rafId !== null) return;
       rafId = requestAnimationFrame(() => {
         rafId = null;
-        runScrollUpdate();
+        updateScrollState();
       });
     };
 
-    const observer = new ResizeObserver(runScrollUpdate);
+    const observer = new ResizeObserver(updateScrollState);
     observer.observe(viewport);
     viewport.addEventListener('scroll', onScroll, { passive: true });
 
@@ -94,16 +95,13 @@ export function useDoctorViewLayout(props: DoctorViewLayoutPropsHook) {
       observer.disconnect();
       viewport.removeEventListener('scroll', onScroll);
     };
-  }, [commitScrollState, props.scrollAreaRef, props.isDraggingRef]);
+  }, [commitScrollState, props.scrollAreaRef]);
 
   useLayoutEffect(() => {
     const container = props.containerRef.current;
     if (!container) return;
 
-    let lastRun = 0;
-    let timeoutId: ReturnType<typeof setTimeout> | null = null;
-
-    const runUpdate = () => {
+    const updateColumnWidth = () => {
       const availableWidth = Math.max(
         container.offsetWidth - TIME_COLUMN_WIDTH,
         MIN_COLUMN_WIDTH
@@ -123,43 +121,16 @@ export function useDoctorViewLayout(props: DoctorViewLayoutPropsHook) {
       );
     };
 
-    const scheduleUpdate = () => {
-      const now = Date.now();
-      const elapsed = now - lastRun;
-      if (elapsed >= COLUMN_THROTTLE_MS || lastRun === 0) {
-        lastRun = now;
-        runUpdate();
-        if (timeoutId !== null) {
-          clearTimeout(timeoutId);
-          timeoutId = null;
-        }
-
-        return;
-      }
-      if (timeoutId !== null) return;
-      timeoutId = setTimeout(() => {
-        timeoutId = null;
-        lastRun = Date.now();
-        runUpdate();
-      }, COLUMN_THROTTLE_MS - elapsed);
-    };
-
-    runUpdate();
-    const observer = new ResizeObserver(scheduleUpdate);
+    updateColumnWidth();
+    const observer = new ResizeObserver(updateColumnWidth);
     observer.observe(container);
 
-    return () => {
-      observer.disconnect();
-      if (timeoutId !== null) clearTimeout(timeoutId);
-    };
+    return () => observer.disconnect();
   }, [props.doctorCount, props.containerRef]);
 
   const syncScrollState = useCallback(() => {
     if (!viewportElement) return;
-    commitScrollState({
-      scrollTop: viewportElement.scrollTop,
-      viewportHeight: viewportElement.clientHeight
-    });
+    commitScrollState(readScrollState(viewportElement));
   }, [commitScrollState, viewportElement]);
 
   return {

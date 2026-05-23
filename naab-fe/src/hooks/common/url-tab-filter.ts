@@ -6,27 +6,22 @@ export function useUrlTabFilter<TTab extends string>(args: {
   to: FileRouteTypes['fullPaths'];
   defaultTab: TTab;
   currentTab: string | undefined;
-}): {
-  tabFilter: TTab;
-  onTabFilterChange: (value: TTab) => void;
-} {
+}) {
   const navigate = useNavigate();
-  const { to, defaultTab, currentTab } = args;
-
-  const onTabFilterChange = useCallback(
-    (value: TTab) =>
-      navigate({
-        to,
-        search: (prev: Record<string, unknown>) => ({
-          ...prev,
-          tab: value === defaultTab ? undefined : value
-        })
-      }),
-    [navigate, to, defaultTab]
-  );
 
   return {
-    tabFilter: (currentTab ?? defaultTab) as TTab,
-    onTabFilterChange
+    tabFilter: (args.currentTab ?? args.defaultTab) as TTab,
+    onTabFilterChange: useCallback(
+      (value: TTab) =>
+        navigate({
+          to: args.to,
+          from: args.to,
+          search: (prev: Record<string, unknown>) => ({
+            ...prev,
+            tab: value === args.defaultTab ? undefined : value
+          })
+        }),
+      [args.defaultTab, args.to, navigate]
+    )
   };
 }

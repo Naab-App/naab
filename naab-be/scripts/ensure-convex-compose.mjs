@@ -4,11 +4,15 @@ import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { parseEnvFile } from './lib/parse-env-file.mjs';
 import { projectRootFrom } from './lib/script-utils.mjs';
+import {
+  getBackendUrl,
+  HEALTH_TIMEOUT_MS,
+  isBackendHealthy,
+  isLocalBackendUrl,
+  waitForBackendHealthy
+} from '../../scripts/lib/backend-health.mjs';
 
 const projectRoot = projectRootFrom(import.meta.url);
-const DEFAULT_BACKEND_PORT = 3210;
-const HEALTH_TIMEOUT_MS = 120_000;
-const HEALTH_POLL_MS = 500;
 
 function loadProjectEnv() {
   const env = { ...process.env };
@@ -25,44 +29,6 @@ function loadProjectEnv() {
   }
 
   return env;
-}
-
-function getBackendUrl(env) {
-  return (
-    env.CONVEX_SELF_HOSTED_URL ||
-    env.CONVEX_CLOUD_ORIGIN ||
-    `http://127.0.0.1:${DEFAULT_BACKEND_PORT}`
-  );
-}
-
-function isLocalHostname(hostname) {
-  return (
-    hostname === 'localhost' ||
-    hostname === '127.0.0.1' ||
-    hostname === '[::1]' ||
-    hostname === '::1'
-  );
-}
-
-function isLocalBackendUrl(url) {
-  try {
-    return isLocalHostname(new URL(url).hostname);
-  } catch {
-    return true;
-  }
-}
-
-async function isBackendHealthy(baseUrl) {
-  const versionUrl = `${baseUrl.replace(/\/$/, '')}/version`;
-
-  try {
-    const response = await fetch(versionUrl, {
-      signal: AbortSignal.timeout(2500)
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
 }
 
 function isDockerAvailable() {
@@ -94,20 +60,6 @@ function runComposeUp() {
       `docker compose up failed (exit ${result.status ?? 'unknown'})`
     );
   }
-}
-
-async function waitForBackendHealthy(baseUrl, timeoutMs) {
-  const startedAt = Date.now();
-
-  while (Date.now() - startedAt < timeoutMs) {
-    if (await isBackendHealthy(baseUrl)) {
-      return true;
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, HEALTH_POLL_MS));
-  }
-
-  return false;
 }
 
 export async function ensureConvexComposeReady() {

@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from 'react';
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
-import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { subscriptions as subscriptionHooks } from '@/lib/convex/data/subscriptions';
 import { useTranslation } from 'react-i18next';
 import { useSubscription } from '@/hooks/common/subscription';
@@ -95,14 +94,10 @@ interface UseBillingOptions {
 export function useBilling(options: UseBillingOptions = {}) {
   const isEnabled = options.enabled ?? true;
   const { t, i18n } = useTranslation();
-  const activeClinicData = clinicHooks.useGetActiveClinicSelection({
-    enabled: isEnabled
-  }).data;
   const plansData = subscriptionHooks.useGetSubscriptionPlans(undefined, {
     enabled: isEnabled
   }).data;
-  const organizationId = activeClinicData?.id;
-  const subscriptionData = useSubscription(organizationId, {
+  const subscriptionData = useSubscription({
     enabled: isEnabled
   });
   const currentPlanId = subscriptionData.plan;

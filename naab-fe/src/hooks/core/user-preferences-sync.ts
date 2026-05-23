@@ -1,10 +1,9 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect } from 'react';
 import { getCachedConvexAuthSession } from '@/lib/convex/auth-session';
 import { auth as authHooks } from '@/lib/convex/data/auth';
-import type { CurrentUser } from '@/lib/convex/data/auth/types';
 import { hooks as userPreferencesHooks } from '@/lib/convex/data/user-preferences';
+import type { RemoteUserPreferences } from '@/lib/convex/data/user-preferences/types';
 import {
-  type ServerUserPreferences,
   getServerUserPreferencesSyncKey,
   useUserPreferencesStore
 } from '@/stores/user-preferences';
@@ -17,10 +16,8 @@ export function useLiveUserPreferences() {
   });
 
   return {
-    preferences: preferencesQuery.data
-      ? ({ ...preferencesQuery.data } as ServerUserPreferences)
-      : null,
-    preferencesError: preferencesQuery.error,
+    preferences: (preferencesQuery.data ??
+      null) as RemoteUserPreferences | null,
     hasError: isAuthenticated && preferencesQuery.isError,
     isAuthenticated,
     isAuthLoading,
@@ -40,30 +37,42 @@ export function useUserPreferencesSync() {
   const syncFromServer = useUserPreferencesStore(
     (state) => state.syncFromServer
   );
-  const latestPreferencesRef = useRef<ServerUserPreferences | null>(null);
 
   useLayoutEffect(() => {
-    if (preferences) {
-      latestPreferencesRef.current = preferences;
-    }
-    if (!isRemoteSyncPaused && latestPreferencesRef.current) {
-      syncFromServer(latestPreferencesRef.current);
+    if (!isRemoteSyncPaused && preferences) {
+      syncFromServer(preferences);
     }
   }, [isRemoteSyncPaused, preferences, syncFromServer]);
 }
 
+function isSyncedForUser(
+  preferences: RemoteUserPreferences | null,
+  userId: string,
+  lastRemoteSyncUserId: string | null,
+  lastRemoteSyncKey: string | null
+): boolean {
+  if (!preferences || preferences.userId !== userId) {
+    return false;
+  }
+
+  return (
+    lastRemoteSyncUserId === userId &&
+    lastRemoteSyncKey === getServerUserPreferencesSyncKey(preferences)
+  );
+}
+
 export function useUserPreferencesSyncStatus(options?: { enabled?: boolean }) {
   const isEnabled = options?.enabled ?? true;
-  const readyUserIdRef = useRef<string | null>(null);
   const {
     preferences,
     hasError: hasPreferencesError,
     isAuthenticated,
-    isAuthLoading,
-    isLoading: isPreferencesLoading
+    isAuthLoading
   } = useLiveUserPreferences();
+  const cachedAuthSession = getCachedConvexAuthSession();
+  const cachedUserId = cachedAuthSession?.user?.id ?? null;
   const currentUserQuery = authHooks.useGetCurrentUser({
-    enabled: isEnabled && isAuthenticated
+    enabled: isEnabled && isAuthenticated && !cachedUserId
   });
   const lastRemoteSyncUserId = useUserPreferencesStore(
     (state) => state.lastRemoteSyncUserId
@@ -73,62 +82,32 @@ export function useUserPreferencesSyncStatus(options?: { enabled?: boolean }) {
   );
 
   if (!isEnabled) {
-    readyUserIdRef.current = null;
-
-    return { isReady: true, isLoading: false };
+    return { isReady: true };
   }
-
-  const cachedAuthSession = getCachedConvexAuthSession();
 
   if (isAuthLoading || !isAuthenticated) {
-    if (!isAuthenticated) {
-      readyUserIdRef.current = null;
-    }
-
     if (isAuthLoading && cachedAuthSession?.isAuthenticated) {
-      return { isReady: true, isLoading: false };
+      return { isReady: true };
     }
 
-    return { isReady: false, isLoading: isAuthLoading };
+    return { isReady: false };
   }
 
-  if (
-    cachedAuthSession?.user?.id &&
-    lastRemoteSyncUserId === cachedAuthSession.user.id
-  ) {
-    readyUserIdRef.current = cachedAuthSession.user.id;
-
-    return { isReady: true, isLoading: false };
+  if (cachedUserId && lastRemoteSyncUserId === cachedUserId) {
+    return { isReady: true };
   }
 
-  const currentUserId =
-    (currentUserQuery.data as CurrentUser | undefined)?._id ??
-    cachedAuthSession?.user?.id ??
-    null;
-  const isCurrentUserPending =
-    currentUserQuery.isPending && currentUserQuery.data === undefined;
-
-  if (hasPreferencesError && currentUserId) {
-    readyUserIdRef.current = currentUserId;
-  }
-
-  const syncedForCurrentUser =
+  const currentUserId = currentUserQuery.data?._id ?? cachedUserId;
+  const isReady =
     !!currentUserId &&
-    preferences?.userId === currentUserId &&
-    lastRemoteSyncUserId === currentUserId &&
-    lastRemoteSyncKey ===
-      (preferences ? getServerUserPreferencesSyncKey(preferences) : null);
+    (lastRemoteSyncUserId === currentUserId ||
+      hasPreferencesError ||
+      isSyncedForUser(
+        preferences,
+        currentUserId,
+        lastRemoteSyncUserId,
+        lastRemoteSyncKey
+      ));
 
-  if (syncedForCurrentUser) {
-    readyUserIdRef.current = currentUserId;
-  }
-
-  const isReady = !!currentUserId && readyUserIdRef.current === currentUserId;
-
-  return {
-    isReady,
-    isLoading:
-      isCurrentUserPending ||
-      (hasPreferencesError ? !currentUserId : isPreferencesLoading || !isReady)
-  };
+  return { isReady };
 }

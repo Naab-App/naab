@@ -1,6 +1,4 @@
-import { useMemo } from 'react';
 import { hooks as branchHooks } from '@/lib/convex/data/branches';
-import type { BranchCollectionItem } from '@/lib/convex/data/branches/types';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import {
   ALL_BRANCH_STOCK_SCOPE_VALUE,
@@ -18,21 +16,28 @@ export function getSingleBranchModeBranch<T extends DefaultBranchOption>(
   return branches.length === 1 ? branches[0] : undefined;
 }
 
-function resolveFallbackBranchId(
+function resolveMainOrFirstBranchId(
   branches: readonly DefaultBranchOption[]
 ): string | undefined {
   return (branches.find((branch) => branch.isMain) ?? branches[0])?.id;
 }
 
-function resolveStoredBranchId(
+function resolveDefaultBranchValue(
   branches: readonly DefaultBranchOption[],
-  preference: string
+  preference: string,
+  fallback: string | undefined
 ): string | undefined {
-  if (preference === ALL_BRANCH_STOCK_SCOPE_VALUE) return undefined;
+  const singleBranchId = getSingleBranchModeBranch(branches)?.id;
+  if (singleBranchId) return singleBranchId;
 
-  return branches.some((branch) => branch.id === preference)
-    ? preference
-    : undefined;
+  if (
+    preference !== ALL_BRANCH_STOCK_SCOPE_VALUE &&
+    branches.some((branch) => branch.id === preference)
+  ) {
+    return preference;
+  }
+
+  return fallback;
 }
 
 function useStockBranchScopePreference() {
@@ -49,14 +54,12 @@ function useStockBranchScopePreference() {
 export function useDefaultBranchId(
   branches: readonly DefaultBranchOption[]
 ): string | undefined {
-  const stockBranchScopePreference = useStockBranchScopePreference();
+  const preference = useStockBranchScopePreference();
 
-  return useMemo(
-    () =>
-      getSingleBranchModeBranch(branches)?.id ??
-      resolveStoredBranchId(branches, stockBranchScopePreference) ??
-      resolveFallbackBranchId(branches),
-    [branches, stockBranchScopePreference]
+  return resolveDefaultBranchValue(
+    branches,
+    preference,
+    resolveMainOrFirstBranchId(branches)
   );
 }
 
@@ -64,35 +67,30 @@ export function useDefaultBranchScope(
   branches: readonly DefaultBranchOption[],
   allBranchesValue: string = ALL_BRANCH_STOCK_SCOPE_VALUE
 ): string {
-  const stockBranchScopePreference = useStockBranchScopePreference();
+  const preference = useStockBranchScopePreference();
 
-  return useMemo(() => {
-    const single = getSingleBranchModeBranch(branches);
-
-    return (
-      single?.id ??
-      resolveStoredBranchId(branches, stockBranchScopePreference) ??
-      allBranchesValue
-    );
-  }, [allBranchesValue, branches, stockBranchScopePreference]);
+  return (
+    resolveDefaultBranchValue(branches, preference, allBranchesValue) ??
+    allBranchesValue
+  );
 }
 
 export function useSingleBranchMode(options?: { enabled?: boolean }) {
   const activeClinicData = clinicHooks.useGetActiveClinicSelection().data;
   const activeClinicId = activeClinicData?.id ?? '';
-  const isEnabled = !!activeClinicId && (options?.enabled ?? true);
+  const isEnabled = Boolean(activeClinicId) && (options?.enabled ?? true);
   const branchesQuery = branchHooks.useGetBranchCollection(
     isEnabled ? { clinicId: activeClinicId } : undefined,
     { enabled: isEnabled }
   );
   const branches = branchesQuery.data ?? [];
-  const singleBranch =
-    getSingleBranchModeBranch<BranchCollectionItem>(branches);
+  const singleBranch = getSingleBranchModeBranch(branches);
 
   return {
     branches,
     branchesQuery,
     singleBranch,
-    isSingleBranchMode: !!singleBranch || activeClinicData?.branchesCount === 1
+    isSingleBranchMode:
+      Boolean(singleBranch) || activeClinicData?.branchesCount === 1
   };
 }

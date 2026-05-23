@@ -1,22 +1,8 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
-import type { ServerPaginationConfig } from '@/hooks/common/data-table';
-import type { TableSortHook } from '@/hooks/common/sorting';
-import type { FamiliesHook } from '@/hooks/pages/_app/families';
+import type { FamiliesPageResultHook } from '@/hooks/pages/_app/families-page';
 
-interface FamiliesTableProps {
-  families: FamiliesHook;
-  advancedFilters: AdvancedFiltersResultHook;
-  onSearchChange: (value: string) => void;
-  tableSort: TableSortHook;
-  serverPagination?: ServerPaginationConfig;
-  isSourceEmpty?: boolean;
-  isError?: boolean;
-  onRetry?: () => void;
-}
-
-export function FamiliesTable(props: FamiliesTableProps) {
+export function FamiliesTable(props: FamiliesPageResultHook) {
   return (
     <DataTablePage
       tableId="families"

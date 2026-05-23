@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { InfiniteScrollSentinel } from './infinite-scroll-sentinel';
 import { DataTableCore } from '@/components/common/data-table/data-table-core/data-table-core';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
-import type { DataTablePageResult } from '@/hooks/common/data-table-page';
+import type { DataTablePageResult } from '@/@types/common/components/data-table/data-table-page';
 import { cn } from '@/utils/common/cn';
 
 interface DataTablePageTableProps<TData> {

@@ -1,59 +1,10 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
-import type {
-  StableVisitCardActions,
-  VisitsListContentProps
-} from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/visits-list-content';
-import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
+import type { VisitsListContentProps } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/visits-list-content';
 import type { VisitResponse } from '@/lib/convex/data/visits';
-import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
+import { alignVisitInScrollContainer } from '@/hooks/pages/_app/patient-detail/visits-list-scroll';
+import { createVisitsListStableReferences } from '@/hooks/pages/_app/patient-detail/visits-list-stable-references';
 
-const VISIT_SCROLL_TOP_OFFSET_PX = 12;
-const VISIT_SCROLL_BOTTOM_OFFSET_PX = 112;
-const VISIT_SCROLL_EPSILON_PX = 2;
-const EMPTY_VISIT_STOCK_ITEMS: VisitStockItem[] = [];
-
-function areVisitStockItemsEqual(
-  left: VisitStockItem[],
-  right: VisitStockItem[]
-): boolean {
-  if (left === right) {
-    return true;
-  }
-
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  return left.every((leftItem, index) => {
-    const rightItem = right[index];
-
-    if (!rightItem) {
-      return false;
-    }
-
-    return (
-      leftItem.id === rightItem.id &&
-      leftItem.stockItemId === rightItem.stockItemId &&
-      leftItem.name === rightItem.name &&
-      (leftItem.imageUrl ?? null) === (rightItem.imageUrl ?? null) &&
-      leftItem.quantity === rightItem.quantity &&
-      (leftItem.maxQuantity ?? null) === (rightItem.maxQuantity ?? null)
-    );
-  });
-}
-
-export function canPayVisitInvoice(visit: {
-  invoiceId?: string | null;
-  invoiceStatus?: string | null;
-  id: string;
-}): boolean {
-  return (
-    !!visit.invoiceId &&
-    visit.invoiceStatus !== 'paid' &&
-    !isOptimisticInvoiceId(visit.invoiceId) &&
-    !visit.id.startsWith('temp-')
-  );
-}
+export { canPayVisitInvoice } from '@/hooks/pages/_app/patient-detail/sidebar-visits/visit-invoice-eligibility';
 
 export function useVisitsListContent(props: VisitsListContentProps) {
   const {
@@ -91,12 +42,7 @@ export function useVisitsListContent(props: VisitsListContentProps) {
   const handleRequestDeleteRef = useRef(handleRequestDelete);
   const handlePayInvoiceRef = useRef(handlePayInvoice);
   const createTreatmentPlanFromVisitRef = useRef(createTreatmentPlanFromVisit);
-  const stableVisitStockItemsRef = useRef<Map<string, VisitStockItem[]>>(
-    new Map()
-  );
-  const stableVisitCardActionsRef = useRef<Map<string, StableVisitCardActions>>(
-    new Map()
-  );
+  const stableReferencesRef = useRef(createVisitsListStableReferences());
 
   visitByIdRef.current = visitById;
   stockItemsMapRef.current = props.stockItemsMap;
@@ -106,104 +52,39 @@ export function useVisitsListContent(props: VisitsListContentProps) {
   createTreatmentPlanFromVisitRef.current = createTreatmentPlanFromVisit;
 
   const getStableStockItems = useCallback((visitId: string) => {
-    const nextStockItems =
-      stockItemsMapRef.current?.[visitId] ?? EMPTY_VISIT_STOCK_ITEMS;
-    const previousStockItems = stableVisitStockItemsRef.current.get(visitId);
-
-    if (
-      previousStockItems &&
-      areVisitStockItemsEqual(previousStockItems, nextStockItems)
-    ) {
-      return previousStockItems;
-    }
-
-    stableVisitStockItemsRef.current.set(visitId, nextStockItems);
-
-    return nextStockItems;
+    return stableReferencesRef.current.getStableStockItems(
+      visitId,
+      stockItemsMapRef.current
+    );
   }, []);
 
-  const getVisitCardActions = useCallback(
-    (visitId: string): StableVisitCardActions => {
-      const existingActions = stableVisitCardActionsRef.current.get(visitId);
-
-      if (existingActions) {
-        return existingActions;
+  const getVisitCardActions = useCallback((visitId: string) => {
+    return stableReferencesRef.current.getVisitCardActions(visitId, {
+      visitById: visitByIdRef.current,
+      selectVisit: (nextVisitId) => {
+        selectVisitRef.current(nextVisitId);
+      },
+      handleRequestDelete: (visit) => {
+        handleRequestDeleteRef.current(visit);
+      },
+      handlePayInvoice: (invoice) => {
+        handlePayInvoiceRef.current(invoice);
+      },
+      createTreatmentPlanFromVisit: (nextVisitId) => {
+        void createTreatmentPlanFromVisitRef.current(nextVisitId);
       }
+    });
+  }, []);
 
-      const nextActions: StableVisitCardActions = {
-        onSelect: () => {
-          selectVisitRef.current(visitId);
-        },
-        onDelete: () => {
-          const visit = visitByIdRef.current.get(visitId);
-
-          if (!visit) {
-            return;
-          }
-
-          handleRequestDeleteRef.current(visit);
-        },
-        onPayInvoice: (invoice) => {
-          handlePayInvoiceRef.current(invoice);
-        },
-        onAddVisit: () => {
-          void createTreatmentPlanFromVisitRef.current(visitId);
-        }
-      };
-
-      stableVisitCardActionsRef.current.set(visitId, nextActions);
-
-      return nextActions;
-    },
-    []
-  );
-
-  const alignVisitInScrollContainer = useCallback(
+  const alignSelectedVisitInScrollContainer = useCallback(
     (visitId: string) => {
       const container = listContainerRef.current;
       const element = visitRefs.current.get(visitId);
-      if (!container || !element || !element.isConnected) {
+      if (!container || !element) {
         return false;
       }
 
-      const containerRect = container.getBoundingClientRect();
-      const elementRect = element.getBoundingClientRect();
-      const currentScrollTop = container.scrollTop;
-      const visitTop = elementRect.top - containerRect.top + currentScrollTop;
-      const visitBottom =
-        elementRect.bottom - containerRect.top + currentScrollTop;
-      const minVisibleTop = currentScrollTop + VISIT_SCROLL_TOP_OFFSET_PX;
-      const maxVisibleBottom =
-        currentScrollTop +
-        container.clientHeight -
-        VISIT_SCROLL_BOTTOM_OFFSET_PX;
-      let nextScrollTop = currentScrollTop;
-
-      if (visitTop < minVisibleTop) {
-        nextScrollTop = visitTop - VISIT_SCROLL_TOP_OFFSET_PX;
-      } else if (visitBottom > maxVisibleBottom) {
-        nextScrollTop =
-          visitBottom - container.clientHeight + VISIT_SCROLL_BOTTOM_OFFSET_PX;
-      }
-
-      const maxScrollTop = Math.max(
-        0,
-        container.scrollHeight - container.clientHeight
-      );
-      const clampedScrollTop = Math.max(
-        0,
-        Math.min(maxScrollTop, nextScrollTop)
-      );
-
-      if (
-        Math.abs(clampedScrollTop - currentScrollTop) <= VISIT_SCROLL_EPSILON_PX
-      ) {
-        return true;
-      }
-
-      container.scrollTop = clampedScrollTop;
-
-      return true;
+      return alignVisitInScrollContainer(container, element);
     },
     [visitRefs]
   );
@@ -222,7 +103,7 @@ export function useVisitsListContent(props: VisitsListContentProps) {
 
     function runAlign() {
       frameId = null;
-      alignVisitInScrollContainer(activeSelectedVisitId);
+      alignSelectedVisitInScrollContainer(activeSelectedVisitId);
     }
 
     function scheduleAlign() {
@@ -252,7 +133,7 @@ export function useVisitsListContent(props: VisitsListContentProps) {
       }
     };
   }, [
-    alignVisitInScrollContainer,
+    alignSelectedVisitInScrollContainer,
     collapsedTreatmentPlanIds,
     diagram.selectedVisitId,
     visitRefs

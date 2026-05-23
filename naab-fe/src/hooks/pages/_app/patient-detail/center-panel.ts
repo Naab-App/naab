@@ -4,7 +4,7 @@ import { buildTreatmentCatalogMap } from '@/components/common/teeth-schema/treat
 import type {
   TeethData,
   ToothTreatmentCatalogMap
-} from '@/components/common/teeth-schema/types';
+} from '@/@types/common/components/teeth-schema/types';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { areArraysEqual } from '@/utils/common/arrays';

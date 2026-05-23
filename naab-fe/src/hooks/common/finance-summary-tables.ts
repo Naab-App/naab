@@ -1,4 +1,3 @@
-import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
 import type {
   ColumnSortMapping,
   SortOrder,
@@ -43,25 +42,6 @@ interface BuildFinanceSummaryQueryParamsOptions<
   transactionSortParams: TableSortParams<TTransactionSortBy>;
 }
 
-type BuildFinanceDataTablePropsOptions<TData> = Required<
-  Pick<
-    DataTablePageProps<TData, unknown>,
-    | 'columns'
-    | 'data'
-    | 'isLoading'
-    | 'isFetching'
-    | 'labels'
-    | 'advancedFilters'
-    | 'onSearchChange'
-    | 'columnSortMapping'
-    | 'onSortingChange'
-  >
-> &
-  Pick<
-    DataTablePageProps<TData, unknown>,
-    'tableId' | 'isSourceEmpty' | 'isError' | 'onRetry'
-  >;
-
 export const FINANCE_DENTIST_SORT_MAPPING: ColumnSortMapping<FinanceDentistSortBy> =
   {
     dentistName: 'dentistName',
@@ -81,35 +61,36 @@ export const FINANCE_TRANSACTION_SORT_MAPPING: ColumnSortMapping<FinanceTransact
 
 export function buildFinanceSummaryQueryParams<
   TDentistSortBy extends string,
-  TTransactionSortBy extends string,
-  TParams extends FinanceSummaryQueryParams<TDentistSortBy, TTransactionSortBy>
+  TTransactionSortBy extends string
 >(
   options: BuildFinanceSummaryQueryParamsOptions<
     TDentistSortBy,
     TTransactionSortBy
   >
-): TParams | undefined {
-  const { search, filter } = options.isDentistTabActive
-    ? { search: options.dentistSearch, filter: options.dentistFilter }
-    : { search: options.transactionSearch, filter: options.transactionFilter };
-  const params = {
-    ...(search && { search }),
-    ...(filter && { filter }),
-    ...(options.dentistSortParams.sortBy && {
-      dentistSortBy: options.dentistSortParams.sortBy,
-      dentistSortOrder: options.dentistSortParams.sortOrder
-    }),
-    ...(options.transactionSortParams.sortBy && {
-      transactionSortBy: options.transactionSortParams.sortBy,
-      transactionSortOrder: options.transactionSortParams.sortOrder
-    })
-  };
+): FinanceSummaryQueryParams<TDentistSortBy, TTransactionSortBy> | undefined {
+  const params: FinanceSummaryQueryParams<TDentistSortBy, TTransactionSortBy> =
+    {};
+  const search = options.isDentistTabActive
+    ? options.dentistSearch
+    : options.transactionSearch;
+  const filter = options.isDentistTabActive
+    ? options.dentistFilter
+    : options.transactionFilter;
 
-  return Object.keys(params).length > 0 ? (params as TParams) : undefined;
-}
+  if (search) {
+    params.search = search;
+  }
+  if (filter) {
+    params.filter = filter;
+  }
+  if (options.dentistSortParams.sortBy) {
+    params.dentistSortBy = options.dentistSortParams.sortBy;
+    params.dentistSortOrder = options.dentistSortParams.sortOrder;
+  }
+  if (options.transactionSortParams.sortBy) {
+    params.transactionSortBy = options.transactionSortParams.sortBy;
+    params.transactionSortOrder = options.transactionSortParams.sortOrder;
+  }
 
-export function buildFinanceDataTableProps<TData>(
-  options: BuildFinanceDataTablePropsOptions<TData>
-): DataTablePageProps<TData, unknown> {
-  return options;
+  return Object.keys(params).length > 0 ? params : undefined;
 }

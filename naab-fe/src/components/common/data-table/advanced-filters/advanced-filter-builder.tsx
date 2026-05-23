@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import type { FilterGroup } from '@/@types/common/advanced-filters';
-import type { FilterView } from '@/@types/common/components/data-table/advanced-filters/advanced-filter-builder';
 import { hooks as savedFiltersHooks } from '@/lib/convex/data/saved-filters';
 import {
   BookmarkSimpleIcon,
@@ -34,6 +33,8 @@ import {
   focusAutoFocusTarget,
   resolveAutoFocus
 } from '@/utils/common/can-auto-focus';
+
+type FilterView = 'empty' | 'builder' | 'list';
 import { cn } from '@/utils/common/cn';
 import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
 

@@ -1,6 +1,6 @@
 import type { KpiCardData } from '@/@types/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
 import { useTranslation } from 'react-i18next';
-import { SensitiveValue } from '@/components/common/sensitive-value';
+import { SensitiveValue } from '@/components/common/sensitive-section';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
   KPI_CARD_MIN_WIDTH_PX,
@@ -59,7 +59,7 @@ export function KpiCard(props: KpiCardProps) {
               ? 'bg-secondary text-secondary-foreground'
               : 'bg-error-bg text-error'
           )}
-          hideNumbers={sensitiveNumbers}
+          sensitiveNumbers={sensitiveNumbers}
         />
       </CardHeader>
       <CardContent className="flex flex-col justify-between items-start gap-0 md:gap-1 p-0">
@@ -67,7 +67,7 @@ export function KpiCard(props: KpiCardProps) {
           value={props.kpiCard.value}
           as="p"
           className="text-text-primary text-2xl md:text-2xl font-bold"
-          hideNumbers={sensitiveNumbers}
+          sensitiveNumbers={sensitiveNumbers}
         />
         <TruncateText
           as="p"

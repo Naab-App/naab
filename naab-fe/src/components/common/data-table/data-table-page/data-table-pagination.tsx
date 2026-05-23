@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import type { DataTablePageResult } from '@/hooks/common/data-table-page';
+import type { DataTablePageResult } from '@/@types/common/components/data-table/data-table-page';
 import { useDirection } from '@/hooks/common/direction';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';

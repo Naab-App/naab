@@ -3,7 +3,7 @@ import { hooks as adminUsersHooks } from '@/lib/convex/data/admin-users';
 import type { AdminUserClinicListItem } from '@/lib/convex/data/admin-users/types';
 import { hooks as subscriptionsHooks } from '@/lib/convex/data/subscriptions';
 import { handleError } from '@/lib/errors';
-import { SUBSCRIPTION_PLAN_IDS } from '@naab/shared/subscriptions';
+import type { SubscriptionPlanId } from '@naab/shared/subscriptions';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
@@ -14,13 +14,21 @@ import {
   isClinicAccessBlocked
 } from '@/utils/pages/_admin/admin-user-subscription';
 
-const PLAN_OPTIONS = SUBSCRIPTION_PLAN_IDS;
-export type ManageClinicPlanOption = (typeof PLAN_OPTIONS)[number];
+export type ManageClinicPlanOption = SubscriptionPlanId;
 
 interface UseManageClinicPlanDialogProps {
   isOpen: boolean;
   user: AdminUser;
   onClose: () => void;
+}
+
+function parseExtendTrialDays(value: string): number | null {
+  const days = Number(value);
+  if (!Number.isInteger(days) || days < 1) {
+    return null;
+  }
+
+  return days;
 }
 
 export function useManageClinicPlanDialog(
@@ -70,68 +78,53 @@ export function useManageClinicPlanDialog(
     );
   }, [allClinics, debouncedSearch]);
 
-  const shouldShowSearch = allClinics.length >= 3;
-
-  const isClinicDirty = (clinic: AdminUserClinicListItem) => {
+  const isClinicPlanDirty = (clinic: AdminUserClinicListItem) => {
     const pending = pendingPlans[clinic.id];
-    if (!pending) return false;
 
-    return pending !== clinic.subscription?.plan;
+    return !!pending && pending !== clinic.subscription?.plan;
   };
 
   const dirtyClinics = useMemo(
-    () => allClinics.filter(isClinicDirty),
+    () => allClinics.filter(isClinicPlanDirty),
     [allClinics, pendingPlans]
   );
 
-  const parsedExtendTrialDays = useMemo(
-    () => Number(extendTrialDays),
-    [extendTrialDays]
-  );
+  const extendTrialDaysParsed = parseExtendTrialDays(extendTrialDays);
   const canExtendTrial =
     accountTrialClinicId !== null &&
-    Number.isInteger(parsedExtendTrialDays) &&
-    parsedExtendTrialDays >= 1 &&
+    extendTrialDaysParsed !== null &&
     !extendUserTrial.isPending;
-
   const canSave = dirtyClinics.length > 0 && !isProcessing;
+
+  const resetDialogState = () => {
+    setSearch('');
+    setPendingPlans({});
+    setExtendTrialDays('');
+  };
 
   useEffect(() => {
     if (!props.isOpen) {
       return;
     }
-
-    setPendingPlans({});
-    setExtendTrialDays('');
-    setSearch('');
+    resetDialogState();
   }, [props.isOpen, props.user.id]);
 
   useEffect(() => {
-    if (isClinicsListLoading) return;
+    if (isClinicsListLoading) {
+      return;
+    }
+    const validIds = new Set(allClinics.map((clinic) => clinic.id));
     setPendingPlans((prev) => {
-      const validIds = new Set<string>(
-        allClinics.map((clinic) => clinic.id as string)
-      );
-      let changed = false;
-      const next: Record<string, ManageClinicPlanOption> = {};
-      for (const [clinicId, plan] of Object.entries(prev)) {
-        if (validIds.has(clinicId)) {
-          next[clinicId] = plan;
-        } else {
-          changed = true;
-        }
-      }
+      const next = Object.fromEntries(
+        Object.entries(prev).filter(([clinicId]) => validIds.has(clinicId))
+      ) as Record<string, ManageClinicPlanOption>;
 
-      return changed ? next : prev;
+      return Object.keys(next).length === Object.keys(prev).length ? prev : next;
     });
   }, [allClinics, isClinicsListLoading]);
 
   const handlePlanChange = (clinicId: string, plan: ManageClinicPlanOption) => {
     setPendingPlans((prev) => ({ ...prev, [clinicId]: plan }));
-  };
-
-  const handleExtendTrialDaysChange = (value: string) => {
-    setExtendTrialDays(value);
   };
 
   const handleExtendTrial = () => {
@@ -142,14 +135,14 @@ export function useManageClinicPlanDialog(
     extendUserTrial.mutate(
       {
         userId: props.user.id,
-        days: parsedExtendTrialDays
+        days: extendTrialDaysParsed
       },
       {
         onSuccess: () => {
           setExtendTrialDays('');
           toast.success(
             t('adminUsers.managePlanDialog.extendTrialSaved', {
-              count: parsedExtendTrialDays
+              count: extendTrialDaysParsed
             })
           );
         },
@@ -198,15 +191,15 @@ export function useManageClinicPlanDialog(
   };
 
   const handleSave = () => {
-    if (!canSave) return;
+    if (!canSave) {
+      return;
+    }
 
     const dirtyClinicsToSave = dirtyClinics;
     const pendingPlansToSave = pendingPlans;
 
     props.onClose();
-    setSearch('');
-    setPendingPlans({});
-    setExtendTrialDays('');
+    resetDialogState();
 
     void Promise.all(
       dirtyClinicsToSave.map((clinic) =>
@@ -232,9 +225,7 @@ export function useManageClinicPlanDialog(
   const handleOpenChange = (open: boolean) => {
     if (!open) {
       props.onClose();
-      setSearch('');
-      setPendingPlans({});
-      setExtendTrialDays('');
+      resetDialogState();
     }
   };
 
@@ -242,20 +233,20 @@ export function useManageClinicPlanDialog(
     userName: props.user.name,
     search,
     onSearchChange: setSearch,
-    shouldShowSearch,
+    shouldShowSearch: allClinics.length >= 3,
     clinics: filteredClinics,
     hasClinics: allClinics.length > 0,
     isLoading: isClinicsListLoading,
     isProcessing,
     pendingPlans,
     onPlanChange: handlePlanChange,
-    isDirty: isClinicDirty,
+    isDirty: isClinicPlanDirty,
     canSave,
     handleSave,
     handleOpenChange,
     accountTrialClinicId,
     extendTrialDays,
-    onExtendTrialDaysChange: handleExtendTrialDaysChange,
+    onExtendTrialDaysChange: setExtendTrialDays,
     canExtendTrial,
     onExtendTrial: handleExtendTrial,
     onToggleClinicAccess: handleToggleClinicAccess

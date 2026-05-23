@@ -27,7 +27,7 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { VisitCardPickersCoordinatorProvider } from '@/hooks/pages/_app/patient-detail/visit-card-pickers-coordinator';
+import { VisitCardPickersCoordinatorProvider } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/visit-card-pickers-coordinator';
 import {
   canPayVisitInvoice,
   useVisitsListContent

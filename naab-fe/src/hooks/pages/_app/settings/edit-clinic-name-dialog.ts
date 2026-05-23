@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { handleError } from '@/lib/errors';
 import {
@@ -41,26 +41,26 @@ export function useEditClinicNameDialog(props: EditClinicNameDialogPropsHook) {
     if (!activeClinic?.id) {
       return;
     }
-    dialogOpenState.closeDialog();
-    void (async () => {
-      try {
-        await updateClinic.mutateAsync({
-          clinicId: activeClinic.id,
-          body: { name: values.name }
-        });
-        void toast.success(t('settings.clinic.editNameDialog.success'));
-      } catch (error) {
-        handleError(error);
-      }
-    })();
-  });
 
-  const handleClose = dialogOpenState.closeDialog;
+    dialogOpenState.closeDialog();
+
+    void updateClinic
+      .mutateAsync({
+        clinicId: activeClinic.id,
+        body: { name: values.name }
+      })
+      .then(() => {
+        toast.success(t('settings.clinic.editNameDialog.success'));
+      })
+      .catch((error: unknown) => {
+        handleError(error);
+      });
+  });
 
   return {
     ...dialogOpenState,
     form,
     onSubmit,
-    handleClose
+    handleClose: dialogOpenState.closeDialog
   };
 }

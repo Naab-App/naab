@@ -1,8 +1,8 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { forwardRef } from 'react';
 import type { ToothSchemaConfig } from '@/@types/common/components/teeth-schema/tooth-schema';
-import type { ToothColorPalette } from '@/components/common/teeth-schema/treatment-colors';
-import type { ToothStatus } from '@/components/common/teeth-schema/types';
+import type { ToothColorPalette } from '@/@types/common/components/teeth-schema/treatment-colors';
+import type { ToothStatus } from '@/@types/common/components/teeth-schema/types';
 import { cn } from '@/utils/common/cn';
 import {
   DEFAULT_TOOTH_SVG_STYLE,

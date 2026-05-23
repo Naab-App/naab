@@ -12,7 +12,7 @@ import {
   canAccess
 } from '@/utils/core/permissions/permission-evaluator';
 
-function canAccessRoutePath(
+export function canAccessRoutePath(
   data: PermissionData | null | undefined,
   pathname: string
 ): boolean {

@@ -9,15 +9,6 @@ import { getRouteType } from '@/constants/core/route-config';
 import { useAuthStore } from '@/stores/auth';
 import { normalizePathname } from '@/utils/core/pathname';
 
-function isConvexAuthSetupSurface(pathname: string): boolean {
-  return (
-    pathname === '/select-clinic' ||
-    pathname.startsWith('/select-clinic/') ||
-    pathname === '/create-clinic' ||
-    pathname.startsWith('/create-clinic/')
-  );
-}
-
 export function useAuthLayout() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname
@@ -26,24 +17,19 @@ export function useAuthLayout() {
   const { isLoading: isAuthLoading, isAuthenticated } =
     authHooks.useAuthState();
 
+  const normalizedPathname = normalizePathname(pathname);
+  const isSetupRoute = getRouteType(normalizedPathname) === 'setup';
+
   useEffect(() => {
-    if (isAuthLoading || isLoggingOut) {
-      return;
-    }
-    if (isAuthenticated) {
-      return;
-    }
-    if (!isConvexAuthSetupSurface(pathname)) {
+    if (isAuthLoading || isLoggingOut || isAuthenticated || !isSetupRoute) {
       return;
     }
 
     void performConvexAuthLogout();
-  }, [isAuthLoading, isAuthenticated, isLoggingOut, pathname]);
+  }, [isAuthLoading, isAuthenticated, isLoggingOut, isSetupRoute]);
 
-  const normalizedPathname = normalizePathname(pathname);
   const shouldShowSignOut =
-    !isSignInSubmitInProgressActive() &&
-    getRouteType(normalizedPathname) === 'setup';
+    !isSignInSubmitInProgressActive() && isSetupRoute;
 
   const handleSignOut = useCallback(() => {
     void performConvexAuthLogout();

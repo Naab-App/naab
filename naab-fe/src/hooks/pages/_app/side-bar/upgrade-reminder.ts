@@ -54,7 +54,7 @@ export function useUpgradeReminder(props: UpgradeReminderPropsHook) {
   const isClinicLoading = activeClinicQuery.isPending;
   const organizationId = activeClinic?.id;
   const pricingDialog = usePricingDialog();
-  const subscription = useSubscription(organizationId);
+  const subscription = useSubscription();
   const isShortViewport = useShortViewportHeight(MIN_VIEWPORT_HEIGHT);
   const sparkleColor = useSparkleColor();
 

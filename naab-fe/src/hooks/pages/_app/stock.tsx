@@ -148,15 +148,18 @@ export function useStock(props: StockPropsHook) {
 
   const onRestockClick = props.onRestockClick;
 
-  const data: StockItem[] =
-    props.stockData.data?.map((item: StockItemListItem) => ({
-      id: item.id,
-      name: item.name,
-      imageUrl: item.imageUrl,
-      quantity: item.quantity,
-      status: item.status,
-      assetValue: item.assetValue
-    })) ?? [];
+  const data = useMemo<StockItem[]>(
+    () =>
+      props.stockData.data?.map((item: StockItemListItem) => ({
+        id: item.id,
+        name: item.name,
+        imageUrl: item.imageUrl,
+        quantity: item.quantity,
+        status: item.status,
+        assetValue: item.assetValue
+      })) ?? [],
+    [props.stockData.data]
+  );
 
   const columns: ColumnDef<StockItem>[] = [
     ...props.columns,
@@ -232,20 +235,16 @@ export function useStock(props: StockPropsHook) {
     },
     [canUpdateStock, navigate]
   );
-
   const handleRowHover = useCallback(
     (item: StockItem) => {
-      if (!canUpdateStock) {
-        return;
+      if (canUpdateStock) {
+        stockDetailPreload(item.id);
       }
-
-      stockDetailPreload(item.id);
     },
     [canUpdateStock, stockDetailPreload]
   );
-
   const isRowClickable = useCallback(
-    (_item: StockItem) => canUpdateStock,
+    () => canUpdateStock,
     [canUpdateStock]
   );
 

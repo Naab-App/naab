@@ -24,8 +24,6 @@ interface ContentSectionProps {
   commandPalette: CommandPaletteHook;
 }
 
-const SCROLL_THRESHOLD = 50;
-
 function getItemLabel(
   itemId: string,
   labelKey: string,
@@ -85,17 +83,7 @@ export function ContentSection(props: ContentSectionProps) {
     const element = listRef.current;
     if (!element) return;
 
-    const { scrollTop, scrollHeight, clientHeight } = element;
-    props.commandPalette.saveCurrentLevelScrollTop(scrollTop);
-    const distanceToBottom = scrollHeight - scrollTop - clientHeight;
-
-    if (
-      distanceToBottom < SCROLL_THRESHOLD &&
-      props.commandPalette.hasNextPage &&
-      !props.commandPalette.isFetchingNextPage
-    ) {
-      props.commandPalette.fetchNextPage();
-    }
+    props.commandPalette.saveCurrentLevelScrollTop(element.scrollTop);
   }, [props.commandPalette]);
 
   useLayoutEffect(() => {

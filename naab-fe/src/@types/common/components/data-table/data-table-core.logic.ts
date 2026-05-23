@@ -2,8 +2,6 @@ import type { DataTableRowActionsConfig } from '@/@types/common/data-table';
 import type { DragEndEvent, DragStartEvent, useSensors } from '@dnd-kit/core';
 import type { Cell, Column, Header, Table } from '@tanstack/react-table';
 
-export type ColumnAlign = 'start';
-
 export type SortState = 'asc' | 'desc' | false;
 
 export type ColumnSortValue = 'ascending' | 'descending' | 'none' | undefined;

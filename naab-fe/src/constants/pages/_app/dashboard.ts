@@ -6,9 +6,6 @@ export const STOCK_COLORS = {
   outOfStock: 'color-mix(in srgb, var(--primary) 30%, transparent)'
 };
 
-export const DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY =
-  'dashboard:all-patients:skip-loading';
-
 export const VISIBLE_ITEM_COUNT_COLLAPSED = 4;
 export const getCollapsedListHeight = (): number =>
   VISIBLE_ITEM_COUNT_COLLAPSED * 44 + (VISIBLE_ITEM_COUNT_COLLAPSED - 1) * 6;

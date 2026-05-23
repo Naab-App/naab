@@ -9,31 +9,25 @@ const BREAKPOINTS = {
 } as const;
 
 type BreakpointKey = keyof typeof BREAKPOINTS;
-const { md, lg, xl } = BREAKPOINTS;
-
-function subscribeWidth(onStoreChange: () => void) {
-  window.addEventListener('resize', onStoreChange);
-
-  return () => window.removeEventListener('resize', onStoreChange);
-}
-
-function getWidthSnapshot() {
-  return typeof window === 'undefined' ? xl : window.innerWidth;
-}
 
 export function useBreakpoint() {
   const width = useSyncExternalStore(
-    subscribeWidth,
-    getWidthSnapshot,
-    () => xl
+    (onStoreChange) => {
+      window.addEventListener('resize', onStoreChange);
+      return () => window.removeEventListener('resize', onStoreChange);
+    },
+    () => window.innerWidth,
+    () => BREAKPOINTS.xl
   );
 
   return {
     width,
-    isMobile: width < md,
-    isTablet: width >= md && width < lg,
-    isDesktop: width >= lg,
-    isAbove: (breakpoint: BreakpointKey) => width >= BREAKPOINTS[breakpoint],
-    isBelow: (breakpoint: BreakpointKey) => width < BREAKPOINTS[breakpoint]
+    isMobile: width < BREAKPOINTS.md,
+    isTablet: width >= BREAKPOINTS.md && width < BREAKPOINTS.lg,
+    isDesktop: width >= BREAKPOINTS.lg,
+    isAbove: (breakpoint: BreakpointKey) =>
+      width >= BREAKPOINTS[breakpoint],
+    isBelow: (breakpoint: BreakpointKey) =>
+      width < BREAKPOINTS[breakpoint]
   };
 }

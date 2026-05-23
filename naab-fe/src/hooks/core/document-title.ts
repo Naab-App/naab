@@ -1,14 +1,12 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
 
-export function useDocumentTitle() {
+export function useDocumentTitle(pageTitle: string | undefined) {
   const { t } = useTranslation();
   const appName = t('common.appName');
-  const pageTitle = useBreadcrumbs().items.at(-1)?.label || appName;
+  const label = pageTitle ?? appName;
 
   useEffect(() => {
-    document.title =
-      pageTitle === appName ? appName : `${pageTitle} | ${appName}`;
-  }, [appName, pageTitle]);
+    document.title = label === appName ? appName : `${label} | ${appName}`;
+  }, [appName, label]);
 }

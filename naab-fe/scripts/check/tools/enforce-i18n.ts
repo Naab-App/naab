@@ -1,12 +1,4 @@
-const COLORS = {
-  reset: '\x1b[0m',
-  red: '\x1b[31m',
-  green: '\x1b[32m',
-  yellow: '\x1b[33m',
-  cyan: '\x1b[36m',
-  dim: '\x1b[2m',
-  bold: '\x1b[1m'
-} as const;
+import { COLORS } from '../constants';
 
 const AR_PATH = 'src/integrations/i18n/locales/ar.json';
 const EN_PATH = 'src/integrations/i18n/locales/en.json';

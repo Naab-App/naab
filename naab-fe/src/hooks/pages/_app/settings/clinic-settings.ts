@@ -23,8 +23,7 @@ export type ClinicSettingsHook = ReturnType<typeof useClinicSettings>;
 export function useClinicSettings(props: ClinicSettingsPropsHook) {
   const { t } = useTranslation();
 
-  const activeClinicData = clinicHooks.useGetActiveClinicSelection().data;
-  const clinic = activeClinicData;
+  const clinic = clinicHooks.useGetActiveClinicSelection().data;
   const branchesQuery = branchHooks.useGetBranchCollection(
     clinic?.id ? { clinicId: clinic.id } : undefined,
     { enabled: !!clinic?.id }

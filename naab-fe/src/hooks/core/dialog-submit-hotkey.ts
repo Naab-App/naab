@@ -1,28 +1,51 @@
 import { useEffect } from 'react';
-import { getHotkeyManager } from '@tanstack/hotkeys';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import { hasBlockingConnectionIssue } from '@/hooks/core/online-status';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
-function getEventTarget(event: KeyboardEvent): HTMLElement | null {
-  return event.target instanceof HTMLElement
-    ? event.target
-    : document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
-}
-
-function isTextLikeElement(element: HTMLElement | null) {
-  return (
-    !!element &&
-    (element.tagName === 'TEXTAREA' ||
-      element.isContentEditable ||
-      !!element.closest?.('[contenteditable="true"], [role="textbox"]'))
-  );
-}
+const DIALOG_SUBMIT_HOTKEY_OPTIONS = {
+  ignoreInputs: false,
+  preventDefault: false,
+  stopPropagation: false
+} as const;
 
 export function useDialogSubmitHotkey() {
   const hasSubmitHandlers = useDialogsStore(
     (state) => state.submitHandlers.size > 0
+  );
+
+  useHotkey(
+    'Enter',
+    (event: KeyboardEvent) => {
+      if (hasBlockingConnectionIssue() || event.isComposing || event.repeat) {
+        return;
+      }
+
+      const store = useDialogsStore.getState();
+      if (store.isEnterPressed) return;
+
+      const target =
+        event.target instanceof HTMLElement
+          ? event.target
+          : document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null;
+      if (
+        target &&
+        (target.tagName === 'TEXTAREA' ||
+          target.isContentEditable ||
+          target.closest('[contenteditable="true"], [role="textbox"]')) &&
+        !(event.ctrlKey || event.metaKey)
+      ) {
+        return;
+      }
+
+      if (store.triggerTopSubmit()) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+    { ...DIALOG_SUBMIT_HOTKEY_OPTIONS, enabled: hasSubmitHandlers }
   );
 
   useEffect(() => {
@@ -31,35 +54,6 @@ export function useDialogSubmitHotkey() {
     const clearEnterPressed = () => {
       useDialogsStore.getState().setEnterPressed(false);
     };
-
-    const hotkey = getHotkeyManager().register(
-      'Enter',
-      (event: KeyboardEvent) => {
-        if (hasBlockingConnectionIssue() || event.isComposing || event.repeat) {
-          return;
-        }
-
-        const store = useDialogsStore.getState();
-        if (store.isEnterPressed) return;
-
-        if (
-          isTextLikeElement(getEventTarget(event)) &&
-          !(event.ctrlKey || event.metaKey)
-        ) {
-          return;
-        }
-
-        const topHandler = store.getTopSubmitHandler();
-        if (!topHandler || topHandler.isDisabled?.()) return;
-
-        if (store.triggerTopSubmit()) {
-          event.preventDefault();
-          event.stopPropagation();
-        }
-      },
-      { ignoreInputs: false, preventDefault: false, stopPropagation: false }
-    );
-
     const handleKeyUp = (event: KeyboardEvent) => {
       if (event.key === 'Enter') clearEnterPressed();
     };
@@ -68,7 +62,6 @@ export function useDialogSubmitHotkey() {
     window.addEventListener('blur', clearEnterPressed);
 
     return () => {
-      hotkey.unregister();
       window.removeEventListener('keyup', handleKeyUp, true);
       window.removeEventListener('blur', clearEnterPressed);
     };

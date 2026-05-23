@@ -1,16 +1,9 @@
 import { useCallback, useRef } from 'react';
 import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
 import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
-import { type QueryClient, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-
-type PrefetchQueryArg = Parameters<QueryClient['prefetchQuery']>[0];
-
-function prefetchQuery(queryClient: QueryClient, options: unknown) {
-  void queryClient
-    .prefetchQuery(options as PrefetchQueryArg)
-    .catch(() => undefined);
-}
+import { prefetchConvexQuery } from '@/hooks/pages/_app/stock/stock-query-prefetch';
 
 export function useStockDetailPreload() {
   const queryClient = useQueryClient();
@@ -34,9 +27,9 @@ export function useStockDetailPreload() {
           warmedStockItemIdsRef.current.delete(stockItemId);
         });
 
-      prefetchQuery(queryClient, stockQueries.detail(stockItemId));
-      prefetchQuery(queryClient, stockQueries.branchStocks(stockItemId));
-      prefetchQuery(queryClient, branchQueries.list());
+      prefetchConvexQuery(queryClient, stockQueries.detail(stockItemId));
+      prefetchConvexQuery(queryClient, stockQueries.branchStocks(stockItemId));
+      prefetchConvexQuery(queryClient, branchQueries.list());
     },
     [queryClient, router]
   );

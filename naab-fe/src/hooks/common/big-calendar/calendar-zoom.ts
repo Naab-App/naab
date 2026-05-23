@@ -1,9 +1,9 @@
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
-  useState
+  useState,
+  type RefObject
 } from 'react';
 import type { CalendarView } from '@/@types/common/big-calendar';
 import {
@@ -22,7 +22,7 @@ interface CalendarZoomPropsHook {
   view: CalendarView;
   isDraggingEvent: boolean;
   pixelsPerHour: number;
-  rootRef: React.RefObject<HTMLDivElement | null>;
+  rootRef: RefObject<HTMLDivElement | null>;
 }
 
 interface ZoomContentMetrics {
@@ -37,8 +37,6 @@ interface CalendarZoomAnchor {
   hoursFromContentTop: number;
   viewport: HTMLElement;
 }
-
-type CalendarZoomWheelEvent = React.WheelEvent<HTMLDivElement> | WheelEvent;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -95,18 +93,37 @@ function getZoomAnchorOffsetPixels(
 }
 
 function getZoomPointerOffsetPixels(
-  event: CalendarZoomWheelEvent,
+  event: WheelEvent,
   viewport: HTMLElement,
   metrics: ZoomContentMetrics
 ) {
-  const start = contentStartPixels(viewport, metrics);
   const pointerOffsetPixels =
     event.clientY - viewport.getBoundingClientRect().top;
-  const preferredOffsetPixels = Number.isFinite(pointerOffsetPixels)
-    ? pointerOffsetPixels
-    : start + (viewport.clientHeight - start) / 2;
 
-  return getZoomAnchorOffsetPixels(viewport, metrics, preferredOffsetPixels);
+  return getZoomAnchorOffsetPixels(viewport, metrics, pointerOffsetPixels);
+}
+
+function applyZoomAnchorCorrection(
+  anchor: CalendarZoomAnchor,
+  pixelsPerHour: number
+) {
+  const metrics = getZoomContentMetrics(anchor.viewport);
+  const anchorOffsetPixels = getZoomAnchorOffsetPixels(
+    anchor.viewport,
+    metrics,
+    anchor.anchorOffsetPixels
+  );
+  const maxScrollTop = Math.max(
+    0,
+    anchor.viewport.scrollHeight - anchor.viewport.clientHeight
+  );
+  anchor.viewport.scrollTop = clamp(
+    metrics.offsetPixels +
+      anchor.hoursFromContentTop * pixelsPerHour -
+      anchorOffsetPixels,
+    0,
+    maxScrollTop
+  );
 }
 
 export function useCalendarZoom(props: CalendarZoomPropsHook) {
@@ -114,31 +131,11 @@ export function useCalendarZoom(props: CalendarZoomPropsHook) {
   const [isZooming, setIsZooming] = useState(false);
   const zoomAnchorRef = useRef<CalendarZoomAnchor | null>(null);
 
-  const correctZoomAnchor = useCallback(() => {
-    const anchor = zoomAnchorRef.current;
-    if (!anchor) return;
+  useEffect(() => {
+    const rootElement = props.rootRef.current;
+    if (!rootElement) return;
 
-    const metrics = getZoomContentMetrics(anchor.viewport);
-    const anchorOffsetPixels = getZoomAnchorOffsetPixels(
-      anchor.viewport,
-      metrics,
-      anchor.anchorOffsetPixels
-    );
-    const maxScrollTop = Math.max(
-      0,
-      anchor.viewport.scrollHeight - anchor.viewport.clientHeight
-    );
-    anchor.viewport.scrollTop = clamp(
-      metrics.offsetPixels +
-        anchor.hoursFromContentTop * props.pixelsPerHour -
-        anchorOffsetPixels,
-      0,
-      maxScrollTop
-    );
-  }, [props.pixelsPerHour]);
-
-  const handleCalendarZoomWheelEvent = useCallback(
-    (event: CalendarZoomWheelEvent) => {
+    const onWheel = (event: WheelEvent) => {
       if (event.defaultPrevented) return;
       if (!event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) {
         return;
@@ -150,8 +147,7 @@ export function useCalendarZoom(props: CalendarZoomPropsHook) {
       if (!(target instanceof Element)) return;
 
       const viewport = target.closest(VIEWPORT_SELECTOR) as HTMLElement | null;
-      const rootElement = props.rootRef.current;
-      if (!viewport || !rootElement || !rootElement.contains(viewport)) {
+      if (!viewport || !rootElement.contains(viewport)) {
         return;
       }
 
@@ -197,9 +193,18 @@ export function useCalendarZoom(props: CalendarZoomPropsHook) {
           useUserPreferencesStore.getState().appearance
         )
       );
-    },
-    [props.isDraggingEvent, props.view, props.rootRef, setAppearance]
-  );
+    };
+
+    rootElement.addEventListener('wheel', onWheel, {
+      capture: true,
+      passive: false
+    });
+
+    return () => {
+      rootElement.removeEventListener('wheel', onWheel, true);
+      cancelAnchorFrame(zoomAnchorRef.current);
+    };
+  }, [props.isDraggingEvent, props.rootRef, props.view, setAppearance]);
 
   useLayoutEffect(() => {
     const anchor = zoomAnchorRef.current;
@@ -212,7 +217,7 @@ export function useCalendarZoom(props: CalendarZoomPropsHook) {
       const current = zoomAnchorRef.current;
       if (!current) return;
 
-      correctZoomAnchor();
+      applyZoomAnchorCorrection(current, props.pixelsPerHour);
 
       if (performance.now() < current.correctionEndsAt) {
         current.frameId = requestAnimationFrame(tick);
@@ -226,29 +231,7 @@ export function useCalendarZoom(props: CalendarZoomPropsHook) {
     };
 
     tick();
-  }, [correctZoomAnchor, props.pixelsPerHour]);
+  }, [props.pixelsPerHour]);
 
-  useEffect(() => {
-    const rootElement = props.rootRef.current;
-    if (!rootElement) return;
-
-    const handleNativeWheel = (event: WheelEvent) => {
-      handleCalendarZoomWheelEvent(event);
-    };
-
-    rootElement.addEventListener('wheel', handleNativeWheel, {
-      capture: true,
-      passive: false
-    });
-
-    return () => {
-      rootElement.removeEventListener('wheel', handleNativeWheel, true);
-      cancelAnchorFrame(zoomAnchorRef.current);
-    };
-  }, [handleCalendarZoomWheelEvent, props.rootRef]);
-
-  return {
-    handleCalendarZoomWheel: handleCalendarZoomWheelEvent,
-    isZooming
-  };
+  return { isZooming };
 }

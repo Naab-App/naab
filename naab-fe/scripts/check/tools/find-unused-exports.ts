@@ -8,6 +8,11 @@ import {
   resolve
 } from 'node:path';
 import {
+  FE_EXPORT_CHECK_EXTRA_IGNORED_SEGMENTS,
+  isCodeFile,
+  listRepoFiles
+} from './shared/dead-file-graph';
+import {
   isAlwaysUsedSourceFile,
   toPosixPath
 } from './shared/source-entry-patterns';
@@ -16,16 +21,6 @@ const repoRoot = resolve('.');
 const srcRoot = join(repoRoot, 'src');
 
 const CODE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'] as const;
-const IGNORED_SEGMENTS = [
-  '/node_modules/',
-  '/dist/',
-  '/.git/',
-  '/build/',
-  '/.cache/',
-  '/convex-dist/',
-  '/.convex-source/',
-  '/eslint-local-rules/'
-] as const;
 
 type ExportKind =
   | 'function'
@@ -128,18 +123,7 @@ function parseCliArgs(argv: string[]): CliOptions {
 
 const toPosix = toPosixPath;
 
-function isIgnoredPath(filePath: string): boolean {
-  const normalized = `/${toPosix(filePath)}/`;
-  return IGNORED_SEGMENTS.some((segment) => normalized.includes(segment));
-}
-
 const isAlwaysUsedFile = isAlwaysUsedSourceFile;
-
-function isCodeFile(filePath: string): boolean {
-  return CODE_EXTENSIONS.includes(
-    extname(filePath) as (typeof CODE_EXTENSIONS)[number]
-  );
-}
 
 function tallyKinds(items: Iterable<{ kind: ExportKind }>): Map<ExportKind, number> {
   const counts = new Map<ExportKind, number>();
@@ -149,17 +133,6 @@ function tallyKinds(items: Iterable<{ kind: ExportKind }>): Map<ExportKind, numb
   return counts;
 }
 
-async function listFiles(pattern: string): Promise<string[]> {
-  const files: string[] = [];
-  for await (const file of new Bun.Glob(pattern).scan({
-    cwd: repoRoot,
-    onlyFiles: true
-  })) {
-    const fullPath = normalize(join(repoRoot, file));
-    if (!isIgnoredPath(file) && existsSync(fullPath)) files.push(fullPath);
-  }
-  return files.sort();
-}
 
 function resolveImportPath(
   specifier: string,
@@ -577,7 +550,9 @@ function parseExports(source: string): FileExports {
 
 const options = parseCliArgs(process.argv.slice(2));
 
-const allRepoFiles = await listFiles('**/*');
+const allRepoFiles = await listRepoFiles(repoRoot, '**/*', {
+  extraIgnoredSegments: FE_EXPORT_CHECK_EXTRA_IGNORED_SEGMENTS
+});
 const codeFiles = allRepoFiles.filter(isCodeFile);
 const codeFileSet = new Set(codeFiles);
 

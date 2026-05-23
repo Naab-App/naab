@@ -23,10 +23,7 @@ import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
-import {
-  type EditDentistData,
-  useEditDentistDialog
-} from '@/hooks/pages/_app/dentists/edit-dentist-dialog';
+import { useEditDentistDialog } from '@/hooks/pages/_app/dentists/edit-dentist-dialog';
 import {
   type DeleteStaffData,
   useDeleteStaffDialog
@@ -39,6 +36,32 @@ export type StaffTabFilter = Exclude<StaffSearch['tab'], undefined>;
 const DEFAULT_TAB_FILTER: StaffTabFilter = 'all';
 
 type StaffStatus = 'active' | 'pending';
+
+function toDeleteStaffData(staff: StaffMember): DeleteStaffData {
+  return {
+    memberId: staff.memberId,
+    odataUserId: staff.odataUserId,
+    name: staff.name ?? '',
+    email: staff.email ?? '',
+    role: staff.role,
+    status: staff.status
+  };
+}
+
+function canOpenActiveStaffDetail(
+  staff: StaffMember,
+  canEditStaffPermissions: boolean
+): boolean {
+  if (staff.status !== 'active') {
+    return false;
+  }
+
+  if (canOpenOwnerDentistDialog(staff)) {
+    return true;
+  }
+
+  return staff.role !== 'owner' && canEditStaffPermissions;
+}
 
 export interface StaffMember {
   id: string;
@@ -54,8 +77,6 @@ export interface StaffMember {
   commissionRate?: number | null;
   color?: string | null;
 }
-
-type StaffDeleteStatus = 'active' | 'pending';
 
 interface UseMembersData {
   id: string;
@@ -428,27 +449,18 @@ export function useStaff(props: StaffPropsHook) {
     return rows;
   }, [allStaff, props.tableSorting, tabFilter]);
 
-  const openDeleteDialogFn = deleteStaffDialog.openDialog;
   const openDeleteDialog = useCallback(
     (staff: StaffMember) => {
-      const deleteData: DeleteStaffData = {
-        memberId: staff.memberId,
-        odataUserId: staff.odataUserId,
-        name: staff.name ?? '',
-        email: staff.email ?? '',
-        role: staff.role,
-        status: staff.status as StaffDeleteStatus
-      };
-      openDeleteDialogFn(deleteData);
+      deleteStaffDialog.openDialog(toDeleteStaffData(staff));
     },
-    [openDeleteDialogFn]
+    [deleteStaffDialog]
   );
 
   const openEditDentistDialogFn = editDentistDialog.openDialog;
   const openEditDentistDialog = useCallback(
     (staff: StaffMember) => {
       if (staff.dentistId) {
-        const editData: EditDentistData = {
+        openEditDentistDialogFn({
           dentistId: staff.dentistId,
           userId: staff.odataUserId,
           name: staff.name ?? '',
@@ -456,8 +468,7 @@ export function useStaff(props: StaffPropsHook) {
           image: staff.image ?? undefined,
           commissionRate: staff.commissionRate ?? 0,
           color: staff.color ?? '#4f46e5'
-        };
-        openEditDentistDialogFn(editData);
+        });
 
         return;
       }
@@ -471,16 +482,14 @@ export function useStaff(props: StaffPropsHook) {
           const dentist = await promoteMemberFn({
             memberId: staff.memberId
           });
-          const editData: EditDentistData = {
+          openEditDentistDialogFn({
             dentistId: dentist.id,
-            userId: dentist.userId,
             name: dentist.user.name,
             email: dentist.user.email,
             image: dentist.user.image ?? undefined,
             commissionRate: dentist.commissionRate ?? 0,
             color: dentist.color ?? '#4f46e5'
-          };
-          openEditDentistDialogFn(editData);
+          });
         } catch (error) {
           handleError(error);
         }
@@ -535,14 +544,7 @@ export function useStaff(props: StaffPropsHook) {
       enableRowContextMenu: true,
       menuWidthClassName: 'w-48',
       getActions: (staff) => {
-        const canDelete = canDeleteStaffFn({
-          memberId: staff.memberId,
-          odataUserId: staff.odataUserId,
-          name: staff.name ?? '',
-          email: staff.email ?? '',
-          role: staff.role,
-          status: staff.status as StaffDeleteStatus
-        });
+        const canDelete = canDeleteStaffFn(toDeleteStaffData(staff));
         const isDentist = isStaffDentist(staff);
 
         return [
@@ -575,56 +577,32 @@ export function useStaff(props: StaffPropsHook) {
 
   const handleRowClick = useCallback(
     (staff: StaffMember) => {
-      if (staff.status !== 'active') {
-        return;
-      }
-
       if (canOpenOwnerDentistDialog(staff)) {
         openEditDentistDialog(staff);
 
         return;
       }
 
-      if (staff.role === 'owner' || !canEditStaffPermissions) {
-        return;
+      if (canOpenActiveStaffDetail(staff, canEditStaffPermissions)) {
+        props.onActiveStaffClick?.(staff);
       }
-
-      props.onActiveStaffClick?.(staff);
     },
     [canEditStaffPermissions, openEditDentistDialog, props.onActiveStaffClick]
   );
-
   const handleRowHover = useCallback(
     (staff: StaffMember) => {
-      if (staff.status !== 'active') {
-        return;
+      if (
+        canOpenActiveStaffDetail(staff, canEditStaffPermissions) &&
+        !canOpenOwnerDentistDialog(staff)
+      ) {
+        props.onActiveStaffHover?.(staff);
       }
-
-      if (canOpenOwnerDentistDialog(staff)) {
-        return;
-      }
-
-      if (staff.role === 'owner' || !canEditStaffPermissions) {
-        return;
-      }
-
-      props.onActiveStaffHover?.(staff);
     },
     [canEditStaffPermissions, props.onActiveStaffHover]
   );
-
   const isRowClickable = useCallback(
-    (staff: StaffMember) => {
-      if (staff.status !== 'active') {
-        return false;
-      }
-
-      if (canOpenOwnerDentistDialog(staff)) {
-        return true;
-      }
-
-      return staff.role !== 'owner' && canEditStaffPermissions;
-    },
+    (staff: StaffMember) =>
+      canOpenActiveStaffDetail(staff, canEditStaffPermissions),
     [canEditStaffPermissions]
   );
 

@@ -43,18 +43,14 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping<AdminUserSortBy> = {
   archivedAt: { field: 'isArchived', type: 'boolean' }
 };
 
-function adminUsersTabToParams(
-  tab: AdminUsersTabFilter
-): Partial<GetAdminUsersQueryParams> {
-  if (tab === 'old') {
-    return { ageGroup: 'old', includeArchived: true };
-  }
-  if (tab === 'new') {
-    return { ageGroup: 'new', includeArchived: true };
-  }
-
-  return { includeArchived: true };
-}
+const ADMIN_USERS_TAB_PARAMS: Record<
+  AdminUsersTabFilter,
+  Partial<GetAdminUsersQueryParams>
+> = {
+  all: { includeArchived: true },
+  old: { ageGroup: 'old', includeArchived: true },
+  new: { ageGroup: 'new', includeArchived: true }
+};
 
 export type AdminUsersPageResultHook = ReturnType<typeof useAdminUsersPage>;
 
@@ -66,14 +62,8 @@ export function useAdminUsersPage() {
     () => buildAdminUsersColumns(t, i18n.language),
     [i18n.language, t]
   );
-  const referenceTimestamp = useMemo(
-    () => getAdminUsersReferenceTimestampMs(),
-    []
-  );
-  const extraParams = useMemo<Partial<GetAdminUsersQueryParams>>(
-    () => ({ referenceTimestamp }),
-    [referenceTimestamp]
-  );
+  const referenceTimestamp = useMemo(getAdminUsersReferenceTimestampMs, []);
+  const filterColumns = columns as ColumnDef<AdminUserListItem, unknown>[];
 
   const tablePage = useTablePageQuery<
     GetAdminUsersQueryParams,
@@ -85,12 +75,12 @@ export function useAdminUsersPage() {
     defaultTab: DEFAULT_TAB_FILTER,
     currentTab: tab,
     currentFilters: filters,
-    columns: columns as ColumnDef<AdminUserListItem, unknown>[],
+    columns: filterColumns,
     feature: 'admin-users',
     columnSortMapping: COLUMN_SORT_MAPPING,
     query: adminUserListPageQuery,
-    tabToParams: adminUsersTabToParams,
-    extraParams,
+    tabToParams: (tabFilter) => ADMIN_USERS_TAB_PARAMS[tabFilter],
+    extraParams: { referenceTimestamp },
     sourceScopeParams: {
       includeArchived: true,
       referenceTimestamp
@@ -107,14 +97,6 @@ export function useAdminUsersPage() {
     adminUsersHooks.useCreateAdminUserImpersonationTicket();
   const setSuperAdminStatus = adminUsersHooks.useSetAdminUserSuperAdminStatus();
   const createAdminUserDialog = useCreateAdminUserDialog();
-
-  const openManagePlan = useCallback((user: AdminUser) => {
-    setManagePlanUser(user);
-  }, []);
-
-  const closeManagePlan = useCallback(() => {
-    setManagePlanUser(null);
-  }, []);
 
   const startImpersonation = useCallback(
     async (user: AdminUser) => {
@@ -209,7 +191,7 @@ export function useAdminUsersPage() {
     isFetching: tablePage.isFetching,
     tabFilter: tablePage.tabFilter,
     onTabFilterChange: tablePage.onTabFilterChange,
-    onOpenManagePlan: openManagePlan,
+    onOpenManagePlan: setManagePlanUser,
     onOpenImpersonate: startImpersonation,
     onToggleAdminStatus: handleToggleAdminStatus,
     onOpenCreateUser: createAdminUserDialog.openDialog,
@@ -229,11 +211,8 @@ export function useAdminUsersPage() {
     serverPagination: tablePage.serverPagination,
     managePlanDialog: {
       user: managePlanUser,
-      isOpen: !!managePlanUser,
-      closeDialog: closeManagePlan
-    },
-    impersonateDialog: {
-      isProcessing: impersonatingUserId !== null
+      isOpen: managePlanUser !== null,
+      closeDialog: () => setManagePlanUser(null)
     },
     createAdminUserDialog
   };

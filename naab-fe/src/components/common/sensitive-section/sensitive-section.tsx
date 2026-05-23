@@ -1,38 +1,30 @@
 import type { ReactNode } from 'react';
-import type { HideNumbersState } from '@/@types/common/components/sensitive-section/sensitive-section.types';
+import type { SensitiveNumbersState } from '@/@types/common/components/sensitive-section/sensitive-section.types';
 import { EyeIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import {
+  SENSITIVE_SECTION_ICON_VARIANTS,
+  SENSITIVE_SECTION_OVERLAY_VARIANTS,
+  SENSITIVE_SECTION_SPRING_TRANSITION
+} from '@/components/common/sensitive-section/sensitive-section-motion';
+import { isSensitiveNumbersEnabled } from '@/components/common/sensitive-section/sensitive-section-utils';
 import { cn } from '@/utils/common/cn';
 
 interface SensitiveSectionProps {
   children: ReactNode;
   className?: string;
-  hideNumbers: HideNumbersState;
+  sensitiveNumbers: SensitiveNumbersState;
 }
-
-const OVERLAY_VARIANTS = {
-  hidden: { opacity: 0, backdropFilter: 'blur(0px)' },
-  visible: { opacity: 1, backdropFilter: 'blur(12px)' }
-};
-
-const ICON_VARIANTS = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1 }
-};
-
-const SPRING_TRANSITION = {
-  type: 'spring' as const,
-  stiffness: 400,
-  damping: 30,
-  mass: 0.8
-};
 
 export function SensitiveSection(props: SensitiveSectionProps) {
   const { t } = useTranslation();
-  const iconTransition = { ...SPRING_TRANSITION, delay: 0.1 };
+  const iconTransition = {
+    ...SENSITIVE_SECTION_SPRING_TRANSITION,
+    delay: 0.1
+  };
 
-  if (!props.hideNumbers.hideByDefault) {
+  if (!isSensitiveNumbersEnabled(props.sensitiveNumbers)) {
     return <div className={props.className}>{props.children}</div>;
   }
 
@@ -40,19 +32,19 @@ export function SensitiveSection(props: SensitiveSectionProps) {
     <div className={cn('relative', props.className)}>
       {props.children}
       <AnimatePresence>
-        {props.hideNumbers.isHidden && (
+        {props.sensitiveNumbers.isHidden && (
           <motion.div
             className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer rounded-xl bg-background-base/30"
-            variants={OVERLAY_VARIANTS}
+            variants={SENSITIVE_SECTION_OVERLAY_VARIANTS}
             initial="visible"
             animate="visible"
             exit="hidden"
-            transition={SPRING_TRANSITION}
-            onClick={props.hideNumbers.show}
+            transition={SENSITIVE_SECTION_SPRING_TRANSITION}
+            onClick={props.sensitiveNumbers.show}
           >
             <motion.div
               className="relative z-20 flex flex-col items-center gap-2"
-              variants={ICON_VARIANTS}
+              variants={SENSITIVE_SECTION_ICON_VARIANTS}
               initial="visible"
               animate="visible"
               exit="hidden"

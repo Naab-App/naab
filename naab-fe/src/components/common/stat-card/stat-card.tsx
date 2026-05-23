@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Icon } from '@phosphor-icons/react';
-import { SensitiveValue } from '@/components/common/sensitive-value';
+import { SensitiveValue } from '@/components/common/sensitive-section';
 import {
   type StatCardSizingPreset,
   getStatCardLayoutSizing
@@ -103,7 +103,7 @@ export function StatCard(props: StatCardProps) {
               value={displayValue}
               as="p"
               className="text-text-primary text-lg md:text-xl font-bold"
-              hideNumbers={sensitiveNumbers}
+              sensitiveNumbers={sensitiveNumbers}
             />
           ) : (
             <p className="text-text-primary text-lg md:text-xl font-bold">

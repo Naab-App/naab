@@ -1,25 +1,24 @@
-import * as React from 'react';
+import { useCallback, useState } from 'react';
 import type { Expense } from '@/lib/convex/data/clinic';
 
 export type ExpenseDetailDialogHook = ReturnType<typeof useExpenseDetailDialog>;
 
 export function useExpenseDetailDialog() {
-  const [isOpen, setIsOpen] = React.useState(false);
-  const [expense, setExpense] = React.useState<Expense | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [expense, setExpense] = useState<Expense | null>(null);
 
-  const handleOpen = React.useCallback((data: Expense) => {
+  const handleOpen = useCallback((data: Expense) => {
     setExpense(data);
     setIsOpen(true);
   }, []);
 
-  const handleClose = React.useCallback(() => {
+  const handleClose = useCallback(() => {
     setIsOpen(false);
   }, []);
 
   return {
     isOpen,
     expense,
-    isLoading: false,
     handleOpen,
     handleClose
   };

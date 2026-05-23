@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { clinic } from '@/lib/convex/data/clinic';
 import type { ClinicFinancialSummaryResponse } from '@/lib/convex/data/clinic';
 import {
@@ -8,23 +7,23 @@ import {
   UsersIcon,
   WalletIcon
 } from '@phosphor-icons/react';
+import type { Icon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import type { StatCardProps } from '@/components/common/stat-card/stat-card';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
-interface ClinicStatCard {
-  title: string;
-  value: string;
-  icon: typeof BankIcon;
-  variant?: 'default' | 'success' | 'error';
-}
+type ClinicStatCard = Pick<
+  StatCardProps,
+  'title' | 'value' | 'icon' | 'variant'
+>;
 
 interface ClinicCardDefinition {
   titleKey: string;
-  icon: typeof BankIcon;
+  icon: Icon;
   getRawValue: (summary: ClinicFinancialSummaryResponse) => string | number;
   getVariant?: (
     summary: ClinicFinancialSummaryResponse
-  ) => ClinicStatCard['variant'];
+  ) => StatCardProps['variant'];
 }
 
 const CARD_DEFINITIONS: ClinicCardDefinition[] = [
@@ -58,43 +57,25 @@ const CARD_DEFINITIONS: ClinicCardDefinition[] = [
   }
 ];
 
-function buildClinicCards(
+function mapSummaryToCards(
   summary: ClinicFinancialSummaryResponse,
   t: (key: string) => string
 ): ClinicStatCard[] {
-  return CARD_DEFINITIONS.map((definition) => {
-    return {
-      title: t(definition.titleKey),
-      value: formatCurrency(definition.getRawValue(summary)),
-      icon: definition.icon,
-      variant: definition.getVariant?.(summary)
-    };
-  });
+  return CARD_DEFINITIONS.map((definition) => ({
+    title: t(definition.titleKey),
+    value: formatCurrency(definition.getRawValue(summary)),
+    icon: definition.icon,
+    variant: definition.getVariant?.(summary)
+  }));
 }
 
-interface UseClinicOptions {
-  enabled?: boolean;
-}
-
-export function useClinic(options?: UseClinicOptions) {
+export function useClinic() {
   const { t } = useTranslation();
-  const summaryQuery = clinic.useGetFinancialSummary(undefined, {
-    enabled: options?.enabled
-  });
+  const summaryQuery = clinic.useGetFinancialSummary();
   const summary = summaryQuery.data;
-  const isLoading = summaryQuery.isPending;
-
-  const cards = useMemo(() => {
-    if (!summary) {
-      return [] as ClinicStatCard[];
-    }
-
-    return buildClinicCards(summary, t);
-  }, [summary, t]);
 
   return {
-    summary,
-    cards,
-    isLoading
+    cards: summary ? mapSummaryToCards(summary, t) : [],
+    isLoading: summaryQuery.isPending
   };
 }

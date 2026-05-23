@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback } from 'react';
 import {
   hasAdminImpersonationReturnSession,
   restoreAdminImpersonationReturnSession
@@ -7,6 +7,7 @@ import { clearPersistedQueryCache } from '@/lib/convex/auth-session';
 import { adminUsers as adminUsersHooks } from '@/lib/convex/data/admin-users';
 import { useSession } from '@/lib/convex/data/auth';
 import { useNavigate } from '@tanstack/react-router';
+import { useSidebarExpandAnimation } from '@/hooks/pages/_app/side-bar/sidebar-expand-animation';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 
 export type SuperAdminModeSwitchHook = ReturnType<
@@ -28,19 +29,7 @@ export function useSuperAdminModeSwitch(props: SuperAdminModeSwitchPropsHook) {
   const isImpersonating =
     hasAdminImpersonationReturnSession() || !!impersonationQuery.data;
   const onNavigate = props.onNavigate;
-  const hasBeenCollapsedRef = useRef(false);
-  const prevIsOpenRef = useRef(props.sidebar.isOpen);
-
-  useEffect(() => {
-    const isOpen = props.sidebar.isOpen;
-    if (prevIsOpenRef.current && !isOpen) {
-      hasBeenCollapsedRef.current = true;
-    }
-    prevIsOpenRef.current = isOpen;
-  }, [props.sidebar.isOpen]);
-
-  const shouldAnimateOnExpand =
-    hasBeenCollapsedRef.current && props.sidebar.isOpen;
+  const shouldAnimateOnExpand = useSidebarExpandAnimation(props.sidebar.isOpen);
 
   const handleSwitchToSuperAdminMode = useCallback(() => {
     onNavigate?.();

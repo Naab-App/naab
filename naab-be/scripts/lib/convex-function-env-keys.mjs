@@ -1,0 +1,52 @@
+/**
+ * Single source of truth for Convex function environment keys.
+ * - CONVEX_FUNCTION_SYNC_KEYS: pushed via `bun run env:sync`
+ * - CONVEX_FUNCTION_DEPLOY_REQUIRED_KEYS: must exist in the deploy env file before sync (CI)
+ *
+ * CONVEX_SITE_URL is built-in on the deployment (from CONVEX_SITE_ORIGIN); it is required in
+ * the deploy file but not synced.
+ */
+export const CONVEX_FUNCTION_SYNC_KEYS = [
+  'SITE_URL',
+  'AWS_SES_REGION',
+  'AWS_SES_ACCESS_KEY_ID',
+  'AWS_SES_SECRET_ACCESS_KEY',
+  'AWS_SES_FROM_EMAIL',
+  'AUTH_GOOGLE_ID',
+  'AUTH_GOOGLE_SECRET',
+  'GOOGLE_CLIENT_ID',
+  'GOOGLE_CLIENT_SECRET',
+  'NAAB_PUBLIC_APP_URL',
+  'NOTION_BUG_REPORTS_TOKEN',
+  'NOTION_BUG_REPORTS_DATABASE_ID',
+  'JWT_PRIVATE_KEY',
+  'JWKS',
+  'AWS_REGION',
+  'AWS_S3_BUCKET',
+  'BOOTSTRAP_BUCKET',
+  'AWS_ACCESS_KEY_ID',
+  'AWS_SECRET_ACCESS_KEY',
+  'S3_PUBLIC_URL_BASE',
+  'NAAB_PERF_LOGS',
+  'NAAB_PERF_LOG_THRESHOLD_MS'
+];
+
+export const CONVEX_FUNCTION_DEPLOY_REQUIRED_KEYS = [
+  'SITE_URL',
+  'CONVEX_SITE_URL',
+  'AWS_SES_REGION',
+  'AWS_SES_ACCESS_KEY_ID',
+  'AWS_SES_SECRET_ACCESS_KEY',
+  'AWS_SES_FROM_EMAIL',
+  'AUTH_GOOGLE_ID',
+  'GOOGLE_CLIENT_ID',
+  'JWT_PRIVATE_KEY',
+  'JWKS',
+  'AWS_REGION',
+  'AWS_S3_BUCKET',
+  'AWS_ACCESS_KEY_ID',
+  'AWS_SECRET_ACCESS_KEY',
+  'BOOTSTRAP_BUCKET'
+];
+
+export const CONVEX_FUNCTION_SYNC_KEY_SET = new Set(CONVEX_FUNCTION_SYNC_KEYS);

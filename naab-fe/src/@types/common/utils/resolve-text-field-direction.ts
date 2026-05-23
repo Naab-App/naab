@@ -14,3 +14,12 @@ export interface ResolveTextFieldDirectionOptions {
   type?: string;
   inputMode?: string;
 }
+
+export interface ResolveTextFieldStateOptions {
+  value: TextFieldValue;
+  ignoreEffectiveDir?: boolean;
+  autoFocus?: boolean;
+  placeholder?: string;
+  type?: string;
+  inputMode?: string;
+}

@@ -1,9 +1,9 @@
 import * as React from 'react';
 import type { Icon, IconProps } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
+import type { DynamicTooltipProviderProps } from '@/@types/common/components/dynamic-tooltip/dynamic-tooltip';
 import {
   DynamicTooltipProvider,
-  type DynamicTooltipProviderProps,
   DynamicTooltipTrigger,
   useOptionalDynamicTooltipHandleContext
 } from '@/components/common/dynamic-tooltip-stable';

@@ -4,66 +4,27 @@ import {
   readSignInFormDraft,
   setClientLogoutState,
   setSignInSubmitInProgress,
-  stashSignInFormDraft,
-  waitForAuthenticatedConvexAuthSession
+  stashSignInFormDraft
 } from '@/lib/convex/auth-session';
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { handleError } from '@/lib/errors';
-import {
-  type SignInFormSchema,
-  createSignInFormSchema
-} from '@/schemas/pages/_auth/sign-in';
-import { zodResolver } from '@hookform/resolvers/zod';
+import type { SignInFormSchema } from '@/schemas/pages/_auth/sign-in';
+import { createSignInFormSchema } from '@/schemas/pages/_auth/sign-in';
 import type { CredentialResponse } from '@react-oauth/google';
-import type { AnyRouter } from '@tanstack/react-router';
 import { useRouter, useRouterState, useSearch } from '@tanstack/react-router';
-import { useForm } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
-import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
 import { useAuthOAuthError } from '@/hooks/pages/_auth/auth-oauth-error';
 import { useGoogleLoginErrorHandler } from '@/hooks/pages/_auth/google-login-error-handler';
-import { resolveConvexSetupEntryPath } from '@/utils/core/convex/convex-setup-entry';
-import { normalizePathname } from '@/utils/core/pathname';
-
-function clearSignInSubmitInProgressIfLeftSignIn(router: AnyRouter) {
-  if (normalizePathname(router.state.location.pathname) !== '/sign-in') {
-    setSignInSubmitInProgress(false);
-    clearSignInFormDraft();
-  }
-}
-
-function readInitialSignInFormValues(): SignInFormSchema {
-  const draft = readSignInFormDraft();
-  if (draft) {
-    return { email: draft.email, password: draft.password };
-  }
-
-  return FORM_DEFAULT_VALUES;
-}
+import { useAuthForm } from '@/hooks/pages/_auth/use-auth-form';
+import { readPrefilledEmailFromLocationState } from '@/utils/core/auth/location-state';
+import { navigateAfterAuthenticatedSignIn } from '@/utils/core/auth/navigate-after-auth';
+import {
+  clearSignInSubmitInProgressIfLeftSignIn,
+  readInitialSignInFormValues
+} from '@/utils/core/auth/sign-in-form';
 
 export type SignInHook = ReturnType<typeof useSignIn>;
 
-interface SignInLocationState {
-  prefilledEmail?: string;
-}
-
-function readPrefilledEmailFromLocationState(state: unknown): string | null {
-  if (!state || typeof state !== 'object') {
-    return null;
-  }
-
-  const prefilledEmail = (state as SignInLocationState).prefilledEmail;
-  if (typeof prefilledEmail !== 'string') {
-    return null;
-  }
-
-  const trimmedEmail = prefilledEmail.trim();
-
-  return trimmedEmail.length > 0 ? trimmedEmail : null;
-}
-
 export function useSignIn() {
-  const { t } = useTranslation();
   const router = useRouter();
   const { signIn } = authHooks.useAuthActions();
   const { isLoading: isAuthLoading, isAuthenticated } =
@@ -100,13 +61,9 @@ export function useSignIn() {
     setClientLogoutState(false);
   }, [isAuthLoading, isAuthenticated]);
 
-  const formSchema = useMemo(() => createSignInFormSchema(t), [t]);
-
-  const form = useForm<SignInFormSchema>({
-    defaultValues: readInitialSignInFormValues(),
-    resolver: zodResolver(formSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
+  const form = useAuthForm<SignInFormSchema>({
+    createSchema: createSignInFormSchema,
+    defaultValues: readInitialSignInFormValues()
   });
 
   useEffect(() => {
@@ -131,10 +88,22 @@ export function useSignIn() {
     form.setValue('email', prefilledEmailFromState);
   }, [form, prefilledEmailFromState]);
 
+  const completeAuthenticatedSignIn = useCallback(
+    async (incompleteMessage: string) => {
+      await navigateAfterAuthenticatedSignIn({
+        router,
+        incompleteMessage
+      });
+      clearSignInSubmitInProgressIfLeftSignIn(router);
+    },
+    [router]
+  );
+
   const onSubmit = form.handleSubmit(async (values) => {
     if (emailSubmitInFlightRef.current) {
       return;
     }
+
     emailSubmitInFlightRef.current = true;
     setIsEmailLoading(true);
     setSignInSubmitInProgress(true);
@@ -144,6 +113,7 @@ export function useSignIn() {
       isEmailLoading: true,
       isGoogleLoading: false
     });
+
     try {
       const result = await signIn('password', {
         email: values.email,
@@ -164,17 +134,7 @@ export function useSignIn() {
         return;
       }
 
-      const session = await waitForAuthenticatedConvexAuthSession();
-      if (!session.isAuthenticated) {
-        throw new Error('Sign-in did not complete');
-      }
-
-      const target = await resolveConvexSetupEntryPath();
-      await router.navigate({
-        to: target,
-        replace: true
-      });
-      clearSignInSubmitInProgressIfLeftSignIn(router);
+      await completeAuthenticatedSignIn('Sign-in did not complete');
     } catch (error) {
       handleError(error, { form });
       setIsEmailLoading(false);
@@ -195,6 +155,7 @@ export function useSignIn() {
         isEmailLoading: false,
         isGoogleLoading: true
       });
+
       try {
         if (!credentialResponse.credential) {
           throw new Error('Google credential missing');
@@ -208,17 +169,7 @@ export function useSignIn() {
           throw new Error('Google sign-in did not complete');
         }
 
-        const session = await waitForAuthenticatedConvexAuthSession();
-        if (!session.isAuthenticated) {
-          throw new Error('Google sign-in did not complete');
-        }
-
-        const target = await resolveConvexSetupEntryPath();
-        await router.navigate({
-          to: target,
-          replace: true
-        });
-        clearSignInSubmitInProgressIfLeftSignIn(router);
+        await completeAuthenticatedSignIn('Google sign-in did not complete');
       } catch (error) {
         handleError(error);
         setIsGoogleLoading(false);
@@ -226,7 +177,7 @@ export function useSignIn() {
         clearSignInFormDraft();
       }
     },
-    [form, router, signIn]
+    [completeAuthenticatedSignIn, form, signIn]
   );
 
   const onGoogleLoginError = useGoogleLoginErrorHandler({

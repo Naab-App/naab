@@ -17,8 +17,7 @@ import { flexRender } from '@tanstack/react-table';
 import {
   buildHeaderRenderModel,
   buildRowRenderModel,
-  getAlignClasses,
-  getColumnAlign,
+  DATA_TABLE_HEADER_ALIGN_CLASSES,
   resolveDataTableEmptyState,
   shouldActivateDataTableRow,
   shouldActivateDataTableRowFromKeyboard,
@@ -57,8 +56,6 @@ import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { usePermissions } from '@/hooks/common/permissions';
 import { cn } from '@/utils/common/cn';
 
-export type { DataTableCoreProps } from '@/@types/common/components/data-table/data-table-core';
-
 const HEADER_BASE_CLASSES =
   'font-medium text-text-table-header uppercase tracking-wider py-3 h-12.5 max-w-none min-w-0 overflow-hidden text-ellipsis';
 const CELL_BASE_CLASSES =
@@ -95,47 +92,11 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
     useDataTableRowMenuDismissSuppression();
   const labels = useMemo(
     () =>
-      resolveDataTableEmptyState(
-        {
-          emptyTitle: props.labels?.emptyTitle ?? props.emptyTitle,
-          emptyDescription:
-            props.labels?.emptyDescription ?? props.emptyDescription,
-          criteriaEmptyTitle:
-            props.labels?.criteriaEmptyTitle ?? props.criteriaEmptyTitle,
-          criteriaEmptyDescription:
-            props.labels?.criteriaEmptyDescription ??
-            props.criteriaEmptyDescription,
-          errorTitle: props.labels?.errorTitle ?? props.errorTitle,
-          errorDescription:
-            props.labels?.errorDescription ?? props.errorDescription,
-          retryLabel: props.labels?.retryLabel ?? props.retryLabel,
-          emptyIcon: props.labels?.emptyIcon ?? props.emptyIcon
-        },
-        {
-          isSourceEmpty: props.isSourceEmpty,
-          emptyStateKind: props.emptyStateKind
-        }
-      ),
-    [
-      props.criteriaEmptyDescription,
-      props.criteriaEmptyTitle,
-      props.emptyDescription,
-      props.emptyStateKind,
-      props.emptyIcon,
-      props.emptyTitle,
-      props.errorDescription,
-      props.errorTitle,
-      props.isSourceEmpty,
-      props.labels?.criteriaEmptyDescription,
-      props.labels?.criteriaEmptyTitle,
-      props.labels?.emptyDescription,
-      props.labels?.emptyIcon,
-      props.labels?.emptyTitle,
-      props.labels?.errorDescription,
-      props.labels?.errorTitle,
-      props.labels?.retryLabel,
-      props.retryLabel
-    ]
+      resolveDataTableEmptyState(props.labels, {
+        isSourceEmpty: props.isSourceEmpty,
+        emptyStateKind: props.emptyStateKind
+      }),
+    [props.emptyStateKind, props.isSourceEmpty, props.labels]
   );
 
   const {
@@ -472,8 +433,7 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
                   </td>
                 )}
                 {rowModel.cells.map((cell) => {
-                  const align = getColumnAlign(cell.column.columnDef.meta);
-                  const alignClasses = getAlignClasses(align);
+                  const alignClasses = DATA_TABLE_HEADER_ALIGN_CLASSES;
                   const width =
                     columnSizing.widths[cell.column.id] ?? fallbackColumnWidth;
                   const minWidth = columnSizing.minWidths[cell.column.id];
@@ -618,14 +578,6 @@ function areDataTableCorePropsEqual<TData>(
     previous.labels === next.labels &&
     previous.isSourceEmpty === next.isSourceEmpty &&
     previous.emptyStateKind === next.emptyStateKind &&
-    previous.emptyTitle === next.emptyTitle &&
-    previous.emptyDescription === next.emptyDescription &&
-    previous.criteriaEmptyTitle === next.criteriaEmptyTitle &&
-    previous.criteriaEmptyDescription === next.criteriaEmptyDescription &&
-    previous.errorTitle === next.errorTitle &&
-    previous.errorDescription === next.errorDescription &&
-    previous.retryLabel === next.retryLabel &&
-    previous.emptyIcon === next.emptyIcon &&
     previous.onRetry === next.onRetry &&
     previous.onRowClick === next.onRowClick &&
     previous.isRowClickable === next.isRowClickable &&

@@ -816,35 +816,8 @@ jobs:
           append_env AWS_SECRET_ACCESS_KEY "$AWS_SECRET_ACCESS_KEY"
           append_env S3_PUBLIC_URL_BASE "$S3_PUBLIC_URL_BASE"
 
-          required_keys=(
-            SITE_URL
-            CONVEX_SITE_URL
-            AWS_SES_REGION
-            AWS_SES_ACCESS_KEY_ID
-            AWS_SES_SECRET_ACCESS_KEY
-            AWS_SES_FROM_EMAIL
-            AUTH_GOOGLE_ID
-            GOOGLE_CLIENT_ID
-            JWT_PRIVATE_KEY
-            JWKS
-            AWS_REGION
-            AWS_S3_BUCKET
-            AWS_ACCESS_KEY_ID
-            AWS_SECRET_ACCESS_KEY
-            BOOTSTRAP_BUCKET
-          )
-
-          missing_keys=()
-          for key in "${required_keys[@]}"; do
-            if ! grep -qE "^${key}=" "$function_env_file"; then
-              missing_keys+=("$key")
-            fi
-          done
-
-          if [ "${#missing_keys[@]}" -gt 0 ]; then
-            printf 'Missing Convex function env values: %s\n' "${missing_keys[*]}" >&2
-            exit 1
-          fi
+          # Required keys: scripts/lib/convex-function-env-keys.mjs (CONVEX_FUNCTION_DEPLOY_REQUIRED_KEYS)
+          bun scripts/check-convex-function-env.mjs "$function_env_file"
 
           bun scripts/sync-convex-env.mjs "$function_env_file"
 
